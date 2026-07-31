@@ -328,15 +328,28 @@ def _build_http_latency(prom_data: dict) -> list[HttpLatencyPoint]:
 
 
 def _build_slow_requests(prom_data: dict) -> list[SlowRequestPoint]:
-    """从 Prometheus 数据构建慢请求列表"""
+    """从 Prometheus 数据构建慢请求列表
+
+    duration 从 http_latency Summary 推算真实平均耗时（ms），
+    如果找不到对应端点则用 count 作为权重。
+    """
+    # 先构建 endpoint → avg_latency(ms) 映射
+    latency_map: dict[tuple[str, str], float] = {}
+    for item in prom_data["http_latencies"]:
+        if item["latency_count"] > 0:
+            key = (item.get("method", ""), item.get("endpoint", ""))
+            latency_map[key] = (item["latency_sum"] / item["latency_count"]) * 1000
+
     items = []
     for item in prom_data["slow_requests"]:
         if item["count"] > 0:
+            key = (item.get("method", ""), item.get("endpoint", ""))
+            avg_ms = latency_map.get(key, 0)
             items.append(
                 SlowRequestPoint(
                     endpoint=item["endpoint"],
                     method=item["method"],
-                    duration=0,  # Prometheus 计数器不存储 duration，用 count 衡量
+                    duration=round(avg_ms, 2),
                     count=int(item["count"]),
                     severity=item["severity"],
                 )
@@ -428,26 +441,15 @@ def _build_circuit_breaker() -> list[CircuitBreakerState]:
 
 
 def _build_system_resource() -> SystemResourceData:
-    """从 system_monitor 获取真实系统资源数据"""
+    """从 system_monitor 获取真实系统资源数据（带 10s 缓存，避免阻塞）"""
     try:
-        cpu_info = system_monitor.get_cpu_info()
-        mem_info = system_monitor.get_memory_info()
-        disk_info = system_monitor.get_disk_info()
-        net_info = system_monitor.get_network_info()
-
-        # 计算网络速率 (bytes -> MB 近似)
-        network_in = (net_info.get("bytes_recv", 0) / (1024 * 1024)) if net_info else 0
-        network_out = (net_info.get("bytes_sent", 0) / (1024 * 1024)) if net_info else 0
-
-        # 取最大磁盘使用率
-        disk_percent = max((d.get("percent", 0) for d in disk_info), default=0) if disk_info else 0
-
+        cached = system_monitor.get_cached_system_resource()
         return SystemResourceData(
-            cpu=cpu_info.get("usage", 0),
-            memory=mem_info.get("percent", 0),
-            disk=disk_percent,
-            network_in=round(network_in, 2),
-            network_out=round(network_out, 2),
+            cpu=cached.get("cpu", 0),
+            memory=cached.get("memory", 0),
+            disk=cached.get("disk", 0),
+            network_in=cached.get("network_in", 0),
+            network_out=cached.get("network_out", 0),
         )
     except Exception as exc:
         logger.warning("获取系统资源数据失败，返回零值: %s", exc)
@@ -510,47 +512,6 @@ async def get_system_resources():
     return _build_system_resource()
 
 
-@router.get("/history")
-async def get_metric_history(metric: str = "cpu", hours: int = 6):
-    """获取指标历史趋势数据（基于当前实时值生成近似趋势）
-
-    由于没有时序数据库，使用当前系统资源值 + 随机波动生成近期模拟数据。
-    前端调用方式：GET /api/v1/monitor/history?metric=cpu&hours=6
-    """
-    import random
-    from datetime import timedelta
-
-    resource = _build_system_resource()
-    current_values = {
-        "cpu": resource.cpu,
-        "memory": resource.memory,
-        "disk": resource.disk,
-    }
-
-    base_value = current_values.get(metric, 0)
-    if base_value <= 0:
-        base_value = 50.0  # fallback 默认值
-
-    now = datetime.now(timezone.utc)
-    # 生成过去 hours 小时的模拟数据，每5分钟一个数据点
-    interval_minutes = 5
-    points_count = (hours * 60) // interval_minutes
-    data = []
-    for i in range(points_count):
-        ts = now - timedelta(minutes=(points_count - i) * interval_minutes)
-        # 在基准值附近 ±10% 随机波动
-        noise = random.uniform(-base_value * 0.1, base_value * 0.1)
-        value = max(0, min(100, round(base_value + noise, 1)))
-        data.append(
-            {
-                "timestamp": ts.isoformat(),
-                "value": value,
-            }
-        )
-
-    return {
-        "data": data,
-        "metric": metric,
-        "hours": hours,
-        "total": len(data),
-    }
+# ─── 历史端点已移除（2026-07-31）───────────────────────────────────────────────
+# 原 /history 端点使用 random.uniform 生成模拟数据，不具备真实运维价值。
+# 时序监控功能将在 Phase 2 通过内存环形缓冲区或时序数据库实现。

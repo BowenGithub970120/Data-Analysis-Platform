@@ -24,7 +24,7 @@
     <!-- 数据态 -->
     <template v-else>
       <ChartTableCard
-        title="NASS 育肥牛存栏量"
+        title="育肥牛存栏量"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '千头' }"
         :option="chartOption"
         height="360px"

@@ -2,7 +2,7 @@
 
 包装已有的 UsdaPsdPuller 为统一采集器接口。
 数据来源：USDA FAS Production, Supply and Distribution (PS&D)
-写入 cattle_global.db 的 psd_* 表（由 GlobalPsdRepository 管理）。
+写入 global_psd.db 的 psd_* 表（由 GlobalPsdRepository 管理）。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ class FASPSDCollector(BaseCollector):
     """USDA FAS PS&D 全球供需数据采集器（Wrapper）。
 
     包装 UsdaPsdPuller，统一到采集器接口。
-    数据写入 cattle_global.db（GlobalPsdRepository 管理）。
+    数据写入 global_psd.db（GlobalPsdRepository 管理）。
     """
 
     source_name: str = "fas_psd"

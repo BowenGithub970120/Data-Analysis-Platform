@@ -5,19 +5,6 @@
  * 日志类数据（操作日志、系统日志、登录日志、在线用户）统一存储在本地 SQLite
  * 通过 Python 统一后端（端口 8002）读写，不依赖 Supabase。
  */
-import { useSupabase } from '@/hooks'
-
-// ⚠️ useSupabase() 必须在函数内部调用，避免在模块顶层调用 Composable（违反 Vue Composition API 规范）
-function getSupabase() {
-  return useSupabase()
-}
-
-/** Supabase 变更操作的通用返回类型（PostgrestBuilder 是 PromiseLike 非 Promise） */
-type SupabaseResult = PromiseLike<{
-  data: unknown
-  error: { message: string } | null
-  count: number | null
-}>
 
 // 日志服务已合并到 Python 统一后端（端口 8002）
 import { logsGet, logsRequest } from '@/utils/http/logs-client'
@@ -248,72 +235,6 @@ export async function compactLogsDatabase() {
   }
 }
 
-// ─── IP 白名单 ───────────────────────────────────────────────────────────────
-
-export interface IpWhitelistItem {
-  id?: string
-  ip: string
-  description?: string
-  status?: string
-  createTime?: string
-}
-
-export async function fetchIpWhitelist(params?: {
-  ip?: string
-  ip_address?: string
-  enabled?: boolean
-  current?: number
-  size?: number
-  from?: number
-  to?: number
-}) {
-  const current = params?.current ?? 1
-  const size = params?.size ?? 20
-  const from = params?.from ?? (current - 1) * size
-  const to = params?.to ?? from + size - 1
-  const { supabase } = getSupabase()
-  const { data, error, count } = await (() => {
-    let q = supabase.from('ip_whitelist').select('*', { count: 'exact' })
-    if (params?.ip) q = q.ilike('ip_address', `%${params.ip}%`)
-    if (params?.ip_address) q = q.ilike('ip_address', `%${params.ip_address}%`)
-    if (params?.enabled !== undefined && params?.enabled !== null)
-      q = q.eq('enabled', params.enabled)
-    return q.order('created_at', { ascending: false }).range(from, to)
-  })()
-  if (error) return { records: [], total: 0, current, size }
-  return { records: data ?? [], total: count ?? 0, current, size }
-}
-
-export async function addIpWhitelist(data: Omit<IpWhitelistItem, 'id'>) {
-  const { supabase, responseHandle } = getSupabase()
-  return responseHandle(
-    () =>
-      supabase
-        .from('ip_whitelist')
-        .insert(data as never)
-        .select()
-        .single() as unknown as SupabaseResult
-  )
-}
-
-export async function editIpWhitelist(id: string, data: Partial<IpWhitelistItem>) {
-  const { supabase, responseHandle } = getSupabase()
-  return responseHandle(
-    () =>
-      supabase
-        .from('ip_whitelist')
-        .update(data as never)
-        .eq('id', id)
-        .select()
-        .single() as unknown as SupabaseResult
-  )
-}
-
-export async function deleteIpWhitelist(id: string) {
-  const { supabase, responseHandle } = getSupabase()
-  return responseHandle(() => supabase.from('ip_whitelist').delete().eq('id', id))
-}
-
 // ─── 服务器监控 ──────────────────────────────────────────────────────────────
 
 export interface ServerMetrics {
@@ -327,113 +248,6 @@ export interface ServerMetrics {
   network?: unknown
   process?: unknown
   system?: unknown
-}
-
-// ─── 部门管理 ─────────────────────────────────────────────────────────────────
-
-export interface Department {
-  id?: string
-  deptName: string
-  deptCode?: string
-  parentId?: string
-  leader?: string
-  phone?: string
-  email?: string
-  sort?: number
-  status?: string
-  description?: string
-  enabled?: boolean
-  createTime?: string
-  createdAt?: string
-  children?: Department[]
-}
-
-export async function fetchDepartmentsList(params?: {
-  deptName?: string
-  status?: string
-}): Promise<{ data: Department[]; total: number }> {
-  const { supabase } = getSupabase()
-  let query = supabase.from('departments').select('*', { count: 'exact' })
-  if (params?.deptName) query = query.ilike('dept_name', `%${params.deptName}%`)
-  if (params?.status) query = query.eq('status', params.status)
-  const { data, error, count } = await query.order('created_at', { ascending: false })
-  if (error) throw error
-  // 将 snake_case 字段映射为驼峰以匹配前端接口
-  const mapped = (data ?? []).map((item) => ({
-    id: item.id,
-    deptName: item.dept_name,
-    deptCode: item.dept_code,
-    parentId: item.parent_id,
-    leader: item.leader,
-    phone: item.phone,
-    email: item.email,
-    sort: item.sort,
-    status: item.status ?? '1',
-    description: item.description,
-    enabled: item.enabled,
-    createTime: item.created_at,
-    createdAt: item.created_at
-  })) as Department[]
-  return { data: mapped, total: count ?? 0 }
-}
-
-export async function addDepartment(data: Omit<Department, 'id'>): Promise<Department> {
-  const { supabase } = getSupabase()
-  // 使用 upsert 代替 insert，避免 409 唯一约束冲突
-  const { data: result, error } = await supabase
-    .from('departments')
-    .upsert(
-      {
-        dept_name: data.deptName,
-        dept_code: data.deptCode,
-        parent_id: data.parentId || null,
-        leader: data.leader ?? null,
-        phone: data.phone ?? null,
-        email: data.email ?? null,
-        sort: data.sort ?? 0,
-        status: data.status ?? '1',
-        description: data.description,
-        enabled: data.enabled ?? true
-      },
-      {
-        onConflict: 'dept_code', // 如果 dept_code 冲突，则更新现有记录
-        ignoreDuplicates: false
-      }
-    )
-    .select()
-    .single()
-  if (error) throw error
-  return result as unknown as Department
-}
-
-export async function updateDepartment(id: string, data: Partial<Department>): Promise<Department> {
-  const { supabase } = getSupabase()
-  // 动态构造 supabase update payload（字段名需匹配 db schema）
-  const updatePayload: Record<string, unknown> = {}
-  if (data.deptName !== undefined) updatePayload.dept_name = data.deptName
-  if (data.deptCode !== undefined) updatePayload.dept_code = data.deptCode
-  if (data.parentId !== undefined) updatePayload.parent_id = data.parentId || null
-  if (data.leader !== undefined) updatePayload.leader = data.leader
-  if (data.phone !== undefined) updatePayload.phone = data.phone
-  if (data.email !== undefined) updatePayload.email = data.email
-  if (data.sort !== undefined) updatePayload.sort = data.sort
-  if (data.status !== undefined) updatePayload.status = data.status
-  if (data.description !== undefined) updatePayload.description = data.description
-  if (data.enabled !== undefined) updatePayload.enabled = data.enabled
-  const { data: result, error } = await supabase
-    .from('departments')
-    .update(updatePayload as never)
-    .eq('id', id)
-    .select()
-    .single()
-  if (error) throw error
-  return result as unknown as Department
-}
-
-export async function deleteDepartment(id: string): Promise<void> {
-  const { supabase } = getSupabase()
-  const { error } = await supabase.from('departments').delete().eq('id', id)
-  if (error) throw error
 }
 
 // ─── 在线用户别名 ─────────────────────────────────────────────────────────────
@@ -463,30 +277,6 @@ export interface SystemLog {
 }
 
 export const fetchSystemLogsList = fetchSystemLogs
-
-// ─── 健康检查 ─────────────────────────────────────────────────────────────────
-
-export interface HealthCheck {
-  status: 'ok' | 'degraded' | 'error'
-  database?: boolean
-  storage?: boolean
-  functions?: boolean
-  latency?: number
-  timestamp?: string
-  issues?: Array<{ level: 'info' | 'warning' | 'critical'; message: string }>
-}
-
-export async function fetchHealthCheck(): Promise<HealthCheck> {
-  try {
-    const { supabase } = getSupabase()
-    const start = Date.now()
-    const { error } = await supabase.from('app_users').select('id', { count: 'exact', head: true })
-    const latency = Date.now() - start
-    return { status: error ? 'degraded' : 'ok', database: !error, latency }
-  } catch {
-    return { status: 'error', database: false, latency: 0 }
-  }
-}
 
 export async function fetchServerMetrics(): Promise<ServerMetrics> {
   const fallback: ServerMetrics = {

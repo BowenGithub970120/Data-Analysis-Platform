@@ -9,7 +9,7 @@
 <template>
   <ChainSection
     chain="fao-supply"
-    title="FAO 供需平衡"
+    title="供需平衡"
     :count="hasData ? 1 : 0"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

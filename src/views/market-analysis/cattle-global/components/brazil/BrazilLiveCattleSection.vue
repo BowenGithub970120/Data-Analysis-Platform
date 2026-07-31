@@ -21,7 +21,7 @@
     <!-- D2：CEPEA 多指标（BRL/USD 切换） -->
     <ChartTableCard
       v-if="cepeaPriceOption"
-      title="CEPEA 活牛价格"
+      title="活牛价格"
       :option="cepeaPriceOption"
       :meta="{ frequency: '日度', source: 'CEPEA', unit: cepeaUnit === 'BRL' ? 'BRL/arroba' : cepeaUnit === 'USD' ? 'USD/arroba' : 'BRL/arroba + USD/arroba' }"
       height="360px"
@@ -138,7 +138,7 @@
         formatter: makeTooltipFormatter(cepeaDates)
       },
       legend: {
-        data: ['CEPEA 活牛价格', 'IPEA 批发价指数'],
+        data: ['活牛价格', '批发价指数'],
         bottom: 0,
         type: 'scroll',
         textStyle: { fontSize: 11 }
@@ -169,7 +169,7 @@
       ],
       series: [
         {
-          name: 'CEPEA 活牛价格',
+          name: '活牛价格',
           type: 'line',
           data: sortedCepea.map((p) => p.value),
           smooth: true,
@@ -179,7 +179,7 @@
           lineStyle: { width: 2, color: '#5B8FF9' }
         },
         {
-          name: 'IPEA 批发价指数',
+          name: '批发价指数',
           type: 'line',
           yAxisIndex: 1,
           data: ipeaAligned,
@@ -301,7 +301,7 @@
     const dataSource = cepeaUnit.value === 'BRL' ? d.cepeaMultiPriceBrl : d.cepeaMultiPriceUsd
     if (!dataSource.length) return null
     const unitLabel = cepeaUnit.value === 'BRL' ? 'BRL/arroba' : 'USD/arroba'
-    return buildMultiLineChart(dataSource, `CEPEA 活牛价格（${unitLabel}）`, {
+    return buildMultiLineChart(dataSource, `活牛价格（${unitLabel}）`, {
       frequency: '日度',
       source: 'CEPEA',
       unit: unitLabel
@@ -311,8 +311,8 @@
   // D6：B3 活牛期货
   const chart8Title = computed(() => {
     if (b3SelectedContinuous.value)
-      return `B3 活牛期货 — ${b3SelectedContinuous.value.label}连续合约`
-    return 'B3 活牛期货'
+      return `活牛期货 — ${b3SelectedContinuous.value.label}连续合约`
+    return '活牛期货'
   })
 
   const chart8Option = computed(() => {

@@ -61,7 +61,7 @@
       <!-- 主图表：供需数据多折线图 -->
       <ChartTableCard
         v-if="chartOption"
-        :title="`${commodityLabel} WASDE 供需预估`"
+        :title="`${commodityLabel} 供需预估`"
         :meta="{ frequency: '月度', source: 'USDA WASDE', unit: metaUnit }"
         :option="chartOption"
         height="400px"

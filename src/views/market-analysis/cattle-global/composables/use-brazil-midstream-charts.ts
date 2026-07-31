@@ -554,7 +554,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   const cepeaBezerroPesoOption = computed(() => {
     const d = data()
     if (!d || !d.cepeaBezerroPeso.length) return null
-    return buildAreaChart(d.cepeaBezerroPeso, 'CEPEA 犊牛 MS 体重', undefined, {
+    return buildAreaChart(d.cepeaBezerroPeso, '犊牛 MS 体重', undefined, {
       frequency: '日度',
       source: 'CEPEA',
       unit: 'kg'

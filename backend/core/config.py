@@ -32,7 +32,6 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"  # 应用业务数据库
 _DATABASE_DIR_CRAWLER = _PROJECT_ROOT / "data" / "crawler"  # 爬虫原始数据
 _DATABASE_DIR_CATTLE_GLOBAL = _PROJECT_ROOT / "data" / "cattle_global"  # 全球活牛数据源
-_DATABASE_DIR_SCHEDULER = _PROJECT_ROOT / "data" / "scheduler"  # 调度器数据
 
 # 向后兼容别名（阶段二过渡期使用）
 _DATABASE_DIR = _DATABASE_DIR_APP
@@ -221,10 +220,7 @@ class _Settings(BaseSettings):
         default_factory=lambda: _DATABASE_DIR_CATTLE_GLOBAL,
         description="全球活牛数据源目录",
     )
-    DB_DIR_SCHEDULER: Path = Field(
-        default_factory=lambda: _DATABASE_DIR_SCHEDULER,
-        description="调度器数据目录",
-    )
+    # 调度器数据目录已随 scheduler 模块移除 (2026-07-31)
 
     # 向后兼容别名（阶段二过渡期，指向 DB_DIR_APP）
     DB_DIR: Path = Field(
@@ -459,8 +455,9 @@ class _Settings(BaseSettings):
             "imf_weo": self.DB_PATH_CATTLE_GLOBAL,
             # Phase 2: FAS GATS 贸易 → cattle_usa.db
             "fas_gats": self.DB_PATH_USA,
-            # Phase 2: FAS PSD Wrapper → cattle_global.db (由 GlobalPsdRepository 管理)
-            "fas_psd": self.DB_PATH_CATTLE_GLOBAL,
+            # Phase 2: FAS PSD Wrapper → 实际写入 global_psd.db (由 GlobalPsdRepository 独立管理)
+            # 此处 DB_PATHS 仅声明 source_name，collector 通过 GlobalPsdRepository 直接写入 global_psd.db
+            "fas_psd": self.DB_PATH_GLOBAL_PSD,
             # Phase 3: 6 个新国家独立 DB
             "mexico": self.DB_PATH_MEXICO,
             "paraguay": self.DB_PATH_PARAGUAY,
@@ -554,7 +551,6 @@ class _Settings(BaseSettings):
         self.DB_DIR_APP.mkdir(parents=True, exist_ok=True)
         self.DB_DIR_CRAWLER.mkdir(parents=True, exist_ok=True)
         self.DB_DIR_CATTLE_GLOBAL.mkdir(parents=True, exist_ok=True)
-        self.DB_DIR_SCHEDULER.mkdir(parents=True, exist_ok=True)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

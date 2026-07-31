@@ -15,9 +15,7 @@
 import { fetchServerMetrics, type ServerMetrics } from '@/api/system/monitor'
 import {
   fetchDashboardMetrics,
-  type DashboardMetricsResponse,
-  type SystemResourceData,
-  type CircuitBreakerState
+  type DashboardMetricsResponse
 } from '@/api/monitor/prometheus'
 import { createApi, createRawApi } from '@/utils/http/api-base'
 
@@ -62,32 +60,30 @@ export interface RecentEvent {
   detail?: string
 }
 
-/** 仪表盘完整数据 */
+  /** 仪表盘完整数据 */
 export interface DashboardData {
   statusCards: DashboardStatusCards
   systemResources: SystemResourceOverview
   businessStats: CoreBusinessStats
-  circuitBreakers: CircuitBreakerState[]
+  circuitBreakers: Array<{
+    name: string
+    state: 'closed' | 'open' | 'half-open'
+    failure_count: number
+    success_count: number
+    last_failure_time: number | null
+    total_requests: number
+  }>
   recentEvents: RecentEvent[]
-  monitorMetrics: SystemResourceData | null
+  monitorMetrics: { cpu: number; memory: number; disk: number; network_in: number; network_out: number } | null
 }
 
 // ─── API 客户端 ─────────────────────────────────────────────────────────────
 
-const schedulerApi = createApi('/api/v1/scheduler')
 const strategyApi = createApi('/api/v1/strategies')
 const backtestApi = createApi('/api/v1/backtest')
 const datacenterApi = createApi('/api/v1/datacenter')
 const factorRaw = createRawApi('/api/v1/factor')
 const alertsRaw = createRawApi('/api/v1/alerts')
-
-/** 调度器状态 */
-interface SchedulerStatus {
-  status?: string
-  task_count?: number
-  running_tasks?: number
-  pending_tasks?: number
-}
 
 // ─── 数据获取函数 ───────────────────────────────────────────────────────────
 
@@ -101,15 +97,6 @@ async function getDashboardMetrics(): Promise<DashboardMetricsResponse | null> {
   try {
     return await fetchDashboardMetrics()
   } catch (error) {
-    return null
-  }
-}
-
-/** 调度器状态 */
-async function getSchedulerStatus(): Promise<SchedulerStatus | null> {
-  try {
-    return await schedulerApi.get<SchedulerStatus>('/status')
-  } catch {
     return null
   }
 }
@@ -219,7 +206,6 @@ export async function fetchDashboardData(): Promise<DashboardData> {
   const [
     metrics,
     dashMetrics,
-    scheduler,
     strategyCount,
     backtestCount,
     factorCount,
@@ -229,7 +215,6 @@ export async function fetchDashboardData(): Promise<DashboardData> {
   ] = await Promise.allSettled([
     getServerMetrics(),
     getDashboardMetrics(),
-    getSchedulerStatus(),
     getStrategyCount(),
     getBacktestCount(),
     getFactorCount(),
@@ -266,8 +251,8 @@ export async function fetchDashboardData(): Promise<DashboardData> {
     cpu: m.cpu.usage,
     memory: m.memory.usage,
     disk: m.disk.usage,
-    network_in: dm?.system_resource?.network_in ?? 0,
-    network_out: dm?.system_resource?.network_out ?? 0,
+    network_in: 0,
+    network_out: 0,
     uptime: m.uptime,
     uptimeDisplay: formatUptime(m.uptime)
   }
@@ -294,7 +279,7 @@ export async function fetchDashboardData(): Promise<DashboardData> {
     businessStats,
     circuitBreakers: dm?.circuit_breaker ?? [],
     recentEvents: events,
-    monitorMetrics: dm?.system_resource ?? null
+    monitorMetrics: null
   }
 }
 
@@ -340,18 +325,3 @@ export async function fetchConsoleSummary(): Promise<ConsoleSummary> {
     return emptySummary()
   }
 }
-
-// ─── 便捷导出 ───────────────────────────────────────────────────────────────
-
-/** 获取熔断器状态列表 */
-export async function fetchCircuitBreakers(): Promise<CircuitBreakerState[]> {
-  try {
-    const metrics = await getDashboardMetrics()
-    return metrics?.circuit_breaker ?? []
-  } catch {
-    return []
-  }
-}
-
-/** 获取调度器简要状态 */
-export { getSchedulerStatus }

@@ -296,15 +296,6 @@ export function extractFarmPrices(
   return series.slice(0, 8)
 }
 
-/** 24. 加拿大按头价值多线（已在 extractMultiLinePrices 中处理；这里返回空避免重复）*/
-export function extractCanadaLivestockValue(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): PriceSeries[] {
-  if (countryId !== 'canada') return []
-  return []
-}
-
 /** 25. 加拿大饲料作物种植面积（玉米/大豆/转基因，2017-2026 年度）
  *  用途：肉牛上游饲料背景，按 Type_of_crop 分组 4 类产品
  *  修复：原版把 8 种 Harvest_disposition（Seeded/Harvested/Yield/Production × 2 单位）混进同一条曲线
@@ -853,30 +844,6 @@ export function extractWeeklySlaughterBovinos(
       vaquillonas: num(r.vaquillonas),
       terneros: num(r.terneros),
       toros: num(r.toros),
-      total: num(r.total)
-    })
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date))
-}
-
-/** 42b. URU 羊肉周度屠宰（inac_weekly_slaughter_ovinos — 周度 5 品种）*/
-export function extractWeeklySlaughterOvinos(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').WeeklySlaughterOvinoItem[] {
-  if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_weekly_slaughter_ovinos')
-  const out: import('@/types/cattle-global').WeeklySlaughterOvinoItem[] = []
-  for (const r of t) {
-    const sd = String(r.start_date || '').slice(0, 10)
-    if (!sd.match(/^\d{4}-\d{2}-\d{2}$/)) continue
-    out.push({
-      date: sd,
-      borregos: num(r.borregos),
-      capones: num(r.capones),
-      carneros: num(r.carneros),
-      corderos: num(r.corderos),
-      ovejas: num(r.ovejas),
       total: num(r.total)
     })
   }

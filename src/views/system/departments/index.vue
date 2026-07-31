@@ -36,7 +36,7 @@
   import { useTable } from '@/hooks'
   import DepartmentSearch from './modules/department-search.vue'
   import DepartmentDialog from './modules/department-dialog.vue'
-  import { fetchDepartmentsList, deleteDepartment, type Department } from '@/api/system/monitor'
+  import { fetchDepartmentsList, deleteDepartment, type Department } from '@/api/system/department'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import AuthButton from '@/components/AuthButton.vue'
   import DictTag from '@/components/common/DictTag.vue'

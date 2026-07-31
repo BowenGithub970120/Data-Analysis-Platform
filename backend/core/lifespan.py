@@ -14,7 +14,7 @@ from backend.core.cache import CacheManager
 from backend.core.cache_config import get_cache_config
 
 if TYPE_CHECKING:
-    from backend.src.apps.scheduler.infrastructure.scheduler_engine import APSchedulerEngine
+    from backend.core.scheduler_engine import APSchedulerEngine
 
 logger = logging.getLogger(__name__)
 
@@ -66,15 +66,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.warning("Insight 模型注册器预加载失败（不影响启动）: %s", _exc)
 
     # ── APScheduler 统一调度器 ──────────────────────────────────────────────
-    from backend.src.apps.scheduler.application.services import SchedulerService
-    from backend.src.apps.scheduler.infrastructure.repositories import (
-        InMemoryTaskLogRepository,
-        SQLiteTaskRepository,
-    )
-    from backend.src.apps.scheduler.infrastructure.scheduler_engine import (
-        APSchedulerEngine,
-        register_builtin_tasks,
-    )
+    from backend.core.scheduler_engine import APSchedulerEngine, register_builtin_tasks
 
     # 注册预定义任务函数
     _scheduler_engine = APSchedulerEngine.get_instance()
@@ -86,17 +78,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # 启动调度器
     _scheduler_engine.start()
     logger.info("[OK] APScheduler 调度器已启动")
-
-    # 同步数据库中的任务到调度器
-    try:
-        task_repo = SQLiteTaskRepository()
-        log_repo = InMemoryTaskLogRepository()
-        service = SchedulerService(task_repo, log_repo)
-        service.set_engine(_scheduler_engine)
-        synced = service.sync_tasks_to_scheduler()
-        logger.info(f"[OK] 已同步 {synced} 个任务到 APScheduler")
-    except Exception as e:
-        logger.warning(f"任务同步失败（可跳过）: {e}")
 
     # 存入 app.state 供其他模块使用
     app.state.scheduler_engine = _scheduler_engine

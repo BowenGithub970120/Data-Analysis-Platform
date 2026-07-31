@@ -577,11 +577,6 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       },
       {
         sourceDb: 'uruguay',
-        tableName: 'inac_weekly_slaughter_ovinos',
-        cleaner: _cleanInacWeeklySlaughter
-      },
-      {
-        sourceDb: 'uruguay',
         tableName: 'inac_weekly_dressing_dcp3_bdd',
         cleaner: _cleanInacWeeklyDressing
       },

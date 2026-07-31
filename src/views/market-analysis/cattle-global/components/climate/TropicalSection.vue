@@ -86,7 +86,7 @@
     />
     <!-- IOD 周度指数 (BOM) — 主分析 -->
     <ChartTableCard
-      title="IOD 周度指数 (BOM) — 主分析"
+      title="IOD 周度指数 — 主分析"
       :option="iodWeeklyOption"
       :meta="CLIMATE_META.iodWeekly"
       :latest-value="latestIodWeekly"
@@ -110,7 +110,7 @@
     />
     <!-- BOM Niño-3.4 SST (澳大利亚气象局) -->
     <ChartTableCard
-      title="Niño-3.4 SST (BOM) — 澳大利亚气象局"
+      title="Niño-3.4 SST — 澳大利亚气象局"
       :option="nino34BomOption"
       :meta="CLIMATE_META.nino34Bom"
       :latest-value="latestNino34Bom"

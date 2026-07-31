@@ -1,7 +1,7 @@
 /**
  * src/api/system 模块 API 测试
  *
- * 覆盖：system-manage-roles, scheduler, monitor-dashboard, llm-settings,
+ * 覆盖：system-manage-roles, monitor-dashboard, llm-settings,
  *      crawler-core, mooket-auth, code-generator, gateway, common,
  *      cattle-global-ddd, cattle-global-scripts, monitor,
  *      system-manage-permissions, system-manage-users, system-manage-menus
@@ -142,7 +142,6 @@ import {
   editRole,
   getCurrentRoleMenus
 } from '../system-manage-roles'
-import { schedulerApi } from '../scheduler'
 import { monitorDashboardApi } from '../monitor-dashboard'
 import * as llmSettings from '../llm-settings'
 import * as crawlerCore from '../crawler-core'
@@ -260,85 +259,6 @@ describe('api/system 模块', () => {
     it('getCurrentRoleMenus 缺少 id 时返回错误', async () => {
       const result = await getCurrentRoleMenus({ id: '' })
       expect(result.error).toBeTruthy()
-    })
-  })
-
-  // ── scheduler.ts ──────────────────────────────────────────────────────────
-  describe('scheduler', () => {
-    it('fetchTasks 调用 GET /tasks', async () => {
-      mockClient.req.mockResolvedValueOnce({ data: [], total: 0 })
-      await schedulerApi.fetchTasks()
-      expect(mockClient.req).toHaveBeenCalledWith('/tasks')
-    })
-
-    it('fetchTaskById 调用 GET /tasks/{id}', async () => {
-      mockClient.req.mockResolvedValueOnce({ id: 't1' })
-      await schedulerApi.fetchTaskById('t1')
-      expect(mockClient.req).toHaveBeenCalledWith('/tasks/t1')
-    })
-
-    it('createTask 调用 POST /tasks', async () => {
-      const payload = { name: 'task', func_name: 'fn', cron_expression: '*/5 * * * *' }
-      mockClient.post.mockResolvedValueOnce({ id: 't1' })
-      await schedulerApi.createTask(payload)
-      expect(mockClient.post).toHaveBeenCalledWith('/tasks', payload)
-    })
-
-    it('updateTask 调用 POST /tasks/{id}', async () => {
-      mockClient.post.mockResolvedValueOnce({ id: 't1' })
-      await schedulerApi.updateTask('t1', { enabled: false })
-      expect(mockClient.post).toHaveBeenCalledWith('/tasks/t1', { enabled: false })
-    })
-
-    it('deleteTask 调用 DELETE /tasks/{id}', async () => {
-      mockClient.req.mockResolvedValueOnce({ deleted: true, id: 't1' })
-      await schedulerApi.deleteTask('t1')
-      expect(mockClient.req).toHaveBeenCalledWith('/tasks/t1', { method: 'DELETE' })
-    })
-
-    it('startTask 调用 POST /tasks/{id}/start', async () => {
-      mockClient.post.mockResolvedValueOnce({ success: true, message: 'ok' })
-      await schedulerApi.startTask('t1')
-      expect(mockClient.post).toHaveBeenCalledWith('/tasks/t1/start')
-    })
-
-    it('stopTask 调用 POST /tasks/{id}/stop', async () => {
-      await schedulerApi.stopTask('t1')
-      expect(mockClient.post).toHaveBeenCalledWith('/tasks/t1/stop')
-    })
-
-    it('runTaskNow 调用 POST /tasks/{id}/run', async () => {
-      await schedulerApi.runTaskNow('t1')
-      expect(mockClient.post).toHaveBeenCalledWith('/tasks/t1/run')
-    })
-
-    it('fetchTaskLogs 拼接 query string', async () => {
-      mockClient.get.mockResolvedValueOnce([])
-      await schedulerApi.fetchTaskLogs('t1', { limit: 50, offset: 10 })
-      expect(mockClient.get).toHaveBeenCalledWith('/tasks/t1/logs?limit=50&offset=10')
-    })
-
-    it('fetchTaskLogs 无参数时不拼接 query', async () => {
-      mockClient.get.mockResolvedValueOnce([])
-      await schedulerApi.fetchTaskLogs('t1')
-      expect(mockClient.get).toHaveBeenCalledWith('/tasks/t1/logs')
-    })
-
-    it('fetchSchedulerStatus 调用 GET /status', async () => {
-      mockClient.get.mockResolvedValueOnce({ status: 'running', task_count: 5 })
-      await schedulerApi.fetchSchedulerStatus()
-      expect(mockClient.get).toHaveBeenCalledWith('/status')
-    })
-
-    it('startScheduler 调用 POST /start', async () => {
-      await schedulerApi.startScheduler()
-      expect(mockClient.post).toHaveBeenCalledWith('/start')
-    })
-
-    it('fetchAvailableFunctions 调用 GET /functions', async () => {
-      mockClient.get.mockResolvedValueOnce({ functions: [] })
-      await schedulerApi.fetchAvailableFunctions()
-      expect(mockClient.get).toHaveBeenCalledWith('/functions')
     })
   })
 

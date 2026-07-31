@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/v1/system", tags=["beef-system"], dependencies=[
 
 @router.get("/metrics")
 def system_metrics():
-    """返回服务器 CPU/内存/磁盘/网络等实时指标"""
+    """返回服务器 CPU/内存/磁盘/网络等实时指标（非阻塞，使用 interval=None）"""
     try:
         import os as _os
         import platform
@@ -28,7 +28,8 @@ def system_metrics():
 
         import psutil
 
-        cpu_percent = psutil.cpu_percent(interval=0.5)
+        # interval=None 是非阻塞的——返回上次调用以来的 CPU 使用率
+        cpu_percent = psutil.cpu_percent(interval=None)
         cpu_count = psutil.cpu_count(logical=True)
         cpu_freq = psutil.cpu_freq()
 

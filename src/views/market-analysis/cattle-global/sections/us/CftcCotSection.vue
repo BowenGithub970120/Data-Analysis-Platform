@@ -316,7 +316,7 @@
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
-          name: 'Open Interest',
+          name: '未平仓合约',
           type: 'line',
           data: oiData,
           smooth: true,

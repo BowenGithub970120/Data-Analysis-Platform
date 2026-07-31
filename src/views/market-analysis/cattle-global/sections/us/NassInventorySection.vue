@@ -25,7 +25,7 @@
     <template v-else>
       <!-- 图1: 美国牛只存栏总量趋势 -->
       <ChartTableCard
-        title="NASS 美国牛只存栏总量"
+        title="美国牛只存栏总量"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
         :option="inventoryTotalOption"
         height="380px"
@@ -35,7 +35,7 @@
       <!-- 图2: 主要畜牧州存栏对比 -->
       <ChartTableCard
         v-if="hasStateData"
-        title="NASS 主要畜牧州存栏对比"
+        title="主要畜牧州存栏对比"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
         :option="stateComparisonOption"
         height="420px"

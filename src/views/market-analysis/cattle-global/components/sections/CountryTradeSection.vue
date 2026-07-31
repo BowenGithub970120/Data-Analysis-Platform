@@ -82,7 +82,7 @@
     <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
     <ChartTableCard
       v-if="countryId === 'europe' && comextExportByProductOption"
-      title="EU 牛肉出口按 HS6 产品 (Comext)"
+      title="EU 牛肉出口按 HS6 产品"
       :option="comextExportByProductOption"
       :meta="comextMeta"
       :loading="loading"
@@ -202,7 +202,7 @@
       <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
       <ChartTableCard
         v-if="countryId === 'europe' && comextExportByProductOption"
-        title="EU 牛肉出口按 HS6 产品 (Comext)"
+        title="EU 牛肉出口按 HS6 产品"
         :option="comextExportByProductOption"
         :meta="comextMeta"
         :loading="loading"
@@ -406,7 +406,7 @@
       case 'europe':
         return '出口目的国 Top 15（EU27 2024）'
       case 'uruguay':
-        return '出口目的地分布（乌拉圭 INAC）'
+        return '出口目的地分布（乌拉圭）'
       case 'argentina':
         return '出口品类分布（阿根廷 SENASA）'
       default:

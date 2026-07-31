@@ -31,7 +31,7 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "usda_psd"
+SOURCE = "fas_psd"  # 与 collector source_name 一致
 
 # USDA FAS PS&D API 根地址
 PSD_API_BASE = "https://api.fas.usda.gov/api/psd"

@@ -76,7 +76,7 @@
     const d = props.data
     if (!d || !d.beefCattleRatio.length || !d.beefCattleRatio[0]?.data.length) return null
     const series = d.beefCattleRatio[0]
-    return buildAreaChart(series.data, series.name || 'IPEA 牛肉/活牛价比（PR 州）', undefined, {
+    return buildAreaChart(series.data, series.name || '牛肉/活牛价比（PR 州）', undefined, {
       frequency: series.frequency || '月度',
       source: series.source || 'IPEA / DERAL',
       unit: series.unit || '指数'

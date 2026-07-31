@@ -204,6 +204,7 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       value: 'EU27'
     }
   ],
+  // ── 6 国：COMTRADE 覆盖中（2026-07-31 扩展爬虫 TARGETS）──
   mexico: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '墨西哥' },
     {
@@ -230,8 +231,7 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       column: 'reporter_name',
       value: '日本'
     }
-    // 注意：japan_estat_* 表在 cattle_japan.db 中不存在（e-Stat API 未配置有效 appId），
-    // 本国数据由 fetchCountryTables 统一拉取 japan_production / japan_imports 表，
+    // 注意：本国数据由 fetchCountryTables 统一拉取 japan_production / japan_imports 表，
     // 无需在 CROSS_SOURCE_FILTERS 中重复配置。
   ],
   korea: [
@@ -427,20 +427,25 @@ export async function fetchAllPages(
   let allRows: any[][] = []
   let columns: { name: string; type: string }[] = []
   let total = 0
-  // 跨国源带 filter 时，后端 SQL 已 WHERE 过滤，单页即可拿全；
-  // 本国表 pageSizeOverride=10000 时也单页拿全；
-  // 否则走原 4*500=2000 分页（仅适合 ≤2000 行的小表）
-  const effectiveMaxPages = filter
-    ? 1
-    : pageSizeOverride != null && pageSizeOverride >= 50000
-      ? 8 // 对齐后端 MAX_PAGE=8，避免请求第 9 页被拒
-      : maxPages
+  let effectiveMaxPages = 0 // 动态计算，首轮后确定
 
   do {
     const queryResult = await getTableData(source, table, page, pageSize, filter, dateRange)
     columns = queryResult.columns
     allRows = allRows.concat(queryResult.rows)
     total = queryResult.total
+    // 第一页后动态计算所需页数（避免 filter 固定单页截断跨国源大表）
+    if (page === 1) {
+      if (pageSizeOverride != null && pageSizeOverride >= 50000) {
+        effectiveMaxPages = 8 // 对齐后端 MAX_PAGE=8
+      } else {
+        effectiveMaxPages = Math.ceil(total / pageSize)
+      }
+      // 上限保护：不超过 maxPages（本国表）或硬上限 8
+      if (!pageSizeOverride || pageSizeOverride < 50000) {
+        effectiveMaxPages = Math.min(effectiveMaxPages, maxPages)
+      }
+    }
     page++
   } while (allRows.length < total && allRows.length > 0 && page <= effectiveMaxPages)
 
@@ -589,8 +594,11 @@ export async function fetchCrossSourceData(
   const settled = await Promise.allSettled(
     activeFilters.map(async (filter) => {
       // 跨国源按列等值过滤，无过滤条件时全量拉取
-      const opts: any = filter.column ? { column: filter.column, value: filter.value } : {}
-      const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, opts)
+      // column: null 时 opts=undefined（falsy），避免触发 effectiveMaxPages=1 单页限制
+      const opts: any = filter.column ? { column: filter.column, value: filter.value } : undefined
+      // 无 filter 跨国源 pageSize 提升到 10000（如 climate us_pdsi_state 23,670 行 > 默认 4×500=2000）
+      const pageSizeOverride = filter.column ? undefined : 10000
+      const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, opts, pageSizeOverride)
       const records = rowsToRecords(columns, rows)
       const cleaned = applyCleaning(filter.sourceDb, filter.tableName, records)
       const key = `cattle_${filter.sourceDb}__${filter.tableName}`

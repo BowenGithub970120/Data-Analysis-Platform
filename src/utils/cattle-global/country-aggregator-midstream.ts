@@ -183,11 +183,10 @@ function parseWeeklyDate(dateStr: string): string {
 /**
  * 周度产量 — 专用于 usda_weekly_meat_production 表。
  *
- * 该表通常只有 1 行（最新一期报告），但 raw_report 字段包含 3 周数据
- * （当周、上周、去年同期）。解析 raw_report 提取所有可用数据点：
- *   - 肉品产量表：Beef/Calf/Veal/Pork/Lamb/Totals（百万磅）
- *   - 屠宰头数表：Cattle/Calves/Hogs/Sheep（头）
- *
+ * 后端 _fetch_sj_ls712 使用 INSERT OR REPLACE 按 week_ending 累积历史数据，
+ * 每期报告包含 3 周数据（当周、上周、去年同期）。
+ * 优先使用结构化列（week_ending, beef_million_lbs, cattle_slaughter_head），
+ * 若结构化列缺失则降级解析 raw_report 文本。
  * ProductionItem 映射：
  *   - date: 周末日期（YYYY-MM-DD）
  *   - slaughter: 牛屠宰头数（头）
@@ -207,7 +206,25 @@ export function extractWeekly(
   const seen = new Map<string, ProductionItem>()
 
   for (const row of rows) {
+    // 优先使用结构化列
+    const weekEnding = String(row.week_ending || '').trim()
+    const beefLbs = parseFloat(row.beef_million_lbs) || 0
+    const cattleHead = parseInt(row.cattle_slaughter_head, 10) || 0
+
+    if (weekEnding && (beefLbs > 0 || cattleHead > 0)) {
+      const dateStr = parseWeeklyDate(weekEnding)
+      seen.set(dateStr, {
+        date: dateStr,
+        slaughter: cattleHead,
+        production: beefLbs,
+        inventory: 0
+      })
+      continue // 结构化列可用，跳过 raw_report 解析
+    }
+
+    // 降级：解析 raw_report 文本
     const rawReport = String(row.raw_report || '')
+    if (!rawReport) continue
 
     // 解析肉品产量行: "27-Jun-26  477.6  1.2  516.3  2.0  997.1"
     // 5 个浮点数：Beef, Calf/Veal, Pork, Lamb/Mutton, Totals

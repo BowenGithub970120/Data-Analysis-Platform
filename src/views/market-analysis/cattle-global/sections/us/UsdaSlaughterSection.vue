@@ -26,7 +26,7 @@
       <!-- 图1: 屠宰量趋势 -->
       <ChartTableCard
         v-if="hasSlaughter"
-        title="USDA 屠宰量趋势"
+        title="屠宰量趋势"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
         :option="slaughterTrendOption"
         height="380px"
@@ -36,7 +36,7 @@
       <!-- 图2: 屠宰体重分布 -->
       <ChartTableCard
         v-if="hasWeightStats"
-        title="USDA 屠宰体重趋势"
+        title="屠宰体重趋势"
         :meta="{ frequency: '月度', source: 'USDA NASS', unit: '磅' }"
         :option="weightTrendOption"
         height="380px"
@@ -46,7 +46,7 @@
       <!-- 图3: 红肉产量 -->
       <ChartTableCard
         v-if="hasProduction"
-        title="USDA 红肉产量"
+        title="红肉产量"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '十亿磅' }"
         :option="productionTrendOption"
         height="380px"

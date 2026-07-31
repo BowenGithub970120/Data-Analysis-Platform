@@ -52,7 +52,6 @@ import {
   extractExportByExporter,
   extractExportEvolucion,
   extractFarmPrices,
-  extractCanadaLivestockValue,
   extractCanadaCropAcreage,
   extractCanadaSeedCrush,
   extractDairyAnnual,
@@ -73,7 +72,6 @@ import {
   extractSlaughterSerieFaena,
   extractMonthlyWeightsBovinos,
   extractWeeklySlaughterBovinos,
-  extractWeeklySlaughterOvinos,
   extractWeeklyDressingGrafico,
   extractAnnualSlaughterByDept,
   extractSlaughterByDeptPivot,
@@ -103,8 +101,9 @@ import {
 } from './country-aggregator-midstream'
 import {
   extractAgridataLivePricesFromTables,
-  extractAgridataCarcassPricesFromTables,
-  extractAgridataCerealsFromTables
+  extractAgridataCerealsFromTables,
+  extractAgridataDairyFromTables,
+  extractAgridataRawMilkFromTables
 } from '@/views/market-analysis/cattle-global/utils/extractors-agridata'
 
 // ── EU Tab 补全：外部 API ──
@@ -332,7 +331,6 @@ export async function aggregateCountryData(
       exportByExporter: extractExportByExporter(countryId, allTables),
       exportEvolucion: extractExportEvolucion(countryId, allTables),
       farmPrices: extractFarmPrices(countryId, allTables),
-      canadaLivestockValue: extractCanadaLivestockValue(countryId, allTables),
       canadaCropAcreage: extractCanadaCropAcreage(countryId, allTables),
       canadaSeedCrush: extractCanadaSeedCrush(countryId, allTables),
       dairyAnnual: extractDairyAnnual(countryId, allTables),
@@ -358,7 +356,6 @@ export async function aggregateCountryData(
       slaughterSerieFaena: extractSlaughterSerieFaena(countryId, allTables),
       monthlyWeightsBovinos: extractMonthlyWeightsBovinos(countryId, allTables),
       weeklySlaughterBovinos: extractWeeklySlaughterBovinos(countryId, allTables),
-      weeklySlaughterOvinos: extractWeeklySlaughterOvinos(countryId, allTables),
       weeklyDressingGrafico: extractWeeklyDressingGrafico(countryId, allTables),
       annualSlaughterByDept: extractAnnualSlaughterByDept(countryId, allTables),
       slaughterByDeptPivot: extractSlaughterByDeptPivot(countryId, allTables),
@@ -407,15 +404,6 @@ export async function aggregateCountryData(
               'date'
             )
           : ([] as PriceSeries[]),
-      agridataCarcassPrices:
-        countryId === 'europe'
-          ? filterByDateRange(
-              extractAgridataCarcassPricesFromTables(allTables),
-              dateStart,
-              dateEnd,
-              'date'
-            )
-          : ([] as PriceSeries[]),
       agridataCereals:
         countryId === 'europe'
           ? filterByDateRange(
@@ -436,6 +424,11 @@ export async function aggregateCountryData(
       euroFatprot: extractEuroFatprot(countryId, allTables),
       euroMilkPrice: extractEuroMilkPrice(countryId, allTables),
       euroCropPrice: extractEuroCropPrice(countryId, allTables),
+      // Agridata EU 乳制品 / 原料奶价格（仅 europe 有值）
+      agridataDairyPrices:
+        countryId === 'europe' ? extractAgridataDairyFromTables(allTables) : [],
+      agridataRawMilkPrices:
+        countryId === 'europe' ? extractAgridataRawMilkFromTables(allTables) : [],
 
       // ── 6 国补全 ──
       countryPrices: extractCountryPriceSeries(countryId, allTables),

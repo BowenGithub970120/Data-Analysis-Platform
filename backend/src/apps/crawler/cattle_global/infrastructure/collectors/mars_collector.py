@@ -33,7 +33,13 @@ class MARSCollector(BaseCollector):
         "mars_feedlot_cost",
         "mars_direct_slaughter",
         "mars_daily_summary",
+        "usda_weekly_meat_production",  # SJ_LS712 周度肉类产量报告
     ]
+
+    @property
+    def _incremental_column(self) -> str:
+        """MARS 表和 usda_weekly_meat_production 均使用 report_date 作为增量列。"""
+        return "report_date"
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 USDA MARS API 拉取最新数据并写入源 DB。

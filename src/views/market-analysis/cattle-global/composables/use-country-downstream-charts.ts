@@ -177,7 +177,7 @@ export function useCountryDownstreamCharts(
     MIDSTREAM_LABELS[s] || DAIRY_ANNUAL_LABELS[s] || DAIRY_SUPPLY_LABELS[s] || s
 
   const usaDairyMeta = { frequency: '年度', source: 'USDA', unit: '' }
-  const usaMeatMeta = { frequency: '年度', source: 'USDA', unit: '吨' }
+  const usaMeatMeta = { frequency: '年度', source: 'ABS', unit: '吨' }
 
   /** 当前选中的奶业图表 key */
   const currentDairyChart = ref<string>('')
@@ -344,7 +344,7 @@ export function useCountryDownstreamCharts(
     return usaDairyOptionMap.value.get(currentDairyChart.value) || null
   })
 
-  // ── D6：各州肉类产量 ──
+  // ── D6：澳大利亚各州牛肉产量 ──
   const usaStateMeatProdOption = computed(() => {
     const items = data().extended?.stateMeatProd
     if (!items?.length) return {}
@@ -355,7 +355,7 @@ export function useCountryDownstreamCharts(
     }
     return buildStackedBarChart(
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
-      { frequency: '年度', source: 'USDA', unit: '吨' }
+      { frequency: '年度', source: 'ABS', unit: '吨' }
     )
   })
 

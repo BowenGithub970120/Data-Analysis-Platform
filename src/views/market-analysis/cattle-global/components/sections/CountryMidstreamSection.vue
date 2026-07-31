@@ -94,29 +94,6 @@
     props.loading
   )
 
-  // EU 专属：Agridata 胴体价格多线图（S3 屠宰段，27 成员国）
-  const hasAgridataCarcassPrices = computed(
-    () => (props.data.extended?.agridataCarcassPrices?.length ?? 0) > 0
-  )
-  const agridataCarcassPricesOption = computed(() =>
-    buildMultiLineChart(props.data.extended?.agridataCarcassPrices ?? [], 'EU 胴体价格（Agridata）')
-  )
-  const agridataCarcassPricesMeta = {
-    frequency: '周度',
-    source: 'Agridata EU',
-    unit: '€/100Kg'
-  }
-
-  /** Agridata 胴体价格卡片（仅 EU 显示，插入在 eu1 之后） */
-  const agridataCarcassCard = computed(() => ({
-    k: 'eu_agridata_carcass',
-    has: props.countryId === 'europe' && hasAgridataCarcassPrices.value,
-    t: 'EU 胴体价格（Agridata）',
-    m: agridataCarcassPricesMeta,
-    h: '360px',
-    o: agridataCarcassPricesOption
-  }))
-
   // ── EU Tab 补全：USDA PSD 牛肉供需平衡表 ──
   const hasUsdaPsd = computed(() => !!props.data.extended?.usdaPsdBalanceSheet?.beef?.length)
   const usdaBeefOption = computed<EChartsCoreOption | null>(() => {
@@ -148,13 +125,13 @@
           unit: '千吨 CWE'
         }
       ],
-      'EU 牛肉供需平衡表 (USDA)'
+      'EU 牛肉供需平衡表'
     )
   })
   const usdaBeefCard = computed(() => ({
     k: 'eu_usda_beef',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
-    t: 'EU 牛肉供需平衡表 (USDA)',
+    t: 'EU 牛肉供需平衡表',
     m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千吨 CWE' },
     o: usdaBeefOption
   }))
@@ -186,13 +163,13 @@
           unit: '千头'
         }
       ],
-      'EU 活牛供需平衡表 (USDA)'
+      'EU 活牛供需平衡表'
     )
   })
   const usdaCattleCard = computed(() => ({
     k: 'eu_usda_cattle',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
-    t: 'EU 活牛供需平衡表 (USDA)',
+    t: 'EU 活牛供需平衡表',
     m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千头' },
     o: usdaCattleOption
   }))
@@ -228,13 +205,10 @@
     o: euroSlaughterByAgeOption
   }))
 
-  /** 在 eu1 之后插入 Agridata 胴体价格卡片的最终 cards 数组 */
+  /** EU Tab 补全：在 eu3 之后插入 USDA PSD 和 Eurostat 屠宰卡片 */
   const allCards = computed(() => {
     const base = cards.value
-    const idx = base.findIndex((c) => c.k === 'eu1')
-    if (idx === -1) return base
     const result = [...base]
-    result.splice(idx + 1, 0, agridataCarcassCard.value as any)
     // EU Tab 补全：在 eu3 之后插入 USDA PSD 和 Eurostat 屠宰卡片
     const eu3Idx = result.findIndex((c) => c.k === 'eu3')
     if (eu3Idx !== -1 && props.countryId === 'europe') {

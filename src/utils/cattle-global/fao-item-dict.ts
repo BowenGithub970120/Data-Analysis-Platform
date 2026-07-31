@@ -25,7 +25,14 @@ export const FAO_ITEM_DICT: Record<string, FaoItemDict> = {
   },
   'Meat of cattle, boneless (beef & veal)': { displayName: '去骨牛肉' },
   'Meat, Total': { displayName: '肉类总计' },
-  'Raw milk of cattle': { displayName: '生鲜牛奶' },
+  'Raw milk of cattle': { displayName: '牛原奶' },
+  'Live bovine animals': { displayName: '活牛' },
+  // ── FAO 价格指标 ──
+  'Producer Price (USD/tonne)': { displayName: '生产者价格（美元/吨）' },
+  'Producer Price (LCU/tonne)': { displayName: '生产者价格（本币/吨）' },
+  'Producer Price (SLC/tonne)': { displayName: '生产者价格（标准本币/吨）' },
+  'Producer Price Index (2014-2016 = 100)': { displayName: '生产者价格指数（2014-2016=100）' },
+  'Index Number': { displayName: '指数' },
   'Meat of pig with the bone, fresh or chilled': { displayName: '带骨猪肉(鲜冷)' },
   'Meat of pig with the bone, fresh or chilled (biological)': {
     displayName: '带骨猪肉(鲜冷,有机)'

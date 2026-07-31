@@ -252,17 +252,6 @@ export interface WeeklySlaughterBovinoItem {
   total: number
 }
 
-/** 乌拉圭周度屠宰（inac_weekly_slaughter_ovinos — 周度 5 品种）*/
-export interface WeeklySlaughterOvinoItem {
-  date: string
-  borregos: number
-  capones: number
-  carneros: number
-  corderos: number
-  ovejas: number
-  total: number
-}
-
 /** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
 export interface WeeklyDressingGraficoItem {
   date: string
@@ -417,8 +406,6 @@ export interface CountryAggregatedData {
     exportEvolucion: ExportEvolucionItem[]
     /** 农场产品价格多线（加拿大 statcan_farm_product_prices）*/
     farmPrices: FarmPriceSeries[]
-    /** 加拿大按头价值多线（statcan_livestock_value_per_head）*/
-    canadaLivestockValue: PriceSeries[]
     /** 加拿大饲料作物种植面积多线（statcan_crop_acreage 玉米/大豆）*/
     canadaCropAcreage: PriceSeries[]
     /** 加拿大种子压榨量多线（statcan_seed_crush 大豆/菜籽）*/
@@ -460,8 +447,6 @@ export interface CountryAggregatedData {
     monthlyWeightsBovinos: MonthlyWeightsBovinosItem[]
     /** URU 周度屠宰（inac_weekly_slaughter_bovinos）*/
     weeklySlaughterBovinos: WeeklySlaughterBovinoItem[]
-    /** URU 羊肉周度屠宰（inac_weekly_slaughter_ovinos）*/
-    weeklySlaughterOvinos: WeeklySlaughterOvinoItem[]
     /** URU 周度出肉率（inac_weekly_dressing_grafico）*/
     weeklyDressingGrafico: WeeklyDressingGraficoItem[]
     /** URU 年度屠宰按部门（3 表合一 1991-至今）*/
@@ -491,8 +476,6 @@ export interface CountryAggregatedData {
     usaPdsi: { date: string; state: string; value: number }[]
     /** Agridata EU 活牛价格（27 成员国堆积图，仅 europe 有值） */
     agridataLivePrices?: PriceSeries[]
-    /** Agridata EU 胴体价格（27 成员国堆积图，仅 europe 有值） */
-    agridataCarcassPrices?: PriceSeries[]
     /** Agridata EU 谷物价格（27 成员国堆积图，仅 europe 有值） */
     agridataCereals?: PriceSeries[]
     /** AMS LMR 活牛价格（仅 USA 有值） */
@@ -531,6 +514,10 @@ export interface CountryAggregatedData {
     euroMilkPrice?: PriceSeries[]
     /** EU 农作物价格指数（euro_crop_price，主要成员国多线） */
     euroCropPrice?: PriceSeries[]
+    /** Agridata EU 乳制品价格（按产品分组，每组含各成员国多线） */
+    agridataDairyPrices?: DairyProductGroup[]
+    /** Agridata EU 原料奶价格（按产品分组） */
+    agridataRawMilkPrices?: DairyProductGroup[]
     // ── 补全：日本 e-Stat 新增表可视化 ──
     /** 日本 e-Stat 屠宰量趋势（japan_estat_slaughter） */
     japanEstatSlaughter?: ProductionItem[]

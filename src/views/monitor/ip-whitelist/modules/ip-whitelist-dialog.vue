@@ -33,7 +33,7 @@
   import type { FormItem } from '@/components/core/forms/art-form/index.vue'
   import type { FormRules } from '@/utils/element'
   import { cloneDeep, isEmpty } from 'lodash-es'
-  import { addIPWhitelist, updateIPWhitelist, type IPWhitelistItem } from '@/api/auth/security'
+  import { ipWhitelistApi, type IPWhitelistItem } from '@/api/monitor/ip-whitelist'
 
   const emits = defineEmits(['success'])
 
@@ -130,14 +130,18 @@
         const { data } = form.value
 
         if (!isEdit.value) {
-          await addIPWhitelist({
-            ip_address: data.ip_address || data.ipAddress || '',
-            description: data.description,
-            enabled: data.enabled
+          await ipWhitelistApi.add({
+            ip_address: data.ip_address || '',
+            description: data.description || '',
+            enabled: data.enabled ?? true
           })
           ElMessage.success('添加成功')
         } else {
-          await updateIPWhitelist(data.id!, data)
+          await ipWhitelistApi.update(data.id!, {
+            ip_address: data.ip_address,
+            description: data.description,
+            enabled: data.enabled
+          })
           ElMessage.success('更新成功')
         }
         emits('success')

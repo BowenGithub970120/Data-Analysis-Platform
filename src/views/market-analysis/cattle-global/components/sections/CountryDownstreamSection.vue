@@ -56,7 +56,7 @@
     <!-- KR 韩牛等级分解（gradePrices） -->
     <ChartTableCard
       v-if="hasGradePrices"
-      title="韩牛等级价格趋势（KREI）"
+      title="韩牛等级价格趋势"
       :option="gradePricesOption ?? {}"
       :meta="gradePricesMeta"
       :loading="loading"
@@ -131,10 +131,10 @@
 
     <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
 
-    <!-- USA D6：各州肉类产量（usda_meat_supply — 当前仅澳洲有数据，USA 预留） -->
+    <!-- AUS D6：澳大利亚各州牛肉产量（aus_meat_prod_v2，ABS 数据源） -->
     <ChartTableCard
       v-if="data?.extended?.stateMeatProd?.length"
-      title="USA 各州肉类产量（按州堆叠）"
+      title="澳大利亚各州牛肉产量（按州堆叠）"
       :option="usaStateMeatProdOption"
       :meta="usaMeatMeta"
       :loading="loading"
@@ -143,7 +143,7 @@
     <!-- EU 专属：OECD EU-27 人均消费量 -->
     <ChartTableCard
       v-if="countryId === 'europe' && oecdConsumptionOption"
-      title="EU-27 人均牛肉消费量 (OECD-FAO)"
+      title="EU-27 人均牛肉消费量"
       :option="oecdConsumptionOption"
       :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
       :loading="loading"
@@ -215,7 +215,7 @@
       <!-- KR 韩牛等级分解（gradePrices） -->
       <ChartTableCard
         v-if="hasGradePrices"
-        title="韩牛等级价格趋势（KREI）"
+        title="韩牛等级价格趋势"
         :option="gradePricesOption ?? {}"
         :meta="gradePricesMeta"
         :loading="loading"
@@ -290,10 +290,10 @@
 
       <!-- USA D4/D5 已删除：与中游 A5(USA 奶业生产) 和 A6(USA 奶业状况) 重复 -->
 
-      <!-- USA D6：各州肉类产量（usda_meat_supply — 当前仅澳洲有数据，USA 预留） -->
+      <!-- AUS D6：澳大利亚各州牛肉产量（aus_meat_prod_v2，ABS 数据源） -->
       <ChartTableCard
         v-if="data?.extended?.stateMeatProd?.length"
-        title="USA 各州肉类产量（按州堆叠）"
+        title="澳大利亚各州牛肉产量（按州堆叠）"
         :option="usaStateMeatProdOption"
         :meta="usaMeatMeta"
         :loading="loading"
@@ -302,7 +302,7 @@
       <!-- EU 专属：OECD EU-27 人均消费量 -->
       <ChartTableCard
         v-if="countryId === 'europe' && oecdConsumptionOption"
-        title="EU-27 人均牛肉消费量 (OECD-FAO)"
+        title="EU-27 人均牛肉消费量"
         :option="oecdConsumptionOption"
         :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
         :loading="loading"
@@ -385,8 +385,8 @@
   // ── JP/KR 本国价格趋势 ──
   const hasCountryPrices = computed(() => (props.data.extended?.countryPrices?.length ?? 0) > 0)
   const countryPricesTitle = computed(() => {
-    if (props.countryId === 'japan') return '和牛胴体价格趋势（MAFF）'
-    if (props.countryId === 'korea') return '韩牛价格趋势（KREI）'
+    if (props.countryId === 'japan') return '和牛胴体价格趋势'
+    if (props.countryId === 'korea') return '韩牛价格趋势'
     return '本国价格趋势'
   })
   const countryPricesOption = computed(() =>
@@ -414,7 +414,7 @@
       data: g.data,
       unit: g.unit
     }))
-    return buildMultiLineChart(series, '韩牛等级价格趋势（KREI）')
+    return buildMultiLineChart(series, '韩牛等级价格趋势')
   })
   const gradePricesMeta = computed(() => {
     const grades = props.data.extended?.gradePrices

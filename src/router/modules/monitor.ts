@@ -74,18 +74,6 @@ export const monitorRoutes: AppRouteRecord = {
         keepAlive: true,
         authMark: 'monitor:cache'
       }
-    },
-    {
-      path: 'job',
-      name: 'MonitorJob',
-      component: '/monitor/job',
-      meta: {
-        title: 'menus.monitor.job',
-        icon: 'ri:timer-2-line',
-        keepAlive: true,
-        pageWrapperClass: 'is-full-width',
-        authMark: 'monitor:job'
-      }
     }
   ]
 }

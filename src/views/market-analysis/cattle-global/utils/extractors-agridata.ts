@@ -7,10 +7,9 @@
  *   - 输入：tables 字典（Record<string, any[]>）
  *   - 输出：PriceSeries[]（可直接传入 buildStackedLineChart / buildMultiLineChart）
  *
- * 三段映射（对应 PRD 要求）：
+ * 两段映射（对应 PRD 要求）：
  *   - S1 饲料段：extractAgridataCereals() — 谷物价格堆积图
  *   - S2 养殖段：extractAgridataLivePrices() — 活牛价格堆积图
- *   - S3 屠宰段：extractAgridataCarcassPrices() — 胴体价格堆积图
  */
 
 import type { PriceSeries, DairyProductGroup } from '@/types/cattle-global'
@@ -135,22 +134,6 @@ export function extractAgridataLivePrices(data: AgridataBeefPrice[]): PriceSerie
 }
 
 /**
- * 从 Agridata 牛肉价格数据中提取胴体价格。
- *
- * 对应 S3 屠宰段 —— CountryMidstreamSection 的价格多线图。
- *
- * 注：Agridata 仅 /api/beef/prices 提供牛只（live animals）价格，没有独立胴体
- *（carcasses）价格端点。当前数据集中不存在 carcasses 品类，因此本函数返回
- * 空数组。后续若接入欧盟其他胴体价格数据源，可在此扩展。
- *
- * @param data - Agridata 牛肉价格原始数据
- * @returns 当前恒为空数组
- */
-export function extractAgridataCarcassPrices(_data: AgridataBeefPrice[]): PriceSeries[] {
-  return []
-}
-
-/**
  * 从 Agridata 谷物价格数据中提取堆积图系列。
  *
  * 对应 S1 饲料段 —— ForageSection 的谷物价格堆积图。
@@ -235,19 +218,6 @@ export function extractAgridataCerealsByProduct(
 export function extractAgridataLivePricesFromTables(tables: Record<string, any[]>): PriceSeries[] {
   const rows = (tables['agridata_beef_prices'] ?? []) as AgridataBeefPrice[]
   return extractAgridataLivePrices(rows)
-}
-
-/**
- * 从 tables 字典中提取 Agridata 胴体价格。
- *
- * @param tables - fetchCountryTables 返回的 tables 字典
- * @returns PriceSeries 数组
- */
-export function extractAgridataCarcassPricesFromTables(
-  tables: Record<string, any[]>
-): PriceSeries[] {
-  const rows = (tables['agridata_beef_prices'] ?? []) as AgridataBeefPrice[]
-  return extractAgridataCarcassPrices(rows)
 }
 
 /**

@@ -20,7 +20,7 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "usda_wasde"
+SOURCE = "wasde"  # 与 collector source_name 一致
 
 # USDA WASDE 数据 API 端点
 WASDE_API_BASE = "https://api.usda.gov"

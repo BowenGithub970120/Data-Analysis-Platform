@@ -18,7 +18,7 @@
       <!-- EU 专属：Agridata 活牛价格堆积图（27 成员国）替代国际价格趋势 -->
       <ChartTableCard
         v-if="countryId === 'europe' && hasAgridataLivePrices"
-        title="EU 活牛价格（Agridata 周度）"
+        title="EU 活牛价格（周度）"
         :option="agridataLivePricesOption"
         :meta="agridataLivePricesMeta"
         :loading="loading"
@@ -27,7 +27,7 @@
       <!-- EU 专属：Eurostat 农产品价格指数 -->
       <ChartTableCard
         v-if="countryId === 'europe' && hasEuroPriceIndex"
-        title="EU 农产品价格指数 (Eurostat)"
+        title="EU 农产品价格指数"
         :option="euroPriceIndexOption"
         :meta="euroPriceIndexMeta"
         :loading="loading"
@@ -232,7 +232,7 @@
     () => (props.data.extended?.agridataLivePrices?.length ?? 0) > 0
   )
   const agridataLivePricesOption = computed(() =>
-    buildMultiLineChart(props.data.extended?.agridataLivePrices ?? [], 'EU 活牛价格（Agridata）')
+    buildMultiLineChart(props.data.extended?.agridataLivePrices ?? [], 'EU 活牛价格（周度）')
   )
   const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg' }
 
@@ -253,7 +253,7 @@
         .filter((d) => d.value !== 0 || periods.indexOf(d.date) === periods.length - 1),
       unit: 'Index'
     }))
-    return buildMultiLineChart(series, 'EU 农产品价格指数 (Eurostat)')
+    return buildMultiLineChart(series, 'EU 农产品价格指数')
   })
   const euroPriceIndexMeta = {
     frequency: '月度',

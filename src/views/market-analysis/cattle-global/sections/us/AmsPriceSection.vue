@@ -24,7 +24,7 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-      title="USDA 批发价格对比"
+      title="批发价格对比"
       :meta="{ frequency: '月度', source: 'USDA NASS', unit: '美元/单位' }"
       :option="chartOption"
       height="380px"

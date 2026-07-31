@@ -384,6 +384,20 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
                 logger.exception("MARS: LMR conversion failed: %s", exc)
                 total_errors += 1
 
+        # ━━ 阶段 4: SJ_LS712 周度肉类产量报告 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        # USDA AMS Market News 发布的 SJ_LS712 报告（Estimated Weekly Meat
+        # Production Under Federal Inspection），包含 3 周数据（当周、上周、
+        # 去年同期）。使用 INSERT OR REPLACE 按 week_ending 累积历史数据。
+        try:
+            sj_result = await _fetch_sj_ls712(conn)
+            total_inserted += sj_result["inserted"]
+            total_skipped += sj_result["skipped"]
+            total_errors += sj_result["errors"]
+            logger.info("MARS: SJ_LS712 fetch — inserted=%d", sj_result["inserted"])
+        except Exception as exc:
+            logger.exception("MARS: SJ_LS712 fetch failed: %s", exc)
+            total_errors += 1
+
         # 记录获取元数据
         try:
             last_date = get_last_date(conn, "mars_boxed_beef", "report_date")
@@ -1059,3 +1073,186 @@ def _fill_from_lmr_data(conn: sqlite3.Connection) -> dict[str, int]:
 
     conn.commit()
     return {"inserted": inserted, "skipped": skipped, "errors": errors}
+
+
+# ━━━ SJ_LS712 Weekly Meat Production ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+_SJ_LS712_DDL: str = """
+CREATE TABLE IF NOT EXISTS usda_weekly_meat_production (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    crawled_at TEXT,
+    week_ending TEXT NOT NULL,
+    report_date TEXT,
+    beef_million_lbs REAL,
+    pork_million_lbs REAL,
+    red_meat_total_million_lbs REAL,
+    cattle_slaughter_head INTEGER DEFAULT 0,
+    raw_report TEXT,
+    UNIQUE(week_ending)
+)
+"""
+
+
+def _migrate_sj_ls712_schema(conn: sqlite3.Connection) -> None:
+    """迁移旧表结构：添加 cattle_slaughter_head 列 + week_ending 唯一索引。
+
+    Args:
+        conn: SQLite 连接
+    """
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='usda_weekly_meat_production'"
+    )
+    if not cur.fetchone():
+        return  # 表不存在，由 DDL 创建
+
+    cur = conn.execute("PRAGMA table_info(usda_weekly_meat_production)")
+    cols = [r[1] for r in cur.fetchall()]
+
+    if "cattle_slaughter_head" not in cols:
+        conn.execute(
+            "ALTER TABLE usda_weekly_meat_production ADD COLUMN cattle_slaughter_head INTEGER DEFAULT 0"
+        )
+        logger.info("SJ_LS712: added cattle_slaughter_head column")
+
+    # 创建唯一索引（INSERT OR REPLACE 依赖此索引实现 UPSERT）
+    cur = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_weekly_week_ending'"
+    )
+    if not cur.fetchone():
+        conn.execute(
+            "CREATE UNIQUE INDEX idx_weekly_week_ending ON usda_weekly_meat_production(week_ending)"
+        )
+        logger.info("SJ_LS712: created unique index on week_ending")
+
+    conn.commit()
+
+
+async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
+    """获取 SJ_LS712 周度肉类产量报告并更新 usda_weekly_meat_production 表。
+
+    报告来源：USDA AMS Market News
+    URL: https://www.ams.usda.gov/mnreports/sj_ls712.txt
+    格式：纯文本，包含肉品产量表和屠宰头数表
+
+    每期报告包含 3 周数据（当周、上周、去年同期）。
+    使用 INSERT OR REPLACE 按 week_ending 去重，累积历史数据。
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    import re
+    from datetime import datetime
+
+    url = "https://www.ams.usda.gov/mnreports/sj_ls712.txt"
+    timeout = aiohttp.ClientTimeout(total=30)
+    headers: dict[str, str] = {
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "text/plain",
+    }
+
+    # 读取代理配置（中国大陆需代理访问 USDA）
+    proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
+
+    try:
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            async with session.get(url, proxy=proxy_url) as resp:
+                if resp.status != 200:
+                    logger.warning("SJ_LS712: HTTP %d, skipping", resp.status)
+                    return {"inserted": 0, "skipped": 0, "errors": 1}
+                raw_text: str = await resp.text()
+    except Exception as exc:
+        logger.warning("SJ_LS712: fetch failed: %s", exc)
+        return {"inserted": 0, "skipped": 0, "errors": 1}
+
+    if not raw_text or len(raw_text) < 100:
+        logger.warning("SJ_LS712: report too short (%d chars), skipping", len(raw_text))
+        return {"inserted": 0, "skipped": 0, "errors": 1}
+
+    # 解析报告日期（header 行： "Fri Jun 26, 2026"）
+    date_match = re.search(r"(\w{3})\s+(\d{1,2}),\s+(\d{4})", raw_text)
+    report_date: str = ""
+    if date_match:
+        report_date = f"{date_match.group(1)} {date_match.group(2)}, {date_match.group(3)}"
+
+    # 解析所有产量数据行（当周、上周、去年同期）
+    # 格式: "  25-Jul-26       467.3          1.1        486.9         1.9     957.2"
+    # YTD 行年份为 4 位（2026 YTD），不会匹配 \d{2} 模式
+    prod_pattern = re.compile(
+        r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)"
+    )
+
+    # 解析所有屠宰头数行
+    # 格式: "  25-Jul-26     528,000        5,000    2,268,000      32,000"
+    slaughter_pattern = re.compile(
+        r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)"
+    )
+
+    # 收集产量数据（报告中的第一行数据 = 当周 = 最新）
+    prod_map: dict[str, dict[str, float]] = {}
+    latest_week: str = ""
+    for m in prod_pattern.finditer(raw_text):
+        week_ending = m.group(1)
+        if not latest_week:
+            latest_week = week_ending  # 第一行是当周
+        prod_map[week_ending] = {
+            "beef": float(m.group(2)),
+            "pork": float(m.group(4)),
+            "total": float(m.group(6)),
+        }
+
+    # 收集屠宰头数
+    slaughter_map: dict[str, int] = {}
+    for m in slaughter_pattern.finditer(raw_text):
+        week_ending = m.group(1)
+        slaughter_map[week_ending] = int(m.group(2).replace(",", ""))
+
+    if not prod_map:
+        logger.warning("SJ_LS712: could not parse production data from report")
+        return {"inserted": 0, "skipped": 0, "errors": 1}
+
+    # 确保表存在并迁移旧 schema
+    conn.execute(_SJ_LS712_DDL)
+    _migrate_sj_ls712_schema(conn)
+
+    # UPSERT 每周数据（按 week_ending 去重，累积历史）
+    inserted = 0
+    now_iso = datetime.now().isoformat()
+
+    all_weeks = set(prod_map.keys()) | set(slaughter_map.keys())
+    for week in all_weeks:
+        prod = prod_map.get(week, {})
+        cattle_head = slaughter_map.get(week, 0)
+
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO usda_weekly_meat_production
+                (crawled_at, week_ending, report_date, beef_million_lbs,
+                 pork_million_lbs, red_meat_total_million_lbs,
+                 cattle_slaughter_head, raw_report)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                now_iso,
+                week,
+                report_date,
+                prod.get("beef", 0.0),
+                prod.get("pork", 0.0),
+                prod.get("total", 0.0),
+                cattle_head,
+                raw_text if week == latest_week else None,
+            ),
+        )
+        inserted += 1
+
+    conn.commit()
+
+    logger.info(
+        "SJ_LS712: upserted %d weeks into usda_weekly_meat_production "
+        "(latest week_ending=%s, beef=%.1fM lbs, total=%.1fM lbs)",
+        inserted,
+        latest_week,
+        prod_map.get(latest_week, {}).get("beef", 0.0),
+        prod_map.get(latest_week, {}).get("total", 0.0),
+    )
+    return {"inserted": inserted, "skipped": 0, "errors": 0}

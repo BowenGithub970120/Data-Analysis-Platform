@@ -14,11 +14,9 @@ import {
   transformCacheHitRate,
   transformDbQueryDuration,
   transformCircuitBreaker,
-  transformSystemResource,
   type HttpLatencyPoint,
   type DbQueryDurationPoint,
-  type CircuitBreakerState as PromCircuitBreaker,
-  type SystemResourceData as PromSysResource
+  type CircuitBreakerState as PromCircuitBreaker
 } from '@/api/monitor/prometheus'
 
 describe('api/monitor/prometheus transform*', () => {
@@ -107,20 +105,6 @@ describe('api/monitor/prometheus transform*', () => {
         }
       ]
       expect(transformCircuitBreaker(input)[0].lastFailureTime).toBeUndefined()
-    })
-  })
-
-  describe('transformSystemResource', () => {
-    it('should convert network_in/out + drop suffix', () => {
-      expect(
-        transformSystemResource({
-          cpu: 25,
-          memory: 60,
-          disk: 45,
-          network_in: 100,
-          network_out: 50
-        })
-      ).toEqual({ cpu: 25, memory: 60, disk: 45, networkIn: 100, networkOut: 50 })
     })
   })
 })

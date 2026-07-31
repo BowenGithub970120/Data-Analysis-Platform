@@ -614,7 +614,7 @@ export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
   {
     key: 'nass',
     chain: 'drought',
-    title: '美国牧场状况 (NASS)',
+    title: '美国牧场状况',
     defaultOpen: false,
     component: PdsiSection // fallback
   },

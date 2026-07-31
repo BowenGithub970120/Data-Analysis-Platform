@@ -135,7 +135,7 @@
   const gistempMonthlyOption = computed<EChartsCoreOption>(() =>
     buildMonthlyHeatmap(
       props.data.gistempMonthly,
-      'NASA GISTEMP 温度异常 (℃)',
+      '温度异常 (℃)',
       CLIMATE_META.gistempMonthly
     )
   )

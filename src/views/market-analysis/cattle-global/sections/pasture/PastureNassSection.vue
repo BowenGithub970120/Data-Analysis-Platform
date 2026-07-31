@@ -7,7 +7,7 @@
 <template>
   <ChainSection
     chain="drought"
-    title="美国牧场状况 (NASS)"
+    title="美国牧场状况"
     :count="1"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"

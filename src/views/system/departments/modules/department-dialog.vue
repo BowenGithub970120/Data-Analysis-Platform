@@ -38,7 +38,7 @@
     updateDepartment,
     fetchDepartmentsList,
     type Department
-  } from '@/api/system/monitor'
+  } from '@/api/system/department'
 
   const emits = defineEmits(['success'])
 

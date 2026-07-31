@@ -744,11 +744,14 @@ class SqlDataQueryRepository(DataQueryRepository):
 
             offset = (page - 1) * page_size
 
-            # 关键：按 end_date DESC 排序（保证 sample topN 拿到"最新"数据，而非插入序）
-            # 默认无 ORDER BY → SQLite 按 id ASC 返回 → 2013 数据先出来
+            # 日期列候选链：按优先级选择排序列，保证分页/sample 拿到最新数据
+            DATE_COLUMN_CANDIDATES = ("end_date", "date", "calendar_date", "time", "year")
             order_sql = ""
-            if "end_date" in columns:
-                order_sql = "ORDER BY end_date DESC"
+            for candidate in DATE_COLUMN_CANDIDATES:
+                if candidate in columns:
+                    safe_candidate = self._safe_column_name(columns, candidate)
+                    order_sql = f'ORDER BY "{safe_candidate}" DESC'
+                    break
 
             query = f'SELECT * FROM "{safe_table}" {where_sql} {order_sql} LIMIT ? OFFSET ?'
             params.extend([page_size, offset])

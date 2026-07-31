@@ -114,7 +114,7 @@ export function useProductionCards(
     o.push({
       k: 'a3',
       has: c('cattleFeeding'),
-      t: '育肥成本（High Plains）',
+      t: '育肥成本',
       m: M.USAF,
       h: '360px',
       o: computed(() =>
@@ -124,7 +124,7 @@ export function useProductionCards(
             data: s.data,
             unit: s.unit
           })),
-          '育肥成本（High Plains）'
+          '育肥成本'
         )
       )
     })

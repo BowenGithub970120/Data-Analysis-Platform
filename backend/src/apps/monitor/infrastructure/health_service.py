@@ -72,7 +72,7 @@ class HealthService:
     def check_scheduler(self) -> dict[str, Any]:
         """检查 APScheduler 状态"""
         try:
-            from backend.src.apps.scheduler.infrastructure.scheduler_engine import APSchedulerEngine
+            from backend.core.scheduler_engine import APSchedulerEngine
 
             engine = APSchedulerEngine.get_instance()
             if engine is None:

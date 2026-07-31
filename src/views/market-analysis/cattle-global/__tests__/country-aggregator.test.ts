@@ -72,7 +72,8 @@ vi.mock('@/utils/cattle-global/extractors-core', () => ({
   extractCategoryBreakdown: vi.fn(() => []),
   extractUKRetailPrices: vi.fn(() => []),
   extractUKDeadweightByDimension: vi.fn(() => []),
-  extractUKSlaughterByDimension: vi.fn(() => [])
+  extractUKSlaughterByDimension: vi.fn(() => []),
+  extractTradeByDimension: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/extractors-extended', () => ({
@@ -84,7 +85,6 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractExportByExporter: vi.fn(() => []),
   extractExportEvolucion: vi.fn(() => []),
   extractFarmPrices: vi.fn(() => []),
-  extractCanadaLivestockValue: vi.fn(() => []),
   extractCanadaCropAcreage: vi.fn(() => []),
   extractCanadaSeedCrush: vi.fn(() => []),
   extractDairyAnnual: vi.fn(() => []),
@@ -105,7 +105,6 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractSlaughterSerieFaena: vi.fn(() => []),
   extractMonthlyWeightsBovinos: vi.fn(() => []),
   extractWeeklySlaughterBovinos: vi.fn(() => []),
-  extractWeeklySlaughterOvinos: vi.fn(() => []),
   extractWeeklyDressingGrafico: vi.fn(() => []),
   extractAnnualSlaughterByDept: vi.fn(() => []),
   extractSlaughterByDeptPivot: vi.fn(() => []),
@@ -124,7 +123,8 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractEuroPriceIndex: vi.fn(() => []),
   extractEuroFatprot: vi.fn(() => []),
   extractEuroMilkPrice: vi.fn(() => []),
-  extractEuroCropPrice: vi.fn(() => [])
+  extractEuroCropPrice: vi.fn(() => []),
+  extractCanSlaughterByCategory: vi.fn(() => [])
 }))
 
 vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({
@@ -137,8 +137,9 @@ vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({
 // Mock Agridata EU 提取器（country-aggregator.ts 顶部导入了此模块）
 vi.mock('@/views/market-analysis/cattle-global/utils/extractors-agridata', () => ({
   extractAgridataLivePricesFromTables: vi.fn(() => []),
-  extractAgridataCarcassPricesFromTables: vi.fn(() => []),
-  extractAgridataCerealsFromTables: vi.fn(() => [])
+  extractAgridataCerealsFromTables: vi.fn(() => []),
+  extractAgridataDairyFromTables: vi.fn(() => []),
+  extractAgridataRawMilkFromTables: vi.fn(() => [])
 }))
 
 import { fetchCountryTables, fetchCrossSourceData } from '@/utils/cattle-global/fetcher'

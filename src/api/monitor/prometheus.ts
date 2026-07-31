@@ -48,21 +48,12 @@ export interface CircuitBreakerState {
   total_requests: number
 }
 
-export interface SystemResourceData {
-  cpu: number
-  memory: number
-  disk: number
-  network_in: number
-  network_out: number
-}
-
 export interface DashboardMetricsResponse {
   http_latency: HttpLatencyPoint[]
   slow_requests: SlowRequestPoint[]
   cache_hit_rate: CacheHitRatePoint[]
   db_query_duration: DbQueryDurationPoint[]
   circuit_breaker: CircuitBreakerState[]
-  system_resource: SystemResourceData
 }
 
 // ==================== API 函数 ====================
@@ -87,13 +78,6 @@ export async function fetchSlowRequests(limit: number = 10): Promise<SlowRequest
  */
 export async function fetchCircuitBreakerStatus(): Promise<CircuitBreakerState[]> {
   return api.get<CircuitBreakerState[]>('/circuit-breaker')
-}
-
-/**
- * 获取系统资源数据
- */
-export async function fetchSystemResources(): Promise<SystemResourceData> {
-  return api.get<SystemResourceData>('/system-resources')
 }
 
 // ==================== 数据转换 ====================
@@ -122,7 +106,13 @@ export function transformSlowRequests(data: SlowRequestPoint[]): Array<{
   count: number
   severity: 'warn' | 'error' | 'critical'
 }> {
-  return data
+  return data.map((item) => ({
+    endpoint: item.endpoint,
+    method: item.method,
+    duration: item.duration,
+    count: item.count,
+    severity: item.severity
+  }))
 }
 
 export function transformCacheHitRate(data: CacheHitRatePoint[]): Array<{
@@ -130,7 +120,11 @@ export function transformCacheHitRate(data: CacheHitRatePoint[]): Array<{
   memory: number
   redis: number
 }> {
-  return data
+  return data.map((item) => ({
+    timestamp: item.timestamp,
+    memory: item.memory,
+    redis: item.redis
+  }))
 }
 
 export function transformDbQueryDuration(data: DbQueryDurationPoint[]): Array<{
@@ -161,20 +155,4 @@ export function transformCircuitBreaker(data: CircuitBreakerState[]): Array<{
     lastFailureTime: item.last_failure_time ?? undefined,
     totalRequests: item.total_requests
   }))
-}
-
-export function transformSystemResource(data: SystemResourceData): {
-  cpu: number
-  memory: number
-  disk: number
-  networkIn: number
-  networkOut: number
-} {
-  return {
-    cpu: data.cpu,
-    memory: data.memory,
-    disk: data.disk,
-    networkIn: data.network_in,
-    networkOut: data.network_out
-  }
 }

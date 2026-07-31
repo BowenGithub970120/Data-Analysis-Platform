@@ -37,7 +37,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "us_drought_monitor"
+SOURCE = "us_drought"  # 与 collector source_name 一致
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

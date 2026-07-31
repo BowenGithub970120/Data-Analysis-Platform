@@ -249,7 +249,7 @@
 <template>
   <div class="oecd-meat-chart">
     <ChartTableCard
-      title="OECD-FAO 牛肉人均消费量"
+      title="牛肉人均消费量"
       :option="displayOption"
       :loading="loading || fetchingOecd"
       :error="displayError"

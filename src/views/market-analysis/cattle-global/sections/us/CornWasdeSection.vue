@@ -26,7 +26,7 @@
       <!-- 主图表：玉米 WASDE 供需预估 -->
       <ChartTableCard
         v-if="chartOption"
-        title="玉米 WASDE 供需预估"
+        title="玉米供需预估"
         :meta="{ frequency: '月度', source: 'USDA WASDE', unit: '百万蒲式耳' }"
         :option="chartOption"
         height="400px"

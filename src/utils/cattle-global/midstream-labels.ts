@@ -399,7 +399,43 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   // 5 国贸易维度（英文全称 → 中文，与 ISO 代码混用时统一翻译）
   Australia: '澳大利亚',
   Chile: '智利',
-  China: '中国'
+  China: '中国',
+  // ── 数据源标签（图表 tooltip/subtitle 中展示）──
+  'USDA FAS PS&D': '美国农业部 FAS PS&D',
+  'USDA FAS PSD': '美国农业部 FAS PSD',
+  'USDA NASS': '美国农业部 NASS',
+  'USDA NASS Quick Stats': '美国农业部 NASS Quick Stats',
+  'USDA ERS Feed Grains Yearbook': '美国农业部 ERS 饲料粮年鉴',
+  'USDA ERS Livestock, Dairy, and Poultry Outlook': '美国农业部 ERS 畜牧展望',
+  'ERA5-Land / SPEIbase': 'ERA5-Land / SPEIbase',
+  'ERA5-Land / Copernicus': 'ERA5-Land / 哥白尼',
+  'ERA5 / GFS': 'ERA5 / GFS',
+  'Open-Meteo / ERA5': 'Open-Meteo / ERA5',
+  'NOAA NCEI / USDA': 'NOAA NCEI / 美国农业部',
+  'Eurostat apro_mt_lscatl': 'Eurostat 屠宰统计',
+  'Eurostat apri_pi20_outa': 'Eurostat 价格指数',
+  'Eurostat agr_r_milkpr': 'Eurostat 牛奶价格',
+  'Eurostat apri_ap_crpouta': 'Eurostat 作物价格',
+  'Eurostat Comext DS-045409': 'Eurostat Comext 贸易',
+  'Defra/AHDB': 'Defra/AHDB',
+  'AHDB/ONS': 'AHDB/ONS',
+  // ── 加拿大/欧洲标签（图表 series name）──
+  'January 1 cattle inventory': '1月1日 牛存栏',
+  'Dollars per hundredweight': '加元/英担',
+  'CAD/cwt': 'CAD/英担',
+  'Dollars per kilolitre': '加元/千升',
+  'On all cattle operations': '全部养牛场',
+  'Total New Zealand': '新西兰总计',
+  'Euro area': '欧元区',
+  'Non dairy cows': '非奶用母牛',
+  'Bovine animals, less than 1 year old': '一岁以下牛',
+  'Feed wheat': '饲料小麦',
+  'Total general': '总计',
+  // ── USDA NASS 标签（图表 series name）──
+  'CATTLE, INCL CALVES - INVENTORY': '牛（含犊牛）- 存栏',
+  'ALL PRODUCTION PRACTICES': '全部生产方式',
+  'ALL UTILIZATION PRACTICES': '全部利用方式',
+  'SLAUGHTER, COMMERCIAL, FI': '商业屠宰（联邦检验）'
 }
 
 /** USDA 奶业年度 data_item 中英翻译 */

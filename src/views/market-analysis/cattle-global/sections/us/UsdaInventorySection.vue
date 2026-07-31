@@ -26,7 +26,7 @@
     <template v-else>
       <!-- 图1: 存栏总量趋势 -->
       <ChartTableCard
-        title="USDA 牛只存栏总量"
+        title="牛只存栏总量"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
         :option="inventoryTotalOption"
         height="380px"
@@ -36,7 +36,7 @@
       <!-- 图2: 存栏按类别堆叠 -->
       <ChartTableCard
         v-if="hasCategoryData"
-        title="USDA 存栏结构（按类别）"
+        title="存栏结构（按类别）"
         :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
         :option="inventoryByCategoryOption"
         height="380px"

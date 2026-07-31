@@ -179,3 +179,18 @@ data/training_locks/
 # Temp diagnostic scripts
 backend/diagnose_forecast_*.py
 test/
+
+# Root-level one-off temp scripts (underscore prefix)
+/_*.py
+/_*.js
+/_*.cjs
+
+# Audit reports (generated)
+/*audit*.md
+/*-audit*/
+/e2e-audit-report/
+/cattle-global-pagination-truncation_20260731.md
+
+# Temp run scripts
+/run-monitor-tests.ps1
+/run-tests.cjs

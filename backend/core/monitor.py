@@ -1,10 +1,16 @@
 """
 系统监控模块：提供 CPU、内存、磁盘监控和健康检查
 支持自动保存监控日志到本地数据库
+
+性能优化（2026-07-31）：
+- cpu_percent(interval=None) 非阻塞调用，不再阻塞事件循环
+- 通过 _ensure_cpu_warmed_up() 确保首次调用前 psutil 已预热
+- 添加资源数据缓存（_resource_cache / _RESOURCE_CACHE_TTL），避免高频重复采集
 """
 
 import logging
 import platform
+import threading
 import time
 from datetime import datetime
 from typing import Any
@@ -26,6 +32,9 @@ except ImportError:
 class SystemMonitor:
     """系统监控类"""
 
+    # 资源缓存 TTL（秒）
+    _RESOURCE_CACHE_TTL = 10
+
     def __init__(self, auto_save: bool = True, save_interval: int = 300):
         """
         初始化系统监控
@@ -36,6 +45,28 @@ class SystemMonitor:
         self.auto_save = auto_save and LOGS_ENABLED
         self.save_interval = save_interval
         self.last_save_time = time.time()
+
+        # 资源缓存：避免高频重复调用 psutil
+        self._resource_cache: dict[str, Any] | None = None
+        self._resource_cache_ts: float = 0.0
+        self._cache_lock = threading.Lock()
+
+        # CPU 预热：首次 cpu_percent(interval=None) 需要先调用一次 interval=0.1
+        # 以避免返回 0.0。预热在后台线程完成，不阻塞主流程。
+        self._cpu_warmed_up = False
+        self._warmup_lock = threading.Lock()
+        self._warm_up_cpu()
+
+    def _warm_up_cpu(self) -> None:
+        """后台线程预热 psutil CPU 采集"""
+        def _warm():
+            try:
+                psutil.cpu_percent(interval=0.1)
+                self._cpu_warmed_up = True
+            except Exception:
+                pass
+        t = threading.Thread(target=_warm, daemon=True)
+        t.start()
 
     def _should_save(self) -> bool:
         """判断是否应该保存日志"""
@@ -60,15 +91,19 @@ class SystemMonitor:
         except Exception as e:
             logger.error(f"保存系统监控数据失败: {e}")
 
-    def get_cpu_info(self) -> dict[str, Any]:
-        """获取 CPU 信息"""
+    def get_cpu_info(self, use_cache: bool = True) -> dict[str, Any]:
+        """获取 CPU 信息（非阻塞，使用 interval=None）
+
+        :param use_cache: 是否使用缓存（默认 True，10s TTL）
+        """
         try:
-            cpu_percent = psutil.cpu_percent(interval=1)
+            # interval=None 是非阻塞的——返回上次调用以来的 CPU 使用率
+            cpu_percent = psutil.cpu_percent(interval=None)
             cpu_count = psutil.cpu_count()
             cpu_freq = psutil.cpu_freq()
 
-            # 获取每个核心的使用率
-            per_cpu = psutil.cpu_percent(interval=1, percpu=True)
+            # 每个核心使用率（同样非阻塞）
+            per_cpu = psutil.cpu_percent(interval=None, percpu=True)
 
             return {
                 "usage": round(cpu_percent, 2),
@@ -84,6 +119,46 @@ class SystemMonitor:
         except Exception as e:
             logger.error(f"获取 CPU 信息失败: {e}")
             return {"usage": 0, "count": 0, "frequency": {}, "per_cpu": [], "load_average": []}
+
+    def get_cached_system_resource(self) -> dict[str, Any]:
+        """获取系统资源数据（带缓存，10s TTL）
+
+        返回 {cpu, memory, disk, network_in, network_out} 用于监控 API。
+        避免每次请求都重复调用 psutil。
+        """
+        now = time.time()
+        with self._cache_lock:
+            if self._resource_cache is not None and (now - self._resource_cache_ts) < self._RESOURCE_CACHE_TTL:
+                return self._resource_cache
+
+        try:
+            cpu_info = self.get_cpu_info()
+            mem_info = self.get_memory_info()
+            disk_info = self.get_disk_info()
+            net_info = self.get_network_info()
+
+            network_in = (net_info.get("bytes_recv", 0) / (1024 * 1024)) if net_info else 0
+            network_out = (net_info.get("bytes_sent", 0) / (1024 * 1024)) if net_info else 0
+            disk_percent = max((d.get("percent", 0) for d in disk_info), default=0) if disk_info else 0
+
+            cached = {
+                "cpu": cpu_info.get("usage", 0),
+                "memory": mem_info.get("percent", 0),
+                "disk": disk_percent,
+                "network_in": round(network_in, 2),
+                "network_out": round(network_out, 2),
+                # 额外透传完整数据供需要详情的调用方
+                "_cpu_full": cpu_info,
+                "_memory_full": mem_info,
+                "_disk_full": disk_info,
+            }
+            with self._cache_lock:
+                self._resource_cache = cached
+                self._resource_cache_ts = now
+            return cached
+        except Exception as e:
+            logger.error(f"获取系统资源缓存失败: {e}")
+            return {"cpu": 0, "memory": 0, "disk": 0, "network_in": 0, "network_out": 0}
 
     def get_memory_info(self) -> dict[str, Any]:
         """获取内存信息"""

@@ -26,7 +26,7 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-      title="牛肉供需展望（USDA ERS）"
+      title="牛肉供需展望"
       :meta="{
         frequency: '年度+季度',
         source: 'USDA ERS Livestock, Dairy, and Poultry Outlook',

@@ -32,7 +32,7 @@
   import { fetchOnlineUsersList, forceUserOffline, type OnlineUser } from '@/api/system/monitor'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import DictTag from '@/components/common/DictTag.vue'
-  import { ElMessageBox, ElTag } from 'element-plus'
+  import { ElMessageBox, ElMessage, ElTag } from 'element-plus'
   import type { TagProps } from '@/utils/element'
   import { type ColumnOption } from '@/types'
   import { formatWithDayjs } from '@/utils/time'
@@ -42,7 +42,7 @@
 
   const artTableRef = ref()
 
-  let form = ref({
+  const form = ref({
     user_email: '',
     status: ''
   })
@@ -155,11 +155,13 @@
 
       if (!result.data) {
         console.error('强制下线失败:', result.error)
+        ElMessage.error((result.error as { message?: string } | null)?.message || '强制下线失败，请稍后重试')
       }
     } catch (error) {
       // 用户取消操作或其他错误
       if (error !== 'cancel') {
         console.error('强制下线异常:', error)
+        ElMessage.error('操作异常，请稍后重试')
       }
     }
   }

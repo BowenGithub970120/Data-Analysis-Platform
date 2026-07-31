@@ -2,14 +2,17 @@
  * =============================================================================
  * IP 白名单服务
  * 职责：管理 IP 白名单，检查 IP 访问权限
+ *
+ * @deprecated 自 2026-07 起，IP 白名单的 CRUD 操作已迁移到后端 API。
+ *             请使用 src/api/monitor/ip-whitelist.ts 中的 ipWhitelistApi。
+ *             此服务仅保留 checkAccess() 用于路由守卫中的 IP 访问检查。
  * =============================================================================
  */
 
 import { supabase } from '@/plugins/supabase'
-import { getUser as getAuthUser } from '@/services/auth/auth-service'
 import { logger } from '@/utils/logger'
 import { RoleCode } from '@/config/supabase.config'
-import { ErrorHandler } from '@/utils/error-handler'
+import { authFetch } from '@/utils/http/auth-fetch'
 
 async function sha256(input: string): Promise<string> {
   const data = new TextEncoder().encode(input)
@@ -37,27 +40,24 @@ export interface IPWhitelistItem {
 }
 
 export class IPWhitelistService {
-  // 是否启用 IP 白名单检查
-  // 从数据库 system_configs 表读取配置
-  // 默认关闭，需要手动开启
   private enabled = false
   private configLoaded = false
 
+  private cache = new Map<string, { allowed: boolean; timestamp: number }>()
+  private readonly CACHE_DURATION = 5 * 60 * 1000 // 5分钟缓存
+
   /**
-   * 从数据库加载 IP 白名单配置
+   * 从后端 API 加载 IP 白名单配置
    */
   private async loadConfig(): Promise<void> {
     if (this.configLoaded) return
 
     try {
-      const { data, error } = await supabase
-        .from('system_configs')
-        .select('config_value')
-        .eq('config_key', 'ip_whitelist_config')
-        .maybeSingle()
-
-      if (data?.config_value) {
-        this.enabled = (data.config_value as { enabled: boolean }).enabled ?? false
+      const res = await authFetch('/api/v1/monitor/ip-whitelist/config')
+      if (res.ok) {
+        const json = await res.json()
+        const data = json?.data ?? json
+        this.enabled = data?.enabled ?? false
       }
       this.configLoaded = true
     } catch (error) {
@@ -65,8 +65,6 @@ export class IPWhitelistService {
       this.enabled = false
     }
   }
-  private cache = new Map<string, { allowed: boolean; timestamp: number }>()
-  private readonly CACHE_DURATION = 5 * 60 * 1000 // 5分钟缓存
 
   /**
    * 检查 IP 是否允许访问（带缓存）
@@ -84,7 +82,6 @@ export class IPWhitelistService {
     }
 
     // 检查缓存
-    // 对邮箱做 SHA-256 哈希后再拼接进缓存键，避免明文存储用户邮箱
     const cacheKey = `${ipAddress}:${await sha256(userEmail || '')}`
     const cached = this.cache.get(cacheKey)
     if (cached && Date.now() - cached.timestamp < this.CACHE_DURATION) {
@@ -105,28 +102,23 @@ export class IPWhitelistService {
         }
       }
 
-      // 2. 检查 IP 是否在白名单中
-      const { data, error } = await supabase
-        .from('ip_whitelist')
-        .select('*')
-        .eq('ip_address', ipAddress)
-        .eq('enabled', true)
-        .limit(1)
-
-      if (error) {
-        logger.error('IP白名单查询失败，默认拒绝访问（failClosed策略）', error)
-        // failClosed：查询失败时默认拒绝访问，防止攻击者通过制造数据库错误绕过白名单
+      // 2. 调用后端 API 检查 IP 是否在白名单中
+      const res = await authFetch(
+        `/api/v1/monitor/ip-whitelist/check?ip=${encodeURIComponent(ipAddress)}`
+      )
+      if (!res.ok) {
+        logger.error('IP白名单检查 API 调用失败，默认拒绝访问（failClosed策略）')
         return false
       }
+      const json = await res.json()
+      const data = json?.data ?? json
+      const isAllowed = data?.allowed ?? false
 
-      const isAllowed = data && data.length > 0
-      logger.debug('IP白名单检查结果', { isAllowed, count: data?.length || 0 })
-
+      logger.debug('IP白名单检查结果', { isAllowed })
       this.updateCache(cacheKey, isAllowed)
       return isAllowed
     } catch (error) {
       logger.error('IP白名单检查异常，默认拒绝访问（failClosed策略）', error)
-      // failClosed：出现异常时默认拒绝访问，安全优先
       return false
     }
   }
@@ -171,6 +163,7 @@ export class IPWhitelistService {
 
   /**
    * 启用 IP 白名单检查
+   * @deprecated 请使用 ipWhitelistApi.setConfig(true)
    */
   enable(): void {
     this.enabled = true
@@ -179,6 +172,7 @@ export class IPWhitelistService {
 
   /**
    * 禁用 IP 白名单检查
+   * @deprecated 请使用 ipWhitelistApi.setConfig(false)
    */
   disable(): void {
     this.enabled = false
@@ -186,7 +180,8 @@ export class IPWhitelistService {
   }
 
   /**
-   * 禁用 IP 白名单检查
+   * 获取 IP 白名单是否启用
+   * @deprecated 请使用 ipWhitelistApi.fetchConfig()
    */
   async isEnabled(): Promise<boolean> {
     await this.loadConfig()
@@ -194,16 +189,17 @@ export class IPWhitelistService {
   }
 
   /**
-   * 设置 IP 白名单开关状态（同步到数据库）
+   * 设置 IP 白名单开关状态
+   * @deprecated 请使用 ipWhitelistApi.setConfig(enabled)
    */
   async setEnabled(enabled: boolean): Promise<void> {
     try {
-      const { error } = await supabase.from('system_configs').upsert({
-        config_key: 'ip_whitelist_config',
-        config_value: { enabled }
+      const res = await authFetch('/api/v1/monitor/ip-whitelist/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled })
       })
-
-      if (error) throw error
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
 
       this.enabled = enabled
       this.configLoaded = true
@@ -212,156 +208,6 @@ export class IPWhitelistService {
     } catch (error) {
       logger.error('更新 IP 白名单配置失败', error)
       throw error
-    }
-  }
-
-  /**
-   * 获取 IP 白名单列表
-   */
-  async getList(params: {
-    ip_address?: string
-    enabled?: boolean
-    page?: number
-    pageSize?: number
-  }) {
-    try {
-      const { page = 1, pageSize = 20, ...filters } = params
-      const from = (page - 1) * pageSize
-      const to = from + pageSize - 1
-
-      let query = supabase
-        .from('ip_whitelist')
-        .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(from, to)
-
-      // 只有当 ip_address 有值且不为空字符串时才添加过滤
-      if (filters.ip_address && filters.ip_address.trim()) {
-        query = query.ilike('ip_address', `%${filters.ip_address}%`)
-      }
-
-      // 只有当 enabled 是明确的 true 或 false 时才添加过滤
-      if (
-        filters.enabled !== undefined &&
-        filters.enabled !== null &&
-        (filters.enabled as unknown) !== ''
-      ) {
-        query = query.eq('enabled', filters.enabled)
-      }
-
-      const { data, error, count } = await query
-
-      if (error) {
-        throw error
-      }
-
-      return {
-        records: data || [], // 使用 records 字段以匹配 useTable 的期望
-        total: count || 0,
-        current: page,
-        size: pageSize
-      }
-    } catch (error) {
-      const appError = ErrorHandler.handle(error)
-      logger.error('获取 IP 白名单失败', appError.message)
-      throw appError
-    }
-  }
-
-  /**
-   * 添加 IP 到白名单
-   */
-  async add(item: IPWhitelistItem): Promise<void> {
-    try {
-      const {
-        data: { user }
-      } = await getAuthUser()
-
-      const { error } = await supabase.from('ip_whitelist').insert({
-        ip_address: item.ip_address,
-        description: item.description,
-        enabled: item.enabled,
-        created_by: user?.id
-      })
-
-      if (error) {
-        throw error
-      }
-
-      this.clearCache()
-      logger.info('IP 已添加到白名单', item.ip_address)
-    } catch (error) {
-      const appError = ErrorHandler.handle(error)
-      logger.error('添加 IP 白名单失败', appError.message)
-      throw appError
-    }
-  }
-
-  /**
-   * 更新 IP 白名单
-   */
-  async update(id: string, item: IPWhitelistItem): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('ip_whitelist')
-        .update({
-          ip_address: item.ip_address,
-          description: item.description,
-          enabled: item.enabled,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', id)
-
-      if (error) {
-        throw error
-      }
-
-      this.clearCache()
-      logger.info('IP 白名单更新成功', id)
-    } catch (error) {
-      const appError = ErrorHandler.handle(error)
-      logger.error('更新 IP 白名单失败', appError.message)
-      throw appError
-    }
-  }
-
-  /**
-   * 删除 IP 白名单
-   */
-  async delete(id: string): Promise<void> {
-    try {
-      const { error } = await supabase.from('ip_whitelist').delete().eq('id', id)
-
-      if (error) {
-        throw error
-      }
-
-      this.clearCache()
-      logger.info('IP 白名单删除成功', id)
-    } catch (error) {
-      const appError = ErrorHandler.handle(error)
-      logger.error('删除 IP 白名单失败', appError.message)
-      throw appError
-    }
-  }
-
-  /**
-   * 批量删除 IP 白名单
-   */
-  async batchDelete(ids: string[]): Promise<void> {
-    try {
-      const { error } = await supabase.from('ip_whitelist').delete().in('id', ids)
-
-      if (error) {
-        throw error
-      }
-
-      this.clearCache()
-      logger.info('IP 白名单批量删除成功', ids.length)
-    } catch (error) {
-      const appError = ErrorHandler.handle(error)
-      logger.error('批量删除 IP 白名单失败', appError.message)
-      throw appError
     }
   }
 }

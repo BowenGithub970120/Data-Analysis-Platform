@@ -50,7 +50,7 @@
   type SwitchValue = string | number | boolean
   import IPWhitelistSearch from './modules/ip-whitelist-search.vue'
   import IPWhitelistDialog from './modules/ip-whitelist-dialog.vue'
-  import { ipWhitelistService, type IPWhitelistItem } from '@/services/auth/ip-whitelist-service'
+  import { ipWhitelistApi, type IPWhitelistItem } from '@/api/monitor/ip-whitelist'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import { ElMessageBox, ElSwitch, ElDivider } from 'element-plus'
   import { Plus } from '@element-plus/icons-vue'
@@ -67,7 +67,7 @@
 
   // 加载开关状态
   const loadWhitelistConfig = async () => {
-    whitelistEnabled.value = await ipWhitelistService.isEnabled()
+    whitelistEnabled.value = await ipWhitelistApi.fetchConfig().then(r => r.enabled)
   }
 
   // 切换开关
@@ -75,7 +75,7 @@
     const nextEnabled = enabled === true
     switchLoading.value = true
     try {
-      await ipWhitelistService.setEnabled(nextEnabled)
+      await ipWhitelistApi.setConfig(nextEnabled)
       ElMessage.success(nextEnabled ? 'IP 白名单已开启' : 'IP 白名单已关闭')
     } catch (error: unknown) {
       console.error('[index->nextEnabled] error:', error)
@@ -179,11 +179,11 @@
   const handleGetIPWhitelist = async (params?: IPWhitelistQueryParams) => {
     const { ip_address, enabled } = form.value
 
-    return await ipWhitelistService.getList({
+    return await ipWhitelistApi.fetchList({
       page: params?.page || 1,
-      pageSize: params?.pageSize || 20,
-      ip_address,
-      enabled
+      size: params?.pageSize || 20,
+      keyword: ip_address || undefined,
+      enabled: enabled !== undefined && enabled !== '' ? enabled : undefined
     })
   }
 
@@ -202,7 +202,7 @@
         cancelButtonText: '取消',
         type: 'warning'
       })
-      await ipWhitelistService.delete(row.id!)
+      await ipWhitelistApi.delete(row.id!)
       ElMessage.success('删除成功')
       await refreshData()
     } catch (error: unknown) {
@@ -213,7 +213,7 @@
 
   const handleToggleStatus = async (row: IPWhitelistItem, enabled: boolean) => {
     try {
-      await ipWhitelistService.update(row.id!, { ...row, enabled })
+      await ipWhitelistApi.update(row.id!, { enabled })
       ElMessage.success(enabled ? '已启用' : '已禁用')
       await refreshData()
     } catch (error: unknown) {

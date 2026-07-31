@@ -23,7 +23,7 @@
     :option="ndviChartOption"
     :loading="false"
     :meta="currentMetricMeta"
-    title="GEE 卫星多维环境指标"
+    title="卫星多维环境指标"
     badge="GEE NDVI"
   >
     <template #title-extra>

@@ -146,7 +146,7 @@
   import { useUserStore } from '@/store/modules/user'
   import { toRef } from 'vue'
   import { addUser, editUser, fetchGetEnableRoleList } from '@/api/system/system-manage'
-  import { fetchDepartmentsList, type Department } from '@/api/system/monitor'
+  import { fetchDepartmentsList, type Department } from '@/api/system/department'
 
   type UserListItem = Api.SystemManage.UserListItem
   type RoleListItem = Api.SystemManage.RoleListItem

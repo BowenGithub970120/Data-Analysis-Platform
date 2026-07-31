@@ -1,12 +1,13 @@
 /**
  * 宏观经济数据聚合器 (Global Dashboard MacroSection 用)
  *
- * 从 cattle_global.db 的 3 张表提取并转换为图表友好格式:
- *   - wb_pink_sheet → 世界银行大宗商品价格多折线图
- *   - imf_weo       → IMF GDP 柱状图
- *   - fas_gats_beef_trade → FAS 牛肉贸易流表格
+ * 数据分散在多个源 DB 中（非全部在 cattle_global.db）：
+ *   - wb_pink_sheet (cattle_climate.db)  → 世界银行大宗商品价格多折线图
+ *   - imf_weo (cattle_global.db)         → IMF GDP 柱状图
+ *   - fas_gats_beef_trade (cattle_usa.db) → FAS 牛肉贸易流表格
  *
  * 注意: oecd_meat_consumption 已由 OecdMeatConsumptionChart.vue 独立处理。
+ * MacroSection.vue 直接调用 extractFasGatsBeefTrade，不经过 aggregateMacroData。
  */
 
 import type {
@@ -16,8 +17,7 @@ import type {
   MacroImfSeries,
   MacroImfCountryData,
   MacroFasGatsRecord,
-  MacroFasGatsItem,
-  MacroData
+  MacroFasGatsItem
 } from '@/types/cattle-global/macro'
 
 // ── WB Pink Sheet 大宗商品价格 ──
@@ -113,23 +113,4 @@ export function extractFasGatsBeefTrade(records: MacroFasGatsRecord[]): MacroFas
       quantity_kg: r.quantity_kg ?? 0
     }))
     .sort((a, b) => b.year - a.year || b.value_usd - a.value_usd)
-}
-
-// ── 聚合入口 ──
-
-export function aggregateMacroData(rawData: {
-  wb_pink_sheet?: any[]
-  imf_weo?: any[]
-  fas_gats_beef_trade?: any[]
-}): MacroData {
-  const wbRaw = (rawData.wb_pink_sheet || []) as MacroCommodityRecord[]
-  const imfRaw = (rawData.imf_weo || []) as MacroImfRecord[]
-  const fasRaw = (rawData.fas_gats_beef_trade || []) as MacroFasGatsRecord[]
-
-  return {
-    wbPinkSheet: extractWbPinkSheet(wbRaw),
-    imfWeo: extractImfWeo(imfRaw),
-    fasGatsBeefTrade: extractFasGatsBeefTrade(fasRaw),
-    lastUpdate: new Date().toISOString()
-  }
 }

@@ -97,11 +97,22 @@ vi.mock('vue-router', () => ({
 // ── Mock API ──────────────────────────────────────────────────────────────────
 vi.mock('@/api/monitor/cache', () => ({
   default: {
-    getStats: vi.fn(async () => null),
-    getKeys: vi.fn(async () => ({ list: [], total: 0 })),
+    fetchStats: vi.fn(async () => ({
+      enabled: true,
+      l1: { size: 100, max_size: 1000, hit_count: 950, miss_count: 50, hit_rate: 95 },
+      l2: { available: true, size: 200, hit_count: 180, miss_count: 20, fresh_fills: 10 }
+    })),
+    fetchKeys: vi.fn(async () => ({
+      items: [{ key: 'test:key1', type: 'str', value: 'hello', size: 5 }],
+      total: 1,
+      page: 1,
+      page_size: 50
+    })),
     deleteKey: vi.fn(),
-    clearNamespace: vi.fn(),
-    getValue: vi.fn(async () => '')
+    clearAll: vi.fn(),
+    deleteNamespace: vi.fn(),
+    fetchKeyValue: vi.fn(async () => ({ key: 'test', type: 'str', value: 'data' })),
+    setKeyValue: vi.fn()
   },
   CacheStats: {},
   CacheKeyItem: {}
