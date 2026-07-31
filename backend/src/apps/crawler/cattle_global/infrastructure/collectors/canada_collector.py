@@ -1,6 +1,6 @@
 """Canada 数据采集器。
 
-数据来源：Statistics Canada / AAFC 公开数据。
+数据来源：Statistics Canada 公开数据。
 采集方式：StatCan CSV 下载 → 源 DB → 增量同步到目标 DB。
 """
 
@@ -18,15 +18,13 @@ logger = logging.getLogger(__name__)
 class CanadaCollector(BaseCollector):
     """加拿大牛肉产业数据采集器。
 
-    采集 Statistics Canada 存栏量、屠宰量、进出口数据，
-    以及 AAFC 价格和市场报告等。
+    采集 Statistics Canada 存栏量、屠宰量、进出口数据等。
     """
 
     source_name: str = "canada"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
 
     _TABLES: list[str] = [
-        "aafc_supply_glance",
         "statcan_cattle_inventory",
         "statcan_cattle_supply_disp",
         "statcan_crop_acreage",
@@ -36,6 +34,8 @@ class CanadaCollector(BaseCollector):
         "statcan_livestock_value_per_head",
         "statcan_seed_crush",
         "statcan_sheep_supply_disp",
+        "canada_federal_slaughter_weekly",
+        "canada_federal_slaughter_monthly",
     ]
     # NOTE: 2026-07-09 清理：删除 statcan_greenhouse_ops / statcan_greenhouse_plants
     # 原因：花卉/盆栽产业统计与肉牛产业链零关系，纯噪声数据
@@ -46,9 +46,8 @@ class CanadaCollector(BaseCollector):
     # statcan_livestock_farm_output (1920-2024)
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 StatCan + AAFC 下载数据并写入源 DB。"""
+        """从 StatCan 下载数据并写入源 DB。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import (
-            fetch_aafc_supply_glance,
             fetch_canada,
         )
 
@@ -66,14 +65,17 @@ class CanadaCollector(BaseCollector):
             logger.exception("StatCan fetch failed: %s", e)
             total_errors += 1
 
-        # AAFC Supply Glance
+        # AAFC Slaughter (公开 HTTP，无需 VPN)
         try:
-            result = await fetch_aafc_supply_glance(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
+            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_slaughter_adapter import (
+                fetch_slaughter_csv,
+            )
+
+            result = await fetch_slaughter_csv(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted_weekly"] + result["inserted_monthly"]
             total_errors += result["errors"]
         except Exception as e:
-            logger.exception("AAFC Supply Glance fetch failed: %s", e)
+            logger.exception("AAFC Slaughter fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(
