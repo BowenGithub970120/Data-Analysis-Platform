@@ -20,13 +20,16 @@ class TransientError(Exception):
 
 
 class HttpClient:
-    """异步 HTTP 客户端，支持自动重试 + 请求间隔限速。
+    """异步 HTTP 客户端，支持自动重试 + 请求间隔限速 + 代理。
 
     Usage:
         client = HttpClient(delay=1.0, max_retries=5, timeout=30)
         data = await client.get_json("https://api.example.com/data")
         text = await client.get_text("https://example.com/page")
         raw  = await client.get_bytes("https://example.com/file.csv")
+
+        # 使用代理（从环境变量读取）
+        client = HttpClient(delay=2.0, proxy=os.environ.get("PROXY_HTTP"))
 
     会话管理：内部复用同一个 ClientSession 以提高效率。
     调用方在完成所有请求后应调用 await client.close() 释放资源。
@@ -39,12 +42,14 @@ class HttpClient:
         timeout: float = 30,
         user_agent: str = "cattle-global/1.0",
         extra_headers: dict | None = None,
+        proxy: str | None = None,
     ) -> None:
         self.delay = delay
         self.max_retries = max_retries
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.user_agent = user_agent
         self.extra_headers = extra_headers or {}
+        self._proxy: str | None = proxy
         self._session: aiohttp.ClientSession | None = None
         self._headers: dict | None = None
 
@@ -117,11 +122,11 @@ class HttpClient:
             session = await self._ensure_session()
             try:
                 if method == "GET":
-                    async with session.get(url, params=params) as r:
+                    async with session.get(url, params=params, proxy=self._proxy) as r:
                         await self._check_status(r, url)
                         body = await self._read_body(r, as_text, as_json, as_bytes)
                 elif method == "POST":
-                    async with session.post(url, params=params, json=json_body) as r:
+                    async with session.post(url, params=params, json=json_body, proxy=self._proxy) as r:
                         await self._check_status(r, url)
                         body = await self._read_body(r, as_text, as_json, as_bytes)
                 else:

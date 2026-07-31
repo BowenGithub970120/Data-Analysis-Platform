@@ -23,6 +23,12 @@ from pathlib import Path
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    should_skip_api_call,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "usa"
@@ -131,6 +137,20 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
         )
     """)
     conn.commit()
+
+    # ── 增量检查：12 小时内已获取则整体跳过（已有文件级去重作为兜底）──
+    if not full_refresh:
+        try:
+            if should_skip_api_call(conn, "usa_adapter", min_interval_hours=12):
+                logger.info("USDA: skipped due to recent fetch (< 12h)")
+                conn.close()
+                return {
+                    "inserted": 0,
+                    "skipped": len(ERS_FILES) + len(NASS_FILES),
+                    "errors": 0,
+                }
+        except Exception as exc:
+            logger.debug("USDA: should_skip_api_call error, fallback to full fetch: %s", exc)
 
     timeout = aiohttp.ClientTimeout(total=120)
     headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://www.ers.usda.gov/"}
@@ -268,6 +288,12 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                         total_skipped += 1
 
     finally:
+        # ── 记录获取元数据 ──
+        try:
+            _meta_last_date = get_last_date(conn, "_downloaded_files", "downloaded_at")
+            record_fetch_meta(conn, "usa_adapter", last_date=_meta_last_date)
+        except Exception as exc:
+            logger.debug("USDA: record_fetch_meta failed: %s", exc)
         conn.close()
 
     logger.info(

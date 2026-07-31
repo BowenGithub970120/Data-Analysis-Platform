@@ -29,7 +29,15 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
+
+SOURCE = "us_drought_monitor"
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -69,14 +77,28 @@ CREATE TABLE IF NOT EXISTS us_drought_monitor (
 # ━━━ API 参数构建 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _build_api_params() -> dict[str, str]:
+def _build_api_params(
+    conn: sqlite3.Connection | None = None,
+    full_refresh: bool = False,
+) -> dict[str, str]:
     """构建 Drought Monitor API 请求参数。
 
     动态生成日期范围：2000-01-01 到当前月份最后一天。
+    增量模式下从上次最后获取的周开始日期开始。
     """
     now = datetime.now()
     end_date = now.strftime("%m/%d/%Y")
     start_date = "1/1/2000"
+
+    # 增量：如果有上次数据，从上次最后周开始日期获取
+    if conn is not None and not full_refresh:
+        last_date = get_last_date(conn, "us_drought_monitor", "week_start")
+        if last_date:
+            try:
+                dt = datetime.strptime(last_date, "%Y-%m-%d")
+                start_date = f"{dt.month}/{dt.day}/{dt.year}"
+            except ValueError:
+                pass
 
     return {
         "aoi": "us",
@@ -86,9 +108,12 @@ def _build_api_params() -> dict[str, str]:
     }
 
 
-def _build_api_url() -> str:
+def _build_api_url(
+    conn: sqlite3.Connection | None = None,
+    full_refresh: bool = False,
+) -> str:
     """构建完整的 API URL（含查询参数）。"""
-    params = _build_api_params()
+    params = _build_api_params(conn, full_refresh)
     # 手动拼接 URL，保持可读性
     query_parts = [f"{k}={v}" for k, v in params.items()]
     return US_DROUGHT_API_URL + "?" + "&".join(query_parts)
@@ -126,10 +151,16 @@ async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> d
         conn.execute(_US_DROUGHT_MONITOR_DDL)
         conn.commit()
 
+        # 增量检查：6h 间隔跳过
+        if not full_refresh:
+            if should_skip_api_call(conn, SOURCE, min_interval_hours=6):
+                logger.info("US Drought: skipped — within 6h interval")
+                return {"inserted": 0, "skipped": 1, "errors": 0}
+
         timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
         headers = {"User-Agent": "cattle-global/1.0 (data collection bot)"}
 
-        api_url = _build_api_url()
+        api_url = _build_api_url(conn, full_refresh)
         logger.info("US Drought: fetching from REST API: %s...", api_url[:120])
 
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
@@ -167,6 +198,15 @@ async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> d
             total_inserted += inserted
             total_skipped += skipped
             total_errors += errors
+
+        # 记录获取元数据
+        try:
+            last_date = get_last_date(conn, "us_drought_monitor", "week_start")
+            cur = conn.execute("SELECT COUNT(*) FROM us_drought_monitor")
+            row_count = cur.fetchone()[0]
+            record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
+        except Exception as exc:
+            logger.debug("US Drought: record_fetch_meta error: %s", exc)
 
     finally:
         conn.close()

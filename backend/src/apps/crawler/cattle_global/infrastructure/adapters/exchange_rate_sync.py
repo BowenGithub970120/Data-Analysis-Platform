@@ -18,6 +18,11 @@ import sqlite3
 from pathlib import Path
 
 from backend.core.config import settings
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_year,
+    record_fetch_meta,
+    today_str,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,14 +36,18 @@ CREATE TABLE IF NOT EXISTS exchange_rate (
 """
 
 
-def sync_exchange_rates(target_db_path: str | Path) -> dict:
+def sync_exchange_rates(target_db_path: str | Path, full_refresh: bool = False) -> dict:
     """从 market_prices.db 同步年度汇率到目标 DB。
 
     读取 mooket_macro_data 表中 factor_name 含「美元」「人民币」「汇率」
     或「USDCNY」的日度数据，按年份取均值后 upsert。
 
+    增量策略：查询 exchange_rate 表已有 MAX(year)，若当前年份 <= last_year
+    则直接返回；否则仅写入 > last_year 的年份。full_refresh=True 时跳过增量检查。
+
     Args:
         target_db_path: 目标 DB 路径（cattle_usa.db）
+        full_refresh: 是否全量刷新（跳过增量检查）
 
     Returns:
         {"synced": int, "skipped": int, "errors": int}
@@ -100,6 +109,45 @@ def sync_exchange_rates(target_db_path: str | Path) -> dict:
     try:
         conn.execute(_DDL)
 
+        # ── 增量检查：查询已有 MAX(year) ──
+        last_year: int | None = None
+        if not full_refresh:
+            try:
+                last_year = get_last_year(conn, "exchange_rate", "year")
+            except Exception:
+                last_year = None
+
+        current_year = int(today_str()[:4])
+
+        # 当前年份 <= last_year，说明已是最新，直接返回
+        if not full_refresh and last_year is not None and current_year <= last_year:
+            logger.info(
+                "Exchange rate sync: already up to year %d (current %d), skipping",
+                last_year, current_year,
+            )
+            try:
+                record_fetch_meta(conn, "exchange_rate_sync", last_date=str(last_year))
+            except Exception as exc:
+                logger.debug("Exchange rate sync: record_fetch_meta failed: %s", exc)
+            return {"synced": 0, "skipped": len(year_rates), "errors": 0}
+
+        # 仅处理 > last_year 的年份
+        skipped_years = 0
+        if not full_refresh and last_year is not None:
+            pending_years = {y: r for y, r in year_rates.items() if y > last_year}
+            skipped_years = len(year_rates) - len(pending_years)
+            if not pending_years:
+                logger.info(
+                    "Exchange rate sync: no new years after %d, skipping",
+                    last_year,
+                )
+                try:
+                    record_fetch_meta(conn, "exchange_rate_sync", last_date=str(last_year))
+                except Exception as exc:
+                    logger.debug("Exchange rate sync: record_fetch_meta failed: %s", exc)
+                return {"synced": 0, "skipped": skipped_years, "errors": 0}
+            year_rates = pending_years
+
         synced = 0
         for year, rates in sorted(year_rates.items()):
             avg_rate = round(sum(rates) / len(rates), 4)
@@ -122,7 +170,12 @@ def sync_exchange_rates(target_db_path: str | Path) -> dict:
             min(year_rates),
             max(year_rates),
         )
-        return {"synced": synced, "skipped": 0, "errors": 0}
+        try:
+            _meta_last_year = max(year_rates) if year_rates else (last_year or current_year)
+            record_fetch_meta(conn, "exchange_rate_sync", last_date=str(_meta_last_year))
+        except Exception as exc:
+            logger.debug("Exchange rate sync: record_fetch_meta failed: %s", exc)
+        return {"synced": synced, "skipped": skipped_years, "errors": 0}
 
     except Exception as exc:
         logger.error("Exchange rate sync: failed to write to target DB: %s", exc)

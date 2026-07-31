@@ -28,6 +28,13 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_year,
+    record_fetch_meta,
+    should_skip_api_call,
+    today_str,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -106,6 +113,21 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
         conn.execute(_IMF_WEO_DDL)
         conn.commit()
 
+        # 增量检查：IMF WEO 每年更新 2 次（4月/10月），12小时内不重复获取
+        if not full_refresh:
+            try:
+                last_year = get_last_year(conn, "imf_weo", "year")
+                current_year = int(today_str()[:4])
+                if last_year is not None and current_year <= last_year:
+                    if should_skip_api_call(conn, "imf_weo", min_interval_hours=12):
+                        logger.info(
+                            "IMF WEO: skipped (last_year=%d, current_year=%d, fetched within 12h)",
+                            last_year, current_year,
+                        )
+                        return {"inserted": 0, "skipped": 1, "errors": 0}
+            except Exception as exc:
+                logger.debug("IMF WEO: incremental check failed (%s), falling back to full fetch", exc)
+
         # 获取代理配置
         from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
         _load_env()
@@ -154,6 +176,19 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
                 except Exception as exc:
                     logger.exception("IMF WEO %s: unexpected error: %s", indicator_code, exc)
                     total_errors += 1
+
+        # 记录获取元数据
+        try:
+            last_year = get_last_year(conn, "imf_weo", "year")
+            row_count = conn.execute("SELECT COUNT(*) FROM imf_weo").fetchone()[0]
+            record_fetch_meta(
+                conn,
+                "imf_weo",
+                last_date=str(last_year) if last_year is not None else None,
+                row_count=row_count,
+            )
+        except Exception as exc:
+            logger.debug("IMF WEO: record_fetch_meta failed: %s", exc)
 
     finally:
         conn.close()

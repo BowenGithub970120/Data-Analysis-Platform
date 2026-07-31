@@ -174,6 +174,7 @@ class CrawlerProcessService:
         wechat_price = CrawlerProcessService._get_wechat_price_stats()
         wechat_miniapp = CrawlerProcessService._get_wechat_miniapp_stats()
         niuxiaohao = CrawlerProcessService._get_niuxiaohao_stats()
+        aafc_news = CrawlerProcessService._get_aafc_news_stats()
         return {
             "roujiaosuo": rj,
             "beeftochina": btc,
@@ -182,6 +183,7 @@ class CrawlerProcessService:
             "wechat_price": wechat_price,
             "wechat_miniapp": wechat_miniapp,
             "niuxiaohao": niuxiaohao,
+            "aafc_news": aafc_news,
         }
 
     @staticmethod
@@ -203,6 +205,8 @@ class CrawlerProcessService:
             return CrawlerProcessService._get_wechat_miniapp_stats()
         elif name == "niuxiaohao":
             return CrawlerProcessService._get_niuxiaohao_stats()
+        elif name == "aafc_news":
+            return CrawlerProcessService._get_aafc_news_stats()
         else:
             return CrawlerProcessService._get_wechat_price_stats()
 
@@ -293,6 +297,8 @@ class CrawlerProcessService:
                 start_date=kwargs.get("start_date", ""),
                 end_date=kwargs.get("end_date", ""),
             )
+        elif name == "aafc_news":
+            ok = crawler_scheduler.start_aafc_news()
         else:
             return False, f"未知爬虫名称: {name}"
 
@@ -319,6 +325,8 @@ class CrawlerProcessService:
             crawler_scheduler.stop_niuxiaohao()
         elif name == "wechat_price":
             crawler_scheduler.stop_wechat_price()
+        elif name == "aafc_news":
+            crawler_scheduler.stop_aafc_news()
 
     @staticmethod
     def _get_mooket_stats() -> dict:
@@ -375,6 +383,28 @@ class CrawlerProcessService:
             }
         except Exception:
             logger.exception("Unexpected error in services")
+
+            return {"total": 0, "today": 0, "last_update": None}
+
+    @staticmethod
+    def _get_aafc_news_stats() -> dict:
+        """获取 AAFC 资讯采集统计（存入 articles 表，source='AAFC'）"""
+        try:
+            from backend.core.config import settings
+
+            conn = sqlite3.connect(str(settings.DB_DIR_APP / "beef.db"), timeout=30)
+            total = conn.execute("SELECT COUNT(*) FROM articles WHERE source = ?", ("AAFC",)).fetchone()[0]
+            conn.close()
+            from backend.crawlers.scheduler import crawler_scheduler
+
+            status = crawler_scheduler.get_status("aafc_news")
+            return {
+                "total": total,
+                "today": 0,
+                "last_update": status.get("last_run"),
+            }
+        except Exception:
+            logger.exception("Suppressed error in services")
 
             return {"total": 0, "today": 0, "last_update": None}
 

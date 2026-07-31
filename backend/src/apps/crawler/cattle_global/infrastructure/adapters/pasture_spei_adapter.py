@@ -22,6 +22,12 @@ import logging
 import math
 import sqlite3
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_year,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "pasture_spei"
@@ -78,6 +84,32 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
         logger.warning("SPEI: pasture_weather_monthly is empty, run PastureWeather first")
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
+
+    # 增量检查：SPEI 是月频计算，24h 间隔跳过
+    if not full_refresh:
+        if should_skip_api_call(conn, SOURCE, min_interval_hours=24):
+            logger.info("SPEI: skipped — within 24h interval")
+            conn.close()
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+        # 检查 SPEI 是否已是最新（与 pasture_weather_monthly 最新月份对比）
+        try:
+            last_spei_year = get_last_year(conn, "pasture_spei", "year")
+            if last_spei_year:
+                cur = conn.execute(
+                    "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_spei"
+                )
+                last_spei_ym = cur.fetchone()[0]
+                cur = conn.execute(
+                    "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_weather_monthly"
+                )
+                last_weather_ym = cur.fetchone()[0]
+                if last_spei_ym and last_weather_ym and last_spei_ym >= last_weather_ym:
+                    logger.info("SPEI: already up to date (%s), skipping", last_spei_ym)
+                    record_fetch_meta(conn, SOURCE, last_date=f"{last_spei_ym}-01")
+                    conn.close()
+                    return {"inserted": 0, "skipped": 1, "errors": 0}
+        except Exception as exc:
+            logger.debug("SPEI: incremental check error: %s", exc)
 
     for region, lat in REGION_LAT.items():
         try:
@@ -144,6 +176,23 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
         except Exception as exc:
             logger.error("SPEI %s: %s", region, exc)
             total_errors += 1
+
+    # 记录获取元数据
+    try:
+        last_spei_year = get_last_year(conn, "pasture_spei", "year")
+        if last_spei_year:
+            cur = conn.execute(
+                "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_spei"
+            )
+            last_ym = cur.fetchone()[0]
+            last_date = f"{last_ym}-01" if last_ym else None
+        else:
+            last_date = None
+        cur = conn.execute("SELECT COUNT(*) FROM pasture_spei")
+        row_count = cur.fetchone()[0]
+        record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
+    except Exception as exc:
+        logger.debug("SPEI: record_fetch_meta error: %s", exc)
 
     conn.close()
 

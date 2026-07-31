@@ -30,16 +30,26 @@ import sqlite3
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
 
 logger = logging.getLogger(__name__)
+
+SOURCE = "agridata"
 
 AGRI_DATA_BASE_URL = "https://api.tech.ec.europa.eu/agrifood"
 
 # 默认请求间隔（秒），避免触发限流
 DEFAULT_DELAY = 2.0
 
-# 429 限流最大重试次数
-MAX_RATE_LIMIT_RETRIES = 5
+# 429 限流最大重试次数（10 轮，配合 5min 降级等待覆盖更长恢复窗口）
+MAX_RATE_LIMIT_RETRIES = 10
+
+# 429 降级阈值：连续 429 超过此轮数后，等待间隔从指数退避切换为 5min 固定等待
+_RATE_LIMIT_DEGRADE_THRESHOLD = 3
 
 
 def _get_conflict_columns(conn: sqlite3.Connection, table_name: str) -> list[str] | None:
@@ -231,10 +241,28 @@ class AgridataAdapter:
                 conn.commit()
                 logger.info("Agridata: full refresh — cleared table '%s'", table_name)
 
+            # 增量检查：12h 间隔跳过
+            if not full_refresh:
+                if should_skip_api_call(conn, SOURCE, min_interval_hours=12):
+                    logger.info("Agridata: skipped — within 12h interval (table='%s')", table_name)
+                    return {"inserted": 0, "skipped": 1, "errors": 0}
+
+            # 增量模式下使用已有数据的最新日期作为 beginDate
+            begin_date_api = "01/01/2010"
+            if not full_refresh:
+                last_date = get_last_date(conn, table_name, "begin_date")
+                if last_date:
+                    try:
+                        parts = last_date.split("-")
+                        if len(parts) == 3:
+                            begin_date_api = f"{parts[2]}/{parts[1]}/{parts[0]}"
+                    except Exception:
+                        pass
+
             while True:
                 params: dict[str, Any] = {
                     "page": page,
-                    "beginDate": "01/01/2010",
+                    "beginDate": begin_date_api,
                     "endDate": "01/07/2026",
                 }
 
@@ -299,6 +327,15 @@ class AgridataAdapter:
                 page += 1
                 await asyncio.sleep(DEFAULT_DELAY)
 
+            # 记录获取元数据
+            try:
+                last_date = get_last_date(conn, table_name, "begin_date")
+                cur = conn.execute(f'SELECT COUNT(*) FROM "{table_name}"')
+                row_count = cur.fetchone()[0]
+                record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
+            except Exception as exc:
+                logger.debug("Agridata: record_fetch_meta error: %s", exc)
+
         finally:
             conn.close()
 
@@ -325,6 +362,10 @@ class AgridataAdapter:
 
         API 返回 429 时有 nextAccessTime 字段，等待指定秒数后重试。
 
+        降级策略：
+        - 前 3 轮：指数退避等待 60s / 120s / 180s
+        - 第 4 轮起：固定等待 300s（5 分钟），给 API 更长的恢复窗口
+
         Args:
             url: 请求 URL
             params: 查询参数
@@ -339,12 +380,17 @@ class AgridataAdapter:
                 # 检查是否是 429 错误（通过错误信息匹配）
                 err_msg: str = str(e).lower()
                 if "429" in err_msg and attempt < MAX_RATE_LIMIT_RETRIES - 1:
-                    # HttpClient 在 429 时抛出 TransientError，重试已由 HttpClient 处理。
-                    # 但如果需要 nextAccessTime 级别的等待，在此处理。
-                    wait_sec: float = 60.0 * (attempt + 1)
+                    # 降级策略：前 N 轮指数退避，之后切换为 5min 固定等待
+                    if attempt < _RATE_LIMIT_DEGRADE_THRESHOLD:
+                        wait_sec: float = 60.0 * (attempt + 1)
+                        strategy: str = "exponential backoff"
+                    else:
+                        wait_sec = 300.0  # 5 分钟降级等待
+                        strategy = "5min degradation"
                     logger.warning(
-                        "Agridata: 429 rate limited for %s, waiting %.0fs (attempt %d/%d)",
+                        "Agridata: 429 rate limited for %s, %s — waiting %.0fs (attempt %d/%d)",
                         url,
+                        strategy,
                         wait_sec,
                         attempt + 1,
                         MAX_RATE_LIMIT_RETRIES,

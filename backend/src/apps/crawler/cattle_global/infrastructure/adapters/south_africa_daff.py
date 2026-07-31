@@ -18,6 +18,12 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    should_skip_api_call,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 _SA_SLAUGHTER_DDL: str = """
@@ -79,6 +85,15 @@ async def fetch_south_africa(source_db_path: str, full_refresh: bool = False) ->
         conn.execute(_SA_EXPORTS_DDL)
         conn.commit()
 
+        # ── 增量检查：24 小时内已获取则整体跳过 ──
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "south_africa_daff", min_interval_hours=24):
+                    logger.info("South Africa DAFF: skipped due to recent fetch (< 24h)")
+                    return {"inserted": 0, "skipped": 1, "errors": 0}
+            except Exception as exc:
+                logger.debug("South Africa DAFF: should_skip_api_call error, fallback to full fetch: %s", exc)
+
         timeout = aiohttp.ClientTimeout(total=60)
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
@@ -95,17 +110,40 @@ async def fetch_south_africa(source_db_path: str, full_refresh: bool = False) ->
                 total_errors += 1
 
             # UN Comtrade 出口数据
-            for partner in _SA_PARTNERS:
-                for hs_code, hs_desc in [("0201", "Beef Fresh/Chilled"), ("0202", "Beef Frozen")]:
-                    try:
-                        ins, skp, err = await _fetch_comtrade(
-                            session, "ZAF", partner, hs_code, hs_desc,
-                            conn, "south_africa_exports", proxy_url,
+            # 增量: 查询 south_africa_exports 的 MAX(date)，已有目标年份数据则跳过
+            _exports_skip = False
+            try:
+                _exports_last_date = get_last_date(conn, "south_africa_exports", "date")
+                if _exports_last_date:
+                    _exports_last_year = int(_exports_last_date[:4])
+                    if _exports_last_year >= 2024:
+                        logger.info(
+                            "South Africa Comtrade: exports data already up to %d, skipping",
+                            _exports_last_year,
                         )
-                        total_inserted += ins; total_skipped += skp; total_errors += err
-                    except Exception as exc:
-                        logger.debug("SA Comtrade ZAF→%s: %s", partner, exc)
-                        total_errors += 1
+                        _exports_skip = True
+            except (ValueError, TypeError, sqlite3.Error) as exc:
+                logger.debug("South Africa Comtrade: incremental check failed, fallback to full fetch: %s", exc)
+
+            if not _exports_skip:
+                for partner in _SA_PARTNERS:
+                    for hs_code, hs_desc in [("0201", "Beef Fresh/Chilled"), ("0202", "Beef Frozen")]:
+                        try:
+                            ins, skp, err = await _fetch_comtrade(
+                                session, "ZAF", partner, hs_code, hs_desc,
+                                conn, "south_africa_exports", proxy_url,
+                            )
+                            total_inserted += ins; total_skipped += skp; total_errors += err
+                        except Exception as exc:
+                            logger.debug("SA Comtrade ZAF→%s: %s", partner, exc)
+                            total_errors += 1
+
+        # ── 记录获取元数据 ──
+        try:
+            _meta_last_date = get_last_date(conn, "south_africa_exports", "date")
+            record_fetch_meta(conn, "south_africa_daff", last_date=_meta_last_date)
+        except Exception as exc:
+            logger.debug("South Africa DAFF: record_fetch_meta failed: %s", exc)
 
     finally:
         conn.close()

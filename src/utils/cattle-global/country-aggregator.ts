@@ -94,6 +94,7 @@ import {
   extractEuroMilkPrice,
   extractEuroCropPrice
 } from './extractors-extended'
+import { extractCanSlaughterByCategory } from './extractors-extended'
 import {
   extractSlaughterDetail,
   extractWeekly,
@@ -440,7 +441,8 @@ export async function aggregateCountryData(
       countryPrices: extractCountryPriceSeries(countryId, allTables),
       gradePrices: extractGradePrices(countryId, allTables),
       regionalBreakdown: extractRegionalBreakdown(countryId, allTables),
-      categoryBreakdown: extractCategoryBreakdown(countryId, allTables)
+      categoryBreakdown: extractCategoryBreakdown(countryId, allTables),
+      canadaSlaughterByCategory: extractCanSlaughterByCategory(countryId, allTables)
     }
   }
 

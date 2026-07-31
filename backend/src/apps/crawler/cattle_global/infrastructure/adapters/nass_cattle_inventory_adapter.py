@@ -31,6 +31,12 @@ from typing import Any
 import aiohttp
 import requests
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_year,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ NASS API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -178,6 +184,15 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
         conn.execute(_NASS_CATTLE_ON_FEED_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（年度数据，24h 间隔）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "nass_cattle_inventory", min_interval_hours=24):
+                    logger.info("NASS Cattle Inventory: skipped due to recent fetch within 24h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("NASS Cattle Inventory: time-window check failed, proceeding: %s", exc)
+
         # NASS INVENTORY 查询返回 2.7MB JSON，服务器响应极慢（实测 >300s）
         # 使用 total=600 + sock_read=300 确保有足够时间读取完整响应
         timeout = aiohttp.ClientTimeout(total=600, connect=60, sock_read=300)
@@ -194,6 +209,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
                         api_key=api_key,
                         query_info=query_info,
                         conn=conn,
+                        full_refresh=full_refresh,
                     )
                     total_inserted += inserted
                     total_skipped += skipped
@@ -219,6 +235,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
                         api_key=api_key,
                         query_info=query_info,
                         conn=conn,
+                        full_refresh=full_refresh,
                     )
                     total_inserted += inserted
                     total_skipped += skipped
@@ -230,6 +247,13 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
                 except Exception as exc:
                     logger.exception("NASS Cattle on Feed %s: fetch failed: %s", label, exc)
                     total_errors += 1
+
+        # 记录获取元数据
+        try:
+            last_year = get_last_year(conn, "nass_cattle_inventory", "year")
+            record_fetch_meta(conn, "nass_cattle_inventory", last_date=str(last_year) if last_year else None)
+        except Exception as exc:
+            logger.debug("NASS Cattle Inventory: failed to record fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -251,6 +275,7 @@ async def _fetch_cattle_inventory_query(
     api_key: str,
     query_info: dict[str, str],
     conn: sqlite3.Connection,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """拉取单个 Cattle Inventory 查询的数据。
 
@@ -271,13 +296,24 @@ async def _fetch_cattle_inventory_query(
     statisticcat_desc: str = query_info["statisticcat_desc"]
     filter_keywords: str = query_info["filter_keywords"]
 
+    # 增量：查询已有最新年份，调整 year__GE 参数仅获取新数据
+    min_year: int = 2000
+    last_year: int | None = None
+    if not full_refresh:
+        try:
+            last_year = get_last_year(conn, "nass_cattle_inventory", "year")
+            if last_year is not None:
+                min_year = last_year + 1
+        except Exception:
+            last_year = None
+
     params: dict[str, str] = {
         "key": api_key,
         "commodity_desc": commodity_desc,
         "statisticcat_desc": statisticcat_desc,
         "format": "JSON",
         "state_alpha": "US",
-        "year__GE": "2000",
+        "year__GE": str(min_year),
         "year__LE": str(datetime.now().year),
     }
 
@@ -317,6 +353,12 @@ async def _fetch_cattle_inventory_query(
         )
 
         for item in filtered:
+            # 增量跳过：跳过已存在的年份
+            if last_year is not None:
+                item_year = _safe_int(item.get("year", 0))
+                if item_year and item_year <= last_year:
+                    skipped += 1
+                    continue
             try:
                 _insert_cattle_inventory(conn, item)
                 inserted += 1
@@ -344,6 +386,7 @@ async def _fetch_cattle_on_feed_query(
     api_key: str,
     query_info: dict[str, str],
     conn: sqlite3.Connection,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """拉取 Cattle on Feed 数据并写入 nass_cattle_on_feed 表。"""
     inserted: int = 0
@@ -354,13 +397,24 @@ async def _fetch_cattle_on_feed_query(
     statisticcat_desc: str = query_info["statisticcat_desc"]
     filter_keywords: str = query_info["filter_keywords"]
 
+    # 增量：查询已有最新年份，调整 year__GE 参数仅获取新数据
+    min_year: int = 2000
+    last_year: int | None = None
+    if not full_refresh:
+        try:
+            last_year = get_last_year(conn, "nass_cattle_on_feed", "year")
+            if last_year is not None:
+                min_year = last_year + 1
+        except Exception:
+            last_year = None
+
     params: dict[str, str] = {
         "key": api_key,
         "commodity_desc": commodity_desc,
         "statisticcat_desc": statisticcat_desc,
         "format": "JSON",
         "state_alpha": "US",
-        "year__GE": "2000",
+        "year__GE": str(min_year),
         "year__LE": str(datetime.now().year),
     }
 
@@ -399,6 +453,12 @@ async def _fetch_cattle_on_feed_query(
             )
 
         for item in clean:
+            # 增量跳过：跳过已存在的年份
+            if last_year is not None:
+                item_year = _safe_int(item.get("year", 0))
+                if item_year and item_year <= last_year:
+                    skipped += 1
+                    continue
             try:
                 _insert_cattle_on_feed(conn, item)
                 inserted += 1

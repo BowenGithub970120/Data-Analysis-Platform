@@ -1485,17 +1485,41 @@ export function extractEuroPriceIndex(
 
 /** EU 主要成员国 ISO 代码 → 中文名称 */
 const EU_COUNTRY_ZH: Record<string, string> = {
-  DE: '德国', FR: '法国', IT: '意大利', ES: '西班牙', NL: '荷兰',
-  PL: '波兰', IE: '爱尔兰', BE: '比利时', AT: '奥地利', DK: '丹麦',
-  SE: '瑞典', FI: '芬兰', PT: '葡萄牙', CZ: '捷克', HU: '匈牙利',
-  RO: '罗马尼亚', BG: '保加利亚', HR: '克罗地亚', SK: '斯洛伐克', SI: '斯洛文尼亚',
-  LT: '立陶宛', LV: '拉脱维亚', EE: '爱沙尼亚', LU: '卢森堡', MT: '马耳他',
-  CY: '塞浦路斯', EL: '希腊'
+  DE: '德国',
+  FR: '法国',
+  IT: '意大利',
+  ES: '西班牙',
+  NL: '荷兰',
+  PL: '波兰',
+  IE: '爱尔兰',
+  BE: '比利时',
+  AT: '奥地利',
+  DK: '丹麦',
+  SE: '瑞典',
+  FI: '芬兰',
+  PT: '葡萄牙',
+  CZ: '捷克',
+  HU: '匈牙利',
+  RO: '罗马尼亚',
+  BG: '保加利亚',
+  HR: '克罗地亚',
+  SK: '斯洛伐克',
+  SI: '斯洛文尼亚',
+  LT: '立陶宛',
+  LV: '拉脱维亚',
+  EE: '爱沙尼亚',
+  LU: '卢森堡',
+  MT: '马耳他',
+  CY: '塞浦路斯',
+  EL: '希腊'
 }
 
 /** 乳脂肪/蛋白指标代码 → 中文 */
 const MILKITEM_ZH: Record<string, string> = {
-  FCA: '脂肪含量', PCA: '蛋白含量', FAT: '脂肪含量', PRO: '蛋白含量'
+  FCA: '脂肪含量',
+  PCA: '蛋白含量',
+  FAT: '脂肪含量',
+  PRO: '蛋白含量'
 }
 
 /**
@@ -1604,4 +1628,43 @@ export function extractEuroCropPrice(
     })
   }
   return series
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 65. CAN 联邦屠宰按品类拆分（AAFC canada_federal_slaughter_monthly）
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * extractCanSlaughterByCategory — 从 canada_federal_slaughter_monthly 提取
+ * 加拿大联邦屠宰按品类（Steers/Heifers/Cows/Bulls）拆分的时间序列。
+ * 仅取 commodity_en='Cattle'（成年牛），排除 Calves。
+ * 仅加拿大有值，其他国家返回 []。
+ */
+export function extractCanSlaughterByCategory(
+  countryId: import('@/types/cattle-global').CountryId,
+  tables: Record<string, any[]>
+): import('@/types/cattle-global').CategoryBreakdownItem[] {
+  if (countryId !== 'canada') return []
+  const items: import('@/types/cattle-global').CategoryBreakdownItem[] = []
+  const table = tables['canada_federal_slaughter_monthly']
+  if (!table || !table.length) return items
+
+  const CATEGORY_LABELS: Record<string, string> = {
+    Steers: '阉牛',
+    Heifers: '小母牛',
+    Cows: '母牛',
+    Bulls: '公牛',
+    Calves: '犊牛'
+  }
+
+  for (const row of table) {
+    if (row.commodity_en !== 'Cattle') continue // 仅成年牛
+    const date = row.month + '-01'
+    items.push({
+      date: normDate(date),
+      category: CATEGORY_LABELS[row.category_en] || row.category_en,
+      head: row.head_count || 0
+    })
+  }
+  return items
 }

@@ -480,38 +480,22 @@ export function extractSlaughterProduction(
       break
     }
     case 'canada': {
-      // CP2 T05: 原版屠宰=0（无 statcan_slaughter 表）
-      // 修复：加拿大没有年度屠宰头数表，但 statcan_cattle_supply_disp 里有
-      //   - Total supply of cattle（年总供给，H1+H2 求和）
-      //   - Total disposition of cattle（年总需求，H1+H2 求和；其中出口屠宰占大头）
-      // 现实可得的"屠宰"代理：Total disposition - (出口+进口存栏变动) ≈ 屠宰量
-      //   但 supply_disp 没有细分 disposition（不出售死亡/出口/屠宰），
-      //   所以用 **Total disposition** 近似屠宰（StatCan 这张表里 disposition 主要就是屠宰）
-      // 语义说明：标题会注明"≈ 屠宰"，避免误导
-      const t = tbl(tables, 'statcan_cattle_supply_disp').filter((r) => r.GEO === 'Canada')
-      const supByYear: Record<string, number> = {}
-      const disByYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String(r.REF_DATE || '').padStart(4, '0')
-        if (!yr) continue
-        if (r.Supply_and_disposition_of_cattle === 'Total supply of cattle') {
-          supByYear[yr] = (supByYear[yr] || 0) + num(r.value)
-        } else if (r.Supply_and_disposition_of_cattle === 'Total disposition of cattle') {
-          disByYear[yr] = (disByYear[yr] || 0) + num(r.value)
-        }
+      // AAFC 联邦屠宰月度数据（替换原 Total disposition 代理）
+      const table = tables['canada_federal_slaughter_monthly']
+      if (!table || !table.length) break
+      // 只取 Cattle（成年牛），按月聚合总头数
+      const monthlyMap = new Map<string, number>()
+      for (const row of table) {
+        if (row.commodity_en !== 'Cattle') continue
+        const key = row.month + '-01' // YYYY-MM → YYYY-MM-01
+        monthlyMap.set(key, (monthlyMap.get(key) || 0) + (row.head_count || 0))
       }
-      // 取所有年份的并集，按年输出
-      const allYears = new Set([...Object.keys(supByYear), ...Object.keys(disByYear)])
-      raw = Array.from(allYears)
-        .sort()
-        .map((year) => ({
-          date: normDate(`${year}-01-01`),
-          // 用 Total disposition 近似屠宰量（StatCan 加拿大表的官方口径：disposition ≈ 屠宰+出口+死亡）
-          // 数据范围 300-330 万头，符合加拿大年屠宰 300 万头的实际
-          slaughter: disByYear[year] || 0,
-          production: supByYear[year] || 0,
-          inventory: 0
-        }))
+      raw = Array.from(monthlyMap.entries()).map(([date, head]) => ({
+        date: normDate(date),
+        slaughter: head,
+        production: 0,
+        inventory: 0
+      }))
       break
     }
     case 'new_zealand': {
@@ -622,7 +606,9 @@ export function extractSlaughterProduction(
     // ── UK: uk_slaughterings 表（head_count 为当年累计值，需转为当月值）──
     case 'uk': {
       const t = tbl(tables, 'uk_slaughterings').filter(
-        (r) => (r.data_type === 'slaughter' || r.data_type === 'production' || !r.data_type) && r.region === 'UK'
+        (r) =>
+          (r.data_type === 'slaughter' || r.data_type === 'production' || !r.data_type) &&
+          r.region === 'UK'
       )
       const byDate: Record<string, { slaughter: number; production: number }> = {}
       for (const r of t) {
@@ -639,8 +625,7 @@ export function extractSlaughterProduction(
       const processed = sorted.map((date) => {
         const vals = byDate[date]
         const year = date.slice(0, 4)
-        const monthlySlaughter =
-          year !== prevYear ? vals.slaughter : vals.slaughter - prevSlaughter
+        const monthlySlaughter = year !== prevYear ? vals.slaughter : vals.slaughter - prevSlaughter
         prevSlaughter = vals.slaughter
         prevYear = year
         return {
@@ -1242,21 +1227,26 @@ export function extractStackedSlaughter(
     }
     // USA 已移除：牛肉供需分类（产量/消费/库存）与全球供需平衡表数据重复
     case 'canada': {
-      // 加拿大"供给与需求"汇总（Total supply of cattle / Total disposition of cattle）
-      // 14 GEO × 2 类别 × 2 Survey_date = 1456 行
-      // 修复：原版没过滤 Survey_date，导致同一年画 2 个点（H1+H2）
-      // → 用 sum 把 H1+H2 合为全年
-      const t = tbl(tables, 'statcan_cattle_supply_disp').filter((r) => r.GEO === 'Canada')
-      const byYear: Record<string, Record<string, number>> = {}
-      for (const r of t) {
-        const yr = String(r.REF_DATE || '').padStart(4, '0')
-        if (!yr) continue
-        if (!byYear[yr]) byYear[yr] = {}
-        const cat = r.Supply_and_disposition_of_cattle
-        byYear[yr][cat] = (byYear[yr][cat] || 0) + num(r.value)
+      // AAFC 联邦屠宰月度数据，按 category_en 分组
+      const table = tables['canada_federal_slaughter_monthly']
+      if (!table || !table.length) break
+      const CATEGORY_LABELS_CN: Record<string, string> = {
+        Steers: '阉牛',
+        Heifers: '小母牛',
+        Cows: '母牛',
+        Bulls: '公牛',
+        Calves: '犊牛'
       }
-      raw = Object.entries(byYear).map(([year, categories]) => ({
-        date: normDate(`${year}-01-01`),
+      const byDate = new Map<string, Record<string, number>>()
+      for (const row of table) {
+        if (row.commodity_en !== 'Cattle') continue
+        const date = row.month + '-01'
+        if (!byDate.has(date)) byDate.set(date, {})
+        const cat = CATEGORY_LABELS_CN[row.category_en] || row.category_en
+        byDate.get(date)![cat] = (byDate.get(date)![cat] || 0) + (row.head_count || 0)
+      }
+      raw = Array.from(byDate.entries()).map(([date, categories]) => ({
+        date: normDate(date),
         categories
       }))
       break
@@ -1326,11 +1316,15 @@ export function extractTradeFlow(
     const imports = tbl(tables, 'japan_imports')
     if (!imports.length) return []
 
-    const byDate: Record<string, { importVolume: number; exportVolume: number; importValue: number; exportValue: number }> = {}
+    const byDate: Record<
+      string,
+      { importVolume: number; exportVolume: number; importValue: number; exportValue: number }
+    > = {}
     for (const r of imports) {
       const d = normDate(String(r.date || '').slice(0, 7))
       if (!d) continue
-      if (!byDate[d]) byDate[d] = { importVolume: 0, exportVolume: 0, importValue: 0, exportValue: 0 }
+      if (!byDate[d])
+        byDate[d] = { importVolume: 0, exportVolume: 0, importValue: 0, exportValue: 0 }
       byDate[d].importVolume += num(r.quantity_kg) / 1000 // kg → 吨
       byDate[d].importValue += num(r.value_jpy)
     }
@@ -1956,7 +1950,7 @@ const CUT_NAME_CN: Record<string, string> = {
   'Beef roasting joint': '烤牛肉块',
   'Beef rump steak': '臀肉牛排',
   'Beef sirloin steak': '西冷牛排',
-  'Beef standard mince': '标准牛肉馅',
+  'Beef standard mince': '标准牛肉馅'
 }
 
 export function extractUKRetailPrices(tables: Record<string, any[]>): PriceSeries[] {
@@ -2049,8 +2043,7 @@ export function extractUKSlaughterByDimension(
   const tAll = tbl(tables, 'uk_slaughterings')
   if (!tAll.length) return []
   // 按类别时仅取 UK 顶层数据，避免 GB/EW/SCT/NI 子区域重复求和
-  const t =
-    dimension === 'category' ? tAll.filter((r: any) => r.region === 'UK') : tAll
+  const t = dimension === 'category' ? tAll.filter((r: any) => r.region === 'UK') : tAll
 
   // 按 (dimension_value, month) 聚合 head_count
   const byDimMonth: Record<string, Record<string, number>> = {}

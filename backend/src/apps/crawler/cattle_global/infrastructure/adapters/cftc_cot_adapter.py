@@ -34,6 +34,12 @@ import zipfile
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "cftc_cot"
@@ -107,6 +113,15 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
     conn.commit()
 
     try:
+        # 增量检查：CFTC 每周五更新，12小时内不重复获取
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "cftc_cot", min_interval_hours=12):
+                    logger.info("CFTC COT: skipped (fetched within 12h)")
+                    return {"inserted": 0, "skipped": 1, "errors": 0}
+            except Exception as exc:
+                logger.debug("CFTC COT: should_skip_api_call check failed (%s), proceeding", exc)
+
         timeout = aiohttp.ClientTimeout(total=60, connect=30)
         headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
@@ -119,6 +134,14 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
             total_inserted += await _fetch_cftc_zip(
                 session, conn, CFTC_LEGACY_URL, "legacy"
             )
+
+        # 记录获取元数据
+        try:
+            last_date = get_last_date(conn, "cftc_cot", "report_date")
+            row_count = conn.execute("SELECT COUNT(*) FROM cftc_cot").fetchone()[0]
+            record_fetch_meta(conn, "cftc_cot", last_date=last_date, row_count=row_count)
+        except Exception as exc:
+            logger.debug("CFTC COT: record_fetch_meta failed: %s", exc)
 
     except Exception as exc:
         logger.exception("CFTC COT: %s", exc)
@@ -149,6 +172,13 @@ async def _fetch_cftc_zip(
     """
     logger.info("CFTC COT [%s]: downloading %s", source_report, url)
 
+    # 增量：查询已有最新报告日期
+    try:
+        last_date = get_last_date(conn, "cftc_cot", "report_date")
+    except Exception as exc:
+        logger.debug("CFTC COT [%s]: get_last_date failed (%s), no incremental skip", source_report, exc)
+        last_date = None
+
     async with session.get(url) as resp:
         if resp.status != 200:
             logger.warning("CFTC COT [%s]: HTTP %d", source_report, resp.status)
@@ -178,6 +208,10 @@ async def _fetch_cftc_zip(
 
         report_date = row.get("Report_Date_as_YYYY-MM-DD", "").strip().strip('"')
         if not report_date:
+            continue
+
+        # 增量跳过：已存在的旧报告日期（full_refresh 时表已清空，last_date 为 None）
+        if last_date and report_date <= last_date:
             continue
 
         if source_report == "disaggregated":

@@ -25,6 +25,13 @@ from datetime import datetime, timedelta
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    date_offset,
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "pasture_weather_125"
@@ -209,13 +216,27 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
     total_inserted = 0
     total_errors = 0
 
+    # 增量检查：6h 间隔跳过
+    if not full_refresh:
+        if should_skip_api_call(conn, SOURCE, min_interval_hours=6):
+            logger.info("PastureWeather125: skipped — within 6h interval")
+            conn.close()
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+
     # 分 5 批次，每批 25 点
     batch_size = 25
     batches = [PASTURE_125_POINTS[i : i + batch_size] for i in range(0, len(PASTURE_125_POINTS), batch_size)]
 
-    # 时间范围：最近 5 年
+    # 时间范围：增量模式下从上次最后日期的前一天开始，否则最近 5 年
     end_date = datetime.utcnow()
-    start_date = end_date - timedelta(days=5 * 365)
+    if not full_refresh:
+        last_date = get_last_date(conn, "pasture_weather_125", "date")
+        if last_date:
+            start_date_str = date_offset(last_date, -1)
+        else:
+            start_date_str = (end_date - timedelta(days=5 * 365)).strftime("%Y-%m-%d")
+    else:
+        start_date_str = (end_date - timedelta(days=5 * 365)).strftime("%Y-%m-%d")
 
     async with aiohttp.ClientSession() as session:
         for batch_idx, batch in enumerate(batches):
@@ -226,7 +247,7 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
                     params = {
                         "latitude": point["lat"],
                         "longitude": point["lon"],
-                        "start_date": start_date.strftime("%Y-%m-%d"),
+                        "start_date": start_date_str,
                         "end_date": end_date.strftime("%Y-%m-%d"),
                         "daily": [
                             "temperature_2m_mean",
@@ -319,6 +340,15 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
             # 批次间隔 2 秒
             if batch_idx < len(batches) - 1:
                 await asyncio.sleep(2)
+
+    # 记录获取元数据
+    try:
+        last_date = get_last_date(conn, "pasture_weather_125", "date")
+        cur = conn.execute("SELECT COUNT(*) FROM pasture_weather_125")
+        row_count = cur.fetchone()[0]
+        record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
+    except Exception as exc:
+        logger.debug("PastureWeather125: record_fetch_meta error: %s", exc)
 
     conn.close()
     logger.info(

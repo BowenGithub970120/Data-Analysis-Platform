@@ -40,34 +40,32 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'usda_slaughter_red_meat_prod',
   'usda_slaughter_red_meat_prod_state',
   // ── USA: 空表 / 系统表 ──
-  'fas_gats_beef_trade',       // 0 行
-  '_downloaded_files',         // 系统下载记录
+  'fas_gats_beef_trade', // 0 行
+  '_downloaded_files', // 系统下载记录
 
   // ── Canada: 空表 ──
-  'aafc_supply_glance',        // 0 行
+  'aafc_supply_glance', // 0 行
 
   // ── Europe: 空表 / v1 遗留表（已被 v2 取代，v1 表已从数据库删除）──
-  'agridata_dairy_prices',     // 0 行（P2 预留，未激活）
-  'agridata_raw_milk_prices',  // 0 行（P2 预留，未激活）
-  'euro_pig_herds',            // v1: schema 损坏（同上），猪类非牛类
+  'euro_pig_herds', // v1: schema 损坏（同上），猪类非牛类
 
   // ── MLA: 字典 / 空 / 遗留重复表 ──
-  'mla_indicators',            // 19 行字典 (indicator_id→indicator_desc)
-  'mla_saleyard_prices',       // 0 行
-  'mla_saleyards',             // 107 行字典 (saleyard_id→name)
-  'mla_reports_index',         // 13 行字典
-  'indicators',                // 0 行 (旧字典)
-  'reports_index',             // 0 行 (旧字典)
-  'saleyards',                 // 0 行 (旧字典)
-  'fetch_state_v1_backup',     // 5300 行系统备份
-  'fetch_state_v2',            // 19 行系统状态
-  'report1_exports',           // 遗留：已被 mla_report1_exports 取代
-  'report2_herd',              // 遗留：含羊/猪/奶牛混合数据
-  'report3_slaughter_prod',    // 遗留：已被 mla_report3_slaughter_prod 取代
+  'mla_indicators', // 19 行字典 (indicator_id→indicator_desc)
+  'mla_saleyard_prices', // 0 行
+  'mla_saleyards', // 107 行字典 (saleyard_id→name)
+  'mla_reports_index', // 13 行字典
+  'indicators', // 0 行 (旧字典)
+  'reports_index', // 0 行 (旧字典)
+  'saleyards', // 0 行 (旧字典)
+  'fetch_state_v1_backup', // 5300 行系统备份
+  'fetch_state_v2', // 19 行系统状态
+  'report1_exports', // 遗留：已被 mla_report1_exports 取代
+  'report2_herd', // 遗留：含羊/猪/奶牛混合数据
+  'report3_slaughter_prod', // 遗留：已被 mla_report3_slaughter_prod 取代
   'report4_saleyard_arrivals', // 遗留：已被 mla_report4_yardings 取代
-  'report7_global_prices',     // 遗留：已被 mla_report7_global_cattle 取代
-  'report8_us_domestic',       // 遗留：已被 mla_report8_us_domestic 取代
-  'report9_us_import',         // 遗留：已被 mla_report9_us_import 取代
+  'report7_global_prices', // 遗留：已被 mla_report7_global_cattle 取代
+  'report8_us_domestic', // 遗留：已被 mla_report8_us_domestic 取代
+  'report9_us_import', // 遗留：已被 mla_report9_us_import 取代
 
   // ── Argentina: 空表（旧 schema，已被 magyp_* 系列取代）──
   'cattle_price',
@@ -76,14 +74,14 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'monthly_summary',
 
   // ── Uruguay: 标签表 / 元数据 / 非牛类 ──
-  'inac_annual_slaughter_tabla_din_mica_1',   // col/col_1..col_24 标签
-  'inac_annual_slaughter_tabla_din_mica_2',   // col/col_1..col_14 标签
-  'inac_monthly_slaughter_tabla_din_mica_1',  // col/col_1..col_15 标签
-  'inac_monthly_slaughter_tabla_din_mica_2',  // col/col_1..col_15 标签
-  'inac_monthly_weights_tabla_din_mica',      // col/col_1..col_3 标签
-  'inac_weekly_dressing_grafico',             // row_label/value_1..value_5 标签
-  'inac_precios_meta',                        // 1 行元数据
-  'inac_weekly_slaughter_ovinos',             // 羊类屠宰（非牛）
+  'inac_annual_slaughter_tabla_din_mica_1', // col/col_1..col_24 标签
+  'inac_annual_slaughter_tabla_din_mica_2', // col/col_1..col_14 标签
+  'inac_monthly_slaughter_tabla_din_mica_1', // col/col_1..col_15 标签
+  'inac_monthly_slaughter_tabla_din_mica_2', // col/col_1..col_15 标签
+  'inac_monthly_weights_tabla_din_mica', // col/col_1..col_3 标签
+  'inac_weekly_dressing_grafico', // row_label/value_1..value_5 标签
+  'inac_precios_meta', // 1 行元数据
+  'inac_weekly_slaughter_ovinos' // 羊类屠宰（非牛）
 ])
 
 // ── 国家到后端 source_name 的映射（不含 cattle_ 前缀）──
@@ -311,7 +309,7 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
   },
   canada: {
     price: { frequency: '年度', source: 'FAO', unit: 'CAD/头' },
-    slaughter: { frequency: '年度', source: 'StatCan disposition', unit: '头' },
+    slaughter: { frequency: '周度→月度聚合', source: 'AAFC Federal Slaughter', unit: '头' },
     futures: { frequency: '日度', source: 'B3交易所', unit: 'BRL/arroba' },
     inventory: { frequency: '半年度', source: 'StatCan', unit: '头' },
     production: { frequency: '年度', source: 'StatCan supply', unit: '头' },

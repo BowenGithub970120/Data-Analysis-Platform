@@ -30,6 +30,11 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "pasture_pdsi"
@@ -153,6 +158,12 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
     """)
     conn.commit()
 
+    # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
+    if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
+        logger.info("PDSI: skipped (recently fetched within 6h)")
+        conn.close()
+        return {"inserted": 0, "skipped": 1, "errors": 0}
+
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
@@ -219,6 +230,17 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
                     total_errors += 1
 
     finally:
+        # 记录获取元数据
+        try:
+            cur = conn.execute(
+                "SELECT year, month FROM us_pdsi_state ORDER BY year DESC, month DESC LIMIT 1"
+            )
+            row = cur.fetchone()
+            last_date_str = f"{row[0]}-{row[1]:02d}" if row else None
+            row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]
+            record_fetch_meta(conn, SOURCE, last_date=last_date_str, row_count=row_count)
+        except Exception:
+            logger.debug("PDSI: failed to record fetch meta", exc_info=True)
         conn.close()
 
     logger.info(

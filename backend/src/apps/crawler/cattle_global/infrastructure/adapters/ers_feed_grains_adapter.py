@@ -33,7 +33,16 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
+import aiohttp
 import requests
+
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    check_remote_file_changed,
+    get_last_date,
+    get_proxy,
+    record_fetch_meta,
+    should_skip_api_call,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +111,36 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
         conn.execute(_ERS_FEED_GRAINS_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "ers_feed_grains", min_interval_hours=12):
+                    logger.info("ERS Feed Grains: skipped due to recent fetch within 12h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("ERS Feed Grains: time-window check failed, proceeding: %s", exc)
+
         csv_url = ERS_FEED_GRAINS_CSV_URL
+        etag: str | None = None
+        last_mod: str | None = None
+
+        # 增量：远程文件变更检查（非 full_refresh 时可跳过下载）
+        if not full_refresh:
+            try:
+                head_timeout = aiohttp.ClientTimeout(total=30)
+                async with aiohttp.ClientSession(timeout=head_timeout) as head_session:
+                    changed, etag, last_mod = await check_remote_file_changed(
+                        head_session, csv_url, conn, "ers_feed_grains", get_proxy()
+                    )
+                if not changed:
+                    logger.info("ERS Feed Grains: file unchanged, skipping download and parse")
+                    try:
+                        record_fetch_meta(conn, "ers_feed_grains")
+                    except Exception:
+                        pass
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("ERS Feed Grains: file change check failed, will download: %s", exc)
 
         # 使用 requests 而非 aiohttp：aiohttp 在此 ERS 服务器上持续超时
         # curl 和 requests 均可在 6-7 秒内完成下载
@@ -114,7 +152,7 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
             total_errors += 1
             return {"inserted": 0, "skipped": 0, "errors": total_errors}
 
-        # 步骤 2：解析并插入
+        # 步骤 2：解析并插入（增量：跳过已有年份）
         inserted, skipped, errors = _parse_and_insert_feed_grains(
             conn=conn,
             csv_text=csv_text,
@@ -123,6 +161,13 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
         total_inserted += inserted
         total_skipped += skipped
         total_errors += errors
+
+        # 记录获取元数据
+        try:
+            last_year = get_last_date(conn, "ers_feed_grains", "year")
+            record_fetch_meta(conn, "ers_feed_grains", last_date=last_year, etag=etag, last_modified=last_mod)
+        except Exception as exc:
+            logger.debug("ERS Feed Grains: failed to record fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -237,6 +282,15 @@ def _parse_long_format(
                         return val.strip().strip('"')
         return ""
 
+    # 增量：查询已有最新年份，跳过已存在的年份行
+    skip_year: int | None = None
+    try:
+        _last = get_last_date(conn, "ers_feed_grains", "year")
+        if _last:
+            skip_year = int(_last)
+    except Exception:
+        skip_year = None
+
     for row in reader:
         commodity: str = get_col(row, ["commodity", "SC_Commodity_Desc", "Commodity_Desc", "Commodity"])
         metric: str = get_col(row, ["attribute", "SC_Attribute_Desc", "Attribute_Desc", "Attribute"])
@@ -257,6 +311,10 @@ def _parse_long_format(
         try:
             year: int = int(year_str)
         except (ValueError, TypeError):
+            continue
+
+        # 增量跳过：跳过已存在的年份行
+        if skip_year is not None and year <= skip_year:
             continue
 
         # 解析数值
@@ -304,6 +362,15 @@ def _parse_wide_format(
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
+
+    # 增量：查询已有最新年份，跳过已存在的年份行
+    skip_year: int | None = None
+    try:
+        _last = get_last_date(conn, "ers_feed_grains", "year")
+        if _last:
+            skip_year = int(_last)
+    except Exception:
+        skip_year = None
 
     reader = csv.reader(StringIO(csv_text))
     rows: list[list[str]] = list(reader)
@@ -388,6 +455,10 @@ def _parse_wide_format(
             try:
                 year: int = int(header[year_idx][:4])
             except (ValueError, IndexError):
+                continue
+
+            # 增量跳过：跳过已存在的年份行
+            if skip_year is not None and year <= skip_year:
                 continue
 
             value_str: str = padded_row[year_idx].strip()

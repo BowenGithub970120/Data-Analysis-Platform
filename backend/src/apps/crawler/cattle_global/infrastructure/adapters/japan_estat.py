@@ -21,6 +21,12 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    should_skip_api_call,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE_NAME = "japan_estat"
@@ -276,6 +282,15 @@ async def fetch_japan_estat(
         conn.execute(_ESTAT_TRADE_DDL)
         conn.commit()
 
+        # ── 增量检查：12 小时内已获取则整体跳过 ──
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, SOURCE_NAME, min_interval_hours=12):
+                    logger.info("Japan e-Stat: skipped due to recent fetch (< 12h)")
+                    return {"inserted": 0, "skipped": 1, "errors": 0}
+            except Exception as exc:
+                logger.debug("Japan e-Stat: should_skip_api_call error, fallback to full fetch: %s", exc)
+
         timeout = aiohttp.ClientTimeout(total=120)
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
@@ -299,22 +314,48 @@ async def fetch_japan_estat(
                 total_errors += err
 
             # ── Phase C: Comtrade 降级 —— 日本进口数据 ──
-            for supplier in _JAPAN_SUPPLIERS:
-                for hs_code, hs_desc in [
-                    ("0201", "Beef Fresh/Chilled"),
-                    ("0202", "Beef Frozen"),
-                ]:
-                    try:
-                        ins, skp, err = await _fetch_comtrade_import(
-                            session, "JPN", supplier, hs_code, hs_desc,
-                            conn, "japan_estat_trade", proxy_url,
+            # 增量: 查询 japan_estat_trade 的 MAX(date)，已有目标年份数据则跳过
+            _trade_skip = False
+            try:
+                _trade_last_date = get_last_date(conn, "japan_estat_trade", "date")
+                if _trade_last_date:
+                    _trade_last_year = int(_trade_last_date[:4])
+                    if _trade_last_year >= 2024:
+                        logger.info(
+                            "Japan e-Stat Comtrade: trade data already up to %d, skipping",
+                            _trade_last_year,
                         )
-                        total_inserted += ins
-                        total_skipped += skp
-                        total_errors += err
-                    except Exception as exc:
-                        logger.debug("Japan e-Stat Comtrade %s→JPN: %s", supplier, exc)
-                        total_errors += 1
+                        _trade_skip = True
+            except (ValueError, TypeError, sqlite3.Error) as exc:
+                logger.debug("Japan e-Stat Comtrade: incremental check failed, fallback to full fetch: %s", exc)
+
+            if not _trade_skip:
+                for supplier in _JAPAN_SUPPLIERS:
+                    for hs_code, hs_desc in [
+                        ("0201", "Beef Fresh/Chilled"),
+                        ("0202", "Beef Frozen"),
+                    ]:
+                        try:
+                            ins, skp, err = await _fetch_comtrade_import(
+                                session, "JPN", supplier, hs_code, hs_desc,
+                                conn, "japan_estat_trade", proxy_url,
+                            )
+                            total_inserted += ins
+                            total_skipped += skp
+                            total_errors += err
+                        except Exception as exc:
+                            logger.debug("Japan e-Stat Comtrade %s→JPN: %s", supplier, exc)
+                            total_errors += 1
+
+        # ── 记录获取元数据 ──
+        try:
+            _meta_last_date = (
+                get_last_date(conn, "japan_estat_slaughter", "date")
+                or get_last_date(conn, "japan_estat_trade", "date")
+            )
+            record_fetch_meta(conn, SOURCE_NAME, last_date=_meta_last_date)
+        except Exception as exc:
+            logger.debug("Japan e-Stat: record_fetch_meta failed: %s", exc)
 
     finally:
         conn.close()
@@ -423,6 +464,15 @@ async def _fetch_estat_stats_data(
     }
     table_name: str = table_map.get(category, "japan_estat_production")
 
+    # 增量: 查询目标表已有最大日期，跳过更早的行
+    last_date: str | None = None
+    try:
+        last_date = get_last_date(conn, table_name, "date")
+    except Exception:
+        last_date = None
+    if last_date:
+        logger.info("e-Stat %s: target %s last_date=%s, will skip older rows", stats_id, table_name, last_date)
+
     inserted, skipped, errors = 0, 0, 0
     start_position = 1
     max_pages = 50  # 防止无限循环
@@ -463,18 +513,32 @@ async def _fetch_estat_stats_data(
                 # 解析 VALUE 数组
                 values = _parse_estat_values(data_inf, class_inf)
 
+                page_has_new = False
                 for row in values:
                     try:
-                        _upsert_estat_row(
+                        did_insert = _upsert_estat_row(
                             conn, table_name, category, row,
                             dim_type=dim_type, table_title=table_title,
+                            last_date=last_date,
                         )
-                        inserted += 1
+                        if did_insert:
+                            inserted += 1
+                            page_has_new = True
+                        else:
+                            skipped += 1
                     except sqlite3.IntegrityError:
                         skipped += 1
                     except Exception as exc:
                         logger.debug("e-Stat insert error: %s", exc)
                         errors += 1
+
+                # 增量: 本页无新数据且已有历史数据，跳过剩余分页
+                if last_date and not page_has_new:
+                    logger.info(
+                        "e-Stat %s: no new data after %s, skipping remaining pages",
+                        stats_id, last_date,
+                    )
+                    break
 
                 # 检查是否有更多页
                 next_key = data.get("GET_STATS_DATA", {}).get("STATISTICAL_DATA", {}).get("RESULT_INF", {}).get("NEXT_KEY")
@@ -570,46 +634,56 @@ def _upsert_estat_row(
     row: dict[str, Any],
     dim_type: str = "time_area_cat01",
     table_title: str = "",
-) -> None:
+    last_date: str | None = None,
+) -> bool:
     """将 e-Stat 数据行写入对应的表中。
 
     根据 dim_type 不同，使用不同的字段提取策略:
     - time_area_cat01: time→date, area→area, cat01_name→category（と畜長期累年）
     - cat01_cat02: cat01_name→date(year), cat02_name→category（確報/累年）
+
+    Args:
+        last_date: 增量阈值，行日期 <= last_date 时跳过写入
+
+    Returns:
+        True 表示已写入，False 表示被跳过（非目标数据/重复/早于增量阈值）
     """
     value_str = row.get("value", "")
     unit = row.get("unit", "")
 
     # 跳过缺失值（"…" / "-" 等非数值标记）
     if value_str in ("…", "...", "-", "", "－", None):
-        return
+        return False
     try:
         val = float(value_str)
     except (ValueError, TypeError):
-        return
+        return False
     if val == 0:
-        return  # 跳过 0 值
+        return False  # 跳过 0 值
 
     # ── dim_type = time_area_cat01: と畜長期累年（1985-2017） ──
     if dim_type == "time_area_cat01":
         time_code = row.get("time", "")
         date = _format_estat_time(time_code)
         if not date:
-            return
+            return False
+        # 增量: 跳过已有日期
+        if last_date and date <= last_date:
+            return False
         area = row.get("area_name", row.get("area", "全国"))
         cat_name = row.get("cat01_name", row.get("cat01", ""))
 
         # 过滤: 只保留牛相关（跳过豚/羊/馬/やぎ/めん羊）
         skip_keywords = ["豚", "羊", "馬", "やぎ", "めん羊"]
         if any(k in cat_name for k in skip_keywords):
-            return
+            return False
         if "牛" not in cat_name and "と畜場数" not in cat_name:
-            return
+            return False
 
         if category == "slaughter":
             # 屠宰头数（unit="頭"）; 跳过と畜場数 (unit="場")
             if unit == "場":
-                return
+                return False
             conn.execute(
                 f"""INSERT INTO {table_name} (date, area, category, head_count)
                     VALUES (?, ?, ?, ?)
@@ -617,10 +691,11 @@ def _upsert_estat_row(
                     head_count=excluded.head_count""",
                 (date, area, cat_name, int(val)),
             )
+            return True
         elif category == "production":
             # 生产量推算: head_count × 平均胴体重量(400kg)
             if unit == "場":
-                return
+                return False
             conn.execute(
                 f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
                     VALUES (?, ?, ?, ?, ?)
@@ -628,6 +703,7 @@ def _upsert_estat_row(
                     production_kg=excluded.production_kg, head_count=excluded.head_count""",
                 (date, area, cat_name, val * 400, int(val)),
             )
+            return True
 
     # ── dim_type = cat01_cat02: 確報/累年（无 time/area 维度） ──
     elif dim_type == "cat01_cat02":
@@ -642,7 +718,7 @@ def _upsert_estat_row(
 
             # 只保留 "合計"（全国汇总）
             if market_name != "合計":
-                return
+                return False
 
             # 解析月份
             month = 0
@@ -655,9 +731,12 @@ def _upsert_estat_row(
 
             year = _parse_year_from_title(table_title)
             if not year:
-                return
+                return False
 
             date = f"{year}-{month:02d}-01" if month > 0 else f"{year}-01-01"
+            # 增量: 跳过已有日期
+            if last_date and date <= last_date:
+                return False
             cat_label = f"全国合計_{'年計' if month == 0 else f'{month}月'}"
 
             conn.execute(
@@ -667,6 +746,7 @@ def _upsert_estat_row(
                     price_jpy_per_kg=excluded.price_jpy_per_kg""",
                 (date, "全国", cat_label, val),
             )
+            return True
 
         elif category == "inventory":
             # 在庫表: cat01=年次(65类 昭和35~令和5), cat02=飼養戸数・頭数(31类)
@@ -676,17 +756,20 @@ def _upsert_estat_row(
             # 解析年份
             year = _parse_japanese_era(year_name)
             if not year:
-                return
+                return False
             date = f"{year}-01-01"
+            # 增量: 跳过已有日期
+            if last_date and date <= last_date:
+                return False
 
             # 只保留飼養頭数（跳过戸数、対前年比）
             if "頭数" not in category_name:
-                return
+                return False
             if "対前年比" in category_name:
-                return
+                return False
             # 只保留合計/肉用種/乳用種
             if not any(k in category_name for k in ["合計", "肉用種", "乳用種"]):
-                return
+                return False
 
             conn.execute(
                 f"""INSERT INTO {table_name} (date, area, category, head_count)
@@ -695,6 +778,9 @@ def _upsert_estat_row(
                     head_count=excluded.head_count""",
                 (date, "全国", category_name, int(val)),
             )
+            return True
+
+    return False
 
 
 def _format_estat_time(time_code: str) -> str:

@@ -25,6 +25,12 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ NASS API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -133,6 +139,15 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
         conn.execute(_NASS_COLD_STORAGE_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "nass_cold_storage", min_interval_hours=12):
+                    logger.info("NASS Cold Storage: skipped due to recent fetch within 12h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("NASS Cold Storage: time-window check failed, proceeding: %s", exc)
+
         timeout = aiohttp.ClientTimeout(total=60)
 
         async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -150,6 +165,7 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
                         commodity=commodity,
                         short_desc=short_desc,
                         conn=conn,
+                        full_refresh=full_refresh,
                     )
                     total_inserted += inserted
                     total_skipped += skipped
@@ -164,6 +180,13 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
                 except Exception as exc:
                     logger.exception("NASS Cold Storage %s: fetch failed: %s", commodity, exc)
                     total_errors += 1
+
+        # 记录获取元数据
+        try:
+            last_date = get_last_date(conn, "nass_cold_storage", "year")
+            record_fetch_meta(conn, "nass_cold_storage", last_date=last_date)
+        except Exception as exc:
+            logger.debug("NASS Cold Storage: failed to record fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -186,6 +209,7 @@ async def _fetch_cold_storage_commodity(
     commodity: str,
     short_desc: str,
     conn: sqlite3.Connection,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """拉取单个 commodity 的 Cold Storage 数据。
 
@@ -196,6 +220,16 @@ async def _fetch_cold_storage_commodity(
     skipped: int = 0
     errors: int = 0
 
+    # 增量：查询已有最新年份，添加 year__GE 参数仅获取新数据
+    min_year: int | None = None
+    if not full_refresh:
+        try:
+            _last = get_last_date(conn, "nass_cold_storage", "year")
+            if _last:
+                min_year = int(_last)
+        except Exception:
+            min_year = None
+
     # NASS Quick Stats 参数（short_desc 必须精确匹配）
     params: dict[str, str] = {
         "key": api_key,
@@ -205,6 +239,8 @@ async def _fetch_cold_storage_commodity(
         "short_desc": short_desc,
         "format": "JSON",
     }
+    if min_year is not None:
+        params["year__GE"] = str(min_year)
 
     try:
         async with session.get(NASS_BASE_URL, params=params) as resp:
@@ -226,6 +262,12 @@ async def _fetch_cold_storage_commodity(
             return inserted, skipped, errors
 
         for item in results:
+            # 增量跳过：跳过早于已有最新年份的记录（安全网）
+            if min_year is not None:
+                item_year = _safe_int(item.get("year", 0))
+                if item_year and item_year < min_year:
+                    skipped += 1
+                    continue
             try:
                 _insert_cold_storage(conn, item)
                 inserted += 1

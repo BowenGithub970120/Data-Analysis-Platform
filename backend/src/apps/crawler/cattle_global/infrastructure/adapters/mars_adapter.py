@@ -39,6 +39,11 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -288,6 +293,15 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         conn.execute(_MARS_DAILY_SUMMARY_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "mars", min_interval_hours=6):
+                    logger.info("MARS: skipped due to recent fetch within 6h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("MARS: time-window check failed, proceeding: %s", exc)
+
         # ━━ 阶段 1: MARS API (v1.2 with key or v3.1 public) ━━━━━━━━━━━━━━
         mars_inserted: int = 0
         mars_skipped: int = 0
@@ -295,7 +309,7 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
 
         if api_key:
             logger.info("MARS: API key found, using v1.2 authenticated endpoint")
-            mars_result = await _fetch_v1_with_key(api_key, conn)
+            mars_result = await _fetch_v1_with_key(api_key, conn, full_refresh=full_refresh)
             mars_inserted = mars_result["inserted"]
             mars_skipped = mars_result["skipped"]
             mars_errors = mars_result["errors"]
@@ -370,6 +384,13 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
                 logger.exception("MARS: LMR conversion failed: %s", exc)
                 total_errors += 1
 
+        # 记录获取元数据
+        try:
+            last_date = get_last_date(conn, "mars_boxed_beef", "report_date")
+            record_fetch_meta(conn, "mars", last_date=last_date)
+        except Exception as exc:
+            logger.debug("MARS: failed to record fetch meta: %s", exc)
+
     finally:
         conn.close()
 
@@ -388,6 +409,7 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
 async def _fetch_v1_with_key(
     api_key: str,
     conn: sqlite3.Connection,
+    full_refresh: bool = False,
 ) -> dict[str, int]:
     """使用 API Key 从 v1.2 拉取结构化数据。"""
     total_inserted: int = 0
@@ -416,6 +438,7 @@ async def _fetch_v1_with_key(
                     slug_info=slug_info,
                     table=table,
                     conn=conn,
+                    full_refresh=full_refresh,
                 )
                 total_inserted += inserted
                 total_skipped += skipped
@@ -516,8 +539,11 @@ async def _fetch_single_slug(
     slug_info: dict[str, str],
     table: str,
     conn: sqlite3.Connection,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """拉取单个 MARS slug 的所有数据页并写入 DB。
+
+    增量逻辑：非 full_refresh 时查询已有最新 report_date，跳过已存在的记录。
 
     Returns:
         (inserted, skipped, errors)
@@ -526,6 +552,14 @@ async def _fetch_single_slug(
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
+
+    # 增量：查询已有最新 report_date，跳过已存在的记录
+    last_date: str | None = None
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, table, "report_date")
+        except Exception:
+            last_date = None
 
     # MARS API 分页参数
     offset: int = 0
@@ -554,8 +588,13 @@ async def _fetch_single_slug(
             if not results:
                 break
 
-            # 写入 DB
+            # 写入 DB（增量：跳过 report_date <= last_date 的记录）
             for item in results:
+                if last_date:
+                    item_date = str(item.get("report_date", "")).strip()
+                    if item_date and item_date <= last_date:
+                        skipped += 1
+                        continue
                 try:
                     _insert_by_table(conn, item, table, slug, slug_name)
                     inserted += 1

@@ -34,6 +34,14 @@ from urllib.parse import urljoin
 import aiohttp
 from bs4 import BeautifulSoup
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    check_remote_file_changed,
+    get_last_date,
+    get_proxy,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -109,6 +117,15 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
         conn.execute(_ERS_LIVESTOCK_OUTLOOK_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "ers_livestock_outlook", min_interval_hours=12):
+                    logger.info("ERS Livestock Outlook: skipped due to recent fetch within 12h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("ERS Livestock Outlook: time-window check failed, proceeding: %s", exc)
+
         timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT, connect=60, sock_read=None)
         headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0; +mailto:admin@example.com)"}
 
@@ -128,6 +145,24 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
                 return {"inserted": 0, "skipped": 0, "errors": 0}
 
             logger.info("ERS Livestock Outlook: found download URL: %s", download_url)
+
+            # 增量：远程文件变更检查（非 full_refresh 时可跳过下载）
+            etag: str | None = None
+            last_mod: str | None = None
+            if not full_refresh:
+                try:
+                    changed, etag, last_mod = await check_remote_file_changed(
+                        session, download_url, conn, "ers_livestock_outlook", get_proxy()
+                    )
+                    if not changed:
+                        logger.info("ERS Livestock Outlook: file unchanged, skipping download and parse")
+                        try:
+                            record_fetch_meta(conn, "ers_livestock_outlook")
+                        except Exception:
+                            pass
+                        return {"inserted": 0, "skipped": 0, "errors": 0}
+                except Exception as exc:
+                    logger.debug("ERS Livestock Outlook: file change check failed, will download: %s", exc)
 
             # 步骤 2：下载文件
             try:
@@ -159,6 +194,13 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
             total_inserted += inserted
             total_skipped += skipped
             total_errors += errors
+
+        # 记录获取元数据
+        try:
+            last_year = get_last_date(conn, "ers_livestock_outlook", "year")
+            record_fetch_meta(conn, "ers_livestock_outlook", last_date=last_year, etag=etag, last_modified=last_mod)
+        except Exception as exc:
+            logger.debug("ERS Livestock Outlook: failed to record fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -307,6 +349,15 @@ def _parse_xlsx_and_insert(
     fetched_at: str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     current_year: int = datetime.now().year
 
+    # 增量：查询已有最新年份，跳过已存在的年份行
+    skip_year: int | None = None
+    try:
+        _last = get_last_date(conn, "ers_livestock_outlook", "year")
+        if _last:
+            skip_year = int(_last)
+    except Exception:
+        skip_year = None
+
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         rows_data: list[list[Any]] = []
@@ -340,6 +391,10 @@ def _parse_xlsx_and_insert(
                         # 检测年份（从行文本或邻近行）
                         year_match = re.search(r"(20\d{2})", row_text)
                         year: int = int(year_match.group(1)) if year_match else current_year
+
+                        # 增量跳过：跳过已存在的年份行
+                        if skip_year is not None and year <= skip_year:
+                            break
 
                         is_forecast: int = (
                             1 if ("forecast" in row_text or "projected" in row_text or "estimate" in row_text) else 0
@@ -483,6 +538,15 @@ def _parse_csv_and_insert(
     fetched_at: str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     current_year: int = datetime.now().year
 
+    # 增量：查询已有最新年份，跳过已存在的年份行
+    skip_year: int | None = None
+    try:
+        _last = get_last_date(conn, "ers_livestock_outlook", "year")
+        if _last:
+            skip_year = int(_last)
+    except Exception:
+        skip_year = None
+
     for row in reader:
         row_lower = {k.lower().strip(): v.strip() for k, v in row.items() if v}
 
@@ -492,6 +556,10 @@ def _parse_csv_and_insert(
             year = int(year_str) if year_str else current_year
         except (ValueError, TypeError):
             year = current_year
+
+        # 增量跳过：跳过已存在的年份行
+        if skip_year is not None and year <= skip_year:
+            continue
 
         # 检测是否是牛肉相关行
         row_text = " ".join(str(v).lower() for v in row.values() if v)

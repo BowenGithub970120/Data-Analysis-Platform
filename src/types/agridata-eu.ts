@@ -9,6 +9,8 @@
  *   - agridata_cereals_prices — 谷物价格（小麦/玉米/大麦等）
  */
 
+import type { PriceSeries } from '@/types/cattle-global'
+
 // ── 牛肉价格数据点 ──
 
 /** Agridata 牛肉价格单条记录 */
@@ -114,6 +116,23 @@ export interface AgridataStackedSeries {
   name: string
   /** 数据点数组，每项为 [date, price] 元组 */
   data: [string, number][]
+}
+
+// ── 乳制品按产品分组 ──
+
+/**
+ * 乳制品按产品分组的系列数据。
+ *
+ * 每个产品（如 BUTTER, SMP, WMP）对应一组按成员国分线的 PriceSeries。
+ * 用于前端产品选择器 + 多线趋势图展示。
+ */
+export interface DairyProductGroup {
+  /** 产品原始名称（如 "BUTTER", "Raw milk"） */
+  productName: string
+  /** 产品中文标签（如 "黄油", "原料奶"） */
+  productLabel: string
+  /** 各成员国的价格时序系列 */
+  series: PriceSeries[]
 }
 
 // ── API 响应格式 ──

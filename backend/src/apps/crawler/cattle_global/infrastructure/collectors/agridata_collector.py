@@ -15,11 +15,13 @@ P1 阶段（已激活）：
 from __future__ import annotations
 
 import logging
+import os
 
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +37,12 @@ class AgridataCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.API
 
     _TABLES: list[str] = [
-        "agridata_beef_prices",  # P0
+        "agridata_beef_prices",    # P0
         "agridata_cereal_prices",  # P0
-        "agridata_pigmeat_prices",  # P1 预留
-        "agridata_sheep_prices",  # P1 预留
+        "agridata_pigmeat_prices", # P1 预留
+        "agridata_sheep_prices",   # P1 预留
+        "agridata_dairy_prices",   # P2 乳制品价格（前端欧盟价格图依赖）
+        "agridata_raw_milk_prices",# P2 原奶价格（前端欧盟价格图依赖）
     ]
 
     # 增量列：使用 begin_date 作为 checkpoint 键
@@ -61,7 +65,11 @@ class AgridataCollector(BaseCollector):
             AgridataAdapter,
         )
 
-        client = HttpClient(delay=2.0, max_retries=5, timeout=600)
+        _load_env()
+        proxy_url: str | None = os.environ.get("PROXY_HTTP") or os.environ.get("HTTP_PROXY") or None
+        if proxy_url:
+            logger.info("AgridataCollector: using proxy %s", proxy_url)
+        client = HttpClient(delay=2.0, max_retries=5, timeout=900, proxy=proxy_url)
         adapter = AgridataAdapter(client)
         db_path: str = self._source_db_path
 
@@ -136,6 +144,40 @@ class AgridataCollector(BaseCollector):
                 )
             except Exception as e:
                 logger.exception("AgridataCollector: sheep prices fetch failed: %s", e)
+                total_errors += 1
+
+            # ━━━ P2: 乳制品价格（前端欧盟价格图依赖）━━━
+            logger.info("AgridataCollector: fetching dairy prices...")
+            try:
+                result = await adapter.fetch_dairy_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: dairy prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: dairy prices fetch failed: %s", e)
+                total_errors += 1
+
+            # ━━━ P2: 原奶价格（前端欧盟价格图依赖）━━━
+            logger.info("AgridataCollector: fetching raw milk prices...")
+            try:
+                result = await adapter.fetch_raw_milk_prices(db_path, full_refresh=full_refresh)
+                total_inserted += result["inserted"]
+                total_skipped += result["skipped"]
+                total_errors += result["errors"]
+                logger.info(
+                    "AgridataCollector: raw milk prices done — inserted=%d, skipped=%d, errors=%d",
+                    result["inserted"],
+                    result["skipped"],
+                    result["errors"],
+                )
+            except Exception as e:
+                logger.exception("AgridataCollector: raw milk prices fetch failed: %s", e)
                 total_errors += 1
 
         finally:

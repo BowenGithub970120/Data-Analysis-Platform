@@ -26,6 +26,14 @@ import os
 import sqlite3
 from datetime import datetime, timedelta
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    date_offset,
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+    today_str,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "gee_ndvi"
@@ -99,12 +107,18 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
     """)
     conn.commit()
 
-    # 检查最近是否已采集（24小时缓存）
-    cur = conn.execute("SELECT MAX(date) FROM gee_ndvi")
-    last_date = cur.fetchone()[0]
-    today = datetime.utcnow().strftime("%Y-%m-%d")
+    # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
+    if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
+        logger.info("GEE NDVI: skipped (recently fetched within 6h)")
+        conn.close()
+        return {"inserted": 0, "skipped": 1, "errors": 0}
 
-    if last_date and last_date >= today:
+    # 查询已有数据的最新日期
+    last_date = get_last_date(conn, "gee_ndvi", "date")
+    today = today_str()
+
+    # 如果已有最新日期且非全量刷新，判断是否需要跳过
+    if last_date and not full_refresh and last_date >= today:
         logger.info("GEE NDVI: data already up to date (last=%s), skipping", last_date)
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
@@ -115,9 +129,12 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
     total_inserted = 0
     total_errors = 0
 
-    # 时间范围：最近 5 年
+    # 时间范围：增量获取（回退3天确保数据完整性）或最近5年
     end_date = datetime.utcnow()
-    start_date = end_date - timedelta(days=5 * 365)
+    if last_date and not full_refresh:
+        start_date = datetime.strptime(date_offset(last_date, -3), "%Y-%m-%d")
+    else:
+        start_date = end_date - timedelta(days=5 * 365)
 
     async with aiohttp.ClientSession() as session:
         for region, coords in REGION_COORDS.items():
@@ -216,6 +233,14 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
 
     # 计算 NDVI 距平（与 5 年均值比较）
     _compute_ndvi_anomaly(conn)
+
+    # 记录获取元数据
+    try:
+        new_last_date = get_last_date(conn, "gee_ndvi", "date")
+        row_count = conn.execute("SELECT COUNT(*) FROM gee_ndvi").fetchone()[0]
+        record_fetch_meta(conn, SOURCE, last_date=new_last_date, row_count=row_count)
+    except Exception:
+        logger.debug("GEE NDVI: failed to record fetch meta", exc_info=True)
 
     conn.close()
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}

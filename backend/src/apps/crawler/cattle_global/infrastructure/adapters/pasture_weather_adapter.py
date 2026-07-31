@@ -27,6 +27,14 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    date_offset,
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+    today_str,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "pasture_weather"
@@ -66,6 +74,12 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
 
     _ensure_tables(conn)
 
+    # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
+    if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
+        logger.info("Pasture weather: skipped (recently fetched within 6h)")
+        conn.close()
+        return {"inserted": 0, "skipped": 1, "errors": 0}
+
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
@@ -73,17 +87,32 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
             for region in PASTURE_REGIONS:
                 region_name = region["name"]
 
-                # 增量：检查最后日期
-                cur = conn.execute(
-                    "SELECT MAX(date) FROM pasture_weather_daily WHERE region=?",
-                    (region_name,),
-                )
-                last_date = cur.fetchone()[0]
+                # 增量：检查最后日期（full_refresh 时从头开始）
+                if full_refresh:
+                    last_date = None
+                else:
+                    last_date = get_last_date(
+                        conn, "pasture_weather_daily", "date",
+                        where_clause="region=?", where_params=(region_name,),
+                    )
 
-                # 默认从1980年开始，增量则从最后日期开始
-                start_date = last_date or "1980-01-01"
-                # Open-Meteo 需要明天的日期作为 end_date（包含今天）
-                today = datetime.utcnow().strftime("%Y-%m-%d")
+                today = today_str()
+
+                # 如果数据已是最新，跳过此区域
+                if last_date and not full_refresh and last_date >= today:
+                    logger.info(
+                        "Pasture weather %s: already up to date (last=%s), skipping",
+                        region_name,
+                        last_date,
+                    )
+                    total_skipped += 1
+                    continue
+
+                # 默认从1980年开始，增量则从最后日期回退3天开始
+                if last_date and not full_refresh:
+                    start_date = date_offset(last_date, -3)
+                else:
+                    start_date = "1980-01-01"
 
                 try:
                     logger.info(
@@ -212,6 +241,13 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
                     total_errors += 1
 
     finally:
+        # 记录获取元数据
+        try:
+            new_last_date = get_last_date(conn, "pasture_weather_daily", "date")
+            row_count = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()[0]
+            record_fetch_meta(conn, SOURCE, last_date=new_last_date, row_count=row_count)
+        except Exception:
+            logger.debug("Pasture weather: failed to record fetch meta", exc_info=True)
         conn.close()
 
     logger.info(

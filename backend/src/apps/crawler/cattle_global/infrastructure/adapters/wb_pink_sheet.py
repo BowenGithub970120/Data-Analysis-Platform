@@ -18,7 +18,7 @@ XLSX 结构（Monthly Prices sheet）：
 - Wheat, US HRW: 硬红冬小麦 ($/mt)
 - DAP: 磷肥 ($/mt)
 
-写入 cattle_global.db 的 wb_pink_sheet 表。
+写入 cattle_climate.db 的 wb_pink_sheet 表。
 """
 
 from __future__ import annotations
@@ -29,6 +29,13 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
+
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    check_remote_file_changed,
+    get_last_date,
+    get_proxy,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,8 +111,12 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
         conn.execute(_WB_PINK_SHEET_DDL)
         conn.commit()
 
-        # 下载 XLSX 文件
-        logger.info("WB Pink Sheet: downloading XLSX from %s", WB_PINK_SHEET_URL)
+        # 获取代理配置
+        proxy_url: str | None = get_proxy()
+
+        # 增量检查用的 ETag / Last-Modified
+        etag: str | None = None
+        last_modified: str | None = None
 
         timeout = aiohttp.ClientTimeout(total=120)
         headers: dict[str, str] = {
@@ -113,20 +124,54 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
         }
 
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            # 增量检查：HEAD 请求判断远程文件是否变更
+            if not full_refresh:
+                try:
+                    changed, etag, last_modified = await check_remote_file_changed(
+                        session, WB_PINK_SHEET_URL, conn, "wb_pink_sheet", proxy_url
+                    )
+                    if not changed:
+                        logger.info("WB Pink Sheet: file unchanged, skipping download")
+                        return {"inserted": 0, "skipped": 1, "errors": 0}
+                except Exception as exc:
+                    logger.debug("WB Pink Sheet: check_remote_file_changed failed (%s), proceeding", exc)
+
+            # 下载 XLSX 文件
+            logger.info("WB Pink Sheet: downloading XLSX from %s", WB_PINK_SHEET_URL)
             async with session.get(WB_PINK_SHEET_URL) as resp:
                 if resp.status != 200:
                     logger.error("WB Pink Sheet: HTTP %d — download failed", resp.status)
                     return {"inserted": 0, "skipped": 0, "errors": 1}
 
                 xlsx_data: bytes = await resp.read()
+                # 从下载响应补充 ETag / Last-Modified（HEAD 未执行或失败时）
+                if etag is None:
+                    etag = resp.headers.get("ETag")
+                if last_modified is None:
+                    last_modified = resp.headers.get("Last-Modified")
 
         logger.info("WB Pink Sheet: downloaded %d bytes", len(xlsx_data))
 
         # 使用 openpyxl 解析 XLSX（无需 Pandas 依赖）
-        inserted, skipped, errors = _parse_and_insert(conn, xlsx_data)
+        inserted, skipped, errors = _parse_and_insert(conn, xlsx_data, full_refresh)
         total_inserted += inserted
         total_skipped += skipped
         total_errors += errors
+
+        # 记录获取元数据（ETag、Last-Modified、最新日期）
+        try:
+            last_date = get_last_date(conn, "wb_pink_sheet", "date")
+            row_count = conn.execute("SELECT COUNT(*) FROM wb_pink_sheet").fetchone()[0]
+            record_fetch_meta(
+                conn,
+                "wb_pink_sheet",
+                last_date=last_date,
+                etag=etag,
+                last_modified=last_modified,
+                row_count=row_count,
+            )
+        except Exception as exc:
+            logger.debug("WB Pink Sheet: record_fetch_meta failed: %s", exc)
 
     except Exception as exc:
         logger.exception("WB Pink Sheet: fetch failed: %s", exc)
@@ -144,7 +189,7 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
 # ━━━ XLSX 解析 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-def _parse_and_insert(conn: sqlite3.Connection, xlsx_data: bytes) -> tuple[int, int, int]:
+def _parse_and_insert(conn: sqlite3.Connection, xlsx_data: bytes, full_refresh: bool = False) -> tuple[int, int, int]:
     """解析 XLSX 并写入 DB。
 
     Pink Sheet Monthly Prices 实际格式：
@@ -210,6 +255,13 @@ def _parse_and_insert(conn: sqlite3.Connection, xlsx_data: bytes) -> tuple[int, 
         logger.warning("WB Pink Sheet: no target commodities found. Available columns: %s", col_names)
         return 0, 0, 1
 
+    # 增量：查询已有最新日期
+    try:
+        last_date = get_last_date(conn, "wb_pink_sheet", "date")
+    except Exception as exc:
+        logger.debug("WB Pink Sheet: get_last_date failed (%s), no incremental skip", exc)
+        last_date = None
+
     # 解析数据行（从 Row 7 开始，index 6）
     inserted: int = 0
     skipped: int = 0
@@ -223,6 +275,10 @@ def _parse_and_insert(conn: sqlite3.Connection, xlsx_data: bytes) -> tuple[int, 
         # 转换 "YYYYM01" 格式为 "YYYY-MM-DD"
         date_str = _parse_wb_date(date_val)
         if not date_str:
+            continue
+
+        # 增量跳过：已存在的旧日期
+        if last_date and not full_refresh and date_str <= last_date:
             continue
 
         for col_idx, (code, name, unit) in commodity_cols.items():

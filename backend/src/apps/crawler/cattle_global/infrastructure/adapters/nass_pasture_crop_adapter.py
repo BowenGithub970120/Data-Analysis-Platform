@@ -26,6 +26,12 @@ import sqlite3
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_year,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "nass_pasture_crop"
@@ -126,13 +132,23 @@ async def fetch_nass_crop_progress(source_db_path: str, full_refresh: bool = Fal
     """)
     conn.commit()
 
+    # 增量：时间窗口检查（年度数据，24h 间隔）
+    if not full_refresh:
+        try:
+            if should_skip_api_call(conn, "nass_pasture_crop", min_interval_hours=24):
+                logger.info("NASS Crop Progress: skipped due to recent fetch within 24h")
+                conn.close()
+                return {"inserted": 0, "skipped": 0, "errors": 0}
+        except Exception as exc:
+            logger.debug("NASS Crop Progress: time-window check failed, proceeding: %s", exc)
+
     timeout = aiohttp.ClientTimeout(total=300, connect=30)
     headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
         # 拉取玉米作物进度
         try:
-            inserted = await _fetch_crop_progress(session, conn, api_key, "CORN")
+            inserted = await _fetch_crop_progress(session, conn, api_key, "CORN", full_refresh=full_refresh)
             total_inserted += inserted
         except Exception as exc:
             logger.error("NASS Corn Progress: %s", exc)
@@ -140,18 +156,26 @@ async def fetch_nass_crop_progress(source_db_path: str, full_refresh: bool = Fal
 
         # 拉取大豆作物进度
         try:
-            inserted = await _fetch_crop_progress(session, conn, api_key, "SOYBEANS")
+            inserted = await _fetch_crop_progress(session, conn, api_key, "SOYBEANS", full_refresh=full_refresh)
             total_inserted += inserted
         except Exception as exc:
             logger.error("NASS Soy Progress: %s", exc)
             total_errors += 1
+
+    # 记录获取元数据
+    try:
+        last_year = get_last_year(conn, "nass_crop_progress", "year")
+        record_fetch_meta(conn, "nass_pasture_crop", last_date=str(last_year) if last_year else None)
+    except Exception as exc:
+        logger.debug("NASS Crop Progress: failed to record fetch meta: %s", exc)
 
     conn.close()
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 
 
 async def _fetch_crop_progress(
-    session: aiohttp.ClientSession, conn: sqlite3.Connection, api_key: str, commodity: str
+    session: aiohttp.ClientSession, conn: sqlite3.Connection, api_key: str, commodity: str,
+    full_refresh: bool = False,
 ) -> int:
     """拉取作物进度（种植/出苗/优良率）。
 
@@ -162,7 +186,18 @@ async def _fetch_crop_progress(
         插入行数
     """
     total_count = 0
-    for year in range(2016, 2027):
+
+    # 增量：查询已有最新年份，跳过已存在的年份（保留最后一年以获取新周数据）
+    start_year: int = 2016
+    if not full_refresh:
+        try:
+            last_year = get_last_year(conn, "nass_crop_progress", "year")
+            if last_year is not None and last_year > start_year:
+                start_year = last_year
+        except Exception:
+            pass
+
+    for year in range(start_year, 2027):
         params = {
             "key": api_key,
             "commodity_desc": commodity,
@@ -270,22 +305,40 @@ async def fetch_nass_pasture_condition(source_db_path: str, full_refresh: bool =
     """)
     conn.commit()
 
+    # 增量：时间窗口检查（年度数据，24h 间隔）
+    if not full_refresh:
+        try:
+            if should_skip_api_call(conn, "nass_pasture_condition", min_interval_hours=24):
+                logger.info("NASS Pasture Condition: skipped due to recent fetch within 24h")
+                conn.close()
+                return {"inserted": 0, "skipped": 0, "errors": 0}
+        except Exception as exc:
+            logger.debug("NASS Pasture Condition: time-window check failed, proceeding: %s", exc)
+
     timeout = aiohttp.ClientTimeout(total=300, connect=30)
     headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
         try:
-            inserted = await _fetch_pasture_condition(session, conn, api_key)
+            inserted = await _fetch_pasture_condition(session, conn, api_key, full_refresh=full_refresh)
             total_inserted += inserted
         except Exception as exc:
             logger.error("NASS Pasture Condition: %s", exc)
             total_errors += 1
 
+    # 记录获取元数据
+    try:
+        last_year = get_last_year(conn, "nass_pasture_condition", "year")
+        record_fetch_meta(conn, "nass_pasture_condition", last_date=str(last_year) if last_year else None)
+    except Exception as exc:
+        logger.debug("NASS Pasture Condition: failed to record fetch meta: %s", exc)
+
     conn.close()
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 
 
-async def _fetch_pasture_condition(session: aiohttp.ClientSession, conn: sqlite3.Connection, api_key: str) -> int:
+async def _fetch_pasture_condition(session: aiohttp.ClientSession, conn: sqlite3.Connection, api_key: str,
+                                   full_refresh: bool = False) -> int:
     """拉取牧草状况数据（每周各州牧草优良率）。
 
     NASS API: commodity_desc=PASTURELAND, statisticcat_desc=CONDITION,
@@ -295,7 +348,18 @@ async def _fetch_pasture_condition(session: aiohttp.ClientSession, conn: sqlite3
         插入行数
     """
     total_count = 0
-    for year in range(2016, 2027):
+
+    # 增量：查询已有最新年份，跳过已存在的年份（保留最后一年以获取新周数据）
+    start_year: int = 2016
+    if not full_refresh:
+        try:
+            last_year = get_last_year(conn, "nass_pasture_condition", "year")
+            if last_year is not None and last_year > start_year:
+                start_year = last_year
+        except Exception:
+            pass
+
+    for year in range(start_year, 2027):
         params = {
             "key": api_key,
             "commodity_desc": "PASTURELAND",

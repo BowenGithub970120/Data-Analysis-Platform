@@ -22,6 +22,14 @@ import logging
 import os
 import sqlite3
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    date_offset,
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+    today_str,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "grace"
@@ -79,13 +87,40 @@ async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False) -> di
     """)
     conn.commit()
 
+    # 增量检查：GRACE 是月频历史数据，7天间隔跳过
+    if not full_refresh:
+        if should_skip_api_call(conn, SOURCE, min_interval_hours=168):
+            logger.info("GRACE: skipped — within 7-day minimum interval")
+            conn.close()
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+        last_date = get_last_date(conn, "grace_tws", "date")
+        if last_date:
+            # 如果最新数据距今 < 30天，跳过
+            if today_str() <= date_offset(last_date, 30):
+                logger.info("GRACE: last date %s is within 30 days, skipping", last_date)
+                record_fetch_meta(conn, SOURCE, last_date=last_date)
+                conn.close()
+                return {"inserted": 0, "skipped": 1, "errors": 0}
+
     # 尝试从 CSV 解析
     if os.path.exists(_GRACE_CSV):
-        return _parse_grace_csv(conn, _GRACE_CSV)
+        result = _parse_grace_csv(conn, _GRACE_CSV)
+    else:
+        # 回退到模拟模式
+        logger.info("GRACE: no CSV found at %s, using simulation mode", _GRACE_CSV)
+        result = _simulate_grace(conn)
 
-    # 回退到模拟模式
-    logger.info("GRACE: no CSV found at %s, using simulation mode", _GRACE_CSV)
-    return _simulate_grace(conn)
+    # 记录获取元数据
+    try:
+        last_date = get_last_date(conn, "grace_tws", "date")
+        cur = conn.execute("SELECT COUNT(*) FROM grace_tws")
+        row_count = cur.fetchone()[0]
+        record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
+    except Exception as exc:
+        logger.debug("GRACE: record_fetch_meta error: %s", exc)
+
+    conn.close()
+    return result
 
 
 def _parse_grace_csv(conn: sqlite3.Connection, csv_path: str) -> dict:

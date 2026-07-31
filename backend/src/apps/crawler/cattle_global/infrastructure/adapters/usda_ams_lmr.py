@@ -27,6 +27,12 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+    should_skip_api_call,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ LMR API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -146,6 +152,15 @@ async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict
         conn.execute(_LMR_PRICES_DDL)
         conn.commit()
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "usda_ams_lmr", min_interval_hours=6):
+                    logger.info("LMR: skipped due to recent fetch within 6h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("LMR: time-window check failed, proceeding: %s", exc)
+
         # 获取代理配置（中国大陆需代理访问 USDA API）
         from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
         _load_env()
@@ -172,6 +187,7 @@ async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict
                         table=table,
                         conn=conn,
                         proxy_url=proxy_url,
+                        full_refresh=full_refresh,
                     )
                     total_inserted += inserted
                     total_skipped += skipped
@@ -183,6 +199,13 @@ async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict
                 except Exception as exc:
                     logger.exception("LMR %s: fetch failed: %s", slug, exc)
                     total_errors += 1
+
+        # 记录获取元数据
+        try:
+            last_date = get_last_date(conn, "ams_lmr_cattle_prices", "report_date")
+            record_fetch_meta(conn, "usda_ams_lmr", last_date=last_date)
+        except Exception as exc:
+            logger.debug("LMR: failed to record fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -203,6 +226,7 @@ async def _fetch_single_lmr_report(
     table: str,
     conn: sqlite3.Connection,
     proxy_url: str | None = None,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """拉取单个 LMR 报告数据并写入 DB。
 
@@ -234,7 +258,21 @@ async def _fetch_single_lmr_report(
         logger.debug("LMR %s: no results found in response", slug)
         return 0, 0, 0
 
+    # 增量：查询已有最新日期，跳过已存在的记录
+    last_date: str | None = None
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, table, "report_date")
+        except Exception:
+            last_date = None
+
     for item in results:
+        # 增量跳过：跳过 report_date <= last_date 的记录
+        if last_date:
+            item_date = _safe_str(item.get("report_date", ""))
+            if item_date and item_date <= last_date:
+                skipped += 1
+                continue
         try:
             if table == "ams_lmr_cattle_prices":
                 _insert_cattle_price(conn, item, slug)

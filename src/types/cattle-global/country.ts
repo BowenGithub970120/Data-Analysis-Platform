@@ -538,6 +538,8 @@ export interface CountryAggregatedData {
     ukSlaughterByCategory?: PriceSeries[]
     /** UK 屠宰按地区分组 */
     ukSlaughterByRegion?: PriceSeries[]
+    /** 加拿大联邦屠宰按品类拆分（仅 Cattle，不含 Calves） */
+    canadaSlaughterByCategory?: CategoryBreakdownItem[]
   }
 }
 

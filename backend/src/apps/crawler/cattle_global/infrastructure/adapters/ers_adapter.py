@@ -27,6 +27,13 @@ import aiohttp
 import openpyxl
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    check_remote_file_changed,
+    get_last_date,
+    get_proxy,
+    record_fetch_meta,
+    should_skip_api_call,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -90,30 +97,62 @@ async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str
         # 确保 mars_* 表存在（复用 mars_adapter 的 DDL）
         _ensure_mars_tables(conn)
 
+        # 增量：时间窗口检查（避免短时间内重复调用）
+        if not full_refresh:
+            try:
+                if should_skip_api_call(conn, "ers", min_interval_hours=12):
+                    logger.info("ERS: skipped due to recent fetch within 12h")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+            except Exception as exc:
+                logger.debug("ERS: time-window check failed, proceeding with full fetch: %s", exc)
+
+        proxy_url: str | None = get_proxy()
         timeout = aiohttp.ClientTimeout(total=120)
 
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for file_info in ERS_FILES:
                 name: str = file_info["name"]
                 desc: str = file_info["desc"]
+                url: str = file_info["url"]
                 local_path: Path = download_dir / file_info["local"]
 
                 logger.info("ERS: processing %s — %s", name, desc)
 
                 try:
-                    # 下载 XLSX（如果本地缓存不存在）
-                    if not local_path.exists():
-                        await _download_xlsx(session, file_info["url"], local_path)
+                    file_source: str = f"ers_{name}"
+                    etag: str | None = None
+                    last_mod: str | None = None
+
+                    # 增量：远程文件变更检查（非 full_refresh 时可跳过）
+                    try:
+                        changed, etag, last_mod = await check_remote_file_changed(
+                            session, url, conn, file_source, proxy_url
+                        )
+                        if not changed and not full_refresh:
+                            logger.info("ERS: %s file unchanged, skipping download and parse", name)
+                            continue
+                    except Exception as exc:
+                        logger.debug("ERS: file change check failed for %s, will download: %s", name, exc)
+
+                    # 下载 XLSX（远程已变更、首次运行或 full_refresh 时重新下载）
+                    if not local_path.exists() or full_refresh:
+                        try:
+                            await _download_xlsx(session, url, local_path)
+                        except Exception as exc:
+                            if local_path.exists():
+                                logger.warning("ERS: download failed, using cached %s: %s", local_path, exc)
+                            else:
+                                raise
                     else:
                         logger.info("ERS: using cached %s", local_path)
 
-                    # 解析 XLSX 并入库
+                    # 解析 XLSX 并入库（增量：跳过已存在的日期行）
                     if name == "wholesale_prices":
-                        ins, skp, err = _parse_wholesale_prices(conn, local_path)
+                        ins, skp, err = _parse_wholesale_prices(conn, local_path, full_refresh=full_refresh)
                     elif name == "livestock_prices":
-                        ins, skp, err = _parse_livestock_prices(conn, local_path)
+                        ins, skp, err = _parse_livestock_prices(conn, local_path, full_refresh=full_refresh)
                     elif name == "meat_statistics_historical":
-                        ins, skp, err = _parse_meat_statistics(conn, local_path)
+                        ins, skp, err = _parse_meat_statistics(conn, local_path, full_refresh=full_refresh)
                     else:
                         ins, skp, err = 0, 0, 0
 
@@ -128,9 +167,22 @@ async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str
                         err,
                     )
 
+                    # 记录单文件元数据（ETag / Last-Modified）
+                    try:
+                        record_fetch_meta(conn, file_source, etag=etag, last_modified=last_mod)
+                    except Exception as exc:
+                        logger.debug("ERS: failed to record fetch meta for %s: %s", name, exc)
+
                 except Exception as exc:
                     logger.exception("ERS %s: processing failed: %s", name, exc)
                     total_errors += 1
+
+        # 记录整体获取元数据（时间窗口）
+        try:
+            last_date = get_last_date(conn, "mars_boxed_beef", "report_date")
+            record_fetch_meta(conn, "ers", last_date=last_date)
+        except Exception as exc:
+            logger.debug("ERS: failed to record overall fetch meta: %s", exc)
 
     finally:
         conn.close()
@@ -190,6 +242,7 @@ async def _download_xlsx(
 def _parse_wholesale_prices(
     conn: sqlite3.Connection,
     xlsx_path: Path,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """解析 ERS Wholesale Prices XLSX，写入 mars_boxed_beef。
 
@@ -212,6 +265,14 @@ def _parse_wholesale_prices(
     skipped: int = 0
     errors: int = 0
 
+    # 增量：查询已有最新日期，跳过已存在的日期行
+    last_date: str | None = None
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, "mars_boxed_beef", "report_date")
+        except Exception:
+            last_date = None
+
     # Row 4 has the period + column headers
     # Col A: Period, Col B: Choice, Col C: Select, ...
     for row_idx in range(5, ws.max_row + 1):
@@ -226,6 +287,10 @@ def _parse_wholesale_prices(
             report_date = str(period_val).strip()
             if not report_date or report_date == "NA":
                 continue
+
+        # 增量跳过：跳过已存在的日期行
+        if last_date and report_date <= last_date:
+            continue
 
         # Choice (column B)
         choice_val = _safe_float(ws.cell(row=row_idx, column=2).value)
@@ -335,6 +400,7 @@ def _parse_wholesale_prices(
 def _parse_livestock_prices(
     conn: sqlite3.Connection,
     xlsx_path: Path,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """解析 ERS Livestock Prices XLSX，写入 mars_feeder_cattle 和 mars_feedlot_cost。
 
@@ -358,6 +424,14 @@ def _parse_livestock_prices(
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
+
+    # 增量：查询已有最新日期，跳过已存在的日期行
+    last_date: str | None = None
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, "mars_feeder_cattle", "report_date")
+        except Exception:
+            last_date = None
 
     # Column mapping for feeder cattle (weight classes)
     # Col D: Steers 500-550 lbs, Col E: Steers 600-650 lbs, Col F: Steers 750-800 lbs
@@ -388,6 +462,10 @@ def _parse_livestock_prices(
             report_date = str(period_val).strip()
             if not report_date or report_date == "NA":
                 continue
+
+        # 增量跳过：跳过已存在的日期行
+        if last_date and report_date <= last_date:
+            continue
 
         # ━━ Feeder Cattle ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
         for col_idx, weight_class, sex in feeder_columns:
@@ -468,6 +546,7 @@ def _parse_livestock_prices(
 def _parse_meat_statistics(
     conn: sqlite3.Connection,
     xlsx_path: Path,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """解析 ERS Meat Statistics Historical XLSX，写入 mars_weekly_slaughter。
 
@@ -490,6 +569,14 @@ def _parse_meat_statistics(
     skipped: int = 0
     errors: int = 0
 
+    # 增量：查询已有最新日期，跳过已存在的日期行
+    last_date: str | None = None
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, "mars_weekly_slaughter", "report_date")
+        except Exception:
+            last_date = None
+
     # Column mapping for slaughter categories
     # Col B: Cattle total, Col C: Steers, Col D: Heifers,
     # Col E: Beef cows, Col F: Dairy cows, Col G: Bulls and stags
@@ -510,6 +597,10 @@ def _parse_meat_statistics(
         # Parse period: "Jan-May 2026", "May-2026", "2020-01-01", etc.
         report_date = _parse_slaughter_period(str(period_val).strip())
         if report_date is None:
+            continue
+
+        # 增量跳过：跳过已存在的日期行
+        if last_date and report_date <= last_date:
             continue
 
         for col_idx, category in slaughter_columns:

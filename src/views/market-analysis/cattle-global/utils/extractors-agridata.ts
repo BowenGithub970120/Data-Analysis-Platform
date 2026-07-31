@@ -17,7 +17,10 @@ import type { PriceSeries } from '@/types/cattle-global'
 import type {
   AgridataBeefPrice,
   AgridataCerealPrice,
-  AgridataStackedSeries
+  AgridataStackedSeries,
+  AgridataDairyPrice,
+  AgridataRawMilkPrice,
+  DairyProductGroup
 } from '@/types/agridata-eu'
 
 // ── EU 成员国代码 → 中文国名映射 ──
@@ -261,4 +264,163 @@ export function extractAgridataCerealsFromTables(
 ): PriceSeries[] {
   const rows = (tables['agridata_cereal_prices'] ?? []) as AgridataCerealPrice[]
   return extractAgridataCereals(rows, productName)
+}
+
+// ── 乳制品价格提取器 ──
+
+/** 乳制品产品名 → 中文标签映射 */
+const DAIRY_PRODUCT_LABELS: Record<string, string> = {
+  BUTTER: '黄油',
+  SMP: '脱脂奶粉',
+  WMP: '全脂奶粉',
+  WHEYPOWDER: '乳清粉',
+  EDAM: '伊丹奶酪',
+  GOUDA: '高达奶酪',
+  EMMENTAL: '埃曼塔尔奶酪',
+  CHEDDAR: '切达奶酪',
+  'DRINKING MILK': '饮用奶',
+  CREAM: '稀奶油',
+  BUTTEROIL: '无水黄油',
+  'Raw milk': '原料奶',
+  'Organic raw milk': '有机原料奶'
+}
+
+/**
+ * 汇总区域代码（非单一成员国，作为参考线保留在图表中）。
+ * 这些代码在 EU_MEMBER_STATE_NAMES 中没有对应中文国名。
+ */
+const DAIRY_AGGREGATE_NAMES: Record<string, string> = {
+  EU: '欧盟均值',
+  'EU+UK': '欧盟+英国',
+  'EU-UK': '欧盟不含英国',
+  EU27: '欧盟27国',
+  EU27_2020: '欧盟27国(2020)',
+  EU28: '欧盟28国',
+  UK: '英国',
+  GB: '英国'
+}
+
+/**
+ * 将成员国代码转换为中文显示名。
+ * 优先使用 EU_MEMBER_STATE_NAMES，回退到 DAIRY_AGGREGATE_NAMES。
+ */
+function memberCodeToLabel(code: string): string {
+  return EU_MEMBER_STATE_NAMES[code] ?? DAIRY_AGGREGATE_NAMES[code] ?? code
+}
+
+/**
+ * 通用分组函数：将原始行按 product_name 分组，每组再按 member_state_code 分线。
+ *
+ * @param rows - 原始数据行
+ * @param unit - 价格单位
+ * @param source - 数据源标签
+ * @param frequency - 频率标签
+ * @returns DairyProductGroup 数组
+ */
+function groupDairyByProduct<
+  T extends { member_state_code: string; product_name: string; begin_date: string; price: number }
+>(rows: T[], unit: string, source: string, frequency: string): DairyProductGroup[] {
+  if (!rows || rows.length === 0) return []
+
+  // 按 product_name 分组
+  const productMap = new Map<string, Map<string, Map<string, number>>>()
+
+  for (const row of rows) {
+    if (!productMap.has(row.product_name)) {
+      productMap.set(row.product_name, new Map())
+    }
+    const stateMap = productMap.get(row.product_name)!
+    if (!stateMap.has(row.member_state_code)) {
+      stateMap.set(row.member_state_code, new Map())
+    }
+    const dateMap = stateMap.get(row.member_state_code)!
+    // 同一日期取最新值
+    dateMap.set(row.begin_date, row.price)
+  }
+
+  const groups: DairyProductGroup[] = []
+
+  for (const [productName, stateMap] of productMap) {
+    const series: PriceSeries[] = []
+
+    for (const [stateCode, dateMap] of stateMap) {
+      const data = Array.from(dateMap.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([date, value]) => ({ date, value }))
+
+      series.push({
+        name: memberCodeToLabel(stateCode),
+        data,
+        unit,
+        source,
+        frequency
+      })
+    }
+
+    // 按中文名排序
+    series.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+
+    groups.push({
+      productName,
+      productLabel: DAIRY_PRODUCT_LABELS[productName] ?? productName,
+      series
+    })
+  }
+
+  // 按中文标签排序
+  groups.sort((a, b) => a.productLabel.localeCompare(b.productLabel, 'zh-CN'))
+
+  return groups
+}
+
+/**
+ * 从 tables 字典中提取 Agridata 乳制品价格（按产品分组）。
+ *
+ * 数据来源：agridata_dairy_prices 表
+ * 产品种类：BUTTER / SMP / WMP / WHEYPOWDER / EDAM / GOUDA / EMMENTAL / CHEDDAR /
+ *           DRINKING MILK / CREAM / BUTTEROIL（共 11 种）
+ * 每种产品包含 25 个成员国/地区的周度价格趋势。
+ *
+ * @param tables - fetchCountryTables 返回的 tables 字典
+ * @returns DairyProductGroup 数组（每组含一个产品的各成员国 PriceSeries）
+ */
+export function extractAgridataDairyFromTables(tables: Record<string, any[]>): DairyProductGroup[] {
+  const rows = (tables['agridata_dairy_prices'] ?? []) as AgridataDairyPrice[]
+  if (!rows || rows.length === 0) return []
+
+  // 统一字段名：后端原始字段为 member_state_code / product_name / begin_date / price
+  const normalized = rows.map((r) => ({
+    member_state_code: r.member_state_code ?? r.country ?? '',
+    product_name: r.product_name ?? '',
+    begin_date: r.begin_date ?? r.report_date ?? '',
+    price: r.price ?? r.price_eur_per_100kg ?? 0
+  }))
+
+  return groupDairyByProduct(normalized, '€/100Kg', 'Agridata EU', '周度')
+}
+
+/**
+ * 从 tables 字典中提取 Agridata 原料奶价格（按产品分组）。
+ *
+ * 数据来源：agridata_raw_milk_prices 表
+ * 产品种类：Raw milk / Organic raw milk（共 2 种）
+ * 每种产品包含 30 个成员国/地区的月度价格趋势。
+ *
+ * @param tables - fetchCountryTables 返回的 tables 字典
+ * @returns DairyProductGroup 数组
+ */
+export function extractAgridataRawMilkFromTables(
+  tables: Record<string, any[]>
+): DairyProductGroup[] {
+  const rows = (tables['agridata_raw_milk_prices'] ?? []) as AgridataRawMilkPrice[]
+  if (!rows || rows.length === 0) return []
+
+  const normalized = rows.map((r) => ({
+    member_state_code: r.member_state_code ?? r.country ?? '',
+    product_name: r.product_name ?? '',
+    begin_date: r.begin_date ?? r.report_date ?? '',
+    price: r.price ?? r.price_eur_per_100kg ?? 0
+  }))
+
+  return groupDairyByProduct(normalized, '€/100Kg', 'Agridata EU', '月度')
 }

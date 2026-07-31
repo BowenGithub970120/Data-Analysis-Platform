@@ -91,6 +91,7 @@ class CrawlerScheduler:
             "mooket_macro": {"running": False, "last_run": None, "last_result": None},
             "wechat_price": {"running": False, "last_run": None, "last_result": None},
             "niuxiaohao": {"running": False, "last_run": None, "last_result": None},
+            "aafc_news": {"running": False, "last_run": None, "last_result": None},
         }
         # 日志缓冲（deque 自动限长）
         self._logs: dict[str, deque] = {
@@ -100,6 +101,7 @@ class CrawlerScheduler:
             "mooket_macro": deque(maxlen=MAX_LOG_LINES),
             "wechat_price": deque(maxlen=MAX_LOG_LINES),
             "niuxiaohao": deque(maxlen=MAX_LOG_LINES),
+            "aafc_news": deque(maxlen=MAX_LOG_LINES),
         }
         # 当前爬虫实例（用于停止）
         self._crawlers: dict[str, Any] = {
@@ -109,6 +111,7 @@ class CrawlerScheduler:
             "mooket_macro": None,
             "wechat_price": None,
             "niuxiaohao": None,
+            "aafc_news": None,
         }
         # schedule 线程
         self._schedule_thread: threading.Thread | None = None
@@ -482,6 +485,82 @@ class CrawlerScheduler:
 
                 proc.kill()
             self._append_log("wechat_price", "公众号价格爬虫已停止")
+
+    # ── AAFC 资讯采集 ─────────────────────────────────────
+    def start_aafc_news(self) -> bool:
+        """启动 AAFC 加拿大牛肉供需报告采集（子进程运行 aafc_news_crawler 模块）"""
+        import subprocess
+
+        with self._status_lock:
+            if self._status["aafc_news"]["running"]:
+                return False
+            self._status["aafc_news"]["running"] = True
+            self._status["aafc_news"]["last_result"] = None
+
+        def _run():
+            self._append_log("aafc_news", "AAFC 资讯采集启动中…")
+            try:
+                backend_dir = Path(__file__).resolve().parent.parent
+                cmd = ["python", "-m", "src.apps.crawler.infrastructure.aafc_news_crawler"]
+
+                self._append_log("aafc_news", f"执行: {' '.join(cmd)}")
+                self._append_log("aafc_news", f"工作目录: {backend_dir}")
+
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=str(backend_dir),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+                with self._status_lock:
+                    self._crawlers["aafc_news"] = proc
+
+                for line in proc.stdout:
+                    line = line.rstrip()
+                    if line:
+                        self._append_log("aafc_news", line)
+
+                proc.wait()
+                rc = proc.returncode
+                with self._status_lock:
+                    self._status["aafc_news"]["last_result"] = {"exit_code": rc}
+                    self._status["aafc_news"]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                if rc == 0:
+                    self._append_log("aafc_news", "AAFC 资讯采集完成 ✓")
+                else:
+                    self._append_log("aafc_news", f"AAFC 资讯采集异常退出 (code={rc})")
+            except FileNotFoundError:
+                self._append_log("aafc_news", "错误: 找不到 Python 解释器")
+                with self._status_lock:
+                    self._status["aafc_news"]["last_result"] = {"error": "python_not_found"}
+            except Exception as e:
+                self._append_log("aafc_news", f"采集异常: {type(e).__name__}: {e}")
+                with self._status_lock:
+                    self._status["aafc_news"]["last_result"] = {"error": str(e)}
+            finally:
+                with self._status_lock:
+                    self._status["aafc_news"]["running"] = False
+                    self._crawlers["aafc_news"] = None
+
+        thread = threading.Thread(target=_run, daemon=True, name="aafc-news-crawler")
+        thread.start()
+        return True
+
+    def stop_aafc_news(self):
+        """停止 AAFC 资讯采集子进程"""
+        proc = self._crawlers.get("aafc_news")
+        if proc and hasattr(proc, "terminate"):
+            self._append_log("aafc_news", "发送终止信号…")
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except Exception:
+                logger.exception("Unexpected error in scheduler")
+
+                proc.kill()
+            self._append_log("aafc_news", "AAFC 资讯采集已停止")
 
     # ── 牧集宏观数据同步 ─────────────────────────────────────
     def start_mooket_macro_sync(

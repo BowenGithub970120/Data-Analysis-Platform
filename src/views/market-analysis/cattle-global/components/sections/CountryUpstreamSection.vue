@@ -51,6 +51,56 @@
         :loading="loading"
         height="360px"
       />
+      <!-- EU 专属：Agridata 乳制品价格（产品选择器 + 各成员国多线） -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && hasAgridataDairy"
+        :title="`EU 乳制品价格 — ${currentDairyGroup?.productLabel ?? ''}`"
+        :option="dairyPriceOption ?? {}"
+        :meta="dairyPriceMeta"
+        :loading="loading"
+        height="400px"
+      >
+        <template #title-extra>
+          <el-select
+            v-model="currentDairyProduct"
+            size="small"
+            style="width: 160px"
+            placeholder="选择乳制品"
+          >
+            <el-option
+              v-for="opt in dairySelectOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
+        </template>
+      </ChartTableCard>
+      <!-- EU 专属：Agridata 原料奶价格（产品选择器 + 各成员国多线） -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && hasAgridataRawMilk"
+        :title="`EU 原料奶价格 — ${currentRawMilkGroup?.productLabel ?? ''}`"
+        :option="rawMilkPriceOption ?? {}"
+        :meta="rawMilkPriceMeta"
+        :loading="loading"
+        height="400px"
+      >
+        <template #title-extra>
+          <el-select
+            v-model="currentRawMilkProduct"
+            size="small"
+            style="width: 160px"
+            placeholder="选择原料奶类型"
+          >
+            <el-option
+              v-for="opt in rawMilkSelectOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
+        </template>
+      </ChartTableCard>
       <CountryEmptyState
         v-else-if="countryId === 'new_zealand'"
         :variant="priceTrendEmptyVariant"
@@ -133,7 +183,7 @@
    */
   defineOptions({ name: 'CountryUpstreamSection' })
 
-  import { computed } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
@@ -212,14 +262,9 @@
   }
 
   // ── EU 补全：原料奶收购价格（按成员国多线）──
-  const hasEuroMilkPrice = computed(
-    () => (props.data.extended?.euroMilkPrice?.length ?? 0) > 0
-  )
+  const hasEuroMilkPrice = computed(() => (props.data.extended?.euroMilkPrice?.length ?? 0) > 0)
   const euroMilkPriceOption = computed(() =>
-    buildMultiLineChart(
-      props.data.extended?.euroMilkPrice ?? [],
-      'EU 原料奶收购价格（按成员国）'
-    )
+    buildMultiLineChart(props.data.extended?.euroMilkPrice ?? [], 'EU 原料奶收购价格（按成员国）')
   )
   const euroMilkPriceMeta = {
     frequency: '年度',
@@ -228,20 +273,83 @@
   }
 
   // ── EU 补全：农作物价格指数（按成员国多线）──
-  const hasEuroCropPrice = computed(
-    () => (props.data.extended?.euroCropPrice?.length ?? 0) > 0
-  )
+  const hasEuroCropPrice = computed(() => (props.data.extended?.euroCropPrice?.length ?? 0) > 0)
   const euroCropPriceOption = computed(() =>
-    buildMultiLineChart(
-      props.data.extended?.euroCropPrice ?? [],
-      'EU 农作物价格指数（按成员国）'
-    )
+    buildMultiLineChart(props.data.extended?.euroCropPrice ?? [], 'EU 农作物价格指数（按成员国）')
   )
   const euroCropPriceMeta = {
     frequency: '年度',
     source: 'Eurostat apri_ap_crpouta',
     unit: 'Index (2015=100)'
   }
+
+  // ── EU 专属：Agridata 乳制品价格（产品选择器 + 各成员国多线）──
+  const agridataDairyGroups = computed(() => props.data.extended?.agridataDairyPrices ?? [])
+  const hasAgridataDairy = computed(() => agridataDairyGroups.value.length > 0)
+  const currentDairyProduct = ref('')
+  const dairySelectOptions = computed(() =>
+    agridataDairyGroups.value.map((g) => ({
+      value: g.productName,
+      label: g.productLabel
+    }))
+  )
+  // 自动选中第一个产品
+  watch(
+    dairySelectOptions,
+    (opts) => {
+      if (opts.length > 0 && !opts.find((o) => o.value === currentDairyProduct.value)) {
+        currentDairyProduct.value = opts[0].value
+      }
+    },
+    { immediate: true }
+  )
+  const currentDairyGroup = computed(
+    () => agridataDairyGroups.value.find((g) => g.productName === currentDairyProduct.value) ?? null
+  )
+  const dairyPriceOption = computed(() => {
+    const group = currentDairyGroup.value
+    if (!group || !group.series.length) return null
+    return buildMultiLineChart(group.series, `EU 乳制品价格 — ${group.productLabel}`)
+  })
+  const dairyPriceMeta = computed(() => ({
+    frequency: '周度',
+    source: 'Agridata EU',
+    unit: '€/100Kg'
+  }))
+
+  // ── EU 专属：Agridata 原料奶价格（产品选择器 + 各成员国多线）──
+  const agridataRawMilkGroups = computed(() => props.data.extended?.agridataRawMilkPrices ?? [])
+  const hasAgridataRawMilk = computed(() => agridataRawMilkGroups.value.length > 0)
+  const currentRawMilkProduct = ref('')
+  const rawMilkSelectOptions = computed(() =>
+    agridataRawMilkGroups.value.map((g) => ({
+      value: g.productName,
+      label: g.productLabel
+    }))
+  )
+  watch(
+    rawMilkSelectOptions,
+    (opts) => {
+      if (opts.length > 0 && !opts.find((o) => o.value === currentRawMilkProduct.value)) {
+        currentRawMilkProduct.value = opts[0].value
+      }
+    },
+    { immediate: true }
+  )
+  const currentRawMilkGroup = computed(
+    () =>
+      agridataRawMilkGroups.value.find((g) => g.productName === currentRawMilkProduct.value) ?? null
+  )
+  const rawMilkPriceOption = computed(() => {
+    const group = currentRawMilkGroup.value
+    if (!group || !group.series.length) return null
+    return buildMultiLineChart(group.series, `EU 原料奶价格 — ${group.productLabel}`)
+  })
+  const rawMilkPriceMeta = computed(() => ({
+    frequency: '月度',
+    source: 'Agridata EU',
+    unit: '€/100Kg'
+  }))
 
   // 图2/3：贸易流（无过滤条数，series 拼接）
   const hasTrade = computed(() => props.data.trade.mixed.length > 0)
