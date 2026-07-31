@@ -13,14 +13,13 @@
  *   - S3 屠宰段：extractAgridataCarcassPrices() — 胴体价格堆积图
  */
 
-import type { PriceSeries } from '@/types/cattle-global'
+import type { PriceSeries, DairyProductGroup } from '@/types/cattle-global'
 import type {
   AgridataBeefPrice,
   AgridataCerealPrice,
   AgridataStackedSeries,
   AgridataDairyPrice,
-  AgridataRawMilkPrice,
-  DairyProductGroup
+  AgridataRawMilkPrice
 } from '@/types/agridata-eu'
 
 // ── EU 成员国代码 → 中文国名映射 ──
