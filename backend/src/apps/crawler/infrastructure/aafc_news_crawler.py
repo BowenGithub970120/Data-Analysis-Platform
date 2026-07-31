@@ -100,6 +100,7 @@ KNOWN_MONTHS = [
 # 页面采集
 # ============================================================
 
+
 def fetch_page_html() -> str:
     """抓取页面 HTML（JS 渲染前的静态部分）。"""
     resp = requests.get(PAGE_URL, headers=HEADERS, timeout=30)
@@ -131,7 +132,7 @@ def extract_download_links(html: str) -> list[dict]:
 
     # 匹配月份标题（在链接附近）
     month_pattern = re.compile(
-        r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})',
+        r"(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})",
         re.IGNORECASE,
     )
 
@@ -193,12 +194,14 @@ def extract_download_links(html: str) -> list[dict]:
         else:
             title = f"AAFC Beef Supply at a Glance - {slug}"
 
-        results.append({
-            "url": full_url,
-            "title": title,
-            "month": month_str,
-            "filename": filename,
-        })
+        results.append(
+            {
+                "url": full_url,
+                "title": title,
+                "month": month_str,
+                "filename": filename,
+            }
+        )
 
     return results
 
@@ -222,12 +225,14 @@ def build_fallback_links() -> list[dict]:
         slug = label.lower().replace(" ", "-")
         page_url = f"https://cdnbeefperforms.ca/beef-at-a-glance/##{slug}-{year}"
 
-        results.append({
-            "url": page_url,
-            "title": f"AAFC Beef Supply at a Glance - {label}",
-            "month": month_str,
-            "filename": "",
-        })
+        results.append(
+            {
+                "url": page_url,
+                "title": f"AAFC Beef Supply at a Glance - {label}",
+                "month": month_str,
+                "filename": "",
+            }
+        )
 
     return results
 
@@ -235,6 +240,7 @@ def build_fallback_links() -> list[dict]:
 # ============================================================
 # 入库（使用 Article 仓储）
 # ============================================================
+
 
 def save_articles(links: list[dict], incremental: bool = True) -> dict:
     """将采集到的 PDF 链接存入 articles 表。"""
@@ -282,9 +288,7 @@ def save_articles(links: list[dict], incremental: bool = True) -> dict:
     if incremental:
         conn = repo._get_connection()
         try:
-            rows = conn.execute(
-                "SELECT url FROM articles WHERE source = ?", (SOURCE,)
-            ).fetchall()
+            rows = conn.execute("SELECT url FROM articles WHERE source = ?", (SOURCE,)).fetchall()
             existing_urls = {row["url"] for row in rows}
         finally:
             conn.close()
@@ -335,6 +339,7 @@ def save_articles(links: list[dict], incremental: bool = True) -> dict:
 # CLI 入口
 # ============================================================
 
+
 def _setup_logging():
     """配置日志"""
     logging.basicConfig(
@@ -349,15 +354,18 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="AAFC 加拿大牛肉供需报告采集器")
     parser.add_argument(
-        "--full", action="store_true",
+        "--full",
+        action="store_true",
         help="全量模式：重新采集所有月份（默认增量）",
     )
     parser.add_argument(
-        "--fallback", action="store_true",
+        "--fallback",
+        action="store_true",
         help="使用回退模式：不抓取页面，直接用已知月份列表构建链接",
     )
     parser.add_argument(
-        "--dry-run", action="store_true",
+        "--dry-run",
+        action="store_true",
         help="仅打印将要采集的链接，不实际入库",
     )
     args = parser.parse_args()

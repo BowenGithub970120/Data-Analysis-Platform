@@ -310,6 +310,7 @@ def get_proxy() -> str | None:
     import os
 
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
     _load_env()
     return os.environ.get("PROXY_HTTP") or os.environ.get("HTTP_PROXY") or None
 

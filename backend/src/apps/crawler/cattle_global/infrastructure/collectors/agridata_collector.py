@@ -37,12 +37,12 @@ class AgridataCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.API
 
     _TABLES: list[str] = [
-        "agridata_beef_prices",    # P0
+        "agridata_beef_prices",  # P0
         "agridata_cereal_prices",  # P0
-        "agridata_pigmeat_prices", # P1 预留
-        "agridata_sheep_prices",   # P1 预留
-        "agridata_dairy_prices",   # P2 乳制品价格（前端欧盟价格图依赖）
-        "agridata_raw_milk_prices",# P2 原奶价格（前端欧盟价格图依赖）
+        "agridata_pigmeat_prices",  # P1 预留
+        "agridata_sheep_prices",  # P1 预留
+        "agridata_dairy_prices",  # P2 乳制品价格（前端欧盟价格图依赖）
+        "agridata_raw_milk_prices",  # P2 原奶价格（前端欧盟价格图依赖）
     ]
 
     # 增量列：使用 begin_date 作为 checkpoint 键
