@@ -82,6 +82,7 @@ class USACollector(BaseCollector):
                 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.exchange_rate_sync import (
                     sync_exchange_rates,
                 )
+
                 rate_result = sync_exchange_rates(self._source_db_path)
                 if rate_result["synced"] > 0:
                     logger.info("Exchange rate sync: %d years synced", rate_result["synced"])

@@ -32,8 +32,10 @@ class EuropeCollector(BaseCollector):
         "euro_crop_price",
         "euro_meat_balance",
         "euro_cattle_herds_v2",  # v2 对齐前端 extractors + data-cleaner
+        "comext_beef_trade",  # v2.3 欧盟牛肉贸易流（COMEXT API）
     ]
     # NOTE: v2.1 新增表: euro_price_idx (牛肉价格指数), euro_crop_price (饲料原料价格)
+    # NOTE: v2.3 补入: comext_beef_trade (EU COMEXT 牛肉贸易，原 _fetch_external 已拉取但未列 _TABLES)
     # NOTE: Dropped tables (dimension tables not needed, stale data, or adapter not implemented):
     # euro_animal_dim, euro_cattle_herds (v1, 已被 v2 取代并从数据库删除), euro_dairy_dim, euro_fatprot,
     # euro_geo_dim, euro_meat_dim, euro_milk_price, euro_pig_herds
