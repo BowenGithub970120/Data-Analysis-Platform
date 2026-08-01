@@ -225,10 +225,10 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
 
             if not new_rows:
                 logger.info("CEPEA %s: no new data (DB already up to %s)", agrobr_name, last_date)
-                # 更新 fetch_state
+                # 更新 fetch_state，记录 DB 中已有的最新日期（非空），便于监控
                 conn.execute(
-                    "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
-                    (SOURCE, agrobr_name, "latest"),
+                    "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),?)",
+                    (SOURCE, agrobr_name, "latest", last_date or ""),
                 )
                 conn.commit()
                 continue
