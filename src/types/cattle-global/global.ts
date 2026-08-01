@@ -192,6 +192,14 @@ export interface GlobalExtendedData {
   faoSupplyDemand?: FaoSupplyDemandPoint[] | null
 }
 
+/** 数据健康摘要（P1-3: 前端数据健康指示器用） */
+export interface DataHealthSummary {
+  totalWarnings: number
+  degradedSections: string[]
+  degradedCountryCount: number
+  isPartiallyDegraded: boolean
+}
+
 /**
  * 全球 dashboard 聚合数据
  * 包含 USDA PS&D 原始数据 + 中国 4 段公式表
@@ -207,6 +215,8 @@ export interface GlobalAggregatedData {
   warnings: string[]
   /** Phase 1: PDSI/SPEI/NDVI 扩展数据 */
   extended?: GlobalExtendedData
+  /** P1-3: 数据健康摘要(前端健康指示器用) */
+  _health?: DataHealthSummary
 }
 
 // ── OECD 牛肉人均消费量 (GlobalDashboard 顶端图表用, 2026-07 新增) ──

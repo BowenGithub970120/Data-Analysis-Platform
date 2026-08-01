@@ -98,16 +98,55 @@ export function extractImfWeo(records: MacroImfRecord[]): MacroImfSeries[] {
 // ── FAS GATS 牛肉贸易流 ──
 
 /**
+ * FAS GATS 国家代码 → 中文名映射
+ * 覆盖 fas_gats.py 中 BEEF_TRADE_FLOWS 定义的所有国家代码
+ */
+const FAS_GATS_COUNTRY_MAP: Record<string, string> = {
+  BR: '巴西',
+  AR: '阿根廷',
+  AU: '澳大利亚',
+  US: '美国',
+  CA: '加拿大',
+  NZ: '新西兰',
+  UY: '乌拉圭',
+  MX: '墨西哥',
+  JP: '日本',
+  KR: '韩国',
+  CHN: '中国',
+  EU: '欧盟',
+  PY: '巴拉圭',
+  ZA: '南非',
+  GB: '英国',
+  UK: '英国',
+  IN: '印度',
+  RU: '俄罗斯',
+  CL: '智利',
+  IL: '以色列',
+  VN: '越南',
+  MY: '马来西亚',
+  EG: '埃及',
+  ID: '印度尼西亚',
+  SA: '沙特阿拉伯',
+  AE: '阿联酋',
+  KW: '科威特',
+  QA: '卡塔尔'
+}
+
+/**
  * FAS GATS 牛肉贸易流 → 扁平化列表用于表格渲染
+ *
+ * DB 列: date / reporter_code / partner_code / hs_code / hs_desc / flow / value_usd / quantity_kg
+ * 前端需要: year / reporter_name / partner_name / hs_desc / value_usd / quantity_kg
+ * 此函数完成字段映射：date→year, code→中文名
  */
 export function extractFasGatsBeefTrade(records: MacroFasGatsRecord[]): MacroFasGatsItem[] {
   if (!records?.length) return []
 
   return records
     .map((r) => ({
-      year: r.year,
-      reporter_name: r.reporter_name || r.reporter_code,
-      partner_name: r.partner_name || r.partner_code,
+      year: r.year ?? (r.date ? new Date(r.date).getFullYear() : 0),
+      reporter_name: r.reporter_name || FAS_GATS_COUNTRY_MAP[r.reporter_code] || r.reporter_code,
+      partner_name: r.partner_name || FAS_GATS_COUNTRY_MAP[r.partner_code] || r.partner_code,
       hs_desc: r.hs_desc || r.hs_code,
       value_usd: r.value_usd ?? 0,
       quantity_kg: r.quantity_kg ?? 0

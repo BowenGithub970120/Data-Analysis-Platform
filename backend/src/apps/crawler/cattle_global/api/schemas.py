@@ -235,6 +235,11 @@ class CrawlLogItem(BaseModel):
     startedAt: str | None = None
     completedAt: str | None = None
     errorMessage: str | None = None
+    # P1-6: 结构化日志增强字段
+    level: str | None = None
+    traceId: str | None = None
+    durationMs: int | None = None
+    httpStatusCode: int | None = None
 
 
 class CrawlLogsResponse(BaseModel):

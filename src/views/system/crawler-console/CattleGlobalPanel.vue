@@ -210,6 +210,7 @@
     getCattleGlobalAllStatus,
     CATTLE_GLOBAL_CARDS,
     isCGDDDMode,
+    initCGDDDMode,
     fetchCGDDDSources,
     startCGDDDFetchAll,
     getFetchAllStatus,
@@ -285,7 +286,7 @@
     CATTLE_GLOBAL_CARDS.filter((c) => c.group === 'shipping').sort((a, b) => a.order - b.order)
   )
 
-    // ── 折叠状态 ──
+  // ── 折叠状态 ──
   const expandedGroups = reactive({
     core: true,
     climate: false,
@@ -328,7 +329,16 @@
     }
   }
 
-  onMounted(() => {
+  onMounted(async () => {
+    // P2-4: 先从后端获取运行时 DDD 模式配置
+    try {
+      const dddMode = await initCGDDDMode()
+      isDDDMode.value = dddMode
+    } catch {
+      // 后端不可达，保持编译时默认值
+      isDDDMode.value = isCGDDDMode()
+    }
+
     if (isDDDMode.value) {
       startDDDPolling()
     } else {
@@ -339,7 +349,12 @@
   onUnmounted(() => {
     // 清理 WebSocket 连接，防止组件卸载后回调触发
     if (progressWS) {
-      progressWS.close()
+      // P1-5: 使用主动关闭避免触发自动重连
+      if (typeof (progressWS as any)._closeIntentional === 'function') {
+        ;(progressWS as any)._closeIntentional()
+      } else {
+        progressWS.close(1000, 'Component unmount')
+      }
       progressWS = null
     }
     if (fetchAllTimeout) {
@@ -369,7 +384,35 @@
   /** WebSocket 连接实例。 */
   let progressWS: WebSocket | null = null
 
-  /** 30s 兜底定时器：若 WS 断连或超时未收到 all_completed，自动恢复按钮。 */
+  /** P1-5: 动态兜底超时配置。
+   *
+   * 不再硬编码 30s，而是根据采集器数量动态计算：
+   *   - 基础超时: 60s（大多数采集器 30s 太短）
+   *   - 每个采集器额外: 10s（大采集器如 Comtrade 需要更久）
+   *   - 最小: 60s，最大: 600s (10 分钟)
+   *
+   * 超时后自动尝试 HTTP 轮询获取最终状态。
+   *
+   * 所有参数支持通过 Vite 环境变量覆盖（P1-2 外部化）：
+   *   VITE_CG_FETCH_ALL_BASE_TIMEOUT_MS / _PER_SOURCE / _MIN / _MAX
+   */
+  const FETCH_ALL_BASE_TIMEOUT_MS =
+    Number(import.meta.env.VITE_CG_FETCH_ALL_BASE_TIMEOUT_MS) || 60_000
+  const FETCH_ALL_PER_SOURCE_TIMEOUT_MS =
+    Number(import.meta.env.VITE_CG_FETCH_ALL_PER_SOURCE_TIMEOUT_MS) || 10_000
+  const FETCH_ALL_MIN_TIMEOUT_MS =
+    Number(import.meta.env.VITE_CG_FETCH_ALL_MIN_TIMEOUT_MS) || 60_000
+  const FETCH_ALL_MAX_TIMEOUT_MS =
+    Number(import.meta.env.VITE_CG_FETCH_ALL_MAX_TIMEOUT_MS) || 600_000
+
+  /**
+   * WS 兜底超时（毫秒），从环境变量 VITE_CG_WS_FALLBACK_TIMEOUT_MS 读取，默认 30_000。
+   * 若 WS 断连或超时未收到 all_completed，自动恢复按钮。
+   * 注意：当前已改用动态超时公式（FETCH_ALL_*），此常量保留供未来 WS 级别兜底使用。
+   */
+  const WS_FALLBACK_TIMEOUT_MS = Number(import.meta.env.VITE_CG_WS_FALLBACK_TIMEOUT_MS) || 30_000
+
+  /** WS 兜底定时器：若 WS 断连或超时未收到 all_completed，自动恢复按钮。 */
   let fetchAllTimeout: ReturnType<typeof setTimeout> | null = null
 
   /** 是否正在执行一键采集（按钮禁用条件）。 */
@@ -382,7 +425,12 @@
       fetchAllTimeout = null
     }
     if (progressWS) {
-      progressWS.close()
+      // P1-5: 使用主动关闭避免触发自动重连
+      if (typeof (progressWS as any)._closeIntentional === 'function') {
+        ;(progressWS as any)._closeIntentional()
+      } else {
+        progressWS.close(1000, 'Task complete')
+      }
       progressWS = null
     }
     fetchAllLoading.value = false
@@ -396,10 +444,17 @@
     sourceProgressMap.value = {}
     fetchAllProgress.value = { completed: 0, total: 0, succeeded: 0, failed: 0 }
 
-    // 30s 兜底超时：若 WS 断连或后端未推送 all_completed，自动恢复按钮
+    // P1-5: 动态兜底超时 — 根据采集器总数自动调整
+    const timeoutMs = Math.min(
+      Math.max(
+        FETCH_ALL_BASE_TIMEOUT_MS + CATTLE_GLOBAL_CARDS.length * FETCH_ALL_PER_SOURCE_TIMEOUT_MS,
+        FETCH_ALL_MIN_TIMEOUT_MS
+      ),
+      FETCH_ALL_MAX_TIMEOUT_MS
+    )
     fetchAllTimeout = setTimeout(() => {
       if (fetchAllJobId.value) {
-        console.warn('[CG Panel] 采集超时（30s），自动恢复按钮')
+        console.warn(`[CG Panel] 采集超时（${(timeoutMs / 1000).toFixed(0)}s），自动恢复按钮`)
         // 尝试用 HTTP 轮询获取最终状态
         getFetchAllStatus(fetchAllJobId.value)
           .then((jobStatus) => {
@@ -412,10 +467,12 @@
               }
             }
           })
-          .catch(() => { /* 静默 */ })
+          .catch(() => {
+            /* 静默 */
+          })
         resetFetchAllState()
       }
-    }, 30_000)
+    }, timeoutMs)
 
     try {
       // 先建立 WebSocket 连接（确保不丢消息）
@@ -442,14 +499,19 @@
           }
           // 完成提示
           if (msg.failed > 0) {
-            ElMessage.warning(
-              `采集完成：${msg.succeeded}/${msg.total} 成功，${msg.failed} 失败`
-            )
+            ElMessage.warning(`采集完成：${msg.succeeded}/${msg.total} 成功，${msg.failed} 失败`)
           } else {
             ElMessage.success(`采集完成：${msg.succeeded}/${msg.total} 成功`)
           }
           // 清理 WS 和状态
           resetFetchAllState()
+          // P2-1: 主动清除 Dashboard 缓存，避免用户需等 TTL 过期才能看到新数据
+          try {
+            const { useCattleGlobalStore } = await import('@/store/modules/cattle-global')
+            useCattleGlobalStore().clearDashboardCache()
+          } catch {
+            // 缓存清除失败不影响主流程（如不在 Dashboard 页面时 store 可能未初始化）
+          }
           // 刷新数据源列表
           if (isDDDMode.value) {
             fetchDDDStatus()
@@ -478,7 +540,11 @@
       console.error('[CG Panel] 一键采集全部失败:', error)
       resetFetchAllState()
 
-      const err = error as { status?: number; response?: { data?: { detail?: string } }; message?: string }
+      const err = error as {
+        status?: number
+        response?: { data?: { detail?: string } }
+        message?: string
+      }
       if (err?.status === 409) {
         ElMessage.warning(err?.response?.data?.detail || '已有采集任务在运行')
       } else {
@@ -696,5 +762,4 @@
     gap: 8px;
     padding: 4px 10px 10px;
   }
-
 </style>

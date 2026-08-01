@@ -2,12 +2,15 @@
 
 迁移自 cattle_global/src/common/http.py，
 改为 asyncio + aiohttp，保持与原有 HttpClient 相同的语义。
+
+P1-8: 统一指数退避重试策略（max_retries=3, backoff_factor=1s）。
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import os as _os
 from typing import Any
 
 import aiohttp
@@ -20,10 +23,15 @@ class TransientError(Exception):
 
 
 class HttpClient:
-    """异步 HTTP 客户端，支持自动重试 + 请求间隔限速 + 代理。
+    """异步 HTTP 客户端，支持指数退避重试 + 请求间隔限速 + 代理。
+
+    P1-8 统一重试策略：
+    - max_retries=3（可通过环境变量 HTTP_MAX_RETRIES 覆盖）
+    - backoff_factor=1.0s（指数退避: delay = backoff_factor * (2 ** (attempt-1))）
+    - 最大等待时间 capped 在 120s
 
     Usage:
-        client = HttpClient(delay=1.0, max_retries=5, timeout=30)
+        client = HttpClient(delay=1.0, max_retries=3, timeout=30)
         data = await client.get_json("https://api.example.com/data")
         text = await client.get_text("https://example.com/page")
         raw  = await client.get_bytes("https://example.com/file.csv")
@@ -35,23 +43,28 @@ class HttpClient:
     调用方在完成所有请求后应调用 await client.close() 释放资源。
     """
 
+    # P1-8: 环境变量覆盖默认重试次数
+    _DEFAULT_MAX_RETRIES: int = int(_os.environ.get("HTTP_MAX_RETRIES", "3"))
+
     def __init__(
         self,
         delay: float = 1.0,
-        max_retries: int = 5,
+        max_retries: int | None = None,
         timeout: float = 30,
         user_agent: str = "cattle-global/1.0",
         extra_headers: dict | None = None,
         proxy: str | None = None,
+        backoff_factor: float = 1.0,
     ) -> None:
         self.delay = delay
-        self.max_retries = max_retries
+        self.max_retries = max_retries if max_retries is not None else self._DEFAULT_MAX_RETRIES
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.user_agent = user_agent
         self.extra_headers = extra_headers or {}
         self._proxy: str | None = proxy
         self._session: aiohttp.ClientSession | None = None
         self._headers: dict | None = None
+        self._backoff_factor = backoff_factor
 
     async def _ensure_session(self) -> aiohttp.ClientSession:
         """延迟创建并缓存 ClientSession。"""
@@ -138,16 +151,17 @@ class HttpClient:
             except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
                 last_err = e
                 attempt += 1
-                # SECEX API needs ~30-60s between requests; use 60s base
-                wait = min(60 * attempt, 120)
+                # P1-8: 指数退避重试 — delay = backoff_factor * (2 ** (attempt-1)), capped at 120s
+                wait = min(self._backoff_factor * (2 ** (attempt - 1)), 120)
                 logger.warning(
-                    "HTTP %s %s attempt %d/%d failed: %s; retry in %ds",
+                    "HTTP %s %s attempt %d/%d failed: %s; retry in %.1fs (backoff=%.1fs)",
                     method,
                     url,
                     attempt,
                     self.max_retries,
                     e,
                     wait,
+                    self._backoff_factor,
                 )
                 # On connection errors, recreate the session
                 if isinstance(e, aiohttp.ClientConnectionError):

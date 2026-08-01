@@ -56,8 +56,11 @@ export function __getRegistry(): Array<{ tab: string; loader: DashboardLoader }>
   return Array.from(_loaderRegistry.entries()).map(([tab, loader]) => ({ tab, loader }))
 }
 
-/** 缓存 TTL：5 分钟，超时后自动失效走正常加载流程 */
-const CACHE_TTL_MS = 5 * 60 * 1000
+/**
+ * 缓存 TTL（毫秒），从环境变量 VITE_CG_CACHE_TTL_MS 读取，默认 5 分钟。
+ * 超时后缓存自动失效，下次 loadTabData 走正常加载流程。
+ */
+const CACHE_TTL_MS = Number(import.meta.env.VITE_CG_CACHE_TTL_MS) || 5 * 60 * 1000
 
 export const useCattleGlobalStore = defineStore(
   'cattleGlobal',
@@ -122,6 +125,22 @@ export const useCattleGlobalStore = defineStore(
       delete dashboardTimestamp[tab]
     }
 
+    /**
+     * 清除所有 Dashboard 缓存（P2-1: 采集完成后主动失效）。
+     *
+     * 在 WebSocket onAllCompleted 回调中调用，
+     * 避免用户需等 5 分钟 TTL 过期才能看到新数据。
+     * 不清除 displayDateStart/displayDateEnd（日期范围保持用户选择）。
+     */
+    function clearDashboardCache(): void {
+      Object.keys(dashboardData).forEach((key) => {
+        delete dashboardData[key as OuterTabName]
+        delete dashboardLoading[key as OuterTabName]
+        delete dashboardError[key as OuterTabName]
+        delete dashboardTimestamp[key as OuterTabName]
+      })
+    }
+
     return {
       displayDateStart,
       displayDateEnd,
@@ -130,7 +149,8 @@ export const useCattleGlobalStore = defineStore(
       dashboardError,
       dashboardTimestamp,
       loadTabData,
-      clearTabData
+      clearTabData,
+      clearDashboardCache
     }
   },
   {

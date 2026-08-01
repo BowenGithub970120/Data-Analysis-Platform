@@ -163,89 +163,92 @@
       }
     }
 
-    // ── 第三步：DFS 检测并打破长度 ≥3 的环 ──
-    // 第二步只能消除 A↔B 双向边，无法处理 A→B→C→A 这种多跳环。
-    // 用拓扑排序思想：检测每个环，移除环中贸易额最小的边。
+    // ── 第三步：Kahn 拓扑排序打破所有环 ──
+    // 桑基图要求 DAG（有向无环图）。
+    // 策略：迭代移除入度为 0 的节点及其出边，剩余边即为环中边。
+    // 从环中按贸易额升序移除边，直到图无环。
     function breakAllCycles(edges: Map<string, number>): Map<string, number> {
-      // 构建邻接表：src → [{tgt, key, value}]
-      const adj = new Map<string, { tgt: string; key: string; value: number }[]>()
-      const edgeList: { src: string; tgt: string; key: string; value: number }[] = []
+      const result = new Map(edges)
+      let hasCycle = true
+      let safety = 0
 
-      for (const [key, value] of edges) {
-        const [src, tgt] = key.split('→')
-        const entry = { src, tgt, key, value }
-        edgeList.push(entry)
-        if (!adj.has(src)) adj.set(src, [])
-        adj.get(src)!.push(entry)
-      }
+      while (hasCycle && safety < 100) {
+        safety++
+        // 构建邻接表 + 入度表
+        const adj = new Map<string, { tgt: string; key: string; value: number }[]>()
+        const inDegree = new Map<string, number>()
 
-      // DFS 找环，收集环中所有边
-      const WHITE = 0,
-        GRAY = 1,
-        BLACK = 2
-      const nodeColor = new Map<string, number>()
-      const cycles: { edges: { key: string; value: number }[] }[] = []
+        for (const [key, value] of result) {
+          const [src, tgt] = key.split('→')
+          if (!adj.has(src)) adj.set(src, [])
+          adj.get(src)!.push({ tgt, key, value })
+          inDegree.set(tgt, (inDegree.get(tgt) ?? 0) + 1)
+          if (!inDegree.has(src)) inDegree.set(src, 0)
+        }
 
-      function dfsFindCycles(node: string, pathEdges: { key: string; value: number }[]) {
-        nodeColor.set(node, GRAY)
-        const neighbors = adj.get(node) || []
-        for (const edge of neighbors) {
-          const tgtColor = nodeColor.get(edge.tgt) ?? WHITE
-          if (tgtColor === GRAY) {
-            // 找到环：从 pathEdges 中找到从 edge.tgt 开始的边
-            const cycleStartIdx = pathEdges.findIndex((e) => e.key.startsWith(edge.tgt + '→'))
-            if (cycleStartIdx >= 0) {
-              const cycleEdges = pathEdges.slice(cycleStartIdx).concat({
-                key: edge.key,
-                value: edge.value
-              })
-              cycles.push({ edges: cycleEdges })
-            }
-          } else if (tgtColor === WHITE) {
-            dfsFindCycles(edge.tgt, [...pathEdges, { key: edge.key, value: edge.value }])
+        // Kahn 拓扑排序：反复移除入度为 0 的节点
+        const queue: string[] = []
+        for (const [node, deg] of inDegree) {
+          if (deg === 0) queue.push(node)
+        }
+
+        let removed = 0
+        while (queue.length > 0) {
+          const node = queue.shift()!
+          removed++
+          for (const edge of adj.get(node) || []) {
+            const newDeg = (inDegree.get(edge.tgt) ?? 0) - 1
+            inDegree.set(edge.tgt, newDeg)
+            if (newDeg === 0) queue.push(edge.tgt)
           }
         }
-        nodeColor.set(node, BLACK)
-      }
 
-      for (const node of adj.keys()) {
-        if ((nodeColor.get(node) ?? WHITE) === WHITE) {
-          dfsFindCycles(node, [])
+        // 如果移除了所有节点 → 无环
+        if (removed === inDegree.size) {
+          hasCycle = false
+          break
         }
-      }
 
-      if (cycles.length === 0) return edges
+        // 仍有环：收集所有环中边（入度 > 0 的节点的出边中，目标也在环中的）
+        const cycleEdges: { key: string; value: number }[] = []
+        for (const [node, deg] of inDegree) {
+          if (deg === 0) continue // 不在环中
+          for (const edge of adj.get(node) || []) {
+            if ((inDegree.get(edge.tgt) ?? 0) > 0) {
+              cycleEdges.push(edge)
+            }
+          }
+        }
 
-      // 对每个环，移除其中贸易额最小的边
-      const result = new Map(edges)
-      for (const cycle of cycles) {
-        // 按 value 升序排列，移除最小的
-        cycle.edges.sort((a, b) => a.value - b.value)
-        const toRemove = cycle.edges[0]
-        result.delete(toRemove.key)
+        if (cycleEdges.length === 0) break
+
+        // 移除环中贸易额最小的边
+        cycleEdges.sort((a, b) => a.value - b.value)
+        result.delete(cycleEdges[0].key)
       }
 
       return result
     }
 
-    const acyclicEdges = breakAllCycles(deduped)
+    let acyclicEdges = breakAllCycles(deduped)
 
     if (acyclicEdges.size === 0) return {} as EChartsCoreOption
 
     // ── 第四步：Top N 截断 — 只保留贸易额最大的 N 条边 ──
     // 236 国家 + 1083 条边太密，只展示核心贸易流（Top 30 覆盖约 55% 总贸易额）
     const MAX_EDGES = 35
-    let topEdges = acyclicEdges
     if (acyclicEdges.size > MAX_EDGES) {
       const sorted = Array.from(acyclicEdges.entries()).sort((a, b) => b[1] - a[1])
-      topEdges = new Map(sorted.slice(0, MAX_EDGES))
+      acyclicEdges = new Map(sorted.slice(0, MAX_EDGES))
+      // Top N 截断可能重新引入环，再做一次破环
+      acyclicEdges = breakAllCycles(acyclicEdges)
     }
 
     // ── 第五步：构建节点和链接 ──
     const reporterSet = new Set<string>()
     const partnerSet = new Set<string>()
 
-    for (const key of topEdges.keys()) {
+    for (const key of acyclicEdges.keys()) {
       const [src, tgt] = key.split('→')
       reporterSet.add(src)
       partnerSet.add(tgt)
@@ -261,7 +264,7 @@
       ...partnersOnly.map((name) => ({ name, itemStyle: { color: '#10b981' } }))
     ]
 
-    const links = Array.from(topEdges.entries()).map(([key, value]) => {
+    const links = Array.from(acyclicEdges.entries()).map(([key, value]) => {
       const [source, target] = key.split('→')
       return { source, target, value: Math.round(value) }
     })

@@ -57,15 +57,18 @@ export interface MacroImfSeries {
 
 export interface MacroFasGatsRecord {
   id: number
-  year: number
+  date: string
+  year?: number
   reporter_code: string
-  reporter_name: string
+  reporter_name?: string
   partner_code: string
-  partner_name: string
+  partner_name?: string
   hs_code: string
   hs_desc: string
   value_usd: number
   quantity_kg: number
+  quantity_unit?: string
+  flow?: string
   inserted_at: string
 }
 

@@ -117,9 +117,7 @@ export async function startCGDDDFetch(sourceName: string): Promise<CGDDDFetchRes
  * 不再阻塞等待全部完成。前端应通过 WebSocket 或轮询
  * getFetchAllStatus(jobId) 跟踪进度。
  */
-export async function startCGDDDFetchAll(
-  sourceNames?: string[]
-): Promise<FetchAllStartResponse> {
+export async function startCGDDDFetchAll(sourceNames?: string[]): Promise<FetchAllStartResponse> {
   return fetchCGDDDJSON<FetchAllStartResponse>('/fetch-all', {
     method: 'POST',
     body: JSON.stringify({ sourceNames: sourceNames ?? [] })
@@ -145,12 +143,61 @@ export async function stopCGDDDFetch(
   )
 }
 
-/** DDD: Feature Flag 判断（读取 Vite 环境变量） */
+/** DDD: Feature Flag 判断（读取 Vite 环境变量）。
+
+ * P2-4: 改为运行时优先 — 先从后端 /health 端点获取，
+ * 若不可达则回退到编译时 import.meta.env 作为兜底默认值。
+ *
+ * 注意：此函数返回同步值（初始化后缓存），
+ * 应用应在 startup 时调用 initCGDDDMode() 完成异步初始化。
+ */
+let _dddModeCache: boolean | null = null
+
 export function isCGDDDMode(): boolean {
+  if (_dddModeCache !== null) return _dddModeCache
+  // 兜底：编译时常量
   return import.meta.env.VITE_CATTLE_GLOBAL_USE_DDD_MODE === 'true'
 }
 
+/**
+ * P2-4: 从后端运行时获取 DDD 模式配置。
+ *
+ * 应在应用初始化时调用一次，结果缓存到 _dddModeCache。
+ * 后端不可达时静默回退到编译时常量。
+ */
+export async function initCGDDDMode(): Promise<boolean> {
+  try {
+    const res = await fetch('/health', { cache: 'no-cache' })
+    if (res.ok) {
+      const data = await res.json()
+      if (data?.features?.cattle_global_ddd_mode !== undefined) {
+        _dddModeCache = Boolean(data.features.cattle_global_ddd_mode)
+        return _dddModeCache
+      }
+    }
+  } catch {
+    // 后端不可达，静默回退到编译时常量
+  }
+  // 回退
+  _dddModeCache = import.meta.env.VITE_CATTLE_GLOBAL_USE_DDD_MODE === 'true'
+  return _dddModeCache
+}
+
 // ── WebSocket 工厂函数 ──
+
+/** WS 重连默认配置 */
+export const WS_RECONNECT_DEFAULTS = {
+  /** 最大重连次数 */
+  maxRetries: 3,
+  /** 初始退避延迟 (ms) */
+  baseDelayMs: 1000,
+  /** 退避乘数 */
+  backoffMultiplier: 2,
+  /** 最大退避延迟 (ms) */
+  maxDelayMs: 10000,
+  /** 连接超时 (ms) */
+  connectionTimeoutMs: 5000
+} as const
 
 /**
  * 创建 Cattle Global 采集进度 WebSocket 连接。
@@ -158,46 +205,117 @@ export function isCGDDDMode(): boolean {
  * 连接后端 `/api/v1/cattle-global/ws/progress` 端点，
  * 自动解析消息并分发到 onProgress（单源进度）和 onAllCompleted（全部完成）。
  *
+ * P1-5: 添加自动重连逻辑（指数退避，最多 3 次）。
+ *
  * @param onProgress - 收到单源进度消息时的回调
  * @param onAllCompleted - 收到全部完成消息时的回调
  * @param onError - WebSocket 连接错误时的回调（可选）
  * @param onClose - WebSocket 连接关闭时的回调（可选）
+ * @param reconnectOptions - 重连配置（可选）
  * @returns 已建立的 WebSocket 实例
  */
 export function createCGProgressWS(
   onProgress: (msg: CGDDDWSMessage) => void,
   onAllCompleted: (msg: AllCompletedMessage) => void,
   onError?: (error: Event) => void,
-  onClose?: (event: CloseEvent) => void
+  onClose?: (event: CloseEvent) => void,
+  reconnectOptions?: {
+    maxRetries?: number
+    baseDelayMs?: number
+    backoffMultiplier?: number
+    maxDelayMs?: number
+  }
 ): WebSocket {
   // 构建 WS URL（自动适配 http/https → ws/wss）
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   const host = window.location.host
   const url = `${protocol}//${host}${CG_DDD_BASE}/ws/progress`
 
-  const ws = new WebSocket(url)
+  // P1-5: 重连配置
+  const maxRetries = reconnectOptions?.maxRetries ?? WS_RECONNECT_DEFAULTS.maxRetries
+  const baseDelayMs = reconnectOptions?.baseDelayMs ?? WS_RECONNECT_DEFAULTS.baseDelayMs
+  const backoffMultiplier =
+    reconnectOptions?.backoffMultiplier ?? WS_RECONNECT_DEFAULTS.backoffMultiplier
+  const maxDelayMs = reconnectOptions?.maxDelayMs ?? WS_RECONNECT_DEFAULTS.maxDelayMs
 
-  ws.onmessage = (event: MessageEvent) => {
-    try {
-      const msg = JSON.parse(event.data) as CGWSMessage
-      if (msg.type === 'all_completed') {
-        onAllCompleted(msg as AllCompletedMessage)
-      } else {
-        onProgress(msg as CGDDDWSMessage)
+  let reconnectAttempts = 0
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  let isIntentionalClose = false
+  let ws: WebSocket
+
+  function connect(): WebSocket {
+    const socket = new WebSocket(url)
+
+    // P1-5: 连接超时检测
+    const connectionTimeout = setTimeout(() => {
+      if (socket.readyState !== WebSocket.OPEN) {
+        socket.close()
+        if (import.meta.env.DEV) console.warn('[CG WS] 连接超时，强制关闭')
       }
-    } catch (e) {
-      if (import.meta.env.DEV) console.error('[CG WS] 消息解析失败:', e)
+    }, WS_RECONNECT_DEFAULTS.connectionTimeoutMs)
+
+    socket.onopen = () => {
+      clearTimeout(connectionTimeout)
+      reconnectAttempts = 0 // 连接成功，重置重连计数
+      if (import.meta.env.DEV) console.warn('[CG WS] 连接已建立')
     }
+
+    socket.onmessage = (event: MessageEvent) => {
+      try {
+        const msg = JSON.parse(event.data) as CGWSMessage
+        if (msg.type === 'all_completed') {
+          onAllCompleted(msg as AllCompletedMessage)
+        } else {
+          onProgress(msg as CGDDDWSMessage)
+        }
+      } catch (e) {
+        if (import.meta.env.DEV) console.error('[CG WS] 消息解析失败:', e)
+      }
+    }
+
+    socket.onerror = (event: Event) => {
+      clearTimeout(connectionTimeout)
+      if (import.meta.env.DEV) console.error('[CG WS] 连接错误:', event)
+      onError?.(event)
+    }
+
+    socket.onclose = (event: CloseEvent) => {
+      clearTimeout(connectionTimeout)
+      if (import.meta.env.DEV) console.warn('[CG WS] 连接关闭:', event.code, event.reason)
+
+      // P1-5: 自动重连（仅非主动关闭 + 非正常关闭时尝试）
+      if (!isIntentionalClose && event.code !== 1000 && reconnectAttempts < maxRetries) {
+        reconnectAttempts++
+        const delay = Math.min(
+          baseDelayMs * Math.pow(backoffMultiplier, reconnectAttempts - 1),
+          maxDelayMs
+        )
+        if (import.meta.env.DEV) {
+          console.warn(
+            `[CG WS] 将在 ${(delay / 1000).toFixed(1)}s 后重连 (${reconnectAttempts}/${maxRetries})`
+          )
+        }
+        reconnectTimer = setTimeout(() => {
+          ws = connect()
+        }, delay)
+      } else {
+        onClose?.(event)
+      }
+    }
+
+    return socket
   }
 
-  ws.onerror = (event: Event) => {
-    if (import.meta.env.DEV) console.error('[CG WS] 连接错误:', event)
-    onError?.(event)
-  }
+  ws = connect()
 
-  ws.onclose = (event: CloseEvent) => {
-    if (import.meta.env.DEV) console.log('[CG WS] 连接关闭:', event.code, event.reason)
-    onClose?.(event)
+  // 暴露主动关闭方法（通过自定义属性）
+  ;(ws as any)._closeIntentional = () => {
+    isIntentionalClose = true
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = null
+    }
+    ws.close(1000, 'Client intentional close')
   }
 
   return ws

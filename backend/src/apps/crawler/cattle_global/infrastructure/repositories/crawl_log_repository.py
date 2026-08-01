@@ -48,6 +48,10 @@ class CrawlLogRepository:
         error_message: str | None = None,
         started_at: datetime | None = None,
         completed_at: datetime | None = None,
+        level: str = "INFO",
+        trace_id: str | None = None,
+        duration_ms: int | None = None,
+        http_status_code: int | None = None,
     ) -> CrawlLogORM:
         """保存一条采集日志记录。
 
@@ -59,6 +63,10 @@ class CrawlLogRepository:
             error_message: 错误信息（仅 failed 时填写）
             started_at: 采集开始时间
             completed_at: 采集完成时间
+            level: 日志级别 (INFO/WARN/ERROR)，默认 INFO
+            trace_id: 请求追踪 ID，用于关联上下游调用链
+            duration_ms: 采集耗时（毫秒）
+            http_status_code: 外部 API HTTP 状态码
 
         Returns:
             保存后的 CrawlLogORM 实例
@@ -73,6 +81,10 @@ class CrawlLogRepository:
             started_at=started_at or now,
             completed_at=completed_at or now,
             created_at=now,
+            level=level,
+            trace_id=trace_id,
+            duration_ms=duration_ms,
+            http_status_code=http_status_code,
         )
         self._session.add(log_entry)
         self._session.commit()

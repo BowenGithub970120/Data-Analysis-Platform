@@ -27,6 +27,7 @@ import sqlite3
 import time as _time
 from abc import ABC
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -36,6 +37,16 @@ from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoi
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 
 logger = logging.getLogger(__name__)
+
+# ━━━ P1-7: 全局速率限制器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 44 个采集器并发调用 USDA/Eurostat/Comtrade 等外部 API，无速率限制会导致
+# 429 限流和 IP 封禁。使用 asyncio.Semaphore 按全局并发限制。
+# 速率限制值从 Pydantic settings.CATTLE_GLOBAL_RATE_LIMIT 读取，默认 5。
+
+_RATE_LIMIT = settings.CATTLE_GLOBAL_RATE_LIMIT
+_global_rate_semaphore = asyncio.Semaphore(_RATE_LIMIT)
+
+logger.info("Global rate limiter initialized: max_concurrent=%d", _RATE_LIMIT)
 
 
 class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可选覆盖
@@ -64,6 +75,10 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
     _TABLES: list[str] = []
 
     # ━━━ 子类可覆盖的属性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    # P2-6: 外部化超时时间，从 Pydantic settings.CATTLE_GLOBAL_FETCH_TIMEOUT 读取默认值，
+    # 子类可覆盖（如 Playwright 类采集器设置 1200）。
+    _fetch_timeout: int = settings.CATTLE_GLOBAL_FETCH_TIMEOUT
 
     @property
     def _incremental_column(self) -> str:
@@ -150,16 +165,19 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         # 阶段 1：从外部拉取数据 → 写入源 DB（600s 超时保护）
         # 注意：不向 _fetch_external 传递 stop_event，因为子类签名不统一。
         # stop_event 仍传给 _collect_table 用于优雅中断。
+        # P1-7: 通过全局 semaphore 限制外部 API 并发数，避免 429 限流。
         try:
-            external_result = await asyncio.wait_for(
-                self._fetch_external(full_refresh=full_refresh),
-                timeout=600.0,
-            )
+            async with _global_rate_semaphore:
+                external_result = await asyncio.wait_for(
+                    self._fetch_external(full_refresh=full_refresh),
+                    timeout=self._fetch_timeout,
+                )
         except asyncio.TimeoutError:
             _elapsed = _time.time() - _start_time
             logger.error(
-                "%s: _fetch_external timed out after 600s (%.2fs)",
+                "%s: _fetch_external timed out after %ds (%.2fs)",
                 self.source_name,
+                self._fetch_timeout,
                 _elapsed,
             )
             return FetchResult(
@@ -169,7 +187,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 rows_skipped=0,
                 rows_errors=1,
                 success=False,
-                error_message="External fetch timed out after 600 seconds",
+                error_message=f"External fetch timed out after {self._fetch_timeout} seconds",
             )
 
         if not external_result.success:
@@ -632,3 +650,23 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         )
 
     # ━━━ Checkpoint 处理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    # ━━━ P1-7: 速率限制器工具 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    @staticmethod
+    async def rate_limited_call(coro, timeout: float | None = None) -> Any:
+        """在全局速率限制下执行异步协程。
+
+        用于子类或 adapter 层在执行外部 HTTP 请求时确保不超过全局并发限制。
+
+        Args:
+            coro: 要执行的异步协程
+            timeout: 可选超时（秒），不指定则无额外超时
+
+        Returns:
+            协程的返回值
+        """
+        async with _global_rate_semaphore:
+            if timeout is not None:
+                return await asyncio.wait_for(coro, timeout=timeout)
+            return await coro

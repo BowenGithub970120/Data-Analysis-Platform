@@ -70,8 +70,10 @@ export async function aggregateGlobalData(
             commodity: { code: '0111000', name_zh: '牛肉及小牛肉' },
             source: 'USDA FAS PS&D',
             dbPath: '',
-            note: `加载失败: ${msg}`
-          } as CountryBalanceSheet
+            note: `加载失败: ${msg}`,
+            // P1-3: 标记降级数据，前端可根据此标记显示警告
+            _degraded: true
+          } as CountryBalanceSheet & { _degraded?: boolean }
         ] as const
       }
     })
@@ -114,6 +116,7 @@ export async function aggregateGlobalData(
     end: dateEnd?.slice(0, 4)
   }
   const extended: GlobalExtendedData = { pdsi: [], spei: [], ndvi: [] }
+  const degradedClimate: string[] = []
   try {
     const [pdsiRes, speiRes, ndviRes] = await Promise.allSettled([
       getPdsi(climateParams),
@@ -122,15 +125,26 @@ export async function aggregateGlobalData(
     ])
     if (pdsiRes.status === 'fulfilled' && pdsiRes.value?.success) {
       extended.pdsi = pdsiRes.value.data || []
+    } else {
+      degradedClimate.push('PDSI')
     }
     if (speiRes.status === 'fulfilled' && speiRes.value?.success) {
       extended.spei = speiRes.value.data || []
+    } else {
+      degradedClimate.push('SPEI')
     }
     if (ndviRes.status === 'fulfilled' && ndviRes.value?.success) {
       extended.ndvi = ndviRes.value.data || []
+    } else {
+      degradedClimate.push('NDVI')
+    }
+    if (degradedClimate.length > 0) {
+      ;(extended as any)._degradedClimate = degradedClimate
     }
   } catch (e: unknown) {
-    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)(
+      extended as any
+    )._degradedClimate = ['PDSI', 'SPEI', 'NDVI']
   }
 
   // ── 5. Comtrade 贸易流向数据 ──
@@ -140,49 +154,66 @@ export async function aggregateGlobalData(
     // comtrade_trade 只有 reporter 信息（无 partner），改用 comtrade_trade_by_partner 表
     const comtradeRes = await getTableData('comtrade', 'comtrade_trade_by_partner', 1, 50000)
 
-    // getTableData 返回 QueryResult，rows 是 any[][]（二维数组），需结合 columns 重建对象
-    const comtradeCols = comtradeRes.columns.map((c) => c.name)
+    // P2-3: 防御性检查 — getTableData 返回的 columns/rows 可能为 undefined
+    if (!comtradeRes?.columns?.length || !comtradeRes?.rows?.length) {
+      warnings.push('Comtrade 数据为空或格式异常，跳过贸易流向展示')
+      comtradeFlows = null
+    } else {
+      // getTableData 返回 QueryResult，rows 是 any[][]（二维数组），需结合 columns 重建对象
+      const comtradeCols = comtradeRes.columns.map((c) => c?.name ?? '')
 
-    // ── Comtrade by_partner: 正确映射 reporter + partner ──
-    comtradeFlows = (comtradeRes.rows || []).map((row: any[]) => {
-      const obj = Object.fromEntries(comtradeCols.map((col, i) => [col, row[i]]))
-      const rawFlow = obj.flow
-      let flow: 'import' | 'export'
-      // rawFlow 可能是数字(1/2)、完整单词("import"/"export")、或 Comtrade 单字母码("M"/"X")
-      if (
-        rawFlow === 1 ||
-        rawFlow === '1' ||
-        rawFlow === 'import' ||
-        rawFlow === 'Import' ||
-        rawFlow === 'M'
-      ) {
-        flow = 'import'
-      } else if (
-        rawFlow === 2 ||
-        rawFlow === '2' ||
-        rawFlow === 'export' ||
-        rawFlow === 'Export' ||
-        rawFlow === 'X'
-      ) {
-        flow = 'export'
-      } else {
-        flow = 'import' // fallback
-      }
-      return {
-        reporter: obj.reporter_name || '',
-        partner: obj.partner_name_cn || obj.partner_name_en || '',
-        commodity: String(obj.hs_code || ''),
-        flow,
-        value_usd: Number(obj.value_usd || 0),
-        netweight_kg: Number(obj.qty_kg || 0),
-        year: Number(obj.year || 0),
-        month: 0 // 该表无 month 列
-      } as ComtradeFlowPoint
-    })
+      // ── Comtrade by_partner: 正确映射 reporter + partner ──
+      comtradeFlows = comtradeRes.rows
+        .map((row: any[]) => {
+          // P2-3: 防御性 — row 可能为 null/undefined 或长度不匹配
+          if (!Array.isArray(row) || row.length === 0) return null
+          try {
+            const obj = Object.fromEntries(comtradeCols.map((col, i) => [col, row?.[i] ?? null]))
+            const rawFlow = obj?.flow
+            let flow: 'import' | 'export'
+            // rawFlow 可能是数字(1/2)、完整单词("import"/"export")、或 Comtrade 单字母码("M"/"X")
+            if (
+              rawFlow === 1 ||
+              rawFlow === '1' ||
+              rawFlow === 'import' ||
+              rawFlow === 'Import' ||
+              rawFlow === 'M'
+            ) {
+              flow = 'import'
+            } else if (
+              rawFlow === 2 ||
+              rawFlow === '2' ||
+              rawFlow === 'export' ||
+              rawFlow === 'Export' ||
+              rawFlow === 'X'
+            ) {
+              flow = 'export'
+            } else {
+              flow = 'import' // fallback
+            }
+            return {
+              reporter: obj?.reporter_name ?? '',
+              partner: obj?.partner_name_cn ?? obj?.partner_name_en ?? '',
+              commodity: String(obj?.hs_code ?? ''),
+              flow,
+              value_usd: Number(obj?.value_usd ?? 0),
+              netweight_kg: Number(obj?.qty_kg ?? 0),
+              year: Number(obj?.year ?? 0),
+              month: 0 // 该表无 month 列
+            } as ComtradeFlowPoint
+          } catch {
+            // P2-3: 单行映射失败不影响其他行
+            return null
+          }
+        })
+        .filter((item): item is ComtradeFlowPoint => item !== null)
 
-    if (comtradeFlows.length === 0) comtradeFlows = null
+      if (comtradeFlows.length === 0) comtradeFlows = null
+    }
   } catch (e: unknown) {
     warnings.push(`Comtrade 数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+    // P1-3: 标记 Comtrade 降级
+    ;(extended as any)._degradedComtrade = true
   }
 
   // ── 6. FAO 供需平衡数据 ──
@@ -192,6 +223,8 @@ export async function aggregateGlobalData(
     faoSupplyDemand = faoData.length > 0 ? faoData : null
   } catch (e: unknown) {
     warnings.push(`FAO 供需平衡数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+    // P1-3: 标记 FAO 降级
+    ;(extended as any)._degradedFAO = true
   }
 
   // 将 Comtrade 合并到 extended
@@ -201,11 +234,30 @@ export async function aggregateGlobalData(
     faoSupplyDemand
   }
 
+  // P1-3: 计算降级统计
+  const degradedCountries = Object.values(countries).filter((c: any) => c._degraded === true).length
+  const degradedSections: string[] = []
+  if (degradedCountries > 0) degradedSections.push(`${degradedCountries} 国平衡表`)
+  if ((extended as any)._degradedClimate?.length) {
+    degradedSections.push(`气候(${(extended as any)._degradedClimate.join(',')})`)
+  }
+  if ((extended as any)._degradedComtrade) degradedSections.push('Comtrade')
+  if ((extended as any)._degradedFAO) degradedSections.push('FAO')
+  if (!chinaTable) degradedSections.push('中国平衡表')
+  if (!chinaKpi) degradedSections.push('中国KPI')
+
   return {
     countries,
     chinaTable,
     chinaKpi,
     warnings,
-    extended: finalExtended
+    extended: finalExtended,
+    // P1-3: 数据健康摘要
+    _health: {
+      totalWarnings: warnings.length,
+      degradedSections,
+      degradedCountryCount: degradedCountries,
+      isPartiallyDegraded: degradedSections.length > 0
+    }
   }
 }

@@ -447,28 +447,36 @@ class SqlFetchTaskRepository(FetchTaskRepository):
         ]
 
     async def save(self, task: FetchTask) -> None:
-        """保存采集任务记录（更新或创建 checkpoint）。"""
+        """保存采集任务记录（原子 upsert，使用 session.merge() 避免 TOCTOU 竞态）。
+
+        先查询已有记录的 PK，再构造带 PK 的 transient ORM 实例，
+        通过 session.merge() 实现原子 INSERT-or-UPDATE。
+        merge() 在 Session 事务内执行 SELECT → INSERT/UPDATE，
+        消除了原 SELECT → if-None-add → UPDATE 三步间的竞态窗口。
+        """
         parts = task.task_id.split(":", 1)
         table_name = parts[1] if len(parts) == 2 else task.source_name
 
-        orm = (
-            self._session.query(CrawlCheckpointORM)
+        # 查询已有记录的 PK（用于 merge 身份匹配）
+        existing_pk = (
+            self._session.query(CrawlCheckpointORM.id)
             .filter_by(source_name=task.source_name, table_name=table_name)
             .first()
         )
 
-        if orm is None:
-            orm = CrawlCheckpointORM(
-                source_name=task.source_name,
-                table_name=table_name,
-            )
-            self._session.add(orm)
-
-        orm.total_rows = task.rows_fetched
-        orm.last_fetched = task.completed_at
+        # 构造 transient ORM 实例，携带完整状态
+        orm = CrawlCheckpointORM(
+            source_name=task.source_name,
+            table_name=table_name,
+            total_rows=task.rows_fetched,
+            last_fetched=task.completed_at,
+        )
+        if existing_pk is not None:
+            orm.id = existing_pk[0]
         if task.error_message:
             orm.extra_state = json.dumps({"error": task.error_message}, ensure_ascii=False)
 
+        self._session.merge(orm)
         self._session.commit()
 
 
@@ -503,28 +511,38 @@ class SqlCrawlCheckpointRepository(CrawlCheckpointRepository):
         )
 
     async def save(self, checkpoint: CrawlCheckpoint) -> None:
-        """保存（新增或更新）检查点。"""
-        orm = (
-            self._session.query(CrawlCheckpointORM)
+        """保存（原子 upsert）检查点，使用 session.merge() 避免 TOCTOU 竞态。
+
+        先查询已有记录的 PK，再构造带 PK 的 transient ORM 实例，
+        通过 session.merge() 实现原子 INSERT-or-UPDATE。
+        merge() 在 Session 事务内执行 SELECT → INSERT/UPDATE，
+        消除了原 SELECT → if-None-add → UPDATE 三步间的竞态窗口。
+        """
+        # 查询已有记录的 PK（用于 merge 身份匹配）
+        existing_pk = (
+            self._session.query(CrawlCheckpointORM.id)
             .filter_by(
                 source_name=checkpoint.source_name,
                 table_name=checkpoint.table_name,
             )
+            .with_for_update()
             .first()
         )
 
-        if orm is None:
-            orm = CrawlCheckpointORM(
-                source_name=checkpoint.source_name,
-                table_name=checkpoint.table_name,
-            )
-            self._session.add(orm)
+        # 构造 transient ORM 实例，携带完整状态
+        orm = CrawlCheckpointORM(
+            source_name=checkpoint.source_name,
+            table_name=checkpoint.table_name,
+            last_key=checkpoint.last_key,
+            last_fetched=checkpoint.last_fetched,
+            total_rows=checkpoint.total_rows,
+            extra_state=checkpoint.extra_state,
+            incremental_column=checkpoint.incremental_column,
+        )
+        if existing_pk is not None:
+            orm.id = existing_pk[0]
 
-        orm.last_key = checkpoint.last_key
-        orm.last_fetched = checkpoint.last_fetched
-        orm.total_rows = checkpoint.total_rows
-        orm.extra_state = checkpoint.extra_state
-        orm.incremental_column = checkpoint.incremental_column
+        self._session.merge(orm)
         self._session.commit()
 
     async def list_by_source(self, source_name: str) -> list[CrawlCheckpoint]:

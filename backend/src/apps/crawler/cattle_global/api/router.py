@@ -42,13 +42,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
+from backend.core.config import settings
 from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.agridata_extra import (
     router as agridata_extra_router,
@@ -158,6 +162,7 @@ from backend.src.apps.crawler.cattle_global.application.handlers import (
     GetSourceStatusHandler,
     QueryDataHandler,
     StopSourceHandler,
+    _fire_and_forget,
     build_service,
 )
 from backend.src.apps.crawler.cattle_global.application.handlers.crawl_health_handler import (
@@ -352,8 +357,11 @@ async def fetch_source(
     jm = get_job_manager()
     job = await jm.create_job(total=1)
 
-    # fire-and-forget: 后台执行采集
-    asyncio.create_task(_fetch_single_background(source_name, full_refresh, service, job.job_id))
+    # fire-and-forget: 后台执行采集（使用 _fire_and_forget 保存 task 引用 + 异常回调）
+    _fire_and_forget(
+        _fetch_single_background(source_name, full_refresh, service, job.job_id),
+        name=f"fetch_single_{source_name}_{job.job_id}",
+    )
 
     return {
         "status": "started",
@@ -807,6 +815,10 @@ async def get_crawl_logs(
                 startedAt=rec.started_at.isoformat() if rec.started_at else None,
                 completedAt=rec.completed_at.isoformat() if rec.completed_at else None,
                 errorMessage=rec.error_message,
+                level=rec.level,
+                traceId=rec.trace_id,
+                durationMs=rec.duration_ms,
+                httpStatusCode=rec.http_status_code,
             )
             for rec in records
         ]
@@ -851,3 +863,114 @@ async def clear_crawl_logs(
             status_code=500,
             detail=f"Failed to clear crawl logs for {source_name}: {exc}",
         ) from exc
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 数据库统一健康检查（P2-5）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@router.get("/db/health")
+async def db_health_check() -> JSONResponse:
+    """对所有物理 DB 文件执行统一健康检查。
+
+    遍历 settings.DB_PATHS 中所有去重后的物理 SQLite 文件，
+    对每个 DB 执行 PRAGMA integrity_check 验证数据完整性，
+    并收集文件大小和 WAL 大小信息。
+
+    Returns:
+        {
+            "status": "ok" | "degraded",
+            "total": 20,
+            "healthy": 19,
+            "unhealthy": 1,
+            "databases": [
+                {
+                    "name": "cattle_argentina.db",
+                    "path": "/data/...",
+                    "status": "ok" | "error",
+                    "file_size_bytes": 12345,
+                    "wal_size_bytes": 678,
+                    "error": null | "error message"
+                },
+                ...
+            ]
+        }
+
+    如果有任何 DB 不可用，返回 HTTP 503 而非 500。
+    """
+    # 收集去重后的物理 DB 路径
+    db_paths: dict[str, Path] = {}
+    for source_name, path in settings.DB_PATHS.items():
+        resolved = Path(str(path)).resolve()
+        key = str(resolved)
+        if key not in db_paths:
+            db_paths[key] = resolved
+
+    results: list[dict[str, Any]] = []
+    healthy_count = 0
+    unhealthy_count = 0
+
+    for db_key, db_path in sorted(db_paths.items()):
+        entry: dict[str, Any] = {
+            "name": db_path.name,
+            "path": str(db_path),
+            "status": "unknown",
+            "file_size_bytes": None,
+            "wal_size_bytes": None,
+            "error": None,
+        }
+
+        try:
+            if db_path.exists():
+                entry["file_size_bytes"] = db_path.stat().st_size
+                wal_path = Path(str(db_path) + "-wal")
+                if wal_path.exists():
+                    entry["wal_size_bytes"] = wal_path.stat().st_size
+
+                # PRAGMA integrity_check
+                conn = sqlite3.connect(str(db_path), timeout=5)
+                try:
+                    cursor = conn.execute("PRAGMA integrity_check")
+                    integrity_result = cursor.fetchone()[0]
+                    if integrity_result == "ok":
+                        entry["status"] = "ok"
+                        healthy_count += 1
+                    else:
+                        entry["status"] = "error"
+                        entry["error"] = f"Integrity check failed: {integrity_result}"
+                        unhealthy_count += 1
+                finally:
+                    conn.close()
+
+                # 快速连接验证
+                conn2 = sqlite3.connect(str(db_path), timeout=5)
+                try:
+                    conn2.execute("SELECT 1").fetchone()
+                finally:
+                    conn2.close()
+            else:
+                entry["status"] = "missing"
+                entry["error"] = "Database file does not exist"
+                unhealthy_count += 1
+
+        except Exception as exc:
+            entry["status"] = "error"
+            entry["error"] = str(exc)
+            unhealthy_count += 1
+
+        results.append(entry)
+
+    overall_status = "degraded" if unhealthy_count > 0 else "ok"
+    http_status = 503 if unhealthy_count > 0 else 200
+
+    return JSONResponse(
+        status_code=http_status,
+        content={
+            "status": overall_status,
+            "total": len(results),
+            "healthy": healthy_count,
+            "unhealthy": unhealthy_count,
+            "databases": results,
+        },
+    )

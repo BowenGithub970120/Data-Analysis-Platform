@@ -117,13 +117,19 @@ class JobManager:
             conn.commit()
 
     def _load_jobs(self) -> None:
-        """从 SQLite 恢复所有 jobs 到内存（同步调用，仅在 __init__ 中使用）。"""
+        """从 SQLite 恢复所有 jobs 到内存（同步调用，仅在 __init__ 中使用）。
+
+        ``status='running'`` 的 job 在重启后没有关联的 ``background_task``
+        （asyncio.Task 不可序列化），因此无法继续执行，需标记为 interrupted。
+        """
         try:
             with sqlite3.connect(self._db_path) as conn:
                 conn.row_factory = sqlite3.Row
                 rows = conn.execute("SELECT * FROM jobs").fetchall()
+            interrupted_job_ids: list[str] = []
             for row in rows:
                 job_id = row["job_id"]
+                status = row["status"]
                 sources_raw = json.loads(row["sources_json"] or "{}")
                 sources: dict[str, SourceProgress] = {}
                 for sn, sd in sources_raw.items():
@@ -133,9 +139,17 @@ class JobManager:
                         message=sd.get("message", ""),
                         timestamp=sd.get("timestamp", ""),
                     )
+                # 重启后 running 状态的 job 无法恢复后台任务，标记为 interrupted
+                if status == "running":
+                    logger.warning(
+                        "Job %s was running before restart, marking as interrupted",
+                        job_id,
+                    )
+                    status = "interrupted"
+                    interrupted_job_ids.append(job_id)
                 job = JobState(
                     job_id=job_id,
-                    status=row["status"],
+                    status=status,
                     total=row["total"],
                     succeeded=row["succeeded"],
                     failed=row["failed"],
@@ -145,6 +159,19 @@ class JobManager:
                     sources=sources,
                 )
                 self._jobs[job_id] = job
+            # 将 interrupted job 的状态写回 SQLite
+            if interrupted_job_ids:
+                with sqlite3.connect(self._db_path) as conn:
+                    conn.executemany(
+                        "UPDATE jobs SET status = 'interrupted' WHERE job_id = ?",
+                        [(jid,) for jid in interrupted_job_ids],
+                    )
+                    conn.commit()
+                logger.info(
+                    "Interrupted %d running job(s): %s",
+                    len(interrupted_job_ids),
+                    ", ".join(interrupted_job_ids),
+                )
             if self._jobs:
                 logger.info("Loaded %d jobs from %s", len(self._jobs), self._db_path)
         except Exception:

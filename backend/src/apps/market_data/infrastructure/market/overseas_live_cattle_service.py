@@ -17,6 +17,12 @@ def insert_or_update_cepea_prices(records: list[dict[str, Any]]) -> int:
     """
     批量插入或更新 CEPEA 巴西活牛价格数据
     records: [{'date': 'YYYY-MM-DD', 'price_brl': float, 'price_usd': float}]
+
+    使用 INSERT ... ON CONFLICT(date) DO UPDATE 替代 INSERT OR REPLACE，
+    避免 REPLACE（= DELETE + INSERT）的副作用：
+    - 不会重置 created_at 列
+    - 不会分配新主键 ID
+    - 不会触发 DELETE 触发器
     """
     if not records:
         return 0
@@ -25,10 +31,13 @@ def insert_or_update_cepea_prices(records: list[dict[str, Any]]) -> int:
     try:
         cursor = conn.cursor()
 
-        # 使用 INSERT OR REPLACE，基于 date 的 UNIQUE 约束
+        # 使用 ON CONFLICT 做真正的 UPSERT，保留已有行的 rowid 和其他列
         sql = """
-            INSERT OR REPLACE INTO cepea_brazil_prices (date, price_brl, price_usd)
+            INSERT INTO cepea_brazil_prices (date, price_brl, price_usd)
             VALUES (?, ?, ?)
+            ON CONFLICT(date) DO UPDATE SET
+                price_brl = excluded.price_brl,
+                price_usd = excluded.price_usd
         """
 
         values = [(r["date"], r.get("price_brl"), r.get("price_usd")) for r in records]
@@ -80,6 +89,12 @@ def insert_or_update_cme_prices(records: list[dict[str, Any]]) -> int:
     """
     批量插入或更新 CME 活牛期货价格数据
     records: [{'date': 'YYYY-MM-DD', 'price': float, 'volume': int}]
+
+    使用 INSERT ... ON CONFLICT(date) DO UPDATE 替代 INSERT OR REPLACE，
+    避免 REPLACE（= DELETE + INSERT）的副作用：
+    - 不会重置 created_at 列
+    - 不会分配新主键 ID
+    - 不会触发 DELETE 触发器
     """
     if not records:
         return 0
@@ -89,8 +104,11 @@ def insert_or_update_cme_prices(records: list[dict[str, Any]]) -> int:
         cursor = conn.cursor()
 
         sql = """
-            INSERT OR REPLACE INTO cme_live_cattle_prices (date, price, volume)
+            INSERT INTO cme_live_cattle_prices (date, price, volume)
             VALUES (?, ?, ?)
+            ON CONFLICT(date) DO UPDATE SET
+                price = excluded.price,
+                volume = excluded.volume
         """
 
         values = [(r["date"], r.get("price"), r.get("volume")) for r in records]

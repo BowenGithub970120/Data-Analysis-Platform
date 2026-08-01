@@ -39,9 +39,23 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'usda_slaughter_cattle_fi',
   'usda_slaughter_red_meat_prod',
   'usda_slaughter_red_meat_prod_state',
-  // ── USA: 空表 / 系统表 ──
-  'fas_gats_beef_trade', // 0 行
+  // ── USA: 空表 / 系统表 / 非牛类 ──
+  'fas_gats_beef_trade', // MacroSection.vue 直接通过 getTableData('fas_gats', ...) 独立获取，不走 country table 路径
   '_downloaded_files', // 系统下载记录
+  // ── USA: 非牛类表（乳业/猪/羊/作物）──
+  'usda_dairy_annual', // 乳业年度数据（非牛类）
+  'usda_dairy_cows_state', // 乳业奶牛分州数据（非牛类）
+  'usda_dairy_milk_prod', // 乳业牛奶产量（非牛类）
+  'usda_dairy_milk_supply', // 乳业牛奶供应（非牛类）
+  'usda_dairy_product_supply', // 乳业产品供应（非牛类）
+  'usda_dairy_situation', // 乳业形势（非牛类）
+  'usda_slaughter_hogs_fi', // 猪屠宰（非牛类）
+  'usda_slaughter_sheep_fi', // 羊屠宰（非牛类）
+  'usda_slaughter_calves_commercial', // 犊牛商业屠宰（非成年牛类）
+  'usda_slaughter_red_meat_comm', // 红肉商业屠宰汇总（含猪/羊，非纯牛类）
+  'usda_slaughter_pct_change', // 屠宰百分比变化（含多物种，非纯牛类）
+  'ers_feed_grains', // 饲料谷物数据（非牛类）
+  'nass_crop_progress', // 作物生长进度（非牛类）
 
   // ── Canada: 空表 ──
   'aafc_supply_glance', // 0 行
@@ -456,13 +470,13 @@ export async function fetchAllPages(
   if (totalExpected < total && effectiveMaxPages < Math.ceil(total / defaultPageSize)) {
     console.warn(
       `[fetchAllPages] 截断警告: ${table} total=${total} pageSize=${defaultPageSize} ` +
-      `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length} expected=${totalExpected}`
+        `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length} expected=${totalExpected}`
     )
   } else if (table === 'us_pdsi_state' || table === 'fao_prices') {
     // eslint-disable-next-line no-console
     console.log(
       `[fetchAllPages] ${table}: total=${total} pageSize=${defaultPageSize} ` +
-      `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length}`
+        `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length}`
     )
   }
 
@@ -614,12 +628,18 @@ export async function fetchCrossSourceData(
       const opts: any = filter.column ? { column: filter.column, value: filter.value } : undefined
       // 无 filter 跨国源 pageSize 提升到 10000（如 climate us_pdsi_state 23,670 行 > 默认 4×500=2000）
       const pageSizeOverride = filter.column ? undefined : 10000
-      const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, opts, pageSizeOverride)
+      const { columns, rows } = await fetchAllPages(
+        filter.sourceDb,
+        filter.tableName,
+        4,
+        opts,
+        pageSizeOverride
+      )
       // 跨国源分页截断诊断
       // eslint-disable-next-line no-console
       console.log(
         `[fetchCrossSourceData] ${filter.sourceDb}/${filter.tableName} ` +
-        `fetched=${rows.length} maxPages=4 pageSizeOverride=${pageSizeOverride} hasFilter=${!!filter.column}`
+          `fetched=${rows.length} maxPages=4 pageSizeOverride=${pageSizeOverride} hasFilter=${!!filter.column}`
       )
       const records = rowsToRecords(columns, rows)
       const cleaned = applyCleaning(filter.sourceDb, filter.tableName, records)

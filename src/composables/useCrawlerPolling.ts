@@ -1,7 +1,11 @@
 import { ref, onUnmounted } from 'vue'
 
-/** 统一的爬虫轮询间隔（毫秒），资讯爬虫和 CG 面板共用 5 秒 */
-export const CRAWLER_POLL_INTERVAL_MS = 5000
+/**
+ * 统一的爬虫轮询间隔（毫秒），从环境变量 VITE_CRAWLER_POLL_INTERVAL_MS 读取，默认 5000。
+ * 资讯爬虫和 CG 面板共用。
+ */
+export const CRAWLER_POLL_INTERVAL_MS =
+  Number(import.meta.env.VITE_CRAWLER_POLL_INTERVAL_MS) || 5000
 
 export interface SpiderProgressEntry {
   status?: string

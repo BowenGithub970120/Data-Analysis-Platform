@@ -319,7 +319,25 @@ export interface CattleGlobalCardConfig {
 
 // ── 脚本配置常量 ──
 
+/**
+ * 前端展示的 62 张采集卡片 vs 后端 44 个采集器映射说明：
+ *
+ * 前端卡片多于后端采集器的原因：
+ * 1. 聚合卡（2 张）：run_all / acquire_all — 不映射到单一采集器，触发 fetch-all
+ * 2. 气候子脚本（4 张）：drought / spei / agro_climate / state_climate → 共享 climate 采集器
+ * 3. 牧区子脚本（5 张）：pasture_weather / pasture_weather_125 / pasture_ndvi /
+ *    pasture_pdsi / pasture_spei → 共享 climate 采集器（通过不同参数区分）
+ * 4. 海运子脚本（10 张）：scfi / ccfi / cicfi / xsi_c / fbx / signal_ocean /
+ *    compass_maritime / new_contex / harpex / bdi / bdti → 共享 shipping 采集器
+ * 5. 特殊卡（1 张）：usda_psd — 不在 SCRIPT_KEY_TO_SOURCE 中，走独立触发路径
+ * 6. NASS 子脚本（1 张）：nass → 映射到 usa 采集器（NASS 是 USA 的子集）
+ *
+ * 后端唯一采集器（sourceName）约 44 个（见 backend/core/config.py DB_PATHS），
+ * 前端 62 张卡片是用户友好的分组展示，不一一对应后端采集器。
+ */
+
 export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
+  // ── 聚合卡（不映射到单一采集器） ──
   // 核心数据更新（group: 'core'）
   {
     key: 'run_all',
@@ -409,7 +427,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: [],
     order: 8
   },
-  // 气候数据更新（group: 'climate'）
+  // ── 气候数据更新（group: 'climate'）──
+  // 注：climate / drought / spei / agro_climate / state_climate 共享后端 climate 采集器
   {
     key: 'climate',
     displayName: '🌡️ NOAA气候指数',
@@ -465,7 +484,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: [],
     order: 13
   },
-  // 批量导入（group: 'import'）
+  // ── 批量导入（group: 'import'）──
+  // 注：nass → 映射到 usa 采集器（NASS 是 USA 的子集）
   {
     key: 'fao',
     displayName: '🌐 FAO',
@@ -657,9 +677,10 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['需API Key'],
     order: 27
   },
+  // ── 牧区数据（group: 'climate'）──
+  // 注：pasture_weather / pasture_weather_125 / pasture_ndvi / pasture_pdsi /
+  //     pasture_spei 共享后端 climate 采集器
   {
-    key: 'pasture_weather',
-    displayName: '🌤️ 牧区天气 (16点)',
     scriptName: 'pasture_weather/fetch.py',
     targetDb: 'cattle_climate.db',
     estimatedDuration: '5-15min',
@@ -712,7 +733,9 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['需netCDF4'],
     order: 32
   },
-  // 海运运价数据源（group: 'shipping'）
+  // ── 海运运价数据源（group: 'shipping'）──
+  // 注：scfi / ccfi / cicfi / xsi_c / fbx / signal_ocean / compass_maritime /
+  //     new_contex / harpex / bdi / bdti 共享后端 shipping 采集器
   {
     key: 'scfi',
     displayName: '🚢 SCFI 上海出口集装箱运价',

@@ -31,7 +31,6 @@
 
   defineOptions({ name: 'GlobalDashboard' })
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const props = defineProps<{
     data: GlobalAggregatedData | null
     loading: boolean
@@ -65,10 +64,41 @@
 
   // 直接传递链段配置(BaseDashboard 内部 markRaw 处理)
   const sections = GLOBAL_CHAIN_SECTIONS
+
+  // ━━ P1-3: 数据健康指示器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  const healthSummary = computed(() => props.data?._health ?? null)
+  const hasDegradedCountries = computed(() => {
+    if (!props.data?.countries) return []
+    return Object.entries(props.data.countries)
+      .filter(([, c]: [string, any]) => c._degraded === true)
+      .map(([iso]) => iso)
+  })
+  const degradedClimateSections = computed(() => {
+    const ext = props.data?.extended as any
+    return ext?._degradedClimate ?? []
+  })
+  const isComtradeDegraded = computed(() => !!(props.data?.extended as any)?._degradedComtrade)
+  const isFAODegraded = computed(() => !!(props.data?.extended as any)?._degradedFAO)
 </script>
 
 <template>
   <div class="global-dashboard">
+    <!-- P1-3: 数据健康指示器 -->
+    <div
+      v-if="healthSummary?.isPartiallyDegraded"
+      class="global-data-health-bar"
+      :class="{ 'is-critical': healthSummary.degradedCountryCount > 3 }"
+    >
+      <span class="health-icon">⚠️</span>
+      <span class="health-text">
+        数据部分降级：{{ healthSummary.degradedSections.join('、') }}
+        <template v-if="healthSummary.totalWarnings > 0">
+          ({{ healthSummary.totalWarnings }} 个警告)
+        </template>
+      </span>
+      <span class="health-hint">部分图表可能为空或使用降级数据</span>
+    </div>
+
     <!-- OECD-FAO 牛肉人均消费量图表（自带数据加载） -->
     <OecdMeatConsumptionChart />
 
@@ -85,9 +115,10 @@
           :loading="loading"
           :open="open"
           :country-icon="COUNTRY_FLAG_EMOJI[code] ?? '🌍'"
-          :title="`${countryName} 供需平衡表`"
+          :title="`${countryName} 供需平衡表${(data?.countries?.[code] as any)?._degraded ? ' ⚠️' : ''}`"
           :country-code="code"
           :filtered-years="filteredYears.length > 0 ? filteredYears.map(Number) : undefined"
+          :class="{ 'degraded-section': (data?.countries?.[code] as any)?._degraded }"
           @update:open="updateOpen"
         />
       </template>
@@ -128,5 +159,50 @@
     display: flex;
     flex-direction: column;
     gap: 0;
+  }
+
+  // P1-3: 数据健康指示器
+  .global-data-health-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #8a6d3b;
+    background: #fdf6ec;
+    border: 1px solid #f5dab1;
+    border-radius: 8px;
+
+    &.is-critical {
+      color: #a94442;
+      background: #fef0f0;
+      border-color: #fbc4c4;
+
+      .health-icon {
+        color: #d9534f;
+      }
+    }
+
+    .health-icon {
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    .health-text {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    .health-hint {
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+    }
+  }
+
+  // P1-3: 降级板块警告边框
+  :deep(.degraded-section) {
+    border-left: 3px solid #f5a623;
   }
 </style>

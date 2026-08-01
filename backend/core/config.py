@@ -476,6 +476,18 @@ class _Settings(BaseSettings):
     CACHE_KEY_PREFIX: str = Field(default="art:", description="缓存键前缀")
     CACHE_ENABLE: bool = Field(default=True, description="是否启用缓存")
 
+    # ━━━ Cattle Global 采集配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    CATTLE_GLOBAL_FETCH_TIMEOUT: int = Field(
+        default=600,
+        ge=1,
+        description="Cattle Global 单数据源采集超时（秒），BaseCollector._fetch_timeout 默认值",
+    )
+    CATTLE_GLOBAL_RATE_LIMIT: int = Field(
+        default=5,
+        ge=1,
+        description="Cattle Global 全局并发采集限制（asyncio.Semaphore）",
+    )
+
     def get_cache_config(self) -> dict[str, Any]:
         """生成 CacheManager 配置字典。
 

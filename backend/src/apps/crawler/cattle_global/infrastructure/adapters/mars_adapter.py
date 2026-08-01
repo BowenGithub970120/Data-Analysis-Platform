@@ -1255,4 +1255,149 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
         prod_map.get(latest_week, {}).get("beef", 0.0),
         prod_map.get(latest_week, {}).get("total", 0.0),
     )
-    return {"inserted": inserted, "skipped": 0, "errors": 0}
+
+    # ── 尝试从 MARS v1.2 API 获取历史周度产量数据 ──
+    # SJ_LS712 是 USDA AMS 发布的周度报告, 每期仅含 3 周数据.
+    # 历史数据通过 MARS API 的 weekly slaughter slug 获取补充.
+    if api_key:
+        hist_result = await _fetch_sj_ls712_history(conn, api_key)
+    else:
+        hist_result = {"inserted": 0, "skipped": 0, "errors": 0}
+        logger.debug("SJ_LS712 history: no MARS_API_KEY, historical data will accumulate weekly")
+
+    return {
+        "inserted": inserted + hist_result["inserted"],
+        "skipped": hist_result["skipped"],
+        "errors": hist_result["errors"],
+    }
+
+
+async def _fetch_sj_ls712_history(conn: sqlite3.Connection, api_key: str) -> dict[str, int]:
+    """尝试从 MARS v1.2 API 获取历史周度肉产量数据.
+
+    SJ_LS712 每期报告仅含 3 周（当周/上周/去年同期）, 需多次运行累积历史.
+    此函数尝试使用 MARS API 获取更多历史数据. 若 API 不支持此 slug,
+    静默降级（数据将随每周运行逐步累积）.
+    """
+    proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
+
+    headers: dict[str, str] = {
+        "x-api-key": api_key,
+        "User-Agent": "cattle-global/1.0",
+        "Accept": "application/json",
+    }
+
+    timeout = aiohttp.ClientTimeout(total=60)
+    inserted = 0
+    skipped = 0
+    errors = 0
+
+    try:
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            # 使用 MARS API 的 weekly_slaughter slug (ams_2449) 获取历史数据
+            # 该 slug 包含周度屠宰头数, 可用于推算周度肉产量
+            url = f"{MARS_BASE_URL_V1}/slugs/ams_2449"
+            params: dict[str, int] = {"offset": 0, "limit": 1000}
+
+            async with session.get(url, params=params, proxy=proxy_url) as resp:
+                if resp.status == 404:
+                    logger.info("SJ_LS712 history: MARS slug ams_2449 not found, skipping")
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+                if resp.status == 401:
+                    logger.warning("SJ_LS712 history: API key unauthorized")
+                    return {"inserted": 0, "skipped": 0, "errors": 1}
+                if resp.status != 200:
+                    logger.debug("SJ_LS712 history: HTTP %d", resp.status)
+                    return {"inserted": 0, "skipped": 0, "errors": 0}
+
+                data: dict[str, Any] = await resp.json()
+
+            results: list[dict[str, Any]] = data.get("results", [])
+            if not results:
+                logger.info("SJ_LS712 history: no results from MARS API")
+                return {"inserted": 0, "skipped": 0, "errors": 0}
+
+            logger.info("SJ_LS712 history: received %d records from MARS API", len(results))
+
+            # 查询 DB 中已有的 week_ending 列表, 避免重复插入
+            cur = conn.execute("SELECT week_ending FROM usda_weekly_meat_production")
+            existing_weeks: set[str] = {row[0] for row in cur.fetchall()}
+
+            now_iso = datetime.now().isoformat()
+
+            for item in results:
+                try:
+                    report_date = str(item.get("report_date", "")).strip()
+                    if not report_date:
+                        continue
+
+                    # 提取周结束日期
+                    week_ending = str(item.get("report_end_date", report_date)).strip()
+                    if not week_ending:
+                        continue
+
+                    # 跳过已存在的周
+                    if week_ending in existing_weeks:
+                        skipped += 1
+                        continue
+
+                    # 提取屠宰头数和产量数据
+                    cattle_head = 0
+                    try:
+                        cattle_head = int(float(item.get("cattle_slaughter_head", 0)))
+                    except (ValueError, TypeError):
+                        pass
+
+                    beef_mlbs = 0.0
+                    try:
+                        beef_mlbs = float(item.get("beef_production_million_lbs", 0))
+                    except (ValueError, TypeError):
+                        pass
+
+                    pork_mlbs = 0.0
+                    try:
+                        pork_mlbs = float(item.get("pork_production_million_lbs", 0))
+                    except (ValueError, TypeError):
+                        pass
+
+                    total_mlbs = beef_mlbs + pork_mlbs
+                    if total_mlbs == 0 and cattle_head == 0:
+                        skipped += 1
+                        continue
+
+                    conn.execute(
+                        """
+                        INSERT OR REPLACE INTO usda_weekly_meat_production
+                            (crawled_at, week_ending, report_date, beef_million_lbs,
+                             pork_million_lbs, red_meat_total_million_lbs,
+                             cattle_slaughter_head, raw_report)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+                        """,
+                        (
+                            now_iso,
+                            week_ending,
+                            report_date,
+                            beef_mlbs,
+                            pork_mlbs,
+                            total_mlbs,
+                            cattle_head,
+                        ),
+                    )
+                    inserted += 1
+                    existing_weeks.add(week_ending)
+
+                except (sqlite3.IntegrityError, ValueError, TypeError) as exc:
+                    skipped += 1
+                    logger.debug("SJ_LS712 history: skip item: %s", exc)
+
+            conn.commit()
+
+    except Exception as exc:
+        logger.warning("SJ_LS712 history: fetch failed: %s", exc)
+        errors += 1
+
+    logger.info(
+        "SJ_LS712 history: inserted=%d, skipped=%d, errors=%d",
+        inserted, skipped, errors,
+    )
+    return {"inserted": inserted, "skipped": skipped, "errors": errors}

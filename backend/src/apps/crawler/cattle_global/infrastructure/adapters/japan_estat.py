@@ -106,6 +106,9 @@ def _parse_year_from_title(title: str) -> str:
 # 维度结构说明:
 # - type="time_area_cat01": 有 time/area/cat01 三维度（長期累年と畜統計）
 # - type="cat01_cat02": 有 cat01/cat02 两维度（確報/長期累年，无 time/area）
+#
+# 注意: 食肉卸売市場調査 確報 是年度报告，每年有不同的 statsDataId。
+# 以下仅列出已确认的 ID。Phase A 动态搜索会补充发现新的年度 statsDataId。
 _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # と畜統計 長期累年 — 牛合計/成牛_計/和牛/乳牛 等と畜頭数（1985-2017）
     # 维度: cat01(と畜種類 35类) × area(都道府県 48类) × time(年次 33类)
@@ -130,6 +133,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # 食肉卸売市場調査 確報 令和２年 — 牛肉卸売価格（月度）
     # 维度: cat01(食肉卸売市場 448类) × cat02(年計・月次 13类)
     # 数据量: 5,824 行
+    # 仅覆盖 2020 年。Phase A 动态搜索会补充其他年份的 statsDataId。
     {
         "id": "0001899469",
         "name": "Beef Wholesale Price Statistics",
@@ -149,6 +153,12 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_cat02",
         "desc": "肉用牛 飼養戸数・頭数（全国）昭和35年～令和５年（1960-2023）",
     },
+]
+
+# Phase A 动态搜索价格统计表的关键词
+_PRICE_SEARCH_KEYWORDS: list[str] = [
+    "食肉卸売市場調査 確報",
+    "食肉卸売市場 確報",
 ]
 
 # ── 牛肉相关搜索关键词（用于 getStatsList 搜索）───────────────────────
@@ -297,8 +307,8 @@ async def fetch_japan_estat(
 
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
 
-            # ── Phase A: e-Stat API 统计表搜索 ──
-            ins, skp, err = await _fetch_estat_stats_list(
+            # ── Phase A: e-Stat API 统计表搜索 + 动态发现价格 statsDataId ──
+            found_price_ids, ins, skp, err = await _fetch_estat_stats_list(
                 session, app_id, proxy_url
             )
             total_inserted += ins
@@ -306,7 +316,16 @@ async def fetch_japan_estat(
             total_errors += err
 
             # ── Phase B: e-Stat API 统计数据获取 ──
-            for stats_info in _ESTAT_STATS_IDS:
+            # 合并硬编码 statsDataId + 动态发现的价格 statsDataId（去重）
+            all_stats_ids = list(_ESTAT_STATS_IDS)
+            existing_ids = {s["id"] for s in all_stats_ids if s.get("category") == "price"}
+            for found in found_price_ids:
+                if found["id"] not in existing_ids:
+                    all_stats_ids.append(found)
+                    existing_ids.add(found["id"])
+                    logger.info("Japan e-Stat: added dynamic price statsDataId %s", found["id"])
+
+            for stats_info in all_stats_ids:
                 ins, skp, err = await _fetch_estat_stats_data(
                     session, app_id, stats_info, conn, proxy_url
                 )
@@ -314,14 +333,14 @@ async def fetch_japan_estat(
                 total_skipped += skp
                 total_errors += err
 
-            # ── Phase C: Comtrade 降级 —— 日本进口数据 ──
+            # ── Phase C: Comtrade 降级 —— 日本进口数据（多年份）──
             # 增量: 查询 japan_estat_trade 的 MAX(date)，已有目标年份数据则跳过
             _trade_skip = False
             try:
                 _trade_last_date = get_last_date(conn, "japan_estat_trade", "date")
                 if _trade_last_date:
                     _trade_last_year = int(_trade_last_date[:4])
-                    if _trade_last_year >= 2024:
+                    if _trade_last_year >= 2025:
                         logger.info(
                             "Japan e-Stat Comtrade: trade data already up to %d, skipping",
                             _trade_last_year,
@@ -331,22 +350,28 @@ async def fetch_japan_estat(
                 logger.debug("Japan e-Stat Comtrade: incremental check failed, fallback to full fetch: %s", exc)
 
             if not _trade_skip:
+                # 查询 2015-2025 共 11 年数据
+                trade_years = [str(y) for y in range(2015, 2026)]
                 for supplier in _JAPAN_SUPPLIERS:
                     for hs_code, hs_desc in [
                         ("0201", "Beef Fresh/Chilled"),
                         ("0202", "Beef Frozen"),
                     ]:
-                        try:
-                            ins, skp, err = await _fetch_comtrade_import(
-                                session, "JPN", supplier, hs_code, hs_desc,
-                                conn, "japan_estat_trade", proxy_url,
-                            )
-                            total_inserted += ins
-                            total_skipped += skp
-                            total_errors += err
-                        except Exception as exc:
-                            logger.debug("Japan e-Stat Comtrade %s→JPN: %s", supplier, exc)
-                            total_errors += 1
+                        for year in trade_years:
+                            try:
+                                ins, skp, err = await _fetch_comtrade_import(
+                                    session, "JPN", supplier, hs_code, hs_desc,
+                                    conn, "japan_estat_trade", proxy_url,
+                                    period=year,
+                                )
+                                total_inserted += ins
+                                total_skipped += skp
+                                total_errors += err
+                            except Exception as exc:
+                                logger.debug("Japan e-Stat Comtrade %s→JPN %s: %s", supplier, year, exc)
+                                total_errors += 1
+                            # Comtrade preview 限流 ~5 req/min
+                            await asyncio.sleep(13)
 
         # ── 记录获取元数据 ──
         try:
@@ -374,18 +399,24 @@ async def _fetch_estat_stats_list(
     session: aiohttp.ClientSession,
     app_id: str,
     proxy_url: str | None = None,
-) -> tuple[int, int, int]:
+) -> tuple[list[dict[str, str]], int, int, int]:
     """搜索 e-Stat 中 MAFF 畜产相关的统计表。
 
     使用 getStatsList API 获取可用统计表列表。
+    返回动态发现的 statsDataId 列表（供 Phase B 使用）。
+
+    Returns:
+        (found_price_stats_ids, inserted, skipped, errors)
     """
     if app_id == _DEFAULT_APP_ID:
         logger.info("Japan e-Stat: using default appId, skipping stats list search")
-        return 0, 0, 0
+        return [], 0, 0, 0
 
     inserted, skipped, errors = 0, 0, 0
+    found_price_stats: list[dict[str, str]] = []
 
-    for keyword in _SEARCH_KEYWORDS:
+    # ── 搜索价格统计表（食肉卸売市場調査 確報 各年度）──
+    for keyword in _PRICE_SEARCH_KEYWORDS:
         try:
             params = {
                 "appId": app_id,
@@ -414,19 +445,71 @@ async def _fetch_estat_stats_list(
                 for tbl in table_infos:
                     sid = tbl.get("@id", "")
                     title = tbl.get("STATISTICS_NAME", "")
-                    logger.info(
-                        "e-Stat found: id=%s, title=%s, keyword=%s",
-                        sid, title, keyword,
-                    )
-                inserted += len(table_infos)
+                    survey_date = tbl.get("SURVEY_DATE", {}).get("@YEAR", "")
 
+                    # 只添加价格相关的 statsDataId
+                    if sid and "食肉卸売市場" in title and sid not in [
+                        s["id"] for s in found_price_stats
+                    ]:
+                        found_price_stats.append({
+                            "id": sid,
+                            "name": f"Beef Wholesale Price ({survey_date})",
+                            "name_ja": title,
+                            "category": "price",
+                            "dim_type": "cat01_cat02",
+                            "desc": f"食肉卸売市場別月別規格別価格 {survey_date}",
+                        })
+                        logger.info(
+                            "e-Stat found price table: id=%s, title=%s",
+                            sid, title,
+                        )
+
+                inserted += len(table_infos)
                 await asyncio.sleep(1)
 
         except Exception as exc:
             logger.debug("e-Stat getStatsList '%s' error: %s", keyword, exc)
             errors += 1
 
-    return inserted, skipped, errors
+    # ── 常规关键词搜索（日志记录）──
+    for keyword in _SEARCH_KEYWORDS:
+        try:
+            params = {
+                "appId": app_id,
+                "searchWord": keyword,
+                "statsField": _STATS_FIELD,
+                "limit": 100,
+                "lang": "J",
+            }
+            async with session.get(
+                f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url
+            ) as resp:
+                if resp.status != 200:
+                    errors += 1
+                    continue
+
+                data = await resp.json()
+                stats_list = data.get("GET_STATS_LIST", {}).get("DATALIST_INF", {})
+                table_infos = stats_list.get("TABLE_INF", [])
+
+                if isinstance(table_infos, dict):
+                    table_infos = [table_infos]
+
+                for tbl in table_infos:
+                    sid = tbl.get("@id", "")
+                    title = tbl.get("STATISTICS_NAME", "")
+                    logger.info(
+                        "e-Stat found: id=%s, title=%s, keyword=%s",
+                        sid, title, keyword,
+                    )
+                inserted += len(table_infos)
+                await asyncio.sleep(1)
+
+        except Exception as exc:
+            logger.debug("e-Stat getStatsList '%s' error: %s", keyword, exc)
+            errors += 1
+
+    return found_price_stats, inserted, skipped, errors
 
 
 async def _fetch_estat_stats_data(
@@ -827,8 +910,13 @@ async def _fetch_comtrade_import(
     conn: sqlite3.Connection,
     table: str,
     proxy_url: str | None = None,
+    period: str = "2024",
 ) -> tuple[int, int, int]:
-    """从 UN Comtrade 获取进口数据（降级数据源）."""
+    """从 UN Comtrade 获取进口数据（降级数据源）.
+
+    Args:
+        period: 查询年份（如 "2024"）
+    """
     reporter_m49 = _ISO2_TO_M49.get(reporter)
     partner_m49 = _ISO2_TO_M49.get(partner)
     if not reporter_m49 or not partner_m49:
@@ -840,7 +928,7 @@ async def _fetch_comtrade_import(
         "partnerCode": str(partner_m49),
         "cmdCode": hs_code,
         "flowCode": "M",
-        "period": "2024",
+        "period": period,
     }
 
     async with session.get(url, params=params, proxy=proxy_url) as resp:

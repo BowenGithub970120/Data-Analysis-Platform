@@ -135,66 +135,71 @@ class GlobalPsdRepository:
             updated = 0
             now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
+            # 批量预查已存在的记录 key，用于正确计数（单次查询，避免逐行 SELECT）
+            placeholders = ",".join("(?, ?, ?, ?)" for _ in records)
+            check_params: list[Any] = []
             for rec in records:
-                # 检查记录是否已存在
+                check_params.extend(
+                    [
+                        rec["country_code"],
+                        commodity_code,
+                        rec["market_year"],
+                        rec["attribute_label"],
+                    ]
+                )
+            existing_keys: set[tuple] = set()
+            if records:
+                rows = cur.execute(
+                    f"""
+                    SELECT country_code, commodity_code, market_year, attribute_label
+                    FROM psd_raw
+                    WHERE (country_code, commodity_code, market_year, attribute_label) IN ({placeholders})
+                    """,
+                    check_params,
+                ).fetchall()
+                existing_keys = {(r[0], r[1], r[2], r[3]) for r in rows}
+
+            for rec in records:
+                key = (
+                    rec["country_code"],
+                    commodity_code,
+                    rec["market_year"],
+                    rec["attribute_label"],
+                )
                 cur.execute(
                     """
-                    SELECT id, value FROM psd_raw
-                    WHERE country_code = ? AND commodity_code = ? AND market_year = ? AND attribute_label = ?
+                    INSERT INTO psd_raw
+                        (country_code, commodity_code, market_year, attribute_id, attribute_label,
+                         unit_id, unit_desc, value, source, is_forecast, fetched_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(country_code, commodity_code, market_year, attribute_label)
+                    DO UPDATE SET
+                        value = excluded.value,
+                        attribute_id = excluded.attribute_id,
+                        unit_id = excluded.unit_id,
+                        unit_desc = excluded.unit_desc,
+                        source = excluded.source,
+                        is_forecast = excluded.is_forecast,
+                        fetched_at = excluded.fetched_at
                     """,
                     (
                         rec["country_code"],
                         commodity_code,
                         rec["market_year"],
+                        rec.get("attribute_id"),
                         rec["attribute_label"],
+                        rec.get("unit_id"),
+                        rec.get("unit_desc"),
+                        rec.get("value"),
+                        rec.get("source", "USDA FAS PS&D"),
+                        rec.get("is_forecast", 0),
+                        now,
                     ),
                 )
-                existing = cur.fetchone()
-
-                if existing is None:
-                    cur.execute(
-                        """
-                        INSERT INTO psd_raw
-                        (country_code, commodity_code, market_year, attribute_id, attribute_label,
-                         unit_id, unit_desc, value, source, is_forecast, fetched_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            rec["country_code"],
-                            commodity_code,
-                            rec["market_year"],
-                            rec.get("attribute_id"),
-                            rec["attribute_label"],
-                            rec.get("unit_id"),
-                            rec.get("unit_desc"),
-                            rec.get("value"),
-                            rec.get("source", "USDA FAS PS&D"),
-                            rec.get("is_forecast", 0),
-                            now,
-                        ),
-                    )
-                    inserted += 1
+                if key in existing_keys:
+                    updated += 1
                 else:
-                    # 已存在,只在 value 变化时更新
-                    if existing["value"] != rec.get("value"):
-                        cur.execute(
-                            """
-                            UPDATE psd_raw
-                            SET value = ?, attribute_id = ?, unit_id = ?, unit_desc = ?,
-                                source = ?, fetched_at = ?
-                            WHERE id = ?
-                            """,
-                            (
-                                rec.get("value"),
-                                rec.get("attribute_id"),
-                                rec.get("unit_id"),
-                                rec.get("unit_desc"),
-                                rec.get("source", "USDA FAS PS&D"),
-                                now,
-                                existing["id"],
-                            ),
-                        )
-                        updated += 1
+                    inserted += 1
 
             conn.commit()
             return inserted, updated

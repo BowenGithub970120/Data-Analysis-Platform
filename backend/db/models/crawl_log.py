@@ -51,6 +51,11 @@ class CrawlLogORM(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, comment="采集开始时间")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, comment="采集完成时间")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, comment="记录创建时间")
+    # P1-6: 结构化日志增强字段
+    level: Mapped[str] = mapped_column(String(20), default="INFO", nullable=True, comment="日志级别 (INFO/WARN/ERROR)")
+    trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="请求追踪 ID")
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="采集耗时（毫秒）")
+    http_status_code: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="外部 API HTTP 状态码")
 
     def __repr__(self) -> str:
         return (
