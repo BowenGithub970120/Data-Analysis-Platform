@@ -28,10 +28,12 @@ from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.calcu
 )
 from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.factor_metadata import (
     ALL_FACTORS_METADATA,
-    ALPHA101_METADATA,
-    ALPHA191_METADATA,
     get_factor_info,
     list_all_factors,
+)
+from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import (
+    ALPHA101_METADATA,
+    ALPHA191_METADATA,
 )
 from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.operators import (
     abs_func,

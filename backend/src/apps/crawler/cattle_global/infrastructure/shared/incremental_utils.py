@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -39,6 +40,14 @@ from typing import Any
 import aiohttp
 
 logger = logging.getLogger(__name__)
+
+# SQLite 合法标识符正则：字母/数字/下划线，不能以数字开头
+_SQL_IDENTIFIER_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+
+
+def _is_safe_identifier(name: str) -> bool:
+    """验证标识符是否为合法 SQLite 标识符（防注入）。"""
+    return bool(_SQL_IDENTIFIER_RE.match(name))
 
 
 # ━━━ fetch_state 元数据表 DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -84,6 +93,12 @@ def get_last_date(
     Returns:
         最大日期字符串（如 "2024-06-01"），如果表为空或不存在则返回 None
     """
+    if not _is_safe_identifier(table):
+        logger.warning("get_last_date: unsafe table name %r", table)
+        return None
+    if not _is_safe_identifier(date_col):
+        logger.warning("get_last_date: unsafe column name %r", date_col)
+        return None
     try:
         # 检查表是否存在
         cur = conn.execute(
@@ -93,7 +108,7 @@ def get_last_date(
         if cur.fetchone() is None:
             return None
 
-        sql = f"SELECT MAX({date_col}) FROM {table}"
+        sql = f'SELECT MAX("{date_col}") FROM "{table}"'
         if where_clause:
             sql += f" WHERE {where_clause}"
 
@@ -120,6 +135,12 @@ def get_last_year(
     Returns:
         最大年份整数，如果表为空或不存在则返回 None
     """
+    if not _is_safe_identifier(table):
+        logger.warning("get_last_year: unsafe table name %r", table)
+        return None
+    if not _is_safe_identifier(year_col):
+        logger.warning("get_last_year: unsafe column name %r", year_col)
+        return None
     try:
         cur = conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -128,7 +149,7 @@ def get_last_year(
         if cur.fetchone() is None:
             return None
 
-        cur = conn.execute(f"SELECT MAX({year_col}) FROM {table}")
+        cur = conn.execute(f'SELECT MAX("{year_col}") FROM "{table}"')
         result = cur.fetchone()
         if result and result[0] is not None:
             return int(result[0])

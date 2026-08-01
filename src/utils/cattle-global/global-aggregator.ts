@@ -142,9 +142,8 @@ export async function aggregateGlobalData(
       ;(extended as any)._degradedClimate = degradedClimate
     }
   } catch (e: unknown) {
-    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)(
-      extended as any
-    )._degradedClimate = ['PDSI', 'SPEI', 'NDVI']
+    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+    ;(extended as any)._degradedClimate = ['PDSI', 'SPEI', 'NDVI']
   }
 
   // ── 5. Comtrade 贸易流向数据 ──

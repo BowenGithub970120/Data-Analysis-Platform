@@ -124,7 +124,7 @@ def _parse_year_from_title(title: str) -> str:
 # R3-R6 屠宰统计 primary ID: 每年有 2 个主表（按市場別+都道府県累年）
 _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # ════════════════════════════════════════════════════════════════
-    # 屠宰统计（Slaughter）— 长期累年 + R3-R6 年度报告
+    # 屠宰统计（Slaughter）— 长期累年 + H30-R6 年度报告
     # ════════════════════════════════════════════════════════════════
 
     # と畜統計 長期累年 — 牛合計/成牛_計/和牛/乳牛 等と畜頭数（1985-2017）
@@ -146,6 +146,67 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "category": "production",
         "dim_type": "time_area_cat01",
         "desc": "牛肉生産量推算 1985-2017（と畜頭数 × 胴体重量）",
+    },
+
+    # ════════════════════════════════════════════════════════════════
+    # H30/R1/R2 確報（2018-2020）— 填补 Round 3 缺口
+    # 维度: cat01(年次5+47都道府県) × cat02(22类と畜種別)
+    # 与 R3/R4 的 cat01_cat02 结构完全相同
+    # ════════════════════════════════════════════════════════════════
+
+    # H30 (2018) と畜頭数
+    {
+        "id": "0001874750",
+        "name": "Cattle Slaughter H30 (2018)",
+        "name_ja": "畜産物流通調査 確報 平成30年（と畜頭数）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別と畜頭数及びと畜場数 平成30年",
+    },
+    # H30 (2018) 枝肉生産量
+    {
+        "id": "0001874751",
+        "name": "Beef Production H30 (2018)",
+        "name_ja": "畜産物流通調査 確報 平成30年（枝肉生産量）",
+        "category": "production",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別枝肉生産量 平成30年",
+    },
+    # R1 (2019) と畜頭数
+    {
+        "id": "0001875397",
+        "name": "Cattle Slaughter R1 (2019)",
+        "name_ja": "畜産物流通調査 確報 令和元年（と畜頭数）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別と畜頭数及びと畜場数 令和元年",
+    },
+    # R1 (2019) 枝肉生産量
+    {
+        "id": "0001875398",
+        "name": "Beef Production R1 (2019)",
+        "name_ja": "畜産物流通調査 確報 令和元年（枝肉生産量）",
+        "category": "production",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別枝肉生産量 令和元年",
+    },
+    # R2 (2020) と畜頭数
+    {
+        "id": "0001899313",
+        "name": "Cattle Slaughter R2 (2020)",
+        "name_ja": "畜産物流通調査 確報 令和2年（と畜頭数）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別と畜頭数及びと畜場数 令和2年",
+    },
+    # R2 (2020) 枝肉生産量
+    {
+        "id": "0001899314",
+        "name": "Beef Production R2 (2020)",
+        "name_ja": "畜産物流通調査 確報 令和2年（枝肉生産量）",
+        "category": "production",
+        "dim_type": "cat01_cat02",
+        "desc": "都道府県別枝肉生産量 令和2年",
     },
 
     # R3 屠宰统计 primary（按市場分類: 全国/食肉卸売市場/産地食肉センター/地域別）
@@ -547,7 +608,8 @@ async def fetch_japan_estat(
 
             for stats_info in all_stats_ids:
                 ins, skp, err = await _fetch_estat_stats_data(
-                    session, app_id, stats_info, conn, proxy_url
+                    session, app_id, stats_info, conn, proxy_url,
+                    full_refresh=full_refresh,
                 )
                 total_inserted += ins
                 total_skipped += skp
@@ -759,6 +821,7 @@ async def _fetch_estat_stats_data(
     stats_info: dict[str, str],
     conn: sqlite3.Connection,
     proxy_url: str | None = None,
+    full_refresh: bool = False,
 ) -> tuple[int, int, int]:
     """从 e-Stat API 获取指定统计表的数据并写入 DB。
 
@@ -790,13 +853,17 @@ async def _fetch_estat_stats_data(
     table_name: str = table_map.get(category, "japan_estat_production")
 
     # 增量: 查询目标表已有最大日期，跳过更早的行
+    # full_refresh 时跳过增量检查，允许回填历史缺口
     last_date: str | None = None
-    try:
-        last_date = get_last_date(conn, table_name, "date")
-    except Exception:
-        last_date = None
-    if last_date:
-        logger.info("e-Stat %s: target %s last_date=%s, will skip older rows", stats_id, table_name, last_date)
+    if not full_refresh:
+        try:
+            last_date = get_last_date(conn, table_name, "date")
+        except Exception:
+            last_date = None
+        if last_date:
+            logger.info("e-Stat %s: target %s last_date=%s, will skip older rows", stats_id, table_name, last_date)
+    else:
+        logger.info("e-Stat %s: full_refresh mode, will re-fetch all rows", stats_id)
 
     inserted, skipped, errors = 0, 0, 0
     start_position = 1

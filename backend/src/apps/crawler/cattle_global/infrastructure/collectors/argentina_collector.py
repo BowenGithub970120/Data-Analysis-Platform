@@ -61,10 +61,10 @@ class ArgentinaCollector(BaseCollector):
     # (data may be static snapshots; used by ArgentinaDashboard and extractors-core):
     # magyp_cattle_price, magyp_cattle_slaughter, magyp_monthly_summary
     # NOTE: Restored to _TABLES on 2026-07-30. Original MAGyP comparison-price files
-    # (Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx) are 404/deleted,
-    # but data is now incrementally updated via update_comparison_tables() using alternative
-    # sources (Argentina workbook / CEPEA / USDA LMR / StatsCan / MLA).
-    # Historical rows (2015-2025, 132 each) preserved; new rows appended incrementally.
+    # (Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx) are 404/deleted.
+    # Per ADR-002 data-governance decision, MAGyP namespace carries Argentina official data only;
+    # cross-source stitching (CEPEA/USDA LMR/StatsCan/MLA) is prohibited. update_comparison_tables()
+    # is now a frozen no-op. Historical rows (2015-2025, 132 each) preserved; tables frozen at 2025-12.
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 MAGyP + IPCVA 下载数据文件。"""
@@ -90,9 +90,9 @@ class ArgentinaCollector(BaseCollector):
             logger.exception("MAGyP fetch failed: %s", e)
             total_errors += 1
 
-        # 跨国对比价格表增量续更（原始 Excel 404，用替代源）
-        # 设计：续更是非关键路径，失败（error 返回或异常）均不计入 total_errors，
-        # 以免阻塞主 MAGyP/IPCVA/MAG 数据流（Archi 审查 #5 / Cody 审查 #5）
+        # 跨国对比价格表：按 ADR-002 已冻结（原始 Excel 404，不再跨源续更）。
+        # update_comparison_tables() 现为 no-op；调用保留以维持 collector 契约，
+        # 失败（error 返回或异常）均不计入 total_errors，以免阻塞主数据流。
         try:
             cmp_result = await update_comparison_tables(self._source_db_path)
             if "error" in cmp_result:

@@ -187,7 +187,7 @@
         frequency: '月度',
         source: 'MAGyP',
         unit: 'USD/kg',
-        updateFrequency: '每日（交易日），滞后1天'
+        note: 'MAGyP 官方对比源已停发（2025-12 后），本表冻结不再续更'
       }"
       :option="c5Option"
       height="380px"
@@ -202,7 +202,7 @@
         frequency: '月度',
         source: 'MAGyP',
         unit: 'USD/kg',
-        updateFrequency: '每日（交易日），滞后1天'
+        note: 'MAGyP 官方对比源已停发（2025-12 后），本表冻结不再续更'
       }"
       :option="c6Option"
       height="380px"

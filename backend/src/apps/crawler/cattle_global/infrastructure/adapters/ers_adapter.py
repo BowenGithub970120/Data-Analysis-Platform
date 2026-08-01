@@ -732,10 +732,7 @@ def _safe_float(val: Any) -> float | None:
     if val is None:
         return None
     if isinstance(val, (int, float)):
-        if isinstance(val, str):
-            pass  # fall through
-        else:
-            return float(val)
+        return float(val)
     try:
         s = str(val).strip()
         if not s or s.upper() == "NA":

@@ -30,7 +30,7 @@
     /** 4 类 variant 之一 */
     variant: EmptyStateVariant
     /** 调试用元信息（country / section / field） */
-    meta?: { country?: string; section?: string; field?: string }
+    meta?: { country?: string; section?: string; field?: string; updateFrequency?: string }
   }>()
 
   const isDev = import.meta.env?.DEV === true

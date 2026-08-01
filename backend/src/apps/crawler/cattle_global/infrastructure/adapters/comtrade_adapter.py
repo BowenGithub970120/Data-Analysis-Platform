@@ -837,7 +837,6 @@ def _upsert_row(conn, table: str, row: dict) -> None:
     ).hexdigest()
     keys = list(row.keys())
     placeholders = ",".join("?" * len(keys))
-    ",".join(f'"{k}=excluded."{k}"' for k in keys if k != "row_hash")
     cols = ",".join(f'"{k}"' for k in keys)
     conn.execute(
         f'INSERT OR IGNORE INTO "{table}" ({cols}, row_hash) VALUES ({placeholders}, ?)',

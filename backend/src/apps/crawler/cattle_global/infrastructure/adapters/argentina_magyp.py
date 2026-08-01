@@ -68,16 +68,28 @@ DATA_SOURCES = [
         "skip_auto_fetch": True,
         "cn_name": "MAGyP 月度摘要/IGMAG指数 (已废弃: 独立 Excel 已 404，数据来自 industry_indicators 同源)",
     },
+    # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # 数据治理不变式 (ADR-002) — MAGyP 跨国对比表冻结规则
+    # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # 以下两张表 (mercosur_price / international_price) 按 ADR-002 数据治理决策冻结：
+    #   1. MAGyP 命名空间只承载阿根廷官方数据，禁止注入 CEPEA/USDA/StatsCan/MLA/FRED
+    #      等任何第三方源。曾用第三方源拼凑的 2026 增量行已删除并清理。
+    #   2. 表中 Brasil-SP / EE.UU / Canadá / Australia 等列是 MAGyP 官方发布的
+    #      对比数据（来自原始 MAGyP 对比 Excel），并非从第三方源抓取，合规。
+    #   3. 粒度为月度 (period='YYYY-MM')，覆盖 2015-01~2025-12，共 132 行/表，
+    #      非年度数据。冻结后不再追加任何新月份。
+    #   4. 任何向这两张表写入第三方源或续更 2026+ 月份都违反数据归属原则，必须拒绝。
+    #      update_comparison_tables() 已改为 no-op 强制落地此不变式。
+    # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     {
         "key": "mercosur_price",
         "table": "magyp_mercosur_price",
         "url": "",
         "skip_auto_fetch": True,
         "cn_name": (
-            "MAGyP 南共市活牛价格对比。原始 Excel 已 404，现由 update_comparison_tables() "
-            "增量续更：Argentina=MAGyP 主工作簿 Precio(Kg Vivo en Dólares) USD/kg；"
-            "Brasil-SP=CEPEA boi gordo usd_arroba/15 (cattle_brazil.db)；"
-            "Brasil-MT/MS/Uruguay/Paraguay 暂无可达源→留 NULL（与原冻结表一致）。"
+            "MAGyP 南共市活牛价格对比。原始 Excel 已 404 停发；按 ADR-002 数据治理决策，"
+            "MAGyP 命名空间只承载阿根廷官方数据，禁止混入 CEPEA/USDA/StatsCan/MLA 等第三方源。"
+            "本表已冻结于官方最后版本 2025-12（132 行），2015–2025 历史数据保留，停止更新即停止。"
         ),
     },
     {
@@ -86,10 +98,9 @@ DATA_SOURCES = [
         "url": "",
         "skip_auto_fetch": True,
         "cn_name": (
-            "MAGyP 国际活牛价格对比。原始 Excel 已 404，现由 update_comparison_tables() "
-            "增量续更：EE.UU=USDA LMR 2477 Live Steer/Heifer 加权均价 US$/cwt→US$/kg；"
-            "Canadá=StatsCan 32100077 Alberta Steer/Heifer C$/cwt→US$/kg (FRED DEXCAUS 汇率)；"
-            "Australia=MLA NLRS report/5 Heavy Steer(ind4)/Feeder Steer(ind3) c/kg→US$/kg (FRED DEXUSAL 汇率)。"
+            "MAGyP 国际活牛价格对比。原始 Excel 已 404 停发；按 ADR-002 决策不再跨源拼凑续更"
+            "（曾用 USDA/StatsCan/MLA 注入 2026 数据，已撤销并清理）。本表冻结于官方最后版本 "
+            "2025-12（132 行），停止更新即停止，不引入第三方源。"
         ),
     },
 ]
@@ -258,40 +269,29 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
 
 
 async def update_comparison_tables(source_db_path: str) -> dict:
-    """增量续更 magyp_mercosur_price 和 magyp_international_price 表。
+    """MAGyP 跨国对比价格表（magyp_mercosur_price / magyp_international_price）。
 
-    原始 MAGyP 跨国对比 Excel 文件已 404，本函数用替代源
-    （Argentina 主工作簿 / CEPEA / USDA LMR / StatsCan / MLA）
-    在后台线程中增量拉取新月份数据，保证两表不再冻结。
+    数据治理决策（ADR-002）：MAGyP 命名空间只承载阿根廷官方数据，
+    禁止注入 USDA / StatsCan / MLA / CEPEA / FRED 等第三方源。
+    原始 MAGyP 对比 Excel 已 404 停发，故这两张表在最后官方版本（2025-12）冻结，
+    不再续更、不再跨源拼凑。
 
-    由 ArgentinaCollector._fetch_external() 调用，不影响主 MAGyP fetch 流程。
+    本函数保留签名以兼容 ArgentinaCollector._fetch_external() 调用，但为空操作。
 
     Args:
         source_db_path: 源 DB 路径（cattle_argentina.db）
 
     Returns:
-        {"mercosur_new": int, "intl_new": int, ...} 或 {"error": str}
+        {"frozen": True, "tables": [...], "reason": "..."}
     """
-    import asyncio
-    import sys as _sys
-
-    # 路径解析加固（Cody 审查 #1）：优先环境变量，回退到 __file__ 推导，
-    # 避免打包/容器化/目录重构后 parents[7] 指向错误目录
-    _project_root = Path(os.environ.get("PROJECT_ROOT") or str(Path(__file__).resolve().parents[7]))
-    _scripts_dir = os.environ.get("SCRIPTS_DIR") or str(_project_root / "scripts")
-    if _scripts_dir not in _sys.path:
-        _sys.path.insert(0, _scripts_dir)
-
-    try:
-        from update_arg_comparison import run_update
-    except ImportError as e:
-        logger.warning("update_comparison_tables: 无法导入 run_update: %s", e)
-        return {"error": str(e), "mercosur_new": 0, "intl_new": 0}
-
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(None, run_update, source_db_path, True, True)
-    logger.info("update_comparison_tables result: %s", result)
-    return result
+    logger.info(
+        "update_comparison_tables: MAGyP 对比表已按数据治理决策冻结（不注入第三方源），跳过续更"
+    )
+    return {
+        "frozen": True,
+        "tables": ["magyp_mercosur_price", "magyp_international_price"],
+        "reason": "MAGyP 对比表官方源已停发，按数据治理决策冻结，禁止跨源拼凑",
+    }
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -17,6 +17,7 @@
           <span v-else-if="lastUpdatedLabel" class="mac-chart-card__meta-updated"
             >更新: {{ lastUpdatedLabel }}</span
           >
+          <span v-if="meta?.note" class="mac-chart-card__meta-note">⚠️ {{ meta.note }}</span>
         </div>
       </div>
 
@@ -285,6 +286,8 @@
         unit?: string
         /** 数据发布周期，如 "每月20-25号（次月发布）"。优先于 lastUpdatedLabel 显示 */
         updateFrequency?: string
+        /** 数据备注/警告，如"官方源已停发，本表冻结"。渲染为灰色小标签 */
+        note?: string
         interpretation?: string
         interpretLatest?: (v: number | null) => string
       }
@@ -328,7 +331,7 @@
   const hasMetaContent = computed(() => {
     const m = props.meta
     if (!m) return false
-    return !!(m.frequency || m.source || m.unit || m.updateFrequency)
+    return !!(m.frequency || m.source || m.unit || m.updateFrequency || m.note)
   })
 
   /**
@@ -595,6 +598,18 @@
 
   .mac-chart-card__meta span {
     white-space: nowrap;
+  }
+
+  .mac-chart-card__meta-note {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+    font-size: 11px;
+    color: #b88230;
+    white-space: nowrap;
+    background: #fdf6ec;
+    border: 1px solid #faecd8;
+    border-radius: var(--radius-xs, 4px);
   }
 
   .mac-meta-tag {
