@@ -2,7 +2,7 @@
 
 数据来源：Statistics Canada (StatCan)。
 下载方式：ZIP 内嵌 CSV 下载 → 解析 → 写入源 DB。
-需要 VPN 代理 (http://127.0.0.1:17891) 才能访问 StatCan。
+StatCan 目前支持直连访问，也兼容通过 STATCAN_PROXY 环境变量配置代理。
 
 迁移自 cattle_global/src/canada/download_csv.py + download_extra.py + fetch_wds.py。
 """
@@ -108,10 +108,11 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    proxy_url = get_statcan_proxy()
-    if not proxy_url:
-        logger.warning("StatCan proxy not configured (set STATCAN_PROXY env var), skipping")
-        return {"inserted": 0, "skipped": 0, "errors": 0}
+    proxy_url = get_statcan_proxy()  # 可选：STATCAN_PROXY 环境变量，未配置时直连
+    if proxy_url:
+        logger.info("StatCan using proxy: %s", proxy_url)
+    else:
+        logger.info("StatCan connecting directly (no proxy configured)")
 
     total_inserted = 0
     total_skipped = 0
@@ -159,7 +160,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
                 url = f"{BASE_URL}/{pid}-eng.zip"
 
                 try:
-                    async with session.get(url, proxy=proxy_url) as resp:
+                    async with session.get(url, proxy=proxy_url if proxy_url else None) as resp:
                         if resp.status != 200:
                             logger.warning("StatCan PID %d: HTTP %d", pid, resp.status)
                             total_errors += 1
