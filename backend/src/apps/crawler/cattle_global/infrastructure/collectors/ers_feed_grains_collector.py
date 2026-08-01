@@ -59,5 +59,6 @@ class ERSFeedGrainsCollector(BaseCollector):
                 source_name=self.source_name,
                 table_name="external",
                 rows_inserted=0,
+                rows_errors=1,
                 success=False,
             )

@@ -230,7 +230,9 @@ class AgridataAdapter:
         page: int = 0
 
         # 连接数据库，确保表存在
-        conn: sqlite3.Connection = sqlite3.connect(db_path)
+        conn: sqlite3.Connection = sqlite3.connect(db_path, timeout=30)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=OFF")
         conn.execute("PRAGMA foreign_keys=ON")
         try:
             self._ensure_table(conn, table_name)

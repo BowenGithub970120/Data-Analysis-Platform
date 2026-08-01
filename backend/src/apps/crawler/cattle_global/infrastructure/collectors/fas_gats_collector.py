@@ -53,5 +53,6 @@ class FASGATSCollector(BaseCollector):
                 source_name=self.source_name,
                 table_name="fas_gats_beef_trade",
                 rows_inserted=0,
+                rows_errors=1,
                 success=False,
             )

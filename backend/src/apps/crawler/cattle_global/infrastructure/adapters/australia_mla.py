@@ -420,10 +420,17 @@ async def _get_indicator_ids(
     try:
         async with session.get(url) as resp:
             if resp.status == 200:
-                data: list[dict[str, Any]] = await resp.json()
-                _insert_report_data(conn, "indicators", data)
-                conn.commit()
-                return [int(row.get("indicator_id", 0)) for row in data]
+                raw = await resp.json()
+                if isinstance(raw, dict) and "data" in raw:
+                    records: list[dict[str, Any]] = raw["data"]
+                elif isinstance(raw, list):
+                    records = raw
+                else:
+                    records = []
+                if records:
+                    _insert_report_data(conn, "indicators", records)
+                    conn.commit()
+                    return [int(row.get("indicator_id", 0)) for row in records]
             else:
                 logger.warning("Failed to fetch indicators: HTTP %d", resp.status)
     except Exception as exc:
@@ -476,49 +483,73 @@ async def _fetch_report_pages(
     while True:
         params_with_page: dict[str, Any] = {**params, "page": page}
 
-        try:
-            async with session.get(url, params=params_with_page) as resp:
-                if resp.status != 200:
+        # 分页级别重试（处理 HTTP 504/502/503 等临时错误，Cody 审查 #8）
+        response: dict[str, Any] | None = None
+        for retry_attempt in range(MAX_RETRIES + 1):
+            try:
+                async with session.get(url, params=params_with_page) as resp:
+                    if resp.status == 200:
+                        response = await resp.json()
+                        break
+                    elif resp.status in (502, 503, 504):
+                        if retry_attempt < MAX_RETRIES:
+                            wait = 2 ** retry_attempt
+                            logger.warning(
+                                "MLA v2 r%d %s page=%d: HTTP %d, retry %d/%d in %ds",
+                                report_id, label, page, resp.status,
+                                retry_attempt + 1, MAX_RETRIES, wait,
+                            )
+                            await asyncio.sleep(wait)
+                            continue
+                    # 非临时错误或重试耗尽
                     logger.warning(
                         "MLA v2 r%d %s page=%d: HTTP %d",
                         report_id, label, page, resp.status,
                     )
                     errors += 1
-                    # HTTP 错误不写 fetch_state，标记为未完成
                     break
-
-                response: dict[str, Any] = await resp.json()
-
-            data: list[dict[str, Any]] = response.get("data", [])
-            total_rows: int = response.get("total number rows", 0)
-
-            if not data:
+            except aiohttp.ClientError as exc:
+                if retry_attempt < MAX_RETRIES:
+                    wait = 2 ** retry_attempt
+                    logger.warning(
+                        "MLA v2 r%d %s page=%d: network error, retry %d/%d in %ds: %s",
+                        report_id, label, page, retry_attempt + 1, MAX_RETRIES, wait, exc,
+                    )
+                    await asyncio.sleep(wait)
+                    continue
+                logger.error("MLA v2 r%d %s page=%d: network error: %s", report_id, label, page, exc)
+                errors += 1
+                break
+            except Exception as exc:
+                logger.error("MLA v2 r%d %s page=%d: %s", report_id, label, page, exc)
+                errors += 1
                 break
 
-            count = _insert_report_data(conn, report_name, data)
-            total_inserted += count
-            all_data.extend(data)
-
-            logger.debug(
-                "MLA v2 r%d %s page=%d: %d rows (total_rows=%d)",
-                report_id, label, page, len(data), total_rows,
-            )
-
-            # 判断是否拉完
-            if len(data) < 100 or page * 100 >= total_rows:
-                break
-
-            page += 1
-            await asyncio.sleep(DELAY)
-
-        except aiohttp.ClientError as exc:
-            logger.error("MLA v2 r%d %s page=%d: network error: %s", report_id, label, page, exc)
-            errors += 1
+        # 重试耗尽或非 200 且非临时错误
+        if response is None:
             break
-        except Exception as exc:
-            logger.error("MLA v2 r%d %s page=%d: %s", report_id, label, page, exc)
-            errors += 1
+
+        data: list[dict[str, Any]] = response.get("data", [])
+        total_rows: int = response.get("total number rows", 0)
+
+        if not data:
             break
+
+        count = _insert_report_data(conn, report_name, data)
+        total_inserted += count
+        all_data.extend(data)
+
+        logger.debug(
+            "MLA v2 r%d %s page=%d: %d rows (total_rows=%d)",
+            report_id, label, page, len(data), total_rows,
+        )
+
+        # 判断是否拉完
+        if len(data) < 100 or page * 100 >= total_rows:
+            break
+
+        page += 1
+        await asyncio.sleep(DELAY)
 
     # 计算 last_data_date
     last_data_date: str | None = None
@@ -569,14 +600,35 @@ async def _fetch_metadata(
         try:
             async with session.get(url) as resp:
                 if resp.status == 200:
-                    data: list[dict[str, Any]] = await resp.json()
-                    if data:
-                        # 对于 indicators/saleyards，使用 INSERT OR REPLACE
-                        # 先清空再插入（简单策略）
-                        conn.execute(f"DELETE FROM \"{table}\"")  # nosec: table from hardcoded endpoint map
-                        _insert_report_data(conn, table, data)
-                        conn.commit()
-                        logger.info("MLA v2 metadata %s: %d rows", table, len(data))
+                    raw = await resp.json()
+                    # API 返回 {\"message\": ..., \"data\": [...]} 格式，提取 data 数组
+                    if isinstance(raw, dict) and "data" in raw:
+                        records: list[dict[str, Any]] = raw["data"]
+                    elif isinstance(raw, list):
+                        records = raw
+                    else:
+                        records = []
+                    if records:
+                        # 对于 reports_index，把嵌套的 parameter 序列化为 JSON 字符串
+                        if table == "reports_index":
+                            import json as _json
+                            for rec in records:
+                                if "parameter" in rec and rec["parameter"] is not None:
+                                    rec["parameter"] = _json.dumps(rec["parameter"])
+                        # 先确保表结构存在（_insert_report_data 会动态建表）
+                        sample = records[0]
+                        cols = list(sample.keys())
+                        _ensure_table_dynamic(conn, table, cols, sample)
+                        # 使用 BEGIN IMMEDIATE 事务包裹 DELETE + INSERT，防止并发锁冲突
+                        conn.execute("BEGIN IMMEDIATE")
+                        try:
+                            conn.execute(f"DELETE FROM \"{table}\"")  # nosec: table from hardcoded endpoint map
+                            _insert_report_data(conn, table, records)
+                            conn.commit()
+                        except Exception:
+                            conn.rollback()
+                            raise
+                        logger.info("MLA v2 metadata %s: %d rows", table, len(records))
                 else:
                     logger.warning("MLA v2 metadata %s: HTTP %d", endpoint, resp.status)
         except Exception as exc:

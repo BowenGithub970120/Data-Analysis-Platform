@@ -101,6 +101,7 @@ async def fetch_brazil_secex(
     source_db_path: str,
     start_year: int = 2018,
     end_year: int | None = None,
+    full_refresh: bool = False,
 ) -> dict:
     """从 SECEX API 拉取巴西牛肉贸易数据并写入源 DB。
 
@@ -108,6 +109,7 @@ async def fetch_brazil_secex(
         source_db_path: 源 DB 路径（cattle_brazil.db）
         start_year: 起始年份
         end_year: 结束年份，None = 当前年份
+        full_refresh: 是否全量刷新（跳过 fetch_state 增量检查）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
@@ -172,15 +174,16 @@ async def fetch_brazil_secex(
                 for flow in ("export", "import"):
                     slice_key = f"{yr}|{mo:02d}|{flow}|{ncm}"
 
-                    # 检查断点
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        ("secex_brazil", "general", slice_key),
-                    )
-                    fs_row = cur.fetchone()
-                    if fs_row and fs_row[0]:
-                        total_skipped += 1
-                        continue
+                    # 检查断点（full_refresh 时跳过增量检查）
+                    if not full_refresh:
+                        cur = conn.execute(
+                            "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+                            ("secex_brazil", "general", slice_key),
+                        )
+                        fs_row = cur.fetchone()
+                        if fs_row and fs_row[0]:
+                            total_skipped += 1
+                            continue
 
                     try:
                         # API v0.3.0: POST /general with JSON body

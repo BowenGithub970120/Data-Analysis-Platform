@@ -157,6 +157,7 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
 
     try:
         conn.execute(_FAS_GATS_DDL)

@@ -76,6 +76,7 @@ async def fetch_korea(source_db_path: str, full_refresh: bool = False) -> dict[s
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
 
     total_inserted, total_skipped, total_errors = 0, 0, 0

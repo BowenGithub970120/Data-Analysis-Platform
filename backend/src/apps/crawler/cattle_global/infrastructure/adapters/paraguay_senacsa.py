@@ -77,6 +77,7 @@ async def fetch_paraguay(source_db_path: str, full_refresh: bool = False) -> dic
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
 
     total_inserted, total_skipped, total_errors = 0, 0, 0
 

@@ -39,27 +39,30 @@ SOURCE = "argentina_magyp"
 DATA_SOURCES = [
     {
         "key": "industry_indicators",
-        "table": "industry_indicators",
+        "table": "magyp_industry_indicators",
         "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
         "cn_name": "MAGyP 牛只月度指标仪表盘 (活跃, 1990-2026)",
     },
     {
         "key": "cattle_slaughter",
-        "table": "cattle_slaughter",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
-        "cn_name": "MAGyP 屠宰数据 (活跃, 同源Excel子Sheet)",
+        "table": "magyp_cattle_slaughter",
+        "url": "",
+        "skip_auto_fetch": True,
+        "cn_name": "MAGyP 屠宰数据 (已废弃: 独立 Excel 已 404，数据来自 industry_indicators 同源)",
     },
     {
         "key": "cattle_price",
-        "table": "cattle_price",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
-        "cn_name": "MAGyP 价格数据 (活跃, 同源Excel子Sheet)",
+        "table": "magyp_cattle_price",
+        "url": "",
+        "skip_auto_fetch": True,
+        "cn_name": "MAGyP 价格数据 (已废弃: 独立 Excel 已 404，数据来自 industry_indicators 同源)",
     },
     {
         "key": "monthly_summary",
-        "table": "monthly_summary",
-        "url": "https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/Planilla_indicadores_bovinos_desde_1990_MENSUAL.xlsx",
-        "cn_name": "MAGyP 月度摘要/IGMAG指数 (活跃, 2016-2026)",
+        "table": "magyp_monthly_summary",
+        "url": "",
+        "skip_auto_fetch": True,
+        "cn_name": "MAGyP 月度摘要/IGMAG指数 (已废弃: 独立 Excel 已 404，数据来自 industry_indicators 同源)",
     },
     {
         "key": "mercosur_price",
@@ -116,12 +119,12 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表
+    # 确保元数据表（7 列，与 argentina_mag.py 保持一致）
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
@@ -209,7 +212,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                     if not rows:
                         logger.warning("MAGyP %s: no data rows parsed", key)
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
                             (SOURCE, key, "latest"),
                         )
                         continue
@@ -220,7 +223,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                     # 写入数据
                     success, errors = _insert_rows(conn, table_name, rows)
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),'')",
                         (SOURCE, key, "latest", success),
                     )
                     total_inserted += success

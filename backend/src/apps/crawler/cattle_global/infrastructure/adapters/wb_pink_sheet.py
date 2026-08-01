@@ -106,6 +106,7 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
 
     try:
         conn.execute(_WB_PINK_SHEET_DDL)

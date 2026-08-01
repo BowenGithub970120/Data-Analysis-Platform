@@ -31,4 +31,4 @@ class JapanCollector(BaseCollector):
             )
         except Exception as e:
             logger.exception("Japan fetch failed: %s", e)
-            return FetchResult(source_name=self.source_name, table_name="external", rows_inserted=0, success=False)
+            return FetchResult(source_name=self.source_name, table_name="external", rows_inserted=0, rows_errors=1, success=False)

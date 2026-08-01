@@ -177,6 +177,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
     conn.row_factory = sqlite3.Row
 
     try:

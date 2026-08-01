@@ -81,7 +81,7 @@ MLA_API = "https://api-mlastatistics.mla.com.au/report/5"
 FRED_CAD = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXCAUS"
 FRED_AUD = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DEXUSAL"
 
-HTTP_TIMEOUT = (10, 30)
+HTTP_TIMEOUT = (30, 120)  # 应对 FRED 等慢速 API（Cody 审查 #7）
 KG_PER_CWT = 2.2046226 / 100.0  # US$/cwt → US$/kg
 CAD_APPROX = 0.73  # 近似汇率（FRED 不可达时）
 AUD_APPROX = 0.66

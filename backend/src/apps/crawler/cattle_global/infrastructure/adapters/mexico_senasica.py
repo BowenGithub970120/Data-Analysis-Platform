@@ -103,6 +103,7 @@ async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
 
     total_inserted: int = 0
     total_skipped: int = 0

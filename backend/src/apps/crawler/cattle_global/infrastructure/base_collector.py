@@ -293,7 +293,10 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 )
 
         # 连接源 DB 并验证表存在 + 读取最新数据
-        src_conn = sqlite3.connect(src_db)
+        src_conn = sqlite3.connect(src_db, timeout=30)
+        src_conn.execute("PRAGMA journal_mode=WAL")
+        src_conn.execute("PRAGMA synchronous=OFF")
+        src_conn.execute("PRAGMA foreign_keys=ON")
         src_conn.row_factory = sqlite3.Row
 
         try:

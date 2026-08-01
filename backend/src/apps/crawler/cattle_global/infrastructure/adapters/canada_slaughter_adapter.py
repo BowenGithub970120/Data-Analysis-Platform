@@ -50,7 +50,10 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
     """
     import aiohttp
 
-    conn = sqlite3.connect(source_db_path)
+    conn = sqlite3.connect(source_db_path, timeout=30)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA foreign_keys=ON")
     result = {"inserted_weekly": 0, "inserted_monthly": 0, "errors": 0}
 
     try:

@@ -38,3 +38,22 @@
 
 ### 报告位置
 `deliverables/engineering-assurance/data-source-fix-round2-2026-07-30.md`
+
+## Global Cattle 全量采集测试（2026-07-31）
+
+### 结论
+fetch-all 43 源完成（68 分钟），13 源新增 160,952 行。综合评级 🔴 不通过。
+
+### 阻塞项（P0）
+1. `brazil_collector.py:59` — `fetch_brazil_secex()` 参数签名不匹配
+2. `argentina_magyp.py:121-126` — fetch_state 7列 vs 6值
+3. 错误吞噬 — status 显示 0 失败但实际 5+ 源出错
+
+### 架构问题
+- 串行 68 分钟 → 需国家级并行
+- SQLite 锁冲突 → 需 WAL + busy_timeout
+- 错误吞噬 → 需三级状态码 + 错误分类体系
+- 测试债：Adapter 覆盖率 ~6%，并发 0%
+
+### 报告位置
+`deliverables/engineering-assurance/cattle-fetch-all-test-2026-07-31.md`

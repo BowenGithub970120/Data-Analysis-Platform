@@ -123,6 +123,7 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=OFF")
     conn.row_factory = sqlite3.Row
 
     try:

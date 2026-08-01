@@ -307,29 +307,49 @@ class CattleGlobalDomainService:
             collector: BaseCollector = collector_cls(self._session)
             result: FetchResult = await collector.collect(full_refresh=full_refresh, stop_event=stop_event)
 
-            task.complete(rows_fetched=result.rows_inserted)
-            await self._task_repo.save(task)
+            if result.success:
+                task.complete(rows_fetched=result.rows_inserted)
+                await self._task_repo.save(task)
 
-            # 更新数据源状态
-            ds.mark_fetched(table_count=1)
-            await self._source_repo.save(ds)
+                # 更新数据源状态
+                ds.mark_fetched(table_count=1)
+                await self._source_repo.save(ds)
 
-            self._notify_progress(
-                source_name,
-                "completed",
-                f"{source_name}: {result.rows_inserted} rows inserted, "
-                f"{result.rows_skipped} skipped, {result.rows_errors} errors, "
-                f"{result.duration_seconds:.2f}s",
-            )
+                self._notify_progress(
+                    source_name,
+                    "completed",
+                    f"{source_name}: {result.rows_inserted} rows inserted, "
+                    f"{result.rows_skipped} skipped, {result.rows_errors} errors, "
+                    f"{result.duration_seconds:.2f}s",
+                )
 
-            logger.info(
-                "Fetch completed for %s: inserted=%d, skipped=%d, errors=%d, %.2fs",
-                source_name,
-                result.rows_inserted,
-                result.rows_skipped,
-                result.rows_errors,
-                result.duration_seconds,
-            )
+                logger.info(
+                    "Fetch completed for %s: inserted=%d, skipped=%d, errors=%d, %.2fs",
+                    source_name,
+                    result.rows_inserted,
+                    result.rows_skipped,
+                    result.rows_errors,
+                    result.duration_seconds,
+                )
+            else:
+                # 采集执行了但返回失败（如超时、外部 API 不可达）
+                task.fail(result.error_message or "External fetch failed")
+                await self._task_repo.save(task)
+
+                self._notify_progress(
+                    source_name,
+                    "failed",
+                    f"{source_name}: {result.error_message or 'External fetch failed'}",
+                )
+
+                logger.warning(
+                    "Fetch partial/failed for %s: success=%s, inserted=%d, errors=%d, msg=%s",
+                    source_name,
+                    result.success,
+                    result.rows_inserted,
+                    result.rows_errors,
+                    result.error_message,
+                )
 
         except Exception as exc:
             logger.exception("Fetch failed for %s", source_name)

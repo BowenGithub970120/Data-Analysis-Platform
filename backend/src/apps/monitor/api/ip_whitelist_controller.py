@@ -151,7 +151,7 @@ async def delete_ip_whitelist(item_id: str):
     """删除 IP 白名单记录"""
     sb = get_supabase()
     try:
-        resp = sb.table("ip_whitelist").delete().eq("id", item_id).execute()
+        sb.table("ip_whitelist").delete().eq("id", item_id).execute()
         return {"data": None}
 
     except Exception as exc:
@@ -171,7 +171,7 @@ async def batch_delete_ip_whitelist(body: dict):
         if not ids or not isinstance(ids, list):
             raise HTTPException(status_code=400, detail="ids 必须是非空数组")
 
-        resp = sb.table("ip_whitelist").delete().in_("id", ids).execute()
+        sb.table("ip_whitelist").delete().in_("id", ids).execute()
         return {"data": None}
 
     except HTTPException:
@@ -241,7 +241,7 @@ async def set_ip_whitelist_config(body: dict):
     try:
         enabled = body.get("enabled", False)
 
-        resp = (
+        (
             sb.table("system_configs")
             .upsert({
                 "config_key": "ip_whitelist_config",
