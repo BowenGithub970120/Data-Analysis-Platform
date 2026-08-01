@@ -22,9 +22,10 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    _is_safe_identifier,
     get_last_date,
-    should_skip_api_call,
     record_fetch_meta,
+    should_skip_api_call,
 )
 
 logger = logging.getLogger(__name__)
@@ -901,11 +902,15 @@ def _upsert_estat_row(
     Returns:
         True 表示已写入，False 表示被跳过（非目标数据/重复/早于增量阈值）
     """
+    if not _is_safe_identifier(table_name):
+        logger.warning("Unsafe table name: %r", table_name)
+        return False
+
     value_str = row.get("value", "")
     unit = row.get("unit", "")
 
-    # 跳过缺失值（"…" / "-" 等非数值标记）
-    if value_str in ("…", "...", "-", "", "－", None):
+    # 跳过缺失值（"…" / "-" / "X" 等非数值标记）
+    if value_str in ("…", "...", "-", "", "－", "―", "X", "・・・", "＊", None):
         return False
     try:
         val = float(value_str)
@@ -970,7 +975,7 @@ def _upsert_estat_row(
         cat_name = row.get("cat01_name", row.get("cat01", ""))
 
         # 过滤: 只保留牛相关
-        skip_keywords = ["豚"]
+        skip_keywords = ["豚", "羊", "馬", "やぎ", "めん羊"]
         if any(k in cat_name for k in skip_keywords):
             return False
 
@@ -1006,7 +1011,7 @@ def _upsert_estat_row(
         # 解析月份
         month = 0
         if "年計" in cat02_name:
-            month = 0
+            month = 0  # 年度合计（"年計"），用 01-01 表示全年汇总
         else:
             m = _re.search(r"(\d+)月", _normalize_fullwidth(cat02_name))
             if m:
