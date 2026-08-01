@@ -1,7 +1,7 @@
 """NASS 作物进度采集器。
 
 数据来源：USDA NASS Quick Stats API
-采集方式：REST API → JSON → 写入 cattle_climate.db
+采集方式：REST API → JSON → 写入 cattle_usa.db
 输出表：nass_crop_progress
 """
 
@@ -20,7 +20,7 @@ class NASSPastureCropCollector(BaseCollector):
     """NASS 作物进度采集器。
 
     从 USDA NASS Quick Stats API 拉取玉米/大豆种植进度，
-    写入 cattle_climate.db。
+    写入 cattle_usa.db。
     """
 
     source_name: str = "nass_pasture_crop"

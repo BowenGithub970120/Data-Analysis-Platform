@@ -226,10 +226,7 @@ class TestDbLockSerialization:
 
         await _double_acquire()
 
-        assert deadlock_detected, (
-            "asyncio.Lock should be non-reentrant — "
-            "double acquire should deadlock (timeout)"
-        )
+        assert deadlock_detected, "asyncio.Lock should be non-reentrant — double acquire should deadlock (timeout)"
 
     # ── test_lock_fairness ────────────────────────────────────────────────────
 
@@ -328,10 +325,7 @@ class TestSqliteWriteConcurrency:
                 else:
                     raise
 
-        tasks = [
-            asyncio.create_task(_unprotected_writer(f"no_lock_{i}"))
-            for i in range(10)
-        ]
+        tasks = [asyncio.create_task(_unprotected_writer(f"no_lock_{i}")) for i in range(10)]
         await asyncio.gather(*tasks)
 
         # 释放长事务
@@ -374,10 +368,7 @@ class TestSqliteWriteConcurrency:
                 except sqlite3.OperationalError as e:
                     errors.append(f"{task_id}: {e}")
 
-        tasks = [
-            asyncio.create_task(_protected_writer(f"with_lock_{i}"))
-            for i in range(10)
-        ]
+        tasks = [asyncio.create_task(_protected_writer(f"with_lock_{i}")) for i in range(10)]
         await asyncio.gather(*tasks)
 
         assert len(errors) == 0, f"Unexpected errors with lock: {errors}"
@@ -445,10 +436,7 @@ class TestSqliteWriteConcurrency:
         # 读取者应在合理时间内完成（不被写入阻塞太久）
         # WAL 模式下读取者不被写入者阻塞，每个读取应 < 0.5s
         for i, d in enumerate(reader_durations):
-            assert d < 0.5, (
-                f"Reader {i} took {d:.3f}s — WAL mode should allow "
-                f"concurrent reads without blocking"
-            )
+            assert d < 0.5, f"Reader {i} took {d:.3f}s — WAL mode should allow concurrent reads without blocking"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -529,9 +517,7 @@ class TestFetchAllConcurrency:
         # 两个源的区间不应重叠（串行）
         a_first = idx_a_end < idx_b_start
         b_first = idx_b_end < idx_a_start
-        assert a_first or b_first, (
-            f"Expected serial execution (non-overlapping), got: {execution_order}"
-        )
+        assert a_first or b_first, f"Expected serial execution (non-overlapping), got: {execution_order}"
 
         # 验证数据完整性
         conn = sqlite3.connect(shared_db)
@@ -587,8 +573,7 @@ class TestFetchAllConcurrency:
             f"{sum_duration * 0.6:.2f}s=sum*0.6), sum={sum_duration:.2f}s"
         )
         assert t_total >= max_duration * 0.8, (
-            f"Total time {t_total:.2f}s should be near max individual "
-            f"duration {max_duration:.2f}s"
+            f"Total time {t_total:.2f}s should be near max individual duration {max_duration:.2f}s"
         )
 
         # 验证两个任务的执行时间有重叠（并行）
@@ -598,8 +583,8 @@ class TestFetchAllConcurrency:
         x_during_y = x_start <= y_end and x_end >= y_start
         assert x_during_y, (
             f"Tasks should overlap in time (parallel), "
-            f"but x=[{x_start-t_start:.3f},{x_end-t_start:.3f}] "
-            f"and y=[{y_start-t_start:.3f},{y_end-t_start:.3f}] don't overlap"
+            f"but x=[{x_start - t_start:.3f},{x_end - t_start:.3f}] "
+            f"and y=[{y_start - t_start:.3f},{y_end - t_start:.3f}] don't overlap"
         )
 
         # 验证数据完整性

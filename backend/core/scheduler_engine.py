@@ -172,9 +172,7 @@ def cleanup_old_data() -> str:
 
         log_result = clean_old_logs(days=30)
         deleted += (
-            log_result.get("system_deleted", 0)
-            + log_result.get("api_deleted", 0)
-            + log_result.get("audit_deleted", 0)
+            log_result.get("system_deleted", 0) + log_result.get("api_deleted", 0) + log_result.get("audit_deleted", 0)
         )
         logger.info("日志清理完成: %s", log_result)
     except Exception as e:

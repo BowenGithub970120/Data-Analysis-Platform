@@ -53,6 +53,7 @@ _SHIPPING_ADAPTERS_PKG = "backend.src.apps.crawler.cattle_global.shipping.infras
 
 # ── 辅助函数 ─────────────────────────────────────────────────────────────────
 
+
 def _discover_adapter_modules(package_name: str) -> list[ModuleType]:
     """通过 pkgutil 发现包内所有子模块。"""
     try:
@@ -132,6 +133,7 @@ def _get_source_text(mod: ModuleType) -> str:
 def inspect_source(mod: ModuleType) -> str:
     """安全获取源代码。"""
     import inspect as _inspect
+
     return _inspect.getsource(mod)
 
 
@@ -176,9 +178,7 @@ class TestFetchStateV1SchemaIntegrity:
 
         return ddls
 
-    def test_v1_ddl_is_consistent_across_adapters(
-        self, all_v1_ddls: dict[str, str]
-    ) -> None:
+    def test_v1_ddl_is_consistent_across_adapters(self, all_v1_ddls: dict[str, str]) -> None:
         """收集所有 adapter 中的 v1 fetch_state DDL，验证列名和类型一致。
 
         注意：部分 adapter 多了 `last_data_date TEXT DEFAULT ''` 字段，
@@ -198,8 +198,7 @@ class TestFetchStateV1SchemaIntegrity:
         for cols in parsed.values():
             all_columns.update(cols.keys())
 
-        core_columns = {"source", "dataset", "slice_key", "completed",
-                        "row_count", "updated_at"}
+        core_columns = {"source", "dataset", "slice_key", "completed", "row_count", "updated_at"}
 
         # 验证核心列在所有 adapter 中一致
         inconsistencies: list[str] = []
@@ -214,9 +213,7 @@ class TestFetchStateV1SchemaIntegrity:
 
             for col in core_columns:
                 if col not in cols:
-                    inconsistencies.append(
-                        f"{key}: 缺少核心列 '{col}' (参考: {reference_name})"
-                    )
+                    inconsistencies.append(f"{key}: 缺少核心列 '{col}' (参考: {reference_name})")
                 elif col in reference and cols[col] != reference[col]:
                     # 类型不同
                     # 规范化比较：忽略 DEFAULT 值差异，只比类型
@@ -224,8 +221,7 @@ class TestFetchStateV1SchemaIntegrity:
                     cur_type = cols[col].split(" DEFAULT ")[0].strip()
                     if ref_type != cur_type:
                         inconsistencies.append(
-                            f"{key}: 列 '{col}' 类型 '{cur_type}' "
-                            f"!= '{ref_type}' (参考: {reference_name})"
+                            f"{key}: 列 '{col}' 类型 '{cur_type}' != '{ref_type}' (参考: {reference_name})"
                         )
 
         if inconsistencies:
@@ -256,8 +252,7 @@ class TestFetchStateV1SchemaIntegrity:
 
         if violations:
             pytest.fail(
-                f"Found {len(violations)} DDL(s) without IF NOT EXISTS:\n"
-                + "\n".join(f"  - {v}" for v in violations)
+                f"Found {len(violations)} DDL(s) without IF NOT EXISTS:\n" + "\n".join(f"  - {v}" for v in violations)
             )
 
     def test_v1_table_created_correctly(self) -> None:
@@ -384,8 +379,7 @@ class TestFetchStateV2SchemaIntegrity:
         for col_name, expected_type in expected_columns.items():
             assert col_name in columns, f"v2 列 '{col_name}' 不存在"
             assert columns[col_name][2].upper() == expected_type, (
-                f"v2 列 '{col_name}' 类型应为 {expected_type}，"
-                f"实际: {columns[col_name][2]}"
+                f"v2 列 '{col_name}' 类型应为 {expected_type}，实际: {columns[col_name][2]}"
             )
 
         # 验证 NOT NULL 约束
@@ -396,9 +390,7 @@ class TestFetchStateV2SchemaIntegrity:
         assert columns["source"][4] == "'australia_mla'", (
             f"source 默认值应为 'australia_mla'，实际: {columns['source'][4]}"
         )
-        assert columns["completed"][4] == "0", (
-            f"completed 默认值应为 0，实际: {columns['completed'][4]}"
-        )
+        assert columns["completed"][4] == "0", f"completed 默认值应为 0，实际: {columns['completed'][4]}"
 
         conn.close()
 
@@ -432,9 +424,7 @@ class TestFetchStateV2SchemaIntegrity:
         expected_pk = ["source", "report_id", "from_date", "to_date"]
         actual_pk_names = [c[0] for c in sorted(pk_columns, key=lambda x: x[1])]
 
-        assert len(pk_columns) == 4, (
-            f"v2 PK 应有 4 列，实际: {len(pk_columns)} ({actual_pk_names})"
-        )
+        assert len(pk_columns) == 4, f"v2 PK 应有 4 列，实际: {len(pk_columns)} ({actual_pk_names})"
         for col in expected_pk:
             assert col in actual_pk_names, f"PK 应包含 '{col}'"
 
@@ -454,6 +444,7 @@ class TestMigrationIdempotency:
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.australia_mla import (
             _migrate_fetch_state,
         )
+
         return _migrate_fetch_state
 
     def test_migrate_fetch_state_is_idempotent(self) -> None:
@@ -483,9 +474,7 @@ class TestMigrationIdempotency:
         migrate(conn)
 
         # 验证 v1_backup 存在且有数据
-        cursor = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v1_backup'"
-        )
+        cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v1_backup'")
         assert cursor.fetchone() is not None, "fetch_state_v1_backup 表应存在"
 
         cursor = conn.execute("SELECT * FROM fetch_state_v1_backup")
@@ -494,9 +483,7 @@ class TestMigrationIdempotency:
         assert rows[0][0] == "test_source"
 
         # 验证 v2 表存在
-        cursor = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v2'"
-        )
+        cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v2'")
         assert cursor.fetchone() is not None, "fetch_state_v2 表应存在"
 
         # 第二次迁移：应不报错（幂等）
@@ -572,37 +559,27 @@ class TestMigrationIdempotency:
                 PRIMARY KEY (source, dataset, slice_key)
             )
         """)
-        conn.execute(
-            "INSERT INTO fetch_state VALUES ('src', 'ds', 's1', 1, 10, '2024-01-01')"
-        )
+        conn.execute("INSERT INTO fetch_state VALUES ('src', 'ds', 's1', 1, 10, '2024-01-01')")
         conn.commit()
 
         # 第一次迁移
         migrate(conn)
 
         # 手动修改 backup 数据（模拟外部修改）
-        conn.execute(
-            "UPDATE fetch_state_v1_backup SET row_count = 999 WHERE slice_key = 's1'"
-        )
-        conn.execute(
-            "INSERT INTO fetch_state_v1_backup VALUES ('manual', 'manual', 'manual', 0, 0, NULL)"
-        )
+        conn.execute("UPDATE fetch_state_v1_backup SET row_count = 999 WHERE slice_key = 's1'")
+        conn.execute("INSERT INTO fetch_state_v1_backup VALUES ('manual', 'manual', 'manual', 0, 0, NULL)")
         conn.commit()
 
         # 第二次迁移
         migrate(conn)
 
         # 验证手动修改未被覆盖
-        cursor = conn.execute(
-            "SELECT row_count FROM fetch_state_v1_backup WHERE slice_key = 's1'"
-        )
+        cursor = conn.execute("SELECT row_count FROM fetch_state_v1_backup WHERE slice_key = 's1'")
         row = cursor.fetchone()
         assert row is not None
         assert row[0] == 999, f"手动修改的 row_count 应为 999，实际: {row[0]}"
 
-        cursor = conn.execute(
-            "SELECT COUNT(*) FROM fetch_state_v1_backup WHERE source = 'manual'"
-        )
+        cursor = conn.execute("SELECT COUNT(*) FROM fetch_state_v1_backup WHERE source = 'manual'")
         count = cursor.fetchone()[0]
         assert count == 1, f"手动添加的行应保留，实际: {count}"
 
@@ -701,9 +678,7 @@ class TestMigrationDoesNotBreakExistingAdapters:
         conn.commit()
 
         # v1 操作
-        conn.execute(
-            "INSERT INTO fetch_state VALUES ('comtrade', 'v1', 'test', 1, 50, '2024-01-01')"
-        )
+        conn.execute("INSERT INTO fetch_state VALUES ('comtrade', 'v1', 'test', 1, 50, '2024-01-01')")
 
         # v2 操作
         conn.execute(
@@ -790,7 +765,5 @@ class TestSchemaMigrationSummary:
         print(f"  No fetch_state modules: {no_fs_modules}")
 
         # 只有 v2 的 adapter 应该恰好是 australia_mla
-        assert v2_count == 1, (
-            f"预期只有 australia_mla 使用 v2 schema，实际: {v2_count} ({v2_modules})"
-        )
+        assert v2_count == 1, f"预期只有 australia_mla 使用 v2 schema，实际: {v2_count} ({v2_modules})"
         assert "australia_mla" in v2_modules, "australia_mla 应使用 v2 schema"

@@ -94,8 +94,7 @@ class TestCollectorExceptionSetsRowsErrors:
         result = asyncio.run(run())
         assert result.success is False, f"Expected success=False, got {result.success}"
         assert result.rows_errors == 1, (
-            f"Expected rows_errors=1 (exception counted as 1 error event), "
-            f"got rows_errors={result.rows_errors}"
+            f"Expected rows_errors=1 (exception counted as 1 error event), got rows_errors={result.rows_errors}"
         )
         assert result.rows_inserted == 0
         assert result.source_name == "mars"
@@ -120,8 +119,7 @@ class TestCollectorExceptionSetsRowsErrors:
         result = asyncio.run(run())
         assert result.success is False, f"Expected success=False, got {result.success}"
         assert result.rows_errors == 1, (
-            f"Expected rows_errors=1 (exception counted as 1 error event), "
-            f"got rows_errors={result.rows_errors}"
+            f"Expected rows_errors=1 (exception counted as 1 error event), got rows_errors={result.rows_errors}"
         )
         assert result.rows_inserted == 0
         assert result.source_name == "usa"
@@ -179,7 +177,6 @@ class TestAdapterInternalErrorCounting:
         if test_index is None:
             pytest.skip("No active climate index found for testing")
 
-
         async def run():
             # 构建一个 mock session，第一个请求返回 404
             mock_response = MagicMock()
@@ -216,9 +213,7 @@ class TestAdapterInternalErrorCounting:
             return result
 
         result = asyncio.run(run())
-        assert result["errors"] >= 1, (
-            f"Expected errors >= 1 for HTTP 404, got errors={result['errors']}"
-        )
+        assert result["errors"] >= 1, f"Expected errors >= 1 for HTTP 404, got errors={result['errors']}"
 
     def test_climate_adapter_counts_parse_errors(self) -> None:
         """Mock 不可解析的响应 → adapter 返回 errors >= 1。
@@ -349,12 +344,8 @@ class TestAdapterInternalErrorCounting:
             return result
 
         result = asyncio.run(run())
-        assert result["errors"] == 0, (
-            f"Expected errors=0 for valid data, got errors={result['errors']}"
-        )
-        assert result["inserted"] > 0, (
-            f"Expected some rows inserted for valid data, got inserted={result['inserted']}"
-        )
+        assert result["errors"] == 0, f"Expected errors=0 for valid data, got errors={result['errors']}"
+        assert result["inserted"] > 0, f"Expected some rows inserted for valid data, got inserted={result['inserted']}"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -386,9 +377,7 @@ class TestFetchResultEndToEndErrorChain:
                 return await collector._fetch_external()
 
         result = asyncio.run(run())
-        assert result.rows_errors == 3, (
-            f"Expected rows_errors=3 preserved through chain, got {result.rows_errors}"
-        )
+        assert result.rows_errors == 3, f"Expected rows_errors=3 preserved through chain, got {result.rows_errors}"
         assert result.rows_inserted == 10
         assert result.success is False  # errors > 0 → success=False
 
@@ -412,9 +401,7 @@ class TestFetchResultEndToEndErrorChain:
 
         result = asyncio.run(run())
         assert result.success is False, "errors=2 should set success=False"
-        assert result.rows_inserted == 100, (
-            f"Partial success: inserted should be preserved, got {result.rows_inserted}"
-        )
+        assert result.rows_inserted == 100, f"Partial success: inserted should be preserved, got {result.rows_inserted}"
         assert result.rows_errors == 2
         assert result.rows_skipped == 5
 
@@ -449,9 +436,5 @@ class TestFetchResultEndToEndErrorChain:
         total.rows_inserted += r2.rows_inserted
         total.rows_errors += r2.rows_errors
 
-        assert total.rows_errors == 3, (
-            f"Expected accumulated rows_errors=3 (1+2), got {total.rows_errors}"
-        )
-        assert total.rows_inserted == 30, (
-            f"Expected accumulated rows_inserted=30 (10+20), got {total.rows_inserted}"
-        )
+        assert total.rows_errors == 3, f"Expected accumulated rows_errors=3 (1+2), got {total.rows_errors}"
+        assert total.rows_inserted == 30, f"Expected accumulated rows_inserted=30 (10+20), got {total.rows_inserted}"

@@ -82,8 +82,7 @@ class _MockResponseContext:
     __aenter__，返回 _FakeResponse。
     """
 
-    def __init__(self, status: int, body: object = None, headers: dict | None = None,
-                 exc: BaseException | None = None):
+    def __init__(self, status: int, body: object = None, headers: dict | None = None, exc: BaseException | None = None):
         self._status = status
         self._body = body
         self._headers = headers or {}
@@ -266,9 +265,7 @@ class TestHttpClientErrorPropagation:
     async def test_200_returns_parsed_body(self):
         """Mock 200 + JSON，验证返回解析后的 dict。"""
         expected = {"key": "value", "nested": {"a": 1, "b": 2}}
-        mock_session = _make_mock_session(
-            responses_get=[_MockResponseContext(200, body=expected)]
-        )
+        mock_session = _make_mock_session(responses_get=[_MockResponseContext(200, body=expected)])
 
         client = HttpClient(delay=0.0, max_retries=5, timeout=10)
         with patch.object(client, "_ensure_session", AsyncMock(return_value=mock_session)):
@@ -321,8 +318,10 @@ class TestAdapterHttpErrorHandling:
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import (
             CLIMATE_INDICES,
         )
+
         return [
-            idx for idx in CLIMATE_INDICES
+            idx
+            for idx in CLIMATE_INDICES
             if idx["parser"] not in ("skip_html", "skip_large") and not idx.get("deprecated")
         ][:count]
 
@@ -388,6 +387,7 @@ class TestAdapterHttpErrorHandling:
 
         finally:
             import os
+
             try:
                 os.unlink(db_path)
             except OSError:
@@ -456,6 +456,7 @@ class TestAdapterHttpErrorHandling:
 
         finally:
             import os
+
             try:
                 os.unlink(db_path)
             except OSError:
@@ -526,6 +527,7 @@ class TestAdapterHttpErrorHandling:
 
         finally:
             import os
+
             try:
                 os.unlink(db_path)
             except OSError:
@@ -568,9 +570,7 @@ class TestCollectorHttpErrorPropagationToFetchResult:
                 result = await collector._fetch_external(full_refresh=False)
 
         assert result.success is False, f"Expected success=False, got {result}"
-        assert result.rows_errors >= 1, (
-            f"rows_errors should be >= 1 when adapter throws, got {result.rows_errors}"
-        )
+        assert result.rows_errors >= 1, f"rows_errors should be >= 1 when adapter throws, got {result.rows_errors}"
 
     @pytest.mark.asyncio
     async def test_collector_maps_adapter_errors_to_rows_errors(self):
@@ -618,9 +618,7 @@ class TestCollectorHttpErrorPropagationToFetchResult:
                 result = await collector._fetch_external(full_refresh=False)
 
         assert result.success is False
-        assert result.rows_errors >= 1, (
-            f"rows_errors should be >= 1 when adapter throws, got {result.rows_errors}"
-        )
+        assert result.rows_errors >= 1, f"rows_errors should be >= 1 when adapter throws, got {result.rows_errors}"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -635,9 +633,7 @@ class TestHttpClientAdditional:
     async def test_get_text_returns_string(self):
         """get_text 应返回文本字符串。"""
         expected_text = "<html><body>Hello World</body></html>"
-        mock_session = _make_mock_session(
-            responses_get=[_MockResponseContext(200, body=expected_text)]
-        )
+        mock_session = _make_mock_session(responses_get=[_MockResponseContext(200, body=expected_text)])
 
         client = HttpClient(delay=0.0, max_retries=3, timeout=10)
         with patch.object(client, "_ensure_session", AsyncMock(return_value=mock_session)):
@@ -649,9 +645,7 @@ class TestHttpClientAdditional:
     async def test_get_bytes_returns_bytes(self):
         """get_bytes 应返回 bytes。"""
         expected_bytes = b"\x00\x01\x02\x03\xff\xfe"
-        mock_session = _make_mock_session(
-            responses_get=[_MockResponseContext(200, body=expected_bytes)]
-        )
+        mock_session = _make_mock_session(responses_get=[_MockResponseContext(200, body=expected_bytes)])
 
         client = HttpClient(delay=0.0, max_retries=3, timeout=10)
         with patch.object(client, "_ensure_session", AsyncMock(return_value=mock_session)):
@@ -663,9 +657,7 @@ class TestHttpClientAdditional:
     async def test_post_json_works(self):
         """post_json 应发送 POST 请求并返回 JSON。"""
         expected = {"created": True, "id": 42}
-        mock_session = _make_mock_session(
-            responses_post=[_MockResponseContext(200, body=expected)]
-        )
+        mock_session = _make_mock_session(responses_post=[_MockResponseContext(200, body=expected)])
 
         client = HttpClient(delay=0.0, max_retries=3, timeout=10)
         with patch.object(client, "_ensure_session", AsyncMock(return_value=mock_session)):

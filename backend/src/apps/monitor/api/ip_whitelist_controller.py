@@ -43,12 +43,7 @@ async def list_ip_whitelist(
         from_idx = (page - 1) * size
         to_idx = from_idx + size - 1
 
-        resp = (
-            base_query
-            .order("created_at", ascending=False)
-            .range(from_idx, to_idx)
-            .execute()
-        )
+        resp = base_query.order("created_at", ascending=False).range(from_idx, to_idx).execute()
 
         records = resp.data or []
         total = resp.count or 0
@@ -80,12 +75,14 @@ async def create_ip_whitelist(
 
         resp = (
             sb.table("ip_whitelist")
-            .insert({
-                "ip_address": ip_address,
-                "description": description,
-                "enabled": enabled_val,
-                "created_by": user.get("id", ""),
-            })
+            .insert(
+                {
+                    "ip_address": ip_address,
+                    "description": description,
+                    "enabled": enabled_val,
+                    "created_by": user.get("id", ""),
+                }
+            )
             .execute()
         )
 
@@ -124,12 +121,7 @@ async def update_ip_whitelist(item_id: str, body: dict):
         if not update_data:
             raise HTTPException(status_code=400, detail="没有要更新的字段")
 
-        resp = (
-            sb.table("ip_whitelist")
-            .update(update_data)
-            .eq("id", item_id)
-            .execute()
-        )
+        resp = sb.table("ip_whitelist").update(update_data).eq("id", item_id).execute()
 
         data = resp.data
         if data and len(data) > 0:
@@ -189,14 +181,7 @@ async def check_ip_whitelist(ip: str = Query(..., description="要检查的 IP �
     """检查指定 IP 是否在白名单中"""
     sb = get_supabase()
     try:
-        resp = (
-            sb.table("ip_whitelist")
-            .select("id")
-            .eq("ip_address", ip)
-            .eq("enabled", True)
-            .limit(1)
-            .execute()
-        )
+        resp = sb.table("ip_whitelist").select("id").eq("ip_address", ip).eq("enabled", True).limit(1).execute()
 
         allowed = bool(resp.data and len(resp.data) > 0)
         return {"data": {"allowed": allowed}}
@@ -243,10 +228,12 @@ async def set_ip_whitelist_config(body: dict):
 
         (
             sb.table("system_configs")
-            .upsert({
-                "config_key": "ip_whitelist_config",
-                "config_value": {"enabled": enabled},
-            })
+            .upsert(
+                {
+                    "config_key": "ip_whitelist_config",
+                    "config_value": {"enabled": enabled},
+                }
+            )
             .execute()
         )
 

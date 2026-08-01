@@ -8,7 +8,7 @@ API Key：已有 USDA_NASS_API_KEY (环境变量/配置)
   - Crop Progress: Corn (每周各州玉米种植/出苗/优良率)
   - Crop Progress: Soybeans (每周各州大豆种植/出苗/优良率)
 
-输出表：cattle_climate.db / nass_crop_progress
+输出表：cattle_usa.db / nass_crop_progress
 
 2026-07-15 修复：
 - 将同步 requests 改为 aiohttp（原 async 函数内调用同步 requests.get 导致阻塞）

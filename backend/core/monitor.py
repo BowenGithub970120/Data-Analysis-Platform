@@ -59,12 +59,14 @@ class SystemMonitor:
 
     def _warm_up_cpu(self) -> None:
         """后台线程预热 psutil CPU 采集"""
+
         def _warm():
             try:
                 psutil.cpu_percent(interval=0.1)
                 self._cpu_warmed_up = True
             except Exception:
                 pass
+
         t = threading.Thread(target=_warm, daemon=True)
         t.start()
 

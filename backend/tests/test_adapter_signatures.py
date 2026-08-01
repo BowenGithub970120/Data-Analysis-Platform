@@ -89,6 +89,7 @@ _KNOWN_EXCEPTIONS: dict[str, dict[str, str]] = {
 
 # ── 辅助函数 ─────────────────────────────────────────────────────────────────
 
+
 def _discover_adapter_modules(package_name: str) -> list[ModuleType]:
     """通过 pkgutil 发现包内所有子模块。"""
     try:
@@ -130,6 +131,7 @@ def _module_name(mod: ModuleType) -> str:
 
 # ── Fixture: 收集所有 adapter 模块和 fetch 函数 ──────────────────────────────
 
+
 @pytest.fixture(scope="module")
 def all_adapter_modules() -> list[ModuleType]:
     """返回所有 cattle_global + shipping adapter 模块。"""
@@ -169,9 +171,7 @@ class TestAdapterFunctionSignatures:
     标准签名：async def fetch_xxx(source_db_path: str, full_refresh: bool = False) -> dict
     """
 
-    def test_all_fetch_functions_accept_source_db_path(
-        self, all_fetch_functions: dict[str, dict[str, Any]]
-    ) -> None:
+    def test_all_fetch_functions_accept_source_db_path(self, all_fetch_functions: dict[str, dict[str, Any]]) -> None:
         """验证所有 fetch_* 函数的第一个参数为 db 路径参数。
 
         标准：第一个参数为 `source_db_path: str`。
@@ -210,9 +210,7 @@ class TestAdapterFunctionSignatures:
                 + "\n".join(f"  - {v}" for v in violations)
             )
 
-    def test_all_fetch_functions_accept_full_refresh(
-        self, all_fetch_functions: dict[str, dict[str, Any]]
-    ) -> None:
+    def test_all_fetch_functions_accept_full_refresh(self, all_fetch_functions: dict[str, dict[str, Any]]) -> None:
         """验证所有 fetch_* 函数接受 full_refresh: bool = False。
 
         例外：shipping adapters（无 full_refresh）、comtrade_by_partner（用 year）。
@@ -236,10 +234,15 @@ class TestAdapterFunctionSignatures:
                     missing_full_refresh.append(f"{mod_name}.{func_name}")
 
         # shipping adapters 是已知例外，不应报告为问题
-        shipping_adapters = {"bdi_adapter", "bdti_adapter", "ccfi_adapter",
-                             "scfi_adapter", "cicfi_adapter", "wci_adapter"}
-        real_missing = [v for v in missing_full_refresh
-                        if v.split(".")[0] not in shipping_adapters]
+        shipping_adapters = {
+            "bdi_adapter",
+            "bdti_adapter",
+            "ccfi_adapter",
+            "scfi_adapter",
+            "cicfi_adapter",
+            "wci_adapter",
+        }
+        real_missing = [v for v in missing_full_refresh if v.split(".")[0] not in shipping_adapters]
 
         if real_missing:
             pytest.fail(
@@ -269,9 +272,7 @@ class TestAdapterFunctionSignatures:
                 + "\n".join(f"  - {v}" for v in violations)
             )
 
-    def test_all_fetch_functions_return_dict(
-        self, all_fetch_functions: dict[str, dict[str, Any]]
-    ) -> None:
+    def test_all_fetch_functions_return_dict(self, all_fetch_functions: dict[str, dict[str, Any]]) -> None:
         """验证所有 fetch_* 函数返回类型注解为 dict。
 
         接受 dict、dict[str, int]、dict[str, Any] 等变体。
@@ -305,15 +306,11 @@ class TestAdapterFunctionSignatures:
                     origin_str = return_hint.split("[")[0] if "[" in return_hint else return_hint
                     if origin_str == "dict":
                         continue  # "dict[...]" 字符串形式，接受
-                    violations.append(
-                        f"{mod_name}.{func_name}: return type is '{return_hint}', expected dict"
-                    )
+                    violations.append(f"{mod_name}.{func_name}: return type is '{return_hint}', expected dict")
                     continue
 
                 if origin is not None and origin is not dict:
-                    violations.append(
-                        f"{mod_name}.{func_name}: return type is {return_hint}, expected dict"
-                    )
+                    violations.append(f"{mod_name}.{func_name}: return type is {return_hint}, expected dict")
                 elif origin is None and return_hint is not dict:
                     # 可能是纯 dict 类型对象，或不可解析的类型
                     if isinstance(return_hint, type):
@@ -331,9 +328,7 @@ class TestAdapterFunctionSignatures:
                 + "\n".join(f"  - {v}" for v in violations)
             )
 
-    def test_all_fetch_functions_are_async(
-        self, all_fetch_functions: dict[str, dict[str, Any]]
-    ) -> None:
+    def test_all_fetch_functions_are_async(self, all_fetch_functions: dict[str, dict[str, Any]]) -> None:
         """用 asyncio.iscoroutinefunction() 验证所有 fetch_* 为 async 函数。
 
         例外：exchange_rate_sync.sync_exchange_rates 是同步函数。
@@ -351,8 +346,7 @@ class TestAdapterFunctionSignatures:
 
         if violations:
             pytest.fail(
-                f"Found {len(violations)} non-async fetch function(s):\n"
-                + "\n".join(f"  - {v}" for v in violations)
+                f"Found {len(violations)} non-async fetch function(s):\n" + "\n".join(f"  - {v}" for v in violations)
             )
 
 
@@ -382,9 +376,7 @@ class TestAdapterSignatureExceptions:
         assert "end_year" in params, "缺少 end_year 参数（已知例外）"
 
         # start_year 应可选且有默认值
-        assert params["start_year"].default == 2018, (
-            f"start_year 默认值应为 2018，实际: {params['start_year'].default}"
-        )
+        assert params["start_year"].default == 2018, f"start_year 默认值应为 2018，实际: {params['start_year'].default}"
 
     def test_comtrade_by_partner_has_year_param(self) -> None:
         """comtrade_by_partner 用 year 代替 full_refresh，记录此差异。"""
@@ -397,9 +389,7 @@ class TestAdapterSignatureExceptions:
 
         assert "source_db_path" in params, "缺少 source_db_path 参数"
         assert "year" in params, "缺少 year 参数（已知例外，替代 full_refresh）"
-        assert params["year"].default == 2024, (
-            f"year 默认值应为 2024，实际: {params['year'].default}"
-        )
+        assert params["year"].default == 2024, f"year 默认值应为 2024，实际: {params['year'].default}"
 
     def test_brazil_b3_futures_has_full_refresh(self) -> None:
         """brazil_b3_futures 应有 full_refresh 参数（不存在则标记需修复）。"""
@@ -411,9 +401,7 @@ class TestAdapterSignatureExceptions:
         params = sig.parameters
 
         assert "source_db_path" in params, "缺少 source_db_path 参数"
-        assert "full_refresh" in params, (
-            "brazil_b3_futures 缺少 full_refresh 参数，需要修复以保持签名一致性"
-        )
+        assert "full_refresh" in params, "brazil_b3_futures 缺少 full_refresh 参数，需要修复以保持签名一致性"
         assert params["full_refresh"].default is False, (
             f"full_refresh 默认值应为 False，实际: {params['full_refresh'].default}"
         )
@@ -443,9 +431,7 @@ class TestAdapterSignatureExceptions:
             params = sig.parameters
 
             assert "db_path" in params, f"{mod_name}.{func_name}: 缺少 db_path 参数"
-            assert "full_refresh" not in params, (
-                f"{mod_name}.{func_name}: shipping adapter 不应有 full_refresh 参数"
-            )
+            assert "full_refresh" not in params, f"{mod_name}.{func_name}: shipping adapter 不应有 full_refresh 参数"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -506,10 +492,8 @@ class TestCollectorCallsAdapterWithCorrectSignature:
                     # 或: await adapter.fetch_xxx(db_path, full_refresh=full_refresh)
 
                     # 检查是否有 adapter 函数调用但没有使用 full_refresh=full_refresh
-                    re.findall(r'await\s+(\w+)\.?(\w*)\s*\(', source)
-                    adapter_calls = re.findall(
-                        r'await\s+(?:fetch_\w+|adapter\.\w+)\s*\(([^)]+)\)', source
-                    )
+                    re.findall(r"await\s+(\w+)\.?(\w*)\s*\(", source)
+                    adapter_calls = re.findall(r"await\s+(?:fetch_\w+|adapter\.\w+)\s*\(([^)]+)\)", source)
 
                     # 对于每个 adapter 调用，检查是否包含 full_refresh=
                     for call_args in adapter_calls:
@@ -519,7 +503,7 @@ class TestCollectorCallsAdapterWithCorrectSignature:
 
                         if "full_refresh=full_refresh" not in call_args:
                             # 提取函数名
-                            m = re.search(r'await\s+((?:\w+\.)?\w+)\s*\(', source)
+                            m = re.search(r"await\s+((?:\w+\.)?\w+)\s*\(", source)
                             func_name = m.group(1) if m else "unknown"
                             info.append(
                                 f"{mod_name}.{cls_name}._fetch_external: "
@@ -528,8 +512,10 @@ class TestCollectorCallsAdapterWithCorrectSignature:
 
         # info 级别的提示不算失败（可能某些 collector 有合理原因）
         if info:
-            print(f"\n[INFO] {len(info)} collector(s) don't use full_refresh= keyword arg:\n"
-                  + "\n".join(f"  - {i}" for i in info))
+            print(
+                f"\n[INFO] {len(info)} collector(s) don't use full_refresh= keyword arg:\n"
+                + "\n".join(f"  - {i}" for i in info)
+            )
 
         # violations 才是真正的失败
         if violations:

@@ -26,8 +26,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import
 # 测试用 Collector 子类
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 class _TestCollector(BaseCollector):
     """用于测试的 Collector，不实际访问外部 API。"""
+
     source_name = "test_source"
     source_type = DataSourceType.API
     _TABLES = ["test_table"]
@@ -46,6 +48,7 @@ class _TestCollector(BaseCollector):
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # G2: Schema 迁移验证
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 class TestSchemaMigration:
     """验证 BaseCollector 创建的 DB 结构符合预期。"""
@@ -120,6 +123,7 @@ class TestSchemaMigration:
 # G3: HTTP 错误处理 Mock 测试
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
 class TestHttpErrorHandling:
     """验证 adapter 层 HTTP 错误被正确传播到 FetchResult。"""
 
@@ -191,6 +195,7 @@ class TestHttpErrorHandling:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # G4: 并发写入测试
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 class TestConcurrentWrite:
     """验证 asyncio.Lock 能防止 SQLite 并发锁冲突。"""
@@ -271,6 +276,7 @@ class TestConcurrentWrite:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # G5: 错误传播测试
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 class TestErrorPropagation:
     """验证 FetchResult 正确捕获 adapter 层异常。"""
