@@ -126,7 +126,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # ════════════════════════════════════════════════════════════════
     # 屠宰统计（Slaughter）— 长期累年 + H30-R6 年度报告
     # ════════════════════════════════════════════════════════════════
-
     # と畜統計 長期累年 — 牛合計/成牛_計/和牛/乳牛 等と畜頭数（1985-2017）
     # 维度: cat01(と畜種類 35类) × area(都道府県 48类) × time(年次 33类)
     # 数据量: 55,440 行
@@ -147,20 +146,18 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "time_area_cat01",
         "desc": "牛肉生産量推算 1985-2017（と畜頭数 × 胴体重量）",
     },
-
     # ════════════════════════════════════════════════════════════════
     # H30/R1/R2 確報（2018-2020）— 填补 Round 3 缺口
     # 维度: cat01(年次5+47都道府県) × cat02(22类と畜種別)
     # 与 R3/R4 的 cat01_cat02 结构完全相同
     # ════════════════════════════════════════════════════════════════
-
     # H30 (2018) と畜頭数
     {
         "id": "0001874750",
         "name": "Cattle Slaughter H30 (2018)",
         "name_ja": "畜産物流通調査 確報 平成30年（と畜頭数）",
         "category": "slaughter",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別と畜頭数及びと畜場数 平成30年",
     },
     # H30 (2018) 枝肉生産量
@@ -169,7 +166,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name": "Beef Production H30 (2018)",
         "name_ja": "畜産物流通調査 確報 平成30年（枝肉生産量）",
         "category": "production",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別枝肉生産量 平成30年",
     },
     # R1 (2019) と畜頭数
@@ -178,7 +175,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name": "Cattle Slaughter R1 (2019)",
         "name_ja": "畜産物流通調査 確報 令和元年（と畜頭数）",
         "category": "slaughter",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別と畜頭数及びと畜場数 令和元年",
     },
     # R1 (2019) 枝肉生産量
@@ -187,7 +184,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name": "Beef Production R1 (2019)",
         "name_ja": "畜産物流通調査 確報 令和元年（枝肉生産量）",
         "category": "production",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別枝肉生産量 令和元年",
     },
     # R2 (2020) と畜頭数
@@ -196,7 +193,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name": "Cattle Slaughter R2 (2020)",
         "name_ja": "畜産物流通調査 確報 令和2年（と畜頭数）",
         "category": "slaughter",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別と畜頭数及びと畜場数 令和2年",
     },
     # R2 (2020) 枝肉生産量
@@ -205,10 +202,40 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name": "Beef Production R2 (2020)",
         "name_ja": "畜産物流通調査 確報 令和2年（枝肉生産量）",
         "category": "production",
-        "dim_type": "cat01_cat02",
+        "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別枝肉生産量 令和2年",
     },
-
+    # ════════════════════════════════════════════════════════════════
+    # H30/R1/R2 价格表（食肉卸売市場別月別 成牛計 1kg単価）
+    # cat01=市場层级(31), cat02=年計+月(13), category=price
+    # ════════════════════════════════════════════════════════════════
+    # H30 (2018) 成牛計 枝肉1kg卸売価格
+    {
+        "id": "0001874938",
+        "name": "Beef Wholesale Price H30 (2018) Adult Cattle",
+        "name_ja": "畜産物流通調査 確報 平成30年（成牛計 枝肉1kg価格）",
+        "category": "price",
+        "dim_type": "cat01_cat02",
+        "desc": "食肉卸売市場別月別 成牛計 枝肉1kg単価 平成30年",
+    },
+    # R1 (2019) 成牛計 枝肉1kg卸売価格
+    {
+        "id": "0001876185",
+        "name": "Beef Wholesale Price R1 (2019) Adult Cattle",
+        "name_ja": "畜産物流通調査 確報 令和元年（成牛計 枝肉1kg価格）",
+        "category": "price",
+        "dim_type": "cat01_cat02",
+        "desc": "食肉卸売市場別月別 成牛計 枝肉1kg単価 令和元年",
+    },
+    # R2 (2020) 成牛計 枝肉1kg卸売価格
+    {
+        "id": "0001899401",
+        "name": "Beef Wholesale Price R2 (2020) Adult Cattle",
+        "name_ja": "畜産物流通調査 確報 令和2年（成牛計 枝肉1kg価格）",
+        "category": "price",
+        "dim_type": "cat01_cat02",
+        "desc": "食肉卸売市場別月別 成牛計 枝肉1kg単価 令和2年",
+    },
     # R3 屠宰统计 primary（按市場分類: 全国/食肉卸売市場/産地食肉センター/地域別）
     {
         "id": "0001995490",
@@ -227,7 +254,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_cat02",
         "desc": "と畜種類別と畜頭数 令和3年 都道府県別累年",
     },
-
     # R4 屠宰统计
     {
         "id": "0002066132",
@@ -245,7 +271,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_cat02",
         "desc": "と畜種類別と畜頭数 令和4年 都道府県別累年",
     },
-
     # R5 屠宰统计 — 维度变为と畜場規模別（按头数范围）
     {
         "id": "0002111136",
@@ -263,7 +288,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_cat02",
         "desc": "と畜場規模別と畜頭数 令和5年（sub）",
     },
-
     # R6 屠宰统计
     {
         "id": "0004037204",
@@ -281,11 +305,9 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_cat02",
         "desc": "と畜場規模別と畜頭数 令和6年（sub）",
     },
-
     # ════════════════════════════════════════════════════════════════
     # 价格统计（Price）— 长期累年 + R3-R6 年度报告
     # ════════════════════════════════════════════════════════════════
-
     # 長期累年 枝肉卸売価格（1996-2017）
     # 维度: tab(9: 入場頭数/上場頭数/取引成立頭数/総重量/総価額/1kg単価) × cat01(23: 牛種別) × time(22年)
     # 数据量: 4,554 行
@@ -297,7 +319,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "time_tab_cat01",
         "desc": "食肉卸売市場 枝肉取引 牛種別 1996-2017",
     },
-
     # R3 价格表（35个子表，按牛种类分，每个子表 cat01=28市場 cat02=52(4指標×13月)）
     # 仅收录成牛計（最全面的汇总指标）和和牛めす/去勢（最有代表性的）
     {
@@ -308,7 +329,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "price_monthly",
         "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和3年 成牛計",
     },
-
     # R4 价格表
     {
         "id": "0002066133",
@@ -318,7 +338,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "price_monthly",
         "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和4年 成牛計",
     },
-
     # R5 价格表
     {
         "id": "0002111149",
@@ -328,7 +347,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "price_monthly",
         "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和5年 成牛計",
     },
-
     # R6 价格表
     {
         "id": "0004037209",
@@ -338,7 +356,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "price_monthly",
         "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和6年 成牛計",
     },
-
     # ════════════════════════════════════════════════════════════════
     # R5/R6 全国汇总屠宰+生产（都道府県別と畜頭数及びと畜場数）
     # cat01 混合 5年次+47都道府県, cat02 为 牛合計/成牛_計/和牛…22类
@@ -348,7 +365,6 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # 因此R6的数据会覆盖R5。这是预期行为——以最新年度报告的数据为准。
     # ON CONFLICT DO UPDATE 保证幂等性，重复运行不会产生重复数据。
     # ════════════════════════════════════════════════════════════════
-
     # R5: と畜頭数 (cat01=令和1~5+47都道府県, cat02=22类)
     {
         "id": "0002111088",
@@ -385,11 +401,9 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "cat01_mixed_year_area",
         "desc": "都道府県別枝肉生産量 令和2～6年 牛種別",
     },
-
     # ════════════════════════════════════════════════════════════════
     # 存栏统计（Inventory）
     # ════════════════════════════════════════════════════════════════
-
     # 畜産統計調査 確報 令和５年 — 肉用牛飼養戸数・頭数 累年統計
     # 维度: cat01(年次 65类 昭和35~令和5) × cat02(飼養戸数・頭数 31类)
     {
@@ -432,15 +446,21 @@ _PRICE_SEARCH_KEYWORDS: list[str] = [
 
 def _is_price_stats_title(title: str) -> bool:
     """判断 e-Stat 数据集标题是否为价格相关统计表。
-    
+
     2020年后 "食肉卸売市場調査" 更名为 "畜産物流通調査"，
     所以需要同时匹配新旧两种名称。
     """
     if not title:
         return False
-    return any(kw in title for kw in [
-        "食肉卸売市場", "畜産物流通", "牛肉 卸売",
-    ])
+    return any(
+        kw in title
+        for kw in [
+            "食肉卸売市場",
+            "畜産物流通",
+            "牛肉 卸売",
+        ]
+    )
+
 
 # ── 牛肉相关搜索关键词（用于 getStatsList 搜索）───────────────────────
 
@@ -524,11 +544,31 @@ CREATE TABLE IF NOT EXISTS japan_estat_trade (
 # ── ISO2 → UN M49（用于 Comtrade 降级）───────────────────────────────
 
 _ISO2_TO_M49: dict[str, int] = {
-    "USA": 842, "JPN": 392, "KOR": 410, "CHN": 156, "CAN": 124,
-    "MEX": 484, "BRA": 76, "ARG": 32, "AUS": 36, "NZL": 554,
-    "PRY": 600, "IND": 356, "ZAF": 710, "RUS": 643, "CHL": 152,
-    "ISR": 376, "VNM": 704, "MYS": 458, "EGY": 818, "IDN": 360,
-    "SAU": 682, "ARE": 784, "KWT": 414, "QAT": 634, "EUU": 918,
+    "USA": 842,
+    "JPN": 392,
+    "KOR": 410,
+    "CHN": 156,
+    "CAN": 124,
+    "MEX": 484,
+    "BRA": 76,
+    "ARG": 32,
+    "AUS": 36,
+    "NZL": 554,
+    "PRY": 600,
+    "IND": 356,
+    "ZAF": 710,
+    "RUS": 643,
+    "CHL": 152,
+    "ISR": 376,
+    "VNM": 704,
+    "MYS": 458,
+    "EGY": 818,
+    "IDN": 360,
+    "SAU": 682,
+    "ARE": 784,
+    "KWT": 414,
+    "QAT": 634,
+    "EUU": 918,
 }
 
 # 日本主要牛肉进口来源
@@ -536,6 +576,7 @@ _JAPAN_SUPPLIERS: list[str] = ["AUS", "USA", "NZL", "CAN", "MEX"]
 
 
 # ── 主入口 ──────────────────────────────────────────────────────────
+
 
 async def fetch_japan_estat(
     source_db_path: str,
@@ -587,11 +628,8 @@ async def fetch_japan_estat(
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-
             # ── Phase A: e-Stat API 统计表搜索 + 动态发现价格 statsDataId ──
-            found_price_ids, ins, skp, err = await _fetch_estat_stats_list(
-                session, app_id, proxy_url
-            )
+            found_price_ids, ins, skp, err = await _fetch_estat_stats_list(session, app_id, proxy_url)
             total_inserted += ins
             total_skipped += skp
             total_errors += err
@@ -608,7 +646,11 @@ async def fetch_japan_estat(
 
             for stats_info in all_stats_ids:
                 ins, skp, err = await _fetch_estat_stats_data(
-                    session, app_id, stats_info, conn, proxy_url,
+                    session,
+                    app_id,
+                    stats_info,
+                    conn,
+                    proxy_url,
                     full_refresh=full_refresh,
                 )
                 total_inserted += ins
@@ -642,8 +684,14 @@ async def fetch_japan_estat(
                         for year in trade_years:
                             try:
                                 ins, skp, err = await _fetch_comtrade_import(
-                                    session, "JPN", supplier, hs_code, hs_desc,
-                                    conn, "japan_estat_trade", proxy_url,
+                                    session,
+                                    "JPN",
+                                    supplier,
+                                    hs_code,
+                                    hs_desc,
+                                    conn,
+                                    "japan_estat_trade",
+                                    proxy_url,
                                     period=year,
                                 )
                                 total_inserted += ins
@@ -657,9 +705,8 @@ async def fetch_japan_estat(
 
         # ── 记录获取元数据 ──
         try:
-            _meta_last_date = (
-                get_last_date(conn, "japan_estat_slaughter", "date")
-                or get_last_date(conn, "japan_estat_trade", "date")
+            _meta_last_date = get_last_date(conn, "japan_estat_slaughter", "date") or get_last_date(
+                conn, "japan_estat_trade", "date"
             )
             record_fetch_meta(conn, SOURCE_NAME, last_date=_meta_last_date)
         except Exception as exc:
@@ -670,12 +717,15 @@ async def fetch_japan_estat(
 
     logger.info(
         "Japan e-Stat fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
 # ── e-Stat API 子函数 ────────────────────────────────────────────────
+
 
 async def _fetch_estat_stats_list(
     session: aiohttp.ClientSession,
@@ -707,13 +757,9 @@ async def _fetch_estat_stats_list(
                 "limit": 50,  # 限制搜索结果数量
                 "lang": "J",
             }
-            async with session.get(
-                f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url
-            ) as resp:
+            async with session.get(f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url) as resp:
                 if resp.status != 200:
-                    logger.warning(
-                        "e-Stat getStatsList '%s' returned %d", keyword, resp.status
-                    )
+                    logger.warning("e-Stat getStatsList '%s' returned %d", keyword, resp.status)
                     errors += 1
                     continue
 
@@ -731,20 +777,21 @@ async def _fetch_estat_stats_list(
 
                     # 只添加价格相关的 statsDataId
                     # 注意: 2020年后 "食肉卸売市場調査" 更名为 "畜産物流通調査"
-                    if sid and _is_price_stats_title(title) and sid not in [
-                        s["id"] for s in found_price_stats
-                    ]:
-                        found_price_stats.append({
-                            "id": sid,
-                            "name": f"Beef Wholesale Price ({survey_date})",
-                            "name_ja": title,
-                            "category": "price",
-                            "dim_type": "cat01_cat02",
-                            "desc": f"食肉卸売市場別月別規格別価格 {survey_date}",
-                        })
+                    if sid and _is_price_stats_title(title) and sid not in [s["id"] for s in found_price_stats]:
+                        found_price_stats.append(
+                            {
+                                "id": sid,
+                                "name": f"Beef Wholesale Price ({survey_date})",
+                                "name_ja": title,
+                                "category": "price",
+                                "dim_type": "cat01_cat02",
+                                "desc": f"食肉卸売市場別月別規格別価格 {survey_date}",
+                            }
+                        )
                         logger.info(
                             "e-Stat found price table: id=%s, title=%s",
-                            sid, title,
+                            sid,
+                            title,
                         )
 
                 inserted += len(table_infos)
@@ -767,9 +814,7 @@ async def _fetch_estat_stats_list(
                 "limit": _result_limit,
                 "lang": "J",
             }
-            async with session.get(
-                f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url
-            ) as resp:
+            async with session.get(f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url) as resp:
                 if resp.status != 200:
                     errors += 1
                     continue
@@ -786,24 +831,27 @@ async def _fetch_estat_stats_list(
                     title = tbl.get("STATISTICS_NAME", "")
                     logger.info(
                         "e-Stat found: id=%s, title=%s, keyword=%s",
-                        sid, title, keyword,
+                        sid,
+                        title,
+                        keyword,
                     )
                     # 同时检查是否为价格表（2020年后改名，常规搜索也会命中）
-                    if sid and _is_price_stats_title(title) and sid not in [
-                        s["id"] for s in found_price_stats
-                    ]:
+                    if sid and _is_price_stats_title(title) and sid not in [s["id"] for s in found_price_stats]:
                         survey_date = tbl.get("SURVEY_DATE", {}).get("@YEAR", "")
-                        found_price_stats.append({
-                            "id": sid,
-                            "name": f"Beef Wholesale Price ({survey_date})",
-                            "name_ja": title,
-                            "category": "price",
-                            "dim_type": "cat01_cat02",
-                            "desc": f"畜産物流通 価格 {survey_date}",
-                        })
+                        found_price_stats.append(
+                            {
+                                "id": sid,
+                                "name": f"Beef Wholesale Price ({survey_date})",
+                                "name_ja": title,
+                                "category": "price",
+                                "dim_type": "cat01_cat02",
+                                "desc": f"畜産物流通 価格 {survey_date}",
+                            }
+                        )
                         logger.info(
                             "e-Stat found price table (via regular search): id=%s, title=%s",
-                            sid, title,
+                            sid,
+                            title,
                         )
                 inserted += len(table_infos)
                 await asyncio.sleep(1)
@@ -880,13 +928,9 @@ async def _fetch_estat_stats_data(
                 "startPosition": start_position,
                 "limit": 100000,
             }
-            async with session.get(
-                f"{_ESTAT_BASE}/getStatsData", params=params, proxy=proxy_url
-            ) as resp:
+            async with session.get(f"{_ESTAT_BASE}/getStatsData", params=params, proxy=proxy_url) as resp:
                 if resp.status != 200:
-                    logger.warning(
-                        "e-Stat getStatsData %s returned %d", stats_id, resp.status
-                    )
+                    logger.warning("e-Stat getStatsData %s returned %d", stats_id, resp.status)
                     errors += 1
                     break
 
@@ -909,8 +953,12 @@ async def _fetch_estat_stats_data(
                 for row in values:
                     try:
                         did_insert = _upsert_estat_row(
-                            conn, table_name, category, row,
-                            dim_type=dim_type, table_title=table_title,
+                            conn,
+                            table_name,
+                            category,
+                            row,
+                            dim_type=dim_type,
+                            table_title=table_title,
                             last_date=last_date,
                         )
                         if did_insert:
@@ -928,12 +976,15 @@ async def _fetch_estat_stats_data(
                 if last_date and not page_has_new:
                     logger.info(
                         "e-Stat %s: no new data after %s, skipping remaining pages",
-                        stats_id, last_date,
+                        stats_id,
+                        last_date,
                     )
                     break
 
                 # 检查是否有更多页
-                next_key = data.get("GET_STATS_DATA", {}).get("STATISTICAL_DATA", {}).get("RESULT_INF", {}).get("NEXT_KEY")
+                next_key = (
+                    data.get("GET_STATS_DATA", {}).get("STATISTICAL_DATA", {}).get("RESULT_INF", {}).get("NEXT_KEY")
+                )
                 if not next_key:
                     break
                 start_position = int(next_key)
@@ -948,7 +999,11 @@ async def _fetch_estat_stats_data(
     conn.commit()
     logger.info(
         "e-Stat data %s → %s: inserted=%d, skipped=%d, errors=%d",
-        stats_id, table_name, inserted, skipped, errors,
+        stats_id,
+        table_name,
+        inserted,
+        skipped,
+        errors,
     )
     return inserted, skipped, errors
 
@@ -1353,7 +1408,9 @@ def _upsert_estat_row(
             )
             logger.debug(
                 "e-Stat inventory: matched cat02=%s, year=%s, head_count=%s",
-                cat02_name, year, int(val),
+                cat02_name,
+                year,
+                int(val),
             )
             return True
 
@@ -1393,6 +1450,7 @@ def _format_estat_time(time_code: str) -> str:
 
 
 # ── Comtrade 降级（共享逻辑）──────────────────────────────────────────
+
 
 async def _fetch_comtrade_import(
     session: aiohttp.ClientSession,
