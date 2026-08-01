@@ -619,8 +619,10 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
         conn.commit()
         logger.info("Comtrade: full_refresh enabled, cleared tables")
 
+    from datetime import datetime as _dt
+    _max_year = _dt.now().year
     for code, name in TARGETS:
-        for year in range(2000, 2026):
+        for year in range(2000, _max_year + 1):
             for hs_code, hs_name in HS_CODES.items():
                 for flow in ("X", "M"):
                     sid = f"{code}_{hs_code}_{flow}_{year}"
@@ -682,7 +684,7 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
-async def fetch_comtrade_by_partner(source_db_path: str, year: int = 2024) -> dict:
+async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None) -> dict:
     """Fetch UN Comtrade by-partner data for all 8 target countries.
 
     Unlike fetch_comtrade() which uses partnerCode=0 (aggregated), this function
@@ -691,11 +693,14 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int = 2024) -> di
 
     Args:
         source_db_path: path to cattle_comtrade.db
-        year: target year (default 2024)
+        year: target year (default: current year)
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
+    if year is None:
+        from datetime import datetime as _dt
+        year = _dt.now().year
     import sqlite3
 
     client = HttpClient(delay=1.5, max_retries=5, timeout=60)

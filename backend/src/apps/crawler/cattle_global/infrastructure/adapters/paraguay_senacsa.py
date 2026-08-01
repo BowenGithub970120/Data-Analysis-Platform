@@ -170,7 +170,7 @@ async def _fetch_comtrade(
         "partnerCode": str(partner_m49),
         "cmdCode": hs_code,
         "flowCode": "X",
-        "period": "2024",
+        "period": str(__import__("datetime").datetime.now().year),
     }
 
     async with session.get(url, params=params, proxy=proxy_url) as resp:
