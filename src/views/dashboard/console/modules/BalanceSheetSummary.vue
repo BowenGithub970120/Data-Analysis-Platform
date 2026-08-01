@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="balance-card console-card console-card--clickable"
-    @click="goToGlobal"
-  >
+  <div class="balance-card console-card console-card--clickable" @click="goToGlobal">
     <div class="console-card__header">
       <span class="console-card__title">全球供需平衡摘要</span>
       <span class="console-card__desc">Top 6 产消国：产量 / 消费 / 出口 / 进口</span>
@@ -32,20 +29,22 @@
     'European Union': '欧盟',
     China: '中国',
     Argentina: '阿根廷',
-    India: '印度',
+    India: '印度'
   }
 
   async function fetchData() {
     try {
       const res = await cattleApi.get<{
-        data?: Array<Record<string, unknown>>
+        data?: { countries?: Array<Record<string, unknown>> }
       }>('/balance-sheet/countries')
-      const allData = res?.data || []
-      const latestYear = allData.length > 0 ? String(allData[0]['year' as keyof typeof allData[0]] || '') : ''
+      const allData = Array.isArray(res?.data?.countries) ? res.data.countries : []
+      const latestYear =
+        allData.length > 0 ? String(allData[0]['year' as keyof (typeof allData)[0]] || '') : ''
 
       const filtered = allData.filter(
-        (r) => TOP_COUNTRIES.includes(String(r['country' as keyof typeof r] || '')) &&
-        String(r['year' as keyof typeof r] || '') === latestYear
+        (r) =>
+          TOP_COUNTRIES.includes(String(r['country' as keyof typeof r] || '')) &&
+          String(r['year' as keyof typeof r] || '') === latestYear
       )
 
       if (filtered.length === 0) return
@@ -64,12 +63,16 @@
     const textColor = isDark ? '#a3a6ad' : '#909399'
     const gridColor = isDark ? '#3a3a3c' : '#e4e7ed'
 
-    const categories = data.map((r) => COUNTRY_LABELS[String(r['country' as keyof typeof r])] || String(r['country' as keyof typeof r]))
+    const categories = data.map(
+      (r) =>
+        COUNTRY_LABELS[String(r['country' as keyof typeof r])] ||
+        String(r['country' as keyof typeof r])
+    )
     const metrics = [
       { key: 'production', label: '产量', color: '#3C2ECA' },
       { key: 'consumption', label: '消费', color: '#A9AEFF' },
       { key: 'exports', label: '出口', color: '#6F6FFF' },
-      { key: 'imports', label: '进口', color: '#22A5F7' },
+      { key: 'imports', label: '进口', color: '#22A5F7' }
     ]
 
     const series = metrics.map((m) => ({
@@ -77,7 +80,7 @@
       type: 'bar' as const,
       data: data.map((r) => Number(r[m.key as keyof typeof r] || 0) / 1_000_000),
       itemStyle: { color: m.color, borderRadius: [2, 2, 0, 0] },
-      barMaxWidth: 16,
+      barMaxWidth: 16
     }))
 
     chart.setOption({
@@ -86,22 +89,22 @@
         bottom: 0,
         textStyle: { color: textColor, fontSize: 11 },
         itemWidth: 12,
-        itemHeight: 8,
+        itemHeight: 8
       },
       grid: { left: 40, right: 16, top: 16, bottom: 36 },
       xAxis: {
         type: 'category',
         data: categories,
         axisLine: { lineStyle: { color: gridColor } },
-        axisLabel: { color: textColor, fontSize: 11, rotate: 15 },
+        axisLabel: { color: textColor, fontSize: 11, rotate: 15 }
       },
       yAxis: {
         type: 'value',
         axisLine: { show: false },
         splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
-        axisLabel: { color: textColor, fontSize: 11 },
+        axisLabel: { color: textColor, fontSize: 11 }
       },
-      series,
+      series
     })
   }
 
@@ -133,8 +136,8 @@
 
     &__chart {
       flex: 1;
-      min-height: 180px;
       width: 100%;
+      min-height: 180px;
     }
   }
 </style>

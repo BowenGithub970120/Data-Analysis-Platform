@@ -25,6 +25,7 @@ class FASPSDCollector(BaseCollector):
 
     source_name: str = "fas_psd"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     # PS&D 表由 GlobalPsdRepository 管理，这里仅声明
     _TABLES: list[str] = [

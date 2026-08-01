@@ -24,6 +24,7 @@ class PastureSPEICollector(BaseCollector):
 
     source_name: str = "pasture_spei"
     source_type: DataSourceType = DataSourceType.MANUAL_IMPORT
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = ["pasture_spei"]
 

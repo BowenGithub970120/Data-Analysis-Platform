@@ -187,7 +187,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                                 f["key"],
                                 resp.status,
                             )
-                            total_skipped += 1
+                            total_errors += 1
                             continue
 
                         content = await resp.read()
@@ -223,7 +223,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                         f["key"],
                         exc,
                     )
-                    total_skipped += 1
+                    total_errors += 1
 
             # ── NASS 报告 ──
             if not nass_api_key:
@@ -249,7 +249,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                                     "USDA NASS %s: HTTP 401 — API key may be invalid, skipping",
                                     fname,
                                 )
-                                total_skipped += 1
+                                total_errors += 1
                                 continue
                             if resp.status != 200:
                                 logger.warning(
@@ -257,7 +257,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                                     fname,
                                     resp.status,
                                 )
-                                total_skipped += 1
+                                total_errors += 1
                                 continue
 
                             content = await resp.read()
@@ -296,7 +296,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                             fname,
                             exc,
                         )
-                        total_skipped += 1
+                        total_errors += 1
 
     finally:
         # ── 记录获取元数据 ──

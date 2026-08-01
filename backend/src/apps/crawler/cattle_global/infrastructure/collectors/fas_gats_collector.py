@@ -26,6 +26,7 @@ class FASGATSCollector(BaseCollector):
 
     source_name: str = "fas_gats"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "fas_gats_beef_trade",

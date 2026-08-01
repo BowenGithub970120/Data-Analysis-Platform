@@ -22,6 +22,7 @@ class UruguayCollector(BaseCollector):
 
     source_name: str = "uruguay"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "inac_annual_slaughter_faenaxdpto_1991_al_2000",

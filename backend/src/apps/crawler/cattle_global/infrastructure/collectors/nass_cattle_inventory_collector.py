@@ -24,6 +24,7 @@ class NASSCattleInventoryCollector(BaseCollector):
 
     source_name: str = "nass_cattle_inventory"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "semiannual:1,7"
 
     _TABLES: list[str] = [
         "nass_cattle_inventory",

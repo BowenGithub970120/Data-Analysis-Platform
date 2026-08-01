@@ -13,4 +13,5 @@ logger = logging.getLogger(__name__)
 class UKCollector(BaseCollector):
     source_name: str = "uk"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
     _TABLES: list[str] = ["uk_deadweight_prices", "uk_slaughterings", "uk_retail_prices"]

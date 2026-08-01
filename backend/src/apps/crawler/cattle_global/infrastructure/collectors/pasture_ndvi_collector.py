@@ -25,6 +25,7 @@ class PastureNDVICollector(BaseCollector):
 
     source_name: str = "pasture_ndvi"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:5"
 
     _TABLES: list[str] = ["pasture_ndvi"]
 

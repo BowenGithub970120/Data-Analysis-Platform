@@ -22,6 +22,7 @@ class GrainFuturesCollector(BaseCollector):
 
     source_name: str = "grain_futures"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = ["grain_futures"]
 

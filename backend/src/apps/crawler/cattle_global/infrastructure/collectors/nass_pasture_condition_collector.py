@@ -25,6 +25,7 @@ class NASSPastureConditionCollector(BaseCollector):
 
     source_name: str = "nass_pasture_condition"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "weekly:MON"
 
     _TABLES: list[str] = [
         "nass_pasture_condition",

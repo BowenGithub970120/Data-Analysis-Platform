@@ -30,6 +30,10 @@ import aiohttp
 from bs4 import BeautifulSoup
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 

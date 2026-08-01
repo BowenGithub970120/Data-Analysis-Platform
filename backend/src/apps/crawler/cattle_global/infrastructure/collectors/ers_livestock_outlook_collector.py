@@ -24,6 +24,7 @@ class ERSLivestockOutlookCollector(BaseCollector):
 
     source_name: str = "ers_livestock_outlook"
     source_type: DataSourceType = DataSourceType.PDF_DOWNLOAD
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "ers_livestock_outlook",

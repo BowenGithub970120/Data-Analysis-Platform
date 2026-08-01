@@ -25,6 +25,7 @@ class PastureWeather125Collector(BaseCollector):
 
     source_name: str = "pasture_weather_125"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = ["pasture_weather_125"]
 

@@ -22,6 +22,7 @@ class FAOCollector(BaseCollector):
 
     source_name: str = "fao"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "annual:3"
 
     _TABLES: list[str] = [
         "fao_prices",

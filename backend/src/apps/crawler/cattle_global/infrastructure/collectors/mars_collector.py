@@ -25,6 +25,7 @@ class MARSCollector(BaseCollector):
 
     source_name: str = "mars"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "mars_boxed_beef",

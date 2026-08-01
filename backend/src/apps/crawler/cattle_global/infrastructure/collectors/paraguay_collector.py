@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 class ParaguayCollector(BaseCollector):
     source_name: str = "paraguay"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
     _TABLES: list[str] = ["paraguay_slaughter", "paraguay_exports"]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:

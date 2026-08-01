@@ -23,6 +23,7 @@ class ClimateCollector(BaseCollector):
 
     source_name: str = "climate"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "weekly:MON"
 
     _TABLES: list[str] = [
         "ao_aao",

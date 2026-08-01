@@ -24,6 +24,7 @@ class USACollector(BaseCollector):
 
     source_name: str = "usa"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "nass_cattle_data",

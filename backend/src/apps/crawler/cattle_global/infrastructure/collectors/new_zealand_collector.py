@@ -23,6 +23,7 @@ class NewZealandCollector(BaseCollector):
 
     source_name: str = "new_zealand"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "nz_livestock",

@@ -35,6 +35,7 @@ class AgridataCollector(BaseCollector):
 
     source_name: str = "agridata"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "weekly:MON"
 
     _TABLES: list[str] = [
         "agridata_beef_prices",  # P0

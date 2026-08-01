@@ -25,6 +25,7 @@ class CFTCCOTCollector(BaseCollector):
 
     source_name: str = "cftc_cot"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "weekly:SAT"
 
     _TABLES: list[str] = [
         "cftc_cot",

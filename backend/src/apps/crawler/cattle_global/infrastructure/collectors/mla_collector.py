@@ -22,6 +22,7 @@ class MLACollector(BaseCollector):
 
     source_name: str = "mla"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "mla_indicators",

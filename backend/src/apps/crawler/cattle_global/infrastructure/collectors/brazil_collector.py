@@ -24,6 +24,7 @@ class BrazilCollector(BaseCollector):
 
     source_name: str = "brazil"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "b3_bgi_futures",

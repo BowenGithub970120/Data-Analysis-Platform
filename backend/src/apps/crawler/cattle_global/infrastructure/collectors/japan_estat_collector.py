@@ -28,6 +28,7 @@ class JapanEstatCollector(BaseCollector):
 
     source_name: str = "japan_estat"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
     _TABLES: list[str] = [
         "japan_estat_slaughter",
         "japan_estat_production",

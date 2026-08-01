@@ -24,6 +24,7 @@ class AMSLMRCollector(BaseCollector):
 
     source_name: str = "ams_lmr"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "ams_lmr_cattle_prices",

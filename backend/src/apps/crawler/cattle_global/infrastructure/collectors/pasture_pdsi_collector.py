@@ -23,6 +23,7 @@ class PasturePDSCollector(BaseCollector):
 
     source_name: str = "pasture_pdsi"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:5"
 
     _TABLES: list[str] = ["us_pdsi_state"]
 

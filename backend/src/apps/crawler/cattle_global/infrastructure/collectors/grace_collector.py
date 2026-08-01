@@ -22,6 +22,7 @@ class GraceCollector(BaseCollector):
 
     source_name: str = "grace"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = ["grace_tws"]
 

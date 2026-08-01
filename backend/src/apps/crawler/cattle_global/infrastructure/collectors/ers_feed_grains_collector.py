@@ -25,6 +25,7 @@ class ERSFeedGrainsCollector(BaseCollector):
 
     source_name: str = "ers_feed_grains"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "ers_feed_grains",

@@ -77,6 +77,10 @@ from datetime import timedelta
 import pandas as pd
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -252,6 +256,11 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
         total_errors += xls_result["errors"]
 
     finally:
+        try:
+            _last = get_last_date(conn, "cepea_precos", "date")
+            record_fetch_meta(conn, "brazil_cepea", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info("CEPEA fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
@@ -594,6 +603,11 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
 
         conn.commit()
     finally:
+        try:
+            _last = get_last_date(conn, "b3_bgi_futures", "date")
+            record_fetch_meta(conn, "brazil_b3_futures", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     # 写 fetch_state（标记完成）

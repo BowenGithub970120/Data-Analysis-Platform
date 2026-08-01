@@ -300,11 +300,27 @@ class CattleGlobalDomainService:
         task.start()
         await self._task_repo.save(task)
 
+        # ━━ 智能调度：检查是否到达更新窗口 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        collector: BaseCollector = collector_cls(self._session)
+        should_run, reason = collector.should_collect()
+        if not should_run and not full_refresh:
+            logger.info("fetch_source %s: skipped — %s", source_name, reason)
+            task.complete(rows_fetched=0)
+            await self._task_repo.save(task)
+            self._notify_progress(source_name, "skipped", f"{source_name}: {reason}")
+            self._stop_events.pop(source_name, None)
+            return task
+        elif not should_run:
+            logger.info(
+                "fetch_source %s: would skip (%s) but full_refresh=True, forcing",
+                source_name,
+                reason,
+            )
+
         self._notify_progress(source_name, "running", f"Starting fetch for {source_name}")
 
         # 执行采集
         try:
-            collector: BaseCollector = collector_cls(self._session)
             result: FetchResult = await collector.collect(full_refresh=full_refresh, stop_event=stop_event)
 
             if result.success:

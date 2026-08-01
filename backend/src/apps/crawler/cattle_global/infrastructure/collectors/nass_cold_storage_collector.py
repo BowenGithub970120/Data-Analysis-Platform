@@ -24,6 +24,7 @@ class NASSColdStorageCollector(BaseCollector):
 
     source_name: str = "cold_storage"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "nass_cold_storage",

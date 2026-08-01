@@ -25,6 +25,7 @@ class NASSPastureCropCollector(BaseCollector):
 
     source_name: str = "nass_pasture_crop"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "weekly:MON"
 
     _TABLES: list[str] = [
         "nass_crop_progress",

@@ -22,6 +22,10 @@ import pandas as pd
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +284,11 @@ async def fetch_brazil_secex(
                             await asyncio.sleep(1800)
                             consecutive_failures = 0
 
+    try:
+        _last = get_last_date(conn, "secex_trade", "date")
+        record_fetch_meta(conn, "brazil_secex", last_date=_last, row_count=total_inserted)
+    except Exception:
+        pass
     conn.close()
     await client.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}

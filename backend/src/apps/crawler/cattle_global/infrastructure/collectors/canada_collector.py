@@ -23,6 +23,7 @@ class CanadaCollector(BaseCollector):
 
     source_name: str = "canada"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "statcan_cattle_inventory",

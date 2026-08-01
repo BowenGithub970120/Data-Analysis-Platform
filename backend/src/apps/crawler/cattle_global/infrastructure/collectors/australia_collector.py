@@ -24,6 +24,7 @@ class AustraliaCollector(BaseCollector):
 
     source_name: str = "australia"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "aus_export_price_idx",

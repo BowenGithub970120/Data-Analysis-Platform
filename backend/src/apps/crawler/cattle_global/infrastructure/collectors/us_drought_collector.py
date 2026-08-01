@@ -24,6 +24,7 @@ class USDroughtCollector(BaseCollector):
 
     source_name: str = "us_drought"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "weekly:THU"
 
     _TABLES: list[str] = [
         "us_drought_monitor",

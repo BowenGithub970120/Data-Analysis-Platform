@@ -32,14 +32,16 @@
   async function registerWorldMap() {
     if (mapRegistered.value) return
     try {
-      const resp = await fetch('https://cdn.jsdelivr.net/npm/echarts@5/map/json/world.json')
+      // 阿里云 DataV GeoJSON（国内 CDN 稳定，无 CORS）
+      const resp = await fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
       const geoJson = await resp.json()
       echarts.registerMap('world', geoJson)
       mapRegistered.value = true
     } catch {
       try {
-        const resp2 = await fetch('https://unpkg.com/echarts@5/map/json/world.json')
+        // 回退：echarts assets CDN
+        const resp2 = await fetch('https://assets.echarts.apache.org/asset/map/json/world.json')
         if (!resp2.ok) throw new Error(`HTTP ${resp2.status}`)
         const geoJson = await resp2.json()
         echarts.registerMap('world', geoJson)

@@ -76,6 +76,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
     # ━━━ 子类可覆盖的属性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+    # 数据更新频率。子类覆盖以启用智能调度（skip-if-not-due）。
+    # 格式: "daily" | "weekly:MON" | "monthly:15" | "16days" | "semiannual:1,7" | "annual:3"
+    # 默认 "daily" — 每次都跑（向后兼容）。
+    _update_frequency: str = "daily"
+
     # P2-6: 外部化超时时间，从 Pydantic settings.CATTLE_GLOBAL_FETCH_TIMEOUT 读取默认值，
     # 子类可覆盖（如 Playwright 类采集器设置 1200）。
     _fetch_timeout: int = settings.CATTLE_GLOBAL_FETCH_TIMEOUT
@@ -99,6 +104,90 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         if db_path is None:
             raise ValueError(f"Source '{self.source_name}' not found in settings.DB_PATHS")
         return str(db_path)
+
+    # ━━━ 智能调度 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def should_collect(self, now: datetime | None = None) -> tuple[bool, str]:
+        """判断当前时间是否应执行采集。
+
+        基于 _update_frequency 和系统当前日期，判断数据源是否到达更新窗口。
+        向后兼容：_update_frequency="daily" 的子类始终返回 True。
+
+        Args:
+            now: 可选当前时间（测试用），默认 datetime.now()
+
+        Returns:
+            (should_run: bool, reason: str) — True 表示应采集，reason 说明原因。
+        """
+        if now is None:
+            now = datetime.now()
+
+        freq = self._update_frequency
+
+        # 日度：始终运行
+        if freq == "daily":
+            return True, "daily update"
+
+        # 周度：指定星期几运行
+        if freq.startswith("weekly:"):
+            parts = freq.split(":", 1)
+            if len(parts) == 2:
+                target_day = parts[1].upper()  # "MON", "TUE", etc.
+                day_map = {"MON": 0, "TUE": 1, "WED": 2, "THU": 3, "FRI": 4, "SAT": 5, "SUN": 6}
+                if target_day in day_map and now.weekday() == day_map[target_day]:
+                    return True, f"weekly on {target_day}"
+                return False, f"weekly: waiting for {target_day} (today is {now.strftime('%a').upper()})"
+
+        # 月度：指定每月几号运行
+        if freq.startswith("monthly:"):
+            parts = freq.split(":", 1)
+            if len(parts) == 2:
+                try:
+                    target_day = int(parts[1])
+                    if now.day == target_day:
+                        return True, f"monthly on day {target_day}"
+                    return False, f"monthly: waiting for day {target_day} (today is day {now.day})"
+                except ValueError:
+                    pass
+
+        # 16 天周期：从 epoch 算起每 16 天
+        if freq == "16days":
+            from datetime import date
+
+            epoch = date(2020, 1, 1)
+            days_since = (now.date() - epoch).days
+            if days_since % 16 == 0:
+                return True, "16-day cycle"
+            return False, f"16-day cycle: next in {(16 - days_since % 16)} days"
+
+        # 半年度：指定月份运行 (如 "semiannual:1,7")
+        if freq.startswith("semiannual:"):
+            parts = freq.split(":", 1)
+            if len(parts) == 2:
+                target_months = {int(m) for m in parts[1].split(",") if m.strip().isdigit()}
+                if now.month in target_months and now.day == 15:
+                    return True, f"semiannual in month {now.month}"
+                return False, f"semiannual: waiting for month {sorted(target_months)} day 15"
+
+        # 年度：指定月份运行 (如 "annual:3")
+        if freq.startswith("annual:"):
+            parts = freq.split(":", 1)
+            if len(parts) == 2:
+                try:
+                    target_month = int(parts[1])
+                    if now.month == target_month and now.day == 15:
+                        return True, f"annual in month {target_month}"
+                    return False, f"annual: waiting for month {target_month} day 15"
+                except ValueError:
+                    pass
+
+        # 未知频率：始终运行（安全默认）
+        logger.warning(
+            "%s: unknown _update_frequency='%s', defaulting to daily",
+            self.source_name,
+            freq,
+        )
+        return True, f"unknown frequency '{freq}', defaulting to daily"
 
     # ━━━ 构造 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

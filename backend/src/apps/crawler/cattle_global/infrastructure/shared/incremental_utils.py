@@ -232,22 +232,23 @@ def record_fetch_meta(
 
     # 构建动态 SET 子句
     updates: list[str] = ["last_fetch_at = datetime('now')", "updated_at = datetime('now')"]
-    params: list[Any] = []
+    set_params: list[Any] = []
 
     if last_date is not None:
         updates.append("last_date = ?")
-        params.append(last_date)
+        set_params.append(last_date)
     if etag is not None:
         updates.append("etag = ?")
-        params.append(etag)
+        set_params.append(etag)
     if last_modified is not None:
         updates.append("last_modified = ?")
-        params.append(last_modified)
+        set_params.append(last_modified)
     if row_count is not None:
         updates.append("row_count = ?")
-        params.append(row_count)
+        set_params.append(row_count)
 
-    params.append(source_name)
+    # INSERT VALUES 的第一个参数是 source_name，SET 子句的参数在后
+    params: list[Any] = [source_name] + set_params
 
     conn.execute(
         f"INSERT INTO _fetch_state (source_name, last_fetch_at, updated_at) "

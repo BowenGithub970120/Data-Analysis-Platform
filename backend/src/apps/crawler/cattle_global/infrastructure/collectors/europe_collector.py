@@ -23,6 +23,7 @@ class EuropeCollector(BaseCollector):
 
     source_name: str = "europe"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "euro_meat_prod",

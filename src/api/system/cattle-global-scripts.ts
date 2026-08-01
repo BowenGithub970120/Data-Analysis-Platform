@@ -315,6 +315,8 @@ export interface CattleGlobalCardConfig {
   disabledReason?: string
   badges: string[] // 如 ["需VPN:127.0.0.1:17891"]
   order: number
+  /** 数据更新频率说明，如 "每日（交易日）"、"每周六"、"每月10-12号" */
+  updateFrequency?: string
 }
 
 // ── 脚本配置常量 ──
@@ -348,7 +350,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 1
+    order: 1,
+    updateFrequency: '按需手动触发'
   },
   {
     key: 'acquire_all',
@@ -359,7 +362,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['支持 --all'],
-    order: 2
+    order: 2,
+    updateFrequency: '按需手动触发'
   },
   {
     key: 'europe',
@@ -370,7 +374,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 3
+    order: 3,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'canada',
@@ -381,7 +386,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['需VPN:127.0.0.1:17891'],
-    order: 4
+    order: 4,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'new_zealand',
@@ -392,7 +398,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['需API Key'],
-    order: 5
+    order: 5,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'comtrade',
@@ -403,7 +410,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['1.5s间隔'],
-    order: 6
+    order: 6,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   {
     key: 'australia',
@@ -414,7 +422,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 7
+    order: 7,
+    updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
   },
   {
     key: 'argentina',
@@ -425,7 +434,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 8
+    order: 8,
+    updateFrequency: '每日（交易日），滞后1天'
   },
   // ── 气候数据更新（group: 'climate'）──
   // 注：climate / drought / spei / agro_climate / state_climate 共享后端 climate 采集器
@@ -438,7 +448,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['33个指数'],
-    order: 9
+    order: 9,
+    updateFrequency: '每周二（NOAA周度指数）/ 月初（月度指数）'
   },
   {
     key: 'drought',
@@ -449,7 +460,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: [],
-    order: 10
+    order: 10,
+    updateFrequency: '每月3-5号（NCEI）'
   },
   {
     key: 'spei',
@@ -460,7 +472,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['需netCDF4'],
-    order: 11
+    order: 11,
+    updateFrequency: '每月3-5号'
   },
   {
     key: 'agro_climate',
@@ -471,7 +484,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['ERA5'],
-    order: 12
+    order: 12,
+    updateFrequency: '每月15号左右'
   },
   {
     key: 'state_climate',
@@ -482,7 +496,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: [],
-    order: 13
+    order: 13,
+    updateFrequency: '每月15号左右'
   },
   // ── 批量导入（group: 'import'）──
   // 注：nass → 映射到 usa 采集器（NASS 是 USA 的子集）
@@ -495,7 +510,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['极低频'],
-    order: 14
+    order: 14,
+    updateFrequency: '每年3月（FAOSTAT 年鉴）'
   },
   {
     key: 'nass',
@@ -506,7 +522,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['极低频'],
-    order: 15
+    order: 15,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'usda_psd',
@@ -517,7 +534,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['需API Key', '独立DB'],
-    order: 16
+    order: 16,
+    updateFrequency: '每月15号左右'
   },
   {
     key: 'mars',
@@ -539,7 +557,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['需API Key'],
-    order: 8.7
+    order: 8.7,
+    updateFrequency: '每月22-25号（次月22号发布）'
   },
   {
     key: 'us_drought',
@@ -550,7 +569,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: [],
-    order: 13.5
+    order: 13.5,
+    updateFrequency: '每周五（周四美东8:30发布）'
   },
   {
     key: 'ers_feed_grains',
@@ -561,7 +581,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['极低频'],
-    order: 17
+    order: 17,
+    updateFrequency: '每月15号左右（年中发布）'
   },
   {
     key: 'ers_livestock_outlook',
@@ -572,7 +593,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['极低频'],
-    order: 18
+    order: 18,
+    updateFrequency: '每月15号左右'
   },
   {
     key: 'nass_cattle_inventory',
@@ -583,7 +605,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['需API Key', '极低频'],
-    order: 19
+    order: 19,
+    updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
   },
   {
     key: 'oecd',
@@ -594,7 +617,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['OECD API'],
-    order: 20
+    order: 20,
+    updateFrequency: '每年3月（OECD 农业统计）'
   },
   // GEE NDVI 卫星植被指数（牧区 Tab）
   {
@@ -606,7 +630,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['GEE API'],
-    order: 21
+    order: 21,
+    updateFrequency: '每16天（MODIS卫星周期）'
   },
   // GRACE 地下水储量异常（牧区 Tab）
   {
@@ -618,7 +643,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['GRACE API'],
-    order: 22
+    order: 22,
+    updateFrequency: '每月15号左右（NASA GRACE）'
   },
   // WASDE 月度供需报告（气候 Tab 谷物期货）
   {
@@ -630,7 +656,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'import',
     disabled: false,
     badges: ['USDA API'],
-    order: 23
+    order: 23,
+    updateFrequency: '每月12-13号（10-12号发布）'
   },
   // 新增 9 个 Cattle Global 数据源卡片
   {
@@ -642,7 +669,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 24
+    order: 24,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'cftc_cot',
@@ -653,7 +681,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['CFTC API'],
-    order: 25
+    order: 25,
+    updateFrequency: '每周六（周五美东15:30发布）'
   },
   {
     key: 'grain_futures',
@@ -664,7 +693,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: [],
-    order: 26
+    order: 26,
+    updateFrequency: '每日（交易日），日终更新'
   },
   {
     key: 'nass_pasture_crop',
@@ -675,7 +705,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['需API Key'],
-    order: 27
+    order: 27,
+    updateFrequency: '每周二（周一美东16:00发布）'
   },
   // ── 牧区数据（group: 'climate'）──
   // 注：pasture_weather / pasture_weather_125 / pasture_ndvi / pasture_pdsi /
@@ -689,7 +720,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['Open-Meteo'],
-    order: 28
+    order: 28,
+    updateFrequency: '每日，滞后5-7天'
   },
   {
     key: 'pasture_weather_125',
@@ -700,7 +732,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['Open-Meteo', '可能限流'],
-    order: 29
+    order: 29,
+    updateFrequency: '每日，滞后0-1天'
   },
   {
     key: 'pasture_ndvi',
@@ -711,7 +744,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['NASA POWER'],
-    order: 30
+    order: 30,
+    updateFrequency: '每月3-5号（NASA POWER）'
   },
   {
     key: 'pasture_pdsi',
@@ -722,7 +756,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['Open-Meteo'],
-    order: 31
+    order: 31,
+    updateFrequency: '每月3-5号（NCEI）'
   },
   {
     key: 'pasture_spei',
@@ -733,7 +768,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['需netCDF4'],
-    order: 32
+    order: 32,
+    updateFrequency: '每月15号左右'
   },
   // ── 海运运价数据源（group: 'shipping'）──
   // 注：scfi / ccfi / cicfi / xsi_c / fbx / signal_ocean / compass_maritime /
@@ -747,7 +783,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 33
+    order: 33,
+    updateFrequency: '每周五（上海航交所）'
   },
   {
     key: 'ccfi',
@@ -758,7 +795,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 34
+    order: 34,
+    updateFrequency: '每周五（上海航交所）'
   },
   {
     key: 'cicfi',
@@ -769,7 +807,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 35
+    order: 35,
+    updateFrequency: '每周五（上海航交所）'
   },
   {
     key: 'xsi_c',
@@ -780,7 +819,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: ['可能JS渲染'],
-    order: 36
+    order: 36,
+    updateFrequency: '每周二（Xeneta）'
   },
   {
     key: 'fbx',
@@ -791,7 +831,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: ['可能需登录'],
-    order: 37
+    order: 37,
+    updateFrequency: '每周五（波罗的海交易所）'
   },
   {
     key: 'signal_ocean',
@@ -802,7 +843,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 38
+    order: 38,
+    updateFrequency: '每周（Signal Ocean）'
   },
   {
     key: 'compass_maritime',
@@ -813,7 +855,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: ['PDF解析'],
-    order: 39
+    order: 39,
+    updateFrequency: '每周（Compass Maritime）'
   },
   {
     key: 'new_contex',
@@ -824,7 +867,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 40
+    order: 40,
+    updateFrequency: '每周（New ConTex）'
   },
   {
     key: 'harpex',
@@ -835,7 +879,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 41
+    order: 41,
+    updateFrequency: '每周一（HARPEX）'
   },
   {
     key: 'bdi',
@@ -846,7 +891,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 42
+    order: 42,
+    updateFrequency: '每日（波罗的海交易所，交易日）'
   },
   {
     key: 'bdti',
@@ -857,7 +903,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'shipping',
     disabled: false,
     badges: [],
-    order: 43
+    order: 43,
+    updateFrequency: '每日（波罗的海交易所，交易日）'
   },
   // Agridata 欧盟价格采集（P0）
   {
@@ -869,7 +916,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['EU API', '限流429'],
-    order: 46
+    order: 46,
+    updateFrequency: '每周二'
   },
   // ── 新增 Adapter 卡片 (2026-07-22) ──
   // 核心数据更新 — 新增国家/数据源
@@ -882,7 +930,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['需API Key'],
-    order: 47
+    order: 47,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'brazil',
@@ -893,7 +942,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 48
+    order: 48,
+    updateFrequency: '每日（交易日），滞后1天'
   },
   {
     key: 'uruguay',
@@ -904,7 +954,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: [],
-    order: 49
+    order: 49,
+    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'mexico',
@@ -915,7 +966,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade'],
-    order: 50
+    order: 50,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   {
     key: 'paraguay',
@@ -926,7 +978,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade'],
-    order: 51
+    order: 51,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   {
     key: 'japan',
@@ -937,7 +990,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade'],
-    order: 53
+    order: 53,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   {
     key: 'japan_estat',
@@ -959,7 +1013,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade'],
-    order: 54
+    order: 54,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   {
     key: 'south_africa',
@@ -970,7 +1025,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade'],
-    order: 55
+    order: 55,
+    updateFrequency: '每月20-25号（滞后2-3月）'
   },
   // 全球数据 — 新增宏观经济/贸易数据源
   {
@@ -982,7 +1038,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['需VPN:127.0.0.1:17891'],
-    order: 56
+    order: 56,
+    updateFrequency: '每日，滞后0-2天'
   },
   {
     key: 'wb_pink_sheet',
@@ -993,7 +1050,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['XLSX解析'],
-    order: 57
+    order: 57,
+    updateFrequency: '每月3-5号'
   },
   {
     key: 'imf_weo',
@@ -1004,7 +1062,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['IMF API'],
-    order: 58
+    order: 58,
+    updateFrequency: '4月 & 10月（IMF 世界经济展望）'
   },
   {
     key: 'fas_gats',
@@ -1015,7 +1074,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['UN Comtrade', '需API Key(FAS)'],
-    order: 59
+    order: 59,
+    updateFrequency: '每月20-25号'
   },
   {
     key: 'fas_psd',
@@ -1026,7 +1086,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['USDA API'],
-    order: 60
+    order: 60,
+    updateFrequency: '每月15号左右'
   },
   {
     key: 'mla',
@@ -1037,7 +1098,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'core',
     disabled: false,
     badges: ['MLA API'],
-    order: 61
+    order: 61,
+    updateFrequency: '每周一（周度）/ 月中（月度）'
   },
   {
     key: 'nass_pasture_condition',
@@ -1048,7 +1110,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     group: 'climate',
     disabled: false,
     badges: ['需API Key'],
-    order: 62
+    order: 62,
+    updateFrequency: '每周二（周一发布）'
   }
 ]
 

@@ -22,6 +22,7 @@ class GeeNdviCollector(BaseCollector):
 
     source_name: str = "gee_ndvi"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "16days"
 
     _TABLES: list[str] = ["gee_ndvi"]
 

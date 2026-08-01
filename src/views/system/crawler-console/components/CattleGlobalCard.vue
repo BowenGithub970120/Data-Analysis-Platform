@@ -16,6 +16,12 @@
       </span>
     </div>
 
+    <!-- 更新频率 -->
+    <div v-if="config.updateFrequency" class="cg-card__frequency">
+      <span class="cg-card__frequency-icon">🔄</span>
+      <span class="cg-card__frequency-text">{{ config.updateFrequency }}</span>
+    </div>
+
     <!-- 指标行 -->
     <div class="cg-card__metrics">
       <!-- DDD 模式进度条 -->

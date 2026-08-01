@@ -62,6 +62,7 @@ class OecdCollector(BaseCollector):
 
     source_name: str = "oecd"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "annual:3"
 
     _TABLES: list[str] = [
         "oecd_meat_consumption",

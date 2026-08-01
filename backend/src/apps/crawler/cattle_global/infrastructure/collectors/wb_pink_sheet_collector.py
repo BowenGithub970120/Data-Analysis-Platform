@@ -25,6 +25,7 @@ class WBPinkSheetCollector(BaseCollector):
 
     source_name: str = "wb_pink_sheet"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
+    _update_frequency: str = "monthly:5"
 
     _TABLES: list[str] = [
         "wb_pink_sheet",

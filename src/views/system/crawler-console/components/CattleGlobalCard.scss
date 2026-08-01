@@ -79,6 +79,28 @@
   border-radius: 4px;
 }
 
+/* ── 更新频率 ── */
+.cg-card__frequency {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--art-primary, #409eff);
+  background: color-mix(in srgb, var(--art-primary, #409eff) 6%, transparent);
+  border-radius: 6px;
+}
+
+.cg-card__frequency-icon {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.cg-card__frequency-text {
+  line-height: 1.4;
+}
+
 /* ── 指标行 ── */
 .cg-card__metrics {
   display: grid;

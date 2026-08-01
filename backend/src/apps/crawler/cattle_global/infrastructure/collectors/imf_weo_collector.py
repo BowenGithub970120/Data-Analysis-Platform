@@ -25,6 +25,7 @@ class IMFWEOCollector(BaseCollector):
 
     source_name: str = "imf_weo"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "semiannual:4,10"
 
     _TABLES: list[str] = [
         "imf_weo",

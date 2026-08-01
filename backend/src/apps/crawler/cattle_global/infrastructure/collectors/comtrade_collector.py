@@ -25,6 +25,7 @@ class ComtradeCollector(BaseCollector):
 
     source_name: str = "comtrade"
     source_type: DataSourceType = DataSourceType.API
+    _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
         "comtrade_trade",
