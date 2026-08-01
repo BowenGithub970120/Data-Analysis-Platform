@@ -42,9 +42,16 @@ logger = logging.getLogger(__name__)
 # ━━━ 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # World Bank Pink Sheet 月度数据 XLSX 文件
+# 注意：World Bank 每年更新此 URL（文件名中的 hash 会变），旧 URL 返回过时文件。
+# 旧 URL（数据到 2024-12，2025-01-03 最后更新）：
+#   5d903e848db1d1b83e0ec8f744e55570-0350012021
+# 新 URL（数据到 2026-06，2026-07-06 最后更新）：
+#   74e8be41ceb20fa0da750cda2f6b9e4e-0050012026
+# TODO: 未来需定期检查 World Bank Commodity Markets 页面更新 URL
+#       https://www.worldbank.org/en/research/commodity-markets
 WB_PINK_SHEET_URL: str = (
     "https://thedocs.worldbank.org/en/doc/"
-    "5d903e848db1d1b83e0ec8f744e55570-0350012021/related/"
+    "74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/"
     "CMO-Historical-Data-Monthly.xlsx"
 )
 

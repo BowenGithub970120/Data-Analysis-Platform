@@ -681,6 +681,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
   // 注：pasture_weather / pasture_weather_125 / pasture_ndvi / pasture_pdsi /
   //     pasture_spei 共享后端 climate 采集器
   {
+    key: 'pasture_weather',
+    displayName: '🌤️ 牧区天气',
     scriptName: 'pasture_weather/fetch.py',
     targetDb: 'cattle_climate.db',
     estimatedDuration: '5-15min',

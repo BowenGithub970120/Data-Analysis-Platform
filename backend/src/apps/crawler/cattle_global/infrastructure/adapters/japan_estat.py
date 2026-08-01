@@ -157,9 +157,23 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
 
 # Phase A 动态搜索价格统计表的关键词
 _PRICE_SEARCH_KEYWORDS: list[str] = [
-    "食肉卸売市場調査 確報",
-    "食肉卸売市場 確報",
+    "畜産物流通調査 確報 牛肉",
+    "牛肉 卸売価格 確報",
+    "牛肉 卸売 価格 確報",
 ]
+
+
+def _is_price_stats_title(title: str) -> bool:
+    """判断 e-Stat 数据集标题是否为价格相关统计表。
+    
+    2020年后 "食肉卸売市場調査" 更名为 "畜産物流通調査"，
+    所以需要同时匹配新旧两种名称。
+    """
+    if not title:
+        return False
+    return any(kw in title for kw in [
+        "食肉卸売市場", "畜産物流通", "牛肉 卸売",
+    ])
 
 # ── 牛肉相关搜索关键词（用于 getStatsList 搜索）───────────────────────
 
@@ -416,13 +430,13 @@ async def _fetch_estat_stats_list(
     found_price_stats: list[dict[str, str]] = []
 
     # ── 搜索价格统计表（食肉卸売市場調査 確報 各年度）──
-    for keyword in _PRICE_SEARCH_KEYWORDS:
+    for keyword in _PRICE_SEARCH_KEYWORDS[:2]:  # 限制最多 2 个关键词
         try:
             params = {
                 "appId": app_id,
                 "searchWord": keyword,
                 "statsField": _STATS_FIELD,
-                "limit": 100,
+                "limit": 50,  # 限制搜索结果数量
                 "lang": "J",
             }
             async with session.get(
@@ -448,7 +462,8 @@ async def _fetch_estat_stats_list(
                     survey_date = tbl.get("SURVEY_DATE", {}).get("@YEAR", "")
 
                     # 只添加价格相关的 statsDataId
-                    if sid and "食肉卸売市場" in title and sid not in [
+                    # 注意: 2020年后 "食肉卸売市場調査" 更名为 "畜産物流通調査"
+                    if sid and _is_price_stats_title(title) and sid not in [
                         s["id"] for s in found_price_stats
                     ]:
                         found_price_stats.append({
@@ -471,14 +486,17 @@ async def _fetch_estat_stats_list(
             logger.debug("e-Stat getStatsList '%s' error: %s", keyword, exc)
             errors += 1
 
-    # ── 常规关键词搜索（日志记录）──
-    for keyword in _SEARCH_KEYWORDS:
+    # ── 常规关键词搜索（日志记录，限制搜索数量）──
+    # 最多搜索 3 个关键词，每个 limit=20，避免在无 appId 时浪费大量时间
+    _search_limit = 3
+    _result_limit = 20
+    for keyword in _SEARCH_KEYWORDS[:_search_limit]:
         try:
             params = {
                 "appId": app_id,
                 "searchWord": keyword,
                 "statsField": _STATS_FIELD,
-                "limit": 100,
+                "limit": _result_limit,
                 "lang": "J",
             }
             async with session.get(
@@ -502,6 +520,23 @@ async def _fetch_estat_stats_list(
                         "e-Stat found: id=%s, title=%s, keyword=%s",
                         sid, title, keyword,
                     )
+                    # 同时检查是否为价格表（2020年后改名，常规搜索也会命中）
+                    if sid and _is_price_stats_title(title) and sid not in [
+                        s["id"] for s in found_price_stats
+                    ]:
+                        survey_date = tbl.get("SURVEY_DATE", {}).get("@YEAR", "")
+                        found_price_stats.append({
+                            "id": sid,
+                            "name": f"Beef Wholesale Price ({survey_date})",
+                            "name_ja": title,
+                            "category": "price",
+                            "dim_type": "cat01_cat02",
+                            "desc": f"畜産物流通 価格 {survey_date}",
+                        })
+                        logger.info(
+                            "e-Stat found price table (via regular search): id=%s, title=%s",
+                            sid, title,
+                        )
                 inserted += len(table_infos)
                 await asyncio.sleep(1)
 

@@ -99,16 +99,15 @@ async def fetch_south_africa(source_db_path: str, full_refresh: bool = False) ->
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-            # DAFF 页面可达性
+            # DAFF 页面可达性（非关键路径，仅日志记录）
             try:
                 async with session.get("https://www.daff.gov.za/", proxy=proxy_url) as resp:
                     if resp.status == 200:
                         logger.info("South Africa DAFF: page accessible")
                     else:
-                        total_errors += 1
+                        logger.debug("South Africa DAFF: page returned %d (non-critical)", resp.status)
             except aiohttp.ClientError as exc:
-                logger.debug("South Africa DAFF: %s", exc)
-                total_errors += 1
+                logger.debug("South Africa DAFF: page unreachable (non-critical, Comtrade fallback): %s", exc)
 
             # UN Comtrade 出口数据
             # 增量: 查询 south_africa_exports 的 MAX(date)，已有目标年份数据则跳过

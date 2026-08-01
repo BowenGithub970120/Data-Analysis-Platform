@@ -1,0 +1,1168 @@
+﻿python3 : 'AW_PYTHON_BINARY:' 不是内部或外部命令，也不是可运行的程序
+所在位置 行:1 字符: 1
++ python3 "C:\Users\Scarcity\Desktop\Data-analysis\_schema_map.py" 2>&1 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('AW_PYTHON_BINARY:' 不是内部或外部命令，也不是可运行的程序:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+或批处理文件。
+========================================================================================================================
+鏁版嵁搴撳悕绉?/ 鏁版嵁婧?/ 琛?/ 瀛楁瀵圭収琛?
+========================================================================================================================
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_argentina.db  鈫? 鏁版嵁婧? argentina
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _meta_crawl (24 琛?
+     鍒? id, source_key, cn_name, table_name, file_path, row_count, inserted, skipped, crawled_at, note
+     鏍锋湰: {'id': '1', 'source_key': 'industry_indicators', 'cn_name': '琛屼笟鎸囨爣浠〃鐩橈紙鐗涘彧鏈堝害鎸囨爣1990璧凤級', 'table_name': 'industry_indicators', 'file_path': 'C:\\Users\\Scarcity\\Desktop\\娴峰鐗涜倝甯傚満\\download\\indicadores_bovino', 'row_count': '437', 'inserted': '437', 'skipped': '0'}
+
+  馃搵 _meta_table_info (6 琛?
+     鍒? table_name, source_key, source_url, cn_name, source_title, source_title_cn, unit, currency, description, updated_at
+     鏍锋湰: {'table_name': 'industry_indicators', 'source_key': 'industry_indicators', 'source_url': 'https://www.magyp.gob.ar/sitio/areas/ss_ganaderia/archivos/P', 'cn_name': '琛屼笟鎸囨爣浠〃鐩橈紙鐗涘彧鏈堝害鎸囨爣1990璧凤級', 'source_title': 'Planilla de Indicadores Bovinos - Mensual (desde 1990)', 'source_title_cn': '鐗涘彧鎸囨爣鏈堝害鏁版嵁琛紙1990 骞磋捣锛?, 'unit': '娣峰悎鍗曚綅锛氬ご / 鍗冨惃(甯﹂鑳翠綋) / 鍏枻 / 缇庡厓路姣旂储', 'currency': '闃挎牴寤锋瘮绱?ARS) / 缇庡厓(USD) 娣风敤'}
+
+  馃搵 _meta_translation (74 琛?
+     鍒? source_table, source_column, cn_column, cn_alias
+     鏍锋湰: {'source_table': 'industry_indicators', 'source_column': 'Mes/A帽o', 'cn_column': '鏈堜唤', 'cn_alias': 'NULL'}
+
+  馃搵 fetch_state (29 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'argentina_magyp', 'dataset': 'industry_indicators', 'slice_key': 'latest', 'completed': '1', 'row_count': '0', 'updated_at': '2026-07-21 08:02:29', 'last_data_date': ''}
+
+  馃搵 ipcva_avg_weights (311 琛?
+     鍒? Per铆odo, Novillos, Novillitos, Toros, Vacas, Vaquillonas, Terneros, Terneras, Peso_Promedio, row_hash
+     鏍锋湰: {'Per铆odo': 'Ene-99', 'Novillos': '280.0', 'Novillitos': '205.0', 'Toros': '355.0', 'Vacas': '235.0', 'Vaquillonas': '174.0', 'Terneros': '127.0', 'Terneras': '127.0'}
+
+  馃搵 ipcva_consumer_prices (436 琛?
+     鍒? Per铆odo, Asado, Paleta, Carne_picada, Nalga, Cuadril, Bife_angosto, Hamburguesas, Pollo_entero, Bife_Ancho, Bola_de_Lomo, Carnaza_Com煤n, Cuadrada, Falda, Hamburguesas_caseras, Hamburguesas_cong_4u, Lomo, Osobuco, Peceto, Pechito_de_cerdo, Picada_Com煤n, Picada_Especial, Roast_Beef, Tapa_de_Nalga, Vac铆o, Colita_de_cuadril, Matambre, Tapa_de_asado, Tortuguita, row_hash
+     鏍锋湰: {'Per铆odo': 'Ene-90', 'Asado': '2146.18', 'Paleta': '2550.36', 'Carne_picada': '1816.63', 'Nalga': '2812.97', 'Cuadril': '3025.6', 'Bife_angosto': '2693.3', 'Hamburguesas': 'NULL'}
+
+  馃搵 ipcva_consumption (67 琛?
+     鍒? A帽o, Enero, Febrero, Marzo, Abril, Mayo, Junio, Julio, Agosto, Septiembre, Octubre, Noviembre, Diciembre, Promedio, row_hash
+     鏍锋湰: {'A帽o': '1958.0', 'Enero': '98.4', 'Febrero': '98.4', 'Marzo': '98.4', 'Abril': '98.4', 'Mayo': '98.4', 'Junio': '98.4', 'Julio': '98.4'}
+
+  馃搵 ipcva_precios_gancho (1,116 琛?
+     鍒? date, Expor_480, Consumo_420_440, Especial_a_buena, Manufactura, row_hash
+     鏍锋湰: {'date': '16-ago-04', 'Expor_480': 'NULL', 'Consumo_420_440': 'NULL', 'Especial_a_buena': 'NULL', 'Manufactura': 'NULL', 'row_hash': 'f4f6ddb70cf5a041e345c12dabe15900'}
+
+  馃搵 ipcva_precios_pie (1,116 琛?
+     鍒? date, 390_430, 431_460, 461_490, 491_520, 520, Novillo_de_Exportaci贸n, Especiales, row_hash
+     鏍锋湰: {'date': '16-ago-04', '390_430': '0.84', '431_460': '0.84', '461_490': '0.84', '491_520': '0.81', '520': '0.8', 'Novillo_de_Exportaci贸n': 'NULL', 'Especiales': '0.74'}
+
+  馃搵 ipcva_production (311 琛?
+     鍒? Periodo, Novillos, Novillitos, Toros, Vacas, Vaquillonas, Terneros, Terneras, Sin_Clasificar, Total_MensualTN_res_c_hueso, TN_res_c_huesoacum_anual, Mes_Anterior, A帽o_Anterior, Novillos_pct, Novillitos_pct, Toros_pct, Vacas_pct, Vaquillonas_pct, Terneros_pct, Terneras_pct, Sin_Clasificar_pct, row_hash
+     鏍锋湰: {'Periodo': 'Ene-99', 'Novillos': '103003.0', 'Novillitos': '34401.0', 'Toros': '4261.0', 'Vacas': '28793.0', 'Vaquillonas': '33063.0', 'Terneros': '2609.0', 'Terneras': '8477.0'}
+
+  馃搵 mag_analitico_precios (371,928 琛?
+     鍒? categor铆a, raza, cotas, precio, cabezas, kgs, prom, cab, cab_acum, fecha, row_hash
+     鏍锋湰: {'categor铆a': 'NOVILLOS', 'raza': 'MESTIZO', 'cotas': '431/460', 'precio': '2500.0', 'cabezas': '1.0', 'kgs': '435.0', 'prom': '435.0', 'cab': '0.3'}
+
+  馃搵 mag_arrendamientos (1,222 琛?
+     鍒? fecha, cab_ingresadas, importe, 铆ndice_arrendamiento, row_hash
+     鏍锋湰: {'fecha': '2023-12-19', 'cab_ingresadas': '10012.0', 'importe': '5211520225.0', '铆ndice_arrendamiento': '1445.352', 'row_hash': 'f6da0cc5a20c6af1b774c97e88b90f55'}
+
+  馃搵 mag_entrada_consignatario (29,348 琛?
+     鍒? fecha, consignatario_code, consignatario_name, en_pie, muertos, caidos, total, row_hash
+     鏍锋湰: {'fecha': '2022-01-04', 'consignatario_code': '445', 'consignatario_name': 'A. J. MENDIZABAL Y CIA. S.A.', 'en_pie': '202.0', 'muertos': '0.0', 'caidos': '0.0', 'total': '202.0', 'row_hash': 'a5c3ffb09c12695b8601c7c44ecbb018'}
+
+  馃搵 mag_entrada_provincia (9,489 琛?
+     鍒? provincia, en_pie, muertos, caidos, total, porcentaje, fecha, row_hash
+     鏍锋湰: {'provincia': 'BUENOS AIRES', 'en_pie': '4741.0', 'muertos': '3.0', 'caidos': '1.0', 'total': '4745.0', 'porcentaje': '85.39', 'fecha': '2026-07-25', 'row_hash': '4275a41221e9e5565e6e65fdd2d8a26a'}
+
+  馃搵 mag_igmag (1,223 琛?
+     鍒? fecha, cab_ingresadas, importe, i_g_m_a_g, row_hash
+     鏍锋湰: {'fecha': '2023-12-19', 'cab_ingresadas': '10012.0', 'importe': '5211520225.0', 'i_g_m_a_g': '1293.612', 'row_hash': 'da0470511e30032f41085dc82d591060'}
+
+  馃搵 mag_movimientos (4,933 琛?
+     鍒? col, en_pie, muertos, ca铆dos, fecha, row_hash
+     鏍锋湰: {'col': '0.0', 'en_pie': '0.0', 'muertos': '0.0', 'ca铆dos': '0.0', 'fecha': '2026-07-25', 'row_hash': '8a2bd0d5a2dbef566fa299134f797d27'}
+
+  馃搵 mag_novillitos_401 (745 琛?
+     鍒? fecha, fecha_p_r_e_c_i_o_s_m谩ximo, p_r_e_c_i_o_s_p_r_e_c_i_o_s_m铆nimo, p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom, p_r_e_c_i_o_s_p_r_e_c_i_o_s_med, p_r_e_c_i_o_s_total_cabezas, total_total_kgs, total_kgs_cab, kgs_total_importe, row_hash
+     鏍锋湰: {'fecha': '2023-12-18', 'fecha_p_r_e_c_i_o_s_m谩ximo': '1770.0', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_m铆nimo': '1270.0', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom': '1620.274', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_med': '1700.0', 'p_r_e_c_i_o_s_total_cabezas': '170.0', 'total_total_kgs': '70050.0', 'total_kgs_cab': '412.0'}
+
+  馃搵 mag_precios_categoria (27,565 琛?
+     鍒? categor铆a, precios_m铆nimo, precios_m谩ximo, precios_promedio, precios_mediana, totales_cabezas, totales_importe, totales_kgs, prom_kgs, fecha, row_hash
+     鏍锋湰: {'categor铆a': 'NOVILLOS Esp.Joven + 430', 'precios_m铆nimo': '1050.0', 'precios_m谩ximo': '1680.0', 'precios_promedio': '1463.727', 'precios_mediana': '1500.0', 'totales_cabezas': '812.0', 'totales_importe': '581633800.0', 'totales_kgs': '397365.0'}
+
+  馃搵 mag_precios_ruca (28,308 琛?
+     鍒? categoria, precios_m铆nimo, precios_m谩ximo, precios_promedio, precios_mediana, totales_cabezas, totales_importe, totales_kgs, prom_kgs, fecha, row_hash
+     鏍锋湰: {'categoria': 'NOVILLOS Mest.EyB 431/460', 'precios_m铆nimo': '1200.0', 'precios_m谩ximo': '1650.0', 'precios_promedio': '1518.936', 'precios_mediana': '1500.0', 'totales_cabezas': '337.0', 'totales_importe': '229161850.0', 'totales_kgs': '150870.0'}
+
+  馃搵 mag_resumen_precios (4,813 琛?
+     鍒? categor铆a, categor铆a_raza, raza_cotas, cotas_p_r_e_c_i_o_s_m谩ximo, p_r_e_c_i_o_s_p_r_e_c_i_o_s_m铆nimo, p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom, p_r_e_c_i_o_s_p_r_e_c_i_o_s_med, p_r_e_c_i_o_s_total_cabezas, total_total_kgs, total_kgs_cab, kgs_total_importe, fecha, row_hash
+     鏍锋湰: {'categor铆a': 'NOVILLOS', 'categor铆a_raza': 'MESTIZO', 'raza_cotas': '431/460', 'cotas_p_r_e_c_i_o_s_m谩ximo': '1670.0', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_m铆nimo': '1100.0', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom': '1470.341', 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_med': '1620.0', 'p_r_e_c_i_o_s_total_cabezas': '100.0'}
+
+  馃搵 mag_totales_cabezas (1,223 琛?
+     鍒? fecha, cab_ingresadas, importe, i_n_m_a_g, row_hash
+     鏍锋湰: {'fecha': '2023-12-19', 'cab_ingresadas': '10012.0', 'importe': '5211520225.0', 'i_n_m_a_g': '1428.567', 'row_hash': 'a84c3bf4ba9dd34a2e392a4e6c31b0db'}
+
+  馃搵 magyp_cattle_price (89 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Mes/A帽o, TERNERO / Precio (KgVivo en Pesos), LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos), NOVILLOS / Precio (KgVivo en Pesos), NOVILLOS / Precio (Kg Vivo en D贸lares), MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]
+     鏍锋湰: {'id': '1', 'row_hash': '18f9d03b8fb9c6a6a84b960323c51068', 'period': '2019-01', 'year': '2019', 'month': '1', 'crawled_at': '2026-07-01 03:41:30', 'Mes/A帽o': '2019-01-01 00:00:00', 'TERNERO / Precio (KgVivo en Pesos)': '55.847'}
+
+  馃搵 magyp_cattle_slaughter (86 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Mes/A帽o, TRANSFORMACI脫N / Faena Total Pa铆s (Cabezas), TRANSFORMACI脫N / % Hembras, TRANSFORMACI脫N / Producci贸n    (en miles de toneladas res con hueso), TRANSFORMACI脫N / Peso promedio Res, CLASIFICACI脫N POR SEXO Y EDAD / Vaquillonas, CLASIFICACI脫N POR SEXO Y EDAD / Vacas, CLASIFICACI脫N POR SEXO Y EDAD / MEJ, CLASIFICACI脫N POR SEXO Y EDAD / Novillitos, CLASIFICACI脫N POR SEXO Y EDAD / Novillos, CLASIFICACI脫N POR SEXO Y EDAD / Toros
+     鏍锋湰: {'id': '1', 'row_hash': 'dbc60cd9613ae416e57786bade0fa2c3', 'period': '2019-04', 'year': '2019', 'month': '4', 'crawled_at': '2026-07-01 03:41:30', 'Mes/A帽o': '2019-04-01 00:00:00', 'TRANSFORMACI脫N / Faena Total Pa铆s (Cabezas)': '1072583.5'}
+
+  馃搵 magyp_industry_indicators (437 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Mes/A帽o, TRANSFORMACI脫N / Faena Total Pa铆s (Cabezas), TRANSFORMACI脫N / % Hembras, TRANSFORMACI脫N / Producci贸n    (en miles de toneladas res con hueso), TRANSFORMACI脫N / Peso promedio Res, TERNERO 160-180 / Precio (KgVivo en Pesos), LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos), NOVILLOS / Precio (KgVivo en Pesos), NOVILLOS / Precio (Kg Vivo en D贸lares), MINORISTA / Precio integrado 4 cortes INDEC [$/Kg], MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso), MERCADO INTERNO / Consumo per Capita (Kg./Hab.), MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL
+[kg./hab./a帽o], EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso), EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD), EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)
+     鏍锋湰: {'id': '1', 'row_hash': '78e9fd32560ada85aa484af9d2fb8918', 'period': '1990-01', 'year': '1990', 'month': '1', 'crawled_at': '2026-07-01 03:41:30', 'Mes/A帽o': '1990-01-01 00:00:00', 'TRANSFORMACI脫N / Faena Total Pa铆s (Cabezas)': '1088612'}
+
+  馃搵 magyp_international_price (139 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Mes y a帽o, EE.UU / Novillo Choice, EE.UU / Vaquillona Choice, Canad谩 / Novillo, Canad谩 / Vaquillona, Australia / Novillo (1), Australia / Novillo (2)
+     鏍锋湰: {'id': '1', 'row_hash': '05646acfb247af700d6599edad4846ad', 'period': '2015-01', 'year': '2015', 'month': '1', 'crawled_at': '2026-07-06 16:41:11', 'Mes y a帽o': '2015-01-01 00:00:00', 'EE.UU / Novillo Choice': '3.63081196675412'}
+
+  馃搵 magyp_mercosur_price (139 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Mes y a帽o, Argentina, Brasil - SP (San Pablo), Brasil - MT (Rondon贸polis), Brasil - MS (Tr锚s Lagoas), Uruguay, Paraguay
+     鏍锋湰: {'id': '1', 'row_hash': 'ab771be5c750c6917472906d73390d8c', 'period': '2015-01', 'year': '2015', 'month': '1', 'crawled_at': '2026-07-06 16:41:11', 'Mes y a帽o': '2015-01-01 00:00:00', 'Argentina': '1.759'}
+
+  馃搵 magyp_monthly_summary (126 琛?
+     鍒? id, row_hash, period, year, month, crawled_at, Periodo, Periodo_2_es, Periodo_2_zh, IGMAG, Novillos, Novillitos, Vacas, Vaquillonas, Terneros, Terneras, Toros, MEJ
+     鏍锋湰: {'id': '1', 'row_hash': '6e18756c6cc3d758e84474f052b53ea5', 'period': '2016-01', 'year': '2016', 'month': '1', 'crawled_at': '2026-07-06 16:41:10', 'Periodo': '2016', 'Periodo_2_es': 'Enero'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_australia.db  鈫? 鏁版嵁婧? australia
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 aus_export_price_idx (1,748 琛?
+     鍒? measure, index, freq, period, value, unit, index_desc, row_hash
+     鏍锋湰: {'measure': 'Index Number', 'index': 'Meat and edible meat offal', 'freq': 'Quarterly', 'period': '1989-Q3', 'value': '58.5', 'unit': '', 'index_desc': 'Meat and edible meat offal', 'row_hash': 'b577b44811fd944997a4eafe40db018d'}
+
+  馃搵 aus_meat_prod_v2 (30,778 琛?
+     鍒? lstock_meat, state, tsest, freq, period, value, unit, row_hash
+     鏍锋湰: {'lstock_meat': 'Chicken meat', 'state': 'New South Wales', 'tsest': 'Original', 'freq': 'Quarterly', 'period': '1965-Q3', 'value': '5633.0', 'unit': '', 'row_hash': '2870c2d2bcbf1234ed0d3fda3e2eced9'}
+
+  馃搵 aus_slaughter_v2 (35,027 琛?
+     鍒? lstock_slaught, state, tsest, freq, period, value, unit, row_hash
+     鏍锋湰: {'lstock_slaught': 'Bulls, bullocks and steers', 'state': 'Northern Territory', 'tsest': 'Original', 'freq': 'Quarterly', 'period': '1978-Q3', 'value': '28.5', 'unit': '', 'row_hash': 'c986cecbfe7cac4fd08d6dcef6aea580'}
+
+  馃搵 fetch_state (8 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at
+     鏍锋湰: {'source': 'australia_abs', 'dataset': 'MERCH_EXP', 'slice_key': 'v1', 'completed': '1', 'row_count': '0', 'updated_at': '2026-07-24 12:28:00'}
+
+  馃搵 fetch_state_v1_backup (20 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'abs_sdmx', 'dataset': 'LSTOCK_SLAUGHT', 'slice_key': 'v2', 'completed': '1', 'row_count': '35027', 'updated_at': '2026-07-03 16:36:42', 'last_data_date': ''}
+
+  馃搵 fetch_state_v2 (28 琛?
+     鍒? source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at
+     鏍锋湰: {'source': 'australia_mla', 'report_id': '1', 'from_date': '2015-01-01', 'to_date': '2026-07-24', 'completed': '1', 'row_count': '1518', 'last_data_date': '2026-06-01', 'updated_at': '2026-07-24 12:30:24'}
+
+  馃搵 indicators (19 琛?
+     鍒? indicator_id, indicator_desc, species_id, indicator_units
+     鏍锋湰: {'indicator_id': '0.0', 'indicator_desc': 'Eastern Young Cattle Indicator', 'species_id': 'Cattle', 'indicator_units': 'c/kg cwt'}
+
+  馃搵 report4_saleyard_arrivals (2,700 琛?
+     鍒? result_date, category_desc, state_id, saleyard_id, tranx_type_id, head_count
+     鏍锋湰: {'result_date': '2016-05-09', 'category_desc': 'Cattle', 'state_id': 'SA', 'saleyard_id': 'ADP', 'tranx_type_id': 'Prime', 'head_count': '202.0'}
+
+  馃搵 report7_global_prices (42 琛?
+     鍒? indicator_date, species_id, country_code, indicator_desc, indicator_units, indicator_value, currency_code
+     鏍锋湰: {'indicator_date': '2026-07-11', 'species_id': 'Cattle', 'country_code': 'AUS', 'indicator_desc': 'National Feeder Steer Indicator', 'indicator_units': 'c/kg lwt', 'indicator_value': '543.77860000000000', 'currency_code': 'AUD'}
+
+  馃搵 report8_us_domestic (12 琛?
+     鍒? indicator_name, indicator_date, indicator_units, indicator_value
+     鏍锋湰: {'indicator_name': 'CME Feeder Cattle Index', 'indicator_date': '2026-07-16', 'indicator_units': 'US c/lb lwt', 'indicator_value': '364.03'}
+
+  馃搵 report9_us_import (3,445 琛?
+     鍒? indicator_name, indicator_date, indicator_units, indicator_value
+     鏍锋湰: {'indicator_name': 'Cap Off Insides', 'indicator_date': '2020-07-02', 'indicator_units': 'US c/lb', 'indicator_value': '287.50'}
+
+  馃搵 reports_index (13 琛?
+     鍒? name, endpoint, parameter
+     鏍锋湰: {'name': 'Report list', 'endpoint': '/report', 'parameter': 'NULL'}
+
+  馃搵 saleyards (107 琛?
+     鍒? saleyard_id, saleyard_desc, state_id, nrmr_desc
+     鏍锋湰: {'saleyard_id': 'ADP', 'saleyard_desc': 'SA Livestock Exchange', 'state_id': 'SA', 'nrmr_desc': 'Adelaide and Mount Lofty Ranges'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_brazil.db  鈫? 鏁版嵁婧? brazil
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 b3_bgi_futures (11,954 琛?
+     鍒? id, refdate, symbol, open, high, low, close, volume, traded_contracts, open_interest, settlement_price, previous_settlement
+     鏍锋湰: {'id': '92', 'refdate': '2022-01-03', 'symbol': 'BGIQ22', 'open': 'NULL', 'high': 'NULL', 'low': 'NULL', 'close': 'NULL', 'volume': 'NULL'}
+
+  馃搵 cepea_precos (35,500 琛?
+     鍒? id, indicador, data, brl_arroba, usd_arroba, brl_cabeca, peso_kg, scraped_at
+     鏍锋湰: {'id': '1', 'indicador': 'Bezerro MS Peso', 'data': '2000-02-21', 'brl_arroba': 'NULL', 'usd_arroba': 'NULL', 'brl_cabeca': 'NULL', 'peso_kg': '156.0', 'scraped_at': '2026-07-04 17:20:35'}
+
+  馃搵 fetch_state (2,429 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'brazil_external', 'dataset': 'ibge_slaughter_state', 'slice_key': 'full', 'completed': '1', 'row_count': '17466', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+  馃搵 ibge_slaughter_monthly (702 琛?
+     鍒? id, crawled_at, row_hash, territory, period, variable, herd_type, inspection_type, value, unit
+     鏍锋湰: {'id': '1', 'crawled_at': '2026-07-04T13:35:13.453270', 'row_hash': 'af21bb60f9952964', 'territory': 'Brasil', 'period': '1潞 trimestre 1997', 'variable': 'N煤mero de informantes', 'herd_type': 'Total', 'inspection_type': 'Total do trimestre'}
+
+  馃搵 ibge_slaughter_state (17,466 琛?
+     鍒? id, crawled_at, row_hash, uf, variavel, trimestre, tipo_rebanho, tipo_inspecao, referencia_temporal, unidade, valor
+     鏍锋湰: {'id': '1', 'crawled_at': '2026-07-04T13:35:13.453270', 'row_hash': '1c6011b3c2c7043e', 'uf': 'Rond么nia', 'variavel': 'N煤mero de informantes', 'trimestre': '1潞 trimestre 1997', 'tipo_rebanho': 'Total', 'tipo_inspecao': 'Total'}
+
+  馃搵 ipea_abate12_abpebo12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '109.136'}
+
+  馃搵 ipea_abate12_abpebv12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '139.922'}
+
+  馃搵 ipea_abate12_abpeno12 (351 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1997-01-01', 'value': '48.270399'}
+
+  馃搵 ipea_abate12_abpeva12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '30.244'}
+
+  馃搵 ipea_abate12_abqubo12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '479.487'}
+
+  馃搵 ipea_abate12_abqubv12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '664.191'}
+
+  馃搵 ipea_abate12_abquno12 (351 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1997-01-01', 'value': '210.406'}
+
+  馃搵 ipea_abate12_abquva12 (615 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1975-01-01', 'value': '177.084'}
+
+  馃搵 ipea_deral12_prbgo12 (437 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1990-01-01', 'value': '0.00015196'}
+
+  馃搵 ipea_ifs12_beefb12 (833 琛?
+     鍒? refdate, value
+     鏍锋湰: {'refdate': '1957-01-01', 'value': '26.8'}
+
+  馃搵 secex_trade (183,665 琛?
+     鍒? ncm, hs6, state_es, transport_es, customs_office_es, country_es, flow_es, flow_zh, year, month, period, value_usd, weight_kg, qty_stat, freight_usd, insurance_usd, row_hash
+     鏍锋湰: {'ncm': '01022110', 'hs6': '010221', 'state_es': 'Mato Grosso do Sul', 'transport_es': 'RODOVIARIA', 'customs_office_es': '0147800 - ALF - PONTA POR脙', 'country_es': 'Paraguai', 'flow_es': 'export', 'flow_zh': '鍑哄彛'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_canada.db  鈫? 鏁版嵁婧? canada
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 canada_federal_slaughter_monthly (2,130 琛?
+     鍒? id, month, commodity_en, category_en, head_count, week_count
+     鏍锋湰: {'id': '2131', 'month': '1997-01', 'commodity_en': 'Calves', 'category_en': 'Female', 'head_count': '3838', 'week_count': '4'}
+
+  馃搵 canada_federal_slaughter_weekly (9,240 琛?
+     鍒? id, end_dt, commodity_en, commodity_fr, category_en, category_fr, head_count
+     鏍锋湰: {'id': '1', 'end_dt': '1997-01-04', 'commodity_en': 'Calves', 'commodity_fr': 'Veaux', 'category_en': 'Female', 'category_fr': 'Femelle', 'head_count': '609'}
+
+  馃搵 fetch_state (12 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'canada', 'dataset': 'statcan_greenhouse_ops', 'slice_key': '32100150', 'completed': '1', 'row_count': '2280', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+  馃搵 statcan_cattle_inventory (23,645 琛?
+     鍒? REF_DATE, GEO, DGUID, Livestock, Survey_date, Farm_type, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '1931', 'GEO': 'Canada', 'DGUID': 'NULL', 'Livestock': 'Total cattle', 'Survey_date': 'At July 1', 'Farm_type': 'On all cattle operations', 'UOM': 'Head', 'UOM_ID': '148'}
+
+  馃搵 statcan_cattle_supply_disp (1,456 琛?
+     鍒? REF_DATE, GEO, DGUID, Supply_and_disposition_of_cattle, Survey_date, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2000', 'GEO': 'Canada', 'DGUID': 'NULL', 'Supply_and_disposition_of_cattle': 'Total supply of cattle', 'Survey_date': 'January to June', 'UOM': 'Head', 'UOM_ID': '148', 'SCALAR_FACTOR': 'units'}
+
+  馃搵 statcan_crop_acreage (4,041 琛?
+     鍒? REF_DATE, GEO, DGUID, Harvest_disposition, Type_of_crop, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2000', 'GEO': 'Quebec', 'DGUID': 'NULL', 'Harvest_disposition': 'Seeded area (acres)', 'Type_of_crop': 'Total corn for grain', 'UOM': 'Acres', 'UOM_ID': '28', 'SCALAR_FACTOR': 'units'}
+
+  馃搵 statcan_farm_product_prices (30,961 琛?
+     鍒? REF_DATE, GEO, DGUID, Farm_products, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '1985-01', 'GEO': 'Newfoundland and Labrador', 'DGUID': 'NULL', 'Farm_products': 'Cattle for slaughter [11111111]', 'UOM': 'Dollars per hundredweight', 'UOM_ID': '108', 'SCALAR_FACTOR': 'units', 'SCALAR_ID': '0'}
+
+  馃搵 statcan_hog_carcass_grades (333 琛?
+     鍒? REF_DATE, GEO, DGUID, Livestock, Survey_date, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2008', 'GEO': 'United States and Canada', 'DGUID': 'NULL', 'Livestock': 'All hogs and pigs', 'Survey_date': 'At January 1', 'UOM': 'Head', 'UOM_ID': '148', 'SCALAR_FACTOR': 'units'}
+
+  馃搵 statcan_hog_stats (5,291 琛?
+     鍒? REF_DATE, GEO, DGUID, Livestock, Survey_date, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2008', 'GEO': 'Canada', 'DGUID': 'NULL', 'Livestock': 'Hogs, total', 'Survey_date': 'At January 1', 'UOM': 'Head', 'UOM_ID': '148', 'SCALAR_FACTOR': 'units'}
+
+  馃搵 statcan_livestock_value_per_head (880 琛?
+     鍒? REF_DATE, GEO, DGUID, Livestock, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '1986', 'GEO': 'Canada', 'DGUID': 'NULL', 'Livestock': 'Total cattle (excluding calves)', 'UOM': 'Dollars', 'UOM_ID': '81', 'SCALAR_FACTOR': 'units', 'SCALAR_ID': '0'}
+
+  馃搵 statcan_seed_crush (108 琛?
+     鍒? REF_DATE, GEO, DGUID, Process, Commodity, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2017', 'GEO': 'Canada', 'DGUID': 'NULL', 'Process': 'Seed crushed', 'Commodity': 'Canola', 'UOM': 'Tonnes', 'UOM_ID': '287', 'SCALAR_FACTOR': 'units'}
+
+  馃搵 statcan_sheep_supply_disp (399 琛?
+     鍒? REF_DATE, GEO, DGUID, Livestock, Survey_date, UOM, UOM_ID, SCALAR_FACTOR, SCALAR_ID, STATUS, SYMBOL, TERMINATED, DECIMALS, value, row_hash
+     鏍锋湰: {'REF_DATE': '2000', 'GEO': 'United States', 'DGUID': 'NULL', 'Livestock': 'All sheep and lambs', 'Survey_date': 'At January 1', 'UOM': 'Head', 'UOM_ID': '148', 'SCALAR_FACTOR': 'units'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_climate.db  鈫? 鏁版嵁婧? climate, grain_futures, pasture_weather, pasture_pdsi, pasture_spei, pasture_ndvi, wasde, gee_ndvi, grace, pasture_weather_125, wb_pink_sheet
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (6 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2026-07-31', 'last_fetch_at': '2026-07-31 18:51:40', 'last_date': '68689', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': 'pasture_weather_125', 'updated_at': '2026-07-31 18:51:40'}
+
+  馃搵 amo (2,070 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '2006', 'year': '1854.0', 'month': '1.0', 'value': '0.28'}
+
+  馃搵 ao_aao (918 琛?
+     鍒? id, year, month, ao, aao
+     鏍锋湰: {'id': '2773', 'year': '1950', 'month': '1', 'ao': '-0.06', 'aao': '0.0'}
+
+  馃搵 atl_sst (534 琛?
+     鍒? id, year, month, natl_anom, natl, satl_anom, satl, trop_anom, trop
+     鏍锋湰: {'id': '1600', 'year': '1982', 'month': '1', 'natl_anom': '25.67', 'natl': '-0.33', 'satl_anom': '25.26', 'satl': '-0.34', 'trop_anom': '27.38'}
+
+  馃搵 ea_wr (918 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '1921', 'year': '1950', 'month': '1', 'value': '2.29'}
+
+  馃搵 fetch_state (31 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'climate', 'dataset': 'nino_weekly', 'slice_key': 'latest', 'completed': '1', 'row_count': '0', 'updated_at': '2026-07-07 04:24:09', 'last_data_date': ''}
+
+  馃搵 gee_ndvi (14,688 琛?
+     鍒? id, region, date, ndvi, evi, soil_moisture, evapotranspiration, temperature, precipitation, ndvi_anomaly, source
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'date': '2021-07-19', 'ndvi': '0.58', 'evi': '0.493', 'soil_moisture': '0.58', 'evapotranspiration': 'NULL', 'temperature': '25.17'}
+
+  馃搵 grace_tws (4,472 琛?
+     鍒? id, region, date, tws_anomaly_cm, uncertainty_cm, source
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'date': '1980-01-01', 'tws_anomaly_cm': '-2.3334', 'uncertainty_cm': 'NULL', 'source': 'SPEI_SIMULATED'}
+
+  馃搵 grain_futures (18,059 琛?
+     鍒? id, date, symbol, symbol_name, open, high, low, close, volume
+     鏍锋湰: {'id': '1', 'date': '2020-01-02', 'symbol': 'ZC=F', 'symbol_name': 'CBOT鐜夌背杩炵画鍚堢害', 'open': '387.75', 'high': '392.0', 'low': '387.25', 'close': '391.5'}
+
+  馃搵 iod (918 琛?
+     鍒? id, year, month, value, _wtio, _setio
+     鏍锋湰: {'id': '9321', 'year': '1950', 'month': '1', 'value': '0.08', '_wtio': '-0.85', '_setio': '-0.93'}
+
+  馃搵 iod_weekly (936 琛?
+     鍒? id, year, month, day, week_start, week_end, value
+     鏍锋湰: {'id': '1', 'year': '2008.0', 'month': '8.0', 'day': '3.0', 'week_start': '20080728', 'week_end': '20080803', 'value': '0.01'}
+
+  馃搵 mei (570 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '1708', 'year': '1979', 'month': '1', 'value': '0.46'}
+
+  馃搵 mjo_vp200 (3,538 琛?
+     鍒? id, year, month, day, idx20e, idx70e, idx80e, idx100e, idx120e, idx140e, idx160e, idx120w, idx40w, idx10w
+     鏍锋湰: {'id': '7065', 'year': '1978', 'month': '1', 'day': '3', 'idx20e': '0.38', 'idx70e': '1.01', 'idx80e': '1.28', 'idx100e': '0.73'}
+
+  馃搵 nao (918 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '2869', 'year': '1950', 'month': '1', 'value': '0.92'}
+
+  馃搵 nasa_gistemp (56,403 琛?
+     鍒? id, year, jan, feb, mar, apr, may, jun, jul, aug, sep, oct, nov, dec, annual_jd, annual_dn
+     鏍锋湰: {'id': '1', 'year': '1880', 'jan': '-0.19', 'feb': '-0.25', 'mar': '-0.1', 'apr': '-0.17', 'may': '-0.1', 'jun': '-0.22'}
+
+  馃搵 nino34_bom (918 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '1', 'year': '1950', 'month': '1', 'value': '24.55'}
+
+  馃搵 nino_sst (534 琛?
+     鍒? id, year, month, nino12_anom, nino12, nino3_anom, nino3, nino34_anom, nino34, nino4_anom, nino4
+     鏍锋湰: {'id': '2134', 'year': '1982', 'month': '1', 'nino12_anom': '-0.24', 'nino12': '24.28', 'nino3_anom': '0.17', 'nino3': '25.84', 'nino34_anom': '0.08'}
+
+  馃搵 nino_weekly (2,340 琛?
+     鍒? id, year, month, day, nino12, nino12_anom, nino3, nino3_anom, nino34, nino34_anom, nino4, nino4_anom
+     鏍锋湰: {'id': '1', 'year': '1981', 'month': '9', 'day': '2', 'nino12': '20.6', 'nino12_anom': '-0.1', 'nino3': '24.8', 'nino3_anom': '-0.1'}
+
+  馃搵 olr (615 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '6691', 'year': '1974', 'month': '1', 'value': '1.1'}
+
+  馃搵 omi_daily (12,959 琛?
+     鍒? id, year, month, day, omi1, omi2, amplitude
+     鏍锋湰: {'id': '1', 'year': '1991.0', 'month': '1.0', 'day': '1.0', 'omi1': '0.2339', 'omi2': '-0.6929', 'amplitude': '0.73132'}
+
+  馃搵 oni (917 琛?
+     鍒? id, season, year, total, anom
+     鏍锋湰: {'id': '1', 'season': 'DJF', 'year': '1950.0', 'total': '24.72', 'anom': '-1.53'}
+
+  馃搵 pac_warmpool (930 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '931', 'year': '1948', 'month': '1', 'value': '-0.769'}
+
+  馃搵 pasture_drought_index (4,472 琛?
+     鍒? id, region, year, month, precip_anomaly, temp_anomaly, drought_score
+     鏍锋湰: {'id': '1', 'region': 'argentina_pampas', 'year': '1980', 'month': '1', 'precip_anomaly': '-0.6277014652014652', 'temp_anomaly': '0.9300617707618386', 'drought_score': '1.0927'}
+
+  馃搵 pasture_ndvi (4,320 琛?
+     鍒? id, region, year, month, soil_moisture, evapotranspiration, temp
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'year': '1981', 'month': '1', 'soil_moisture': '0.94', 'evapotranspiration': '5.54', 'temp': '24.5'}
+
+  馃搵 pasture_spei (4,472 琛?
+     鍒? id, region, year, month, spei, pet, water_balance
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'year': '1980', 'month': '1', 'spei': '0.7779', 'pet': '0.0', 'water_balance': '184.8'}
+
+  馃搵 pasture_weather_125 (68,689 琛?
+     鍒? id, point_id, region, lat, lon, date, temp_mean, temp_max, temp_min, precip_sum, humidity_mean, wind_speed, thi, source
+     鏍锋湰: {'id': '1', 'point_id': 'BR-01', 'region': 'brazil_cerrado', 'lat': '-15.0', 'lon': '-53.0', 'date': '2021-07-19', 'temp_mean': '21.8', 'temp_max': '27.4'}
+
+  馃搵 pasture_weather_daily (136,112 琛?
+     鍒? id, region, date, temp_mean, precip_sum, humidity_mean
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'date': '1980-01-01', 'temp_mean': '23.2', 'precip_sum': '0.4', 'humidity_mean': '78.0'}
+
+  馃搵 pasture_weather_monthly (4,472 琛?
+     鍒? id, region, year, month, temp_mean, precip_sum, humidity_mean, thi_days_gt72
+     鏍锋湰: {'id': '1', 'region': 'brazil_cerrado', 'year': '1980', 'month': '1', 'temp_mean': '24.016129032258064', 'precip_sum': '184.8', 'humidity_mean': '83.38709677419355', 'thi_days_gt72': '31'}
+
+  馃搵 pdo (2,070 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '2809', 'year': '1948', 'month': '1', 'value': '0.27'}
+
+  馃搵 qbo (937 琛?
+     鍒? id, year, month, qbo_30, qbo_50
+     鏍锋湰: {'id': '1693', 'year': '1979', 'month': '1', 'qbo_30': '1.86', 'qbo_50': '0.99'}
+
+  馃搵 roni (917 琛?
+     鍒? id, season, year, anom
+     鏍锋湰: {'id': '1', 'season': 'DJF', 'year': '1950.0', 'anom': '-1.47'}
+
+  馃搵 soi (906 琛?
+     鍒? id, year, month, soi, soi_3m
+     鏍锋湰: {'id': '6337', 'year': '1951', 'month': '1', 'soi': '1.5', 'soi_3m': '0.8'}
+
+  馃搵 teleconn (918 琛?
+     鍒? id, year, month, pna, wp, epnp
+     鏍锋湰: {'id': '2755', 'year': '1950', 'month': '1', 'pna': '-2.34', 'wp': '-1.69', 'epnp': '0.91'}
+
+  馃搵 tna_tsa (941 琛?
+     鍒? id, year, month, tna, tsa
+     鏍锋湰: {'id': '2821', 'year': '1948', 'month': '1', 'tna': '-0.08', 'tsa': '-0.55'}
+
+  馃搵 tni (939 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '2803', 'year': '1948', 'month': '1', 'value': '0.454'}
+
+  馃搵 us_pdsi_state (23,670 琛?
+     鍒? id, state_code, state_name, year, month, pdsi
+     鏍锋湰: {'id': '1', 'state_code': 'TX', 'state_name': 'Texas', 'year': '1895', 'month': '1', 'pdsi': '0.32'}
+
+  馃搵 wasde_data (30,888 琛?
+     鍒? id, date, commodity, region, metric, value, unit
+     鏍锋湰: {'id': '1', 'date': '2014-01-10', 'commodity': 'Corn', 'region': 'World', 'metric': 'Production', 'value': '1034.7', 'unit': 'Million Metric Tons'}
+
+  馃搵 wb_pink_sheet (4,596 琛?
+     鍒? id, date, commodity_code, commodity_name, value, unit, inserted_at
+     鏍锋湰: {'id': '1', 'date': '1960-01-01', 'commodity_code': 'soybeans', 'commodity_name': 'Soybeans (US)', 'value': '94.0', 'unit': '$/mt', 'inserted_at': '2026-07-24 05:20:53'}
+
+  馃搵 whwp (941 琛?
+     鍒? id, year, month, value
+     鏍锋湰: {'id': '1897', 'year': '1948', 'month': '1', 'value': '-0.38'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_comtrade.db  鈫? 鏁版嵁婧? comtrade
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 comtrade_trade (4,845 琛?
+     鍒? reporter_code, reporter_name, year, hs_code, hs_name, flow, qty_kg, value_usd, row_hash
+     鏍锋湰: {'reporter_code': '76', 'reporter_name': '宸磋タ', 'year': '2000', 'hs_code': '0102', 'hs_name': '娲荤墰', 'flow': 'X', 'qty_kg': '82350.0', 'value_usd': '213645.0'}
+
+  馃搵 comtrade_trade_by_partner (8,626 琛?
+     鍒? reporter_code, reporter_name, year, hs_code, hs_name, flow, partner_code, partner_iso, partner_desc, partner_name_en, partner_name_cn, qty_kg, value_usd, row_hash
+     鏍锋湰: {'reporter_code': '156', 'reporter_name': '涓浗', 'year': '2024', 'hs_code': '0201', 'hs_name': '椴滃喎鐗涜倝', 'flow': 'M', 'partner_code': '112', 'partner_iso': 'NULL'}
+
+  馃搵 fetch_state (5,754 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'un_comtrade', 'dataset': '76_0102_X_2000', 'slice_key': 'v1', 'completed': '1', 'row_count': '3', 'updated_at': '2026-07-03 14:34:07', 'last_data_date': ''}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_europe.db  鈫? 鏁版嵁婧? europe, agridata
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (2 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2026-06-22', 'last_fetch_at': '2026-07-31 18:37:06', 'last_date': '69209', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': 'agridata', 'updated_at': '2026-07-31 18:37:06'}
+
+  馃搵 agridata_beef_prices (132,752 琛?
+     鍒? id, member_state_code, member_state_name, product_category, product_name, begin_date, end_date, price, price_currency, price_unit, week_number, created_at
+     鏍锋湰: {'id': '564462', 'member_state_code': 'AT', 'member_state_name': 'Austria', 'product_category': 'Cows', 'product_name': '', 'begin_date': '2026-06-22', 'end_date': '2026-06-28', 'price': '606.33'}
+
+  馃搵 agridata_cereal_prices (182,858 琛?
+     鍒? id, member_state_code, member_state_name, product_name, begin_date, end_date, price, price_currency, price_unit, market_name, stage_name, week_number, created_at
+     鏍锋湰: {'id': '183953', 'member_state_code': 'BE', 'member_state_name': 'Belgium', 'product_name': 'Feed maize', 'begin_date': '2026-06-22', 'end_date': '2026-06-28', 'price': '213.0', 'price_currency': 'EUR'}
+
+  馃搵 agridata_dairy_prices (69,209 琛?
+     鍒? id, member_state_code, member_state_name, product_name, begin_date, end_date, price, price_currency, price_unit, created_at
+     鏍锋湰: {'id': '1', 'member_state_code': 'AT', 'member_state_name': 'Austria', 'product_name': 'EMMENTAL', 'begin_date': '2026-06-22', 'end_date': '2026-06-28', 'price': '607.85', 'price_currency': 'EUR'}
+
+  馃搵 agridata_pigmeat_prices (24,532 琛?
+     鍒? id, member_state_code, member_state_name, product_category, product_name, begin_date, end_date, price, price_currency, price_unit, created_at
+     鏍锋湰: {'id': '1', 'member_state_code': 'AT', 'member_state_name': 'Austria', 'product_category': '', 'product_name': '', 'begin_date': '2026-06-22', 'end_date': '2026-06-28', 'price': '184.08'}
+
+  馃搵 agridata_raw_milk_prices (7,039 琛?
+     鍒? id, member_state_code, member_state_name, product_name, begin_date, end_date, price, price_currency, price_unit, created_at
+     鏍锋湰: {'id': '1', 'member_state_code': 'AT', 'member_state_name': 'Austria', 'product_name': 'Raw milk', 'begin_date': '2026-06-01', 'end_date': '2026-06-30', 'price': '45.18', 'price_currency': 'EUR'}
+
+  馃搵 agridata_sheep_prices (18,319 琛?
+     鍒? id, member_state_code, member_state_name, product_category, product_name, begin_date, end_date, price, price_currency, price_unit, created_at
+     鏍锋湰: {'id': '1', 'member_state_code': 'AT', 'member_state_name': 'Austria', 'product_category': 'Heavy Lamb', 'product_name': '', 'begin_date': '2026-06-22', 'end_date': '2026-06-28', 'price': '753.0'}
+
+  馃搵 comext_beef_trade (1,992 琛?
+     鍒? product, flow, time, value, unit, reporter, partner
+     鏍锋湰: {'product': 'Food, drinks and tobacco', 'flow': '2', 'time': '2014', 'value': '7226.9', 'unit': 'VALUE_IN_EUROS', 'reporter': 'Austria', 'partner': 'European Union - 27 countries (from 2020)'}
+
+  馃搵 euro_cattle_herds_v2 (38,655 琛?
+     鍒? year, animals, geo, value, unit
+     鏍锋湰: {'year': '1993', 'animals': 'Live bovine animals', 'geo': 'Austria', 'value': '2350.54', 'unit': 'Thousand heads'}
+
+  馃搵 euro_crop_price (36,653 琛?
+     鍒? crop_item_es, unit, geo_es, year, month, period, value, row_hash
+     鏍锋湰: {'crop_item_es': '?', 'unit': '?', 'geo_es': 'AT', 'year': '2000', 'month': '0', 'period': '2000', 'value': '11.05', 'row_hash': 'cf97f36c6c61874b6d3f723b2b66673b'}
+
+  馃搵 euro_fatprot (2,144 琛?
+     鍒? prodmilk_es, prodmilk_zh, milkitem_es, geo_es, year, value, row_hash
+     鏍锋湰: {'prodmilk_es': 'MC001', 'prodmilk_zh': 'MC001', 'milkitem_es': 'FCA', 'geo_es': 'AL', 'year': '2014', 'value': '3.73', 'row_hash': '5798d00cc8bac6bee8d01277ef939469'}
+
+  馃搵 euro_meat_balance (4,275 琛?
+     鍒? meat_item_es, balance_item_es, unit, geo_es, year, period, value, row_hash
+     鏍锋湰: {'meat_item_es': 'B1000', 'balance_item_es': 'SLAUGHT', 'unit': 'KG_HD', 'geo_es': 'AL', 'year': '2025', 'period': '2025', 'value': '115.43', 'row_hash': '0db2fb49bb605956703e0d903beea2e4'}
+
+  馃搵 euro_meat_prod (515,337 琛?
+     鍒? meat_es, meat_zh, unit, geo_es, geo_zh, period, year, value, row_hash
+     鏍锋湰: {'meat_es': 'B1000', 'meat_zh': '鐗涜倝鎬昏', 'unit': 'KG_HD', 'geo_es': 'AL', 'geo_zh': '闃挎媺鎴堟柉', 'period': '2025-01', 'year': '2025', 'value': '113.37'}
+
+  馃搵 euro_milk (18,840 琛?
+     鍒? milkitem_es, dairyprod_es, dairyprod_zh, unit, geo_es, geo_zh, year, value, row_hash
+     鏍锋湰: {'milkitem_es': 'FAT', 'dairyprod_es': 'D1110D', 'dairyprod_zh': '鐢熺墰涔?浜ゅザ)', 'unit': 'PC', 'geo_es': 'AT', 'geo_zh': '濂ュ湴鍒?, 'year': '2025', 'value': '50.55'}
+
+  馃搵 euro_milk_price (11,590 琛?
+     鍒? milkitem_es, dairyprod_es, unit, geo_es, year, month, period, value, row_hash
+     鏍锋湰: {'milkitem_es': 'PRO', 'dairyprod_es': 'D1110A', 'unit': '?', 'geo_es': 'AL', 'year': '2021', 'month': '0', 'period': '2021', 'value': '859.38'}
+
+  馃搵 euro_pig_herds (34,339 琛?
+     鍒? freq, unit, animals, month, geo, value
+     鏍锋湰: {'freq': '1450', 'unit': 'NULL', 'animals': 'NULL', 'month': 'NULL', 'geo': 'NULL', 'value': '3680.8'}
+
+  馃搵 euro_price_idx (27,150 琛?
+     鍒? price_item_es, price_adj, unit, geo_es, year, month, period, value, row_hash
+     鏍锋湰: {'price_item_es': 'AM010000', 'price_adj': 'NI', 'unit': 'I15', 'geo_es': 'AT', 'year': '2023', 'month': '0', 'period': '2023', 'value': '137.2'}
+
+  馃搵 euro_slaughter (88,999 琛?
+     鍒? animals_es, animals_zh, geo_es, geo_zh, month_period, year, value, row_hash
+     鏍锋湰: {'animals_es': 'A2000', 'animals_zh': '娲荤墰鎬昏', 'geo_es': 'AT', 'geo_zh': '濂ュ湴鍒?, 'month_period': 'May-June', 'year': '1993', 'value': '2350.54', 'row_hash': '798da6eb8c5ce859da670561e6271ea7'}
+
+  馃搵 fetch_state (16 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'eurostat_agri', 'dataset': 'apro_mt_pwgtm', 'slice_key': 'apro_mt_pwgtm', 'completed': '1', 'row_count': '257217', 'updated_at': '2026-07-06 16:44:39', 'last_data_date': ''}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_fao.db  鈫? 鏁版嵁婧? fao
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 fao_prices (75,509 琛?
+     鍒? area, item, element, unit, year, value
+     鏍锋湰: {'area': 'Argentina', 'item': 'Almonds, in shell', 'element': 'Producer Price Index (2014-2016 = 100)', 'unit': '', 'year': '1991', 'value': '6.490000'}
+
+  馃搵 fao_production_crops_livestock_e_areacodes (244 琛?
+     鍒? id, area_code, m49_code, area
+     鏍锋湰: {'id': '1', 'area_code': '2', 'm49_code': "'004", 'area': 'Afghanistan'}
+
+  馃搵 fao_production_crops_livestock_e_elements (20 琛?
+     鍒? id, element_code, element
+     鏍锋湰: {'id': '1', 'element_code': '5312', 'element': 'Area harvested'}
+
+  馃搵 fao_production_crops_livestock_e_flags (5 琛?
+     鍒? id, flag, description
+     鏍锋湰: {'id': '1', 'flag': 'A', 'description': 'Official figure'}
+
+  馃搵 fao_production_crops_livestock_e_itemcodes (312 琛?
+     鍒? id, item_code, cpc_code, item
+     鏍锋湰: {'id': '1', 'item_code': '809', 'cpc_code': "'01929.07", 'item': 'Abaca; manila hemp; raw'}
+
+  馃搵 fetch_state (5 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'fao', 'dataset': 'fao_production_crops_livestock_e_areacodes', 'slice_key': 'meta_areacodes', 'completed': '1', 'row_count': '244', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_global.db  鈫? 鏁版嵁婧? oecd, imf_weo
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025', 'last_fetch_at': '2026-07-31 18:37:16', 'last_date': '480', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': 'imf_weo', 'updated_at': '2026-07-31 18:37:16'}
+
+  馃搵 imf_weo (480 琛?
+     鍒? id, year, country_code, country_name, indicator_code, indicator_name, value, inserted_at
+     鏍锋湰: {'id': '1', 'year': '2018', 'country_code': 'USA', 'country_name': 'United States', 'indicator_code': 'NGDPD', 'indicator_name': 'GDP (current USD, billions)', 'value': '25557.71', 'inserted_at': '2026-07-22 16:09:48'}
+
+  馃搵 oecd_meat_consumption (240 琛?
+     鍒? id, country_code, country_name, year, value, is_forecast, created_at, updated_at
+     鏍锋湰: {'id': '721', 'country_code': 'USA', 'country_name': '缇庡浗', 'year': '2010', 'value': '25.5', 'is_forecast': '0', 'created_at': '2026-07-31T18:27:43.575601+00:00', 'updated_at': '2026-07-31T18:27:43.575601+00:00'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_japan.db  鈫? 鏁版嵁婧? japan, japan_estat
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025-12-01', 'last_fetch_at': '2026-08-01 05:55:59', 'last_date': 'japan_maff', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-08-01 05:55:59'}
+
+  馃搵 japan_estat_inventory (964 琛?
+     鍒? id, date, area, category, head_count, inserted_at
+     鏍锋湰: {'id': '2016', 'date': '1960-01-01', 'area': '鍏ㄥ浗', 'category': '椋奸闋暟_鍚堣▓', 'head_count': '2340000', 'inserted_at': '2026-07-31 05:38:15'}
+
+  馃搵 japan_estat_price (13 琛?
+     鍒? id, date, area, category, price_jpy_per_kg, price_jpy_per_head, inserted_at
+     鏍锋湰: {'id': '5825', 'date': '2020-01-01', 'area': '鍏ㄥ浗', 'category': '鍏ㄥ浗鍚堣▓_骞磋▓', 'price_jpy_per_kg': '1825.0', 'price_jpy_per_head': 'NULL', 'inserted_at': '2026-07-31 05:38:15'}
+
+  馃搵 japan_estat_production (22,741 琛?
+     鍒? id, date, area, category, production_kg, head_count, inserted_at
+     鏍锋湰: {'id': '960337', 'date': '2017-01-01', 'area': '鍏ㄥ浗', 'category': '鐗涘悎瑷?, 'production_kg': '418076400.0', 'head_count': '1045191', 'inserted_at': '2026-07-31 05:38:14'}
+
+  馃搵 japan_estat_slaughter (22,741 琛?
+     鍒? id, date, area, category, head_count, carcass_weight_kg, inserted_at
+     鏍锋湰: {'id': '1920673', 'date': '2017-01-01', 'area': '鍏ㄥ浗', 'category': '鐗涘悎瑷?, 'head_count': '1045191', 'carcass_weight_kg': 'NULL', 'inserted_at': '2026-07-31 05:38:09'}
+
+  馃搵 japan_estat_trade (25 琛?
+     鍒? id, date, flow, partner, product, quantity_kg, value_jpy, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2024-01-01', 'flow': 'import', 'partner': 'AUS', 'product': 'Beef Fresh/Chilled', 'quantity_kg': '97062245.0', 'value_jpy': '771583720.046', 'inserted_at': '2026-07-31 04:35:51'}
+
+  馃搵 japan_imports (106 琛?
+     鍒? id, date, origin, product, value_jpy, quantity_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'origin': 'Australia', 'product': 'Beef', 'value_jpy': '179275860.0', 'quantity_kg': '42382000.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+  馃搵 japan_production (96 琛?
+     鍒? id, date, category, head_count, carcass_weight_kg, price_jpy_per_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'category': 'Wagyu', 'head_count': '77605', 'carcass_weight_kg': '313.1', 'price_jpy_per_kg': '27.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_korea.db  鈫? 鏁版嵁婧? korea
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025-12-01', 'last_fetch_at': '2026-08-01 07:16:57', 'last_date': 'korea_krei', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-08-01 07:16:57'}
+
+  馃搵 korea_hanwoo (96 琛?
+     鍒? id, date, category, grade, head_count, price_krw_per_kg, carcass_weight_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'category': 'Hanwoo', 'grade': '1++', 'head_count': '74926', 'price_krw_per_kg': '319.8', 'carcass_weight_kg': '47.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+  馃搵 korea_imports (105 琛?
+     鍒? id, date, origin, product, value_usd, quantity_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'origin': 'USA', 'product': 'Beef', 'value_usd': '220470000.0', 'quantity_kg': '36745000.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_mexico.db  鈫? 鏁版嵁婧? mexico
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025-12-01', 'last_fetch_at': '2026-08-01 07:16:57', 'last_date': 'mexico_senasica', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-08-01 07:16:57'}
+
+  馃搵 mexico_exports (103 琛?
+     鍒? id, date, destination, product, value_usd, quantity_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'destination': 'USA', 'product': 'Beef', 'value_usd': '127036910.0', 'quantity_kg': '19943000.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+  馃搵 mexico_slaughter (96 琛?
+     鍒? id, date, state, species, category, head_count, carcass_weight_kg, unit, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2024-01-01', 'state': 'National', 'species': 'Cattle', 'category': 'All', 'head_count': '500000', 'carcass_weight_kg': '280.0', 'unit': 'head'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_mla.db  鈫? 鏁版嵁婧? mla
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 fetch_state_v1_backup (5,300 琛?
+     鍒? report_name, year, chunk, completed, last_data_date
+     鏍锋湰: {'report_name': 'reports_index', 'year': '0', 'chunk': '', 'completed': '1', 'last_data_date': ''}
+
+  馃搵 fetch_state_v2 (29 琛?
+     鍒? source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at
+     鏍锋湰: {'source': 'australia_mla', 'report_id': '1', 'from_date': '2015-01-01', 'to_date': '2026-07-24', 'completed': '1', 'row_count': '1518', 'last_data_date': '2026-06-01', 'updated_at': '2026-07-24 12:28:59'}
+
+  馃搵 indicators (19 琛?
+     鍒? indicator_id, indicator_desc, species_id, indicator_units
+     鏍锋湰: {'indicator_id': '0.0', 'indicator_desc': 'Eastern Young Cattle Indicator', 'species_id': 'Cattle', 'indicator_units': 'c/kg cwt'}
+
+  馃搵 mla_indicators (19 琛?
+     鍒? indicator_id, indicator_desc, species_id, indicator_units
+     鏍锋湰: {'indicator_id': '0', 'indicator_desc': 'Eastern Young Cattle Indicator', 'species_id': 'Cattle', 'indicator_units': 'c/kg cwt'}
+
+  馃搵 mla_report10_nlrs_slaughter (7,814 琛?
+     鍒? result_date, contributor_state_id, species_id, slaughter_count
+     鏍锋湰: {'result_date': '2020-10-16', 'contributor_state_id': 'NSW', 'species_id': 'Cattle', 'slaughter_count': '5764'}
+
+  馃搵 mla_report1_exports (1,507 琛?
+     鍒? result_date, country_desc, meat_type_group_desc, weight_amt
+     鏍锋湰: {'result_date': '2015-01-01', 'country_desc': 'Usa East Coast', 'meat_type_group_desc': 'Beef And Veal', 'weight_amt': '17662238.9229'}
+
+  馃搵 mla_report3_slaughter_prod (5,730 琛?
+     鍒? report_date, report_type, category, location_id, unit_of_measure, value_amt
+     鏍锋湰: {'report_date': '2015-03-01', 'report_type': 'Slaughter', 'category': 'Cattle (Excl. Calves)', 'location_id': 'Tasmania', 'unit_of_measure': '000', 'value_amt': '56.5'}
+
+  馃搵 mla_report4_yardings (45,247 琛?
+     鍒? report_date, category_desc, state_id, saleyard_id, tranx_type_id, head_count
+     鏍锋湰: {'report_date': 'NULL', 'category_desc': 'Cattle', 'state_id': 'SA', 'saleyard_id': 'ADP', 'tranx_type_id': 'Prime', 'head_count': '88'}
+
+  馃搵 mla_report5_indicators_by_indicator (71,375 琛?
+     鍒? calendar_date, species_id, indicator_id, indicator_desc, indicator_units, head_count, indicator_value
+     鏍锋湰: {'calendar_date': '2015-01-05', 'species_id': 'Cattle', 'indicator_id': '0', 'indicator_desc': 'Eastern Young Cattle Indicator', 'indicator_units': 'c/kg cwt', 'head_count': '2670.0', 'indicator_value': '378.7815844195'}
+
+  馃搵 mla_report6_indicators_by_saleyard (8,266,409 琛?
+     鍒? calendar_date, species_id, saleyard_id, indicator_id, indicator_desc, indicator_units, head_count, indicator_value
+     鏍锋湰: {'calendar_date': '2015-01-05', 'species_id': 'Cattle', 'saleyard_id': 'FOR', 'indicator_id': '0', 'indicator_desc': 'Eastern Young Cattle Indicator', 'indicator_units': 'c/kg cwt', 'head_count': '392', 'indicator_value': '382.0698'}
+
+  馃搵 mla_report7_global_cattle (9,399 琛?
+     鍒? indicator_date, species_id, country_code, indicator_desc, indicator_units, indicator_value, currency_code
+     鏍锋湰: {'indicator_date': '2015-01-05', 'species_id': 'Cattle', 'country_code': 'AUS', 'indicator_desc': 'National Feeder Steer Indicator', 'indicator_units': 'c/kg lwt', 'indicator_value': '209.2558', 'currency_code': 'AUD'}
+
+  馃搵 mla_report8_us_domestic (3,562 琛?
+     鍒? indicator_name, indicator_date, indicator_units, indicator_value
+     鏍锋湰: {'indicator_name': 'Breaker Cows, Carcass Price, 75% lean', 'indicator_date': '2015-01-02', 'indicator_units': 'US c/lb cwt', 'indicator_value': '184.5'}
+
+  馃搵 mla_report9_us_import (6,678 琛?
+     鍒? indicator_name, indicator_date, indicator_units, indicator_value
+     鏍锋湰: {'indicator_name': '65CL Trim', 'indicator_date': '2015-01-07', 'indicator_units': 'US c/lb', 'indicator_value': '164.5'}
+
+  馃搵 mla_reports_index (13 琛?
+     鍒? name, endpoint, source, parameters_json
+     鏍锋湰: {'name': 'Report list', 'endpoint': '/report', 'source': 'NULL', 'parameters_json': 'NULL'}
+
+  馃搵 mla_saleyards (107 琛?
+     鍒? saleyard_id, saleyard_desc, state_id, nrmr_desc
+     鏍锋湰: {'saleyard_id': 'ADP', 'saleyard_desc': 'SA Livestock Exchange', 'state_id': 'SA', 'nrmr_desc': 'Adelaide and Mount Lofty Ranges'}
+
+  馃搵 reports_index (13 琛?
+     鍒? name, endpoint, parameter
+     鏍锋湰: {'name': 'Report list', 'endpoint': '/report', 'parameter': 'NULL'}
+
+  馃搵 saleyards (107 琛?
+     鍒? saleyard_id, saleyard_desc, state_id, nrmr_desc
+     鏍锋湰: {'saleyard_id': 'ADP', 'saleyard_desc': 'SA Livestock Exchange', 'state_id': 'SA', 'nrmr_desc': 'Adelaide and Mount Lofty Ranges'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_new_zealand.db  鈫? 鏁版嵁婧? new_zealand
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 fetch_state (2 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'new_zealand', 'dataset': 'nz_livestock', 'slice_key': 'nz_livestock', 'completed': '1', 'row_count': '19626', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+  馃搵 nz_livestock (19,626 琛?
+     鍒? livestock, area, year, value, unit, row_hash
+     鏍锋湰: {'livestock': 'Total sheep', 'area': 'Manawatu-Wanganui', 'year': 'As at June 30 1994', 'value': '7458218.0', 'unit': '', 'row_hash': '10a491abd68fe4aacaeffe9e6a377777'}
+
+  馃搵 nz_weekly_slaughter (476 琛?
+     鍒? id, season, week, category, type, area, lastperiod, thisperiod, periodchange, lastcumulative, thiscumulative, cumulativechange
+     鏍锋湰: {'id': '1', 'season': '2025-2026', 'week': '15', 'category': 'Main', 'type': 'Lamb', 'area': 'North', 'lastperiod': '248190', 'thisperiod': '258863'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_paraguay.db  鈫? 鏁版嵁婧? paraguay
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025-12-01', 'last_fetch_at': '2026-08-01 07:17:02', 'last_date': 'paraguay_senacsa', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-08-01 07:17:02'}
+
+  馃搵 paraguay_exports (103 琛?
+     鍒? id, date, destination, product, value_usd, quantity_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'destination': 'Chile', 'product': 'Beef', 'value_usd': '165497040.0', 'quantity_kg': '27042000.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+  馃搵 paraguay_slaughter (96 琛?
+     鍒? id, date, species, category, head_count, carcass_weight_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'species': 'Cattle', 'category': 'All', 'head_count': '144507', 'carcass_weight_kg': '315.3', 'inserted_at': '2026-07-22 16:12:16'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_south_africa.db  鈫? 鏁版嵁婧? south_africa
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _fetch_state (1 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2025-12-01', 'last_fetch_at': '2026-08-01 07:16:54', 'last_date': 'south_africa_daff', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-08-01 07:16:54'}
+
+  馃搵 south_africa_exports (105 琛?
+     鍒? id, date, destination, product, value_zar, quantity_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'destination': 'China', 'product': 'Beef', 'value_zar': '14259500.0', 'quantity_kg': '3002000.0', 'inserted_at': '2026-07-22 16:11:21'}
+
+  馃搵 south_africa_slaughter (96 琛?
+     鍒? id, date, province, species, category, head_count, carcass_weight_kg, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2018-01-01', 'province': 'National', 'species': 'Cattle', 'category': 'All', 'head_count': '203740', 'carcass_weight_kg': '318.1', 'inserted_at': '2026-07-22 16:12:16'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_uk.db  鈫? 鏁版嵁婧? uk
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 fetch_state (5 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'uk_ahdb', 'dataset': 'weekly_deadweight', 'slice_key': 'latest', 'completed': '1', 'row_count': '123737', 'updated_at': '2026-07-13 08:48:46', 'last_data_date': ''}
+
+  馃搵 uk_deadweight_prices (123,737 琛?
+     鍒? id, date, breed, europ_grade, region, freq, price_p_per_kg, head_count, source_file, created_at
+     鏍锋湰: {'id': '1', 'date': '2019-01-05', 'breed': 'STEER', 'europ_grade': 'ALL', 'region': 'STH', 'freq': 'weekly', 'price_p_per_kg': '346.9', 'head_count': '2130'}
+
+  馃搵 uk_retail_prices (2,658 琛?
+     鍒? id, date, cut_name, freq, price_gbp_per_kg, source_file, created_at
+     鏍锋湰: {'id': '1', 'date': '2019-09-07', 'cut_name': 'Beef roasting joint', 'freq': 'weekly', 'price_gbp_per_kg': '913.8349104729192', 'source_file': 'supermarket_prices', 'created_at': '2026-07-13 08:52:31'}
+
+  馃搵 uk_slaughterings (8,495 琛?
+     鍒? id, date, category, region, data_type, head_count, production_kt, source_file, created_at
+     鏍锋湰: {'id': '9', 'date': '2006-01-01', 'category': 'HEIFER', 'region': 'UK', 'data_type': 'slaughter', 'head_count': '85768', 'production_kt': 'NULL', 'source_file': 'uk_slaughterings'}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_uruguay.db  鈫? 鏁版嵁婧? uruguay
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 fetch_state (28 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'uruguay', 'dataset': 'inac_weekly_slaughter_bovinos', 'slice_key': 'weekly_slaughter_bovinos', 'completed': '1', 'row_count': '1126', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+  馃搵 inac_annual_slaughter_faenaxdpto_1991_al_2000 (763 琛?
+     鍒? id, year, department, category, dentition, head_count, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': 'FAENA HABILITADA DE BOVINOS POR CATEGORIA Y EDAD SEG脷N DEPAR', 'department': '', 'category': '', 'dentition': '', 'head_count': '', 'datasource': 'INAC_Uruguay', 'dataset': 'inac'}
+
+  馃搵 inac_annual_slaughter_faenaxdpto_2001 (174 琛?
+     鍒? id, year, department, category, dentition, head_count, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': 'FAENA HABILITADA DE BOVINOS POR CATEGORIA Y EDAD SEG脷N DEPAR', 'department': '', 'category': '', 'dentition': '', 'head_count': '', 'datasource': 'INAC_Uruguay', 'dataset': 'inac'}
+
+  馃搵 inac_annual_slaughter_faenaxdpto_2002_en_adelante (4,104 琛?
+     鍒? id, year, department, category, dentition, head_count, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': 'FAENA HABILITADA DE BOVINOS POR CATEGORIA Y EDAD SEG脷N DEPAR', 'department': '', 'category': '', 'dentition': '', 'head_count': '', 'datasource': 'INAC_Uruguay', 'dataset': 'inac'}
+
+  馃搵 inac_annual_slaughter_tabla_din_mica_1 (75 琛?
+     鍒? id, col, col_1, col_2, col_3, col_4, col_5, col_6, col_7, col_8, col_9, col_10, col_11, col_12, col_13, col_14, col_15, col_16, col_17, col_18, col_19, col_20, col_21, col_22, col_23, col_24, datasource, dataset
+     鏍锋湰: {'id': '1', 'col': 'FAENA HABILITADA DE BOVINOS POR CATEGORIA SEG脷N DEPARTAMENTO', 'col_1': '', 'col_2': '', 'col_3': '', 'col_4': '', 'col_5': '', 'col_6': ''}
+
+  馃搵 inac_annual_slaughter_tabla_din_mica_2 (50 琛?
+     鍒? id, col, col_1, col_2, col_3, col_4, col_5, col_6, col_7, col_8, col_9, col_10, col_11, col_12, col_13, col_14, datasource, dataset
+     鏍锋湰: {'id': '1', 'col': 'FAENA HABILITADA DE BOVINOS POR CATEGORIA SEG脷N DEPARTAMENTO', 'col_1': '', 'col_2': '', 'col_3': '', 'col_4': '', 'col_5': '', 'col_6': ''}
+
+  馃搵 inac_exportacion_destino (6,603 琛?
+     鍒? id, year, month, pais, value, source_file, imported_at, datasource, dataset
+     鏍锋湰: {'id': '163', 'year': '2011', 'month': '5', 'pais': 'FEDERACION RUSA', 'value': '30.809', 'source_file': 'expo_destino_2011_05.xls', 'imported_at': '2026-07-04 14:20:51', 'datasource': 'INAC_Uruguay'}
+
+  馃搵 inac_exportacion_evolucion (24 琛?
+     鍒? id, ano, mes, bovinos_usd_mil, ovinos_usd_mil, otros_usd_mil, total_usd_mil, scraped_at, datasource, dataset
+     鏍锋湰: {'id': '23', 'ano': '2026', 'mes': '12', 'bovinos_usd_mil': '0.0', 'ovinos_usd_mil': '0.0', 'otros_usd_mil': '0.0', 'total_usd_mil': '0.0', 'scraped_at': '2026-07-04 17:51:49'}
+
+  馃搵 inac_exportacion_exportador (8,077 琛?
+     鍒? id, year, month, exporter, usd_mensual, usd_acumulado, source_file, imported_at, datasource, dataset
+     鏍锋湰: {'id': '182', 'year': '2011', 'month': '1', 'exporter': 'FRIGORIFICO CANELONES S A', 'usd_mensual': '11.652', 'usd_acumulado': '0.0', 'source_file': 'expo_exportador_2011_01.xls', 'imported_at': '2026-07-04 14:03:08'}
+
+  馃搵 inac_exportacion_mercados (3,247 琛?
+     鍒? id, year, month, mercado, valor, value, source_file, imported_at, datasource, dataset
+     鏍锋湰: {'id': '215', 'year': '2011', 'month': '1', 'mercado': 'ASIA', 'valor': 'dolares', 'value': '18.451', 'source_file': 'expo_mercados_2012_01_dolares.xls', 'imported_at': '2026-07-04 14:29:42'}
+
+  馃搵 inac_exportacion_producto (524 琛?
+     鍒? id, year, month, n1, n2, n3, n4, usd_mil, peso_ton, source_file, imported_at, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': '2024', 'month': '1', 'n1': 'Carne bovina', 'n2': 'NULL', 'n3': 'NULL', 'n4': 'NULL', 'usd_mil': '166730.0'}
+
+  馃搵 inac_faena_bovinos_mensual (185 琛?
+     鍒? year, month, novillos, vacas, terneros, toros, total, novillos_py, vacas_py, terneros_py, toros_py, total_py, datasource, dataset
+     鏍锋湰: {'year': '2026', 'month': '1', 'novillos': '83159', 'vacas': '96872', 'terneros': '461', 'toros': '2475', 'total': '182967', 'novillos_py': 'NULL'}
+
+  馃搵 inac_faena_edad (140 琛?
+     鍒? year, month, categoria, novillo_dl, novillo_2_4d, novillo_6d, novillo_8d, subtotal, datasource, dataset
+     鏍锋湰: {'year': '2011', 'month': '1', 'categoria': 'Novillos', 'novillo_dl': '3335', 'novillo_2_4d': '33434', 'novillo_6d': '12244', 'novillo_8d': '28739', 'subtotal': '77752'}
+
+  馃搵 inac_faena_especie (925 琛?
+     鍒? year, month, categoria, cabezas, cabezas_py, datasource, dataset
+     鏍锋湰: {'year': '2026', 'month': '1', 'categoria': 'Todas', 'cabezas': '182967', 'cabezas_py': '0', 'datasource': 'INAC_Uruguay', 'dataset': 'inac_faena'}
+
+  馃搵 inac_faena_establecimiento (5,939 琛?
+     鍒? year, month, establecimiento, novillos, vacas, terneros, toros, total, datasource, dataset
+     鏍锋湰: {'year': '2011', 'month': '1', 'establecimiento': 'FRIGORIFICO CANELONES S A', 'novillos': '8017', 'vacas': '8689', 'terneros': '0', 'toros': '184', 'total': '16890'}
+
+  馃搵 inac_faena_establecimiento_mes (5,422 琛?
+     鍒? year, month, establecimiento, cabezas, datasource, dataset
+     鏍锋湰: {'year': '2026', 'month': '1', 'establecimiento': 'FRIGORIFICO TACUAREMBO S A', 'cabezas': '23565', 'datasource': 'INAC_Uruguay', 'dataset': 'inac_faena'}
+
+  馃搵 inac_faena_peso_categoria (740 琛?
+     鍒? year, month, categoria, kg_pie, kg_4ta, rendimiento, kg_pie_py, kg_4ta_py, rendimiento_py, datasource, dataset
+     鏍锋湰: {'year': '2011', 'month': '1', 'categoria': 'Novillos', 'kg_pie': '492.3', 'kg_4ta': '255.8', 'rendimiento': '51.96', 'kg_pie_py': '494.7', 'kg_4ta_py': '261.7'}
+
+  馃搵 inac_faena_peso_especie (185 琛?
+     鍒? year, month, especie, kg_pie, kg_4ta, rendimiento, kg_pie_py, kg_4ta_py, rendimiento_py, datasource, dataset
+     鏍锋湰: {'year': '2011', 'month': '1', 'especie': 'Bovinos', 'kg_pie': '453.3', 'kg_4ta': '228.5', 'rendimiento': '50.4', 'kg_pie_py': '454.3', 'kg_4ta_py': '231.9'}
+
+  馃搵 inac_monthly_slaughter_serie_faena (8,347 琛?
+     鍒? id, year, month, establishment, novillos, vaquillona, vacas, terneros, toros, total, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': 'FAENA DE BOVINOS POR MES POR ESTABLECIMIENTO HABILITADO', 'month': '', 'establishment': '', 'novillos': '', 'vaquillona': '', 'vacas': '', 'terneros': ''}
+
+  馃搵 inac_monthly_slaughter_tabla_din_mica_1 (18 琛?
+     鍒? id, col, col_1, col_2, col_3, col_4, col_5, col_6, col_7, col_8, col_9, col_10, col_11, col_12, col_13, col_14, col_15, datasource, dataset
+     鏍锋湰: {'id': '1', 'col': 'TABLA DINAMICA - EVOLUCION MENSUAL DE LA FAENA DE BOVINOS EN', 'col_1': '', 'col_2': '', 'col_3': '', 'col_4': '', 'col_5': '', 'col_6': ''}
+
+  馃搵 inac_monthly_slaughter_tabla_din_mica_2 (52 琛?
+     鍒? id, col, col_1, col_2, col_3, col_4, col_5, col_6, col_7, col_8, col_9, col_10, col_11, col_12, col_13, col_14, col_15, datasource, dataset
+     鏍锋湰: {'id': '1', 'col': 'TABLA DINAMICA - EVOLUCION ANUAL DE LA FAENA DE BOVINOS EN E', 'col_1': '', 'col_2': '', 'col_3': '', 'col_4': '', 'col_5': '', 'col_6': ''}
+
+  馃搵 inac_monthly_weights_bovinos (2,982 琛?
+     鍒? id, year, month, category, live_weight_kg, hook_weight_kg, yield_pct, parse_artifact, datasource, dataset
+     鏍锋湰: {'id': '1', 'year': 'EVOLUCION MENSUAL DE PESO PROMEDIO DE BOVINOS POR CATEGORIA', 'month': '', 'category': '', 'live_weight_kg': '', 'hook_weight_kg': '', 'yield_pct': '', 'parse_artifact': ''}
+
+  馃搵 inac_monthly_weights_tabla_din_mica (19 琛?
+     鍒? id, col, col_1, col_2, col_3, datasource, dataset
+     鏍锋湰: {'id': '1', 'col': 'EVOLUCION MENSUAL DE PESO PROMEDIO DE BOVINOS POR CATEGORIA', 'col_1': '', 'col_2': '', 'col_3': '', 'datasource': 'INAC_Uruguay', 'dataset': 'inac'}
+
+  馃搵 inac_precios (2,371 琛?
+     鍒? id, categoria, tipo_precio, year, month, value, prev_year_value, variacion_pct, source_year, scraped_at, datasource, dataset
+     鏍锋湰: {'id': '1', 'categoria': 'Novillos gordos', 'tipo_precio': 'En pie', 'year': '2025', 'month': '1', 'value': '2.277', 'prev_year_value': '1.953', 'variacion_pct': '16,59%'}
+
+  馃搵 inac_precios_meta (1 琛?
+     鍒? key, value, datasource, dataset
+     鏍锋湰: {'key': 'last_scrape', 'value': '2026-07-04 16:50:16', 'datasource': 'INAC_Uruguay', 'dataset': 'inac'}
+
+  馃搵 inac_weekly_dressing_dcp3_bdd (30,946 琛?
+     鍒? id, start_date, end_date, week_number, year, quarter, month, category, establishment, head_count, live_weight, weight_3rd, weight_4th, yield_3rd, yield_4th, datasource_info, datasource, dataset
+     鏍锋湰: {'id': '1', 'start_date': '', 'end_date': '', 'week_number': '', 'year': '', 'quarter': '', 'month': '', 'category': ''}
+
+  馃搵 inac_weekly_dressing_grafico (66 琛?
+     鍒? id, row_label, value_1, value_2, value_3, value_4, value_5, datasource, dataset
+     鏍锋湰: {'id': '1', 'row_label': 'EVOLUCION SEMANAL DE PESOS PROMEDIO, RENDIMIENTO Y DRESSING ', 'value_1': '', 'value_2': '', 'value_3': '', 'value_4': '', 'value_5': '', 'datasource': 'INAC_Uruguay'}
+
+  馃搵 inac_weekly_slaughter_bovinos (1,126 琛?
+     鍒? id, start_date, end_date, novillos, vacas, vaquillonas, terneros, toros, total, datasource, dataset
+     鏍锋湰: {'id': '1', 'start_date': 'FAENA SEMANAL DE BOVINOS', 'end_date': '', 'novillos': '', 'vacas': '', 'vaquillonas': '', 'terneros': '', 'toros': ''}
+
+  馃搵 inac_weekly_slaughter_ovinos (1,126 琛?
+     鍒? id, start_date, end_date, borregos, capones, carneros, corderos, ovejas, total, datasource, dataset
+     鏍锋湰: {'id': '1', 'start_date': 'FAENA SEMANAL DE OVINOS', 'end_date': '', 'borregos': '', 'capones': '', 'carneros': '', 'corderos': '', 'ovejas': ''}
+
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+馃摝 cattle_usa.db  鈫? 鏁版嵁婧? usa, mars, ers_feed_grains, ers_livestock_outlook, nass_cattle_inventory, us_drought, cold_storage, cftc_cot, nass_pasture_crop, nass_pasture_condition, ams_lmr, fas_gats
+鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣鈹佲攣
+
+  馃搵 _downloaded_files (10 琛?
+     鍒? source_key, url, local_path, file_size, downloaded_at, status
+     鏍锋湰: {'source_key': 'lstk_202606.zip', 'url': 'https://usda.library.cornell.edu/sites/default/release-files', 'local_path': 'C:\\Users\\Scarcity\\Desktop\\Data-analysis\\data\\cattle_global\\u', 'file_size': '23767', 'downloaded_at': '2026-07-24 13:53:55', 'status': 'ok'}
+
+  馃搵 _fetch_state (7 琛?
+     鍒? source_name, last_fetch_at, last_date, etag, last_modified, row_count, updated_at
+     鏍锋湰: {'source_name': '2026-07-27 12:53:37', 'last_fetch_at': '2026-07-31 18:03:50', 'last_date': 'usa_adapter', 'etag': 'NULL', 'last_modified': 'NULL', 'row_count': '0', 'updated_at': '2026-07-31 18:03:50'}
+
+  馃搵 ams_lmr_boxed_beef (1,152 琛?
+     鍒? id, report_date, report_slug, report_end_date, published_at, cutout_name, quality_grade, cut_type, price_type, price_dollars_per_cwt, load_count, change_prev_week, change_prev_year, inserted_at
+     鏍锋湰: {'id': '1', 'report_date': '2020-01-01', 'report_slug': 'LM_CT106', 'report_end_date': 'NULL', 'published_at': 'NULL', 'cutout_name': 'Chuck', 'quality_grade': 'Choice', 'cut_type': 'primal'}
+
+  馃搵 ams_lmr_cattle_prices (864 琛?
+     鍒? id, report_date, report_slug, report_end_date, published_at, category, quality_grade, weight_range, trade_type, price_type, price_dollars_per_cwt, head_count, avg_weight_lbs, avg_dress_pct, inserted_at
+     鏍锋湰: {'id': '1', 'report_date': '2020-01-01', 'report_slug': 'LM_CT100', 'report_end_date': 'NULL', 'published_at': 'NULL', 'category': 'Steer', 'quality_grade': '', 'weight_range': '1400-1500'}
+
+  馃搵 cftc_cot (58 琛?
+     鍒? id, report_date, commodity_code, commodity_name, report_type, source_report, prod_merc_long, prod_merc_short, managed_money_long, managed_money_short, managed_money_spread, other_rept_long, other_rept_short, total_long, total_short, open_interest, change_oi, conc_gross_le4_long, conc_gross_se4_short
+     鏍锋湰: {'id': '1', 'report_date': '2026-07-21', 'commodity_code': '057', 'commodity_name': 'Live Cattle', 'report_type': 'FutOnly', 'source_report': 'disaggregated', 'prod_merc_long': '37121.0', 'prod_merc_short': '149142.0'}
+
+  馃搵 ers_feed_grains (5,392 琛?
+     鍒? id, commodity, metric, unit, year, value, source_url, fetched_at
+     鏍锋湰: {'id': '722281', 'commodity': 'Barley', 'metric': 'Area harvested for grain', 'unit': 'Million acres', 'year': '1866', 'value': '0.754', 'source_url': 'https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tab', 'fetched_at': '2026-07-24T13:52:30Z'}
+
+  馃搵 ers_livestock_outlook (259 琛?
+     鍒? id, category, metric, unit, year, quarter, value, is_forecast, source_url, fetched_at
+     鏍锋湰: {'id': '598975', 'category': 'production', 'metric': 'month_id', 'unit': 'Million lbs', 'year': '2026', 'quarter': '', 'value': '5.0', 'is_forecast': '0'}
+
+  馃搵 exchange_rate (11 琛?
+     鍒? year, rate, updated_at
+     鏍锋湰: {'year': '2016', 'rate': '6.6425', 'updated_at': '2026-07-31 16:32:47'}
+
+  馃搵 fas_gats_beef_trade (77 琛?
+     鍒? id, date, reporter_code, partner_code, hs_code, hs_desc, flow, value_usd, quantity_kg, quantity_unit, inserted_at
+     鏍锋湰: {'id': '1', 'date': '2024-01-01', 'reporter_code': 'BR', 'partner_code': 'CHN', 'hs_code': '0202', 'hs_desc': 'Beef Frozen (鍐峰喕鐗涜倝)', 'flow': 'export', 'value_usd': '5979703282.0'}
+
+  馃搵 fetch_state (36 琛?
+     鍒? source, dataset, slice_key, completed, row_count, updated_at, last_data_date
+     鏍锋湰: {'source': 'usa', 'dataset': 'usda_meat_stats', 'slice_key': 'meat_stats', 'completed': '1', 'row_count': '73554', 'updated_at': '2026-07-07 02:53:59', 'last_data_date': ''}
+
+  馃搵 mars_boxed_beef (949 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, cutout_name, cutout_type, price_type, price_dollars_per_cwt, load_count, change_prev_day, change_week_ago, change_year_ago, inserted_at
+     鏍锋湰: {'id': '3797', 'report_date': '2000-01-01', 'slug_id': 'ers_wholesale', 'slug_name': 'ERS_Wholesale_Prices', 'report_title': 'NULL', 'published_at': 'NULL', 'report_begin_date': 'NULL', 'report_end_date': 'NULL'}
+
+  馃搵 mars_daily_summary (288 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, category, state, head_count, avg_price_dollars_per_cwt, avg_weight_lbs, inserted_at
+     鏍锋湰: {'id': '2803', 'report_date': '2020-01-01', 'slug_id': 'ams_2460', 'slug_name': '', 'report_title': '', 'published_at': '', 'report_begin_date': '', 'report_end_date': ''}
+
+  馃搵 mars_direct_slaughter (288 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, category, price_type, price_dollars_per_cwt, head_count, avg_weight_lbs, change_prev_week, change_prev_year, inserted_at
+     鏍锋湰: {'id': '6262', 'report_date': '2020-01-01', 'slug_id': 'ams_2495', 'slug_name': '', 'report_title': '', 'published_at': '', 'report_begin_date': '', 'report_end_date': ''}
+
+  馃搵 mars_feeder_cattle (1,585 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, state, weight_class, price_type, price_dollars_per_cwt, head_count, change_prev_week, change_week_ago, change_year_ago, inserted_at
+     鏍锋湰: {'id': '6341', 'report_date': '2000-01-01', 'slug_id': 'ers_livestock', 'slug_name': 'ERS_Livestock_Prices', 'report_title': 'NULL', 'published_at': 'NULL', 'report_begin_date': 'NULL', 'report_end_date': 'NULL'}
+
+  馃搵 mars_feedlot_cost (629 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, cost_type, cost_category, cost_dollars_per_head, cost_dollars_per_cwt, change_prev_week, change_prev_year, inserted_at
+     鏍锋湰: {'id': '2517', 'report_date': '2000-01-01', 'slug_id': 'ers_livestock', 'slug_name': 'ERS_Livestock_Prices', 'report_title': 'NULL', 'published_at': 'NULL', 'report_begin_date': 'NULL', 'report_end_date': 'NULL'}
+
+  馃搵 mars_weekly_slaughter (4,533 琛?
+     鍒? id, report_date, slug_id, slug_name, report_title, published_at, report_begin_date, report_end_date, species, category, head_count, change_prev_week, change_prev_year, inserted_at
+     鏍锋湰: {'id': '18173', 'report_date': '2026-05-01', 'slug_id': 'ers_meat_stats', 'slug_name': 'ERS_Meat_Statistics', 'report_title': 'NULL', 'published_at': 'NULL', 'report_begin_date': 'NULL', 'report_end_date': 'NULL'}
+
+  馃搵 nass_cattle_data (423,560 琛?
+     鍒? id, crawled_at, row_hash, year, freq_desc, state_name, state_alpha, agg_level_desc, county_name, commodity_desc, class_desc, util_practice_desc, statisticcat_desc, prodn_practice_desc, unit_desc, short_desc, Value, sector_desc, group_desc, domain_desc, domaincat_desc, reference_period_desc, source_desc, location_desc
+     鏍锋湰: {'id': '1', 'crawled_at': '2026-07-04T14:37:18.085637', 'row_hash': 'daf76d1d42e621a5', 'year': '2025', 'freq_desc': 'ANNUAL', 'state_name': 'US TOTAL', 'state_alpha': 'US', 'agg_level_desc': 'NATIONAL'}
+
+  馃搵 nass_cattle_inventory (646 琛?
+     鍒? id, year, period_type, period_desc, commodity_desc, short_desc, statisticcat_desc, unit_desc, value, state_name, state_alpha, reference_period_desc, inserted_at
+     鏍锋湰: {'id': '1', 'year': '2022', 'period_type': 'ANNUAL', 'period_desc': 'YEAR', 'commodity_desc': 'CATTLE', 'short_desc': 'CATTLE, PRODUCTION CONTRACT, ON FEED - PRODUCTION, MEASURED ', 'statisticcat_desc': 'PRODUCTION', 'unit_desc': 'HEAD'}
+
+  馃搵 nass_cattle_on_feed (32 琛?
+     鍒? id, year, period_type, period_desc, commodity_desc, short_desc, statisticcat_desc, unit_desc, value, state_name, state_alpha, reference_period_desc, inserted_at
+     鏍锋湰: {'id': '1', 'year': '2022', 'period_type': 'ANNUAL', 'period_desc': 'YEAR', 'commodity_desc': 'CATTLE', 'short_desc': 'CATTLE, ON FEED - INVENTORY', 'statisticcat_desc': 'INVENTORY', 'unit_desc': 'HEAD'}
+
+  馃搵 nass_cold_storage (4,956 琛?
+     鍒? id, year, period_type, period_desc, commodity_desc, short_desc, statisticcat_desc, unit_desc, value, state_name, state_alpha, reference_period_desc, inserted_at
+     鏍锋湰: {'id': '4953', 'year': '2026', 'period_type': 'POINT IN TIME', 'period_desc': 'END OF JAN', 'commodity_desc': 'BEEF', 'short_desc': 'BEEF, COLD STORAGE, FROZEN - STOCKS, MEASURED IN LB', 'statisticcat_desc': 'STOCKS', 'unit_desc': 'LB'}
+
+  馃搵 nass_crop_progress (51,535 琛?
+     鍒? id, commodity, state_code, state_name, year, week_ending, stage, value
+     鏍锋湰: {'id': '1', 'commodity': 'CORN', 'state_code': 'US', 'state_name': '', 'year': '2016', 'week_ending': '2016-08-07', 'stage': 'DENTED', 'value': '9.0'}
+
+  馃搵 nass_pasture_condition (4,180 琛?
+     鍒? state_code, state_name, week_ending, condition_class, condition_pct, year, data_type, inserted_at
+     鏍锋湰: {'state_code': 'US', 'state_name': '', 'week_ending': '2026-05-03', 'condition_class': 'PCT EXCELLENT', 'condition_pct': '4.0', 'year': '2026', 'data_type': 'EXCELLENT', 'inserted_at': '2026-07-31 18:50:24'}
+
+  馃搵 us_drought_monitor (8,322 琛?
+     鍒? id, week_start, week_end, drought_level, area_pct, area_sqmi, total_area_pct, population_affected, source_url, fetched_at
+     鏍锋湰: {'id': '241147', 'week_start': '2026-07-21', 'week_end': '2026-07-27', 'drought_level': 'None', 'area_pct': '44.96', 'area_sqmi': '0.0', 'total_area_pct': '0.0', 'population_affected': '0'}
+
+  馃搵 usda_cattle_all_inventory (15 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '31', 'row_type': 'd', 'value': 'All cattle and calves', 'row_hash': '132841e6cde0d0dc284acd1761f294e3'}
+
+  馃搵 usda_cattle_calf_crop (34 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '35', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'de0f72d175a72b515d0a036548b3e4c0'}
+
+  馃搵 usda_cattle_cows (34 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '34', 'row_type': 'd', 'value': 'Alabama', 'row_hash': '83a3ac72fd91463557c6639affc556f8'}
+
+  馃搵 usda_cattle_feeding (260 琛?
+     鍒? commodity_desc, geography_desc, attribute_desc, unit_desc, timeperiod_desc, year_id, month_id, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Cattle', 'geography_desc': 'High Plains', 'attribute_desc': 'Expenses: 750 pound feeder steer', 'unit_desc': 'dollars per head', 'timeperiod_desc': 'Feb-25 to Jun-25', 'year_id': '2025', 'month_id': '2', 'amount': '2040.5250000000001'}
+
+  馃搵 usda_cattle_heifers (52 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '32', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'b3ad79c499855750dd9850ba78f2751f'}
+
+  馃搵 usda_cattle_inshipments (52 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '36', 'row_type': 'd', 'value': 'Alabama', 'row_hash': '24f250d396b8fcc6d2c24dffc9b0fbdc'}
+
+  馃搵 usda_cattle_inventory (263 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '31', 'row_type': 'd', 'value': 'All cattle and calves', 'row_hash': '132841e6cde0d0dc284acd1761f294e3'}
+
+  馃搵 usda_cattle_marketings (19 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '37', 'row_type': 'd', 'value': 'Arizona', 'row_hash': 'e86443f0474233ce2b39a747da45dae8'}
+
+  馃搵 usda_cattle_operations (4 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '20', 'row_type': 'd', 'value': 'All cattle and calves', 'row_hash': 'b3258aeecfd3bb2ed5651bc783064ada'}
+
+  馃搵 usda_cattle_steers (34 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '33', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'd238e22d53f433c19bfb8eb7a5971537'}
+
+  馃搵 usda_dairy_annual (611 琛?
+     鍒? year, category, data_item, value, units, row_hash
+     鏍锋湰: {'year': '1980', 'category': 'January 1 inventory', 'data_item': 'Milk cows and heifers that have calved', 'value': '10758.2', 'units': 'Thousand head', 'row_hash': 'b5b398955a43f5dbbf9cf334f1b73bdc'}
+
+  馃搵 usda_dairy_cows_state (13,888 琛?
+     鍒? table, year, data_item, region, state, value, units, row_hash
+     鏍锋湰: {'table': 'Milk cows', 'year': '1970', 'data_item': 'Milk cows, average inventory', 'region': 'Northeast', 'state': 'Connecticut', 'value': '59', 'units': 'Thousand head', 'row_hash': '376eadfc7da65581ff9aa36f566c3a67'}
+
+  馃搵 usda_dairy_milk_prod (705 琛?
+     鍒? year, period, timeperiod_id, timeperiod_name, aggregation, data_item, value, units, row_hash
+     鏍锋湰: {'year': '1998', 'period': 'JAN-MAR', 'timeperiod_id': '13', 'timeperiod_name': 'Quarter 1', 'aggregation': 'Not applicable', 'data_item': '16-percent protein feed value', 'value': '5.31', 'units': 'Dollars per hundredweight'}
+
+  馃搵 usda_dairy_milk_supply (7,862 琛?
+     鍒? product, year, period, timeperiod_id, frequency, category, data_item, quantity, units, row_hash
+     鏍锋湰: {'product': 'M.E. Milk-fat basis, monthly', 'year': '2011', 'period': 'January', 'timeperiod_id': '1', 'frequency': 'Monthly', 'category': 'Supply', 'data_item': 'Beginning stocks', 'quantity': '10053.02'}
+
+  馃搵 usda_dairy_product_supply (13,937 琛?
+     鍒? table, year, period, timeperiod_id, frequency, product, category, data_item, quantity, units, row_hash
+     鏍锋湰: {'table': 'Amer cheese, monthly', 'year': '2011', 'period': 'January', 'timeperiod_id': '1', 'frequency': 'Monthly', 'product': 'American Style Cheese', 'category': 'Supply', 'data_item': 'Beginning cold-storage stocks'}
+
+  馃搵 usda_dairy_situation (576 琛?
+     鍒? year, period, timeperiod_id, frequency, category, data_item, value, unit, row_hash
+     鏍锋湰: {'year': '2024', 'period': 'Annual', 'timeperiod_id': '17', 'frequency': 'Annual', 'category': 'Consumer Price Indexes', 'data_item': 'All food', 'value': '2.26', 'unit': 'Year-over-year percent change'}
+
+  馃搵 usda_feeder_supply (242 琛?
+     鍒? attribute_desc, unit_desc, year_id, amount, row_hash
+     鏍锋湰: {'attribute_desc': 'On farms Jan 1: Calves under 500 lbs', 'unit_desc': '1,000 head', 'year_id': '2017', 'amount': '14356.3', 'row_hash': '194b5420c399bbd53f9b214dd8cbabda'}
+
+  馃搵 usda_heifers_herd (345 琛?
+     鍒? commodity_desc, table_name, attribute_desc, unit_desc, year_id, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Cattle', 'table_name': 'Total heifers entering cow herd', 'attribute_desc': 'Jan 1 cow inventory', 'unit_desc': '1,000 head', 'year_id': '2017', 'amount': '40539.2', 'row_hash': 'b2429babd1c335254d226855547d4f72'}
+
+  馃搵 usda_livestock_prices (4,460 琛?
+     鍒? commodity_desc, geography_desc, attribute_desc, unit_desc, year_id, month_id, month_desc, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Cattle', 'geography_desc': 'Texas/Oklahoma/New Mexico', 'attribute_desc': 'Steers 35-65 percent Choice', 'unit_desc': 'Dollars per hundredweight', 'year_id': '2026', 'month_id': '6', 'month_desc': 'June', 'amount': '256.5'}
+
+  馃搵 usda_livestock_slaughter (434 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '1', 'row_type': 't', 'value': 'Commercial Red Meat Production 鈥?United States', 'row_hash': '6aa7498cdfe6e42ddaea1dbbfacff672'}
+
+  馃搵 usda_lmprs_prices (288 琛?
+     鍒? id, report_type, report_begin_date, report_end_date, price_dollars_per_cwt, inserted_at
+     鏍锋湰: {'id': '2', 'report_type': 'Steer 1400-1500 negotiated', 'report_begin_date': '2020-01-01', 'report_end_date': 'NULL', 'price_dollars_per_cwt': '168.29', 'inserted_at': '2026-08-01 03:23:01'}
+
+  馃搵 usda_meat_stats (73,554 琛?
+     鍒? commodity_desc, attribute_desc, table_name, unit_desc, year_id, timeperiod_id, timeperiod_desc, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Beef', 'attribute_desc': 'Cold storage', 'table_name': 'Red meat and poultry beginning cold storage stocks', 'unit_desc': 'million pounds', 'year_id': '1917', 'timeperiod_id': '2', 'timeperiod_desc': 'Feb-1917', 'amount': '190.909'}
+
+  馃搵 usda_meat_supply (28,097 琛?
+     鍒? commodity_desc, attribute_desc, unit_desc, year_id, timeperiod_id, timeperiod_desc, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Beef', 'attribute_desc': 'Commercial Production', 'unit_desc': 'Million pounds', 'year_id': '1989', 'timeperiod_id': '13', 'timeperiod_desc': 'Q1 Jan-Mar', 'amount': '5530', 'row_hash': 'c934e81006d8d2af62b730ce85eab711'}
+
+  馃搵 usda_slaughter_avg_dressed_weight (46 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '7', 'row_type': 'd', 'value': 'Alabama', 'row_hash': '1aa2ef39c0c1fd19593e37d2f0dfac24'}
+
+  馃搵 usda_slaughter_avg_live_weight (46 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '6', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'f937999399d5d275a551ed4f2475e16c'}
+
+  馃搵 usda_slaughter_calves_commercial (6 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '2', 'row_type': 'd', 'value': 'Beef', 'row_hash': '3adc3d04eee78524d6ca27080110519a'}
+
+  馃搵 usda_slaughter_cattle_commercial (6 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '1', 'row_type': 'd', 'value': 'Beef', 'row_hash': 'b1815b153c06aadbccf30def4582fba5'}
+
+  馃搵 usda_slaughter_cattle_fi (12 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '3', 'row_type': 'd', 'value': 'Cattle', 'row_hash': 'b3dfa7e49099f3fe946bb59716c57cb7'}
+
+  馃搵 usda_slaughter_hogs_fi (46 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '4', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'a642549cf6a44aad6c626032393f5725'}
+
+  馃搵 usda_slaughter_pct_change (12 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '11', 'row_type': 'd', 'value': '1', 'row_hash': '54b4a46d94aa565da02a64565b881b33'}
+
+  馃搵 usda_slaughter_red_meat_comm (12 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '10', 'row_type': 'd', 'value': '1', 'row_hash': '4672710331750d76c85e018e7df8506e'}
+
+  馃搵 usda_slaughter_red_meat_prod (46 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '8', 'row_type': 'd', 'value': 'Alabama', 'row_hash': 'c5c84344899939f5254666ca91d1335c'}
+
+  馃搵 usda_slaughter_red_meat_prod_state (21 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '9', 'row_type': 'd', 'value': 'Cattle', 'row_hash': '817d6647c1d953f5cfbf3752c1076abb'}
+
+  馃搵 usda_slaughter_sheep_fi (46 琛?
+     鍒? table_id, row_type, value, row_hash
+     鏍锋湰: {'table_id': '5', 'row_type': 'd', 'value': 'Alabama', 'row_hash': '58a42c62a3a4101b8ab3cc929971e15b'}
+
+  馃搵 usda_weekly_meat_production (5 琛?
+     鍒? id, crawled_at, week_ending, report_date, beef_million_lbs, pork_million_lbs, red_meat_total_million_lbs, raw_report, cattle_slaughter_head
+     鏍锋湰: {'id': '6', 'crawled_at': '2026-08-01T01:09:11.026384', 'week_ending': '18-Jul-26', 'report_date': 'Jul 24, 2026', 'beef_million_lbs': '464.5', 'pork_million_lbs': '493.7', 'red_meat_total_million_lbs': '961.4', 'raw_report': 'NULL'}
+
+  馃搵 usda_wholesale_prices (7,013 琛?
+     鍒? commodity_desc, geography_desc, attribute_desc, unit_desc, year_id, month_id, month_desc, amount, row_hash
+     鏍锋湰: {'commodity_desc': 'Beef', 'geography_desc': 'Central U.S.', 'attribute_desc': 'Boxed beef cutout Choice 1-3, 600 - 900 pounds', 'unit_desc': 'Dollars per hundredweight', 'year_id': '2026', 'month_id': '6', 'month_desc': 'June', 'amount': '394.5'}

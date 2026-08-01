@@ -39,29 +39,39 @@ logger = logging.getLogger(__name__)
 
 LMR_BASE_URL: str = "https://mpr.datamart.ams.usda.gov/services/v1.1/reports"
 
-# 报告配置：slug → 表名映射
+# 报告配置：slug_id → 表名映射
+# USDA 已从旧 LM_CTxxx slug 迁移到数字 slug_id（约 2025-12 之后）
+# 旧 slug 返回 "Invalid slug id"
 LMR_REPORTS: list[dict[str, str]] = [
     {
-        "slug": "LM_CT100",
+        "slug": "2466",   # 原 LM_CT100
         "table": "ams_lmr_cattle_prices",
         "desc": "5 Area Daily Direct Slaughter Cattle - Negotiated (活牛直接交易-议价)",
     },
     {
-        "slug": "LM_CT154",
+        "slug": "2481",   # 原 LM_CT154
         "table": "ams_lmr_cattle_prices",
         "desc": "National Weekly Direct Slaughter Cattle - Prior Week (上周直接交易汇总)",
     },
     {
-        "slug": "LM_CT155",
+        "slug": "2482",   # 原 LM_CT155
         "table": "ams_lmr_cattle_prices",
         "desc": "National Weekly Direct Slaughter Cattle - Formulated & Forward (公式/远期合同)",
     },
     {
-        "slug": "LM_CT106",
+        "slug": "2656",   # 原 LM_CT106
+        "table": "ams_lmr_cattle_prices",
+        "desc": "National Daily Slaughter Cattle - Committed & Delivered (日度活牛履约数据)",
+    },
+    {
+        "slug": "2461",   # LM_XB459
         "table": "ams_lmr_boxed_beef",
-        "desc": "National Weekly Boxed Beef Cutout (箱装牛肉切块价格)",
+        "desc": "National Weekly Boxed Beef Cutout & Boxed Beef Cuts - Negotiated Sales (箱装牛肉切块价格)",
     },
 ]
+
+# allSections=true 需要 lastReports 或 q= 参数，否则返回错误
+LMR_LAST_REPORTS: int = 365
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -231,29 +241,47 @@ async def _fetch_single_lmr_report(
 ) -> tuple[int, int, int]:
     """拉取单个 LMR 报告数据并写入 DB。
 
-    使用 allSections=true 参数获取完整结构化数据。
+    使用 allSections=true + lastReports=N 参数获取完整结构化数据。
+    USDA API 在 2025-12 后迁移到数字 slug_id，响应格式也变为顶层 list。
     """
     url: str = f"{LMR_BASE_URL}/{slug}"
-    params: dict[str, str] = {"allSections": "true"}
+    params: dict[str, str | int] = {
+        "allSections": "true",
+        "lastReports": LMR_LAST_REPORTS,
+    }
 
     async with session.get(url, params=params, proxy=proxy_url) as resp:
         if resp.status != 200:
             logger.warning("LMR %s: HTTP %d", slug, resp.status)
             return 0, 0, 1
 
-        data: dict[str, Any] = await resp.json()
+        data: Any = await resp.json()
 
     inserted: int = 0
     skipped: int = 0
     errors: int = 0
 
-    # LMR API 返回格式: {"results": [...], ...} 或 {"reportSections": [...]}
-    results: list[dict[str, Any]] = data.get("results", [])
-    if not results:
-        # 尝试 reportSections 格式
-        sections = data.get("reportSections", [])
-        for section in sections:
-            results.extend(section.get("results", []))
+    # LMR API 返回格式已变更（2025-12 后）：
+    # 新格式: [{"reportSection": "Summary", "results": [...]}, {"reportSection": "Detail", "results": [...]}, ...]
+    # 旧格式: {"results": [...], ...} 或 {"reportSections": [...]}
+    results: list[dict[str, Any]] = []
+
+    if isinstance(data, list):
+        # 新格式：顶层是 list，每个元素是 section dict
+        for section in data:
+            if isinstance(section, dict):
+                section_results = section.get("results", [])
+                if isinstance(section_results, list):
+                    results.extend(section_results)
+    elif isinstance(data, dict):
+        # 旧格式兼容
+        direct_results = data.get("results", [])
+        if direct_results:
+            results = direct_results
+        else:
+            sections = data.get("reportSections", [])
+            for section in sections:
+                results.extend(section.get("results", []))
 
     if not results:
         logger.debug("LMR %s: no results found in response", slug)
@@ -298,16 +326,54 @@ def _insert_cattle_price(
     item: dict[str, Any],
     slug: str,
 ) -> None:
-    """插入一条活牛价格记录。"""
-    report_date: str = _safe_str(item.get("report_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
+    """插入一条活牛价格记录。
+
+    适配 USDA AMS API 2025-12 后新字段名：
+    - 旧字段: category, quality_grade, weight_range, trade_type, price_dollars_per_cwt
+    - 新字段: class_description, grade_description, weight_range_low/high/avg,
+              selling_basis_description, weighted_avg_price
+
+    同时兼容旧格式字段名（以旧字段为 fallback）。
+    report_date 从 MM/DD/YYYY 转为 YYYY-MM-DD。
+    """
+    report_date: str = _normalize_date(_safe_str(item.get("report_date", "")))
+    report_end_date: str = _normalize_date(_safe_str(item.get("report_end_date", "")))
     published_at: str = _safe_str(item.get("published_at", ""))
-    category: str = _safe_str(item.get("category", "") or item.get("cattle_type", ""))
-    quality_grade: str = _safe_str(item.get("quality_grade", "") or item.get("grade", ""))
-    weight_range: str = _safe_str(item.get("weight_range", "") or item.get("weight", ""))
-    trade_type: str = _safe_str(item.get("trade_type", "") or item.get("purchase_type", ""))
+
+    # 新 API 字段 → 旧 DB 字段映射（新字段优先，旧字段 fallback）
+    category: str = _safe_str(
+        item.get("class_description", "")
+        or item.get("category", "")
+        or item.get("cattle_type", "")
+    )
+    quality_grade: str = _safe_str(
+        item.get("grade_description", "")
+        or item.get("quality_grade", "")
+        or item.get("grade", "")
+    )
+    # weight_range: 新 API 拆分为 low/high/avg，拼接为 "low-high (avg avg)"
+    weight_low = _safe_float(item.get("weight_range_low"))
+    weight_high = _safe_float(item.get("weight_range_high"))
+    weight_avg = _safe_float(item.get("weight_range_avg"))
+    if weight_low is not None and weight_high is not None:
+        if weight_avg is not None:
+            weight_range = f"{int(weight_low)}-{int(weight_high)} (avg {int(weight_avg)})"
+        else:
+            weight_range = f"{int(weight_low)}-{int(weight_high)}"
+    else:
+        weight_range = _safe_str(item.get("weight_range", "") or item.get("weight", ""))
+    trade_type: str = _safe_str(
+        item.get("selling_basis_description", "")
+        or item.get("trade_type", "")
+        or item.get("purchase_type", "")
+    )
     price_type: str = _safe_str(item.get("price_type", "weighted_avg"))
-    price: float | None = _safe_float(item.get("price_dollars_per_cwt") or item.get("price"))
+    # 新 API: weighted_avg_price，旧 API: price_dollars_per_cwt / price
+    price: float | None = _safe_float(
+        item.get("weighted_avg_price")
+        or item.get("price_dollars_per_cwt")
+        or item.get("price")
+    )
     head_count: int = _safe_int(item.get("head_count", 0))
     avg_weight: float | None = _safe_float(item.get("avg_weight_lbs") or item.get("avg_weight"))
     avg_dress: float | None = _safe_float(item.get("avg_dress_pct") or item.get("dress_pct"))
@@ -332,7 +398,6 @@ def _insert_cattle_price(
 
     # 同步映射到 usda_lmprs_prices 表（供 usda_market_price_db.py 查询层使用）
     if price is not None:
-        # 构建 report_type：category + quality_grade + weight_range + trade_type
         parts = [p for p in (category, quality_grade, weight_range, trade_type) if p]
         report_type = " ".join(parts) if parts else slug
         _insert_lmprs_price(conn, report_type, report_date, report_end_date, price)
@@ -367,15 +432,41 @@ def _insert_boxed_beef(
     item: dict[str, Any],
     slug: str,
 ) -> None:
-    """插入一条箱装牛肉切块价格记录。"""
-    report_date: str = _safe_str(item.get("report_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
+    """插入一条箱装牛肉切块价格记录。
+
+    适配 USDA AMS API 2025-12 后新字段名：
+    - 新 API slug 2461 (LM_XB459): National Weekly Boxed Beef Cutout & Boxed Beef Cuts
+    - 新字段: cutout_name (或 cutout_description), quality_grade (或 grade_description),
+              cut_type (或 primal), price_dollars_per_cwt (或 weighted_avg_price)
+
+    同时兼容旧格式字段名（以旧字段为 fallback）。
+    report_date 从 MM/DD/YYYY 转为 YYYY-MM-DD。
+    """
+    report_date: str = _normalize_date(_safe_str(item.get("report_date", "")))
+    report_end_date: str = _normalize_date(_safe_str(item.get("report_end_date", "")))
     published_at: str = _safe_str(item.get("published_at", ""))
-    cutout_name: str = _safe_str(item.get("cutout_name", "") or item.get("cutout", ""))
-    quality_grade: str = _safe_str(item.get("quality_grade", "") or item.get("grade", ""))
-    cut_type: str = _safe_str(item.get("cut_type", "") or item.get("primal", ""))
+    cutout_name: str = _safe_str(
+        item.get("cutout_name", "")
+        or item.get("cutout_description", "")
+        or item.get("cutout", "")
+    )
+    quality_grade: str = _safe_str(
+        item.get("quality_grade", "")
+        or item.get("grade_description", "")
+        or item.get("grade", "")
+    )
+    cut_type: str = _safe_str(
+        item.get("cut_type", "")
+        or item.get("primal", "")
+        or item.get("cut_type_description", "")
+    )
     price_type: str = _safe_str(item.get("price_type", "cutout_value"))
-    price: float | None = _safe_float(item.get("price_dollars_per_cwt") or item.get("price"))
+    # 新 API: weighted_avg_price，旧 API: price_dollars_per_cwt / price
+    price: float | None = _safe_float(
+        item.get("price_dollars_per_cwt")
+        or item.get("weighted_avg_price")
+        or item.get("price")
+    )
     load_count: int = _safe_int(item.get("load_count", 0))
     change_prev_week: float | None = _safe_float(item.get("change_prev_week"))
     change_prev_year: float | None = _safe_float(item.get("change_prev_year"))
@@ -401,6 +492,30 @@ def _insert_boxed_beef(
 
 
 # ━━━ 辅助函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _normalize_date(val: str) -> str:
+    """将 MM/DD/YYYY 格式转换为 YYYY-MM-DD，兼容已有 YYYY-MM-DD 格式。
+
+    新 API 返回 MM/DD/YYYY（如 "01/15/2026"），
+    DB 期望 YYYY-MM-DD（如 "2026-01-15"）。
+    """
+    if not val:
+        return ""
+    # 已是 YYYY-MM-DD 格式
+    if len(val) == 10 and val[4] == "-":
+        return val
+    # 尝试解析 MM/DD/YYYY
+    parts = val.split("/")
+    if len(parts) == 3:
+        try:
+            month, day, year = parts
+            return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
+        except (ValueError, TypeError):
+            pass
+    # 无法识别格式，原样返回
+    logger.debug("_normalize_date: unrecognized date format: %r", val)
+    return val
 
 
 def _safe_str(val: Any) -> str:

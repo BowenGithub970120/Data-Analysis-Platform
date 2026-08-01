@@ -170,15 +170,17 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
                 return {"inserted": 0, "skipped": 1, "errors": 0}
 
         # 确定请求年份：使用最新数据年份到当前年份（而非硬编码 "2024"）
+        # Comtrade API 不支持逗号分隔的多年份参数（"2024,2026" 会被 URL-encode 为 %2C），
+        # 必须逐年份独立请求后合并结果。
         current_year = datetime.now().year
-        request_year = str(current_year)
+        request_years: list[str] = [str(current_year)]
         if not full_refresh:
             last_trade_date = get_last_date(conn, "fas_gats_beef_trade", "date")
             if last_trade_date:
                 try:
                     last_year_val = int(last_trade_date[:4])
                     if last_year_val < current_year:
-                        request_year = f"{last_year_val},{current_year}"
+                        request_years = [str(y) for y in range(last_year_val, current_year + 1)]
                 except (ValueError, TypeError):
                     pass
 
@@ -204,49 +206,51 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
 
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             if not use_comtrade and api_key:
-                # 方案1: USDA FAS GATS API
+                # 方案1: USDA FAS GATS API（逐年份循环请求）
                 headers["X-API-Key"] = api_key
                 for reporter, partner in BEEF_TRADE_FLOWS:
                     for hs_code, hs_desc in BEEF_HS_CODES.items():
+                        for year in request_years:
+                            try:
+                                inserted, skipped, errors = await _fetch_fas_single_flow(
+                                    session=session,
+                                    reporter=reporter,
+                                    partner=partner,
+                                    hs_code=hs_code,
+                                    hs_desc=hs_desc,
+                                    conn=conn,
+                                    year=year,
+                                )
+                                total_inserted += inserted
+                                total_skipped += skipped
+                                total_errors += errors
+                            except Exception as exc:
+                                logger.warning("GATS %s→%s HS%s Y%s: %s", reporter, partner, hs_code, year, exc)
+                                total_errors += 1
+            else:
+                # 方案2: UN Comtrade 公开 API 降级（批量 HS 编码，逐年份循环请求）
+                all_hs_codes = ",".join(BEEF_HS_CODES.keys())
+                for reporter, partner in BEEF_TRADE_FLOWS:
+                    for year in request_years:
                         try:
-                            inserted, skipped, errors = await _fetch_fas_single_flow(
+                            inserted, skipped, errors = await _fetch_comtrade_flow(
                                 session=session,
                                 reporter=reporter,
                                 partner=partner,
-                                hs_code=hs_code,
-                                hs_desc=hs_desc,
+                                hs_code=all_hs_codes,
+                                hs_desc=BEEF_HS_CODES,
                                 conn=conn,
-                                year=request_year,
+                                proxy_url=proxy_url,
+                                year=year,
                             )
                             total_inserted += inserted
                             total_skipped += skipped
                             total_errors += errors
                         except Exception as exc:
-                            logger.warning("GATS %s→%s HS%s: %s", reporter, partner, hs_code, exc)
+                            logger.debug("Comtrade %s→%s Y%s: %s", reporter, partner, year, exc)
                             total_errors += 1
-            else:
-                # 方案2: UN Comtrade 公开 API 降级（批量 HS 编码，每流向一次请求）
-                all_hs_codes = ",".join(BEEF_HS_CODES.keys())
-                for reporter, partner in BEEF_TRADE_FLOWS:
-                    try:
-                        inserted, skipped, errors = await _fetch_comtrade_flow(
-                            session=session,
-                            reporter=reporter,
-                            partner=partner,
-                            hs_code=all_hs_codes,
-                            hs_desc=BEEF_HS_CODES,
-                            conn=conn,
-                            proxy_url=proxy_url,
-                            year=request_year,
-                        )
-                        total_inserted += inserted
-                        total_skipped += skipped
-                        total_errors += errors
-                    except Exception as exc:
-                        logger.debug("Comtrade %s→%s: %s", reporter, partner, exc)
-                        total_errors += 1
-                    # Comtrade preview 限流 ~5 req/min，每次请求后等待 13s
-                    await asyncio.sleep(13)
+                        # Comtrade preview 限流 ~5 req/min，每次请求后等待 13s
+                        await asyncio.sleep(13)
 
         # 记录获取元数据
         try:

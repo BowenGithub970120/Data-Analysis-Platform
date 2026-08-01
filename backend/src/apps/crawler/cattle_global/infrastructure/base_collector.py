@@ -348,7 +348,13 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             # ━━━ 数据清洗（P1-5：从 data-cleaner.ts 迁移到后端）━━━━
             # 在 adapter 写入源 DB 后、更新 checkpoint 前执行清洗。
             # 清洗规则定义在 infrastructure/shared/data_cleaner.py。
-            # 清洗在事务中执行，与 checkpoint 更新保持原子性。
+            #
+            # P1-12: 清洗 + checkpoint 在同一 sqlite3 事务中原子提交。
+            # 如果 checkpoint 写入失败，整个事务回滚，清洗操作也一并撤销。
+            new_key: str | None = None
+            row_count: int = 0
+            safe_table = self._safe_table_name(table_name)
+
             src_conn.execute("BEGIN")
             try:
                 cleaned_count = self._clean_source_table(src_conn, table_name)
@@ -374,40 +380,87 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                         cleaned_count,
                         table_name,
                     )
-                # 清洗成功 → 提交清洗事务，确保 checkpoint 更新前数据已持久化
+
+                # 读取最新数据以确定增量位置
+                safe_inc_col = self._safe_identifier(inc_col, fallback="date")
+                if safe_inc_col != inc_col:
+                    logger.warning(
+                        "%s: inc_col '%s' failed identifier validation, falling back to 'date'",
+                        self.source_name,
+                        inc_col,
+                    )
+
+                row = src_conn.execute(
+                    f'SELECT "{safe_inc_col}" FROM "{safe_table}" ORDER BY "{safe_inc_col}" DESC LIMIT 1'
+                ).fetchone()
+
+                if row is not None and row[0] is not None:
+                    new_key = str(row[0])
+                    # 获取总行数
+                    count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
+                    row_count = count_row[0] if count_row else 0
+
+                # ━━━ P1-12: Checkpoint 写入源 DB 事务内 ━━━
+                # 在清洗事务中原子写入 checkpoint，
+                # 确保清洗成功 ↔ checkpoint 更新 原子化。
+                if new_key is not None:
+                    self._upsert_checkpoint_in_src_db(src_conn, self.source_name, table_name, new_key, row_count)
+
+                # ── 数据时效性检查 ──
+                # 采集完成后检查各表最新日期，滞后超过阈值时发出明确告警
+                # 用于区分"上游无新数据"vs"采集器失败"两种状态
+                _staleness_warned = False
+                try:
+                    max_date_row = src_conn.execute(
+                        f'SELECT MAX("{self._incremental_column}") FROM "{safe_table}"'
+                    ).fetchone()
+                    if max_date_row and max_date_row[0]:
+                        max_date_str = str(max_date_row[0])[:10]  # YYYY-MM-DD
+                        try:
+                            from datetime import datetime as _dt
+
+                            max_dt = _dt.strptime(max_date_str, "%Y-%m-%d")
+                            now = _dt.now()
+                            months_behind = (now.year - max_dt.year) * 12 + (now.month - max_dt.month)
+                            if months_behind >= 6:
+                                logger.warning(
+                                    "STALENESS: %s.%s — latest date %s (%d months behind). "
+                                    "This may indicate upstream data not yet published or collector failure.",
+                                    self.source_name,
+                                    table_name,
+                                    max_date_str,
+                                    months_behind,
+                                )
+                                _staleness_warned = True
+                            elif months_behind >= 3:
+                                logger.info(
+                                    "STALENESS: %s.%s — latest date %s (%d months behind, monitoring)",
+                                    self.source_name,
+                                    table_name,
+                                    max_date_str,
+                                    months_behind,
+                                )
+                        except (ValueError, TypeError):
+                            pass
+                except Exception:
+                    pass  # 时效性检查失败不影响主流程
+
+                # 清洗 + checkpoint 一起原子提交
                 src_conn.commit()
+
             except Exception:
                 src_conn.rollback()
                 raise
 
-            # 读取最新数据以确定增量位置
-            safe_inc_col = self._safe_identifier(inc_col, fallback="date")
-            safe_table = self._safe_table_name(table_name)
-            if safe_inc_col != inc_col:
-                logger.warning(
-                    "%s: inc_col '%s' failed identifier validation, falling back to 'date'",
-                    self.source_name,
-                    inc_col,
-                )
-
-            row = src_conn.execute(
-                f'SELECT "{safe_inc_col}" FROM "{safe_table}" ORDER BY "{safe_inc_col}" DESC LIMIT 1'
-            ).fetchone()
-
-            new_key: str | None = None
-            row_count: int = 0
-            if row is not None and row[0] is not None:
-                new_key = str(row[0])
-                # 获取总行数
-                count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
-                row_count = count_row[0] if count_row else 0
-
         finally:
             src_conn.close()
 
-        # 更新 checkpoint
+        # ━━━ P1-12: Checkpoint 双写 —— 同步到 unified.db ━━━
+        # 源 DB 的 crawl_checkpoint 已在事务中原子提交（上面）。
+        # 这里同步一份到 unified.db 供 API 查询使用，非事务关键路径。
+        # 如果 unified.db 写入失败，不影响采集结果（源 DB checkpoint 已生效）。
         if new_key is not None:
-            await self.save_checkpoint(
+            await self._save_checkpoint_with_retry(
                 table_name,
                 last_key=new_key,
                 total_rows=row_count,
@@ -416,7 +469,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         # 计算实际新增行数（与 checkpoint 中的上次行数对比）
         rows_added = 0
         if checkpoint is not None and checkpoint.total_rows > 0:
-            rows_added = max(0, row_count - checkpoint.total_rows)
+            # P1-12: 允许负值，防止外部数据清理导致 rows_added 始终为 0
+            rows_added = row_count - checkpoint.total_rows
         elif new_key is not None:
             rows_added = row_count  # 首次采集，全部算新增
 
@@ -648,6 +702,105 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             orm.total_rows,
             last_key,
         )
+
+    # ━━━ P1-12: 源 DB 内 Checkpoint 原子写入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    @staticmethod
+    def _upsert_checkpoint_in_src_db(
+        src_conn: sqlite3.Connection,
+        source_name: str,
+        table_name: str,
+        last_key: str,
+        total_rows: int,
+    ) -> None:
+        """在源 DB 的当前事务中原子写入 crawl_checkpoint。
+
+        此方法在 _collect_table 的清洗事务内调用，
+        确保 checkpoint 与数据清洗在同一 sqlite3 事务中原子提交。
+
+        Args:
+            src_conn: 源 DB 的 sqlite3 连接（已在事务中）
+            source_name: 数据源名称
+            table_name: 表名
+            last_key: 最新增量键值
+            total_rows: 源 DB 当前总行数
+        """
+        # 确保 crawl_checkpoint 表存在
+        src_conn.execute(
+            """CREATE TABLE IF NOT EXISTS crawl_checkpoint (
+                source_name TEXT NOT NULL,
+                table_name  TEXT NOT NULL,
+                last_key    TEXT,
+                last_fetched TEXT NOT NULL,
+                total_rows  INTEGER NOT NULL DEFAULT 0,
+                extra_state TEXT,
+                incremental_column TEXT DEFAULT 'date',
+                PRIMARY KEY (source_name, table_name)
+            )"""
+        )
+        now_iso = datetime.now(timezone.utc).isoformat()
+        src_conn.execute(
+            """INSERT INTO crawl_checkpoint
+               (source_name, table_name, last_key, last_fetched, total_rows)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(source_name, table_name) DO UPDATE SET
+               last_key = excluded.last_key,
+               last_fetched = excluded.last_fetched,
+               total_rows = excluded.total_rows""",
+            (source_name, table_name, last_key, now_iso, total_rows),
+        )
+
+    async def _save_checkpoint_with_retry(
+        self,
+        table_name: str,
+        last_key: str,
+        total_rows: int,
+        max_retries: int = 3,
+    ) -> None:
+        """带重试的 checkpoint 持久化（写入 unified.db）。
+
+        P1-12: save_checkpoint 失败时不应静默丢失。
+        最多重试 max_retries 次，使用 exponential backoff（1s/2s/4s）。
+        所有重试失败后记录错误日志但不抛异常（源 DB checkpoint 已生效）。
+
+        Args:
+            table_name: 表名
+            last_key: 最新增量键值
+            total_rows: 源 DB 当前总行数
+            max_retries: 最大重试次数（默认 3）
+        """
+        import asyncio as _asyncio
+
+        for attempt in range(1, max_retries + 1):
+            try:
+                await self.save_checkpoint(
+                    table_name,
+                    last_key=last_key,
+                    total_rows=total_rows,
+                )
+                return  # 成功
+            except Exception as exc:
+                pass
+                if attempt < max_retries:
+                    delay = 2 ** (attempt - 1)  # 1s, 2s, 4s
+                    logger.warning(
+                        "%s: save_checkpoint attempt %d/%d failed (%s), retrying in %ds...",
+                        self.source_name,
+                        attempt,
+                        max_retries,
+                        exc,
+                        delay,
+                    )
+                    await _asyncio.sleep(delay)
+                else:
+                    logger.error(
+                        "%s: save_checkpoint failed after %d retries for table '%s': %s. "
+                        "Source DB checkpoint is already committed; unified.db is out of sync.",
+                        self.source_name,
+                        max_retries,
+                        table_name,
+                        exc,
+                    )
 
     # ━━━ Checkpoint 处理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
