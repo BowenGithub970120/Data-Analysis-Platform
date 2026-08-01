@@ -555,8 +555,8 @@ async def _fetch_estat_stats_list(
     Returns:
         (found_price_stats_ids, inserted, skipped, errors)
     """
-    if app_id == _DEFAULT_APP_ID:
-        logger.info("Japan e-Stat: using default appId, skipping stats list search")
+    if app_id == _DEFAULT_APP_ID and _os.environ.get("ESTAT_SKIP_DEFAULT"):
+        logger.info("Japan e-Stat: ESTAT_SKIP_DEFAULT set, skipping stats list search")
         return [], 0, 0, 0
 
     inserted, skipped, errors = 0, 0, 0
@@ -699,7 +699,7 @@ async def _fetch_estat_stats_data(
     Returns:
         (inserted, skipped, errors)
     """
-    if app_id == _DEFAULT_APP_ID:
+    if app_id == _DEFAULT_APP_ID and _os.environ.get("ESTAT_SKIP_DEFAULT"):
         return 0, 0, 0
 
     stats_id: str = stats_info["id"]
