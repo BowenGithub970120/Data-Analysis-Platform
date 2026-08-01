@@ -15,6 +15,7 @@ import asyncio
 import json
 import logging
 import os as _os
+import re as _re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -47,8 +48,13 @@ _STATS_FIELD: str = "04"
 _STATS_CODE: str = "00500"
 
 # ── 日本年号 → 西历转换 ──────────────────────────────────────────────
-import re as _re
 
+# base_year = 年号开始西历年份 - 1（因为"元"年映射为 1）
+# 令和N年 = 2018 + N（令和元年=2019, 令和6年=2024）
+# 平成N年 = 1988 + N（平成元年=1989, 平成30年=2018）
+# 昭和N年 = 1925 + N（昭和元年=1926, 昭和64年=1989）
+# 大正N年 = 1911 + N（大正元年=1912, 大正15年=1926）
+# 明治N年 = 1867 + N（明治元年=1868, 明治45年=1912）
 _ERA_PATTERNS: list[tuple[str, int]] = [
     (r"令和(\d+)年?", 2018),
     (r"平成(\d+)年?", 1988),
@@ -273,6 +279,53 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
     },
 
     # ════════════════════════════════════════════════════════════════
+    # R5/R6 全国汇总屠宰+生产（都道府県別と畜頭数及びと畜場数）
+    # cat01 混合 5年次+47都道府県, cat02 为 牛合計/成牛_計/和牛…22类
+    # 与长期累年表(0003368795)结构相同，只是 time/area 合并为 cat01
+    #
+    # NOTE: R5和R6的覆盖范围有重叠（令和2～5年），R6在列表中排在R5后面，
+    # 因此R6的数据会覆盖R5。这是预期行为——以最新年度报告的数据为准。
+    # ON CONFLICT DO UPDATE 保证幂等性，重复运行不会产生重复数据。
+    # ════════════════════════════════════════════════════════════════
+
+    # R5: と畜頭数 (cat01=令和1~5+47都道府県, cat02=22类)
+    {
+        "id": "0002111088",
+        "name": "Cattle Slaughter R5 (national by prefecture)",
+        "name_ja": "畜産物流通調査 確報 令和５年（と畜頭数）",
+        "category": "slaughter",
+        "dim_type": "cat01_mixed_year_area",
+        "desc": "都道府県別と畜頭数 令和1～5年 牛種別",
+    },
+    # R5: 枝肉生産量 (同表 cat02=枝肉総生産量)
+    {
+        "id": "0002111089",
+        "name": "Beef Production R5 (national by prefecture)",
+        "name_ja": "畜産物流通調査 確報 令和５年（枝肉生産量）",
+        "category": "production",
+        "dim_type": "cat01_mixed_year_area",
+        "desc": "都道府県別枝肉生産量 令和1～5年 牛種別",
+    },
+    # R6: と畜頭数 (与R5重叠令和2～5年，R6值优先)
+    {
+        "id": "0004037197",
+        "name": "Cattle Slaughter R6 (national by prefecture)",
+        "name_ja": "畜産物流通調査 確報 令和６年（と畜頭数）",
+        "category": "slaughter",
+        "dim_type": "cat01_mixed_year_area",
+        "desc": "都道府県別と畜頭数 令和2～6年 牛種別",
+    },
+    # R6: 枝肉生産量 (与R5重叠令和2～5年，R6值优先)
+    {
+        "id": "0004037198",
+        "name": "Beef Production R6 (national by prefecture)",
+        "name_ja": "畜産物流通調査 確報 令和６年（枝肉生産量）",
+        "category": "production",
+        "dim_type": "cat01_mixed_year_area",
+        "desc": "都道府県別枝肉生産量 令和2～6年 牛種別",
+    },
+
+    # ════════════════════════════════════════════════════════════════
     # 存栏统计（Inventory）
     # ════════════════════════════════════════════════════════════════
 
@@ -280,11 +333,31 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
     # 维度: cat01(年次 65类 昭和35~令和5) × cat02(飼養戸数・頭数 31类)
     {
         "id": "0002115803",
-        "name": "Cattle Inventory Statistics",
+        "name": "Cattle Inventory Statistics R5",
         "name_ja": "畜産統計調査 確報 令和５年",
         "category": "inventory",
         "dim_type": "cat01_cat02",
         "desc": "肉用牛 飼養戸数・頭数（全国）昭和35年～令和５年（1960-2023）",
+    },
+    # 畜産統計調査 確報 令和６年 — R6 存栏统计
+    # 维度: cat01(地域 62类: 全国/北海道/都府県…) × cat02(指標 77类)
+    # 年份从表标题提取（令和６年=2024）
+    {
+        "id": "0004041844",
+        "name": "Cattle Inventory Statistics R6",
+        "name_ja": "畜産統計調査 確報 令和６年",
+        "category": "inventory",
+        "dim_type": "cat01_area_cat02",
+        "desc": "肉用牛 飼養戸数・頭数 令和６年（2024）",
+    },
+    # 畜産統計調査 確報 令和７年 — R7 存栏统计
+    {
+        "id": "0004047181",
+        "name": "Cattle Inventory Statistics R7",
+        "name_ja": "畜産統計調査 確報 令和７年",
+        "category": "inventory",
+        "dim_type": "cat01_area_cat02",
+        "desc": "肉用牛 飼養戸数・頭数 令和７年（2025）",
     },
 ]
 
@@ -1035,6 +1108,51 @@ def _upsert_estat_row(
         )
         return True
 
+    # ── dim_type = cat01_mixed_year_area: R5/R6 全国汇总（cat01混合年份+地域） ──
+    # cat01: ["令和元年","令和２年",...,"令和５年","北海道","青森",...,"沖縄"]
+    # cat02: ["豚","牛合計","成牛_計",...]  — 与长期累年表(0003368795) cat01 结构相同
+    elif dim_type == "cat01_mixed_year_area":
+        cat01_name = row.get("cat01_name", row.get("cat01", ""))
+        cat02_name = row.get("cat02_name", row.get("cat02", ""))
+
+        # 过滤: cat01 必须是年份（不是都道府県名）
+        year = _parse_japanese_era(cat01_name)
+        if not year:
+            return False  # 跳过地域行（都道府県）
+        date = f"{year}-01-01"
+        if last_date and date <= last_date:
+            return False
+
+        # 过滤: cat02 只保留牛相关
+        skip_keywords = ["豚", "羊", "馬", "やぎ", "めん羊"]
+        if any(k in cat02_name for k in skip_keywords):
+            return False
+        if "牛" not in cat02_name and "と畜場数" not in cat02_name:
+            return False
+
+        if category == "slaughter":
+            if unit == "場":
+                return False
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, head_count)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    head_count=excluded.head_count""",
+                (date, "全国", cat02_name, int(val)),
+            )
+            return True
+        elif category == "production":
+            if unit == "場":
+                return False
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    production_kg=excluded.production_kg, head_count=excluded.head_count""",
+                (date, "全国", cat02_name, val * 400, int(val)),
+            )
+            return True
+
     # ── dim_type = cat01_cat02: 確報/累年（无 time/area 维度） ──
     elif dim_type == "cat01_cat02":
         cat01_name = row.get("cat01_name", row.get("cat01", ""))
@@ -1130,6 +1248,45 @@ def _upsert_estat_row(
                     ON CONFLICT(date, area, category) DO UPDATE SET
                     head_count=excluded.head_count""",
                 (date, "全国", category_name, int(val)),
+            )
+            return True
+
+    # ── dim_type = cat01_area_cat02: R6/R7 存栏（cat01=地域, 年份来自标题） ──
+    elif dim_type == "cat01_area_cat02":
+        cat01_name = row.get("cat01_name", row.get("cat01", ""))
+        cat02_name = row.get("cat02_name", row.get("cat02", ""))
+
+        if category == "inventory":
+            # 只保留 "全国" 地域
+            if cat01_name != "全国":
+                return False
+            # 只保留 "飼養頭数(めす)_合計"（肉用牛总头数）
+            if "飼養頭数" not in cat02_name:
+                return False
+            if "合計" not in cat02_name:
+                return False
+            if "対前年比" in cat02_name:
+                return False
+            if "割合" in cat02_name:
+                return False
+
+            year = _parse_year_from_title(table_title)
+            if not year:
+                return False
+            date = f"{year}-01-01"
+            if last_date and date <= last_date:
+                return False
+
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, head_count)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    head_count=excluded.head_count""",
+                (date, "全国", cat02_name, int(val)),
+            )
+            logger.debug(
+                "e-Stat inventory: matched cat02=%s, year=%s, head_count=%s",
+                cat02_name, year, int(val),
             )
             return True
 
