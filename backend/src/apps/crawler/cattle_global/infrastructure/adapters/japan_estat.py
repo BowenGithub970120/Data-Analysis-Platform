@@ -36,7 +36,7 @@ SOURCE_NAME = "japan_estat"
 _ESTAT_BASE: str = "https://api.e-stat.go.jp/rest/3.0/app/json"
 
 # 默认 appId（测试用，后续替换为正式 appId）
-_DEFAULT_APP_ID: str = "YOUR_APP_ID_HERE"
+_DEFAULT_APP_ID: str = "9f29f4258cb7d9e596b2b2bc8921bab82f71a2b5"
 
 # statsField: 04 = 农林业/渔业（MAFF 领域）
 _STATS_FIELD: str = "04"
