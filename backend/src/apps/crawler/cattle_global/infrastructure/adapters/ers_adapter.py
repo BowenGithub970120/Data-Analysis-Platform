@@ -167,6 +167,13 @@ async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str
                         err,
                     )
 
+                    # 入库后删除缓存文件
+                    try:
+                        local_path.unlink(missing_ok=True)
+                        logger.debug("ERS %s: removed cached file %s", name, local_path)
+                    except Exception:
+                        pass
+
                     # 记录单文件元数据（ETag / Last-Modified）
                     try:
                         record_fetch_meta(conn, file_source, etag=etag, last_modified=last_mod)

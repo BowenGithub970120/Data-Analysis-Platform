@@ -206,8 +206,10 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                         tmp_path = tmp.name
 
                     # 解析 Excel
-                    rows = _parse_excel(tmp_path, key)
-                    Path(tmp_path).unlink()  # 清理临时文件
+                    try:
+                        rows = _parse_excel(tmp_path, key)
+                    finally:
+                        Path(tmp_path).unlink(missing_ok=True)  # 清理临时文件
 
                     if not rows:
                         logger.warning("MAGyP %s: no data rows parsed", key)

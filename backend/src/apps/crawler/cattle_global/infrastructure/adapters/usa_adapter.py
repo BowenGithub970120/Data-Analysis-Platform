@@ -211,6 +211,11 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                         len(content),
                         local_path.name,
                     )
+                    # 入库后删除缓存文件
+                    try:
+                        local_path.unlink(missing_ok=True)
+                    except Exception:
+                        pass
 
                 except Exception as exc:
                     logger.warning(
@@ -279,6 +284,11 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
                             len(content),
                             local_path.name,
                         )
+                        # 入库后删除缓存文件
+                        try:
+                            local_path.unlink(missing_ok=True)
+                        except Exception:
+                            pass
 
                     except Exception as exc:
                         logger.warning(
