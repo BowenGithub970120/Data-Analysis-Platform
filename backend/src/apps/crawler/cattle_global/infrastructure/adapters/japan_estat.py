@@ -99,17 +99,27 @@ def _parse_year_from_title(title: str) -> str:
     return _parse_japanese_era(title)
 
 
-# ── 牛肉相关统计表 ID（e-Stat API，2026-07-31 确认）─────────────────────
+# ── 牛肉相关统计表 ID（e-Stat API，2026-08-01 更新）─────────────────────
 # 搜索方法：使用 getStatsList API 搜索关键词 "と畜"、"食肉卸売"、"畜産 統計"
 # 验证方法：getStatsData API 确认维度结构和数据内容
 #
 # 维度结构说明:
 # - type="time_area_cat01": 有 time/area/cat01 三维度（長期累年と畜統計）
 # - type="cat01_cat02": 有 cat01/cat02 两维度（確報/長期累年，无 time/area）
+# - type="time_tab_cat01": 有 time/tab/cat01 三维度（長期累年 枝肉卸売価格）
+# - type="price_monthly": cat01=市場(28) × cat02=指標+月(52)，年份从标题提取
 #
-# 注意: 食肉卸売市場調査 確報 是年度报告，每年有不同的 statsDataId。
-# 以下仅列出已确认的 ID。Phase A 动态搜索会补充发现新的年度 statsDataId。
+# 令和年度价格表命名规则（R3-R6）:
+#   每年有约 35 个子表，按牛种类分开（豚/成牛計/和牛めす/和牛去勢/乳牛めす/交雑牛計等）
+#   每个子表 cat01=28市場, cat02=52(4指標×13月)
+#   TABLE_SUB_CATEGORY1 标识牛种类，TABLE_SUB_CATEGORY2 标识指标组
+#
+# R3-R6 屠宰统计 primary ID: 每年有 2 个主表（按市場別+都道府県累年）
 _ESTAT_STATS_IDS: list[dict[str, str]] = [
+    # ════════════════════════════════════════════════════════════════
+    # 屠宰统计（Slaughter）— 长期累年 + R3-R6 年度报告
+    # ════════════════════════════════════════════════════════════════
+
     # と畜統計 長期累年 — 牛合計/成牛_計/和牛/乳牛 等と畜頭数（1985-2017）
     # 维度: cat01(と畜種類 35类) × area(都道府県 48类) × time(年次 33类)
     # 数据量: 55,440 行
@@ -119,7 +129,7 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "name_ja": "畜産物流通調査 長期累年",
         "category": "slaughter",
         "dim_type": "time_area_cat01",
-        "desc": "と畜種類別と畜頭数及びと畜場数 1985-2017（牛合計/成牛/和牛/乳牛等）",
+        "desc": "と畜種類別と畜頭数及びと畜場数 1985-2017",
     },
     # 牛肉生产量 = と畜頭数 × 胴体重量（同表，cat01=牛合計用于生产量推算）
     {
@@ -130,21 +140,143 @@ _ESTAT_STATS_IDS: list[dict[str, str]] = [
         "dim_type": "time_area_cat01",
         "desc": "牛肉生産量推算 1985-2017（と畜頭数 × 胴体重量）",
     },
-    # 食肉卸売市場調査 確報 令和２年 — 牛肉卸売価格（月度）
-    # 维度: cat01(食肉卸売市場 448类) × cat02(年計・月次 13类)
-    # 数据量: 5,824 行
-    # 仅覆盖 2020 年。Phase A 动态搜索会补充其他年份的 statsDataId。
+
+    # R3 屠宰统计 primary（按市場分類: 全国/食肉卸売市場/産地食肉センター/地域別）
     {
-        "id": "0001899469",
-        "name": "Beef Wholesale Price Statistics",
-        "name_ja": "畜産物流通調査 確報 令和２年",
-        "category": "price",
+        "id": "0001995490",
+        "name": "Cattle Slaughter R3 (by market)",
+        "name_ja": "畜産物流通調査 確報 令和3年（市場別）",
+        "category": "slaughter",
         "dim_type": "cat01_cat02",
-        "desc": "食肉卸売市場別月別規格別価格 令和２年（2020年）",
+        "desc": "と畜種類別と畜頭数 令和3年 市場分類別",
     },
+    # R3 屠宰统计 sub（都道府県累年: 5年+47都道府県）
+    {
+        "id": "0001995481",
+        "name": "Cattle Slaughter R3 (prefecture cumul.)",
+        "name_ja": "畜産物流通調査 確報 令和3年（都道府県累年）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜種類別と畜頭数 令和3年 都道府県別累年",
+    },
+
+    # R4 屠宰统计
+    {
+        "id": "0002066132",
+        "name": "Cattle Slaughter R4 (by market)",
+        "name_ja": "畜産物流通調査 確報 令和4年（市場別）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜種類別と畜頭数 令和4年 市場分類別",
+    },
+    {
+        "id": "0002066123",
+        "name": "Cattle Slaughter R4 (prefecture cumul.)",
+        "name_ja": "畜産物流通調査 確報 令和4年（都道府県累年）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜種類別と畜頭数 令和4年 都道府県別累年",
+    },
+
+    # R5 屠宰统计 — 维度变为と畜場規模別（按头数范围）
+    {
+        "id": "0002111136",
+        "name": "Cattle Slaughter R5 (by scale)",
+        "name_ja": "畜産物流通調査 確報 令和5年（規模別）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜場規模別と畜頭数 令和5年",
+    },
+    {
+        "id": "0002111137",
+        "name": "Cattle Slaughter R5 (by scale sub)",
+        "name_ja": "畜産物流通調査 確報 令和5年（規模別2）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜場規模別と畜頭数 令和5年（sub）",
+    },
+
+    # R6 屠宰统计
+    {
+        "id": "0004037204",
+        "name": "Cattle Slaughter R6 (by scale)",
+        "name_ja": "畜産物流通調査 確報 令和6年（規模別）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜場規模別と畜頭数 令和6年",
+    },
+    {
+        "id": "0004037205",
+        "name": "Cattle Slaughter R6 (by scale sub)",
+        "name_ja": "畜産物流通調査 確報 令和6年（規模別2）",
+        "category": "slaughter",
+        "dim_type": "cat01_cat02",
+        "desc": "と畜場規模別と畜頭数 令和6年（sub）",
+    },
+
+    # ════════════════════════════════════════════════════════════════
+    # 价格统计（Price）— 长期累年 + R3-R6 年度报告
+    # ════════════════════════════════════════════════════════════════
+
+    # 長期累年 枝肉卸売価格（1996-2017）
+    # 维度: tab(9: 入場頭数/上場頭数/取引成立頭数/総重量/総価額/1kg単価) × cat01(23: 牛種別) × time(22年)
+    # 数据量: 4,554 行
+    {
+        "id": "0003368797",
+        "name": "Beef Wholesale Price (Long-term 1996-2017)",
+        "name_ja": "畜産物流通調査 長期累年（枝肉卸売価格）",
+        "category": "price",
+        "dim_type": "time_tab_cat01",
+        "desc": "食肉卸売市場 枝肉取引 牛種別 1996-2017",
+    },
+
+    # R3 价格表（35个子表，按牛种类分，每个子表 cat01=28市場 cat02=52(4指標×13月)）
+    # 仅收录成牛計（最全面的汇总指标）和和牛めす/去勢（最有代表性的）
+    {
+        "id": "0001995492",
+        "name": "Beef Wholesale Price R3 (all cattle)",
+        "name_ja": "畜産物流通調査 確報 令和3年（枝肉価格）",
+        "category": "price",
+        "dim_type": "price_monthly",
+        "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和3年 成牛計",
+    },
+
+    # R4 价格表
+    {
+        "id": "0002066133",
+        "name": "Beef Wholesale Price R4 (all cattle)",
+        "name_ja": "畜産物流通調査 確報 令和4年（枝肉価格）",
+        "category": "price",
+        "dim_type": "price_monthly",
+        "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和4年 成牛計",
+    },
+
+    # R5 价格表
+    {
+        "id": "0002111149",
+        "name": "Beef Wholesale Price R5 (all cattle)",
+        "name_ja": "畜産物流通調査 確報 令和5年（枝肉価格）",
+        "category": "price",
+        "dim_type": "price_monthly",
+        "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和5年 成牛計",
+    },
+
+    # R6 价格表
+    {
+        "id": "0004037209",
+        "name": "Beef Wholesale Price R6 (all cattle)",
+        "name_ja": "畜産物流通調査 確報 令和6年（枝肉価格）",
+        "category": "price",
+        "dim_type": "price_monthly",
+        "desc": "食肉卸売市場別月別 枝肉取引成立頭数・価格 令和6年 成牛計",
+    },
+
+    # ════════════════════════════════════════════════════════════════
+    # 存栏统计（Inventory）
+    # ════════════════════════════════════════════════════════════════
+
     # 畜産統計調査 確報 令和５年 — 肉用牛飼養戸数・頭数 累年統計
     # 维度: cat01(年次 65类 昭和35~令和5) × cat02(飼養戸数・頭数 31类)
-    # 数据量: 2,015 行
     {
         "id": "0002115803",
         "name": "Cattle Inventory Statistics",
@@ -759,7 +891,9 @@ def _upsert_estat_row(
 
     根据 dim_type 不同，使用不同的字段提取策略:
     - time_area_cat01: time→date, area→area, cat01_name→category（と畜長期累年）
-    - cat01_cat02: cat01_name→date(year), cat02_name→category（確報/累年）
+    - time_tab_cat01: time→date, tab_name→指标, cat01_name→牛种类（長期累年 枝肉卸売価格）
+    - cat01_cat02: cat01_name→date(year)/市場, cat02_name→category（確報/累年）
+    - price_monthly: cat01_name→市場, cat02_name→指標+月, 年份从标题提取（R3-R6 月度价格）
 
     Args:
         last_date: 增量阈值，行日期 <= last_date 时跳过写入
@@ -786,7 +920,6 @@ def _upsert_estat_row(
         date = _format_estat_time(time_code)
         if not date:
             return False
-        # 增量: 跳过已有日期
         if last_date and date <= last_date:
             return False
         area = row.get("area_name", row.get("area", "全国"))
@@ -800,7 +933,6 @@ def _upsert_estat_row(
             return False
 
         if category == "slaughter":
-            # 屠宰头数（unit="頭"）; 跳过と畜場数 (unit="場")
             if unit == "場":
                 return False
             conn.execute(
@@ -812,7 +944,6 @@ def _upsert_estat_row(
             )
             return True
         elif category == "production":
-            # 生产量推算: head_count × 平均胴体重量(400kg)
             if unit == "場":
                 return False
             conn.execute(
@@ -824,22 +955,94 @@ def _upsert_estat_row(
             )
             return True
 
+    # ── dim_type = time_tab_cat01: 長期累年 枝肉卸売価格（1996-2017） ──
+    # 维度: tab(9: 入場頭数/上場頭数/取引成立頭数/総重量/総価額/1kg単価)
+    #       cat01(23: 牛種別) × time(22年)
+    elif dim_type == "time_tab_cat01":
+        time_code = row.get("time", "")
+        date = _format_estat_time(time_code)
+        if not date:
+            return False
+        if last_date and date <= last_date:
+            return False
+
+        tab_name = row.get("tab_name", row.get("tab", ""))
+        cat_name = row.get("cat01_name", row.get("cat01", ""))
+
+        # 过滤: 只保留牛相关
+        skip_keywords = ["豚"]
+        if any(k in cat_name for k in skip_keywords):
+            return False
+
+        if category == "price":
+            # 只取 "枝肉の１kg当たり卸売価格" 指标
+            if "１kg当たり卸売価格" not in tab_name and "1kg当たり" not in tab_name:
+                return False
+
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, price_jpy_per_kg)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    price_jpy_per_kg=excluded.price_jpy_per_kg""",
+                (date, "全国", cat_name, val),
+            )
+            return True
+
+    # ── dim_type = price_monthly: R3-R6 月度价格表 ──
+    # cat01=市場(28: 合計/各卸売市場), cat02=指標+月(52: 4指標×13月)
+    elif dim_type == "price_monthly":
+        cat01_name = row.get("cat01_name", row.get("cat01", ""))
+        cat02_name = row.get("cat02_name", row.get("cat02", ""))
+
+        # 只保留 "合計"（全国汇总市场）
+        if cat01_name != "合計":
+            return False
+
+        # cat02 格式: "枝肉の取引成立頭数_年計" / "枝肉の１kg当たり卸売価格_3月" 等
+        # 我们只取 1kg当たり卸売価格 指标
+        if "１kg当たり卸売価格" not in cat02_name and "1kg当たり" not in cat02_name:
+            return False
+
+        # 解析月份
+        month = 0
+        if "年計" in cat02_name:
+            month = 0
+        else:
+            m = _re.search(r"(\d+)月", _normalize_fullwidth(cat02_name))
+            if m:
+                month = int(m.group(1))
+
+        year = _parse_year_from_title(table_title)
+        if not year:
+            return False
+
+        date = f"{year}-{month:02d}-01" if month > 0 else f"{year}-01-01"
+        if last_date and date <= last_date:
+            return False
+        cat_label = f"全国合計_{'年計' if month == 0 else f'{month}月'}"
+
+        conn.execute(
+            f"""INSERT INTO {table_name} (date, area, category, price_jpy_per_kg)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(date, area, category) DO UPDATE SET
+                price_jpy_per_kg=excluded.price_jpy_per_kg""",
+            (date, "全国", cat_label, val),
+        )
+        return True
+
     # ── dim_type = cat01_cat02: 確報/累年（无 time/area 维度） ──
     elif dim_type == "cat01_cat02":
         cat01_name = row.get("cat01_name", row.get("cat01", ""))
         cat02_name = row.get("cat02_name", row.get("cat02", ""))
 
         if category == "price":
-            # 価格表: cat01=食肉卸売市場(448类), cat02=年計・月次(13类)
-            # 年份从表标题提取
+            # 旧格式价格表（令和2年）: cat01=食肉卸売市場(448类), cat02=年計・月次(13类)
             market_name = cat01_name
             period_name = cat02_name
 
-            # 只保留 "合計"（全国汇总）
             if market_name != "合計":
                 return False
 
-            # 解析月份
             month = 0
             if period_name == "年計":
                 month = 0
@@ -853,7 +1056,6 @@ def _upsert_estat_row(
                 return False
 
             date = f"{year}-{month:02d}-01" if month > 0 else f"{year}-01-01"
-            # 增量: 跳过已有日期
             if last_date and date <= last_date:
                 return False
             cat_label = f"全国合計_{'年計' if month == 0 else f'{month}月'}"
@@ -867,26 +1069,53 @@ def _upsert_estat_row(
             )
             return True
 
+        elif category == "slaughter":
+            # R3-R4 屠宰统计 (by market): cat01=市場分類, cat02=と畜種類
+            # 只保留 "全国" + 牛合計 的行
+            market_name = cat01_name
+            cattle_type = cat02_name
+
+            if market_name != "全国":
+                return False
+            if "牛" not in cattle_type:
+                return False
+            if "と畜場数" in cattle_type:
+                return False
+            if unit == "場":
+                return False
+
+            year = _parse_year_from_title(table_title)
+            if not year:
+                return False
+            date = f"{year}-01-01"
+            if last_date and date <= last_date:
+                return False
+
+            conn.execute(
+                f"""INSERT INTO {table_name} (date, area, category, head_count)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(date, area, category) DO UPDATE SET
+                    head_count=excluded.head_count""",
+                (date, "全国", cattle_type, int(val)),
+            )
+            return True
+
         elif category == "inventory":
             # 在庫表: cat01=年次(65类 昭和35~令和5), cat02=飼養戸数・頭数(31类)
             year_name = cat01_name
             category_name = cat02_name
 
-            # 解析年份
             year = _parse_japanese_era(year_name)
             if not year:
                 return False
             date = f"{year}-01-01"
-            # 增量: 跳过已有日期
             if last_date and date <= last_date:
                 return False
 
-            # 只保留飼養頭数（跳过戸数、対前年比）
             if "頭数" not in category_name:
                 return False
             if "対前年比" in category_name:
                 return False
-            # 只保留合計/肉用種/乳用種
             if not any(k in category_name for k in ["合計", "肉用種", "乳用種"]):
                 return False
 

@@ -23,26 +23,70 @@ APP_ID: str = "9f29f4258cb7d9e596b2b2bc8921bab82f71a2b5"
 ESTAT_BASE: str = "https://api.e-stat.go.jp/rest/3.0/app/json"
 STATS_FIELD: str = "04"
 
-# 预定义统计表 ID
+# 预定义统计表 ID（2026-08-01 更新：新增 R3-R6 年度价格表和屠宰统计）
 ESTAT_STATS_IDS: list[dict[str, str]] = [
+    # ── 屠宰统计 ──
     {
         "id": "0003368795",
-        "name": "Cattle Slaughter Statistics (Long-term)",
+        "name": "Cattle Slaughter (Long-term 1985-2017)",
         "category": "slaughter",
     },
     {
-        "id": "0003368795",
-        "name": "Beef Production Statistics",
-        "category": "production",
+        "id": "0001995490",
+        "name": "Cattle Slaughter R3 (by market)",
+        "category": "slaughter",
     },
     {
-        "id": "0001899469",
-        "name": "Beef Wholesale Price (Reiwa 2)",
+        "id": "0002066132",
+        "name": "Cattle Slaughter R4 (by market)",
+        "category": "slaughter",
+    },
+    {
+        "id": "0002111136",
+        "name": "Cattle Slaughter R5 (by scale)",
+        "category": "slaughter",
+    },
+    {
+        "id": "0004037204",
+        "name": "Cattle Slaughter R6 (by scale)",
+        "category": "slaughter",
+    },
+    # ── 生产统计 ──
+    {
+        "id": "0003368795",
+        "name": "Beef Production (Long-term 1985-2017)",
+        "category": "production",
+    },
+    # ── 价格统计 ──
+    {
+        "id": "0003368797",
+        "name": "Beef Wholesale Price (Long-term 1996-2017)",
         "category": "price",
     },
     {
+        "id": "0001995492",
+        "name": "Beef Wholesale Price R3",
+        "category": "price",
+    },
+    {
+        "id": "0002066133",
+        "name": "Beef Wholesale Price R4",
+        "category": "price",
+    },
+    {
+        "id": "0002111149",
+        "name": "Beef Wholesale Price R5",
+        "category": "price",
+    },
+    {
+        "id": "0004037209",
+        "name": "Beef Wholesale Price R6",
+        "category": "price",
+    },
+    # ── 存栏统计 ──
+    {
         "id": "0002115803",
-        "name": "Cattle Inventory Statistics (Reiwa 5)",
+        "name": "Cattle Inventory (Reiwa 5, 1960-2023)",
         "category": "inventory",
     },
 ]
