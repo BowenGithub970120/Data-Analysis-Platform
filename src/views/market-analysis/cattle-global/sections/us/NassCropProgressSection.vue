@@ -36,7 +36,12 @@
     <template v-else-if="viewMode === 'by_state'">
       <ChartTableCard
         :title="byStateChartTitle"
-        :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+        :meta="{
+          frequency: '周度',
+          source: 'USDA NASS',
+          unit: '%',
+          updateFrequency: '每周二（NOAA周度指数）/ 月初（月度指数）'
+        }"
         :option="(byStateChartOption || {}) as EChartsCoreOption"
         :empty-text="byStateChartOption ? '' : '当前筛选条件下无数据'"
         height="420px"
@@ -97,7 +102,12 @@
     <template v-else>
       <ChartTableCard
         :title="byStageChartTitle"
-        :meta="{ frequency: '周度', source: 'USDA NASS', unit: '%' }"
+        :meta="{
+          frequency: '周度',
+          source: 'USDA NASS',
+          unit: '%',
+          updateFrequency: '每周二（NOAA周度指数）/ 月初（月度指数）'
+        }"
         :option="(byStageChartOption || {}) as EChartsCoreOption"
         :empty-text="byStageChartOption ? '' : '当前筛选条件下无数据'"
         height="420px"

@@ -11,7 +11,12 @@
   <ChartTableCard
     v-if="stackedChartOption"
     title="出口目的国 × 肉种类别"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '吨',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="stackedChartOption"
     height="420px"
   >
@@ -39,7 +44,12 @@
   <ChartTableCard
     v-if="meatTypeChartOption"
     title="肉种类别出口趋势"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '吨' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '吨',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="meatTypeChartOption"
     height="380px"
   />

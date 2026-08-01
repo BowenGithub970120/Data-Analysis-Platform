@@ -9,7 +9,12 @@
   <ChartTableCard
     v-if="multiLineOption"
     :title="`全球牛价对比 — ${indicatorLabel}`"
-    :meta="{ frequency: '月度', source: 'MLA', unit: globalCattleData.unit }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: globalCattleData.unit,
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="multiLineOption"
     height="450px"
   />

@@ -20,6 +20,10 @@ from __future__ import annotations
 import logging
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +156,12 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
         except Exception as exc:
             logger.error("Grain futures %s: %s", symbol, exc)
             total_errors += 1
+
+    try:
+        _last = get_last_date(conn, "grain_futures", "date")
+        record_fetch_meta(conn, "grain_futures", last_date=_last, row_count=total_inserted)
+    except Exception:
+        pass
 
     conn.close()
 

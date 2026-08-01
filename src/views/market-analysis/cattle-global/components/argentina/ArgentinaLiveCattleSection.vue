@@ -10,7 +10,12 @@
     <ChartTableCard
       v-if="c1Option"
       title="公牛价 Novillos"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg / USD/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c1Option"
       height="380px"
     >
@@ -34,7 +39,12 @@
     <ChartTableCard
       v-if="b8bCattlePriceOption"
       title="分品类活牛价格"
-      :meta="{ frequency: '年度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '年度',
+        source: 'MAGyP',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b8bCattlePriceOption"
       height="380px"
     />
@@ -43,7 +53,12 @@
     <ChartTableCard
       v-if="cattlePriceOption"
       title="犊牛与轻型牛活重价格"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="cattlePriceOption"
       height="380px"
     />
@@ -52,7 +67,12 @@
     <ChartTableCard
       v-if="resumenPreciosOption"
       title="日度品类价格汇总"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="resumenPreciosOption"
       height="380px"
     />
@@ -61,7 +81,12 @@
     <ChartTableCard
       v-if="c3Option"
       :title="c3Title"
-      :meta="{ frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活重)' }"
+      :meta="{
+        frequency: '日度',
+        source: 'IPCVA',
+        unit: 'ARS/kg (活重)',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c3Option"
       height="380px"
     >
@@ -105,7 +130,12 @@
     <ChartTableCard
       v-if="c2Option"
       title="屠钩价格"
-      :meta="{ frequency: '日度', source: 'IPCVA', unit: 'ARS/kg (活重参考)' }"
+      :meta="{
+        frequency: '日度',
+        source: 'IPCVA',
+        unit: 'ARS/kg (活重参考)',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c2Option"
       height="380px"
     >
@@ -139,7 +169,12 @@
     <ChartTableCard
       v-if="b8aIgmagOption"
       title="价格指数（IGMAG）"
-      :meta="{ frequency: '年度', source: 'MAGyP', unit: '指数' }"
+      :meta="{
+        frequency: '年度',
+        source: 'MAGyP',
+        unit: '指数',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b8aIgmagOption"
       height="380px"
     />
@@ -148,7 +183,12 @@
     <ChartTableCard
       v-if="c5Option"
       title="南共市牛价对比"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'USD/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c5Option"
       height="380px"
     >
@@ -158,7 +198,12 @@
     <ChartTableCard
       v-if="c6Option"
       title="国际牛价对比"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'USD/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c6Option"
       height="380px"
     >
@@ -169,7 +214,12 @@
     <ChartTableCard
       v-if="mag1aOption"
       title="入场头数 + 总交易额"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头 / ARS' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: '头 / ARS',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="mag1aOption"
       height="380px"
     />
@@ -178,7 +228,12 @@
     <ChartTableCard
       v-if="mag1bOption"
       title="INMAG vs IGMAG 指数"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: '指数',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="mag1bOption"
       height="380px"
     />
@@ -187,7 +242,12 @@
     <ChartTableCard
       v-if="magCategoriaOption"
       title="6大品类均价 (ARS/kg)"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magCategoriaOption"
       height="380px"
     />
@@ -196,7 +256,12 @@
     <ChartTableCard
       v-if="magMovimientosOption"
       title="牛只日度流动"
-      :meta="{ frequency: '快照', source: 'MAG', unit: '头' }"
+      :meta="{
+        frequency: '快照',
+        source: 'MAG',
+        unit: '头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magMovimientosOption"
       height="380px"
     />
@@ -205,7 +270,12 @@
     <ChartTableCard
       v-if="magProvinciaOption"
       title="省份入场分布"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: '头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magProvinciaOption"
       height="380px"
     />
@@ -214,7 +284,12 @@
     <ChartTableCard
       v-if="magConsignatarioOption"
       :title="consignatarioMode === 'share' ? '按委托商入场分布占比' : '按委托商入场分布'"
-      :meta="{ frequency: '日度', source: 'MAG', unit: consignatarioMode === 'share' ? '%' : '头' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: consignatarioMode === 'share' ? '%' : '头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magConsignatarioOption"
       height="420px"
     >
@@ -231,7 +306,12 @@
     <ChartTableCard
       v-if="magRucaOption"
       title="RUCA 各品类日均价"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magRucaOption"
       height="420px"
     />
@@ -240,7 +320,12 @@
     <ChartTableCard
       v-if="magAnaliticoPriceOption"
       title="逐笔加权均价（按 kgs 加权）"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magAnaliticoPriceOption"
       height="420px"
     />
@@ -249,7 +334,12 @@
     <ChartTableCard
       v-if="magAnaliticoVolumeOption"
       title="逐笔日成交量（按品类）"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '头' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: '头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magAnaliticoVolumeOption"
       height="420px"
     />
@@ -258,7 +348,12 @@
     <ChartTableCard
       v-if="magArrendamientosOption"
       title="牧场租赁指数"
-      :meta="{ frequency: '日度', source: 'MAG', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: '指数',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magArrendamientosOption"
       height="380px"
     />
@@ -267,7 +362,12 @@
     <ChartTableCard
       v-if="magNovillitos401Option"
       title="小阉牛 401-420kg 日均价"
-      :meta="{ frequency: '日度', source: 'MAG', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'MAG',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="magNovillitos401Option"
       height="380px"
     />

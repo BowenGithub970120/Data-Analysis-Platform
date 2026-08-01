@@ -27,6 +27,10 @@ import aiohttp
 import pandas as pd
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -242,6 +246,11 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
         conn.rollback()
         raise
     finally:
+        try:
+            _last = get_last_date(conn, "magyp_industry_indicators", "year")
+            record_fetch_meta(conn, "argentina_magyp", last_date=str(_last) if _last else None, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info("MAGyP fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)

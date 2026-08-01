@@ -31,7 +31,12 @@
     <template v-else>
       <ChartTableCard
         title="美国主要畜牧州 PDSI 干旱指数"
-        :meta="{ frequency: '月度', source: 'NOAA / CPC', unit: 'PDSI 指数' }"
+        :meta="{
+          frequency: '月度',
+          source: 'NOAA / CPC',
+          unit: 'PDSI 指数',
+          updateFrequency: '每月3-5号（NCEI）'
+        }"
         :option="chartOption || {}"
         height="420px"
         :hide-interpretation="true"

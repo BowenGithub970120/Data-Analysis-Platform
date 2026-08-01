@@ -11,9 +11,10 @@
 
         <ElCard class="flex flex-col flex-1 min-h-0 art-table-card" shadow="never">
           <ArtTableHeader
-            v-model:columns="(columnChecks as ColumnOption<any>[])"
+            :columns="(columnChecks as ColumnOption<any>[])"
             :loading="loading"
             @refresh="refreshData"
+            @update:columns="(val: ColumnOption<any>[]) => columnChecks = val"
           >
             <template #left>
               <ElSpace wrap>

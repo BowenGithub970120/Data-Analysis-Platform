@@ -142,7 +142,12 @@
         v-if="hasCropAcreage"
         title="饲料作物播种面积"
         :option="cropAcreageOption"
-        :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
+        :meta="{
+          frequency: '年度',
+          source: 'StatCan',
+          unit: '英亩',
+          updateFrequency: '每月15号左右'
+        }"
         :loading="loading"
         height="360px"
       />

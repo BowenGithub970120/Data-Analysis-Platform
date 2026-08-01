@@ -20,7 +20,12 @@
       v-if="bdiOption"
       title="BDI 波罗的海干散货指数"
       :option="bdiOption"
-      :meta="{ frequency: '日度', source: 'BDI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'BDI',
+        unit: '指数',
+        updateFrequency: '每周五（波罗的海交易所）'
+      }"
       height="380px"
     />
 
@@ -29,7 +34,12 @@
       v-if="bdtiOption"
       title="BDTI 油轮运价指数"
       :option="bdtiOption"
-      :meta="{ frequency: '日度', source: 'BDTI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'BDTI',
+        unit: '指数',
+        updateFrequency: '每周五（波罗的海交易所）'
+      }"
       height="380px"
     />
 
@@ -38,7 +48,12 @@
       v-if="cdfiOption"
       title="CDFI 进口干散货运价指数"
       :option="cdfiOption"
-      :meta="{ frequency: '日度', source: 'CDFI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CDFI',
+        unit: '指数',
+        updateFrequency: '每周五（波罗的海交易所）'
+      }"
       height="380px"
     />
 
@@ -70,9 +85,7 @@
 
   // ── 辅助: 按 source 筛选 series ──
   function filterBySource(source: string): ShippingPriceSeries[] {
-    return (props.data?.series ?? []).filter(
-      (s) => s.source.toUpperCase() === source.toUpperCase()
-    )
+    return (props.data?.series ?? []).filter((s) => s.source.toUpperCase() === source.toUpperCase())
   }
 
   /** ShippingPriceSeries → PriceSeries（适配 buildMultiLineChart） */
@@ -89,7 +102,9 @@
 
   const bdiOption = computed(() => {
     const ss = toPriceSeries(bdiSeries.value)
-    return ss.length > 0 ? buildMultiLineChart(ss, 'BDI 系列指数', { frequency: '日度', source: 'BDI', unit: '指数' }) : null
+    return ss.length > 0
+      ? buildMultiLineChart(ss, 'BDI 系列指数', { frequency: '日度', source: 'BDI', unit: '指数' })
+      : null
   })
 
   // ── BDTI 组 ──
@@ -97,7 +112,13 @@
 
   const bdtiOption = computed(() => {
     const ss = toPriceSeries(bdtiSeries.value)
-    return ss.length > 0 ? buildMultiLineChart(ss, 'BDTI 油轮运价指数', { frequency: '日度', source: 'BDTI', unit: '指数' }) : null
+    return ss.length > 0
+      ? buildMultiLineChart(ss, 'BDTI 油轮运价指数', {
+          frequency: '日度',
+          source: 'BDTI',
+          unit: '指数'
+        })
+      : null
   })
 
   // ── CDFI 组 ──
@@ -105,13 +126,17 @@
 
   const cdfiOption = computed(() => {
     const ss = toPriceSeries(cdfiSeries.value)
-    return ss.length > 0 ? buildMultiLineChart(ss, 'CDFI 进口干散货运价指数', { frequency: '日度', source: 'CDFI', unit: '指数' }) : null
+    return ss.length > 0
+      ? buildMultiLineChart(ss, 'CDFI 进口干散货运价指数', {
+          frequency: '日度',
+          source: 'CDFI',
+          unit: '指数'
+        })
+      : null
   })
 
   // ── 计数 ──
-  const hasAnyData = computed(
-    () => bdiOption.value || bdtiOption.value || cdfiOption.value
-  )
+  const hasAnyData = computed(() => bdiOption.value || bdtiOption.value || cdfiOption.value)
 
   const chartCount = computed(() => {
     let n = 0

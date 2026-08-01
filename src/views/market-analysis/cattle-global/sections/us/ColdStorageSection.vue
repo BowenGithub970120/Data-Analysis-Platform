@@ -27,7 +27,12 @@
     <template v-else>
       <ChartTableCard
         title="冻肉库存月度数据（按商品）"
-        :meta="{ frequency: '月度', source: 'USDA NASS Quick Stats', unit: '磅 (LB)' }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA NASS Quick Stats',
+          unit: '磅 (LB)',
+          updateFrequency: '每月22-25号（次月22号发布）'
+        }"
         :option="chartOption || {}"
         height="400px"
         :hide-interpretation="true"

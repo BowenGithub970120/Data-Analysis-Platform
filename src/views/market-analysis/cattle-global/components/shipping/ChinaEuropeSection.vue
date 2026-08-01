@@ -22,7 +22,12 @@
       v-if="cicfiOption"
       title="CICFI 中国进口集装箱运价（欧洲/地中海）"
       :option="cicfiOption"
-      :meta="{ frequency: '日度', source: 'CICFI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CICFI',
+        unit: '指数',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
@@ -31,7 +36,12 @@
       v-if="scfiOption"
       title="SCFI 上海出口集装箱运价"
       :option="scfiOption"
-      :meta="{ frequency: '日度', source: 'SCFI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'SCFI',
+        unit: '指数',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
@@ -40,15 +50,17 @@
       v-if="spotOption"
       title="即期运价 — 欧线"
       :option="spotOption"
-      :meta="{ frequency: '日度', source: 'SPOT', unit: 'USD' }"
+      :meta="{
+        frequency: '日度',
+        source: 'SPOT',
+        unit: 'USD',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
     <!-- 图表4: SCFIS 期货蜡烛图 -->
-    <ScfisCandlestickChart
-      v-if="scfisFutures.length > 0"
-      :futures="scfisFutures"
-    />
+    <ScfisCandlestickChart v-if="scfisFutures.length > 0" :futures="scfisFutures" />
 
     <!-- 空数据占位 -->
     <div v-if="!hasAnyData" class="section-empty">
@@ -61,7 +73,11 @@
   defineOptions({ name: 'ChinaEuropeSection' })
 
   import { computed } from 'vue'
-  import type { ShippingSectionData, ShippingPriceSeries, ScfisFuturesPoint } from '@/types/shipping'
+  import type {
+    ShippingSectionData,
+    ShippingPriceSeries,
+    ScfisFuturesPoint
+  } from '@/types/shipping'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import ScfisCandlestickChart from './ScfisCandlestickChart.vue'
@@ -79,9 +95,7 @@
 
   // ── 辅助: 按 source 筛选 series ──
   function filterBySource(source: string): ShippingPriceSeries[] {
-    return (props.data?.series ?? []).filter(
-      (s) => s.source.toUpperCase() === source.toUpperCase()
-    )
+    return (props.data?.series ?? []).filter((s) => s.source.toUpperCase() === source.toUpperCase())
   }
 
   /** ShippingPriceSeries → PriceSeries（适配 buildMultiLineChart） */
@@ -99,7 +113,11 @@
   const cicfiOption = computed(() => {
     const ss = toPriceSeries(cicfiSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, 'CICFI 欧洲航线', { frequency: '日度', source: 'CICFI', unit: '指数' })
+      ? buildMultiLineChart(ss, 'CICFI 欧洲航线', {
+          frequency: '日度',
+          source: 'CICFI',
+          unit: '指数'
+        })
       : null
   })
 
@@ -109,7 +127,11 @@
   const scfiOption = computed(() => {
     const ss = toPriceSeries(scfiSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, 'SCFI 上海出口集装箱运价', { frequency: '日度', source: 'SCFI', unit: '指数' })
+      ? buildMultiLineChart(ss, 'SCFI 上海出口集装箱运价', {
+          frequency: '日度',
+          source: 'SCFI',
+          unit: '指数'
+        })
       : null
   })
 
@@ -118,7 +140,11 @@
   const spotOption = computed(() => {
     const ss = toPriceSeries(spotSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, '即期运价 — 欧线', { frequency: '日度', source: 'SPOT', unit: 'USD' })
+      ? buildMultiLineChart(ss, '即期运价 — 欧线', {
+          frequency: '日度',
+          source: 'SPOT',
+          unit: 'USD'
+        })
       : null
   })
 

@@ -9,42 +9,72 @@
     <ChartTableCard
       v-if="comtradeExportOption"
       title="阿根廷牛肉相关品类出口金额(累计)"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
+      :meta="{
+        frequency: '年度',
+        source: 'UN Comtrade',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="comtradeExportOption"
       height="360px"
     />
     <ChartTableCard
       v-if="comtradeImportOption"
       title="阿根廷牛肉相关品类进口金额(累计)"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
+      :meta="{
+        frequency: '年度',
+        source: 'UN Comtrade',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="comtradeImportOption"
       height="360px"
     />
     <ChartTableCard
       v-if="comtradeNetTradeOption"
       title="阿根廷牛肉贸易差额 (净出口)"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
+      :meta="{
+        frequency: '年度',
+        source: 'UN Comtrade',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="comtradeNetTradeOption"
       height="360px"
     />
     <ChartTableCard
       v-if="b7bOption"
       title="出口价格与出口量"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/kg / 吨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'USD/kg / 吨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b7bOption"
       height="400px"
     />
     <ChartTableCard
       v-if="exportValueOption"
       title="牛肉出口额"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: '千USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="exportValueOption"
       height="360px"
     />
     <ChartTableCard
       v-if="exportUnitPriceOption"
       title="牛肉出口均价"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'USD/吨带骨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'USD/吨带骨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="exportUnitPriceOption"
       height="360px"
     />

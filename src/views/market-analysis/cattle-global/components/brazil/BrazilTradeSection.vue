@@ -15,7 +15,12 @@
     <ChartTableCard
       v-if="comtradeBeefCombinedOption"
       title="巴西牛肉相关品类进出口金额"
-      :meta="{ frequency: '年度', source: 'UN Comtrade', unit: 'USD' }"
+      :meta="{
+        frequency: '年度',
+        source: 'UN Comtrade',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="comtradeBeefCombinedOption"
       height="360px"
     />
@@ -32,7 +37,12 @@
     <ChartTableCard
       v-if="secexStackedOption"
       title="巴西牛肉月度出口额 vs 进口额"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexStackedOption"
       height="360px"
     >
@@ -52,7 +62,12 @@
     <ChartTableCard
       v-if="secexNetExportOption"
       title="巴西牛肉月度进出口额（净额）"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexNetExportOption"
       :chart-events="secexChartEvents"
       height="360px"
@@ -69,7 +84,12 @@
     <ChartTableCard
       v-if="secexVolumeOption"
       title="巴西牛肉出口量(吨, 按HS编码)"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: '吨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: '吨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexVolumeOption"
       height="360px"
     >
@@ -89,7 +109,12 @@
     <ChartTableCard
       v-if="secexTransportStackedOption"
       title="运输方式分布（按贸易额）"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexTransportStackedOption"
       height="360px"
     >
@@ -105,7 +130,12 @@
     <ChartTableCard
       v-if="secexCustomsStackedOption"
       title="海关口岸排行 Top 10"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexCustomsStackedOption"
       height="380px"
     />
@@ -114,7 +144,12 @@
     <ChartTableCard
       v-if="secexFreightTrendOption"
       title="运费 & 保险费趋势"
-      :meta="{ frequency: '月度', source: 'SECEX', unit: 'USD' }"
+      :meta="{
+        frequency: '月度',
+        source: 'SECEX',
+        unit: 'USD',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="secexFreightTrendOption"
       height="380px"
     />

@@ -33,7 +33,12 @@
     <template v-else>
       <ChartTableCard
         title="美国干旱面积百分比"
-        :meta="{ frequency: '周度', source: 'U.S. Drought Monitor', unit: '% 面积' }"
+        :meta="{
+          frequency: '周度',
+          source: 'U.S. Drought Monitor',
+          unit: '% 面积',
+          updateFrequency: '每周二（NOAA周度指数）/ 月初（月度指数）'
+        }"
         :option="chartOption || {}"
         height="420px"
         :hide-interpretation="true"

@@ -42,10 +42,10 @@ export function normDate(d: string): string {
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
   // YYYY-MM → 加 -01（暂用日；由 chart formatter 按需截断）
   if (/^\d{4}-\d{2}$/.test(s)) return s + '-01'
-  // YYYY-QN → 季度首月
+  // YYYY-QN → 季度末月（Q1→03, Q2→06, Q3→09, Q4→12）
   const qm = s.match(/^(\d{4})-Q([1-4])$/)
   if (qm) {
-    const month = (parseInt(qm[2]) - 1) * 3 + 1
+    const month = parseInt(qm[2]) * 3
     return `${qm[1]}-${String(month).padStart(2, '0')}-01`
   }
   // YYYY 仅年份 → YYYY-01-01
@@ -68,7 +68,7 @@ export function detectFrequency(dates: string[]): DateFrequency {
     month = 0,
     quarter = 0,
     year = 0
-  // 收集月份集合：用于区分"全是季度起点（01/04/07/10）"vs"月度多样"
+  // 收集月份集合：用于区分"全是季度末月（03/06/09/12）"vs"月度多样"
   const monthSet = new Set<string>()
   // 年份集合：用于"年度数据但 normDate 写成 YYYY-01-01"识别
   const yearSet = new Set<string>()
@@ -80,7 +80,7 @@ export function detectFrequency(dates: string[]): DateFrequency {
       monthSet.add(m[2])
       yearSet.add(m[1])
       if (m[3] === '01') {
-        if (['01', '04', '07', '10'].includes(m[2])) quarter++
+        if (['03', '06', '09', '12'].includes(m[2])) quarter++
         else month++
       } else {
         day++
@@ -96,17 +96,25 @@ export function detectFrequency(dates: string[]): DateFrequency {
   }
   // 关键修复 1：年度数据被 normDate 写成 YYYY-01-01（如 comtrade 贸易流、FAO 价格）
   //   特征：monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 2
-  //   → 应识别为 year 而非 quarter
+  //   → 应识别为 year 而非 quarter/month
+  //   注意：当 quarter 改用末月后，01 不再属于季度月份集合，
+  //   所以 YYYY-01-01 会被归入 month 计数器。需要在此处纠正。
   //   threshold 从 5 降到 2：部分国家/品类只有 3-4 年数据（如阿根廷饲料价格），
   //   此时 yearSet.size=3，5 的阈值导致漏判为 quarter
-  if (monthSet.size === 1 && monthSet.has('01') && yearSet.size >= 2 && day === 0 && month === 0) {
+  if (
+    monthSet.size === 1 &&
+    monthSet.has('01') &&
+    yearSet.size >= 2 &&
+    day === 0 &&
+    quarter === 0
+  ) {
     return 'year'
   }
-  // 关键修复 2：当日期落在 YYYY-{01,04,07,10}-01 但实际是月度数据（月份集合 > 4 种）时，
+  // 关键修复 2：当日期落在 YYYY-{03,06,09,12}-01 但实际是月度数据（月份集合 > 4 种）时，
   //   应识别为月度而非季度。例：['2024-01-01','2024-02-01','2024-03-01','2024-05-01']
   //   上面循环把每个都判为 quarter，但 monthSet.size > 4 → 真实是月度
   const allMonthsAreQuarterly =
-    monthSet.size > 0 && [...monthSet].every((mm) => ['01', '04', '07', '10'].includes(mm))
+    monthSet.size > 0 && [...monthSet].every((mm) => ['03', '06', '09', '12'].includes(mm))
   const total = day + month + quarter + year || 1
   // 如果 monthSet 有非季度月份，把之前误判的 quarter 重新归类为 month
   if (!allMonthsAreQuarterly && monthSet.size > 0) {
@@ -146,7 +154,7 @@ function chooseFrequency(day: number, month: number, quarter: number, year: numb
  * 按频率截断日期字符串（用于 xAxis 显示）
  *   - day     → YYYY-MM-DD
  *   - month   → YYYY-MM
- *   - quarter → YYYY-QN
+ *   - quarter → YYYY-MM（季度末月：Q1→03, Q2→06, Q3→09, Q4→12）
  *   - year    → YYYY
  */
 export function formatDateLabel(d: string, freq: DateFrequency): string {

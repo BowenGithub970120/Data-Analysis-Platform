@@ -17,6 +17,10 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -209,6 +213,11 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "fetch_state", "updated_at")
+            record_fetch_meta(conn, "new_zealand", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info(

@@ -9,28 +9,48 @@
     <ChartTableCard
       v-if="b1DualAxisOption"
       title="全国屠宰量 + 全国产量"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '头 / 千吨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: '头 / 千吨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b1DualAxisOption"
       height="400px"
     />
     <ChartTableCard
       v-if="calfPriceOption"
       title="犊牛与轻型牛活重价格 (ARS/kg)"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="calfPriceOption"
       height="360px"
     />
     <ChartTableCard
       v-if="b1cOption"
       title="全国胴体重"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/头' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'kg/头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b1cOption"
       height="360px"
     />
     <ChartTableCard
       v-if="avgWeightCategoryOption"
       title="分品类平均胴体重 (kg)"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: 'kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: 'kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="avgWeightCategoryOption"
       height="360px"
     />
@@ -52,7 +72,12 @@
     <ChartTableCard
       v-if="b8MonthlySummaryOption"
       title="牛各类别价格趋势"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b8MonthlySummaryOption"
       height="400px"
     >
@@ -62,14 +87,24 @@
     <ChartTableCard
       v-if="b7aHembrasOption"
       title="行业结构：母牛占比"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '%' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: '%',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b7aHembrasOption"
       height="380px"
     />
     <ChartTableCard
       v-if="b3Option"
       title="平均胴体重历史"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: 'kg/头' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: 'kg/头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b3Option"
       height="300px"
     />
@@ -77,7 +112,12 @@
     <ChartTableCard
       v-if="b4Option"
       title="产量变化趋势"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: '变幅 / 头' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: '变幅 / 头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b4Option"
       height="360px"
     >
@@ -91,14 +131,24 @@
     <ChartTableCard
       v-if="monthlyProductionOption"
       title="月度总产量 (吨带骨)"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: '吨带骨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: '吨带骨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="monthlyProductionOption"
       height="360px"
     />
     <ChartTableCard
       v-if="productionCategoryOption"
       title="分品类月度产量 (吨带骨)"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: '吨带骨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: '吨带骨',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="productionCategoryOption"
       height="380px"
     />

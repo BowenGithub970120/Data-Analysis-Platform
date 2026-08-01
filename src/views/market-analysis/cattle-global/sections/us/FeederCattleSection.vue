@@ -28,7 +28,12 @@
     <template v-else>
       <ChartTableCard
         title="育肥牛拍卖价格（$/cwt，按重量段）"
-        :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt' }"
+        :meta="{
+          frequency: '周度',
+          source: 'USDA AMS MARS',
+          unit: '$/cwt',
+          updateFrequency: '每周二（周一发布）'
+        }"
         :option="chartOption || {}"
         height="400px"
         :hide-interpretation="true"

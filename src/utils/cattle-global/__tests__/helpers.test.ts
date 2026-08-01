@@ -145,11 +145,11 @@ describe('normDate', () => {
     expect(normDate('2024-12')).toBe('2024-12-01')
   })
 
-  it('should convert YYYY-QN to quarter start month', () => {
-    expect(normDate('2024-Q1')).toBe('2024-01-01')
-    expect(normDate('2024-Q2')).toBe('2024-04-01')
-    expect(normDate('2024-Q3')).toBe('2024-07-01')
-    expect(normDate('2024-Q4')).toBe('2024-10-01')
+  it('should convert YYYY-QN to quarter end month', () => {
+    expect(normDate('2024-Q1')).toBe('2024-03-01')
+    expect(normDate('2024-Q2')).toBe('2024-06-01')
+    expect(normDate('2024-Q3')).toBe('2024-09-01')
+    expect(normDate('2024-Q4')).toBe('2024-12-01')
   })
 
   it('should convert YYYY to YYYY-01-01', () => {
@@ -182,15 +182,23 @@ describe('detectFrequency', () => {
 
   it('should detect monthly frequency', () => {
     const dates = [
-      '2024-01-01', '2024-02-01', '2024-03-01', '2024-05-01',
-      '2024-06-01', '2024-07-01', '2024-08-01', '2024-09-01',
-      '2024-10-01', '2024-11-01', '2024-12-01'
+      '2024-01-01',
+      '2024-02-01',
+      '2024-03-01',
+      '2024-05-01',
+      '2024-06-01',
+      '2024-07-01',
+      '2024-08-01',
+      '2024-09-01',
+      '2024-10-01',
+      '2024-11-01',
+      '2024-12-01'
     ]
     expect(detectFrequency(dates)).toBe('month')
   })
 
   it('should detect quarterly frequency', () => {
-    const dates = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01']
+    const dates = ['2024-03-01', '2024-06-01', '2024-09-01', '2024-12-01']
     expect(detectFrequency(dates)).toBe('quarter')
   })
 
@@ -228,11 +236,17 @@ describe('detectFrequency', () => {
     // Need significant day count: the day-priority check is
     //   day > 0 && day/total >= 0.2 && quarter/total < 0.5
     // With dates that have distinct DD values (not just 01), day counter goes up.
-    // The loop classifies dates ending in '-01' as quarter if month is in {01,04,07,10},
+    // The loop classifies dates ending in '-01' as quarter if month is in {03,06,09,12},
     // but non-01 DD dates increment `day`.
     const dates = [
-      '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05', '2024-01-08', // 5 day dates
-      '2024-01-01', '2024-04-01', '2024-07-01'  // 3 quarter-ish (month=01/04/07, DD=01)
+      '2024-01-02',
+      '2024-01-03',
+      '2024-01-04',
+      '2024-01-05',
+      '2024-01-08', // 5 day dates
+      '2024-03-01',
+      '2024-06-01',
+      '2024-09-01' // 3 quarter-ish (month=03/06/09, DD=01)
     ]
     // day=5, quarter=3, total=8, day/total=62.5% >= 20%, quarter/total=37.5% < 50% → day
     expect(detectFrequency(dates)).toBe('day')
@@ -251,11 +265,11 @@ describe('formatDateLabel', () => {
     expect(formatDateLabel('2024-12-15', 'month')).toBe('2024-12')
   })
 
-  it('should return YYYY-QN for quarter frequency', () => {
-    expect(formatDateLabel('2024-01-01', 'quarter')).toBe('2024-Q1')
-    expect(formatDateLabel('2024-04-01', 'quarter')).toBe('2024-Q2')
-    expect(formatDateLabel('2024-07-01', 'quarter')).toBe('2024-Q3')
-    expect(formatDateLabel('2024-10-01', 'quarter')).toBe('2024-Q4')
+  it('should return YYYY-MM（季度末月） for quarter frequency', () => {
+    expect(formatDateLabel('2024-03-01', 'quarter')).toBe('2024-03')
+    expect(formatDateLabel('2024-06-01', 'quarter')).toBe('2024-06')
+    expect(formatDateLabel('2024-09-01', 'quarter')).toBe('2024-09')
+    expect(formatDateLabel('2024-12-01', 'quarter')).toBe('2024-12')
   })
 
   it('should return YYYY for year frequency', () => {
@@ -263,8 +277,8 @@ describe('formatDateLabel', () => {
     expect(formatDateLabel('2024-06-15', 'year')).toBe('2024')
   })
 
-  it('should handle quarter from YYYY-QN input', () => {
-    expect(formatDateLabel('2024-Q2', 'quarter')).toBe('2024-Q2')
+  it('should handle quarter from YYYY-QN input (converts to end-month)', () => {
+    expect(formatDateLabel('2024-Q2', 'quarter')).toBe('2024-06')
   })
 
   it('should return empty for falsy input', () => {

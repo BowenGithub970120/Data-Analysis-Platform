@@ -21,7 +21,12 @@
       height="380px"
       :option="twsChartOption"
       :loading="false"
-      :meta="{ frequency: '月度', source: 'NASA GRACE/PDSI', unit: 'cm 等效水柱高' }"
+      :meta="{
+        frequency: '月度',
+        source: 'NASA GRACE/PDSI',
+        unit: 'cm 等效水柱高',
+        updateFrequency: '每月15号左右'
+      }"
       title="TWS 地下水储量异常"
       badge="GRACE"
     >
@@ -50,15 +55,8 @@
 
   defineOptions({ name: 'PastureGraceSection' })
 
-  const {
-    loading,
-    error,
-    selectedRegion,
-    twsChartOption,
-    twsTrend,
-    fetchAll,
-    selectRegion
-  } = usePastureHealth()
+  const { loading, error, selectedRegion, twsChartOption, twsTrend, fetchAll, selectRegion } =
+    usePastureHealth()
 
   const regions = [
     { value: 'brazil_cerrado', label: '巴西塞拉多' },
@@ -100,7 +98,7 @@
   .pgrace-loading,
   .pgrace-error {
     padding: 24px;
-    text-align: center;
     color: var(--text-secondary);
+    text-align: center;
   }
 </style>

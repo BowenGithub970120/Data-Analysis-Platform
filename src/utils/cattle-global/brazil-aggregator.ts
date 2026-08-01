@@ -144,14 +144,14 @@ function ipeaCategorySeries(
   return series
 }
 
-/** 解析 "1º trimestre 2024" → 2024-Q1 → 2024-01-01（季度首日） */
+/** 解析 "1º trimestre 2024" → 2024-Q1 → 2024-03-01（季度末月） */
 function parsePtQuarter(s: string): string {
   if (!s) return ''
   const m = String(s).match(/(\d+)[ºo°]?\s*trimestre\s*(\d{4})/i)
   if (!m) return String(s).slice(0, 10)
   const q = parseInt(m[1], 10)
   const y = m[2]
-  const month = (q - 1) * 3 + 1
+  const month = q * 3
   return normDate(`${y}-${String(month).padStart(2, '0')}`)
 }
 

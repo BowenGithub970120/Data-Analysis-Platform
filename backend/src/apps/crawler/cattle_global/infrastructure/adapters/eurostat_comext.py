@@ -23,6 +23,11 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "europe_comext"
@@ -212,6 +217,12 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
                     "Eurostat Comext: 0 rows fetched, NOT marking as completed"
                 )
             conn.commit()
+
+            try:
+                _last = get_last_date(conn, "comext_beef_trade", "time")
+                record_fetch_meta(conn, "eurostat_comext", last_date=_last, row_count=count)
+            except Exception:
+                pass
 
             return {"inserted": count, "skipped": 0, "errors": 0 if count > 0 else 1}
 

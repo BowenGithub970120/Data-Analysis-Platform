@@ -38,7 +38,12 @@
       <ChartTableCard
         v-if="liveCattleNetOption"
         title="Live Cattle 持仓（净多 + Spread）"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="liveCattleNetOption"
         height="400px"
         :hide-interpretation="true"
@@ -47,7 +52,12 @@
       <ChartTableCard
         v-if="liveCattleOIOption"
         title="Live Cattle 持仓量 (Open Interest)"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="liveCattleOIOption"
         height="300px"
         :hide-interpretation="true"
@@ -56,7 +66,12 @@
       <ChartTableCard
         v-if="liveCattleOICHGOption"
         title="Live Cattle 持仓变化 (Change OI)"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="liveCattleOICHGOption"
         height="280px"
         :hide-interpretation="true"
@@ -65,7 +80,12 @@
       <ChartTableCard
         v-if="liveCattleConcOption"
         title="Live Cattle 持仓集中度（前4大多/空头占比）"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '%' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '%',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="liveCattleConcOption"
         height="400px"
         :hide-interpretation="true"
@@ -74,7 +94,12 @@
       <ChartTableCard
         v-if="feederCattleNetOption"
         title="Feeder Cattle 持仓（净多 + Spread）"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="feederCattleNetOption"
         height="400px"
         :hide-interpretation="true"
@@ -83,7 +108,12 @@
       <ChartTableCard
         v-if="feederCattleOIOption"
         title="Feeder Cattle 持仓量 (Open Interest)"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="feederCattleOIOption"
         height="300px"
         :hide-interpretation="true"
@@ -92,7 +122,12 @@
       <ChartTableCard
         v-if="feederCattleOICHGOption"
         title="Feeder Cattle 持仓变化 (Change OI)"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '合约张数' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '合约张数',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="feederCattleOICHGOption"
         height="280px"
         :hide-interpretation="true"
@@ -101,7 +136,12 @@
       <ChartTableCard
         v-if="feederCattleConcOption"
         title="Feeder Cattle 持仓集中度（前4大多/空头占比）"
-        :meta="{ frequency: '周度', source: 'CFTC', unit: '%' }"
+        :meta="{
+          frequency: '周度',
+          source: 'CFTC',
+          unit: '%',
+          updateFrequency: '每周六（周五美东15:30发布）'
+        }"
         :option="feederCattleConcOption"
         height="400px"
         :hide-interpretation="true"

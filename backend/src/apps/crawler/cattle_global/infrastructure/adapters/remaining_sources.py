@@ -16,6 +16,11 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -164,6 +169,11 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "faostat_qcl", "year")
+            record_fetch_meta(conn, "fao", last_date=str(_last) if _last else None, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info("FAO fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)

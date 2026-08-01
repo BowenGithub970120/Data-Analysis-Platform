@@ -62,7 +62,12 @@
       <ChartTableCard
         v-if="chartOption"
         :title="`${commodityLabel} 供需预估`"
-        :meta="{ frequency: '月度', source: 'USDA WASDE', unit: metaUnit }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA WASDE',
+          unit: metaUnit,
+          updateFrequency: '每月12-13号（10-12号发布）'
+        }"
         :option="chartOption"
         height="400px"
         :hide-interpretation="true"
@@ -72,7 +77,12 @@
       <ChartTableCard
         v-if="stockToUseOption"
         :title="`${commodityLabel} 库存消费比`"
-        :meta="{ frequency: '月度', source: 'USDA WASDE', unit: '%' }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA WASDE',
+          unit: '%',
+          updateFrequency: '每月12-13号（10-12号发布）'
+        }"
         :option="stockToUseOption"
         height="340px"
         :hide-interpretation="true"
@@ -115,8 +125,8 @@
 
   .wasde-filters {
     display: flex;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 12px;
   }
 
   .wasde-commodity-select {

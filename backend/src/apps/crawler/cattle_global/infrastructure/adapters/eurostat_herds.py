@@ -17,6 +17,11 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "europe_herds"
@@ -143,6 +148,11 @@ async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) 
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "euro_cattle_herds_v2", "month")
+            record_fetch_meta(conn, "eurostat_herds", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info(

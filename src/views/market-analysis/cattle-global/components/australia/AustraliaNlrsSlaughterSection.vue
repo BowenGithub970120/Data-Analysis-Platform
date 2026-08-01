@@ -9,14 +9,24 @@
   <ChartTableCard
     v-if="cattleOption"
     title="屠宰量（按州分布）"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="cattleOption"
     height="420px"
   />
   <ChartTableCard
     v-if="calvesOption"
     title="犊牛屠宰量（按州分布）"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="calvesOption"
     height="420px"
   />

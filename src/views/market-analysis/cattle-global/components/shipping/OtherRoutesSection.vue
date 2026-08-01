@@ -20,7 +20,12 @@
       v-if="cicfiOption"
       title="CICFI 其他航线"
       :option="cicfiOption"
-      :meta="{ frequency: '日度', source: 'CICFI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CICFI',
+        unit: '指数',
+        updateFrequency: '每周（Signal Ocean）'
+      }"
       height="400px"
     />
 
@@ -29,7 +34,12 @@
       v-if="tciOption"
       title="TCI 北方集装箱运价指数"
       :option="tciOption"
-      :meta="{ frequency: '日度', source: 'TCI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'TCI',
+        unit: '指数',
+        updateFrequency: '每周（Signal Ocean）'
+      }"
       height="400px"
     />
 
@@ -38,7 +48,12 @@
       v-if="fdiOption"
       title="FDI 远洋干散货运价指数"
       :option="fdiOption"
-      :meta="{ frequency: '日度', source: 'FDI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'FDI',
+        unit: '指数',
+        updateFrequency: '每周（Signal Ocean）'
+      }"
       height="400px"
     />
 
@@ -70,9 +85,7 @@
 
   // ── 辅助: 按 source 筛选 series ──
   function filterBySource(source: string): ShippingPriceSeries[] {
-    return (props.data?.series ?? []).filter(
-      (s) => s.source.toUpperCase() === source.toUpperCase()
-    )
+    return (props.data?.series ?? []).filter((s) => s.source.toUpperCase() === source.toUpperCase())
   }
 
   /** ShippingPriceSeries → PriceSeries（适配 buildMultiLineChart） */
@@ -90,7 +103,11 @@
   const cicfiOption = computed(() => {
     const ss = toPriceSeries(cicfiSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, 'CICFI 其他航线', { frequency: '日度', source: 'CICFI', unit: '指数' })
+      ? buildMultiLineChart(ss, 'CICFI 其他航线', {
+          frequency: '日度',
+          source: 'CICFI',
+          unit: '指数'
+        })
       : null
   })
 
@@ -100,7 +117,11 @@
   const tciOption = computed(() => {
     const ss = toPriceSeries(tciSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, 'TCI 北方集装箱运价指数', { frequency: '日度', source: 'TCI', unit: '指数' })
+      ? buildMultiLineChart(ss, 'TCI 北方集装箱运价指数', {
+          frequency: '日度',
+          source: 'TCI',
+          unit: '指数'
+        })
       : null
   })
 
@@ -110,14 +131,16 @@
   const fdiOption = computed(() => {
     const ss = toPriceSeries(fdiSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, 'FDI 远洋干散货运价指数', { frequency: '日度', source: 'FDI', unit: '指数' })
+      ? buildMultiLineChart(ss, 'FDI 远洋干散货运价指数', {
+          frequency: '日度',
+          source: 'FDI',
+          unit: '指数'
+        })
       : null
   })
 
   // ── 计数 ──
-  const hasAnyData = computed(
-    () => cicfiOption.value || tciOption.value || fdiOption.value
-  )
+  const hasAnyData = computed(() => cicfiOption.value || tciOption.value || fdiOption.value)
 
   const chartCount = computed(() => {
     let n = 0

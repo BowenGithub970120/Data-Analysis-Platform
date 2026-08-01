@@ -11,6 +11,10 @@ from __future__ import annotations
 import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -399,6 +403,12 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
             else:
                 logger.exception("eurostat %s failed: %s", ds, e)
             # 不标记 completed，允许下次重试（404 的数据集会被跳过但不阻塞其他数据集）
+
+    try:
+        _last = get_last_date(conn, "euro_meat_prod", "year")
+        record_fetch_meta(conn, "eurostat_agri", last_date=str(_last) if _last else None, row_count=total_inserted)
+    except Exception:
+        pass
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}

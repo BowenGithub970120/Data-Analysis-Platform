@@ -14,7 +14,12 @@
       v-if="retailPriceOption"
       title="英国牛肉零售价格趋势"
       :option="retailPriceOption"
-      :meta="{ frequency: '月度', source: 'AHDB/ONS', unit: 'GBP/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'AHDB/ONS',
+        unit: 'GBP/kg',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     />
   </ChainSection>

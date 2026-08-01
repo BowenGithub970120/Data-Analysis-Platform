@@ -292,12 +292,14 @@ describe('extractSlaughterProduction', () => {
 
   it('should extract USA meat supply production', () => {
     const tables = makeTables({
+      nass_cattle_data: [],
       usda_meat_supply: [
         {
           year_id: '2024',
           commodity_desc: 'Beef',
           attribute_desc: 'Commercial Production',
-          amount: '27000'
+          amount: '27000',
+          timeperiod_desc: 'Yr Jan-Dec'
         }
       ]
     })
@@ -306,27 +308,46 @@ describe('extractSlaughterProduction', () => {
     expect(result[0].production).toBe(27000)
   })
 
-  it('should extract Canada slaughter (via supply/disposition)', () => {
+  it('should extract Canada slaughter (via AAFC federal slaughter monthly)', () => {
     const tables = makeTables({
-      statcan_cattle_supply_disp: [
+      canada_federal_slaughter_monthly: [
         {
-          REF_DATE: '2024',
-          GEO: 'Canada',
-          Supply_and_disposition_of_cattle: 'Total disposition of cattle',
-          value: '3200000'
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Steers',
+          head_count: 800000
         },
         {
-          REF_DATE: '2024',
-          GEO: 'Canada',
-          Supply_and_disposition_of_cattle: 'Total supply of cattle',
-          value: '15000000'
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Heifers',
+          head_count: 700000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Cows',
+          head_count: 1000000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Bulls',
+          head_count: 400000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Calves',
+          head_count: 300000
         }
       ]
     })
     const result = extractSlaughterProduction('canada', tables)
     expect(result).toHaveLength(1)
+    // 800000+700000+1000000+400000+300000 = 3200000
     expect(result[0].slaughter).toBe(3200000)
-    expect(result[0].production).toBe(15000000)
+    expect(result[0].production).toBe(0)
   })
 
   it('should extract Uruguay slaughter with production (derived)', () => {
@@ -500,26 +521,49 @@ describe('extractStackedSlaughter', () => {
     expect(result[0].categories.Novillos).toBe(100000)
   })
 
-  it('should extract Canada supply/disposition stacked', () => {
+  it('should extract Canada federal slaughter stacked by category', () => {
     const tables = makeTables({
-      statcan_cattle_supply_disp: [
+      canada_federal_slaughter_monthly: [
         {
-          REF_DATE: '2024',
-          GEO: 'Canada',
-          Supply_and_disposition_of_cattle: 'Total supply of cattle',
-          value: '15000000'
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Steers',
+          head_count: 800000
         },
         {
-          REF_DATE: '2024',
-          GEO: 'Canada',
-          Supply_and_disposition_of_cattle: 'Total disposition of cattle',
-          value: '3200000'
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Heifers',
+          head_count: 700000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Cows',
+          head_count: 1000000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Bulls',
+          head_count: 400000
+        },
+        {
+          month: '2024-01',
+          commodity_en: 'Cattle',
+          category_en: 'Calves',
+          head_count: 300000
         }
       ]
     })
     const result = extractStackedSlaughter('canada', tables)
     expect(result).toHaveLength(1)
-    expect(result[0].categories['Total supply of cattle']).toBe(15000000)
+    // 800000+700000+1000000+400000+300000 = 3200000
+    expect(result[0].categories['阉牛']).toBe(800000)
+    expect(result[0].categories['小母牛']).toBe(700000)
+    expect(result[0].categories['母牛']).toBe(1000000)
+    expect(result[0].categories['公牛']).toBe(400000)
+    expect(result[0].categories['犊牛']).toBe(300000)
   })
 })
 

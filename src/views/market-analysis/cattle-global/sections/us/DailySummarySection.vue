@@ -29,7 +29,12 @@
       <ChartTableCard
         v-if="heatmapOption"
         title="各州价格热力图"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: '$/cwt' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: '$/cwt',
+          updateFrequency: '每日，滞后5-7天'
+        }"
         :option="heatmapOption"
         height="420px"
         :hide-interpretation="true"
@@ -39,7 +44,12 @@
       <ChartTableCard
         v-if="headCountBarOption"
         title="每日交易量（按类别堆积）"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: '头' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: '头',
+          updateFrequency: '每日，滞后5-7天'
+        }"
         :option="headCountBarOption"
         height="380px"
         :hide-interpretation="true"
@@ -49,7 +59,12 @@
       <ChartTableCard
         v-if="weightTrendOption"
         title="平均体重趋势（按类别）"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: 'lbs' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: 'lbs',
+          updateFrequency: '每日，滞后5-7天'
+        }"
         :option="weightTrendOption"
         height="380px"
         :hide-interpretation="true"

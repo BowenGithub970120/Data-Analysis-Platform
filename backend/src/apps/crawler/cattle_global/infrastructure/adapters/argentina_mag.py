@@ -310,6 +310,11 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "mag_precios_categoria", "fecha")
+            record_fetch_meta(conn, "argentina_mag", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info(

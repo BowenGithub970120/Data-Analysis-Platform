@@ -18,6 +18,10 @@ import zipfile
 import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_statcan_proxy
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -237,6 +241,11 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "cattle_farm_meat_prod", "REF_DATE")
+            record_fetch_meta(conn, "canada", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info(

@@ -34,7 +34,12 @@
       <template v-else>
         <ChartTableCard
           title="各国存栏/产量对比"
-          :meta="{ frequency: '年度', source: 'FAO', unit: '吨 / kg' }"
+          :meta="{
+            frequency: '年度',
+            source: 'FAO',
+            unit: '吨 / kg',
+            updateFrequency: '每年3月（FAOSTAT 年鉴）'
+          }"
           :option="chartOption || {}"
           height="420px"
         />

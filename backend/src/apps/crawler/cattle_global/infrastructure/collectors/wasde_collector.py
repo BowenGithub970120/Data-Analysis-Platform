@@ -21,6 +21,10 @@ import sqlite3
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +107,12 @@ class WasdeCollector(BaseCollector):
             except Exception as exc:
                 logger.error("WASDE %s failed: %s", commodity, exc)
                 total_errors += 1
+
+        try:
+            _last = get_last_date(conn, "wasde_data", "date")
+            record_fetch_meta(conn, "usda_wasde", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
 
         conn.close()
 

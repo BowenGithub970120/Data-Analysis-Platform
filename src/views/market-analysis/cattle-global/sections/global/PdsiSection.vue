@@ -66,7 +66,12 @@
         <ChartTableCard
           v-if="viewMode === 'heatmap' && heatmapOption"
           title="美国18州 PDSI 干旱指数热力图"
-          :meta="{ frequency: '月度', source: 'NOAA / CPC', unit: 'PDSI 指数' }"
+          :meta="{
+            frequency: '月度',
+            source: 'NOAA / CPC',
+            unit: 'PDSI 指数',
+            updateFrequency: '每月3-5号（NCEI）'
+          }"
           :option="heatmapOption"
           height="500px"
         />
@@ -75,7 +80,12 @@
         <ChartTableCard
           v-if="viewMode === 'line' && lineOption"
           :title="lineChartTitle"
-          :meta="{ frequency: '月度', source: 'NOAA / CPC', unit: 'PDSI 指数' }"
+          :meta="{
+            frequency: '月度',
+            source: 'NOAA / CPC',
+            unit: 'PDSI 指数',
+            updateFrequency: '每月3-5号（NCEI）'
+          }"
           :option="lineOption"
           height="420px"
         />
@@ -148,7 +158,20 @@
       matrix.push(row)
     }
 
-    const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+    const monthLabels = [
+      '1月',
+      '2月',
+      '3月',
+      '4月',
+      '5月',
+      '6月',
+      '7月',
+      '8月',
+      '9月',
+      '10月',
+      '11月',
+      '12月'
+    ]
 
     return {
       tooltip: {
@@ -165,14 +188,23 @@
           const stateName = states[stateIdx]
           const monthName = monthLabels[monthIdx]
           const severity =
-            value <= -4 ? '极端干旱' :
-            value <= -3 ? '严重干旱' :
-            value <= -2 ? '中度干旱' :
-            value <= -1 ? '轻微干旱' :
-            value >= 4 ? '极端湿润' :
-            value >= 3 ? '严重湿润' :
-            value >= 2 ? '中度湿润' :
-            value >= 1 ? '轻微湿润' : '正常'
+            value <= -4
+              ? '极端干旱'
+              : value <= -3
+                ? '严重干旱'
+                : value <= -2
+                  ? '中度干旱'
+                  : value <= -1
+                    ? '轻微干旱'
+                    : value >= 4
+                      ? '极端湿润'
+                      : value >= 3
+                        ? '严重湿润'
+                        : value >= 2
+                          ? '中度湿润'
+                          : value >= 1
+                            ? '轻微湿润'
+                            : '正常'
           return `${stateName} · ${monthName}<br/>PDSI: ${value.toFixed(2)} (${severity})`
         }
       },
@@ -209,9 +241,15 @@
         bottom: 0,
         inRange: {
           color: [
-            '#8b0000', '#d73027', '#fc8d59', '#fee08b',
+            '#8b0000',
+            '#d73027',
+            '#fc8d59',
+            '#fee08b',
             '#ffffbf',
-            '#d9ef8b', '#91cf60', '#1a9850', '#006837'
+            '#d9ef8b',
+            '#91cf60',
+            '#1a9850',
+            '#006837'
           ]
         },
         text: ['湿润', '干旱'],
@@ -279,10 +317,24 @@
 
     // 配色
     const palette = [
-      '#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6',
-      '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#14b8a6',
-      '#6366f1', '#d946ef', '#0ea5e9', '#e11d48', '#65a30d',
-      '#a855f7', '#f43f5e', '#22d3ee'
+      '#ef4444',
+      '#3b82f6',
+      '#10b981',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316',
+      '#84cc16',
+      '#14b8a6',
+      '#6366f1',
+      '#d946ef',
+      '#0ea5e9',
+      '#e11d48',
+      '#65a30d',
+      '#a855f7',
+      '#f43f5e',
+      '#22d3ee'
     ]
 
     const series = targetStates.map((state, idx) => {
@@ -302,7 +354,10 @@
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: palette[idx % palette.length] + '30' },
               { offset: 1, color: palette[idx % palette.length] + '05' }
@@ -385,15 +440,15 @@
 
   .pdsi-controls {
     display: flex;
-    align-items: center;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
     padding: 4px 0;
 
     .control-group {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
 
       .control-label {
         font-size: 13px;
@@ -414,12 +469,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>

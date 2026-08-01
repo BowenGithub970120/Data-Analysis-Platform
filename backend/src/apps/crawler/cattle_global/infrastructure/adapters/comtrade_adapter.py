@@ -13,6 +13,10 @@ import json
 import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -668,6 +672,12 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
                         total_errors += 1
                         await asyncio.sleep(3)
 
+    try:
+        _last = get_last_date(conn, "comtrade_trade", "year")
+        record_fetch_meta(conn, "comtrade", last_date=str(_last) if _last else None, row_count=total_inserted)
+    except Exception:
+        pass
+
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -789,6 +799,12 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int = 2024) -> di
                     logger.warning("comtrade_by_partner %s %d %s(%s) failed: %s", name, year, hs_code, flow, e)
                     total_errors += 1
                     await asyncio.sleep(3)
+
+    try:
+        _last = get_last_date(conn, "comtrade_trade_by_partner", "year")
+        record_fetch_meta(conn, "comtrade_by_partner", last_date=str(_last) if _last else None, row_count=total_inserted)
+    except Exception:
+        pass
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}

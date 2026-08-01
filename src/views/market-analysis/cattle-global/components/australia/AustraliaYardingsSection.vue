@@ -11,7 +11,12 @@
   <ChartTableCard
     v-if="stateBarOption"
     title="各州拍卖场交易量"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="stateBarOption"
     height="380px"
   >
@@ -37,7 +42,12 @@
   <ChartTableCard
     v-if="saleyardBarOption"
     title="各拍卖场交易量"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="saleyardBarOption"
     height="380px"
   >
@@ -63,7 +73,12 @@
   <ChartTableCard
     v-if="timeSeriesOption"
     title="拍卖场交易量趋势"
-    :meta="{ frequency: '月度', source: 'MLA', unit: '头' }"
+    :meta="{
+      frequency: '月度',
+      source: 'MLA',
+      unit: '头',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="timeSeriesOption"
     height="380px"
   />

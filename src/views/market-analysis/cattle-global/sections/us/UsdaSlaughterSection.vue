@@ -27,7 +27,12 @@
       <ChartTableCard
         v-if="hasSlaughter"
         title="屠宰量趋势"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '百万头',
+          updateFrequency: '每周五（周四美东8:30发布）'
+        }"
         :option="slaughterTrendOption"
         height="380px"
         :hide-interpretation="true"
@@ -37,7 +42,12 @@
       <ChartTableCard
         v-if="hasWeightStats"
         title="屠宰体重趋势"
-        :meta="{ frequency: '月度', source: 'USDA NASS', unit: '磅' }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA NASS',
+          unit: '磅',
+          updateFrequency: '每周五（周四美东8:30发布）'
+        }"
         :option="weightTrendOption"
         height="380px"
         :hide-interpretation="true"
@@ -47,7 +57,12 @@
       <ChartTableCard
         v-if="hasProduction"
         title="红肉产量"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '十亿磅' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '十亿磅',
+          updateFrequency: '每周五（周四美东8:30发布）'
+        }"
         :option="productionTrendOption"
         height="380px"
         :hide-interpretation="true"

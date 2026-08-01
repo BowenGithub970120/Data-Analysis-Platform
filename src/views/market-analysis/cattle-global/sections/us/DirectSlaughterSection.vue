@@ -29,7 +29,12 @@
       <ChartTableCard
         v-if="priceChartOption"
         title="直销屠宰价格（按类别）"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: '$/cwt' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: '$/cwt',
+          updateFrequency: '每日，滞后0-1天'
+        }"
         :option="priceChartOption"
         height="380px"
         :hide-interpretation="true"
@@ -39,7 +44,12 @@
       <ChartTableCard
         v-if="weightChartOption"
         title="直销屠宰体重趋势（按类别）"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: 'lbs' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: 'lbs',
+          updateFrequency: '每日，滞后0-1天'
+        }"
         :option="weightChartOption"
         height="380px"
         :hide-interpretation="true"
@@ -49,7 +59,12 @@
       <ChartTableCard
         v-if="headCountChartOption"
         title="直销屠宰交易量（按类别）"
-        :meta="{ frequency: '日度', source: 'USDA AMS MARS', unit: '头' }"
+        :meta="{
+          frequency: '日度',
+          source: 'USDA AMS MARS',
+          unit: '头',
+          updateFrequency: '每日，滞后0-1天'
+        }"
         :option="headCountChartOption"
         height="380px"
         :hide-interpretation="true"

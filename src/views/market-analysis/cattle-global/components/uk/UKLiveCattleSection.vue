@@ -15,7 +15,12 @@
       v-if="weightedPriceOption"
       title="胴体价格加权均价"
       :option="weightedPriceOption"
-      :meta="{ frequency: '月度', source: 'AHDB', unit: 'GBP/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'AHDB',
+        unit: 'GBP/kg',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     />
 
@@ -24,7 +29,12 @@
       v-if="dimensionOption"
       title="胴体价格分维度对比"
       :option="dimensionOption"
-      :meta="{ frequency: '月度', source: 'AHDB', unit: 'GBP/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'AHDB',
+        unit: 'GBP/kg',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     >
       <template #actions>
@@ -41,7 +51,12 @@
       v-if="breedOption"
       title="胴体价格按品种"
       :option="breedOption"
-      :meta="{ frequency: '月度', source: 'AHDB', unit: 'GBP/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'AHDB',
+        unit: 'GBP/kg',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     />
   </ChainSection>
@@ -68,7 +83,6 @@
     'update:open': [v: boolean]
   }>()
 
-  const { weightedPriceOption, dimensionMode, dimensionOption, breedOption, chartCount } = useUKUpstreamCharts(
-    toRef(() => props.data)
-  )
+  const { weightedPriceOption, dimensionMode, dimensionOption, breedOption, chartCount } =
+    useUKUpstreamCharts(toRef(() => props.data))
 </script>

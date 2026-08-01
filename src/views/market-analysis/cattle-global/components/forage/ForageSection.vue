@@ -17,7 +17,12 @@
     <ChartTableCard
       v-if="foragePriceOption"
       :title="`${countryLabel}饲料原料生产者价格`"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'USD/tonne',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="foragePriceOption"
       height="360px"
       :hide-interpretation="true"
@@ -27,7 +32,12 @@
     <ChartTableCard
       v-if="foragePpiOption"
       :title="`${countryLabel}饲料原料价格指数 (PPI)`"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'PPI (2014-2016=100)',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="foragePpiOption"
       height="360px"
       :hide-interpretation="true"
@@ -37,7 +47,12 @@
     <ChartTableCard
       v-if="canadaCropAcreageOption"
       title="饲料作物播种面积（加拿大）"
-      :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
+      :meta="{
+        frequency: '年度',
+        source: 'StatCan',
+        unit: '英亩',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="canadaCropAcreageOption"
       height="360px"
       :hide-interpretation="true"
@@ -47,7 +62,12 @@
     <ChartTableCard
       v-if="euCerealOption"
       title="EU 谷物价格"
-      :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
+      :meta="{
+        frequency: '周度',
+        source: 'Agridata EU',
+        unit: '€/tonne',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="euCerealOption"
       height="400px"
       :hide-interpretation="true"
@@ -65,7 +85,12 @@
     <ChartTableCard
       v-if="foragePriceOption"
       :title="`${countryLabel}饲料原料生产者价格`"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'USD/tonne',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="foragePriceOption"
       height="360px"
     />
@@ -74,7 +99,12 @@
     <ChartTableCard
       v-if="foragePpiOption"
       :title="`${countryLabel}饲料原料价格指数 (PPI)`"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'PPI (2014-2016=100)',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="foragePpiOption"
       height="360px"
     />
@@ -83,7 +113,12 @@
     <ChartTableCard
       v-if="canadaCropAcreageOption"
       title="饲料作物播种面积（加拿大）"
-      :meta="{ frequency: '年度', source: 'StatCan', unit: '英亩' }"
+      :meta="{
+        frequency: '年度',
+        source: 'StatCan',
+        unit: '英亩',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="canadaCropAcreageOption"
       height="360px"
     />
@@ -92,7 +127,12 @@
     <ChartTableCard
       v-if="euCerealOption"
       title="EU 谷物价格"
-      :meta="{ frequency: '周度', source: 'Agridata EU', unit: '€/tonne' }"
+      :meta="{
+        frequency: '周度',
+        source: 'Agridata EU',
+        unit: '€/tonne',
+        updateFrequency: '每年3月（FAOSTAT 年鉴）'
+      }"
       :option="euCerealOption"
       height="400px"
       :hide-interpretation="true"

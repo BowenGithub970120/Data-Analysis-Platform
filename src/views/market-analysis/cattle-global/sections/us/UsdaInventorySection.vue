@@ -27,7 +27,12 @@
       <!-- 图1: 存栏总量趋势 -->
       <ChartTableCard
         title="牛只存栏总量"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '百万头',
+          updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
+        }"
         :option="inventoryTotalOption"
         height="380px"
         :hide-interpretation="true"
@@ -37,7 +42,12 @@
       <ChartTableCard
         v-if="hasCategoryData"
         title="存栏结构（按类别）"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '百万头',
+          updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
+        }"
         :option="inventoryByCategoryOption"
         height="380px"
         :hide-interpretation="true"

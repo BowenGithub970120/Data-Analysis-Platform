@@ -25,7 +25,12 @@
     <ChartTableCard
       v-else
       title="批发价格对比"
-      :meta="{ frequency: '月度', source: 'USDA NASS', unit: '美元/单位' }"
+      :meta="{
+        frequency: '月度',
+        source: 'USDA NASS',
+        unit: '美元/单位',
+        updateFrequency: '每周二（周一美东16:00发布）'
+      }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"

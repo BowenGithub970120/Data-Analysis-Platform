@@ -11,7 +11,12 @@
   <ChartTableCard
     v-if="indicatorChartOption"
     title="核心现货指标"
-    :meta="{ frequency: '日度', source: 'MLA', unit: 'AUD' }"
+    :meta="{
+      frequency: '日度',
+      source: 'MLA',
+      unit: 'AUD',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="indicatorChartOption"
     height="400px"
   >
@@ -39,7 +44,12 @@
   <ChartTableCard
     v-if="saleyardChartOption"
     title="Top 5 拍卖场 EYCI 对比"
-    :meta="{ frequency: '日度', source: 'MLA', unit: 'AUD' }"
+    :meta="{
+      frequency: '日度',
+      source: 'MLA',
+      unit: 'AUD',
+      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+    }"
     :option="saleyardChartOption"
     height="400px"
   />

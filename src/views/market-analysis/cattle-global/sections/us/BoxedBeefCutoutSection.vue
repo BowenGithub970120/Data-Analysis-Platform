@@ -28,7 +28,12 @@
     <template v-else>
       <ChartTableCard
         title="分割肉价格（$/cwt）"
-        :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt' }"
+        :meta="{
+          frequency: '周度',
+          source: 'USDA AMS MARS',
+          unit: '$/cwt',
+          updateFrequency: '每日，滞后0-1天'
+        }"
         :option="chartOption || {}"
         height="400px"
         :hide-interpretation="true"

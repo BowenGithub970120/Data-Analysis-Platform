@@ -27,7 +27,12 @@
     <ChartTableCard
       v-else
       title="育肥成本"
-      :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '$/cwt + $/head' }"
+      :meta="{
+        frequency: '周度',
+        source: 'USDA AMS MARS',
+        unit: '$/cwt + $/head',
+        updateFrequency: '每月15号左右'
+      }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"

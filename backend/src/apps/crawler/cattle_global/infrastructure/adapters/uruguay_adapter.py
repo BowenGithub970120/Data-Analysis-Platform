@@ -18,6 +18,11 @@ import logging
 import sqlite3
 from typing import Any
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "uruguay"
@@ -351,6 +356,11 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "inac_monthly_slaughter_serie_faena", "year")
+            record_fetch_meta(conn, "uruguay", last_date=str(_last) if _last else None, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info("INAC fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)

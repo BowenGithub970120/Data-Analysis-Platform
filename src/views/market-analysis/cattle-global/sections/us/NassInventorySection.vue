@@ -26,7 +26,12 @@
       <!-- 图1: 美国牛只存栏总量趋势 -->
       <ChartTableCard
         title="美国牛只存栏总量"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '百万头',
+          updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
+        }"
         :option="inventoryTotalOption"
         height="380px"
         :hide-interpretation="true"
@@ -36,7 +41,12 @@
       <ChartTableCard
         v-if="hasStateData"
         title="主要畜牧州存栏对比"
-        :meta="{ frequency: '年度', source: 'USDA NASS', unit: '百万头' }"
+        :meta="{
+          frequency: '年度',
+          source: 'USDA NASS',
+          unit: '百万头',
+          updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
+        }"
         :option="stateComparisonOption"
         height="420px"
         :hide-interpretation="true"

@@ -11,7 +11,12 @@
       v-if="chart5NationalDualOption"
       title="全国屠宰总量与胴体总重量趋势"
       :option="chart5NationalDualOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: '头 / kg' }"
+      :meta="{
+        frequency: '季度',
+        source: 'IBGE',
+        unit: '头 / kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     />
 
@@ -67,7 +72,12 @@
       v-if="chart6AvgWeightOption"
       title="全国胴体均重趋势"
       :option="chart6AvgWeightOption"
-      :meta="{ frequency: '季度', source: 'IBGE', unit: 'kg/头' }"
+      :meta="{
+        frequency: '季度',
+        source: 'IBGE',
+        unit: 'kg/头',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     />
 
@@ -93,7 +103,12 @@
       v-if="cepeaBezerroPesoOption"
       title="犊牛 MS 体重"
       :option="cepeaBezerroPesoOption"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: 'kg' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CEPEA',
+        unit: 'kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     />
   </ChainSection>

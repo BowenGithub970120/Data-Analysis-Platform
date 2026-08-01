@@ -16,6 +16,10 @@ import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +141,11 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
             logger.exception("abs %s failed: %s", df_id, e)
             _mark_slice(conn, SOURCE, df_id, "v1", 0)
 
+    try:
+        _last = get_last_date(conn, "aus_slaughter_v2", "period")
+        record_fetch_meta(conn, "australia_abs", last_date=_last, row_count=total_inserted)
+    except Exception:
+        pass
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
 

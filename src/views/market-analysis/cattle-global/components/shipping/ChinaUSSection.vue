@@ -20,7 +20,12 @@
       v-if="cicfiOption"
       title="CICFI 中国进口集装箱运价（美西/美东）"
       :option="cicfiOption"
-      :meta="{ frequency: '日度', source: 'CICFI', unit: '指数' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CICFI',
+        unit: '指数',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
@@ -29,7 +34,12 @@
       v-if="fbxOption"
       title="FBX 中美航线运价"
       :option="fbxOption"
-      :meta="{ frequency: '日度', source: 'FBX', unit: 'USD' }"
+      :meta="{
+        frequency: '日度',
+        source: 'FBX',
+        unit: 'USD',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
@@ -38,7 +48,12 @@
       v-if="spotOption"
       title="即期运价 — 美线"
       :option="spotOption"
-      :meta="{ frequency: '日度', source: 'SPOT', unit: 'USD' }"
+      :meta="{
+        frequency: '日度',
+        source: 'SPOT',
+        unit: 'USD',
+        updateFrequency: '每周五（上海航交所）'
+      }"
       height="380px"
     />
 
@@ -70,9 +85,7 @@
 
   // ── 辅助: 按 source 筛选 series ──
   function filterBySource(source: string): ShippingPriceSeries[] {
-    return (props.data?.series ?? []).filter(
-      (s) => s.source.toUpperCase() === source.toUpperCase()
-    )
+    return (props.data?.series ?? []).filter((s) => s.source.toUpperCase() === source.toUpperCase())
   }
 
   /** ShippingPriceSeries → PriceSeries（适配 buildMultiLineChart） */
@@ -109,14 +122,16 @@
   const spotOption = computed(() => {
     const ss = toPriceSeries(spotSeries.value)
     return ss.length > 0
-      ? buildMultiLineChart(ss, '即期运价 — 美线', { frequency: '日度', source: 'SPOT', unit: 'USD' })
+      ? buildMultiLineChart(ss, '即期运价 — 美线', {
+          frequency: '日度',
+          source: 'SPOT',
+          unit: 'USD'
+        })
       : null
   })
 
   // ── 计数 ──
-  const hasAnyData = computed(
-    () => cicfiOption.value || fbxOption.value || spotOption.value
-  )
+  const hasAnyData = computed(() => cicfiOption.value || fbxOption.value || spotOption.value)
 
   const chartCount = computed(() => {
     let n = 0

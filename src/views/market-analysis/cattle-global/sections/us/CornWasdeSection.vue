@@ -27,7 +27,12 @@
       <ChartTableCard
         v-if="chartOption"
         title="玉米供需预估"
-        :meta="{ frequency: '月度', source: 'USDA WASDE', unit: '百万蒲式耳' }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA WASDE',
+          unit: '百万蒲式耳',
+          updateFrequency: '每月12-13号（10-12号发布）'
+        }"
         :option="chartOption"
         height="400px"
         :hide-interpretation="true"
@@ -37,7 +42,12 @@
       <ChartTableCard
         v-if="stockToUseOption"
         title="玉米 库存消费比"
-        :meta="{ frequency: '月度', source: 'USDA WASDE', unit: '%' }"
+        :meta="{
+          frequency: '月度',
+          source: 'USDA WASDE',
+          unit: '%',
+          updateFrequency: '每月12-13号（10-12号发布）'
+        }"
         :option="stockToUseOption"
         height="340px"
         :hide-interpretation="true"
@@ -52,13 +62,7 @@
 
   defineOptions({ name: 'CornWasdeSection' })
 
-  const {
-    loading,
-    error,
-    hasData,
-    chartOption,
-    stockToUseOption
-  } = useWasdeData()
+  const { loading, error, hasData, chartOption, stockToUseOption } = useWasdeData()
 </script>
 
 <style scoped lang="scss">

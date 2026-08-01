@@ -25,7 +25,12 @@
     <ChartTableCard
       v-else
       title="周度屠宰（按类别）"
-      :meta="{ frequency: '周度', source: 'USDA AMS MARS', unit: '头' }"
+      :meta="{
+        frequency: '周度',
+        source: 'USDA AMS MARS',
+        unit: '头',
+        updateFrequency: '每周五（周四美东8:30发布）'
+      }"
       :option="chartOption"
       height="380px"
       :hide-interpretation="true"

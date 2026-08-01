@@ -15,7 +15,12 @@
     <ChartTableCard
       v-if="faoPriceUsdOption"
       title="牛肉生产者价格"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'USD/tonne' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'USD/tonne',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="faoPriceUsdOption"
       height="360px"
     />
@@ -23,7 +28,12 @@
     <ChartTableCard
       v-if="faoPricePpiOption"
       title="牛肉生产者价格指数 (PPI)"
-      :meta="{ frequency: '年度', source: 'FAO', unit: '指数 (2014-2016=100)' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: '指数 (2014-2016=100)',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="faoPricePpiOption"
       height="360px"
     />
@@ -32,7 +42,12 @@
       v-if="beefCattleRatioOption"
       title="牛肉/活牛价比（PR 州）"
       :option="beefCattleRatioOption"
-      :meta="{ frequency: '月度', source: 'IPEA / DERAL', unit: '指数' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPEA / DERAL',
+        unit: '指数',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     />
   </ChainSection>

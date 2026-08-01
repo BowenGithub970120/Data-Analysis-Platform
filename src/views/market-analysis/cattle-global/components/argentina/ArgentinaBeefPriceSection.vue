@@ -9,35 +9,60 @@
     <ChartTableCard
       v-if="faoPriceUsdOption"
       title="牛肉生产者价格"
-      :meta="{ frequency: '年度', source: 'FAO', unit: '' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: '-',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="faoPriceUsdOption"
       height="360px"
     />
     <ChartTableCard
       v-if="faoPricePpiOption"
       title="牛肉生产者价格指数 (PPI)"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'PPI (2014-2016=100)' }"
+      :meta="{
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'PPI (2014-2016=100)',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="faoPricePpiOption"
       height="360px"
     />
     <ChartTableCard
       v-if="b6Option"
       title="表观消费量 + 人均消费"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: '千吨 / kg/人',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="b6Option"
       height="380px"
     />
     <ChartTableCard
       v-if="retailPriceOption"
       title="零售综合4部位价格 (INDEC)"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'ARS/kg' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="retailPriceOption"
       height="360px"
     />
     <ChartTableCard
       v-if="perCapitaMAOption"
       title="人均消费量移动平均"
-      :meta="{ frequency: '月度', source: 'MAGyP', unit: 'kg/人/年' }"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'kg/人/年',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="perCapitaMAOption"
       height="360px"
     />
@@ -45,7 +70,12 @@
     <ChartTableCard
       v-if="c4Option"
       title="零售部位价格"
-      :meta="{ frequency: '月度', source: 'IPCVA', unit: 'ARS/kg (INDEC 零售)' }"
+      :meta="{
+        frequency: '月度',
+        source: 'IPCVA',
+        unit: 'ARS/kg (INDEC 零售)',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="c4Option"
       height="380px"
     >
@@ -71,7 +101,12 @@
     <ChartTableCard
       v-if="perCapitaConsumptionOption"
       title="人均牛肉消费量 (kg/人/年)"
-      :meta="{ frequency: '年度', source: 'IPCVA', unit: 'kg/人/年' }"
+      :meta="{
+        frequency: '年度',
+        source: 'IPCVA',
+        unit: 'kg/人/年',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       :option="perCapitaConsumptionOption"
       height="360px"
     />

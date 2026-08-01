@@ -7,10 +7,16 @@
           {{ title }}
           <span v-if="badge" class="mac-chart-card__badge">{{ badge }}</span>
         </h3>
-        <div v-if="meta" class="mac-chart-card__meta">
-          <span v-if="meta.frequency">频率: {{ meta.frequency }}</span>
-          <span v-if="meta.source">来源: {{ meta.source }}</span>
-          <span v-if="meta.unit">单位: {{ meta.unit }}</span>
+        <div v-if="hasMetaContent || lastUpdatedLabel" class="mac-chart-card__meta">
+          <span v-if="meta?.frequency">频率: {{ meta.frequency }}</span>
+          <span v-if="meta?.source">来源: {{ meta.source }}</span>
+          <span v-if="meta?.unit">单位: {{ meta.unit }}</span>
+          <span v-if="meta?.updateFrequency" class="mac-chart-card__meta-updated"
+            >更新周期: {{ meta.updateFrequency }}</span
+          >
+          <span v-else-if="lastUpdatedLabel" class="mac-chart-card__meta-updated"
+            >更新: {{ lastUpdatedLabel }}</span
+          >
         </div>
       </div>
 
@@ -277,6 +283,8 @@
         frequency?: string
         source?: string
         unit?: string
+        /** 数据发布周期，如 "每月20-25号（次月发布）"。优先于 lastUpdatedLabel 显示 */
+        updateFrequency?: string
         interpretation?: string
         interpretLatest?: (v: number | null) => string
       }
@@ -315,6 +323,30 @@
   const computedHeight = computed(() => props.height)
   const hasChart = computed(() => !!props.option && Object.keys(props.option).length > 0)
   const isEmpty = computed(() => !hasChart.value)
+
+  /** 精确判断 meta 是否有可显示内容（避免空对象 {} 触发空容器渲染） */
+  const hasMetaContent = computed(() => {
+    const m = props.meta
+    if (!m) return false
+    return !!(m.frequency || m.source || m.unit || m.updateFrequency)
+  })
+
+  /**
+   * 数据最新时间点（从 xAxis.data 最后一项提取），作为 updateFrequency 缺失时的 fallback。
+   */
+  const lastUpdatedLabel = computed(() => {
+    const opt = props.option as Record<string, any>
+    if (!opt) return ''
+    const xAxis = opt.xAxis
+    if (!xAxis) return ''
+    const axis = Array.isArray(xAxis) ? xAxis.find((a: any) => a?.data?.length) : xAxis
+    const data: unknown[] = axis?.data ?? []
+    if (!data.length) return ''
+    const last = data[data.length - 1]
+    if (last === null || last === undefined) return ''
+    if (typeof last === 'object') return String((last as any).value ?? '')
+    return String(last)
+  })
 
   // C8 (PR-2): 仅判断 option 是否含有可被转表格的结构（xData + series），
   // 用于控制"切换为表格"按钮的可见性。真正的 rows/cols 计算交给 tableMeta。

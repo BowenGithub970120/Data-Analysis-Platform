@@ -9,7 +9,12 @@
     v-if="chartOption"
     title="SCFIS 欧线期货"
     :option="chartOption"
-    :meta="{ frequency: '日度', source: 'SCFIS', unit: '指数点' }"
+    :meta="{
+      frequency: '日度',
+      source: 'SCFIS',
+      unit: '指数点',
+      updateFrequency: '每周五（上海航交所）'
+    }"
     height="420px"
   />
   <div v-else class="scfis-empty">
@@ -38,9 +43,7 @@
   const chartOption = computed(() => {
     if (!props.futures || props.futures.length === 0) return null
 
-    const sorted = [...props.futures].sort(
-      (a, b) => a.tradeDate.localeCompare(b.tradeDate)
-    )
+    const sorted = [...props.futures].sort((a, b) => a.tradeDate.localeCompare(b.tradeDate))
 
     const ohlc: OHLCPoint[] = sorted.map((p) => ({
       date: p.tradeDate,

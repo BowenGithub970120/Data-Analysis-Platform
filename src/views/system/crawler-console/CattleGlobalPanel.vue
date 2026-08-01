@@ -490,7 +490,7 @@
           }
         },
         // onAllCompleted: 全部完成
-        (msg) => {
+        async (msg) => {
           fetchAllProgress.value = {
             completed: msg.total,
             total: msg.total,

@@ -5,7 +5,7 @@
       v-if="countryId === 'canada' && ppiIndexSeries"
       title="PPI 肉牛价格指数"
       :option="ppiIndexOption"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'Index' }"
+      :meta="{ frequency: '年度', source: 'FAO', unit: 'Index', updateFrequency: '每月15号左右' }"
       :loading="loading"
       height="360px"
     />
@@ -14,7 +14,7 @@
       v-if="countryId === 'canada' && cadUsdDualOption"
       title="PPI 肉牛价格"
       :option="cadUsdDualOption"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'CAD/吨' }"
+      :meta="{ frequency: '年度', source: 'FAO', unit: 'CAD/吨', updateFrequency: '每月15号左右' }"
       :loading="loading"
       height="360px"
     />
@@ -32,7 +32,7 @@
           :key="unit"
           :title="`分类价格对比`"
           :option="multiLineGroupOptions.get(unit)"
-          :meta="{ ...data.price.multiLineMeta, unit }"
+          :meta="{ ...data.price.multiLineMeta, unit, updateFrequency: '每月15号左右' }"
           :loading="loading"
           height="360px"
         />
@@ -41,7 +41,12 @@
     <div v-else-if="false" class="cgv2-cs-downstream__empty-cell">
       <CountryEmptyState
         :variant="downstreamEmptyVariant"
-        :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
+        :meta="{
+          country: countryId,
+          section: 'downstream',
+          field: 'price.multiLine',
+          updateFrequency: '每月15号左右'
+        }"
       />
     </div>
     <!-- JP/KR 本国价格趋势 -->
@@ -145,7 +150,12 @@
       v-if="countryId === 'europe' && oecdConsumptionOption"
       title="EU-27 人均牛肉消费量"
       :option="oecdConsumptionOption"
-      :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
+      :meta="{
+        frequency: '年度',
+        source: 'OECD-FAO Agricultural Outlook',
+        unit: 'KG/人',
+        updateFrequency: '每月15号左右'
+      }"
       :loading="loading"
       height="400px"
     />
@@ -164,7 +174,7 @@
         v-if="countryId === 'canada' && ppiIndexSeries"
         title="PPI 肉牛价格指数"
         :option="ppiIndexOption"
-        :meta="{ frequency: '年度', source: 'FAO', unit: 'Index' }"
+        :meta="{ frequency: '年度', source: 'FAO', unit: 'Index', updateFrequency: '每月15号左右' }"
         :loading="loading"
         height="360px"
       />
@@ -173,7 +183,12 @@
         v-if="countryId === 'canada' && cadUsdDualOption"
         title="PPI 肉牛价格"
         :option="cadUsdDualOption"
-        :meta="{ frequency: '年度', source: 'FAO', unit: 'CAD/吨' }"
+        :meta="{
+          frequency: '年度',
+          source: 'FAO',
+          unit: 'CAD/吨',
+          updateFrequency: '每月15号左右'
+        }"
         :loading="loading"
         height="360px"
       />
@@ -191,7 +206,7 @@
             :key="unit"
             :title="`分类价格对比`"
             :option="multiLineGroupOptions.get(unit)"
-            :meta="{ ...data.price.multiLineMeta, unit }"
+            :meta="{ ...data.price.multiLineMeta, unit, updateFrequency: '每月15号左右' }"
             :loading="loading"
             height="360px"
           />
@@ -200,7 +215,12 @@
       <div v-else-if="false" class="cgv2-cs-downstream__empty-cell">
         <CountryEmptyState
           :variant="downstreamEmptyVariant"
-          :meta="{ country: countryId, section: 'downstream', field: 'price.multiLine' }"
+          :meta="{
+            country: countryId,
+            section: 'downstream',
+            field: 'price.multiLine',
+            updateFrequency: '每月15号左右'
+          }"
         />
       </div>
       <!-- JP/KR 本国价格趋势 -->
@@ -304,7 +324,12 @@
         v-if="countryId === 'europe' && oecdConsumptionOption"
         title="EU-27 人均牛肉消费量"
         :option="oecdConsumptionOption"
-        :meta="{ frequency: '年度', source: 'OECD-FAO Agricultural Outlook', unit: 'KG/人' }"
+        :meta="{
+          frequency: '年度',
+          source: 'OECD-FAO Agricultural Outlook',
+          unit: 'KG/人',
+          updateFrequency: '每月15号左右'
+        }"
         :loading="loading"
         height="400px"
       />

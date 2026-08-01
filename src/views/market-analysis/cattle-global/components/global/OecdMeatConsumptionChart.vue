@@ -254,16 +254,17 @@
       :loading="loading || fetchingOecd"
       :error="displayError"
       height="420px"
-      :meta="{ frequency: '年度', source: 'OECD-FAO', unit: 'kg/人' }"
+      :meta="{
+        frequency: '年度',
+        source: 'OECD-FAO',
+        unit: 'kg/人',
+        updateFrequency: '每年3月（OECD 农业统计）'
+      }"
       @retry="loadData"
     >
       <!-- 空态时显示数据采集按钮 -->
       <template v-if="isEmpty" #title-extra>
-        <button
-          class="oecd-fetch-btn"
-          :disabled="fetchingOecd"
-          @click.stop="triggerFetchOecdData"
-        >
+        <button class="oecd-fetch-btn" :disabled="fetchingOecd" @click.stop="triggerFetchOecdData">
           {{ fetchingOecd ? '采集中...' : '触发数据采集' }}
         </button>
       </template>

@@ -21,7 +21,12 @@
       <!-- 图1：K线图（品种选择器） -->
       <ChartTableCard
         title="期货 K 线图"
-        :meta="{ frequency: '日度', source: 'Yahoo Finance / Grain Futures', unit: 'USD' }"
+        :meta="{
+          frequency: '日度',
+          source: 'Yahoo Finance / Grain Futures',
+          unit: 'USD',
+          updateFrequency: '每日（交易日），日终更新'
+        }"
         :option="klineOption"
         height="480px"
         :hide-interpretation="true"
@@ -44,7 +49,12 @@
       <!-- 图2：价差分析（双品种对比） -->
       <ChartTableCard
         title="期货价差分析"
-        :meta="{ frequency: '日度', source: 'Yahoo Finance / Grain Futures', unit: 'USD' }"
+        :meta="{
+          frequency: '日度',
+          source: 'Yahoo Finance / Grain Futures',
+          unit: 'USD',
+          updateFrequency: '每日（交易日），日终更新'
+        }"
         :option="spreadOption"
         height="420px"
         :hide-interpretation="true"

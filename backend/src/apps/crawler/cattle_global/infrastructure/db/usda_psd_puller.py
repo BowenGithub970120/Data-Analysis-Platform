@@ -21,6 +21,11 @@ import logging
 import time
 from typing import Any
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 from ..adapters.usda_psd import (
     ALL_COMMODITY_CODES,
     TARGET_COUNTRIES,
@@ -261,6 +266,11 @@ class UsdaPsdPuller:
             )
             conn.commit()
         finally:
+            try:
+                _last = get_last_date(conn, "psd_raw", "market_year")
+                record_fetch_meta(conn, "usda_psd", last_date=str(_last) if _last else None, row_count=records_inserted)
+            except Exception:
+                pass
             conn.close()
 
 

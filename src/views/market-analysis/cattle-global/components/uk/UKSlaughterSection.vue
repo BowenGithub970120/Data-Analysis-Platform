@@ -14,7 +14,12 @@
       v-if="dimensionOption"
       title="屠宰趋势"
       :option="dimensionOption"
-      :meta="{ frequency: '月度', source: 'Defra/AHDB', unit: '头' }"
+      :meta="{
+        frequency: '月度',
+        source: 'Defra/AHDB',
+        unit: '头',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     >
       <template #actions>
@@ -30,7 +35,12 @@
       v-if="productionOption"
       title="产量趋势"
       :option="productionOption"
-      :meta="{ frequency: '月度', source: 'Defra/AHDB', unit: '吨' }"
+      :meta="{
+        frequency: '月度',
+        source: 'Defra/AHDB',
+        unit: '吨',
+        updateFrequency: '每月20-25号（滞后2-3月）'
+      }"
       height="360px"
     />
   </ChainSection>

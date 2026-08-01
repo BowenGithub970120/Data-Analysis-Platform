@@ -11,6 +11,11 @@ import logging
 import sqlite3
 from datetime import date
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
+
 logger = logging.getLogger(__name__)
 
 AAFC_CSV_URL = "https://od-do.agr.gc.ca/WeeklyRedMeatSlaughter_AbattageAnimauxViandeRougeHebdomadaire.csv"
@@ -108,6 +113,16 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
         logger.exception("AAFC Slaughter fetch failed: %s", e)
         result["errors"] += 1
     finally:
+        try:
+            _last = get_last_date(conn, "canada_federal_slaughter_weekly", "end_dt")
+            record_fetch_meta(
+                conn,
+                "canada_slaughter",
+                last_date=_last,
+                row_count=result["inserted_weekly"] + result["inserted_monthly"],
+            )
+        except Exception:
+            pass
         conn.close()
 
     return result

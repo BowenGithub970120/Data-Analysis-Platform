@@ -230,19 +230,20 @@ export function parseDateValue(value: unknown): Date | null {
   if (quarterMatch) {
     const year = Number(quarterMatch[1])
     const q = Number(quarterMatch[2])
-    return new Date(year, (q - 1) * 3, 1)
+    // 季度末月：Q1→Mar(2), Q2→Jun(5), Q3→Sep(8), Q4→Dec(11)
+    return new Date(year, q * 3 - 1, 1)
   }
   const qReverseMatch = str.match(/^Q([1-4])[-\s]?(\d{4})$/i)
   if (qReverseMatch) {
     const q = Number(qReverseMatch[1])
     const year = Number(qReverseMatch[2])
-    return new Date(year, (q - 1) * 3, 1)
+    return new Date(year, q * 3 - 1, 1)
   }
   const ptQuarterMatch = str.match(/^(\d+)[ºª°]?\s*trimestre\s+(\d{4})$/i)
   if (ptQuarterMatch) {
     const q = Number(ptQuarterMatch[1])
     const year = Number(ptQuarterMatch[2])
-    if (q >= 1 && q <= 4) return new Date(year, (q - 1) * 3, 1)
+    if (q >= 1 && q <= 4) return new Date(year, q * 3 - 1, 1)
   }
   const asAtMatch = str.match(/^as\s+at\s+(\w+)\s+(\d{1,2}),?\s+(\d{4})$/i)
   if (asAtMatch) {
@@ -286,9 +287,8 @@ export function sortByTime(timeData: Array<{ value: unknown; rowIndex: number }>
  *
  * 输入值来自 formatXAxisLabels 的结果，已是按频率格式化好的标签：
  *   - YYYY-MM-DD → 日度 → 保留完整日期
- *   - YYYY-MM    → 月度 → 保留 YYYY-MM
+ *   - YYYY-MM    → 月度/季度 → 保留 YYYY-MM（季度为末月：Q1→03, Q2→06, Q3→09, Q4→12）
  *   - YYYY       → 年度 → 保留 YYYY
- *   - YYYY-QN    → 季度 → 保留 YYYY-QN（formatXAxisLabels 已转换好）
  *
  * 历史兼容：YYYY-MM-DD 中全年只有 01-01 一种日期的 → 视为年度（YYYY）
  */
@@ -311,7 +311,7 @@ export function climateXAxisFormatter(value: string): string {
     return value
   }
 
-  // YYYY-MM 格式：保留
+  // YYYY-MM 格式：月度或季度（季度已转为末月）→ 保留
   if (/^\d{4}-\d{2}$/.test(value)) return value
 
   // 兜底：slice(0, 7) 历史行为

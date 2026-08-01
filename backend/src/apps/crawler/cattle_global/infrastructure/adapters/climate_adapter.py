@@ -26,6 +26,10 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
+    get_last_date,
+    record_fetch_meta,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -387,6 +391,11 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                     total_errors += 1
 
     finally:
+        try:
+            _last = get_last_date(conn, "nino_sst", "year")
+            record_fetch_meta(conn, "climate", last_date=_last, row_count=total_inserted)
+        except Exception:
+            pass
         conn.close()
 
     logger.info(

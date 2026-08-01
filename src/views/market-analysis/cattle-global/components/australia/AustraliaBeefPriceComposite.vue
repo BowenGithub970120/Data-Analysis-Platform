@@ -19,7 +19,11 @@
           v-if="group.length > 0"
           :title="'分类价格对比'"
           :option="multiLineGroupOptions.get(unit)"
-          :meta="{ ...data?.price?.multiLineMeta, unit }"
+          :meta="{
+            ...data?.price?.multiLineMeta,
+            unit,
+            updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+          }"
           height="360px"
         />
       </template>

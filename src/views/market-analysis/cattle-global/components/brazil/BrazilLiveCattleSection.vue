@@ -15,7 +15,12 @@
       v-if="chart6DualOption"
       title="活牛价格（Boi Gordo）"
       :option="chart6DualOption"
-      :meta="{ frequency: '日度/月度', source: 'CEPEA / IPEA', unit: 'BRL/arroba + 指数' }"
+      :meta="{
+        frequency: '日度/月度',
+        source: 'CEPEA / IPEA',
+        unit: 'BRL/arroba + 指数',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     />
     <!-- D2：CEPEA 多指标（BRL/USD 切换） -->
@@ -23,7 +28,17 @@
       v-if="cepeaPriceOption"
       title="活牛价格"
       :option="cepeaPriceOption"
-      :meta="{ frequency: '日度', source: 'CEPEA', unit: cepeaUnit === 'BRL' ? 'BRL/arroba' : cepeaUnit === 'USD' ? 'USD/arroba' : 'BRL/arroba + USD/arroba' }"
+      :meta="{
+        frequency: '日度',
+        source: 'CEPEA',
+        unit:
+          cepeaUnit === 'BRL'
+            ? 'BRL/arroba'
+            : cepeaUnit === 'USD'
+              ? 'USD/arroba'
+              : 'BRL/arroba + USD/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="360px"
     >
       <template #actions>
@@ -39,7 +54,12 @@
       v-if="chart8Option"
       :title="chart8Title"
       :option="chart8Option"
-      :meta="{ frequency: '日度', source: 'B3', unit: 'BRL/arroba' }"
+      :meta="{
+        frequency: '日度',
+        source: 'B3',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
       height="420px"
     >
       <template v-if="b3MonthOptions.length" #actions>
@@ -310,8 +330,7 @@
 
   // D6：B3 活牛期货
   const chart8Title = computed(() => {
-    if (b3SelectedContinuous.value)
-      return `活牛期货 — ${b3SelectedContinuous.value.label}连续合约`
+    if (b3SelectedContinuous.value) return `活牛期货 — ${b3SelectedContinuous.value.label}连续合约`
     return '活牛期货'
   })
 
