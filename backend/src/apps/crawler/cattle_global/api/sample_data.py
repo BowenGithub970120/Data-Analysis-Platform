@@ -76,10 +76,10 @@ async def sample_nass_cattle_data(
     category: str | None = Query(None, description="统计类别 (e.g. INVENTORY)"),
     agg_level: str | None = Query(None, description="聚合层级 (e.g. NATIONAL, STATE)"),
     commodity: str | None = Query(None, description="品种 (e.g. CATTLE)"),
-    topN: int = Query(default=200, le=SAMPLE_TOP_N_LIMIT),
+    topN: int = Query(default=1000, le=SAMPLE_TOP_N_LIMIT),
     db: Session = Depends(get_db),
 ) -> SampleResponse:
-    """NASS 牛数据采样：按 region/category/agg_level/commodity 切片，TopN 默认 200。"""
+    """NASS 牛数据采样：按 region/category/agg_level/commodity 切片，TopN 默认 1000。"""
     filters: dict[str, Any] = {}
     if region:
         filters["state_alpha"] = region
@@ -109,10 +109,10 @@ australia_router = APIRouter(prefix="/australia", tags=["Australia 采样"])
 async def sample_australia_mla_saleyard(
     saleyard: str | None = Query(None, description="交易市场名 (e.g. MLA_NLRS_Wagga)"),
     indicator: str | None = Query(None, description="指标 (e.g. cattle_price)"),
-    topN: int = Query(default=100, le=SAMPLE_TOP_N_LIMIT),
+    topN: int = Query(default=500, le=SAMPLE_TOP_N_LIMIT),
     db: Session = Depends(get_db),
 ) -> SampleResponse:
-    """MLA 交易市场指标采样：按 saleyard/indicator 切片，默认 Top100。"""
+    """MLA 交易市场指标采样：按 saleyard/indicator 切片，默认 Top500。"""
     filters: dict[str, Any] = {}
     if saleyard:
         filters["saleyard_id"] = saleyard
@@ -138,10 +138,10 @@ europe_router = APIRouter(prefix="/europe", tags=["Europe 采样"])
 async def sample_europe_meat_prod(
     memberState: str | None = Query(None, description="EU27 成员国代码 (e.g. FR)"),
     year: int | None = Query(None, description="年度过滤"),
-    topN: int = Query(default=20, le=SAMPLE_TOP_N_LIMIT),
+    topN: int = Query(default=500, le=SAMPLE_TOP_N_LIMIT),
     db: Session = Depends(get_db),
 ) -> SampleResponse:
-    """欧盟肉类产量采样：按成员国/年度切片，默认 Top20。"""
+    """欧盟肉类产量采样：按成员国/年度切片，默认 Top500。"""
     filters: dict[str, Any] = {}
     if memberState:
         filters["geo_zh"] = memberState

@@ -51,7 +51,7 @@ export const LARGE_TABLE_SAMPLE: Record<string, LargeTableSampleConfig> = {
     table: 'nass_cattle_data',
     // 双采样：INVENTORY（161 行，覆盖 extractInventory + extractInventoryByCategory）
     // + SLAUGHTERED（覆盖 extractSlaughterProduction 屠宰头数）
-    defaultTopN: 500,
+    defaultTopN: 5000,
     fetch: async (p) => {
       const [invRes, slRes] = await Promise.all([
         sampleUsaNassCattleData({
@@ -61,7 +61,7 @@ export const LARGE_TABLE_SAMPLE: Record<string, LargeTableSampleConfig> = {
           commodity: 'CATTLE'
         }),
         sampleUsaNassCattleData({
-          topN: 2000,
+          topN: 5000,
           category: 'SLAUGHTERED',
           agg_level: 'NATIONAL',
           commodity: 'CATTLE'
@@ -77,13 +77,13 @@ export const LARGE_TABLE_SAMPLE: Record<string, LargeTableSampleConfig> = {
   euro_meat_prod: {
     countryId: 'europe',
     table: 'euro_meat_prod',
-    defaultTopN: 500,
+    defaultTopN: 2000,
     fetch: (p) => sampleEuropeMeatProd({ topN: p.topN })
   },
   mla_report6_indicators_by_saleyard: {
     countryId: 'australia',
     table: 'mla_report6_indicators_by_saleyard',
-    defaultTopN: 100,
+    defaultTopN: 500,
     fetch: (p) => sampleAustraliaMlaSaleyard({ topN: p.topN })
   },
   inac_weekly_dressing_dcp3_bdd: {

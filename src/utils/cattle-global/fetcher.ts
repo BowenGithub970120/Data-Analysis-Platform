@@ -450,6 +450,22 @@ export async function fetchAllPages(
   } while (allRows.length < total && allRows.length > 0 && page <= effectiveMaxPages)
 
   const truncated = allRows.length < total
+
+  // 跨国源分页截断诊断
+  const totalExpected = effectiveMaxPages * defaultPageSize
+  if (totalExpected < total && effectiveMaxPages < Math.ceil(total / defaultPageSize)) {
+    console.warn(
+      `[fetchAllPages] 截断警告: ${table} total=${total} pageSize=${defaultPageSize} ` +
+      `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length} expected=${totalExpected}`
+    )
+  } else if (table === 'us_pdsi_state' || table === 'fao_prices') {
+    // eslint-disable-next-line no-console
+    console.log(
+      `[fetchAllPages] ${table}: total=${total} pageSize=${defaultPageSize} ` +
+      `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length}`
+    )
+  }
+
   return { columns, rows: allRows, truncated, totalExpected: total }
 }
 
@@ -599,6 +615,12 @@ export async function fetchCrossSourceData(
       // 无 filter 跨国源 pageSize 提升到 10000（如 climate us_pdsi_state 23,670 行 > 默认 4×500=2000）
       const pageSizeOverride = filter.column ? undefined : 10000
       const { columns, rows } = await fetchAllPages(filter.sourceDb, filter.tableName, 4, opts, pageSizeOverride)
+      // 跨国源分页截断诊断
+      // eslint-disable-next-line no-console
+      console.log(
+        `[fetchCrossSourceData] ${filter.sourceDb}/${filter.tableName} ` +
+        `fetched=${rows.length} maxPages=4 pageSizeOverride=${pageSizeOverride} hasFilter=${!!filter.column}`
+      )
       const records = rowsToRecords(columns, rows)
       const cleaned = applyCleaning(filter.sourceDb, filter.tableName, records)
       const key = `cattle_${filter.sourceDb}__${filter.tableName}`
