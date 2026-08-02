@@ -567,8 +567,6 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     if (stateChartOption.value) n++
     if (chart1UnitsOption.value) n++
     if (categoryOption.value) n++
-    if (chart5NationalDualOption.value) n++
-    if (chart6AvgWeightOption.value) n++
     if (cepeaBezerroPesoOption.value) n++
     return n
   })

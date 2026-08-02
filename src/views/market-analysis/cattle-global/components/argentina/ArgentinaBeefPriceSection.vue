@@ -24,7 +24,7 @@
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'PPI (2014-2016=100)',
+        unit: '生产者价格指数 (2014-2016=100)',
         updateFrequency: '每日（交易日），滞后1天'
       }"
       :option="faoPricePpiOption"

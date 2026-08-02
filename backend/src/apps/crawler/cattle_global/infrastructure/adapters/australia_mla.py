@@ -570,8 +570,8 @@ async def _fetch_report_pages(
                 last_data_date = val_str
 
     # 写入 fetch_state_v2
-    # 如果没有 HTTP 错误（errors == 0），标记为 completed=1
-    completed = 1 if errors == 0 else 0
+    # 仅当有实际数据写入时才标记 completed=1；空返回可能是临时故障，下次重试
+    completed = 1 if (errors == 0 and total_inserted > 0) else 0
     conn.execute(
         "INSERT OR REPLACE INTO fetch_state_v2 "
         "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "

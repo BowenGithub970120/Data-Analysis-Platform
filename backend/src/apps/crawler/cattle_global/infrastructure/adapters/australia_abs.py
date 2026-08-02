@@ -72,9 +72,17 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     total_inserted = 0
     total_skipped = 0
 
+    # full_refresh: 清除增量状态和目标表数据，强制重新拉取
+    if full_refresh:
+        conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
+        for _, tname, _ in CATTLE_FLOWS:
+            conn.execute(f'DELETE FROM "{tname}"')
+        conn.commit()
+        logger.info("ABS: full_refresh enabled, cleared fetch_state and target tables")
+
     for df_id, tname, desc in CATTLE_FLOWS:
-        # 检查是否已完成
-        if _slice_done(conn, SOURCE, df_id, "v1"):
+        # 检查是否已完成（full_refresh 时跳过）
+        if not full_refresh and _slice_done(conn, SOURCE, df_id, "v1"):
             logger.debug("abs %s: skip", df_id)
             total_skipped += 1
             continue
@@ -92,12 +100,12 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
             if data is None:
                 logger.warning("abs %s: all versions failed", df_id)
-                _mark_slice(conn, SOURCE, df_id, "v1", 0)
+                # 不标记 completed，允许下次重试
                 continue
 
             if data.get("errors"):
                 logger.warning("abs %s: API error %s", df_id, data["errors"])
-                _mark_slice(conn, SOURCE, df_id, "v1", 0)
+                # 不标记 completed，允许下次重试
                 continue
 
             data_section = data["data"]
@@ -139,7 +147,7 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
         except Exception as e:
             logger.exception("abs %s failed: %s", df_id, e)
-            _mark_slice(conn, SOURCE, df_id, "v1", 0)
+            # 不标记 completed，允许下次重试
 
     try:
         _last = get_last_date(conn, "aus_slaughter_v2", "period")
@@ -151,6 +159,11 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
 
 def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
+    """检查切片是否已完成。
+
+    空数据不标记 completed，只有成功写入数据后才标记，因此 completed=1 意味着
+    该切片已有数据，无需重复拉取。若数据源发布新数据，下一次增量会自动获取。
+    """
     cur = conn.execute(
         "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
         (source, dataset, slice_key),

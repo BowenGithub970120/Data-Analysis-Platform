@@ -172,12 +172,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
                     zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
                     csv_files = [f for f in zf.namelist() if f.endswith(".csv")]
                     if not csv_files:
-                        logger.warning("StatCan PID %d: no CSV in ZIP", pid)
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) VALUES(?,?,?,1,0,datetime('now'))",
-                            (SOURCE, str(pid), "full"),
-                        )
-                        conn.commit()
+                        logger.warning("StatCan PID %d: no CSV in ZIP, skip (will retry next run)", pid)
                         continue
 
                     content = zf.read(csv_files[0]).decode("utf-8-sig")

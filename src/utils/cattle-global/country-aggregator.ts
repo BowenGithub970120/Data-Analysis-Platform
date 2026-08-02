@@ -102,6 +102,7 @@ import {
 import {
   extractAgridataLivePricesFromTables,
   extractAgridataCerealsFromTables,
+  extractAgridataCarcassPricesFromTables,
   extractAgridataDairyFromTables,
   extractAgridataRawMilkFromTables
 } from '@/views/market-analysis/cattle-global/utils/extractors-agridata'
@@ -408,6 +409,15 @@ export async function aggregateCountryData(
         countryId === 'europe'
           ? filterByDateRange(
               extractAgridataCerealsFromTables(allTables),
+              dateStart,
+              dateEnd,
+              'date'
+            )
+          : ([] as PriceSeries[]),
+      agridataCarcassPrices:
+        countryId === 'europe'
+          ? filterByDateRange(
+              extractAgridataCarcassPricesFromTables(allTables),
               dateStart,
               dateEnd,
               'date'

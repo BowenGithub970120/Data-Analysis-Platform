@@ -5,7 +5,7 @@
       v-if="countryId === 'canada' && ppiIndexSeries"
       title="PPI 肉牛价格指数"
       :option="ppiIndexOption"
-      :meta="{ frequency: '年度', source: 'FAO', unit: 'Index', updateFrequency: '每月15号左右' }"
+      :meta="{ frequency: '年度', source: 'FAO', unit: '指数', updateFrequency: '每月15号左右' }"
       :loading="loading"
       height="360px"
     />
@@ -145,6 +145,20 @@
       :loading="loading"
       height="400px"
     />
+    <!-- EU 专属：Agridata 牛肉胴体价格 — 按成员国多折线 -->
+    <ChartTableCard
+      v-if="countryId === 'europe' && agridataCarcassOption"
+      title="EU 活牛价格（Young bulls，按成员国）"
+      :option="agridataCarcassOption"
+      :meta="{
+        frequency: '周度',
+        source: 'Agridata EU',
+        unit: '€/100Kg',
+        updateFrequency: '每周更新'
+      }"
+      :loading="loading"
+      height="400px"
+    />
     <!-- EU 专属：OECD EU-27 人均消费量 -->
     <ChartTableCard
       v-if="countryId === 'europe' && oecdConsumptionOption"
@@ -174,7 +188,7 @@
         v-if="countryId === 'canada' && ppiIndexSeries"
         title="PPI 肉牛价格指数"
         :option="ppiIndexOption"
-        :meta="{ frequency: '年度', source: 'FAO', unit: 'Index', updateFrequency: '每月15号左右' }"
+        :meta="{ frequency: '年度', source: 'FAO', unit: '指数', updateFrequency: '每月15号左右' }"
         :loading="loading"
         height="360px"
       />
@@ -319,7 +333,21 @@
         :loading="loading"
         height="400px"
       />
-      <!-- EU 专属：OECD EU-27 人均消费量 -->
+      <!-- EU 专属：Agridata 牛肉胴体价格 — 按成员国多折线 -->
+    <ChartTableCard
+      v-if="countryId === 'europe' && agridataCarcassOption"
+      title="EU 活牛价格（Young bulls，按成员国）"
+      :option="agridataCarcassOption"
+      :meta="{
+        frequency: '周度',
+        source: 'Agridata EU',
+        unit: '€/100Kg',
+        updateFrequency: '每周更新'
+      }"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- EU 专属：OECD EU-27 人均消费量 -->
       <ChartTableCard
         v-if="countryId === 'europe' && oecdConsumptionOption"
         title="EU-27 人均牛肉消费量"
@@ -394,6 +422,7 @@
     currentDairyEntry,
     usaStateMeatProdOption,
     oecdConsumptionOption,
+    agridataCarcassOption,
     hasPricePrices,
     pricePricesOption,
     pricePricesMeta,

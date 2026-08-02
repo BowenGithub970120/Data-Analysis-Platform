@@ -298,7 +298,7 @@ async def _fetch_single_lmr_report(
     for item in results:
         # 增量跳过：跳过 report_date <= last_date 的记录
         if last_date:
-            item_date = _safe_str(item.get("report_date", ""))
+            item_date = _normalize_date(item.get("report_date", ""))
             if item_date and item_date <= last_date:
                 skipped += 1
                 continue

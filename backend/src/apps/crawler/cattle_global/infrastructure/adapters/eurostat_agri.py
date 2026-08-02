@@ -168,18 +168,18 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
     ]
 
     for ds, table, ltp in datasets:
-        if not full_refresh and _slice_done(conn, SOURCE, ds, ds):
-            logger.debug("eurostat %s: skip", ds)
-            total_skipped += 1
-            continue
-
-        # full_refresh: 清除该数据集的增量状态，避免「0 行中毒」永久阻塞
+        # full_refresh: 先清除增量状态（必须在 _slice_done 检查之前），再继续正常流程
         if full_refresh:
             conn.execute(
                 "DELETE FROM fetch_state WHERE source=? AND dataset=?",
                 (SOURCE, ds),
             )
             conn.commit()
+
+        if not full_refresh and _slice_done(conn, SOURCE, ds, ds):
+            logger.debug("eurostat %s: skip", ds)
+            total_skipped += 1
+            continue
 
         try:
             # 对维度组合大的数据集（ltp 较小），API 响应可能超时。
@@ -415,6 +415,11 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
 
 
 def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
+    """检查切片是否已完成。
+
+    空数据不标记 completed，只有成功写入数据后才标记，因此 completed=1 意味着
+    该切片已有数据，无需重复拉取。若数据源发布新数据，下一次增量会自动获取。
+    """
     cur = conn.execute(
         "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
         (source, dataset, slice_key),

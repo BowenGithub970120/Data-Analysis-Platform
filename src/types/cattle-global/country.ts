@@ -478,6 +478,8 @@ export interface CountryAggregatedData {
     agridataLivePrices?: PriceSeries[]
     /** Agridata EU 谷物价格（27 成员国堆积图，仅 europe 有值） */
     agridataCereals?: PriceSeries[]
+    /** Agridata EU 胴体价格（27 成员国多折线图，仅 europe 有值） */
+    agridataCarcassPrices?: PriceSeries[]
     /** AMS LMR 活牛价格（仅 USA 有值） */
     amsLmrCattlePrices?: AmsLmrCattlePricePoint[]
     /** AMS LMR 盒装牛肉价格（仅 USA 有值） */

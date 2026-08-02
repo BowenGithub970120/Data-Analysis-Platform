@@ -32,14 +32,17 @@ class EuropeCollector(BaseCollector):
         "euro_price_idx",
         "euro_crop_price",
         "euro_meat_balance",
+        "euro_fatprot",  # v2.4 补入: 乳脂/蛋白含量 (adapter 一直在采集，collector 遗漏声明)
+        "euro_milk_price",  # v2.4 补入: 牛奶价格 (adapter 一直在采集，collector 遗漏声明)
         "euro_cattle_herds_v2",  # v2 对齐前端 extractors + data-cleaner
         "comext_beef_trade",  # v2.3 欧盟牛肉贸易流（COMEXT API）
     ]
     # NOTE: v2.1 新增表: euro_price_idx (牛肉价格指数), euro_crop_price (饲料原料价格)
     # NOTE: v2.3 补入: comext_beef_trade (EU COMEXT 牛肉贸易，原 _fetch_external 已拉取但未列 _TABLES)
+    # NOTE: v2.4 补入: euro_fatprot, euro_milk_price (adapter eurostat_agri.py:161-162 一直在采集，此前被错误归类为 Dropped)
     # NOTE: Dropped tables (dimension tables not needed, stale data, or adapter not implemented):
-    # euro_animal_dim, euro_cattle_herds (v1, 已被 v2 取代并从数据库删除), euro_dairy_dim, euro_fatprot,
-    # euro_geo_dim, euro_meat_dim, euro_milk_price, euro_pig_herds
+    # euro_animal_dim, euro_cattle_herds (v1, 已被 v2 取代并从数据库删除), euro_dairy_dim,
+    # euro_geo_dim, euro_meat_dim, euro_pig_herds
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 Eurostat API 拉取农业 + Comext + 牛群数据并写入源 DB。"""

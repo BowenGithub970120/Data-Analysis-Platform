@@ -41,14 +41,17 @@ class BrazilCollector(BaseCollector):
         "ipea_abate12_abquva12",
         "ipea_deral12_prbgo12",
         "ipea_ifs12_beefb12",
+        "secex_trade",
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 SECEX API + CEPEA + B3 拉取巴西数据并写入源 DB。"""
+        """从 SECEX API + CEPEA + B3 + IBGE + IPEA 拉取巴西数据并写入源 DB。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import (
             fetch_brazil_b3_futures,
             fetch_brazil_cepea,
         )
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_ibge import fetch_brazil_ibge
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_ipea import fetch_brazil_ipea
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
 
         total_inserted = 0
@@ -83,6 +86,26 @@ class BrazilCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("B3 futures fetch failed: %s", e)
+            total_errors += 1
+
+        # IBGE (牛屠宰 + 猪屠宰)
+        try:
+            result = await fetch_brazil_ibge(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("IBGE fetch failed: %s", e)
+            total_errors += 1
+
+        # IPEA (价格/屠宰指数)
+        try:
+            result = await fetch_brazil_ipea(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("IPEA fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(

@@ -1,8 +1,9 @@
 <!--
   MacroSection — 宏观经济 Section (Global Dashboard)
   
-  仅渲染 FAS 牛肉贸易流 (fas_gats_beef_trade) 表格。
-  (世界银行大宗商品价格 & IMF GDP 图表已于 2026-07-27 移除)
+  渲染：
+    - FAS 牛肉贸易流 (fas_gats_beef_trade) 表格
+    - IMF WEO 宏观指标图 (GDP/GDP Growth/CPI/Population/Savings)
   
   本组件自包含数据获取，不依赖父级传 data prop。
 -->
@@ -17,6 +18,24 @@
 
     <!-- 数据态 -->
     <template v-else>
+      <!-- IMF WEO 宏观指标图表（GDP/CPI/人口等） -->
+      <template v-if="imfWEOCharts.length > 0">
+        <ChartTableCard
+          v-for="chart in imfWEOCharts"
+          :key="chart.key"
+          :title="chart.title"
+          :meta="{
+            frequency: '年度',
+            source: 'IMF WEO',
+            unit: chart.unit,
+            updateFrequency: '每年4月/10月（WEO 更新）'
+          }"
+          :option="chart.option"
+          height="400px"
+          :hide-interpretation="true"
+        />
+      </template>
+
       <!-- FAS 牛肉贸易流 — 表格 -->
       <div v-if="fasGatsRows.length > 0" class="macro-table-card glass-card">
         <div class="macro-table-header">
@@ -46,10 +65,13 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
+  import type { EChartsCoreOption } from 'echarts/core'
+  import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { getTableData } from '@/api/market/cattle-global'
   import { rowsToRecords } from '@/utils/cattle-global/helpers'
   import { extractFasGatsBeefTrade } from '@/utils/cattle-global/macro-aggregator'
   import type { MacroFasGatsItem } from '@/types/cattle-global/macro'
+  import { PALETTE } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'MacroSection' })
 
@@ -59,18 +81,37 @@
   const error = ref<string | null>(null)
   const fasGatsData = ref<MacroFasGatsItem[]>([])
 
+  // IMF WEO 原始数据
+  interface ImfWeoRow {
+    year: number
+    country_code: string
+    country_name: string
+    indicator_code: string
+    indicator_name: string
+    value: number | null
+  }
+  const imfWeoData = ref<ImfWeoRow[]>([])
+
   async function loadData() {
     loading.value = true
     error.value = null
     try {
-      const fasRes = await getTableData('fas_gats', 'fas_gats_beef_trade', 1, 50000).catch(() => null)
+      const [fasRes, imfRes] = await Promise.allSettled([
+        getTableData('fas_gats', 'fas_gats_beef_trade', 1, 50000).catch(() => null),
+        getTableData('cattle_global', 'imf_weo', 1, 50000).catch(() => null)
+      ])
 
-      if (fasRes) {
-        const records = rowsToRecords(fasRes.columns, fasRes.rows) as any[]
+      if (fasRes.status === 'fulfilled' && fasRes.value) {
+        const records = rowsToRecords(fasRes.value.columns, fasRes.value.rows) as any[]
         fasGatsData.value = extractFasGatsBeefTrade(records)
       }
 
-      if (!fasGatsData.value.length) {
+      if (imfRes.status === 'fulfilled' && imfRes.value) {
+        const records = rowsToRecords(imfRes.value.columns, imfRes.value.rows) as ImfWeoRow[]
+        imfWeoData.value = records
+      }
+
+      if (!fasGatsData.value.length && !imfWeoData.value.length) {
         error.value = '暂无宏观经济数据'
       }
     } catch (e: any) {
@@ -85,8 +126,147 @@
   })
 
   const hasData = computed(
-    () => fasGatsData.value.length > 0
+    () => fasGatsData.value.length > 0 || imfWeoData.value.length > 0
   )
+
+  // ── IMF WEO 图表生成 ──
+
+  /** 牛肉产业核心国家，优先展示 */
+  const WEO_PRIORITY_COUNTRIES = [
+    'United States', 'Brazil', 'Argentina', 'Australia',
+    'Canada', 'China', 'European Union', 'Japan', 'Korea',
+    'Mexico', 'India', 'South Africa', 'New Zealand', 'Uruguay', 'Paraguay'
+  ]
+
+  /** 国家名 → 中文映射 */
+  const WEO_COUNTRY_CN: Record<string, string> = {
+    'United States': '美国',
+    'Brazil': '巴西',
+    'Argentina': '阿根廷',
+    'Australia': '澳大利亚',
+    'Canada': '加拿大',
+    'China': '中国',
+    'European Union': '欧盟',
+    'Japan': '日本',
+    'Korea': '韩国',
+    'Mexico': '墨西哥',
+    'India': '印度',
+    'South Africa': '南非',
+    'New Zealand': '新西兰',
+    'Uruguay': '乌拉圭',
+    'Paraguay': '巴拉圭'
+  }
+
+  /** IMF WEO 指标配置 */
+  const WEO_INDICATOR_CONFIG: { code: string; title: string; unit: string }[] = [
+    { code: 'NGDPD', title: 'IMF WEO: GDP（名义，十亿美元）', unit: '十亿美元' },
+    { code: 'NGDP_RPCH', title: 'IMF WEO: 实际 GDP 增长率', unit: '%' },
+    { code: 'PCPI', title: 'IMF WEO: CPI 通胀率', unit: '%' },
+    { code: 'LP', title: 'IMF WEO: 人口', unit: '百万人' }
+  ]
+
+  interface ImfWeoChartItem {
+    key: string
+    title: string
+    unit: string
+    option: EChartsCoreOption
+  }
+
+  const imfWEOCharts = computed<ImfWeoChartItem[]>(() => {
+    if (!imfWeoData.value.length) return []
+
+    const charts: ImfWeoChartItem[] = []
+
+    for (const indicator of WEO_INDICATOR_CONFIG) {
+      const indicatorRows = imfWeoData.value.filter((r) => r.indicator_code === indicator.code)
+      if (!indicatorRows.length) continue
+
+      // 按国家分组
+      const countryMap = new Map<string, Map<number, number | null>>()
+      for (const row of indicatorRows) {
+        if (!countryMap.has(row.country_name)) {
+          countryMap.set(row.country_name, new Map())
+        }
+        countryMap.get(row.country_name)!.set(row.year, row.value)
+      }
+
+      // 获取所有年份
+      const allYears = [...new Set(indicatorRows.map((r) => r.year))].sort((a, b) => a - b)
+
+      // 生成 series（优先核心国家）
+      const countries = WEO_PRIORITY_COUNTRIES.filter((c) => countryMap.has(c))
+      // 也包含非核心但数据中的国家
+      for (const cn of countryMap.keys()) {
+        if (!countries.includes(cn)) countries.push(cn)
+      }
+
+      const series = countries.map((country, idx) => {
+        const yearMap = countryMap.get(country)!
+        const cnLabel = WEO_COUNTRY_CN[country] || country
+        return {
+          name: cnLabel,
+          type: 'line' as const,
+          data: allYears.map((y) => yearMap.get(y) ?? null),
+          smooth: true,
+          symbol: 'none' as const,
+          lineStyle: { width: 2, color: PALETTE[idx % PALETTE.length] },
+          itemStyle: { color: PALETTE[idx % PALETTE.length] }
+        }
+      })
+
+      charts.push({
+        key: indicator.code,
+        title: indicator.title,
+        unit: indicator.unit,
+        option: {
+          tooltip: {
+            trigger: 'axis',
+            formatter: (params: any) => {
+              const items = Array.isArray(params) ? params : [params]
+              if (items.length === 0) return ''
+              let html = `<div style="font-weight:bold;margin-bottom:4px">${items[0].axisValue}</div>`
+              for (const p of items) {
+                if (p.value == null) continue
+                const formatted = indicator.unit === '%' || indicator.unit === '% of GDP'
+                  ? `${Number(p.value).toFixed(2)}%`
+                  : indicator.unit === '十亿美元'
+                    ? `${Number(p.value).toFixed(1)}B`
+                    : indicator.unit === '百万人'
+                      ? `${Number(p.value).toFixed(1)}M`
+                      : `${Number(p.value).toFixed(1)}`
+                html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${formatted}</strong></div>`
+              }
+              return html
+            }
+          },
+          legend: {
+            bottom: 0,
+            type: 'scroll',
+            textStyle: { fontSize: 11 }
+          },
+          grid: { left: 60, right: 20, top: 40, bottom: 80, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: allYears.map(String),
+            axisLabel: { rotate: allYears.length > 15 ? 45 : 0 }
+          },
+          yAxis: {
+            type: 'value',
+            name: indicator.unit,
+            axisLabel: {
+              formatter: (val: number) => {
+                if (Math.abs(val) >= 1000) return `${(val / 1000).toFixed(1)}K`
+                return val.toFixed(val % 1 === 0 ? 0 : 1)
+              }
+            }
+          },
+          series
+        } as EChartsCoreOption
+      })
+    }
+
+    return charts
+  })
 
   // ── FAS 牛肉贸易流 — 表格数据 ──
 

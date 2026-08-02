@@ -256,14 +256,14 @@
           return item ? { date: p, value: item.value } : { date: p, value: 0 }
         })
         .filter((d) => d.value !== 0 || periods.indexOf(d.date) === periods.length - 1),
-      unit: 'Index'
+      unit: '指数'
     }))
     return buildMultiLineChart(series, 'EU 农产品价格指数')
   })
   const euroPriceIndexMeta = {
     frequency: '月度',
     source: 'Eurostat apri_pi20_outa',
-    unit: 'Index (2015=100)'
+    unit: '指数 (2015=100)'
   }
 
   // ── EU 补全：原料奶收购价格（按成员国多线）──
@@ -285,7 +285,7 @@
   const euroCropPriceMeta = {
     frequency: '年度',
     source: 'Eurostat apri_ap_crpouta',
-    unit: 'Index (2015=100)'
+    unit: '指数 (2015=100)'
   }
 
   // ── EU 专属：Agridata 乳制品价格（产品选择器 + 各成员国多线）──

@@ -6,21 +6,7 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图1：全国屠宰总量 + 胴体总重量双轴折线图 (M1 全国总量) -->
-    <ChartTableCard
-      v-if="chart5NationalDualOption"
-      title="全国屠宰总量与胴体总重量趋势"
-      :option="chart5NationalDualOption"
-      :meta="{
-        frequency: '季度',
-        source: 'IBGE',
-        unit: '头 / kg',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      height="360px"
-    />
-
-    <!-- 图2：各州屠宰量/胴体总重量/均重（合并，头/吨/吨每头三模式切换） -->
+    <!-- 图1：各州屠宰量/胴体总重量/均重（堆积折线，明细叠加即总量，头/吨/吨每头三模式切换） -->
     <ChartTableCard
       v-if="stateChartOption"
       :title="stateChartTitle"
@@ -46,7 +32,7 @@
       </template>
     </ChartTableCard>
 
-    <!-- 图3：各州屠宰场数 -->
+    <!-- 图2：各州屠宰场数 -->
     <ChartTableCard
       v-if="chart1UnitsOption"
       :title="chart1UnitsTitle"
@@ -66,20 +52,6 @@
         </el-radio-group>
       </template>
     </ChartTableCard>
-
-    <!-- 图4：全国胴体均重趋势 -->
-    <ChartTableCard
-      v-if="chart6AvgWeightOption"
-      title="全国胴体均重趋势"
-      :option="chart6AvgWeightOption"
-      :meta="{
-        frequency: '季度',
-        source: 'IBGE',
-        unit: 'kg/头',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      height="360px"
-    />
 
     <!-- 各品类屠宰量（合并：吨/头/吨头比） -->
     <ChartTableCard
@@ -145,8 +117,6 @@
     categoryTitle,
     categoryMeta,
     categoryOption,
-    chart5NationalDualOption,
-    chart6AvgWeightOption,
     cepeaBezerroPesoOption,
     chartCount
   } = useBrazilMidstreamCharts(() => props.data)

@@ -146,12 +146,8 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
                 try:
                     rows = await _fetch_fao_domain(session, domain_code)
                     if not rows:
-                        logger.warning("FAO %s: no data returned", domain_code)
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
-                            (SOURCE, domain_code, "latest"),
-                        )
-                        conn.commit()
+                        logger.warning("FAO %s: no data returned, skip (will retry next run)", domain_code)
+                        # 不标记 completed=1 — API 可能临时故障，下次增量再试
                         continue
 
                     _ensure_table_dynamic(conn, table_name, rows[0])

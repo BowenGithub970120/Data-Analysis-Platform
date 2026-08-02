@@ -1028,7 +1028,7 @@ export function extractMultiLinePrices(
       const ELEM_MAP: Record<string, { name: string; unit: string }> = {
         'Producer Price Index (2014-2016 = 100)': {
           name: 'PPI 肉牛 (2014-2016=100)',
-          unit: 'Index'
+          unit: '指数'
         },
         'Producer Price (USD/tonne)': { name: 'PPI 肉牛 (USD/吨)', unit: 'USD/吨' },
         'Producer Price (LCU/tonne)': { name: 'PPI 肉牛 (CAD/吨)', unit: 'CAD/吨' },

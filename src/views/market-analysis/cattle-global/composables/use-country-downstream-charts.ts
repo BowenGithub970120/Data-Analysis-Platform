@@ -103,7 +103,7 @@ export function useCountryDownstreamCharts(
   const ppiIndexOption = computed(() => {
     if (!ppiIndexSeries.value) return {}
     return buildMultiLineChart(
-      [{ name: 'PPI 肉牛 (2014-2016=100)', data: ppiIndexSeries.value.data, unit: 'Index' }],
+      [{ name: 'PPI 肉牛 (2014-2016=100)', data: ppiIndexSeries.value.data, unit: '指数' }],
       'PPI 肉牛价格指数'
     )
   })
@@ -381,6 +381,17 @@ export function useCountryDownstreamCharts(
     } as EChartsCoreOption
   })
 
+  // ── EU 专属：Agridata 牛肉胴体价格（按成员国多折线）──
+  const agridataCarcassOption = computed(() => {
+    const series = data().extended?.agridataCarcassPrices as PriceSeries[] | undefined
+    if (!series?.length) return null
+    return buildMultiLineChart(series, 'EU 活牛价格（Young bulls，按成员国）', {
+      frequency: '周度',
+      source: 'Agridata EU',
+      unit: '€/100Kg'
+    })
+  })
+
   // ── 下游价格趋势（price.prices）──
   const hasPricePrices = computed(() => (data().price.prices?.length ?? 0) > 0)
   const pricePricesOption = computed(() => {
@@ -426,6 +437,7 @@ export function useCountryDownstreamCharts(
     if (usaDairyOptionMap.value.size > 0) n++
     if (data().extended?.stateMeatProd?.length) n++
     if (oecdConsumptionOption.value) n++
+    if (agridataCarcassOption.value) n++
     if ((data().extended?.countryPrices?.length ?? 0) > 0) n++
     if (countryId() === 'japan' && (data().extended?.japanEstatPricePoints?.length ?? 0) > 0) n++
     if (hasPricePrices.value) n++
@@ -450,6 +462,7 @@ export function useCountryDownstreamCharts(
     currentDairyEntry,
     usaStateMeatProdOption,
     oecdConsumptionOption,
+    agridataCarcassOption,
     hasPricePrices,
     pricePricesOption,
     pricePricesMeta,

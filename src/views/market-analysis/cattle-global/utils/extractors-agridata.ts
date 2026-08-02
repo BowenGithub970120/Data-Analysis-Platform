@@ -235,6 +235,42 @@ export function extractAgridataCerealsFromTables(
   return extractAgridataCereals(rows, productName)
 }
 
+// ── 胴体价格提取器 ──
+
+/**
+ * 从 Agridata 牛肉价格数据中提取胴体价格（carcasses 品类）。
+ *
+ * 对应 S4 消费段 —— 按成员国展示牛肉胴体周度价格趋势。
+ * 与 extractAgridataLivePrices（Young bulls）互补，覆盖 Agridata 牛肉价格
+ * 的 carcasses 维度。
+ *
+ * @param data - Agridata 牛肉价格原始数据
+ * @returns PriceSeries 数组
+ */
+export function extractAgridataCarcassPrices(data: AgridataBeefPrice[]): PriceSeries[] {
+  if (!data || data.length === 0) return []
+
+  const carcasses = data.filter((d) => d.product_category === 'Young bulls')
+
+  if (carcasses.length === 0) return []
+
+  const series = groupByMemberState(carcasses)
+  return toPriceSeries(series, '€/100Kg', 'Agridata EU', '周度')
+}
+
+/**
+ * 从 tables 字典中提取 Agridata 胴体价格。
+ *
+ * @param tables - fetchCountryTables 返回的 tables 字典
+ * @returns PriceSeries 数组
+ */
+export function extractAgridataCarcassPricesFromTables(
+  tables: Record<string, any[]>
+): PriceSeries[] {
+  const rows = (tables['agridata_beef_prices'] ?? []) as AgridataBeefPrice[]
+  return extractAgridataCarcassPrices(rows)
+}
+
 // ── 乳制品价格提取器 ──
 
 /** 乳制品产品名 → 中文标签映射 */

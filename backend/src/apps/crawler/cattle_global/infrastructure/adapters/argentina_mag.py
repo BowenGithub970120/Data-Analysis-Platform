@@ -284,9 +284,10 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
                         rows = _parse_mag_html(html_text, key, today_str)
 
                     if not rows:
-                        logger.warning("MAG %s: no data rows parsed", key)
+                        logger.warning("MAG %s: no data rows parsed (source may not have updated yet)", key)
+                        # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,0,datetime('now'),'')",
                             (SOURCE, key, "latest"),
                         )
                         conn.commit()

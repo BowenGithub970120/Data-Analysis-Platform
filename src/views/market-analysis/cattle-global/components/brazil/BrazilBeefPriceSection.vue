@@ -11,14 +11,14 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- A1：FAO 牛肉产业生产者价格 (USD/tonne) -->
+    <!-- A1：FAO 牛肉产业生产者价格 (美元/吨) -->
     <ChartTableCard
       v-if="faoPriceUsdOption"
       title="牛肉生产者价格"
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'USD/tonne',
+        unit: '美元/吨',
         updateFrequency: '每日（交易日），滞后1天'
       }"
       :option="faoPriceUsdOption"

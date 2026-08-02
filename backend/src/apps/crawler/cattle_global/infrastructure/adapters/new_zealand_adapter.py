@@ -25,7 +25,19 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 logger = logging.getLogger(__name__)
 
 SOURCE = "new_zealand"
+# Stats NZ 有两个 API 版本：
+#   /rest/v1/ — 新版，但限制仅返回 2 个年份
+#   /rest/     — 旧版 SDMX JSON，返回全部历史年份（需 ?format=jsondata）
+#   /rest/v1/  — 新版 JSON API，仅返回近 2 年数据，但 catalog 发现可靠
+# 数据流发现用 v1，数据抓取用旧版以获取完整历史。
 BASE_URL = "https://api.data.stats.govt.nz/rest/"
+V1_BASE_URL = "https://api.data.stats.govt.nz/rest/v1/"
+# Stats NZ Cloudflare Bot Management 拦截非浏览器 UA
+_BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 
 # 牛/畜牧相关关键词（用于从 SDMX catalog 中筛选数据流）
 CATTLE_KEYWORDS = [
@@ -70,6 +82,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     headers = {
         "Ocp-Apim-Subscription-Key": api_key,
         "Accept": "application/json",
+        "User-Agent": _BROWSER_UA,
     }
 
     total_inserted = 0
@@ -85,7 +98,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
@@ -94,21 +107,24 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-            # 阶段 1: 发现牛相关数据流
-            logger.info("Stats NZ: fetching SDMX dataflow catalog...")
-            async with session.get(f"{BASE_URL}dataflow/STATSNZ/all") as resp:
-                xml = await resp.text()
+            # 阶段 1: 发现牛相关数据流（v1 JSON catalog 做发现）
+            logger.info("Stats NZ: fetching v1 dataflow catalog...")
+            async with session.get(f"{V1_BASE_URL}dataflow/all?format=json") as resp:
+                if resp.status != 200:
+                    logger.error("Stats NZ catalog: HTTP %d", resp.status)
+                    return {"inserted": 0, "skipped": 0, "errors": 1}
+                catalog = await resp.json()
 
-            # 用正则解析 SDMX XML（避免引入 xml 解析依赖）
-            pattern = re.compile(
-                r'<str:Dataflow[^>]*\bid="([^"]*)"[^>]*>.*?<com:Name[^>]*>(.*?)</com:Name>',
-                re.DOTALL,
-            )
-            matches = pattern.findall(xml)
-            logger.info("Stats NZ: %d dataflows total", len(matches))
+            # v1 JSON 格式: {"resources": [], "references": {"urn:...": {"id": "...", "name": "...", ...}}}
+            references = catalog.get("references", {})
+            logger.info("Stats NZ: %d dataflows total", len(references))
 
             cattle_flows: list[tuple[str, str]] = []
-            for df_id, name in matches:
+            for ref_key, ref_val in references.items():
+                df_id = ref_val.get("id", "")
+                name = ref_val.get("name", "")
+                if not name:
+                    continue
                 name_lower = name.lower()
                 for kw in CATTLE_KEYWORDS:
                     if kw in name_lower:
@@ -117,9 +133,14 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
             logger.info("Stats NZ: %d cattle-related dataflows found", len(cattle_flows))
 
-            # 阶段 2: 逐数据流拉取
+            # 已知数据流 → 业务表名映射（避免 SDMX 数据集 ID 泄露到表名）
+            _DF_TABLE_MAP: dict[str, str] = {
+                "AGR_AGR_003": "nz_livestock",
+            }
+
+            # 阶段 2: 逐数据流拉取（使用 SDMX JSON 格式，获取完整历史年份）
             for df_id, desc in cattle_flows:
-                tname = "nz_" + re.sub(r"[^a-z0-9_]", "_", df_id.lower())
+                tname = _DF_TABLE_MAP.get(df_id, "nz_" + re.sub(r"[^a-z0-9_]", "_", df_id.lower()))
 
                 # 检查增量（full_refresh 时跳过）
                 if not full_refresh:
@@ -133,6 +154,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         continue
 
                 logger.info("Stats NZ: fetching %s - %s", df_id, desc[:60])
+                # SDMX JSON 格式返回全部历史数据（?format=jsondata）
                 url = f"{BASE_URL}data/STATSNZ,{df_id},1.0/all?format=jsondata"
 
                 try:
@@ -140,7 +162,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         if resp2.status != 200:
                             logger.warning("Stats NZ %s: HTTP %d", df_id, resp2.status)
                             conn.execute(
-                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
                                 (SOURCE, df_id, "v1"),
                             )
                             conn.commit()
@@ -151,26 +173,41 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     if j.get("errors"):
                         logger.warning("Stats NZ %s: API error %s", df_id, j["errors"])
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
                             (SOURCE, df_id, "v1"),
                         )
                         conn.commit()
                         continue
 
+                    # SDMX JSON 响应结构: {data: {structures, dataSets}}
                     data = j["data"]
                     struct = data["structures"][0]
                     obs_dims = struct["dimensions"]["observation"]
 
-                    # 维度列名
+                    # 维度列名（SDMX dimension id → 业务列名映射，保持与旧表兼容）
+                    _DIM_COL_MAP: dict[str, str] = {
+                        "LIVESTOCK_AGR_AGR_003": "livestock",
+                        "AREA_AGR_AGR_003": "area",
+                        "YEAR_AGR_AGR_003": "year",
+                    }
                     dim_order = [d["id"] for d in obs_dims]
-                    col_order = [d.lower().replace("-", "_")[:30] for d in dim_order] + ["value"]
+                    col_order = [_DIM_COL_MAP.get(d, d.lower().replace("-", "_")[:30]) for d in dim_order] + ["value"]
 
-                    # 确保表存在
-                    _ensure_table(conn, tname, col_order)
+                    # 确保表存在（full_refresh 时先删旧表，处理 schema 变更）
+                    _ensure_table(conn, tname, col_order, full_refresh=full_refresh)
 
                     # 解析观测值
-                    obs_data = data.get("dataSets", [{}])[0]
-                    observations = obs_data.get("observations", {})
+                    ds = data.get("dataSets", [{}])[0]
+                    observations = ds.get("observations", {})
+
+                    # 预解析维度值标签（索引 → 名称）
+                    dim_labels: list[dict[int, str]] = []
+                    for d in obs_dims:
+                        vals = d.get("values", [])
+                        labels: dict[int, str] = {}
+                        for vi, v in enumerate(vals):
+                            labels[vi] = v.get("name", str(v.get("id", vi)))
+                        dim_labels.append(labels)
 
                     count = 0
                     batch: list[tuple] = []
@@ -178,15 +215,9 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         idx_parts = obs_key.split(":")
                         row_data: dict[str, Any] = {}
                         for i, dim_id in enumerate(dim_order):
-                            col = dim_id.lower().replace("-", "_")[:30]
+                            col = _DIM_COL_MAP.get(dim_id, dim_id.lower().replace("-", "_")[:30])
                             idx = int(idx_parts[i]) if i < len(idx_parts) else 0
-                            # 从结构维度中查找标签
-                            dim_info = struct["dimensions"]["observation"][i]
-                            dim_values = dim_info.get("values", [])
-                            if idx < len(dim_values):
-                                row_data[col] = dim_values[idx].get("name", str(idx))
-                            else:
-                                row_data[col] = str(idx)
+                            row_data[col] = dim_labels[i].get(idx, str(idx))
 
                         val = obs_val[0] if isinstance(obs_val, list) else obs_val
                         row_data["value"] = val
@@ -201,7 +232,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         _batch_insert(conn, tname, col_order, batch)
 
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),'')",
                         (SOURCE, df_id, "v1", count),
                     )
                     conn.commit()
@@ -228,8 +259,12 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 
 
-def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str]) -> None:
-    """确保表存在。"""
+def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False) -> None:
+    """确保表存在，列 schema 正确。full_refresh 时先删旧表重建。"""
+    if full_refresh:
+        conn.execute(f'DROP TABLE IF EXISTS "{table_name}"')
+        conn.commit()
+
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
         (table_name,),

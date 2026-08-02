@@ -1589,7 +1589,7 @@ export function extractEuroCropPrice(
     series.push({
       name: EU_COUNTRY_ZH[geo] || geo,
       data,
-      unit: 'Index (2015=100)',
+      unit: '指数 (2015=100)',
       frequency: '年度',
       source: 'Eurostat apri_ap_crpouta'
     })

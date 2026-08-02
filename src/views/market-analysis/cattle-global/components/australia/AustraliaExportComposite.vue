@@ -143,7 +143,7 @@
 
   const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
   const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数' }
-  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: 'US c/lb' }
+  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: '美分/磅' }
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }

@@ -159,14 +159,14 @@ export function useExport(exportRef: Ref<HTMLElement | null>, getTabLabel: () =>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Cattle Global — ${title}</title>
+<title>全球肉牛 — ${title}</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;background:#f5f7fa;color:#303133;padding:24px;line-height:1.5}
 </style>
 </head>
 <body>
-<h1 style="font-size:22px;font-weight:700;margin-bottom:16px;color:#303133">Cattle Global — ${title}</h1>
+<h1 style="font-size:22px;font-weight:700;margin-bottom:16px;color:#303133">全球肉牛 — ${title}</h1>
 <p style="font-size:12px;color:#909399;margin-bottom:20px">导出时间：${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
 <div class="cgv2-data-area">${html}</div>
 </body>

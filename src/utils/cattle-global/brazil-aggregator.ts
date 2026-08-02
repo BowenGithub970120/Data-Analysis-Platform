@@ -168,7 +168,12 @@ function parsePtQuarterEnd(s: string): string {
 
 /** 从 ibge_slaughter_monthly 构建全国屠宰总量序列 */
 function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries[] {
-  const filtered = raw.filter((r: any) => r.variable === variable && r.herd_type === 'Total')
+  // 仅取季度总计行，避免 2025 Q2 后月度明细/检疫分类行被重复累加
+  const filtered = raw.filter((r: any) =>
+    r.variable === variable &&
+    r.herd_type === 'Total' &&
+    (r.inspection_type === 'Total do trimestre' || r.inspection_type == null)
+  )
   if (!filtered.length) return []
   const data: PricePoint[] = []
   for (const r of filtered) {
@@ -180,7 +185,7 @@ function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries
   return data.length
     ? [
         {
-          name: 'Brasil',
+          name: '巴西',
           data,
           unit: variable === 'Animais abatidos' ? '头' : 'kg',
           frequency: '季度',
@@ -192,8 +197,13 @@ function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries
 
 /** 从 IBGE slaughter_state 行构建"按州按品类"序列 */
 function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean): PriceSeries[] {
-  // 过滤目标 variavel + tipo_rebanho='Total'
-  const filtered = raw.filter((r) => r.variavel === variavel && r.tipo_rebanho === 'Total')
+  // 过滤目标 variavel + tipo_rebanho='Total' + tipo_inspecao 季度总计（避免月度/检疫分类行重复累加）
+  // DB 中旧数据为 'Total'，2025 Q2 后为 'Total do trimestre - Total'，均为正确的季度总计行
+  const filtered = raw.filter((r) =>
+    r.variavel === variavel &&
+    r.tipo_rebanho === 'Total' &&
+    (r.tipo_inspecao === 'Total' || r.tipo_inspecao === 'Total do trimestre - Total' || r.tipo_inspecao == null)
+  )
   if (!filtered.length) return []
   // 按 (uf, trimestre) 聚合
   const byUf = new Map<string, Map<string, number>>()

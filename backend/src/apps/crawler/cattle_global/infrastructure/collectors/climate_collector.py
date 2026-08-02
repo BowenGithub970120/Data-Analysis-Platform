@@ -45,6 +45,19 @@ class ClimateCollector(BaseCollector):
         "amo",  # P0: AMO 大西洋多年代际振荡
         "omi_daily",  # P0: NOAA OMI daily (MJO index, table name is omi_daily)
         "nino34_bom",  # P0: BOM Relative Niño-3.4
+        "atl_sst",
+        "ea_wr",
+        "iod",
+        "iod_weekly",
+        "pac_warmpool",
+        "roni",
+        # NOAA PSL 6 个子表
+        "precip_psl",
+        "tmin_psl",
+        "tmax_psl",
+        "wind_u_psl",
+        "wind_v_psl",
+        "sst_psl",
     ]
     # NOTE: Dropped stale tables (data to 2022-2024):
     # amm, noi_ext, np, openmeteo_daily_weather, openmeteo_monthly_weather,

@@ -1347,6 +1347,7 @@ def _upsert_estat_row(
 
         elif category == "inventory":
             # 在庫表: cat01=年次(65类 昭和35~令和5), cat02=飼養戸数・頭数(31类)
+            # 保留所有牛相关头数指标用于前端分类堆积折线图
             year_name = cat01_name
             category_name = cat02_name
 
@@ -1361,7 +1362,7 @@ def _upsert_estat_row(
                 return False
             if "対前年比" in category_name:
                 return False
-            if not any(k in category_name for k in ["合計", "肉用種", "乳用種"]):
+            if "割合" in category_name:
                 return False
 
             conn.execute(
@@ -1382,14 +1383,20 @@ def _upsert_estat_row(
             # 只保留 "全国" 地域
             if cat01_name != "全国":
                 return False
-            # 只保留 "飼養頭数(めす)_合計"（肉用牛总头数）
+            # 只保留头数相关的汇总指标（_合計/_計/_小計 结尾）
+            # R6/R7 新分类体系: 成畜(２歳以上)_計, 経産牛_小計, 年齢別飼養頭数_計 等
             if "飼養頭数" not in cat02_name:
-                return False
-            if "合計" not in cat02_name:
                 return False
             if "対前年比" in cat02_name:
                 return False
             if "割合" in cat02_name:
+                return False
+            # 匹配汇总指标：_合計、_計、_小計 结尾
+            if not (
+                cat02_name.endswith("_合計")
+                or cat02_name.endswith("_計")
+                or cat02_name.endswith("_小計")
+            ):
                 return False
 
             year = _parse_year_from_title(table_title)

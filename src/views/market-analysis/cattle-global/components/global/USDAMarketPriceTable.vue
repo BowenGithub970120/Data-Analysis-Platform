@@ -32,7 +32,7 @@
               </tr>
               <!-- Section Rows -->
               <tr v-for="indicator in section.indicators" :key="indicator">
-                <td class="usda-indicator-name">{{ indicator }}</td>
+                <td class="usda-indicator-name">{{ USDA_INDICATOR_LABELS[indicator] || indicator }}</td>
                 <td v-for="year in years" :key="year" class="usda-price-cell">
                   {{ formatPrice(getPrice(indicator, year)) }}
                 </td>
@@ -91,6 +91,21 @@
       loading.value = false
     }
   })
+
+  // ━━━ USDA 指标中英文映射 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  const USDA_INDICATOR_LABELS: Record<string, string> = {
+    'Slaughter Steers': '屠宰阉牛',
+    'Slaughter Heifers': '屠宰母牛',
+    'Slaughter Cows': '屠宰奶牛',
+    'Choice Cutout': 'Choice 级分割肉',
+    'Select Cutout': 'Select 级分割肉',
+    'Comprehensive Cutout': '综合分割肉',
+    'Chuck': '肩肉',
+    'Round': '后腿肉',
+    'Loin': '腰肉',
+    'Rib': '肋排'
+  }
 
   // ━━━ 计算属性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

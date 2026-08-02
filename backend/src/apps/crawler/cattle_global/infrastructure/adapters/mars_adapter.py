@@ -605,7 +605,7 @@ async def _fetch_single_slug(
             # 写入 DB（增量：跳过 report_date <= last_date 的记录）
             for item in results:
                 if last_date:
-                    item_date = str(item.get("report_date", "")).strip()
+                    item_date = _normalize_date(item.get("report_date", ""))
                     if item_date and item_date <= last_date:
                         skipped += 1
                         continue

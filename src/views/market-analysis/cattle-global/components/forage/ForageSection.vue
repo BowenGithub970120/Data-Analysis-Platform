@@ -13,14 +13,14 @@
 -->
 <template>
   <div v-if="embedded" class="forage-embedded">
-    <!-- 图1：饲料原料生产者价格 (USD/tonne) -->
+    <!-- 图1：饲料原料生产者价格 (美元/吨) -->
     <ChartTableCard
       v-if="foragePriceOption"
       :title="`${countryLabel}饲料原料生产者价格`"
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'USD/tonne',
+        unit: '美元/吨',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="foragePriceOption"
@@ -35,7 +35,7 @@
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'PPI (2014-2016=100)',
+        unit: '生产者价格指数 (2014-2016=100)',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="foragePpiOption"
@@ -65,7 +65,7 @@
       :meta="{
         frequency: '周度',
         source: 'Agridata EU',
-        unit: '€/tonne',
+        unit: '欧元/吨',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="euCerealOption"
@@ -81,14 +81,14 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图1：饲料原料生产者价格 (USD/tonne) -->
+    <!-- 图1：饲料原料生产者价格 (美元/吨) -->
     <ChartTableCard
       v-if="foragePriceOption"
       :title="`${countryLabel}饲料原料生产者价格`"
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'USD/tonne',
+        unit: '美元/吨',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="foragePriceOption"
@@ -102,7 +102,7 @@
       :meta="{
         frequency: '年度',
         source: 'FAO',
-        unit: 'PPI (2014-2016=100)',
+        unit: '生产者价格指数 (2014-2016=100)',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="foragePpiOption"
@@ -130,7 +130,7 @@
       :meta="{
         frequency: '周度',
         source: 'Agridata EU',
-        unit: '€/tonne',
+        unit: '欧元/吨',
         updateFrequency: '每年3月（FAOSTAT 年鉴）'
       }"
       :option="euCerealOption"
@@ -193,14 +193,14 @@
     return []
   })
 
-  // ── 图1：饲料原料 USD/tonne ──
+  // ── 图1：饲料原料 美元/吨 ──
   const foragePriceOption = computed(() => {
     const series = foragePriceUsd.value
     if (!series.length) return null
     return buildMultiLineChart(series, '饲料原料价格', {
       frequency: '年度',
       source: 'FAO',
-      unit: 'USD/tonne'
+      unit: '美元/吨'
     })
   })
 
@@ -250,7 +250,7 @@
     return buildMultiLineChart(filtered, 'EU 谷物价格（主要成员国）', {
       frequency: '周度',
       source: 'Agridata EU',
-      unit: '€/tonne'
+      unit: '欧元/吨'
     })
   })
 

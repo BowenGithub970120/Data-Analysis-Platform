@@ -29,6 +29,7 @@ class ComtradeCollector(BaseCollector):
 
     _TABLES: list[str] = [
         "comtrade_trade",
+        "comtrade_trade_by_partner",
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
