@@ -138,6 +138,19 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
                     record[col_order[i]] = label
                 v = _sfloat(val[0])
                 record["value"] = v if v is not None else 0
+
+                # ── period_norm: 将 YYYY-QN 规范化为 YYYY-MM（季度末月）用于日期比较 ──
+                freq_val = record.get("freq", "")
+                period_val = record.get("period", "")
+                if freq_val == "Quarterly" and period_val and "-Q" in str(period_val):
+                    try:
+                        q = int(str(period_val).split("-Q")[1])
+                        record["period_norm"] = f"{period_val[:4]}-{q * 3:02d}"
+                    except (ValueError, IndexError):
+                        record["period_norm"] = period_val
+                else:
+                    record["period_norm"] = period_val
+
                 _upsert_row(conn, tname, record)
                 n += 1
 

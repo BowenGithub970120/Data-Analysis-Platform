@@ -714,17 +714,18 @@ class SqlDataQueryRepository(DataQueryRepository):
             # 优先 date/period/periodo/end_date/ref_date 单列；若无，回退到 year+month 组合列
             if date_range and columns:
                 date_col = None
-                for candidate in ("date", "period", "periodo", "end_date", "ref_date"):
+                for candidate in ("date", "period_norm", "period", "periodo", "end_date", "ref_date"):
                     if candidate in columns:
                         date_col = candidate
                         break
                 if date_col:
                     safe_date_col = self._safe_column_name(columns, date_col)
+                    col_ref = f'"{safe_date_col}"'
                     if date_range.get("start"):
-                        where_clauses.append(f'"{safe_date_col}" >= ?')
+                        where_clauses.append(f"{col_ref} >= ?")
                         params.append(date_range["start"])
                     if date_range.get("end"):
-                        where_clauses.append(f'"{safe_date_col}" <= ?')
+                        where_clauses.append(f"{col_ref} <= ?")
                         params.append(date_range["end"])
                     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
                 elif "year" in columns and "month" in columns:
