@@ -159,10 +159,10 @@
         :loading="loading"
         height="360px"
       />
-      <!-- 牧区面积趋势（production.area） -->
+      <!-- EU 牛肉产量（production.area） -->
       <ChartTableCard
         v-if="hasProductionArea"
-        title="牧区面积趋势"
+        title="欧盟牛肉产量"
         :option="productionAreaOption"
         :meta="data.production.areaMeta"
         :loading="loading"
@@ -239,9 +239,145 @@
   const agridataLivePricesOption = computed(() =>
     buildMultiLineChart(props.data.extended?.agridataLivePrices ?? [], 'EU 活牛价格（周度）')
   )
-  const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg', updateFrequency: '每周' }
+  const agridataLivePricesMeta = {
+    frequency: '周度',
+    source: 'Agridata EU',
+    unit: '€/100Kg',
+    updateFrequency: '每周'
+  }
 
   // ── EU Tab 补全：Eurostat 价格指数 ──
+  // Eurostat 农产品产出价格指数（apri_pi20_outa）item 维度 a*M 码表 → 中文。
+  // 参考 Eurostat APRI 农业产出价格指数分类（a*M 8 位码，章节 01–14）。
+  // 章节 07–14 末级名称依 Eurostat 分类推断，建议后续对照官方 item 标签复核。
+  const EURO_PRICE_ITEM_ZH: Record<string, string> = {
+    // 01 农作物产品
+    AM010000: '农作物产品（总计）',
+    AM011000: '谷物（总计）',
+    AM011100: '普通小麦（软粒）',
+    AM011200: '硬粒小麦',
+    AM012000: '大麦',
+    AM013000: '玉米',
+    AM013100: '谷粒玉米',
+    AM013200: '黑麦',
+    AM014000: '燕麦',
+    AM015000: '稻谷',
+    AM016000: '其他谷物',
+    AM019000: '谷物（其他）',
+    // 02 根茎与工业作物
+    AM020000: '根茎与工业作物（总计）',
+    AM021000: '马铃薯（总计）',
+    AM021100: '食用马铃薯',
+    AM021200: '加工用马铃薯',
+    AM021300: '种用马铃薯',
+    AM021900: '马铃薯（其他）',
+    AM022000: '甜菜',
+    AM023000: '饲料根茎作物',
+    AM024000: '工业作物',
+    AM029000: '根茎与工业作物（其他）',
+    AM029100: '其他工业作物',
+    AM029200: '其他根茎作物',
+    AM029900: '根茎与工业作物（未分类）',
+    // 03 园艺产品
+    AM030000: '园艺产品（总计）',
+    AM032000: '蔬菜（总计）',
+    AM033000: '水果（总计）',
+    AM039000: '其他园艺产品',
+    AM039100: '蔬菜（其他）',
+    AM039200: '水果（其他）',
+    AM039300: '花卉与观赏植物',
+    AM039900: '园艺产品（未分类）',
+    // 04 牛奶及乳制品
+    AM040000: '畜产品（总计）',
+    AM041000: '牛奶及乳制品（总计）',
+    AM041100: '生牛乳',
+    AM041200: '全脂鲜奶',
+    AM041900: '乳制品（其他）',
+    AM041910: '黄油',
+    AM041920: '奶酪',
+    AM041930: '脱脂奶粉',
+    AM041940: '全脂奶粉',
+    AM041950: '炼乳',
+    AM041960: '酸奶',
+    AM041970: '酪乳',
+    AM041980: '乳清',
+    AM041990: '其他乳制品',
+    AM041999: '乳制品（未分类）',
+    AM042000: '乳制品（细分总计）',
+    // 05 肉类
+    AM050000: '肉类（总计）',
+    AM051000: '牛肉（总计）',
+    AM051100: '犊牛肉',
+    AM051200: '其他牛肉',
+    AM052000: '猪肉（总计）',
+    AM059000: '其他肉类',
+    // 06 活畜
+    AM060000: '活畜（总计）',
+    AM061000: '牛（总计）',
+    AM061100: '犊牛',
+    AM061200: '肉牛',
+    AM061300: '奶牛',
+    AM061900: '牛（其他）',
+    AM061910: '牛（细分 A）',
+    AM061920: '牛（细分 B）',
+    AM061930: '牛（细分 C）',
+    AM061940: '牛（细分 D）',
+    AM061941: '牛（细分 E）',
+    AM061942: '牛（细分 F）',
+    AM061990: '牛（其他细分）',
+    AM062000: '猪（总计）',
+    AM062100: '仔猪',
+    AM062200: '育肥猪',
+    AM062300: '种猪',
+    AM062900: '猪（其他）',
+    AM063000: '绵羊与山羊（总计）',
+    AM064000: '羔羊',
+    AM064100: '成年绵羊',
+    AM064900: '山羊（其他）',
+    AM065000: '家禽（总计）',
+    AM065100: '肉鸡',
+    AM065900: '其他家禽',
+    // 07 其他畜产品（蛋、蜜等）[末级为推断]
+    AM070000: '其他畜产品（总计）',
+    AM073000: '蛋类（总计）',
+    AM073100: '食用蛋',
+    AM073200: '种蛋',
+    AM078000: '蜂蜜与蜂蜡',
+    // 08 水产品 [末级为推断]
+    AM080000: '水产品（总计）',
+    // 09 林产品 [末级为推断]
+    AM090000: '林产品（总计）',
+    AM091000: '工业圆木',
+    AM092000: '薪柴',
+    AM099000: '其他林产品',
+    // 10 农业服务 [末级为推断]
+    AM100000: '农业服务（总计）',
+    AM101000: '机械作业服务',
+    // 11 食品加工品 [末级为推断]
+    AM110000: '食品加工品（总计）',
+    AM111000: '谷物磨制品（总计）',
+    AM111100: '面粉',
+    AM111200: '米制品',
+    AM112000: '糖与糖果',
+    AM113000: '植物油',
+    AM114000: '乳制品加工',
+    AM115000: '肉制品（总计）',
+    AM115100: '牛肉制品',
+    AM115900: '其他肉制品',
+    AM119000: '其他食品加工品',
+    // 12 饮料与烟草 [末级为推断]
+    AM120000: '饮料与烟草（总计）',
+    AM121000: '酒精饮料（总计）',
+    AM121100: '葡萄酒',
+    AM121900: '其他酒精饮料',
+    AM122000: '烟草',
+    AM129000: '其他饮料',
+    // 13 其他农产品 [末级为推断]
+    AM130000: '其他农产品（总计）',
+    // 14 农业总产出
+    AM140000: '农业产出价格指数（总计）',
+    AM141000: '农业总产出（基准）'
+  }
   const hasEuroPriceIndex = computed(() => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0)
   const euroPriceIndexOption = computed((): any => {
     const items = props.data.extended?.euroPriceIndex
@@ -249,7 +385,7 @@
     const periods = [...new Set(items.map((d: any) => d.period))].sort()
     const categories = [...new Set(items.map((d: any) => d.item))]
     const series = categories.map((cat) => ({
-      name: cat,
+      name: EURO_PRICE_ITEM_ZH[cat] || cat,
       data: periods
         .map((p) => {
           const item = items.find((i: any) => i.period === p && i.item === cat)
@@ -405,13 +541,18 @@
   const seedCrushOption = computed(() =>
     buildMultiLineChart(props.data.extended?.canadaSeedCrush ?? [], '种子压榨量')
   )
-  const canadaUpstreamMeta = { frequency: '月度', source: 'StatCan', unit: '吨', updateFrequency: '每月20-25号' }
+  const canadaUpstreamMeta = {
+    frequency: '月度',
+    source: 'StatCan',
+    unit: '吨',
+    updateFrequency: '每月20-25号'
+  }
 
-  // ── 牧区面积趋势（production.area）──
+  // ── EU 牛肉产量（production.area）──
   const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
   const productionAreaOption = computed<ReturnType<typeof buildAreaChart>>(() => {
     const area = props.data.production.area ?? []
-    return buildAreaChart(area, '牧区面积趋势')
+    return buildAreaChart(area, '欧盟牛肉产量')
   })
 
   // 图表数量（与模板 v-if 条件保持一致：hasXxx + countryId 过滤）

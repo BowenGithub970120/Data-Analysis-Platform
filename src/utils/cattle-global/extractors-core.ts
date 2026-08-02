@@ -499,20 +499,40 @@ export function extractSlaughterProduction(
       break
     }
     case 'new_zealand': {
+      // FIX(GAP-1): nz_weekly_slaughter.type 无字面量 'Cattle'，按真实牛类集合过滤（与 extractNzSlaughterByType 口径一致）
+      const cattleTypes = new Set([
+        'Steer',
+        'Heifer',
+        'Cow',
+        'Bull',
+        'Calf',
+        'Bobby Veal',
+        'Total Beef'
+      ])
       const t = tbl(tables, 'nz_weekly_slaughter').filter(
-        (r) => r.type === 'Cattle' && r.category === 'Main'
+        (r) => r.area === 'National' && r.category === 'Main' && cattleTypes.has(r.type)
       )
-      const bySeason: Record<string, number> = {}
+      // 按屠宰季(起始年)对每类取累计最大值（最终周），再跨牛类求和 → 年度屠宰头数（避免 thisperiod/累计重复计数）
+      const seasonTypeMax: Record<string, number> = {}
       for (const r of t) {
-        const key = r.season?.split('-')[0] || ''
-        bySeason[key] = (bySeason[key] || 0) + num(r.thiscumulative)
+        const year = r.season?.split('-')[0] || ''
+        const sk = `${year}|${r.type}`
+        seasonTypeMax[sk] = Math.max(seasonTypeMax[sk] || 0, num(r.thiscumulative))
       }
-      raw = Object.entries(bySeason).map(([year, val]) => ({
-        date: normDate(year),
-        slaughter: val,
-        production: 0,
-        inventory: 0
-      }))
+      const bySeason: Record<string, number> = {}
+      for (const [sk, val] of Object.entries(seasonTypeMax)) {
+        const year = sk.split('|')[0]
+        if (!year) continue
+        bySeason[year] = (bySeason[year] || 0) + val
+      }
+      raw = Object.entries(bySeason)
+        .filter(([year]) => !!year)
+        .map(([year, val]) => ({
+          date: normDate(year),
+          slaughter: val,
+          production: 0,
+          inventory: 0
+        }))
       break
     }
     case 'europe': {
@@ -522,13 +542,23 @@ export function extractSlaughterProduction(
         const d = normDate(String(r.year))
         seen.set(d, (seen.get(d) || 0) + num(r.value))
       }
-      // 产量从 euro_meat_prod 取"牛肉总计"按年聚合（月度→年度求和，单位：吨）
-      const mp = tbl(tables, 'euro_meat_prod').filter((r) => r.meat_zh === '牛肉总计')
+      // 产量：优先用 DB 层按年聚合的 EU27 牛肉总计（euro_beef_prod_yearly），
+      // 规避 euro_meat_prod 515k 行采样截断导致近年产量归零；缺失时回退到采样表。
       const prodByYear = new Map<string, number>()
-      for (const r of mp) {
-        const yr = String(r.year || '')
-        if (!yr) continue
-        prodByYear.set(yr, (prodByYear.get(yr) || 0) + num(r.value))
+      const yearly = tbl(tables, 'euro_beef_prod_yearly')
+      if (yearly.length) {
+        for (const r of yearly) {
+          const yr = String(r.year || '')
+          if (!yr) continue
+          prodByYear.set(yr, num(r.value))
+        }
+      } else {
+        const mp = tbl(tables, 'euro_meat_prod').filter((r) => r.meat_zh === '牛肉总计')
+        for (const r of mp) {
+          const yr = String(r.year || '')
+          if (!yr) continue
+          prodByYear.set(yr, (prodByYear.get(yr) || 0) + num(r.value))
+        }
       }
       raw = Array.from(seen.entries()).map(([date, slaughter]) => ({
         date,

@@ -8,7 +8,12 @@
 
 import type { CountryId, ChartMeta } from '@/types/cattle-global'
 import { applyCleaning } from './data-cleaner'
-import { getSourceTables, getTableData, DEPRECATED_SOURCES } from '@/api/market/cattle-global'
+import {
+  getSourceTables,
+  getTableData,
+  DEPRECATED_SOURCES,
+  sampleEuropeBeefProdYearly
+} from '@/api/market/cattle-global'
 import { LARGE_TABLE_SAMPLE, MLA_PENDING_CROSS_SOURCE } from './country-aggregator-midstream'
 import { rowsToRecords } from './helpers'
 
@@ -520,6 +525,20 @@ export async function fetchCountryTables(
     } else {
       // 单点失败不阻塞
       warnings.push(`采样接口失败: ${String(r.reason)}`)
+    }
+  }
+
+  // CP2: 欧盟牛肉产量按年聚合（规避 euro_meat_prod 采样截断导致近年归零）
+  // euro_meat_prod 为 515k 行大表，原 2000 行采样按 rowid 截断，牛肉总计行散布全表，
+  // 造成 1971-2025 产量在 upstream 产量趋势图中整条为 0。此处改用 DB 层按年 SUM 聚合，
+  // 返回约 63 行（1964-2026）EU27 汇总，写入独立 key 供 extractSlaughterProduction 使用。
+  if (countryId === 'europe') {
+    try {
+      const resp = await sampleEuropeBeefProdYearly()
+      const records = resp.data ?? []
+      result['euro_beef_prod_yearly'] = applyCleaning(dbName, 'euro_meat_prod', records)
+    } catch (e) {
+      warnings.push(`欧盟牛肉产量按年聚合失败: ${String(e)}`)
     }
   }
 

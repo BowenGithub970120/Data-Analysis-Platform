@@ -13,6 +13,7 @@ sample_uruguay_dressing.py 已合并于此（2026-07-10 清理），4 个子 rou
 from __future__ import annotations
 
 import logging
+import sqlite3
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -26,6 +27,9 @@ from backend.src.apps.crawler.cattle_global.api.schemas import SampleResponse
 from backend.src.apps.crawler.cattle_global.application.handlers.sample_data_handler import (
     SampleDataHandler,
     SampleDataQuery,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+    SqlDataQueryRepository,
 )
 
 logger = logging.getLogger(__name__)
@@ -155,6 +159,39 @@ async def sample_europe_meat_prod(
         filters=filters,
         topN=topN,
         note=note,
+    )
+
+
+@europe_router.get("/beef-prod/yearly", response_model=SampleResponse)
+async def europe_beef_production_yearly() -> SampleResponse:
+    """欧盟牛肉总计按年聚合（EU27 汇总，用于上游产量趋势图）。
+
+    原 euro_meat_prod 为 515k 行大表，前端采样仅取 2000 行（按 rowid），
+    导致牛肉总计行被截断、近年产量在图表中归零。此处直接在 DB 层按年 SUM
+    聚合，返回约 63 行（1964-2026），彻底规避采样截断。
+    """
+    repo = SqlDataQueryRepository()
+    db_path = repo.get_db_path("europe")
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """
+            SELECT CAST(year AS INTEGER) AS year, SUM(value) AS value
+            FROM euro_meat_prod
+            WHERE meat_zh = ? AND year IS NOT NULL
+            GROUP BY year
+            ORDER BY year
+            """,
+            ("牛肉总计",),
+        ).fetchall()
+    finally:
+        conn.close()
+    data = [{"year": r["year"], "value": r["value"], "meat_zh": "牛肉总计", "unit": "T"} for r in rows]
+    return SampleResponse(
+        data=data,
+        total=len(data),
+        sampleNote="EU27 牛肉总计按年聚合（1964-2026）",
     )
 
 

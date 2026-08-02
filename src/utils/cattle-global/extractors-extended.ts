@@ -1339,6 +1339,8 @@ export function extractComextTrade(
   if (!table?.length) return []
 
   const hs6NameMap: Record<string, string> = {
+    // COMEXT 产品章节标签（comext_beef_trade.product 实际存储值，非 HS6 编码）
+    'Food, drinks and tobacco': '食品、饮料与烟草',
     '020110': '鲜或冷藏整头及半头牛肉',
     '020120': '鲜或冷藏带骨牛肉',
     '020130': '鲜或冷藏去骨牛肉',

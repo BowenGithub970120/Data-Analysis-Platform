@@ -72,6 +72,7 @@ const API = {
   // 采样端点
   SAMPLE_USA_NASS: '/usa/nass-cattle-data/sample',
   SAMPLE_EUROPE_MEAT: '/europe/meat-prod/sample',
+  SAMPLE_EUROPE_BEEF_YEARLY: '/europe/beef-prod/yearly',
   SAMPLE_AUSTRALIA_MLA: '/australia/mla-saleyard/sample',
   SAMPLE_URUGUAY_DRESSING: '/uruguay/weekly-dressing/sample'
 } as const
@@ -411,6 +412,11 @@ export function sampleEuropeMeatProd(
     API.SAMPLE_EUROPE_MEAT,
     buildQuery(params as Record<string, unknown>)
   )
+}
+
+/** 🇪🇺 欧盟牛肉产量按年聚合（规避 euro_meat_prod 采样截断，返回 1964-2026 EU27 汇总） */
+export function sampleEuropeBeefProdYearly(): Promise<SampleResponse> {
+  return api.get<SampleResponse>(API.SAMPLE_EUROPE_BEEF_YEARLY)
 }
 
 /** 🇦🇺 澳大利亚 MLA 交易市场采样（826 万行） */

@@ -94,7 +94,12 @@ export function useInventoryCards(
         t: '各省存栏分布',
         m:
           countryId === 'australia'
-            ? { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' }
+            ? {
+                frequency: '季度',
+                source: 'ABS',
+                unit: '头',
+                updateFrequency: '每季度（ABS 发布后）'
+              }
             : { frequency: '年度', source: 'StatCan', unit: '头', updateFrequency: '每月20-25号' },
         h: '360px',
         o: computed(() => {
@@ -102,6 +107,28 @@ export function useInventoryCards(
           for (const r of invByCty) {
             m[r.date] ||= {}
             m[r.date][t(r.geo)] = (m[r.date][t(r.geo)] || 0) + r.head
+          }
+          return buildStackedBarChart(
+            Object.entries(m).map(([date, categories]) => ({ date, categories }))
+          )
+        })
+      })
+    }
+
+    // ca4: 按类别存栏（NZ 专用；US/AU 已在各自专属组件渲染，避免重复）
+    const invByCat = d.midstream.inventoryByCategory
+    if (countryId === 'new_zealand' && invByCat && invByCat.length > 0) {
+      o.push({
+        k: 'ca4',
+        has: true,
+        t: '按类别存栏（牛只构成）',
+        m: { frequency: '年度', source: 'NZ Stats', unit: '头', updateFrequency: '年度' },
+        h: '360px',
+        o: computed(() => {
+          const m: Record<string, Record<string, number>> = {}
+          for (const r of invByCat) {
+            m[r.date] ||= {}
+            m[r.date][t(r.category)] = (m[r.date][t(r.category)] || 0) + r.head
           }
           return buildStackedBarChart(
             Object.entries(m).map(([date, categories]) => ({ date, categories }))

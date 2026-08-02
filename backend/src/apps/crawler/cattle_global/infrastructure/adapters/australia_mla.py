@@ -178,29 +178,23 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
                     )
                     continue
 
+                agg_last_date: str | None = None
                 async for params, label in _iter_report_params(report, conn, from_date, to_date, session):
-                    # 检查是否已完成
-                    check_from = str(params.get("fromDate", from_date))
-                    check_to = str(params.get("toDate", to_date))
-                    if param_mode == "year_state":
-                        check_from = str(params.get("year", ""))
-                        check_to = str(params.get("year", ""))
-
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state_v2 "
-                        "WHERE source=? AND report_id=? AND from_date=? AND to_date=?",
-                        (SOURCE, report_id, check_from, check_to),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("MLA v2 r%d %s: already completed, skip", report_id, label)
-                        continue
-
                     result = await _fetch_report_pages(
                         session, conn, report_id, report_name, params, label, date_field,
                     )
                     total_inserted += result["inserted"]
                     total_errors += result["errors"]
+                    # 聚合 last_data_date（跨所有 param 组合取最大值）
+                    if result.get("last_data_date"):
+                        if agg_last_date is None or result["last_data_date"] > agg_last_date:
+                            agg_last_date = result["last_data_date"]
+
+                # 所有 param 组合完成后，写入一条聚合 fetch_state（用于 _resolve_date_window 增量边界）
+                _write_fetch_state_aggregated(
+                    conn, report_id, from_date, to_date,
+                    total_inserted, total_errors, agg_last_date,
+                )
 
     finally:
         try:
@@ -418,8 +412,12 @@ async def _get_indicator_ids(
     Returns:
         indicator_id 整数列表
     """
-    cur = conn.execute("SELECT indicator_id FROM indicators ORDER BY indicator_id")
+    # 优先读 mla_indicators（v1 遗留），兼容 indicators（v2 新建）
+    cur = conn.execute("SELECT indicator_id FROM mla_indicators ORDER BY indicator_id")
     rows = cur.fetchall()
+    if not rows:
+        cur = conn.execute("SELECT indicator_id FROM indicators ORDER BY indicator_id")
+        rows = cur.fetchall()
     if rows:
         return [int(r[0]) for r in rows]
 
@@ -476,16 +474,12 @@ async def _fetch_report_pages(
         date_field: 响应数据中日期字段名
 
     Returns:
-        {"inserted": int, "errors": int}
+        {"inserted": int, "errors": int, "last_data_date": str|None}
     """
     page = 1
     total_inserted = 0
     errors = 0
     all_data: list[dict[str, Any]] = []
-
-    # 确定 fetch_state 的 from_date / to_date
-    fs_from_date = str(params.get("fromDate", params.get("year", "")))
-    fs_to_date = str(params.get("toDate", params.get("year", "")))
 
     url = f"{BASE_URL}/report/{report_id}"
 
@@ -569,18 +563,8 @@ async def _fetch_report_pages(
             if last_data_date is None or val_str > last_data_date:
                 last_data_date = val_str
 
-    # 写入 fetch_state_v2
-    # 仅当有实际数据写入时才标记 completed=1；空返回可能是临时故障，下次重试
-    completed = 1 if (errors == 0 and total_inserted > 0) else 0
-    conn.execute(
-        "INSERT OR REPLACE INTO fetch_state_v2 "
-        "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,datetime('now'))",
-        (SOURCE, report_id, fs_from_date, fs_to_date, completed, total_inserted, last_data_date),
-    )
-    conn.commit()
-
-    return {"inserted": total_inserted, "errors": errors}
+    # fetch_state 由调用方聚合写入（多参数 report 需合并所有 param 组合结果后统一记录）
+    return {"inserted": total_inserted, "errors": errors, "last_data_date": last_data_date}
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -775,3 +759,32 @@ def _batch_insert(
         f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
         rows,
     )
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# fetch_state_v2 聚合写入（多参数 report 修复）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _write_fetch_state_aggregated(
+    conn: sqlite3.Connection,
+    report_id: int,
+    from_date: str,
+    to_date: str,
+    total_inserted: int,
+    total_errors: int,
+    last_data_date: str | None,
+) -> None:
+    """聚合写入 fetch_state_v2（所有 param 组合结果合并为一条记录）。
+
+    修复 Bug #3：多参数 report（report5/6/10）的 fetch_state 不再被后续
+    组合互相覆盖。last_data_date 取所有组合中的最大值。
+    """
+    completed = 1 if (total_errors == 0) else 0
+    conn.execute(
+        "INSERT OR REPLACE INTO fetch_state_v2 "
+        "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,datetime('now'))",
+        (SOURCE, report_id, from_date, to_date, completed, total_inserted, last_data_date),
+    )
+    conn.commit()
