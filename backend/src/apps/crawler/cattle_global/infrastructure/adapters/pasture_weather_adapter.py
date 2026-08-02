@@ -77,6 +77,11 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
     # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
     if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
         logger.info("Pasture weather: skipped (recently fetched within 6h)")
+        try:
+            row_count = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()[0]
+            record_fetch_meta(conn, SOURCE, row_count=row_count)
+        except Exception:
+            pass
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
 

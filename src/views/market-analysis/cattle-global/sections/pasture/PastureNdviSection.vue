@@ -57,9 +57,9 @@
         badge="原始数据"
         :meta="{
           frequency: '月度',
-          source: 'ERA5-Land / Copernicus',
+          source: 'NASA POWER (GWETPROF / EVLAND / T2M)',
           unit: indicatorConfig[indicator]?.unit || '',
-          updateFrequency: '每月5-10号（滞后2-3个月）'
+          updateFrequency: '每月5-10号（滞后6-8个月）'
         }"
         :option="getIndicatorOption(indicator)!"
         height="380px"

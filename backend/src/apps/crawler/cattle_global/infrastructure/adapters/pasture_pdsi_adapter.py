@@ -161,6 +161,11 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
     # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
     if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
         logger.info("PDSI: skipped (recently fetched within 6h)")
+        try:
+            row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]
+            record_fetch_meta(conn, SOURCE, row_count=row_count)
+        except Exception:
+            pass
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
 

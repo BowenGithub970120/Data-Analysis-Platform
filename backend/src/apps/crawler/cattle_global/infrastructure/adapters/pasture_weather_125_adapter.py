@@ -220,6 +220,11 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
     if not full_refresh:
         if should_skip_api_call(conn, SOURCE, min_interval_hours=6):
             logger.info("PastureWeather125: skipped — within 6h interval")
+            try:
+                row_count = conn.execute("SELECT COUNT(*) FROM pasture_weather_125").fetchone()[0]
+                record_fetch_meta(conn, SOURCE, row_count=row_count)
+            except Exception:
+                pass
             conn.close()
             return {"inserted": 0, "skipped": 1, "errors": 0}
 

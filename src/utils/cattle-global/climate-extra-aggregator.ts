@@ -158,7 +158,8 @@ export function extractPastureWeatherMonthly(
 
 /**
  * 从 nass_pasture_condition 表构建 NassPastureConditionPoint[]
- * 表字段: id, state_code, state_name, year, week_ending, condition_class, value
+ * 表字段: id, state_code, state_name, year, week_ending, condition_class, condition_pct
+ * 注意: condition_class 原始值为 "PCT EXCELLENT" 格式，此处归一化为 "EXCELLENT"（去 PCT 前缀 + 空格转下划线）
  */
 export function extractNassPastureCondition(
   rows: Record<string, unknown>[]
@@ -168,7 +169,10 @@ export function extractNassPastureCondition(
       date: row.week_ending as string,
       stateCode: row.state_code as string,
       stateName: (row.state_name as string) || '',
-      conditionClass: row.condition_class as string,
+      conditionClass: ((row.condition_class as string) || '')
+        .replace(/^PCT\s+/, '')
+        .replace(/\s+/g, '_')
+        .toUpperCase(),
       value: Number(row.condition_pct)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))

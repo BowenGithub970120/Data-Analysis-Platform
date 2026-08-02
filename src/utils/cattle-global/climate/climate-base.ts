@@ -5,12 +5,7 @@
  * 包含通用工具函数、类型定义、共享常量、以及 aggregateClimateData 主函数。
  */
 
-import type {
-  ChartMeta,
-  ClimateData,
-  ClimatePoint,
-  MjoRmmPoint
-} from '@/types/cattle-global'
+import type { ChartMeta, ClimateData, ClimatePoint, MjoRmmPoint } from '@/types/cattle-global'
 import { tbl, num, sortByDate, normDate, rowsToRecords } from '../helpers'
 import { fetchAllPages } from '../fetcher'
 import { getSourceTables } from '@/api/market/cattle-global'
@@ -378,8 +373,8 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureNdvi: {
     frequency: '月度',
-    updateFrequency: '每月10-15号（2月前数据）',
-    source: 'MODIS / ERA5',
+    updateFrequency: '每月10-15号（滞后6-8个月）',
+    source: 'NASA POWER (GWETPROF / EVLAND / T2M)',
     unit: '指数',
     interpretation:
       '牧区 NDVI 植被指数 = 卫星遥感归一化植被指数。高值（>0.6）= 植被茂盛/牧草丰产；低值（<0.3）= 植被稀疏/干旱。辅助判断牧区牧草生长状况。',

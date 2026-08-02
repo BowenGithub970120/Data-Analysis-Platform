@@ -75,9 +75,9 @@
             :title="`${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`"
             :meta="{
               frequency: '月度',
-              source: 'ERA5-Land / Copernicus',
+              source: 'NASA POWER (GWETPROF / EVLAND / T2M)',
               unit: indicatorConfig[indicator]?.unit || '',
-              updateFrequency: '每月5-10号（滞后2-3个月）'
+              updateFrequency: '每月5-10号（滞后6-8个月）'
             }"
             :option="getIndicatorOption(indicator)!"
             height="380px"
@@ -149,28 +149,32 @@
 
   // 区域配色
   const REGION_COLORS: Record<string, string> = {
-    '北美大平原': '#3b82f6',
-    '北美中西部': '#6366f1',
-    '巴西南部': '#10b981',
-    '巴西中西部': '#059669',
-    '阿根廷潘帕斯': '#f59e0b',
-    '澳大利亚东部': '#ef4444',
-    '澳大利亚南部': '#dc2626',
-    '欧洲西部': '#8b5cf6'
+    北美大平原: '#3b82f6',
+    北美中西部: '#6366f1',
+    巴西南部: '#10b981',
+    巴西中西部: '#059669',
+    阿根廷潘帕斯: '#f59e0b',
+    澳大利亚东部: '#ef4444',
+    澳大利亚南部: '#dc2626',
+    欧洲西部: '#8b5cf6'
   }
 
   const DEFAULT_PALETTE = [
-    '#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6',
-    '#ec4899', '#06b6d4', '#f97316'
+    '#3b82f6',
+    '#ef4444',
+    '#10b981',
+    '#f59e0b',
+    '#8b5cf6',
+    '#ec4899',
+    '#06b6d4',
+    '#f97316'
   ]
 
   function getIndicatorOption(indicator: IndicatorKey): EChartsCoreOption | null {
     if (!props.data || props.data.length === 0) return null
 
     const targetRegions =
-      selectedRegions.value.length > 0
-        ? selectedRegions.value
-        : availableRegions.value
+      selectedRegions.value.length > 0 ? selectedRegions.value : availableRegions.value
 
     if (targetRegions.length === 0) return null
 
@@ -213,7 +217,10 @@
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: color + '20' },
               { offset: 1, color: color + '03' }
@@ -236,9 +243,7 @@
           let html = `<div style="font-weight:600;margin-bottom:4px">${dateLabel}</div>`
           for (const item of items) {
             const val =
-              typeof item.data === 'number'
-                ? item.data.toFixed(3) + ' ' + config.unit
-                : '--'
+              typeof item.data === 'number' ? item.data.toFixed(3) + ' ' + config.unit : '--'
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val}</div>`
           }
           return html
@@ -293,15 +298,15 @@
 
   .ndvi-controls {
     display: flex;
-    align-items: center;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
     padding: 4px 0;
 
     .control-group {
       display: flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
 
       .control-label {
         font-size: 13px;
@@ -322,12 +327,12 @@
   }
 
   .error-text {
-    color: var(--el-color-danger, #f56c6c);
     font-size: 14px;
+    color: var(--el-color-danger, #f56c6c);
   }
 
   .empty-text {
-    color: var(--text-muted, #999);
     font-size: 14px;
+    color: var(--text-muted, #999);
   }
 </style>
