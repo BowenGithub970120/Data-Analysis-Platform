@@ -124,7 +124,16 @@
   const dateRange = ref<[string, string] | null>(null)
 
   function initDateRange(): void {
+    const currentMonthEnd = dayjs().endOf('month').format('YYYY-MM-DD')
+    const currentMonthEndFull = dayjs(currentMonthEnd).endOf('month').format('YYYY-MM-DD')
+
     if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
+      // 如果 localStorage 恢复的 displayDateEnd 早于当前月末，自动刷新为当前月末
+      // 防止过期缓存导致 filterByDateRange 截断最新数据
+      const restoredEnd = cattleStore.displayDateEnd
+      if (restoredEnd < currentMonthEndFull) {
+        cattleStore.displayDateEnd = currentMonthEndFull
+      }
       dateRange.value = [
         dayjs(cattleStore.displayDateStart).format('YYYY-MM'),
         dayjs(cattleStore.displayDateEnd).format('YYYY-MM')
@@ -132,7 +141,7 @@
     } else {
       dateRange.value = [DEFAULT_START, DEFAULT_END]
       cattleStore.displayDateStart = dayjs(DEFAULT_START).startOf('month').format('YYYY-MM-DD')
-      cattleStore.displayDateEnd = dayjs(DEFAULT_END).endOf('month').format('YYYY-MM-DD')
+      cattleStore.displayDateEnd = currentMonthEndFull
     }
   }
 
