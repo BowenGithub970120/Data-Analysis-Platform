@@ -22,7 +22,11 @@ class UruguayCollector(BaseCollector):
 
     source_name: str = "uruguay"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
-    _update_frequency: str = "monthly:15"
+    # 取消月频冻结：原 "monthly:15" 导致整源仅在每月 15 号运行，
+    # 周度/月度量表长期滞后。改为 "daily" 确保调度期次内始终可重新抓取；
+    # 抓取幂等（row_hash 主键 + INSERT OR IGNORE），重复抓取不会产生重复行。
+    # 显式 full_refresh 调用仍可绕过频率限制强制全量。
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "inac_annual_slaughter_faenaxdpto_1991_al_2000",

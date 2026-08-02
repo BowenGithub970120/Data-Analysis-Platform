@@ -267,15 +267,10 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                 panel_key = f"EXPO_P{panel_id}"
                 table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
 
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, panel_key, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("INAC %s: already fetched, skip", panel_key)
-                        continue
+                # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
+                # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
+                # 因此不再需要 completed 作为“永久不再抓取”的阻塞开关。
+                # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
@@ -293,8 +288,10 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                         rows = _parse_xlsx(data, table_name)
                         _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
                         count = _insert_rows(conn, table_name, rows)
+                        # completed 固定写为 0：仅作“上次成功抓取”的观测标记，
+                        # 不再作为跳过后续抓取的条件。
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
                             (SOURCE, panel_key, "latest", count),
                         )
                         conn.commit()
@@ -313,15 +310,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                 panel_key = f"FAENA_P{panel_id}"
                 table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
 
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, panel_key, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("INAC %s: already fetched, skip", panel_key)
-                        continue
+                # 已取消 completed=1 跳过逻辑（同 EXPO 面板，见上文说明）。
+                # 数据应始终可重新抓取；幂等由 row_hash 主键保证。
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
@@ -337,8 +327,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                         rows = _parse_xlsx(data, table_name)
                         _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
                         count = _insert_rows(conn, table_name, rows)
+                        # completed 固定写为 0：仅作观测标记，不再作为跳过条件。
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
                             (SOURCE, panel_key, "latest", count),
                         )
                         conn.commit()
