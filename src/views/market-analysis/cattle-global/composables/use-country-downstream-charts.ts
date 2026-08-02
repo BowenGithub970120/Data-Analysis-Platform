@@ -310,6 +310,8 @@ export function useCountryDownstreamCharts(
         label: '关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）',
         option: usaDairyByStateOption.value,
         meta: { frequency: '年度', source: 'USDA', unit: '千头', updateFrequency: '每年（USDA 年度报告发布后）' }
+      })
+    }
     if (data().extended?.dairySupply?.length) {
       map.set('dairy-supply', {
         key: 'dairy-supply',

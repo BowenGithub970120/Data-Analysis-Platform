@@ -380,8 +380,11 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '周度', source: 'NZ MPI', unit: '头', updateFrequency: '每周' } 屠宰量 vs 肉产量（双轴）
-    o.push({
+          { frequency: '周度', source: 'NZ MPI', unit: '头', updateFrequency: '每周' }
+      )
+    }),
+
+    // au3: AUS 屠宰量 vs 肉产量（双轴）
       k: 'au3',
       has: c('ausSlaughterVsMeat'),
       t: 'AUS 屠宰量 vs 肉产量（双轴）',

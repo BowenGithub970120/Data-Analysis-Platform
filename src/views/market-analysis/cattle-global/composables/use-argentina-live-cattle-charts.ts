@@ -252,6 +252,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           'ARS/kg',
           'USD/kg',
           { frequency: '日度', source: 'IPCVA', unit: 'ARS/kg / USD/kg', updateFrequency: '每日（交易日），滞后1天' }
+        )
+      }
+      if (arsSeries) {
         return buildMultiLineChart([arsSeries], c3Title.value, {
           frequency: '日度',
           source: 'IPCVA',
