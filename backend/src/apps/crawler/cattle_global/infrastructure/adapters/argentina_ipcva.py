@@ -140,6 +140,15 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
                     if full_refresh:
                         conn.execute(f'DROP TABLE IF EXISTS "{table_name}"')
                         conn.commit()
+
+                    # ── period_norm: 为阿根廷价格表添加标准化日期列 ──
+                    if table_name in ("ipcva_precios_gancho", "ipcva_precios_pie"):
+                        for row in rows:
+                            raw_date = row.get("date")
+                            pn = _compute_period_norm(raw_date) if raw_date else None
+                            row["period_norm"] = pn
+                    # ──────────────────────────────────────────────
+
                     _ensure_table_dynamic(conn, table_name, rows[0])
 
                     # 写入数据
@@ -672,6 +681,39 @@ def _parse_data_table(html_text: str, table_name: str) -> list[dict[str, Any]]:
 
     logger.info("IPCVA %s: parsed %d data rows from data table", table_name, len(all_rows))
     return all_rows
+
+
+# ── period_norm 辅助：DD-mon-YY → YYYY-MM ──
+_MONTH_ABBR_MAP: dict[str, int] = {
+    "ene": 1, "jan": 1, "feb": 2, "mar": 3,
+    "abr": 4, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "ago": 8, "aug": 8, "sep": 9,
+    "oct": 10, "nov": 11, "dic": 12, "dec": 12,
+}
+
+
+def _compute_period_norm(date_str: str) -> str | None:
+    """将 'DD-mon-YY' 转为 'YYYY-MM'；无法解析返回 None。
+
+    月份缩写兼容西班牙语/英语（sep/oct/dic 与英语重叠）。
+    年份 2 位 → 补全为 20xx。
+    """
+    if not date_str or not isinstance(date_str, str):
+        return None
+    parts = date_str.strip().split("-")
+    if len(parts) != 3:
+        return None
+    mon_key = parts[1].lower()
+    month = _MONTH_ABBR_MAP.get(mon_key)
+    if month is None:
+        return None
+    try:
+        yy = int(parts[2])
+    except ValueError:
+        return None
+    year = 2000 + yy if yy < 100 else yy
+    return f"{year:04d}-{month:02d}"
+# ──────────────────────────────────────────
 
 
 def _try_parse_number(val: str) -> float | None:

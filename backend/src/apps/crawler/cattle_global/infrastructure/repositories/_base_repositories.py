@@ -714,7 +714,7 @@ class SqlDataQueryRepository(DataQueryRepository):
             # 优先 date/period/periodo/end_date/ref_date 单列；若无，回退到 year+month 组合列
             if date_range and columns:
                 date_col = None
-                for candidate in ("date", "period_norm", "period", "periodo", "end_date", "ref_date"):
+                for candidate in ("period_norm", "date", "period", "periodo", "end_date", "ref_date"):
                     if candidate in columns:
                         date_col = candidate
                         break

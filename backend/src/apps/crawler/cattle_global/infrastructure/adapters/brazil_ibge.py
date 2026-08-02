@@ -124,6 +124,28 @@ def sidra_period_to_display(code: str) -> str:
     return f"{quarter}º trimestre {year}"
 
 
+def sidra_period_to_period_norm(code: str) -> str | None:
+    """将 SIDRA 期间编码转为 period_norm (YYYY-MM)。
+
+    Args:
+        code: 期间编码，如 "202601" (YYYY + QN，QN=01/02/03/04)
+
+    Returns:
+        period_norm 如 "2026-03" (Q1→03, Q2→06, Q3→09, Q4→12)
+    """
+    if not code or len(code) < 6:
+        return None
+    try:
+        year = code[:4]
+        quarter = int(code[4:])
+        if quarter < 1 or quarter > 4:
+            return None
+        month = quarter * 3
+        return f"{year}-{month:02d}"
+    except (ValueError, IndexError):
+        return None
+
+
 def _safe_float(raw: str) -> float | None:
     """将 SIDRA 值字符串转换为 float，特殊值返回 None。
 
@@ -313,17 +335,20 @@ async def _fetch_table_1092_national(
             inspection_category, "bovinos",
         )
 
+        period_norm = sidra_period_to_period_norm(period_code)
+
         try:
             conn.execute(
                 """INSERT OR REPLACE INTO ibge_slaughter_monthly
-                   (crawled_at, row_hash, territory, period, variable, herd_type,
+                   (crawled_at, row_hash, territory, period, period_norm, variable, herd_type,
                     inspection_type, value, unit, species)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     datetime.now(timezone.utc).isoformat(),
                     row_hash,
                     "Brasil",
                     period_display,
+                    period_norm,
                     var_name,
                     herd_type,
                     f"{inspection_type} - {inspection_category}",
