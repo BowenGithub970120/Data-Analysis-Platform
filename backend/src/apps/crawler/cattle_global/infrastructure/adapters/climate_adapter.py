@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 import aiohttp
@@ -124,10 +125,18 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
     {
         "key": "tna_tsa",
         "table": "tna_tsa",
-        "desc": "Tropical North/South Atlantic",
+        "desc": "Tropical North Atlantic (TNA)",
         "url": "https://psl.noaa.gov/data/correlation/tna.data",
         "parser": "columnar_txt",
         "value_col": "tna",  # tna.data 仅含 TNA 单序列；tsa 列保留已有数据
+    },
+    {
+        "key": "tna_tsa_tsa",
+        "table": "tna_tsa",
+        "desc": "Tropical South Atlantic (TSA)",
+        "url": "https://psl.noaa.gov/data/correlation/tsa.data",
+        "parser": "columnar_txt",
+        "value_col": "tsa",  # tsa.data 仅含 TSA 单序列；tna 列保留已有数据
     },
     {
         "key": "whwp",
@@ -146,12 +155,20 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "value_col": "ao",  # 该文件仅含 AO 月序列；aao 列保留已有数据
     },
     {
-        "key": "qbo",
+        "key": "qbo_30",
         "table": "qbo",
-        "desc": "Quasi-Biennial Oscillation",
-        "url": "https://psl.noaa.gov/data/correlation/qbo.data",
+        "desc": "Quasi-Biennial Oscillation 30mb",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index",
         "parser": "columnar_txt",
-        "value_col": "qbo_30",  # qbo.data 为 30mb 纬向风单序列；qbo_50 列保留已有数据
+        "value_col": "qbo_30",  # CPC qbo.u30.index 宽格式，ORIGINAL DATA 块
+    },
+    {
+        "key": "qbo_50",
+        "table": "qbo",
+        "desc": "Quasi-Biennial Oscillation 50mb",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/qbo.u50.index",
+        "parser": "columnar_txt",
+        "value_col": "qbo_50",  # CPC qbo.u50.index 宽格式，ORIGINAL DATA 块
     },
     # ── 印度洋/非洲 ──
     {
@@ -253,6 +270,129 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
 # 跳过类型（HTML 页面或超大数据集，需要特殊处理）
 SKIP_PARSERS = {"skip_html", "skip_large"}
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 频率感知跳过策略：避免在上游数据未更新时重复下载
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 每个数据源的发布频率决定增量模式下何时应跳过重新下载。
+# 规则基于 NOAA/NCEP 等上游机构的已知发布节奏：
+#   - daily:        每次增量运行都获取（上游每天更新或接近实时）
+#   - weekly:       每 5 天内最多获取一次（如周一更新的 BOM 周度 IOD）
+#   - monthly_fast: 同月内，当月 8 日之前跳过（NOAA CPC 约 5-7 日发布）
+#   - monthly_slow: 同月内，当月 15 日之前跳过（NOAA PSL 约 10-14 日发布）
+#   - monthly_early:同月内，当月 5 日之前跳过（月初快速发布）
+#   - quarterly:    同季度内跳过（如 Pac Warm Pool 季频数据）
+
+FREQUENCY_MAP: dict[str, str] = {
+    # Daily — always fetch
+    "mjo_rmm": "daily",
+    "grain_futures": "daily",
+    "pasture_weather_daily": "daily",
+
+    # Weekly — skip if last fetch was < 5 days ago
+    "nino_weekly": "weekly",
+    "iod_weekly": "weekly",
+    "nass_crop_progress": "weekly",
+    "cftc_cot": "weekly",
+    "nass_pasture_condition": "weekly",
+
+    # Monthly (NOAA CPC fast) — skip if same month and day < 8
+    "oni": "monthly_fast",
+    "roni": "monthly_fast",
+    "soi": "monthly_fast",
+    "nino_sst": "monthly_fast",
+    "mei": "monthly_fast",
+    "iod": "monthly_fast",
+    "nao": "monthly_fast",
+    "ao_aao": "monthly_fast",
+    "teleconn": "monthly_fast",
+    "olr": "monthly_fast",
+    "atl_sst": "monthly_fast",
+    "nino34_bom": "monthly_fast",
+    "mjo_vp200": "monthly_fast",
+    "ea_wr": "monthly_fast",
+
+    # Monthly (NOAA PSL slow) — skip if same month and day < 15
+    "pdo": "monthly_slow",
+    "amo": "monthly_slow",
+    "tni": "monthly_slow",
+    "tna_tsa": "monthly_slow",
+    "tna_tsa_tsa": "monthly_slow",
+    "whwp": "monthly_slow",
+    "qbo_30": "monthly_slow",
+    "qbo_50": "monthly_slow",
+    "nasa_gistemp": "monthly_slow",
+
+    # Pasture/Weather monthly — skip if same month and day < 5
+    "pasture_spei": "monthly_early",
+    "pasture_ndvi": "monthly_early",
+    "pasture_weather_monthly": "monthly_early",
+    "us_pdsi_state": "monthly_slow",
+    "pasture_drought": "monthly_early",
+
+    # Quarterly — skip if same quarter
+    "pac_warmpool": "quarterly",
+}
+
+
+def should_skip(key: str, freq: str, last_fetch_date: datetime, now: datetime) -> bool:
+    """判断给定数据源在增量模式下是否应跳过本次获取。
+
+    基于数据源的发布频率和上次获取日期进行启发式判断。
+    这不是权威性检查，仅基于时间启发式规则。
+
+    Args:
+        key: 数据源标识键（用于日志）。
+        freq: FREQUENCY_MAP 中的频率分类。
+        last_fetch_date: 上次成功获取的日期时间。
+        now: 当前日期时间。
+
+    Returns:
+        True 表示应跳过本次获取，False 表示应继续获取。
+    """
+    if freq == "daily":
+        return False  # 永不跳过
+
+    if freq == "weekly":
+        days_since = (now - last_fetch_date).days
+        if days_since < 5:
+            logger.debug("Climate %s: last fetch %d days ago (< 5), skipping (weekly)", key, days_since)
+            return True
+        return False
+
+    if freq == "monthly_fast":
+        if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 8:
+            logger.debug(
+                "Climate %s: same month (day=%d < 8), skipping (monthly_fast)", key, now.day
+            )
+            return True
+        return False
+
+    if freq == "monthly_slow":
+        if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 15:
+            logger.debug(
+                "Climate %s: same month (day=%d < 15), skipping (monthly_slow)", key, now.day
+            )
+            return True
+        return False
+
+    if freq == "monthly_early":
+        if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 5:
+            logger.debug(
+                "Climate %s: same month (day=%d < 5), skipping (monthly_early)", key, now.day
+            )
+            return True
+        return False
+
+    if freq == "quarterly":
+        last_q = (last_fetch_date.month - 1) // 3
+        now_q = (now.month - 1) // 3
+        if last_fetch_date.year == now.year and last_q == now_q:
+            logger.debug("Climate %s: same quarter Q%d, skipping (quarterly)", key, now_q + 1)
+            return True
+        return False
+
+    return False
+
 # NOAA 缺测占位值集合 (Bug 1: 宽格式解析时跳过这些 sentinel)。
 # 真实气候值绝不会精确等于这些量级，故采用精确匹配 (容差 1e-4)。
 _CLIMATE_PLACEHOLDERS = frozenset(
@@ -298,7 +438,7 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
@@ -327,17 +467,38 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                     total_skipped += 1
                     continue
 
-                # 检查增量（full_refresh 时跳过）
+                # ── 频率感知跳过策略（仅增量模式）──
+                # 基于数据源发布频率和上次获取日期，跳过上游数据尚未更新的源。
+                # full_refresh 模式不使用此逻辑。
                 if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, key, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("Climate %s: already fetched, skip", key)
-                        total_skipped += 1
-                        continue
+                    freq = FREQUENCY_MAP.get(key)
+                    if freq is not None:
+                        # 读取上次获取时记录的数据日期
+                        cur = conn.execute(
+                            "SELECT last_data_date FROM fetch_state "
+                            "WHERE source=? AND dataset=? AND slice_key=?",
+                            (SOURCE, key, "latest"),
+                        )
+                        row = cur.fetchone()
+                        if row and row[0]:
+                            try:
+                                last_date = datetime.strptime(row[0], "%Y-%m-%d").replace(
+                                    tzinfo=timezone.utc
+                                )
+                            except ValueError:
+                                # 尝试 YYYY-MM 格式
+                                try:
+                                    last_date = datetime.strptime(row[0], "%Y-%m").replace(
+                                        tzinfo=timezone.utc
+                                    )
+                                except ValueError:
+                                    last_date = None
+
+                            if last_date is not None:
+                                now = datetime.now(timezone.utc)
+                                if should_skip(key, freq, last_date, now):
+                                    total_skipped += 1
+                                    continue
 
                 logger.info("Climate: fetching %s (%s)", key, idx["desc"])
                 url = idx["url"]
@@ -378,9 +539,24 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
 
                     # 写入数据 (Bug 3: UPSERT 覆盖最新值)
                     count = _insert_climate_rows(conn, table_name, rows)
+                    # 提取最新数据日期（从 rows 中找到最大的 year/month/day 组合）
+                    last_data_date = ""
+                    try:
+                        max_date_parts = []
+                        for col in ("year", "month", "day"):
+                            vals = [r.get(col) for r in rows if r.get(col) is not None]
+                            if vals:
+                                max_val = max(vals)
+                                max_date_parts.append(str(int(float(max_val))))
+                            else:
+                                break
+                        if max_date_parts:
+                            last_data_date = "-".join(max_date_parts)
+                    except Exception:
+                        last_data_date = ""
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, key, "latest", count),
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),?)",
+                        (SOURCE, key, "latest", count, last_data_date),
                     )
                     conn.commit()
                     total_inserted += count
@@ -413,11 +589,14 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
 
 
 def _is_placeholder(value: float) -> bool:
-    """判断数值是否为 NOAA 缺测占位符 (99.99 / -999.0 等)。
+    """判断数值是否为 NOAA 缺测占位符 (99.99 / -999.0 等) 或极端异常值。
 
     真实气候值不会精确等于这些 sentinel 量级，故用容差 1e-4 的精确比较，
-    不会误伤真实观测。
+    不会误伤真实观测。同时过滤绝对值 > 10000 的极端异常值，防止数据文件
+    中未预料到的异常占位符污染数据库。
     """
+    if abs(value) > 10000:
+        return True
     return any(abs(value - sentinel) < 1e-4 for sentinel in _CLIMATE_PLACEHOLDERS)
 
 
