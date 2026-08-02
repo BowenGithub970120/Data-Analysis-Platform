@@ -2079,10 +2079,38 @@ export function extractUKSlaughterByDimension(
 import type { TradeDimension, TradeByDimensionSeries } from '@/types/cattle-global/country'
 import { PER_COUNTRY_TRADE_META, DIMENSION_LABELS } from './trade-dimension-meta'
 
+// ISO2 缩写 → 英文全名（修复数据源中 AUS/Australia、CHL/Chile、CHN/China 等重复名称）
+const COUNTRY_NAME_NORMALIZE: Record<string, string> = {
+  AUS: 'Australia',
+  CHL: 'Chile',
+  CHN: 'China',
+  NZL: 'New Zealand',
+  BRA: 'Brazil',
+  RUS: 'Russia',
+  ISR: 'Israel',
+  CAN: 'Canada',
+  MEX: 'Mexico',
+  USA: 'United States',
+  JPN: 'Japan',
+  KOR: 'Korea',
+  ARE: 'UAE',
+  KWT: 'Kuwait',
+  QAT: 'Qatar',
+  SAU: 'Saudi Arabia'
+}
+
+function normalizeCountryName(raw: string): string {
+  return COUNTRY_NAME_NORMALIZE[raw] || raw
+}
+
 /**
  * 对六国（mexico/paraguay/korea/japan/south_africa）贸易明细表
  * 按指定维度聚合贸易额（本地币种百万）和贸易量（吨），
  * 输出按维度值分组的堆叠序列。
+ *
+ * 数据语义修正：
+ * - "Beef" 产品行是月度总额（非来源国/目的国拆分），归入 "合计"
+ * - "Beef Frozen"/"Beef Fresh/Chilled" 是真实的按来源国/目的国拆分
  */
 export function extractTradeByDimension(
   countryId: CountryId,
@@ -2104,10 +2132,15 @@ export function extractTradeByDimension(
     const byDateDim: Record<string, Record<string, { value: number; volume: number }>> = {}
 
     for (const r of t) {
-      const dimVal = String((r as any)[colName] || '').trim()
-      if (!dimVal || dimVal === 'null' || dimVal === 'undefined') continue
+      const rawVal = String((r as any)[colName] || '').trim()
+      if (!rawVal || rawVal === 'null' || rawVal === 'undefined') continue
       const d = String(r.date || '').slice(0, 7)
       if (!d) continue
+
+      // "Beef" 产品行是月度总额，不按来源国/目的国拆分 → 归入 "合计"
+      // "Beef Frozen" / "Beef Fresh/Chilled" 是真实拆分 → 保留原始国家名（并标准化）
+      const isTotal = (r as any).product === 'Beef'
+      const dimVal = isTotal ? '合计' : normalizeCountryName(rawVal)
 
       if (!byDateDim[d]) byDateDim[d] = {}
 
