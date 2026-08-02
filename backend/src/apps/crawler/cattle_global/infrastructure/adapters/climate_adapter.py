@@ -845,23 +845,28 @@ def _parse_wksst_fixed_width(text: str, source_key: str) -> list[dict[str, Any]]
             continue
 
         # ── 各区域 SST / SSTA 按固定列切片 ──
-        # Fortran 列布局 (1-based): Date=1-9, 然后:
-        #   Nino1+2 SST:  11-16,  SSTA: 17-20
-        #   Nino3 SST:    23-27,  SSTA: 28-31
-        #   Nino34 SST:   33-37,  SSTA: 38-41
-        #   Nino4 SST:    43-47,  SSTA: 48-51
-        # 0-based 切片 = date_start + (Fortran_col - 1)
-        # 其中 date_start 为日期首字符在行中的位置 (0 或 1)
-        off = date_start  # 偏移量: 0=无前导空格, 1=有前导空格
+        # Fortran F5.1 (SST, 5字符含前导空格) + F4.1 (SSTA, 4字符含符号)
+        # 实际列布局 (已验证 NOAA wksst8110.for / wksst9120.for):
+        #   日期: off+0 ~ off+8 (DDMMMYYYY, 9字符)
+        #   Nino1+2 SST:  off+13 ~ off+17  (F5.1, 如 " 20.6")
+        #   Nino1+2 SSTA: off+18 ~ off+21  (F4.1, 如 "-0.1" / " 0.0")
+        #   Nino3 SST:    off+26 ~ off+30
+        #   Nino3 SSTA:   off+31 ~ off+34
+        #   Nino34 SST:   off+39 ~ off+43
+        #   Nino34 SSTA:  off+44 ~ off+47
+        #   Nino4 SST:    off+52 ~ off+56
+        #   Nino4 SSTA:   off+57 ~ off+60
+        # 其中 off = date_start (0 或 1，取决于是否有前导空格)
+        off = date_start
         try:
-            nino12 = float(line[off+10:off+16].strip())
-            nino12_anom = float(line[off+16:off+20].strip())
-            nino3 = float(line[off+22:off+27].strip())
-            nino3_anom = float(line[off+27:off+31].strip())
-            nino34 = float(line[off+32:off+37].strip())
-            nino34_anom = float(line[off+37:off+41].strip())
-            nino4 = float(line[off+42:off+47].strip())
-            nino4_anom = float(line[off+47:off+51].strip())
+            nino12 = float(line[off+13:off+18])
+            nino12_anom = float(line[off+18:off+22])
+            nino3 = float(line[off+26:off+31])
+            nino3_anom = float(line[off+31:off+35])
+            nino34 = float(line[off+39:off+44])
+            nino34_anom = float(line[off+44:off+48])
+            nino4 = float(line[off+52:off+57])
+            nino4_anom = float(line[off+57:off+61])
         except (ValueError, IndexError):
             continue
 
