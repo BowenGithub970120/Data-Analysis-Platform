@@ -279,11 +279,11 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   const categoryMeta = computed((): ChartMeta => {
     switch (categoryUnit.value) {
       case 'ton':
-        return { frequency: '日度', source: 'IPEA', unit: '吨' }
+        return { frequency: '日度', source: 'IPEA', unit: '吨', updateFrequency: '每日（交易日），滞后1天' }
       case 'head':
-        return { frequency: '日度', source: 'IPEA', unit: '头' }
+        return { frequency: '日度', source: 'IPEA', unit: '头', updateFrequency: '每日（交易日），滞后1天' }
       case 'tonPerHead':
-        return { frequency: '日度', source: 'IPEA', unit: '吨/头' }
+        return { frequency: '日度', source: 'IPEA', unit: '吨/头', updateFrequency: '每日（交易日），滞后1天' }
     }
   })
 

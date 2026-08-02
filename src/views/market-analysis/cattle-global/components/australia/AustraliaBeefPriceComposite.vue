@@ -130,7 +130,7 @@
   const mlaData = computed<AustraliaDashboardData | null>(() => props.data?.mlaData ?? null)
 
   // ── MLA US 国内市场 ──
-  const US_DOMESTIC_META = { frequency: '周度', source: 'MLA', unit: '美分/磅' }
+  const US_DOMESTIC_META = { frequency: '周度', source: 'MLA', unit: '美分/磅', updateFrequency: '每周/每月混合（MLA周度+ABS月度）' }
 
   const usDomesticOption = computed(() => {
     const series = mlaData.value?.usDomesticSeries

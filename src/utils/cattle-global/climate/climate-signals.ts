@@ -144,6 +144,7 @@ export function computeEnsoDiagnosis(data: ClimateData): EnsoDiagnosis {
   }
 
   // ── 辅助验证：SOI + MEI 方向 ──
+  // SOI 阈值 ±7：澳大利亚 BOM 官方标准（NOAA 使用 ±8，此处取 BOM 标准以保持与 BOM ENSO 判定一致）
   const soiSupport = latestSoi < -7 ? 'El Niño' : latestSoi > 7 ? 'La Niña' : null
   const meiSupport = latestMei > 0.5 ? 'El Niño' : latestMei < -0.5 ? 'La Niña' : null
 
@@ -231,6 +232,8 @@ export interface IodDiagnosis {
   consecutiveMonths: number
   isActiveSeason: boolean
   summary: string
+  /** 当 BOM 周度数据延迟 >7 天回退到 CPC 月度数据时的警告信息 */
+  dataDelayWarning?: string
 }
 
 /**
@@ -251,6 +254,12 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
 
   const arr = useWeekly ? weeklyArr : monthlyArr
   const sourceLabel = useWeekly ? 'BOM 周度' : 'CPC 月度'
+
+  // 当周度数据存在但最新条目超过 7 天时，标记数据延迟警告
+  const dataDelayNote =
+    !useWeekly && weeklyArr.length > 0 ? '（BOM周度数据延迟>7天，已回退至CPC月度数据）' : ''
+  const dataDelayWarning: string | undefined =
+    dataDelayNote || undefined
   if (arr.length === 0) return null
 
   const sorted = [...arr].sort((a, b) => b.date.localeCompare(a.date))
@@ -264,7 +273,8 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
       dmiValue: latest.value,
       consecutiveMonths: 0,
       isActiveSeason: false,
-      summary: `当前 ${latestMonth} 月不在 IOD 活动季（5-11 月），${sourceLabel} IOD=${latest.value.toFixed(2)}，暂不判定。`
+      dataDelayWarning,
+      summary: `当前 ${latestMonth} 月不在 IOD 活动季（5-11 月），${sourceLabel} IOD=${latest.value.toFixed(2)}，暂不判定。${dataDelayNote}`
     }
   }
 
@@ -307,7 +317,8 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
     dmiValue: latest.value,
     consecutiveMonths,
     isActiveSeason: true,
-    summary: `IOD 相位：${phaseLabel}（${sourceLabel} IOD=${latest.value.toFixed(2)}，连续${consecutiveMonths}月）。${impact}`
+    dataDelayWarning,
+    summary: `IOD 相位：${phaseLabel}（${sourceLabel} IOD=${latest.value.toFixed(2)}，连续${consecutiveMonths}月）。${impact}${dataDelayNote}`
   }
 }
 
@@ -478,7 +489,12 @@ export interface AnalogMatch {
 /**
  * 历史基准事件元数据库 — 领域专家标注的重大 ENSO/IOD 事件
  * 只保留领域知识（label, impactSummary, ensoType），数值特征从 ClimateData 实时提取。
+ *
+ * ⚠️ 维护提醒：每季度需检查是否有新的重大 ENSO 事件需加入此列表。
+ * 事件窗口应为 [startYear, endYear]，endYear 不得超过当前年份-1（未结束事件不纳入）。
  * 新增历史事件在此添加即可自动纳入匹配池。
+ *
+ * TODO: 未来考虑将事件库移至后端数据库，通过 API 动态加载，避免前端硬编码。
  */
 const ANALOG_EVENT_META: AnalogEventMeta[] = [
   {

@@ -68,7 +68,8 @@
           source: 'ERA5 / GFS',
           unit:
             (currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]
-              ?.unit || ''
+              ?.unit || '',
+          updateFrequency: granularity === 'daily' ? '每日（次日UTC更新）' : '每月5-10号（滞后2-3个月）'
         }"
         :option="getIndicatorOption(indicator)!"
         height="380px"

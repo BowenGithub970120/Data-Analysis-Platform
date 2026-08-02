@@ -340,7 +340,7 @@
     if (b3SelectedContinuous.value && b3SelectedContinuous.value.ohlc.length) {
       return buildB3ContinuousChart(
         b3SelectedContinuous.value,
-        { frequency: '日度', source: 'B3', unit: 'BRL/arroba' },
+        { frequency: '日度', source: 'B3', unit: 'BRL/arroba', updateFrequency: '每日（交易日），滞后1天' },
         'BRL/arroba',
         '合约数'
       )
@@ -349,7 +349,7 @@
       return buildCandlestickChart(
         d.b3Futures,
         undefined,
-        { frequency: '日度', source: 'B3', unit: 'BRL' },
+        { frequency: '日度', source: 'B3', unit: 'BRL', updateFrequency: '每日（交易日），滞后1天' },
         'BRL',
         '合约'
       )

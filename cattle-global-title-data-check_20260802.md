@@ -1,0 +1,611 @@
+# 前端图表标题与后端数据对照报告
+
+**排查时间**: 2026-08-02 18:08
+**排查方式**: 逐个打开 114 个 .vue 组件 + 25 个 .ts 文件，提取全部图表标题/系列名，追溯数据来源
+
+---
+
+## Argentina Tab
+
+- `views\market-analysis\cattle-global\components\ArgentinaDashboard.vue:L17` [title attr] `暂无数据`
+- `views\market-analysis\cattle-global\components\ArgentinaDashboard.vue:L36` [name:] `ArgentinaDashboard`
+
+## Brazil Tab
+
+- `views\market-analysis\cattle-global\components\BrazilDashboard.vue:L17` [title attr] `暂无数据`
+- `views\market-analysis\cattle-global\components\BrazilDashboard.vue:L50` [name:] `BrazilDashboard`
+
+## Climate Tab
+
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L19` [title attr] `暂无气候数据`
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L60` [name:] `ClimateDashboard`
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L94` [name:] `ENSO`
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L105` [name:] `IOD`
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L126` [name:] `PDO/AMO`
+- `views\market-analysis\cattle-global\components\ClimateDashboard.vue:L135` [name:] `MJO`
+
+## Global Tab
+
+- `views\market-analysis\cattle-global\components\CountryDashboard.vue:L30` [title attr] `emptyTitle`
+- `views\market-analysis\cattle-global\components\CountryDashboard.vue:L64` [name:] `CountryDashboard`
+- `views\market-analysis\cattle-global\components\GlobalDashboard.vue:L32` [name:] `GlobalDashboard`
+- `views\market-analysis\cattle-global\components\GlobalDashboard.vue:L118` [title attr] ``${countryName} 供需平衡表${(data?.countries?.[code] as any)?._degraded ? `
+- `views\market-analysis\cattle-global\components\PastureDashboard.vue:L16` [title attr] `暂无牧区数据`
+- `views\market-analysis\cattle-global\components\PastureDashboard.vue:L103` [name:] `PastureDashboard`
+- `views\market-analysis\cattle-global\components\ShippingDashboard.vue:L18` [title attr] `暂无海运运价数据`
+- `views\market-analysis\cattle-global\components\ShippingDashboard.vue:L51` [name:] `ShippingDashboard`
+- `views\market-analysis\cattle-global\components\USADashboard.vue:L18` [title attr] `暂无数据`
+- `views\market-analysis\cattle-global\components\USADashboard.vue:L31` [name:] `USADashboard`
+
+## Argentina Tab
+
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L4` [title attr] `S4 消费`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L11` [title attr] `牛肉生产者价格`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L23` [title attr] `牛肉生产者价格指数 (PPI)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L35` [title attr] `表观消费量 + 人均消费`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L47` [title attr] `零售综合4部位价格 (INDEC)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L59` [title attr] `人均消费量移动平均`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L72` [title attr] `零售部位价格`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L103` [title attr] `人均牛肉消费量 (kg/人/年)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L117` [name:] `ArgentinaBeefPriceSection`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L205` [name:] `消费量(千吨)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaBeefPriceSection.vue:L212` [name:] `人均(kg/人)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L4` [title attr] `S2 养殖`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L12` [title attr] `公牛价 Novillos`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L41` [title attr] `分品类活牛价格`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L55` [title attr] `犊牛与轻型牛活重价格`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L69` [title attr] `日度品类价格汇总`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L83` [title attr] `c3Title`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L132` [title attr] `屠钩价格`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L171` [title attr] `价格指数（IGMAG）`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L185` [title attr] `南共市牛价对比`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L200` [title attr] `国际牛价对比`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L216` [title attr] `入场头数 + 总交易额`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L230` [title attr] `INMAG vs IGMAG 指数`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L244` [title attr] `6大品类均价 (ARS/kg)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L258` [title attr] `牛只日度流动`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L272` [title attr] `省份入场分布`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L286` [title attr] `consignatarioMode === `
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L308` [title attr] `RUCA 各品类日均价`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L322` [title attr] `逐笔加权均价（按 kgs 加权）`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L336` [title attr] `逐笔日成交量（按品类）`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L350` [title attr] `牧场租赁指数`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L364` [title attr] `小阉牛 401-420kg 日均价`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaLiveCattleSection.vue:L378` [name:] `ArgentinaLiveCattleSection`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L4` [title attr] `S3 屠宰`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L11` [title attr] `全国屠宰量 + 全国产量`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L23` [title attr] `犊牛与轻型牛活重价格 (ARS/kg)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L35` [title attr] `全国胴体重`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L47` [title attr] `分品类平均胴体重 (kg)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L59` [title attr] `b2Title`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L74` [title attr] `牛各类别价格趋势`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L89` [title attr] `行业结构：母牛占比`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L101` [title attr] `平均胴体重历史`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L114` [title attr] `产量变化趋势`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L133` [title attr] `月度总产量 (吨带骨)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L145` [title attr] `分品类月度产量 (吨带骨)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L159` [name:] `ArgentinaMidstream`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L231` [name:] `胴体重(kg/头)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L268` [name:] `犊牛 160-180kg`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L269` [name:] `轻型牛 ≤390kg`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L420` [name:] `产量变化量`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaMidstream.vue:L465` [name:] `母牛占比`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L4` [title attr] `S5 出口`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L11` [title attr] `阿根廷牛肉相关品类出口金额(累计)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L23` [title attr] `阿根廷牛肉相关品类进口金额(累计)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L35` [title attr] `阿根廷牛肉贸易差额 (净出口)`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L47` [title attr] `出口价格与出口量`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L59` [title attr] `牛肉出口额`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L71` [title attr] `牛肉出口均价`
+- `views\market-analysis\cattle-global\components\argentina\ArgentinaTradeSection.vue:L85` [name:] `ArgentinaTradeSection`
+
+## Australia Tab
+
+- `views\market-analysis\cattle-global\components\australia\AustraliaBeefPriceComposite.vue:L10` [title attr] `S4 消费`
+- `views\market-analysis\cattle-global\components\australia\AustraliaBeefPriceComposite.vue:L37` [title attr] `美国国内市场`
+- `views\market-analysis\cattle-global\components\australia\AustraliaBeefPriceComposite.vue:L47` [name:] `AustraliaBeefPriceComposite`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L12` [title attr] `S5 出口`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L21` [title attr] `进出口贸易流`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L29` [title attr] `出口目的国 Top 15（澳洲 2024）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L37` [title attr] `净出口额`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L45` [title attr] `出口按品类`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L54` [title attr] `出口价格指数（1989-至今）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L66` [title attr] `美国进口流向价格`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L79` [name:] `AustraliaExportComposite`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L164` [name:] `出口金额`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportComposite.vue:L172` [name:] `进口金额`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L13` [title attr] `出口目的国 × 肉种类别`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L46` [title attr] `肉种类别出口趋势`
+- `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L59` [name:] `AustraliaExportsSection`
+- `views\market-analysis\cattle-global\components\australia\AustraliaGlobalCattleSection.vue:L11` [title attr] ``全球牛价对比 — ${indicatorLabel}``
+- `views\market-analysis\cattle-global\components\australia\AustraliaGlobalCattleSection.vue:L24` [name:] `AustraliaGlobalCattleSection`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L10` [title attr] `S2 养殖`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L19` [title attr] `国际价格趋势（牛肉指数）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L28` [title attr] `存栏按畜种分类`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L37` [title attr] `存栏按州分布`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L50` [name:] `AustraliaLiveCattleComposite`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattlePricesSection.vue:L13` [title attr] `核心现货指标`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattlePricesSection.vue:L46` [title attr] `Top 5 拍卖场 EYCI 对比`
+- `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattlePricesSection.vue:L59` [name:] `AustraliaLiveCattlePricesSection`
+- `views\market-analysis\cattle-global\components\australia\AustraliaNlrsSlaughterSection.vue:L11` [title attr] `屠宰量（按州分布）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaNlrsSlaughterSection.vue:L23` [title attr] `犊牛屠宰量（按州分布）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaNlrsSlaughterSection.vue:L36` [name:] `AustraliaNlrsSlaughterSection`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterComposite.vue:L10` [title attr] `S3 屠宰`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterComposite.vue:L18` [title attr] `c.t`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterComposite.vue:L24` [title attr] `屠宰量 vs 肉产量`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterComposite.vue:L40` [name:] `AustraliaSlaughterComposite`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterProdSection.vue:L14` [title attr] `屠宰量（按牛种类别）`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterProdSection.vue:L28` [title attr] `牛产量`
+- `views\market-analysis\cattle-global\components\australia\AustraliaSlaughterProdSection.vue:L41` [name:] `AustraliaSlaughterProdSection`
+- `views\market-analysis\cattle-global\components\australia\AustraliaYardingsSection.vue:L13` [title attr] `各州拍卖场交易量`
+- `views\market-analysis\cattle-global\components\australia\AustraliaYardingsSection.vue:L44` [title attr] `各拍卖场交易量`
+- `views\market-analysis\cattle-global\components\australia\AustraliaYardingsSection.vue:L75` [title attr] `拍卖场交易量趋势`
+- `views\market-analysis\cattle-global\components\australia\AustraliaYardingsSection.vue:L88` [name:] `AustraliaYardingsSection`
+
+## Brazil Tab
+
+- `views\market-analysis\cattle-global\components\brazil\BrazilBeefPriceSection.vue:L9` [title attr] `S4 消费`
+- `views\market-analysis\cattle-global\components\brazil\BrazilBeefPriceSection.vue:L17` [title attr] `牛肉生产者价格`
+- `views\market-analysis\cattle-global\components\brazil\BrazilBeefPriceSection.vue:L30` [title attr] `牛肉生产者价格指数 (PPI)`
+- `views\market-analysis\cattle-global\components\brazil\BrazilBeefPriceSection.vue:L43` [title attr] `牛肉/活牛价比（PR 州）`
+- `views\market-analysis\cattle-global\components\brazil\BrazilBeefPriceSection.vue:L57` [name:] `BrazilBeefPriceSection`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L8` [title attr] `S2 养殖`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L16` [title attr] `活牛价格（Boi Gordo）`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L29` [title attr] `活牛价格`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L55` [title attr] `chart8Title`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L86` [name:] `BrazilLiveCattleSection`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L177` [name:] `BRL/arroba`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L184` [name:] `指数`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L202` [name:] `批发价指数`
+- `views\market-analysis\cattle-global\components\brazil\BrazilLiveCattleSection.vue:L306` [name:] `USD/arroba`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L4` [title attr] `S3 屠宰`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L12` [title attr] `stateChartTitle`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L38` [title attr] `chart1UnitsTitle`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L59` [title attr] `categoryTitle`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L76` [title attr] `犊牛 MS 体重`
+- `views\market-analysis\cattle-global\components\brazil\BrazilMidstream.vue:L90` [name:] `BrazilMidstream`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L9` [title attr] `S5 出口`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L17` [title attr] `巴西牛肉相关品类进出口金额`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L39` [title attr] `巴西牛肉月度出口额 vs 进口额`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L64` [title attr] `巴西牛肉月度进出口额（净额）`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L86` [title attr] `巴西牛肉出口量(吨, 按HS编码)`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L111` [title attr] `运输方式分布（按贸易额）`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L132` [title attr] `海关口岸排行 Top 10`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L146` [title attr] `运费 & 保险费趋势`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L160` [name:] `BrazilTradeSection`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L524` [name:] `运费(Freight)`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L524` [name:] `保险费(Insurance)`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L578` [name:] `运费`
+- `views\market-analysis\cattle-global\components\brazil\BrazilTradeSection.vue:L591` [name:] `保险费`
+
+## Global Tab
+
+- `views\market-analysis\cattle-global\components\charts\ChainSection.vue:L42` [name:] `ChainSection`
+
+## Climate Tab
+
+- `views\market-analysis\cattle-global\components\climate\AnalogSection.vue:L4` [title attr] `历史事件对比器 — 相似气候年`
+- `views\market-analysis\cattle-global\components\climate\AnalogSection.vue:L84` [name:] `AnalogSection`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L4` [title attr] `年代际背景 — PDO/AMO + 全球变暖`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L14` [title attr] `AMO 大西洋多年代际振荡`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L22` [title attr] `PDO 太平洋年代际振荡`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L30` [title attr] `太平洋暖池指数`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L38` [title attr] `西半球暖池面积异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L46` [title attr] `大西洋SST异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L54` [title attr] `大西洋热带异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L68` [name:] `DecadalSection`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L152` [text:] `全球年均温度异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L180` [name:] `Jones 方法`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L205` [name:] `DN 方法`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L222` [name:] `北大西洋异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L227` [name:] `南大西洋异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L232` [name:] `热带大西洋异常`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L245` [name:] `TNA 北大西洋热带`
+- `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L246` [name:] `TSA 南大西洋热带`
+- `views\market-analysis\cattle-global\components\climate\EnsoPhaseCard.vue:L62` [title attr] `📖 指标解读`
+- `views\market-analysis\cattle-global\components\climate\EnsoPhaseCard.vue:L113` [name:] `EnsoPhaseCard`
+- `views\market-analysis\cattle-global\components\climate\GrainFuturesSection.vue:L14` [title attr] ``${grain.symbolName} (${grain.symbol}) — OHLC K线 + 收盘价``
+- `views\market-analysis\cattle-global\components\climate\GrainFuturesSection.vue:L33` [name:] `GrainFuturesSection`
+- `views\market-analysis\cattle-global\components\climate\IodPhaseCard.vue:L39` [title attr] `📖 指标解读`
+- `views\market-analysis\cattle-global\components\climate\IodPhaseCard.vue:L87` [name:] `IodPhaseCard`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseCard.vue:L43` [title attr] `📖 指标解读`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseCard.vue:L79` [name:] `MjoPhaseCard`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseDiagram.vue:L18` [title attr] `导出CSV`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseDiagram.vue:L27` [title attr] `刷新图表`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseDiagram.vue:L37` [title attr] `放大查看`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseDiagram.vue:L84` [title attr] `MJO RMM 相位空间（90天轨迹）`
+- `views\market-analysis\cattle-global\components\climate\MjoPhaseDiagram.vue:L104` [name:] `MjoPhaseDiagram`
+- `views\market-analysis\cattle-global\components\climate\MonitorSection.vue:L4` [title attr] `高频监测 — MJO + OLR`
+- `views\market-analysis\cattle-global\components\climate\MonitorSection.vue:L16` [title attr] `MJO 200hPa 速度势（经度×时间）`
+- `views\market-analysis\cattle-global\components\climate\MonitorSection.vue:L23` [title attr] `OLR 射出长波辐射（赤道）`
+- `views\market-analysis\cattle-global\components\climate\MonitorSection.vue:L36` [name:] `MonitorSection`
+- `views\market-analysis\cattle-global\components\climate\OverviewSection.vue:L4` [title attr] `信号速览 — 多尺度气候驱动`
+- `views\market-analysis\cattle-global\components\climate\OverviewSection.vue:L162` [name:] `OverviewSection`
+- `views\market-analysis\cattle-global\components\climate\PdoAmoLabel.vue:L36` [title attr] `📖 指标解读`
+- `views\market-analysis\cattle-global\components\climate\PdoAmoLabel.vue:L68` [name:] `PdoAmoLabel`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L4` [title attr] `遥相关传导 — 大气桥接`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L42` [title attr] `AO / AAO 北极/南极振荡`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L50` [title attr] `NAO 北大西洋振荡`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L58` [title attr] `EA/WR 东大西洋-西俄罗斯模式`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L66` [title attr] `北半球遥相关`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L74` [title attr] `QBO 准两年振荡`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L88` [name:] `TeleconnectionSection`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L131` [name:] `AO 北极振荡`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L132` [name:] `AAO 南极振荡`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L147` [name:] `PNA 太平洋-北美`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L152` [name:] `WP 西太平洋`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L157` [name:] `EPNP 东太平洋-北美`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L173` [name:] `QBO 30hPa`
+- `views\market-analysis\cattle-global\components\climate\TeleconnectionSection.vue:L178` [name:] `QBO 50hPa`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L4` [title attr] `热带主驱动 — ENSO + IOD 联合诊断`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L41` [title attr] `ONI 海洋尼诺指数`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L49` [title attr] `RONI 相对海洋尼诺指数`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L57` [title attr] `SOI 南方涛动指数`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L65` [title attr] `MEI 多变量ENSO指数`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L73` [title attr] `Niño各区SST 月度`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L81` [title attr] `Niño各区SST 周度`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L89` [title attr] `IOD 周度指数 — 主分析`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L97` [title attr] `DMI 印度洋偶极子指数 (月度 · 验证参考)`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L105` [title attr] `TNI 热带尼诺指数`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L113` [title attr] `Niño-3.4 SST — 澳大利亚气象局`
+- `views\market-analysis\cattle-global\components\climate\TropicalSection.vue:L127` [name:] `TropicalSection`
+
+## Global Tab
+
+- `views\market-analysis\cattle-global\components\dashboard\BaseDashboard.vue:L40` [title attr] `errorTitle || error`
+- `views\market-analysis\cattle-global\components\dashboard\BaseDashboard.vue:L52` [title attr] `emptyTitle || `
+- `views\market-analysis\cattle-global\components\dashboard\BaseDashboard.vue:L117` [name:] `BaseDashboard`
+- `views\market-analysis\cattle-global\components\dashboard\ChainNavBar.vue:L18` [title attr] `item.title`
+- `views\market-analysis\cattle-global\components\dashboard\ChainNavBar.vue:L43` [name:] `ChainNavBar`
+- `views\market-analysis\cattle-global\components\dashboard\DashboardForTab.vue:L44` [name:] `DashboardForTab`
+- `views\market-analysis\cattle-global\components\empty\CountryEmptyState.vue:L8` [title attr] `EMPTY_STATE_VARIANTS[variant].title`
+- `views\market-analysis\cattle-global\components\empty\CountryEmptyState.vue:L24` [name:] `CountryEmptyState`
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L19` [title attr] ``${countryLabel}饲料原料生产者价格``
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L34` [title attr] ``${countryLabel}饲料原料价格指数 (PPI)``
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L49` [title attr] `饲料作物播种面积（加拿大）`
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L64` [title attr] `EU 谷物价格`
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L79` [title attr] `S1 饲料`
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L144` [name:] `ForageSection`
+- `views\market-analysis\cattle-global\components\global\BalanceSheetSection.vue:L4` [title attr] `title`
+- `views\market-analysis\cattle-global\components\global\BalanceSheetSection.vue:L56` [title attr] `modalTitle`
+- `views\market-analysis\cattle-global\components\global\ChinaBeefConfigPanel.vue:L162` [name:] `ChinaBeefConfigPanel`
+- `views\market-analysis\cattle-global\components\global\ChinaBeefFormulaTable.vue:L32` [title attr] `row.isCalculated ? row.formula : `
+- `views\market-analysis\cattle-global\components\global\ChinaBeefFormulaTable.vue:L63` [name:] `ChinaBeefFormulaTable`
+- `views\market-analysis\cattle-global\components\global\ChinaBeefSection.vue:L24` [title attr] `中国牛肉供需平衡表`
+- `views\market-analysis\cattle-global\components\global\ChinaBeefSection.vue:L105` [title attr] `modalTitle`
+- `views\market-analysis\cattle-global\components\global\ChinaBeefSection.vue:L130` [name:] `ChinaBeefSection`
+- `views\market-analysis\cattle-global\components\global\CostBenefitTable.vue:L68` [title attr] `modalTitle`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L20` [name:] `OecdMeatConsumptionChart`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L24` [name:] `美国`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L25` [name:] `巴西`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L26` [name:] `阿根廷`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L27` [name:] `乌拉圭`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L28` [name:] `澳大利亚`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L29` [name:] `加拿大`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L30` [name:] `欧盟`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L31` [name:] `英国`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L32` [name:] `新西兰`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L33` [name:] `中国`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L221` [name:] `kg/人`
+- `views\market-analysis\cattle-global\components\global\OecdMeatConsumptionChart.vue:L252` [title attr] `牛肉人均消费量`
+- `views\market-analysis\cattle-global\components\global\USDAMarketPriceTable.vue:L116` [name:] `活牛价格`
+- `views\market-analysis\cattle-global\components\global\USDAMarketPriceTable.vue:L120` [name:] `箱装牛肉`
+- `views\market-analysis\cattle-global\components\global\USDAMarketPriceTable.vue:L124` [name:] `分割部位`
+- `views\market-analysis\cattle-global\components\header\CattleGlobalHeader.vue:L83` [title attr] `刷新数据`
+- `views\market-analysis\cattle-global\components\header\CattleGlobalHeader.vue:L121` [name:] `CattleGlobalHeader`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L6` [title attr] `PPI 肉牛价格指数`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L15` [title attr] `PPI 肉牛价格`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L33` [title attr] ``分类价格对比``
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L55` [title attr] `countryPricesTitle`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L64` [title attr] `韩牛等级价格趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L73` [title attr] `日本和牛枝肉价格趋势（e-Stat）`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L82` [title attr] `下游牛肉价格趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L91` [title attr] `牛肉价格 K 线图`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L100` [title attr] `牛肉价格趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L114` [title attr] `currentDairyEntry?.label || `
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L142` [title attr] `澳大利亚各州牛肉产量（按州堆叠）`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L151` [title attr] `EU 活牛价格（Young bulls，按成员国）`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L165` [title attr] `EU-27 人均牛肉消费量`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L180` [title attr] `chainTitle || `
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L378` [name:] `CountryDownstreamSection`
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L492` [name:] `和牛枝肉价格`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L6` [title attr] `c.t`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L30` [title attr] `chainTitle || fallbackChainTitle`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L69` [name:] `CountryMidstreamSection`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L105` [name:] `产量`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L110` [name:] `国内消费`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L118` [name:] `出口`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L123` [name:] `进口`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L134` [t:] `EU 牛肉供需平衡表`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L146` [name:] `期初库存`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L172` [t:] `EU 活牛供需平衡表`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L203` [t:] `EU 屠宰结构（按年龄/性别）`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L319` [name:] `屠宰`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L330` [t:] `日本牛肉产量与屠宰趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L347` [name:] `屠宰量`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L358` [t:] `日本牛屠宰量趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L375` [name:] `存栏量`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L386` [t:] `日本牛存栏量趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryMidstreamSection.vue:L414` [t:] `EU 乳脂肪/蛋白含量趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L6` [title attr] `进出口贸易流`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L15` [title attr] `日本牛肉进出口贸易流（e-Stat）`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L24` [title attr] `partnersTitle`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L33` [title attr] `净出口额`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L42` [title attr] `出口月度演变`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L51` [title attr] `出口按大洲`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L59` [title attr] `出口按产品`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L67` [title attr] `出口商 Top 15`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L76` [title attr] `出口按品类`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L85` [title attr] `EU 牛肉出口按 HS6 产品`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L94` [title attr] `tradeByDimensionCard.t`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L117` [title attr] `chainTitle || `
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L243` [name:] `CountryTradeSection`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L373` [name:] `出口金额`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L378` [name:] `进口金额`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L523` [name:] `进口量`
+- `views\market-analysis\cattle-global\components\sections\CountryTradeSection.vue:L531` [name:] `出口量`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L4` [title attr] `chainTitle || `
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L12` [title attr] `国际价格趋势（牛肉指数）`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L21` [title attr] `EU 活牛价格（周度）`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L30` [title attr] `EU 农产品价格指数`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L39` [title attr] `EU 原料奶收购价格（按成员国）`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L48` [title attr] `EU 农作物价格指数（按成员国）`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L57` [title attr] ``EU 乳制品价格 — ${currentDairyGroup?.productLabel ?? `
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L82` [title attr] ``EU 原料奶价格 — ${currentRawMilkGroup?.productLabel ?? `
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L118` [title attr] `进出口贸易流`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L134` [title attr] `净出口额`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L143` [title attr] `饲料作物播种面积`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L156` [title attr] `油籽压榨量`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L165` [title attr] `牧区面积趋势`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L174` [title attr] `regionalBreakdownTitle`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L189` [name:] `CountryUpstreamSection`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L365` [name:] `出口金额`
+- `views\market-analysis\cattle-global\components\sections\CountryUpstreamSection.vue:L370` [name:] `进口金额`
+- `views\market-analysis\cattle-global\components\shipping\ChinaEuropeSection.vue:L15` [title attr] `中-欧航线运价`
+- `views\market-analysis\cattle-global\components\shipping\ChinaEuropeSection.vue:L23` [title attr] `CICFI 中国进口集装箱运价（欧洲/地中海）`
+- `views\market-analysis\cattle-global\components\shipping\ChinaEuropeSection.vue:L37` [title attr] `SCFI 上海出口集装箱运价`
+- `views\market-analysis\cattle-global\components\shipping\ChinaEuropeSection.vue:L51` [title attr] `即期运价 — 欧线`
+- `views\market-analysis\cattle-global\components\shipping\ChinaEuropeSection.vue:L73` [name:] `ChinaEuropeSection`
+- `views\market-analysis\cattle-global\components\shipping\ChinaUSSection.vue:L13` [title attr] `中-美航线运价`
+- `views\market-analysis\cattle-global\components\shipping\ChinaUSSection.vue:L21` [title attr] `CICFI 中国进口集装箱运价（美西/美东）`
+- `views\market-analysis\cattle-global\components\shipping\ChinaUSSection.vue:L35` [title attr] `FBX 中美航线运价`
+- `views\market-analysis\cattle-global\components\shipping\ChinaUSSection.vue:L49` [title attr] `即期运价 — 美线`
+- `views\market-analysis\cattle-global\components\shipping\ChinaUSSection.vue:L68` [name:] `ChinaUSSection`
+- `views\market-analysis\cattle-global\components\shipping\GlobalDryBulkSection.vue:L13` [title attr] `全球干散货运价`
+- `views\market-analysis\cattle-global\components\shipping\GlobalDryBulkSection.vue:L21` [title attr] `BDI 波罗的海干散货指数`
+- `views\market-analysis\cattle-global\components\shipping\GlobalDryBulkSection.vue:L35` [title attr] `BDTI 油轮运价指数`
+- `views\market-analysis\cattle-global\components\shipping\GlobalDryBulkSection.vue:L49` [title attr] `CDFI 进口干散货运价指数`
+- `views\market-analysis\cattle-global\components\shipping\GlobalDryBulkSection.vue:L68` [name:] `GlobalDryBulkSection`
+- `views\market-analysis\cattle-global\components\shipping\KpiCards.vue:L46` [name:] `ShippingKpiCards`
+- `views\market-analysis\cattle-global\components\shipping\OtherRoutesSection.vue:L13` [title attr] `其他航线运价`
+- `views\market-analysis\cattle-global\components\shipping\OtherRoutesSection.vue:L21` [title attr] `CICFI 其他航线`
+- `views\market-analysis\cattle-global\components\shipping\OtherRoutesSection.vue:L35` [title attr] `TCI 北方集装箱运价指数`
+- `views\market-analysis\cattle-global\components\shipping\OtherRoutesSection.vue:L49` [title attr] `FDI 远洋干散货运价指数`
+- `views\market-analysis\cattle-global\components\shipping\OtherRoutesSection.vue:L68` [name:] `OtherRoutesSection`
+- `views\market-analysis\cattle-global\components\shipping\RankingTable.vue:L80` [name:] `ShippingRankingTable`
+- `views\market-analysis\cattle-global\components\shipping\ScfisCandlestickChart.vue:L10` [title attr] `SCFIS 欧线期货`
+- `views\market-analysis\cattle-global\components\shipping\ScfisCandlestickChart.vue:L26` [name:] `ScfisCandlestickChart`
+- `views\market-analysis\cattle-global\components\shipping\ScfisCandlestickChart.vue:L99` [name:] `结算价`
+- `views\market-analysis\cattle-global\components\shipping\ScfisCandlestickChart.vue:L113` [name:] `持仓量(手)`
+- `views\market-analysis\cattle-global\components\shipping\TrendChart.vue:L43` [name:] `ShippingTrendChart`
+
+## UK Tab
+
+- `views\market-analysis\cattle-global\components\uk\UKBeefPriceSection.vue:L8` [title attr] `S4 消费`
+- `views\market-analysis\cattle-global\components\uk\UKBeefPriceSection.vue:L15` [title attr] `英国牛肉零售价格趋势`
+- `views\market-analysis\cattle-global\components\uk\UKBeefPriceSection.vue:L29` [name:] `UKBeefPriceSection`
+- `views\market-analysis\cattle-global\components\uk\UKLiveCattleSection.vue:L8` [title attr] `S2 养殖`
+- `views\market-analysis\cattle-global\components\uk\UKLiveCattleSection.vue:L16` [title attr] `胴体价格加权均价`
+- `views\market-analysis\cattle-global\components\uk\UKLiveCattleSection.vue:L30` [title attr] `胴体价格分维度对比`
+- `views\market-analysis\cattle-global\components\uk\UKLiveCattleSection.vue:L52` [title attr] `胴体价格按品种`
+- `views\market-analysis\cattle-global\components\uk\UKLiveCattleSection.vue:L66` [name:] `UKLiveCattleSection`
+- `views\market-analysis\cattle-global\components\uk\UKSlaughterSection.vue:L8` [title attr] `S3 屠宰`
+- `views\market-analysis\cattle-global\components\uk\UKSlaughterSection.vue:L15` [title attr] `屠宰趋势`
+- `views\market-analysis\cattle-global\components\uk\UKSlaughterSection.vue:L36` [title attr] `产量趋势`
+- `views\market-analysis\cattle-global\components\uk\UKSlaughterSection.vue:L50` [name:] `UKSlaughterSection`
+
+## Global Tab
+
+- `views\market-analysis\cattle-global\components\us\AmsLmrSection.vue:L17` [title attr] `error`
+- `views\market-analysis\cattle-global\components\us\AmsLmrSection.vue:L124` [name:] `AmsLmrSection`
+- `views\market-analysis\cattle-global\components\us\FuturesKlineChart.vue:L32` [name:] `FuturesKlineChart`
+- `views\market-analysis\cattle-global\components\us\FuturesSection.vue:L16` [title attr] `error`
+- `views\market-analysis\cattle-global\components\us\FuturesSection.vue:L23` [title attr] `期货 K 线图`
+- `views\market-analysis\cattle-global\components\us\FuturesSection.vue:L51` [title attr] `期货价差分析`
+- `views\market-analysis\cattle-global\components\us\FuturesSection.vue:L95` [name:] `FuturesSection`
+- `views\market-analysis\cattle-global\components\us\FuturesSpreadChart.vue:L33` [name:] `FuturesSpreadChart`
+- `views\market-analysis\cattle-global\components\us\USABeefPriceComposite.vue:L7` [title attr] `S4 消费与价格`
+- `views\market-analysis\cattle-global\components\us\USABeefPriceComposite.vue:L55` [name:] `USABeefPriceComposite`
+- `views\market-analysis\cattle-global\components\us\USAExportComposite.vue:L8` [title attr] `S5 出口贸易`
+- `views\market-analysis\cattle-global\components\us\USAExportComposite.vue:L27` [name:] `USAExportComposite`
+- `views\market-analysis\cattle-global\components\us\USAFeedComposite.vue:L9` [title attr] `S1 饲料与投入品`
+- `views\market-analysis\cattle-global\components\us\USAFeedComposite.vue:L92` [name:] `USAFeedComposite`
+- `views\market-analysis\cattle-global\components\us\USALiveCattleComposite.vue:L8` [title attr] `S2 养殖与存栏`
+- `views\market-analysis\cattle-global\components\us\USALiveCattleComposite.vue:L91` [name:] `USALiveCattleComposite`
+- `views\market-analysis\cattle-global\components\us\USASlaughterComposite.vue:L7` [title attr] `S3 屠宰与加工`
+- `views\market-analysis\cattle-global\components\us\USASlaughterComposite.vue:L53` [name:] `USASlaughterComposite`
+- `views\market-analysis\cattle-global\composables\use-inventory-charts.ts:L31` [t:] `存栏趋势`
+- `views\market-analysis\cattle-global\composables\use-inventory-charts.ts:L72` [t:] `分类屠宰量`
+- `views\market-analysis\cattle-global\composables\use-inventory-charts.ts:L94` [t:] `各省存栏分布`
+- `views\market-analysis\cattle-global\composables\use-inventory-charts.ts:L117` [t:] `年初牛只存栏（按类目，绝对值）`
+- `views\market-analysis\cattle-global\composables\use-mjo-phase-data.ts:L94` [title:] `保存图片`
+- `views\market-analysis\cattle-global\composables\use-mjo-phase-data.ts:L95` [title:] `数据视图`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L60` [t:] `屠宰按重量（Bovinos，活重 kg）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L82` [t:] `出肉率（Bovinos 按类别，%）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L98` [t:] `月度牛只体重（阉牛/母牛/犊牛/公牛，活重）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L117` [t:] `育肥成本`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L136` [t:] `关联市场：奶业 — 生产（按 dataItem × unit 分组）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L157` [t:] `关联市场：奶业 — 状况（按 (category, dataItem) 组合分组）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L181` [t:] `育肥牛供给（按 attribute × unit 分组）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L202` [t:] `农场产品价格（10 省平均）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L217` [t:] `周度产量（屠宰/产肉/存栏）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L243` [t:] `州肉品产量`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L263` [t:] `出口价格指数（多指标）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L282` [t:] `EU 肉品产量`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L310` [t:] `EU 牛奶产量`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L79` [t:] `屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L98` [t:] `屠宰按物种（Bovinos）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L125` [t:] `屠宰按屠宰场 Top 15（牛，月度堆叠）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L145` [t:] `屠宰按重量（活重 + 胴体重 + 出肉率）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L249` [t:] `屠宰序列（牛，按屠宰场，Top 10）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L267` [t:] `活牛周度屠宰`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L293` [t:] `活牛年度屠宰按部门（19 省 Top10）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L321` [t:] `年度屠宰按省份分布（牛）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L339` [t:] `USA 屠宰按年（按 attribute）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L357` [t:] `周度屠宰`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L376` [t:] `NZL 周度屠宰`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L394` [t:] `AUS 屠宰量 vs 肉产量（双轴）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L411` [t:] `AUS 屠宰按牛只类型`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L430` [t:] `澳大利亚屠宰按州（不含犊牛）`
+- `views\market-analysis\cattle-global\index.vue:L87` [name:] `CattleGlobalChartsOverview`
+- `views\market-analysis\cattle-global\sections\global\ComtradeSection.vue:L12` [title attr] `牛肉贸易流向`
+- `views\market-analysis\cattle-global\sections\global\ComtradeSection.vue:L37` [title attr] `牛肉贸易流向（桑基图）`
+- `views\market-analysis\cattle-global\sections\global\ComtradeSection.vue:L55` [name:] `ComtradeSection`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L12` [title attr] `供需平衡`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L36` [title attr] `各国存栏/产量对比`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L58` [name:] `FaoSection`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L164` [name:] `产量(吨)`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L174` [name:] `国内供给(吨)`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L184` [name:] `出口(吨)`
+- `views\market-analysis\cattle-global\sections\global\FaoSection.vue:L194` [name:] `进口(吨)`
+- `views\market-analysis\cattle-global\sections\global\MacroSection.vue:L26` [title attr] `chart.title`
+- `views\market-analysis\cattle-global\sections\global\MacroSection.vue:L76` [name:] `MacroSection`
+- `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L12` [title attr] `牧区植被指数`
+- `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L75` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L102` [name:] `NdviSection`
+- `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L12` [title attr] `PDSI 干旱指数`
+- `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L68` [title attr] `美国18州 PDSI 干旱指数热力图`
+- `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L82` [title attr] `lineChartTitle`
+- `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L105` [name:] `PdsiSection`
+- `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L404` [name:] `PDSI`
+- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L64` [title attr] ``${commodityLabel} 供需预估``
+- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L79` [title attr] ``${commodityLabel} 库存消费比``
+- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L99` [name:] `WasdeSection`
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L12` [title attr] `水分与干旱`
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L67` [title attr] ``${speiSubConfig.label} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L82` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L125` [name:] `PastureDroughtSection`
+- `views\market-analysis\cattle-global\sections\pasture\PastureGraceSection.vue:L14` [title attr] `error`
+- `views\market-analysis\cattle-global\sections\pasture\PastureGraceSection.vue:L30` [title attr] `TWS 地下水储量异常`
+- `views\market-analysis\cattle-global\sections\pasture\PastureGraceSection.vue:L56` [name:] `PastureGraceSection`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNassSection.vue:L10` [title attr] `美国牧场状况`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNassSection.vue:L39` [title attr] `牧场状况评级分布`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNassSection.vue:L65` [name:] `PastureNassSection`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviGeeSection.vue:L17` [title attr] `error`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviGeeSection.vue:L26` [title attr] `卫星多维环境指标`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviGeeSection.vue:L64` [name:] `PastureNdviGeeSection`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L11` [title attr] `土壤与蒸散`
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L56` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L85` [name:] `PastureNdviSection`
+- `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L21` [title attr] ``PDSI 干旱指数 — ${stateLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L68` [name:] `PasturePdsiSection`
+- `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L243` [name:] `PDSI 指数`
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L11` [title attr] `125km 网格天气`
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L54` [title attr] ``${INDICATOR_LABEL[indicator]} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L79` [name:] `PastureWeather125Section`
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L12` [title attr] `温度与热应激`
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L64` [title attr] ``${(currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L93` [name:] `PastureWeatherSection`
+- `views\market-analysis\cattle-global\sections\us\AmsPriceSection.vue:L27` [title attr] `批发价格对比`
+- `views\market-analysis\cattle-global\sections\us\AmsPriceSection.vue:L70` [name:] `AmsPriceSection`
+- `views\market-analysis\cattle-global\sections\us\AmsPriceSection.vue:L146` [name:] `美元`
+- `views\market-analysis\cattle-global\sections\us\BoxedBeefCutoutSection.vue:L30` [title attr] `分割肉价格（$/cwt）`
+- `views\market-analysis\cattle-global\sections\us\BoxedBeefCutoutSection.vue:L53` [name:] `BoxedBeefCutoutSection`
+- `views\market-analysis\cattle-global\sections\us\BoxedBeefCutoutSection.vue:L235` [name:] `$/cwt`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L40` [title attr] `Live Cattle 持仓（净多 + Spread）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L54` [title attr] `Live Cattle 持仓量 (Open Interest)`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L68` [title attr] `Live Cattle 持仓变化 (Change OI)`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L82` [title attr] `Live Cattle 持仓集中度（前4大多/空头占比）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L96` [title attr] `Feeder Cattle 持仓（净多 + Spread）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L110` [title attr] `Feeder Cattle 持仓量 (Open Interest)`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L124` [title attr] `Feeder Cattle 持仓变化 (Change OI)`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L138` [title attr] `Feeder Cattle 持仓集中度（前4大多/空头占比）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L161` [name:] `CftcCotSection`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L259` [name:] `净多持仓（合约张数）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L265` [name:] `生产/贸易商净多`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L274` [name:] `管理基金净多`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L282` [name:] `其他报告净多`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L290` [name:] `管理基金 Spread`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L353` [name:] `持仓量（合约张数）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L359` [name:] `未平仓合约`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L421` [name:] `OI变化（合约张数）`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L427` [name:] `OI变化`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L498` [name:] `前4大多头占比`
+- `views\market-analysis\cattle-global\sections\us\CftcCotSection.vue:L506` [name:] `前4大空头占比`
+- `views\market-analysis\cattle-global\sections\us\ColdStorageSection.vue:L29` [title attr] `冻肉库存月度数据（按商品）`
+- `views\market-analysis\cattle-global\sections\us\ColdStorageSection.vue:L52` [name:] `ColdStorageSection`
+- `views\market-analysis\cattle-global\sections\us\ColdStorageSection.vue:L190` [name:] `磅 (LB)`
+- `views\market-analysis\cattle-global\sections\us\CornWasdeSection.vue:L29` [title attr] `玉米供需预估`
+- `views\market-analysis\cattle-global\sections\us\CornWasdeSection.vue:L44` [title attr] `玉米 库存消费比`
+- `views\market-analysis\cattle-global\sections\us\CornWasdeSection.vue:L63` [name:] `CornWasdeSection`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L31` [title attr] `各州价格热力图`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L46` [title attr] `每日交易量（按类别堆积）`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L61` [title attr] `平均体重趋势（按类别）`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L160` [name:] `DailySummarySection`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L324` [name:] `均价`
+- `views\market-analysis\cattle-global\sections\us\DailySummarySection.vue:L509` [name:] `lbs`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L31` [title attr] `直销屠宰价格（按类别）`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L46` [title attr] `直销屠宰体重趋势（按类别）`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L61` [title attr] `直销屠宰交易量（按类别）`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L101` [name:] `DirectSlaughterSection`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L236` [name:] `$/cwt`
+- `views\market-analysis\cattle-global\sections\us\DirectSlaughterSection.vue:L301` [name:] `lbs`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L35` [title attr] `美国干旱面积百分比`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L58` [name:] `DroughtMonitorChart`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L86` [name:] `D4 异常干旱`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L87` [name:] `D3 极端干旱`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L88` [name:] `D2 严重干旱`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L89` [name:] `D1 中度干旱`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L90` [name:] `D0 异常干燥`
+- `views\market-analysis\cattle-global\sections\us\DroughtMonitorChart.vue:L91` [name:] `无干旱`
+- `views\market-analysis\cattle-global\sections\us\ErsFeedGrainsSection.vue:L28` [title attr] `饲料谷物年度用量（按品种）`
+- `views\market-analysis\cattle-global\sections\us\ErsFeedGrainsSection.vue:L49` [name:] `ErsFeedGrainsSection`
+- `views\market-analysis\cattle-global\sections\us\ErsFeedGrainsSection.vue:L122` [name:] `百万蒲式耳`
+- `views\market-analysis\cattle-global\sections\us\ErsLivestockOutlookSection.vue:L29` [title attr] `牛肉供需展望`
+- `views\market-analysis\cattle-global\sections\us\ErsLivestockOutlookSection.vue:L50` [name:] `ErsLivestockOutlookSection`
+- `views\market-analysis\cattle-global\sections\us\FeederCattleSection.vue:L30` [title attr] `育肥牛拍卖价格（$/cwt，按重量段）`
+- `views\market-analysis\cattle-global\sections\us\FeederCattleSection.vue:L53` [name:] `FeederCattleSection`
+- `views\market-analysis\cattle-global\sections\us\FeederCattleSection.vue:L239` [name:] `$/cwt`
+- `views\market-analysis\cattle-global\sections\us\FeedlotCostChart.vue:L29` [title attr] `育肥成本`
+- `views\market-analysis\cattle-global\sections\us\FeedlotCostChart.vue:L88` [name:] `FeedlotCostChart`
+- `views\market-analysis\cattle-global\sections\us\FeedlotCostChart.vue:L250` [name:] `$/cwt`
+- `views\market-analysis\cattle-global\sections\us\FeedlotCostChart.vue:L255` [name:] `$/head`
+- `views\market-analysis\cattle-global\sections\us\NassCattleOnFeedSection.vue:L27` [title attr] `育肥牛存栏量`
+- `views\market-analysis\cattle-global\sections\us\NassCattleOnFeedSection.vue:L50` [name:] `NassCattleOnFeedSection`
+- `views\market-analysis\cattle-global\sections\us\NassCattleOnFeedSection.vue:L102` [name:] `千头`
+- `views\market-analysis\cattle-global\sections\us\NassCattleOnFeedSection.vue:L110` [name:] `育肥牛存栏`
+- `views\market-analysis\cattle-global\sections\us\NassCattleOnFeedSection.vue:L116` [name:] `均值`
+- `views\market-analysis\cattle-global\sections\us\NassCropProgressSection.vue:L38` [title attr] `byStateChartTitle`
+- `views\market-analysis\cattle-global\sections\us\NassCropProgressSection.vue:L104` [title attr] `byStageChartTitle`
+- `views\market-analysis\cattle-global\sections\us\NassCropProgressSection.vue:L189` [name:] `NassCropProgressSection`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L28` [title attr] `美国牛只存栏总量`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L43` [title attr] `主要畜牧州存栏对比`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L66` [name:] `NassInventorySection`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L176` [name:] `百万头`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L185` [name:] `存栏总量`
+- `views\market-analysis\cattle-global\sections\us\NassInventorySection.vue:L196` [name:] `均值`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L29` [title attr] `USDA 周度肉类产量（SJ_LS712）`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L52` [name:] `USDAWeeklyMeatProductionChart`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L100` [name:] `牛肉`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L101` [name:] `猪肉`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L104` [name:] `红肉合计`
+- `views\market-analysis\cattle-global\sections\us\USDAWeeklyMeatProductionChart.vue:L152` [name:] `百万磅`
+- `views\market-analysis\cattle-global\sections\us\UsaPdsiSection.vue:L33` [title attr] `美国主要畜牧州 PDSI 干旱指数`
+- `views\market-analysis\cattle-global\sections\us\UsaPdsiSection.vue:L55` [name:] `UsaPdsiSection`
+- `views\market-analysis\cattle-global\sections\us\UsaPdsiSection.vue:L255` [name:] `PDSI`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L29` [title attr] `牛只存栏总量`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L44` [title attr] `存栏结构（按类别）`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L67` [name:] `UsdaInventorySection`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L164` [name:] `百万头`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L173` [name:] `存栏总量`
+- `views\market-analysis\cattle-global\sections\us\UsdaInventorySection.vue:L184` [name:] `均值`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L29` [title attr] `屠宰量趋势`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L44` [title attr] `屠宰体重趋势`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L59` [title attr] `红肉产量`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L82` [name:] `UsdaSlaughterSection`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L177` [name:] `百万头`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L185` [name:] `屠宰量`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L196` [name:] `均值`
+- `views\market-analysis\cattle-global\sections\us\UsdaSlaughterSection.vue:L311` [name:] `十亿磅`
+- `views\market-analysis\cattle-global\sections\us\WeeklySlaughterChart.vue:L27` [title attr] `周度屠宰（按类别）`
+- `views\market-analysis\cattle-global\sections\us\WeeklySlaughterChart.vue:L49` [name:] `WeeklySlaughterChart`

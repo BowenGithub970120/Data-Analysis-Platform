@@ -41,7 +41,8 @@
       :meta="{
         frequency: '周度',
         source: 'USDA NASS',
-        unit: '%'
+        unit: '%',
+        updateFrequency: '每周二（周一美东16:00发布）'
       }"
       :option="chartOption"
       height="400px"

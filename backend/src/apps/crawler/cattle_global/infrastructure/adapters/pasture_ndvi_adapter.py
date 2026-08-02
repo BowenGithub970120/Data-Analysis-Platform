@@ -134,17 +134,39 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
                         start_year,
                     )
 
+                    # NASA POWER API 会自己返回可用数据范围（422 回退逻辑已处理超范围情况）
+                    current_year = datetime.now().year
+                    end_year = current_year
+
                     params = {
                         "parameters": PARAMETERS,
                         "community": "AG",
                         "longitude": str(region["lon"]),
                         "latitude": str(region["lat"]),
                         "start": str(start_year),
-                        "end": str(datetime.now().year),
+                        "end": str(end_year),
                         "format": "JSON",
                     }
 
                     async with session.get(API_URL, params=params) as resp:
+                        # 422 → end_date out of range，尝试回退 end_year
+                        if resp.status == 422:
+                            fallback_end = end_year - 1
+                            if fallback_end >= start_year:
+                                logger.info(
+                                    "NDVI %s: HTTP 422, retrying with end=%d",
+                                    region_name,
+                                    fallback_end,
+                                )
+                                params["end"] = str(fallback_end)
+                                resp = await session.get(API_URL, params=params)
+                            else:
+                                logger.warning(
+                                    "NDVI %s: HTTP 422, no valid end_year (start=%d, end=%d)",
+                                    region_name,
+                                    start_year,
+                                    end_year,
+                                )
                         if resp.status != 200:
                             logger.warning("NDVI %s: HTTP %d", region_name, resp.status)
                             total_errors += 1

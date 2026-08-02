@@ -109,11 +109,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       undefined,
       'ARS/kg',
       'USD/kg',
-      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg' }
-    )
-  })
-
-  // ── 2. B8b: 分品类活牛价格（ARS/kg）──
+      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg', updateFrequency: '每月15号左右' }（ARS/kg）──
   const b8bCattlePriceOption = computed(() => {
     const d = data()
     if (!d) return null
@@ -253,10 +249,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           undefined,
           'ARS/kg',
           'USD/kg',
-          { frequency: '日度', source: 'IPCVA', unit: 'ARS/kg / USD/kg' }
-        )
-      }
-      if (arsSeries && usdSeriesList.length === 0) {
+          { frequency: '日度', source: 'IPCVA', unit: 'ARS/kg / USD/kg', updateFrequency: '每日（交易日），滞后1天' }
         return buildMultiLineChart([arsSeries], c3Title.value, {
           frequency: '日度',
           source: 'IPCVA',
@@ -427,11 +420,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       undefined,
       '头',
       'ARS',
-      { frequency: '日度', source: 'MAG', unit: '头 / ARS' }
-    )
-  })
-
-  // ── 9. MAG-1b: INMAG vs IGMAG 双线折线图 ──
+      { frequency: '日度', source: 'MAG', unit: '头 / ARS', updateFrequency: '每日（交易日），滞后1天' } 双线折线图 ──
   const mag1bOption = computed(() => {
     const d = data()
     if (!d) return null
@@ -794,10 +783,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     }
 
     const title = isShare ? '按委托商入场分布占比' : '按委托商入场分布'
-    const meta: { frequency: string; source: string; unit: string } = {
+    const meta: { frequency: string; source: string; unit: string; updateFrequency?: string } = {
       frequency: '日度',
       source: 'MAG',
-      unit: isShare ? '%' : '头'
+      unit: isShare ? '%' : '头',
+      updateFrequency: '每日（交易日），滞后1天'
     }
     return isShare
       ? buildStackedLineChart(series, title, meta, 0, 100)

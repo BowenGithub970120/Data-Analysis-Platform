@@ -224,7 +224,7 @@
   const priceTrendMetaWithoutUnit = computed(() => {
     const meta = props.data.overview.priceTrendMeta
     if (props.countryId === 'new_zealand' && meta) {
-      return { ...meta, unit: '' }
+      return { ...meta, unit: '', updateFrequency: meta.updateFrequency || '每月15号左右' }
     }
     return meta
   })
@@ -239,7 +239,7 @@
   const agridataLivePricesOption = computed(() =>
     buildMultiLineChart(props.data.extended?.agridataLivePrices ?? [], 'EU 活牛价格（周度）')
   )
-  const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg' }
+  const agridataLivePricesMeta = { frequency: '周度', source: 'Agridata EU', unit: '€/100Kg', updateFrequency: '每周' }
 
   // ── EU Tab 补全：Eurostat 价格指数 ──
   const hasEuroPriceIndex = computed(() => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0)
@@ -263,7 +263,8 @@
   const euroPriceIndexMeta = {
     frequency: '月度',
     source: 'Eurostat apri_pi20_outa',
-    unit: '指数 (2015=100)'
+    unit: '指数 (2015=100)',
+    updateFrequency: '每月15号左右'
   }
 
   // ── EU 补全：原料奶收购价格（按成员国多线）──
@@ -274,7 +275,8 @@
   const euroMilkPriceMeta = {
     frequency: '年度',
     source: 'Eurostat agr_r_milkpr',
-    unit: 'EUR/吨'
+    unit: 'EUR/吨',
+    updateFrequency: '每月15号左右'
   }
 
   // ── EU 补全：农作物价格指数（按成员国多线）──
@@ -285,7 +287,8 @@
   const euroCropPriceMeta = {
     frequency: '年度',
     source: 'Eurostat apri_ap_crpouta',
-    unit: '指数 (2015=100)'
+    unit: '指数 (2015=100)',
+    updateFrequency: '每月15号左右'
   }
 
   // ── EU 专属：Agridata 乳制品价格（产品选择器 + 各成员国多线）──
@@ -319,7 +322,8 @@
   const dairyPriceMeta = computed(() => ({
     frequency: '周度',
     source: 'Agridata EU',
-    unit: '€/100Kg'
+    unit: '€/100Kg',
+    updateFrequency: '每周'
   }))
 
   // ── EU 专属：Agridata 原料奶价格（产品选择器 + 各成员国多线）──
@@ -353,7 +357,8 @@
   const rawMilkPriceMeta = computed(() => ({
     frequency: '月度',
     source: 'Agridata EU',
-    unit: '€/100Kg'
+    unit: '€/100Kg',
+    updateFrequency: '每月15号左右'
   }))
 
   // 图2/3：贸易流（无过滤条数，series 拼接）
@@ -400,7 +405,7 @@
   const seedCrushOption = computed(() =>
     buildMultiLineChart(props.data.extended?.canadaSeedCrush ?? [], '种子压榨量')
   )
-  const canadaUpstreamMeta = { frequency: '月度', source: 'StatCan', unit: '吨' }
+  const canadaUpstreamMeta = { frequency: '月度', source: 'StatCan', unit: '吨', updateFrequency: '每月20-25号' }
 
   // ── 牧区面积趋势（production.area）──
   const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
@@ -484,7 +489,8 @@
         : props.countryId === 'south_africa'
           ? 'DAFF'
           : '本国统计',
-    unit: '千头'
+    unit: '千头',
+    updateFrequency: '一次性（累计快照）'
   }))
 </script>
 

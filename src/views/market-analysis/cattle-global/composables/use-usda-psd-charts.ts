@@ -78,7 +78,7 @@ export function useUsdaBeefBalanceChart(
     chartOption,
     has: computed(() => !!data.value?.extended?.usdaPsdBalanceSheet?.beef?.length),
     loading,
-    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千吨 CWE' }))
+    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千吨 CWE', updateFrequency: '每月12号左右（WASDE 发布）' }))
   }
 }
 
@@ -144,6 +144,6 @@ export function useUsdaCattleBalanceChart(
     chartOption,
     has: computed(() => !!data.value?.extended?.usdaPsdBalanceSheet?.cattle?.length),
     loading,
-    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千头' }))
+    meta: computed(() => ({ frequency: '年度', source: 'USDA FAS PS&D', unit: '千头', updateFrequency: '每月12号左右（WASDE 发布）' }))
   }
 }

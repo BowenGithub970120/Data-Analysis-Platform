@@ -23,7 +23,8 @@
     :meta="{
       frequency: '月度',
       source: 'NOAA NCEI / USDA',
-      unit: '指数'
+      unit: '指数',
+      updateFrequency: '每月3-5号（NCEI发布）'
     }"
     :option="pdsiOption"
     height="380px"

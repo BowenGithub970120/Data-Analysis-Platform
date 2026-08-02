@@ -169,7 +169,7 @@ export function extractNassPastureCondition(
       stateCode: row.state_code as string,
       stateName: (row.state_name as string) || '',
       conditionClass: row.condition_class as string,
-      value: Number(row.value)
+      value: Number(row.condition_pct)
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.stateCode.localeCompare(b.stateCode))
 }

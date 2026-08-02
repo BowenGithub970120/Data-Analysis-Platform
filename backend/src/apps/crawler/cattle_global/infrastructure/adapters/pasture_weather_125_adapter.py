@@ -300,11 +300,22 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
 
                             try:
                                 conn.execute(
-                                    """INSERT OR IGNORE INTO pasture_weather_125
+                                    """INSERT INTO pasture_weather_125
                                        (point_id, region, lat, lon, date,
                                         temp_mean, temp_max, temp_min,
                                         precip_sum, humidity_mean, wind_speed, thi)
-                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                       ON CONFLICT(point_id, date) DO UPDATE SET
+                                        region=excluded.region,
+                                        lat=excluded.lat,
+                                        lon=excluded.lon,
+                                        temp_mean=excluded.temp_mean,
+                                        temp_max=excluded.temp_max,
+                                        temp_min=excluded.temp_min,
+                                        precip_sum=excluded.precip_sum,
+                                        humidity_mean=excluded.humidity_mean,
+                                        wind_speed=excluded.wind_speed,
+                                        thi=excluded.thi""",
                                     (
                                         point["point_id"],
                                         point["region"],

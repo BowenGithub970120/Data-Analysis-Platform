@@ -67,7 +67,16 @@ class ClimateCollector(BaseCollector):
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import fetch_climate
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import (
+            CLIMATE_INDICES,
+            fetch_climate,
+        )
+
+        # 动态合并 CLIMATE_INDICES 中的表名与 _TABLES，避免两处硬编码不同步
+        adapter_tables = {idx["table"] for idx in CLIMATE_INDICES}
+        hardcoded_tables = set(self._TABLES)
+        all_tables = adapter_tables | hardcoded_tables
+        self._TABLES = sorted(all_tables)
 
         try:
             result = await fetch_climate(self._source_db_path, full_refresh=full_refresh)

@@ -215,7 +215,7 @@ export function useProductionCards(
       k: 'ca2',
       has: d.production.weekly.length > 0,
       t: '周度产量（屠宰/产肉/存栏）',
-      m: { frequency: '周度', source: 'USDA AMS MARS (SJ_LS712)', unit: '头 / 百万磅' },
+      m: { frequency: '周度', source: 'USDA AMS MARS (SJ_LS712)', unit: '头 / 百万磅', updateFrequency: '每周五' },
       h: '360px',
       o: computed(() =>
         buildMultiLineChart(

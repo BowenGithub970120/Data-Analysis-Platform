@@ -454,7 +454,8 @@
     return {
       frequency: series?.frequency || '月度',
       source: series?.source || '本国统计',
-      unit: series?.unit || ''
+      unit: series?.unit || '',
+      updateFrequency: series?.updateFrequency || '每月15号左右'
     }
   })
 
@@ -472,11 +473,12 @@
   })
   const gradePricesMeta = computed(() => {
     const grades = props.data.extended?.gradePrices
-    if (!grades?.length) return { frequency: '月度', source: 'KREI', unit: 'KRW/kg' }
+    if (!grades?.length) return { frequency: '月度', source: 'KREI', unit: 'KRW/kg', updateFrequency: '每月15号左右' }
     return {
       frequency: '月度',
       source: 'KREI',
-      unit: grades[0].unit || 'KRW/kg'
+      unit: grades[0].unit || 'KRW/kg',
+      updateFrequency: '每月15号左右'
     }
   })
 
@@ -500,7 +502,8 @@
   const japanEstatPriceMeta = {
     frequency: '月度',
     source: 'e-Stat 畜産物流通調査',
-    unit: 'JPY/kg'
+    unit: 'JPY/kg',
+    updateFrequency: '每月15号左右'
   }
 </script>
 

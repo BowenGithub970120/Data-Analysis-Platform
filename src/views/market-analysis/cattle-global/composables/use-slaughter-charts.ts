@@ -77,7 +77,7 @@ export function useSlaughterCards(
       k: 'u1',
       has: c('slaughterByAge'),
       t: '屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）',
-      m: countryId === 'australia' ? { frequency: '季度', source: 'ABS', unit: '头' } : M.UY,
+      m: countryId === 'australia' ? { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' } : M.UY,
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -133,7 +133,7 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '月度', source: 'INAC', unit: '头' }
+          { frequency: '月度', source: 'INAC', unit: '头', updateFrequency: '每月15号左右' }
         )
       })
     })
@@ -345,12 +345,7 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '年度', source: 'USDA', unit: '头' }
-        )
-      )
-    })
-
-    // nz1: 周度屠宰
+          { frequency: '年度', source: 'USDA', unit: '头', updateFrequency: '每年（USDA 年度报告发布后）' }    // nz1: 周度屠宰
     o.push({
       k: 'nz1',
       has: c('nzSlaughterByType'),
@@ -382,12 +377,7 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '周度', source: 'NZ MPI', unit: '头' }
-        )
-      )
-    })
-
-    // au3: AUS 屠宰量 vs 肉产量（双轴）
+          { frequency: '周度', source: 'NZ MPI', unit: '头', updateFrequency: '每周' } 屠宰量 vs 肉产量（双轴）
     o.push({
       k: 'au3',
       has: c('ausSlaughterVsMeat'),
@@ -409,7 +399,7 @@ export function useSlaughterCards(
       k: 'au4',
       has: c('slaughterByAge') && d.extended.slaughterByAge.length > 0 && countryId === 'australia',
       t: 'AUS 屠宰按牛只类型',
-      m: { frequency: '季度', source: 'ABS', unit: '头' },
+      m: { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' },
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -428,7 +418,7 @@ export function useSlaughterCards(
       k: 'au5',
       has: (d.midstream.inventoryByCountry?.length ?? 0) > 0 && countryId === 'australia',
       t: '澳大利亚屠宰按州（不含犊牛）',
-      m: { frequency: '季度', source: 'ABS', unit: '头' },
+      m: { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' },
       h: '400px',
       o: computed(() => {
         const m: Record<string, Record<string, number>> = {}
@@ -439,7 +429,7 @@ export function useSlaughterCards(
         }
         return buildStackedBarChart(
           Object.entries(m).map(([date, cats]) => ({ date, categories: cats })),
-          { frequency: '季度', source: 'ABS', unit: '头' }
+          { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' }
         )
       })
     })

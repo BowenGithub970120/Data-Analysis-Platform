@@ -174,7 +174,7 @@
       undefined,
       'USD/kg',
       '吨',
-      { frequency: '月度', source: 'MAGyP', unit: 'USD/kg / 吨' }
+      { frequency: '月度', source: 'MAGyP', unit: 'USD/kg / 吨', updateFrequency: '每月15号左右' }
     )
   })
 

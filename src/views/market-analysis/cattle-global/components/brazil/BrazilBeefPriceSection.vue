@@ -74,7 +74,7 @@
   const faoPriceUsdOption = computed(() => {
     const d = props.data
     if (!d || !d.faoPriceUsd?.length) return null
-    return buildMultiLineChart(d.faoPriceUsd, '', { frequency: '年度', source: 'FAO', unit: '' })
+    return buildMultiLineChart(d.faoPriceUsd, '', { frequency: '年度', source: 'FAO', unit: '', updateFrequency: '每月15号左右' })
   })
 
   const faoPricePpiOption = computed(() => {

@@ -81,7 +81,8 @@
     return {
       frequency: '每日',
       source: 'NASA POWER (MODIS代理)',
-      unit: meta?.unit || '0-1'
+      unit: meta?.unit || '0-1',
+      updateFrequency: '每日（次日更新）'
     }
   })
 

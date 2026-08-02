@@ -132,7 +132,7 @@
     k: 'eu_usda_beef',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
     t: 'EU 牛肉供需平衡表',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千吨 CWE' },
+    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千吨 CWE', updateFrequency: '每月12号左右（WASDE 发布）' },
     o: usdaBeefOption
   }))
 
@@ -170,7 +170,7 @@
     k: 'eu_usda_cattle',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
     t: 'EU 活牛供需平衡表',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千头' },
+    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千头', updateFrequency: '每月12号左右（WASDE 发布）' },
     o: usdaCattleOption
   }))
 
@@ -201,7 +201,7 @@
     k: 'eu_slaughter_age',
     has: props.countryId === 'europe' && hasEuroSlaughterByAge.value,
     t: 'EU 屠宰结构（按年龄/性别）',
-    m: { frequency: '年度', source: 'Eurostat apro_mt_lscatl', unit: '千头' },
+    m: { frequency: '年度', source: 'Eurostat apro_mt_lscatl', unit: '千头', updateFrequency: '每月15号左右' },
     o: euroSlaughterByAgeOption
   }))
 
@@ -296,7 +296,7 @@
     k: 'category_breakdown',
     has: hasCategoryBreakdown.value,
     t: categoryBreakdownTitle.value,
-    m: { frequency: '月度', source: '本国统计', unit: '千头' },
+    m: { frequency: '月度', source: '本国统计', unit: '千头', updateFrequency: '每月15号左右' },
     o: categoryBreakdownOption
   }))
 
@@ -328,7 +328,7 @@
     k: 'japan_production',
     has: hasJapanProduction.value,
     t: '日本牛肉产量与屠宰趋势',
-    m: { frequency: '月度', source: 'MAFF e-Stat', unit: '吨 / 头' },
+    m: { frequency: '月度', source: 'MAFF e-Stat', unit: '吨 / 头', updateFrequency: '每月15号左右' },
     o: japanProductionOption,
     h: '360px'
   }))
@@ -356,7 +356,7 @@
     k: 'japan_slaughter',
     has: hasJapanSlaughter.value,
     t: '日本牛屠宰量趋势',
-    m: { frequency: '月度', source: 'e-Stat 畜産物流通調査', unit: '头' },
+    m: { frequency: '月度', source: 'e-Stat 畜産物流通調査', unit: '头', updateFrequency: '每月15号左右' },
     o: japanSlaughterOption,
     h: '360px'
   }))
@@ -384,7 +384,7 @@
     k: 'japan_inventory',
     has: hasJapanInventory.value,
     t: '日本牛存栏量趋势',
-    m: { frequency: '年度', source: 'e-Stat 畜産統計', unit: '头' },
+    m: { frequency: '年度', source: 'e-Stat 畜産統計', unit: '头', updateFrequency: '每年' },
     o: japanInventoryOption,
     h: '360px'
   }))
@@ -412,7 +412,7 @@
     k: 'euro_fatprot',
     has: hasEuroFatprot.value,
     t: 'EU 乳脂肪/蛋白含量趋势',
-    m: { frequency: '年度', source: 'Eurostat apro_mk_fatprot', unit: '%' },
+    m: { frequency: '年度', source: 'Eurostat apro_mk_fatprot', unit: '%', updateFrequency: '每月15号左右' },
     o: euroFatprotOption,
     h: '360px'
   }))

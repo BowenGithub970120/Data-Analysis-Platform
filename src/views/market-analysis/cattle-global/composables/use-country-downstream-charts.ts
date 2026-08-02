@@ -176,8 +176,8 @@ export function useCountryDownstreamCharts(
   const t = (s: string): string =>
     MIDSTREAM_LABELS[s] || DAIRY_ANNUAL_LABELS[s] || DAIRY_SUPPLY_LABELS[s] || s
 
-  const usaDairyMeta = { frequency: '年度', source: 'USDA', unit: '' }
-  const usaMeatMeta = { frequency: '年度', source: 'ABS', unit: '吨' }
+  const usaDairyMeta = { frequency: '年度', source: 'USDA', unit: '', updateFrequency: '每年（USDA 年度报告发布后）' }
+  const usaMeatMeta = { frequency: '年度', source: 'ABS', unit: '吨', updateFrequency: '每年（USDA 年度报告发布后）' }
 
   /** 当前选中的奶业图表 key */
   const currentDairyChart = ref<string>('')
@@ -265,11 +265,7 @@ export function useCountryDownstreamCharts(
     }
     return buildStackedBarChart(
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
-      { frequency: '年度', source: 'USDA', unit: '千头' }
-    )
-  })
-
-  // ── D3：奶品供给多线 ──
+      { frequency: '年度', source: 'USDA', unit: '千头', updateFrequency: '每年（USDA 年度报告发布后）' } ──
   const usaDairySupplyOption = computed(() => {
     const items = data().extended?.dairySupply
     if (!items?.length) return {}
@@ -310,11 +306,7 @@ export function useCountryDownstreamCharts(
         key: 'dairy-by-state',
         label: '关联市场：奶业 — 50 州奶用母牛存栏（按州堆叠）',
         option: usaDairyByStateOption.value,
-        meta: { frequency: '年度', source: 'USDA', unit: '千头' }
-      })
-    }
-
-    // D3: 奶品供给多指标
+        meta: { frequency: '年度', source: 'USDA', unit: '千头', updateFrequency: '每年（USDA 年度报告发布后）' }
     if (data().extended?.dairySupply?.length) {
       map.set('dairy-supply', {
         key: 'dairy-supply',
@@ -355,11 +347,7 @@ export function useCountryDownstreamCharts(
     }
     return buildStackedBarChart(
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
-      { frequency: '年度', source: 'ABS', unit: '吨' }
-    )
-  })
-
-  // ── EU Tab 补全：OECD EU-27 人均牛肉消费量 ──
+      { frequency: '年度', source: 'ABS', unit: '吨', updateFrequency: '每年（USDA 年度报告发布后）' } 人均牛肉消费量 ──
   const oecdConsumptionOption = computed(() => {
     const items = data().extended?.oecdMeatConsumption
     if (!items?.length) return null
@@ -403,7 +391,7 @@ export function useCountryDownstreamCharts(
     )
   })
   const pricePricesMeta = computed(
-    () => data().price.pricesMeta ?? { frequency: '月度', source: '', unit: '' }
+    () => data().price.pricesMeta ?? { frequency: '月度', source: '', unit: '', updateFrequency: '每月15号左右' }
   )
 
   // ── K线图（price.ohlc）──

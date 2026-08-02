@@ -31,6 +31,7 @@ import {
 export const CLIMATE_META = {
   oni: {
     frequency: '季节',
+    updateFrequency: '每季度（次月10号左右）',
     source: 'NOAA CPC',
     unit: '℃',
     interpretation:
@@ -50,6 +51,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   roni: {
     frequency: '季节',
+    updateFrequency: '每季度（次月10号左右）',
     source: 'NOAA CPC',
     unit: '℃',
     interpretation:
@@ -69,6 +71,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   soi: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: '指数',
     interpretation:
@@ -84,6 +87,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   mei: {
     frequency: '双月',
+    updateFrequency: '每2月（次月15号左右）',
     source: 'NOAA CPC',
     unit: '指数',
     interpretation:
@@ -99,6 +103,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   ninoSst: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: '℃',
     interpretation:
@@ -108,6 +113,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   ninoWeekly: {
     frequency: '周度',
+    updateFrequency: '每周三（上周数据）',
     source: 'NOAA CPC',
     unit: '℃',
     interpretation:
@@ -117,6 +123,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pdo: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -130,6 +137,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pacWarmpool: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -139,6 +147,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   whwp: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'NOAA PSL',
     unit: '异常',
     interpretation:
@@ -147,6 +156,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   iod: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC (ERSSTv5)',
     unit: '℃',
     interpretation:
@@ -162,6 +172,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   iodWeekly: {
     frequency: '周度',
+    updateFrequency: '每周一下午（上周数据）',
     source: 'BOM (澳大利亚气象局)',
     unit: '℃',
     interpretation:
@@ -177,6 +188,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   aoAao: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: '指数',
     interpretation:
@@ -190,6 +202,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   nao: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -203,6 +216,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   eaWr: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -211,6 +225,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   teleconn: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -220,6 +235,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   atlSst: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: '℃',
     interpretation:
@@ -229,6 +245,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   tnaTsa: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '℃',
     interpretation:
@@ -237,6 +254,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   tni: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '指数',
     interpretation:
@@ -245,6 +263,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   gistempMonthly: {
     frequency: '月度',
+    updateFrequency: '每月15-20号（2月前数据）',
     source: 'NASA GISS',
     unit: '℃',
     interpretation:
@@ -254,6 +273,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   gistempAnnual: {
     frequency: '年度',
+    updateFrequency: '每年1月15-20号（上年数据）',
     source: 'NASA GISS',
     unit: '℃',
     interpretation:
@@ -263,6 +283,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   mjoVp200: {
     frequency: '月度聚合',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: '速度势',
     interpretation:
@@ -272,6 +293,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   olr: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA CPC',
     unit: 'W/m²',
     interpretation:
@@ -285,6 +307,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   amo: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'NOAA NCEI ERSSTv5',
     unit: '℃',
     interpretation:
@@ -298,6 +321,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   nino34Bom: {
     frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
     source: 'NOAA PSL',
     unit: '℃',
     interpretation:
@@ -313,6 +337,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   mjoRmm: {
     frequency: '日度',
+    updateFrequency: '每日更新（~40天延迟）',
     source: 'NOAA PSL OMI',
     unit: '指数',
     interpretation:
@@ -323,6 +348,7 @@ export const CLIMATE_META = {
   // ── F. 扩展数据 Meta ──
   grainFutures: {
     frequency: '日度',
+    updateFrequency: '交易日实时',
     source: 'CBOT (CME Group)',
     unit: '美分/蒲式耳',
     interpretation:
@@ -332,6 +358,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   qbo: {
     frequency: '月度',
+    updateFrequency: '每月15-20号（上月数据）',
     source: 'NOAA PSL',
     unit: 'm/s',
     interpretation:
@@ -341,6 +368,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureDrought: {
     frequency: '月度',
+    updateFrequency: '每月3-7号（上月数据）',
     source: 'ERA5 / 牧区干旱指数模型',
     unit: '指数',
     interpretation:
@@ -350,6 +378,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureNdvi: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'MODIS / ERA5',
     unit: '指数',
     interpretation:
@@ -359,6 +388,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureSpei: {
     frequency: '月度',
+    updateFrequency: '每月10-15号（2月前数据）',
     source: 'ERA5 / SPEI 模型',
     unit: '指数',
     interpretation:
@@ -367,6 +397,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureWeatherDaily: {
     frequency: '日度',
+    updateFrequency: '每日更新（滞后1天）',
     source: 'ERA5 / GFS',
     unit: '℃ / mm / %',
     interpretation:
@@ -376,6 +407,7 @@ export const CLIMATE_META = {
   } as ChartMeta,
   pastureWeatherMonthly: {
     frequency: '月度',
+    updateFrequency: '每月3-5号（上月数据）',
     source: 'ERA5 / GFS 聚合',
     unit: '℃ / mm / 天',
     interpretation:
@@ -508,6 +540,22 @@ export async function aggregateClimateData(
       } catch {
         result[table] = []
       }
+    }
+
+    // ── F9 跨源拉取：nass_pasture_condition 在 cattle_usa.db 而非 cattle_climate.db ──
+    // 修复：从 usa source 拉取 nass_pasture_condition 表，补入 result 供 extractNassPastureCondition 使用
+    try {
+      const { columns, rows } = await fetchAllPages(
+        'usa',
+        'nass_pasture_condition',
+        4,
+        undefined,
+        50000,
+        dateRange
+      )
+      result['nass_pasture_condition'] = rowsToRecords(columns, rows)
+    } catch {
+      result['nass_pasture_condition'] = []
     }
 
     // ── A1 ONI（季节→日期，DJF 跨年）──

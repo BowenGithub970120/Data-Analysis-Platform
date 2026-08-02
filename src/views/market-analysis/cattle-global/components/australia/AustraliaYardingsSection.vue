@@ -195,7 +195,7 @@
       ],
       '各州拍卖场交易量',
       '头',
-      { frequency: '月度', source: 'MLA', unit: '头' }
+      { frequency: '月度', source: 'MLA', unit: '头', updateFrequency: '每周/每月混合（MLA周度+ABS月度）' }
     )
   })
 
@@ -213,7 +213,7 @@
       [{ name: selectedState.value || '全部州', data }],
       '各拍卖场交易量',
       '头',
-      { frequency: '月度', source: 'MLA', unit: '头' }
+      { frequency: '月度', source: 'MLA', unit: '头', updateFrequency: '每周/每月混合（MLA周度+ABS月度）' }
     )
   })
 

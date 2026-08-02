@@ -35,6 +35,12 @@
 
       <ChartTableCard
         title="牛肉贸易流向（桑基图）"
+        :meta="{
+          frequency: '年度',
+          source: 'UN COMTRADE',
+          unit: 'USD',
+          updateFrequency: '每年（滞后1年，COMTRADE 年鉴）'
+        }"
         :option="chartOption"
         :loading="loading"
         :error="error"

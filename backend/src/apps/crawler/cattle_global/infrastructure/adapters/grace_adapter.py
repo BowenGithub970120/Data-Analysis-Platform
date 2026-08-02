@@ -20,7 +20,9 @@ from __future__ import annotations
 import csv
 import logging
 import os
+import re
 import sqlite3
+from datetime import datetime
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
@@ -102,9 +104,23 @@ async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False) -> di
                 conn.close()
                 return {"inserted": 0, "skipped": 1, "errors": 0}
 
-    # 尝试从 CSV 解析
+    # 尝试从 CSV 解析（先检查 CSV 数据是否过期）
     if os.path.exists(_GRACE_CSV):
-        result = _parse_grace_csv(conn, _GRACE_CSV)
+        csv_end_date = _extract_csv_end_date(_GRACE_CSV)
+        if csv_end_date is not None:
+            months_old = _months_since(csv_end_date)
+            if months_old > 6:
+                logger.warning(
+                    "GRACE: CSV data ends at %s (%d months old > 6), "
+                    "falling back to simulation mode",
+                    csv_end_date,
+                    months_old,
+                )
+                result = _simulate_grace(conn)
+            else:
+                result = _parse_grace_csv(conn, _GRACE_CSV)
+        else:
+            result = _parse_grace_csv(conn, _GRACE_CSV)
     else:
         # 回退到模拟模式
         logger.info("GRACE: no CSV found at %s, using simulation mode", _GRACE_CSV)
@@ -227,6 +243,37 @@ def _simulate_grace(conn: sqlite3.Connection) -> dict:
     except Exception as exc:
         logger.exception("GRACE: simulation error: %s", exc)
         return {"inserted": 0, "skipped": 0, "errors": 1}
+
+
+def _extract_csv_end_date(csv_path: str) -> str | None:
+    """从 GRACE CSV 文件名中提取数据截止日期。
+
+    文件名示例: GRCTellus.JPL.200204_202501.GLOBAL...csv
+    返回: "2025-01" 或 None（解析失败时）。
+    """
+    basename = os.path.basename(csv_path)
+    m = re.search(r"\.(\d{6})_(\d{6})\.", basename)
+    if not m:
+        logger.warning("GRACE: cannot extract date range from CSV filename: %s", basename)
+        return None
+    end_str = m.group(2)  # e.g. "202501"
+    try:
+        year = int(end_str[:4])
+        month = int(end_str[4:6])
+        return f"{year:04d}-{month:02d}"
+    except (ValueError, IndexError):
+        return None
+
+
+def _months_since(date_str: str) -> int:
+    """计算从 date_str (YYYY-MM) 到当前日期的月份数。"""
+    try:
+        year, month = date_str.split("-")
+        target = datetime(int(year), int(month), 1)
+        now = datetime.now()
+        return (now.year - target.year) * 12 + (now.month - target.month)
+    except (ValueError, IndexError):
+        return 999  # 解析失败时视为过期
 
 
 def _find_region(lat: float, lon: float) -> str | None:

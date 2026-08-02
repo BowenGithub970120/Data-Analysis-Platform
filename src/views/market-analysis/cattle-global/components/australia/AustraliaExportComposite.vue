@@ -26,7 +26,7 @@
       <!-- 通用部分：出口目的地 -->
       <ChartTableCard
         v-if="data?.trade?.partners?.length > 0"
-        title="出口目的国 Top 15（澳洲 2024）"
+        title="出口目的国 Top 15"
         :option="partnersOption"
         :meta="data?.trade?.partnersMeta"
         height="360px"
@@ -141,9 +141,9 @@
   }
   const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || COMTRADE_PARTNER_EN_LABELS[n] || n
 
-  const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
-  const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数' }
-  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: '美分/磅' }
+  const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD', updateFrequency: '每年（滞后1年）' }
+  const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数', updateFrequency: '每季度（ABS 发布后）' }
+  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: '美分/磅', updateFrequency: '每周/每月混合（MLA周度+ABS月度）' }
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }

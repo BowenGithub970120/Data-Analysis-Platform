@@ -94,8 +94,8 @@ export function useInventoryCards(
         t: '各省存栏分布',
         m:
           countryId === 'australia'
-            ? { frequency: '季度', source: 'ABS', unit: '头' }
-            : { frequency: '年度', source: 'StatCan', unit: '头' },
+            ? { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' }
+            : { frequency: '年度', source: 'StatCan', unit: '头', updateFrequency: '每月20-25号' },
         h: '360px',
         o: computed(() => {
           const m: Record<string, Record<string, number>> = {}

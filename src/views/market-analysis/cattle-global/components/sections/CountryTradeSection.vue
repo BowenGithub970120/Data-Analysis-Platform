@@ -358,12 +358,12 @@
   const tMercado = (n: string) => MERCADO_MAP[n] || n
 
   // 乌拉圭元数据
-  const UY_META = { frequency: '月度', source: 'INAC', unit: 'USD 百万' }
-  const UY_EVO_META = { frequency: '月度', source: 'INAC', unit: 'USD 千' }
+  const UY_META = { frequency: '月度', source: 'INAC', unit: 'USD 百万', updateFrequency: '每月15号左右' }
+  const UY_EVO_META = { frequency: '月度', source: 'INAC', unit: 'USD 千', updateFrequency: '每月15号左右' }
   // URU 出口商/产品名较长 → 2 倍高（图例 1 行 + 堆叠系列 6-15 条）
-  const UY_STACK_META = { frequency: '月度', source: 'INAC', unit: 'USD 百万' }
+  const UY_STACK_META = { frequency: '月度', source: 'INAC', unit: 'USD 百万', updateFrequency: '每月15号左右' }
   // AUS 出口按 HS 码元数据
-  const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD' }
+  const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD', updateFrequency: '每年（滞后1年）' }
 
   // 图1：进出口贸易流
   const mixedOption = computed(() =>
@@ -420,15 +420,15 @@
   const isNz = computed(() => props.countryId === 'new_zealand')
   const tradeMixedMetaNz = computed(() => {
     const meta = props.data.trade.mixedMeta
-    return isNz.value && meta ? { ...meta, unit: '' } : meta
+    return isNz.value && meta ? { ...meta, unit: '', updateFrequency: meta.updateFrequency || '每月15号左右' } : meta
   })
   const tradePartnersMetaNz = computed(() => {
     const meta = props.data.trade.partnersMeta
-    return isNz.value && meta ? { ...meta, unit: '' } : meta
+    return isNz.value && meta ? { ...meta, unit: '', updateFrequency: meta.updateFrequency || '每月15号左右' } : meta
   })
   const tradeNetTradeMetaNz = computed(() => {
     const meta = props.data.trade.netTradeMeta
-    return isNz.value && meta ? { ...meta, unit: '' } : meta
+    return isNz.value && meta ? { ...meta, unit: '', updateFrequency: meta.updateFrequency || '每月15号左右' } : meta
   })
   // 图4：出口按大洲
   const mercadoOption = computed(() =>
@@ -448,7 +448,7 @@
           Object.entries(r.categories).map(([k, v]) => [tCountry(k), v])
         )
       })),
-      { frequency: '月度', source: 'INAC', unit: 'USD 百万' }
+      { frequency: '月度', source: 'INAC', unit: 'USD 百万', updateFrequency: '每月15号左右' }
     )
   })
   // 图6：出口商 Top 15（月度时间序列堆叠）
@@ -462,7 +462,7 @@
           Object.entries(r.categories).map(([k, v]) => [tCountry(k), v])
         )
       })),
-      { frequency: '月度', source: 'INAC', unit: 'USD 百万' }
+      { frequency: '月度', source: 'INAC', unit: 'USD 百万', updateFrequency: '每月15号左右' }
     )
   })
   // 图7：出口月度演变（堆叠：牛/羊/其他）
@@ -510,7 +510,7 @@
       unit: '百万 EUR'
     } as any)
   })
-  const comextMeta = { frequency: '年度', source: 'Eurostat Comext DS-045409', unit: '百万 EUR' }
+  const comextMeta = { frequency: '年度', source: 'Eurostat Comext DS-045409', unit: '百万 EUR', updateFrequency: '每月15号左右' }
 
   // ── 日本 e-Stat 贸易流（japan_estat_trade）──
   const hasJapanEstatTrade = computed(
@@ -542,7 +542,8 @@
   const japanEstatTradeMeta = {
     frequency: '月度',
     source: 'e-Stat 貿易統計',
-    unit: '吨'
+    unit: '吨',
+    updateFrequency: '每月15号左右'
   }
 
   // ── GAP3：六国贸易维度切换（destination/origin/product） ──
@@ -593,12 +594,13 @@
 
   const tradeByDimensionMeta = computed(() => {
     const s = currentTradeSeries.value
-    if (!s || !s.byValue.length) return { frequency: '月度', source: '本国统计', unit: '' }
+    if (!s || !s.byValue.length) return { frequency: '月度', source: '本国统计', unit: '', updateFrequency: '每月15号左右' }
     const unit = tradeMetric.value === 'value' ? s.byValue[0]?.unit || '' : '吨'
     return {
       frequency: s.byValue[0]?.frequency || '月度',
       source: s.byValue[0]?.source || '本国统计',
-      unit
+      unit,
+      updateFrequency: s.byValue[0]?.updateFrequency || '每月15号左右'
     }
   })
 

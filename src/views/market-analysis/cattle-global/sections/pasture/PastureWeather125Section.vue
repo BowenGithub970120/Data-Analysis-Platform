@@ -55,7 +55,8 @@
         :meta="{
           frequency: '日度',
           source: 'Open-Meteo / ERA5',
-          unit: INDICATOR_UNIT[indicator]
+          unit: INDICATOR_UNIT[indicator],
+          updateFrequency: '每日（次日更新）'
         }"
         :option="getChartOption(indicator)!"
         height="380px"

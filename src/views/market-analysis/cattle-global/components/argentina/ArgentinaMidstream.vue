@@ -219,7 +219,7 @@
       undefined,
       '头',
       '千吨',
-      { frequency: '月度', source: 'MAGyP', unit: '' }
+      { frequency: '月度', source: 'MAGyP', unit: '', updateFrequency: '每月15号左右' }
     )
   })
 
@@ -365,7 +365,8 @@
   const b2Meta = computed<ChartMeta>(() => ({
     frequency: '月度',
     source: 'MAGyP',
-    unit: slaughterMode.value === 'share' ? '%' : '头'
+    unit: slaughterMode.value === 'share' ? '%' : '头',
+    updateFrequency: '每月15号左右'
   }))
 
   const b2Option = computed(() => {

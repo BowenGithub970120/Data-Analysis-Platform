@@ -69,7 +69,8 @@
           :meta="{
             frequency: '月度',
             source: 'ERA5-Land / SPEIbase',
-            unit: speiSubConfig.unit
+            unit: speiSubConfig.unit,
+            updateFrequency: '每月10-15号（滞后1-2个月）'
           }"
           :option="getIndicatorOption('spei')!"
           height="380px"
@@ -84,7 +85,8 @@
         :meta="{
           frequency: '月度',
           source: 'ERA5-Land / Copernicus',
-          unit: indicatorConfig[indicator]?.unit || ''
+          unit: indicatorConfig[indicator]?.unit || '',
+          updateFrequency: '每月10-15号（滞后1-2个月）'
         }"
         :option="getIndicatorOption(indicator)!"
         height="380px"

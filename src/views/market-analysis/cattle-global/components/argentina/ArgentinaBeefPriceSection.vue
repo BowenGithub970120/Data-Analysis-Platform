@@ -225,7 +225,7 @@
       undefined,
       '千吨',
       'kg/人',
-      { frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人' }
+      { frequency: '月度', source: 'MAGyP', unit: '千吨 / kg/人', updateFrequency: '每月15号左右' }
     )
   })
 
