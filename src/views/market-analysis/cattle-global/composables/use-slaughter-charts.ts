@@ -77,7 +77,15 @@ export function useSlaughterCards(
       k: 'u1',
       has: c('slaughterByAge'),
       t: '屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）',
-      m: countryId === 'australia' ? { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' } : M.UY,
+      m:
+        countryId === 'australia'
+          ? {
+              frequency: '季度',
+              source: 'ABS',
+              unit: '头',
+              updateFrequency: '每季度（ABS 发布后）'
+            }
+          : M.UY,
       h: '360px',
       o: computed(() => {
         const m = groupBy(
@@ -345,7 +353,12 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '年度', source: 'USDA', unit: '头', updateFrequency: '每年（USDA 年度报告发布后）' }
+          {
+            frequency: '年度',
+            source: 'USDA',
+            unit: '头',
+            updateFrequency: '每年（USDA 年度报告发布后）'
+          }
         )
       )
     })
@@ -382,6 +395,7 @@ export function useSlaughterCards(
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
           { frequency: '周度', source: 'NZ MPI', unit: '头', updateFrequency: '每周' }
+        )
       )
     })
 
