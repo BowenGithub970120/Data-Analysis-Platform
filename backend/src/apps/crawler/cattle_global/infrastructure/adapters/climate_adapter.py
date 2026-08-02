@@ -7,7 +7,7 @@
   ENSO 系列: nino_sst, nino_weekly, oni, roni, soi, mei, tni, pac_warmpool
   太平洋年代际: pdo
   大西洋: nao, tna_tsa, whwp
-  极地/平流层: ao_aao, qbo
+  极地/平流层: ao_aao, qbo_30, qbo_50 (CPC u30/u50 index files)
   印度洋/非洲: iod, iod_weekly(BOM周度)
   遥相关: teleconn(PNA,WP,EP/NP), ea_wr
   MJO: mjo_vp200
@@ -45,8 +45,8 @@ TIMEOUT = 30
 #   url        : NOAA/CPC 数据文件地址
 #   parser     : 解析器类型 (columnar_txt / fixed_width / skip_html / skip_large)
 #   value_col  : 宽格式数据写入的目标列名 (仅宽格式指数需要；默认 "value")。
-#                多列单序列表 (如 qbo 表有 qbo_30/qbo_50，但 qbo.data 只有 30mb
-#                一条序列) 需显式指定，以便 UPSERT 时只更新该列、保留其它列。
+#                多列单表 (如 qbo 表有 qbo_30/qbo_50 两列，分别来自两个 CPC
+#                文件) 需显式指定，以便 UPSERT 时只更新该列、保留其它列。
 #   deprecated : 源 URL 已失效 (404) 且暂无替代时标记为 True，adapter 跳过并
 #                记录 WARNING，已有数据保留不删除。
 
@@ -63,7 +63,7 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "key": "nino_weekly",
         "table": "nino_weekly",
         "desc": "Niño 1+2/3/3.4/4 SST 周频",
-        "url": "https://www.cpc.ncep.noaa.gov/data/indices/wksst8110.for",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for",
         "parser": "fixed_width",
     },
     {
@@ -514,7 +514,9 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
 
                     # 解析文本数据 (Bug 1: 自动检测宽/长格式)
                     parser = idx.get("parser", "columnar_txt")
-                    if parser == "csv_weekly":
+                    if parser == "fixed_width":
+                        rows = _parse_wksst_fixed_width(text, key)
+                    elif parser == "csv_weekly":
                         rows = _parse_csv_weekly(text, key)
                     elif parser == "gistemp_csv":
                         rows = _parse_gistemp_csv(text, key)
@@ -630,6 +632,11 @@ def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
     value_col}`` 记录；缺测 sentinel (99.99 / -999.0 等) 被跳过，确保
     placeholder 月份永不入库。
 
+    注意：对于包含多个宽格式数据块的文件（如 CPC QBO 的 ORIGINAL /
+    ANOMALY / STANDARDIZED），此函数会解析所有块，后出现的块会通过
+    UPSERT 覆盖前面的块。对于需要仅取第一块的场景，使用
+    ``_parse_wide_txt_first_block``。
+
     Args:
         text: NOAA 原始文本内容。
         value_col: 月度值写入的目标列名 (如 "value" / "qbo_30" / "tna")。
@@ -651,6 +658,45 @@ def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
             if _is_placeholder(value):
                 continue
             rows.append({"year": year, "month": month, value_col: value})
+    return rows
+
+
+def _parse_wide_txt_first_block(text: str, value_col: str) -> list[dict[str, Any]]:
+    """解析 NOAA 宽格式月度数据的**第一个**连续数据块。
+
+    与 ``_parse_wide_txt`` 不同，此函数在遇到第一个数据块结束（数据行之后
+    出现非数据行）时立即停止解析，忽略后续的 ANOMALY / STANDARDIZED 等区块。
+
+    适用于 CPC 多区块文件（如 qbo.u30.index / qbo.u50.index），这些文件
+    包含 ORIGINAL DATA、ANOMALY、STANDARDIZED DATA 三个宽格式区块，我们
+    只需要第一个（ORIGINAL DATA）。
+
+    Args:
+        text: NOAA 原始文本内容。
+        value_col: 月度值写入的目标列名。
+
+    Returns:
+        解析后的行字典列表 (每条真实观测一行)。
+    """
+    rows: list[dict[str, Any]] = []
+    seen_data = False
+    for line in text.split("\n"):
+        parts = line.split()
+        is_data = _is_wide_data_line(parts)
+        if is_data:
+            seen_data = True
+            year = int(parts[0])
+            for month in range(1, 13):
+                try:
+                    value = float(parts[month])
+                except (ValueError, IndexError):
+                    continue
+                if _is_placeholder(value):
+                    continue
+                rows.append({"year": year, "month": month, value_col: value})
+        elif seen_data:
+            # 第一个数据块结束：后续的 ANOMALY / STANDARDIZED 等区块忽略
+            break
     return rows
 
 
@@ -722,6 +768,132 @@ def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _parse_wksst_fixed_width(text: str, source_key: str) -> list[dict[str, Any]]:
+    """解析 NOAA CPC wksst 固定宽度格式 (Fortran 格式) 周度 Niño SST 数据。
+
+    适用于 wksst8110.for (1981-2010 基线) 和 wksst9120.for (1991-2020 基线)。
+    两个文件的列布局完全一致，仅在起始日期和基线期上不同。
+
+    Fortran 固定宽度列布局::
+
+        列  1- 9: 日期  DDMMMYYYY (如 02SEP1981)
+        列 11-16: Nino1+2 SST   (F5.1, 如 " 20.6")
+        列 17-20: Nino1+2 SSTA  (F4.1, 如 "-0.1")
+        列 23-27: Nino3 SST     (F5.1)
+        列 28-31: Nino3 SSTA    (F4.1)
+        列 33-37: Nino34 SST    (F5.1)
+        列 38-41: Nino34 SSTA   (F4.1)
+        列 43-47: Nino4 SST     (F5.1)
+        列 48-51: Nino4 SSTA    (F4.1)
+
+    当 SSTA 为负值时，负号会紧贴 SST 值，产生 "20.6-0.1" 的外观，
+    这是 Fortran F5.1/F4.1 格式的正常行为。必须按固定列位置切片，
+    不能按空格分隔。
+
+    Args:
+        text: wksst*.for 原始文本内容。
+        source_key: 指数 key (用于日志)。
+
+    Returns:
+        解析后的行列表，每行包含 year, month, day, nino12, nino12_anom,
+        nino3, nino3_anom, nino34, nino34_anom, nino4, nino4_anom。
+    """
+    # 月份缩写 → 数字映射
+    _MONTH_MAP: dict[str, int] = {
+        "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4,
+        "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8,
+        "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+    }
+
+    rows: list[dict[str, Any]] = []
+
+    for line in text.split("\n"):
+        # 数据行至少有 50 个字符 (日期9 + 4×(SST5+SSTA4) + 分隔空格)
+        # 检测日期: DDMMMYYYY 格式，可能前导 1 个空格
+        # 行长度必须 >= 51 (含前导空格) 或 >= 50 (无前导空格)
+        if len(line) < 50:
+            continue
+
+        # 定位日期起始位置: 前导空格可有可无，找到第一个数字开始处
+        date_start = 0
+        if line[0] == " ":
+            date_start = 1
+            if len(line) < 51:  # 有前导空格时需要至少 51 字符
+                continue
+
+        # 验证日期格式 DDMMMYYYY
+        ds = date_start
+        if not (line[ds:ds+2].isdigit() and line[ds+2:ds+5].isalpha() and line[ds+5:ds+9].isdigit()):
+            continue
+
+        # ── 日期解析 ──
+        day_str = line[ds:ds+2]
+        mon_str = line[ds+2:ds+5].upper()
+        year_str = line[ds+5:ds+9]
+
+        month = _MONTH_MAP.get(mon_str)
+        if month is None:
+            continue
+        try:
+            day = int(day_str)
+            year = int(year_str)
+        except ValueError:
+            continue
+        if year < 1800 or year > 2100:
+            continue
+        if not (1 <= day <= 31):
+            continue
+
+        # ── 各区域 SST / SSTA 按固定列切片 ──
+        # Fortran 列布局 (1-based): Date=1-9, 然后:
+        #   Nino1+2 SST:  11-16,  SSTA: 17-20
+        #   Nino3 SST:    23-27,  SSTA: 28-31
+        #   Nino34 SST:   33-37,  SSTA: 38-41
+        #   Nino4 SST:    43-47,  SSTA: 48-51
+        # 0-based 切片 = date_start + (Fortran_col - 1)
+        # 其中 date_start 为日期首字符在行中的位置 (0 或 1)
+        off = date_start  # 偏移量: 0=无前导空格, 1=有前导空格
+        try:
+            nino12 = float(line[off+10:off+16].strip())
+            nino12_anom = float(line[off+16:off+20].strip())
+            nino3 = float(line[off+22:off+27].strip())
+            nino3_anom = float(line[off+27:off+31].strip())
+            nino34 = float(line[off+32:off+37].strip())
+            nino34_anom = float(line[off+37:off+41].strip())
+            nino4 = float(line[off+42:off+47].strip())
+            nino4_anom = float(line[off+47:off+51].strip())
+        except (ValueError, IndexError):
+            continue
+
+        # 跳过全缺测行
+        if (
+            _is_placeholder(nino12)
+            and _is_placeholder(nino12_anom)
+            and _is_placeholder(nino3)
+            and _is_placeholder(nino3_anom)
+        ):
+            continue
+
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "day": day,
+                "nino12": nino12,
+                "nino12_anom": nino12_anom,
+                "nino3": nino3,
+                "nino3_anom": nino3_anom,
+                "nino34": nino34,
+                "nino34_anom": nino34_anom,
+                "nino4": nino4,
+                "nino4_anom": nino4_anom,
+            }
+        )
+
+    logger.info("Climate %s: parsed %d weekly rows from fixed-width format", source_key, len(rows))
+    return rows
+
+
 def _parse_columnar_txt(
     text: str, source_key: str, value_col: str = "value", columns: list[str] | None = None
 ) -> list[dict[str, Any]]:
@@ -740,6 +912,9 @@ def _parse_columnar_txt(
     宽格式自动检测条件：某数据行以 4 位年份开头且其后紧跟 12 个数值。长格式
     解析逻辑 (含表头识别) 完全保留不变。
 
+    对于 CPC 多区块文件 (qbo_30 / qbo_50)，仅解析第一个数据块 (ORIGINAL DATA)，
+    避免后续 ANOMALY / STANDARDIZED 区块覆盖原始值。
+
     Args:
         text: NOAA 原始文本内容。
         source_key: 指数 key (用于日志)。
@@ -756,8 +931,12 @@ def _parse_columnar_txt(
 
     # ── Bug 1: 宽格式自动检测 ──
     # 扫描是否存在宽格式数据行；若存在则整文件按宽格式解析。
+    # CPC 多区块文件（如 QBO 的 ORIGINAL / ANOMALY / STANDARDIZED）
+    # 仅取第一个数据块，避免 ANOMALY/STANDARDIZED 覆盖 ORIGINAL 值。
     for line in text.split("\n"):
         if _is_wide_data_line(line.split()):
+            if source_key in ("qbo_30", "qbo_50"):
+                return _parse_wide_txt_first_block(text, value_col)
             return _parse_wide_txt(text, value_col)
 
     # ── 长格式解析 (原有逻辑，保持不变) ──
