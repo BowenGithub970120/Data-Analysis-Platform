@@ -348,7 +348,7 @@ export function useSlaughterCards(
           { frequency: '年度', source: 'USDA', unit: '头', updateFrequency: '每年（USDA 年度报告发布后）' }
         )
       )
-    },
+    })
     // nz1: 周度屠宰
     o.push({
       k: 'nz1',
@@ -383,9 +383,10 @@ export function useSlaughterCards(
           })),
           { frequency: '周度', source: 'NZ MPI', unit: '头', updateFrequency: '每周' }
       )
-    }),
+    })
 
     // au3: AUS 屠宰量 vs 肉产量（双轴）
+    o.push({
       k: 'au3',
       has: c('ausSlaughterVsMeat'),
       t: 'AUS 屠宰量 vs 肉产量（双轴）',
