@@ -265,7 +265,10 @@ export function useCountryDownstreamCharts(
     }
     return buildStackedBarChart(
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
-      { frequency: '年度', source: 'USDA', unit: '千头', updateFrequency: '每年（USDA 年度报告发布后）' } ──
+      { frequency: '年度', source: 'USDA', unit: '千头', updateFrequency: '每年（USDA 年度报告发布后）' }
+    )
+  })
+
   const usaDairySupplyOption = computed(() => {
     const items = data().extended?.dairySupply
     if (!items?.length) return {}
@@ -347,7 +350,9 @@ export function useCountryDownstreamCharts(
     }
     return buildStackedBarChart(
       Object.entries(m).map(([date, categories]) => ({ date, categories })),
-      { frequency: '年度', source: 'ABS', unit: '吨', updateFrequency: '每年（USDA 年度报告发布后）' } 人均牛肉消费量 ──
+      { frequency: '年度', source: 'ABS', unit: '吨', updateFrequency: '每年（USDA 年度报告发布后）' })
+    })
+
   const oecdConsumptionOption = computed(() => {
     const items = data().extended?.oecdMeatConsumption
     if (!items?.length) return null

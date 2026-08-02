@@ -297,11 +297,12 @@ function buildB3ContractGroups(rows: any[]): { groups: B3ContractGroup[]; all: B
   for (const [sym, rs] of bySymbol) {
     if (!sym.startsWith('BGI')) continue
     const monthChar = sym.charAt(3)
-    const year2 = parseInt(sym.slice(4), 10)
     const monthIdx = monthNames.indexOf(monthChar)
-    if (monthIdx < 0) continue
+    const isNonStandard = monthIdx < 0
+    // 非标准月份码（如 Investing.com BGIc1 连续合约）：仍纳入 groups，但 label 用原始 symbol
+    const year2 = isNonStandard ? 0 : parseInt(sym.slice(4), 10)
     const year = 2000 + year2
-    const label = `${monthIdx + 1}月${year}`
+    const label = isNonStandard ? sym : `${monthIdx + 1}月${year}`
     const ohlc: OHLCPoint[] = []
     const volume: PricePoint[] = []
     const contractPoints: { date: string; symbol: string }[] = []
@@ -376,6 +377,21 @@ function buildB3ContinuousByMonth(
       ohlc,
       volume,
       contractPoints
+    })
+  }
+  // 非标准月份码（如 Investing.com BGIc1 连续合约）：直接透传，不参与按月拼接
+  for (const g of groups) {
+    if (!g.monthCode.startsWith('BGI')) continue
+    const monthChar = g.monthCode.charAt(3)
+    if (monthChar === 'I' || monthNames.includes(monthChar)) continue // 已处理或非月份
+    // prepend 使非标准合约（如 BGIc1 连续合约）排在前面，作为默认选中
+    result.unshift({
+      monthCode: g.monthCode,
+      label: g.label || g.monthCode,
+      monthNum: 0, // 标记为非标准月份
+      ohlc: [...g.ohlc],
+      volume: [...g.volume],
+      contractPoints: [...g.contractPoints]
     })
   }
   return result

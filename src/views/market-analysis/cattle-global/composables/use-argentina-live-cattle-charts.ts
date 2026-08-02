@@ -109,7 +109,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       undefined,
       'ARS/kg',
       'USD/kg',
-      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg', updateFrequency: '每月15号左右' }（ARS/kg）──
+      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg', updateFrequency: '每月15号左右' })
+    })
+
   const b8bCattlePriceOption = computed(() => {
     const d = data()
     if (!d) return null
@@ -420,7 +422,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       undefined,
       '头',
       'ARS',
-      { frequency: '日度', source: 'MAG', unit: '头 / ARS', updateFrequency: '每日（交易日），滞后1天' } 双线折线图 ──
+      { frequency: '日度', source: 'MAG', unit: '头 / ARS', updateFrequency: '每日（交易日），滞后1天' })
+    })
+
   const mag1bOption = computed(() => {
     const d = data()
     if (!d) return null

@@ -345,7 +345,10 @@ export function useSlaughterCards(
             date: r.date,
             categories: Object.fromEntries(Object.entries(r.categories).map(([k, v]) => [t(k), v]))
           })),
-          { frequency: '年度', source: 'USDA', unit: '头', updateFrequency: '每年（USDA 年度报告发布后）' }    // nz1: 周度屠宰
+          { frequency: '年度', source: 'USDA', unit: '头', updateFrequency: '每年（USDA 年度报告发布后）' }
+      )
+    }),
+    // nz1: 周度屠宰
     o.push({
       k: 'nz1',
       has: c('nzSlaughterByType'),

@@ -19,6 +19,8 @@ function wrapAsSeries(data: PricePoint[], name: string, unit: string): PriceSeri
 // ── S2 养殖：useUKUpstreamCharts ──
 
 export function useUKUpstreamCharts(data: Ref<CountryAggregatedData | null>) {
+  const dimensionMode = ref<'overall' | 'europGrade' | 'region'>('overall')
+
   /** 加权均价趋势（单线） */
   const weightedPriceOption = computed(() => {
     const d = data.value
@@ -26,6 +28,7 @@ export function useUKUpstreamCharts(data: Ref<CountryAggregatedData | null>) {
     const series = wrapAsSeries(d.overview.priceTrend, '加权均价', 'GBP/kg')
     if (!series.length) return null
     return buildMultiLineChart(series, '', { frequency: '月度', source: 'AHDB', unit: 'GBP/kg', updateFrequency: '每月15号左右' })
+  })
 
   /** 维度对比多线 */
   const dimensionOption = computed(() => {

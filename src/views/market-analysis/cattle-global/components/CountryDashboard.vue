@@ -8,18 +8,6 @@
 <template>
   <div class="country-dashboard">
     <ChainNavBar :sections="countrySections" />
-    <!-- KPI 统计卡片行（所有国家通用，数据来自 overview.kpis） -->
-    <div v-if="kpiItems.length > 0" class="country-kpi-row">
-      <KpiCard
-        v-for="(kpi, idx) in kpiItems"
-        :key="idx"
-        :label="kpi.label"
-        :value="kpi.value"
-        :unit="kpi.unit"
-        :yoy="kpi.yoy"
-        :trend="kpi.trend"
-      />
-    </div>
     <BaseDashboard
       :data="data"
       :loading="loading"
@@ -44,7 +32,6 @@
   import { computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
-  import KpiCard from '@/views/market-analysis/_shared/KpiCard.vue'
   import {
     URUGUAY_CHAIN_SECTIONS,
     CANADA_CHAIN_SECTIONS,
@@ -110,9 +97,6 @@
     return map[props.countryId] || '暂无数据'
   })
   const emptyDescription = computed(() => '该国产业数据暂不可用')
-
-  // KPI 统计卡片（所有国家通用）
-  const kpiItems = computed(() => props.data?.overview?.kpis ?? [])
 </script>
 
 <style scoped lang="scss">
@@ -120,12 +104,5 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-  }
-
-  .country-kpi-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 0 4px;
   }
 </style>
