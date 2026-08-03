@@ -164,7 +164,7 @@
           return `<strong>${formatTooltipDate(String(year), years)}</strong><br/>${lines.join('<br/>')}`
         }
       },
-      legend: { data: ['Jones 方法', 'DN 方法'], bottom: 30, textStyle: { fontSize: 11 } },
+      legend: { data: ['Jones 方法（英国气象局）', 'DN 方法（美国 NOAA）'], bottom: 30, textStyle: { fontSize: 11 } },
       xAxis: {
         type: 'category',
         data: years,
@@ -177,7 +177,7 @@
       yAxis: { type: 'value', name: '℃' },
       series: [
         {
-          name: 'Jones 方法',
+          name: 'Jones 方法（英国气象局）',
           type: 'line',
           data: jones,
           smooth: true,
@@ -202,7 +202,7 @@
           }
         },
         {
-          name: 'DN 方法',
+          name: 'DN 方法（美国 NOAA）',
           type: 'line',
           data: dn,
           smooth: true,
@@ -242,8 +242,8 @@
     const tna = props.data.tnaTsa.map((p) => ({ date: p.date, value: p.tna }))
     const tsa = props.data.tnaTsa.map((p) => ({ date: p.date, value: p.tsa }))
     return buildDualLineChart(
-      { name: 'TNA 北大西洋热带', data: tna },
-      { name: 'TSA 南大西洋热带', data: tsa },
+      { name: '北大西洋热带 (TNA)', data: tna },
+      { name: '南大西洋热带 (TSA)', data: tsa },
       '#ef4444',
       '#f97316',
       CLIMATE_META.tnaTsa

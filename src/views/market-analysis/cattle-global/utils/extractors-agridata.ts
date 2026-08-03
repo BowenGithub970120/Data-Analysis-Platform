@@ -57,6 +57,17 @@ const EU_MEMBER_STATE_NAMES: Record<string, string> = {
 // ── 内部辅助 ──
 
 /**
+ * 从数据行中动态提取价格单位，回退到 fallback 值。
+ *
+ * 后端 agridata_*_prices 表均返回 price_unit 字段（DDL 默认 '€/100Kg' 或 '€/tonne'）。
+ * 优先使用数据中的实际单位，确保未来后端返回其他货币/单位时前端能自适应。
+ */
+function pickUnit<T extends { price_unit?: string }>(rows: T[], fallback: string): string {
+  const found = rows.find((r) => r.price_unit && r.price_unit.trim())
+  return found?.price_unit?.trim() || fallback
+}
+
+/**
  * 将 AgridataStackedSeries 转换为 PriceSeries（添加 unit 等元信息）。
  */
 function toPriceSeries(
@@ -130,7 +141,7 @@ export function extractAgridataLivePrices(data: AgridataBeefPrice[]): PriceSerie
   if (youngBulls.length === 0) return []
 
   const series = groupByMemberState(youngBulls)
-  return toPriceSeries(series, '€/100Kg', 'Agridata EU', '周度')
+  return toPriceSeries(series, pickUnit(youngBulls, '€/100Kg'), 'Agridata EU', '周度')
 }
 
 /**
@@ -155,7 +166,7 @@ export function extractAgridataCereals(
 
   const series = groupByMemberState(filtered)
   const label = productName ?? '全部谷物'
-  return toPriceSeries(series, '€/tonne', `Agridata EU — ${label}`, '周度')
+  return toPriceSeries(series, pickUnit(filtered, '€/tonne'), `Agridata EU — ${label}`, '周度')
 }
 
 /**
@@ -197,7 +208,7 @@ export function extractAgridataCerealsByProduct(
       data: Array.from(dateMap.entries())
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([date, value]) => ({ date, value })),
-      unit: '€/tonne',
+      unit: pickUnit(filtered, '€/tonne'),
       source: `Agridata EU${memberStateCode ? ` — ${memberStateCode}` : ''}`,
       frequency: '周度' as const
     }))
@@ -255,7 +266,7 @@ export function extractAgridataCarcassPrices(data: AgridataBeefPrice[]): PriceSe
   if (carcasses.length === 0) return []
 
   const series = groupByMemberState(carcasses)
-  return toPriceSeries(series, '€/100Kg', 'Agridata EU', '周度')
+  return toPriceSeries(series, pickUnit(carcasses, '€/100Kg'), 'Agridata EU', '周度')
 }
 
 /**
@@ -398,10 +409,11 @@ export function extractAgridataDairyFromTables(tables: Record<string, any[]>): D
     member_state_code: r.member_state_code ?? r.country ?? '',
     product_name: r.product_name ?? '',
     begin_date: r.begin_date ?? r.report_date ?? '',
-    price: r.price ?? r.price_eur_per_100kg ?? 0
+    price: r.price ?? r.price_eur_per_100kg ?? 0,
+    price_unit: r.price_unit ?? ''
   }))
 
-  return groupDairyByProduct(normalized, '€/100Kg', 'Agridata EU', '周度')
+  return groupDairyByProduct(normalized, pickUnit(normalized, '€/100Kg'), 'Agridata EU', '周度')
 }
 
 /**
@@ -424,8 +436,9 @@ export function extractAgridataRawMilkFromTables(
     member_state_code: r.member_state_code ?? r.country ?? '',
     product_name: r.product_name ?? '',
     begin_date: r.begin_date ?? r.report_date ?? '',
-    price: r.price ?? r.price_eur_per_100kg ?? 0
+    price: r.price ?? r.price_eur_per_100kg ?? 0,
+    price_unit: r.price_unit ?? ''
   }))
 
-  return groupDairyByProduct(normalized, '€/100Kg', 'Agridata EU', '月度')
+  return groupDairyByProduct(normalized, pickUnit(normalized, '€/100Kg'), 'Agridata EU', '月度')
 }

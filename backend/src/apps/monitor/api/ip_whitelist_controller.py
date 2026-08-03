@@ -43,7 +43,7 @@ async def list_ip_whitelist(
         from_idx = (page - 1) * size
         to_idx = from_idx + size - 1
 
-        resp = base_query.order("created_at", ascending=False).range(from_idx, to_idx).execute()
+        resp = base_query.order("created_at", desc=True).range(from_idx, to_idx).execute()
 
         records = resp.data or []
         total = resp.count or 0

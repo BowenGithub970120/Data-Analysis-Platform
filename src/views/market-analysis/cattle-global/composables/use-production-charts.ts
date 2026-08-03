@@ -57,7 +57,7 @@ export function useProductionCards(
     o.push({
       k: 'u3a',
       has: c('pesoCategoria'),
-      t: '屠宰按重量（Bovinos，活重 kg）',
+      t: '牛屠宰（按重量）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -79,15 +79,21 @@ export function useProductionCards(
     o.push({
       k: 'u3b',
       has: c('pesoCategoria'),
-      t: '出肉率（Bovinos 按类别，%）',
+      t: '出肉率（ 按类别）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
         const it = d.extended.pesoCategoria
-        return buildMultiLineChart(
-          [{ name: '出肉率', data: it.map((r) => ({ date: r.date, value: r.yield })), unit: '%' }],
-          '出肉率'
+        const m = groupBy(
+          it,
+          (r) => t(r.category),
+          (r) => ({ date: r.date, value: r.yield })
         )
+        const series: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [c, dd] of m) {
+          series.push({ name: `${c} 出肉率`, data: dd, unit: '%' })
+        }
+        return buildMultiLineChart(series, '出肉率（按类别，%）')
       })
     })
 
@@ -95,7 +101,7 @@ export function useProductionCards(
     o.push({
       k: 'u8',
       has: c('monthlyWeightsBovinos'),
-      t: '月度牛只体重（阉牛/母牛/犊牛/公牛，活重）',
+      t: '月度牛只体重（活重）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -215,7 +221,12 @@ export function useProductionCards(
       k: 'ca2',
       has: d.production.weekly.length > 0,
       t: '周度产量（屠宰/产肉/存栏）',
-      m: { frequency: '周度', source: 'USDA AMS MARS (SJ_LS712)', unit: '头 / 百万磅', updateFrequency: '每周五' },
+      m: {
+        frequency: '周度',
+        source: 'USDA AMS MARS (SJ_LS712)',
+        unit: '头 / 百万磅',
+        updateFrequency: '每周五'
+      },
       h: '360px',
       o: computed(() =>
         buildMultiLineChart(

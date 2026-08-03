@@ -63,6 +63,66 @@
   import { formatTooltipDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
+  /** 美国州名全大写 → 中文映射 */
+  const NASS_STATE_CN: Record<string, string> = {
+    TEXAS: '德克萨斯州',
+    NEBRASKA: '内布拉斯加州',
+    KANSAS: '堪萨斯州',
+    CALIFORNIA: '加利福尼亚州',
+    OKLAHOMA: '俄克拉何马州',
+    MISSOURI: '密苏里州',
+    IOWA: '艾奥瓦州',
+    'SOUTH DAKOTA': '南达科他州',
+    WISCONSIN: '威斯康星州',
+    COLORADO: '科罗拉多州',
+    MONTANA: '蒙大拿州',
+    MINNESOTA: '明尼苏达州',
+    IDAHO: '爱达荷州',
+    KENTUCKY: '肯塔基州',
+    FLORIDA: '佛罗里达州',
+    'NORTH DAKOTA': '北达科他州',
+    TENNESSEE: '田纳西州',
+    'NEW MEXICO': '新墨西哥州',
+    ARKANSAS: '阿肯色州',
+    WYOMING: '怀俄明州',
+    OREGON: '俄勒冈州',
+    WASHINGTON: '华盛顿州',
+    VIRGINIA: '弗吉尼亚州',
+    ALABAMA: '亚拉巴马州',
+    MISSISSIPPI: '密西西比州',
+    GEORGIA: '佐治亚州',
+    LOUISIANA: '路易斯安那州',
+    MICHIGAN: '密歇根州',
+    OHIO: '俄亥俄州',
+    PENNSYLVANIA: '宾夕法尼亚州',
+    INDIANA: '印第安纳州',
+    ILLINOIS: '伊利诺伊州',
+    'NEW YORK': '纽约州',
+    ARIZONA: '亚利桑那州',
+    UTAH: '犹他州',
+    NEVADA: '内华达州',
+    'NORTH CAROLINA': '北卡罗来纳州',
+    'SOUTH CAROLINA': '南卡罗来纳州',
+    'WEST VIRGINIA': '西弗吉尼亚州',
+    MARYLAND: '马里兰州',
+    'NEW JERSEY': '新泽西州',
+    MASSACHUSETTS: '马萨诸塞州',
+    CONNECTICUT: '康涅狄格州',
+    VERMONT: '佛蒙特州',
+    'NEW HAMPSHIRE': '新罕布什尔州',
+    MAINE: '缅因州',
+    ALASKA: '阿拉斯加州',
+    HAWAII: '夏威夷州',
+    DELAWARE: '特拉华州',
+    'RHODE ISLAND': '罗得岛州',
+    'DISTRICT OF COLUMBIA': '哥伦比亚特区',
+    'OTHER STATES': '其他州'
+  }
+
+  function translateNassState(state: string): string {
+    return NASS_STATE_CN[state.toUpperCase()] || state
+  }
+
   defineOptions({ name: 'NassInventorySection' })
 
   const props = defineProps<{
@@ -227,7 +287,7 @@
         return v / 1e6
       })
       return {
-        name: s.state,
+        name: translateNassState(s.state),
         type: 'line' as const,
         data,
         smooth: true,
@@ -249,7 +309,7 @@
           const sorted = [...items].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
           let html = `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(String(sorted[0].axisValue ?? ''), yearLabels)}</div>`
           for (const p of sorted) {
-            html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${(p.value ?? 0).toFixed(2)}M</strong></div>`
+            html += `<div style="margin:2px 0">${p.marker} ${p.seriesName}: <strong>${(p.value ?? 0).toFixed(2)}百万</strong></div>`
           }
           return html
         }

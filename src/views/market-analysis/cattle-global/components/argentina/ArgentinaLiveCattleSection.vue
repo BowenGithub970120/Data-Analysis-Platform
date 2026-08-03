@@ -6,7 +6,7 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 1. C1: 公牛价 Novillos ARS+USD 双轴（带月份筛选） -->
+    <!-- 1. C1: 公牛价 Novillos ARS+USD 双轴 -->
     <ChartTableCard
       v-if="c1Option"
       title="公牛价 Novillos"
@@ -18,22 +18,7 @@
       }"
       :option="c1Option"
       height="380px"
-    >
-      <template #actions>
-        <el-date-picker
-          v-model="cantoFilter"
-          type="monthrange"
-          size="small"
-          range-separator="至"
-          start-placeholder="开始月份"
-          end-placeholder="结束月份"
-          format="YYYY-MM"
-          value-format="YYYY-MM"
-          :clearable="true"
-          style="width: 240px"
-        />
-      </template>
-    </ChartTableCard>
+    />
 
     <!-- 2. B8b: 分品类活牛价格 -->
     <ChartTableCard
@@ -186,8 +171,7 @@
       :meta="{
         frequency: '月度',
         source: 'MAGyP',
-        unit: 'USD/kg',
-        note: 'MAGyP 官方对比源已停发（2025-12 后），本表冻结不再续更'
+        unit: 'USD/kg'
       }"
       :option="c5Option"
       height="380px"
@@ -201,8 +185,7 @@
       :meta="{
         frequency: '月度',
         source: 'MAGyP',
-        unit: 'USD/kg',
-        note: 'MAGyP 官方对比源已停发（2025-12 后），本表冻结不再续更'
+        unit: 'USD/kg'
       }"
       :option="c6Option"
       height="380px"
@@ -225,9 +208,11 @@
     />
 
     <!-- MAG-1b: INMAG vs IGMAG 双线折线图 -->
+    <!-- INMAG = Índice Novillo Mercado Agroganadero (农业市场阉牛价格指数) -->
+    <!-- IGMAG = Índice General Mercado Agroganadero (农业市场综合价格指数) -->
     <ChartTableCard
       v-if="mag1bOption"
-      title="INMAG vs IGMAG 指数"
+      title="INMAG vs IGMAG 农业市场价格指数"
       :meta="{
         frequency: '日度',
         source: 'MAG',
@@ -314,7 +299,14 @@
       }"
       :option="magRucaOption"
       height="420px"
-    />
+    >
+      <template #actions>
+        <el-radio-group v-model="rucaViewMode" size="small">
+          <el-radio-button value="grouped">大类聚合</el-radio-button>
+          <el-radio-button value="detail">子品类明细</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
 
     <!-- MAG-6a: mag_analitico_precios 加权均价 -->
     <ChartTableCard
@@ -392,7 +384,6 @@
   }>()
 
   const {
-    cantoFilter,
     c2SelectedSeries,
     c2AvailableSeries,
     c2ViewMode,
@@ -418,6 +409,7 @@
     magProvinciaOption,
     magConsignatarioOption,
     magRucaOption,
+    rucaViewMode,
     magAnaliticoPriceOption,
     magAnaliticoVolumeOption,
     magArrendamientosOption,

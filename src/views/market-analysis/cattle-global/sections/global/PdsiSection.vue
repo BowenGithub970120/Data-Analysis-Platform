@@ -401,7 +401,7 @@
       },
       yAxis: {
         type: 'value',
-        name: 'PDSI',
+        name: 'PDSI 指数',
         nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
         axisLabel: { color: 'var(--text-secondary, #666)', fontSize: 11 },
         splitLine: { lineStyle: { color: 'var(--border-color-light, #f0f0f0)' } },

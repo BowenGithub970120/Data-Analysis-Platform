@@ -124,7 +124,7 @@ export function makeTooltipFormatter(allDates: string[]): (params: any) => strin
       const displayVal =
         typeof val === 'number'
           ? val >= 1000
-            ? val.toLocaleString('en-US', { maximumFractionDigits: 1 })
+            ? val.toLocaleString('zh-CN', { maximumFractionDigits: 1 })
             : val.toFixed(1)
           : val
       html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`

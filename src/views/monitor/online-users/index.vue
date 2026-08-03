@@ -87,7 +87,6 @@
           label: '状态',
           width: 100,
           formatter: (row: OnlineUser) => {
-            // 在线用户状态映射
             const typeMap: Record<string, TagProps['type']> = {
               online: 'success',
               offline: 'info',
@@ -104,13 +103,13 @@
           prop: 'login_time',
           label: '登录时间',
           width: 180,
-          formatter: (row: OnlineUser) => formatWithDayjs(row.loginTime)
+          formatter: (row: OnlineUser) => formatWithDayjs(row.login_time || row.loginTime)
         },
         {
           prop: 'last_active_time',
           label: '最后活跃',
           width: 180,
-          formatter: (row: OnlineUser) => formatWithDayjs(row.lastActiveTime)
+          formatter: (row: OnlineUser) => formatWithDayjs(row.last_active_time || row.lastActiveTime)
         },
         {
           prop: 'user_agent',
@@ -139,7 +138,7 @@
   const handleForceOffline = async (row: OnlineUser) => {
     try {
       await ElMessageBox.confirm(
-        `确定要强制用户 ${row.userName || row.nickName || '未知'} 下线吗？`,
+        `确定要强制用户 ${row.user_name || row.userName || row.nickName || '未知'} 下线吗？`,
         '强制下线',
         {
           confirmButtonText: '确定',
@@ -148,7 +147,8 @@
         }
       )
 
-      const result = await forceUserOffline(row.sessionId || '')
+      const sessionId = row.session_id || row.sessionId || ''
+    const result = await forceUserOffline(sessionId)
 
       // 无论成功或失败，都刷新列表以显示最新状态
       await getData()

@@ -30,7 +30,7 @@
         :meta="{
           frequency: '月度',
           source: 'USDA NASS Quick Stats',
-          unit: '磅 (LB)',
+          unit: '磅',
           updateFrequency: '每月22-25号（次月22号发布）'
         }"
         :option="chartOption || {}"
@@ -82,9 +82,9 @@
 
   /** 磅数值中文格式化 */
   function formatLbs(v: number): string {
-    if (v >= 1e9) return `${(v / 1e9).toFixed(1)}B磅`
-    if (v >= 1e6) return `${(v / 1e6).toFixed(1)}M磅`
-    if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K磅`
+    if (v >= 1e9) return `${(v / 1e9).toFixed(1)}十亿磅`
+    if (v >= 1e6) return `${(v / 1e6).toFixed(1)}百万磅`
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)}千磅`
     return `${v}磅`
   }
 
@@ -187,13 +187,13 @@
       },
       yAxis: {
         type: 'value',
-        name: '磅 (LB)',
+        name: '磅',
         nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
           formatter: (val: number) => {
-            if (val >= 1e9) return (val / 1e9).toFixed(1) + 'B'
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
+            if (val >= 1e9) return (val / 1e9).toFixed(1) + '十亿'
+            if (val >= 1e6) return (val / 1e6).toFixed(1) + '百万'
+            if (val >= 1e3) return (val / 1e3).toFixed(1) + '千'
             return val.toString()
           }
         }

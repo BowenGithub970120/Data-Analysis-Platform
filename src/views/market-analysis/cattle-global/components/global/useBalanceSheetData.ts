@@ -145,7 +145,7 @@ export function formatCell(
   }
 
   // 整数（千吨）: 千分位分隔
-  return Math.round(value).toLocaleString('en-US')
+  return Math.round(value).toLocaleString('zh-CN')
 }
 
 // ━━━ YoY 颜色判断 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

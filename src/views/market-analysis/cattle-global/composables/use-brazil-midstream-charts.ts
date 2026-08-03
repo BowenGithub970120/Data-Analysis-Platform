@@ -380,7 +380,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
             if (p.value == null || isNaN(Number(p.value))) continue
             const v = Number(p.value)
             lines.push(
-              `${p.marker} ${p.seriesName}: <strong>${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}</strong>`
+              `${p.marker} ${p.seriesName}: <strong>${v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</strong>`
             )
           }
           return lines.join('<br/>')
@@ -405,14 +405,14 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
           type: 'value',
           name: '头数',
           axisLabel: {
-            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
           }
         },
         {
           type: 'value',
-          name: '重量 (kg)',
+          name: '重量 (千克)',
           axisLabel: {
-            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
           }
         }
       ],
@@ -508,7 +508,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
       },
       yAxis: {
         type: 'value',
-        name: 'kg/头',
+        name: '千克/头',
         scale: true,
         axisLabel: { formatter: (v: number) => v.toFixed(1) }
       },

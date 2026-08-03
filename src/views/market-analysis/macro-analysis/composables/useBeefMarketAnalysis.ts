@@ -166,7 +166,7 @@ export function useBeefMarketAnalysis() {
   const exportReady = ref(false)
 
   // 进口牛肉八件套均价（必孚数据 / 巴西 / 牛前八件套 / 中间价），单位 元/公斤
-  // 与"牛肉各部位价格走势（多指标综合）"图取数口径一致
+  // 与"牛肉各部位价格走势"图取数口径一致
   const importedBeef8pc = ref<{ dates: string[]; values: (number | null)[] }>({
     dates: [],
     values: []
@@ -184,6 +184,8 @@ export function useBeefMarketAnalysis() {
         group.factorNames.forEach((n) => names.add(n))
       }
     }
+    // 牛肉-猪肉对比图所需因子（不属于任何静态 CHART_GROUP 分组，单独补齐取数）
+    names.add('猪肉批发价格')
     return Array.from(names)
   })
 
@@ -338,7 +340,7 @@ export function useBeefMarketAnalysis() {
   /**
    * 拉取"进口牛肉八件套均价"：必孚数据 + 巴西 + 牛前8件套（归一化为牛前八件套）+ 现货，
    * 按日计算所有厂号价格的中位数（中间价），单位由 元/吨 换算为 元/公斤。
-   * 取数口径与"牛肉各部位价格走势（多指标综合）"图保持一致。
+   * 取数口径与"牛肉各部位价格走势"图保持一致。
    */
   async function fetchImportedBeef8pcPrice(startDate?: string, endDate?: string) {
     try {
@@ -647,7 +649,11 @@ export function useBeefMarketAnalysis() {
     } as any)
   })
 
-  /** 图6：牛肉批发价格走势（叠加进口八件套、价差柱、比值线） */
+  /** 图6：牛肉批发价格走势（叠加进口八件套、价差折线、比值折线）
+   *  左轴（元/公斤）：牛肉批发价格、进口八件套均价 共用
+   *  右轴①：批发/八件套比值 折线（锚定右轴，scale:true 不强制从 0 起）
+   *  右轴②（offset 56）：批发-八件套价差 折线（独立轴，scale:true 不强制从 0 起）
+   */
   const wholesalePriceOption = computed<EChartsCoreOption>(() => {
     const group = CHART_GROUPS[5]
     const wholesale = alignSeries(dates.value, allData.value['牛肉批发价格'])
@@ -701,7 +707,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '批发-八件套价差',
         type: 'line',
-        yAxisIndex: 1,
+        yAxisIndex: 2,
         data: diff,
         smooth: true,
         connectNulls: true,
@@ -712,7 +718,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '批发/八件套比值',
         type: 'line',
-        yAxisIndex: 2,
+        yAxisIndex: 1,
         data: ratio,
         smooth: true,
         connectNulls: true,
@@ -731,7 +737,7 @@ export function useBeefMarketAnalysis() {
       },
       grid: {
         left: '3%',
-        right: '12%',
+        right: '3%',
         bottom: 60,
         top: 50,
         containLabel: true
@@ -761,20 +767,186 @@ export function useBeefMarketAnalysis() {
           axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
         },
         {
+          // 比值独立右轴①（锚定右轴，offset 0）
           type: 'value',
-          name: '价差 元/公斤',
+          name: '比值',
           position: 'right',
           scale: true,
+          splitLine: { show: false },
           axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
         },
         {
+          // 价差独立右轴②（offset 偏移，scale:true 不强制从 0 起）
           type: 'value',
-          show: false,
-          scale: true
+          name: '价差 元/公斤',
+          position: 'right',
+          offset: 50,
+          scale: true,
+          splitLine: { show: false },
+          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
         }
       ],
       series
     } as any)
+  })
+
+  /** 图7：牛肉 vs 猪肉 批发价格对比
+   *  左轴（元/公斤）：牛肉批发价格、猪肉批发价格 折线
+   *  右轴①：牛肉 ÷ 猪肉 比值 折线（不强制从 0 起）
+   *  右轴②（offset 独立轴）：牛肉-猪肉价差 折线（不锚定左轴、不强制从 0 起，使用自身数值范围）
+   *  图例置于图表底部（上方仅标题/副标题）；支持 dataZoom（内置滚轮缩放 + 底部滑块）
+   */
+  const beefPorkComparisonOption = computed<EChartsCoreOption>(() => {
+    const beef = alignSeries(dates.value, allData.value['牛肉批发价格'])
+    const pork = alignSeries(dates.value, allData.value['猪肉批发价格'])
+
+    // 价差（元/公斤）= 牛肉 − 猪肉
+    const diff = dates.value.map((_, i) => {
+      const a = beef[i]
+      const b = pork[i]
+      if (a == null || b == null || isNaN(Number(a)) || isNaN(Number(b))) return null
+      return Number((Number(a) - Number(b)).toFixed(2))
+    })
+    // 比值 = 牛肉 ÷ 猪肉
+    const ratio = dates.value.map((_, i) => {
+      const a = beef[i]
+      const b = pork[i]
+      if (a == null || b == null || isNaN(Number(a)) || isNaN(Number(b)) || Number(b) === 0)
+        return null
+      return Number((Number(a) / Number(b)).toFixed(3))
+    })
+
+    const series = [
+      {
+        name: '牛肉批发价格',
+        type: 'line',
+        yAxisIndex: 0,
+        data: beef,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: CHART_COLORS[0], width: 1.8 },
+        itemStyle: { color: CHART_COLORS[0] },
+        symbol: 'none'
+      },
+      {
+        name: '猪肉批发价格',
+        type: 'line',
+        yAxisIndex: 0,
+        data: pork,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: CHART_COLORS[1], width: 1.8 },
+        itemStyle: { color: CHART_COLORS[1] },
+        symbol: 'none'
+      },
+      {
+        name: '牛肉-猪肉价差',
+        type: 'line',
+        yAxisIndex: 2,
+        data: diff,
+        smooth: true,
+        connectNulls: true,
+        symbol: 'none',
+        lineStyle: { color: 'rgba(250,140,22,0.9)', width: 1.6 },
+        itemStyle: { color: 'rgba(250,140,22,0.9)' }
+      },
+      {
+        name: '牛肉/猪肉比值',
+        type: 'line',
+        yAxisIndex: 1,
+        data: ratio,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: CHART_COLORS[4], width: 1.8, type: 'dashed' },
+        itemStyle: { color: CHART_COLORS[4] },
+        symbol: 'none'
+      }
+    ]
+
+    return {
+      title: {
+        text: '牛肉 vs 猪肉 批发价格对比',
+        subtext: '左轴：批发价格 (元/公斤)；右轴：牛肉 ÷ 猪肉 比值 / 牛肉-猪肉价差',
+        left: 'center',
+        top: 4,
+        textStyle: {
+          fontSize: 14,
+          fontWeight: 600,
+          color: cssVar('--el-text-color-primary', '#303133')
+        },
+        subtextStyle: { fontSize: 11, color: cssVar('--el-text-color-secondary', '#909399') }
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any[]) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const date = params[0].axisValue ?? ''
+          const lines = [`<strong>${date}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            const isRatio = p.seriesName === '牛肉/猪肉比值'
+            const decimals = isRatio ? 3 : 2
+            const unit = isRatio ? '' : ' 元/公斤'
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(decimals)}</strong>${unit}`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: ['牛肉批发价格', '猪肉批发价格', '牛肉-猪肉价差', '牛肉/猪肉比值'],
+        bottom: 6,
+        type: 'scroll'
+      },
+      grid: { left: '3%', right: '3%', bottom: 58, top: 76, containLabel: true },
+      dataZoom: [
+        { type: 'inside', start: 0, end: 100 },
+        {
+          type: 'slider',
+          start: 0,
+          end: 100,
+          bottom: 30,
+          height: 18,
+          borderColor: cssVar('--el-border-color-lighter', '#ebeef5'),
+          fillerColor: 'rgba(64,158,255,0.12)',
+          handleStyle: { color: cssVar('--el-color-primary', '#409eff') }
+        }
+      ],
+      xAxis: {
+        type: 'category',
+        data: dates.value,
+        boundaryGap: true,
+        axisLabel: { formatter: (v: string) => (v ? v.substring(0, 7) : v) }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: '元/公斤',
+          scale: true,
+          axisLabel: { formatter: (v: number) => v?.toFixed(0) ?? v }
+        },
+        {
+          type: 'value',
+          name: '比值',
+          scale: true,
+          splitLine: { show: false },
+          axisLabel: { formatter: (v: number) => v?.toFixed(2) ?? v }
+        },
+        {
+          // 价差独立轴：不锚定左轴价格轴，且不强制从 0 起（scale:true 用自身数值范围）
+          type: 'value',
+          name: '价差(元/公斤)',
+          scale: true,
+          position: 'right',
+          offset: 50,
+          splitLine: { show: false },
+          axisLabel: { formatter: (v: number) => v?.toFixed(1) ?? v }
+        }
+      ],
+      series
+    } as any
   })
 
   /** 图7：海运市场指数对比 */
@@ -1021,6 +1193,7 @@ export function useBeefMarketAnalysis() {
     wholesalePriceOption,
     shippingIndexOption,
     brazilExportOption,
+    beefPorkComparisonOption,
     init,
     fetchAllData,
     exportToExcel

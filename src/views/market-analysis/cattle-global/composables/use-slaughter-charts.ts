@@ -76,7 +76,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u1',
       has: c('slaughterByAge'),
-      t: '屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）',
+      t: '屠宰按牛只类型',
       m:
         countryId === 'australia'
           ? {
@@ -103,7 +103,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u2',
       has: c('slaughterByEspecie'),
-      t: '屠宰按物种（Bovinos）',
+      t: '牛屠宰（按分类）',
       m: M.UY,
       h: '360px',
       o: computed(() => {
@@ -130,7 +130,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u4',
       has: c('slaughterByEstablishment'),
-      t: '屠宰按屠宰场 Top 15（牛，月度堆叠）',
+      t: '牛屠宰（按屠宰场Top 15）',
       m: M.UY,
       h: '360px',
       o: computed(() => {
@@ -146,11 +146,11 @@ export function useSlaughterCards(
       })
     })
 
-    // u6: 屠宰按重量（活重 + 胴体重 + 出肉率）—— 双Y轴：左轴重量(kg)，右轴出肉率(%)
+    // u6: 牛屠宰（按重量）—— 双Y轴：左轴重量(kg)，右轴出肉率(%)
     o.push({
       k: 'u6',
       has: c('pesoEspecie'),
-      t: '屠宰按重量（活重 + 胴体重 + 出肉率）',
+      t: '牛屠宰（按重量）',
       m: M.UYW,
       h: '360px',
       o: computed(() => {
@@ -160,7 +160,7 @@ export function useSlaughterCards(
         const allDates = sorted.map((r) => r.date)
         const isMultiYear = allDates.length > 24
         return {
-          title: buildTitle('屠宰按重量（活重 + 胴体重 + 出肉率）', M.UYW),
+          title: buildTitle('牛屠宰（按重量）', M.UYW),
           tooltip: {
             trigger: 'axis',
             axisPointer: { type: 'cross' },
@@ -171,7 +171,7 @@ export function useSlaughterCards(
               const lines = [`<strong>${tooltipDate}</strong>`]
               for (const p of params) {
                 if (p.value == null || isNaN(Number(p.value))) continue
-                const unit = p.seriesName === '出肉率' ? '%' : 'kg'
+                const unit = p.seriesName === '出肉率' ? '%' : '千克'
                 lines.push(
                   `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(p.value)} ${unit}</strong>`
                 )
@@ -254,7 +254,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u7',
       has: c('slaughterSerieFaena'),
-      t: '屠宰序列（牛，按屠宰场，Top 10）',
+      t: '牛屠宰数量（按屠宰场Top 10）',
       m: M.UY,
       h: '360px',
       o: computed(() =>
@@ -326,7 +326,7 @@ export function useSlaughterCards(
     o.push({
       k: 'u12',
       has: c('slaughterByDeptPivot'),
-      t: '年度屠宰按省份分布（牛）',
+      t: '牛年度屠宰（按省份）',
       m: M.UY_ANNUAL,
       h: '360px',
       o: computed(() =>

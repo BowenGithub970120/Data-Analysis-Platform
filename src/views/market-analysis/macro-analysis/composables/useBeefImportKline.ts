@@ -65,9 +65,11 @@ export function useBeefImportKline() {
   // —— 移除 supplyTypes 筛选状态
   // 数据来源已固定为必孚数据、牧集数据、阿巴圭
   const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
-  const origins = ref<string[]>([])
+  // 默认聚焦：产地=巴西、厂号=全部（空即全部）、部位=牛前八件套
+  // —— 避免页面刷新时把全产地×全部位×全厂号的汇总数据一次性渲染出来
+  const origins = ref<string[]>(['巴西'])
   const factoryCodes = ref<string[]>([])
-  const parts = ref<string[]>([])
+  const parts = ref<string[]>(['牛前八件套'])
 
   // 粒度
   const granularity = ref<Granularity>('day')
@@ -111,7 +113,7 @@ export function useBeefImportKline() {
     allFactoryCodes.value = extractOptions(merged, 'factoryCode')
     allParts.value = extractOptions(merged, 'part')
 
-    // 产地/厂号/部位暂不预选（让用户从级联后的下拉里挑，避免选到全量里独有的值）
+    // 仅当已选值不在当前可选集合中时才清空（默认 巴西 / 牛前八件套 为常见值，正常保留）
     if (!origins.value.every((o) => allOrigins.value.includes(o))) {
       origins.value = []
     }

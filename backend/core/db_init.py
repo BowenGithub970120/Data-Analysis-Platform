@@ -24,13 +24,11 @@ def init_all_databases() -> None:
 
     # 独立业务数据库
     from backend.src.apps.backtest.infrastructure.break_even_service import init_db as init_break_even_db
-    from backend.src.apps.backtest.infrastructure.profit_service import init_profit_db
     from backend.src.apps.market_data.infrastructure.dict_service import init_dict_db
     from backend.src.apps.monitor.infrastructure.logs_service import init_logs_db
 
     init_logs_db()
     init_dict_db()
-    init_profit_db()
     init_break_even_db()
 
     # 牛肉爬虫数据库

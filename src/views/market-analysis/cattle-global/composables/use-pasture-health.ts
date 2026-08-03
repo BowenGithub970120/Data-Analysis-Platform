@@ -165,13 +165,13 @@ export function usePastureHealth(): PastureHealthReturn {
           const item = params[0]
           const rawDate = item.axisValue
           let html = `<strong>${formatTooltipDate(rawDate, dates)}</strong><br/>`
-          html += `TWS 异常: ${item.value != null ? item.value.toFixed(2) + ' cm' : '-'}<br/>`
+          html += `陆地水储量异常: ${item.value != null ? item.value.toFixed(2) + ' 厘米' : '-'}<br/>`
           // 不确定性
           const rawRow = twsData.value[item.dataIndex]
           if (rawRow) {
             const uncertainty = rawRow.uncertainty_cm as number | undefined
             if (uncertainty != null) {
-              html += `<span style="font-size:11px;color:var(--text-secondary)">不确定性: ±${uncertainty.toFixed(2)} cm</span><br/>`
+              html += `<span style="font-size:11px;color:var(--text-secondary)">不确定性: ±${uncertainty.toFixed(2)} 厘米</span><br/>`
             }
             const source = rawRow.source as string | undefined
             if (source) {
@@ -189,10 +189,10 @@ export function usePastureHealth(): PastureHealthReturn {
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
       xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10, formatter: (value: string) => formatXAxisDate(value, dates) } },
-      yAxis: { type: 'value', name: 'TWS 异常 (cm)' },
+      yAxis: { type: 'value', name: '陆地水储量异常 (厘米)' },
       series: [
         {
-          name: 'TWS 异常',
+          name: '陆地水储量异常',
           type: 'bar',
           data: dates.map((date: string) => {
             const row = twsData.value.find((d: Record<string, unknown>) => d.date === date)

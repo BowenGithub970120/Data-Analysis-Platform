@@ -24,9 +24,10 @@ export function createDefaultForm(): ProfitFormData {
     sales: {
       businessMode: 'self',
       unitPrice: null,
-      category: '',
+      category: '牛产品',
       origin: '',
       factoryCode: '',
+      productName: '',
       customerName: '',
       clientServiceFeeRate: null,
       serviceFeeIncludes: ['customsFees', 'constructionTax', 'warehouse', 'bankFees', 'stampTax'],

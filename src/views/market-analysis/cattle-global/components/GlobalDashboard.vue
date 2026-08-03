@@ -28,6 +28,8 @@
   import type { GlobalAggregatedData } from '@/types/cattle-global'
   // T05: 全球贸易流向 Section
   import ComtradeSection from '../sections/global/ComtradeSection.vue'
+  // 全球气候指数 Section（PDSI / SPEI / NDVI 三合一）
+  import GlobalClimateSection from '../sections/global/GlobalClimateSection.vue'
 
   defineOptions({ name: 'GlobalDashboard' })
 
@@ -144,6 +146,19 @@
       <template #section-comtrade="{ open, updateOpen }">
         <ComtradeSection
           :data="data?.extended?.comtradeFlows ?? null"
+          :loading="loading"
+          :error="error"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- 全球气候指数（PDSI / SPEI / NDVI） -->
+      <template #section-climate="{ open, updateOpen }">
+        <GlobalClimateSection
+          :pdsi-data="data?.extended?.pdsi ?? null"
+          :spei-data="data?.extended?.spei ?? null"
+          :ndvi-data="data?.extended?.ndvi ?? null"
           :loading="loading"
           :error="error"
           :open="open"

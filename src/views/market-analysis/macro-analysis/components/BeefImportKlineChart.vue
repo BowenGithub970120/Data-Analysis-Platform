@@ -2,7 +2,7 @@
   <div class="beef-kline-chart">
     <!-- 标题栏 -->
     <div class="kline-header">
-      <span class="kline-title">牛肉各部位价格走势（多指标综合）</span>
+      <span class="kline-title">牛肉各部位价格走势</span>
     </div>
 
     <!-- 筛选区 -->
@@ -219,7 +219,7 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="expandVisible"
-      title="牛肉各部位价格走势（多指标综合）"
+      title="牛肉各部位价格走势"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"

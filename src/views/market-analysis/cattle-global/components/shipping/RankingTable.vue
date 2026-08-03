@@ -96,8 +96,8 @@
   function formatValue(v: number): string {
     if (v == null || isNaN(Number(v))) return '-'
     const n = Number(v)
-    if (n >= 10000) return (n / 1000).toFixed(1) + 'K'
-    return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+    if (n >= 10000) return (n / 1000).toFixed(1) + '千'
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
   }
 
   function formatChange(pct: number | null): string {

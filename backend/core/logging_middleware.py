@@ -16,30 +16,41 @@ from backend.core.structured_logging import get_logger
 logger = get_logger(__name__)
 
 
-def _resolve_user_id(request: Request) -> str:
-    """从 JWT 认证状态解析 user_id，不可伪造。
+def _resolve_user_info(request: Request) -> tuple[str, str]:
+    """从 JWT 认证状态解析 (user_id, user_email)。
 
     优先级：
     1. AuthMiddleware 注入的 request.state.user_id（JWT sub claim）
     2. request.state.current_user["sub"]（兼容旧格式）
     3. fallback → "anonymous"（未认证请求）
     """
-    # AuthMiddleware 在 request.state 上注入 user_id 和 current_user
+    user_id = "anonymous"
+    user_email = ""
     if hasattr(request.state, "user_id") and request.state.user_id:
-        return str(request.state.user_id)
-    if hasattr(request.state, "current_user") and isinstance(request.state.current_user, dict):
+        user_id = str(request.state.user_id)
+    elif hasattr(request.state, "current_user") and isinstance(request.state.current_user, dict):
         sub = request.state.current_user.get("sub")
         if sub:
-            return str(sub)
-    # 未认证请求：使用 IP 作为标识，避免 "anonymous" 完全无区分度
-    if request.client and request.client.host:
-        return f"anon:{request.client.host}"
-    return "anonymous"
+            user_id = str(sub)
+    if user_id == "anonymous" and request.client and request.client.host:
+        user_id = f"anon:{request.client.host}"
+    if hasattr(request.state, "current_user") and isinstance(request.state.current_user, dict):
+        user_email = request.state.current_user.get("email", "")
+    return user_id, user_email
+
+
+def _resolve_user_id(request: Request) -> str:
+    return _resolve_user_info(request)[0]
 
 
 # 导入日志管理器
 try:
-    from backend.core.logs import save_api_access_log, save_error_log, save_operation_log
+    from backend.core.logs import (
+        save_api_access_log,
+        save_error_log,
+        save_operation_log,
+        save_system_log,
+    )
 
     LOGS_ENABLED = True
 except ImportError:
@@ -101,6 +112,34 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "beef": "牛肉数据",
         }
 
+        # /api/v1/* 路径映射（DDD 模块）
+        self.path_to_module_v1 = {
+            "market-data": "市场数据",
+            "trading": "实盘交易",
+            "business": "业务分析",
+            "customer": "客户分析",
+            "data-center": "数据中心",
+            "crawler": "爬虫管理",
+            "quant-strategy": "量化策略",
+            "quant-analysis": "量化分析",
+            "backtest": "回测管理",
+            "experiment": "实验管理",
+            "workflow": "工作流",
+            "insight": "市场洞察",
+            "sktime": "时序预测",
+            "profit-analysis": "收益分析",
+            "articles": "文章管理",
+            "beef": "牛肉数据",
+            "gateway": "网关管理",
+            "alert": "告警管理",
+            "performance": "绩效分析",
+            "comparison": "对比分析",
+            "report": "报表管理",
+            "llm": "LLM 管理",
+            "notification": "通知管理",
+            "code-generator": "代码生成",
+        }
+
     def should_log(self, path: str) -> bool:
         """判断是否应该记录日志"""
         if not self.enable_logging:
@@ -125,12 +164,15 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         desc = ""
 
         for i, part in enumerate(parts):
-            if part in self.path_to_module:
-                module = self.path_to_module[part]
-                # 尝试提取资源 ID
+            found = False
+            for mapping in (self.path_to_module, self.path_to_module_v1):
+                if part in mapping:
+                    module = mapping[part]
+                    found = True
+                    break
+            if found:
                 if i + 1 < len(parts):
                     resource = parts[i + 1]
-                    # 跳过常见路径片段
                     if resource not in ("list", "detail", "create", "update", "delete", "search", "query"):
                         desc = f"ID: {resource}"
                 break
@@ -228,7 +270,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                             "error_type": type(e).__name__,
                             "error_message": str(e),
                             "request_path": path,
-                            "user_id": _resolve_user_id(request),
+                            "user_id": _resolve_user_info(request)[0],
                         }
                     )
                 except Exception as log_error:
@@ -243,7 +285,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         if should_log:
             try:
                 # 获取用户信息（从 JWT 认证状态）
-                user_id = _resolve_user_id(request)
+                user_id, user_email = _resolve_user_info(request)
                 ip_address = request.client.host if request.client else None
                 user_agent = request.headers.get("User-Agent")
 
@@ -263,6 +305,21 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     }
                 )
 
+                # 记录系统日志（4xx/5xx 错误）
+                if LOGS_ENABLED and status_code >= 400:
+                    _log_level = "error" if status_code >= 500 else "warning"
+                    save_system_log(
+                        {
+                            "log_level": _log_level,
+                            "log_type": "middleware",
+                            "module": "api",
+                            "message": f"{method} {path} → {status_code} ({response_time:.0f}ms)",
+                            "request_id": getattr(request.state, "request_id", None),
+                            "user_id": user_id,
+                            "ip_address": ip_address,
+                        }
+                    )
+
                 # 控制台输出（简化版）
                 status_emoji = "[OK]" if status_code < 400 else "[FAIL]"
                 logger.info(f"{status_emoji} {method} {path} - {status_code} - {response_time:.0f}ms")
@@ -274,13 +331,14 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         if should_log_op and status_code < 400:  # 只记录成功的写操作
             try:
                 operation_module, operation_desc = self._infer_operation_info(path, method)
-                user_id = _resolve_user_id(request)
+                user_id, user_email = _resolve_user_info(request)
                 ip_address = request.client.host if request.client else None
 
                 save_operation_log(
                     {
                         "timestamp": datetime.now().isoformat(),
                         "user_id": user_id,
+                        "user_name": user_email or user_id,
                         "operation_type": self.method_to_operation.get(method, method),
                         "operation_module": operation_module,
                         "operation_desc": operation_desc,

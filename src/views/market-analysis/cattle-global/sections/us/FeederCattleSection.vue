@@ -27,11 +27,11 @@
     <!-- 数据态 -->
     <template v-else>
       <ChartTableCard
-        title="育肥牛拍卖价格（$/cwt，按重量段）"
+        title="育肥牛拍卖价格（美元/百磅，按重量段）"
         :meta="{
           frequency: '周度',
           source: 'USDA AMS MARS',
-          unit: '$/cwt',
+          unit: '美元/百磅',
           updateFrequency: '每周二（周一发布）'
         }"
         :option="chartOption || {}"
@@ -192,7 +192,7 @@
             const name = p.seriesName || ''
             const pt = p.value && typeof p.value === 'object' ? p.value : null
             const rawVal = pt ? pt.value : p.value != null ? p.value : ''
-            const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}/cwt` : rawVal
+            const displayVal = typeof rawVal === 'number' ? `${rawVal.toFixed(2)}美元/百磅` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             if (pt) {
               if (pt.headCount != null && pt.headCount > 0) {
@@ -236,7 +236,7 @@
       },
       yAxis: {
         type: 'value',
-        name: '$/cwt',
+        name: '美元/百磅',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
       ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {}),

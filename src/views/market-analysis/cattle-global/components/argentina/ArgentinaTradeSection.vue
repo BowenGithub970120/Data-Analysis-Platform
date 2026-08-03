@@ -31,18 +31,6 @@
       height="360px"
     />
     <ChartTableCard
-      v-if="comtradeNetTradeOption"
-      title="阿根廷牛肉贸易差额 (净出口)"
-      :meta="{
-        frequency: '年度',
-        source: 'UN Comtrade',
-        unit: 'USD',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      :option="comtradeNetTradeOption"
-      height="360px"
-    />
-    <ChartTableCard
       v-if="b7bOption"
       title="出口价格与出口量"
       :meta="{
@@ -85,15 +73,14 @@
   defineOptions({ name: 'ArgentinaTradeSection' })
 
   import { computed } from 'vue'
-  import type { PricePoint, PriceSeries } from '@/types/cattle-global'
+  import type { PricePoint } from '@/types/cattle-global'
   import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
-    buildMultiLineChart,
-    buildAreaChart,
     buildDualAxisLineChart,
-    buildSimpleLineChart
+    buildSimpleLineChart,
+    buildStackedLineChart
   } from '@/utils/cattle-global/echarts-builder'
 
   const props = defineProps<{
@@ -105,33 +92,20 @@
     'update:open': [v: boolean]
   }>()
 
-  // A3: COMTRADE 出口
+  // A3: COMTRADE 出口（堆积折线图：按品类展示每年出口金额）
   const comtradeExportOption = computed(() => {
     if (!props.data?.comtradeExport.length) return null
-    // 多线折线图：按品类展示每年出口金额（后端数据为各年独立值，非累计值）
-    return buildMultiLineChart(props.data.comtradeExport, '', {
+    return buildStackedLineChart(props.data.comtradeExport, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'
     })
   })
 
-  // A4: COMTRADE 进口
+  // A4: COMTRADE 进口（堆积折线图：按品类展示每年进口金额）
   const comtradeImportOption = computed(() => {
     if (!props.data?.comtradeImport.length) return null
-    // 多线折线图：按品类展示每年进口金额（后端数据为各年独立值，非累计值）
-    return buildMultiLineChart(props.data.comtradeImport, '', {
-      frequency: '年度',
-      source: 'UN Comtrade',
-      unit: 'USD'
-    })
-  })
-
-  // A5: COMTRADE 贸易差额
-  const comtradeNetTradeOption = computed(() => {
-    if (!props.data?.comtradeNetTrade.length || !props.data.comtradeNetTrade[0]?.data.length)
-      return null
-    return buildAreaChart(props.data.comtradeNetTrade[0].data, '', undefined, {
+    return buildStackedLineChart(props.data.comtradeImport, '', {
       frequency: '年度',
       source: 'UN Comtrade',
       unit: 'USD'
@@ -238,7 +212,6 @@
     let n = 0
     if (comtradeExportOption.value) n++
     if (comtradeImportOption.value) n++
-    if (comtradeNetTradeOption.value) n++
     if (b7bOption.value) n++
     if (exportValueOption.value) n++
     if (exportUnitPriceOption.value) n++

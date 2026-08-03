@@ -252,7 +252,7 @@
       },
       yAxis: {
         type: 'value',
-        name: 'PDSI',
+        name: 'PDSI 指数',
         nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
           formatter: '{value}'

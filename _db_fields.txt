@@ -1,0 +1,2298 @@
+
+=== DB: cattle_argentina.db ===
+  TABLE cattle_price:
+    Mes_Año(TEXT)
+    Faena_Total_País_Cabezas(REAL)
+    Hembras(REAL)
+    Producción_en_miles_de_toneladas_res_con_hueso(REAL)
+    Peso_promedio_Res(REAL)
+    Precio_KgVivo_en_Pesos_1(REAL)
+    Precio_KgVivo_en_Pesos_2(REAL)
+    Precio_Kg_Vivo_en_Dólares(REAL)
+    Consumo_Aparente_en_miles_de_toneladas_res_c_hueso(REAL)
+    Consumo_per_Capita_Kg_Hab(REAL)
+    Volumen_en_toneladas_equivalentes_res_con_hueso(REAL)
+    Valor_en_Miles_de_USD(REAL)
+    Precio_USD_toneladas_res_c_hueso(REAL)
+    Mes_Año_zh(TEXT)
+    PER_CAPITA_PROMEDIO_MOVIL_kg_hab_año_zh(TEXT)
+  TABLE cattle_slaughter:
+    Mes_Año(TEXT)
+    Faena_Total_País_Cabezas(REAL)
+    Hembras(REAL)
+    Producción_en_miles_de_toneladas_res_con_hueso(REAL)
+    Peso_promedio_Res(REAL)
+    Precio_KgVivo_en_Pesos_1(REAL)
+    Precio_KgVivo_en_Pesos_2(REAL)
+    Precio_Kg_Vivo_en_Dólares(REAL)
+    Consumo_Aparente_en_miles_de_toneladas_res_c_hueso(REAL)
+    Consumo_per_Capita_Kg_Hab(REAL)
+    Volumen_en_toneladas_equivalentes_res_con_hueso(REAL)
+    Valor_en_Miles_de_USD(REAL)
+    Precio_USD_toneladas_res_c_hueso(REAL)
+    Mes_Año_zh(TEXT)
+    PER_CAPITA_PROMEDIO_MOVIL_kg_hab_año_zh(TEXT)
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE ipcva_avg_weights:
+    Período(TEXT)
+    Novillos(REAL)
+    Novillitos(REAL)
+    Toros(REAL)
+    Vacas(REAL)
+    Vaquillonas(REAL)
+    Terneros(REAL)
+    Terneras(REAL)
+    Peso_Promedio(REAL)
+  TABLE ipcva_consumer_prices:
+    Período(TEXT)
+    Asado(REAL)
+    Paleta(REAL)
+    Carne_picada(REAL)
+    Nalga(REAL)
+    Cuadril(REAL)
+    Bife_angosto(REAL)
+    Hamburguesas(REAL)
+    Pollo_entero(REAL)
+    Bife_Ancho(REAL)
+    Bola_de_Lomo(REAL)
+    Carnaza_Común(REAL)
+    Cuadrada(REAL)
+    Falda(REAL)
+    Hamburguesas_caseras(REAL)
+    Hamburguesas_cong_4u(REAL)
+    Lomo(REAL)
+    Osobuco(REAL)
+    Peceto(REAL)
+    Pechito_de_cerdo(REAL)
+    Picada_Común(REAL)
+    Picada_Especial(REAL)
+    Roast_Beef(REAL)
+    Tapa_de_Nalga(REAL)
+    Vacío(REAL)
+    Colita_de_cuadril(REAL)
+    Matambre(REAL)
+    Tapa_de_asado(REAL)
+    Tortuguita(REAL)
+  TABLE ipcva_consumption:
+    Año(REAL)
+    Enero(REAL)
+    Febrero(REAL)
+    Marzo(REAL)
+    Abril(REAL)
+    Mayo(REAL)
+    Junio(REAL)
+    Julio(REAL)
+    Agosto(REAL)
+    Septiembre(REAL)
+    Octubre(REAL)
+    Noviembre(REAL)
+    Diciembre(REAL)
+    Promedio(REAL)
+  TABLE ipcva_precios_gancho:
+    date(TEXT)
+    Expor_480(REAL)
+    Consumo_420_440(REAL)
+    Especial_a_buena(REAL)
+    Manufactura(REAL)
+    period_norm(TEXT)
+  TABLE ipcva_precios_pie:
+    date(TEXT)
+    390_430(REAL)
+    431_460(REAL)
+    461_490(REAL)
+    491_520(REAL)
+    520(REAL)
+    Novillo_de_Exportación(REAL)
+    Especiales(REAL)
+    period_norm(TEXT)
+  TABLE ipcva_production:
+    Periodo(TEXT)
+    Novillos(REAL)
+    Novillitos(REAL)
+    Toros(REAL)
+    Vacas(REAL)
+    Vaquillonas(REAL)
+    Terneros(REAL)
+    Terneras(REAL)
+    Sin_Clasificar(REAL)
+    Total_MensualTN_res_c_hueso(REAL)
+    TN_res_c_huesoacum_anual(REAL)
+    Mes_Anterior(REAL)
+    Año_Anterior(REAL)
+    Novillos_pct(REAL)
+    Novillitos_pct(REAL)
+    Toros_pct(REAL)
+    Vacas_pct(REAL)
+    Vaquillonas_pct(REAL)
+    Terneros_pct(REAL)
+    Terneras_pct(REAL)
+    Sin_Clasificar_pct(REAL)
+  TABLE mag_analitico_precios:
+    categoría(TEXT)
+    raza(TEXT)
+    cotas(TEXT)
+    precio(REAL)
+    cabezas(REAL)
+    kgs(REAL)
+    prom(REAL)
+    cab(REAL)
+    cab_acum(REAL)
+    fecha(TEXT)
+  TABLE mag_arrendamientos:
+    fecha(TEXT)
+    cab_ingresadas(REAL)
+    importe(REAL)
+    índice_arrendamiento(REAL)
+  TABLE mag_entrada_consignatario:
+    fecha(TEXT)
+    consignatario_code(TEXT)
+    consignatario_name(TEXT)
+    en_pie(REAL)
+    muertos(REAL)
+    caidos(REAL)
+    total(REAL)
+  TABLE mag_entrada_provincia:
+    provincia(TEXT)
+    en_pie(REAL)
+    muertos(REAL)
+    caidos(REAL)
+    total(REAL)
+    porcentaje(REAL)
+    fecha(TEXT)
+  TABLE mag_igmag:
+    fecha(TEXT)
+    cab_ingresadas(REAL)
+    importe(REAL)
+    i_g_m_a_g(REAL)
+  TABLE mag_movimientos:
+    col(REAL)
+    en_pie(REAL)
+    muertos(REAL)
+    caídos(REAL)
+    fecha(TEXT)
+  TABLE mag_novillitos_401:
+    fecha(TEXT)
+    fecha_p_r_e_c_i_o_s_máximo(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_mínimo(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_med(REAL)
+    p_r_e_c_i_o_s_total_cabezas(REAL)
+    total_total_kgs(REAL)
+    total_kgs_cab(REAL)
+    kgs_total_importe(REAL)
+  TABLE mag_precios_categoria:
+    categoría(TEXT)
+    precios_mínimo(REAL)
+    precios_máximo(REAL)
+    precios_promedio(REAL)
+    precios_mediana(REAL)
+    totales_cabezas(REAL)
+    totales_importe(REAL)
+    totales_kgs(REAL)
+    prom_kgs(REAL)
+    fecha(TEXT)
+  TABLE mag_precios_ruca:
+    categoria(TEXT)
+    precios_mínimo(REAL)
+    precios_máximo(REAL)
+    precios_promedio(REAL)
+    precios_mediana(REAL)
+    totales_cabezas(REAL)
+    totales_importe(REAL)
+    totales_kgs(REAL)
+    prom_kgs(REAL)
+    fecha(TEXT)
+  TABLE mag_resumen_precios:
+    categoría(TEXT)
+    categoría_raza(TEXT)
+    raza_cotas(TEXT)
+    cotas_p_r_e_c_i_o_s_máximo(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_mínimo(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom(REAL)
+    p_r_e_c_i_o_s_p_r_e_c_i_o_s_med(REAL)
+    p_r_e_c_i_o_s_total_cabezas(REAL)
+    total_total_kgs(REAL)
+    total_kgs_cab(REAL)
+    kgs_total_importe(REAL)
+    fecha(TEXT)
+  TABLE mag_totales_cabezas:
+    fecha(TEXT)
+    cab_ingresadas(REAL)
+    importe(REAL)
+    i_n_m_a_g(REAL)
+  TABLE magyp_cattle_price:
+    period(TEXT)
+    year(INT)
+    month(INT)
+    Mes/Año(TEXT)
+    TERNERO / Precio (KgVivo en Pesos)(TEXT)
+    LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)(TEXT)
+    NOVILLOS / Precio (KgVivo en Pesos)(TEXT)
+    NOVILLOS / Precio (Kg Vivo en Dólares)(TEXT)
+    MINORISTA / Precio integrado 4 cortes INDEC [$/Kg](TEXT)
+  TABLE magyp_cattle_slaughter:
+    period(TEXT)
+    year(INT)
+    month(INT)
+    Mes/Año(TEXT)
+    TRANSFORMACIÓN / Faena Total País (Cabezas)(TEXT)
+    TRANSFORMACIÓN / % Hembras(TEXT)
+    TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)(TEXT)
+    TRANSFORMACIÓN / Peso promedio Res(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / Vacas(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / MEJ(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / Novillitos(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / Novillos(TEXT)
+    CLASIFICACIÓN POR SEXO Y EDAD / Toros(TEXT)
+  TABLE magyp_industry_indicators:
+    period(TEXT)
+    year(INT)
+    month(INT)
+    Mes/Año(TEXT)
+    TRANSFORMACIÓN / Faena Total País (Cabezas)(TEXT)
+    TRANSFORMACIÓN / % Hembras(TEXT)
+    TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)(TEXT)
+    TRANSFORMACIÓN / Peso promedio Res(TEXT)
+    TERNERO 160-180 / Precio (KgVivo en Pesos)(TEXT)
+    LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)(TEXT)
+    NOVILLOS / Precio (KgVivo en Pesos)(TEXT)
+    NOVILLOS / Precio (Kg Vivo en Dólares)(TEXT)
+    MINORISTA / Precio integrado 4 cortes INDEC [$/Kg](TEXT)
+    MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)(TEXT)
+    MERCADO INTERNO / Consumo per Capita (Kg./Hab.)(TEXT)
+    MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL
+[kg./hab./año](TEXT)
+    EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)(TEXT)
+    EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)(TEXT)
+    EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)(TEXT)
+  TABLE magyp_international_price:
+    period(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    Mes y año(TEXT)
+    EE.UU / Novillo Choice(TEXT)
+    EE.UU / Vaquillona Choice(TEXT)
+    Canadá / Novillo(TEXT)
+    Canadá / Vaquillona(TEXT)
+    Australia / Novillo (1)(TEXT)
+    Australia / Novillo (2)(TEXT)
+  TABLE magyp_mercosur_price:
+    period(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    Mes y año(TEXT)
+    Argentina(TEXT)
+    Brasil - SP (San Pablo)(TEXT)
+    Brasil - MT (Rondonópolis)(TEXT)
+    Brasil - MS (Três Lagoas)(TEXT)
+    Uruguay(TEXT)
+    Paraguay(TEXT)
+  TABLE magyp_monthly_summary:
+    period(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    Periodo(TEXT)
+    Periodo_2_es(TEXT)
+    Periodo_2_zh(TEXT)
+    IGMAG(TEXT)
+    Novillos(TEXT)
+    Novillitos(TEXT)
+    Vacas(TEXT)
+    Vaquillonas(TEXT)
+    Terneros(TEXT)
+    Terneras(TEXT)
+    Toros(TEXT)
+    MEJ(TEXT)
+  TABLE monthly_summary:
+    Mes_Año(TEXT)
+    Faena_Total_País_Cabezas(REAL)
+    Hembras(REAL)
+    Producción_en_miles_de_toneladas_res_con_hueso(REAL)
+    Peso_promedio_Res(REAL)
+    Precio_KgVivo_en_Pesos_1(REAL)
+    Precio_KgVivo_en_Pesos_2(REAL)
+    Precio_Kg_Vivo_en_Dólares(REAL)
+    Consumo_Aparente_en_miles_de_toneladas_res_c_hueso(REAL)
+    Consumo_per_Capita_Kg_Hab(REAL)
+    Volumen_en_toneladas_equivalentes_res_con_hueso(REAL)
+    Valor_en_Miles_de_USD(REAL)
+    Precio_USD_toneladas_res_c_hueso(REAL)
+    Mes_Año_zh(TEXT)
+    PER_CAPITA_PROMEDIO_MOVIL_kg_hab_año_zh(TEXT)
+  [ROWS: cattle_price = 0]
+  [ROWS: cattle_slaughter = 0]
+  [ROWS: crawl_checkpoint = 23]
+  [ROWS: fetch_state = 29]
+  [ROWS: ipcva_avg_weights = 311]
+  [ROWS: ipcva_consumer_prices = 436]
+  [ROWS: ipcva_consumption = 67]
+  [ROWS: ipcva_precios_gancho = 1116]
+  [ROWS: ipcva_precios_pie = 1116]
+  [ROWS: ipcva_production = 311]
+  [ROWS: mag_analitico_precios = 371928]
+  [ROWS: mag_arrendamientos = 1222]
+  [ROWS: mag_entrada_consignatario = 29348]
+  [ROWS: mag_entrada_provincia = 9489]
+  [ROWS: mag_igmag = 1223]
+  [ROWS: mag_movimientos = 4933]
+  [ROWS: mag_novillitos_401 = 745]
+  [ROWS: mag_precios_categoria = 27565]
+  [ROWS: mag_precios_ruca = 28308]
+  [ROWS: mag_resumen_precios = 4813]
+  [ROWS: mag_totales_cabezas = 1223]
+  [ROWS: magyp_cattle_price = 89]
+  [ROWS: magyp_cattle_slaughter = 86]
+  [ROWS: magyp_industry_indicators = 437]
+  [ROWS: magyp_international_price = 140]
+  [ROWS: magyp_mercosur_price = 139]
+  [ROWS: magyp_monthly_summary = 126]
+  [ROWS: monthly_summary = 0]
+
+=== DB: cattle_australia.db ===
+  TABLE aus_export_price_idx:
+    measure(TEXT)
+    index(TEXT)
+    freq(TEXT)
+    period(TEXT)
+    value(REAL)
+    unit(TEXT)
+    index_desc(TEXT)
+    period_norm(TEXT)
+  TABLE aus_meat_prod_v2:
+    lstock_meat(TEXT)
+    state(TEXT)
+    tsest(TEXT)
+    freq(TEXT)
+    period(TEXT)
+    value(REAL)
+    unit(TEXT)
+    period_norm(TEXT)
+  TABLE aus_slaughter_v2:
+    lstock_slaught(TEXT)
+    state(TEXT)
+    tsest(TEXT)
+    freq(TEXT)
+    period(TEXT)
+    value(REAL)
+    unit(TEXT)
+    period_norm(TEXT)
+  TABLE indicators:
+    indicator_id(REAL)
+    indicator_desc(TEXT)
+    species_id(TEXT)
+    indicator_units(TEXT)
+  TABLE mla_saleyard_prices:
+    date(TEXT)
+    saleyard_id(TEXT)
+    saleyard_name(TEXT)
+    category(TEXT)
+    species(TEXT)
+    indicator_desc(TEXT)
+    price_cents_per_kg(REAL)
+    price_dollars_per_head(REAL)
+    head_count(INTEGER)
+    avg_weight_kg(REAL)
+  TABLE report4_saleyard_arrivals:
+    result_date(TEXT)
+    category_desc(TEXT)
+    state_id(TEXT)
+    saleyard_id(TEXT)
+    tranx_type_id(TEXT)
+    head_count(REAL)
+  TABLE report7_global_prices:
+    indicator_date(TEXT)
+    species_id(TEXT)
+    country_code(TEXT)
+    indicator_desc(TEXT)
+    indicator_units(TEXT)
+    indicator_value(TEXT)
+    currency_code(TEXT)
+  TABLE report8_us_domestic:
+    indicator_name(TEXT)
+    indicator_date(TEXT)
+    indicator_units(TEXT)
+    indicator_value(TEXT)
+  TABLE report9_us_import:
+    indicator_name(TEXT)
+    indicator_date(TEXT)
+    indicator_units(TEXT)
+    indicator_value(TEXT)
+  TABLE reports_index:
+    name(TEXT)
+  TABLE saleyards:
+    saleyard_id(TEXT)
+    saleyard_desc(TEXT)
+    state_id(TEXT)
+    nrmr_desc(TEXT)
+  [ROWS: aus_export_price_idx = 1748]
+  [ROWS: aus_meat_prod_v2 = 30778]
+  [ROWS: aus_slaughter_v2 = 35027]
+  [ROWS: fetch_state = 8]
+  [ROWS: fetch_state_v1_backup = 20]
+  [ROWS: fetch_state_v2 = 46]
+  [ROWS: indicators = 0]
+  [ROWS: mla_saleyard_prices = 0]
+  [ROWS: report4_saleyard_arrivals = 6700]
+  [ROWS: report7_global_prices = 46]
+  [ROWS: report8_us_domestic = 12]
+  [ROWS: report9_us_import = 3445]
+  [ROWS: reports_index = 0]
+  [ROWS: saleyards = 0]
+
+=== DB: cattle_brazil.db ===
+  TABLE b3_bgi_futures:
+    refdate(TEXT)
+    symbol(TEXT)
+    open(REAL)
+    high(REAL)
+    low(REAL)
+    close(REAL)
+    volume(REAL)
+    traded_contracts(INTEGER)
+    open_interest(INTEGER)
+    settlement_price(REAL)
+    previous_settlement(REAL)
+  TABLE cepea_precos:
+    indicador(TEXT)
+    data(TEXT)
+    brl_arroba(REAL)
+    usd_arroba(REAL)
+    brl_cabeca(REAL)
+    peso_kg(REAL)
+  TABLE ibge_slaughter_monthly:
+    territory(TEXT)
+    period(TEXT)
+    variable(TEXT)
+    herd_type(TEXT)
+    inspection_type(TEXT)
+    value(REAL)
+    unit(TEXT)
+    species(TEXT)
+    period_norm(TEXT)
+  TABLE ibge_slaughter_state:
+    uf(TEXT)
+    variavel(TEXT)
+    trimestre(TEXT)
+    tipo_rebanho(TEXT)
+    tipo_inspecao(TEXT)
+    referencia_temporal(TEXT)
+    unidade(TEXT)
+    valor(REAL)
+  TABLE ipea_abate12_abpebo12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abpebv12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abpeno12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abpeva12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abqubo12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abqubv12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abquno12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_abate12_abquva12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_deral12_prbgo12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE ipea_ifs12_beefb12:
+    refdate(TEXT)
+    value(REAL)
+  TABLE secex_trade:
+    ncm(TEXT)
+    hs6(TEXT)
+    state_es(TEXT)
+    transport_es(TEXT)
+    customs_office_es(TEXT)
+    country_es(TEXT)
+    flow_es(TEXT)
+    flow_zh(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    period(TEXT)
+    value_usd(REAL)
+    weight_kg(REAL)
+    qty_stat(REAL)
+    freight_usd(REAL)
+    insurance_usd(REAL)
+  [ROWS: b3_bgi_futures = 11954]
+  [ROWS: cepea_precos = 88411]
+  [ROWS: fetch_state = 2726]
+  [ROWS: ibge_slaughter_monthly = 2046]
+  [ROWS: ibge_slaughter_state = 48570]
+  [ROWS: ipea_abate12_abpebo12 = 615]
+  [ROWS: ipea_abate12_abpebv12 = 615]
+  [ROWS: ipea_abate12_abpeno12 = 351]
+  [ROWS: ipea_abate12_abpeva12 = 615]
+  [ROWS: ipea_abate12_abqubo12 = 615]
+  [ROWS: ipea_abate12_abqubv12 = 615]
+  [ROWS: ipea_abate12_abquno12 = 351]
+  [ROWS: ipea_abate12_abquva12 = 615]
+  [ROWS: ipea_deral12_prbgo12 = 438]
+  [ROWS: ipea_ifs12_beefb12 = 833]
+  [ROWS: secex_trade = 204515]
+
+=== DB: cattle_canada.db ===
+  TABLE canada_federal_slaughter_monthly:
+    month(TEXT)
+    commodity_en(TEXT)
+    category_en(TEXT)
+    head_count(INTEGER)
+    week_count(INTEGER)
+  TABLE canada_federal_slaughter_weekly:
+    end_dt(TEXT)
+    commodity_en(TEXT)
+    commodity_fr(TEXT)
+    category_en(TEXT)
+    category_fr(TEXT)
+    head_count(INTEGER)
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE statcan_cattle_inventory:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Livestock(TEXT)
+    Survey_date(TEXT)
+    Farm_type(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_cattle_supply_disp:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Supply_and_disposition_of_cattle(TEXT)
+    Survey_date(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_crop_acreage:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Harvest_disposition(TEXT)
+    Type_of_crop(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_farm_product_prices:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Farm_products(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_hog_carcass_grades:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Livestock(TEXT)
+    Survey_date(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_hog_stats:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Livestock(TEXT)
+    Survey_date(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_livestock_value_per_head:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Livestock(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_seed_crush:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Process(TEXT)
+    Commodity(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  TABLE statcan_sheep_supply_disp:
+    REF_DATE(TEXT)
+    GEO(TEXT)
+    DGUID(TEXT)
+    Livestock(TEXT)
+    Survey_date(TEXT)
+    UOM(TEXT)
+    UOM_ID(TEXT)
+    SCALAR_FACTOR(TEXT)
+    SCALAR_ID(TEXT)
+    STATUS(TEXT)
+    SYMBOL(TEXT)
+    TERMINATED(TEXT)
+    DECIMALS(TEXT)
+    value(REAL)
+  [ROWS: canada_federal_slaughter_monthly = 2130]
+  [ROWS: canada_federal_slaughter_weekly = 9246]
+  [ROWS: crawl_checkpoint = 11]
+  [ROWS: fetch_state = 12]
+  [ROWS: statcan_cattle_inventory = 23645]
+  [ROWS: statcan_cattle_supply_disp = 1456]
+  [ROWS: statcan_crop_acreage = 4041]
+  [ROWS: statcan_farm_product_prices = 30961]
+  [ROWS: statcan_hog_carcass_grades = 333]
+  [ROWS: statcan_hog_stats = 5291]
+  [ROWS: statcan_livestock_value_per_head = 880]
+  [ROWS: statcan_seed_crush = 108]
+  [ROWS: statcan_sheep_supply_disp = 399]
+
+=== DB: cattle_climate.db ===
+  TABLE amo:
+    year(REAL)
+    month(REAL)
+    value(REAL)
+  TABLE ao_aao:
+    year(INTEGER)
+    month(INTEGER)
+    ao(REAL)
+    aao(REAL)
+  TABLE atl_sst:
+    year(INTEGER)
+    month(INTEGER)
+    natl_anom(REAL)
+    natl(REAL)
+    satl_anom(REAL)
+    satl(REAL)
+    trop_anom(REAL)
+    trop(REAL)
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE ea_wr:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE gee_ndvi:
+    region(TEXT)
+    date(TEXT)
+    ndvi(REAL)
+    evi(REAL)
+    soil_moisture(REAL)
+    evapotranspiration(REAL)
+    temperature(REAL)
+    precipitation(REAL)
+    ndvi_anomaly(REAL)
+  TABLE grace_tws:
+    region(TEXT)
+    date(TEXT)
+    tws_anomaly_cm(REAL)
+    uncertainty_cm(REAL)
+  TABLE grain_futures:
+    date(TEXT)
+    symbol(TEXT)
+    symbol_name(TEXT)
+    open(REAL)
+    high(REAL)
+    low(REAL)
+    close(REAL)
+    volume(REAL)
+  TABLE iod:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+    _wtio(REAL)
+    _setio(REAL)
+  TABLE iod_weekly:
+    year(REAL)
+    month(REAL)
+    day(REAL)
+    week_start(TEXT)
+    week_end(TEXT)
+    value(REAL)
+  TABLE mei:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE mjo_vp200:
+    year(INTEGER)
+    month(INTEGER)
+    day(INTEGER)
+    idx20e(REAL)
+    idx70e(REAL)
+    idx80e(REAL)
+    idx100e(REAL)
+    idx120e(REAL)
+    idx140e(REAL)
+    idx160e(REAL)
+    idx120w(REAL)
+    idx40w(REAL)
+    idx10w(REAL)
+  TABLE nao:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE nasa_gistemp:
+    year(INTEGER)
+    jan(REAL)
+    feb(REAL)
+    mar(REAL)
+    apr(REAL)
+    may(REAL)
+    jun(REAL)
+    jul(REAL)
+    aug(REAL)
+    sep(REAL)
+    oct(REAL)
+    nov(REAL)
+    dec(REAL)
+    annual_jd(REAL)
+    annual_dn(REAL)
+  TABLE nino34_bom:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE nino_sst:
+    year(INTEGER)
+    month(INTEGER)
+    nino12_anom(REAL)
+    nino12(REAL)
+    nino3_anom(REAL)
+    nino3(REAL)
+    nino34_anom(REAL)
+    nino34(REAL)
+    nino4_anom(REAL)
+    nino4(REAL)
+  TABLE nino_weekly:
+    year(INTEGER)
+    month(INTEGER)
+    day(INTEGER)
+    nino12(REAL)
+    nino12_anom(REAL)
+    nino3(REAL)
+    nino3_anom(REAL)
+    nino34(REAL)
+    nino34_anom(REAL)
+    nino4(REAL)
+    nino4_anom(REAL)
+  TABLE olr:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE omi_daily:
+    year(REAL)
+    month(REAL)
+    day(REAL)
+    omi1(REAL)
+    omi2(REAL)
+    amplitude(REAL)
+  TABLE oni:
+    season(TEXT)
+    year(REAL)
+    total(REAL)
+    anom(REAL)
+  TABLE pac_warmpool:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE pasture_drought_index:
+    region(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    precip_anomaly(REAL)
+    temp_anomaly(REAL)
+    drought_score(REAL)
+  TABLE pasture_ndvi:
+    region(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    soil_moisture(REAL)
+    evapotranspiration(REAL)
+    temp(REAL)
+  TABLE pasture_spei:
+    region(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    spei(REAL)
+    pet(REAL)
+    water_balance(REAL)
+  TABLE pasture_weather_125:
+    point_id(TEXT)
+    region(TEXT)
+    lat(REAL)
+    lon(REAL)
+    date(TEXT)
+    temp_mean(REAL)
+    temp_max(REAL)
+    temp_min(REAL)
+    precip_sum(REAL)
+    humidity_mean(REAL)
+    wind_speed(REAL)
+    thi(REAL)
+  TABLE pasture_weather_daily:
+    region(TEXT)
+    date(TEXT)
+    temp_mean(REAL)
+    precip_sum(REAL)
+    humidity_mean(REAL)
+  TABLE pasture_weather_monthly:
+    region(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    temp_mean(REAL)
+    precip_sum(REAL)
+    humidity_mean(REAL)
+    thi_days_gt72(INTEGER)
+  TABLE pdo:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE qbo:
+    year(INTEGER)
+    month(INTEGER)
+    qbo_30(REAL)
+    qbo_50(REAL)
+  TABLE roni:
+    season(TEXT)
+    year(REAL)
+    anom(REAL)
+  TABLE soi:
+    year(INTEGER)
+    month(INTEGER)
+    soi(REAL)
+    soi_3m(REAL)
+  TABLE teleconn:
+    year(INTEGER)
+    month(INTEGER)
+    pna(REAL)
+    wp(REAL)
+    epnp(REAL)
+  TABLE tna_tsa:
+    year(INTEGER)
+    month(INTEGER)
+    tna(REAL)
+    tsa(REAL)
+  TABLE tni:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  TABLE us_pdsi_state:
+    state_code(TEXT)
+    state_name(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    pdsi(REAL)
+  TABLE wasde_data:
+    date(TEXT)
+    commodity(TEXT)
+    region(TEXT)
+    metric(TEXT)
+    value(REAL)
+    unit(TEXT)
+  TABLE wb_pink_sheet:
+    date(TEXT)
+    commodity_code(TEXT)
+    commodity_name(TEXT)
+    value(REAL)
+    unit(TEXT)
+  TABLE whwp:
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+  [ROWS: amo = 2070]
+  [ROWS: ao_aao = 918]
+  [ROWS: atl_sst = 534]
+  [ROWS: crawl_checkpoint = 30]
+  [ROWS: ea_wr = 918]
+  [ROWS: fetch_state = 35]
+  [ROWS: gee_ndvi = 14704]
+  [ROWS: grace_tws = 4472]
+  [ROWS: grain_futures = 18059]
+  [ROWS: iod = 918]
+  [ROWS: iod_weekly = 937]
+  [ROWS: mei = 570]
+  [ROWS: mjo_vp200 = 3538]
+  [ROWS: nao = 918]
+  [ROWS: nasa_gistemp = 66951]
+  [ROWS: nino34_bom = 918]
+  [ROWS: nino_sst = 534]
+  [ROWS: nino_weekly = 2343]
+  [ROWS: olr = 615]
+  [ROWS: omi_daily = 12959]
+  [ROWS: oni = 917]
+  [ROWS: pac_warmpool = 930]
+  [ROWS: pasture_drought_index = 4472]
+  [ROWS: pasture_ndvi = 4320]
+  [ROWS: pasture_spei = 4480]
+  [ROWS: pasture_weather_125 = 68939]
+  [ROWS: pasture_weather_daily = 136128]
+  [ROWS: pasture_weather_monthly = 4480]
+  [ROWS: pdo = 2070]
+  [ROWS: qbo = 937]
+  [ROWS: roni = 917]
+  [ROWS: soi = 906]
+  [ROWS: teleconn = 918]
+  [ROWS: tna_tsa = 941]
+  [ROWS: tni = 939]
+  [ROWS: us_pdsi_state = 23670]
+  [ROWS: wasde_data = 30888]
+  [ROWS: wb_pink_sheet = 4704]
+  [ROWS: whwp = 941]
+
+=== DB: cattle_comtrade.db ===
+  TABLE comtrade_trade:
+    reporter_code(INTEGER)
+    reporter_name(TEXT)
+    year(INTEGER)
+    hs_code(TEXT)
+    hs_name(TEXT)
+    flow(TEXT)
+    qty_kg(REAL)
+    value_usd(REAL)
+  TABLE comtrade_trade_by_partner:
+    reporter_code(INTEGER)
+    reporter_name(TEXT)
+    year(INTEGER)
+    hs_code(TEXT)
+    hs_name(TEXT)
+    flow(TEXT)
+    partner_code(INTEGER)
+    partner_iso(TEXT)
+    partner_desc(TEXT)
+    partner_name_en(TEXT)
+    partner_name_cn(TEXT)
+    qty_kg(REAL)
+    value_usd(REAL)
+  [ROWS: comtrade_trade = 4845]
+  [ROWS: comtrade_trade_by_partner = 8626]
+  [ROWS: fetch_state = 6133]
+
+=== DB: cattle_europe.db ===
+  TABLE agridata_beef_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_category(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+    week_number(INTEGER)
+  TABLE agridata_cereal_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+    market_name(TEXT)
+    stage_name(TEXT)
+    week_number(INTEGER)
+  TABLE agridata_dairy_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+  TABLE agridata_pigmeat_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_category(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+  TABLE agridata_raw_milk_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+  TABLE agridata_sheep_prices:
+    member_state_code(TEXT)
+    member_state_name(TEXT)
+    product_category(TEXT)
+    product_name(TEXT)
+    begin_date(TEXT)
+    end_date(TEXT)
+    price(REAL)
+    price_currency(TEXT)
+    price_unit(TEXT)
+  TABLE comext_beef_trade:
+    product(TEXT)
+    flow(TEXT)
+    time(TEXT)
+    value(TEXT)
+    unit(TEXT)
+    reporter(TEXT)
+    partner(REAL)
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE euro_cattle_herds_v2:
+    year(INTEGER)
+    animals(TEXT)
+    geo(TEXT)
+    value(REAL)
+    unit(TEXT)
+  TABLE euro_crop_price:
+    crop_item_es(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    period(TEXT)
+    value(REAL)
+  TABLE euro_fatprot:
+    prodmilk_es(TEXT)
+    prodmilk_zh(TEXT)
+    milkitem_es(TEXT)
+    geo_es(TEXT)
+    year(INTEGER)
+    value(REAL)
+  TABLE euro_meat_balance:
+    meat_item_es(TEXT)
+    balance_item_es(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    year(INTEGER)
+    period(TEXT)
+    value(REAL)
+  TABLE euro_meat_prod:
+    meat_es(TEXT)
+    meat_zh(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    geo_zh(TEXT)
+    period(TEXT)
+    year(INTEGER)
+    value(REAL)
+  TABLE euro_milk:
+    milkitem_es(TEXT)
+    dairyprod_es(TEXT)
+    dairyprod_zh(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    geo_zh(TEXT)
+    year(INTEGER)
+    value(REAL)
+  TABLE euro_milk_price:
+    milkitem_es(TEXT)
+    dairyprod_es(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    period(TEXT)
+    value(REAL)
+  TABLE euro_pig_herds:
+    freq(TEXT)
+    unit(TEXT)
+    animals(TEXT)
+    month(TEXT)
+    geo(TEXT)
+    value(REAL)
+  TABLE euro_price_idx:
+    price_item_es(TEXT)
+    price_adj(TEXT)
+    unit(TEXT)
+    geo_es(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    period(TEXT)
+    value(REAL)
+  TABLE euro_slaughter:
+    animals_es(TEXT)
+    animals_zh(TEXT)
+    geo_es(TEXT)
+    geo_zh(TEXT)
+    month_period(TEXT)
+    year(INTEGER)
+    value(REAL)
+  [ROWS: agridata_beef_prices = 132752]
+  [ROWS: agridata_cereal_prices = 182858]
+  [ROWS: agridata_dairy_prices = 69209]
+  [ROWS: agridata_pigmeat_prices = 24532]
+  [ROWS: agridata_raw_milk_prices = 7039]
+  [ROWS: agridata_sheep_prices = 18319]
+  [ROWS: comext_beef_trade = 1992]
+  [ROWS: crawl_checkpoint = 8]
+  [ROWS: euro_cattle_herds_v2 = 38655]
+  [ROWS: euro_crop_price = 36653]
+  [ROWS: euro_fatprot = 2144]
+  [ROWS: euro_meat_balance = 4275]
+  [ROWS: euro_meat_prod = 515337]
+  [ROWS: euro_milk = 18840]
+  [ROWS: euro_milk_price = 11590]
+  [ROWS: euro_pig_herds = 34339]
+  [ROWS: euro_price_idx = 27150]
+  [ROWS: euro_slaughter = 88999]
+  [ROWS: fetch_state = 16]
+
+=== DB: cattle_fao.db ===
+  TABLE fao_prices:
+    area(TEXT)
+    item(TEXT)
+    element(TEXT)
+    unit(TEXT)
+    year(TEXT)
+    value(TEXT)
+  TABLE fao_production_crops_livestock_e_areacodes:
+    area_code(TEXT)
+    m49_code(TEXT)
+    area(TEXT)
+  TABLE fao_production_crops_livestock_e_elements:
+    element_code(TEXT)
+    element(TEXT)
+  TABLE fao_production_crops_livestock_e_flags:
+    flag(TEXT)
+    description(TEXT)
+  TABLE fao_production_crops_livestock_e_itemcodes:
+    item_code(TEXT)
+    cpc_code(TEXT)
+    item(TEXT)
+  [ROWS: fao_prices = 75509]
+  [ROWS: fao_production_crops_livestock_e_areacodes = 244]
+  [ROWS: fao_production_crops_livestock_e_elements = 20]
+  [ROWS: fao_production_crops_livestock_e_flags = 5]
+  [ROWS: fao_production_crops_livestock_e_itemcodes = 312]
+  [ROWS: fetch_state = 5]
+
+=== DB: cattle_global.db ===
+  TABLE imf_weo:
+    year(INTEGER)
+    country_code(TEXT)
+    country_name(TEXT)
+    indicator_code(TEXT)
+    indicator_name(TEXT)
+    value(REAL)
+  TABLE oecd_meat_consumption:
+    country_code(TEXT)
+    country_name(TEXT)
+    year(INTEGER)
+    value(REAL)
+    is_forecast(INTEGER)
+  [ROWS: imf_weo = 480]
+  [ROWS: oecd_meat_consumption = 240]
+
+=== DB: cattle_japan.db ===
+  TABLE japan_estat_inventory:
+    date(TEXT)
+    area(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+  TABLE japan_estat_price:
+    date(TEXT)
+    area(TEXT)
+    category(TEXT)
+    price_jpy_per_kg(REAL)
+    price_jpy_per_head(REAL)
+  TABLE japan_estat_production:
+    date(TEXT)
+    area(TEXT)
+    category(TEXT)
+    production_kg(REAL)
+    head_count(INTEGER)
+  TABLE japan_estat_slaughter:
+    date(TEXT)
+    area(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    carcass_weight_kg(REAL)
+  TABLE japan_estat_trade:
+    date(TEXT)
+    flow(TEXT)
+    partner(TEXT)
+    product(TEXT)
+    quantity_kg(REAL)
+    value_jpy(REAL)
+  TABLE japan_imports:
+    date(TEXT)
+    origin(TEXT)
+    product(TEXT)
+    value_jpy(REAL)
+    quantity_kg(REAL)
+  TABLE japan_production:
+    date(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    carcass_weight_kg(REAL)
+    price_jpy_per_kg(REAL)
+  [ROWS: japan_estat_inventory = 1046]
+  [ROWS: japan_estat_price = 369]
+  [ROWS: japan_estat_production = 22874]
+  [ROWS: japan_estat_slaughter = 22874]
+  [ROWS: japan_estat_trade = 25]
+  [ROWS: japan_imports = 106]
+  [ROWS: japan_production = 96]
+
+=== DB: cattle_korea.db ===
+  TABLE korea_hanwoo:
+    date(TEXT)
+    category(TEXT)
+    grade(TEXT)
+    head_count(INTEGER)
+    price_krw_per_kg(REAL)
+    carcass_weight_kg(REAL)
+  TABLE korea_imports:
+    date(TEXT)
+    origin(TEXT)
+    product(TEXT)
+    value_usd(REAL)
+    quantity_kg(REAL)
+  [ROWS: korea_hanwoo = 96]
+  [ROWS: korea_imports = 105]
+
+=== DB: cattle_mexico.db ===
+  TABLE mexico_exports:
+    date(TEXT)
+    destination(TEXT)
+    product(TEXT)
+    value_usd(REAL)
+    quantity_kg(REAL)
+  TABLE mexico_slaughter:
+    date(TEXT)
+    state(TEXT)
+    species(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    carcass_weight_kg(REAL)
+    unit(TEXT)
+  [ROWS: mexico_exports = 103]
+  [ROWS: mexico_slaughter = 96]
+
+=== DB: cattle_mla.db ===
+  TABLE fetch_state_v1_backup:
+    year(INTEGER)
+  TABLE indicators:
+    indicator_id(REAL)
+    indicator_desc(TEXT)
+    species_id(TEXT)
+    indicator_units(TEXT)
+  TABLE mla_indicators:
+    indicator_id(INTEGER)
+    indicator_desc(TEXT)
+    species_id(TEXT)
+    indicator_units(TEXT)
+  TABLE mla_report10_nlrs_slaughter:
+    result_date(TEXT)
+    contributor_state_id(TEXT)
+    species_id(TEXT)
+    slaughter_count(INTEGER)
+  TABLE mla_report1_exports:
+    result_date(TEXT)
+    country_desc(TEXT)
+    meat_type_group_desc(TEXT)
+    weight_amt(REAL)
+  TABLE mla_report3_slaughter_prod:
+    report_date(TEXT)
+    report_type(TEXT)
+    category(TEXT)
+    location_id(TEXT)
+    unit_of_measure(TEXT)
+    value_amt(REAL)
+  TABLE mla_report4_yardings:
+    report_date(TEXT)
+    category_desc(TEXT)
+    state_id(TEXT)
+    saleyard_id(TEXT)
+    tranx_type_id(TEXT)
+    head_count(INTEGER)
+  TABLE mla_report5_indicators_by_indicator:
+    calendar_date(TEXT)
+    species_id(TEXT)
+    indicator_id(INTEGER)
+    indicator_desc(TEXT)
+    indicator_units(TEXT)
+    head_count(TEXT)
+    indicator_value(REAL)
+  TABLE mla_report6_indicators_by_saleyard:
+    calendar_date(TEXT)
+    species_id(TEXT)
+    saleyard_id(TEXT)
+    indicator_id(INTEGER)
+    indicator_desc(TEXT)
+    indicator_units(TEXT)
+    head_count(INTEGER)
+    indicator_value(REAL)
+  TABLE mla_report7_global_cattle:
+    indicator_date(TEXT)
+    species_id(TEXT)
+    country_code(TEXT)
+    indicator_desc(TEXT)
+    indicator_units(TEXT)
+    indicator_value(REAL)
+    currency_code(TEXT)
+  TABLE mla_report8_us_domestic:
+    indicator_name(TEXT)
+    indicator_date(TEXT)
+    indicator_units(TEXT)
+    indicator_value(REAL)
+  TABLE mla_report9_us_import:
+    indicator_name(TEXT)
+    indicator_date(TEXT)
+    indicator_units(TEXT)
+    indicator_value(REAL)
+  TABLE mla_reports_index:
+    name(TEXT)
+  TABLE mla_saleyard_prices:
+    date(TEXT)
+    saleyard_id(TEXT)
+    saleyard_name(TEXT)
+    category(TEXT)
+    species(TEXT)
+    indicator_desc(TEXT)
+    price_cents_per_kg(REAL)
+    price_dollars_per_head(REAL)
+    head_count(INTEGER)
+    avg_weight_kg(REAL)
+  TABLE mla_saleyards:
+    saleyard_id(TEXT)
+    saleyard_desc(TEXT)
+    state_id(TEXT)
+    nrmr_desc(TEXT)
+  TABLE report4_saleyard_arrivals:
+    result_date(TEXT)
+    category_desc(TEXT)
+    state_id(TEXT)
+    saleyard_id(TEXT)
+    tranx_type_id(TEXT)
+    head_count(REAL)
+  TABLE report7_global_prices:
+    indicator_date(TEXT)
+    species_id(TEXT)
+    country_code(TEXT)
+    indicator_desc(TEXT)
+    indicator_units(TEXT)
+    indicator_value(TEXT)
+    currency_code(TEXT)
+  TABLE reports_index:
+    name(TEXT)
+  TABLE saleyards:
+    saleyard_id(TEXT)
+    saleyard_desc(TEXT)
+    state_id(TEXT)
+    nrmr_desc(TEXT)
+  [ROWS: fetch_state_v1_backup = 5300]
+  [ROWS: fetch_state_v2 = 46]
+  [ROWS: indicators = 0]
+  [ROWS: mla_indicators = 19]
+  [ROWS: mla_report10_nlrs_slaughter = 7814]
+  [ROWS: mla_report1_exports = 1507]
+  [ROWS: mla_report3_slaughter_prod = 5730]
+  [ROWS: mla_report4_yardings = 45247]
+  [ROWS: mla_report5_indicators_by_indicator = 71375]
+  [ROWS: mla_report6_indicators_by_saleyard = 8266409]
+  [ROWS: mla_report7_global_cattle = 9399]
+  [ROWS: mla_report8_us_domestic = 3562]
+  [ROWS: mla_report9_us_import = 6678]
+  [ROWS: mla_reports_index = 13]
+  [ROWS: mla_saleyard_prices = 0]
+  [ROWS: mla_saleyards = 107]
+  [ROWS: report4_saleyard_arrivals = 4000]
+  [ROWS: report7_global_prices = 4]
+  [ROWS: reports_index = 0]
+  [ROWS: saleyards = 0]
+
+=== DB: cattle_new_zealand.db ===
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE nz_livestock:
+    livestock(TEXT)
+    area(TEXT)
+    year(TEXT)
+    value(REAL)
+  TABLE nz_weekly_slaughter:
+    season(TEXT)
+    week(TEXT)
+    category(TEXT)
+    type(TEXT)
+    area(TEXT)
+    lastperiod(TEXT)
+    thisperiod(TEXT)
+    periodchange(TEXT)
+    lastcumulative(TEXT)
+    thiscumulative(TEXT)
+    cumulativechange(TEXT)
+  [ROWS: crawl_checkpoint = 2]
+  [ROWS: fetch_state = 3]
+  [ROWS: nz_livestock = 19626]
+  [ROWS: nz_weekly_slaughter = 476]
+
+=== DB: cattle_paraguay.db ===
+  TABLE paraguay_exports:
+    date(TEXT)
+    destination(TEXT)
+    product(TEXT)
+    value_usd(REAL)
+    quantity_kg(REAL)
+  TABLE paraguay_slaughter:
+    date(TEXT)
+    species(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    carcass_weight_kg(REAL)
+  [ROWS: paraguay_exports = 103]
+  [ROWS: paraguay_slaughter = 96]
+
+=== DB: cattle_south_africa.db ===
+  TABLE south_africa_exports:
+    date(TEXT)
+    destination(TEXT)
+    product(TEXT)
+    value_zar(REAL)
+    quantity_kg(REAL)
+  TABLE south_africa_slaughter:
+    date(TEXT)
+    province(TEXT)
+    species(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    carcass_weight_kg(REAL)
+  [ROWS: south_africa_exports = 105]
+  [ROWS: south_africa_slaughter = 96]
+
+=== DB: cattle_uk.db ===
+  TABLE uk_deadweight_prices:
+    date(TEXT)
+    breed(TEXT)
+    europ_grade(TEXT)
+    region(TEXT)
+    freq(TEXT)
+    price_p_per_kg(REAL)
+    head_count(INTEGER)
+  TABLE uk_retail_prices:
+    date(TEXT)
+    cut_name(TEXT)
+    freq(TEXT)
+    price_gbp_per_kg(REAL)
+  TABLE uk_slaughterings:
+    date(TEXT)
+    category(TEXT)
+    region(TEXT)
+    data_type(TEXT)
+    head_count(INTEGER)
+    production_kt(REAL)
+  [ROWS: fetch_state = 3]
+  [ROWS: uk_deadweight_prices = 123737]
+  [ROWS: uk_retail_prices = 2658]
+  [ROWS: uk_slaughterings = 8495]
+
+=== DB: cattle_uruguay.db ===
+  TABLE inac_annual_slaughter_faenaxdpto_1991_al_2000:
+    year(TEXT)
+    department(TEXT)
+    category(TEXT)
+    dentition(TEXT)
+    head_count(TEXT)
+  TABLE inac_annual_slaughter_faenaxdpto_2001:
+    year(TEXT)
+    department(TEXT)
+    category(TEXT)
+    dentition(TEXT)
+    head_count(TEXT)
+  TABLE inac_annual_slaughter_faenaxdpto_2002_en_adelante:
+    year(TEXT)
+    department(TEXT)
+    category(TEXT)
+    dentition(TEXT)
+    head_count(TEXT)
+  TABLE inac_annual_slaughter_tabla_din_mica_1:
+    col(TEXT)
+    col_1(TEXT)
+    col_2(TEXT)
+    col_3(TEXT)
+    col_4(TEXT)
+    col_5(TEXT)
+    col_6(TEXT)
+    col_7(TEXT)
+    col_8(TEXT)
+    col_9(TEXT)
+    col_10(TEXT)
+    col_11(TEXT)
+    col_12(TEXT)
+    col_13(TEXT)
+    col_14(TEXT)
+    col_15(TEXT)
+    col_16(TEXT)
+    col_17(TEXT)
+    col_18(TEXT)
+    col_19(TEXT)
+    col_20(TEXT)
+    col_21(TEXT)
+    col_22(TEXT)
+    col_23(TEXT)
+    col_24(TEXT)
+  TABLE inac_exportacion_destino:
+    year(INTEGER)
+    month(INTEGER)
+    pais(TEXT)
+    value(REAL)
+  TABLE inac_exportacion_evolucion:
+    ano(INTEGER)
+    mes(INTEGER)
+    bovinos_usd_mil(REAL)
+    ovinos_usd_mil(REAL)
+    otros_usd_mil(REAL)
+    total_usd_mil(REAL)
+  TABLE inac_exportacion_exportador:
+    year(INTEGER)
+    month(INTEGER)
+    exporter(TEXT)
+    usd_mensual(REAL)
+    usd_acumulado(REAL)
+  TABLE inac_exportacion_mercados:
+    year(INTEGER)
+    month(INTEGER)
+    mercado(TEXT)
+    valor(TEXT)
+    value(REAL)
+  TABLE inac_exportacion_producto:
+    year(INTEGER)
+    month(INTEGER)
+    n1(TEXT)
+    n2(TEXT)
+    n3(TEXT)
+    n4(TEXT)
+    usd_mil(REAL)
+    peso_ton(REAL)
+  TABLE inac_faena_bovinos_mensual:
+    year(INTEGER)
+    month(INTEGER)
+    novillos(INTEGER)
+    vacas(INTEGER)
+    terneros(INTEGER)
+    toros(INTEGER)
+    total(INTEGER)
+    novillos_py(INTEGER)
+    vacas_py(INTEGER)
+    terneros_py(INTEGER)
+    toros_py(INTEGER)
+    total_py(INTEGER)
+  TABLE inac_faena_edad:
+    year(INTEGER)
+    month(INTEGER)
+    categoria(TEXT)
+    novillo_dl(INTEGER)
+    novillo_2_4d(INTEGER)
+    novillo_6d(INTEGER)
+    novillo_8d(INTEGER)
+    subtotal(INTEGER)
+  TABLE inac_faena_especie:
+    year(INTEGER)
+    month(INTEGER)
+    categoria(TEXT)
+    cabezas(INTEGER)
+    cabezas_py(INTEGER)
+  TABLE inac_faena_establecimiento:
+    year(INTEGER)
+    month(INTEGER)
+    establecimiento(TEXT)
+    novillos(INTEGER)
+    vacas(INTEGER)
+    terneros(INTEGER)
+    toros(INTEGER)
+    total(INTEGER)
+  TABLE inac_faena_establecimiento_mes:
+    year(INTEGER)
+    month(INTEGER)
+    establecimiento(TEXT)
+    cabezas(INTEGER)
+  TABLE inac_faena_peso_categoria:
+    year(INTEGER)
+    month(INTEGER)
+    categoria(TEXT)
+    kg_pie(REAL)
+    kg_4ta(REAL)
+    rendimiento(REAL)
+    kg_pie_py(REAL)
+    kg_4ta_py(REAL)
+    rendimiento_py(REAL)
+  TABLE inac_faena_peso_especie:
+    year(INTEGER)
+    month(INTEGER)
+    especie(TEXT)
+    kg_pie(REAL)
+    kg_4ta(REAL)
+    rendimiento(REAL)
+    kg_pie_py(REAL)
+    kg_4ta_py(REAL)
+    rendimiento_py(REAL)
+  TABLE inac_monthly_slaughter_serie_faena:
+    year(TEXT)
+    month(TEXT)
+    establishment(TEXT)
+    novillos(TEXT)
+    vaquillona(TEXT)
+    vacas(TEXT)
+    terneros(TEXT)
+    toros(TEXT)
+    total(TEXT)
+  TABLE inac_monthly_weights_bovinos:
+    year(TEXT)
+    month(TEXT)
+    category(TEXT)
+    live_weight_kg(TEXT)
+    hook_weight_kg(TEXT)
+    yield_pct(TEXT)
+  TABLE inac_precios:
+    categoria(TEXT)
+    tipo_precio(TEXT)
+    year(INTEGER)
+    month(INTEGER)
+    value(REAL)
+    prev_year_value(REAL)
+    variacion_pct(TEXT)
+    source_year(INTEGER)
+  TABLE inac_weekly_dressing_dcp3_bdd:
+    start_date(TEXT)
+    end_date(TEXT)
+    week_number(TEXT)
+    year(TEXT)
+    quarter(TEXT)
+    month(TEXT)
+    category(TEXT)
+    establishment(TEXT)
+    head_count(TEXT)
+    live_weight(TEXT)
+    weight_3rd(TEXT)
+    weight_4th(TEXT)
+    yield_3rd(TEXT)
+    yield_4th(TEXT)
+    datasource_info(TEXT)
+  TABLE inac_weekly_dressing_grafico:
+    row_label(TEXT)
+    value_1(TEXT)
+    value_2(TEXT)
+    value_3(TEXT)
+    value_4(TEXT)
+    value_5(TEXT)
+  TABLE inac_weekly_slaughter_bovinos:
+    start_date(TEXT)
+    end_date(TEXT)
+    novillos(TEXT)
+    vacas(TEXT)
+    vaquillonas(TEXT)
+    terneros(TEXT)
+    toros(TEXT)
+    total(TEXT)
+  TABLE inac_weekly_slaughter_ovinos:
+    start_date(TEXT)
+    end_date(TEXT)
+    borregos(TEXT)
+    capones(TEXT)
+    carneros(TEXT)
+    corderos(TEXT)
+    ovejas(TEXT)
+    total(TEXT)
+  [ROWS: fetch_state = 28]
+  [ROWS: inac_annual_slaughter_faenaxdpto_1991_al_2000 = 763]
+  [ROWS: inac_annual_slaughter_faenaxdpto_2001 = 174]
+  [ROWS: inac_annual_slaughter_faenaxdpto_2002_en_adelante = 4104]
+  [ROWS: inac_annual_slaughter_tabla_din_mica_1 = 75]
+  [ROWS: inac_exportacion_destino = 6603]
+  [ROWS: inac_exportacion_evolucion = 24]
+  [ROWS: inac_exportacion_exportador = 8077]
+  [ROWS: inac_exportacion_mercados = 3247]
+  [ROWS: inac_exportacion_producto = 524]
+  [ROWS: inac_faena_bovinos_mensual = 185]
+  [ROWS: inac_faena_edad = 140]
+  [ROWS: inac_faena_especie = 925]
+  [ROWS: inac_faena_establecimiento = 5939]
+  [ROWS: inac_faena_establecimiento_mes = 5422]
+  [ROWS: inac_faena_peso_categoria = 740]
+  [ROWS: inac_faena_peso_especie = 185]
+  [ROWS: inac_monthly_slaughter_serie_faena = 8347]
+  [ROWS: inac_monthly_weights_bovinos = 2982]
+  [ROWS: inac_precios = 2371]
+  [ROWS: inac_weekly_dressing_dcp3_bdd = 30942]
+  [ROWS: inac_weekly_dressing_grafico = 66]
+  [ROWS: inac_weekly_slaughter_bovinos = 1125]
+  [ROWS: inac_weekly_slaughter_ovinos = 1125]
+
+=== DB: cattle_usa.db ===
+  TABLE ams_lmr_boxed_beef:
+    report_date(TEXT)
+    report_slug(TEXT)
+    report_end_date(TEXT)
+    published_at(TEXT)
+    cutout_name(TEXT)
+    quality_grade(TEXT)
+    cut_type(TEXT)
+    price_type(TEXT)
+    price_dollars_per_cwt(REAL)
+    load_count(INTEGER)
+    change_prev_week(REAL)
+    change_prev_year(REAL)
+  TABLE ams_lmr_cattle_prices:
+    report_date(TEXT)
+    report_slug(TEXT)
+    report_end_date(TEXT)
+    published_at(TEXT)
+    category(TEXT)
+    quality_grade(TEXT)
+    weight_range(TEXT)
+    trade_type(TEXT)
+    price_type(TEXT)
+    price_dollars_per_cwt(REAL)
+    head_count(INTEGER)
+    avg_weight_lbs(REAL)
+    avg_dress_pct(REAL)
+  TABLE cftc_cot:
+    report_date(TEXT)
+    commodity_code(TEXT)
+    commodity_name(TEXT)
+    report_type(TEXT)
+    source_report(TEXT)
+    prod_merc_long(REAL)
+    prod_merc_short(REAL)
+    managed_money_long(REAL)
+    managed_money_short(REAL)
+    managed_money_spread(REAL)
+    other_rept_long(REAL)
+    other_rept_short(REAL)
+    total_long(REAL)
+    total_short(REAL)
+    open_interest(REAL)
+    change_oi(REAL)
+    conc_gross_le4_long(REAL)
+    conc_gross_se4_short(REAL)
+  TABLE crawl_checkpoint:
+    table_name(TEXT)
+  TABLE ers_feed_grains:
+    commodity(TEXT)
+    metric(TEXT)
+    unit(TEXT)
+    year(INTEGER)
+    value(REAL)
+    fetched_at(TEXT)
+  TABLE ers_livestock_outlook:
+    category(TEXT)
+    metric(TEXT)
+    unit(TEXT)
+    year(INTEGER)
+    quarter(TEXT)
+    value(REAL)
+    is_forecast(INTEGER)
+    fetched_at(TEXT)
+  TABLE exchange_rate:
+    year(INTEGER)
+    rate(REAL)
+  TABLE fas_gats_beef_trade:
+    date(TEXT)
+    reporter_code(TEXT)
+    partner_code(TEXT)
+    hs_code(TEXT)
+    hs_desc(TEXT)
+    flow(TEXT)
+    value_usd(REAL)
+    quantity_kg(REAL)
+    quantity_unit(TEXT)
+  TABLE mars_boxed_beef:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    cutout_name(TEXT)
+    cutout_type(TEXT)
+    price_type(TEXT)
+    price_dollars_per_cwt(REAL)
+    load_count(INTEGER)
+    change_prev_day(REAL)
+    change_week_ago(REAL)
+    change_year_ago(REAL)
+  TABLE mars_daily_summary:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    category(TEXT)
+    state(TEXT)
+    head_count(INTEGER)
+    avg_price_dollars_per_cwt(REAL)
+    avg_weight_lbs(REAL)
+  TABLE mars_direct_slaughter:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    category(TEXT)
+    price_type(TEXT)
+    price_dollars_per_cwt(REAL)
+    head_count(INTEGER)
+    avg_weight_lbs(REAL)
+    change_prev_week(REAL)
+    change_prev_year(REAL)
+  TABLE mars_feeder_cattle:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    state(TEXT)
+    weight_class(TEXT)
+    price_type(TEXT)
+    price_dollars_per_cwt(REAL)
+    head_count(INTEGER)
+    change_prev_week(REAL)
+    change_week_ago(REAL)
+    change_year_ago(REAL)
+  TABLE mars_feedlot_cost:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    cost_type(TEXT)
+    cost_category(TEXT)
+    cost_dollars_per_head(REAL)
+    cost_dollars_per_cwt(REAL)
+    change_prev_week(REAL)
+    change_prev_year(REAL)
+  TABLE mars_weekly_slaughter:
+    report_date(TEXT)
+    slug_id(TEXT)
+    slug_name(TEXT)
+    report_title(TEXT)
+    published_at(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    species(TEXT)
+    category(TEXT)
+    head_count(INTEGER)
+    change_prev_week(REAL)
+    change_prev_year(REAL)
+  TABLE nass_cattle_data:
+    year(TEXT)
+    freq_desc(TEXT)
+    state_name(TEXT)
+    state_alpha(TEXT)
+    agg_level_desc(TEXT)
+    county_name(TEXT)
+    commodity_desc(TEXT)
+    class_desc(TEXT)
+    util_practice_desc(TEXT)
+    statisticcat_desc(TEXT)
+    prodn_practice_desc(TEXT)
+    unit_desc(TEXT)
+    short_desc(TEXT)
+    Value(TEXT)
+    sector_desc(TEXT)
+    group_desc(TEXT)
+    domain_desc(TEXT)
+    domaincat_desc(TEXT)
+    reference_period_desc(TEXT)
+    source_desc(TEXT)
+    location_desc(TEXT)
+  TABLE nass_cattle_inventory:
+    year(INTEGER)
+    period_type(TEXT)
+    period_desc(TEXT)
+    commodity_desc(TEXT)
+    short_desc(TEXT)
+    statisticcat_desc(TEXT)
+    unit_desc(TEXT)
+    value(REAL)
+    state_name(TEXT)
+    state_alpha(TEXT)
+    reference_period_desc(TEXT)
+  TABLE nass_cattle_on_feed:
+    year(INTEGER)
+    period_type(TEXT)
+    period_desc(TEXT)
+    commodity_desc(TEXT)
+    short_desc(TEXT)
+    statisticcat_desc(TEXT)
+    unit_desc(TEXT)
+    value(REAL)
+    state_name(TEXT)
+    state_alpha(TEXT)
+    reference_period_desc(TEXT)
+  TABLE nass_cold_storage:
+    year(INTEGER)
+    period_type(TEXT)
+    period_desc(TEXT)
+    commodity_desc(TEXT)
+    short_desc(TEXT)
+    statisticcat_desc(TEXT)
+    unit_desc(TEXT)
+    value(REAL)
+    state_name(TEXT)
+    state_alpha(TEXT)
+    reference_period_desc(TEXT)
+  TABLE nass_crop_progress:
+    commodity(TEXT)
+    state_code(TEXT)
+    state_name(TEXT)
+    year(INTEGER)
+    week_ending(TEXT)
+    stage(TEXT)
+    value(REAL)
+  TABLE nass_pasture_condition:
+    state_code(TEXT)
+    state_name(TEXT)
+    week_ending(TEXT)
+    condition_class(TEXT)
+    condition_pct(REAL)
+    year(INTEGER)
+    data_type(TEXT)
+  TABLE us_drought_monitor:
+    week_start(TEXT)
+    week_end(TEXT)
+    drought_level(TEXT)
+    area_pct(REAL)
+    area_sqmi(REAL)
+    total_area_pct(REAL)
+    population_affected(INTEGER)
+    fetched_at(TEXT)
+  TABLE usda_cattle_all_inventory:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_calf_crop:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_cows:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_feeding:
+    commodity_desc(TEXT)
+    geography_desc(TEXT)
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    timeperiod_desc(TEXT)
+    year_id(TEXT)
+    month_id(TEXT)
+    amount(TEXT)
+  TABLE usda_cattle_heifers:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_inshipments:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_inventory:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_marketings:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_operations:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_cattle_steers:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_dairy_annual:
+    year(TEXT)
+    category(TEXT)
+    data_item(TEXT)
+    value(TEXT)
+    units(TEXT)
+  TABLE usda_dairy_cows_state:
+    table(TEXT)
+    year(TEXT)
+    data_item(TEXT)
+    region(TEXT)
+    state(TEXT)
+    value(TEXT)
+    units(TEXT)
+  TABLE usda_dairy_milk_prod:
+    year(TEXT)
+    period(TEXT)
+    timeperiod_id(TEXT)
+    timeperiod_name(TEXT)
+    aggregation(TEXT)
+    data_item(TEXT)
+    value(TEXT)
+    units(TEXT)
+    period_norm(TEXT)
+  TABLE usda_dairy_milk_supply:
+    product(TEXT)
+    year(TEXT)
+    period(TEXT)
+    timeperiod_id(TEXT)
+    frequency(TEXT)
+    category(TEXT)
+    data_item(TEXT)
+    quantity(TEXT)
+    units(TEXT)
+    period_norm(TEXT)
+  TABLE usda_dairy_product_supply:
+    table(TEXT)
+    year(TEXT)
+    period(TEXT)
+    timeperiod_id(TEXT)
+    frequency(TEXT)
+    product(TEXT)
+    category(TEXT)
+    data_item(TEXT)
+    quantity(TEXT)
+    units(TEXT)
+    period_norm(TEXT)
+  TABLE usda_dairy_situation:
+    year(TEXT)
+    period(TEXT)
+    timeperiod_id(TEXT)
+    frequency(TEXT)
+    category(TEXT)
+    data_item(TEXT)
+    value(TEXT)
+    unit(TEXT)
+    period_norm(TEXT)
+  TABLE usda_feeder_supply:
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    amount(TEXT)
+  TABLE usda_heifers_herd:
+    commodity_desc(TEXT)
+    table_name(TEXT)
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    amount(TEXT)
+  TABLE usda_livestock_prices:
+    commodity_desc(TEXT)
+    geography_desc(TEXT)
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    month_id(TEXT)
+    month_desc(TEXT)
+    amount(TEXT)
+  TABLE usda_livestock_slaughter:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_lmprs_prices:
+    report_type(TEXT)
+    report_begin_date(TEXT)
+    report_end_date(TEXT)
+    price_dollars_per_cwt(REAL)
+  TABLE usda_meat_stats:
+    commodity_desc(TEXT)
+    attribute_desc(TEXT)
+    table_name(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    timeperiod_id(TEXT)
+    timeperiod_desc(TEXT)
+    amount(TEXT)
+  TABLE usda_meat_supply:
+    commodity_desc(TEXT)
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    timeperiod_id(TEXT)
+    timeperiod_desc(TEXT)
+    amount(TEXT)
+  TABLE usda_slaughter_avg_dressed_weight:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_avg_live_weight:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_calves_commercial:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_cattle_commercial:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_cattle_fi:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_hogs_fi:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_pct_change:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_red_meat_comm:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_red_meat_prod:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_red_meat_prod_state:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_slaughter_sheep_fi:
+    table_id(TEXT)
+    row_type(TEXT)
+    value(TEXT)
+  TABLE usda_weekly_meat_production:
+    week_ending(TEXT)
+    report_date(TEXT)
+    beef_million_lbs(REAL)
+    pork_million_lbs(REAL)
+    red_meat_total_million_lbs(REAL)
+    raw_report(TEXT)
+    cattle_slaughter_head(INTEGER)
+  TABLE usda_wholesale_prices:
+    commodity_desc(TEXT)
+    geography_desc(TEXT)
+    attribute_desc(TEXT)
+    unit_desc(TEXT)
+    year_id(TEXT)
+    month_id(TEXT)
+    month_desc(TEXT)
+    amount(TEXT)
+  [ROWS: ams_lmr_boxed_beef = 1152]
+  [ROWS: ams_lmr_cattle_prices = 12321]
+  [ROWS: cftc_cot = 60]
+  [ROWS: crawl_checkpoint = 49]
+  [ROWS: ers_feed_grains = 5392]
+  [ROWS: ers_livestock_outlook = 259]
+  [ROWS: exchange_rate = 11]
+  [ROWS: fas_gats_beef_trade = 148]
+  [ROWS: fetch_state = 36]
+  [ROWS: mars_boxed_beef = 949]
+  [ROWS: mars_daily_summary = 288]
+  [ROWS: mars_direct_slaughter = 288]
+  [ROWS: mars_feeder_cattle = 1585]
+  [ROWS: mars_feedlot_cost = 629]
+  [ROWS: mars_weekly_slaughter = 4533]
+  [ROWS: nass_cattle_data = 423560]
+  [ROWS: nass_cattle_inventory = 646]
+  [ROWS: nass_cattle_on_feed = 32]
+  [ROWS: nass_cold_storage = 4956]
+  [ROWS: nass_crop_progress = 51535]
+  [ROWS: nass_pasture_condition = 4180]
+  [ROWS: us_drought_monitor = 8322]
+  [ROWS: usda_cattle_all_inventory = 15]
+  [ROWS: usda_cattle_calf_crop = 34]
+  [ROWS: usda_cattle_cows = 34]
+  [ROWS: usda_cattle_feeding = 260]
+  [ROWS: usda_cattle_heifers = 52]
+  [ROWS: usda_cattle_inshipments = 52]
+  [ROWS: usda_cattle_inventory = 263]
+  [ROWS: usda_cattle_marketings = 19]
+  [ROWS: usda_cattle_operations = 4]
+  [ROWS: usda_cattle_steers = 34]
+  [ROWS: usda_dairy_annual = 611]
+  [ROWS: usda_dairy_cows_state = 13888]
+  [ROWS: usda_dairy_milk_prod = 705]
+  [ROWS: usda_dairy_milk_supply = 7862]
+  [ROWS: usda_dairy_product_supply = 13937]
+  [ROWS: usda_dairy_situation = 576]
+  [ROWS: usda_feeder_supply = 242]
+  [ROWS: usda_heifers_herd = 345]
+  [ROWS: usda_livestock_prices = 4460]
+  [ROWS: usda_livestock_slaughter = 434]
+  [ROWS: usda_lmprs_prices = 3181]
+  [ROWS: usda_meat_stats = 73554]
+  [ROWS: usda_meat_supply = 28097]
+  [ROWS: usda_slaughter_avg_dressed_weight = 46]
+  [ROWS: usda_slaughter_avg_live_weight = 46]
+  [ROWS: usda_slaughter_calves_commercial = 6]
+  [ROWS: usda_slaughter_cattle_commercial = 6]
+  [ROWS: usda_slaughter_cattle_fi = 12]
+  [ROWS: usda_slaughter_hogs_fi = 46]
+  [ROWS: usda_slaughter_pct_change = 12]
+  [ROWS: usda_slaughter_red_meat_comm = 12]
+  [ROWS: usda_slaughter_red_meat_prod = 46]
+  [ROWS: usda_slaughter_red_meat_prod_state = 21]
+  [ROWS: usda_slaughter_sheep_fi = 46]
+  [ROWS: usda_weekly_meat_production = 5]
+  [ROWS: usda_wholesale_prices = 7013]

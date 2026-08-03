@@ -174,16 +174,16 @@
       yAxis: [
         {
           type: 'value',
-          name: 'BRL/arroba',
+          name: '雷亚尔/阿罗巴',
           axisLabel: {
-            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
           }
         },
         {
           type: 'value',
           name: '指数',
           axisLabel: {
-            formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
           }
         }
       ],
@@ -296,16 +296,16 @@
         yAxis: [
           {
             type: 'value',
-            name: 'BRL/arroba',
+            name: '雷亚尔/阿罗巴',
             axisLabel: {
-              formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 })
+              formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
             }
           },
           {
             type: 'value',
-            name: 'USD/arroba',
+            name: '美元/阿罗巴',
             axisLabel: {
-              formatter: (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+              formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
             }
           }
         ],

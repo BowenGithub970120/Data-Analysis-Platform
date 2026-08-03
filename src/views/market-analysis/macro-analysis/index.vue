@@ -70,6 +70,15 @@
               @import="onMinervaImport"
             />
           </div>
+          <div class="domestic-compare-section">
+            <ElCard shadow="never" class="chart-card">
+              <ChartTableCard
+                v-if="cpiTabMounted"
+                :option="beefPorkComparisonOption"
+                :height="360"
+              />
+            </ElCard>
+          </div>
         </template>
         <div v-else class="macro-skeleton">
           <ElSkeleton :rows="8" animated />
@@ -147,6 +156,7 @@
     () => import('./components/BeefSetArbitrageChart.vue')
   )
   const SyncedChartRow = defineAsyncComponent(() => import('./components/SyncedChartRow.vue'))
+  const ChartTableCard = defineAsyncComponent(() => import('./components/ChartTableCard.vue'))
 
   // 以下两个 tab 及其 composable 在首次激活时才加载
   const BeefMarketTab = defineAsyncComponent(() => import('./components/BeefMarketTab.vue'))
@@ -172,6 +182,7 @@
 
   // 模板用的 computed 代理（避免模板中 null 检查）
   const wholesalePriceOption = ref<EChartsCoreOption>({})
+  const beefPorkComparisonOption = ref<EChartsCoreOption>({})
   const minervaOption = ref<any>(null)
   const minervaConfig = ref<any>({})
   const minervaRefreshLoading = ref(false)
@@ -280,6 +291,13 @@
         () => bm.wholesalePriceOption.value,
         (v) => {
           wholesalePriceOption.value = v
+        },
+        { immediate: true }
+      )
+      watch(
+        () => bm.beefPorkComparisonOption.value,
+        (v) => {
+          beefPorkComparisonOption.value = v
         },
         { immediate: true }
       )
@@ -526,6 +544,19 @@
 
   .domestic-chart-section {
     margin-top: 16px;
+  }
+
+  .domestic-compare-section {
+    margin-top: 16px;
+  }
+
+  // ── 外层卡片包裹（与 SyncedChartRow 视觉统一） ──
+  .chart-card {
+    border-radius: 12px;
+
+    :deep(.el-card__body) {
+      padding: 12px;
+    }
   }
 
   // CPI tab 导出工具栏（与 BeefImportTab 共用样式）

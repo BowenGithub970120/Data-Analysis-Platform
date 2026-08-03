@@ -103,7 +103,7 @@ export function useCountryDownstreamCharts(
   const ppiIndexOption = computed(() => {
     if (!ppiIndexSeries.value) return {}
     return buildMultiLineChart(
-      [{ name: 'PPI 肉牛 (2014-2016=100)', data: ppiIndexSeries.value.data, unit: '指数' }],
+      [{ name: 'PPI 肉牛 (以2014-2016年为基准100)', data: ppiIndexSeries.value.data, unit: '指数' }],
       'PPI 肉牛价格指数'
     )
   })
@@ -124,27 +124,27 @@ export function useCountryDownstreamCharts(
     if (cad) {
       const dataMap = new Map(cad.data.map((d) => [d.date, d.value]))
       series.push({
-        name: 'CAD/吨',
+        name: '加元/吨',
         type: 'line',
         data: xData.map((d) => dataMap.get(d) ?? null),
         smooth: true,
         symbol: 'none',
         yAxisIndex: 0
       })
-      yAxis.push({ type: 'value', name: 'CAD/吨', nameTextStyle: { fontSize: 12 } })
+      yAxis.push({ type: 'value', name: '加元/吨', nameTextStyle: { fontSize: 12 } })
     }
 
     if (usd) {
       const dataMap = new Map(usd.data.map((d) => [d.date, d.value]))
       series.push({
-        name: 'USD/吨',
+        name: '美元/吨',
         type: 'line',
         data: xData.map((d) => dataMap.get(d) ?? null),
         smooth: true,
         symbol: 'none',
         yAxisIndex: cad ? 1 : 0
       })
-      yAxis.push({ type: 'value', name: 'USD/吨', nameTextStyle: { fontSize: 12 } })
+      yAxis.push({ type: 'value', name: '美元/吨', nameTextStyle: { fontSize: 12 } })
     }
 
     return {
@@ -360,7 +360,7 @@ export function useCountryDownstreamCharts(
     if (!items?.length) return null
     return {
       xAxis: { type: 'category', data: items.map((d: any) => d.year + (d.is_forecast ? 'E' : '')) },
-      yAxis: { type: 'value', name: 'KG/人' },
+      yAxis: { type: 'value', name: '千克/人' },
       series: [
         {
           type: 'line',

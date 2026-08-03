@@ -91,7 +91,7 @@
 
     return [
       {
-        name: 'ENSO',
+        name: 'ENSO 厄尔尼诺-南方涛动',
         status: ensoPhase === 'El Niño' ? '厄尔尼诺' : ensoPhase === 'La Niña' ? '拉尼娜' : '中性',
         description:
           ensoPhase === 'El Niño'
@@ -102,7 +102,7 @@
         tagType: ensoPhase === 'El Niño' ? 'danger' : ensoPhase === 'La Niña' ? 'primary' : 'info'
       },
       {
-        name: 'IOD',
+        name: 'IOD 印度洋偶极子',
         status:
           iodPhase === 'Positive IOD'
             ? '正相位'
@@ -123,7 +123,7 @@
           iodPhase === 'Positive IOD' ? 'warning' : iodPhase === 'Negative IOD' ? 'primary' : 'info'
       },
       {
-        name: 'PDO/AMO',
+        name: 'PDO/AMO 年代际涛动',
         status:
           pdoPhase && amoPhase
             ? `${pdoPhase === 'Positive' ? '+' : '−'}PDO / ${amoPhase === 'Warm' ? '暖' : '冷'}AMO`
@@ -132,7 +132,7 @@
         tagType: pdoPhase === 'Positive' ? 'danger' : 'primary'
       },
       {
-        name: 'MJO',
+        name: 'MJO 热带季节内振荡',
         status: mjoActive ? `相位${mjoCurrPhase} 活跃` : '弱MJO',
         description: mjoActive
           ? `热带对流活跃，30-60天脉冲扰动`

@@ -37,7 +37,7 @@
       <!-- Live Cattle 净多持仓图（含 Spread） -->
       <ChartTableCard
         v-if="liveCattleNetOption"
-        title="Live Cattle 持仓（净多 + Spread）"
+        title="活牛 持仓（净多 + Spread）"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -51,7 +51,7 @@
       <!-- Live Cattle OI 面积图 -->
       <ChartTableCard
         v-if="liveCattleOIOption"
-        title="Live Cattle 持仓量 (Open Interest)"
+        title="活牛 持仓量 (未平仓合约)"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -65,7 +65,7 @@
       <!-- Live Cattle OI 变化柱状图 -->
       <ChartTableCard
         v-if="liveCattleOICHGOption"
-        title="Live Cattle 持仓变化 (Change OI)"
+        title="活牛 持仓变化"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -79,7 +79,7 @@
       <!-- Live Cattle 集中度折线图 -->
       <ChartTableCard
         v-if="liveCattleConcOption"
-        title="Live Cattle 持仓集中度（前4大多/空头占比）"
+        title="活牛 持仓集中度（前4大多/空头占比）"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -93,7 +93,7 @@
       <!-- Feeder Cattle 净多持仓图（含 Spread） -->
       <ChartTableCard
         v-if="feederCattleNetOption"
-        title="Feeder Cattle 持仓（净多 + Spread）"
+        title="育肥牛 持仓（净多 + Spread）"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -107,7 +107,7 @@
       <!-- Feeder Cattle OI 面积图 -->
       <ChartTableCard
         v-if="feederCattleOIOption"
-        title="Feeder Cattle 持仓量 (Open Interest)"
+        title="育肥牛 持仓量 (未平仓合约)"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -121,7 +121,7 @@
       <!-- Feeder Cattle OI 变化柱状图 -->
       <ChartTableCard
         v-if="feederCattleOICHGOption"
-        title="Feeder Cattle 持仓变化 (Change OI)"
+        title="育肥牛 持仓变化"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -135,7 +135,7 @@
       <!-- Feeder Cattle 集中度折线图 -->
       <ChartTableCard
         v-if="feederCattleConcOption"
-        title="Feeder Cattle 持仓集中度（前4大多/空头占比）"
+        title="育肥牛 持仓集中度（前4大多/空头占比）"
         :meta="{
           frequency: '周度',
           source: 'CFTC',
@@ -177,8 +177,8 @@
   /** 合约张数中文格式化 */
   function formatContracts(v: number): string {
     const abs = Math.abs(v)
-    if (abs >= 1e6) return `${(v / 1e6).toFixed(1)}M张`
-    if (abs >= 1e3) return `${(v / 1e3).toFixed(1)}K张`
+    if (abs >= 1e6) return `${(v / 1e6).toFixed(1)}万张`
+    if (abs >= 1e3) return `${(v / 1e3).toFixed(1)}千张`
     return `${v}张`
   }
 
@@ -418,13 +418,13 @@
       },
       yAxis: {
         type: 'value',
-        name: 'OI变化（合约张数）',
+        name: '持仓变化（合约张数）',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       series: [
         {
-          name: 'OI变化',
+          name: '持仓变化',
           type: 'bar',
           data: changeData,
           itemStyle: {

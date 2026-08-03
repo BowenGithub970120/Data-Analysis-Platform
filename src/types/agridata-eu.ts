@@ -149,6 +149,8 @@ export interface AgridataDairyPrice {
   member_state_name?: string
   /** 单位 */
   unit?: string
+  /** 货币单位（后端原始字段，默认 EUR） */
+  price_currency?: string
   /** 价格单位（后端原始字段） */
   price_unit?: string
   /** 后端 begin_date */
@@ -180,6 +182,8 @@ export interface AgridataRawMilkPrice {
   member_state_name?: string
   /** 产品名称 */
   product_name?: string
+  /** 货币单位（后端原始字段，默认 EUR） */
+  price_currency?: string
   /** 价格单位（后端原始字段） */
   price_unit?: string
   /** 后端 begin_date */

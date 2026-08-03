@@ -255,7 +255,7 @@
             name: indicator.unit,
             axisLabel: {
               formatter: (val: number) => {
-                if (Math.abs(val) >= 1000) return `${(val / 1000).toFixed(1)}K`
+                if (Math.abs(val) >= 1000) return `${(val / 1000).toFixed(1)}千`
                 return val.toFixed(val % 1 === 0 ? 0 : 1)
               }
             }

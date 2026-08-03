@@ -76,7 +76,7 @@
   function formatHeadCount(v: number): string {
     const sign = v < 0 ? '-' : ''
     const absVal = Math.abs(v)
-    return `${sign}${absVal.toLocaleString('en-US')}头`
+    return `${sign}${absVal.toLocaleString('zh-CN')}头`
   }
 
   const chartOption = computed<EChartsCoreOption>(() => {
@@ -196,7 +196,7 @@
         name: '头',
         axisLabel: {
           formatter: (val: number) => {
-            return val.toLocaleString('en-US')
+            return val.toLocaleString('zh-CN')
           }
         }
       },

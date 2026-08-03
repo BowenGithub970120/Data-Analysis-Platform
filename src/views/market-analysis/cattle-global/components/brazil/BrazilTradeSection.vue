@@ -579,8 +579,8 @@
           nameTextStyle: { fontSize: 11, color: PALETTE[0] },
           axisLabel: {
             formatter: (v: number) => {
-              if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
-              if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K'
+              if (v >= 1e6) return (v / 1e6).toFixed(1) + '百万'
+              if (v >= 1e3) return (v / 1e3).toFixed(0) + '千'
               return String(v)
             }
           }
@@ -592,8 +592,8 @@
           nameTextStyle: { fontSize: 11, color: PALETTE[1] },
           axisLabel: {
             formatter: (v: number) => {
-              if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
-              if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K'
+              if (v >= 1e6) return (v / 1e6).toFixed(1) + '百万'
+              if (v >= 1e3) return (v / 1e3).toFixed(0) + '千'
               return String(v)
             }
           }

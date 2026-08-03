@@ -29,7 +29,7 @@
           </el-select>
         </div>
         <span class="comtrade-section-header__meta">
-          {{ filteredCount }} 条贸易流 | 来源: UN COMTRADE | 单位: USD
+          {{ filteredCount }} 条贸易流 | 来源: 联合国商品贸易统计数据库 | 单位: 美元
         </span>
       </div>
 
@@ -288,7 +288,7 @@
         formatter: (params: any) => {
           if (params.dataType === 'edge') {
             const val = params.data.value?.toLocaleString?.() ?? params.data.value ?? '-'
-            return `<b>${params.data.source}</b> → <b>${params.data.target}</b><br/>贸易额: $${val}`
+            return `<b>${params.data.source}</b> → <b>${params.data.target}</b><br/>贸易额: ${val} 美元`
           }
           return `${params.name}`
         }

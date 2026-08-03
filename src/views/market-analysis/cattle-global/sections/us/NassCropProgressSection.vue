@@ -10,10 +10,10 @@
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 
   标准化改造：
-  - 筛选项移到标题行（#title-extra slot）
   - 筛选项中文化
   - ECharts 标准化（PALETTE / ZOOM_GRID / createDataZoom / containLabel: true）
-  - 默认年份选中当前年份
+  - 数据周期由顶部 CattleGlobalHeader 统一控制，不再单独加年份选择器
+  - dataZoom 始终启用
 -->
 <template>
   <div class="nass-crop-section-content" style="display: contents">
@@ -77,20 +77,6 @@
                 :key="stage"
                 :label="STAGE_LABELS[stage] || stage"
                 :value="stage"
-              />
-            </el-select>
-            <el-select
-              v-model="selectedYear"
-              size="small"
-              style="width: 110px"
-              clearable
-              @change="onFilterChange"
-            >
-              <el-option
-                v-for="year in availableYears"
-                :key="year"
-                :label="String(year) + '年'"
-                :value="year"
               />
             </el-select>
           </div>
@@ -158,20 +144,6 @@
                 :value="stage"
               />
             </el-select>
-            <el-select
-              v-model="selectedYear"
-              size="small"
-              style="width: 110px"
-              clearable
-              @change="onFilterChange"
-            >
-              <el-option
-                v-for="year in availableYears"
-                :key="year"
-                :label="String(year) + '年'"
-                :value="year"
-              />
-            </el-select>
           </div>
         </template>
       </ChartTableCard>
@@ -198,13 +170,11 @@
   const {
     viewMode,
     selectedCommodity,
-    selectedYear,
     selectedStage,
     selectedStates,
     selectedStages,
     hasData,
     availableCommodities,
-    availableYears,
     availableStages,
     stateOptions,
     stageOptions,

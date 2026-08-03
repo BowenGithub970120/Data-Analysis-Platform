@@ -56,8 +56,8 @@ export async function getMarketPrices(params: Record<string, any>) {
   return _raw.get<MarketPriceResponse>('', params)
 }
 
-export async function getMarketPriceDistinct() {
-  return _raw.get<MarketPriceDistinctResponse>('/distinct-all')
+export async function getMarketPriceDistinct(params?: Record<string, any>) {
+  return _raw.get<MarketPriceDistinctResponse>('/distinct-all', params)
 }
 
 export async function deleteMarketPrice(id: number) {

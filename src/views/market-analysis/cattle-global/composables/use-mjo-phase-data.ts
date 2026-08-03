@@ -97,13 +97,13 @@ export function useMjoPhaseData(data: () => ClimateData) {
       },
       grid: { left: 40, right: 40, top: 30, bottom: 40 },
       xAxis: {
-        type: 'value', name: 'RMM1', nameLocation: 'middle', nameGap: 25,
+        type: 'value', name: 'RMM1 指数', nameLocation: 'middle', nameGap: 25,
         min: -3.5, max: 3.5,
         axisLine: { lineStyle: { color: '#666' } },
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: 'RMM2', nameLocation: 'middle', nameGap: 35,
+        type: 'value', name: 'RMM2 指数', nameLocation: 'middle', nameGap: 35,
         min: -3.5, max: 3.5,
         axisLine: { lineStyle: { color: '#666' } },
         splitLine: { show: false }

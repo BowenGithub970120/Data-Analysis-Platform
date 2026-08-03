@@ -9,7 +9,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import time
 
 from backend.core.helpers import build_multi_value_condition, get_sqlite_connection, row_to_dict
 from backend.utils.db_path import get_db_path
@@ -401,34 +403,145 @@ def delete_all_macro(confirm: str) -> None:
 
 # ── 筛选项 ────────────────────────────────────────────────────────────────
 
+# 固定维度（data_source/feeding_mode/supply_type/price_type/currency_type/grade + macro*）
+# 与级联参数完全无关，属于全局静态维度：分析工具单次进程内数据基本不变。
+# 用带 TTL 的模块级缓存，避免每次 get_distinct_all 都重算约 11 条 DISTINCT 查询。
+# TTL 防止爬虫热更新数据库后缓存长期过期。级联维度（随上游参数变化）不进此缓存。
+_FIXED_DISTINCT_CACHE: dict = {"data": None, "ts": 0}
+# TTL 可通过环境变量 MARKET_FIXED_DISTINCT_TTL 配置（秒），默认 300；爬虫重导后最多滞后该时长。
+_FIXED_DISTINCT_TTL = int(os.environ.get("MARKET_FIXED_DISTINCT_TTL", "300"))
+# factory_code 占位值（无 sku 映射时的哨兵），仅在级联激活时排除，避免影响历史全局调用。
+_FACTORY_CODE_SENTINEL = "-"
 
-def get_distinct_all() -> dict:
-    """获取所有筛选项（产品、价格、宏观数据）"""
-    conn = _get_conn()
-    try:
-        res = {}
 
-        # Products
-        for col in ["data_source", "product_category", "origin", "feeding_mode", "product_name"]:
+def invalidate_fixed_distinct_cache() -> None:
+    """手动失效固定维度缓存（如爬虫重导后立即使下拉刷新，无需等待 TTL 过期）。"""
+    _FIXED_DISTINCT_CACHE["data"] = None
+    _FIXED_DISTINCT_CACHE["ts"] = 0
+
+
+def _get_fixed_distinct(conn) -> dict:
+    """计算（命中缓存则复用）与级联参数无关的固定全局维度去重结果。
+
+    返回前做防御性拷贝（逐 list 复制），避免调用方原地改动 list 污染模块级缓存。
+    """
+    now = time.time()
+    cache = _FIXED_DISTINCT_CACHE
+    if cache["data"] is not None and (now - cache["ts"]) < _FIXED_DISTINCT_TTL:
+        fixed = cache["data"]
+    else:
+        fixed = {}
+        for col in ["data_source", "feeding_mode"]:
             rows = conn.execute(
                 "SELECT DISTINCT " + col + " FROM products WHERE " + col + " IS NOT NULL AND " + col + " != ''"
             ).fetchall()
-            res[col] = [r[0] for r in rows]
+            fixed[col] = [r[0] for r in rows]
 
-        # Prices
-        for col in ["factory_code", "supply_type", "price_type", "currency_type", "grade"]:
+        for col in ["supply_type", "price_type", "currency_type", "grade"]:
             rows = conn.execute(
                 "SELECT DISTINCT " + col + " FROM prices WHERE " + col + " IS NOT NULL AND " + col + " != ''"
             ).fetchall()
-            res[col] = [r[0] for r in rows]
+            fixed[col] = [r[0] for r in rows]
 
-        # Macro
         for col in ["factor_name", "category_path", "product_category", "unit", "price_type"]:
             rows = conn.execute(
                 "SELECT DISTINCT " + col + " FROM mooket_macro_data WHERE " + col + " IS NOT NULL AND " + col + " != ''"
             ).fetchall()
-            res[f"macro{col.replace('_', ' ').title().replace(' ', '')}"] = [r[0] for r in rows]
+            fixed[f"macro{col.replace('_', ' ').title().replace(' ', '')}"] = [r[0] for r in rows]
 
+        cache["data"] = fixed
+        cache["ts"] = now
+    # 防御性拷贝：调用方与缓存共享 dict 但各自持有独立 list，避免原地修改污染全局缓存
+    return {k: list(v) for k, v in fixed.items()}
+
+
+def get_distinct_all(
+    product_category: str | None = None,
+    origin: str | None = None,
+    factory_code: str | None = None,
+    product_name: str | None = None,
+    data_source: str | None = None,
+) -> dict:
+    """获取所有筛选项（产品、价格、宏观数据）。
+
+    四级级联筛选（category → origin → factory_code → product_name）：
+    传入筛选条件时，各级 distinct 采用“分面（faceted）收窄”——按除自身外的其他
+    已选条件（含下游维度）过滤，实现联动选项收窄；不传参数（无参历史调用）时
+    恢复独立表全局去重，行为与历史一致。
+    """
+    conn = _get_conn()
+    try:
+        res = {}
+
+        # 非级联维度：固定全局维度（与级联参数无关），命中缓存直接复用，避免每次重算
+        res.update(_get_fixed_distinct(conn))
+
+        # 级联维度分流：
+        #  - 无参历史调用（use_join=False）：从独立表全局去重，行为与改造前一致；
+        #  - 级联激活（use_join=True，前端始终传 dataSource 使 cascade_active 恒 True）：
+        #    走 prices JOIN products，采用分面（faceted）收窄——按除自身外的其他已选
+        #    条件（含下游维度）过滤，实现联动选项收窄。
+        join_sql = "FROM prices p JOIN products pr ON p.sku_code = pr.sku_code"
+        cascade_active = any(v for v in (product_category, origin, factory_code, product_name, data_source) if v)
+        use_join = cascade_active
+
+        def filters_except(*exclude: str):
+            conditions: list[str] = []
+            params: list = []
+            for col, val in [
+                ("pr.data_source", data_source),
+                ("pr.product_category", product_category),
+                ("pr.origin", origin),
+                ("pr.product_name", product_name),
+                ("p.factory_code", factory_code),
+            ]:
+                if col in exclude or not val:
+                    continue
+                cond, p = build_multi_value_condition(col, val)
+                if cond:
+                    conditions.append(cond)
+                    params.extend(p)
+            return conditions, params
+
+        def distinct(
+            join_col: str,
+            indep_table: str,
+            indep_col: str,
+            res_key: str,
+            join: bool,
+        ) -> list:
+            # factory_code 占位值（哨兵）只在级联激活时过滤，避免影响历史全局调用
+            exclude_sentinel = _FACTORY_CODE_SENTINEL if (res_key == "factory_code" and cascade_active) else None
+            if join:
+                conditions, params = filters_except(join_col)
+                base_params = [""]
+                where = f"WHERE {join_col} IS NOT NULL AND {join_col} != ?"
+                for c in conditions:
+                    where += f" AND {c}"
+                # 纵深防御：校验拼接后的 WHERE 片段标识符（列名均在白名单内，不会报错）
+                validate_where_clause(where)
+                sql = f"SELECT DISTINCT {join_col} {join_sql} {where}"
+                if exclude_sentinel:
+                    sql += f" AND {join_col} != ?"
+                    params.append(exclude_sentinel)
+                return [r[0] for r in conn.execute(sql, base_params + params).fetchall()]
+            # 无参历史分支：独立表全量去重，无动态条件，无需校验
+            sql = f"SELECT DISTINCT {indep_col} FROM {indep_table} WHERE {indep_col} IS NOT NULL AND {indep_col} != ?"
+            if exclude_sentinel:
+                sql += f" AND {indep_col} != ?"
+                return [r[0] for r in conn.execute(sql, ["", exclude_sentinel]).fetchall()]
+            return [r[0] for r in conn.execute(sql, [""]).fetchall()]
+
+        # 级联维度：以循环处理，新增维度（如第 5 级）仅需扩展此表
+        # (JOIN 列, 独立表, 独立表列, 结果 key)
+        cascade_cols = [
+            ("pr.product_category", "products", "product_category", "product_category"),
+            ("pr.origin", "products", "origin", "origin"),
+            ("pr.product_name", "products", "product_name", "product_name"),
+            ("p.factory_code", "prices", "factory_code", "factory_code"),
+        ]
+        for join_col, indep_table, indep_col, res_key in cascade_cols:
+            res[res_key] = distinct(join_col, indep_table, indep_col, res_key, join=use_join)
         return res
     finally:
         conn.close()

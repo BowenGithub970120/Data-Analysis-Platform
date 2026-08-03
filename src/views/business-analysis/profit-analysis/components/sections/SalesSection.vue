@@ -26,7 +26,7 @@
             filterable
             clearable
             class="w-full"
-            @change="onSalesFilterChange"
+            @change="onOriginChange"
           >
             <ElOption v-for="o in origins" :key="o" :label="o" :value="o" />
           </ElSelect>
@@ -43,9 +43,9 @@
             "
             readonly
             class="w-full"
-            placeholder="根据品类/厂号/产地自动取数"
+            placeholder="根据品类/厂号/产地/产品名称自动取数"
           />
-          <div class="field-tip">{{ priceSource || '请先选择品类、厂号、产地' }}</div>
+          <div class="field-tip">{{ priceSource || '请先选择品类、厂号、产地、产品名称' }}</div>
         </ElFormItem>
       </ElCol>
 
@@ -74,7 +74,7 @@
             filterable
             clearable
             class="w-full"
-            @change="onSalesFilterChange"
+            @change="onCategoryChange"
           >
             <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
           </ElSelect>
@@ -91,10 +91,27 @@
             filterable
             clearable
             class="w-full"
-            @change="onSalesFilterChange"
+            @change="onFactoryCodeChange"
           >
             <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
           </ElSelect>
+        </ElFormItem>
+      </ElCol>
+
+      <!-- 产品名称选择（综合价格 product_name 下拉，第4级级联） -->
+      <ElCol :xs="24" :sm="12" :md="8">
+        <ElFormItem label="产品名称">
+          <ElSelect
+            v-model="form.sales.productName"
+            placeholder="请选择产品名称"
+            filterable
+            clearable
+            class="w-full"
+            @change="onProductNameChange"
+          >
+            <ElOption v-for="pn in productNames" :key="pn" :label="pn" :value="pn" />
+          </ElSelect>
+          <div class="field-tip">销售取数维度：综合价格 product_name（第4级级联）</div>
         </ElFormItem>
       </ElCol>
     </ElRow>
@@ -275,7 +292,7 @@
 
 <script setup lang="ts">
   /* eslint-disable vue/no-mutating-props -- form sections use two-way binding via prop mutation */
-  import { ref, watch, computed } from 'vue'
+  import { ref, computed } from 'vue'
   import { calculateDefaultRatio } from '../../utils/helpers'
   import type { PaymentInfo, ProfitFormData, ReceiptInfo } from '../../utils/types'
   import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
@@ -291,6 +308,7 @@
     categories: string[] // 综合价格 product_category（大类）
     factoryCodes: string[] // 综合价格 factory_code
     origins: string[] // 综合价格 origin（限定 3 源）
+    productNames: string[] // 综合价格 product_name（第4级级联）
     banks: string[]
     firstPayment: PaymentInfo
   }>()
@@ -329,7 +347,8 @@
     const category = props.form.sales.category
     const factoryCode = props.form.sales.factoryCode
     const origin = props.form.sales.origin
-    if (!category || !factoryCode || !origin) {
+    const productName = props.form.sales.productName
+    if (!category || !factoryCode || !origin || !productName) {
       props.form.sales.unitPrice = null
       priceSource.value = ''
       return
@@ -340,6 +359,7 @@
         productCategory: category,
         factoryCode,
         origin,
+        productName,
         pageSize: 5000,
         current: 1,
         sortBy: 'date',
@@ -349,7 +369,7 @@
       const rows = res.data || []
       if (!rows.length) {
         props.form.sales.unitPrice = null
-        priceSource.value = '未匹配到价格数据，请检查筛选条件'
+        priceSource.value = '未匹配到价格数据，请检查筛选条件（品类/厂号/产地/产品名称）'
         return
       }
       // 同一天多源（阿巴圭/必孚数据/牧集数据）取算术平均；
@@ -378,9 +398,36 @@
   }
 
   // 仅用户主动修改筛选条件时取数：@change 由 Element Plus 在用户交互时触发，
-  // 程序化 v-model 赋值（编辑回填、createDefaultForm）不 emit change，因此编辑模式打开时
-  // 不会触发自动取数，保留用户保存的销售单价；用户改条件才刷新。
-  function onSalesFilterChange() {
+  // 程序化 v-model 赋值（编辑回填、createDefaultForm、级联清空下游）不 emit change，
+  // 因此编辑模式打开时不会触发自动取数，保留用户保存的销售单价；用户改条件才刷新。
+  // 级联：上级变化清空下游已选值（程序化赋值，不会递归触发 @change）。
+  // 维度顺序：品类 → 产地 → 厂号 → 产品名称（四级级联）
+  const CASCADE_FIELDS = ['category', 'origin', 'factoryCode', 'productName'] as const
+
+  // 清空 fromLevel 之后的所有下游字段。沿用原 handler 的程序化赋值（不 emit change），
+  // 因此编辑回填（fillFormData 的 Object.assign）后不会触发取数，保留用户保存的销售单价。
+  function clearDownstream(fromLevel: number) {
+    for (let i = fromLevel + 1; i < CASCADE_FIELDS.length; i++) {
+      ;(props.form.sales as any)[CASCADE_FIELDS[i]] = ''
+    }
+  }
+
+  function onCategoryChange() {
+    clearDownstream(0)
+    scheduleFetch()
+  }
+
+  function onOriginChange() {
+    clearDownstream(1)
+    scheduleFetch()
+  }
+
+  function onFactoryCodeChange() {
+    clearDownstream(2)
+    scheduleFetch()
+  }
+
+  function onProductNameChange() {
     scheduleFetch()
   }
 

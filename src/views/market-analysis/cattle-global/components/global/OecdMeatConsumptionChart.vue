@@ -189,7 +189,7 @@
             const val = Array.isArray(p.value) ? p.value[1] : p.value
             html += `<div style="display:flex;align-items:center;gap:6px;color:var(--text-primary, #323251)">
             <span style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block"></span>
-            <span>${p.seriesName}: <b>${typeof val === 'number' ? val.toFixed(2) : val} kg/人</b></span>
+            <span>${p.seriesName}: <b>${typeof val === 'number' ? val.toFixed(2) : val} 千克/人</b></span>
           </div>`
           }
           return html
@@ -218,7 +218,7 @@
       },
       yAxis: {
         type: 'value',
-        name: 'kg/人',
+        name: '千克/人',
         nameTextStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLabel: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' },
         axisLine: { lineStyle: { color: 'var(--art-gray-300, #e6eaeb)' } },

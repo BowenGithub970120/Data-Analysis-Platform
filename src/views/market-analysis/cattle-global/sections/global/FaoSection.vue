@@ -152,8 +152,8 @@
           color: 'var(--text-secondary, #666)',
           fontSize: 11,
           formatter: (val: number) => {
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
+            if (val >= 1e6) return (val / 1e6).toFixed(1) + '百万'
+            if (val >= 1e3) return (val / 1e3).toFixed(1) + '千'
             return String(val)
           }
         },

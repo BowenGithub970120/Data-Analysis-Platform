@@ -30,7 +30,7 @@
       :meta="{
         frequency: '年度+季度',
         source: 'USDA ERS Livestock, Dairy, and Poultry Outlook',
-        unit: '百万磅 / $/cwt'
+        unit: '百万磅 / 美元/百磅'
       }"
       :option="chartOption"
       height="420px"
@@ -147,7 +147,7 @@
             const displayVal =
               typeof val === 'number'
                 ? val >= 1000
-                  ? val.toLocaleString('en-US', { maximumFractionDigits: 1 })
+                  ? val.toLocaleString('zh-CN', { maximumFractionDigits: 1 })
                   : val.toFixed(1)
                 : val
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`

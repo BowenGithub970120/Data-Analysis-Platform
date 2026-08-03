@@ -9,7 +9,7 @@
     <div class="cgv2-cs-upstream">
       <ChartTableCard
         v-if="hasPriceTrend && countryId !== 'new_zealand'"
-        title="国际价格趋势（牛肉指数）"
+        :title="priceTrendTitle"
         :option="priceTrendOption"
         :meta="priceTrendMetaWithoutUnit"
         :loading="loading"
@@ -159,10 +159,10 @@
         :loading="loading"
         height="360px"
       />
-      <!-- EU 牛肉产量（production.area） -->
+      <!-- 各国牛肉产量（production.area，标题已国别化） -->
       <ChartTableCard
         v-if="hasProductionArea"
-        title="欧盟牛肉产量"
+        :title="productionAreaTitle"
         :option="productionAreaOption"
         :meta="data.production.areaMeta"
         :loading="loading"
@@ -204,6 +204,25 @@
   /** 翻译 helper —— 6 国地区分解等本地图表标签 */
   const t = (s: string): string => MIDSTREAM_LABELS[s] || s
 
+  /** countryId → 中文国名（上游段卡片标题国别化，避免误标为“欧盟”） */
+  const COUNTRY_ZH: Record<string, string> = {
+    brazil: '巴西',
+    argentina: '阿根廷',
+    uruguay: '乌拉圭',
+    usa: '美国',
+    canada: '加拿大',
+    australia: '澳大利亚',
+    new_zealand: '新西兰',
+    europe: '欧洲',
+    mexico: '墨西哥',
+    paraguay: '巴拉圭',
+    japan: '日本',
+    korea: '韩国',
+    south_africa: '南非',
+    uk: '英国'
+  }
+  const countryZh = (id: string): string => COUNTRY_ZH[id] ?? id
+
   const props = defineProps<CountrySectionProps & { open: boolean; chainTitle?: string }>()
 
   defineEmits<{
@@ -215,6 +234,8 @@
 
   // 图1：FAO 价格趋势（面积折线）— EU/NZ 等无本地价格表的国家返回空数组
   const hasPriceTrend = computed(() => props.data.overview.priceTrend.length > 0)
+  // 该卡实际展示的是当前 tab 国家的本国牛肉价格（如乌拉圭=INAC 肥牛价），标题须国别化
+  const priceTrendTitle = computed(() => `${countryZh(props.countryId)}牛肉价格`)
   // EU/NZ 没有价格数据是设计上无独立采集计划（不是采集失败/未覆盖）
   // EU 现在通过 Agridata 提供活牛价格堆积图，不再显示空态
   const priceTrendEmptyVariant = computed(() =>
@@ -229,7 +250,7 @@
     return meta
   })
   const priceTrendOption = computed(() =>
-    buildAreaChart(props.data.overview.priceTrend, '国际价格趋势')
+    buildAreaChart(props.data.overview.priceTrend, priceTrendTitle.value)
   )
 
   // EU 专属：Agridata 活牛价格堆积图（S2 养殖段，27 成员国）
@@ -548,11 +569,12 @@
     updateFrequency: '每月20-25号'
   }
 
-  // ── EU 牛肉产量（production.area）──
+  // ── 各国牛肉产量（production.area，标题已国别化）──
   const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
+  const productionAreaTitle = computed(() => `${countryZh(props.countryId)}牛肉产量`)
   const productionAreaOption = computed<ReturnType<typeof buildAreaChart>>(() => {
     const area = props.data.production.area ?? []
-    return buildAreaChart(area, '欧盟牛肉产量')
+    return buildAreaChart(area, productionAreaTitle.value)
   })
 
   // 图表数量（与模板 v-if 条件保持一致：hasXxx + countryId 过滤）

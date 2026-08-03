@@ -128,8 +128,8 @@
     const ao = props.data.aoAao.map((p) => ({ date: p.date, value: p.ao }))
     const aao = props.data.aoAao.map((p) => ({ date: p.date, value: p.aao }))
     return buildDualLineChart(
-      { name: 'AO 北极振荡', data: ao },
-      { name: 'AAO 南极振荡', data: aao },
+      { name: '北极振荡 (AO)', data: ao },
+      { name: '南极振荡 (AAO)', data: aao },
       '#3b82f6',
       '#f97316',
       CLIMATE_META.aoAao
@@ -144,17 +144,17 @@
   const teleconnOption = computed(() => {
     const series = [
       {
-        name: 'PNA 太平洋-北美',
+        name: '太平洋-北美 (PNA)',
         data: props.data.teleconn.map((p) => ({ date: p.date, value: p.pna })),
         unit: '指数'
       },
       {
-        name: 'WP 西太平洋',
+        name: '西太平洋 (WP)',
         data: props.data.teleconn.map((p) => ({ date: p.date, value: p.wp })),
         unit: '指数'
       },
       {
-        name: 'EPNP 东太平洋-北美',
+        name: '东太平洋-北美 (EPNP)',
         data: props.data.teleconn.map((p) => ({ date: p.date, value: p.epnp })),
         unit: '指数'
       }
@@ -170,12 +170,12 @@
   const qboOption = computed(() => {
     const series = [
       {
-        name: 'QBO 30hPa',
+        name: 'QBO 30百帕',
         data: props.data.qbo.map((p) => ({ date: p.date, value: p.qbo30 })),
         unit: 'm/s'
       },
       {
-        name: 'QBO 50hPa',
+        name: 'QBO 50百帕',
         data: props.data.qbo.map((p) => ({ date: p.date, value: p.qbo50 })),
         unit: 'm/s'
       }

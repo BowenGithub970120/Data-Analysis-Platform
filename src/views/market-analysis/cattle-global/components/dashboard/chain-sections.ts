@@ -85,6 +85,7 @@ const OtherRoutesSection = defineAsyncComponent(() => import('../shipping/OtherR
 // ── Phase 1: 全球气候指数 section 组件 ──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
 import NdviSection from '../../sections/global/NdviSection.vue'
+import GlobalClimateSection from '../../sections/global/GlobalClimateSection.vue'
 
 // ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
@@ -685,6 +686,15 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
+  },
+  // 全球气候指数（PDSI / SPEI / NDVI 三合一标签页）
+  {
+    key: 'climate',
+    chain: 'climate-index',
+    title: '全球气候指数',
+    navLabel: '气候指数',
+    defaultOpen: false,
+    component: GlobalClimateSection
   }
 ])
 

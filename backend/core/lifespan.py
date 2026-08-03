@@ -47,6 +47,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     init_all_databases()
 
+    # 安装 system_logs DB handler（将 WARNING+ 日志写入 system_logs 表）
+    from backend.core.logs import install_system_log_handler
+
+    install_system_log_handler()
+
     # 注册所有已知数据库到 DatabaseRegistry（统一连接管理）
     from backend.db.db_init import register_all_databases
 

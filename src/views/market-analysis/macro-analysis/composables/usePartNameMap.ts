@@ -2,7 +2,7 @@
  * 牛肉部位品名映射工具（前端展示用，不改数据库）
  *
  * 用途：/market-analysis/macro-analysis 菜单下 4 张图
- * - 牛肉各部位价格走势（多指标综合）    useBeefImportKline
+ * - 牛肉各部位价格走势    useBeefImportKline
  * - 期货折现货模型                       useFuturesDiscount
  * - 部位价差套利图                       usePartSpreadArbitrage
  * - 件套套利                             useBeefSetArbitrage
@@ -734,7 +734,13 @@ export const normalizePart = normalizePartName
  * 已知字段名白名单（仅允许从记录中提取这些字段），
  * 避免在调用方写错字段名时把 `undefined` 静默当成空选项。
  */
-export type ExtractableFilterField = 'dataSource' | 'supplyType' | 'origin' | 'part' | 'factoryCode' | 'feedingMode'
+export type ExtractableFilterField =
+  | 'dataSource'
+  | 'supplyType'
+  | 'origin'
+  | 'part'
+  | 'factoryCode'
+  | 'feedingMode'
 
 /**
  * 从一组记录里提取指定字段的去重值（已按字符串排序）。

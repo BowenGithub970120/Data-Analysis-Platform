@@ -658,5 +658,127 @@ def save_login_log(data: dict[str, Any]) -> str:
         return ""
 
 
+# ==================== 系统日志（标准 logging Handler） ====================
+
+
+def save_system_log(data: dict[str, Any]) -> str:
+    """保存系统日志到 system_logs 表。
+
+    由 LoggingMiddleware 在检测到 4xx/5xx 响应时调用。
+    """
+    log_id = generate_id()
+    now = datetime.now().isoformat()
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            """INSERT INTO system_logs
+               (id, log_level, log_type, module, message, stack_trace,
+                request_id, user_id, ip_address, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            [
+                log_id,
+                data.get("log_level", "info"),
+                data.get("log_type", "general"),
+                data.get("module", "unknown"),
+                data.get("message", "")[:8000],
+                data.get("stack_trace")[:16000] if data.get("stack_trace") else None,
+                data.get("request_id"),
+                data.get("user_id"),
+                data.get("ip_address"),
+                now,
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return log_id
+
+
+class SystemLogDBHandler(logging.Handler):
+    """将 WARNING+ 级别日志写入 system_logs 表。
+
+    安装到 root logger，自动捕获所有模块的结构化日志。
+    event_dict 中的 log_level/log_type/module/message/request_id/user_id 自动映射。
+    """
+
+    # 最小写入级别：只记录 WARNING 及更高级别
+    MIN_LEVEL_NAME = "WARNING"
+
+    # 应排除的模块前缀（避免自身写日志产生的循环）
+    EXCLUDE_MODULES = {"backend.repositories.logs_repository", "backend.core.logs"}
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            if record.name in self.EXCLUDE_MODULES:
+                return
+
+            import uuid as _uuid
+            from datetime import datetime as _dt
+
+            log_level = record.levelname.lower()
+            log_type = "system" if record.levelno >= logging.ERROR else "general"
+            module = record.name.rsplit(".", 1)[-1] if record.name else "unknown"
+            message = record.getMessage()
+
+            # 提取扩展字段
+            request_id = getattr(record, "request_id", None) or None
+            user_id = getattr(record, "user_id", None) or None
+            stack_trace = record.exc_text or None
+
+            if record.exc_info and not stack_trace:
+                try:
+                    import traceback as _tb
+
+                    stack_trace = "".join(_tb.format_exception(*record.exc_info))
+                except Exception:
+                    pass
+
+            conn = get_db_connection()
+            try:
+                conn.execute(
+                    """INSERT INTO system_logs
+                       (id, log_level, log_type, module, message, stack_trace,
+                        request_id, user_id, ip_address, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    [
+                        str(_uuid.uuid4()),
+                        log_level,
+                        log_type,
+                        module,
+                        message[:8000] if message else "",  # 截断超长消息
+                        stack_trace[:16000] if stack_trace else None,
+                        request_id,
+                        user_id,
+                        getattr(record, "ip_address", None),
+                        _dt.now().isoformat(),
+                    ],
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception:
+            # 静默失败：日志写入异常不能中断主流程
+            pass
+
+
+_install_system_log_handler: bool = False
+
+
+def install_system_log_handler() -> None:
+    """安装 system_logs DB handler 到 root logger。
+
+    在 lifespan startup 中 init_all_databases() 之后调用一次。
+    """
+    global _install_system_log_handler
+    if _install_system_log_handler:
+        return
+    handler = SystemLogDBHandler()
+    handler.setLevel(logging.WARNING)
+    root = logging.getLogger()
+    root.addHandler(handler)
+    _install_system_log_handler = True
+    logger.info("[OK] system_logs DB handler 已安装")
+
+
 # 初始化数据库
 init_database()

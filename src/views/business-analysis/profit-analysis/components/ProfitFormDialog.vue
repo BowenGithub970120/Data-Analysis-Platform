@@ -87,6 +87,7 @@
             :categories="priceCategories"
             :factory-codes="priceFactoryCodes"
             :origins="priceOrigins"
+            :product-names="priceProductNames"
             :banks="banks"
             :first-payment="form.payments[0]"
           />
@@ -206,6 +207,7 @@
   const priceCategories = ref<string[]>([])
   const priceFactoryCodes = ref<string[]>([])
   const priceOrigins = ref<string[]>([])
+  const priceProductNames = ref<string[]>([])
 
   const currentUser = computed(() => {
     const uid = userStore.info.userId
@@ -242,7 +244,7 @@
     if (form.sales.businessMode === 'agent' && !form.sales.clientServiceFeeRate)
       errors.push('代理模式下，请输入客户服务费率')
     if (form.sales.businessMode === 'self' && form.sales.unitPrice == null)
-      errors.push('自营模式下，销售单价无法根据品类/厂号/产地取到，请检查筛选条件或综合价格数据')
+      errors.push('自营模式下，销售单价无法根据品类/厂号/产地/产品名称取到，请检查筛选条件或综合价格数据')
     if (remainingRatio.value !== 0)
       errors.push(`付款比例总和必须为100%（当前：${FULL_PERCENTAGE - remainingRatio.value}%）`)
     return errors
@@ -316,12 +318,9 @@
       categories.value = cat
       products.value = p
       banks.value = b
-      // 拉取全部 distinct 品类/厂号/产地 给下拉选项使用（不受 pageSize 限制）
+      // 拉取全部 distinct 品类/厂号/产地/产品名称 给下拉选项使用（不受 pageSize 限制）
       try {
-        const distinct = await getMarketPriceDistinct()
-        priceCategories.value = (distinct.product_category || []).sort()
-        priceFactoryCodes.value = (distinct.factory_code || []).sort()
-        priceOrigins.value = (distinct.origin || []).sort()
+        await loadCascadeOptions()
       } catch (e) {
         console.error('加载综合价格筛选维度失败:', e)
       }
@@ -333,6 +332,33 @@
       loading.value = false
     }
   })
+
+  // 拉取级联筛选项（按当前已选上游条件收窄；无参时返回全局去重）
+  async function loadCascadeOptions() {
+    try {
+      const distinct = await getMarketPriceDistinct({
+        productCategory: form.sales.category || undefined,
+        origin: form.sales.origin || undefined,
+        factoryCode: form.sales.factoryCode || undefined,
+        productName: form.sales.productName || undefined,
+        dataSource: SALES_PRICE_SOURCES
+      })
+      priceCategories.value = (distinct.product_category || []).sort()
+      priceOrigins.value = (distinct.origin || []).sort()
+      priceFactoryCodes.value = (distinct.factory_code || []).sort()
+      priceProductNames.value = (distinct.product_name || []).sort()
+    } catch (e) {
+      console.error('加载级联筛选项失败:', e)
+    }
+  }
+
+  // 上游条件变化刷新选项列表（清空下游选择由 SalesSection 的 @change handler 负责）
+  watch(
+    () => [form.sales.category, form.sales.origin, form.sales.factoryCode],
+    () => {
+      void loadCascadeOptions()
+    }
+  )
 
   // 回填表单数据（编辑模式）
   function fillFormData(newVal: { _formData?: Partial<ProfitFormData> } | null | undefined) {
@@ -387,6 +413,7 @@
         category: d.sales.category ?? '',
         origin: d.sales.origin ?? '',
         factoryCode: d.sales.factoryCode ?? '',
+        productName: d.sales.productName ?? '',
         customerName: d.sales.customerName ?? '',
         clientServiceFeeRate: d.sales.clientServiceFeeRate ?? null,
         serviceFeeIncludes: d.sales.serviceFeeIncludes ?? [

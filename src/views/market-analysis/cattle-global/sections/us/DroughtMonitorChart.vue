@@ -130,7 +130,7 @@
               html += `<div style="margin-top:4px;font-size:11px;color:var(--text-secondary)">受影响人口: ${(rawData.population_affected / 10000).toFixed(1)} 万人</div>`
             }
             if (rawData.area_sqmi != null) {
-              html += `<div style="font-size:11px;color:var(--text-secondary)">受影响面积: ${rawData.area_sqmi.toLocaleString()} sq mi</div>`
+              html += `<div style="font-size:11px;color:var(--text-secondary)">受影响面积: ${rawData.area_sqmi.toLocaleString()} 平方英里</div>`
             }
             if (rawData.total_area_pct != null) {
               html += `<div style="font-size:11px;color:var(--text-secondary)">总面积占比: ${rawData.total_area_pct.toFixed(1)}%</div>`

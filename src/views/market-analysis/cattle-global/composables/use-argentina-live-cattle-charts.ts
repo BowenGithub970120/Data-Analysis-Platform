@@ -492,7 +492,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
               typeof p.value === 'number' && Math.abs(p.value) < 10
                 ? p.value.toFixed(4)
                 : typeof p.value === 'number'
-                  ? p.value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+                  ? p.value.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
                   : String(p.value)
             lines.push(`${p.marker} ${p.seriesName}: <strong>${formatted}</strong>`)
           }
@@ -520,8 +520,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
           formatter: (v: number) => {
-            if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(1) + 'M'
-            if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + 'K'
+            if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(1) + '百万'
+            if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + '千'
             return v.toFixed(2)
           }
         }
@@ -810,37 +810,123 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   })
 
   // ── MAG-5: mag_precios_ruca 各品类日均价趋势（多线折线图）──
-  const magRucaOption = computed(() => {
+  // 支持两种视图：'grouped'（大类聚合，默认） / 'detail'（子品类明细）
+  const rucaViewMode = ref<'grouped' | 'detail'>('grouped')
+
+  const ruPrefixes = [
+    { prefix: 'NOVILLOS', label: '阉牛' },
+    { prefix: 'VACAS', label: '母牛' },
+    { prefix: 'TOROS', label: '公牛' },
+    { prefix: 'TERNEROS', label: '犊牛(公)' },
+    { prefix: 'TERNERAS', label: '犊牛(母)' },
+    { prefix: 'VAQUILLONAS', label: '小母牛' },
+    { prefix: 'NOVILLITOS', label: '小阉牛' },
+    { prefix: 'MEJ', label: '肉用幼牛' }
+  ]
+
+  // 大类聚合视图：同一大类下的多个子品类按日期取均价，合并为一条折线
+  const magRucaGroupedOption = computed(() => {
     const d = data()
     if (!d || !d.magPreciosRucaRows.length) return null
 
-    const ruCategories = [
-      'NOVILLOS',
-      'VACAS',
-      'TOROS',
-      'TERNEROS',
-      'TERNERAS',
-      'VAQUILLONAS',
-      'NOVILLITOS',
-      'MEJ'
-    ]
-    const labelMap: Record<string, string> = {
-      NOVILLOS: '阉牛',
-      VACAS: '母牛',
-      TOROS: '公牛',
-      TERNEROS: '犊牛(公)',
-      TERNERAS: '犊牛(母)',
-      VAQUILLONAS: '小母牛',
-      NOVILLITOS: '小阉牛',
-      MEJ: '肉用幼牛'
+    const aggMap = new Map<string, Map<string, { sum: number; count: number }>>()
+    for (const { prefix } of ruPrefixes) {
+      aggMap.set(prefix, new Map())
     }
-    const series = buildCategorySeries(d.magPreciosRucaRows, 'precios_promedio', labelMap)
+    for (const r of d.magPreciosRucaRows) {
+      const rawCat = String(r.categoria || r.categoría || '')
+      const fecha = String(r.fecha || '')
+      const val = Number(r.precios_promedio)
+      if (!rawCat || !fecha || isNaN(val)) continue
+      const upperCat = rawCat.trim().toUpperCase()
+      const match = ruPrefixes.find((p) => upperCat.startsWith(p.prefix))
+      if (!match) continue
+      const dateMap = aggMap.get(match.prefix)!
+      const prev = dateMap.get(fecha)
+      if (prev) {
+        prev.sum += val
+        prev.count += 1
+      } else {
+        dateMap.set(fecha, { sum: val, count: 1 })
+      }
+    }
+
+    const series = ruPrefixes
+      .map(({ label, prefix }) => {
+        const dateMap = aggMap.get(prefix)!
+        const data = Array.from(dateMap.entries())
+          .map(([date, { sum, count }]) => ({
+            date,
+            value: count > 0 ? sum / count : NaN
+          }))
+          .filter((p) => !isNaN(p.value))
+          .sort((a, b) => a.date.localeCompare(b.date))
+        return { name: label, data, unit: '' }
+      })
+      .filter((s) => s.data.length > 0)
+
     if (!series.length) return null
-    return buildMultiLineChart(series, 'RUCA 各品类日均价', {
+    return buildMultiLineChart(series, 'RUCA 各品类日均价（大类）', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'
     })
+  })
+
+  // 子品类明细视图：按原始 categoria 展示每条折线，名字带大类前缀便于识别
+  const magRucaDetailOption = computed(() => {
+    const d = data()
+    if (!d || !d.magPreciosRucaRows.length) return null
+
+    const categorySeries = new Map<string, Map<string, { sum: number; count: number }>>()
+    for (const r of d.magPreciosRucaRows) {
+      const rawCat = String(r.categoria || r.categoría || '')
+      const fecha = String(r.fecha || '')
+      const val = Number(r.precios_promedio)
+      if (!rawCat || !fecha || isNaN(val)) continue
+      const upperCat = rawCat.trim().toUpperCase()
+      const match = ruPrefixes.find((p) => upperCat.startsWith(p.prefix))
+      if (!match) continue
+      const displayName = match.label + ' · ' + rawCat.slice(match.prefix.length).trim()
+      if (!categorySeries.has(displayName)) {
+        categorySeries.set(displayName, new Map())
+      }
+      const dateMap = categorySeries.get(displayName)!
+      const prev = dateMap.get(fecha)
+      if (prev) {
+        prev.sum += val
+        prev.count += 1
+      } else {
+        dateMap.set(fecha, { sum: val, count: 1 })
+      }
+    }
+
+    const series = Array.from(categorySeries.entries())
+      .map(([name, dateMap]) => {
+        const data = Array.from(dateMap.entries())
+          .map(([date, { sum, count }]) => ({
+            date,
+            value: count > 0 ? sum / count : NaN
+          }))
+          .filter((p) => !isNaN(p.value))
+          .sort((a, b) => a.date.localeCompare(b.date))
+        return { name, data, unit: '' }
+      })
+      .filter((s) => s.data.length > 0)
+      .sort((a, b) => a.name.localeCompare(b.name))
+
+    if (!series.length) return null
+    return buildMultiLineChart(series, 'RUCA 各品类日均价（子品类明细）', {
+      frequency: '日度',
+      source: 'MAG',
+      unit: 'ARS/kg'
+    })
+  })
+
+  const magRucaOption = computed(() => {
+    return rucaViewMode.value === 'grouped'
+      ? magRucaGroupedOption.value
+      : magRucaDetailOption.value
   })
 
   // ── MAG-6: mag_analitico_precios 加权均价 + 成交量 ──
@@ -1023,6 +1109,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     magMovimientosOption,
     magProvinciaOption,
     magConsignatarioOption,
+    rucaViewMode,
     magRucaOption,
     magAnaliticoPriceOption,
     magAnaliticoVolumeOption,

@@ -29,11 +29,11 @@ from typing import Any
 import aiohttp
 from bs4 import BeautifulSoup
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -255,17 +255,10 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
                 key = src["key"]
                 table_name = src["table"]
 
-                # 检查增量
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, key, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("MAG %s: already fetched, skip", key)
-                        total_skipped += 1
-                        continue
+                # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
+                # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
+                # 因此不再需要 completed 作为"永久不再抓取"的阻塞开关。
+                # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
 
                 logger.info("MAG: fetching %s (%s)", key, src["cn_name"])
 
@@ -300,10 +293,11 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
                     # 写入数据
                     count = _insert_rows(conn, table_name, rows)
 
-                    # 提取最新数据的日期
+                    # 记录采集状态（不标记 completed=1，下次增量始终重试）
+                    # INSERT OR IGNORE + row_hash 保证幂等，重复抓取安全
                     last_date = _extract_last_date(rows)
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),?)",
+                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'),?)",
                         (SOURCE, key, "latest", count, last_date or ""),
                     )
                     conn.commit()
@@ -634,10 +628,26 @@ def _is_subheader_row(tr) -> bool:
     cell_texts = [c.get_text(strip=True).lower() for c in cells]
     combined = " ".join(cell_texts)
     subheader_keywords = [
-        "mínimo", "maximo", "máximo", "promedio", "mediana",
-        "cabezas", "importe", "kgs", "precios", "totales",
-        "categoría", "categoria", "raza", "cotas", "provincia",
-        "p r e c i o s", "mín", "máx", "prom", "med",
+        "mínimo",
+        "maximo",
+        "máximo",
+        "promedio",
+        "mediana",
+        "cabezas",
+        "importe",
+        "kgs",
+        "precios",
+        "totales",
+        "categoría",
+        "categoria",
+        "raza",
+        "cotas",
+        "provincia",
+        "p r e c i o s",
+        "mín",
+        "máx",
+        "prom",
+        "med",
     ]
     if any(kw in combined for kw in subheader_keywords):
         # 确保不是数据行（表头行的数字少于一半）

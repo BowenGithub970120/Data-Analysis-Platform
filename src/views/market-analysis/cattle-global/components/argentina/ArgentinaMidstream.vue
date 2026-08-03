@@ -228,11 +228,11 @@
     if (!b) return null
     const series: PriceSeries[] = [
       {
-        name: '胴体重(kg/头)',
+        name: '胴体重(千克/头)',
         data: b.validIdx
           .map((i) => ({ date: b.timeArr[i], value: b.peso[i] }))
           .filter((p) => !isNaN(p.value)),
-        unit: 'kg/头'
+        unit: '千克/头'
       }
     ]
     return buildMultiLineChart(series, undefined, {
@@ -441,7 +441,7 @@
     // 取最后一个非NaN值
     for (let i = participacion.length - 1; i >= 0; i--) {
       if (!isNaN(participacion[i])) {
-        return Number(participacion[i]).toLocaleString('en-US') + ' 头'
+        return Number(participacion[i]).toLocaleString('zh-CN') + ' 头'
       }
     }
     return null

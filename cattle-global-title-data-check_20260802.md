@@ -1,7 +1,6 @@
 # 前端图表标题与后端数据对照报告
 
-**排查时间**: 2026-08-02 18:08
-**排查方式**: 逐个打开 114 个 .vue 组件 + 25 个 .ts 文件，提取全部图表标题/系列名，追溯数据来源
+**排查时间**: 2026-08-02 18:08 **排查方式**: 逐个打开 114 个 .vue 组件 + 25 个 .ts 文件，提取全部图表标题/系列名，追溯数据来源
 
 ---
 
@@ -117,7 +116,7 @@
 - `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L13` [title attr] `出口目的国 × 肉种类别`
 - `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L46` [title attr] `肉种类别出口趋势`
 - `views\market-analysis\cattle-global\components\australia\AustraliaExportsSection.vue:L59` [name:] `AustraliaExportsSection`
-- `views\market-analysis\cattle-global\components\australia\AustraliaGlobalCattleSection.vue:L11` [title attr] ``全球牛价对比 — ${indicatorLabel}``
+- `views\market-analysis\cattle-global\components\australia\AustraliaGlobalCattleSection.vue:L11` [title attr] `全球牛价对比 — ${indicatorLabel}`
 - `views\market-analysis\cattle-global\components\australia\AustraliaGlobalCattleSection.vue:L24` [name:] `AustraliaGlobalCattleSection`
 - `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L10` [title attr] `S2 养殖`
 - `views\market-analysis\cattle-global\components\australia\AustraliaLiveCattleComposite.vue:L19` [title attr] `国际价格趋势（牛肉指数）`
@@ -204,7 +203,7 @@
 - `views\market-analysis\cattle-global\components\climate\DecadalSection.vue:L246` [name:] `TSA 南大西洋热带`
 - `views\market-analysis\cattle-global\components\climate\EnsoPhaseCard.vue:L62` [title attr] `📖 指标解读`
 - `views\market-analysis\cattle-global\components\climate\EnsoPhaseCard.vue:L113` [name:] `EnsoPhaseCard`
-- `views\market-analysis\cattle-global\components\climate\GrainFuturesSection.vue:L14` [title attr] ``${grain.symbolName} (${grain.symbol}) — OHLC K线 + 收盘价``
+- `views\market-analysis\cattle-global\components\climate\GrainFuturesSection.vue:L14` [title attr] `${grain.symbolName} (${grain.symbol}) — OHLC K线 + 收盘价`
 - `views\market-analysis\cattle-global\components\climate\GrainFuturesSection.vue:L33` [name:] `GrainFuturesSection`
 - `views\market-analysis\cattle-global\components\climate\IodPhaseCard.vue:L39` [title attr] `📖 指标解读`
 - `views\market-analysis\cattle-global\components\climate\IodPhaseCard.vue:L87` [name:] `IodPhaseCard`
@@ -260,8 +259,8 @@
 - `views\market-analysis\cattle-global\components\dashboard\DashboardForTab.vue:L44` [name:] `DashboardForTab`
 - `views\market-analysis\cattle-global\components\empty\CountryEmptyState.vue:L8` [title attr] `EMPTY_STATE_VARIANTS[variant].title`
 - `views\market-analysis\cattle-global\components\empty\CountryEmptyState.vue:L24` [name:] `CountryEmptyState`
-- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L19` [title attr] ``${countryLabel}饲料原料生产者价格``
-- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L34` [title attr] ``${countryLabel}饲料原料价格指数 (PPI)``
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L19` [title attr] `${countryLabel}饲料原料生产者价格`
+- `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L34` [title attr] `${countryLabel}饲料原料价格指数 (PPI)`
 - `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L49` [title attr] `饲料作物播种面积（加拿大）`
 - `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L64` [title attr] `EU 谷物价格`
 - `views\market-analysis\cattle-global\components\forage\ForageSection.vue:L79` [title attr] `S1 饲料`
@@ -295,7 +294,7 @@
 - `views\market-analysis\cattle-global\components\header\CattleGlobalHeader.vue:L121` [name:] `CattleGlobalHeader`
 - `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L6` [title attr] `PPI 肉牛价格指数`
 - `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L15` [title attr] `PPI 肉牛价格`
-- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L33` [title attr] ``分类价格对比``
+- `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L33` [title attr] `分类价格对比`
 - `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L55` [title attr] `countryPricesTitle`
 - `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L64` [title attr] `韩牛等级价格趋势`
 - `views\market-analysis\cattle-global\components\sections\CountryDownstreamSection.vue:L73` [title attr] `日本和牛枝肉价格趋势（e-Stat）`
@@ -431,7 +430,7 @@
 - `views\market-analysis\cattle-global\composables\use-mjo-phase-data.ts:L94` [title:] `保存图片`
 - `views\market-analysis\cattle-global\composables\use-mjo-phase-data.ts:L95` [title:] `数据视图`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L60` [t:] `屠宰按重量（Bovinos，活重 kg）`
-- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L82` [t:] `出肉率（Bovinos 按类别，%）`
+- `views\market-analysis\cattle-global\composables\use-production-charts.ts:L82` [t:] `出肉率（ 按类别）`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L98` [t:] `月度牛只体重（阉牛/母牛/犊牛/公牛，活重）`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L117` [t:] `育肥成本`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L136` [t:] `关联市场：奶业 — 生产（按 dataItem × unit 分组）`
@@ -443,10 +442,10 @@
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L263` [t:] `出口价格指数（多指标）`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L282` [t:] `EU 肉品产量`
 - `views\market-analysis\cattle-global\composables\use-production-charts.ts:L310` [t:] `EU 牛奶产量`
-- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L79` [t:] `屠宰按牛只类型（育肥阉牛/母牛/犊牛/公牛/育成母牛）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L79` [t:] `屠宰按牛只类型`
 - `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L98` [t:] `屠宰按物种（Bovinos）`
 - `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L125` [t:] `屠宰按屠宰场 Top 15（牛，月度堆叠）`
-- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L145` [t:] `屠宰按重量（活重 + 胴体重 + 出肉率）`
+- `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L145` [t:] `牛屠宰（按重量）`
 - `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L249` [t:] `屠宰序列（牛，按屠宰场，Top 10）`
 - `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L267` [t:] `活牛周度屠宰`
 - `views\market-analysis\cattle-global\composables\use-slaughter-charts.ts:L293` [t:] `活牛年度屠宰按部门（19 省 Top10）`
@@ -471,19 +470,19 @@
 - `views\market-analysis\cattle-global\sections\global\MacroSection.vue:L26` [title attr] `chart.title`
 - `views\market-analysis\cattle-global\sections\global\MacroSection.vue:L76` [name:] `MacroSection`
 - `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L12` [title attr] `牧区植被指数`
-- `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L75` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L75` [title attr] `${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`
 - `views\market-analysis\cattle-global\sections\global\NdviSection.vue:L102` [name:] `NdviSection`
 - `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L12` [title attr] `PDSI 干旱指数`
 - `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L68` [title attr] `美国18州 PDSI 干旱指数热力图`
 - `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L82` [title attr] `lineChartTitle`
 - `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L105` [name:] `PdsiSection`
 - `views\market-analysis\cattle-global\sections\global\PdsiSection.vue:L404` [name:] `PDSI`
-- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L64` [title attr] ``${commodityLabel} 供需预估``
-- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L79` [title attr] ``${commodityLabel} 库存消费比``
+- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L64` [title attr] `${commodityLabel} 供需预估`
+- `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L79` [title attr] `${commodityLabel} 库存消费比`
 - `views\market-analysis\cattle-global\sections\global\WasdeSection.vue:L99` [name:] `WasdeSection`
 - `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L12` [title attr] `水分与干旱`
-- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L67` [title attr] ``${speiSubConfig.label} — ${regionLabel}``
-- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L82` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L67` [title attr] `${speiSubConfig.label} — ${regionLabel}`
+- `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L82` [title attr] `${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`
 - `views\market-analysis\cattle-global\sections\pasture\PastureDroughtSection.vue:L125` [name:] `PastureDroughtSection`
 - `views\market-analysis\cattle-global\sections\pasture\PastureGraceSection.vue:L14` [title attr] `error`
 - `views\market-analysis\cattle-global\sections\pasture\PastureGraceSection.vue:L30` [title attr] `TWS 地下水储量异常`
@@ -495,16 +494,16 @@
 - `views\market-analysis\cattle-global\sections\pasture\PastureNdviGeeSection.vue:L26` [title attr] `卫星多维环境指标`
 - `views\market-analysis\cattle-global\sections\pasture\PastureNdviGeeSection.vue:L64` [name:] `PastureNdviGeeSection`
 - `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L11` [title attr] `土壤与蒸散`
-- `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L56` [title attr] ``${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L56` [title attr] `${indicatorConfig[indicator]?.label || indicator} — ${regionLabel}`
 - `views\market-analysis\cattle-global\sections\pasture\PastureNdviSection.vue:L85` [name:] `PastureNdviSection`
-- `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L21` [title attr] ``PDSI 干旱指数 — ${stateLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L21` [title attr] `PDSI 干旱指数 — ${stateLabel}`
 - `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L68` [name:] `PasturePdsiSection`
 - `views\market-analysis\cattle-global\sections\pasture\PasturePdsiSection.vue:L243` [name:] `PDSI 指数`
 - `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L11` [title attr] `125km 网格天气`
-- `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L54` [title attr] ``${INDICATOR_LABEL[indicator]} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L54` [title attr] `${INDICATOR_LABEL[indicator]} — ${regionLabel}`
 - `views\market-analysis\cattle-global\sections\pasture\PastureWeather125Section.vue:L79` [name:] `PastureWeather125Section`
 - `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L12` [title attr] `温度与热应激`
-- `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L64` [title attr] ``${(currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]?.label || indicator} — ${regionLabel}``
+- `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L64` [title attr] `${(currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]?.label || indicator} — ${regionLabel}`
 - `views\market-analysis\cattle-global\sections\pasture\PastureWeatherSection.vue:L93` [name:] `PastureWeatherSection`
 - `views\market-analysis\cattle-global\sections\us\AmsPriceSection.vue:L27` [title attr] `批发价格对比`
 - `views\market-analysis\cattle-global\sections\us\AmsPriceSection.vue:L70` [name:] `AmsPriceSection`

@@ -174,7 +174,7 @@ export function cssVar(name: string, fallback: string): string {
 /** 数值格式化（千分位） */
 export function formatAxisValue(v: number): string {
   if (v == null || isNaN(v)) return ''
-  return v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  return v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
 /** tooltip 数值格式化（千分位，null safe） */
@@ -182,7 +182,7 @@ export function formatTooltipValue(v: unknown): string {
   if (v == null || v === '') return '--'
   const n = Number(v)
   if (isNaN(n)) return '--'
-  return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
 /** 根据数据频率格式化 xAxis label */

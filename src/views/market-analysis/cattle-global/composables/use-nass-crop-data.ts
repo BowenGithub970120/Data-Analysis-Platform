@@ -9,9 +9,7 @@
  * 标准化方案（对齐 PPI buildMultiLineChart）：
  * - 颜色用 PALETTE，不手写色板
  * - grid 用 containLabel: true，不手写 splitLine/axisLine/axisLabel 自定义样式
- * - dataZoom 用 ZOOM_GRID + createDataZoom
- * - legend/tooltip 中文化
- * - 默认年份选中当前年份
+ * - dataZoom 始终启用，由顶部数据周期组件控制时间范围
  */
 import { ref, computed, watch } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
@@ -26,16 +24,12 @@ import {
   US_STATE_LABELS
 } from '@/views/market-analysis/cattle-global/sections/us/crop-progress-labels'
 
-/** 当前年份 */
-const CURRENT_YEAR = new Date().getFullYear()
-
 export function useNassCropData(data: () => NassCropProgressPoint[] | null | undefined) {
   // ============ 模式 ============
   const viewMode = ref<'by_state' | 'by_stage'>('by_state')
 
   // ============ 共享筛选器 ============
   const selectedCommodity = ref<string>('Corn')
-  const selectedYear = ref<number | ''>(CURRENT_YEAR)
 
   // ============ 按州对比模式专用 ============
   const selectedStage = ref<string>('Planted')
@@ -59,16 +53,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     }
     const arr = Array.from(set).sort()
     return arr.length > 0 ? arr : ['Corn', 'Soybeans']
-  })
-
-  const availableYears = computed(() => {
-    const d = data()
-    if (!d) return []
-    const set = new Set<number>()
-    for (const p of d) {
-      set.add(p.year)
-    }
-    return Array.from(set).sort((a, b) => b - a)
   })
 
   /** 按州对比：当前品种下的所有阶段 */
@@ -147,14 +131,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     if (availableStages.value.length > 0 && !availableStages.value.includes(selectedStage.value)) {
       selectedStage.value = availableStages.value[0]
     }
-    // 默认选中当前年份；若数据中无当前年份则选最新
-    if (selectedYear.value) {
-      if (!availableYears.value.includes(selectedYear.value as number)) {
-        selectedYear.value = availableYears.value.length > 0 ? availableYears.value[0] : ''
-      }
-    } else {
-      selectedYear.value = availableYears.value.length > 0 ? availableYears.value[0] : ''
-    }
     if (selectedStages.value.length === 0 && stageOptions.value.length > 0) {
       const mainAvailable = MAIN_STAGES.filter((s) => stageOptions.value.includes(s))
       if (mainAvailable.length > 0) {
@@ -175,9 +151,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
   const byStateChartTitle = computed(() => {
     const commodityLabel = COMMODITY_LABELS[selectedCommodity.value] || selectedCommodity.value
     const stageLabel = STAGE_LABELS[selectedStage.value] || selectedStage.value
-    const parts = [commodityLabel, stageLabel]
-    if (selectedYear.value) parts.push(String(selectedYear.value))
-    return parts.join(' · ')
+    return [commodityLabel, stageLabel].join(' · ')
   })
 
   // ============ 按州对比图表 ============
@@ -189,9 +163,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     let filtered = d.filter(
       (p) => p.commodity === selectedCommodity.value && p.stage === selectedStage.value
     )
-    if (selectedYear.value) {
-      filtered = filtered.filter((p) => p.year === selectedYear.value)
-    }
     if (filtered.length === 0) return null
 
     const stateMap = new Map<string, Map<string, number>>()
@@ -210,8 +181,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     const stateEntries = Array.from(stateMap.entries())
       .sort((a, b) => b[1].size - a[1].size)
       .slice(0, 15)
-
-    const isMultiYear = weeks.length > 52
 
     const series = stateEntries.map(([stateName, weekMap], idx) => {
       const chartData = weeks.map((w) => weekMap.get(w) ?? null)
@@ -252,9 +221,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: isMultiYear
-        ? { ...ZOOM_GRID, bottom: 80, top: 20 }
-        : { left: 48, right: 24, top: 20, bottom: 60, containLabel: true },
+      grid: { ...ZOOM_GRID, bottom: 80, top: 20 },
       xAxis: {
         type: 'category',
         data: weeks,
@@ -274,7 +241,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
           formatter: '{value}%'
         }
       },
-      ...(isMultiYear ? { dataZoom: createDataZoom(weeks) } : {}),
+      ...{ dataZoom: createDataZoom(weeks) },
       series
     } as EChartsCoreOption
   })
@@ -291,7 +258,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
   const byStageChartTitle = computed(() => {
     const parts = [COMMODITY_LABELS[selectedCommodity.value] || selectedCommodity.value]
     parts.push(stateLabel.value)
-    if (selectedYear.value) parts.push(String(selectedYear.value))
     return parts.join(' · ')
   })
 
@@ -313,9 +279,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     }
 
     let dataSlice = filteredByCommodity.value
-    if (selectedYear.value) {
-      dataSlice = dataSlice.filter((p) => p.year === selectedYear.value)
-    }
     if (dataSlice.length === 0) return null
 
     // 按 (stage, week_ending) 聚合所有选定州的均值
@@ -377,10 +340,8 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
         itemGap: 14,
         textStyle: { fontSize: 11, color: 'var(--text-secondary, #7987a1)' }
       },
-      grid: isMultiYear
-        ? { ...ZOOM_GRID, bottom: 80, top: 20 }
-        : { left: 48, right: 24, bottom: 60, top: 20, containLabel: true },
-      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
+      grid: { ...ZOOM_GRID, bottom: 80, top: 20 },
+      ...{ dataZoom: createDataZoom(dates) },
       xAxis: {
         type: 'category',
         data: dates,
@@ -413,7 +374,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     viewMode,
     // 共享筛选器
     selectedCommodity,
-    selectedYear,
     // 按州对比
     selectedStage,
     // 按阶段趋势
@@ -422,7 +382,6 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     // 派生
     hasData,
     availableCommodities,
-    availableYears,
     availableStages,
     filteredByCommodity,
     stateOptions,

@@ -2,25 +2,29 @@
   <div class="dual-chart-row">
     <!-- 左图：牛肉批发价格 -->
     <div class="dual-chart-cell">
-      <ChartTableCard ref="leftChartRef" :option="leftOption" :height="280" />
+      <ElCard shadow="never" class="chart-card">
+        <ChartTableCard ref="leftChartRef" :option="leftOption" :height="280" />
+      </ElCard>
     </div>
 
     <!-- 右图：Minerva指数 -->
     <div class="dual-chart-cell">
-      <div class="dual-chart-card">
-        <ChartTableCard ref="rightChartRef" :option="minervaOption ?? {}" :height="280" />
-        <div class="dual-chart-card__actions">
-          <ElButton
-            v-auth="'market-analysis:macro-analysis:config'"
-            size="small"
-            text
-            type="primary"
-            @click="settingsVisible = true"
-          >
-            <ElIcon :size="14"><Setting /></ElIcon>
-          </ElButton>
+      <ElCard shadow="never" class="chart-card">
+        <div class="dual-chart-card">
+          <ChartTableCard ref="rightChartRef" :option="minervaOption ?? {}" :height="280" />
+          <div class="dual-chart-card__actions">
+            <ElButton
+              v-auth="'market-analysis:macro-analysis:config'"
+              size="small"
+              text
+              type="primary"
+              @click="settingsVisible = true"
+            >
+              <ElIcon :size="14"><Setting /></ElIcon>
+            </ElButton>
+          </div>
         </div>
-      </div>
+      </ElCard>
     </div>
 
     <!-- 设置弹窗 -->
@@ -207,6 +211,15 @@
   .dual-chart-cell {
     flex: 1;
     min-width: 0;
+  }
+
+  // ── 外层卡片包裹（统一视觉） ──
+  .chart-card {
+    border-radius: 12px;
+
+    :deep(.el-card__body) {
+      padding: 12px;
+    }
   }
 
   // ── 右图卡片（设置按钮层叠） ──

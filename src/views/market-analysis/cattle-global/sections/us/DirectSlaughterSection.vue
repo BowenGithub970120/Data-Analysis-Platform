@@ -32,7 +32,7 @@
         :meta="{
           frequency: '日度',
           source: 'USDA AMS MARS',
-          unit: '$/cwt',
+          unit: '美元/百磅',
           updateFrequency: '每日，滞后0-1天'
         }"
         :option="priceChartOption"
@@ -47,7 +47,7 @@
         :meta="{
           frequency: '日度',
           source: 'USDA AMS MARS',
-          unit: 'lbs',
+          unit: '磅',
           updateFrequency: '每日，滞后0-1天'
         }"
         :option="weightChartOption"
@@ -209,7 +209,7 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? `$${Number(p.value).toFixed(2)}` : '-'
+            const val = p.value != null ? `${Number(p.value).toFixed(2)}美元/百磅` : '-'
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${val}</strong></div>`
           }
           return html
@@ -233,7 +233,7 @@
       },
       yAxis: {
         type: 'value',
-        name: '$/cwt',
+        name: '美元/百磅',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
       ...(isMultiYearPrice ? { dataZoom: createDataZoom(dates) } : {}),
@@ -274,7 +274,7 @@
           for (const p of items) {
             const marker = p.marker || ''
             const name = p.seriesName || ''
-            const val = p.value != null ? `${Number(p.value).toFixed(0)} lbs` : '-'
+            const val = p.value != null ? `${Number(p.value).toFixed(0)} 磅` : '-'
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${val}</strong></div>`
           }
           return html
@@ -298,7 +298,7 @@
       },
       yAxis: {
         type: 'value',
-        name: 'lbs',
+        name: '磅',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
       ...(isMultiYearWeight ? { dataZoom: createDataZoom(dates) } : {}),
@@ -369,8 +369,8 @@
         nameTextStyle: { fontSize: 11, color: '#888' },
         axisLabel: {
           formatter: (val: number) => {
-            if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M'
-            if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K'
+            if (val >= 1e6) return (val / 1e6).toFixed(1) + '百万'
+            if (val >= 1e3) return (val / 1e3).toFixed(1) + '千'
             return val.toString()
           }
         }

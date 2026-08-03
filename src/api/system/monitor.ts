@@ -15,14 +15,23 @@ import { authFetch } from '@/utils/http/auth-fetch'
 export interface OnlineUser {
   id?: string
   userId?: string
+  user_id?: string
+  user_email?: string
   userName?: string
+  user_name?: string
   nickName?: string
   ip?: string
+  ip_address?: string
   loginTime?: string
+  login_time?: string
   lastActiveTime?: string
+  last_active_time?: string
   browser?: string
+  user_agent?: string
   os?: string
   sessionId?: string
+  session_id?: string
+  status?: string
 }
 
 export async function fetchOnlineUsers(params?: {

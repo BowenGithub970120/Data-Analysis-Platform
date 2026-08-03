@@ -210,6 +210,7 @@ function applyVariablesToForm(
       category: null,
       origin: null,
       factoryCode: '',
+      productName: null,
       customerName: null,
       clientServiceFeeRate: null,
       clientWarehouseUnitPrice: null,

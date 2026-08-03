@@ -134,5 +134,17 @@ def delete_market_price(price_id: int):
 
 
 @market_price_router.get("/distinct-all")
-def get_market_distinct_all():
-    return get_distinct_all()
+def get_market_distinct_all(
+    productCategory: str | None = Query(None),
+    origin: str | None = Query(None),
+    factoryCode: str | None = Query(None),
+    productName: str | None = Query(None),
+    dataSource: str | None = Query(None),
+):
+    return get_distinct_all(
+        product_category=productCategory,
+        origin=origin,
+        factory_code=factoryCode,
+        product_name=productName,
+        data_source=dataSource,
+    )
