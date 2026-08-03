@@ -102,34 +102,6 @@ def _make_base_db():
         "INSERT INTO products (product_name, vat_rate, product_type, meat_type, is_active) VALUES (?,?,?,?,?)",
         ("牛腩", 0.09, "冷冻", "牛肉", 1),
     )
-    # customers
-    conn.execute("""
-        CREATE TABLE customers (
-            id INTEGER PRIMARY KEY,
-            customer_name TEXT UNIQUE NOT NULL,
-            default_penalty_rate REAL DEFAULT 0,
-            currency TEXT DEFAULT 'CNY',
-            sales_person TEXT,
-            is_active INTEGER DEFAULT 1
-        )
-    """)
-    conn.execute(
-        "INSERT INTO customers (customer_name, default_penalty_rate, currency, sales_person, is_active) VALUES (?,?,?,?,?)",
-        ("华润万家", 0.05, "CNY", "张三", 1),
-    )
-    # suppliers
-    conn.execute("""
-        CREATE TABLE suppliers (
-            id INTEGER PRIMARY KEY,
-            supplier_name TEXT UNIQUE NOT NULL,
-            country TEXT,
-            is_active INTEGER DEFAULT 1
-        )
-    """)
-    conn.execute(
-        "INSERT INTO suppliers (supplier_name, country, is_active) VALUES (?,?,?)",
-        ("澳洲牧场", "澳大利亚", 1),
-    )
     # prices (used in _VALID_TABLES)
     conn.execute("""
         CREATE TABLE prices (
@@ -369,43 +341,3 @@ class TestBaseProducts:
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
-
-
-# ── GET /api/v1/base-data/customers ──────────────────────────────────────────
-
-
-class TestBaseCustomers:
-    def test_list_customers(self, app_client):
-        # Routed via generic /{data_key}
-        resp = app_client.get("/api/v1/base-data/customers")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert "records" in body
-        names = [r["customer_name"] for r in body["records"]]
-        assert "华润万家" in names
-
-    def test_get_customer_penalty_rate(self, app_client):
-        resp = app_client.get("/api/v1/base-data/customers/华润万家")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["default_penalty_rate"] == 0.05
-
-    def test_get_customer_not_found_returns_zero(self, app_client):
-        resp = app_client.get("/api/v1/base-data/customers/未知客户")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["default_penalty_rate"] == 0
-
-
-# ── GET /api/v1/base-data/suppliers ─────────────────────────────────────────
-
-
-class TestSuppliers:
-    def test_list_suppliers(self, app_client):
-        # Routed via generic /{data_key}
-        resp = app_client.get("/api/v1/base-data/suppliers")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert "records" in body
-        names = [r["supplier_name"] for r in body["records"]]
-        assert "澳洲牧场" in names

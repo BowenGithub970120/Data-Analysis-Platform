@@ -25,6 +25,8 @@ export function createDefaultForm(): ProfitFormData {
       businessMode: 'self',
       unitPrice: null,
       category: '',
+      origin: '',
+      factoryCode: '',
       customerName: '',
       clientServiceFeeRate: null,
       serviceFeeIncludes: ['customsFees', 'constructionTax', 'warehouse', 'bankFees', 'stampTax'],

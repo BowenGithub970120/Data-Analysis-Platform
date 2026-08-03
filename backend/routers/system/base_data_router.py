@@ -15,7 +15,6 @@ from backend.src.apps.market_data.infrastructure.system.base_data_service import
     build_generic_records,
     get_bank_fee_info,
     get_country_by_name,
-    get_customer_penalty_rate,
     get_db_connection,
     get_stats,
     get_table_columns,
@@ -190,16 +189,6 @@ async def get_bank_fee_info_endpoint(bank_name: str):
     except Exception as e:
         logger.error(f"[FAIL] 获取银行费率失败: {e}")
         raise HTTPException(status_code=500, detail="获取银行费率失败")  # noqa: B904
-
-
-@router.get("/customers/{customer_name}")
-async def get_customer_penalty_rate_endpoint(customer_name: str):
-    """根据客户名称获取违约费率"""
-    try:
-        return get_customer_penalty_rate(customer_name)
-    except Exception as e:
-        logger.error(f"[FAIL] 获取客户违约费率失败: {e}")
-        raise HTTPException(status_code=500, detail="获取客户违约费率失败")  # noqa: B904
 
 
 # ───────────────────────────────────────────────────────────────────────────

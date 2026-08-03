@@ -304,3 +304,14 @@ export const WEIGHT_PRECISION = 3
  * - 税率、费率
  */
 export const PERCENTAGE_PRECISION = 2
+
+// ==================== 销售单价自动取数相关常量 ====================
+
+/**
+ * 销售单价取数限定数据源（逗号分隔）
+ *
+ * 综合价格数据中，销售单价自动取数仅依据以下三个数据源：
+ * 阿巴圭、必孚数据、牧集数据（排除 酷快 / 牛小号 / niuxiaohao 等）
+ * 与 /market-analysis/data 综合价格数据 tab 的筛选语义一致
+ */
+export const SALES_PRICE_SOURCES = '阿巴圭,必孚数据,牧集数据'

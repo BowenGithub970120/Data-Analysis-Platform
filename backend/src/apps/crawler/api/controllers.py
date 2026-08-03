@@ -80,7 +80,7 @@ from backend.src.apps import ROUTER_PREFIX
 # 父 router 仅承载 /articles/* 端点；6 个子 router（tasks/sources/process/wechat/
 # wechat_oa/cattle_global）由 RouterRegistry 通过本模块属性自动发现并独立注册，
 # 不再 include_router（避免双层 prefix 嵌套）。
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"], dependencies=[Depends(get_current_user)])
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================

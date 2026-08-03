@@ -177,31 +177,3 @@ export async function getTaxRates(
     return { tariff_rate: 0.12, vat_rate: 0.09 }
   }
 }
-
-// ─── 客户 ─────────────────────────────────────────────────────────────────────
-
-export interface CustomerItem {
-  id?: string
-  name: string
-  penalty_rate?: number
-  enabled?: boolean
-}
-
-export async function getCustomers(): Promise<CustomerItem[]> {
-  const data = await baseDataGet('/customers')
-  const rows = normalizeRows<{ customer_name: string; default_penalty_rate?: number }>(data)
-  return rows.map((r) => ({
-    name: r.customer_name,
-    penalty_rate: r.default_penalty_rate,
-    enabled: true
-  }))
-}
-
-export async function getCustomerPenaltyRate(customerName: string): Promise<number> {
-  try {
-    const data = await baseDataGet(`/customers/${encodeURIComponent(customerName)}`)
-    return data?.default_penalty_rate ?? 0
-  } catch {
-    return 0
-  }
-}

@@ -54,20 +54,9 @@ class TestSafeTableName:
             "countries",
             "categories",
             "tax_rates",
-            "suppliers",
-            "warehouses",
-            "transport_types",
-            "execution_statuses",
-            "document_submission_modes",
-            "currencies",
-            "receiving_banks",
-            "shipping_schedule",
-            "customs_clearance_fees",
-            "category_overdue_rules",
-            "financing_banks",
             "products",
-            "customers",
             "prices",
+            "currencies",
         ]
         for table in known_tables:
             result = _safe_table_name(table)

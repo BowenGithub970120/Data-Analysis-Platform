@@ -39,7 +39,9 @@ export function buildAreaChart(
     title: buildTitle(title, meta),
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'cross' },
+      // 单系列面积图只需垂直 snap 线；cross 会额外画一条跟随鼠标 Y 的水平游标线，
+      // 交互时凭空出现，造成"隐藏折线"观感，故改为 'line'（仅垂直）
+      axisPointer: { type: 'line' },
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
@@ -307,9 +309,7 @@ export function buildStackedLineChart(
           lines.push(`${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(v)}</strong>`)
         }
         // 显示合计行
-        lines.push(
-          '<hr style="margin:4px 0; border-color:var(--default-border)"/>'
-        )
+        lines.push('<hr style="margin:4px 0; border-color:var(--default-border)"/>')
         lines.push(
           `<span style="font-weight:600">合计: ${formatTooltipValue(total)}${isPercentMode ? '%' : ''}</span>`
         )

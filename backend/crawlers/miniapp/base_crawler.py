@@ -18,6 +18,24 @@ logger = logging.getLogger(__name__)
 # 全局注册表
 CRAWLER_REGISTRY: dict[str, type["BaseMiniProgramCrawler"]] = {}
 
+# 注册表写入/快照锁，防止并发导入时字典变更导致遍历抛出 RuntimeError
+_REGISTRY_LOCK = threading.Lock()
+
+
+# ⚠️ 线程安全契约：任何遍历 CRAWLER_REGISTRY 的代码都必须通过以下快照函数，
+# 禁止直接 for ... in CRAWLER_REGISTRY.values()/.items()/.keys()。
+# 快照函数持 _REGISTRY_LOCK 复制列表，避免遍历时字典被并发修改。
+def snapshot_registry() -> list[type["BaseMiniProgramCrawler"]]:
+    """返回注册表值的线程安全快照，避免遍历时字典被并发修改。"""
+    with _REGISTRY_LOCK:
+        return list(CRAWLER_REGISTRY.values())
+
+
+def snapshot_registry_items() -> list[tuple[str, type["BaseMiniProgramCrawler"]]]:
+    """返回注册表键值对的线程安全快照。"""
+    with _REGISTRY_LOCK:
+        return list(CRAWLER_REGISTRY.items())
+
 
 class BaseMiniProgramCrawler(ABC):
     """小程序爬虫基类
@@ -38,7 +56,8 @@ class BaseMiniProgramCrawler(ABC):
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         if cls.miniapp_id:
-            CRAWLER_REGISTRY[cls.miniapp_id] = cls
+            with _REGISTRY_LOCK:
+                CRAWLER_REGISTRY[cls.miniapp_id] = cls
 
     def __init__(self, db_path: str | Path, config: dict[str, Any] | None = None):
         self.db_path = str(db_path)

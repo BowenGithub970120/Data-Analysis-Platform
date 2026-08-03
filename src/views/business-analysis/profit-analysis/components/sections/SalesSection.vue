@@ -10,24 +10,42 @@
     <ElRow :gutter="16">
       <ElCol :xs="24" :sm="12" :md="8">
         <ElFormItem label="业务模式">
-          <ElRadioGroup v-model="form.sales.businessMode">
+          <ElRadioGroup v-model="form.sales.businessMode" @change="onBusinessModeChange">
             <ElRadio value="self">自营</ElRadio>
             <ElRadio value="agent">代理</ElRadio>
           </ElRadioGroup>
         </ElFormItem>
       </ElCol>
 
-      <!-- 自营业务显示销售单价 -->
+      <!-- 自营业务：产地选择 + 销售单价自动取数 -->
       <ElCol v-if="form.sales.businessMode === 'self'" :xs="24" :sm="12" :md="8">
-        <ElFormItem label="销售单价（RMB/吨，含税）" prop="sales.unitPrice">
-          <ElInputNumber
-            v-model="form.sales.unitPrice"
-            :precision="2"
-            :controls="false"
-            :min="0"
+        <ElFormItem label="产地" prop="sales.origin">
+          <ElSelect
+            v-model="form.sales.origin"
+            placeholder="请选择产地"
+            filterable
+            clearable
             class="w-full"
-            placeholder="请输入"
+            @change="onSalesFilterChange"
+          >
+            <ElOption v-for="o in origins" :key="o" :label="o" :value="o" />
+          </ElSelect>
+        </ElFormItem>
+      </ElCol>
+
+      <ElCol v-if="form.sales.businessMode === 'self'" :xs="24" :sm="12" :md="8">
+        <ElFormItem label="销售单价（RMB/吨，含税）">
+          <ElInput
+            :model-value="
+              typeof form.sales.unitPrice === 'number' && !Number.isNaN(form.sales.unitPrice)
+                ? form.sales.unitPrice.toFixed(2)
+                : ''
+            "
+            readonly
+            class="w-full"
+            placeholder="根据品类/厂号/产地自动取数"
           />
+          <div class="field-tip">{{ priceSource || '请先选择品类、厂号、产地' }}</div>
         </ElFormItem>
       </ElCol>
 
@@ -47,21 +65,36 @@
         </ElFormItem>
       </ElCol>
 
-      <!-- 品类选择 -->
+      <!-- 品类选择（综合价格 product_category 大类） -->
       <ElCol :xs="24" :sm="12" :md="8">
         <ElFormItem label="品类">
           <ElSelect
             v-model="form.sales.category"
-            placeholder="默认等于基础信息品类"
+            placeholder="请选择品类（综合价格大类）"
             filterable
             clearable
             class="w-full"
+            @change="onSalesFilterChange"
           >
             <ElOption v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
           </ElSelect>
-          <div class="field-tip"
-            >当前：{{ form.sales.category || form.goods?.category || '未设置' }}</div
+          <div class="field-tip">销售取数维度：综合价格 product_category</div>
+        </ElFormItem>
+      </ElCol>
+
+      <!-- 厂号选择（综合价格 factory_code 下拉） -->
+      <ElCol :xs="24" :sm="12" :md="8">
+        <ElFormItem label="厂号">
+          <ElSelect
+            v-model="form.sales.factoryCode"
+            placeholder="请选择厂号"
+            filterable
+            clearable
+            class="w-full"
+            @change="onSalesFilterChange"
           >
+            <ElOption v-for="fc in factoryCodes" :key="fc" :label="fc" :value="fc" />
+          </ElSelect>
         </ElFormItem>
       </ElCol>
     </ElRow>
@@ -242,9 +275,11 @@
 
 <script setup lang="ts">
   /* eslint-disable vue/no-mutating-props -- form sections use two-way binding via prop mutation */
-  import { watch, computed } from 'vue'
+  import { ref, watch, computed } from 'vue'
   import { calculateDefaultRatio } from '../../utils/helpers'
   import type { PaymentInfo, ProfitFormData, ReceiptInfo } from '../../utils/types'
+  import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+  import { SALES_PRICE_SOURCES } from '../../utils/constants'
 
   type RatioItem = {
     depositRatio?: number | null
@@ -253,7 +288,9 @@
 
   const props = defineProps<{
     form: ProfitFormData
-    categories: string[]
+    categories: string[] // 综合价格 product_category（大类）
+    factoryCodes: string[] // 综合价格 factory_code
+    origins: string[] // 综合价格 origin（限定 3 源）
     banks: string[]
     firstPayment: PaymentInfo
   }>()
@@ -271,14 +308,89 @@
     return 100 - totalReceiptRatio.value
   })
 
-  watch(
-    () => props.form.goods?.category,
-    (newVal) => {
-      if (!props.form.sales.category) {
-        props.form.sales.category = newVal
-      }
+  // 销售单价自动取数：品类 + 厂号 + 产地 → 综合价格数据（限定 阿巴圭/必孚数据/牧集数据）
+  const priceSource = ref<string>('')
+  const fetchToken = ref(0)
+  let fetchTimer: ReturnType<typeof setTimeout> | null = null
+
+  function scheduleFetch() {
+    if (fetchTimer) clearTimeout(fetchTimer)
+    fetchTimer = setTimeout(() => {
+      void fetchSalesUnitPrice()
+    }, 300)
+  }
+
+  async function fetchSalesUnitPrice() {
+    const token = ++fetchToken.value
+    if (props.form.sales.businessMode !== 'self') {
+      priceSource.value = ''
+      return
     }
-  )
+    const category = props.form.sales.category
+    const factoryCode = props.form.sales.factoryCode
+    const origin = props.form.sales.origin
+    if (!category || !factoryCode || !origin) {
+      props.form.sales.unitPrice = null
+      priceSource.value = ''
+      return
+    }
+    try {
+      const res = await getMarketPrices({
+        dataSource: SALES_PRICE_SOURCES,
+        productCategory: category,
+        factoryCode,
+        origin,
+        pageSize: 5000,
+        current: 1,
+        sortBy: 'date',
+        sortOrder: 'desc'
+      })
+      if (token !== fetchToken.value) return // 过期响应丢弃，避免竞态覆盖
+      const rows = res.data || []
+      if (!rows.length) {
+        props.form.sales.unitPrice = null
+        priceSource.value = '未匹配到价格数据，请检查筛选条件'
+        return
+      }
+      // 同一天多源（阿巴圭/必孚数据/牧集数据）取算术平均；
+      // 取综合价格数据中最新一期非空价格（自动跳过无价格日期），同一天多源取算术平均
+      const byDate = new Map<string, number[]>()
+      for (const r of rows) {
+        if (r.price == null) continue
+        const arr = byDate.get(r.date) || []
+        arr.push(r.price)
+        byDate.set(r.date, arr)
+      }
+      const sorted = [...byDate.entries()].sort(
+        (a, b) => new Date(a[0]).getTime() - new Date(b[0]).getTime()
+      )
+      const latest = sorted[sorted.length - 1]
+      if (latest) {
+        const avg = latest[1].reduce((s: number, x: number) => s + x, 0) / latest[1].length
+        props.form.sales.unitPrice = Number(avg.toFixed(2))
+        priceSource.value = `已匹配 ${sorted.length} 期有价数据，取最新一期 ${latest[0]}（三源均值）`
+      }
+    } catch (e) {
+      if (token !== fetchToken.value) return
+      props.form.sales.unitPrice = null
+      priceSource.value = '价格取数失败，请稍后重试'
+    }
+  }
+
+  // 仅用户主动修改筛选条件时取数：@change 由 Element Plus 在用户交互时触发，
+  // 程序化 v-model 赋值（编辑回填、createDefaultForm）不 emit change，因此编辑模式打开时
+  // 不会触发自动取数，保留用户保存的销售单价；用户改条件才刷新。
+  function onSalesFilterChange() {
+    scheduleFetch()
+  }
+
+  function onBusinessModeChange() {
+    if (props.form.sales.businessMode === 'self') {
+      scheduleFetch()
+    } else {
+      priceSource.value = ''
+    }
+  }
 
   const addReceipt = () => {
     // 不限制收款次数，使用公共工具函数计算默认比例

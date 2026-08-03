@@ -7,9 +7,7 @@ import {
   getCountryPaymentDays as apiGetCountryPaymentDays,
   getTaxRates as apiGetTaxRates,
   getBankFeeInfo as apiGetBankFeeInfo,
-  getVatRateByCategory as apiGetVatRateByCategory,
-  getCustomers as apiGetCustomers,
-  getCustomerPenaltyRate as apiGetCustomerPenaltyRate
+  getVatRateByCategory as apiGetVatRateByCategory
 } from '@/api/market/base-data'
 import type { BankFeeInfo } from './types'
 
@@ -121,28 +119,6 @@ export const getCountryPaymentDays = async (country: string) => {
     return paymentDays
   } catch (error) {
     console.error(error, '获取国别付款天数失败', false)
-    return 0
-  }
-}
-
-// 加载客户列表
-export const loadCustomers = async (): Promise<string[]> => {
-  try {
-    const data = await apiGetCustomers()
-    return data.map((r) => r.name).filter(Boolean)
-  } catch (error) {
-    console.error(error, '加载客户列表失败', false)
-    return []
-  }
-}
-
-// 根据客户名称获取违约费率
-export const getCustomerPenaltyRate = async (customerName: string) => {
-  try {
-    const rate = await apiGetCustomerPenaltyRate(customerName)
-    return rate
-  } catch (error) {
-    console.error(error, '获取客户违约费率失败', false)
     return 0
   }
 }

@@ -94,45 +94,7 @@
         { prop: 'discount_spread', label: '优惠点差', editable: true, type: 'number', precision: 4 }
       ]
     },
-    {
-      name: 'financing_banks',
-      label: '押汇银行费率',
-      dataType: 'dict',
-      columns: [
-        { prop: 'bank_name', label: '银行名称', width: 200, editable: true, type: 'text' },
-        {
-          prop: 'financing_period_days',
-          label: '融资期限(天)',
-          editable: true,
-          type: 'number',
-          precision: 0
-        },
-        {
-          prop: 'financing_interest_rate',
-          label: '融资利率',
-          editable: true,
-          type: 'number',
-          precision: 6
-        }
-      ]
-    },
-    {
-      name: 'customers',
-      label: '客户信息',
-      dataType: 'dict',
-      columns: [
-        { prop: 'customer_name', label: '客户名称', width: 300, editable: true, type: 'text' },
-        {
-          prop: 'default_penalty_rate',
-          label: '违约费率',
-          editable: true,
-          type: 'number',
-          precision: 6
-        },
-        { prop: 'currency', label: '币种', editable: true, type: 'text', width: 100 },
-        { prop: 'sales_person', label: '业务人员', editable: true, type: 'text', width: 120 }
-      ]
-    },
+
     {
       name: 'products',
       label: '产品信息',
@@ -194,45 +156,7 @@
         { prop: 'notes', label: '备注', editable: true, type: 'text', width: 200 }
       ]
     },
-    {
-      name: 'category_overdue_rules',
-      label: '品类逾期规则',
-      dataType: 'dict',
-      columns: [
-        { prop: 'category_name', label: '品类名称', width: 250, editable: true, type: 'text' },
-        { prop: 'overdue_days', label: '逾期天数', editable: true, type: 'number', precision: 0 }
-      ]
-    },
-    {
-      name: 'warehouses',
-      label: '仓库列表',
-      dataType: 'dict',
-      columns: [
-        { prop: 'warehouse_name', label: '仓库名称', width: 300, editable: true, type: 'text' }
-      ]
-    },
-    {
-      name: 'transport_types',
-      label: '运输方式',
-      dataType: 'dict',
-      columns: [
-        { prop: 'transport_type', label: '运输方式', width: 200, editable: true, type: 'text' }
-      ]
-    },
-    {
-      name: 'execution_statuses',
-      label: '执行状态',
-      dataType: 'dict',
-      columns: [
-        { prop: 'status_name', label: '状态名称', width: 200, editable: true, type: 'text' }
-      ]
-    },
-    {
-      name: 'document_submission_modes',
-      label: '交单方式',
-      dataType: 'dict',
-      columns: [{ prop: 'mode_name', label: '交单方式', width: 200, editable: true, type: 'text' }]
-    },
+
     {
       name: 'currencies',
       label: '货币类型',
@@ -241,79 +165,12 @@
         { prop: 'currency_code', label: '货币代码', width: 120, editable: true, type: 'text' },
         { prop: 'currency_name', label: '货币名称', editable: true, type: 'text', width: 150 }
       ]
-    },
-    {
-      name: 'suppliers',
-      label: '供应商信息',
-      dataType: 'dict',
-      columns: [
-        { prop: 'supplier_name', label: '供应商名称', width: 300, editable: true, type: 'text' },
-        { prop: 'country', label: '国别', editable: true, type: 'text', width: 120 },
-        { prop: 'notes', label: '备注', editable: true, type: 'text', width: 200 }
-      ]
-    },
-    {
-      name: 'receiving_banks',
-      label: '收款银行',
-      dataType: 'dict',
-      columns: [
-        { prop: 'bank_account', label: '银行账户', width: 400, editable: true, type: 'text' },
-        { prop: 'bank_name', label: '银行名称', editable: true, type: 'text', width: 150 }
-      ]
-    },
-    {
-      name: 'shipping_schedule',
-      label: '船期数据',
-      dataType: 'dict',
-      columns: [
-        { prop: 'order_number', label: '订单号', width: 200, editable: true, type: 'text' },
-        {
-          prop: 'arrival_date',
-          label: '到港日期',
-          editable: true,
-          type: 'date',
-          format: 'YYYY-MM-DD',
-          width: 130
-        },
-        {
-          prop: 'production_date',
-          label: '生产日期',
-          editable: true,
-          type: 'date',
-          format: 'YYYY-MM-DD',
-          width: 130
-        }
-      ]
-    },
-    {
-      name: 'customs_clearance_fees',
-      label: '清关费用',
-      dataType: 'dict',
-      columns: [
-        { prop: 'order_number', label: '订单号', width: 200, editable: true, type: 'text' },
-        {
-          prop: 'total_fee',
-          label: '合计费用',
-          editable: true,
-          type: 'number',
-          precision: 2,
-          width: 120
-        },
-        {
-          prop: 'payment_date',
-          label: '实付日期',
-          editable: true,
-          type: 'date',
-          format: 'YYYY-MM-DD',
-          width: 130
-        }
-      ]
     }
   ]
 
   // 从 localStorage 加载 Tab 配置
   const tabs = ref<TabConfig[]>([])
-  const TABS_VERSION = '2.2' // 版本号，修改此版本号会强制重新加载默认配置
+  const TABS_VERSION = '2.5' // 版本号，修改此版本号会强制重新加载默认配置
 
   const loadTabs = () => {
     const saved = localStorage.getItem('base_data_tabs')

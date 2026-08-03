@@ -208,6 +208,8 @@ function applyVariablesToForm(
       businessMode: 'agent',
       unitPrice: null,
       category: null,
+      origin: null,
+      factoryCode: '',
       customerName: null,
       clientServiceFeeRate: null,
       clientWarehouseUnitPrice: null,

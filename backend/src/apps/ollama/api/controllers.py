@@ -5,9 +5,10 @@ import logging
 from collections.abc import AsyncIterator
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
 
 from .schemas import ChatRequest, ChatResponse, ModelActionRequest, ModelInfo, ModelsResponse
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 from backend.src.apps import ROUTER_PREFIX
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/ollama", tags=["Ollama"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/ollama", tags=["Ollama"], dependencies=[Depends(get_current_user)])
 
 OLLAMA_BASE = "http://127.0.0.1:11434"
 OLLAMA_TIMEOUT = httpx.Timeout(10.0, read=120.0)

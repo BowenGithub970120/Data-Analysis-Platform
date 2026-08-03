@@ -348,12 +348,11 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
     """获取已注册的小程序爬虫列表"""
     try:
         # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
-        import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
-        import backend.crawlers.miniapp.cokuai_crawler  # noqa: F401
-        from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
+        import backend.crawlers.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
+        from backend.crawlers.miniapp.base_crawler import snapshot_registry_items
 
         items = []
-        for miniapp_id, crawler_cls in CRAWLER_REGISTRY.items():
+        for miniapp_id, crawler_cls in snapshot_registry_items():
             items.append(
                 {
                     "id": miniapp_id,

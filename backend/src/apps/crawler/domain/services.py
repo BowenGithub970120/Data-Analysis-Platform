@@ -412,13 +412,13 @@ class CrawlerProcessService:
     def _get_wechat_miniapp_stats() -> dict:
         """获取小程序价格爬虫统计"""
         try:
-            import backend.crawlers.miniapp.abagui_crawler  # noqa: F401
+            import backend.crawlers.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
             from backend.crawlers.config import MARKET_PRICES_DB
-            from backend.crawlers.miniapp.base_crawler import CRAWLER_REGISTRY
+            from backend.crawlers.miniapp.base_crawler import snapshot_registry
 
             total = 0
             today = 0
-            for crawler_cls in CRAWLER_REGISTRY.values():
+            for crawler_cls in snapshot_registry():
                 instance = crawler_cls(db_path=MARKET_PRICES_DB)
                 stats = instance.get_stats()
                 total += stats.get("total", 0)

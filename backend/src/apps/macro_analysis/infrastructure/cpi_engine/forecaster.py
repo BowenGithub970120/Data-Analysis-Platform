@@ -295,11 +295,29 @@ def forecast_sub_items(
             result[endog_col] = np.nan
             continue
 
-        # 构建外生变量子集
-        exog_cols = [c for c in spring_cols + [exog_col] if c in exog_fut.columns]
-        if not exog_cols:
-            result[endog_col] = np.nan
-            continue
+        # 从模型对象提取训练时实际使用的 exog 列名
+        # 避免预测时动态拼列名与训练时不匹配（如 spring 因子缺列导致 shape 不一致）
+        model_exog_names = getattr(model.model, "exog_names", None)
+        if model_exog_names is not None:
+            exog_cols = [c for c in model_exog_names if c in exog_fut.columns]
+            if len(exog_cols) != len(model_exog_names):
+                # 预测数据缺列 → 补 NaN 列（对齐 shape，statsmodels 需要严格匹配）
+                missing = set(model_exog_names) - set(exog_fut.columns)
+                logger.warning(
+                    "%s: 预测 exog 缺列 %s，补为 NaN（模型需要 %d 列，exog_fut 有 %d 列匹配）",
+                    endog_col,
+                    missing,
+                    len(model_exog_names),
+                    len(exog_cols),
+                )
+                result[endog_col] = np.nan
+                continue
+        else:
+            # 回退：旧模型无 exog_names 属性，按原逻辑动态拼装
+            exog_cols = [c for c in spring_cols + [exog_col] if c in exog_fut.columns]
+            if not exog_cols:
+                result[endog_col] = np.nan
+                continue
 
         try:
             pred = model.get_forecast(steps, exog=exog_fut[exog_cols]).predicted_mean
@@ -463,10 +481,25 @@ def forecast_sub_items_hybrid(
                     result[endog_col] = np.nan
                     continue
 
-            exog_cols = [c for c in spring_cols + [resolved_exog] if c in exog_fut.columns]
-            if not exog_cols:
-                result[endog_col] = np.nan
-                continue
+            # 从模型对象提取训练时实际使用的 exog 列名（避免动态拼列名 shape 不匹配）
+            model_exog_names = getattr(model.model, "exog_names", None)
+            if model_exog_names is not None:
+                exog_cols = [c for c in model_exog_names if c in exog_fut.columns]
+                if len(exog_cols) != len(model_exog_names):
+                    missing = set(model_exog_names) - set(exog_fut.columns)
+                    logger.warning(
+                        "hybrid %s: 预测 exog 缺列 %s，跳过",
+                        endog_col,
+                        missing,
+                    )
+                    result[endog_col] = np.nan
+                    continue
+            else:
+                # 回退：旧模型无 exog_names
+                exog_cols = [c for c in spring_cols + [resolved_exog] if c in exog_fut.columns]
+                if not exog_cols:
+                    result[endog_col] = np.nan
+                    continue
 
             try:
                 pred = model.get_forecast(steps, exog=exog_fut[exog_cols]).predicted_mean

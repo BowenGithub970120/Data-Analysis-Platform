@@ -113,7 +113,9 @@ export interface ReceiptInfo {
 export interface SalesInfo {
   businessMode: 'self' | 'agent'
   unitPrice: number | null
-  category: string | null // ✅ 修复：品类可能为空
+  category: string | null // 销售取数品类 = 综合价格 product_category（大类：牛产品/猪产品/羊产品…）
+  origin: string | null // 产地（销售单价自动取数：品类 + 厂号 + 产地 筛选综合价格数据）
+  factoryCode: string // 厂号（销售单价自动取数：综合价格 factory_code 下拉，独立于基础信息手输厂号）
   customerName: string | null // ✅ 修复：客户名称可能为空
   clientServiceFeeRate: number | null // 客户服务费率（%）- 代理模式
   serviceFeeIncludes?: string[]

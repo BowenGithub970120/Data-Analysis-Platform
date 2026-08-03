@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
 from backend.db.engine import get_db
 from backend.db.models.llm_provider import LLMProvider
@@ -23,7 +24,7 @@ from .schemas import PromptCreate, PromptUpdate
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"], dependencies=[Depends(get_current_user)])
 
 
 # ── 消耗统计 ────────────────────────────────────────

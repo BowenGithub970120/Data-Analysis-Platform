@@ -10,6 +10,8 @@
  */
 import { ref, computed, watch } from 'vue'
 import { getMacroData } from '@/api/market/macro-data'
+import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { normalizePartName } from './usePartNameMap'
 import { getBrazilExportChartData } from '@/api/market/market-insight'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import type { EChartsCoreOption } from 'echarts'
@@ -150,12 +152,7 @@ const CHART_GROUPS: ChartGroup[] = [
   },
   {
     title: '海运市场指数',
-    factorNames: [
-      '波罗的海干散货指数',
-      '巴拿马型运费指数',
-      '海岬型运费指数',
-      '超灵便型船运价指数'
-    ]
+    factorNames: ['波罗的海干散货指数', '巴拿马型运费指数', '海岬型运费指数', '超灵便型船运价指数']
   }
 ]
 
@@ -167,6 +164,13 @@ export function useBeefMarketAnalysis() {
   const allData = ref<Record<string, MacroTimeSeries>>({})
   const chartGroups = ref<ChartGroup[]>(CHART_GROUPS)
   const exportReady = ref(false)
+
+  // 进口牛肉八件套均价（必孚数据 / 巴西 / 牛前八件套 / 中间价），单位 元/公斤
+  // 与"牛肉各部位价格走势（多指标综合）"图取数口径一致
+  const importedBeef8pc = ref<{ dates: string[]; values: (number | null)[] }>({
+    dates: [],
+    values: []
+  })
 
   // 所有图表用到的全部 factorNames
   const allFactorNames = computed(() => {
@@ -308,6 +312,93 @@ export function useBeefMarketAnalysis() {
       const v = valueMap.get(key)
       return v !== undefined ? v : null
     })
+  }
+
+  // ==================== 进口牛肉八件套均价（必孚数据口径） ====================
+
+  /** 取中位数（中间价） */
+  function medianOf(values: number[]): number {
+    if (!values.length) return 0
+    const sorted = [...values].sort((a, b) => a - b)
+    const mid = Math.floor(sorted.length / 2)
+    if (sorted.length % 2 === 0) return (sorted[mid - 1] + sorted[mid]) / 2
+    return sorted[mid]
+  }
+
+  /** 从多种日期格式中提取 YYYY-MM-DD */
+  function extractDate(raw: string): string {
+    if (!raw) return ''
+    const d = dayjs(raw)
+    if (d.isValid()) return d.format('YYYY-MM-DD')
+    const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`
+    return ''
+  }
+
+  /**
+   * 拉取"进口牛肉八件套均价"：必孚数据 + 巴西 + 牛前8件套（归一化为牛前八件套）+ 现货，
+   * 按日计算所有厂号价格的中位数（中间价），单位由 元/吨 换算为 元/公斤。
+   * 取数口径与"牛肉各部位价格走势（多指标综合）"图保持一致。
+   */
+  async function fetchImportedBeef8pcPrice(startDate?: string, endDate?: string) {
+    try {
+      const params: Record<string, unknown> = {
+        page: 1,
+        pageSize: 10000,
+        dataSource: '必孚数据',
+        origin: '巴西',
+        productCategory: '牛产品',
+        supplyType: '现货'
+      }
+      if (startDate) params.startDate = startDate
+      if (endDate) params.endDate = endDate
+
+      const first = await getMarketPrices(params)
+      if (!first || !first.data) {
+        importedBeef8pc.value = { dates: [], values: [] }
+        return
+      }
+      const totalCount = first.total || 0
+      const pageSize = params.pageSize as number
+      const totalPages = Math.ceil(totalCount / pageSize)
+
+      const all: MarketPriceRecord[] = [...first.data]
+      if (totalPages > 1) {
+        const CONCURRENCY = 5
+        for (let batch = 2; batch <= totalPages; batch += CONCURRENCY) {
+          const batchEnd = Math.min(batch + CONCURRENCY - 1, totalPages)
+          const promises: Promise<{ data?: MarketPriceRecord[]; total?: number }>[] = []
+          for (let page = batch; page <= batchEnd; page++) {
+            promises.push(getMarketPrices({ ...params, page }))
+          }
+          const results = await Promise.allSettled(promises)
+          for (const r of results) {
+            if (r.status === 'fulfilled' && r.value?.data?.length) {
+              all.push(...r.value.data)
+            }
+          }
+        }
+      }
+
+      // 仅保留 牛前八件套（归一化后）
+      const targetPart = normalizePartName('牛前8件套')
+      const grouped = new Map<string, number[]>()
+      for (const r of all) {
+        if (normalizePartName(String(r.product_name ?? '')) !== targetPart) continue
+        const d = extractDate(String(r.date ?? ''))
+        const price = Number(r.price ?? 0)
+        if (!d || !price || price <= 0) continue
+        if (!grouped.has(d)) grouped.set(d, [])
+        grouped.get(d)!.push(price)
+      }
+
+      const sortedDates = Array.from(grouped.keys()).sort()
+      const values = sortedDates.map((d) => Number((medianOf(grouped.get(d)!) / 1000).toFixed(2)))
+      importedBeef8pc.value = { dates: sortedDates, values }
+    } catch (e) {
+      console.warn('[BeefMarket] 进口牛肉八件套均价加载失败:', e)
+      importedBeef8pc.value = { dates: [], values: [] }
+    }
   }
 
   // ==================== 通用 ECharts 配置生成器 ====================
@@ -556,14 +647,95 @@ export function useBeefMarketAnalysis() {
     } as any)
   })
 
-  /** 图6：牛肉批发价格走势 */
+  /** 图6：牛肉批发价格走势（叠加进口八件套、价差柱、比值线） */
   const wholesalePriceOption = computed<EChartsCoreOption>(() => {
     const group = CHART_GROUPS[5]
-    const seriesData = group.factorNames.map((name) => ({
-      name,
-      data: alignSeries(dates.value, allData.value[name])
-    }))
-    return createBaseOption(group.title, dates.value, seriesData, {
+    const wholesale = alignSeries(dates.value, allData.value['牛肉批发价格'])
+    const imported = alignSeries(dates.value, {
+      factorName: '进口牛肉八件套均价',
+      dates: importedBeef8pc.value.dates,
+      values: importedBeef8pc.value.values,
+      unit: '元/公斤',
+      source: '必孚数据'
+    } as MacroTimeSeries)
+
+    // 价差（元/公斤）= 批发 − 八件套
+    const diff = dates.value.map((_, i) => {
+      const a = wholesale[i]
+      const b = imported[i]
+      if (a == null || b == null || isNaN(Number(a)) || isNaN(Number(b))) return null
+      return Number(a) - Number(b)
+    })
+    // 比值 = 批发 ÷ 八件套
+    const ratio = dates.value.map((_, i) => {
+      const a = wholesale[i]
+      const b = imported[i]
+      if (a == null || b == null || isNaN(Number(a)) || isNaN(Number(b)) || Number(b) === 0)
+        return null
+      return Number(a) / Number(b)
+    })
+
+    const series = [
+      {
+        name: '牛肉批发价格',
+        type: 'line',
+        yAxisIndex: 0,
+        data: wholesale,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: CHART_COLORS[0], width: 1.5 },
+        itemStyle: { color: CHART_COLORS[0] },
+        symbol: 'none'
+      },
+      {
+        name: '进口牛肉八件套均价',
+        type: 'line',
+        yAxisIndex: 0,
+        data: imported,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: CHART_COLORS[1], width: 1.5 },
+        itemStyle: { color: CHART_COLORS[1] },
+        symbol: 'none'
+      },
+      {
+        name: '批发-八件套价差',
+        type: 'line',
+        yAxisIndex: 1,
+        data: diff,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: 'rgba(230,162,60,0.9)', width: 1.5 },
+        itemStyle: { color: 'rgba(230,162,60,0.9)' },
+        symbol: 'none'
+      },
+      {
+        name: '批发/八件套比值',
+        type: 'line',
+        yAxisIndex: 2,
+        data: ratio,
+        smooth: true,
+        connectNulls: true,
+        lineStyle: { color: '#909399', width: 1.5, type: 'dashed' },
+        itemStyle: { color: '#909399' },
+        symbol: 'none'
+      }
+    ]
+
+    return createBaseOption(group.title, dates.value, [], {
+      legend: {
+        data: series.map((s) => s.name),
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
+      },
+      grid: {
+        left: '3%',
+        right: '12%',
+        bottom: 60,
+        top: 50,
+        containLabel: true
+      },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
@@ -573,20 +745,35 @@ export function useBeefMarketAnalysis() {
           const lines = [`<strong>${date}</strong>`]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
-            lines.push(
-              `${p.marker} ${p.seriesName}: <strong>${Number(p.value).toFixed(2)}</strong>`
-            )
+            const v = Number(p.value)
+            const digits = p.seriesName === '批发/八件套比值' ? 3 : 2
+            const unit = p.seriesName === '批发/八件套比值' ? '' : ' 元/公斤'
+            lines.push(`${p.marker} ${p.seriesName}: <strong>${v.toFixed(digits)}${unit}</strong>`)
           }
           return lines.join('<br/>')
         }
       },
-      yAxis: {
-        type: 'value',
-        scale: true,
-        axisLabel: {
-          formatter: (val: number) => val?.toFixed(2) ?? val
+      yAxis: [
+        {
+          type: 'value',
+          name: '元/公斤',
+          scale: true,
+          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
+        },
+        {
+          type: 'value',
+          name: '价差 元/公斤',
+          position: 'right',
+          scale: true,
+          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
+        },
+        {
+          type: 'value',
+          show: false,
+          scale: true
         }
-      }
+      ],
+      series
     } as any)
   })
 
@@ -805,6 +992,7 @@ export function useBeefMarketAnalysis() {
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
     fetchAllData(start, end)
     fetchBrazilExportData()
+    fetchImportedBeef8pcPrice(start, end)
   }
 
   // 日期变化 → 重新加载
@@ -813,6 +1001,7 @@ export function useBeefMarketAnalysis() {
     ([start, end]) => {
       if (start && end && _initialized) {
         fetchAllData(start, end)
+        fetchImportedBeef8pcPrice(start, end)
       }
     }
   )

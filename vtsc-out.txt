@@ -1,0 +1,6 @@
+src/utils/cattle-global/__tests__/date-filter.test.ts(254,44): error TS2345: Argument of type '{ period: string[]; value: number[]; meta: { source: string; }; }' is not assignable to parameter of type 'Record<string, any[]>'.
+  Property 'meta' is incompatible with index signature.
+    Type '{ source: string; }' is missing the following properties from type 'any[]': length, pop, push, concat, and 35 more.
+src/views/market-analysis/cattle-global/components/sections/CountryDownstreamSection.vue(458,32): error TS2339: Property 'updateFrequency' does not exist on type 'PriceSeries'.
+src/views/market-analysis/cattle-global/components/sections/CountryTradeSection.vue(603,38): error TS2339: Property 'updateFrequency' does not exist on type 'PriceSeries'.
+src/views/market-analysis/cattle-global/composables/use-country-downstream-charts.ts(312,62): error TS2353: Object literal may only specify known properties, and 'updateFrequency' does not exist in type '{ frequency: string; source: string; unit: string; }'.

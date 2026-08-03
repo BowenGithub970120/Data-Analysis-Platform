@@ -1076,6 +1076,13 @@ def _resolve_user_arg(args: tuple, kwargs: dict) -> Any:
     for k, v in kwargs.items():
         if k.endswith("_user") or k == "user":
             return v
+    # 4) fallback：从 request.state.current_user 获取（FastAPI Request 自动注入）
+    for a in args:
+        if hasattr(a, "state") and hasattr(a.state, "current_user"):
+            return a.state.current_user
+    for v in kwargs.values():
+        if hasattr(v, "state") and hasattr(v.state, "current_user"):
+            return v.state.current_user
     return None
 
 

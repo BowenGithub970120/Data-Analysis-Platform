@@ -84,7 +84,9 @@
         <div v-show="currentStep === 3" class="form-step">
           <SalesSection
             v-model:form="form"
-            :categories="products"
+            :categories="priceCategories"
+            :factory-codes="priceFactoryCodes"
+            :origins="priceOrigins"
             :banks="banks"
             :first-payment="form.payments[0]"
           />
@@ -161,11 +163,17 @@
   import PreviewSection from './PreviewSection.vue'
   import { performCalculations } from '../utils/calculations'
   import { calculateRemainingRatio } from '../utils/helpers'
-  import { AUTO_SAVE_DELAY, DEFAULT_SETTLEMENT_DAYS, FULL_PERCENTAGE } from '../utils/constants'
+  import {
+    AUTO_SAVE_DELAY,
+    DEFAULT_SETTLEMENT_DAYS,
+    FULL_PERCENTAGE,
+    SALES_PRICE_SOURCES
+  } from '../utils/constants'
   import type { PaymentInfo, ProfitFormData, ReceiptInfo } from '../utils/types'
   import { createDefaultForm, formRules } from '../utils/profitFormDefaults'
   import { useUserStore } from '@/store/modules/user'
   import { fetchDraft, saveDraft, deleteDraft } from '@/api/business/profit-analysis'
+  import { getMarketPriceDistinct } from '@/api/market/market-price'
   import { useProfitFormDraft } from '../composables/useProfitFormDraft'
   import { useProfitFormMatching } from '../composables/useProfitFormMatching'
   import { useProfitFormSettlement } from '../composables/useProfitFormSettlement'
@@ -195,6 +203,9 @@
   const categories = ref<string[]>([])
   const products = ref<string[]>([])
   const banks = ref<string[]>([])
+  const priceCategories = ref<string[]>([])
+  const priceFactoryCodes = ref<string[]>([])
+  const priceOrigins = ref<string[]>([])
 
   const currentUser = computed(() => {
     const uid = userStore.info.userId
@@ -230,8 +241,8 @@
     if (!form.settlement.fundAssessmentRate) errors.push('请输入资金考核费率')
     if (form.sales.businessMode === 'agent' && !form.sales.clientServiceFeeRate)
       errors.push('代理模式下，请输入客户服务费率')
-    if (form.sales.businessMode === 'self' && !form.sales.unitPrice)
-      errors.push('自营模式下，请输入销售单价')
+    if (form.sales.businessMode === 'self' && form.sales.unitPrice == null)
+      errors.push('自营模式下，销售单价无法根据品类/厂号/产地取到，请检查筛选条件或综合价格数据')
     if (remainingRatio.value !== 0)
       errors.push(`付款比例总和必须为100%（当前：${FULL_PERCENTAGE - remainingRatio.value}%）`)
     return errors
@@ -305,6 +316,15 @@
       categories.value = cat
       products.value = p
       banks.value = b
+      // 拉取全部 distinct 品类/厂号/产地 给下拉选项使用（不受 pageSize 限制）
+      try {
+        const distinct = await getMarketPriceDistinct()
+        priceCategories.value = (distinct.product_category || []).sort()
+        priceFactoryCodes.value = (distinct.factory_code || []).sort()
+        priceOrigins.value = (distinct.origin || []).sort()
+      } catch (e) {
+        console.error('加载综合价格筛选维度失败:', e)
+      }
       ElMessage.success('基础数据加载成功')
     } catch (error) {
       console.error('加载基础数据失败:', error)
@@ -365,6 +385,8 @@
         businessMode: d.sales.businessMode ?? 'self',
         unitPrice: d.sales.unitPrice ?? null,
         category: d.sales.category ?? '',
+        origin: d.sales.origin ?? '',
+        factoryCode: d.sales.factoryCode ?? '',
         customerName: d.sales.customerName ?? '',
         clientServiceFeeRate: d.sales.clientServiceFeeRate ?? null,
         serviceFeeIncludes: d.sales.serviceFeeIncludes ?? [

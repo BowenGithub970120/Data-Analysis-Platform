@@ -5,8 +5,9 @@
 确保旧测试（test_src_apps_boost.py）的 mock patch 生效。
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
 from backend.src.apps import ROUTER_PREFIX
 
@@ -23,7 +24,7 @@ from ..application.query_handlers import DataSourceQueryHandler
 from . import controllers as _ctrl
 from .schemas import DataSourceCreateRequest, DataSourceListResponse, DataSourceUpdateRequest
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/sources", response_model=DataSourceListResponse)

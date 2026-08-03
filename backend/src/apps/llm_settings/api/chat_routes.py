@@ -4,7 +4,7 @@ import json as _json
 import logging
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -20,7 +20,9 @@ from ._shared import _api_url
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"])
+from backend.core.auth import get_current_user
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"], dependencies=[Depends(get_current_user)])
 
 
 class UnifiedChatRequest(BaseModel):

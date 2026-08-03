@@ -182,7 +182,7 @@ def _report_to_response(report) -> ForecastReportResponse:
 
 @router.post("/upload-source")
 @require_perm_async("macro_analysis:api:upload")
-async def upload_source(file: UploadFile = File(...)):
+async def upload_source(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     """上传 Excel 数据源，同时持久化到磁盘和数据库"""
     try:
         content = await file.read()
@@ -300,7 +300,7 @@ async def get_runtime_config():
 
 @router.post("/runtime-config")
 @require_perm_async("macro_analysis:api:save")
-async def save_runtime_config(config: MacroRuntimeConfigRequest):
+async def save_runtime_config(config: MacroRuntimeConfigRequest, user: dict = Depends(get_current_user)):
     """保存并执行预测"""
     try:
         # 若 _service 中无数据，优先从数据库恢复，其次磁盘，再次 repository

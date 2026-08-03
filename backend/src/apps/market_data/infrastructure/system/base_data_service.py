@@ -26,23 +26,11 @@ BASE_DATA_DB_PATH = get_db_path("base_data.db")
 GENERIC_TABLE_CONFIG: dict[str, dict[str, Any]] = {
     "payment-banks": {"table": "payment_banks", "order_by": "bank_name"},
     "banks": {"table": "payment_banks", "order_by": "bank_name"},
-    "customers": {"table": "customers", "order_by": "customer_name"},
     "products": {"table": "products", "order_by": "product_name"},
     "countries": {"table": "countries", "order_by": "country_name"},
     "categories": {"table": "categories", "order_by": "category_name"},
-    "tax-rates": {"table": "tax_rates", "order_by": "effective_date"},
     "tax_rates": {"table": "tax_rates", "order_by": "effective_date"},
-    "suppliers": {"table": "suppliers", "order_by": "supplier_name"},
-    "warehouses": {"table": "warehouses", "order_by": "warehouse_name"},
-    "transport_types": {"table": "transport_types", "order_by": "transport_type"},
-    "execution_statuses": {"table": "execution_statuses", "order_by": "status_name"},
-    "document_submission_modes": {"table": "document_submission_modes", "order_by": "mode_name"},
     "currencies": {"table": "currencies", "order_by": "currency_code"},
-    "receiving_banks": {"table": "receiving_banks", "order_by": "bank_name"},
-    "shipping_schedule": {"table": "shipping_schedule", "order_by": "arrival_date"},
-    "customs_clearance_fees": {"table": "customs_clearance_fees", "order_by": "payment_date"},
-    "category_overdue_rules": {"table": "category_overdue_rules", "order_by": "category_name"},
-    "financing_banks": {"table": "financing_banks", "order_by": "bank_name"},
 }
 
 # 白名单：允许在动态 SQL 中使用的表名
@@ -51,19 +39,8 @@ _VALID_TABLES = {
     "countries",
     "categories",
     "tax_rates",
-    "suppliers",
-    "warehouses",
-    "transport_types",
-    "execution_statuses",
-    "document_submission_modes",
     "currencies",
-    "receiving_banks",
-    "shipping_schedule",
-    "customs_clearance_fees",
-    "category_overdue_rules",
-    "financing_banks",
     "products",
-    "customers",
     "prices",
 }
 
