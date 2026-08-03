@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import sqlite3
+from datetime import datetime, timedelta
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
@@ -36,6 +38,13 @@ URL_EXPO = "https://www.inac.uy/inac/diae/expo.html"
 URL_FAENA = "https://www.inac.uy/inac/diae/faena.html"
 DEFAULT_YEARS = range(2011, 2027)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+# INAC 周度 xlsx 文件（直链，INAC 持续更新文件内容）：
+# - evolucion-semanal-de-faena.xlsx: Bovinos/Ovinos 周度屠宰头数（从 2005-01-02 起）
+# - serie-semanal-de-dressing.xlsx:   Dressing/出肉率/体重（从 2013-09-22 起）
+# 来源：INAC → Información y mercados → Publicaciones → Series → Faena
+WEEKLY_FAENA_XLSX = "https://www.inac.uy/innovaportal/file/11998/1/evolucion-semanal-de-faena.xlsx"
+WEEKLY_DRESSING_XLSX = "https://www.inac.uy/innovaportal/file/14989/1/serie-semanal-de-dressing.xlsx"
 
 # 西班牙语月份映射
 MES_MAP: dict[str, int] = {
@@ -149,7 +158,7 @@ COLUMN_MAPPINGS: dict[str, list[str]] = {
         "weight_4th",
         "yield_3rd",
         "yield_4th",
-        "dressing",
+        "datasource_info",  # 原 xlsx 最后一列为 Dressing，DB 实际列名为 datasource_info
     ],
     # 月度体重 —— 表头: Año, Mes, Categoría, Kg en pie, Kg en gancho, Rendimiento %
     "inac_monthly_weights_bovinos": [
@@ -342,6 +351,15 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
 
             await browser.close()
 
+            # ── 周度 xlsx 抓取（无需 Playwright，公开发文件直链） ──
+            try:
+                weekly_count = await _fetch_weekly_xlsx(conn)
+                total_inserted += weekly_count
+                logger.info("INAC weekly: total %d rows inserted", weekly_count)
+            except Exception as exc:
+                logger.error("INAC weekly fetch: %s", exc)
+                total_errors += 1
+
     except Exception as exc:
         logger.error("INAC fetch: %s", exc)
         total_errors += 1
@@ -514,3 +532,151 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
 
     conn.commit()
     return count
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC 周度 xlsx 抓取（覆盖 4 张周度表）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# (xlsx_url, sheet_name, table_name) → 一张表一份配置
+_WEEKLY_XLSX_TABLES: list[tuple[str, str, str]] = [
+    (WEEKLY_FAENA_XLSX, "Bovinos", "inac_weekly_slaughter_bovinos"),
+    (WEEKLY_FAENA_XLSX, "Ovinos", "inac_weekly_slaughter_ovinos"),
+    (WEEKLY_DRESSING_XLSX, "DCP3 BDD", "inac_weekly_dressing_dcp3_bdd"),
+    (WEEKLY_DRESSING_XLSX, "Grafico", "inac_weekly_dressing_grafico"),
+]
+
+# 各 table 的数据起始行（1-indexed，跳过元数据/标题行）
+_WEEKLY_DATA_START: dict[str, int] = {
+    "inac_weekly_slaughter_bovinos": 9,   # Row 1-2 空, Row 3-7 元数据, Row 8 列标题
+    "inac_weekly_slaughter_ovinos": 9,
+    "inac_weekly_dressing_dcp3_bdd": 8,   # Row 1-6 元数据, Row 7 列标题
+    "inac_weekly_dressing_grafico": 9,    # Row 1-7 元数据/筛选条件, Row 8 列标题
+}
+
+
+def _parse_weekly_xlsx(data_bytes: bytes, sheet_name: str, table_name: str) -> list[dict[str, Any]]:
+    """解析 INAC 周度 xlsx 的单 sheet 为数据行列表。
+
+    使用 COLUMN_MAPPINGS 做列名映射；按 _WEEKLY_DATA_START 跳过元数据行；
+    所有行通过 _insert_rows 做 row_hash 幂等写入。
+    """
+    import openpyxl
+
+    wb = openpyxl.load_workbook(io.BytesIO(data_bytes), data_only=True)
+    if sheet_name not in wb.sheetnames:
+        logger.warning("INAC weekly xlsx: sheet '%s' not found", sheet_name)
+        return []
+
+    ws = wb[sheet_name]
+    col_map = COLUMN_MAPPINGS.get(table_name, [])
+    start_row = _WEEKLY_DATA_START.get(table_name, 1)
+    rows: list[dict[str, Any]] = []
+
+    for row in ws.iter_rows(min_row=start_row, values_only=True):
+        r: dict[str, Any] = {}
+        for j, val in enumerate(row):
+            if val is None:
+                continue
+            # 列名映射（col_map 为 None 或长度不足时跳过）
+            if not col_map or j >= len(col_map):
+                continue
+            key = col_map[j]
+            if isinstance(val, datetime):
+                r[key] = val.strftime("%Y-%m-%d %H:%M:%S")
+            elif isinstance(val, (int, float)):
+                r[key] = float(val)
+            else:
+                v = str(val).strip()
+                if v and v not in ("-", "", "."):
+                    try:
+                        r[key] = float(v.replace(".", "").replace(",", "."))
+                    except (ValueError, AttributeError):
+                        r[key] = v
+
+        if r:
+            rows.append(r)
+
+    return rows
+
+
+def _insert_rows_raw(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]) -> int:
+    """批量 INSERT（不移除 row_hash 去重），用于全量覆盖场景。"""
+    count = 0
+    for row in rows:
+        cols = list(row.keys())
+        quoted = ", ".join(f'"{c}"' for c in cols)
+        placeholders = ", ".join("?" for _ in cols)
+        values = tuple(row.get(c) for c in cols)
+        try:
+            conn.execute(
+                f'INSERT INTO "{table}" ({quoted}) VALUES ({placeholders})',
+                values,
+            )
+            count += 1
+        except Exception:
+            logger.exception("_insert_rows_raw error on table %s", table)
+    conn.commit()
+    return count
+
+
+async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
+    """使用 aiohttp 下载 INAC 周度 xlsx 并写入 DB（幂等）。"""
+    import aiohttp
+
+    total = 0
+
+    async with aiohttp.ClientSession(headers={"User-Agent": UA}) as session:
+        # 按 xlsx_url 去重下载（同一个文件不同 sheet 共享一次下载）
+        downloaded: dict[str, bytes] = {}
+
+        for xlsx_url, sheet_name, table_name in _WEEKLY_XLSX_TABLES:
+            try:
+                if xlsx_url not in downloaded:
+                    async with session.get(
+                        xlsx_url, timeout=aiohttp.ClientTimeout(total=120)
+                    ) as resp:
+                        if resp.status != 200:
+                            logger.warning("INAC weekly %s: HTTP %d", table_name, resp.status)
+                            continue
+                        downloaded[xlsx_url] = await resp.read()
+                        logger.info(
+                            "INAC weekly: downloaded %s (%d bytes)",
+                            xlsx_url.rsplit("/", 1)[-1],
+                            len(downloaded[xlsx_url]),
+                        )
+
+                data_bytes = downloaded[xlsx_url]
+                rows = _parse_weekly_xlsx(data_bytes, sheet_name, table_name)
+                if not rows:
+                    logger.info("INAC weekly %s: 0 rows parsed", table_name)
+                    continue
+
+                # Grafico 表 schema 与 xlsx 不兼容（透视表，无固定列映射），跳过
+                if table_name == "inac_weekly_dressing_grafico":
+                    logger.info("INAC weekly %s: skipped (pivot table, incompatible schema)", table_name)
+                    continue
+
+                # 补齐元数据列
+                for r in rows:
+                    r["datasource"] = "INAC_Uruguay"
+                    if "dataset" not in r and table_name not in ("inac_weekly_dressing_dcp3_bdd",):
+                        r["dataset"] = "inac"
+
+                # 全量覆盖策略：xlsx 是 INAC 完整历史快照（无增量接口），
+                # 每次抓取先清空再全量 INSERT，避免 row_hash/PK 去重复杂性问题。
+                conn.execute(f'DELETE FROM "{table_name}"')
+                count = _insert_rows_raw(conn, table_name, rows)
+
+                conn.execute(
+                    "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
+                    (SOURCE, table_name, sheet_name.lower().replace(" ", "_"), count),
+                )
+                conn.commit()
+                total += count
+                logger.info("INAC weekly %s: %d rows (%d inserted)", table_name, len(rows), count)
+
+            except Exception as exc:
+                logger.error("INAC weekly %s: %s", table_name, exc)
+
+    return total
