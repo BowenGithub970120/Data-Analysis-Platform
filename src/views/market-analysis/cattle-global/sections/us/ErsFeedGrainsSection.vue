@@ -71,6 +71,11 @@
   const chartOption = computed<EChartsCoreOption>(() => {
     if (!props.data || props.data.length === 0) return {} as EChartsCoreOption
 
+    // 年度数据通常跨多个年份，多年度时启用 ZOOM_GRID + dataZoom，
+    // 与同段兄弟图（DroughtMonitor / NassCropProgress）布局一致，避免底部空白。
+    const yearsAll = Array.from(new Set(props.data.map((p) => p.year))).sort()
+    const isMultiYear = yearsAll.length > 24
+
     // 过滤出 "Feed and residual use" 指标，按 commodity 分组
     const feedData = props.data.filter((p) => p.metric.includes('Feed'))
     if (feedData.length === 0) {
@@ -109,7 +114,9 @@
           type: 'scroll',
           textStyle: { fontSize: 11 }
         },
-        grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+        grid: isMultiYear
+          ? { ...ZOOM_GRID }
+          : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
         xAxis: {
           type: 'category',
           data: allYears.map(String),
@@ -122,6 +129,7 @@
           name: '百万蒲式耳',
           nameTextStyle: { fontSize: 11, color: '#888' }
         },
+        ...(isMultiYear ? { dataZoom: createDataZoom(allYears.map(String)) } : {}),
         series
       } as EChartsCoreOption
     }
@@ -167,7 +175,9 @@
         type: 'scroll',
         textStyle: { fontSize: 11 }
       },
-      grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: years.map(String),
@@ -180,6 +190,7 @@
         name: '百万蒲式耳',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
+      ...(isMultiYear ? { dataZoom: createDataZoom(years.map(String)) } : {}),
       series
     } as EChartsCoreOption
   })

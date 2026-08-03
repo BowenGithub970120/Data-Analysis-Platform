@@ -30,7 +30,7 @@
       :meta="{
         frequency: '周度',
         source: 'USDA AMS MARS',
-        unit: '$/cwt + $/head',
+        unit: '美元/百磅 + 美元/头',
         updateFrequency: '每月15号左右'
       }"
       :option="chartOption"
@@ -83,6 +83,12 @@
   /** 翻译成本类别，无匹配时返回原文 */
   function translateCostCategory(cc: string): string {
     return COST_CATEGORY_LABELS[cc] ?? cc
+  }
+
+  /** 单位中文标签（$/cwt → 美元/百磅，$/head → 美元/头） */
+  const UNIT_CN = {
+    cwt: '美元/百磅',
+    head: '美元/头'
   }
 
   defineOptions({ name: 'FeedlotCostChart' })
@@ -144,6 +150,7 @@
         return agg
           ? {
               value: agg.perCwt,
+              isCwt: true,
               perHead: agg.perHead,
               costCategory: agg.costCategory,
               changePrevWeek: agg.changePrevWeek,
@@ -152,7 +159,7 @@
           : null
       })
       return {
-        name: translateCostType(ct) + ' ($/cwt)',
+        name: translateCostType(ct) + '（' + UNIT_CN.cwt + '）',
         type: 'line' as const,
         data,
         smooth: true,
@@ -170,6 +177,7 @@
         return agg
           ? {
               value: agg.perHead,
+              isCwt: false,
               perHead: agg.perHead,
               costCategory: agg.costCategory,
               changePrevWeek: agg.changePrevWeek,
@@ -178,7 +186,7 @@
           : null
       })
       return {
-        name: translateCostType(ct) + ' ($/head)',
+        name: translateCostType(ct) + '（' + UNIT_CN.head + '）',
         type: 'line' as const,
         data,
         smooth: true,
@@ -203,25 +211,23 @@
             const name = p.seriesName || ''
             const rawVal =
               p.value != null ? (typeof p.value === 'object' ? p.value.value : p.value) : ''
-            const displayVal = typeof rawVal === 'number' ? `$${rawVal.toFixed(2)}` : rawVal
+            const displayVal = typeof rawVal === 'number' ? `美元 ${rawVal.toFixed(2)}` : rawVal
             html += `<div style="margin:2px 0">${marker} ${name}: <strong>${displayVal}</strong></div>`
             // 展示变化率（仅 $/cwt 系列，避免重复）
-            if (name.includes('$/cwt')) {
-              const pt = p.value && typeof p.value === 'object' ? p.value : null
-              if (pt) {
-                if (pt.costCategory) {
-                  html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类别: ${translateCostCategory(pt.costCategory)}</div>`
-                }
-                if (pt.changePrevWeek != null) {
-                  const sign = pt.changePrevWeek >= 0 ? '+' : ''
-                  const color = pt.changePrevWeek >= 0 ? '#e34d59' : '#00a870'
-                  html += `<div style="margin-left:14px;font-size:11px;color:${color}">周环比: ${sign}${pt.changePrevWeek.toFixed(2)}</div>`
-                }
-                if (pt.changePrevYear != null) {
-                  const sign = pt.changePrevYear >= 0 ? '+' : ''
-                  const color = pt.changePrevYear >= 0 ? '#e34d59' : '#00a870'
-                  html += `<div style="margin-left:14px;font-size:11px;color:${color}">同比: ${sign}${pt.changePrevYear.toFixed(2)}</div>`
-                }
+            const pt = p.value && typeof p.value === 'object' ? p.value : null
+            if (pt?.isCwt) {
+              if (pt.costCategory) {
+                html += `<div style="margin-left:14px;font-size:11px;color:var(--text-secondary,#7987a1)">类别: ${translateCostCategory(pt.costCategory)}</div>`
+              }
+              if (pt.changePrevWeek != null) {
+                const sign = pt.changePrevWeek >= 0 ? '+' : ''
+                const color = pt.changePrevWeek >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">周环比: ${sign}${pt.changePrevWeek.toFixed(2)}</div>`
+              }
+              if (pt.changePrevYear != null) {
+                const sign = pt.changePrevYear >= 0 ? '+' : ''
+                const color = pt.changePrevYear >= 0 ? '#e34d59' : '#00a870'
+                html += `<div style="margin-left:14px;font-size:11px;color:${color}">同比: ${sign}${pt.changePrevYear.toFixed(2)}</div>`
               }
             }
           }
@@ -247,12 +253,12 @@
       yAxis: [
         {
           type: 'value',
-          name: '$/cwt',
+          name: UNIT_CN.cwt,
           scale: true
         },
         {
           type: 'value',
-          name: '$/head',
+          name: UNIT_CN.head,
           scale: true
         }
       ],
