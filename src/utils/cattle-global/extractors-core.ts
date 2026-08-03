@@ -490,12 +490,37 @@ export function extractSlaughterProduction(
         const key = row.month + '-01' // YYYY-MM → YYYY-MM-01
         monthlyMap.set(key, (monthlyMap.get(key) || 0) + (row.head_count || 0))
       }
-      raw = Array.from(monthlyMap.entries()).map(([date, head]) => ({
-        date: normDate(date),
-        slaughter: head,
-        production: 0,
-        inventory: 0
-      }))
+      // 存栏量：statcan_cattle_inventory 年度时点（Jan 1 / all operations），按月向前结转
+      const invTable = tbl(tables, 'statcan_cattle_inventory').filter(
+        (r) =>
+          r.GEO === 'Canada' &&
+          r.Livestock === 'Total cattle' &&
+          r.Survey_date === 'At January 1' &&
+          r.Farm_type === 'On all cattle operations'
+      )
+      const invByYear = new Map<number, number>()
+      for (const r of invTable) {
+        const y = Number(String(r.REF_DATE).slice(0, 4))
+        if (!Number.isNaN(y)) invByYear.set(y, num(r.value))
+      }
+      raw = Array.from(monthlyMap.entries()).map(([date, head]) => {
+        const year = Number(date.slice(0, 4))
+        // 取该年及之前最近一年的存栏（年度数据向前结转）
+        let inv = 0
+        for (let y = year; y >= 1990; y--) {
+          if (invByYear.has(y)) {
+            inv = invByYear.get(y)!
+            break
+          }
+        }
+        return {
+          date: normDate(date),
+          slaughter: head,
+          // 头数级牛肉产量 = 联邦检疫屠宰头数（meta production.unit='头'，无吨级胴体产量表）
+          production: head,
+          inventory: inv
+        }
+      })
       break
     }
     case 'new_zealand': {

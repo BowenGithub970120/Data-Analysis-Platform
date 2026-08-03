@@ -570,7 +570,9 @@
   }
 
   // ── 各国牛肉产量（production.area，标题已国别化）──
-  const hasProductionArea = computed(() => (props.data.production.area?.length ?? 0) > 0)
+  const hasProductionArea = computed(() =>
+    (props.data.production.area ?? []).some((r) => (r.value ?? 0) > 0)
+  )
   const productionAreaTitle = computed(() => `${countryZh(props.countryId)}牛肉产量`)
   const productionAreaOption = computed<ReturnType<typeof buildAreaChart>>(() => {
     const area = props.data.production.area ?? []

@@ -42,6 +42,7 @@ class BrazilCollector(BaseCollector):
         "ipea_deral12_prbgo12",
         "ipea_ifs12_beefb12",
         "secex_trade",
+        "b3_beef_stocks",
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
@@ -96,6 +97,20 @@ class BrazilCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("IBGE fetch failed: %s", e)
+            total_errors += 1
+
+        # B3 牛肉上市企业股价
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.b3_beef_stocks_adapter import (
+                fetch_b3_beef_stocks,
+            )
+
+            result = await fetch_b3_beef_stocks(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("B3 beef stocks fetch failed: %s", e)
             total_errors += 1
 
         # IPEA (价格/屠宰指数)
