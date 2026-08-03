@@ -40,8 +40,9 @@ export const STRIP_PREFIXES: string[] = [
   'nzd_'
 ]
 
-/** ECharts series emphasis 默认配置 */
-export const SERIES_EMPHASIS = { focus: 'series' as const }
+/** ECharts series emphasis 默认配置 — 高密度序列 hover 时禁用 emphasis 状态切换，
+ *  锁定 scale 防止 symbol/线宽放大，并通过 injectEmphasis 继承 normal 下的 lineStyle/itemStyle/areaStyle */
+export const SERIES_EMPHASIS = { focus: 'series' as const, scale: false }
 
 /** 默认 Grid 配置 */
 export const DEFAULT_GRID = {
@@ -115,11 +116,22 @@ export const MONTH_NAME_TO_IDX: Record<string, number> = {
 // 辅助函数
 // ═══════════════════════════════════════════════════════════════
 
-/** 给 series 数组统一注入 emphasis */
+/** 给 series 数组统一注入 emphasis。
+ *  对于 >=3 条线的多系列图，注入 emphasis 使非 hover 系列变淡（focus:'series'），
+ *  同时继承每条线的 normal 样式（lineStyle/itemStyle/areaStyle），防止 hover 时
+ *  ECharts 回退到默认值导致"折线消失"或线宽跳动。 */
 export function injectEmphasis(series: any[] | undefined): any[] {
   if (!series) return []
   if (series.length <= 2) return series
-  return series.map((s) => (s ? { ...s, emphasis: s.emphasis ?? SERIES_EMPHASIS } : s))
+  return series.map((s) => {
+    if (!s) return s
+    const emphasis: any = { ...SERIES_EMPHASIS }
+    // 继承 normal 样式，防止 emphasis 状态回退到默认值（透明/0宽）
+    if (s.lineStyle) emphasis.lineStyle = { ...s.lineStyle }
+    if (s.itemStyle) emphasis.itemStyle = { ...s.itemStyle }
+    if (s.areaStyle) emphasis.areaStyle = { ...s.areaStyle }
+    return { ...s, emphasis: s.emphasis ? { ...emphasis, ...s.emphasis } : emphasis }
+  })
 }
 
 /** 根据数据日期范围创建近 10 年的 dataZoom 配置 */
