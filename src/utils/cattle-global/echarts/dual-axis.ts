@@ -52,6 +52,7 @@ export function buildDualAxisChart(
 
   return {
     title: buildTitle(undefined, meta),
+    animation: false,
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
@@ -110,6 +111,7 @@ export function buildDualAxisChart(
         smooth: true,
         connectNulls: true,
         symbol: 'none',
+        sampling: 'lttb',
         lineStyle: { width: 2, color: lineColor || cssVar('--art-error', '#ef4444') },
         itemStyle: { color: lineColor || cssVar('--art-error', '#ef4444') }
       }
@@ -155,6 +157,7 @@ export function buildDualAxisLineChart(
   const rightAxisName = rightUnit ? `${rightName}（${rightUnit}）` : rightName
 
   return {
+    animation: false,
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
@@ -206,6 +209,7 @@ export function buildDualAxisLineChart(
         smooth: true,
         connectNulls: true,
         symbol: 'none',
+        sampling: 'lttb',
         lineStyle: { width: 2, color: leftColor || cssVar('--art-primary', '#5B8DEF') },
         itemStyle: { color: leftColor || cssVar('--art-primary', '#5B8DEF') }
       },
@@ -217,6 +221,7 @@ export function buildDualAxisLineChart(
         smooth: true,
         connectNulls: true,
         symbol: 'none',
+        sampling: 'lttb',
         lineStyle: { width: 2, color: rightColor || cssVar('--art-error', '#ef4444') },
         itemStyle: { color: rightColor || cssVar('--art-error', '#ef4444') }
       }
@@ -289,6 +294,7 @@ export function buildDualAxisMultiLineChart(
 
   return {
     title: buildTitle(title, meta),
+    animation: false,
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
@@ -332,7 +338,12 @@ export function buildDualAxisMultiLineChart(
         axisLabel: { formatter: (v: number) => formatAxisValue(v) }
       }
     ],
-    series: injectEmphasis([...leftChartSeries, ...rightChartSeries]),
+    series: injectEmphasis(
+      [...leftChartSeries, ...rightChartSeries].map((s) => ({
+        ...s,
+        sampling: 'lttb' as const
+      }))
+    ),
     grid: isMultiYear
       ? { ...ZOOM_GRID }
       : { left: 60, right: 60, top: 20, bottom: 60, containLabel: true },

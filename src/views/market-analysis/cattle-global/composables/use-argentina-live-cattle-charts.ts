@@ -31,7 +31,6 @@ import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-f
 
 export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData) {
   // ── 响应式状态 ──
-  const cantoFilter = ref<[string, string] | null>(null)
   const c2SelectedSeries = ref<string[]>([
     'novillo',
     'vaca',
@@ -66,7 +65,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     { immediate: true }
   )
 
-  // ── 1. C1: 公牛价 Novillos ARS+USD 双Y轴（支持月份筛选）──
+  // ── 1. C1: 公牛价 Novillos ARS+USD 双Y轴 ──
   const c1Option = computed(() => {
     const d = data()
     if (!d) return null
@@ -76,21 +75,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const ars = ind['NOVILLOS / Precio (KgVivo en Pesos)'] || []
     const usd = ind['NOVILLOS / Precio (Kg Vivo en Dólares)'] || []
 
-    const filter = cantoFilter.value
-    let validIdx: number[]
-    if (filter && filter[0] && filter[1]) {
-      const [start, end] = filter
-      validIdx = timeArr
-        .map((_, i) => i)
-        .filter((i) => {
-          const t = timeArr[i]
-          if (!t) return false
-          const month7 = t.length >= 7 ? t.substring(0, 7) : t.substring(0, 4)
-          return month7 >= start && month7 <= end && (!isNaN(ars[i]) || !isNaN(usd[i]))
-        })
-    } else {
-      validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(ars[i]) || !isNaN(usd[i]))
-    }
+    const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(ars[i]) || !isNaN(usd[i]))
     if (!validIdx.length) return null
 
     const arsPoints = validIdx
@@ -103,14 +88,20 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     return buildDualAxisLineChart(
       arsPoints,
       usdPoints,
-      'ARS/kg',
-      'USD/kg',
+      'Novillos ARS',
+      'Novillos USD',
       undefined,
       undefined,
       'ARS/kg',
       'USD/kg',
-      { frequency: '月度', source: 'MAGyP', unit: 'ARS/kg / USD/kg', updateFrequency: '每月15号左右' })
-    })
+      {
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: 'ARS/kg / USD/kg',
+        updateFrequency: '每月15号左右'
+      }
+    )
+  })
 
   const b8bCattlePriceOption = computed(() => {
     const d = data()
@@ -149,7 +140,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
     const labelMap: Record<string, string> = {
       'TERNERO / Precio (KgVivo en Pesos)': '犊牛 160-180kg',
-      'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)': '轻型牛 ≤390kg'
+      'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)': '轻型牛 ≤390kg',
+      'NOVILLOS / Precio (KgVivo en Pesos)': '阉牛 ARS',
+      'NOVILLOS / Precio (Kg Vivo en Dólares)': '阉牛 USD',
+      'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]': '零售 4部位均价'
     }
 
     const series = buildPriceSeries(cp, timeKey, allKeys, labelMap)
@@ -251,7 +245,12 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           undefined,
           'ARS/kg',
           'USD/kg',
-          { frequency: '日度', source: 'IPCVA', unit: 'ARS/kg / USD/kg', updateFrequency: '每日（交易日），滞后1天' }
+          {
+            frequency: '日度',
+            source: 'IPCVA',
+            unit: 'ARS/kg / USD/kg',
+            updateFrequency: '每日（交易日），滞后1天'
+          }
         )
       }
       if (arsSeries) {
@@ -425,8 +424,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       undefined,
       '头',
       'ARS',
-      { frequency: '日度', source: 'MAG', unit: '头 / ARS', updateFrequency: '每日（交易日），滞后1天' })
-    })
+      {
+        frequency: '日度',
+        source: 'MAG',
+        unit: '头 / ARS',
+        updateFrequency: '每日（交易日），滞后1天'
+      }
+    )
+  })
 
   const mag1bOption = computed(() => {
     const d = data()
@@ -473,6 +478,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const isMultiYear = allDates.length > 24
 
     return {
+      animation: false,
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
@@ -528,9 +534,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           smooth: true,
           connectNulls: true,
           symbol: 'none',
+          sampling: 'lttb',
           lineStyle: { width: 2, color: '#5B8DEF' },
           itemStyle: { color: '#5B8DEF' },
-          emphasis: { focus: 'series' }
+          emphasis: { focus: 'series', scale: false }
         },
         {
           name: 'IGMAG 指数',
@@ -539,9 +546,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
           smooth: true,
           connectNulls: true,
           symbol: 'none',
+          sampling: 'lttb',
           lineStyle: { width: 2, color: '#ef4444' },
           itemStyle: { color: '#ef4444' },
-          emphasis: { focus: 'series' }
+          emphasis: { focus: 'series', scale: false }
         }
       ],
       grid: isMultiYear
@@ -991,7 +999,6 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   })
 
   return {
-    cantoFilter,
     c2SelectedSeries,
     c2AvailableSeries,
     c2ViewMode,
