@@ -1,58 +1,15 @@
 <!--
   USAFeedComposite — 美国 S1 饲料段 Composite
-  合并7个子图：ForageSection
-  + DroughtMonitorChart + NassCropProgressSection + FeedlotCostChart + ErsFeedGrainsSection + GrainFuturesSection
-  + CornWasdeSection
+  因果链排列（ADR-003）：投入品价格 → 天气 → 作物 → 成本 → 展望
   外层包裹1个 ChainSection("饲料与投入品")，对齐 NavBar。
 -->
 <template>
   <ChainSection chain="feed" title="S1 饲料与投入品" :count="subChartCount" :open="true">
-    <!-- FAO 饲料原料价格（通用 ForageSection） -->
-    <ForageSection
-      v-if="data"
-      :data="data"
-      :country-id="countryId || 'usa'"
-      :open="true"
-      :embedded="true"
-    />
+    <!--
+      因果链排列：宏观投入品价格 → 天气条件 → 作物生长 → 成本传导 → 供需展望
+    -->
 
-    <!-- 干旱监测 -->
-    <DroughtMonitorChart
-      v-if="data?.usaExtended?.drought"
-      :data="data.usaExtended.drought"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- PDSI 各州干旱指数（补充图表） -->
-    <UsaPdsiSection
-      v-if="data?.extended?.usaPdsi?.length"
-      :data="data.extended.usaPdsi"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- NASS 作物进度（玉米/大豆种植进度） -->
-    <NassCropProgressSection
-      v-if="data?.usaExtended?.nassCropProgress?.length"
-      :data="data.usaExtended.nassCropProgress"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- 育肥成本 -->
-    <FeedlotCostChart
-      v-if="data?.usaExtended?.marketDepth?.feedlotCost !== undefined || loading"
-      :data="data?.usaExtended?.marketDepth?.feedlotCost"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- ERS Feed Grains 饲料谷物 -->
+    <!-- 1. ERS 饲料谷物（年度宏观，建立基准） -->
     <ErsFeedGrainsSection
       v-if="data?.usaExtended?.ersFeedGrains?.length"
       :data="data?.usaExtended?.ersFeedGrains"
@@ -61,7 +18,55 @@
       :open="true"
     />
 
-    <!-- USDA WASDE 玉米供需预估 + 库存消费比 -->
+    <!-- 2. FAO 饲料原料价格（年度全球价格参照） -->
+    <ForageSection
+      v-if="data"
+      :data="data"
+      :country-id="countryId || 'usa'"
+      :open="true"
+      :embedded="true"
+    />
+
+    <!-- 3. 干旱监测（概括性天气条件） -->
+    <DroughtMonitorChart
+      v-if="data?.usaExtended?.drought"
+      :data="data.usaExtended.drought"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
+    <!-- 4. PDSI 各州干旱指数（细节补充，与#3形成"概括→细节"） -->
+    <UsaPdsiSection
+      v-if="data?.extended?.usaPdsi?.length"
+      :data="data.extended.usaPdsi"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
+    <!-- 5. NASS 作物进度（作物生长监测） -->
+    <NassCropProgressSection
+      v-if="data?.usaExtended?.nassCropProgress?.length"
+      :data="data.usaExtended.nassCropProgress"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
+    <!-- 6. Steer 活畜价格（成本传导） -->
+    <SteerPriceChart
+      v-if="data?.usaExtended?.marketDepth?.feedlotCost !== undefined || loading"
+      :data="data?.usaExtended?.marketDepth?.feedlotCost"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
+    <!-- 7. 育肥成本（MARS API Key 未配置时占位） -->
+    <FeedlotCostChart :data="null" :loading="false" :error="null" :open="true" />
+
+    <!-- 8. USDA WASDE 玉米供需预估 + 库存消费比（收尾展望） -->
     <CornWasdeSection />
   </ChainSection>
 </template>
@@ -73,6 +78,7 @@
   import DroughtMonitorChart from '../../sections/us/DroughtMonitorChart.vue'
   import UsaPdsiSection from '../../sections/us/UsaPdsiSection.vue'
   import NassCropProgressSection from '../../sections/us/NassCropProgressSection.vue'
+  import SteerPriceChart from '../../sections/us/SteerPriceChart.vue'
   import FeedlotCostChart from '../../sections/us/FeedlotCostChart.vue'
   import ErsFeedGrainsSection from '../../sections/us/ErsFeedGrainsSection.vue'
   import CornWasdeSection from '../../sections/us/CornWasdeSection.vue'
@@ -107,6 +113,7 @@
     if (ext?.nassCropProgress?.length) count++
     if (ext?.marketDepth?.feedlotCost !== undefined) count++
     if (ext?.ersFeedGrains?.length) count++
+    count++ // FeedlotCostChart（始终展示，含占位）
     count++ // CornWasdeSection（自取数据，始终展示）
     return count
   })

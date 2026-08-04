@@ -232,7 +232,7 @@ def _parse_prometheus_metrics() -> dict:
             value = sample.value
 
             # HTTP 请求总数
-            if name == "http_requests_total":
+            if name == "http_requests":
                 result["http_requests"].append(
                     {
                         "method": labels.get("method", ""),
@@ -262,7 +262,7 @@ def _parse_prometheus_metrics() -> dict:
                             break
 
             # 慢请求
-            elif name == "http_slow_requests_total":
+            elif name == "http_slow_requests":
                 result["slow_requests"].append(
                     {
                         "method": labels.get("method", ""),
@@ -273,11 +273,11 @@ def _parse_prometheus_metrics() -> dict:
                 )
 
             # 缓存命中
-            elif name == "cache_hits_total":
+            elif name == "cache_hits":
                 cache_type = labels.get("cache_type", "memory")
                 result["cache_hits"][cache_type] = result["cache_hits"].get(cache_type, 0) + value
 
-            elif name == "cache_misses_total":
+            elif name == "cache_misses":
                 cache_type = labels.get("cache_type", "memory")
                 result["cache_misses"][cache_type] = result["cache_misses"].get(cache_type, 0) + value
 
@@ -301,7 +301,7 @@ def _parse_prometheus_metrics() -> dict:
                         entry[suffix.replace("_", "")] = value
                         result["db_query_durations"].append(entry)
 
-            elif name == "db_query_errors_total":
+            elif name == "db_query_errors":
                 key = (labels.get("operation", ""), labels.get("table", ""), labels.get("error_type", ""))
                 result["db_query_errors"][key] = result["db_query_errors"].get(key, 0) + value
 

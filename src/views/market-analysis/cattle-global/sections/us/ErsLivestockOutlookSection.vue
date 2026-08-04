@@ -132,13 +132,16 @@
       }
     })
 
+    const yearLabels = allYears.map(String)
+    const isMultiYear = yearLabels.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
-          const dateLabel = formatTooltipDate(items[0].axisValue, allYears.map(String))
+          const dateLabel = formatTooltipDate(items[0].axisValue, yearLabels)
           let html = `<div style="font-weight:bold;margin-bottom:4px">${dateLabel}</div>`
           for (const p of items) {
             const marker = p.marker || ''
@@ -160,18 +163,21 @@
         type: 'scroll',
         textStyle: { fontSize: 11 }
       },
-      grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
-        data: allYears.map(String),
+        data: yearLabels,
         axisLabel: {
-          formatter: (value: string) => formatXAxisDate(value, allYears.map(String))
+          formatter: (value: string) => formatXAxisDate(value, yearLabels)
         }
       },
       yAxis: {
         type: 'value',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
+      ...(isMultiYear ? { dataZoom: createDataZoom(yearLabels) } : {}),
       series
     } as EChartsCoreOption
   })

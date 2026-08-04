@@ -1,11 +1,16 @@
 <!--
   USALiveCattleComposite — 美国 S2 养殖段 Composite
-  合并4个子图：UsdaInventorySection + FeederCattleSection + CftcCotSection + ErsLivestockOutlookSection
-  + DirectSlaughterSection + DailySummarySection
+  三段式排列（ADR-003）：
+  A段 存栏基本面（年度宏观）：UsdaInventory + NassInventory + NassCattleOnFeed
+  B段 现货交易与价格（日度/周度）：FeederCattle + AmsLmr + DirectSlaughter + DailySummary
+  C段 金融与展望（周度/年度）：CftcCot + Futures + ErsLivestockOutlook
   外层包裹1个 ChainSection("养殖与存栏")，对齐 NavBar。
 -->
 <template>
   <ChainSection chain="live-cattle" title="S2 养殖与存栏" :count="subChartCount" :open="true">
+    <!--
+      ===== A段：存栏基本面（年度宏观）=====
+    -->
     <!-- USDA 存栏结构综合图（基于 nass_cattle_data） -->
     <UsdaInventorySection v-if="data" :data="data" :loading="loading" :error="error" :open="true" />
 
@@ -26,7 +31,10 @@
       :error="error"
     />
 
-    <!-- 育肥牛拍卖 -->
+    <!--
+      ===== B段：现货交易与价格（日度/周度）=====
+    -->
+    <!-- 育肥牛拍卖价格 -->
     <FeederCattleSection
       v-if="data?.usaExtended?.feederCattleMkt"
       :data="data.usaExtended.feederCattleMkt"
@@ -34,27 +42,6 @@
       :error="error"
       :open="true"
     />
-
-    <!-- CFTC COT 持仓报告 -->
-    <CftcCotSection
-      v-if="data?.usaExtended?.cftcCot !== undefined || loading"
-      :data="data?.usaExtended?.cftcCot"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- ERS Livestock Outlook 牛肉供需展望 -->
-    <ErsLivestockOutlookSection
-      v-if="data?.usaExtended?.ersLivestockOutlook?.length"
-      :data="data.usaExtended.ersLivestockOutlook"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
-
-    <!-- S6 期货市场（独立模块，放在养殖Section内） -->
-    <FuturesSection />
 
     <!-- AMS LMR 活牛与盒装牛肉价格 -->
     <AmsLmrSection
@@ -70,6 +57,30 @@
 
     <!-- MARS Daily Summary 每日汇总数据（自取数据，始终展示） -->
     <DailySummarySection />
+
+    <!--
+      ===== C段：金融与展望（周度/年度展望）=====
+    -->
+    <!-- CFTC COT 持仓报告 -->
+    <CftcCotSection
+      v-if="data?.usaExtended?.cftcCot !== undefined || loading"
+      :data="data?.usaExtended?.cftcCot"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
+
+    <!-- S6 期货市场（独立模块） -->
+    <FuturesSection />
+
+    <!-- ERS Livestock Outlook 牛肉供需展望（收尾展望，承上启下） -->
+    <ErsLivestockOutlookSection
+      v-if="data?.usaExtended?.ersLivestockOutlook?.length"
+      :data="data.usaExtended.ersLivestockOutlook"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
   </ChainSection>
 </template>
 

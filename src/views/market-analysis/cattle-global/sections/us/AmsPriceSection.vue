@@ -1,8 +1,8 @@
 <!--
-  AmsPriceSection — USDA AMS 批发价格对比图 (A3)
+  AmsPriceSection — USDA NASS 牛肉批发价格对比图 (A3)
   
-  数据源：data.extended.wholesalePrices (usda_wholesale_prices 切 Beef/Pork 等)
-  展示：多线折线图，牛肉/猪肉等批发价对比
+  数据源：data.extended.wholesalePrices (usda_wholesale_prices, NASS Quick Stats)
+  展示：多线折线图，牛肉品种间批发价对比
 -->
 <template>
   <div class="ams-price-section-content" style="display: contents">
@@ -24,12 +24,12 @@
     <!-- 数据态 -->
     <ChartTableCard
       v-else
-      title="批发价格对比"
+      title="牛肉批发价格对比"
       :meta="{
         frequency: '月度',
-        source: 'USDA NASS',
+        source: 'USDA NASS Quick Stats',
         unit: '美元/单位',
-        updateFrequency: '每周二（周一美东16:00发布）'
+        updateFrequency: '每月更新'
       }"
       :option="chartOption"
       height="380px"

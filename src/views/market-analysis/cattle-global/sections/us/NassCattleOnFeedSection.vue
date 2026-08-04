@@ -45,7 +45,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCattleOnFeedItem } from '@/types/cattle-global'
   import { formatTooltipDate } from '@/utils/cattle-global/date-format'
-  import { PALETTE } from '@/utils/cattle-global/echarts/common'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'NassCattleOnFeedSection' })
 
@@ -81,17 +81,20 @@
 
     const years = data.map((d) => String(d.year))
     const values = data.map((d) => d.value / 1000) // 转为千头
+    const isMultiYear = years.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
-          return `<div style="font-weight:bold;margin-bottom:4px">${formatTooltipDate(String(p.axisValue ?? ''), years)}</div>
+          return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>
                   <div>${p.marker} 育肥牛存栏: <strong>${p.value?.toFixed(1)} 千头</strong></div>`
         }
       },
-      grid: { left: 60, right: 20, top: 40, bottom: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 40, containLabel: true },
       xAxis: {
         type: 'category',
         data: years,
@@ -105,6 +108,7 @@
           formatter: (val: number) => val.toFixed(0)
         }
       },
+      ...(isMultiYear ? { dataZoom: createDataZoom(years) } : {}),
       series: [
         {
           name: '育肥牛存栏',

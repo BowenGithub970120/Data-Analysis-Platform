@@ -1,10 +1,10 @@
 <!--
-  FeederCattleSection — USDA MARS Feeder Cattle 育肥牛拍卖价格 Section (Phase 2)
+  FeederCattleSection — USDA ERS 育肥牛市场价 Section (Phase 2)
 
   展示按重量段分组的加权均价趋势（$/cwt）。
   多折线图：每个 weight_class 一条线。
 
-  数据源：后端 /api/v1/cattle-global/feeder-cattle/prices
+  数据源：后端 /api/v1/cattle-global/feeder-cattle/prices (ERS Livestock Prices)
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
@@ -27,12 +27,12 @@
     <!-- 数据态 -->
     <template v-else>
       <ChartTableCard
-        title="育肥牛拍卖价格（美元/百磅，按重量段）"
+        title="育肥牛市场价（美元/百磅，按重量段）"
         :meta="{
           frequency: '周度',
-          source: 'USDA AMS MARS',
+          source: 'USDA ERS',
           unit: '美元/百磅',
-          updateFrequency: '每周二（周一发布）'
+          updateFrequency: '每月更新'
         }"
         :option="chartOption || {}"
         height="400px"

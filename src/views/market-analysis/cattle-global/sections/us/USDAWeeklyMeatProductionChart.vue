@@ -29,7 +29,7 @@
       title="USDA 周度肉类产量（SJ_LS712）"
       :meta="{
         frequency: '周度',
-        source: 'USDA AMS MARS',
+        source: 'USDA AMS Market News (SJ_LS712)',
         unit: '百万磅',
         updateFrequency: '每周五'
       }"

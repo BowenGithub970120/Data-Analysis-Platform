@@ -303,7 +303,8 @@ export async function fetchServerMetrics(): Promise<ServerMetrics> {
     let res: Response
     try {
       // authFetch 自动处理 Token 获取 + 401 刷新重试
-      res = await authFetch(`/api/monitor/metrics`, {
+      // /api/v1/system/metrics 返回 {data: {cpu, memory, disk, disk_list, ...}} 格式
+      res = await authFetch(`/api/v1/system/metrics`, {
         signal: controller.signal
       })
     } finally {

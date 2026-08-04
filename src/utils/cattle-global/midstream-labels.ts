@@ -201,11 +201,15 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   'YARUS S.A.': '亚鲁斯公司',
   'ZUTFRAY SA': '祖特弗雷公司',
   'ÑANDUGUAY S R L': '南杜瓜伊公司',
-  // URU 月度牛只体重（9 类 + 1 表头）
-  'Novillo 2 4d': '2-4 牙公牛',
-  'Novillo 6d': '6 牙公牛',
-  'Novillo 8d': '8 牙公牛',
-  'Novillo dl': 'DL 公牛',
+  // URU 月度牛只体重（牙数分级，9 类 + 1 表头）
+  // dl = diente de leche（乳牙期），为最年幼档；Novillo=阉公牛，Vaca=母牛，Vaquillona=小母牛
+  'Novillo dl': '乳牙期阉公牛',
+  'Novillo 2 4d': '2-4牙阉公牛',
+  'Novillo 6d': '6牙阉公牛',
+  'Novillo 8d': '8牙阉公牛',
+  'Vaca 6d': '6牙母牛',
+  'Vaca 8d': '8牙母牛',
+  Vaquillona: '小母牛',
   Categoría: '类别',
   // URU 部门（省 — 全 19 省）
   Artigas: '阿蒂加斯',

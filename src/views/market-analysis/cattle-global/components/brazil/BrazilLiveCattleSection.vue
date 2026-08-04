@@ -79,13 +79,40 @@
         </el-select>
       </template>
     </ChartTableCard>
+    <!-- D7：B3 牛肉上市企业股价 K 线图 -->
+    <ChartTableCard
+      v-if="beefStockKlineOption"
+      title="牛肉企业股价（B3 上市）"
+      :option="beefStockKlineOption"
+      :meta="{
+        frequency: '日度',
+        source: 'Yahoo Finance / B3',
+        unit: 'BRL',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
+      height="420px"
+    >
+      <template #title-extra>
+        <div class="selector-inline">
+          <span class="selector-label">企业：</span>
+          <el-select v-model="selectedStockSymbol" size="small" style="width: 120px">
+            <el-option
+              v-for="sym in availableStockSymbols"
+              :key="sym"
+              :label="BEEF_STOCK_NAMES[sym] || sym"
+              :value="sym"
+            />
+          </el-select>
+        </div>
+      </template>
+    </ChartTableCard>
   </ChainSection>
 </template>
 
 <script setup lang="ts">
   defineOptions({ name: 'BrazilLiveCattleSection' })
 
-  import { ref, computed } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import type { BrazilAggregatedData } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -95,6 +122,159 @@
     buildB3ContinuousChart
   } from '@/utils/cattle-global/echarts-builder'
   import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { getTableData } from '@/api/market/cattle-global'
+
+  // ── B3 牛肉企业股价 ──
+  interface BeefStockRow {
+    date: string
+    symbol: string
+    symbol_name: string
+    open: number | null
+    high: number | null
+    low: number | null
+    close: number | null
+    volume: number | null
+  }
+
+  const BEEF_STOCK_NAMES: Record<string, string> = {
+    'JBSS3.SA': 'JBS',
+    'MBRF3.SA': 'MBRF (ex-Marfrig)',
+    'BEEF3.SA': 'Minerva'
+  }
+
+  const beefStocksLoading = ref(false)
+  const beefStocksError = ref<string | null>(null)
+  const beefStocksData = ref<BeefStockRow[]>([])
+  const selectedStockSymbol = ref<string>('JBSS3.SA')
+
+  async function fetchBeefStocks() {
+    beefStocksLoading.value = true
+    beefStocksError.value = null
+    try {
+      const result = await getTableData('brazil', 'b3_beef_stocks', 1, 50000)
+      const cols = result.columns ?? []
+      const idx = (name: string) => cols.findIndex((c: any) => c.name === name)
+      beefStocksData.value = (result.rows ?? []).map((row: any[]) => ({
+        date: row[idx('date')] ?? '',
+        symbol: row[idx('symbol')] ?? '',
+        symbol_name: row[idx('symbol_name')] ?? '',
+        open: row[idx('open')],
+        high: row[idx('high')],
+        low: row[idx('low')],
+        close: row[idx('close')],
+        volume: row[idx('volume')]
+      }))
+    } catch (e: unknown) {
+      beefStocksError.value = e instanceof Error ? e.message : '获取 B3 牛肉企业股价失败'
+    } finally {
+      beefStocksLoading.value = false
+    }
+  }
+
+  const availableStockSymbols = computed(() => {
+    const symbols = [...new Set(beefStocksData.value.map((r) => r.symbol))]
+    return symbols.length > 0 ? symbols : Object.keys(BEEF_STOCK_NAMES)
+  })
+
+  const beefStockKlineOption = computed(() => {
+    if (!beefStocksData.value.length) return null
+    const filtered = beefStocksData.value
+      .filter((r) => r.symbol === selectedStockSymbol.value && r.date)
+      .sort((a, b) => a.date.localeCompare(b.date))
+    if (!filtered.length) return null
+
+    const dates = filtered.map((r) => r.date)
+    const ohlc: [number, number, number, number][] = filtered.map((r) => [
+      r.open ?? 0,
+      r.close ?? 0,
+      r.low ?? 0,
+      r.high ?? 0
+    ])
+    const volumes = filtered.map((r) => r.volume ?? 0)
+    const closes = filtered.map((r) => r.close ?? null)
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        formatter: (params: any[]) => {
+          if (!params.length) return ''
+          const date = params[0].axisValue
+          const item = filtered.find((r) => r.date === date)
+          if (!item) return date
+          const fmt = (v: number | null) => (v != null ? v.toFixed(2) : '-')
+          return (
+            `<strong>${date}</strong><br/>` +
+            `<span style="color:#e74c3c">●</span> 开盘: <strong>${fmt(item.open)}</strong><br/>` +
+            `<span style="color:#27ae60">●</span> 收盘: <strong>${fmt(item.close)}</strong><br/>` +
+            `<span style="color:#f39c12">●</span> 最高: <strong>${fmt(item.high)}</strong><br/>` +
+            `<span style="color:#3498db">●</span> 最低: <strong>${fmt(item.low)}</strong><br/>` +
+            `成交量: <strong>${item.volume != null ? (item.volume / 1e6).toFixed(2) + 'M' : '-'}</strong>`
+          )
+        }
+      },
+      legend: { data: ['K线', '收盘价', '成交量'], bottom: 0, textStyle: { fontSize: 11 } },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: { fontSize: 11, formatter: (v: string) => (v.length > 10 ? v.slice(0, 10) : v) },
+        boundaryGap: true
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'BRL',
+          scale: true,
+          axisLabel: { fontSize: 11, formatter: (v: number) => v.toFixed(2) }
+        },
+        {
+          type: 'value',
+          name: '成交量',
+          scale: true,
+          axisLabel: { fontSize: 11, formatter: (v: number) => (v / 1e6).toFixed(0) + 'M' },
+          splitLine: { show: false }
+        }
+      ],
+      dataZoom: [
+        { type: 'slider', start: 60, end: 100, bottom: 30, height: 16 },
+        { type: 'inside', start: 60, end: 100 }
+      ],
+      series: [
+        {
+          name: 'K线',
+          type: 'candlestick',
+          data: ohlc,
+          itemStyle: {
+            color: '#e74c3c',
+            color0: '#27ae60',
+            borderColor: '#e74c3c',
+            borderColor0: '#27ae60'
+          }
+        },
+        {
+          name: '收盘价',
+          type: 'line',
+          data: closes,
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 1, color: '#95a5a6', type: 'dashed' },
+          yAxisIndex: 0
+        },
+        {
+          name: '成交量',
+          type: 'bar',
+          data: volumes,
+          yAxisIndex: 1,
+          itemStyle: { color: 'rgba(91,143,249,0.3)' }
+        }
+      ],
+      grid: { top: 20, right: 60, bottom: 60, left: 60, containLabel: true }
+    }
+  })
+
+  onMounted(() => {
+    fetchBeefStocks()
+  })
 
   const props = defineProps<{
     data: BrazilAggregatedData | null
@@ -340,7 +520,12 @@
     if (b3SelectedContinuous.value && b3SelectedContinuous.value.ohlc.length) {
       return buildB3ContinuousChart(
         b3SelectedContinuous.value,
-        { frequency: '日度', source: 'B3', unit: 'BRL/arroba', updateFrequency: '每日（交易日），滞后1天' },
+        {
+          frequency: '日度',
+          source: 'B3',
+          unit: 'BRL/arroba',
+          updateFrequency: '每日（交易日），滞后1天'
+        },
         'BRL/arroba',
         '合约数'
       )
@@ -349,7 +534,12 @@
       return buildCandlestickChart(
         d.b3Futures,
         undefined,
-        { frequency: '日度', source: 'B3', unit: 'BRL', updateFrequency: '每日（交易日），滞后1天' },
+        {
+          frequency: '日度',
+          source: 'B3',
+          unit: 'BRL',
+          updateFrequency: '每日（交易日），滞后1天'
+        },
         'BRL',
         '合约'
       )
@@ -362,6 +552,7 @@
     if (chart6DualOption.value) n++
     if (cepeaPriceOption.value) n++
     if (chart8Option.value) n++
+    if (beefStockKlineOption.value) n++
     return n
   })
 

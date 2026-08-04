@@ -35,6 +35,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     import redis
 
+from backend.core.metrics import CACHE_HITS, CACHE_MISSES
+
 logger = logging.getLogger(__name__)
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -381,9 +383,17 @@ class CacheManager:
         if l1_val is not None:
             with self._stats_lock:
                 self.l1_hit += 1
+            try:
+                CACHE_HITS.labels(cache_type="memory").inc()
+            except Exception:
+                pass
             return l1_val
         with self._stats_lock:
             self.l1_miss += 1
+        try:
+            CACHE_MISSES.labels(cache_type="memory").inc()
+        except Exception:
+            pass
 
         if self._l2 is not None:
             l2_val = self._l2.get(key)
@@ -498,6 +508,10 @@ class CacheManager:
     # ── 统计 ─────────────────────────────────────────────────────────────────
 
     def get_stats(self) -> dict[str, Any]:
+        try:
+            pass
+        except Exception:
+            pass
         with self._stats_lock:
             total = self.l1_hit + self.l1_miss
             hit_rate = (self.l1_hit / total * 100) if total > 0 else 0.0

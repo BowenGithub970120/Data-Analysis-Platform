@@ -103,7 +103,8 @@ export function rowsToRecord(rows: TableRow[], timeKey: string): Record<string, 
     'crawled_at',
     'date',
     'crawled_time',
-    'Periodo'
+    'Periodo',
+    'PeriodoMonth'
   ])
 
   // 先收集所有业务列名
@@ -311,7 +312,14 @@ export async function loadArgentinaDataViaAggregator(
   if (slaughterRows?.length) data.slaughterData = rowsToRecord(slaughterRows, 'period')
 
   const monthlyRows = allTables['magyp_monthly_summary']
-  if (monthlyRows?.length) data.monthlySummaryData = rowsToRecord(monthlyRows, 'Periodo')
+  if (monthlyRows?.length) {
+    // Periodo 字段只存年份（如 '2016'），需用 year+month 合成 YYYY-MM 供前端 x 轴使用
+    const monthlyRowsWithDate = monthlyRows.map((r: TableRow) => ({
+      ...r,
+      PeriodoMonth: `${r.year}-${String(r.month).padStart(2, '0')}`
+    }))
+    data.monthlySummaryData = rowsToRecord(monthlyRowsWithDate, 'PeriodoMonth')
+  }
 
   // ── 跨国对比表：单库直读 cattle_argentina.db（原始方案：MAGyP 工作簿全列表入库）──
   const mercosurRows = allTables['magyp_mercosur_price']

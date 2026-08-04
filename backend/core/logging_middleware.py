@@ -43,6 +43,22 @@ def _resolve_user_id(request: Request) -> str:
     return _resolve_user_info(request)[0]
 
 
+def _prometheus_endpoint_label(path: str) -> str:
+    """归一化路径为 Prometheus 标签（与 controllers.py 期望格式兼容）。"""
+    import re
+
+    parts = path.strip("/").split("/")
+    normalized: list[str] = []
+    for p in parts:
+        if re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", p):
+            normalized.append(":uuid")
+        elif p.isdigit():
+            normalized.append(":id")
+        else:
+            normalized.append(p)
+    return "/" + "/".join(normalized)
+
+
 # 导入日志管理器
 try:
     from backend.core.logs import (
@@ -304,6 +320,24 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                         "error_message": error_message,
                     }
                 )
+
+                # 记录 Prometheus HTTP 指标（对齐 backend/core/metrics.py 中的指标名）
+                try:
+                    from backend.core.metrics import (
+                        HTTP_REQUEST_LATENCY_SUMMARY,
+                        HTTP_REQUESTS_TOTAL,
+                        SLOW_REQUESTS,
+                    )
+
+                    _ep = _prometheus_endpoint_label(path)
+                    _st = str(status_code)
+                    HTTP_REQUESTS_TOTAL.labels(method=method, endpoint=_ep, status_code=_st).inc()
+                    HTTP_REQUEST_LATENCY_SUMMARY.labels(method=method, endpoint=_ep).observe(response_time / 1000.0)
+                    if response_time >= 1000:
+                        sev = "critical" if response_time >= 10000 else ("error" if response_time >= 5000 else "warn")
+                        SLOW_REQUESTS.labels(method=method, endpoint=_ep, severity=sev).inc()
+                except Exception:
+                    pass
 
                 # 记录系统日志（4xx/5xx 错误）
                 if LOGS_ENABLED and status_code >= 400:

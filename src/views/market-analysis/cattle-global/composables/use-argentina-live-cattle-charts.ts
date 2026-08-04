@@ -108,7 +108,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!d) return null
     const ms = d.monthlySummaryData
     const keys = ['Novillos', 'Novillitos', 'Vacas', 'Vaquillonas', 'Toros', 'MEJ']
-    const series = buildPriceSeries(ms, 'Periodo', keys, {
+    const series = buildPriceSeries(ms, 'PeriodoMonth', keys, {
       Novillos: '阉公牛',
       Novillitos: '小阉公牛',
       Vacas: '母牛',
@@ -118,7 +118,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '分品类活牛价格', {
-      frequency: '年度',
+      frequency: '月度',
       source: 'MAGyP',
       unit: 'ARS/kg'
     })
@@ -324,10 +324,10 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!d) return null
     const ms = d.monthlySummaryData
     const keys = ['IGMAG']
-    const series = buildPriceSeries(ms, 'Periodo', keys, { IGMAG: 'MAG价格指数' })
+    const series = buildPriceSeries(ms, 'PeriodoMonth', keys, { IGMAG: 'MAG价格指数' })
     if (!series.length) return null
     return buildMultiLineChart(series, '价格指数（IGMAG）', {
-      frequency: '年度',
+      frequency: '月度',
       source: 'MAGyP',
       unit: '指数'
     })
@@ -924,9 +924,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
   })
 
   const magRucaOption = computed(() => {
-    return rucaViewMode.value === 'grouped'
-      ? magRucaGroupedOption.value
-      : magRucaDetailOption.value
+    return rucaViewMode.value === 'grouped' ? magRucaGroupedOption.value : magRucaDetailOption.value
   })
 
   // ── MAG-6: mag_analitico_precios 加权均价 + 成交量 ──

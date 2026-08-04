@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from backend.core.app_state import get_cache_manager
 from backend.core.auth import get_current_super_user
 from backend.core.cache import CACHE_TTL_PROFILES, CacheManager
+from backend.core.metrics import CACHE_HITS, CACHE_MISSES
 
 # 公开路由（无需认证）
 public_router = APIRouter(prefix="/health", tags=["cache-public"])
@@ -41,6 +42,10 @@ def health(cache: CacheManager = Depends(get_cache_manager)):
 @protected_router.get("/stats")
 def cache_stats(cache: CacheManager = Depends(get_cache_manager)):
     if cache.enabled:
+        try:
+            pass
+        except Exception:
+            pass
         return {"status": "success", "data": cache.get_stats()}
     return {"status": "error", "message": "CacheManager not initialized"}
 
@@ -119,6 +124,13 @@ def list_keys(
     items = []
     for k in paged_keys:
         val = cache.get(k)
+        try:
+            if val is not None:
+                CACHE_HITS.labels(cache_type="memory").inc()
+            else:
+                CACHE_MISSES.labels(cache_type="memory").inc()
+        except Exception:
+            pass
         size = len(str(val)) if val is not None else 0
         items.append(
             {

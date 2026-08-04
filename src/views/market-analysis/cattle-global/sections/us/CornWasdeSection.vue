@@ -23,35 +23,39 @@
 
     <!-- 数据态 -->
     <template v-else>
-      <!-- 主图表：玉米 WASDE 供需预估 -->
-      <ChartTableCard
-        v-if="chartOption"
-        title="玉米供需预估"
-        :meta="{
-          frequency: '月度',
-          source: 'USDA WASDE',
-          unit: '百万蒲式耳',
-          updateFrequency: '每月12-13号（10-12号发布）'
-        }"
-        :option="chartOption"
-        height="400px"
-        :hide-interpretation="true"
-      />
+      <div class="corn-charts-row">
+        <!-- 主图表：玉米 WASDE 供需预估 -->
+        <ChartTableCard
+          v-if="chartOption"
+          title="玉米供需预估"
+          :meta="{
+            frequency: '月度',
+            source: 'USDA WASDE',
+            unit: '百万蒲式耳',
+            updateFrequency: '每月12-13号（10-12号发布）'
+          }"
+          :option="chartOption"
+          height="400px"
+          :hide-interpretation="true"
+          class="corn-chart-half"
+        />
 
-      <!-- 子图表：玉米 库存消费比 -->
-      <ChartTableCard
-        v-if="stockToUseOption"
-        title="玉米 库存消费比"
-        :meta="{
-          frequency: '月度',
-          source: 'USDA WASDE',
-          unit: '%',
-          updateFrequency: '每月12-13号（10-12号发布）'
-        }"
-        :option="stockToUseOption"
-        height="340px"
-        :hide-interpretation="true"
-      />
+        <!-- 子图表：玉米 库存消费比 -->
+        <ChartTableCard
+          v-if="stockToUseOption"
+          title="玉米 库存消费比"
+          :meta="{
+            frequency: '月度',
+            source: 'USDA WASDE',
+            unit: '%',
+            updateFrequency: '每月12-13号（10-12号发布）'
+          }"
+          :option="stockToUseOption"
+          height="400px"
+          :hide-interpretation="true"
+          class="corn-chart-half"
+        />
+      </div>
     </template>
   </div>
 </template>
@@ -70,6 +74,18 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  .corn-charts-row {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .corn-chart-half {
+    flex: 1;
+    min-width: 0;
   }
 
   .section-loading,

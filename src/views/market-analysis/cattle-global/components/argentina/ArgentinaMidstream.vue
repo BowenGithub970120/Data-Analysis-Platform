@@ -497,38 +497,23 @@
     const d = props.data
     if (!d) return null
     const ms = d.monthlySummaryData
-    const timeArr = ms['Periodo'] || []
+    const timeArr = ms['PeriodoMonth'] || []
     if (!timeArr.length) return null
 
-    // 构建 year-month 标签 (Periodo is year, need to derive month from position)
     const series: PriceSeries[] = []
     const categories = Object.keys(MONTHLY_CATEGORY_LABELS)
-
-    // rowsToRecord creates parallel arrays by key. Periodo is year string.
-    // Each year has 12 monthly rows in the raw data.
-    // We use period (YYYY-MM) from the original row index to build proper time labels.
-    // But rowsToRecord strips period from the result... we only have Periodo (year).
-    // Let's use sequential index with year prefix as approximation.
-    // Actually, the raw data has period='2016-01', Periodo='2016'.
-    // We need to reconstruct YYYY-MM from the original data.
-    // For now, use the timeKey 'Periodo' as-is (year labels), averaging monthly values per year.
-    // Better: use index-based month reconstruction.
 
     for (const cat of categories) {
       const values = ms[cat]
       if (!values || values.length === 0) continue
 
-      // Reconstruct date labels: 12 rows per year, starting from first year-month
-      // We have Periodo (year) and need month. Use index % 12 for month.
       const data: { date: string; value: number }[] = []
       for (let i = 0; i < timeArr.length; i++) {
-        const year = timeArr[i]
-        if (!year) continue
-        const month = (i % 12) + 1
-        const date = `${year}-${String(month).padStart(2, '0')}`
+        const date = timeArr[i]
+        if (!date) continue
         const v = values[i]
         if (!isNaN(v)) {
-          data.push({ date, value: v })
+          data.push({ date: String(date), value: v })
         }
       }
 
@@ -559,7 +544,7 @@
     const d = props.data
     if (!d) return []
     const ms = d.monthlySummaryData
-    const timeArr = ms['Periodo'] || []
+    const timeArr = ms['PeriodoMonth'] || []
     if (!timeArr.length) return []
 
     const categories = ['IGMAG', 'Novillos', 'Vacas', 'Novillitos', 'Vaquillonas', 'Toros']

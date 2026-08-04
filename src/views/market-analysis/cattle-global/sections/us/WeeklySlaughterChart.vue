@@ -27,9 +27,9 @@
       title="周度屠宰（按类别）"
       :meta="{
         frequency: '周度',
-        source: 'USDA AMS MARS',
+        source: 'USDA ERS',
         unit: '头',
-        updateFrequency: '每周五（周四美东8:30发布）'
+        updateFrequency: '每月更新'
       }"
       :option="chartOption"
       height="380px"

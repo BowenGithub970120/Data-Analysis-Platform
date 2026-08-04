@@ -150,20 +150,6 @@
       </template>
     </ChartTableCard>
 
-    <!-- 5. B8a: IGMAG 价格指数 -->
-    <ChartTableCard
-      v-if="b8aIgmagOption"
-      title="价格指数（IGMAG）"
-      :meta="{
-        frequency: '年度',
-        source: 'MAGyP',
-        unit: '指数',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      :option="b8aIgmagOption"
-      height="380px"
-    />
-
     <!-- 6. C5: 南共市牛价对比 -->
     <ChartTableCard
       v-if="c5Option"
@@ -204,6 +190,19 @@
         updateFrequency: '每日（交易日），滞后1天'
       }"
       :option="mag1aOption"
+      height="380px"
+    />
+
+    <!-- IGMAG 价格指数（月度，magyp_monthly_summary） -->
+    <ChartTableCard
+      v-if="b8aIgmagOption"
+      title="价格指数（IGMAG）"
+      :meta="{
+        frequency: '月度',
+        source: 'MAGyP',
+        unit: '指数'
+      }"
+      :option="b8aIgmagOption"
       height="380px"
     />
 
