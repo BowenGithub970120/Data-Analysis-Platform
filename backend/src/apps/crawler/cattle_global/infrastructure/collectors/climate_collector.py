@@ -43,7 +43,7 @@ class ClimateCollector(BaseCollector):
         "tni",
         "whwp",
         "amo",  # P0: AMO 大西洋多年代际振荡
-        "omi_daily",  # P0: NOAA OMI daily (MJO index, table name is omi_daily)
+        "romi_daily",  # P0: NOAA PSL ROMI daily (real-time OLR MJO index; replaces frozen OMI)
         "nino34_bom",  # P0: BOM Relative Niño-3.4
         "atl_sst",
         "ea_wr",

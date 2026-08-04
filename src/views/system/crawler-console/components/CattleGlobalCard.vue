@@ -308,7 +308,8 @@
         // 走 admin 端点,无需 isDDDMode 判断
         await triggerUsdaPsdPull('crawler-console', null)
       } else if (props.isDDDMode) {
-        await startCGDDDFetch(props.config.key)
+        // 传递 fullRefresh=true 强制采集，跳过智能调度窗口检查
+        await startCGDDDFetch(props.config.key, true)
       } else {
         await startCattleGlobalScript(props.config.key)
       }

@@ -4,10 +4,16 @@
     <div class="cg-panel__header">
       <div>
         <h2 class="cg-panel__title">🌍 Cattle Global 数据源</h2>
-        <p class="cg-panel__subtitle"
-          >{{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 · {{ shippingCards.length }} 个海运 ·
-          状态自动刷新</p
-        >
+        <p class="cg-panel__subtitle">
+          <template v-if="isDDDMode">
+            {{ dddTotalCardCount }} 个数据源 · {{ dddGroupedCards.shipping.length }} 个海运 ·
+            状态自动刷新
+          </template>
+          <template v-else>
+            {{ CATTLE_GLOBAL_CARDS.length }} 个可用脚本 · {{ shippingCards.length }} 个海运 ·
+            状态自动刷新
+          </template>
+        </p>
       </div>
       <div class="cg-panel__header-right">
         <button
@@ -52,8 +58,16 @@
           {{ fetchAllProgress.completed }}/{{ fetchAllProgress.total }}
         </span>
         <div class="cg-panel__refresh">
-          <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': polling }" />
-          <span class="cg-panel__refresh-text">{{ polling ? '轮询中' : '已停止' }}</span>
+          <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': isDDDMode ? dddPolling : polling }" />
+          <span class="cg-panel__refresh-text">{{
+            isDDDMode
+              ? dddPolling
+                ? '轮询中'
+                : '已停止'
+              : polling
+                ? '轮询中'
+                : '已停止'
+          }}</span>
         </div>
       </div>
     </div>
@@ -61,7 +75,7 @@
     <!-- 三组折叠区域 -->
     <div class="cg-panel__groups">
       <!-- 核心数据更新 -->
-      <div class="cg-panel__group">
+      <div v-if="!isDDDMode || dddGroupedCards.core.length > 0" class="cg-panel__group">
         <button class="cg-panel__group-header" @click="toggleGroup('core')">
           <svg
             class="cg-panel__chevron"
@@ -78,25 +92,42 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">📡 核心数据更新</span>
-          <span class="cg-panel__group-count">{{ coreCards.length }} 脚本</span>
+          <span class="cg-panel__group-count">{{
+            isDDDMode ? dddGroupedCards.core.length : coreCards.length
+          }} 脚本</span>
         </button>
         <div v-show="expandedGroups.core" class="cg-panel__group-body">
-          <CattleGlobalCard
-            v-for="card in coreCards"
-            :key="card.key"
-            :config="card"
-            :status="statusMap[card.key] ?? null"
-            :ddd-status="isDDDMode ? (dddStatusMap[card.key] ?? null) : null"
-            :is-ddd-mode="isDDDMode"
-            @start="onStart"
-            @stop="onStop"
-            @clear-logs="onClearLogs"
-          />
+          <template v-if="isDDDMode">
+            <CattleGlobalCard
+              v-for="card in dddGroupedCards.core"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="true"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
+          <template v-else>
+            <CattleGlobalCard
+              v-for="card in coreCards"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="false"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
         </div>
       </div>
 
       <!-- 气候数据更新 -->
-      <div class="cg-panel__group">
+      <div v-if="!isDDDMode || dddGroupedCards.climate.length > 0" class="cg-panel__group">
         <button class="cg-panel__group-header" @click="toggleGroup('climate')">
           <svg
             class="cg-panel__chevron"
@@ -113,25 +144,42 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">🌦️ 气候数据更新</span>
-          <span class="cg-panel__group-count">{{ climateCards.length }} 脚本</span>
+          <span class="cg-panel__group-count">{{
+            isDDDMode ? dddGroupedCards.climate.length : climateCards.length
+          }} 脚本</span>
         </button>
         <div v-show="expandedGroups.climate" class="cg-panel__group-body">
-          <CattleGlobalCard
-            v-for="card in climateCards"
-            :key="card.key"
-            :config="card"
-            :status="statusMap[card.key] ?? null"
-            :ddd-status="isDDDMode ? (dddStatusMap[card.key] ?? null) : null"
-            :is-ddd-mode="isDDDMode"
-            @start="onStart"
-            @stop="onStop"
-            @clear-logs="onClearLogs"
-          />
+          <template v-if="isDDDMode">
+            <CattleGlobalCard
+              v-for="card in dddGroupedCards.climate"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="true"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
+          <template v-else>
+            <CattleGlobalCard
+              v-for="card in climateCards"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="false"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
         </div>
       </div>
 
-      <!-- 批量导入 -->
-      <div class="cg-panel__group">
+      <!-- 批量导入 / 贸易与报告 -->
+      <div v-if="!isDDDMode || dddGroupedCards.trade.length > 0" class="cg-panel__group">
         <button class="cg-panel__group-header" @click="toggleGroup('import')">
           <svg
             class="cg-panel__chevron"
@@ -147,26 +195,45 @@
           >
             <polyline points="9 18 15 12 9 6" />
           </svg>
-          <span class="cg-panel__group-title">📦 批量导入</span>
-          <span class="cg-panel__group-count">{{ importCards.length }} 脚本</span>
+          <span class="cg-panel__group-title">{{
+            isDDDMode ? '📊 贸易与报告' : '📦 批量导入'
+          }}</span>
+          <span class="cg-panel__group-count">{{
+            isDDDMode ? dddGroupedCards.trade.length : importCards.length
+          }} 脚本</span>
         </button>
         <div v-show="expandedGroups.import" class="cg-panel__group-body">
-          <CattleGlobalCard
-            v-for="card in importCards"
-            :key="card.key"
-            :config="card"
-            :status="statusMap[card.key] ?? null"
-            :ddd-status="isDDDMode ? (dddStatusMap[card.key] ?? null) : null"
-            :is-ddd-mode="isDDDMode"
-            @start="onStart"
-            @stop="onStop"
-            @clear-logs="onClearLogs"
-          />
+          <template v-if="isDDDMode">
+            <CattleGlobalCard
+              v-for="card in dddGroupedCards.trade"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="true"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
+          <template v-else>
+            <CattleGlobalCard
+              v-for="card in importCards"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="false"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
         </div>
       </div>
 
       <!-- 海运运价 -->
-      <div class="cg-panel__group">
+      <div v-if="!isDDDMode || dddGroupedCards.shipping.length > 0" class="cg-panel__group">
         <button class="cg-panel__group-header" @click="toggleGroup('shipping')">
           <svg
             class="cg-panel__chevron"
@@ -183,20 +250,37 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">🚢 海运运价数据</span>
-          <span class="cg-panel__group-count">{{ shippingCards.length }} 脚本</span>
+          <span class="cg-panel__group-count">{{
+            isDDDMode ? dddGroupedCards.shipping.length : shippingCards.length
+          }} 脚本</span>
         </button>
         <div v-show="expandedGroups.shipping" class="cg-panel__group-body">
-          <CattleGlobalCard
-            v-for="card in shippingCards"
-            :key="card.key"
-            :config="card"
-            :status="statusMap[card.key] ?? null"
-            :ddd-status="isDDDMode ? (dddStatusMap[card.key] ?? null) : null"
-            :is-ddd-mode="isDDDMode"
-            @start="onStart"
-            @stop="onStop"
-            @clear-logs="onClearLogs"
-          />
+          <template v-if="isDDDMode">
+            <CattleGlobalCard
+              v-for="card in dddGroupedCards.shipping"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="true"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
+          <template v-else>
+            <CattleGlobalCard
+              v-for="card in shippingCards"
+              :key="card.key"
+              :config="card"
+              :status="statusMap[card.key] ?? null"
+              :ddd-status="dddStatusMap[card.key] ?? null"
+              :is-ddd-mode="false"
+              @start="onStart"
+              @stop="onStop"
+              @clear-logs="onClearLogs"
+            />
+          </template>
         </div>
       </div>
     </div>
@@ -216,6 +300,7 @@
     getFetchAllStatus,
     createCGProgressWS,
     type CattleGlobalStatus,
+    type CattleGlobalCardConfig,
     type CGDDDSourceStatus,
     type FetchAllStartResponse,
     type AllCompletedMessage,
@@ -285,6 +370,176 @@
   const shippingCards = computed(() =>
     CATTLE_GLOBAL_CARDS.filter((c) => c.group === 'shipping').sort((a, b) => a.order - b.order)
   )
+
+  // ── DDD 模式动态数据源分组 ──
+  // DDD 模式下不再使用硬编码的 CATTLE_GLOBAL_CARDS，
+  // 而是从后端数据源列表（dddStatusMap）动态生成卡片并按类型分组。
+  //
+  // 分组规则：
+  //   - core:     国家数据源（按 country 识别）
+  //   - climate:  气候/环境类（climate, drought, pasture_*, grain_futures, gee_ndvi, grace, us_drought 等）
+  //   - trade:    贸易/报告类（comtrade, fao, wasde, oecd, fas_gats, fas_psd, wb_pink_sheet, imf_weo, ers_*）
+  //   - shipping: 海运运价（shipping）
+
+  /** 国家名称到国旗 emoji 的映射。 */
+  const COUNTRY_EMOJI: Record<string, string> = {
+    Argentina: '🇦🇷',
+    Australia: '🇦🇺',
+    Brazil: '🇧🇷',
+    Canada: '🇨🇦',
+    Europe: '🇪🇺',
+    'New Zealand': '🇳🇿',
+    Uruguay: '🇺🇾',
+    UK: '🇬🇧',
+    USA: '🇺🇸',
+    Japan: '🇯🇵',
+    Mexico: '🇲🇽',
+    Paraguay: '🇵🇾',
+    Korea: '🇰🇷',
+    'South Africa': '🇿🇦'
+  }
+
+  /**
+   * 气候/环境类数据源名称集合（DDD 模式分组用）。
+   *
+   * 这些是后端 _SOURCE_META 中实际存在的独立数据源，
+   * 但都共享 climate 相关 collector，前端合并为一张卡片。
+   */
+  const CLIMATE_SOURCES = new Set([
+    'climate',
+    'grain_futures',
+    'gee_ndvi',
+    'grace',
+    'us_drought'
+  ])
+
+  /** 贸易/报告类数据源名称集合（DDD 模式分组用）。 */
+  const TRADE_SOURCES = new Set([
+    'comtrade',
+    'fao',
+    'wasde',
+    'oecd',
+    'fas_gats',
+    'fas_psd',
+    'wb_pink_sheet',
+    'imf_weo',
+    'ers_feed_grains',
+    'ers_livestock_outlook'
+  ])
+
+  /**
+   * DDD 模式下，根据数据源名称判断所属分组。
+   * - shipping → 'shipping'
+   * - 气候相关 → 'climate'
+   * - 贸易/报告相关 → 'trade'
+   * - 其他（国家数据源）→ 'core'
+   */
+  function getDDDGroup(sourceName: string): 'core' | 'climate' | 'trade' | 'shipping' {
+    if (sourceName === 'shipping') return 'shipping'
+    if (CLIMATE_SOURCES.has(sourceName)) return 'climate'
+    if (TRADE_SOURCES.has(sourceName)) return 'trade'
+    return 'core'
+  }
+
+  /** 国家排序优先级（越靠前越优先）。 */
+  const COUNTRY_ORDER: Record<string, number> = {
+    Argentina: 0,
+    Brazil: 1,
+    USA: 2,
+    Australia: 3,
+    Canada: 4,
+    Europe: 5,
+    'New Zealand': 6,
+    Uruguay: 7,
+    UK: 8,
+    Japan: 9,
+    Mexico: 10,
+    Paraguay: 11,
+    Korea: 12,
+    'South Africa': 13
+  }
+
+  /**
+   * DDD 模式动态数据源卡片分组。
+   *
+   * 从 dddStatusMap 构建 CattleGlobalCardConfig 兼容对象，
+   * 按 group 分类后在各折叠区域展示。
+   */
+  const dddGroupedCards = computed(() => {
+    const groups: Record<string, CattleGlobalCardConfig[]> = {
+      core: [],
+      climate: [],
+      trade: [],
+      shipping: []
+    }
+
+    // 气候子源聚合状态
+    let climateEnabled = false
+    let climateTableCount = 0
+    let climateTotalRows = 0
+    let climateLastFetched: string | null = null
+
+    const sources = Object.values(dddStatusMap.value)
+    for (const src of sources) {
+      const group = getDDDGroup(src.source)
+
+      if (group === 'climate') {
+        // 气候子源 → 聚合为一张卡片
+        if (src.enabled) climateEnabled = true
+        climateTableCount += src.tableCount
+        climateTotalRows += src.totalRows
+        if (src.lastFetched && (!climateLastFetched || src.lastFetched > climateLastFetched)) {
+          climateLastFetched = src.lastFetched
+        }
+        continue
+      }
+
+      const emoji = COUNTRY_EMOJI[src.country] || '🌐'
+      const dbSuffix = src.source === 'shipping' ? 'shipping_freight' : src.source
+
+      const card: CattleGlobalCardConfig = {
+        key: src.source as any,
+        displayName: `${emoji} ${src.country}${src.sourceType ? ' · ' + src.sourceType : ''}`,
+        scriptName: src.source,
+        targetDb: `cattle_${dbSuffix}.db`,
+        estimatedDuration: '—',
+        group: group as any,
+        disabled: !src.enabled,
+        badges: [],
+        order: group === 'core' ? (COUNTRY_ORDER[src.country] ?? 99) : 99
+      }
+
+      groups[group].push(card)
+    }
+
+    // 合并气候卡片（如果后端返回了任何气候子源）
+    if (climateTableCount > 0 || climateEnabled) {
+      groups.climate.push({
+        key: 'climate' as any,
+        displayName: '🌡️ 气候与环境数据',
+        scriptName: 'climate',
+        targetDb: 'cattle_climate.db',
+        estimatedDuration: '—',
+        group: 'climate' as any,
+        disabled: false,
+        badges: [`${climateTableCount} 表 · ${climateTotalRows.toLocaleString()} 行`],
+        order: 0
+      })
+    }
+
+    // 各组内排序
+    for (const g of Object.keys(groups)) {
+      groups[g].sort((a, b) => a.order - b.order)
+    }
+
+    return groups
+  })
+
+  /** DDD 模式下数据源卡片总数。 */
+  const dddTotalCardCount = computed(() => {
+    const g = dddGroupedCards.value
+    return g.core.length + g.climate.length + g.trade.length + g.shipping.length
+  })
 
   // ── 折叠状态 ──
   const expandedGroups = reactive({
@@ -445,9 +700,12 @@
     fetchAllProgress.value = { completed: 0, total: 0, succeeded: 0, failed: 0 }
 
     // P1-5: 动态兜底超时 — 根据采集器总数自动调整
+    const sourceCount = isDDDMode.value
+      ? dddTotalCardCount.value
+      : CATTLE_GLOBAL_CARDS.length
     const timeoutMs = Math.min(
       Math.max(
-        FETCH_ALL_BASE_TIMEOUT_MS + CATTLE_GLOBAL_CARDS.length * FETCH_ALL_PER_SOURCE_TIMEOUT_MS,
+        FETCH_ALL_BASE_TIMEOUT_MS + sourceCount * FETCH_ALL_PER_SOURCE_TIMEOUT_MS,
         FETCH_ALL_MIN_TIMEOUT_MS
       ),
       FETCH_ALL_MAX_TIMEOUT_MS
@@ -556,11 +814,19 @@
   // ── 事件处理 ──
   function onStart(key: string) {
     // 立即刷新状态
-    fetchStatus()
+    if (isDDDMode.value) {
+      fetchDDDStatus()
+    } else {
+      fetchStatus()
+    }
   }
 
   function onStop(key: string) {
-    fetchStatus()
+    if (isDDDMode.value) {
+      fetchDDDStatus()
+    } else {
+      fetchStatus()
+    }
   }
 
   function onClearLogs(key: string) {

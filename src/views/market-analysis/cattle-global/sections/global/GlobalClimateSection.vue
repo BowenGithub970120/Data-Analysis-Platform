@@ -223,6 +223,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiPoint, SpeiPoint, NdviPoint } from '@/types/cattle-global'
   import { formatXAxisDate, formatTooltipDate, makeTooltipFormatter } from '@/utils/cattle-global/date-format'
+  import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'GlobalClimateSection' })
 
@@ -397,6 +398,9 @@
     }
     const dates = Array.from(allDates).sort()
 
+    // 多年度（去重日期 > 24）则启用时间缩放轴
+    const isMultiYear = dates.length > 24
+
     const palette = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
 
     const series = targetStates.map((state, idx) => {
@@ -419,7 +423,8 @@
     return {
       tooltip: { trigger: 'axis', formatter: makeTooltipFormatter(dates) },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,
@@ -491,6 +496,9 @@
     }
     const dates = Array.from(allDates).sort()
 
+    // 多年度（去重日期 > 24）则启用时间缩放轴
+    const isMultiYear = dates.length > 24
+
     const REGION_COLORS: Record<string, string> = {
       北美大平原: '#3b82f6',
       北美中西部: '#6366f1',
@@ -554,7 +562,8 @@
         }
       },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,
@@ -642,6 +651,9 @@
     }
     const dates = Array.from(allDates).sort()
 
+    // 多年度（去重日期 > 24）则启用时间缩放轴
+    const isMultiYear = dates.length > 24
+
     const config = NDVI_INDICATOR_CONFIG[indicator]
 
     const REGION_COLORS: Record<string, string> = {
@@ -701,7 +713,8 @@
         }
       },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,

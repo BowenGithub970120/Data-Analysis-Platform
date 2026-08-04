@@ -853,11 +853,12 @@ export async function aggregateClimateData(
       nino34Bom.push({ date: normDate(dateStr), value: num(r.value) })
     }
 
-    // ── P0 新增: MJO OMI (NOAA PSL, 替代已停更的 BOM RMM) ──
+    // ── MJO RMM (合并序列: OMI 权威历史 ≤2026-06-24 + ROMI 近实时扩展 >2026-06-24) ──
+    // 后端 fetch_climate 每次采集后自动重建 mjo_rmm 表 (OMI 优先, ROMI 补足缺口)
     const mjoRmm: MjoRmmPoint[] = []
-    for (const r of tbl(result, 'omi_daily')) {
+    for (const r of tbl(result, 'mjo_rmm')) {
       if (r.year == null || r.month == null || r.day == null) continue
-      // OMI 约定: OMI(PC2)≈RMM(PC1), -OMI(PC1)≈RMM(PC2)
+      // OMI/ROMI 同 EOF 投影: OMI(PC2)≈RMM(PC1), -OMI(PC1)≈RMM(PC2)
       const rmm1 = num(r.omi2)
       const rmm2 = -num(r.omi1)
       // 从 RMM1/RMM2 计算相位 (1-8)

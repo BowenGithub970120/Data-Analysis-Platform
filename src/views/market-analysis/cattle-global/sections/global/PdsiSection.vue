@@ -101,6 +101,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiPoint } from '@/types/cattle-global'
   import { formatXAxisDate, makeTooltipFormatter } from '@/utils/cattle-global/date-format'
+  import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'PdsiSection' })
 
@@ -315,6 +316,9 @@
     }
     const dates = Array.from(allDates).sort()
 
+    // 多年度（去重日期 > 24）则启用时间缩放轴
+    const isMultiYear = dates.length > 24
+
     // 配色
     const palette = [
       '#ef4444',
@@ -380,13 +384,8 @@
         top: 0,
         textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
       },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: 40,
-        containLabel: true
-      },
+      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,

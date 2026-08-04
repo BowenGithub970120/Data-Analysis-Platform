@@ -102,11 +102,18 @@ export async function fetchCGDDDSourceStatus(sourceName: string): Promise<CGDDDS
   return fetchCGDDDJSON<CGDDDSourceStatus>(`/sources/${encodeURIComponent(sourceName)}`)
 }
 
-/** DDD: 采集单个数据源 */
-export async function startCGDDDFetch(sourceName: string): Promise<CGDDDFetchResult> {
+/** DDD: 采集单个数据源。
+ *
+ * @param sourceName - 数据源名称
+ * @param fullRefresh - 是否强制全量刷新，跳过智能调度窗口检查（默认 false）
+ */
+export async function startCGDDDFetch(
+  sourceName: string,
+  fullRefresh = false
+): Promise<CGDDDFetchResult> {
   return fetchCGDDDJSON<CGDDDFetchResult>(`/fetch/${encodeURIComponent(sourceName)}`, {
     method: 'POST',
-    body: JSON.stringify({})
+    body: JSON.stringify({ fullRefresh })
   })
 }
 

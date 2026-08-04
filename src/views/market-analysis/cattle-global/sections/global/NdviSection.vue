@@ -99,6 +99,7 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NdviPoint } from '@/types/cattle-global'
   import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
+  import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'NdviSection' })
 
@@ -197,6 +198,9 @@
     }
     const dates = Array.from(allDates).sort()
 
+    // 多年度（去重日期 > 24）则启用时间缩放轴
+    const isMultiYear = dates.length > 24
+
     const config = indicatorConfig[indicator]
 
     const series = targetRegions.map((region, idx) => {
@@ -254,13 +258,8 @@
         top: 0,
         textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
       },
-      grid: {
-        left: '3%',
-        right: '4%',
-        bottom: '3%',
-        top: 40,
-        containLabel: true
-      },
+      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
         data: dates,

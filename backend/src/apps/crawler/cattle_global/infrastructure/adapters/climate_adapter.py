@@ -21,16 +21,17 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -244,11 +245,11 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
     },
     {
         "key": "mjo_rmm",
-        "table": "omi_daily",
-        "desc": "NOAA PSL OMI daily (OLR-based MJO Index; BOM RMM deprecated 2024-02)",
-        "url": "https://psl.noaa.gov/mjo/mjoindex/omi.1x.txt",
+        "table": "romi_daily",
+        "desc": "NOAA PSL ROMI daily (Real-time OLR MJO Index; OMI frozen at 2026-06-24, ROMI is near-real-time replacement, same EOF projection)",
+        "url": "https://psl.noaa.gov/mjo/mjoindex/romi.cpcolr.1x.txt",
         "parser": "columnar_txt",
-        "columns": ["year", "month", "day", "omi1", "omi2", "amplitude"],
+        "columns": ["year", "month", "day", "flag", "romi1", "romi2", "amplitude"],
     },
     {
         "key": "nino34_bom",
@@ -287,14 +288,12 @@ FREQUENCY_MAP: dict[str, str] = {
     "mjo_rmm": "daily",
     "grain_futures": "daily",
     "pasture_weather_daily": "daily",
-
     # Weekly — skip if last fetch was < 5 days ago
     "nino_weekly": "weekly",
     "iod_weekly": "weekly",
     "nass_crop_progress": "weekly",
     "cftc_cot": "weekly",
     "nass_pasture_condition": "weekly",
-
     # Monthly (NOAA CPC fast) — skip if same month and day < 8
     "oni": "monthly_fast",
     "roni": "monthly_fast",
@@ -310,7 +309,6 @@ FREQUENCY_MAP: dict[str, str] = {
     "nino34_bom": "monthly_fast",
     "mjo_vp200": "monthly_fast",
     "ea_wr": "monthly_fast",
-
     # Monthly (NOAA PSL slow) — skip if same month and day < 15
     "pdo": "monthly_slow",
     "amo": "monthly_slow",
@@ -321,14 +319,12 @@ FREQUENCY_MAP: dict[str, str] = {
     "qbo_30": "monthly_slow",
     "qbo_50": "monthly_slow",
     "nasa_gistemp": "monthly_slow",
-
     # Pasture/Weather monthly — skip if same month and day < 5
     "pasture_spei": "monthly_early",
     "pasture_ndvi": "monthly_early",
     "pasture_weather_monthly": "monthly_early",
     "us_pdsi_state": "monthly_slow",
     "pasture_drought": "monthly_early",
-
     # Quarterly — skip if same quarter
     "pac_warmpool": "quarterly",
 }
@@ -361,25 +357,19 @@ def should_skip(key: str, freq: str, last_fetch_date: datetime, now: datetime) -
 
     if freq == "monthly_fast":
         if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 8:
-            logger.debug(
-                "Climate %s: same month (day=%d < 8), skipping (monthly_fast)", key, now.day
-            )
+            logger.debug("Climate %s: same month (day=%d < 8), skipping (monthly_fast)", key, now.day)
             return True
         return False
 
     if freq == "monthly_slow":
         if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 15:
-            logger.debug(
-                "Climate %s: same month (day=%d < 15), skipping (monthly_slow)", key, now.day
-            )
+            logger.debug("Climate %s: same month (day=%d < 15), skipping (monthly_slow)", key, now.day)
             return True
         return False
 
     if freq == "monthly_early":
         if last_fetch_date.year == now.year and last_fetch_date.month == now.month and now.day < 5:
-            logger.debug(
-                "Climate %s: same month (day=%d < 5), skipping (monthly_early)", key, now.day
-            )
+            logger.debug("Climate %s: same month (day=%d < 5), skipping (monthly_early)", key, now.day)
             return True
         return False
 
@@ -392,6 +382,7 @@ def should_skip(key: str, freq: str, last_fetch_date: datetime, now: datetime) -
         return False
 
     return False
+
 
 # NOAA 缺测占位值集合 (Bug 1: 宽格式解析时跳过这些 sentinel)。
 # 真实气候值绝不会精确等于这些量级，故采用精确匹配 (容差 1e-4)。
@@ -475,22 +466,17 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                     if freq is not None:
                         # 读取上次获取时记录的数据日期
                         cur = conn.execute(
-                            "SELECT last_data_date FROM fetch_state "
-                            "WHERE source=? AND dataset=? AND slice_key=?",
+                            "SELECT last_data_date FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
                             (SOURCE, key, "latest"),
                         )
                         row = cur.fetchone()
                         if row and row[0]:
                             try:
-                                last_date = datetime.strptime(row[0], "%Y-%m-%d").replace(
-                                    tzinfo=timezone.utc
-                                )
+                                last_date = datetime.strptime(row[0], "%Y-%m-%d").replace(tzinfo=timezone.utc)
                             except ValueError:
                                 # 尝试 YYYY-MM 格式
                                 try:
-                                    last_date = datetime.strptime(row[0], "%Y-%m").replace(
-                                        tzinfo=timezone.utc
-                                    )
+                                    last_date = datetime.strptime(row[0], "%Y-%m").replace(tzinfo=timezone.utc)
                                 except ValueError:
                                     last_date = None
 
@@ -541,19 +527,30 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
 
                     # 写入数据 (Bug 3: UPSERT 覆盖最新值)
                     count = _insert_climate_rows(conn, table_name, rows)
-                    # 提取最新数据日期（从 rows 中找到最大的 year/month/day 组合）
+                    # 提取最新数据日期 —— 取"日期最大的那一行的完整 year/month/day"，
+                    # 而非各列独立取 max 再拼接（后者对全量日度数据会拼出不存在的日期，
+                    # 如 2026-12-31，进而误导增量跳过逻辑）。
                     last_data_date = ""
                     try:
-                        max_date_parts = []
-                        for col in ("year", "month", "day"):
-                            vals = [r.get(col) for r in rows if r.get(col) is not None]
-                            if vals:
-                                max_val = max(vals)
-                                max_date_parts.append(str(int(float(max_val))))
-                            else:
-                                break
-                        if max_date_parts:
-                            last_data_date = "-".join(max_date_parts)
+                        max_dt = None
+                        for r in rows:
+                            y = r.get("year")
+                            m = r.get("month")
+                            d = r.get("day")
+                            if y is None or m is None:
+                                continue
+                            try:
+                                _dt = datetime(
+                                    int(float(y)),
+                                    int(float(m)),
+                                    int(float(d)) if d is not None else 1,
+                                )
+                            except (ValueError, TypeError):
+                                continue
+                            if max_dt is None or _dt > max_dt:
+                                max_dt = _dt
+                        if max_dt is not None:
+                            last_data_date = max_dt.strftime("%Y-%m-%d")
                     except Exception:
                         last_data_date = ""
                     conn.execute(
@@ -574,6 +571,11 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
             record_fetch_meta(conn, "climate", last_date=_last, row_count=total_inserted)
         except Exception:
             pass
+        try:
+            # 每次气候采集后重建 MJO 合并表 (OMI 权威历史 + ROMI 近实时扩展)
+            _merge_mjo_rmm(conn)
+        except Exception:
+            logger.exception("MJO merge (mjo_rmm) failed")
         conn.close()
 
     logger.info(
@@ -800,9 +802,18 @@ def _parse_wksst_fixed_width(text: str, source_key: str) -> list[dict[str, Any]]
     """
     # 月份缩写 → 数字映射
     _MONTH_MAP: dict[str, int] = {
-        "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4,
-        "MAY": 5, "JUN": 6, "JUL": 7, "AUG": 8,
-        "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
+        "JAN": 1,
+        "FEB": 2,
+        "MAR": 3,
+        "APR": 4,
+        "MAY": 5,
+        "JUN": 6,
+        "JUL": 7,
+        "AUG": 8,
+        "SEP": 9,
+        "OCT": 10,
+        "NOV": 11,
+        "DEC": 12,
     }
 
     rows: list[dict[str, Any]] = []
@@ -823,13 +834,13 @@ def _parse_wksst_fixed_width(text: str, source_key: str) -> list[dict[str, Any]]
 
         # 验证日期格式 DDMMMYYYY
         ds = date_start
-        if not (line[ds:ds+2].isdigit() and line[ds+2:ds+5].isalpha() and line[ds+5:ds+9].isdigit()):
+        if not (line[ds : ds + 2].isdigit() and line[ds + 2 : ds + 5].isalpha() and line[ds + 5 : ds + 9].isdigit()):
             continue
 
         # ── 日期解析 ──
-        day_str = line[ds:ds+2]
-        mon_str = line[ds+2:ds+5].upper()
-        year_str = line[ds+5:ds+9]
+        day_str = line[ds : ds + 2]
+        mon_str = line[ds + 2 : ds + 5].upper()
+        year_str = line[ds + 5 : ds + 9]
 
         month = _MONTH_MAP.get(mon_str)
         if month is None:
@@ -859,14 +870,14 @@ def _parse_wksst_fixed_width(text: str, source_key: str) -> list[dict[str, Any]]
         # 其中 off = date_start (0 或 1，取决于是否有前导空格)
         off = date_start
         try:
-            nino12 = float(line[off+13:off+18])
-            nino12_anom = float(line[off+18:off+22])
-            nino3 = float(line[off+26:off+31])
-            nino3_anom = float(line[off+31:off+35])
-            nino34 = float(line[off+39:off+44])
-            nino34_anom = float(line[off+44:off+48])
-            nino4 = float(line[off+52:off+57])
-            nino4_anom = float(line[off+57:off+61])
+            nino12 = float(line[off + 13 : off + 18])
+            nino12_anom = float(line[off + 18 : off + 22])
+            nino3 = float(line[off + 26 : off + 31])
+            nino3_anom = float(line[off + 31 : off + 35])
+            nino34 = float(line[off + 39 : off + 44])
+            nino34_anom = float(line[off + 44 : off + 48])
+            nino4 = float(line[off + 52 : off + 57])
+            nino4_anom = float(line[off + 57 : off + 61])
         except (ValueError, IndexError):
             continue
 
@@ -1078,9 +1089,18 @@ def _parse_gistemp_csv(text: str, key: str) -> list[dict[str, Any]]:
 
     # 月份列名映射: Jan→1, Feb→2, ...
     month_map = {
-        "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4,
-        "May": 5, "Jun": 6, "Jul": 7, "Aug": 8,
-        "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
+        "Jan": 1,
+        "Feb": 2,
+        "Mar": 3,
+        "Apr": 4,
+        "May": 5,
+        "Jun": 6,
+        "Jul": 7,
+        "Aug": 8,
+        "Sep": 9,
+        "Oct": 10,
+        "Nov": 11,
+        "Dec": 12,
     }
 
     # 找到各月份的列索引
@@ -1255,6 +1275,66 @@ def _ensure_climate_table(conn: sqlite3.Connection, table_name: str, sample: dic
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
     conn.commit()
+
+
+def _merge_mjo_rmm(conn: sqlite3.Connection) -> int:
+    """合并 OMI(权威历史) + ROMI(近实时扩展) 为统一的 MJO RMM 序列，写入 ``mjo_rmm``。
+
+    合并规则（OMI 优先，ROMI 仅补足缺口）：
+      - 重叠日期（OMI 与 ROMI 都存在）：采用 OMI 权威发布值
+      - ROMI 独有日期（OMI 已冻结于 2026-06-24，ROMI 持续更新）：采用 ROMI 值
+    列与 ``omi_daily`` 对齐 (year, month, day, omi1, omi2, amplitude)，
+    前端统一用 OMI→RMM 映射 (PC2→RMM1, -PC1→RMM2)。
+    若 ``romi_daily`` 缺失则跳过；若 ``omi_daily`` 缺失（全新安装）则直接以 ROMI 全量作为结果。
+
+    Returns:
+        合并后的总行数。
+    """
+    present = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('omi_daily','romi_daily')"
+        ).fetchall()
+    }
+    if "romi_daily" not in present:
+        logger.warning("MJO merge: romi_daily missing, skip")
+        return 0
+
+    conn.execute('DROP TABLE IF EXISTS "mjo_rmm"')
+    conn.execute(
+        'CREATE TABLE "mjo_rmm" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"year" REAL, "month" REAL, "day" REAL, '
+        '"omi1" REAL, "omi2" REAL, "amplitude" REAL, '
+        'UNIQUE("year","month","day"))'
+    )
+
+    if "omi_daily" in present:
+        # OMI 权威历史优先（覆盖所有重叠日期）
+        conn.execute(
+            'INSERT INTO "mjo_rmm" (year, month, day, omi1, omi2, amplitude) '
+            'SELECT year, month, day, omi1, omi2, amplitude FROM "omi_daily"'
+        )
+        # ROMI 仅补充 OMI 中没有的日期（即 > OMI 最后日期的新数据，不污染历史）
+        conn.execute(
+            'INSERT INTO "mjo_rmm" (year, month, day, omi1, omi2, amplitude) '
+            "SELECT r.year, r.month, r.day, r.romi1, r.romi2, r.amplitude "
+            'FROM "romi_daily" r '
+            "WHERE NOT EXISTS ("
+            '  SELECT 1 FROM "omi_daily" o '
+            "  WHERE o.year=r.year AND o.month=r.month AND o.day=r.day"
+            ")"
+        )
+    else:
+        conn.execute(
+            'INSERT INTO "mjo_rmm" (year, month, day, omi1, omi2, amplitude) '
+            'SELECT year, month, day, romi1, romi2, amplitude FROM "romi_daily"'
+        )
+
+    conn.commit()
+    cnt = conn.execute('SELECT COUNT(*) FROM "mjo_rmm"').fetchone()[0]
+    logger.info("MJO merge: built mjo_rmm with %d rows (OMI-priority + ROMI extension)", cnt)
+    return cnt
 
 
 def _table_columns(conn: sqlite3.Connection, table: str) -> list[str]:

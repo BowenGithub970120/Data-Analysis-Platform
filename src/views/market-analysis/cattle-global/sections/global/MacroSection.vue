@@ -71,7 +71,7 @@
   import { rowsToRecords } from '@/utils/cattle-global/helpers'
   import { extractFasGatsBeefTrade } from '@/utils/cattle-global/macro-aggregator'
   import type { MacroFasGatsItem } from '@/types/cattle-global/macro'
-  import { PALETTE } from '@/utils/cattle-global/echarts/common'
+  import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'MacroSection' })
 
@@ -193,6 +193,9 @@
       // 获取所有年份
       const allYears = [...new Set(indicatorRows.map((r) => r.year))].sort((a, b) => a - b)
 
+      // 多年度（去重年份 > 24）则启用时间缩放轴
+      const isMultiYear = allYears.length > 24
+
       // 生成 series（优先核心国家）
       const countries = WEO_PRIORITY_COUNTRIES.filter((c) => countryMap.has(c))
       // 也包含非核心但数据中的国家
@@ -244,7 +247,8 @@
             type: 'scroll',
             textStyle: { fontSize: 11 }
           },
-          grid: { left: 60, right: 20, top: 40, bottom: 80, containLabel: true },
+          grid: isMultiYear ? { ...ZOOM_GRID } : { left: 60, right: 20, top: 40, bottom: 80, containLabel: true },
+          ...(isMultiYear ? { dataZoom: createDataZoom(allYears.map(String)) } : {}),
           xAxis: {
             type: 'category',
             data: allYears.map(String),

@@ -275,7 +275,7 @@ async def _fetch_single_background(
                 job_id,
                 source_name,
                 "completed",
-                f"Fetched {result.get('rowsFetched', 0)} rows",
+                f"Fetched {result.get('rows_fetched', 0)} rows",
             )
         else:
             await jm.update_source(
