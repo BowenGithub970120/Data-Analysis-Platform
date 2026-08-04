@@ -182,6 +182,17 @@ test/
 /_*.js
 /_*.cjs
 
+# Root-level temp diagnostic scripts (b3 refetch probes, schema/coverage scans, menu fixes)
+/tmp_*.py
+/scan_*.py
+/fix_*.py
+
+# Temp diagnostic scripts - scripts/ underscore prefix
+/scripts/_*.py
+
+# One-off verification script (not product code)
+/backend/src/apps/macro_analysis/infrastructure/cpi_engine/verify_hw.py
+
 # Audit reports (generated)
 /*audit*.md
 /*-audit*/

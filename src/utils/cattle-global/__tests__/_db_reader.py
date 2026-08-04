@@ -8,9 +8,9 @@ Emits a JSON array of row dicts (one object per table row) to stdout.
 Only stdlib (sqlite3 / json) is used, so it runs with the bundled python
 interpreter regardless of node_modules state.
 """
+import json
 import sqlite3
 import sys
-import json
 
 
 def main() -> None:
@@ -27,9 +27,9 @@ def main() -> None:
     cur = con.cursor()
 
     if cols:
-        sql = "SELECT {} FROM {}".format(cols, table)
+        sql = f"SELECT {cols} FROM {table}"
     else:
-        sql = "SELECT * FROM {}".format(table)
+        sql = f"SELECT * FROM {table}"
 
     cur.execute(sql)
     rows = [dict(r) for r in cur.fetchall()]

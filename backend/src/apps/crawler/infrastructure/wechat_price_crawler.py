@@ -128,11 +128,9 @@ def load_token_and_headers():
     except ImportError:
         pass
 
-    import base64
-
-    from beef_crawler.db_modules.wechat_db import get_wechat_config
-
-    from services.exchange_service import ExchangeService
+    import base64  # noqa: I001
+    from beef_crawler.db_modules.wechat_db import get_wechat_config  # noqa: I001
+    from services.exchange_service import ExchangeService  # noqa: I001
 
     config = get_wechat_config()
     svc = ExchangeService()
