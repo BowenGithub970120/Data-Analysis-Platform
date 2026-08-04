@@ -1261,8 +1261,10 @@ export function extractUsaPdsi(
     if (!yr || !mo) continue
     const v = num(r.pdsi)
     if (isNaN(v)) continue
+    // PDSI 是月度数据，直接用 yyyy-mm 避免 detectFrequency 误判为日度
+    // （normDate 会补 -01 → yyyy-mm-dd，导致 interval 按日度算得太大、x 轴间隔过宽）
     out.push({
-      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      date: `${yr}-${String(mo).padStart(2, '0')}`,
       state: r.state_code || 'Unknown',
       value: v
     })

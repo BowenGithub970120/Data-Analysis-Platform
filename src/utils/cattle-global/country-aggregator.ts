@@ -90,9 +90,9 @@ import {
   extractEuroPriceIndex,
   extractEuroFatprot,
   extractEuroMilkPrice,
-  extractEuroCropPrice
+  extractEuroCropPrice,
+  extractCanSlaughterByCategory
 } from './extractors-extended'
-import { extractCanSlaughterByCategory } from './extractors-extended'
 import {
   extractSlaughterDetail,
   extractWeekly,
@@ -394,7 +394,7 @@ export async function aggregateCountryData(
             )
           : extractForagePriceUsd(countryId, allTables),
       foragePricePpi: extractForagePricePpi(countryId, allTables),
-      usaPdsi: extractUsaPdsi(countryId, allTables),
+      usaPdsi: filterByDateRange(extractUsaPdsi(countryId, allTables), dateStart, dateEnd, 'date'),
       // Agridata EU 数据（仅 europe 有值，其他国家为 []）
       agridataLivePrices:
         countryId === 'europe'
@@ -435,8 +435,7 @@ export async function aggregateCountryData(
       euroMilkPrice: extractEuroMilkPrice(countryId, allTables),
       euroCropPrice: extractEuroCropPrice(countryId, allTables),
       // Agridata EU 乳制品 / 原料奶价格（仅 europe 有值）
-      agridataDairyPrices:
-        countryId === 'europe' ? extractAgridataDairyFromTables(allTables) : [],
+      agridataDairyPrices: countryId === 'europe' ? extractAgridataDairyFromTables(allTables) : [],
       agridataRawMilkPrices:
         countryId === 'europe' ? extractAgridataRawMilkFromTables(allTables) : [],
 
