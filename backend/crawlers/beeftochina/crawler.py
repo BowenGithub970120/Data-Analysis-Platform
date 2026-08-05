@@ -59,10 +59,10 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger(__name__)
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s [%(levelname)s] %(message)s',
+    format="%(asctime)s [%(levelname)s] %(message)s",
     handlers=[
         logging.StreamHandler(sys.stdout),
-    ]
+    ],
 )
 
 
@@ -71,6 +71,7 @@ class HumanLike:
 
     def __init__(self):
         import random as _random
+
         self._rng = _random.Random()
 
     def jitter(self, base: float, pct: float = 0.30) -> float:
@@ -164,22 +165,136 @@ class BeefToChinaCrawler:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_date ON prices(date)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_prices_supply_type ON prices(supply_type)")
         conn.commit()
+        self._migrate_prices_unique_index(conn)
         conn.close()
 
-    def _dedup_db(self) -> int:
-        """按全部业务列去重，保留 id 最小的那条"""
+    def _migrate_prices_unique_index(self, conn: sqlite3.Connection) -> None:
+        """为必孚 prices 数据建立部分唯一索引，从源头杜绝重复插入（幂等迁移）。
+
+        prices 表被多个爬虫（必孚/牧集/牛小号/微信小程序等）共用，
+        因此唯一索引必须是部分索引（PARTIAL），只约束必孚数据
+        （sku_code 以 'BTC_' 开头，见 _save_records 中的 sku 生成规则）。
+
+        注意：SQLite 无法对已存在重复数据的表直接创建唯一索引，
+        必须先按与 _dedup_db 相同的业务键清理存量重复，再建索引。
+        """
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?",
+                ("uq_prices_btc_dedup",),
+            ).fetchone()
+            if exists:
+                return
+            conn.execute("PRAGMA journal_mode=WAL")
+            # 1) 先清理必孚存量重复（关键列 IS NOT NULL，避免 NULL 分组误删）
+            cur = conn.cursor()
+            cur.execute("""
+                DELETE FROM prices
+                WHERE substr(sku_code, 1, 4) = 'BTC_'
+                  AND sku_code IS NOT NULL
+                  AND factory_code IS NOT NULL
+                  AND date IS NOT NULL
+                  AND supply_type IS NOT NULL
+                  AND price IS NOT NULL
+                  AND grade IS NOT NULL
+                  AND currency_type IS NOT NULL
+                  AND rowid NOT IN (
+                      SELECT MIN(rowid) FROM prices
+                      WHERE substr(sku_code, 1, 4) = 'BTC_'
+                        AND sku_code IS NOT NULL
+                        AND factory_code IS NOT NULL
+                        AND date IS NOT NULL
+                        AND supply_type IS NOT NULL
+                        AND price IS NOT NULL
+                        AND grade IS NOT NULL
+                        AND currency_type IS NOT NULL
+                      GROUP BY sku_code, factory_code, date, supply_type, price, grade, currency_type
+                  )
+            """)
+            if cur.rowcount:
+                logger.info("迁移：清理必孚历史重复数据 %d 条", cur.rowcount)
+            # 2) 创建部分唯一索引（与 _dedup_db / _dedupe_records 的业务键一致）
+            conn.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_prices_btc_dedup
+                ON prices(sku_code, factory_code, date, supply_type, price, grade, currency_type)
+                WHERE substr(sku_code, 1, 4) = 'BTC_'
+            """)
+            conn.commit()
+            logger.info("迁移：已为必孚 prices 数据创建唯一索引 uq_prices_btc_dedup")
+        except Exception:
+            logger.exception("迁移：创建 prices 唯一索引失败（不影响爬虫运行，由 _dedup_db 兜底）")
+            conn.rollback()
+
+    def _dedup_db(self, start_date: str | None = None, end_date: str | None = None) -> int:
+        """按业务键清理必孚 prices 重复数据，保留 rowid 最小的那条。
+
+        仅处理必孚数据（sku_code 以 'BTC_' 开头），不影响其他爬虫共用的行；
+        传入 start_date/end_date 时只清理该日期范围内的重复（含两端），
+        不传时清理全部必孚历史数据。关键列为 NULL 的行不参与分组，避免误删。
+        """
         if not os.path.exists(self.db_path):
             return 0
         conn = sqlite3.connect(self.db_path, timeout=30)
         conn.execute("PRAGMA journal_mode=WAL")
         try:
             cur = conn.cursor()
-            cur.execute("""
-                DELETE FROM prices WHERE rowid NOT IN (
-                    SELECT MIN(rowid) FROM prices
-                    GROUP BY sku_code, factory_code, date, supply_type, price, grade, currency_type
+            if start_date is not None and end_date is not None:
+                cur.execute(
+                    """
+                    DELETE FROM prices
+                    WHERE substr(sku_code, 1, 4) = 'BTC_'
+                      AND sku_code IS NOT NULL
+                      AND factory_code IS NOT NULL
+                      AND date IS NOT NULL
+                      AND supply_type IS NOT NULL
+                      AND price IS NOT NULL
+                      AND grade IS NOT NULL
+                      AND currency_type IS NOT NULL
+                      AND date >= ?
+                      AND date <= ?
+                      AND rowid NOT IN (
+                          SELECT MIN(rowid) FROM prices
+                          WHERE substr(sku_code, 1, 4) = 'BTC_'
+                            AND sku_code IS NOT NULL
+                            AND factory_code IS NOT NULL
+                            AND date IS NOT NULL
+                            AND supply_type IS NOT NULL
+                            AND price IS NOT NULL
+                            AND grade IS NOT NULL
+                            AND currency_type IS NOT NULL
+                            AND date >= ?
+                            AND date <= ?
+                          GROUP BY sku_code, factory_code, date, supply_type, price, grade, currency_type
+                      )
+                    """,
+                    (start_date, end_date, start_date, end_date),
                 )
-            """)
+            else:
+                cur.execute(
+                    """
+                    DELETE FROM prices
+                    WHERE substr(sku_code, 1, 4) = 'BTC_'
+                      AND sku_code IS NOT NULL
+                      AND factory_code IS NOT NULL
+                      AND date IS NOT NULL
+                      AND supply_type IS NOT NULL
+                      AND price IS NOT NULL
+                      AND grade IS NOT NULL
+                      AND currency_type IS NOT NULL
+                      AND rowid NOT IN (
+                          SELECT MIN(rowid) FROM prices
+                          WHERE substr(sku_code, 1, 4) = 'BTC_'
+                            AND sku_code IS NOT NULL
+                            AND factory_code IS NOT NULL
+                            AND date IS NOT NULL
+                            AND supply_type IS NOT NULL
+                            AND price IS NOT NULL
+                            AND grade IS NOT NULL
+                            AND currency_type IS NOT NULL
+                          GROUP BY sku_code, factory_code, date, supply_type, price, grade, currency_type
+                      )
+                    """
+                )
             removed = cur.rowcount
             conn.commit()
             return removed
@@ -204,23 +319,22 @@ class BeefToChinaCrawler:
 
         for d in records:
             try:
-                supply_type = d.get("供货类型", "-")
-                origin = d.get("产地", "-")
-                part = d.get("部位", "-")
-                factory_code = d.get("厂号", "-")
-                price = d.get("价格", 0)
-                grade = d.get("等级", "-")
-                updated_at = d.get("更新时间", "-")
-                feeding_mode = d.get("饲养方式", "-")
-                currency_type = d.get("货币类型", "CNY")
+                # 关键列做 NULL 兜底，保证与唯一索引/去重键的语义一致
+                supply_type = d.get("供货类型") or "-"
+                origin = d.get("产地") or "-"
+                part = d.get("部位") or "-"
+                factory_code = d.get("厂号") or "-"
+                price = d.get("价格") or 0.0
+                grade = d.get("等级") or "-"
+                updated_at = d.get("更新时间") or "-"
+                feeding_mode = d.get("饲养方式") or "-"
+                currency_type = d.get("货币类型") or "CNY"
 
                 # 生成虚拟 SKU
                 raw_str = f"必孚数据|{origin}|{part}|{feeding_mode}"
                 sku_code = "BTC_" + hashlib.md5(raw_str.encode("utf-8")).hexdigest()[:12].upper()
 
-                product_params.append(
-                    (sku_code, origin, feeding_mode, part, now_iso, now_iso)
-                )
+                product_params.append((sku_code, origin, feeding_mode, part, now_iso, now_iso))
 
                 price_params.append(
                     (sku_code, factory_code, updated_at, supply_type, price, grade, currency_type, now_iso)
@@ -238,9 +352,11 @@ class BeefToChinaCrawler:
             )
 
         if price_params:
+            # OR IGNORE 配合 uq_prices_btc_dedup 部分唯一索引，从源头跳过重复行；
+            # 即使索引尚未建立（迁移失败），也不会抛错，由 _dedup_db 兜底清理。
             cur.executemany(
                 """
-                INSERT INTO prices
+                INSERT OR IGNORE INTO prices
                 (sku_code, factory_code, date, supply_type, price, grade, currency_type, created_at)
                 VALUES (?,?,?,?,?,?,?,?)
             """,
@@ -1055,7 +1171,6 @@ class BeefToChinaCrawler:
             return False
 
         except Exception:
-
             logger.exception("Unexpected error in crawler")
 
             self._log("Operation completed.")  # encoding fix
@@ -1071,9 +1186,7 @@ class BeefToChinaCrawler:
                 driver.execute_script("arguments[0].click();", t)
                 # 等待数据表格重新渲染（最大15秒，历史数据加载慢）
                 try:
-                    WebDriverWait(driver, 15).until(
-                        EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
-                    )
+                    WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item")))
                     self.human.sleep(0.5)  # 额外缓冲，确保数据完全渲染
                 except Exception:
                     self._log(f"[WARN] Tab {name} 切换后数据表格未出现（15s超时）")
@@ -1113,9 +1226,7 @@ class BeefToChinaCrawler:
         driver.execute_script("arguments[0].click();", matched[0])
         # 等待数据表格重新渲染（最大15秒），而非固定sleep(3)
         try:
-            WebDriverWait(driver, 15).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
-            )
+            WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item")))
             self.human.sleep(0.5)  # 额外缓冲
         except Exception:
             self._log(f"[WARN] 饲养方式 {feeding} 切换后数据表格未出现（15s超时）")
@@ -1442,7 +1553,7 @@ class BeefToChinaCrawler:
 
     def _ensure_logged_in(self, driver) -> bool:
         """检查登录态，如果丢失则重新注入cookie恢复。
-        
+
         在 driver.get(DATA_URL) 之后调用，防止页面刷新导致登录态丢失。
         """
         try:
@@ -1542,9 +1653,7 @@ class BeefToChinaCrawler:
 
             # 确保数据页表格已渲染（历史数据可能加载较慢）
             try:
-                WebDriverWait(driver, 15).until(
-                    EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item"))
-                )
+                WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "div.table-item")))
                 self._log("[OK] 数据表格已渲染，开始爬取")
             except Exception:
                 self._log("[WARN] 数据表格渲染超时（15s），尝试继续")
@@ -1643,7 +1752,7 @@ class BeefToChinaCrawler:
                         future_date = self._read_page_date(driver, date)
                         if future_date == date:
                             break
-                        self._log(f"期货第{attempt+1}次尝试失败，日期={future_date}")
+                        self._log(f"期货第{attempt + 1}次尝试失败，日期={future_date}")
                         self.human.sleep(1)
                     if future_date == date:
                         self._log(f"  期货 页面日期: {future_date}")
@@ -1707,9 +1816,11 @@ class BeefToChinaCrawler:
             if all_records:
                 self._save_records(self._dedupe_records(all_records))
             self._log("所有日期爬取完成")
-            dup_removed = self._dedup_db()
-            if dup_removed:
-                self._log(f"数据库去重完成，删除 {dup_removed} 条重复记录")
+            # 只清理本次爬取日期范围内的必孚重复数据（与当天是否抓到数据无关，始终执行）
+            dup_removed = self._dedup_db(start_date=start_date, end_date=end_date)
+            self._log(
+                f"必孚数据去重完成（范围 {start_date} ~ {end_date}，仅限必孚数据源），删除 {dup_removed} 条重复记录"
+            )
             return self.get_stats()
         finally:
             self._driver = None
