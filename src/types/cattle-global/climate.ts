@@ -213,6 +213,10 @@ export interface ClimateData {
   roni: ClimatePoint[]
   /** A2 SOI 南方涛动指数（月度） */
   soi: ClimatePoint[]
+  /** A2b SOI 南方涛动指数（日频, Long Paddock QLD Gov） */
+  soiDaily: ClimatePoint[]
+  /** A2c SOI 南方涛动指数（月度, Long Paddock QLD Gov, 1887-1989 基准） */
+  soiLpMonthly: ClimatePoint[]
   /** A3 MEI 多变量ENSO指数 */
   mei: ClimatePoint[]
   /** A4 Niño各区SST（异常值）多折线 */

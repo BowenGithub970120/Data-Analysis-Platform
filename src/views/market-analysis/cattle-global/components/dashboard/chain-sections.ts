@@ -82,10 +82,11 @@ const ChinaEuropeSection = defineAsyncComponent(() => import('../shipping/ChinaE
 const ChinaUSSection = defineAsyncComponent(() => import('../shipping/ChinaUSSection.vue'))
 const OtherRoutesSection = defineAsyncComponent(() => import('../shipping/OtherRoutesSection.vue'))
 
-// ── Phase 1: 全球气候指数 section 组件 ──
+// ── Phase 1: 全球气候指数 section 组件（GlobalClimateSection 已删除，
+//    PDSI 热力图切换已并入牧区/美国 PDSI section；以下 import 为牧区
+//    PASTURE_CHAIN_SECTIONS 的 fallback，必须保留）──
 import PdsiSection from '../../sections/global/PdsiSection.vue'
 import NdviSection from '../../sections/global/NdviSection.vue'
-import GlobalClimateSection from '../../sections/global/GlobalClimateSection.vue'
 
 // ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
@@ -669,7 +670,7 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
           component: BalanceSheetSection
         }) satisfies ChainSectionConfig
     ),
-  // 宏观经济（世界银行大宗商品 + IMF GDP + FAS 贸易流）
+  // 宏观经济（IMF WEO 宏观指标；FAS 贸易流已迁移至牛肉贸易流向 section）
   {
     key: 'macro',
     chain: 'overview',
@@ -686,15 +687,6 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
-  },
-  // 全球气候指数（PDSI / SPEI / NDVI 三合一标签页）
-  {
-    key: 'climate',
-    chain: 'climate-index',
-    title: '全球气候指数',
-    navLabel: '气候指数',
-    defaultOpen: false,
-    component: GlobalClimateSection
   }
 ])
 

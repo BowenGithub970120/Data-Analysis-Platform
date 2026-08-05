@@ -74,9 +74,10 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import { getDailySummary } from '@/api/market/mars-market'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
@@ -159,6 +160,8 @@
 
   defineOptions({ name: 'DailySummarySection' })
 
+  const cattleStore = useCattleGlobalStore()
+
   /** 图表内部使用的长表行结构（从后端 DailySummaryItem 宽表展开） */
   interface DailySummaryRow {
     date: string
@@ -180,7 +183,12 @@
     loading.value = true
     error.value = null
     try {
-      const res = await getDailySummary()
+      const params: { start?: string; end?: string } = {}
+      if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
+        params.start = cattleStore.displayDateStart
+        params.end = cattleStore.displayDateEnd
+      }
+      const res = await getDailySummary(params)
       if (res.success && res.data?.items) {
         const rows: DailySummaryRow[] = []
         for (const item of res.data.items) {
@@ -227,6 +235,14 @@
   onMounted(() => {
     fetchData()
   })
+
+  // 数据周期切换 → 重新拉取
+  watch(
+    () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
+    () => {
+      fetchData()
+    }
+  )
 
   /** 按 metric 过滤并分组数据 */
   function filterByMetric(data: DailySummaryRow[], metric: string): DailySummaryRow[] {

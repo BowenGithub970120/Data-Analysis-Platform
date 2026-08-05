@@ -149,19 +149,13 @@ export async function aggregateUSAData(
   }
 
   // P2: ERS Feed Grains + ERS Livestock Outlook + NASS Cattle Inventory（并行）
+  // 注意：这 3 个年度数据源**不传** start_year/end_year，后端返回全量数据。
+  // 数据周期控制改为前端 x 轴 dataZoom 窗口（createDataZoom(dates, periodRange)），
+  // 不在此处过滤数据（用户语义：数据全量显示，默认窗口 = 周期）。
   const [ersFeedGrainsRes, ersLivestockOutlookRes, nassCattleInvRes] = await Promise.allSettled([
-    getErsFeedGrains({
-      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
-      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
-    }),
-    getErsLivestockOutlook({
-      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
-      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
-    }),
-    getNassCattleInventory({
-      start_year: dateStart ? parseInt(dateStart.slice(0, 4)) : undefined,
-      end_year: dateEnd ? parseInt(dateEnd.slice(0, 4)) : undefined
-    })
+    getErsFeedGrains({}),
+    getErsLivestockOutlook({}),
+    getNassCattleInventory({})
   ])
 
   let ersFeedGrains: ErsFeedGrainPoint[] | null = null

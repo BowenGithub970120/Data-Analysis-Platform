@@ -13,48 +13,70 @@
     +3.0 ~ +3.99  严重湿润
     ≥ +4.0  极端湿润
 
-  多州折线图 + 州选择器 + 干旱/湿润阈值参考线。
+  支持两种显示模式（默认折线图，保持既有行为）：
+    - 折线图：多州折线 + 州选择器 + 干旱/湿润阈值参考线
+    - 热力图：州×月均值热力图（复用 utils/cattle-global/pdsi-heatmap.ts）
 -->
 <template>
-  <ChartTableCard
-    v-if="pdsiOption"
-    :title="`PDSI 干旱指数 — ${stateLabel}`"
-    badge="原始数据"
-    :meta="{
-      frequency: '月度',
-      source: 'NOAA NCEI / USDA',
-      unit: '指数',
-      updateFrequency: '每月3-5号（NCEI发布）'
-    }"
-    :option="pdsiOption"
-    height="380px"
-  >
-    <template #title-extra>
+  <div class="pasture-pdsi-section">
+    <!-- 显示模式切换（仅数据态展示） -->
+    <div v-if="hasData" class="section-controls">
       <div class="control-group">
-        <span class="control-label">州：</span>
-        <el-select
-          v-model="selectedStates"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          placeholder="全部养牛州"
-          size="small"
-          style="width: 320px"
-          @change="onFilterChange"
-        >
-          <el-option
-            v-for="state in availableStates"
-            :key="state.code"
-            :label="`${state.name} (${state.code})`"
-            :value="state.code"
-          />
-        </el-select>
+        <span class="control-label">显示模式：</span>
+        <el-radio-group v-model="viewMode" size="small" @change="onViewModeChange">
+          <el-radio-button value="heatmap">热力图</el-radio-button>
+          <el-radio-button value="line">折线图</el-radio-button>
+        </el-radio-group>
       </div>
-    </template>
-  </ChartTableCard>
+    </div>
 
-  <div v-else class="section-empty">
-    <span class="empty-text">暂无 PDSI 数据</span>
+    <!-- 热力图模式：州×月均值矩阵 -->
+    <ChartTableCard
+      v-if="viewMode === 'heatmap' && heatmapOption"
+      title="美国15州 PDSI 干旱指数热力图"
+      badge="原始数据"
+      :meta="CARD_META"
+      :option="heatmapOption"
+      height="500px"
+    />
+
+    <!-- 折线图模式（默认，保留原有行为） -->
+    <ChartTableCard
+      v-else-if="viewMode === 'line' && pdsiOption"
+      :title="`PDSI 干旱指数 — ${stateLabel}`"
+      badge="原始数据"
+      :meta="CARD_META"
+      :option="pdsiOption"
+      height="380px"
+    >
+      <template #title-extra>
+        <div class="control-group">
+          <span class="control-label">州：</span>
+          <el-select
+            v-model="selectedStates"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="全部养牛州"
+            size="small"
+            style="width: 320px"
+            @change="onFilterChange"
+          >
+            <el-option
+              v-for="state in availableStates"
+              :key="state.code"
+              :label="`${state.name} (${state.code})`"
+              :value="state.code"
+            />
+          </el-select>
+        </div>
+      </template>
+    </ChartTableCard>
+
+    <!-- 空态 -->
+    <div v-else class="section-empty">
+      <span class="empty-text">暂无 PDSI 数据</span>
+    </div>
   </div>
 </template>
 
@@ -65,12 +87,26 @@
   import type { PdsiStatePoint } from '@/types/cattle-global'
   import { US_CATTLE_STATE_NAMES as STATE_NAMES } from '@/utils/cattle-global/constants'
   import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
+  import { buildPdsiHeatmapOption, type PdsiHeatmapPoint } from '@/utils/cattle-global/pdsi-heatmap'
 
   defineOptions({ name: 'PasturePdsiSection' })
 
   const props = defineProps<{
     data?: PdsiStatePoint[] | null
   }>()
+
+  /** 显示模式：折线图（默认）| 热力图 */
+  const viewMode = ref<'heatmap' | 'line'>('line')
+
+  /** 卡片 meta（两种模式共用，保持既有数据来源口径） */
+  const CARD_META = {
+    frequency: '月度',
+    source: 'NOAA NCEI / USDA',
+    unit: '指数',
+    updateFrequency: '每月3-5号（NCEI发布）'
+  }
+
+  const hasData = computed(() => !!props.data && props.data.length > 0)
 
   const selectedStates = ref<string[]>([])
 
@@ -90,6 +126,21 @@
     if (selectedStates.value.length <= 4)
       return selectedStates.value.map((c) => STATE_NAMES[c] || c).join(', ')
     return `${selectedStates.value.length} 个州`
+  })
+
+  /**
+   * 热力图 option：将 PdsiStatePoint[]（date:'yyyy-mm'）映射为
+   * PdsiHeatmapPoint[]（state=stateCode, month=date 的月份, value=pdsi），
+   * 再交给公共 buildPdsiHeatmapOption 构建州×月均值矩阵。
+   */
+  const heatmapOption = computed<EChartsCoreOption | null>(() => {
+    if (!props.data || props.data.length === 0) return null
+    const points: PdsiHeatmapPoint[] = props.data.map((p) => ({
+      state: p.stateCode,
+      month: Number(p.date.split('-')[1]),
+      value: p.pdsi
+    }))
+    return buildPdsiHeatmapOption(points)
   })
 
   const STATE_COLORS: Record<string, string> = {
@@ -267,10 +318,41 @@
     return '极端湿润'
   }
 
+  /** 切换显示模式时重置州选择（避免热力图遗留筛选状态） */
+  function onViewModeChange() {
+    selectedStates.value = []
+  }
+
   function onFilterChange() {}
 </script>
 
 <style scoped lang="scss">
+  .pasture-pdsi-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    padding: 4px 0;
+
+    .control-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+
+      .control-label {
+        font-size: 13px;
+        color: var(--text-secondary, #666);
+        white-space: nowrap;
+      }
+    }
+  }
+
   .control-group {
     display: flex;
     gap: 6px;

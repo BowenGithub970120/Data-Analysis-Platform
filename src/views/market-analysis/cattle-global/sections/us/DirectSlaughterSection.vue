@@ -74,9 +74,10 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import { getDirectSlaughter } from '@/api/market/mars-market'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
@@ -100,6 +101,8 @@
 
   defineOptions({ name: 'DirectSlaughterSection' })
 
+  const cattleStore = useCattleGlobalStore()
+
   /** 图表内部使用的行结构（从后端 DirectSlaughterItem 映射而来） */
   interface DirectSlaughterRow {
     date: string
@@ -121,7 +124,12 @@
     loading.value = true
     error.value = null
     try {
-      const res = await getDirectSlaughter()
+      const params: { start?: string; end?: string } = {}
+      if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
+        params.start = cattleStore.displayDateStart
+        params.end = cattleStore.displayDateEnd
+      }
+      const res = await getDirectSlaughter(params)
       if (res.success && res.data?.items) {
         rawData.value = res.data.items.map((item) => ({
           date: item.report_date,
@@ -145,6 +153,14 @@
   onMounted(() => {
     fetchData()
   })
+
+  // 数据周期切换 → 重新拉取
+  watch(
+    () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
+    () => {
+      fetchData()
+    }
+  )
 
   /** 按 cattle_type 分组，构建 date -> value 映射 */
   function groupByCattleType(

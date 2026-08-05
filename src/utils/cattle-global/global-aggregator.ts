@@ -17,7 +17,7 @@
  *
  * 安全加固(2026-07):
  *   - 中国板块改用 Promise.allSettled,单个 API 失败不导致整体崩溃
- *   - Climate API 已使用 Promise.allSettled(原本即如此)
+ *   - Comtrade / FAS / FAO 扩展数据使用独立 try-catch,失败仅置降级标记
  */
 import type {
   GlobalAggregatedData,
@@ -27,13 +27,7 @@ import type {
   FaoSupplyDemandPoint
 } from '@/types/cattle-global'
 import { getCountryBalanceSheet, getChinaTableData, getChinaKpi } from '@/api/market/global-balance'
-import {
-  getPdsi,
-  getSpei,
-  getNdvi,
-  getTableData,
-  getFaoSupplyDemand
-} from '@/api/market/cattle-global'
+import { getTableData, getFaoSupplyDemand } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 /**
@@ -110,41 +104,10 @@ export async function aggregateGlobalData(
     warnings.push(`中国关键指标数据加载失败: ${msg}`)
   }
 
-  // ── 4. Phase 1: 全球气候指数 (PDSI/SPEI/NDVI) ──
-  const climateParams = {
-    start: dateStart?.slice(0, 4),
-    end: dateEnd?.slice(0, 4)
-  }
-  const extended: GlobalExtendedData = { pdsi: [], spei: [], ndvi: [] }
-  const degradedClimate: string[] = []
-  try {
-    const [pdsiRes, speiRes, ndviRes] = await Promise.allSettled([
-      getPdsi(climateParams),
-      getSpei(climateParams),
-      getNdvi(climateParams)
-    ])
-    if (pdsiRes.status === 'fulfilled' && pdsiRes.value?.success) {
-      extended.pdsi = pdsiRes.value.data || []
-    } else {
-      degradedClimate.push('PDSI')
-    }
-    if (speiRes.status === 'fulfilled' && speiRes.value?.success) {
-      extended.spei = speiRes.value.data || []
-    } else {
-      degradedClimate.push('SPEI')
-    }
-    if (ndviRes.status === 'fulfilled' && ndviRes.value?.success) {
-      extended.ndvi = ndviRes.value.data || []
-    } else {
-      degradedClimate.push('NDVI')
-    }
-    if (degradedClimate.length > 0) {
-      ;(extended as any)._degradedClimate = degradedClimate
-    }
-  } catch (e: unknown) {
-    warnings.push(`气候指数数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
-    ;(extended as any)._degradedClimate = ['PDSI', 'SPEI', 'NDVI']
-  }
+  // ── 4. 扩展数据降级标记容器（Comtrade / FAS / FAO 失败时置位）──
+  //     （原 Phase 1 全球气候指数 PDSI/SPEI/NDVI 拉取已删除：该数据与牧区/美国
+  //       PDSI section 完全重复，PDSI 热力图切换已并入 PasturePdsiSection / UsaPdsiSection）
+  const degradedFlags: Record<string, boolean> = {}
 
   // ── 5. Comtrade 贸易流向数据 ──
   let comtradeFlows: ComtradeFlowPoint[] | null = null
@@ -212,7 +175,45 @@ export async function aggregateGlobalData(
   } catch (e: unknown) {
     warnings.push(`Comtrade 数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
     // P1-3: 标记 Comtrade 降级
-    ;(extended as any)._degradedComtrade = true
+    degradedFlags.comtrade = true
+  }
+
+  // ── 5.5 FAS GATS 牛肉贸易流向数据（全量，桑基图展示）──
+  let fasFlows: ComtradeFlowPoint[] | null = null
+  try {
+    const fasRes = await getTableData('fas_gats', 'fas_gats_beef_trade', 1, 50000)
+    if (!fasRes?.columns?.length || !fasRes?.rows?.length) {
+      warnings.push('FAS GATS 数据为空或格式异常，跳过 FAS 贸易流向展示')
+      fasFlows = null
+    } else {
+      const fasCols = fasRes.columns.map((c) => c?.name ?? '')
+      fasFlows = fasRes.rows
+        .map((row: any[]) => {
+          if (!Array.isArray(row) || row.length === 0) return null
+          try {
+            const obj = Object.fromEntries(fasCols.map((col, i) => [col, row?.[i] ?? null]))
+            return {
+              reporter: obj?.reporter_name ?? String(obj?.reporter_code ?? ''),
+              partner:
+                obj?.partner_name_cn ?? obj?.partner_name_en ?? String(obj?.partner_code ?? ''),
+              commodity: String(obj?.hs_code ?? ''),
+              flow: obj?.flow === 'import' ? 'import' : 'export',
+              value_usd: Number(obj?.value_usd ?? 0),
+              netweight_kg: Number(obj?.quantity_kg ?? 0),
+              year: Number(String(obj?.date ?? '').slice(0, 4) || 0),
+              month: 0
+            } as ComtradeFlowPoint
+          } catch {
+            return null
+          }
+        })
+        .filter((item): item is ComtradeFlowPoint => item !== null)
+
+      if (fasFlows.length === 0) fasFlows = null
+    }
+  } catch (e: unknown) {
+    warnings.push(`FAS GATS 数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
+    degradedFlags.fas = true
   }
 
   // ── 6. FAO 供需平衡数据 ──
@@ -223,25 +224,26 @@ export async function aggregateGlobalData(
   } catch (e: unknown) {
     warnings.push(`FAO 供需平衡数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
     // P1-3: 标记 FAO 降级
-    ;(extended as any)._degradedFAO = true
+    degradedFlags.fao = true
   }
 
-  // 将 Comtrade 合并到 extended
+  // 组装 extended：仅保留贸易流向 + FAO 供需 + 降级标记（不再包含气候指数）
   const finalExtended: GlobalExtendedData = {
-    ...extended,
     comtradeFlows,
+    fasFlows,
     faoSupplyDemand
   }
+  if (degradedFlags.comtrade) (finalExtended as any)._degradedComtrade = true
+  if (degradedFlags.fas) (finalExtended as any)._degradedFas = true
+  if (degradedFlags.fao) (finalExtended as any)._degradedFAO = true
 
   // P1-3: 计算降级统计
   const degradedCountries = Object.values(countries).filter((c: any) => c._degraded === true).length
   const degradedSections: string[] = []
   if (degradedCountries > 0) degradedSections.push(`${degradedCountries} 国平衡表`)
-  if ((extended as any)._degradedClimate?.length) {
-    degradedSections.push(`气候(${(extended as any)._degradedClimate.join(',')})`)
-  }
-  if ((extended as any)._degradedComtrade) degradedSections.push('Comtrade')
-  if ((extended as any)._degradedFAO) degradedSections.push('FAO')
+  if (degradedFlags.comtrade) degradedSections.push('Comtrade')
+  if (degradedFlags.fas) degradedSections.push('FAS GATS')
+  if (degradedFlags.fao) degradedSections.push('FAO')
   if (!chinaTable) degradedSections.push('中国平衡表')
   if (!chinaKpi) degradedSections.push('中国KPI')
 

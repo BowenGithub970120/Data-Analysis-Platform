@@ -129,11 +129,11 @@
                 <label>部位 / 品名</label>
                 <ElSelect
                   v-model="store.spotPart"
-                  placeholder="请先选厂号"
+                  placeholder="请选择部位 / 品名"
                   size="small"
                   filterable
                   clearable
-                  :disabled="!store.spotFactoryCode"
+                  :disabled="!store.spotOrigin"
                 >
                   <ElOption
                     v-for="g in spotPartGroups"
@@ -440,19 +440,16 @@
     spotParts.value = []
     if (origin) {
       const ds = store.spotDataSources.join(',')
-      const res = await getFactoryCodes('现货', origin, '', ds)
-      spotFactoryCodes.value = res.data?.factoryCodes ?? []
+      const fcRes = await getFactoryCodes('现货', origin, '', ds)
+      spotFactoryCodes.value = fcRes.data?.factoryCodes ?? []
+      const partsRes = await getParts('现货', origin, ds)
+      spotParts.value = partsRes.data?.parts ?? []
     }
   }
 
-  async function onSpotFactoryCodeChange(factoryCode: string) {
+  async function onSpotFactoryCodeChange(_factoryCode: string) {
     store.spotPart = ''
     spotParts.value = []
-    if (factoryCode && store.spotOrigin) {
-      const ds = store.spotDataSources.join(',')
-      const res = await getParts('现货', store.spotOrigin, ds)
-      spotParts.value = res.data?.parts ?? []
-    }
   }
 
   async function onSpotPartChange(part: string) {
@@ -471,14 +468,11 @@
   async function restoreSpotParts() {
     if (store.spotOrigin) {
       const ds = store.spotDataSources.join(',')
-      const res = await getFactoryCodes('现货', store.spotOrigin, '', ds)
-      spotFactoryCodes.value = res.data?.factoryCodes ?? []
-    }
-    // 恢复厂号后再恢复部位
-    if (store.spotFactoryCode) {
-      const ds = store.spotDataSources.join(',')
-      const res = await getParts('现货', store.spotOrigin, ds)
-      spotParts.value = res.data?.parts ?? []
+      const fcRes = await getFactoryCodes('现货', store.spotOrigin, '', ds)
+      spotFactoryCodes.value = fcRes.data?.factoryCodes ?? []
+      // 部位不再依赖厂号：选完产地后直接加载部位列表
+      const partsRes = await getParts('现货', store.spotOrigin, ds)
+      spotParts.value = partsRes.data?.parts ?? []
     }
   }
 

@@ -80,6 +80,22 @@ export const CLIMATE_META = {
             ? '当前 SOI = ' + v.toFixed(1) + '，拉尼娜信号（>+8）。'
             : '当前 SOI = ' + v.toFixed(1) + '，中性区间。'
   } as ChartMeta,
+  soiLp: {
+    frequency: '月度',
+    updateFrequency: '每月5-10号（上月数据）',
+    source: 'Long Paddock (QLD Gov)',
+    unit: '指数',
+    interpretation:
+      'SOI（南方涛动指数，Long Paddock 1887-1989 基准，BOM 口径）= 塔希提与达尔文标准气压差，量级 ±30。SOI < -8 = 厄尔尼诺信号；SOI > +8 = 拉尼娜信号。与 ONI 互为验证，两者一致时 ENSO 判断置信度高。',
+    interpretLatest: (v: number | null) =>
+      v == null
+        ? ''
+        : v < -8
+          ? '当前 SOI = ' + v.toFixed(1) + '，厄尔尼诺信号（<-8）。'
+          : v > 8
+            ? '当前 SOI = ' + v.toFixed(1) + '，拉尼娜信号（>+8）。'
+            : '当前 SOI = ' + v.toFixed(1) + '，中性区间。'
+  } as ChartMeta,
   mei: {
     frequency: '双月',
     updateFrequency: '每2月（次月15号左右）',
@@ -416,6 +432,8 @@ const EMPTY_CLIMATE: ClimateData = {
   oni: [],
   roni: [],
   soi: [],
+  soiDaily: [],
+  soiLpMonthly: [],
   mei: [],
   ninoSstAnom: [],
   ninoWeekly: [],
@@ -589,6 +607,24 @@ export async function aggregateClimateData(
       if (r.year == null || r.month == null) continue
       const d = normDate(`${r.year}-${String(r.month).padStart(2, '0')}`)
       if (r.soi != null) soi.push({ date: d, value: num(r.soi) })
+    }
+
+    // ── A2b SOI（日频）──
+    const soiDaily: ClimatePoint[] = []
+    for (const r of tbl(result, 'soi_daily')) {
+      if (r.year == null || r.month == null || r.day == null) continue
+      const d = normDate(
+        `${r.year}-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}`
+      )
+      if (r.soi != null) soiDaily.push({ date: d, value: num(r.soi) })
+    }
+
+    // ── A2c SOI（月度, Long Paddock）──
+    const soiLpMonthly: ClimatePoint[] = []
+    for (const r of tbl(result, 'soi_lp_monthly')) {
+      if (r.year == null || r.month == null) continue
+      const d = normDate(`${r.year}-${String(r.month).padStart(2, '0')}-01`)
+      if (r.soi != null) soiLpMonthly.push({ date: d, value: num(r.soi) })
     }
 
     // ── A3 MEI ──
@@ -878,6 +914,8 @@ export async function aggregateClimateData(
       oni: sortByDate(oni),
       roni: sortByDate(roni),
       soi: sortByDate(soi),
+      soiDaily: sortByDate(soiDaily),
+      soiLpMonthly: sortByDate(soiLpMonthly),
       mei: sortByDate(mei),
       ninoSstAnom: sortByDate(ninoSstAnom),
       ninoWeekly: sortByDate(ninoWeekly),

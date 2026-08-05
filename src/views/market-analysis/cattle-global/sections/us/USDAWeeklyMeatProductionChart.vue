@@ -41,15 +41,18 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { getTableData } from '@/api/market/cattle-global'
   import { rowsToRecords } from '@/utils/cattle-global/helpers'
 
   defineOptions({ name: 'USDAWeeklyMeatProductionChart' })
+
+  const cattleStore = useCattleGlobalStore()
 
   const props = defineProps<{
     open: boolean
@@ -68,11 +71,23 @@
   const selfError = ref<string | null>(null)
   const rows = ref<WeeklyMeatProdPoint[]>([])
 
-  onMounted(async () => {
+  async function fetchData(): Promise<void> {
     selfLoading.value = true
+    selfError.value = null
     try {
+      const dateRange: { start: string; end: string } | undefined =
+        cattleStore.displayDateStart && cattleStore.displayDateEnd
+          ? { start: cattleStore.displayDateStart, end: cattleStore.displayDateEnd }
+          : undefined
       // 单页拉全（周度数据量不大，~500 周 = ~10 年）
-      const result = await getTableData('usa', 'usda_weekly_meat_production', 1, 50000)
+      const result = await getTableData(
+        'usa',
+        'usda_weekly_meat_production',
+        1,
+        50000,
+        undefined,
+        dateRange
+      )
       const records = rowsToRecords(result.columns, result.rows) as unknown as WeeklyMeatProdPoint[]
       rows.value = records
     } catch (e: any) {
@@ -80,7 +95,19 @@
     } finally {
       selfLoading.value = false
     }
+  }
+
+  onMounted(() => {
+    fetchData()
   })
+
+  // 数据周期切换 → 重新拉取
+  watch(
+    () => [cattleStore.displayDateStart, cattleStore.displayDateEnd],
+    () => {
+      fetchData()
+    }
+  )
 
   const hasData = computed(() => rows.value.length > 0)
 

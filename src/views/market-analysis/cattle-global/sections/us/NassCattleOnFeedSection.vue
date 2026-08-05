@@ -46,8 +46,12 @@
   import type { NassCattleOnFeedItem } from '@/types/cattle-global'
   import { formatTooltipDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
+  import { usePeriodZoom } from '../../composables/use-period-zoom'
 
   defineOptions({ name: 'NassCattleOnFeedSection' })
+
+  // 数据周期 → x 轴 dataZoom 窗口（数据全量，默认窗口 = 周期）
+  const { periodRange } = usePeriodZoom()
 
   const props = defineProps<{
     data?: NassCattleOnFeedItem[] | null
@@ -81,7 +85,6 @@
 
     const years = data.map((d) => String(d.year))
     const values = data.map((d) => d.value / 1000) // 转为千头
-    const isMultiYear = years.length > 24
 
     return {
       tooltip: {
@@ -92,9 +95,7 @@
                   <div>${p.marker} 育肥牛存栏: <strong>${p.value?.toFixed(1)} 千头</strong></div>`
         }
       },
-      grid: isMultiYear
-        ? { ...ZOOM_GRID }
-        : { left: 60, right: 20, top: 40, bottom: 40, containLabel: true },
+      grid: { ...ZOOM_GRID },
       xAxis: {
         type: 'category',
         data: years,
@@ -108,7 +109,7 @@
           formatter: (val: number) => val.toFixed(0)
         }
       },
-      ...(isMultiYear ? { dataZoom: createDataZoom(years) } : {}),
+      dataZoom: createDataZoom(years, periodRange.value),
       series: [
         {
           name: '育肥牛存栏',

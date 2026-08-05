@@ -187,6 +187,12 @@ test/
 /scan_*.py
 /fix_*.py
 
+# QA/type-check one-off outputs (2026-08-05)
+/_qa_r2_results.json
+/_qa_soi/
+/tsc_macro_check.txt
+/vitest_out.txt
+
 # Temp diagnostic scripts - scripts/ underscore prefix
 /scripts/_*.py
 

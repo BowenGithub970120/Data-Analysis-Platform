@@ -1,7 +1,7 @@
 <!--
   PdsiSection — PDSI 干旱指数 Section (Phase 1)
 
-  展示美国18州的 Palmer Drought Severity Index (PDSI) 干旱指数。
+  展示美国15州的 Palmer Drought Severity Index (PDSI) 干旱指数。
   热力图（state × month）或折线图 + 州选择器。
 
   数据源：后端 /api/v1/cattle-global/climate/pdsi
@@ -65,7 +65,7 @@
         <!-- 热力图模式 -->
         <ChartTableCard
           v-if="viewMode === 'heatmap' && heatmapOption"
-          title="美国18州 PDSI 干旱指数热力图"
+          title="美国15州 PDSI 干旱指数热力图"
           :meta="{
             frequency: '月度',
             source: 'NOAA / CPC',
@@ -384,7 +384,9 @@
         top: 0,
         textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
       },
-      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',

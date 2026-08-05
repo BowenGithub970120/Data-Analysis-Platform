@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import aiohttp
@@ -91,6 +91,22 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
         "parser": "columnar_txt",
         # 该文件含 anomaly 与 standardized 两个宽格式块；末块 (standardized) 覆盖
         # 前块，与既有 soi 数据口径一致。soi_3m 列保留已有数据。
+        "value_col": "soi",
+    },
+    {
+        "key": "soi_daily",
+        "table": "soi_daily",
+        "desc": "SOI 南方涛动指数 日频 (Long Paddock QLD Gov)",
+        "url": "https://data.longpaddock.qld.gov.au/SeasonalClimateOutlook/SouthernOscillationIndex/SOIDataFiles/DailySOI1887-1989Base.txt",
+        "parser": "daily_soi",
+        "value_col": "soi",
+    },
+    {
+        "key": "soi_lp_monthly",
+        "table": "soi_lp_monthly",
+        "desc": "SOI 南方涛动指数 月度 (Long Paddock QLD Gov, 1887-1989 基准)",
+        "url": "https://data.longpaddock.qld.gov.au/SeasonalClimateOutlook/SouthernOscillationIndex/SOIDataFiles/MonthlySOI1887-1989Base.txt",
+        "parser": "columnar_txt",
         "value_col": "soi",
     },
     {
@@ -288,6 +304,8 @@ FREQUENCY_MAP: dict[str, str] = {
     "mjo_rmm": "daily",
     "grain_futures": "daily",
     "pasture_weather_daily": "daily",
+    "soi_daily": "daily",
+    "soi_lp_monthly": "monthly_fast",
     # Weekly — skip if last fetch was < 5 days ago
     "nino_weekly": "weekly",
     "iod_weekly": "weekly",
@@ -506,6 +524,8 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                         rows = _parse_csv_weekly(text, key)
                     elif parser == "gistemp_csv":
                         rows = _parse_gistemp_csv(text, key)
+                    elif parser == "daily_soi":
+                        rows = _parse_daily_soi(text, key)
                     else:
                         rows = _parse_columnar_txt(
                             text,
@@ -604,6 +624,45 @@ def _is_placeholder(value: float) -> bool:
     return any(abs(value - sentinel) < 1e-4 for sentinel in _CLIMATE_PLACEHOLDERS)
 
 
+# 数值 token 正则：匹配 float 或整数（float 优先，避免把 "-999.9" 拆成 "-999" 和 ".9"）
+_NUM_TOKEN_RE = re.compile(r"-?\d+\.\d+|-?\d+")
+
+
+def _split_wide_tokens(line: str) -> list[str]:
+    """按空白拆分宽格式数据行，并兼容 CPC 占位符粘连缺陷。
+
+    CPC 部分文件在缺测占位符序列处丢失分隔空格（如 soi 的
+    ``-2.4-999.9-999.9-999.9-999.9-999.9``，或全占位符行
+    ``2027-999.9-999.9-...``），普通 ``line.split()`` 后 token 数不足，
+    导致 ``_is_wide_data_line`` 判定失败、整行被丢弃（soi 的 2026 行因此
+    丢失 2026-07 真实值）。
+
+    对无法 ``float()`` 的粘连 token，改用数值正则完整提取；仅当 token
+    能被无遗漏地分解为数值序列时才接受（如 ``-19.9`` 本身是合法 float，
+    不会被拆解，避免误伤真实观测）。
+
+    Args:
+        line: 原始文本行。
+
+    Returns:
+        拆分后的数值 token 列表；若某 token 既非数值也无法安全分解，
+        返回空列表（调用方据此判定该行不是宽格式数据行）。
+    """
+    tokens: list[str] = []
+    for token in line.split():
+        try:
+            float(token)
+            tokens.append(token)
+            continue
+        except ValueError:
+            pass
+        sub = _NUM_TOKEN_RE.findall(token)
+        if not sub or "".join(sub) != token:
+            return []
+        tokens.extend(sub)
+    return tokens
+
+
 def _is_wide_data_line(parts: list[str]) -> bool:
     """检测 NOAA *宽格式* 月度数据行。
 
@@ -648,7 +707,7 @@ def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
     """
     rows: list[dict[str, Any]] = []
     for line in text.split("\n"):
-        parts = line.split()
+        parts = _split_wide_tokens(line)
         if not _is_wide_data_line(parts):
             continue
         year = int(parts[0])
@@ -683,7 +742,7 @@ def _parse_wide_txt_first_block(text: str, value_col: str) -> list[dict[str, Any
     rows: list[dict[str, Any]] = []
     seen_data = False
     for line in text.split("\n"):
-        parts = line.split()
+        parts = _split_wide_tokens(line)
         is_data = _is_wide_data_line(parts)
         if is_data:
             seen_data = True
@@ -950,7 +1009,7 @@ def _parse_columnar_txt(
     # CPC 多区块文件（如 QBO 的 ORIGINAL / ANOMALY / STANDARDIZED）
     # 仅取第一个数据块，避免 ANOMALY/STANDARDIZED 覆盖 ORIGINAL 值。
     for line in text.split("\n"):
-        if _is_wide_data_line(line.split()):
+        if _is_wide_data_line(_split_wide_tokens(line)):
             if source_key in ("qbo_30", "qbo_50"):
                 return _parse_wide_txt_first_block(text, value_col)
             return _parse_wide_txt(text, value_col)
@@ -965,13 +1024,14 @@ def _parse_columnar_txt(
         header_cols = list(columns)
         header_idx = -1
         data_start = 0
-        # 跳过表头行（如果首行包含 YR/YEAR）
-        if re.search(r"(YR|YEAR|year)[\s,]", lines[0]) if lines else False:
+        # 跳过表头行（如果首行包含 YR/YEAR/Year）
+        if re.search(r"(YR|YEAR|year|Year)[\s,]", lines[0]) if lines else False:
             data_start = 1
     else:
         header_idx = -1
         for i, line in enumerate(lines):
-            if re.search(r"(YR|YEAR|year)[\s,]", line):
+            # 兼容 Long Paddock 表头 "Year Month SOI"（首字母大写）
+            if re.search(r"(YR|YEAR|year|Year)[\s,]", line):
                 header_idx = i
                 break
 
@@ -1136,6 +1196,80 @@ def _parse_gistemp_csv(text: str, key: str) -> list[dict[str, Any]]:
             rows.append({"year": year, "month": month, "value": value})
 
     logger.info("Climate %s: parsed %d monthly rows from GISTEMP CSV", key, len(rows))
+    return rows
+
+
+def _parse_daily_soi(text: str, source_key: str) -> list[dict[str, Any]]:
+    """解析 Long Paddock (QLD Gov) 日频 SOI 文本。
+
+    文件格式 (DailySOI1887-1989Base.txt，首行表头、无注释行)::
+
+        Year Day  Tahiti  Darwin     SOI
+        1991 157 1010.74 1010.90  -10.21
+        ...
+        2026 216 1014.63 1015.10  -12.69
+
+    其中 ``Day`` 是**儒略日**（Julian day of year, 1-366），需按年份换算为
+    月/日。标准库 ``datetime(year, 1, 1) + timedelta(days=julian_day - 1)``
+    会自动处理闰年；非法日期（如平年 366 日）会抛 ``ValueError`` 而被跳过。
+
+    通用 ``_parse_columnar_txt`` 无法正确处理儒略日（会把 157 当 day 列、
+    month 缺失），故需此专用解析器。
+
+    Args:
+        text: Long Paddock SOI 原始文本内容。
+        source_key: 指数 key (用于日志)。
+
+    Returns:
+        解析后的行列表，每行包含 year, month, day, soi, tahiti, darwin。
+        ``soi`` 为 value_col 目标列名，与现有 soi 月频表列一致；tahiti/darwin
+        为附加列（建表时自动创建）。
+    """
+    rows: list[dict[str, Any]] = []
+    for line in text.split("\n"):
+        parts = line.split()
+        if len(parts) < 5:
+            continue
+        # 跳过表头（含 "Year"）与非数据行
+        if not re.fullmatch(r"\d{4}", parts[0]):
+            continue
+        try:
+            year = int(parts[0])
+            julian_day = int(parts[1])
+            tahiti = float(parts[2])
+            darwin = float(parts[3])
+            soi = float(parts[4])
+        except (ValueError, IndexError):
+            continue
+        # 校验范围：year 1800-2100, julian_day 1-366
+        if year < 1800 or year > 2100:
+            continue
+        if not (1 <= julian_day <= 366):
+            continue
+        # 儒略日 → 月/日（标准库自动处理闰年）。
+        # 注意：datetime + timedelta 对平年 366 日不会抛异常，而是自动 rollover
+        # 到次年 1 月 1 日；因此额外校验换算后年份与原年份一致，跳过非法日期。
+        try:
+            dt = datetime(year, 1, 1) + timedelta(days=julian_day - 1)
+        except ValueError:
+            continue
+        if dt.year != year:
+            continue  # 儒略日超出当年天数（如平年 366 日），跳过
+        # 过滤缺测占位符（99.99 / -999.0 等）
+        if _is_placeholder(soi):
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": dt.month,
+                "day": dt.day,
+                "soi": soi,
+                "tahiti": tahiti,
+                "darwin": darwin,
+            }
+        )
+
+    logger.info("Climate %s: parsed %d daily SOI rows", source_key, len(rows))
     return rows
 
 

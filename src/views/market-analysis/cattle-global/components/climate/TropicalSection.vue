@@ -52,14 +52,24 @@
       :latest-value="latestRoni"
       height="320px"
     />
-    <!-- A2 SOI 南方涛动指数 -->
+    <!-- A2 SOI 南方涛动指数（月频/日频切换） -->
     <ChartTableCard
       title="SOI 南方涛动指数"
       :option="soiOption"
-      :meta="CLIMATE_META.soi"
+      :meta="soiMeta"
       :latest-value="latestSoi"
       height="320px"
-    />
+    >
+      <template #title-extra>
+        <div class="control-group">
+          <span class="control-label">频率：</span>
+          <el-radio-group v-model="soiFrequency" size="small">
+            <el-radio-button value="monthly">月频</el-radio-button>
+            <el-radio-button value="daily">日频</el-radio-button>
+          </el-radio-group>
+        </div>
+      </template>
+    </ChartTableCard>
     <!-- A3 MEI 多变量ENSO指数 -->
     <ChartTableCard
       title="MEI 多变量ENSO指数"
@@ -126,12 +136,22 @@
    */
   defineOptions({ name: 'TropicalSection' })
 
-  import { computed } from 'vue'
+  import { computed, ref } from 'vue'
+  import type { EChartsCoreOption } from 'echarts/core'
   import {
     buildAreaChart,
     buildMultiLineChart,
     buildSignedBarChart
   } from '@/utils/cattle-global/echarts-builder'
+  import {
+    ZOOM_GRID,
+    createDataZoom,
+    formatAxisValue,
+    formatTooltipDate,
+    formatTooltipValue,
+    formatXAxisLabels,
+    climateXAxisFormatter
+  } from '@/utils/cattle-global/echarts/common'
   import { CLIMATE_META, NINO_REGIONS } from '@/utils/cattle-global/country-aggregator'
   import {
     computeEnsoDiagnosis,
@@ -142,7 +162,7 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import EnsoPhaseCard from './EnsoPhaseCard.vue'
   import IodPhaseCard from './IodPhaseCard.vue'
-  import type { ClimateData, EnsoDiagnosis } from '@/types/cattle-global'
+  import type { ClimateData, ClimatePoint, EnsoDiagnosis } from '@/types/cattle-global'
   import type { IodDiagnosis } from '@/utils/cattle-global/climate-aggregator'
 
   const props = defineProps<{ data: ClimateData; open: boolean }>()
@@ -194,7 +214,11 @@
 
   const latestOni = computed(() => maxDateItem(props.data.oni)?.value ?? null)
   const latestRoni = computed(() => maxDateItem(props.data.roni)?.value ?? null)
-  const latestSoi = computed(() => maxDateItem(props.data.soi)?.value ?? null)
+  /** 最新 SOI：月频取 Long Paddock（与左轴/阈值 ±8 一致）；日频取 soiDaily */
+  const latestSoi = computed(() => {
+    if (soiFrequency.value === 'daily') return maxDateItem(props.data.soiDaily)?.value ?? null
+    return maxDateItem(props.data.soiLpMonthly)?.value ?? null
+  })
   const latestMei = computed(() => maxDateItem(props.data.mei)?.value ?? null)
   const latestNinoSst = computed(() => {
     const a = props.data.ninoSstAnom
@@ -225,19 +249,154 @@
       yAxisLabel: 'SST异常 (℃)'
     })
   )
-  const soiOption = computed(() =>
-    buildSignedBarChart(
-      props.data.soi.map((p) => ({ date: p.date, value: p.value })),
-      {
-        title: 'SOI 南方涛动指数',
-        meta: CLIMATE_META.soi,
-        threshold: 8,
-        yAxisLabel: 'SOI 指数',
-        positiveColor: '#22c55e',
-        negativeColor: '#ef4444'
-      }
-    )
-  )
+  // ── SOI 月频/日频切换（默认月频，保持现状）──
+  const soiFrequency = ref<'monthly' | 'daily'>('monthly')
+
+  /** SOI 日频 meta（Long Paddock QLD Gov） */
+  const soiDailyMeta = {
+    frequency: '日度',
+    updateFrequency: '每日更新（Long Paddock 发布）',
+    source: 'Long Paddock (QLD Gov)',
+    unit: '指数'
+  }
+
+  /** SOI 卡片 meta：月频=Long Paddock（双源同图说明），日频=Long Paddock 日度 */
+  const soiMeta = computed(() => {
+    if (soiFrequency.value === 'daily') return soiDailyMeta
+    return {
+      ...CLIMATE_META.soiLp,
+      note: '柱 = Long Paddock（1887-1989 基准，左轴 ±40，阈值 ±8）；线 = NOAA CPC（右轴 ±5）。两源同图对比，可观察重叠期口径差异与历史长度差异。'
+    }
+  })
+
+  /**
+   * 月度 SOI 双源双轴图：Long Paddock 柱（左轴 ±40，阈值 ±8）+ NOAA CPC 折线（右轴 ±5）。
+   * x 轴日期取两序列并集（CPC 自 1951 起更长，LP 自 1991-06 起；缺失值以 null 占位）。
+   */
+  function buildSoiMonthlyDualAxisOption(
+    lp: ClimatePoint[],
+    cpc: ClimatePoint[]
+  ): EChartsCoreOption {
+    const dateSet = new Set<string>()
+    lp.forEach((p) => dateSet.add(p.date))
+    cpc.forEach((p) => dateSet.add(p.date))
+    const allDates = Array.from(dateSet).sort((a, b) => a.localeCompare(b))
+    const lpMap = new Map(lp.map((p) => [p.date, p.value]))
+    const cpcMap = new Map(cpc.map((p) => [p.date, p.value]))
+    const isMultiYear = allDates.length > 24
+    const positiveColor = '#22c55e'
+    const negativeColor = '#ef4444'
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: any) => {
+          if (!Array.isArray(params) || !params.length) return ''
+          const rawDate = params[0].axisValue ?? ''
+          const tooltipDate = formatTooltipDate(rawDate, allDates)
+          const lines = [`<strong>${tooltipDate}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${formatTooltipValue(Number(p.value))}</strong>`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: ['Long Paddock', 'NOAA CPC'],
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: formatXAxisLabels(allDates),
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: climateXAxisFormatter
+        }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'SOI (LP)',
+          min: -40,
+          max: 40,
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        },
+        {
+          type: 'value',
+          name: 'SOI (CPC)',
+          min: -5,
+          max: 5,
+          splitLine: { show: false },
+          axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+        }
+      ],
+      series: [
+        {
+          name: 'Long Paddock',
+          type: 'bar',
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          data: allDates.map((d) => {
+            const v = lpMap.get(d)
+            if (v == null) return null
+            return {
+              value: v,
+              itemStyle: {
+                color: v >= 0 ? positiveColor : negativeColor,
+                borderRadius: v >= 0 ? [2, 2, 0, 0] : [0, 0, 2, 2]
+              }
+            }
+          }),
+          markLine: {
+            symbol: 'none',
+            silent: true,
+            data: [
+              {
+                yAxis: 8,
+                lineStyle: { color: positiveColor, type: 'dashed', opacity: 0.5 },
+                label: { formatter: '+8 拉尼娜' }
+              },
+              {
+                yAxis: -8,
+                lineStyle: { color: negativeColor, type: 'dashed', opacity: 0.5 },
+                label: { formatter: '-8 厄尔尼诺' }
+              }
+            ]
+          }
+        },
+        {
+          name: 'NOAA CPC',
+          type: 'line',
+          xAxisIndex: 0,
+          yAxisIndex: 1,
+          data: allDates.map((d) => cpcMap.get(d) ?? null),
+          color: '#3b82f6',
+          smooth: true,
+          symbol: 'none',
+          lineStyle: { width: 1.5 }
+        }
+      ],
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 60, top: 40, bottom: 40, containLabel: true },
+      ...(isMultiYear ? { dataZoom: createDataZoom(allDates) } : {})
+    }
+  }
+
+  const soiOption = computed(() => {
+    if (soiFrequency.value === 'daily') {
+      // 日频 1.2 万点，柱状图不合适 → 面积图（buildAreaChart 对空数组安全）
+      return buildAreaChart(props.data.soiDaily, 'SOI 南方涛动指数', '#f59e0b', soiDailyMeta)
+    }
+    // 月频：双源同图（LP 柱左轴 + CPC 线右轴），参考 buildSignedBarChart 的着色/markLine 逻辑
+    return buildSoiMonthlyDualAxisOption(props.data.soiLpMonthly, props.data.soi)
+  })
   const meiOption = computed(() =>
     buildSignedBarChart(props.data.mei, {
       title: 'MEI 多变量ENSO指数',
@@ -281,6 +440,18 @@
 </script>
 
 <style scoped>
+  .control-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+
+    .control-label {
+      font-size: 13px;
+      color: var(--text-secondary, #666);
+      white-space: nowrap;
+    }
+  }
+
   .tropical-section__superposition-card {
     margin-bottom: 16px;
     background: var(--card-bg, rgb(255 255 255 / 4%));

@@ -61,12 +61,22 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
+  import { useCattleGlobalStore } from '@/store/modules/cattle-global'
   import { useWasdeData } from '../../composables/use-wasde-data'
 
   defineOptions({ name: 'CornWasdeSection' })
 
-  const { loading, error, hasData, chartOption, stockToUseOption } = useWasdeData()
+  const cattleStore = useCattleGlobalStore()
+  const dateRange = computed(() => {
+    if (cattleStore.displayDateStart && cattleStore.displayDateEnd) {
+      return { start: cattleStore.displayDateStart, end: cattleStore.displayDateEnd }
+    }
+    return null
+  })
+
+  const { loading, error, hasData, chartOption, stockToUseOption } = useWasdeData(dateRange)
 </script>
 
 <style scoped lang="scss">

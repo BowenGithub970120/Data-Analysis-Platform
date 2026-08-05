@@ -90,9 +90,13 @@ class AllStatusResponse(BaseModel):
 
 
 class FetchSourceRequest(BaseModel):
-    """采集单个数据源请求。"""
+    """采集单个数据源请求。
 
-    sourceName: str
+    注：source_name 已作为路径参数传递（POST /fetch/{source_name}），
+    body 中的 sourceName 字段冗余，故设为可选（带默认值）以保持向后兼容。
+    """
+
+    sourceName: str = ""
     fullRefresh: bool = False
 
 

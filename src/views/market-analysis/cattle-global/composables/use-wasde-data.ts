@@ -2,7 +2,9 @@
  * useWasdeData — WASDE 供需报告数据逻辑
  *
  * 调用 WASDE API 获取品种/指标/数据/库存消费比，构建 ECharts option。
- * 由 WasdeSection 消费。
+ * 由 WasdeSection（专题 tab）和 CornWasdeSection（US tab）消费。
+ *
+ * @param dateRange - 可选的数据周期 ref，为 null 时拉取全部数据（向后兼容）
  */
 
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
@@ -45,7 +47,9 @@ export interface UseWasdeDataReturn {
   metaUnit: ComputedRef<string>
 }
 
-export function useWasdeData(): UseWasdeDataReturn {
+export function useWasdeData(
+  dateRange?: Ref<{ start: string; end: string } | null>
+): UseWasdeDataReturn {
   // ── 筛选器 ──────────────────────────────────────────────────────────────
   const selectedCommodity = ref<string>('Corn')
   const selectedMetrics = ref<string[]>(['Production', 'Ending Stocks', 'Domestic Consumption'])
@@ -116,7 +120,14 @@ export function useWasdeData(): UseWasdeDataReturn {
     loading.value = true
     error.value = null
     try {
-      const data = await getWasdeData({ commodity: selectedCommodity.value })
+      const params: { commodity: string; start_date?: string; end_date?: string } = {
+        commodity: selectedCommodity.value
+      }
+      if (dateRange?.value) {
+        params.start_date = dateRange.value.start
+        params.end_date = dateRange.value.end
+      }
+      const data = await getWasdeData(params)
       // 默认只展示全球总计 (region='World') 数据
       wasdeData.value = data.filter((d) => !d.region || d.region === 'World')
     } catch (e: unknown) {
@@ -142,6 +153,17 @@ export function useWasdeData(): UseWasdeDataReturn {
     fetchWasdeData()
     fetchStockToUse()
   })
+
+  // ── 数据周期切换 → 重拉 WASDE 数据 ────────────────────────────────────────
+  if (dateRange) {
+    watch(
+      () => ({ start: dateRange.value?.start, end: dateRange.value?.end }),
+      () => {
+        fetchWasdeData()
+        fetchStockToUse()
+      }
+    )
+  }
 
   // ── 初始化 ──────────────────────────────────────────────────────────────
   fetchCommodities()

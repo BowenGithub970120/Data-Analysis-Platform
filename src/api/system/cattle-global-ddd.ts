@@ -113,7 +113,7 @@ export async function startCGDDDFetch(
 ): Promise<CGDDDFetchResult> {
   return fetchCGDDDJSON<CGDDDFetchResult>(`/fetch/${encodeURIComponent(sourceName)}`, {
     method: 'POST',
-    body: JSON.stringify({ fullRefresh })
+    body: JSON.stringify({ sourceName, fullRefresh })
   })
 }
 

@@ -159,6 +159,7 @@
     type CGDDDSourceStatus
   } from '@/api/system/crawler-manage'
   import { triggerUsdaPsdPull, getUsdaPsdPullLogs } from '@/api/market/global-balance'
+  import { ElMessage } from '@/utils/element'
 
   interface Props {
     config: CattleGlobalCardConfig
@@ -314,8 +315,10 @@
         await startCattleGlobalScript(props.config.key)
       }
       emit('start', props.config.key)
-    } catch {
-      // 错误由父级轮询状态感知
+    } catch (error: unknown) {
+      // 错误由父级轮询状态感知，同时提示用户
+      const err = error as { message?: string } | undefined
+      ElMessage.error('启动采集失败: ' + (err?.message || '未知错误'))
     } finally {
       loading.value = false
     }

@@ -42,9 +42,6 @@ const API = {
   COLD_STORAGE: '/cold-storage/',
   CFTC_COT: '/climate/cftc-cot',
   NASS_CROP: '/climate/nass-crop',
-  PDSI: '/climate/pdsi',
-  SPEI: '/climate/spei',
-  NDVI: '/climate/ndvi',
   ERS_FEED_GRAINS: '/ers-feed-grains/',
   ERS_LIVESTOCK_OUTLOOK: '/ers-livestock-outlook/',
   NASS_CATTLE_INVENTORY: '/nass-cattle-inventory/',
@@ -332,36 +329,6 @@ export async function getNassCropProgress(
   params: { commodity?: string; stage?: string; states?: string; start?: string; end?: string } = {}
 ): Promise<ClimateExtraResponse> {
   return api.get<ClimateExtraResponse>(API.NASS_CROP, buildQuery(params as Record<string, unknown>))
-}
-
-/**
- * 获取 PDSI 干旱指数数据
- * GET /api/v1/cattle-global/climate/pdsi
- */
-export async function getPdsi(
-  params: { states?: string; start?: string; end?: string } = {}
-): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(API.PDSI, buildQuery(params as Record<string, unknown>))
-}
-
-/**
- * 获取 SPEI 标准化降水蒸散指数数据
- * GET /api/v1/cattle-global/climate/spei
- */
-export async function getSpei(
-  params: { regions?: string; start?: string; end?: string } = {}
-): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(API.SPEI, buildQuery(params as Record<string, unknown>))
-}
-
-/**
- * 获取 NDVI 牧区植被指数数据
- * GET /api/v1/cattle-global/climate/ndvi
- */
-export async function getNdvi(
-  params: { regions?: string; start?: string; end?: string } = {}
-): Promise<ClimateExtraResponse> {
-  return api.get<ClimateExtraResponse>(API.NDVI, buildQuery(params as Record<string, unknown>))
 }
 
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────

@@ -6,6 +6,7 @@ import { aggregateCountryData } from '@/utils/cattle-global/country-aggregator'
 vi.mock('@/utils/cattle-global/fetcher', () => ({
   fetchCountryTables: vi.fn(),
   fetchCrossSourceData: vi.fn(),
+  fetchAllPages: vi.fn(),
   COUNTRY_META_MAP: {
     brazil: {
       price: { label: '价格', unit: 'R$/@' },
@@ -118,7 +119,7 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractForagePricePpi: vi.fn(() => []),
   extractUsaPdsi: vi.fn(() => []),
   extractComextTrade: vi.fn(() => []),
-  extractNassCattleOnFeed: vi.fn(() => []),
+  extractNassCattleOnFeed: vi.fn(),
   extractEuroSlaughterByAge: vi.fn(() => []),
   extractEuroPriceIndex: vi.fn(() => []),
   extractEuroFatprot: vi.fn(() => []),
@@ -142,10 +143,17 @@ vi.mock('@/views/market-analysis/cattle-global/utils/extractors-agridata', () =>
   extractAgridataRawMilkFromTables: vi.fn(() => [])
 }))
 
-import { fetchCountryTables, fetchCrossSourceData } from '@/utils/cattle-global/fetcher'
+import {
+  fetchCountryTables,
+  fetchCrossSourceData,
+  fetchAllPages
+} from '@/utils/cattle-global/fetcher'
+import { extractNassCattleOnFeed } from '@/utils/cattle-global/extractors-extended'
 
 const mockFetchCountryTables = fetchCountryTables as ReturnType<typeof vi.fn>
 const mockFetchCrossSourceData = fetchCrossSourceData as ReturnType<typeof vi.fn>
+const mockFetchAllPages = fetchAllPages as ReturnType<typeof vi.fn>
+const mockExtractNassCattleOnFeed = extractNassCattleOnFeed as ReturnType<typeof vi.fn>
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -167,6 +175,31 @@ describe('aggregateCountryData', () => {
       },
       errors: []
     })
+
+    // 默认：USA nass_cattle_on_feed 全量拉取返回年度数据（1 行 × 2 列）
+    mockFetchAllPages.mockResolvedValue({
+      columns: [
+        { name: 'year', type: 'INTEGER' },
+        { name: 'value', type: 'REAL' }
+      ],
+      rows: [[2024, 12000000]],
+      truncated: false,
+      totalExpected: 1
+    })
+
+    // 默认：extractNassCattleOnFeed 从 allTables 中读取 nass_cattle_on_feed 并映射记录
+    // （模拟真实 extractor 行为，便于验证"全量覆盖"是否生效）
+    mockExtractNassCattleOnFeed.mockImplementation(
+      (_countryId: string, tables: Record<string, any[]>) => {
+        const t = tables['nass_cattle_on_feed'] ?? []
+        return t.map((r) => ({
+          year: Number(r.year),
+          category: String(r.category ?? r.statisticcat_desc ?? 'INVENTORY'),
+          value: Number(r.value),
+          state: String(r.state ?? r.state_name ?? 'US TOTAL')
+        }))
+      }
+    )
   })
 
   it('should return CountryAggregatedData with correct countryId', async () => {
@@ -291,5 +324,123 @@ describe('aggregateCountryData', () => {
   it('should have null weeklyDressing for non-uruguay countries', async () => {
     const result = await aggregateCountryData('brazil')
     expect(result.weeklyDressing).toBeNull()
+  })
+
+  // ── USA nass_cattle_on_feed 全量覆盖（数据周期 → x 轴窗口机制）──
+
+  it('usa 分支：对 nass_cattle_on_feed 额外全量拉取（不带 dateRange）', async () => {
+    // 模拟 fetchCountryTables 返回被年份过滤后的少量数据
+    mockFetchCountryTables.mockResolvedValue({
+      data: {
+        nass_cattle_on_feed: [
+          { year: 2024, category: 'INVENTORY', value: 300000, state: 'US TOTAL' }
+        ],
+        other_table: [{ year: 2023, value: 1 }]
+      },
+      warnings: []
+    })
+    mockFetchCrossSourceData.mockResolvedValue({ data: {}, errors: [] })
+
+    const result = await aggregateCountryData('usa', '2020-01-01', '2024-12-31')
+
+    // fetchAllPages 只针对 usa 的 nass_cattle_on_feed，且不传 dateRange（第 6 参 undefined）
+    expect(mockFetchAllPages).toHaveBeenCalledTimes(1)
+    expect(mockFetchAllPages).toHaveBeenCalledWith(
+      'usa',
+      'nass_cattle_on_feed',
+      4,
+      undefined,
+      50000
+    )
+    expect(result.countryId).toBe('usa')
+  })
+
+  it('usa 分支：全量拉取结果覆盖被过滤数据（extended.nassCattleOnFeed 使用全量）', async () => {
+    mockFetchCountryTables.mockResolvedValue({
+      data: {
+        nass_cattle_on_feed: [
+          { year: 2024, category: 'INVENTORY', value: 300000, state: 'US TOTAL' }
+        ]
+      },
+      warnings: []
+    })
+    mockFetchCrossSourceData.mockResolvedValue({ data: {}, errors: [] })
+    mockFetchAllPages.mockResolvedValue({
+      columns: [
+        { name: 'year', type: 'INTEGER' },
+        { name: 'value', type: 'REAL' },
+        { name: 'statisticcat_desc', type: 'TEXT' },
+        { name: 'state_name', type: 'TEXT' }
+      ],
+      rows: [
+        [2010, 10000000, 'INVENTORY', 'US TOTAL'],
+        [2011, 11000000, 'INVENTORY', 'US TOTAL'],
+        [2012, 12000000, 'INVENTORY', 'US TOTAL']
+      ],
+      truncated: false,
+      totalExpected: 3
+    })
+
+    const result = await aggregateCountryData('usa')
+
+    // 全量 3 年数据已覆盖（而非被周期过滤的 1 年数据）
+    const onFeed = result.extended?.nassCattleOnFeed ?? []
+    expect(onFeed.length).toBe(3)
+    expect(onFeed.map((p) => p.year)).toEqual([2010, 2011, 2012])
+  })
+
+  it('非 usa 国家：不触发 nass_cattle_on_feed 额外全量拉取（其他 11 国路径零改动）', async () => {
+    await aggregateCountryData('brazil')
+    await aggregateCountryData('argentina')
+
+    expect(mockFetchAllPages).not.toHaveBeenCalled()
+  })
+
+  it('usa 分支：全量拉取失败时静默保留原数据，不抛错', async () => {
+    mockFetchCountryTables.mockResolvedValue({
+      data: {
+        nass_cattle_on_feed: [
+          { year: 2024, category: 'INVENTORY', value: 300000, state: 'US TOTAL' }
+        ]
+      },
+      warnings: []
+    })
+    mockFetchCrossSourceData.mockResolvedValue({ data: {}, errors: [] })
+    mockFetchAllPages.mockRejectedValue(new Error('network down'))
+
+    // 不应抛错
+    const result = await aggregateCountryData('usa')
+
+    // 原（被过滤）数据保留
+    const onFeed = result.extended?.nassCattleOnFeed ?? []
+    expect(onFeed.length).toBe(1)
+    expect(onFeed[0].year).toBe(2024)
+  })
+
+  it('usa 分支：全量拉取返回空时保留原数据，不覆盖为空', async () => {
+    mockFetchCountryTables.mockResolvedValue({
+      data: {
+        nass_cattle_on_feed: [
+          { year: 2024, category: 'INVENTORY', value: 300000, state: 'US TOTAL' }
+        ]
+      },
+      warnings: []
+    })
+    mockFetchCrossSourceData.mockResolvedValue({ data: {}, errors: [] })
+    mockFetchAllPages.mockResolvedValue({
+      columns: [
+        { name: 'year', type: 'INTEGER' },
+        { name: 'value', type: 'REAL' }
+      ],
+      rows: [],
+      truncated: false,
+      totalExpected: 0
+    })
+
+    const result = await aggregateCountryData('usa')
+
+    const onFeed = result.extended?.nassCattleOnFeed ?? []
+    expect(onFeed.length).toBe(1)
+    expect(onFeed[0].year).toBe(2024)
   })
 })

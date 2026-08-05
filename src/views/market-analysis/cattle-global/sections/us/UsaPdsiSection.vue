@@ -7,6 +7,10 @@
   - PDSI ≤ -2: 严重干旱
   - PDSI ≥ +2: 严重湿润
 
+  支持两种显示模式（默认折线图，保持既有行为）：
+    - 折线图：主要畜牧州多线 + 干旱/湿润参考线 + markArea
+    - 热力图：州×月均值热力图（复用 utils/cattle-global/pdsi-heatmap.ts）
+
   数据源：后端 climate.db → country-aggregator extractUsaPdsi()
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
@@ -29,14 +33,32 @@
 
     <!-- 数据态 -->
     <template v-else>
+      <!-- 显示模式切换 -->
+      <div class="section-controls">
+        <div class="control-group">
+          <span class="control-label">显示模式：</span>
+          <el-radio-group v-model="viewMode" size="small">
+            <el-radio-button value="heatmap">热力图</el-radio-button>
+            <el-radio-button value="line">折线图</el-radio-button>
+          </el-radio-group>
+        </div>
+      </div>
+
+      <!-- 热力图模式：州×月均值矩阵 -->
       <ChartTableCard
+        v-if="viewMode === 'heatmap' && heatmapOption"
+        title="美国15州 PDSI 干旱指数热力图"
+        :meta="CARD_META"
+        :option="heatmapOption"
+        height="500px"
+        :hide-interpretation="true"
+      />
+
+      <!-- 折线图模式（默认，保留原有行为） -->
+      <ChartTableCard
+        v-else
         title="美国主要畜牧州 PDSI 干旱指数"
-        :meta="{
-          frequency: '月度',
-          source: 'NOAA / CPC',
-          unit: 'PDSI 指数',
-          updateFrequency: '每月3-5号（NCEI）'
-        }"
+        :meta="CARD_META"
         :option="chartOption || {}"
         height="420px"
         :hide-interpretation="true"
@@ -46,11 +68,12 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { ref, computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
+  import { buildPdsiHeatmapOption, type PdsiHeatmapPoint } from '@/utils/cattle-global/pdsi-heatmap'
 
   defineOptions({ name: 'UsaPdsiSection' })
 
@@ -60,6 +83,17 @@
     error?: string | null
     open: boolean
   }>()
+
+  /** 显示模式：折线图（默认）| 热力图 */
+  const viewMode = ref<'heatmap' | 'line'>('line')
+
+  /** 卡片 meta（两种模式共用，保持既有数据来源口径） */
+  const CARD_META = {
+    frequency: '月度',
+    source: 'NOAA / CPC',
+    unit: 'PDSI 指数',
+    updateFrequency: '每月3-5号（NCEI）'
+  }
 
   const hasData = computed(() => {
     return props.data && props.data.length > 0
@@ -106,6 +140,21 @@
   function translateState(state: string): string {
     return STATE_CN[state] || state
   }
+
+  /**
+   * 热力图 option：将 {date:'yyyy-mm', state, value}[] 映射为
+   * PdsiHeatmapPoint[]（month=date 的月份），再交给公共
+   * buildPdsiHeatmapOption 构建州×月均值矩阵。
+   */
+  const heatmapOption = computed<EChartsCoreOption | null>(() => {
+    if (!props.data || props.data.length === 0) return null
+    const points: PdsiHeatmapPoint[] = props.data.map((p) => ({
+      state: p.state,
+      month: Number(p.date.split('-')[1]),
+      value: p.value
+    }))
+    return buildPdsiHeatmapOption(points)
+  })
 
   /** 美国各州 PDSI 多线折线图 */
   const chartOption = computed<EChartsCoreOption | null>(() => {
@@ -272,6 +321,26 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  .section-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    padding: 4px 0;
+
+    .control-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+
+      .control-label {
+        font-size: 13px;
+        color: var(--text-secondary, #666);
+        white-space: nowrap;
+      }
+    }
   }
 
   .section-loading,

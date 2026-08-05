@@ -17,26 +17,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── 共享 mock（必须用 vi.hoisted 提升）──
-const {
-  mockClient,
-  mockAuthFetch,
-  mockLogsGet,
-  mockLogsRequest,
-  mockGetBalanceSheetStatus
-} = vi.hoisted(() => ({
-  mockClient: {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
-    del: vi.fn(),
-    delete: vi.fn(), // llm-settings 使用 api.delete（非 api.del）
-    req: vi.fn()
-  },
-  mockAuthFetch: vi.fn(),
-  mockLogsGet: vi.fn(),
-  mockLogsRequest: vi.fn(),
-  mockGetBalanceSheetStatus: vi.fn()
-}))
+const { mockClient, mockAuthFetch, mockLogsGet, mockLogsRequest, mockGetBalanceSheetStatus } =
+  vi.hoisted(() => ({
+    mockClient: {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      del: vi.fn(),
+      delete: vi.fn(), // llm-settings 使用 api.delete（非 api.del）
+      req: vi.fn()
+    },
+    mockAuthFetch: vi.fn(),
+    mockLogsGet: vi.fn(),
+    mockLogsRequest: vi.fn(),
+    mockGetBalanceSheetStatus: vi.fn()
+  }))
 
 vi.mock('@/utils/http/api-base', () => ({
   createApi: vi.fn(() => mockClient),
@@ -51,8 +46,7 @@ function makeResponse(body: unknown, init: { ok?: boolean; status?: number } = {
     ok,
     status,
     headers: {
-      get: (name: string) =>
-        name.toLowerCase() === 'content-type' ? 'application/json' : null
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
     },
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body))
@@ -211,8 +205,24 @@ describe('api/system 模块', () => {
       mockClient.get.mockResolvedValueOnce({
         success: true,
         data: [
-          { id: 'r1', name: 'Role1', code: 'c1', description: '', isSystem: false, createdAt: '', updatedAt: '' },
-          { id: 'r2', name: 'Role2', code: 'c2', description: '', isSystem: false, createdAt: '', updatedAt: '' }
+          {
+            id: 'r1',
+            name: 'Role1',
+            code: 'c1',
+            description: '',
+            isSystem: false,
+            createdAt: '',
+            updatedAt: ''
+          },
+          {
+            id: 'r2',
+            name: 'Role2',
+            code: 'c2',
+            description: '',
+            isSystem: false,
+            createdAt: '',
+            updatedAt: ''
+          }
         ]
       })
       const result = await fetchGetRoleList({ roleName: 'Role', from: 0, to: 0 })
@@ -466,7 +476,9 @@ describe('api/system 模块', () => {
     })
 
     it('fetchJSON 非 ok 时抛出带 status 的错误', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ detail: 'Not found' }, { ok: false, status: 404 }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({ detail: 'Not found' }, { ok: false, status: 404 })
+      )
       await expect(crawlerCore.getCrawlerConfig()).rejects.toThrow()
     })
   })
@@ -474,7 +486,9 @@ describe('api/system 模块', () => {
   // ── mooket-auth.ts ────────────────────────────────────────────────────────
   describe('mooket-auth', () => {
     it('getMooketAuthStatus 调用 GET /mooket/auth-status', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ has_auth: true, captured_at: '2024-01-01' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({ has_auth: true, captured_at: '2024-01-01' })
+      )
       const result = await mooketAuth.getMooketAuthStatus()
       expect(result).toMatchObject({ has_auth: true })
     })
@@ -489,7 +503,9 @@ describe('api/system 模块', () => {
     })
 
     it('getMooketQrcodeImage 调用 GET /mooket/qrcode-image', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, qrcode_image: 'img', uuid: 'u1' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({ success: true, qrcode_image: 'img', uuid: 'u1' })
+      )
       const result = await mooketAuth.getMooketQrcodeImage()
       expect(result.success).toBe(true)
     })
@@ -559,7 +575,11 @@ describe('api/system 模块', () => {
 
     it('saveConfig 调用 POST /api/v1/code-gen/edit', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: {} }))
-      await codeGenerator.saveConfig({ table_name: 't1', class_name: 'T1', template_type: 'fastapi' })
+      await codeGenerator.saveConfig({
+        table_name: 't1',
+        class_name: 'T1',
+        template_type: 'fastapi'
+      })
       const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
       expect(body.tableName).toBe('t1')
       expect(body.templateType).toBe('fastapi')
@@ -704,7 +724,9 @@ describe('api/system 模块', () => {
 
     it('deleteAttachment 从 URL 提取 objectName', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
-      await common.deleteAttachment('http://example.com/storage/v1/object/public/attachments/img.png')
+      await common.deleteAttachment(
+        'http://example.com/storage/v1/object/public/attachments/img.png'
+      )
       expect(mockAuthFetch).toHaveBeenCalledWith(
         '/api/v1/upload/file?path=img.png',
         expect.objectContaining({ method: 'DELETE' })
@@ -813,9 +835,7 @@ describe('api/system 模块', () => {
     })
 
     it('startCattleGlobalScript 未知脚本抛错', async () => {
-      await expect(cgScripts.startCattleGlobalScript('unknown_script')).rejects.toThrow(
-        '未知脚本'
-      )
+      await expect(cgScripts.startCattleGlobalScript('unknown_script')).rejects.toThrow('未知脚本')
     })
 
     it('stopCattleGlobalScript 聚合类返回无需停止', async () => {
@@ -843,8 +863,8 @@ describe('api/system 模块', () => {
 
     it('SCRIPT_KEY_TO_SOURCE 映射正确', () => {
       expect(cgScripts.SCRIPT_KEY_TO_SOURCE.europe).toBe('europe')
-      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.drought).toBe('climate')
-      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.nass).toBe('usa')
+      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.grain_futures).toBe('grain_futures')
+      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.scfi).toBe('shipping')
     })
   })
 
@@ -884,7 +904,10 @@ describe('api/system 模块', () => {
     it('fetchOperationLogs 调用 logsGet /operation-logs', async () => {
       mockLogsGet.mockResolvedValueOnce({ records: [], total: 0, current: 1, size: 20 })
       await monitor.fetchOperationLogs({ module: 'user' })
-      expect(mockLogsGet).toHaveBeenCalledWith('/operation-logs', expect.objectContaining({ module: 'user' }))
+      expect(mockLogsGet).toHaveBeenCalledWith(
+        '/operation-logs',
+        expect.objectContaining({ module: 'user' })
+      )
     })
 
     it('deleteOperationLog 调用 logsRequest DELETE', async () => {
@@ -902,13 +925,19 @@ describe('api/system 模块', () => {
     it('fetchLoginLogs 调用 logsGet /login-logs', async () => {
       mockLogsGet.mockResolvedValueOnce({ records: [], total: 0, current: 1, size: 20 })
       await monitor.fetchLoginLogs({ userName: 'admin' })
-      expect(mockLogsGet).toHaveBeenCalledWith('/login-logs', expect.objectContaining({ user_email: 'admin' }))
+      expect(mockLogsGet).toHaveBeenCalledWith(
+        '/login-logs',
+        expect.objectContaining({ user_email: 'admin' })
+      )
     })
 
     it('fetchSystemLogs 调用 logsGet /system-logs', async () => {
       mockLogsGet.mockResolvedValueOnce({ records: [], total: 0, current: 1, size: 20 })
       await monitor.fetchSystemLogs({ level: 'error' })
-      expect(mockLogsGet).toHaveBeenCalledWith('/system-logs', expect.objectContaining({ log_level: 'error' }))
+      expect(mockLogsGet).toHaveBeenCalledWith(
+        '/system-logs',
+        expect.objectContaining({ log_level: 'error' })
+      )
     })
 
     it('compactLogsDatabase 调用 logsRequest POST /logs/compact', async () => {
@@ -921,7 +950,7 @@ describe('api/system 模块', () => {
 
   // ── monitor.ts (authFetch based) ──────────────────────────────────────────
   describe('monitor (server metrics)', () => {
-    it('fetchServerMetrics 调用 authFetch /api/monitor/metrics', async () => {
+    it('fetchServerMetrics 调用 authFetch /api/v1/system/metrics', async () => {
       mockAuthFetch.mockResolvedValueOnce(
         makeResponse({
           data: {
@@ -934,7 +963,7 @@ describe('api/system 模块', () => {
         })
       )
       const result = await monitor.fetchServerMetrics()
-      expect(mockAuthFetch).toHaveBeenCalledWith('/api/monitor/metrics', expect.any(Object))
+      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/system/metrics', expect.any(Object))
       expect(result.cpu.usage).toBe(30)
       expect(result.loadAverage).toEqual([0.1, 0.2, 0.3])
     })
@@ -959,7 +988,17 @@ describe('api/system 模块', () => {
       // Supabase attempts return empty (responseHandle mock returns { data: [] })
       // Falls through to iamReq
       mockClient.req.mockResolvedValueOnce({
-        data: [{ code: 'iam:role:add', name: 'Add Role', domain: 'iam', resource: 'role', action: 'add', method: 'POST', path: '/roles' }]
+        data: [
+          {
+            code: 'iam:role:add',
+            name: 'Add Role',
+            domain: 'iam',
+            resource: 'role',
+            action: 'add',
+            method: 'POST',
+            path: '/roles'
+          }
+        ]
       })
       const result = await fetchAllPermissions()
       expect(mockClient.req).toHaveBeenCalledWith('/permissions/list')

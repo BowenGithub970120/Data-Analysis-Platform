@@ -1,10 +1,4 @@
-import type {
-  ComtradeFlowPoint,
-  FaoSupplyDemandPoint,
-  PdsiPoint,
-  SpeiPoint,
-  NdviPoint
-} from './country'
+import type { ComtradeFlowPoint, FaoSupplyDemandPoint } from './country'
 
 // ── 全球供需平衡表 (GlobalDashboard 用, 2026-07-11 新增) ──
 
@@ -183,11 +177,10 @@ export interface ChinaBeefKpi {
 
 /** Global Tab 聚合数据扩展 */
 export interface GlobalExtendedData {
-  pdsi: PdsiPoint[]
-  spei: SpeiPoint[]
-  ndvi: NdviPoint[]
   /** COMTRADE 牛肉贸易流向数据 */
   comtradeFlows?: ComtradeFlowPoint[] | null
+  /** FAS GATS 牛肉贸易流向数据（全量，桑基图用） */
+  fasFlows?: ComtradeFlowPoint[] | null
   /** FAO 各国供需平衡数据 */
   faoSupplyDemand?: FaoSupplyDemandPoint[] | null
 }
@@ -213,7 +206,7 @@ export interface GlobalAggregatedData {
   chinaKpi: ChinaBeefKpi | null
   /** 数据加载告警(供 BaseDashboard 展示) */
   warnings: string[]
-  /** Phase 1: PDSI/SPEI/NDVI 扩展数据 */
+  /** 贸易流向 / FAO 供需等扩展数据（气候指数已迁移至牧区/美国 section） */
   extended?: GlobalExtendedData
   /** P1-3: 数据健康摘要(前端健康指示器用) */
   _health?: DataHealthSummary

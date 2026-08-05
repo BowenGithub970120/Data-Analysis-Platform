@@ -26,8 +26,8 @@ import { formatCrawlLogLine, CG_DDD_BASE } from './cattle-global-ddd'
  * 老脚本 Key → DDD sourceName 映射表。
  *
  * - run_all / acquire_all → 不映射到单一源，由 startCGDDDFetchAll() 触发
- * - climate 子脚本（drought/spei/agro_climate/state_climate）→ climate
- * - nass（USDA NASS）→ usa（NASS 是 USA 采集的子集）
+ * - climate 子脚本（drought/spei/agro_climate/state_climate）已合并为 climate 单卡
+ * - nass（USDA NASS）已合并到 usa（NASS 是 USA 采集的子集）
  * - 其它一对一映射
  */
 export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.freeze({
@@ -38,12 +38,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   australia: 'australia',
   argentina: 'argentina',
   climate: 'climate',
-  drought: 'climate',
-  spei: 'climate',
-  agro_climate: 'climate',
-  state_climate: 'climate',
   fao: 'fao',
-  nass: 'usa',
   mars: 'mars',
   cold_storage: 'cold_storage',
   ers_feed_grains: 'ers_feed_grains',
@@ -85,12 +80,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   scfi: 'shipping',
   ccfi: 'shipping',
   cicfi: 'shipping',
-  xsi_c: 'shipping',
-  fbx: 'shipping',
-  signal_ocean: 'shipping',
-  compass_maritime: 'shipping',
-  new_contex: 'shipping',
-  harpex: 'shipping',
   bdi: 'shipping',
   bdti: 'shipping'
 })
@@ -238,12 +227,7 @@ export type CattleGlobalScriptKey =
   | 'argentina'
   | 'brazil'
   | 'climate'
-  | 'drought'
-  | 'spei'
-  | 'agro_climate'
-  | 'state_climate'
   | 'fao'
-  | 'nass'
   | 'usda_psd'
   | 'mars'
   | 'cold_storage'
@@ -268,12 +252,6 @@ export type CattleGlobalScriptKey =
   | 'scfi'
   | 'ccfi'
   | 'cicfi'
-  | 'xsi_c'
-  | 'fbx'
-  | 'signal_ocean'
-  | 'compass_maritime'
-  | 'new_contex'
-  | 'harpex'
   | 'bdi'
   | 'bdti'
   | 'agridata'
@@ -322,20 +300,20 @@ export interface CattleGlobalCardConfig {
 // ── 脚本配置常量 ──
 
 /**
- * 前端展示的 62 张采集卡片 vs 后端 44 个采集器映射说明：
+ * 前端展示的 51 张采集卡片 vs 后端 44 个采集器映射说明：
  *
  * 前端卡片多于后端采集器的原因：
  * 1. 聚合卡（2 张）：run_all / acquire_all — 不映射到单一采集器，触发 fetch-all
- * 2. 气候子脚本（4 张）：drought / spei / agro_climate / state_climate → 共享 climate 采集器
+ * 2. 气候子脚本：drought / spei / agro_climate / state_climate 已合并为 climate 单卡
  * 3. 牧区子脚本（5 张）：pasture_weather / pasture_weather_125 / pasture_ndvi /
  *    pasture_pdsi / pasture_spei → 共享 climate 采集器（通过不同参数区分）
- * 4. 海运子脚本（10 张）：scfi / ccfi / cicfi / xsi_c / fbx / signal_ocean /
- *    compass_maritime / new_contex / harpex / bdi / bdti → 共享 shipping 采集器
+ * 4. 海运子脚本（5 张）：scfi / ccfi / cicfi / bdi / bdti → 共享 shipping 采集器
+ *    （xsi_c / fbx / signal_ocean / compass_maritime / new_contex / harpex 已删除：无后端实现）
  * 5. 特殊卡（1 张）：usda_psd — 不在 SCRIPT_KEY_TO_SOURCE 中，走独立触发路径
- * 6. NASS 子脚本（1 张）：nass → 映射到 usa 采集器（NASS 是 USA 的子集）
+ * 6. NASS 子脚本（nass）已删除：合并到 usa 采集器
  *
  * 后端唯一采集器（sourceName）约 44 个（见 backend/core/config.py DB_PATHS），
- * 前端 62 张卡片是用户友好的分组展示，不一一对应后端采集器。
+ * 前端 51 张卡片是用户友好的分组展示，不一一对应后端采集器。
  */
 
 export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
@@ -438,7 +416,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     updateFrequency: '每日（交易日），滞后1天'
   },
   // ── 气候数据更新（group: 'climate'）──
-  // 注：climate / drought / spei / agro_climate / state_climate 共享后端 climate 采集器
+  // 注：climate 为气候采集器的唯一卡片（drought/spei/agro_climate/state_climate 已合并）
   {
     key: 'climate',
     displayName: '🌡️ NOAA气候指数',
@@ -451,56 +429,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     order: 9,
     updateFrequency: '每周二（NOAA周度指数）/ 月初（月度指数）'
   },
-  {
-    key: 'drought',
-    displayName: '🏜️ NCEI干旱指数',
-    scriptName: 'fetch_drought.py',
-    targetDb: 'cattle_climate.db',
-    estimatedDuration: '1-2min',
-    group: 'climate',
-    disabled: false,
-    badges: [],
-    order: 10,
-    updateFrequency: '每月3-5号（NCEI）'
-  },
-  {
-    key: 'spei',
-    displayName: '💧 SPEI',
-    scriptName: 'fetch_spei.py',
-    targetDb: 'cattle_climate.db',
-    estimatedDuration: '5-30min',
-    group: 'climate',
-    disabled: false,
-    badges: ['需netCDF4'],
-    order: 11,
-    updateFrequency: '每月3-5号'
-  },
-  {
-    key: 'agro_climate',
-    displayName: '🌾 农业气候',
-    scriptName: 'fetch_agro_climate.py',
-    targetDb: 'cattle_climate.db',
-    estimatedDuration: '10-30min',
-    group: 'climate',
-    disabled: false,
-    badges: ['ERA5'],
-    order: 12,
-    updateFrequency: '每月15号左右'
-  },
-  {
-    key: 'state_climate',
-    displayName: '🗺️ NCEI州级气候',
-    scriptName: 'fetch_state_climate.py',
-    targetDb: 'cattle_climate.db',
-    estimatedDuration: '1-2min',
-    group: 'climate',
-    disabled: false,
-    badges: [],
-    order: 13,
-    updateFrequency: '每月15号左右'
-  },
   // ── 批量导入（group: 'import'）──
-  // 注：nass → 映射到 usa 采集器（NASS 是 USA 的子集）
   {
     key: 'fao',
     displayName: '🌐 FAO',
@@ -512,18 +441,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['极低频'],
     order: 14,
     updateFrequency: '每年3月（FAOSTAT 年鉴）'
-  },
-  {
-    key: 'nass',
-    displayName: '🇺🇸 USDA NASS',
-    scriptName: 'import_nass_full.py',
-    targetDb: 'cattle_usa.db',
-    estimatedDuration: '10-30min',
-    group: 'import',
-    disabled: false,
-    badges: ['极低频'],
-    order: 15,
-    updateFrequency: '每月20-25号（次月发布）'
   },
   {
     key: 'usda_psd',
@@ -772,8 +689,8 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     updateFrequency: '每月15号左右'
   },
   // ── 海运运价数据源（group: 'shipping'）──
-  // 注：scfi / ccfi / cicfi / xsi_c / fbx / signal_ocean / compass_maritime /
-  //     new_contex / harpex / bdi / bdti 共享后端 shipping 采集器
+  // 注：scfi / ccfi / cicfi / bdi / bdti 共享后端 shipping 采集器
+  //     （已删除幽灵卡：xsi_c / fbx / signal_ocean / compass_maritime / new_contex / harpex）
   {
     key: 'scfi',
     displayName: '🚢 SCFI 上海出口集装箱运价',
@@ -809,78 +726,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: [],
     order: 35,
     updateFrequency: '每周五（上海航交所）'
-  },
-  {
-    key: 'xsi_c',
-    displayName: '📊 XSI-C Xeneta集装箱指数',
-    scriptName: 'xsic.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '2-5min',
-    group: 'shipping',
-    disabled: false,
-    badges: ['可能JS渲染'],
-    order: 36,
-    updateFrequency: '每周二（Xeneta）'
-  },
-  {
-    key: 'fbx',
-    displayName: '💹 FBX 波罗的海货运指数',
-    scriptName: 'fbx.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '2-5min',
-    group: 'shipping',
-    disabled: false,
-    badges: ['可能需登录'],
-    order: 37,
-    updateFrequency: '每周五（波罗的海交易所）'
-  },
-  {
-    key: 'signal_ocean',
-    displayName: '🛳️ Signal Ocean 运价',
-    scriptName: 'signal_ocean.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '2-5min',
-    group: 'shipping',
-    disabled: false,
-    badges: [],
-    order: 38,
-    updateFrequency: '每周（Signal Ocean）'
-  },
-  {
-    key: 'compass_maritime',
-    displayName: '🧭 Compass Maritime 运价',
-    scriptName: 'compass_maritime.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '3-8min',
-    group: 'shipping',
-    disabled: false,
-    badges: ['PDF解析'],
-    order: 39,
-    updateFrequency: '每周（Compass Maritime）'
-  },
-  {
-    key: 'new_contex',
-    displayName: '📋 New ConTex 集装箱租船',
-    scriptName: 'new_contex.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '1-3min',
-    group: 'shipping',
-    disabled: false,
-    badges: [],
-    order: 40,
-    updateFrequency: '每周（New ConTex）'
-  },
-  {
-    key: 'harpex',
-    displayName: '⚓ HARPEX 集装箱租船',
-    scriptName: 'harpex.py',
-    targetDb: 'shipping_freight.db',
-    estimatedDuration: '1-3min',
-    group: 'shipping',
-    disabled: false,
-    badges: [],
-    order: 41,
-    updateFrequency: '每周一（HARPEX）'
   },
   {
     key: 'bdi',

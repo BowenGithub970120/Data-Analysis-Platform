@@ -1,30 +1,11 @@
 <template>
   <div class="macro-analysis-page">
-    <div class="macro-tabs-header">
-      <ElTabs v-model="activeTab" type="card" class="macro-main-tabs" @tab-change="onTabChange">
-        <ElTabPane label="国内市场分析" name="cpi" />
-        <ElTabPane label="海外市场分析" name="beef-market" />
-        <ElTabPane label="进口数据分析" name="beef-import" />
-        <ElTabPane label="进口牛肉分析" name="imported-beef" />
-      </ElTabs>
-      <div class="macro-date-range">
-        <span class="macro-date-range__label">数据周期：</span>
-        <ElDatePicker
-          v-model="dateRange"
-          type="monthrange"
-          range-separator="至"
-          start-placeholder="开始月份"
-          end-placeholder="结束月份"
-          format="YYYY-MM"
-          value-format="YYYY-MM"
-          :clearable="true"
-          :disabled-date="disabledDate"
-          size="small"
-          style="width: 240px"
-          @change="onDateRangeChange"
-        />
-      </div>
-    </div>
+    <MacroTabsHeader
+      :active-tab="activeTab"
+      :date-range="dateRange"
+      @update:active-tab="onHeaderTabChange"
+      @update:date-range="onHeaderDateRangeChange"
+    />
 
     <!-- 国内市场分析 Tab — 默认可见，保持已激活 tabs 的 DOM -->
     <Suspense>
@@ -141,6 +122,7 @@
   import { ElMessage } from '@/utils/element'
   import { ArrowDown } from '@element-plus/icons-vue'
   import AuthButton from '@/components/AuthButton.vue'
+  import MacroTabsHeader from './components/MacroTabsHeader.vue'
 
   import type { TabPaneName } from 'element-plus'
 
@@ -151,9 +133,6 @@
   )
   const BeefImportKlineChart = defineAsyncComponent(
     () => import('./components/BeefImportKlineChart.vue')
-  )
-  const BeefSetArbitrageChart = defineAsyncComponent(
-    () => import('./components/BeefSetArbitrageChart.vue')
   )
   const SyncedChartRow = defineAsyncComponent(() => import('./components/SyncedChartRow.vue'))
   const ChartTableCard = defineAsyncComponent(() => import('./components/ChartTableCard.vue'))
@@ -252,10 +231,6 @@
     cpiStore.displayDateEnd = DEFAULT_END
   }
 
-  function disabledDate(date: Date): boolean {
-    return date > new Date()
-  }
-
   function onDateRangeChange(val: [string, string] | null) {
     if (val && val.length === 2) {
       cpiStore.displayDateStart = dayjs(val[0]).startOf('month').format('YYYY-MM-DD')
@@ -264,6 +239,17 @@
       cpiStore.displayDateStart = null
       cpiStore.displayDateEnd = null
     }
+  }
+
+  // ── 头部组件事件桥接 ──
+  function onHeaderTabChange(val: string): void {
+    activeTab.value = val
+    onTabChange(val as TabPaneName)
+  }
+
+  function onHeaderDateRangeChange(val: [string, string] | null): void {
+    dateRange.value = val
+    onDateRangeChange(val)
   }
 
   // ═══ 核心优化：按需懒加载 Tab ═══
@@ -494,43 +480,6 @@
 <style lang="scss">
   @use './styles/macro-theme';
   @use './styles/macro-responsive';
-
-  .macro-tabs-header {
-    display: flex;
-    align-items: center;
-    padding: 0 16px;
-    margin-bottom: 16px;
-    background: var(--default-box-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xs);
-
-    .macro-main-tabs {
-      flex: 1;
-
-      :deep(.el-tabs__header) {
-        margin-bottom: 0;
-        border-bottom: none;
-      }
-
-      :deep(.el-tabs__nav-wrap::after) {
-        display: none;
-      }
-    }
-
-    .macro-date-range {
-      display: flex;
-      flex-shrink: 0;
-      gap: 6px;
-      align-items: center;
-      margin-left: 12px;
-
-      &__label {
-        font-size: 13px;
-        color: var(--text-muted);
-        white-space: nowrap;
-      }
-    }
-  }
 
   .macro-skeleton {
     padding: 24px;

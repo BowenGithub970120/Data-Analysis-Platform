@@ -100,6 +100,8 @@ export interface PriceSeries {
   frequency?: string
   /** 数据源（中文） */
   source?: string
+  /** 数据发布周期，如 "每周五"、"每月15号"。部分下游（trade/本国价格）用于 meta 展示 */
+  updateFrequency?: string
   /**
    * 强制 yAxis 索引（0=左轴，1=右轴）。不传时由 chart builder 按数据量级自动分配。
    * 用法：多条 series 数量级差距 > 5 倍时，把低量级放右轴避免被压扁。

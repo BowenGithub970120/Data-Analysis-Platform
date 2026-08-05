@@ -42,9 +42,9 @@ export function usePartSpreadArbitrage() {
   // 数据来源已固定为必孚数据、牧集数据、阿巴圭
   const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
   const origins = ref<string[]>([])
-  const supplyTypes = ref<string[]>([])
-  const feedingMode = ref<string>('') // 单选：草饲/谷饲/空=全部
-  const part = ref<string>('') // 单选
+  const supplyTypes = ref<string[]>(['现货'])
+  const feedingMode = ref<string>('草饲') // 单选：草饲/谷饲/空=全部
+  const part = ref<string>('牛前八件套') // 单选，默认预选以控制加载量
 
   // 所有可选值
   const allDataSources = ref<string[]>([])
@@ -120,9 +120,9 @@ export function usePartSpreadArbitrage() {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
       }
-      // 供货类型：初始不预选，显示全部
-      // 饲养方式：初始不预选，显示全部
-      // 部位：让用户从级联后的下拉里挑，初始不预选
+      // 供货类型：默认预选"现货"，减少初始数据量
+      // 饲养方式：默认预选"草饲"，减少初始数据量
+      // 部位：默认预选"牛前八件套"，减少初始数据量
       if (part.value && !allParts.value.includes(part.value)) {
         part.value = ''
       }

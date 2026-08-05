@@ -100,7 +100,7 @@ export function useMinervaPriceIndex() {
           name: '指数',
           scale: true,
           nameTextStyle: { fontSize: 11 },
-          axisLabel: { fontSize: 11, formatter: (val: number) => val.toFixed(2) },
+          axisLabel: { fontSize: 11, formatter: (val: number) => val.toFixed(0) },
           splitLine: { lineStyle: { type: 'dashed' as const } }
         },
         {
@@ -108,7 +108,7 @@ export function useMinervaPriceIndex() {
           name: '元/千克',
           scale: true,
           nameTextStyle: { fontSize: 11 },
-          axisLabel: { fontSize: 11, formatter: (val: number) => val.toFixed(2) },
+          axisLabel: { fontSize: 11, formatter: (val: number) => val.toFixed(0) },
           splitLine: { show: false }
         }
       ],

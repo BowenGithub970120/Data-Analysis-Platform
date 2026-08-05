@@ -17,6 +17,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adap
     _is_placeholder,
     _is_wide_data_line,
     _parse_columnar_txt,
+    _parse_daily_soi,
     _parse_header_line,
     _parse_nino_sst,
     _parse_wide_txt,
@@ -297,6 +298,82 @@ class TestParseNinoSST:
         text = "2024   1   26.50   0.80   25.30"
         rows = _parse_nino_sst(text)
         assert len(rows) == 0
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# _parse_daily_soi
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class TestParseDailySoi:
+    """_parse_daily_soi — Long Paddock (QLD Gov) 日频 SOI 专用解析器。
+
+    文件格式: Year Day Tahiti Darwin SOI（Day 为儒略日，需按闰年换算月/日）。
+    """
+
+    def test_parses_header_and_two_rows(self) -> None:
+        """表头 + 2 行数据正确解析出 year/month/day/soi/tahiti/darwin。"""
+        text = "Year Day  Tahiti  Darwin     SOI\n1991 157 1010.74 1010.90  -10.21\n1991 158 1010.80 1010.85   -9.50"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 2
+        r0 = rows[0]
+        assert r0["year"] == 1991
+        assert r0["month"] == 6  # 1991-06-06
+        assert r0["day"] == 6
+        assert r0["soi"] == -10.21
+        assert r0["tahiti"] == 1010.74
+        assert r0["darwin"] == 1010.90
+
+    def test_julian_day_conversion_non_leap(self) -> None:
+        """儒略日换算：1991 day 157 = 1991-06-06。"""
+        text = "1991 157 1010.74 1010.90  -10.21"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 1
+        assert rows[0]["month"] == 6
+        assert rows[0]["day"] == 6
+
+    def test_julian_day_conversion_leap_year(self) -> None:
+        """2024 闰年：day 60 = 2月29日、day 61 = 3月1日。"""
+        text = "2024  60 1013.00 1014.00  1.23\n2024  61 1013.10 1013.90  1.56"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 2
+        assert (rows[0]["month"], rows[0]["day"]) == (2, 29)
+        assert (rows[1]["month"], rows[1]["day"]) == (3, 1)
+
+    def test_non_leap_day_366_skipped(self) -> None:
+        """平年 day 366 为非法日期，整行被跳过。"""
+        text = (
+            "2023 365 1012.00 1013.00  2.00\n"
+            "2023 366 1012.00 1013.00  2.50"  # 2023 非闰年，366 不存在
+        )
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 1
+        # 2023-365 = 2023-12-31（day 为月内日，而非儒略日）
+        assert (rows[0]["month"], rows[0]["day"]) == (12, 31)
+
+    def test_placeholder_soi_filtered(self) -> None:
+        """SOI 占位符（99.99）行被过滤。"""
+        text = "2024  61 1013.10 1013.90  1.56\n2024  62 1013.20 1013.80 99.99"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 1
+        assert rows[0]["soi"] == 1.56
+
+    def test_out_of_range_year_skipped(self) -> None:
+        """year 超出 1800-2100 范围的行被跳过。"""
+        text = "1700 157 1010.74 1010.90  -10.21\n1991 157 1010.74 1010.90  -10.21"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 1
+        assert rows[0]["year"] == 1991
+
+    def test_empty_text_returns_empty(self) -> None:
+        """空文本返回空列表。"""
+        assert _parse_daily_soi("", "soi_daily") == []
+
+    def test_non_numeric_lines_skipped(self) -> None:
+        """非数字行（表头/说明）被跳过。"""
+        text = "Year Day  Tahiti  Darwin     SOI\nThis is a comment line\n1991 158 1010.80 1010.85   -9.50"
+        rows = _parse_daily_soi(text, "soi_daily")
+        assert len(rows) == 1
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

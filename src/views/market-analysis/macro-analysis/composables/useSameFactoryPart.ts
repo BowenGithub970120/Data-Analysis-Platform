@@ -43,9 +43,9 @@ export function useSameFactoryPart() {
   // 数据来源已固定为必孚数据、牧集数据、阿巴圭
   const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
   const origins = ref<string[]>([])
-  const supplyTypes = ref<string[]>([])
-  const feedingModes = ref<string[]>([])
-  const factoryCode = ref<string>('') // 单选
+  const supplyTypes = ref<string[]>(['现货'])
+  const feedingModes = ref<string[]>(['草饲'])
+  const factoryCode = ref<string>('SIF42') // 单选，默认预选以控制加载量
 
   // 所有可选值
   const allDataSources = ref<string[]>([])
@@ -130,9 +130,9 @@ export function useSameFactoryPart() {
         !feedingModes.value.length ||
         !feedingModes.value.every((f) => allFeedingModes.value.includes(f))
       ) {
-        feedingModes.value = [] // 默认不选，显示全部
+        feedingModes.value = ['草饲'] // 默认预选"草饲"，减少初始数据量
       }
-      // 厂号：让用户从级联后的下拉里挑，初始不预选
+      // 厂号：默认预选"SIF42"，减少初始数据量
       if (factoryCode.value && !allFactoryCodes.value.includes(factoryCode.value)) {
         factoryCode.value = ''
       }

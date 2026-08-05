@@ -650,9 +650,10 @@ export function useBeefMarketAnalysis() {
   })
 
   /** 图6：牛肉批发价格走势（叠加进口八件套、价差折线、比值折线）
-   *  左轴（元/公斤）：牛肉批发价格、进口八件套均价 共用
+   *  左轴①（元/公斤）：牛肉批发价格
+   *  左轴②（元/公斤，offset 55）：进口八件套均价（独立轴）
    *  右轴①：批发/八件套比值 折线（锚定右轴，scale:true 不强制从 0 起）
-   *  右轴②（offset 56）：批发-八件套价差 折线（独立轴，scale:true 不强制从 0 起）
+   *  右轴②（offset 50）：批发-八件套价差 折线（独立轴，scale:true 不强制从 0 起）
    */
   const wholesalePriceOption = computed<EChartsCoreOption>(() => {
     const group = CHART_GROUPS[5]
@@ -696,7 +697,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '进口牛肉八件套均价',
         type: 'line',
-        yAxisIndex: 0,
+        yAxisIndex: 1,
         data: imported,
         smooth: true,
         connectNulls: true,
@@ -707,7 +708,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '批发-八件套价差',
         type: 'line',
-        yAxisIndex: 2,
+        yAxisIndex: 3,
         data: diff,
         smooth: true,
         connectNulls: true,
@@ -718,7 +719,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '批发/八件套比值',
         type: 'line',
-        yAxisIndex: 1,
+        yAxisIndex: 2,
         data: ratio,
         smooth: true,
         connectNulls: true,
@@ -736,7 +737,7 @@ export function useBeefMarketAnalysis() {
         textStyle: { fontSize: 11 }
       },
       grid: {
-        left: '3%',
+        left: '5%',
         right: '3%',
         bottom: 60,
         top: 50,
@@ -761,29 +762,41 @@ export function useBeefMarketAnalysis() {
       },
       yAxis: [
         {
+          // 左轴①：牛肉批发价格
           type: 'value',
-          name: '元/公斤',
+          name: '牛肉 元/公斤',
+          position: 'left',
           scale: true,
-          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
+          axisLabel: { formatter: (val: number) => val?.toFixed(0) ?? val }
         },
         {
-          // 比值独立右轴①（锚定右轴，offset 0）
+          // 左轴②：八件套均价（offset向右偏移）
+          type: 'value',
+          name: '八件套 元/公斤',
+          position: 'left',
+          offset: 55,
+          scale: true,
+          splitLine: { show: false },
+          axisLabel: { formatter: (val: number) => val?.toFixed(0) ?? val }
+        },
+        {
+          // 右轴①：比值
           type: 'value',
           name: '比值',
           position: 'right',
           scale: true,
           splitLine: { show: false },
-          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
+          axisLabel: { formatter: (val: number) => val?.toFixed(1) ?? val }
         },
         {
-          // 价差独立右轴②（offset 偏移，scale:true 不强制从 0 起）
+          // 右轴②：价差（offset）
           type: 'value',
           name: '价差 元/公斤',
           position: 'right',
           offset: 50,
           scale: true,
           splitLine: { show: false },
-          axisLabel: { formatter: (val: number) => val?.toFixed(2) ?? val }
+          axisLabel: { formatter: (val: number) => val?.toFixed(0) ?? val }
         }
       ],
       series
@@ -831,7 +844,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '猪肉批发价格',
         type: 'line',
-        yAxisIndex: 0,
+        yAxisIndex: 1,
         data: pork,
         smooth: true,
         connectNulls: true,
@@ -842,7 +855,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '牛肉-猪肉价差',
         type: 'line',
-        yAxisIndex: 2,
+        yAxisIndex: 3,
         data: diff,
         smooth: true,
         connectNulls: true,
@@ -853,7 +866,7 @@ export function useBeefMarketAnalysis() {
       {
         name: '牛肉/猪肉比值',
         type: 'line',
-        yAxisIndex: 1,
+        yAxisIndex: 2,
         data: ratio,
         smooth: true,
         connectNulls: true,
@@ -866,7 +879,7 @@ export function useBeefMarketAnalysis() {
     return {
       title: {
         text: '牛肉 vs 猪肉 批发价格对比',
-        subtext: '左轴：批发价格 (元/公斤)；右轴：牛肉 ÷ 猪肉 比值 / 牛肉-猪肉价差',
+        subtext: '左轴：牛肉批发价 / 猪肉批发价 (元/公斤)；右轴：比值 / 价差',
         left: 'center',
         top: 4,
         textStyle: {
@@ -900,7 +913,7 @@ export function useBeefMarketAnalysis() {
         bottom: 6,
         type: 'scroll'
       },
-      grid: { left: '3%', right: '3%', bottom: 58, top: 76, containLabel: true },
+      grid: { left: '5%', right: '3%', bottom: 58, top: 76, containLabel: true },
       dataZoom: [
         { type: 'inside', start: 0, end: 100 },
         {
@@ -922,27 +935,41 @@ export function useBeefMarketAnalysis() {
       },
       yAxis: [
         {
+          // 左轴①：牛肉批发价格
           type: 'value',
-          name: '元/公斤',
+          name: '牛肉 元/公斤',
+          position: 'left',
           scale: true,
           axisLabel: { formatter: (v: number) => v?.toFixed(0) ?? v }
         },
         {
+          // 左轴②：猪肉批发价格（offset向右偏移）
           type: 'value',
-          name: '比值',
+          name: '猪肉 元/公斤',
+          position: 'left',
+          offset: 55,
           scale: true,
           splitLine: { show: false },
-          axisLabel: { formatter: (v: number) => v?.toFixed(2) ?? v }
+          axisLabel: { formatter: (v: number) => v?.toFixed(0) ?? v }
         },
         {
-          // 价差独立轴：不锚定左轴价格轴，且不强制从 0 起（scale:true 用自身数值范围）
+          // 右轴①：比值
+          type: 'value',
+          name: '比值',
+          position: 'right',
+          scale: true,
+          splitLine: { show: false },
+          axisLabel: { formatter: (v: number) => v?.toFixed(1) ?? v }
+        },
+        {
+          // 右轴②：价差（offset）
           type: 'value',
           name: '价差(元/公斤)',
           scale: true,
           position: 'right',
           offset: 50,
           splitLine: { show: false },
-          axisLabel: { formatter: (v: number) => v?.toFixed(1) ?? v }
+          axisLabel: { formatter: (v: number) => v?.toFixed(0) ?? v }
         }
       ],
       series

@@ -51,7 +51,7 @@ export function filterByDateRange<T extends Record<string, any>>(
  * @param timeKey 时间列的 key 名，默认 'period'
  * @returns 过滤后的 Record（新对象，不修改原对象）
  */
-export function filterRecordByDateRange<T extends Record<string, any[]>>(
+export function filterRecordByDateRange<T extends Record<string, any>>(
   record: T,
   dateStart?: string | null,
   dateEnd?: string | null,
@@ -78,10 +78,10 @@ export function filterRecordByDateRange<T extends Record<string, any[]>>(
   if (validIndices.length === timeArr.length) return record
 
   // 构建过滤后的对象
-  const filtered = {} as Record<string, any[]>
+  const filtered = {} as Record<string, any>
   for (const [key, arr] of Object.entries(record)) {
     if (!Array.isArray(arr)) {
-      ;(filtered as any)[key] = arr
+      filtered[key] = arr
       continue
     }
     filtered[key] = validIndices.map((i) => arr[i])

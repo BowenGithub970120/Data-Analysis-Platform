@@ -37,11 +37,7 @@
       <template v-else>
         <el-tabs v-model="activeTab" class="climate-tabs">
           <!-- ── PDSI Tab ── -->
-          <el-tab-pane
-            v-if="pdsiData && pdsiData.length > 0"
-            label="PDSI 干旱指数"
-            name="pdsi"
-          >
+          <el-tab-pane v-if="pdsiData && pdsiData.length > 0" label="PDSI 干旱指数" name="pdsi">
             <div class="tab-controls">
               <div class="control-group">
                 <span class="control-label">显示模式：</span>
@@ -98,11 +94,7 @@
           </el-tab-pane>
 
           <!-- ── SPEI Tab ── -->
-          <el-tab-pane
-            v-if="speiData && speiData.length > 0"
-            label="SPEI 降水蒸散指数"
-            name="spei"
-          >
+          <el-tab-pane v-if="speiData && speiData.length > 0" label="SPEI 降水蒸散指数" name="spei">
             <div class="tab-controls">
               <div class="control-group">
                 <span class="control-label">牧区：</span>
@@ -151,11 +143,7 @@
           </el-tab-pane>
 
           <!-- ── NDVI Tab ── -->
-          <el-tab-pane
-            v-if="ndviData && ndviData.length > 0"
-            label="牧区植被指数"
-            name="ndvi"
-          >
+          <el-tab-pane v-if="ndviData && ndviData.length > 0" label="牧区植被指数" name="ndvi">
             <div class="tab-controls">
               <div class="control-group">
                 <span class="control-label">指标：</span>
@@ -222,7 +210,11 @@
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { PdsiPoint, SpeiPoint, NdviPoint } from '@/types/cattle-global'
-  import { formatXAxisDate, formatTooltipDate, makeTooltipFormatter } from '@/utils/cattle-global/date-format'
+  import {
+    formatXAxisDate,
+    formatTooltipDate,
+    makeTooltipFormatter
+  } from '@/utils/cattle-global/date-format'
   import { ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'GlobalClimateSection' })
@@ -288,15 +280,28 @@
     for (const state of states) {
       const row: number[] = []
       for (const month of months) {
-        const vals = props.pdsiData!
-          .filter((p) => p.state === state && p.month === month)
+        const vals = props
+          .pdsiData!.filter((p) => p.state === state && p.month === month)
           .map((p) => p.pdsi)
         row.push(vals.length === 0 ? 0 : vals.reduce((a, b) => a + b, 0) / vals.length)
       }
       matrix.push(row)
     }
 
-    const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+    const monthLabels = [
+      '1月',
+      '2月',
+      '3月',
+      '4月',
+      '5月',
+      '6月',
+      '7月',
+      '8月',
+      '9月',
+      '10月',
+      '11月',
+      '12月'
+    ]
 
     return {
       tooltip: {
@@ -310,14 +315,22 @@
           const stateName = states[stateIdx]
           const monthName = monthLabels[monthIdx]
           const severity =
-            value <= -4 ? '极端干旱'
-              : value <= -3 ? '严重干旱'
-                : value <= -2 ? '中度干旱'
-                  : value <= -1 ? '轻微干旱'
-                    : value >= 4 ? '极端湿润'
-                      : value >= 3 ? '严重湿润'
-                        : value >= 2 ? '中度湿润'
-                          : value >= 1 ? '轻微湿润'
+            value <= -4
+              ? '极端干旱'
+              : value <= -3
+                ? '严重干旱'
+                : value <= -2
+                  ? '中度干旱'
+                  : value <= -1
+                    ? '轻微干旱'
+                    : value >= 4
+                      ? '极端湿润'
+                      : value >= 3
+                        ? '严重湿润'
+                        : value >= 2
+                          ? '中度湿润'
+                          : value >= 1
+                            ? '轻微湿润'
                             : '正常'
           return `${stateName} · ${monthName}<br/>PDSI: ${value.toFixed(2)} (${severity})`
         }
@@ -343,7 +356,17 @@
         left: 'center',
         bottom: 0,
         inRange: {
-          color: ['#8b0000', '#d73027', '#fc8d59', '#fee08b', '#ffffbf', '#d9ef8b', '#91cf60', '#1a9850', '#006837']
+          color: [
+            '#8b0000',
+            '#d73027',
+            '#fc8d59',
+            '#fee08b',
+            '#ffffbf',
+            '#d9ef8b',
+            '#91cf60',
+            '#1a9850',
+            '#006837'
+          ]
         },
         text: ['湿润', '干旱'],
         textStyle: { fontSize: 11 }
@@ -369,7 +392,8 @@
 
   const pdsiLineTitle = computed(() => {
     if (pdsiSelectedStates.value.length === 0) return '选择州查看 PDSI 趋势'
-    if (pdsiSelectedStates.value.length <= 3) return `${pdsiSelectedStates.value.join(', ')} PDSI 趋势`
+    if (pdsiSelectedStates.value.length <= 3)
+      return `${pdsiSelectedStates.value.join(', ')} PDSI 趋势`
     return `${pdsiSelectedStates.value.length} 个州 PDSI 趋势对比`
   })
 
@@ -401,7 +425,16 @@
     // 多年度（去重日期 > 24）则启用时间缩放轴
     const isMultiYear = dates.length > 24
 
-    const palette = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+    const palette = [
+      '#ef4444',
+      '#3b82f6',
+      '#10b981',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316'
+    ]
 
     const series = targetStates.map((state, idx) => {
       const dateMap = stateDateMap.get(state)
@@ -423,7 +456,9 @@
     return {
       tooltip: { trigger: 'axis', formatter: makeTooltipFormatter(dates) },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
@@ -509,7 +544,16 @@
       澳大利亚南部: '#dc2626',
       欧洲西部: '#8b5cf6'
     }
-    const DEFAULT_PALETTE = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+    const DEFAULT_PALETTE = [
+      '#3b82f6',
+      '#ef4444',
+      '#10b981',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316'
+    ]
 
     const series = targetRegions.map((region, idx) => {
       const dateMap = regionDateMap.get(region)
@@ -525,7 +569,10 @@
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: color + '20' },
               { offset: 1, color: color + '03' }
@@ -547,13 +594,20 @@
             const val = typeof item.data === 'number' ? item.data.toFixed(2) : '--'
             const severity =
               typeof item.data === 'number'
-                ? item.data <= -2.0 ? '极端干旱'
-                  : item.data <= -1.5 ? '严重干旱'
-                    : item.data <= -1.0 ? '中度干旱'
-                      : item.data <= -0.5 ? '轻微干旱'
-                        : item.data <= 0.5 ? '正常'
-                          : item.data <= 1.0 ? '轻微湿润'
-                            : item.data <= 1.5 ? '中度湿润'
+                ? item.data <= -2.0
+                  ? '极端干旱'
+                  : item.data <= -1.5
+                    ? '严重干旱'
+                    : item.data <= -1.0
+                      ? '中度干旱'
+                      : item.data <= -0.5
+                        ? '轻微干旱'
+                        : item.data <= 0.5
+                          ? '正常'
+                          : item.data <= 1.0
+                            ? '轻微湿润'
+                            : item.data <= 1.5
+                              ? '中度湿润'
                               : '严重湿润'
                 : ''
             html += `<div style="margin-top:2px">${item.marker} ${item.seriesName}：${val} (${severity})</div>`
@@ -562,7 +616,9 @@
         }
       },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
@@ -606,7 +662,10 @@
     { value: 't2m', label: '温度 (T2M)' }
   ] as const
 
-  const NDVI_INDICATOR_CONFIG: Record<NdviIndicatorKey, { label: string; unit: string; color: string }> = {
+  const NDVI_INDICATOR_CONFIG: Record<
+    NdviIndicatorKey,
+    { label: string; unit: string; color: string }
+  > = {
     gwetprof: { label: '土壤湿度', unit: 'm³/m³', color: '#3b82f6' },
     evland: { label: '蒸散', unit: 'mm/day', color: '#10b981' },
     t2m: { label: '2m 温度', unit: '°C', color: '#ef4444' }
@@ -666,7 +725,16 @@
       澳大利亚南部: '#dc2626',
       欧洲西部: '#8b5cf6'
     }
-    const DEFAULT_PALETTE = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+    const DEFAULT_PALETTE = [
+      '#3b82f6',
+      '#ef4444',
+      '#10b981',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ec4899',
+      '#06b6d4',
+      '#f97316'
+    ]
 
     const series = targetRegions.map((region, idx) => {
       const dateMap = regionDateMap.get(region)
@@ -686,7 +754,10 @@
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: color + '20' },
               { offset: 1, color: color + '03' }
@@ -713,7 +784,9 @@
         }
       },
       legend: { type: 'scroll', top: 0, textStyle: { fontSize: 11 } },
-      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',
@@ -804,12 +877,24 @@
         margin-right: 4px;
       }
 
-      &.extreme-drought::before { background: #7f1d1d; }
-      &.severe-drought::before { background: #dc2626; }
-      &.moderate-drought::before { background: #f87171; }
-      &.normal::before { background: #10b981; }
-      &.moderate-wet::before { background: #3b82f6; }
-      &.severe-wet::before { background: #1e3a5f; }
+      &.extreme-drought::before {
+        background: #7f1d1d;
+      }
+      &.severe-drought::before {
+        background: #dc2626;
+      }
+      &.moderate-drought::before {
+        background: #f87171;
+      }
+      &.normal::before {
+        background: #10b981;
+      }
+      &.moderate-wet::before {
+        background: #3b82f6;
+      }
+      &.severe-wet::before {
+        background: #1e3a5f;
+      }
     }
   }
 

@@ -28,8 +28,6 @@
   import type { GlobalAggregatedData } from '@/types/cattle-global'
   // T05: 全球贸易流向 Section
   import ComtradeSection from '../sections/global/ComtradeSection.vue'
-  // 全球气候指数 Section（PDSI / SPEI / NDVI 三合一）
-  import GlobalClimateSection from '../sections/global/GlobalClimateSection.vue'
 
   defineOptions({ name: 'GlobalDashboard' })
 
@@ -74,10 +72,6 @@
     return Object.entries(props.data.countries)
       .filter(([, c]: [string, any]) => c._degraded === true)
       .map(([iso]) => iso)
-  })
-  const degradedClimateSections = computed(() => {
-    const ext = props.data?.extended as any
-    return ext?._degradedClimate ?? []
   })
   const isComtradeDegraded = computed(() => !!(props.data?.extended as any)?._degradedComtrade)
   const isFAODegraded = computed(() => !!(props.data?.extended as any)?._degradedFAO)
@@ -142,23 +136,11 @@
         <MacroSection />
       </template>
 
-      <!-- T05: 牛肉贸易流向 -->
+      <!-- T05: 牛肉贸易流向（UN COMTRADE + FAS GATS 两张桑基图） -->
       <template #section-comtrade="{ open, updateOpen }">
         <ComtradeSection
           :data="data?.extended?.comtradeFlows ?? null"
-          :loading="loading"
-          :error="error"
-          :open="open"
-          @update:open="updateOpen"
-        />
-      </template>
-
-      <!-- 全球气候指数（PDSI / SPEI / NDVI） -->
-      <template #section-climate="{ open, updateOpen }">
-        <GlobalClimateSection
-          :pdsi-data="data?.extended?.pdsi ?? null"
-          :spei-data="data?.extended?.spei ?? null"
-          :ndvi-data="data?.extended?.ndvi ?? null"
+          :fas-data="data?.extended?.fasFlows ?? null"
           :loading="loading"
           :error="error"
           :open="open"

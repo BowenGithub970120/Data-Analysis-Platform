@@ -347,7 +347,10 @@ describe('extractSlaughterProduction', () => {
     expect(result).toHaveLength(1)
     // 800000+700000+1000000+400000+300000 = 3200000
     expect(result[0].slaughter).toBe(3200000)
-    expect(result[0].production).toBe(0)
+    // 头数级代理：无吨级胴体产量表，production 以联邦检疫屠宰头数近似（meta production.unit='头'，
+    // UI 经 slaughterProductionMeta（meta.slaughter，unit='头'）渲染为"头"而非"吨"，与 brazil production:0、
+    // uruguay 吨级派生相区分）
+    expect(result[0].production).toBe(3200000)
   })
 
   it('should extract Uruguay slaughter with production (derived)', () => {
