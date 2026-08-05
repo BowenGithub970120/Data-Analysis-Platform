@@ -62,10 +62,6 @@
   import type { NassCattleInventoryPoint } from '@/types/cattle-global'
   import { formatTooltipDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
-  import { usePeriodZoom } from '../../composables/use-period-zoom'
-
-  // 数据周期 → x 轴 dataZoom 窗口（数据全量，默认窗口 = 周期）
-  const { periodRange } = usePeriodZoom()
 
   /** 美国州名全大写 → 中文映射 */
   const NASS_STATE_CN: Record<string, string> = {
@@ -217,6 +213,8 @@
     const years = totals.map((t) => String(t.year))
     const values = totals.map((t) => t.total / 1e6) // 转为百万头
 
+    const isMultiYear = years.length > 24
+
     return {
       tooltip: {
         trigger: 'axis',
@@ -226,7 +224,9 @@
                   <div>${p.marker} 存栏量: <strong>${p.value?.toFixed(2)} 百万头</strong></div>`
         }
       },
-      grid: { ...ZOOM_GRID },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: years
@@ -239,7 +239,7 @@
           formatter: (val: number) => val.toFixed(1)
         }
       },
-      dataZoom: createDataZoom(years, periodRange.value),
+      ...(isMultiYear ? { dataZoom: createDataZoom(years) } : {}),
       series: [
         {
           name: '存栏总量',
@@ -277,6 +277,8 @@
     }
     const allYears = Array.from(allYearsSet).sort((a, b) => a - b)
     const yearLabels = allYears.map(String)
+
+    const isMultiYear = allYears.length > 24
 
     const series = states.map((s, idx) => {
       const yearMap = new Map(s.yearlyData.map((d) => [d.year, d.value]))
@@ -317,7 +319,9 @@
         type: 'scroll',
         textStyle: { fontSize: 11 }
       },
-      grid: { ...ZOOM_GRID },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: yearLabels
@@ -330,7 +334,7 @@
           formatter: (val: number) => val.toFixed(1)
         }
       },
-      dataZoom: createDataZoom(yearLabels, periodRange.value),
+      ...(isMultiYear ? { dataZoom: createDataZoom(yearLabels) } : {}),
       series
     } as EChartsCoreOption
   })

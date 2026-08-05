@@ -46,12 +46,8 @@
   import type { ErsLivestockOutlookPoint } from '@/types/cattle-global'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
   import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
-  import { usePeriodZoom } from '../../composables/use-period-zoom'
 
   defineOptions({ name: 'ErsLivestockOutlookSection' })
-
-  // 数据周期 → x 轴 dataZoom 窗口（数据全量，默认窗口 = 周期）
-  const { periodRange } = usePeriodZoom()
 
   const props = defineProps<{
     data?: ErsLivestockOutlookPoint[] | null
@@ -137,6 +133,7 @@
     })
 
     const yearLabels = allYears.map(String)
+    const isMultiYear = yearLabels.length > 24
 
     return {
       tooltip: {
@@ -166,7 +163,9 @@
         type: 'scroll',
         textStyle: { fontSize: 11 }
       },
-      grid: { ...ZOOM_GRID },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: 60, right: 20, top: 40, bottom: 60, containLabel: true },
       xAxis: {
         type: 'category',
         data: yearLabels,
@@ -178,7 +177,7 @@
         type: 'value',
         nameTextStyle: { fontSize: 11, color: '#888' }
       },
-      dataZoom: createDataZoom(yearLabels, periodRange.value),
+      ...(isMultiYear ? { dataZoom: createDataZoom(yearLabels) } : {}),
       series
     } as EChartsCoreOption
   })

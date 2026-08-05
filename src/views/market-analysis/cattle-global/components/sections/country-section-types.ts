@@ -14,6 +14,6 @@ import type { CountryAggregatedData, CountryId, SubTabName } from '@/types/cattl
 export interface CountrySectionProps {
   countryId: CountryId
   data: CountryAggregatedData
-  subTab: SubTabName
+  subTab?: SubTabName
   loading?: boolean
 }

@@ -59,15 +59,6 @@ export const ZOOM_GRID = { top: 40, right: 20, bottom: 80, left: 50, containLabe
 /** 迷你图 Grid 配置 */
 export const MINI_GRID = { top: 10, right: 10, bottom: 10, left: 10 } as const
 
-/**
- * 数据周期范围（与 cattle-global 顶部"数据周期"控件一致）。
- * start / end 为日期字符串，格式可为 YYYY / YYYY-MM / YYYY-QN / YYYY-MM-DD。
- */
-export interface PeriodRange {
-  start: string
-  end: string
-}
-
 /** 低饱和度多系列调色板 */
 export const PALETTE = [
   '#5B8FF9',
@@ -143,89 +134,8 @@ export function injectEmphasis(series: any[] | undefined): any[] {
   })
 }
 
-/**
- * 计算数据周期范围在 x 轴上的 dataZoom 百分比窗口。
- *
- * 语义：数据**全量**显示，dataZoom 默认窗口被限制到周期范围（用户可拖动查看窗口外数据）。
- * 使用 parseDateValue 解析日期，兼容 YYYY / YYYY-MM / YYYY-QN / YYYY-MM-DD（禁止 new Date('2020-Q1') 会返回 NaN）。
- *
- * 映射规则：
- * - startIdx = 第一个 >= range.start 的日期索引
- * - endIdx   = 最后一个 <= range.end 的日期索引
- * - start = round(startIdx/(len-1)*100)，end = round(endIdx/(len-1)*100)，clamp 到 [0,100] 且 start<=end
- *
- * 回退条件（返回 null，由调用方走"最近10年"默认窗口）：
- * - range 为空 / 缺 start 或 end
- * - dates 为空或全部无法解析
- * - 周期与数据无交集（找不到任何落在窗口内的点，含 startIdx > endIdx）
- *
- * @param dates - x 轴全量日期数组（已按时间升序）
- * @param range - 可选的数据周期范围；不传或为 null 时返回 null
- * @returns 百分比窗口 { start, end }；无交集/输入无效时返回 null
- */
-export function computePeriodZoomPercent(
-  dates: string[],
-  range?: PeriodRange | null
-): { start: number; end: number } | null {
-  if (!range || !range.start || !range.end || dates.length === 0) return null
-
-  const rangeStart = parseDateValue(range.start)
-  const rangeEnd = parseDateValue(range.end)
-  if (!rangeStart || !rangeEnd || rangeStart.getTime() > rangeEnd.getTime()) return null
-
-  // 解析全量日期（兼容各种格式），过滤无法解析的项
-  const entries: Array<{ time: number; idx: number }> = []
-  dates.forEach((d, idx) => {
-    const parsed = parseDateValue(d)
-    if (parsed && !isNaN(parsed.getTime())) {
-      entries.push({ time: parsed.getTime(), idx })
-    }
-  })
-  if (entries.length === 0) return null
-
-  const startTime = rangeStart.getTime()
-  const endTime = rangeEnd.getTime()
-
-  // 最小索引 = 第一个 >= start 的日期；最大索引 = 最后一个 <= end 的日期
-  let startIdx: number | null = null
-  let endIdx: number | null = null
-  for (const e of entries) {
-    if (e.time >= startTime && (startIdx === null || e.idx < startIdx)) startIdx = e.idx
-    if (e.time <= endTime && (endIdx === null || e.idx > endIdx)) endIdx = e.idx
-  }
-  if (startIdx === null || endIdx === null || startIdx > endIdx) return null
-
-  // 单点数据：整窗显示（避免除零）
-  if (dates.length <= 1) return { start: 0, end: 100 }
-
-  let start = Math.round((startIdx / (dates.length - 1)) * 100)
-  let end = Math.round((endIdx / (dates.length - 1)) * 100)
-  start = Math.max(0, Math.min(100, start))
-  end = Math.max(0, Math.min(100, end))
-  if (start > end) start = end
-
-  return { start, end }
-}
-
-/**
- * 根据数据日期范围创建 dataZoom 配置。
- *
- * @param dates - x 轴全量日期数组
- * @param range - 可选的数据周期范围；有 range 且与数据有交集时用周期窗口，
- *                不传或周期与数据无交集时回退默认"最近10年"窗口（向后兼容，行为不变）。
- */
-export function createDataZoom(
-  dates: string[],
-  range?: PeriodRange | null
-): Array<Record<string, unknown>> {
-  const period = computePeriodZoomPercent(dates, range)
-  if (period) {
-    return [
-      { type: 'slider', start: period.start, end: period.end, bottom: 30, height: 16 },
-      { type: 'inside', start: period.start, end: period.end }
-    ]
-  }
-  // ── 回退：最近 10 年窗口（保持原有行为不变）──
+/** 根据数据日期范围创建近 10 年的 dataZoom 配置 */
+export function createDataZoom(dates: string[]): Array<Record<string, unknown>> {
   if (dates.length === 0) {
     return [
       { type: 'slider', start: 0, end: 100, bottom: 30, height: 16 },

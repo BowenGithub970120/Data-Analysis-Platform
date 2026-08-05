@@ -14,14 +14,7 @@
  */
 
 import type { CountryId, CountryAggregatedData, PriceSeries } from '@/types/cattle-global'
-import {
-  fetchCountryTables,
-  fetchCrossSourceData,
-  fetchAllPages,
-  COUNTRY_META_MAP
-} from './fetcher'
-import { rowsToRecords } from './helpers'
-import { applyCleaning } from './data-cleaner'
+import { fetchCountryTables, fetchCrossSourceData, COUNTRY_META_MAP } from './fetcher'
 import { filterByDateRange } from './date-filter'
 import {
   extractKpis,
@@ -176,25 +169,6 @@ export async function aggregateCountryData(
 
   // 合并所有数据
   const allTables = { ...countryResult.data, ...crossResult.data }
-
-  // ── P2: USA nass_cattle_on_feed 全量覆盖（仅 usa，其他 11 国路径零改动）──
-  // nass_cattle_on_feed 表仅含 year 列（无 date/period_norm/month 列），后端 query_table
-  // 会把 dateRange 映射为年份过滤（_base_repositories.py 的 year 回退分支），导致该图数据
-  // 随全局"数据周期"被过滤，与"数据全量显示 + 周期控轴"语义冲突。
-  // 此处仅对 usa 额外全量拉取（不带 dateRange）并覆盖 allTables 中对应 key；
-  // 失败或返回空时静默保留原（被过滤的）数据，不抛错影响整个 dashboard。
-  if (countryId === 'usa') {
-    try {
-      const full = await fetchAllPages('usa', 'nass_cattle_on_feed', 4, undefined, 50000)
-      const records = rowsToRecords(full.columns, full.rows)
-      const cleaned = applyCleaning('usa', 'nass_cattle_on_feed', records)
-      if (cleaned.length > 0) {
-        allTables['nass_cattle_on_feed'] = cleaned
-      }
-    } catch {
-      // 静默保留原数据
-    }
-  }
 
   // 合并告警：截断告警 + 跨源失败
   const warnings: string[] = [...countryResult.warnings, ...crossResult.errors]
@@ -410,6 +384,10 @@ export async function aggregateCountryData(
         dateEnd,
         'date'
       ),
+      // 饲料原料生产者价格 / 价格指数：按数据周期过滤每条 series 的内部 data（date 字段）
+      // 注：PriceSeries 结构为 { name, data: {date,value}[], ... }，需过滤 data 数组本身，
+      //     不能直接对 series 数组调用 filterByDateRange（series 无顶层 date 字段，会静默无效）。
+      // europe 分支保持原样（EU 专属 Agridata 数据源，非本期范围）。
       foragePriceUsd:
         countryId === 'europe'
           ? filterByDateRange(
@@ -418,8 +396,14 @@ export async function aggregateCountryData(
               dateEnd,
               'date'
             )
-          : extractForagePriceUsd(countryId, allTables),
-      foragePricePpi: extractForagePricePpi(countryId, allTables),
+          : extractForagePriceUsd(countryId, allTables).map((s) => ({
+              ...s,
+              data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+            })),
+      foragePricePpi: extractForagePricePpi(countryId, allTables).map((s) => ({
+        ...s,
+        data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+      })),
       usaPdsi: filterByDateRange(extractUsaPdsi(countryId, allTables), dateStart, dateEnd, 'date'),
       // Agridata EU 数据（仅 europe 有值，其他国家为 []）
       agridataLivePrices:
