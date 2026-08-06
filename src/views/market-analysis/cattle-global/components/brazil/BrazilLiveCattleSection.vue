@@ -378,10 +378,11 @@
   const b3SelectedMonth = ref<string>('')
   const cepeaUnit = ref<'BRL' | 'USD' | 'both'>('BRL')
 
+  // 月份下拉：仅标准月份合约（monthNum>0），排除 BGIc1/c2 等连续合约（无月份语义）
   const b3MonthOptions = computed(() => {
     const d = props.data
     if (!d || !d.b3ContinuousByMonth?.length) return []
-    return d.b3ContinuousByMonth
+    return d.b3ContinuousByMonth.filter((m) => m.monthNum > 0)
   })
 
   const b3SelectedContinuous = computed(() => {
@@ -390,6 +391,7 @@
     if (b3SelectedMonth.value) {
       return d.b3ContinuousByMonth.find((m) => m.monthCode === b3SelectedMonth.value) || null
     }
+    // 默认显示主力连续合约（BGIc1，自动换月）；若无则取第一个标准月份
     return d.b3ContinuousByMonth[0] || null
   })
 
@@ -787,10 +789,12 @@
   defineExpose({
     initB3DefaultMonth(data: BrazilAggregatedData | null) {
       if (!data) return
-      if (data.b3ContinuousByMonth?.length > 0) {
-        let best = data.b3ContinuousByMonth[0]
+      // 仅标准月份合约参与默认月份选择（排除 BGIc1/c2 连续合约）
+      const months = data.b3ContinuousByMonth?.filter((m) => m.monthNum > 0) ?? []
+      if (months.length > 0) {
+        let best = months[0]
         let bestVol = best.volume.reduce((sum: number, p: any) => sum + p.value, 0)
-        for (const m of data.b3ContinuousByMonth) {
+        for (const m of months) {
           const vol = m.volume.reduce((sum: number, p: any) => sum + p.value, 0)
           if (vol > bestVol) {
             bestVol = vol
