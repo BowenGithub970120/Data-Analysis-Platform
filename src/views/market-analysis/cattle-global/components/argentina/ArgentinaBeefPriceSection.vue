@@ -7,29 +7,19 @@
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
     <ChartTableCard
-      v-if="faoPriceUsdOption"
+      v-if="faoPriceOption"
       title="牛肉生产者价格"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '-',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      :option="faoPriceUsdOption"
+      :meta="faoPriceMeta"
+      :option="faoPriceOption"
       height="360px"
-    />
-    <ChartTableCard
-      v-if="faoPricePpiOption"
-      title="牛肉生产者价格指数 (PPI)"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '生产者价格指数 (2014-2016=100)',
-        updateFrequency: '每日（交易日），滞后1天'
-      }"
-      :option="faoPricePpiOption"
-      height="360px"
-    />
+    >
+      <template #title-extra>
+        <el-radio-group v-model="faoMode" size="small">
+          <el-radio-button value="usd">美元/吨</el-radio-button>
+          <el-radio-button value="ppi">PPI 指数</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
     <ChartTableCard
       v-if="b6Option"
       title="表观消费量 + 人均消费"
@@ -163,7 +153,9 @@
     { immediate: true }
   )
 
-  // A1: FAO USD价格
+  // A1/A2: FAO USD价格 + PPI（el-radio-button 切换）
+  const faoMode = ref<'usd' | 'ppi'>('usd')
+
   const faoPriceUsdOption = computed(() => {
     if (!props.data?.faoPriceUsd.length) return null
     return buildMultiLineChart(props.data.faoPriceUsd, '', {
@@ -173,7 +165,6 @@
     })
   })
 
-  // A2: FAO PPI
   const faoPricePpiOption = computed(() => {
     if (!props.data?.faoPricePpi.length) return null
     return buildMultiLineChart(props.data.faoPricePpi, '', {
@@ -182,6 +173,21 @@
       unit: '指数'
     })
   })
+
+  const faoPriceOption = computed(() =>
+    faoMode.value === 'usd' ? faoPriceUsdOption.value : faoPricePpiOption.value
+  )
+
+  const faoPriceMeta = computed(() =>
+    faoMode.value === 'usd'
+      ? { frequency: '年度', source: 'FAO', unit: '美元/吨', updateFrequency: '每月15号左右' }
+      : {
+          frequency: '年度',
+          source: 'FAO',
+          unit: '指数 (2014-2016=100)',
+          updateFrequency: '每月15号左右'
+        }
+  )
 
   // B6: 消费量+人均
   const b6Option = computed(() => {
@@ -330,8 +336,7 @@
 
   const chartCount = computed(() => {
     let n = 0
-    if (faoPriceUsdOption.value) n++
-    if (faoPricePpiOption.value) n++
+    if (faoPriceOption.value) n++
     if (b6Option.value) n++
     if (retailPriceOption.value) n++
     if (perCapitaMAOption.value) n++

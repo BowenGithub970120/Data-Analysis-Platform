@@ -11,33 +11,21 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- A1：FAO 牛肉生产者价格 / PPI（radio 切换） -->
-    <div v-if="faoPriceOption" style="margin-bottom: 12px">
-      <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 4px">
-        <span style="font-size: 13px; font-weight: 500">牛肉生产者价格</span>
-        <label
-          v-for="m in faoModes"
-          :key="m.key"
-          style="
-            display: flex;
-            gap: 3px;
-            align-items: center;
-            font-size: 12px;
-            color: var(--color-text-secondary);
-            cursor: pointer;
-          "
-        >
-          <input
-            v-model="faoMode"
-            type="radio"
-            :value="m.key"
-            style="accent-color: var(--color-text-info); cursor: pointer"
-          />
-          {{ m.label }}
-        </label>
-      </div>
-      <ChartTableCard :meta="faoPriceMeta" :option="faoPriceOption" height="360px" />
-    </div>
+    <!-- A1：FAO 牛肉生产者价格 / PPI（el-radio-button 切换） -->
+    <ChartTableCard
+      v-if="faoPriceOption"
+      title="牛肉生产者价格"
+      :meta="faoPriceMeta"
+      :option="faoPriceOption"
+      height="360px"
+    >
+      <template #title-extra>
+        <el-radio-group v-model="faoMode" size="small">
+          <el-radio-button value="usd">美元/吨</el-radio-button>
+          <el-radio-button value="ppi">PPI 指数</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
     <!-- D5：IPEA 牛肉/活牛价比 -->
     <ChartTableCard
       v-if="beefCattleRatioOption"
@@ -73,10 +61,6 @@
   }>()
 
   const faoMode = ref<'usd' | 'ppi'>('usd')
-  const faoModes = [
-    { key: 'usd' as const, label: '美元/吨' },
-    { key: 'ppi' as const, label: 'PPI 指数' }
-  ]
 
   const faoPriceUsdOption = computed(() => {
     const d = props.data

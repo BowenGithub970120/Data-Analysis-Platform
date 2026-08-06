@@ -5,7 +5,7 @@
   以及玉米/大豆价比趋势。
 
   数据来源：cattle_fao.db / fao_prices（已通过 aggregator 提取为 PriceSeries[]）
-  图表：2-3张（饲料原料价格多折线 + PPI多折线 + 玉米/大豆价比单折线）
+  图表：USD/PPI 合并为单图 radio 切换
 
   用法：
     - 巴西/阿根廷：在专属Dashboard的chain-sections.ts中注册
@@ -13,35 +13,22 @@
 -->
 <template>
   <div v-if="embedded" class="forage-embedded">
-    <!-- 图1：饲料原料生产者价格 (美元/吨) -->
+    <!-- 图1：饲料原料价格 / PPI（el-radio-button 切换） -->
     <ChartTableCard
-      v-if="foragePriceOption"
+      v-if="forageChartOption"
       :title="`${countryLabel}饲料原料生产者价格`"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '美元/吨',
-        updateFrequency: '每年3月（FAOSTAT 年鉴）'
-      }"
-      :option="foragePriceOption"
+      :meta="forageChartMeta"
+      :option="forageChartOption"
       height="360px"
       :hide-interpretation="true"
-    />
-
-    <!-- 图2：饲料原料生产者价格指数 (PPI) -->
-    <ChartTableCard
-      v-if="foragePpiOption"
-      :title="`${countryLabel}饲料原料价格指数 (PPI)`"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '生产者价格指数 (2014-2016=100)',
-        updateFrequency: '每年3月（FAOSTAT 年鉴）'
-      }"
-      :option="foragePpiOption"
-      height="360px"
-      :hide-interpretation="true"
-    />
+    >
+      <template #title-extra>
+        <el-radio-group v-model="forageMode" size="small">
+          <el-radio-button value="usd">美元/吨</el-radio-button>
+          <el-radio-button value="ppi">PPI 指数</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
 
     <!-- 图4（加拿大专属）：玉米/大豆播种面积 -->
     <ChartTableCard
@@ -81,33 +68,21 @@
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
   >
-    <!-- 图1：饲料原料生产者价格 (美元/吨) -->
+    <!-- 图1：饲料原料价格 / PPI（el-radio-button 切换） -->
     <ChartTableCard
-      v-if="foragePriceOption"
+      v-if="forageChartOption"
       :title="`${countryLabel}饲料原料生产者价格`"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '美元/吨',
-        updateFrequency: '每年3月（FAOSTAT 年鉴）'
-      }"
-      :option="foragePriceOption"
+      :meta="forageChartMeta"
+      :option="forageChartOption"
       height="360px"
-    />
-
-    <!-- 图2：饲料原料生产者价格指数 (PPI) -->
-    <ChartTableCard
-      v-if="foragePpiOption"
-      :title="`${countryLabel}饲料原料价格指数 (PPI)`"
-      :meta="{
-        frequency: '年度',
-        source: 'FAO',
-        unit: '生产者价格指数 (2014-2016=100)',
-        updateFrequency: '每年3月（FAOSTAT 年鉴）'
-      }"
-      :option="foragePpiOption"
-      height="360px"
-    />
+    >
+      <template #title-extra>
+        <el-radio-group v-model="forageMode" size="small">
+          <el-radio-button value="usd">美元/吨</el-radio-button>
+          <el-radio-button value="ppi">PPI 指数</el-radio-button>
+        </el-radio-group>
+      </template>
+    </ChartTableCard>
 
     <!-- 图4（加拿大专属）：玉米/大豆播种面积 -->
     <ChartTableCard
@@ -143,7 +118,7 @@
 <script setup lang="ts">
   defineOptions({ name: 'ForageSection' })
 
-  import { computed } from 'vue'
+  import { computed, ref } from 'vue'
   import type { PriceSeries } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
@@ -177,11 +152,9 @@
   }
   const countryLabel = computed(() => COUNTRY_LABELS[props.countryId || ''] || '')
 
+  const forageMode = ref<'usd' | 'ppi'>('usd')
+
   // ── 从 data 中提取已聚合的饲料原料价格 ──
-  // 兼容两种数据结构：
-  //   巴西: data.foragePriceUsd (BrazilAggregatedData)
-  //   阿根廷: data.foragePriceUsd (ArgentinaDashboardData)
-  //   6国通用: data.extended.foragePriceUsd (CountryAggregatedData)
   const foragePriceUsd = computed<PriceSeries[]>(() => {
     if (props.data?.foragePriceUsd) return props.data.foragePriceUsd
     if (props.data?.extended?.foragePriceUsd) return props.data.extended.foragePriceUsd
@@ -193,8 +166,8 @@
     return []
   })
 
-  // ── 图1：饲料原料 美元/吨 ──
-  const foragePriceOption = computed(() => {
+  // ── 图1：饲料原料 USD/吨 ──
+  const foragePriceUsdOption = computed(() => {
     const series = foragePriceUsd.value
     if (!series.length) return null
     return buildMultiLineChart(series, '饲料原料价格', {
@@ -205,7 +178,7 @@
   })
 
   // ── 图2：饲料原料 PPI ──
-  const foragePpiOption = computed(() => {
+  const foragePricePpiOption = computed(() => {
     const series = foragePricePpi.value
     if (!series.length) return null
     return buildMultiLineChart(series, '饲料原料PPI', {
@@ -214,6 +187,26 @@
       unit: '指数'
     })
   })
+
+  const forageChartOption = computed(() =>
+    forageMode.value === 'usd' ? foragePriceUsdOption.value : foragePricePpiOption.value
+  )
+
+  const forageChartMeta = computed(() =>
+    forageMode.value === 'usd'
+      ? {
+          frequency: '年度',
+          source: 'FAO',
+          unit: '美元/吨',
+          updateFrequency: '每年3月（FAOSTAT 年鉴）'
+        }
+      : {
+          frequency: '年度',
+          source: 'FAO',
+          unit: '生产者价格指数 (2014-2016=100)',
+          updateFrequency: '每年3月（FAOSTAT 年鉴）'
+        }
+  )
 
   // ── 图4（加拿大专属）：玉米/大豆播种面积 ──
   const CROP_NAME_MAP: Record<string, string> = {
@@ -226,7 +219,6 @@
     if (props.countryId !== 'canada') return null
     const series = props.data?.extended?.canadaCropAcreage ?? []
     if (!series.length) return null
-    // 转为多折线图（按作物分线，翻译作物名）
     return buildMultiLineChart(
       series.map((s: PriceSeries) => ({ ...s, name: CROP_NAME_MAP[s.name] || s.name })),
       '饲料作物播种面积',
@@ -244,7 +236,6 @@
     if (props.countryId !== 'europe') return null
     const cereals = props.data?.extended?.agridataCereals as PriceSeries[] | undefined
     if (!cereals || !cereals.length) return null
-    // Filter to major member states only for readability
     const filtered = cereals.filter((s) => EU_MAJOR_STATES.includes(s.name))
     if (!filtered.length) return null
     return buildMultiLineChart(filtered, 'EU 谷物价格（主要成员国）', {
@@ -257,8 +248,7 @@
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
-    if (foragePriceOption.value) n++
-    if (foragePpiOption.value) n++
+    if (forageChartOption.value) n++
     if (canadaCropAcreageOption.value) n++
     if (euCerealOption.value) n++
     return n
