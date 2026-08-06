@@ -553,7 +553,8 @@ export function buildFuturesMatrixHeatmap(
   const labels = active.map((a) => a.label)
   const n = active.length
 
-  // 对角线：价格；下三角：近月(行 i) − 远月(列 j)；上三角：占位
+  // 对角线：价格；下三角：近月(列 j) − 远月(行 i) 价差；上三角：占位
+  // labels 近→远排列 + yAxis inverse（顶部=最近月）：下三角区域 x<j<y=i，列比行更近
   const diagData: [number, number, number][] = []
   const spreadData: [number, number, number][] = []
   const emptyData: [number, number, number][] = []
@@ -562,8 +563,8 @@ export function buildFuturesMatrixHeatmap(
     for (let j = 0; j < n; j++) {
       if (i === j) continue
       if (i > j) {
-        // 行近月、列远月（y=i 在下方更近月）：近月 − 远月
-        spreadData.push([j, i, active[i].close - active[j].close])
+        // 列 j 更近月、行 i 更远月：近月价 − 远月价
+        spreadData.push([j, i, active[j].close - active[i].close])
       } else {
         emptyData.push([j, i, 0])
       }
@@ -584,7 +585,8 @@ export function buildFuturesMatrixHeatmap(
         if (x === y) {
           return `<strong>${rowLabel} 合约</strong><br/>当日价格: <strong>${v.toFixed(2)} ${unit}</strong>`
         }
-        const kind = y > x ? `${rowLabel} − ${colLabel}` : `${colLabel} − ${rowLabel}`
+        // 下三角：y > x 即列近月、行远月 → 价差 = 近月 − 远月
+        const kind = y > x ? `${colLabel} − ${rowLabel}` : `${rowLabel} − ${colLabel}`
         const direction = y > x ? '近月 − 远月' : '远月 − 近月'
         const spread = y > x ? v : -v
         return `<strong>${direction}（${kind}）</strong><br/>价差: <strong>${spread.toFixed(2)} ${unit}</strong>`
