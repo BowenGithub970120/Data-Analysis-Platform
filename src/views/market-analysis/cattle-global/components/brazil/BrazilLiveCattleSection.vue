@@ -50,55 +50,41 @@
       </template>
     </ChartTableCard>
     <!-- D6：B3 活牛期货 -->
-    <template v-if="b3ChartMode === 'kline'">
-      <ChartTableCard
-        v-if="chart8Option"
-        :title="chart8Title"
-        :option="chart8Option"
-        :meta="{
-          frequency: '日度',
-          source: 'B3',
-          unit: 'BRL/arroba',
-          updateFrequency: '每日（交易日），滞后1天'
-        }"
-        height="420px"
-      >
-        <template #title-extra>
-          <el-radio-group v-model="b3ChartMode" size="small">
-            <el-radio-button value="kline">K线</el-radio-button>
-            <el-radio-button value="matrix">价差矩阵</el-radio-button>
-          </el-radio-group>
-          <el-button
-            size="small"
-            link
-            type="primary"
-            style="margin-left: 8px"
-            @click="openSpreadDialog"
-          >
-            价差分析
-          </el-button>
-        </template>
-        <template v-if="b3MonthOptions.length" #actions>
-          <el-select
-            v-model="b3SelectedMonth"
-            size="small"
-            placeholder="选择月份"
-            style="width: 110px"
-            clearable
-          >
-            <el-option
-              v-for="m in b3MonthOptions"
-              :key="m.monthCode"
-              :label="m.label"
-              :value="m.monthCode"
-            />
-          </el-select>
-        </template>
-      </ChartTableCard>
-    </template>
+    <ChartTableCard
+      v-if="chart8Option"
+      :title="chart8Title"
+      :option="chart8Option"
+      :meta="{
+        frequency: '日度',
+        source: 'B3',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
+      height="420px"
+    >
+      <template #title-extra>
+        <el-button size="small" link type="primary" @click="openSpreadDialog"> 价差分析 </el-button>
+      </template>
+      <template v-if="b3MonthOptions.length" #actions>
+        <el-select
+          v-model="b3SelectedMonth"
+          size="small"
+          placeholder="选择月份"
+          style="width: 110px"
+          clearable
+        >
+          <el-option
+            v-for="m in b3MonthOptions"
+            :key="m.monthCode"
+            :label="m.label"
+            :value="m.monthCode"
+          />
+        </el-select>
+      </template>
+    </ChartTableCard>
     <!-- D6 matrix：价差矩阵热力图（对角线=当日价格，下三角=近月−远月价差；点击格子弹出价差走势） -->
     <div
-      v-else-if="matrixOption"
+      v-if="matrixOption"
       class="brazil-live__matrix-card"
       style="
         padding: 1rem 1.25rem;
@@ -115,28 +101,22 @@
         "
       >
         <div style="display: flex; gap: 12px; align-items: center">
-          <span style="font-size: 14px; font-weight: 500">活牛期货 — 价差矩阵</span>
-          <el-radio-group v-model="b3ChartMode" size="small">
-            <el-radio-button value="kline">K线</el-radio-button>
-            <el-radio-button value="matrix">价差矩阵</el-radio-button>
-          </el-radio-group>
-        </div>
-        <div style="display: flex; gap: 12px; align-items: center">
+          <span style="font-size: 14px; font-weight: 500">价差矩阵</span>
           <el-button size="small" link type="primary" @click="openSpreadDialog">
             价差分析
           </el-button>
-          <el-select
-            v-if="b3MatrixDates.length"
-            v-model="b3MatrixDate"
-            size="small"
-            placeholder="选择日期"
-            style="width: 140px"
-          >
-            <el-option v-for="d in b3MatrixDates" :key="d" :label="d" :value="d" />
-          </el-select>
         </div>
+        <el-select
+          v-if="b3MatrixDates.length"
+          v-model="b3MatrixDate"
+          size="small"
+          placeholder="选择日期"
+          style="width: 140px"
+        >
+          <el-option v-for="d in b3MatrixDates" :key="d" :label="d" :value="d" />
+        </el-select>
       </div>
-      <div ref="matrixChartRef" class="brazil-live__matrix-chart" style="height: 460px"></div>
+      <div ref="matrixChartRef" class="brazil-live__matrix-chart" style="height: 380px"></div>
       <p style="margin: 8px 0 0; font-size: 12px; color: var(--color-text-tertiary)">
         对角线 = 各月合约当日价格；下三角 = 近月 − 远月价差（红=近月升水，绿=近月贴水）。
         点击价差格子可查看该两月合约价差历史走势。
@@ -398,8 +378,6 @@
 
   const b3SelectedMonth = ref<string>('')
   const cepeaUnit = ref<'BRL' | 'USD' | 'both'>('BRL')
-  // D6 图表模式：K线 / 价差矩阵
-  const b3ChartMode = ref<'kline' | 'matrix'>('kline')
 
   const b3MonthOptions = computed(() => {
     const d = props.data
@@ -672,9 +650,9 @@
   })
   // 矩阵默认取最新交易日
   watch(
-    [b3MatrixDates, b3ChartMode],
+    b3MatrixDates,
     () => {
-      if (b3ChartMode.value === 'matrix' && !b3MatrixDate.value && b3MatrixDates.value.length) {
+      if (!b3MatrixDate.value && b3MatrixDates.value.length) {
         b3MatrixDate.value = b3MatrixDates.value[0]
       }
     },
@@ -692,9 +670,9 @@
   const matrixChartRef = ref<HTMLDivElement | null>(null)
   let matrixChartInstance: echarts.ECharts | null = null
   watch(
-    [b3ChartMode, matrixOption, b3MatrixDate],
+    [matrixOption, b3MatrixDate],
     async () => {
-      if (b3ChartMode.value !== 'matrix' || !matrixOption.value) return
+      if (!matrixOption.value) return
       await nextTick()
       if (!matrixChartRef.value) return
       if (!matrixChartInstance) {
