@@ -19,6 +19,11 @@ from backend.utils.db_path import get_db_path
 
 _DEFAULT_DB_PATH = get_db_path("beef_cattle_articles.db")
 
+# ── 照片库文章过滤（标题前缀，列表/统计/筛选统一排除）──────────
+# 爬虫会从部分源（如 FEGASACRUZ / Publiagro 玻利维亚）抓取"📷照片库|..."类图集文章，
+# 这类内容不属于正常行情文章，一律不出现在列表/统计/筛选中。
+_PHOTO_GALLERY_LIKE = "📷照片库%"
+
 
 class BeefService:
     """牛肉爬虫模块数据库服务，统一管理 beef_cattle_articles.db 的所有读写操作。"""
@@ -66,8 +71,8 @@ class BeefService:
         sort_by = sort_by if sort_by in allowed_sort else "publish_time"
         order = order if order in allowed_order else "desc"
 
-        conditions = ["is_junk = 0"]
-        params = []
+        conditions = ["is_junk = 0", "title NOT LIKE ?"]
+        params = [_PHOTO_GALLERY_LIKE]
 
         if keyword:
             fts_query = self._build_fts_query(keyword)
@@ -133,7 +138,9 @@ class BeefService:
     def get_all_sources(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
+                "SELECT source FROM articles WHERE source != '' AND is_junk = 0 AND title NOT LIKE ? "
+                "GROUP BY source ORDER BY COUNT(*) DESC",
+                (_PHOTO_GALLERY_LIKE,),
             ).fetchall()
         return [r["source"] for r in rows]
 
@@ -142,19 +149,25 @@ class BeefService:
             sources = [
                 r["source"]
                 for r in conn.execute(
-                    "SELECT source FROM articles WHERE source != '' AND is_junk = 0 GROUP BY source ORDER BY COUNT(*) DESC"
+                    "SELECT source FROM articles WHERE source != '' AND is_junk = 0 AND title NOT LIKE ? "
+                    "GROUP BY source ORDER BY COUNT(*) DESC",
+                    (_PHOTO_GALLERY_LIKE,),
                 ).fetchall()
             ]
             categories = [
                 r["category"]
                 for r in conn.execute(
-                    "SELECT DISTINCT category FROM articles WHERE category != '' AND is_junk = 0 ORDER BY category"
+                    "SELECT DISTINCT category FROM articles WHERE category != '' AND is_junk = 0 AND title NOT LIKE ? "
+                    "ORDER BY category",
+                    (_PHOTO_GALLERY_LIKE,),
                 ).fetchall()
             ]
             product_types = [
                 r["product_type"]
                 for r in conn.execute(
-                    "SELECT DISTINCT product_type FROM articles WHERE product_type != '' AND is_junk = 0 ORDER BY product_type"
+                    "SELECT DISTINCT product_type FROM articles WHERE product_type != '' AND is_junk = 0 AND title NOT LIKE ? "
+                    "ORDER BY product_type",
+                    (_PHOTO_GALLERY_LIKE,),
                 ).fetchall()
             ]
         return {"source": sources, "category": categories, "product_type": product_types}
@@ -167,16 +180,23 @@ class BeefService:
 
         with contextlib.closing(self._get_conn()) as conn:
             c = conn.cursor()
-            total = c.execute("SELECT COUNT(*) AS cnt FROM articles WHERE is_junk = 0").fetchone()["cnt"]
+            total = c.execute(
+                "SELECT COUNT(*) AS cnt FROM articles WHERE is_junk = 0 AND title NOT LIKE ?", (_PHOTO_GALLERY_LIKE,)
+            ).fetchone()["cnt"]
             today = datetime.now().strftime("%Y-%m-%d")
             today_new = c.execute(
-                "SELECT COUNT(*) AS cnt FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)
+                "SELECT COUNT(*) AS cnt FROM articles WHERE crawl_time LIKE ? AND is_junk = 0 AND title NOT LIKE ?",
+                (f"{today}%", _PHOTO_GALLERY_LIKE),
             ).fetchone()["cnt"]
             sources_rows = c.execute(
-                "SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC"
+                "SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 AND title NOT LIKE ? "
+                "GROUP BY source ORDER BY cnt DESC",
+                (_PHOTO_GALLERY_LIKE,),
             ).fetchall()
             categories_rows = c.execute(
-                "SELECT category, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY category ORDER BY cnt DESC"
+                "SELECT category, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 AND title NOT LIKE ? "
+                "GROUP BY category ORDER BY cnt DESC",
+                (_PHOTO_GALLERY_LIKE,),
             ).fetchall()
             last_crawl_row = c.execute("SELECT crawl_time FROM articles ORDER BY crawl_time DESC LIMIT 1").fetchone()
 
@@ -234,14 +254,18 @@ class BeefService:
     def get_categories(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT DISTINCT category AS name FROM articles WHERE category != '' AND is_junk = 0 ORDER BY category"
+                "SELECT DISTINCT category AS name FROM articles WHERE category != '' AND is_junk = 0 AND title NOT LIKE ? "
+                "ORDER BY category",
+                (_PHOTO_GALLERY_LIKE,),
             ).fetchall()
         return [{"id": str(i), "name": r["name"]} for i, r in enumerate(rows)]
 
     def get_tags(self) -> list:
         with contextlib.closing(self._get_conn()) as conn:
             rows = conn.execute(
-                "SELECT DISTINCT source AS name FROM articles WHERE source != '' AND is_junk = 0 ORDER BY source"
+                "SELECT DISTINCT source AS name FROM articles WHERE source != '' AND is_junk = 0 AND title NOT LIKE ? "
+                "ORDER BY source",
+                (_PHOTO_GALLERY_LIKE,),
             ).fetchall()
         return [{"id": str(i), "name": r["name"]} for i, r in enumerate(rows)]
 

@@ -6,7 +6,7 @@ $macro-card-gap: 16px;
 // ── macro-analysis 页面容器 ──
 .macro-analysis-page {
   min-height: 100vh;
-  padding: 0;
+  padding: 16px;
   background: var(--bg-secondary, #f5f7fa);
 
   .macro-page-header {

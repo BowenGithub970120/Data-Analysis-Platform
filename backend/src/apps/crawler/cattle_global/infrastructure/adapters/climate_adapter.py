@@ -270,9 +270,9 @@ CLIMATE_INDICES: list[dict[str, Any]] = [
     {
         "key": "nino34_bom",
         "table": "nino34_bom",
-        "desc": "Niño-3.4 SST Anomaly (NOAA PSL, monthly; BOM URL 404, fallback to NOAA)",
-        "url": "https://psl.noaa.gov/data/correlation/nina34.data",
-        "parser": "columnar_txt",
+        "desc": "Niño-3.4 SST Anomaly (NOAA CPC ERSSTv5, 1991-2020 baseline — same baseline as ONI; BOM URL 404, fallback to CPC monthly, matches BOM ±0.8C El Nino threshold)",
+        "url": "https://www.cpc.ncep.noaa.gov/data/indices/ersst5.nino.mth.91-20.ascii",
+        "parser": "ersst5_nino",
     },
     # ── 全球温度 ──
     {
@@ -526,6 +526,8 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                         rows = _parse_gistemp_csv(text, key)
                     elif parser == "daily_soi":
                         rows = _parse_daily_soi(text, key)
+                    elif parser == "ersst5_nino":
+                        rows = _parse_ersst5_nino(text)
                     else:
                         rows = _parse_columnar_txt(
                             text,
@@ -667,11 +669,12 @@ def _is_wide_data_line(parts: list[str]) -> bool:
     """检测 NOAA *宽格式* 月度数据行。
 
     宽格式行形如 ``<4位年份> <1月> <2月> ... <12月>``，即 4 位年份后紧跟
-    至少 12 个数值。表头行 (如 "Year Jan Feb ...")、年份范围行 (如
+    至少 1 个数值（允许当前年份不足 12 个月，如 ao_aao/nao 的 2026 行仅有
+    1-7 月）。表头行 (如 "Year Jan Feb ...")、年份范围行 (如
     "1948 2026")、长格式行 (如 "1950 1 23.5 ...") 均不满足此条件，因此
     不会被误判。
     """
-    if len(parts) < 13:
+    if len(parts) < 2:
         return False
     if not re.fullmatch(r"\d{4}", parts[0]):
         return False
@@ -711,7 +714,8 @@ def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
         if not _is_wide_data_line(parts):
             continue
         year = int(parts[0])
-        for month in range(1, 13):
+        # 允许当前年份不足 12 个月（如 ao_aao/nao 的 2026 行仅 1-7 月）
+        for month in range(1, min(13, len(parts))):
             try:
                 value = float(parts[month])
             except (ValueError, IndexError):
@@ -747,7 +751,8 @@ def _parse_wide_txt_first_block(text: str, value_col: str) -> list[dict[str, Any
         if is_data:
             seen_data = True
             year = int(parts[0])
-            for month in range(1, 13):
+            # 允许当前年份不足 12 个月
+            for month in range(1, min(13, len(parts))):
                 try:
                     value = float(parts[month])
                 except (ValueError, IndexError):
@@ -826,6 +831,58 @@ def _parse_nino_sst(text: str) -> list[dict[str, Any]]:
                 "nino4_anom": nino4_anom,
             }
         )
+    return rows
+
+
+def _parse_ersst5_nino(text: str) -> list[dict[str, Any]]:
+    """解析 NOAA CPC ERSSTv5 Niño 指数月频文件 (ersst5.nino.mth.91-20.ascii)。
+
+    修复 nino34_bom 数据口径 bug：原 URL (NOAA PSL nina34.data) 返回的是
+    **绝对 SST**（24~29°C），而表/前端语义为 Niño-3.4 SST **距平**，导致 BOM
+    相位判定 (>= +0.8) 恒为 El Niño。本解析器取 NINO3.4 列的 ANOM 值。
+
+    ERSSTv5、1991-2020 基线 —— 与 ONI 完全同源同基线，数值与 BOM 官方
+    Niño-3.4 距平（同样 1991-2020 基线）高度一致，可直接用于 BOM 判定
+    （El Niño 阈值 >= +0.8°C）。
+
+    文件格式（空格分隔，每行一条月观测，表头为注释行）::
+
+        YR MON  NINO1+2  ANOM   NINO3    ANOM   NINO4    ANOM NINO3.4    ANOM
+        1950   1   23.01   -1.55   23.56   -2.10   26.94   -1.38   24.55   -1.99
+
+    NINO3.4 的 ANOM 位于第 10 列（索引 9）。
+
+    Args:
+        text: ersst5.nino.mth.91-20.ascii 原始文本。
+
+    Returns:
+        解析后的行列表，每行 {year, month, value}（value 为 NINO3.4 ANOM）。
+    """
+    rows: list[dict[str, Any]] = []
+    for line in text.split("\n"):
+        parts = line.split()
+        # 数据行固定 10 列：YR MON NINO1+2 ANOM NINO3 ANOM NINO4 ANOM NINO3.4 ANOM
+        if len(parts) < 10:
+            continue
+        # 跳过表头/注释行（首列非 4 位年份）
+        if not re.fullmatch(r"\d{4}", parts[0]):
+            continue
+        year = int(parts[0])
+        if year < 1800 or year > 2100:
+            continue
+        month_str = parts[1]
+        if not re.fullmatch(r"\d{1,2}", month_str):
+            continue
+        month = int(month_str)
+        if not (1 <= month <= 12):
+            continue
+        try:
+            nino34_anom = float(parts[9])
+        except (ValueError, IndexError):
+            continue
+        if _is_placeholder(nino34_anom):
+            continue
+        rows.append({"year": year, "month": month, "value": nino34_anom})
     return rows
 
 

@@ -1,32 +1,5 @@
 <template>
   <div class="beef-market-tab">
-    <!-- 顶部操作栏 -->
-    <div class="beef-toolbar">
-      <span class="beef-toolbar-title">海外市场分析</span>
-      <ElDropdown trigger="click" @command="handleExport">
-        <AuthButton
-          type="primary"
-          size="small"
-          action="export"
-          :disabled="!analysis.exportReady.value"
-        >
-          <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon class="el-icon--right"
-            ><ArrowDown
-          /></ElIcon>
-        </AuthButton>
-        <template #dropdown>
-          <ElDropdownMenu>
-            <ElDropdownItem command="image"
-              ><i class="ri:image-line" style="margin-right: 6px" />导出图片</ElDropdownItem
-            >
-            <ElDropdownItem command="pdf"
-              ><i class="ri:file-pdf-2-line" style="margin-right: 6px" />导出PDF</ElDropdownItem
-            >
-          </ElDropdownMenu>
-        </template>
-      </ElDropdown>
-    </div>
-
     <!-- 加载状态 -->
     <div v-if="analysis.loading.value && !analysis.exportReady.value" class="beef-loading-area">
       <ElSkeleton :rows="3" animated />
@@ -103,8 +76,6 @@
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
   import { ElMessage } from '@/utils/element'
-  import { ArrowDown } from '@element-plus/icons-vue'
-  import AuthButton from '@/components/AuthButton.vue'
 
   const analysis = useBeefMarketAnalysis()
 
@@ -226,28 +197,17 @@
       ElMessage.error('导出PDF失败')
     }
   }
+
+  // 暴露给父组件：头部导出按钮统一调用 handleExport，exportReady 控制按钮禁用态
+  defineExpose({
+    handleExport,
+    exportReady: analysis.exportReady
+  })
 </script>
 
 <style scoped lang="scss">
   .beef-market-tab {
     padding: 0;
-
-    .beef-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      background: var(--el-bg-color, #fff);
-      border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: var(--radius-lg);
-
-      &-title {
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--el-text-color-primary, var(--art-gray-900));
-      }
-    }
 
     .beef-loading-area {
       padding: 16px;

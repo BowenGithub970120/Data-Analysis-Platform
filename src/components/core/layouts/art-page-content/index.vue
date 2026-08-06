@@ -128,7 +128,9 @@
             background: 'var(--default-bg-color)'
           }
         : {
-            maxWidth: containerWidth.value,
+            // 路由声明全宽意图（is-full-width）时，突破布局容器 BOXED 宽度限制，强制铺满
+            maxWidth:
+              route.meta.pageWrapperClass === 'is-full-width' ? '100%' : containerWidth.value,
             minHeight: containerMinHeight.value
           }
   )

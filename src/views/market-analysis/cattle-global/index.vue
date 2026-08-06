@@ -276,6 +276,10 @@
     min-height: 100vh;
     padding: 16px;
     background: var(--bg-secondary, #f5f7fa);
+
+    /* 新增：背景外扩覆盖 shell 透明 padding 区域（12-32px），
+       避免内容结束后/四周露出外层白底；box-shadow 不影响布局尺寸 */
+    box-shadow: 0 0 0 100vmax var(--bg-secondary, #f5f7fa);
   }
 
   .cgv2-data-area {

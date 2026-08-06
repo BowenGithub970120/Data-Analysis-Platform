@@ -118,9 +118,9 @@
       :latest-value="latestTni"
       height="320px"
     />
-    <!-- BOM Niño-3.4 SST (澳大利亚气象局) -->
+    <!-- BOM Niño-3.4 SST 距平 (NOAA CPC ERSSTv5 替代源，BOM 判定口径) -->
     <ChartTableCard
-      title="Niño-3.4 SST — 澳大利亚气象局"
+      title="Niño-3.4 SST 距平 — NOAA CPC (BOM 口径)"
       :option="nino34BomOption"
       :meta="CLIMATE_META.nino34Bom"
       :latest-value="latestNino34Bom"
@@ -435,7 +435,12 @@
     buildAreaChart(props.data.tni, 'TNI 指数', '#a855f7', CLIMATE_META.tni)
   )
   const nino34BomOption = computed(() =>
-    buildAreaChart(props.data.nino34Bom, 'Niño-3.4 SST (BOM)', '#dc2626', CLIMATE_META.nino34Bom)
+    buildAreaChart(
+      props.data.nino34Bom,
+      'Niño-3.4 SST 距平 (BOM)',
+      '#dc2626',
+      CLIMATE_META.nino34Bom
+    )
   )
 </script>
 

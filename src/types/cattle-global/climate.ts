@@ -74,7 +74,7 @@ export interface EnsoDiagnosis {
   soiValue: number // 最近月度 SOI
   meiValue: number // 最近双月 MEI
   nino34Anom: number // 最近 Niño-3.4 异常值
-  nino34Bom: number // BOM 标准 Relative Niño-3.4
+  nino34Bom: number // 最近 Niño-3.4 SST 距平 (ERSSTv5, 1991-2020 基线; BOM 判定口径 ≥+0.8)
   bomPhase: 'El Niño' | 'La Niña' | 'Neutral' // BOM 标准判定
   verification: 'consistent' | 'divergent' | 'neutral' // NOAA vs BOM 一致性
   summary: string // 一句话中文诊断摘要

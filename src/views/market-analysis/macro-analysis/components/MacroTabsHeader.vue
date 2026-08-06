@@ -13,24 +13,28 @@
       </button>
     </nav>
 
-    <!-- 右：数据周期（无时间戳） -->
-    <div class="macro-date-range">
-      <span class="macro-date-range__label">数据周期：</span>
-      <ElDatePicker
-        :model-value="dateRange"
-        type="monthrange"
-        range-separator="至"
-        start-placeholder="开始月份"
-        end-placeholder="结束月份"
-        format="YYYY-MM"
-        value-format="YYYY-MM"
-        :clearable="true"
-        :disabled-date="disabledDate"
-        size="small"
-        style="width: 220px"
-        popper-class="macro-date-popper"
-        @update:model-value="onUpdateDate"
-      />
+    <!-- 右：数据周期 + 导出操作 -->
+    <div class="macro-header-tools">
+      <div class="macro-date-range">
+        <span class="macro-date-range__label">数据周期：</span>
+        <ElDatePicker
+          :model-value="dateRange"
+          type="monthrange"
+          range-separator="至"
+          start-placeholder="开始月份"
+          end-placeholder="结束月份"
+          format="YYYY-MM"
+          value-format="YYYY-MM"
+          :clearable="true"
+          :disabled-date="disabledDate"
+          size="small"
+          style="width: 220px"
+          popper-class="macro-date-popper"
+          @update:model-value="onUpdateDate"
+        />
+      </div>
+      <!-- 导出操作插槽：由父级按当前 tab 渲染导出按钮 -->
+      <slot name="export-action" />
     </div>
   </header>
 </template>
@@ -39,7 +43,7 @@
   /**
    * MacroTabsHeader 组件
    *
-   * 宏观分析页头部：按钮式 Tab 导航 + 数据周期选择器。
+   * 宏观分析页头部：按钮式 Tab 导航 + 数据周期选择器 + 导出操作插槽。
    * 设计对齐 CattleGlobalHeader（cgh-header），但不含左侧"当前"区域与时间戳，Tab 不带图标。
    *
    * Props:
@@ -49,6 +53,9 @@
    * Emits:
    *   update:activeTab - tab 切换（父级同步 activeTab 并触发懒加载分派）
    *   update:dateRange - 日期值变化（父级同步 dateRange 并更新 store）
+   *
+   * Slots:
+   *   export-action - 数据周期选择器右侧的导出操作区（父级按当前 tab 渲染导出按钮）
    */
 
   defineOptions({ name: 'MacroTabsHeader' })
@@ -145,6 +152,15 @@
     }
   }
 
+  // ── 数据周期 + 导出操作：右对齐容器 ──
+
+  .macro-header-tools {
+    display: flex;
+    flex-shrink: 0;
+    gap: 12px;
+    align-items: center;
+  }
+
   // ── 数据周期：对齐 .cgh-date-range ──
 
   .macro-date-range {
@@ -182,6 +198,12 @@
 
     .macro-tabs-nav {
       justify-content: flex-start;
+    }
+
+    .macro-header-tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      width: 100%;
     }
 
     .macro-date-range {

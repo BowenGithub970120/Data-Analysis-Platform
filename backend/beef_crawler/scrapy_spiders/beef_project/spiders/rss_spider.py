@@ -19,7 +19,7 @@ RSS_SOURCES / HTML_SOURCES 字段说明：
                       触发条件：未达到 max_items 时继续翻页；
                       不设则只抓第一页
 
-当前信息源清单（15 RSS Feed + 12 HTML 列表页 = 27 个源）：
+当前信息源清单（16 RSS Feed + 13 HTML 列表页 = 29 个源）：
   ┌──────────────────────────────────────────────────────────────────────────────────┐
   │ [RSS]  Beef Central（澳）       https://www.beefcentral.com/feed/               │
   │ [RSS]  The Cattle Site（英）    https://www.thecattlesite.com/all.rss           │
@@ -49,6 +49,7 @@ RSS_SOURCES / HTML_SOURCES 字段说明：
   │ [HTML] Tridge（全球）           https://dir.tridge.com/market-insights/category/beef │
   │ [HTML] Noticias Agricolas（巴西） https://www.noticiasagricolas.com.br/          │ ← 新增
   │ [HTML] Jornal de Brasilia（巴西） https://jornaldebrasilia.com.br/               │ ← 新增
+  │ [HTML] Nebraska Public Media（美） https://nebraskapublicmedia.org/en/news/news-articles/ │ ← 新增
   └──────────────────────────────────────────────────────────────────────────────────┘
 
 网络：
@@ -467,6 +468,21 @@ HTML_SOURCES: list[dict] = [
         "summary_sel": "p, div.td-excerpt, div.excerpt",
         "next_page_sel": "a.next, a[rel='next'], li.next a",
     },
+    # ── Nebraska Public Media — 内布拉斯加公共媒体（美国），综合新闻中含牛肉/畜牧内容
+    {
+        "name": "nebraska_public_media",
+        "source": "Nebraska Public Media（美国）",
+        "category": "新闻",
+        "list_url": "https://nebraskapublicmedia.org/en/news/news-articles/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 25,
+        "item_sel": "ul.search-results li",
+        "title_sel": "a[href*='/news-articles/']",
+        "date_sel": "em",
+        "summary_sel": "",
+        "next_page_sel": "nav.pager__container a[href*='?p=']",
+    },
 ]
 
 # ──────────────────────────────────────────────────────────────
@@ -771,8 +787,8 @@ class RssBeefSpider(scrapy.Spider):
                         continue
                     url = href if href.startswith("http") else urljoin(cfg["list_url"], href)
 
-                    # 关键词过滤
-                    if not self._is_relevant(title.lower(), lang):
+                    # 关键词过滤（源级：综合新闻源加严，与 parse_feed 路径一致）
+                    if not self._is_source_relevant(cfg, title.lower(), lang):
                         continue
 
                     # URL 有效性过滤：排除列表页、分页、分类页等
@@ -793,8 +809,9 @@ class RssBeefSpider(scrapy.Spider):
                     logger.warning(f"[rss_beef] {src_name}: 处理卡片异常: {e}")
                     continue
 
-                # 摘要
-                summ_el = card.select_one(cfg.get("summary_sel", "p"))
+                # 摘要（summary_sel 为空字符串时跳过选择器，避免 SelectorSyntaxError）
+                summary_sel = cfg.get("summary_sel", "p")
+                summ_el = card.select_one(summary_sel) if summary_sel else None
                 summary = summ_el.get_text(strip=True)[:300] if summ_el else ""
 
                 # 日期范围过滤
@@ -994,7 +1011,7 @@ class RssBeefSpider(scrapy.Spider):
             logger.exception("Suppressed error in rss_spider")
             pass
 
-        # 常见英文格式
+        # Common English formats
         for fmt in (
             "%d %B %Y",
             "%B %d, %Y",
@@ -1011,6 +1028,17 @@ class RssBeefSpider(scrapy.Spider):
             except ValueError:
                 continue
 
+        # Dotted month abbreviation like "Aug. 5, 2026, 5:47 p.m."
+        # Extract the leading "Aug. 5, 2026" part, then try several month formats
+        m_dot = re.match(r"([A-Za-z]+\.?\s+\d{1,2},\s+\d{4})", raw)
+        if m_dot:
+            date_part = m_dot.group(1)
+            for fmt in ("%b. %d, %Y", "%B %d, %Y", "%b %d, %Y"):
+                try:
+                    return datetime.strptime(date_part, fmt).strftime("%Y-%m-%d")
+                except ValueError:
+                    continue
+
         # 最后尝试从原始字符串中提取任意 YYYY-MM-DD 或 YYYY/MM/DD
         m2 = re.search(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", raw)
         if m2:
@@ -1025,10 +1053,10 @@ class RssBeefSpider(scrapy.Spider):
         if not RssBeefSpider._is_relevant(text, lang):
             return False
 
-        # Irish Times 是综合新闻流，额外要求出现核心畜牧词，降低误抓
-        if cfg.get("name") == "irish_times":
-            core_terms = ("beef", "cattle", "bovine", "livestock")
-            if not any(term in text for term in core_terms):
+        # Irish Times / Nebraska Public Media 是综合新闻流，额外要求出现核心畜牧词，降低误抓
+        if cfg.get("name") in ("irish_times", "nebraska_public_media"):
+            core_terms = ("beef", "cattle", "bovine", "livestock", "feedlot", "feeder", "steer", "heifer")
+            if not any(term in text.lower() for term in core_terms):
                 return False
 
         return True

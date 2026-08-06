@@ -413,7 +413,8 @@
       Minerva美利华: 'bg-info/15 text-info border-info/25',
       一号牧场资讯: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
       和一农业发展集团: 'bg-success/15 text-success border-success/25',
-      玉湖百应: 'bg-warning/15 text-warning border-warning/25'
+      玉湖百应: 'bg-warning/15 text-warning border-warning/25',
+      'Nebraska Public Media（美国）': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
     }
     return palette[source] || 'bg-white/5 text-text-secondary border-white/10'
   }

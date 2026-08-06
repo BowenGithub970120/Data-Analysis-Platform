@@ -1,32 +1,5 @@
 <template>
   <div class="beef-import-tab">
-    <!-- 顶部操作栏（移到最上方） -->
-    <div class="beef-import-toolbar">
-      <span class="beef-import-toolbar-title">牛肉进口数据分析</span>
-      <ElDropdown trigger="click" @command="handleExport">
-        <AuthButton
-          type="primary"
-          size="small"
-          action="export"
-          :disabled="!charts.exportReady.value"
-        >
-          <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon class="el-icon--right"
-            ><ArrowDown
-          /></ElIcon>
-        </AuthButton>
-        <template #dropdown>
-          <ElDropdownMenu>
-            <ElDropdownItem command="image"
-              ><i class="ri:image-line" style="margin-right: 6px" />导出图片</ElDropdownItem
-            >
-            <ElDropdownItem command="pdf"
-              ><i class="ri:file-pdf-2-line" style="margin-right: 6px" />导出PDF</ElDropdownItem
-            >
-          </ElDropdownMenu>
-        </template>
-      </ElDropdown>
-    </div>
-
     <!-- 期货折价现货模型 -->
     <div v-loading="fdStore.loading" class="fd-section">
       <FuturesDiscountChart ref="fdChartRef" />
@@ -332,8 +305,6 @@
   import FuturesDiscountChart from '../futures-discount/components/FuturesDiscountChart.vue'
   import SettingsPanel from '../futures-discount/components/SettingsPanel.vue'
   import { ElMessage } from '@/utils/element'
-  import { ArrowDown } from '@element-plus/icons-vue'
-  import AuthButton from '@/components/AuthButton.vue'
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
 
@@ -516,6 +487,12 @@
       exportingPdf.value = false
     }
   }
+
+  // 暴露给父组件：头部导出按钮统一调用 handleExport，exportReady 控制按钮禁用态
+  defineExpose({
+    handleExport,
+    exportReady: charts.exportReady
+  })
 </script>
 
 <style scoped lang="scss">
@@ -524,23 +501,6 @@
 
     .fd-section {
       margin-bottom: 16px;
-    }
-
-    .beef-import-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      background: var(--el-bg-color, #fff);
-      border: 1px solid var(--el-border-color-lighter, var(--art-gray-300));
-      border-radius: var(--radius-lg);
-
-      &-title {
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--el-text-color-primary, var(--art-gray-900));
-      }
     }
 
     .beef-import-loading-area {

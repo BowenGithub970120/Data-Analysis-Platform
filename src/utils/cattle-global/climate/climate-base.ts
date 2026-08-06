@@ -333,18 +333,26 @@ export const CLIMATE_META = {
   nino34Bom: {
     frequency: '月度',
     updateFrequency: '每月5-10号（上月数据）',
-    source: 'NOAA PSL',
+    source: 'NOAA CPC (ERSSTv5)',
     unit: '℃',
     interpretation:
-      'Niño-3.4 SST 异常 = NOAA PSL 发布的 Niño 3.4 区海表温度异常（月度）。与 ONI（3个月滑动平均）互补，反映原始月度 ENSO 信号。正值 → 厄尔尼诺倾向，负值 → 拉尼娜倾向。',
+      'Niño-3.4 SST 距平 = NOAA CPC ERSSTv5 发布的 Niño 3.4 区海表温度距平（月度，1991-2020 基线，与 ONI 同源）。BOM 官方源 404，此序列为同基线替代，可直接套用 BOM 判定标准（El Niño ≥ +0.8℃ / La Niña ≤ -0.8℃）。正值 → 厄尔尼诺倾向，负值 → 拉尼娜倾向。',
     interpretLatest: (v: number | null) =>
       v == null
         ? ''
-        : v > 0.5
-          ? '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，厄尔尼诺阈值（>+0.5）。'
-          : v < -0.5
-            ? '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，拉尼娜阈值（<-0.5）。'
-            : '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，中性。'
+        : v > 0.8
+          ? '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，已达 BOM 厄尔尼诺阈值（≥+0.8）。'
+          : v > 0.5
+            ? '当前 Niño-3.4 = ' +
+              v.toFixed(2) +
+              '℃，超过 ONI 阈值（>+0.5），BOM 阈值（+0.8）未达。'
+            : v < -0.8
+              ? '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，已达 BOM 拉尼娜阈值（≤-0.8）。'
+              : v < -0.5
+                ? '当前 Niño-3.4 = ' +
+                  v.toFixed(2) +
+                  '℃，超过 ONI 拉尼娜阈值（<-0.5），BOM 阈值（-0.8）未达。'
+                : '当前 Niño-3.4 = ' + v.toFixed(2) + '℃，中性。'
   } as ChartMeta,
   mjoRmm: {
     frequency: '日度',

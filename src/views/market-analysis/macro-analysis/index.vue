@@ -5,33 +5,33 @@
       :date-range="dateRange"
       @update:active-tab="onHeaderTabChange"
       @update:date-range="onHeaderDateRangeChange"
-    />
+    >
+      <!-- 导出操作：统一放到头部，按当前 tab 分发导出命令 -->
+      <template #export-action>
+        <ElDropdown trigger="click" @command="handleHeaderExport">
+          <AuthButton type="primary" size="small" action="export" :disabled="currentExportDisabled">
+            <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon
+              class="el-icon--right"
+              ><ArrowDown
+            /></ElIcon>
+          </AuthButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem command="image"
+                ><i class="ri:image-line" style="margin-right: 6px" />导出图片</ElDropdownItem
+              >
+              <ElDropdownItem command="pdf"
+                ><i class="ri:file-pdf-2-line" style="margin-right: 6px" />导出PDF</ElDropdownItem
+              >
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </template>
+    </MacroTabsHeader>
 
     <!-- 国内市场分析 Tab — 默认可见，保持已激活 tabs 的 DOM -->
     <Suspense>
       <div v-show="activeTab === 'cpi'" class="macro-data-area">
-        <!-- CPI 导出工具栏 -->
-        <div v-if="cpiTabReady" class="beef-import-toolbar">
-          <span class="beef-import-toolbar-title">国内市场分析</span>
-          <ElDropdown trigger="click" @command="handleCpiExport">
-            <AuthButton type="primary" size="small" action="export">
-              <i class="ri:download-line" style="margin-right: 4px" />导出<ElIcon
-                class="el-icon--right"
-                ><ArrowDown
-              /></ElIcon>
-            </AuthButton>
-            <template #dropdown>
-              <ElDropdownMenu>
-                <ElDropdownItem command="image"
-                  ><i class="ri:image-line" style="margin-right: 6px" />导出图片</ElDropdownItem
-                >
-                <ElDropdownItem command="pdf"
-                  ><i class="ri:file-pdf-2-line" style="margin-right: 6px" />导出PDF</ElDropdownItem
-                >
-              </ElDropdownMenu>
-            </template>
-          </ElDropdown>
-        </div>
         <template v-if="cpiTabReady">
           <MacroOverviewTab v-if="cpiTabMounted" ref="macroOverviewRef" />
           <div class="domestic-kline-section">
@@ -75,7 +75,7 @@
     <!-- 海外市场分析 Tab — 首次激活后才加载 -->
     <div v-show="activeTab === 'beef-market'" class="macro-data-area">
       <template v-if="beefMarketTabReady">
-        <BeefMarketTab v-if="beefMarketTabMounted" />
+        <BeefMarketTab v-if="beefMarketTabMounted" ref="beefMarketTabRef" />
       </template>
       <div v-else class="macro-skeleton">
         <ElSkeleton :rows="8" animated />
@@ -85,7 +85,7 @@
     <!-- 牛肉进口 Tab — 首次激活后才加载 -->
     <div v-show="activeTab === 'beef-import'" class="macro-data-area">
       <template v-if="beefImportTabReady">
-        <BeefImportTab v-if="beefImportTabMounted" />
+        <BeefImportTab v-if="beefImportTabMounted" ref="beefImportTabRef" />
       </template>
       <div v-else class="macro-skeleton">
         <ElSkeleton :rows="8" animated />
@@ -95,7 +95,7 @@
     <!-- 进口牛肉分析 Tab — 首次激活后才加载 -->
     <div v-show="activeTab === 'imported-beef'" class="macro-data-area">
       <template v-if="importedBeefTabReady">
-        <ImportedBeefTab v-if="importedBeefTabMounted" />
+        <ImportedBeefTab v-if="importedBeefTabMounted" ref="importedBeefTabRef" />
       </template>
       <div v-else class="macro-skeleton">
         <ElSkeleton :rows="8" animated />
@@ -112,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
+  import { ref, computed, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroAnalysis } from './composables/useMacroAnalysis'
@@ -174,6 +174,11 @@
   const beefImportTabMounted = ref(false)
   const importedBeefTabReady = ref(false)
   const importedBeefTabMounted = ref(false)
+
+  // 头部导出按钮按 tab 分发的组件 ref（组件通过 defineExpose 暴露 handleExport / exportReady）
+  const beefMarketTabRef = ref<any>(null)
+  const beefImportTabRef = ref<any>(null)
+  const importedBeefTabRef = ref<any>(null)
 
   // ── Minerva 事件处理 ──
   async function onMinervaSaveConfig(path: string) {
@@ -358,6 +363,22 @@
     if (command === 'pdf') await exportCpiPdf()
   }
 
+  // ═══ 头部导出按钮：按当前 tab 分发导出命令 ═══
+  function handleHeaderExport(command: string) {
+    if (activeTab.value === 'cpi') return handleCpiExport(command)
+    if (activeTab.value === 'beef-market') return beefMarketTabRef.value?.handleExport(command)
+    if (activeTab.value === 'beef-import') return beefImportTabRef.value?.handleExport(command)
+    if (activeTab.value === 'imported-beef') return importedBeefTabRef.value?.handleExport(command)
+  }
+
+  // 导出按钮禁用态：ref.value 为 null（tab 未挂载）时 ?.exportReady 得 undefined → !undefined = true 禁用，行为正确
+  const currentExportDisabled = computed<boolean>(() => {
+    if (activeTab.value === 'cpi') return !cpiTabReady.value
+    if (activeTab.value === 'beef-market') return !beefMarketTabRef.value?.exportReady
+    if (activeTab.value === 'beef-import') return !beefImportTabRef.value?.exportReady
+    return false
+  })
+
   async function captureCpiContainer(): Promise<HTMLCanvasElement | null> {
     const el = document.querySelector('.macro-data-area') as HTMLElement
     if (!el) return null
@@ -505,24 +526,6 @@
 
     :deep(.el-card__body) {
       padding: 12px;
-    }
-  }
-
-  // CPI tab 导出工具栏（与 BeefImportTab 共用样式）
-  .beef-import-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    background: var(--default-box-color);
-    border: 1px solid var(--el-border-color-lighter, var(--default-border));
-    border-radius: var(--radius-lg);
-
-    &-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-primary, #303133);
     }
   }
 </style>
