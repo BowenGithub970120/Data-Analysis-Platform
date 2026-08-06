@@ -62,6 +62,21 @@
       }"
       height="420px"
     >
+      <template #title-extra>
+        <el-radio-group v-model="b3ChartMode" size="small">
+          <el-radio-button value="kline">K线</el-radio-button>
+          <el-radio-button value="renko">砖型</el-radio-button>
+        </el-radio-group>
+        <el-button
+          size="small"
+          link
+          type="primary"
+          style="margin-left: 8px"
+          @click="openSpreadDialog"
+        >
+          价差分析
+        </el-button>
+      </template>
       <template v-if="b3MonthOptions.length" #actions>
         <el-select
           v-model="b3SelectedMonth"
@@ -79,6 +94,42 @@
         </el-select>
       </template>
     </ChartTableCard>
+    <!-- 价差分析弹窗：两月合约价差走势 -->
+    <el-dialog
+      v-model="spreadDialogVisible"
+      title="两月合约价差分析"
+      width="720px"
+      destroy-on-close
+      append-to-body
+    >
+      <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px">
+        <span style="font-size: 13px; color: var(--color-text-secondary)">合约 A</span>
+        <el-select v-model="spreadMonthA" size="small" style="width: 120px" placeholder="选择月份">
+          <el-option
+            v-for="m in b3MonthOptions"
+            :key="m.monthCode"
+            :label="m.label"
+            :value="m.monthCode"
+          />
+        </el-select>
+        <span style="font-size: 13px; color: var(--color-text-secondary)">合约 B</span>
+        <el-select v-model="spreadMonthB" size="small" style="width: 120px" placeholder="选择月份">
+          <el-option
+            v-for="m in b3MonthOptions"
+            :key="m.monthCode"
+            :label="m.label"
+            :value="m.monthCode"
+          />
+        </el-select>
+      </div>
+      <div
+        v-if="spreadOption"
+        ref="spreadChartRef"
+        class="brazil-live__spread-chart"
+        style="height: 380px"
+      ></div>
+      <el-empty v-else description="请选择两个不同月份的合约" :image-size="60" />
+    </el-dialog>
     <!-- D7：B3 牛肉上市企业股价 K 线图 -->
     <ChartTableCard
       v-if="beefStockKlineOption"
@@ -112,15 +163,18 @@
 <script setup lang="ts">
   defineOptions({ name: 'BrazilLiveCattleSection' })
 
-  import { ref, computed, onMounted, watch } from 'vue'
+  import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
   import type { BrazilAggregatedData } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import {
     buildMultiLineChart,
     buildCandlestickChart,
-    buildB3ContinuousChart
+    buildB3ContinuousChart,
+    buildRenkoChart,
+    buildFuturesSpreadChart
   } from '@/utils/cattle-global/echarts-builder'
+  import { echarts } from '@/plugins/echarts'
   import { makeTooltipFormatter, formatXAxisDate } from '@/utils/cattle-global/date-format'
   import { getTableData } from '@/api/market/cattle-global'
 
@@ -295,6 +349,8 @@
 
   const b3SelectedMonth = ref<string>('')
   const cepeaUnit = ref<'BRL' | 'USD' | 'both'>('BRL')
+  // D6 图表模式：K线 / 砖型
+  const b3ChartMode = ref<'kline' | 'renko'>('kline')
 
   const b3MonthOptions = computed(() => {
     const d = props.data
@@ -518,19 +574,31 @@
     const d = props.data
     if (!d) return null
     if (b3SelectedContinuous.value && b3SelectedContinuous.value.ohlc.length) {
-      return buildB3ContinuousChart(
-        b3SelectedContinuous.value,
-        {
-          frequency: '日度',
-          source: 'B3',
-          unit: 'BRL/arroba',
-          updateFrequency: '每日（交易日），滞后1天'
-        },
-        'BRL/arroba',
-        '合约数'
-      )
+      const group = b3SelectedContinuous.value
+      const meta = {
+        frequency: '日度',
+        source: 'B3',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }
+      if (b3ChartMode.value === 'renko') {
+        return buildRenkoChart(group.ohlc, meta, 'BRL/arroba')
+      }
+      return buildB3ContinuousChart(group, meta, 'BRL/arroba', '合约数')
     }
     if (d.b3Futures.length) {
+      if (b3ChartMode.value === 'renko') {
+        return buildRenkoChart(
+          d.b3Futures,
+          {
+            frequency: '日度',
+            source: 'B3',
+            unit: 'BRL/arroba',
+            updateFrequency: '每日（交易日），滞后1天'
+          },
+          'BRL/arroba'
+        )
+      }
       return buildCandlestickChart(
         d.b3Futures,
         undefined,
@@ -545,6 +613,68 @@
       )
     }
     return null
+  })
+
+  // ── D6b：两月合约价差分析弹窗 ──
+  const spreadDialogVisible = ref(false)
+  const spreadMonthA = ref<string>('')
+  const spreadMonthB = ref<string>('')
+
+  function openSpreadDialog() {
+    const opts = b3MonthOptions.value
+    if (opts.length >= 2) {
+      spreadMonthA.value = spreadMonthA.value || opts[0].monthCode
+      spreadMonthB.value = spreadMonthB.value || opts[1].monthCode
+    }
+    spreadDialogVisible.value = true
+  }
+
+  const spreadMonthAOpt = computed(() => {
+    const opts = b3MonthOptions.value
+    if (!spreadMonthA.value && opts.length) return opts[0] ?? null
+    return opts.find((m) => m.monthCode === spreadMonthA.value) ?? null
+  })
+  const spreadMonthBOpt = computed(() => {
+    const opts = b3MonthOptions.value
+    if (!spreadMonthB.value && opts.length > 1) return opts[1] ?? null
+    return opts.find((m) => m.monthCode === spreadMonthB.value) ?? null
+  })
+  const spreadOption = computed(() => {
+    const a = spreadMonthAOpt.value
+    const b = spreadMonthBOpt.value
+    if (!a || !b || a.monthCode === b.monthCode) return null
+    return buildFuturesSpreadChart(
+      a,
+      b,
+      {
+        frequency: '日度',
+        source: 'B3',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      },
+      'BRL/arroba'
+    )
+  })
+  // 弹窗内手动渲染价差图
+  const spreadChartRef = ref<HTMLDivElement | null>(null)
+  let spreadChartInstance: echarts.ECharts | null = null
+  watch(
+    [spreadDialogVisible, spreadOption, spreadMonthA, spreadMonthB],
+    async () => {
+      if (!spreadDialogVisible.value || !spreadOption.value) return
+      await nextTick()
+      if (!spreadChartRef.value) return
+      if (!spreadChartInstance) {
+        spreadChartInstance = echarts.init(spreadChartRef.value)
+      }
+      spreadChartInstance.setOption(spreadOption.value, true)
+      spreadChartInstance.resize()
+    },
+    { immediate: true }
+  )
+  onBeforeUnmount(() => {
+    spreadChartInstance?.dispose()
+    spreadChartInstance = null
   })
 
   const chartCount = computed(() => {

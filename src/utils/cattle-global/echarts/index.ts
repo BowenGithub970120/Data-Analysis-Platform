@@ -20,18 +20,10 @@ export type { B3ContractGroup } from './common'
 export type { EChartsBuilderInput } from './generic'
 
 // ── 共享工具（保持向后兼容的导出） ──
-export {
-  metaToSubtext,
-  parseDateValue,
-  formatTooltipDate
-} from './common'
+export { metaToSubtext, parseDateValue, formatTooltipDate } from './common'
 
 // ── 通用图表 ──
-export {
-  buildEChartsOption,
-  buildMiniChartOption,
-  extractTableData
-} from './generic'
+export { buildEChartsOption, buildMiniChartOption, extractTableData } from './generic'
 
 // ── 折线图 / 面积图 ──
 export {
@@ -63,15 +55,17 @@ export {
 // ── K线图 ──
 export {
   buildCandlestickChart,
-  buildB3ContinuousChart
+  buildB3ContinuousChart,
+  buildRenkoChart,
+  buildRenkoBricks,
+  calcRenkoBrickSize,
+  computeFuturesSpread,
+  buildFuturesSpreadChart,
+  type RenkoBrick
 } from './candlestick'
 
 // ── 热力图 ──
-export {
-  buildCalendarHeatmap,
-  buildMonthlyHeatmap,
-  buildLongitudeTimeHeatmap
-} from './heatmap'
+export { buildCalendarHeatmap, buildMonthlyHeatmap, buildLongitudeTimeHeatmap } from './heatmap'
 
 // ── 矩形树图 ──
 export { buildTreemapChart } from './treemap'
