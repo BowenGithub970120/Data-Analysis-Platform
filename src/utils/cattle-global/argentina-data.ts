@@ -421,6 +421,31 @@ export async function loadArgentinaDataViaAggregator(
     data.faoPriceUsd = buildFaoPriceSeries(faoRows, 'Producer Price (USD/tonne)')
     data.faoPricePpi = buildFaoPriceSeries(faoRows, 'Producer Price Index (2014-2016 = 100)')
 
+    // ═══ 合并同质牛肉 item：带骨鲜牛肉 与 (biological) 口径拼接为单线 ═══
+    function _mergeCattleMeatSeries(series: PriceSeries[]): PriceSeries[] {
+      const prefix = 'Meat of cattle with the bone, fresh or chilled'
+      const plain = series.find((s) => s.name === resolveFaoItemName(prefix))
+      const bio = series.find((s) => s.name === resolveFaoItemName(prefix + ' (biological)'))
+      if (!plain && !bio) return series
+      const merged: Record<string, number> = {}
+      for (const p of plain?.data ?? []) merged[p.date] = p.value
+      for (const p of bio?.data ?? []) merged[p.date] = p.value // (biological) 覆盖同年
+      const data = Object.entries(merged)
+        .map(([date, value]) => ({ date, value }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+      const remaining = series.filter((s) => s.name !== plain?.name && s.name !== bio?.name)
+      if (data.length > 1) {
+        remaining.push({
+          name: resolveFaoItemName(prefix),
+          data,
+          unit: ''
+        } as PriceSeries)
+      }
+      return remaining
+    }
+    data.faoPriceUsd = _mergeCattleMeatSeries(data.faoPriceUsd)
+    data.faoPricePpi = _mergeCattleMeatSeries(data.faoPricePpi)
+
     // ── 饲料原料价格（玉米/大豆/小麦/大麦/燕麦/高粱）──
     const FORAGE_ITEMS = ['Maize (corn)', 'Soya beans', 'Wheat', 'Barley', 'Oats', 'Sorghum']
     const forageRows = faoRows.filter((r: TableRow) => FORAGE_ITEMS.includes(r.item as string))

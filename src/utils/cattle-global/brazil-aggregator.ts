@@ -169,10 +169,11 @@ function parsePtQuarterEnd(s: string): string {
 /** 从 ibge_slaughter_monthly 构建全国屠宰总量序列 */
 function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries[] {
   // 仅取季度总计行，避免 2025 Q2 后月度明细/检疫分类行被重复累加
-  const filtered = raw.filter((r: any) =>
-    r.variable === variable &&
-    r.herd_type === 'Total' &&
-    (r.inspection_type === 'Total do trimestre' || r.inspection_type == null)
+  const filtered = raw.filter(
+    (r: any) =>
+      r.variable === variable &&
+      r.herd_type === 'Total' &&
+      (r.inspection_type === 'Total do trimestre' || r.inspection_type == null)
   )
   if (!filtered.length) return []
   const data: PricePoint[] = []
@@ -199,10 +200,13 @@ function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries
 function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean): PriceSeries[] {
   // 过滤目标 variavel + tipo_rebanho='Total' + tipo_inspecao 季度总计（避免月度/检疫分类行重复累加）
   // DB 中旧数据为 'Total'，2025 Q2 后为 'Total do trimestre - Total'，均为正确的季度总计行
-  const filtered = raw.filter((r) =>
-    r.variavel === variavel &&
-    r.tipo_rebanho === 'Total' &&
-    (r.tipo_inspecao === 'Total' || r.tipo_inspecao === 'Total do trimestre - Total' || r.tipo_inspecao == null)
+  const filtered = raw.filter(
+    (r) =>
+      r.variavel === variavel &&
+      r.tipo_rebanho === 'Total' &&
+      (r.tipo_inspecao === 'Total' ||
+        r.tipo_inspecao === 'Total do trimestre - Total' ||
+        r.tipo_inspecao == null)
   )
   if (!filtered.length) return []
   // 按 (uf, trimestre) 聚合
@@ -875,6 +879,33 @@ export async function aggregateBrazilData(
       ppiByItem.get(r.item)!.push({ date, value: v })
     }
   }
+  // ═══ 合并同质牛肉 item：带骨鲜牛肉 与 (biological) 口径拼接为单线 ═══
+  // 两个 item（Meat of cattle... / (biological)）覆盖不同时间段（1994-2006 vs 2011-2016），
+  // 拆成两条 series 会导致图表断线。合并：同年以 (biological) 覆盖普通口径。
+  const CATTLE_MEAT_PREFIX = 'Meat of cattle with the bone, fresh or chilled'
+  function _mergeCattleItems(
+    byItem: Map<string, { date: string; value: number }[]>,
+    mergedLabel: string
+  ) {
+    const plain = byItem.get(CATTLE_MEAT_PREFIX) ?? []
+    const bio = byItem.get(CATTLE_MEAT_PREFIX + ' (biological)') ?? []
+    if (!plain.length && !bio.length) return
+    const merged: Record<string, number> = {}
+    for (const p of plain) merged[p.date] = p.value
+    for (const p of bio) merged[p.date] = p.value // (biological) 覆盖同年
+    const data = Object.entries(merged)
+      .map(([date, value]) => ({ date, value }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+    if (data.length > 1) {
+      // 将合并结果写回 map，用于后续统一遍历
+      byItem.set(mergedLabel, data)
+    }
+    byItem.delete(CATTLE_MEAT_PREFIX)
+    byItem.delete(CATTLE_MEAT_PREFIX + ' (biological)')
+  }
+  _mergeCattleItems(usdByItem, CATTLE_MEAT_PREFIX)
+  _mergeCattleItems(ppiByItem, CATTLE_MEAT_PREFIX)
+
   // 系列名称：统一从 fao-item-dict 解析（字典里没收录的 key 会被 resolveFaoItemName 原样回退）
   // USD/tonne 多条 series
   for (const [item, data] of usdByItem) {
