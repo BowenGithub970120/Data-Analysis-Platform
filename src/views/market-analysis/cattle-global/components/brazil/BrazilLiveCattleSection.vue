@@ -62,9 +62,6 @@
       }"
       height="420px"
     >
-      <template #title-extra>
-        <el-button size="small" link type="primary" @click="openSpreadDialog"> 价差分析 </el-button>
-      </template>
       <template v-if="b3MonthOptions.length" #actions>
         <el-select
           v-model="b3SelectedMonth"
@@ -88,6 +85,7 @@
       class="brazil-live__matrix-card"
       style="
         padding: 1rem 1.25rem;
+        background: var(--color-background-primary);
         border: 0.5px solid var(--color-border-tertiary);
         border-radius: var(--border-radius-lg);
       "
@@ -119,7 +117,8 @@
       <div ref="matrixChartRef" class="brazil-live__matrix-chart" style="height: 380px"></div>
       <p style="margin: 8px 0 0; font-size: 12px; color: var(--color-text-tertiary)">
         对角线 = 各月合约当日价格；下三角 = 近月 − 远月价差（红=近月升水，绿=近月贴水）。
-        点击价差格子可查看该两月合约价差历史走势。
+        点击价差格子可查看该两月合约价差历史走势。已到期月份合约（如 26 年 1-6
+        月）当日无报价，不显示。
       </p>
     </div>
     <!-- 价差分析弹窗：两月合约价差走势 -->
@@ -648,13 +647,24 @@
       'BRL/arroba'
     )
   })
-  // 矩阵默认取最新交易日
+  // 矩阵默认取"当日活跃合约数最多"的交易日（矩阵最饱满；最新日期可能只有少数远月合约在交易）
   watch(
     b3MatrixDates,
     () => {
-      if (!b3MatrixDate.value && b3MatrixDates.value.length) {
-        b3MatrixDate.value = b3MatrixDates.value[0]
+      if (b3MatrixDate.value || !b3MatrixDates.value.length) return
+      const months = b3MonthOptions.value
+      let best = b3MatrixDates.value[0]
+      let bestCount = -1
+      for (const d of b3MatrixDates.value) {
+        const cnt = months.filter(
+          (m) => m.monthNum > 0 && m.ohlc.some((pt) => pt.date === d)
+        ).length
+        if (cnt > bestCount) {
+          bestCount = cnt
+          best = d
+        }
       }
+      b3MatrixDate.value = best
     },
     { immediate: true }
   )
