@@ -5,7 +5,7 @@
  */
 
 import type { EChartsCoreOption } from 'echarts/core'
-import type { ChartMeta, PricePoint, OHLCPoint } from '@/types/cattle-global'
+import type { ChartMeta, PricePoint, OHLCPoint, B3ContinuousByMonth } from '@/types/cattle-global'
 import {
   ZOOM_GRID,
   injectEmphasis,
@@ -365,14 +365,19 @@ export function buildRenkoChart(
       {
         name: '砖',
         type: 'candlestick',
+        // 砖块 = 实心矩形（无影线）：涨砖 [open=底, close=顶]，跌砖反之
         data: bricks.map((b) =>
           b.up ? [b.bottom, b.top, b.bottom, b.top] : [b.top, b.bottom, b.bottom, b.top]
         ),
+        // 砖墙效果：砖宽占满分类格，砖间仅留极细缝隙
+        barWidth: '98%',
+        barCategoryGap: '2%',
         itemStyle: {
           color: cssVar('--art-error', '#ef4444'),
           color0: cssVar('--art-success', '#22c55e'),
           borderColor: cssVar('--art-error', '#ef4444'),
-          borderColor0: cssVar('--art-success', '#22c55e')
+          borderColor0: cssVar('--art-success', '#22c55e'),
+          borderWidth: 0
         }
       }
     ],
@@ -487,5 +492,188 @@ export function buildFuturesSpreadChart(
       ? { ...ZOOM_GRID }
       : { left: 60, right: 30, top: 30, bottom: 60, containLabel: true },
     ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {})
+  }
+}
+
+// ── 5. 日历价差矩阵热力图（B3 活牛期货） ──
+// 对角线 = 各月份合约当日价格；下半部分 = 近月 − 远月 价差（红=backwardation，绿=contango）
+// 上半部分为灰色占位（对称区）。日期可动态切换。
+
+/** 收集所有"至少两个月合约同时有数据"的交易日（倒序，最新在前），供矩阵日期选择 */
+export function getFuturesMatrixDates(months: B3ContinuousByMonth[], maxCount = 120): string[] {
+  const dateCount = new Map<string, number>()
+  for (const m of months) {
+    if (!m.monthNum) continue // 跳过非标准月份合约
+    for (const d of m.ohlc) {
+      dateCount.set(d.date, (dateCount.get(d.date) ?? 0) + 1)
+    }
+  }
+  return Array.from(dateCount.entries())
+    .filter(([, c]) => c >= 2)
+    .map(([d]) => d)
+    .sort((a, b) => b.localeCompare(a))
+    .slice(0, maxCount)
+}
+
+export function buildFuturesMatrixHeatmap(
+  months: B3ContinuousByMonth[],
+  date: string,
+  meta?: ChartMeta,
+  priceUnit?: string
+): EChartsCoreOption {
+  const unit = priceUnit ?? ''
+  const active = months
+    .filter((m) => m.monthNum > 0)
+    .map((m) => {
+      const pt = m.ohlc.find((d) => d.date === date)
+      return pt ? { label: m.label, monthNum: m.monthNum, close: pt.close } : null
+    })
+    .filter((x): x is { label: string; monthNum: number; close: number } => x != null)
+    .sort((a, b) => a.monthNum - b.monthNum)
+
+  const empty = (text: string): EChartsCoreOption => ({
+    title: buildTitle(`价差矩阵（${date}）`, meta),
+    xAxis: { type: 'category', data: [] },
+    yAxis: { type: 'category', data: [] },
+    series: [],
+    graphic: [
+      {
+        type: 'text',
+        left: 'center',
+        top: 'middle',
+        style: { text, fill: '#999' }
+      }
+    ]
+  })
+
+  if (active.length < 2) {
+    return empty('该日期可交易的月份合约不足 2 个，无法生成价差矩阵')
+  }
+
+  const labels = active.map((a) => a.label)
+  const n = active.length
+
+  // 对角线：价格；下三角：近月(行 i) − 远月(列 j)；上三角：占位
+  const diagData: [number, number, number][] = []
+  const spreadData: [number, number, number][] = []
+  const emptyData: [number, number, number][] = []
+  for (let i = 0; i < n; i++) {
+    diagData.push([i, i, active[i].close])
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue
+      if (i > j) {
+        // 行近月、列远月（y=i 在下方更近月）：近月 − 远月
+        spreadData.push([j, i, active[i].close - active[j].close])
+      } else {
+        emptyData.push([j, i, 0])
+      }
+    }
+  }
+  const spreads = spreadData.map((d) => d[2])
+  const maxAbs = Math.max(...spreads.map((v) => Math.abs(v)), 0.0001)
+
+  return {
+    title: buildTitle(`价差矩阵（${date}，${unit}）`, meta),
+    tooltip: {
+      trigger: 'item',
+      formatter: (params: any) => {
+        if (!params || !Array.isArray(params.data)) return ''
+        const [x, y, v] = params.data
+        const rowLabel = labels[y]
+        const colLabel = labels[x]
+        if (x === y) {
+          return `<strong>${rowLabel} 合约</strong><br/>当日价格: <strong>${v.toFixed(2)} ${unit}</strong>`
+        }
+        const kind = y > x ? `${rowLabel} − ${colLabel}` : `${colLabel} − ${rowLabel}`
+        const direction = y > x ? '近月 − 远月' : '远月 − 近月'
+        const spread = y > x ? v : -v
+        return `<strong>${direction}（${kind}）</strong><br/>价差: <strong>${spread.toFixed(2)} ${unit}</strong>`
+      }
+    },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      splitArea: { show: true },
+      axisLabel: { fontSize: 11 },
+      name: '远月 →',
+      nameLocation: 'end',
+      nameTextStyle: { fontSize: 11 }
+    },
+    yAxis: {
+      type: 'category',
+      data: labels,
+      inverse: true,
+      splitArea: { show: true },
+      axisLabel: { fontSize: 11 },
+      name: '近月 ↓',
+      nameLocation: 'end',
+      nameTextStyle: { fontSize: 11 }
+    },
+    visualMap: [
+      {
+        // 下三角：价差 diverging（红=近月升水 backwardation，绿=贴水 contango）
+        min: -maxAbs,
+        max: maxAbs,
+        seriesIndex: 1,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: 0,
+        calculable: true,
+        inRange: { color: ['#22c55e', '#f5f5f5', '#ef4444'] },
+        text: ['近月升水', '近月贴水'],
+        textStyle: { fontSize: 11 }
+      },
+      {
+        // 对角线：价格（单色渐变，深=高）
+        min: Math.min(...diagData.map((d) => d[2])),
+        max: Math.max(...diagData.map((d) => d[2])),
+        seriesIndex: 0,
+        orient: 'horizontal',
+        right: 0,
+        bottom: 0,
+        itemWidth: 10,
+        itemHeight: 80,
+        calculable: false,
+        show: false
+      }
+    ],
+    series: [
+      {
+        name: '当日价格',
+        type: 'heatmap',
+        data: diagData,
+        label: { show: true, fontSize: 11, fontWeight: 'bold' },
+        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.3)' } }
+      },
+      {
+        name: '近月−远月价差',
+        type: 'heatmap',
+        data: spreadData,
+        label: {
+          show: true,
+          fontSize: 11,
+          formatter: (p: any) => {
+            const v = p.data[2]
+            return v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2)
+          }
+        },
+        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.3)' } }
+      },
+      {
+        name: '',
+        type: 'heatmap',
+        data: emptyData,
+        itemStyle: {
+          color: 'rgba(0,0,0,0.04)',
+          borderColor: '#fff',
+          borderWidth: 2
+        },
+        emphasis: { disabled: true },
+        silent: true
+      }
+    ],
+    grid: { left: 60, right: 60, top: 30, bottom: 60, containLabel: true }
   }
 }

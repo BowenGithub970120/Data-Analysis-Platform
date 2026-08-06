@@ -61,6 +61,8 @@ export {
   calcRenkoBrickSize,
   computeFuturesSpread,
   buildFuturesSpreadChart,
+  getFuturesMatrixDates,
+  buildFuturesMatrixHeatmap,
   type RenkoBrick
 } from './candlestick'
 

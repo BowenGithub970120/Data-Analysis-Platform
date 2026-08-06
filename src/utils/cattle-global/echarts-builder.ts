@@ -48,6 +48,8 @@ export {
   calcRenkoBrickSize,
   computeFuturesSpread,
   buildFuturesSpreadChart,
+  getFuturesMatrixDates,
+  buildFuturesMatrixHeatmap,
   buildCalendarHeatmap,
   buildMonthlyHeatmap,
   buildLongitudeTimeHeatmap,
