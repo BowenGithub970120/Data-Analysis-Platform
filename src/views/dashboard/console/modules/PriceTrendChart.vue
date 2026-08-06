@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="price-trend-card console-card console-card--clickable"
-    @click="goToCattle"
-  >
+  <div class="price-trend-card console-card">
     <div class="console-card__header">
       <span class="console-card__title">活牛价格走势</span>
       <span class="console-card__desc">巴西 · 阿根廷 · 美国 · 澳洲</span>
@@ -18,11 +15,9 @@
   defineOptions({ name: 'PriceTrendChart' })
 
   import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-  import { useRouter } from 'vue-router'
   import { echarts } from '@/plugins/echarts'
   import { createRawApi } from '@/utils/http/api-base'
 
-  const router = useRouter()
   const chartRef = ref<HTMLElement>()
   const hasData = ref(false)
   let chart: echarts.ECharts | null = null
@@ -33,7 +28,7 @@
     { country: '巴西', label: '巴西', color: '#378add' },
     { country: '阿根廷', label: '阿根廷', color: '#10b981' },
     { country: '美国', label: '美国', color: '#f59e0b' },
-    { country: '澳洲', label: '澳洲', color: '#8b5cf6' },
+    { country: '澳洲', label: '澳洲', color: '#8b5cf6' }
   ]
 
   function getCssVar(name: string, fallback: string): string {
@@ -47,14 +42,11 @@
         const res = await macroApi.get<{ data?: Array<Record<string, unknown>> }>('', {
           factor_name: country + '活牛',
           limit: '60',
-          order: 'asc',
+          order: 'asc'
         })
         const records = res?.data || []
         if (records.length > 0) {
-          allData[label] = records.map((r) => [
-            String(r.date || ''),
-            Number(r.metric_value || 0),
-          ])
+          allData[label] = records.map((r) => [String(r.date || ''), Number(r.metric_value || 0)])
           hasData.value = true
         }
       }
@@ -84,7 +76,7 @@
       symbolSize: 4,
       showSymbol: false,
       lineStyle: { width: 2, color: c.color },
-      itemStyle: { color: c.color },
+      itemStyle: { color: c.color }
     }))
 
     chart.setOption(
@@ -93,35 +85,31 @@
           trigger: 'axis',
           backgroundColor: tooltipBg,
           borderColor: gridColor,
-          textStyle: { color: tooltipText, fontSize: 12 },
+          textStyle: { color: tooltipText, fontSize: 12 }
         },
         legend: {
           bottom: 0,
           textStyle: { color: textColor, fontSize: 11 },
           itemWidth: 12,
-          itemHeight: 8,
+          itemHeight: 8
         },
         grid: { left: 40, right: 12, top: 12, bottom: 36 },
         xAxis: {
           type: 'time',
           axisLine: { lineStyle: { color: gridColor } },
-          axisLabel: { color: textColor, fontSize: 11 },
+          axisLabel: { color: textColor, fontSize: 11 }
         },
         yAxis: {
           type: 'value',
           scale: true,
           axisLine: { show: false },
           splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
-          axisLabel: { color: textColor, fontSize: 11 },
+          axisLabel: { color: textColor, fontSize: 11 }
         },
-        series,
+        series
       },
       true
     )
-  }
-
-  function goToCattle() {
-    router.push({ path: '/market-analysis/cattle-global', query: { tab: 'brazil' } })
   }
 
   function handleResize() {
@@ -154,17 +142,17 @@
 
     &__chart {
       flex: 1;
-      min-height: 200px;
       width: 100%;
+      min-height: 200px;
     }
 
     &__empty {
       position: absolute;
       top: 50%;
       left: 50%;
-      transform: translate(-50%, -50%);
       font-size: 13px;
       color: var(--text-muted);
+      transform: translate(-50%, -50%);
     }
   }
 </style>

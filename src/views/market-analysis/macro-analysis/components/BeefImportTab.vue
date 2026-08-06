@@ -124,7 +124,7 @@
       </div>
 
       <!-- 汇易网双轴图 -->
-      <div class="chart-card chart-card--wide">
+      <div class="chart-card">
         <div class="huiyi-dimension-bar">
           <span class="huiyi-dimension-label">地区范围：</span>
           <ElRadioGroup
@@ -159,7 +159,7 @@
       </div>
 
       <!-- 海关总署 4 段区块：第一级 tab 互斥切换 -->
-      <div class="chart-card chart-card--wide customs-block">
+      <div class="chart-card customs-block">
         <div class="customs-tabs-bar">
           <ElRadioGroup
             :model-value="customsTab"
@@ -655,6 +655,7 @@
 
         .filter-group {
           display: flex;
+          flex-wrap: wrap;
           gap: 8px;
           align-items: center;
         }

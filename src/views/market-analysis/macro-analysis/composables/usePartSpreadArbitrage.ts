@@ -1,7 +1,8 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 import { applyForwardFill, type ForwardFillInput } from './useForwardFill'
 
@@ -61,34 +62,11 @@ export function usePartSpreadArbitrage() {
     error.value = null
 
     try {
-      const pageSize = 10000
-      const params: Record<string, unknown> = { page: 1, pageSize, productCategory: '牛产品' }
-      if (startDate) params.startDate = startDate
-      if (endDate) params.endDate = endDate
+      const store = useMarketPricesStore()
+      await store.fetchAll(startDate, endDate)
 
-      const res = await getMarketPrices(params)
-      if (!res || !res.data) throw new Error('获取综合价格数据失败')
-
-      const allData = res.data || []
-      const totalCount = res.total || 0
-      const totalPages = Math.ceil(totalCount / pageSize)
-
-      if (totalPages > 1) {
-        for (let page = 2; page <= totalPages; page++) {
-          try {
-            const result = await getMarketPrices({ ...params, page })
-            if (result && result.data) {
-              for (const item of result.data) {
-                allData.push(item)
-              }
-            }
-          } catch (err) {
-            console.warn(`Failed to fetch page ${page}:`, err)
-          }
-        }
-      }
-
-      const records: MergedRecord[] = (allData as MarketPriceRecord[])
+      const rawData: MarketPriceRecord[] = store.allRecords
+      const records: MergedRecord[] = rawData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
           return cat === '牛产品' || !cat || cat.includes('牛')
@@ -107,22 +85,16 @@ export function usePartSpreadArbitrage() {
 
       allRecords.value = records
 
-      // 提取可选项 — 仅基于已过滤的牛产品 records，不再调用 getMarketPriceDistinct
-      // （后者的 distinct-all 会混入猪/羊产品的 data_source / origin 等）
       allDataSources.value = extractOptions(records, 'dataSource')
       allOrigins.value = extractOptions(records, 'origin')
       allSupplyTypes.value = extractOptions(records, 'supplyType')
       allFeedingModes.value = extractOptions(records, 'feedingMode')
       allParts.value = extractOptions(records, 'part')
 
-      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
       }
-      // 供货类型：默认预选"现货"，减少初始数据量
-      // 饲养方式：默认预选"草饲"，减少初始数据量
-      // 部位：默认预选"牛前八件套"，减少初始数据量
       if (part.value && !allParts.value.includes(part.value)) {
         part.value = ''
       }

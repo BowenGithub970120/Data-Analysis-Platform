@@ -2,7 +2,7 @@
  * src/api/market 模块 API 测试
  *
  * 覆盖：cattle-global, macro-analysis, market-data, market-insight, market-price,
- *      usda-market-price, mars-market, cost-benefit, overseas-live-cattle,
+ *      usda-market-price, mars-market, cost-benefit,
  *      shipping, base-data, agridata-eu, global-balance, industry-data,
  *      futures-discount, minerva-price
  *
@@ -39,8 +39,7 @@ function makeResponse(body: unknown, init: { ok?: boolean; status?: number } = {
     ok,
     status,
     headers: {
-      get: (name: string) =>
-        name.toLowerCase() === 'content-type' ? 'application/json' : null
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
     },
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
@@ -61,7 +60,6 @@ import * as marketPrice from '../market-price'
 import * as usdaMarketPrice from '../usda-market-price'
 import * as marsMarket from '../mars-market'
 import * as costBenefit from '../cost-benefit'
-import * as overseasLiveCattle from '../overseas-live-cattle'
 import * as shipping from '../shipping'
 import * as baseData from '../base-data'
 import * as agridataEu from '../agridata-eu'
@@ -95,12 +93,18 @@ describe('api/market 模块', () => {
     it('getTableData 并行获取 schema 和数据，并组装二维数组', async () => {
       mockClient.get
         .mockResolvedValueOnce({
-          columns: [{ name: 'date', type: 'text' }, { name: 'value', type: 'real' }]
+          columns: [
+            { name: 'date', type: 'text' },
+            { name: 'value', type: 'real' }
+          ]
         })
         .mockResolvedValueOnce({
           success: true,
           data: {
-            rows: [{ date: '2024-01', value: 1 }, { date: '2024-02', value: 2 }],
+            rows: [
+              { date: '2024-01', value: 1 },
+              { date: '2024-02', value: 2 }
+            ],
             total: 2,
             page: 1,
             page_size: 50
@@ -224,9 +228,7 @@ describe('api/market 模块', () => {
     })
 
     it('uploadMacroSource 使用 authFetch POST form-data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { filename: 'x.xlsx' } })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { filename: 'x.xlsx' } }))
       const file = new File(['x'], 'x.xlsx')
       const res = await macroAnalysis.uploadMacroSource(file)
       expect(mockAuthFetch).toHaveBeenCalledTimes(1)
@@ -237,9 +239,7 @@ describe('api/market 模块', () => {
     })
 
     it('uploadMacroSource 后端返回 error 时透传', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ error: '文件格式错误' })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ error: '文件格式错误' }))
       const res = await macroAnalysis.uploadMacroSource(new File(['x'], 'x.xlsx'))
       expect(res.data).toBeNull()
       expect(res.error).toBe('文件格式错误')
@@ -377,9 +377,7 @@ describe('api/market 模块', () => {
     })
 
     it('uploadMarketInsightSource 使用 authFetch POST form-data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { sheets: [] } })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { sheets: [] } }))
       const res = await marketInsight.uploadMarketInsightSource(new File(['x'], 'x.xlsx'))
       expect(mockAuthFetch).toHaveBeenCalledTimes(1)
       expect(res.data).toEqual({ sheets: [] })
@@ -430,10 +428,9 @@ describe('api/market 模块', () => {
 
     it('fetchUSDAMarketPrices 透传 start_year/end_year/report_types', async () => {
       await usdaMarketPrice.fetchUSDAMarketPrices(2020, 2022, ['type-a', 'type-b'])
-      expect(mockClient.get).toHaveBeenCalledWith(
-        '/usda-market-price/prices',
-        { params: { start_year: 2020, end_year: 2022, report_types: 'type-a,type-b' } }
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/usda-market-price/prices', {
+        params: { start_year: 2020, end_year: 2022, report_types: 'type-a,type-b' }
+      })
     })
   })
 
@@ -450,10 +447,7 @@ describe('api/market 模块', () => {
 
     it('getFeederCattlePrices 调用 /feeder-cattle/prices', async () => {
       await marsMarket.getFeederCattlePrices({ state: 'TX' } as any)
-      expect(mockClient.get).toHaveBeenCalledWith(
-        '/feeder-cattle/prices',
-        expect.any(Object)
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/feeder-cattle/prices', expect.any(Object))
     })
   })
 
@@ -464,36 +458,6 @@ describe('api/market 模块', () => {
       const res = await costBenefit.fetchCostBenefitData()
       expect(mockClient.get).toHaveBeenCalledWith('/cost-benefit')
       expect(res.data.years).toEqual([2020])
-    })
-  })
-
-  // ── overseas-live-cattle.ts ───────────────────────────────────────────────
-  describe('overseas-live-cattle', () => {
-    it('getCepeaPrices 透传 start_date / end_date 查询参数', async () => {
-      mockClient.get.mockResolvedValueOnce({ data: [{ date: '2024-01' }] })
-      const res = await overseasLiveCattle.getCepeaPrices({
-        startDate: '2024-01-01',
-        endDate: '2024-02-01'
-      })
-      expect(mockClient.get).toHaveBeenCalledWith(
-        '/prices',
-        { start_date: '2024-01-01', end_date: '2024-02-01' }
-      )
-      expect(res.data).toEqual([{ date: '2024-01' }])
-    })
-
-    it('getCepeaPrices 后端返回 error 时透传', async () => {
-      mockClient.get.mockResolvedValueOnce({ error: '数据库不可用' })
-      const res = await overseasLiveCattle.getCepeaPrices()
-      expect(res.data).toEqual([])
-      expect(res.error).toBe('数据库不可用')
-    })
-
-    it('uploadCepeaData 使用 authFetch POST form-data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { rowCount: 5 } }))
-      const res = await overseasLiveCattle.uploadCepeaData(new File(['x'], 'c.xlsx'))
-      expect(mockAuthFetch).toHaveBeenCalledTimes(1)
-      expect(res.data).toEqual({ rowCount: 5 })
     })
   })
 
@@ -535,9 +499,7 @@ describe('api/market 模块', () => {
     })
 
     it('uploadShippingExcel 使用 authFetch POST form-data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ success: true, data: { message: 'ok' } })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, data: { message: 'ok' } }))
       const res = await shipping.uploadShippingExcel(new File(['x'], 's.xlsx'))
       expect(mockAuthFetch).toHaveBeenCalledTimes(1)
       expect(res.success).toBe(true)
@@ -564,9 +526,7 @@ describe('api/market 模块', () => {
     })
 
     it('getCountryPaymentDays 读取 default_payment_days', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ default_payment_days: 30 })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ default_payment_days: 30 }))
       const res = await baseData.getCountryPaymentDays('Brazil')
       expect(res).toBe(30)
     })
@@ -630,10 +590,10 @@ describe('api/market 模块', () => {
     it('triggerUsdaPsdPull 走 POST admin/pull', async () => {
       mockClient.post.mockResolvedValueOnce({ log_id: 1, status: 'success' })
       await globalBalance.triggerUsdaPsdPull('manual')
-      expect(mockClient.post).toHaveBeenCalledWith(
-        '/balance-sheet/admin/pull',
-        { trigger: 'manual', countries: null }
-      )
+      expect(mockClient.post).toHaveBeenCalledWith('/balance-sheet/admin/pull', {
+        trigger: 'manual',
+        countries: null
+      })
     })
   })
 
@@ -650,10 +610,10 @@ describe('api/market 模块', () => {
         page: 2,
         page_size: 50
       })
-      expect(mockClient.get).toHaveBeenCalledWith(
-        '/data/china_imports/monthly_imports',
-        { page: 2, page_size: 50 }
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/data/china_imports/monthly_imports', {
+        page: 2,
+        page_size: 50
+      })
       expect(res.rows).toEqual([{ a: 1 }])
       expect(res.pageSize).toBe(50)
     })

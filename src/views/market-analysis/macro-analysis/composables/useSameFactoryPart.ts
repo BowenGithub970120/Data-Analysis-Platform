@@ -1,7 +1,8 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 import { applyForwardFill, type ForwardFillInput } from './useForwardFill'
 
@@ -66,36 +67,12 @@ export function useSameFactoryPart() {
     error.value = null
 
     try {
-      const pageSize = 10000
-      const params: Record<string, unknown> = { page: 1, pageSize, productCategory: '牛产品' }
-      if (startDate) params.startDate = startDate
-      if (endDate) params.endDate = endDate
-
-      const res = await getMarketPrices(params)
+      const store = useMarketPricesStore()
+      await store.fetchAll(startDate, endDate)
       if (currentSeq !== fetchSeq) return // 请求已过期，忽略结果
-      if (!res || !res.data) throw new Error('获取综合价格数据失败')
 
-      const allData = res.data || []
-      const totalCount = res.total || 0
-      const totalPages = Math.ceil(totalCount / pageSize)
-
-      if (totalPages > 1) {
-        for (let page = 2; page <= totalPages; page++) {
-          if (currentSeq !== fetchSeq) return // 请求已过期，忽略结果
-          try {
-            const result = await getMarketPrices({ ...params, page })
-            if (result && result.data) {
-              for (const item of result.data) {
-                allData.push(item)
-              }
-            }
-          } catch (err) {
-            console.warn(`Failed to fetch page ${page}:`, err)
-          }
-        }
-      }
-
-      const records: MergedRecord[] = (allData as MarketPriceRecord[])
+      const rawData: MarketPriceRecord[] = store.allRecords
+      const records: MergedRecord[] = rawData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
           return cat === '牛产品' || !cat || cat.includes('牛')
@@ -121,7 +98,6 @@ export function useSameFactoryPart() {
       allFeedingModes.value = extractOptions(records, 'feedingMode')
       allFactoryCodes.value = extractOptions(records, 'factoryCode')
 
-      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
@@ -130,9 +106,8 @@ export function useSameFactoryPart() {
         !feedingModes.value.length ||
         !feedingModes.value.every((f) => allFeedingModes.value.includes(f))
       ) {
-        feedingModes.value = ['草饲'] // 默认预选"草饲"，减少初始数据量
+        feedingModes.value = ['草饲']
       }
-      // 厂号：默认预选"SIF42"，减少初始数据量
       if (factoryCode.value && !allFactoryCodes.value.includes(factoryCode.value)) {
         factoryCode.value = ''
       }

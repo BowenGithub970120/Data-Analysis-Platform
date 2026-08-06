@@ -19,6 +19,7 @@
           collapse-tags
           collapse-tags-tooltip
           clearable
+          filterable
           style="width: 160px"
           @update:model-value="kline.setOrigins($event)"
         >
@@ -36,6 +37,7 @@
           collapse-tags
           collapse-tags-tooltip
           clearable
+          filterable
           style="width: 160px"
           @update:model-value="kline.setFactoryCodes($event)"
         >
@@ -53,6 +55,7 @@
           collapse-tags
           collapse-tags-tooltip
           clearable
+          filterable
           style="width: 160px"
           @update:model-value="kline.setParts($event)"
         >

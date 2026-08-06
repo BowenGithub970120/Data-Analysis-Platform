@@ -259,6 +259,7 @@
                 collapse-tags
                 collapse-tags-tooltip
                 clearable
+                filterable
                 style="width: 160px"
               >
                 <ElOption
@@ -285,6 +286,7 @@
                 collapse-tags
                 collapse-tags-tooltip
                 clearable
+                filterable
                 style="width: 160px"
               >
                 <ElOption
@@ -305,14 +307,10 @@
                 collapse-tags
                 collapse-tags-tooltip
                 clearable
+                filterable
                 style="width: 160px"
               >
-                <ElOption
-                  v-for="p in arbitrage.availableSetParts.value"
-                  :key="p"
-                  :label="p"
-                  :value="p"
-                />
+                <ElOption v-for="p in setFilterParts" :key="p" :label="p" :value="p" />
               </ElSelect>
             </div>
           </div>
@@ -395,6 +393,7 @@
                         multiple
                         collapse-tags
                         collapse-tags-tooltip
+                        filterable
                         placeholder="全部"
                         style="width: 100%"
                       >
@@ -594,7 +593,11 @@
           parts: config.parts.map((p) => ({
             // 展示时归一化，避免历史数据里的原始名
             part: normalizePartName(p.part),
-            factoryCodes: [...p.factoryCodes],
+            // 未单独配置厂号的行，默认等于「件套单独筛选」的厂号（不覆盖已配置值）
+            factoryCodes:
+              p.factoryCodes.length > 0
+                ? [...p.factoryCodes]
+                : [...arbitrage.setFactoryCodes.value],
             weight: p.weight
           }))
         }))
@@ -616,6 +619,14 @@
     }
     return Array.from(set).sort()
   }
+
+  /**
+   * 「件套单独筛选」的部位下拉：只显示带"件套"的选项（件套成品名），
+   * 与「部位构成」表格中可选择全部部位的下拉（availableSetParts）区分开。
+   */
+  const setFilterParts = computed(() =>
+    arbitrage.availableSetParts.value.filter((p) => p.includes('件套'))
+  )
 
   function getWeightSum(setId: string) {
     const config = editingConfigs.value.find((c) => c.id === setId)

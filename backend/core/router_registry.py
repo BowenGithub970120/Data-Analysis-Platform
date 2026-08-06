@@ -185,7 +185,6 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.market_data.api.controllers",
     "backend.src.apps.market_data.api.market_price_controller",
     "backend.src.apps.market_data.api.macro_data_controller",
-    "backend.src.apps.market_data.api.overseas_live_cattle_controller",
     "backend.src.apps.monitor.api.controllers",
     "backend.src.apps.monitor.api.ip_whitelist_controller",
     "backend.src.apps.strategies.api.controllers",

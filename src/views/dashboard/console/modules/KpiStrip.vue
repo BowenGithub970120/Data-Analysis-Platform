@@ -16,12 +16,12 @@
               card.key === 'production'
                 ? 'ri-global-line'
                 : card.key === 'trade'
-                ? 'ri-ship-2-line'
-                : card.key === 'import'
-                ? 'ri-shopping-cart-2-line'
-                : card.key === 'cpi'
-                ? 'ri-line-chart-line'
-                : 'ri-coins-line'
+                  ? 'ri-ship-2-line'
+                  : card.key === 'import'
+                    ? 'ri-shopping-cart-2-line'
+                    : card.key === 'cpi'
+                      ? 'ri-line-chart-line'
+                      : 'ri-coins-line'
             "
           />
           <span class="kpi-card__label">{{ card.label }}</span>
@@ -34,14 +34,8 @@
         </div>
         <div class="kpi-card__bottom">
           <span class="kpi-card__delta" :class="card.deltaClass">
-            <i
-              v-if="card.deltaClass === 'is-up'"
-              class="ri-arrow-up-s-fill"
-            />
-            <i
-              v-else-if="card.deltaClass === 'is-down'"
-              class="ri-arrow-down-s-fill"
-            />
+            <i v-if="card.deltaClass === 'is-up'" class="ri-arrow-up-s-fill" />
+            <i v-else-if="card.deltaClass === 'is-down'" class="ri-arrow-down-s-fill" />
             {{ card.deltaText }}
           </span>
           <span class="kpi-card__source">{{ card.source }}</span>
@@ -89,8 +83,7 @@
 
   const cards = computed<KpiCard[]>(() => {
     const k = props.summary.kpi
-    const go = (path: string, query?: Record<string, string>) => () =>
-      router.push({ path, query })
+    const go = (path: string, query?: Record<string, string>) => () => router.push({ path, query })
 
     return [
       {
@@ -100,8 +93,7 @@
         unit: k.global_production.unit,
         deltaText: buildDelta(k.global_production).text,
         deltaClass: buildDelta(k.global_production).cls,
-        source: k.global_production.source,
-        onClick: go('/market-analysis/cattle-global', { tab: 'global' }),
+        source: k.global_production.source
       },
       {
         key: 'trade',
@@ -110,8 +102,7 @@
         unit: k.global_trade.unit,
         deltaText: buildDelta(k.global_trade).text,
         deltaClass: buildDelta(k.global_trade).cls,
-        source: k.global_trade.source,
-        onClick: go('/market-analysis/cattle-global', { tab: 'global' }),
+        source: k.global_trade.source
       },
       {
         key: 'import',
@@ -121,7 +112,7 @@
         deltaText: buildDelta(k.china_import).text,
         deltaClass: buildDelta(k.china_import).cls,
         source: k.china_import.source,
-        onClick: go('/market-analysis/macro-analysis', { tab: 'beef-import' }),
+        onClick: go('/market-analysis/macro-analysis', { tab: 'beef-import' })
       },
       {
         key: 'cpi',
@@ -131,7 +122,7 @@
         deltaText: buildDelta(k.cpi_forecast).text,
         deltaClass: buildDelta(k.cpi_forecast).cls,
         source: k.cpi_forecast.source,
-        onClick: go('/market-analysis/macro-analysis', { tab: 'cpi' }),
+        onClick: go('/market-analysis/macro-analysis', { tab: 'cpi' })
       },
       {
         key: 'cattle',
@@ -140,9 +131,8 @@
         unit: k.live_cattle_index.unit,
         deltaText: buildDelta(k.live_cattle_index).text,
         deltaClass: buildDelta(k.live_cattle_index).cls,
-        source: k.live_cattle_index.source,
-        onClick: go('/market-analysis/cattle-global', { tab: 'brazil' }),
-      },
+        source: k.live_cattle_index.source
+      }
     ]
   })
 </script>
@@ -159,12 +149,15 @@
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
+    cursor: pointer;
     background: var(--default-box-color);
     border: 1px solid var(--default-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xs);
-    cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.1s;
 
     &:hover {
       border-color: var(--art-primary);
@@ -180,8 +173,8 @@
 
     &__label {
       font-size: 13px;
-      color: var(--text-secondary);
       line-height: 18px;
+      color: var(--text-secondary);
     }
 
     &__arrow {
@@ -190,16 +183,16 @@
 
     &__value-row {
       display: flex;
-      align-items: baseline;
       gap: 4px;
+      align-items: baseline;
     }
 
     &__value {
       font-size: 26px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--text-primary);
       line-height: 1.2;
+      color: var(--text-primary);
 
       &.is-null {
         font-weight: 400;

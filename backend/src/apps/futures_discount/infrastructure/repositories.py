@@ -132,7 +132,11 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
         part: str,
         data_sources: list[str] | None = None,
     ) -> list[str]:
-        """获取指定产地+部位+供货类型的厂号列表（仅牛产品）"""
+        """获取指定产地(+部位)+供货类型的厂号列表（仅牛产品）。
+
+        筛选顺序：产地 → 厂号 → 部位。厂号只依赖产地（+供货类型/数据来源），
+        不依赖部位；当 part 为空时忽略 product_name 条件，返回该产地全部厂号。
+        """
         try:
             conn = get_sqlite_connection(MARKET_PRICES_DB, "综合价格数据")
             cursor = conn.cursor()
@@ -141,11 +145,15 @@ class FuturesDiscountRepository(IFuturesDiscountRepository):
                 SELECT DISTINCT p.factory_code
                 FROM prices p
                 JOIN products pr ON p.sku_code = pr.sku_code
-                WHERE p.supply_type = ? AND pr.origin = ? AND pr.product_name = ?
+                WHERE p.supply_type = ? AND pr.origin = ?
                   AND pr.product_category = '牛产品'
                   AND p.factory_code IS NOT NULL AND p.factory_code != ''
             """
-            params: list[Any] = [supply_type, origin, part]
+            params: list[Any] = [supply_type, origin]
+
+            if part:
+                query += " AND pr.product_name = ?"
+                params.append(part)
 
             if data_sources:
                 placeholders = ",".join(["?"] * len(data_sources))

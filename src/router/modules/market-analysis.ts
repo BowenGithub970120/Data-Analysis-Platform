@@ -114,20 +114,6 @@ export const marketAnalysisRoutes: AppRouteRecord = {
         pageWrapperClass: 'is-full-width',
         authMark: 'market-analysis:bi-visualization'
       }
-    },
-    {
-      path: 'cattle-global',
-      name: 'CattleGlobalCharts',
-      component: '/market-analysis/cattle-global/index',
-      meta: {
-        title: 'menus.marketAnalysis.cattleGlobalCharts',
-        icon: 'ri:global-line',
-        order: 8,
-        keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN'],
-        pageWrapperClass: 'is-full-width',
-        authMark: 'market-analysis:cattle-global'
-      }
     }
   ]
 }

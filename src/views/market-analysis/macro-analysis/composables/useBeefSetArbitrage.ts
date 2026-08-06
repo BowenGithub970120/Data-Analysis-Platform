@@ -1,7 +1,8 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName, extractOptions } from './usePartNameMap'
 
 export interface SetPartConfig {
@@ -148,36 +149,11 @@ export function useBeefSetArbitrage() {
     error.value = null
 
     try {
-      const pageSize = 10000
-      const params: Record<string, unknown> = { page: 1, pageSize }
-      if (startDate) params.startDate = startDate
-      if (endDate) params.endDate = endDate
-      params.productCategory = '牛产品'
+      const store = useMarketPricesStore()
+      await store.fetchAll(startDate, endDate)
 
-      const res = await getMarketPrices(params)
-      if (!res || !res.data) throw new Error('获取综合价格数据失败')
-
-      const allData = res.data || []
-      const totalCount = res.total || 0
-      const totalPages = Math.ceil(totalCount / pageSize)
-
-      if (totalPages > 1) {
-        // 改为顺序请求，避免并发请求过多导致后端超时或数据库锁定
-        for (let page = 2; page <= totalPages; page++) {
-          try {
-            const result = await getMarketPrices({ ...params, page })
-            if (result && result.data) {
-              for (const item of result.data) {
-                allData.push(item)
-              }
-            }
-          } catch (err) {
-            console.warn(`Failed to fetch page ${page}:`, err)
-          }
-        }
-      }
-
-      const records = allData
+      const rawData: MarketPriceRecord[] = store.allRecords
+      const records = rawData
         .filter((r: MarketPriceRecord) => {
           const cat = String(r.product_category ?? '')
           const supply = String(r.supply_type ?? '')
@@ -202,18 +178,14 @@ export function useBeefSetArbitrage() {
       allFactoryCodes.value = extractOptions(records, 'factoryCode')
       allParts.value = extractOptions(records, 'part')
 
-      // 数据来源固定为必孚数据、牧集数据、阿巴圭（已在初始化时设定，此处保持）
-
       if (!origins.value.length || !origins.value.every((o) => allOrigins.value.includes(o))) {
         const defaultOrigin = allOrigins.value.find((o) => o.includes('巴西'))
         if (defaultOrigin) origins.value = [defaultOrigin]
       }
 
-      // 部位：若已选项不在新全量里，清空让用户重选
       if (!setParts.value.every((p) => allParts.value.includes(p))) {
         setParts.value = []
       }
-      // 厂号：若已选项不在新全量里，清空
       if (!setFactoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
         setFactoryCodes.value = []
       }

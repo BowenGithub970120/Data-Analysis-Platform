@@ -12,8 +12,9 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
+import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 
 dayjs.extend(isoWeek)
@@ -130,66 +131,14 @@ export function useBeefImportKline() {
     error.value = null
 
     try {
-      const pageSize = 10000
-      const params: Record<string, unknown> = { page: 1, pageSize }
-      if (startDate) params.startDate = startDate
-      if (endDate) params.endDate = endDate
+      const store = useMarketPricesStore()
+      await store.fetchAll(startDate, endDate)
 
-      // 明确指定只拉取牛产品数据，避免拉取过多无关数据
-      params.productCategory = '牛产品'
-
-      // ===== 第1页：首屏优先 =====
-      const firstPage = await getMarketPrices(params)
-
-      if (!firstPage || !firstPage.data) {
-        throw new Error('获取综合价格数据失败')
-      }
-
-      const firstPageData: MarketPriceRecord[] = firstPage.data || []
-      const totalCount = firstPage.total || 0
-      const totalPages = Math.ceil(totalCount / pageSize)
-
-      // 首屏数据立即处理，让筛选项秒出
-      const firstMerged = transformRecords(firstPageData)
-      allRecords.value = firstMerged
-      refreshFilterOptions(firstMerged)
-
-      // ===== 后续页：并发分页拉取 =====
-      if (totalPages > 1) {
-        const CONCURRENCY = 5
-        // 收集后续页的原始数据，用于最终全量更新
-        const subsequentData: MarketPriceRecord[] = []
-
-        for (let batch = 2; batch <= totalPages; batch += CONCURRENCY) {
-          const batchEnd = Math.min(batch + CONCURRENCY - 1, totalPages)
-          const promises: Promise<{ data?: MarketPriceRecord[]; total?: number }>[] = []
-
-          for (let page = batch; page <= batchEnd; page++) {
-            promises.push(getMarketPrices({ ...params, page }))
-          }
-
-          const results = await Promise.allSettled(promises)
-          for (const r of results) {
-            if (r.status === 'fulfilled' && r.value?.data?.length) {
-              subsequentData.push(...r.value.data)
-            } else if (r.status === 'rejected') {
-              console.warn('Failed to fetch a page batch:', r.reason)
-            }
-          }
-
-          // 渐进渲染：每批数据追加到图表
-          if (subsequentData.length) {
-            const batchMerged = transformRecords(subsequentData)
-            // 与首屏合并（mergeRecords 已在 transformRecords 中调用，此处直接拼接）
-            const combined = [...firstMerged, ...batchMerged]
-            allRecords.value = combined
-          }
-        }
-
-        // 全量数据到位后刷新筛选项（后续页可能有新的产地/厂号/部位）
-        const allMerged = transformRecords([...firstPageData, ...subsequentData])
-        refreshFilterOptions(allMerged)
-      }
+      // 直接处理 store 中的全量原始数据（store 已拉取所有页）
+      const rawData: MarketPriceRecord[] = store.allRecords
+      const merged = transformRecords(rawData)
+      allRecords.value = merged
+      refreshFilterOptions(merged)
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {

@@ -34,6 +34,7 @@
           collapse-tags
           collapse-tags-tooltip
           clearable
+          filterable
           style="width: 140px"
         >
           <ElOption v-for="s in availableSupplyTypes" :key="s" :label="s || '未标注'" :value="s" />
@@ -47,6 +48,7 @@
           placeholder="全部"
           size="small"
           clearable
+          filterable
           style="width: 130px"
         >
           <ElOption v-for="f in availableFeedingModes" :key="f" :label="f || '未标注'" :value="f" />
@@ -63,6 +65,7 @@
           collapse-tags
           collapse-tags-tooltip
           clearable
+          filterable
           style="width: 160px"
         >
           <ElOption v-for="o in availableOrigins" :key="o" :label="o" :value="o" />

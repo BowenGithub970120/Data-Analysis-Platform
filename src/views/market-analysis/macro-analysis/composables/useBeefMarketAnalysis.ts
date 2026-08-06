@@ -10,7 +10,8 @@
  */
 import { ref, computed, watch } from 'vue'
 import { getMacroData } from '@/api/market/macro-data'
-import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+import { type MarketPriceRecord } from '@/api/market/market-price'
+import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { normalizePartName } from './usePartNameMap'
 import { getBrazilExportChartData } from '@/api/market/market-insight'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
@@ -344,48 +345,18 @@ export function useBeefMarketAnalysis() {
    */
   async function fetchImportedBeef8pcPrice(startDate?: string, endDate?: string) {
     try {
-      const params: Record<string, unknown> = {
-        page: 1,
-        pageSize: 10000,
-        dataSource: '必孚数据',
-        origin: '巴西',
-        productCategory: '牛产品',
-        supplyType: '现货'
-      }
-      if (startDate) params.startDate = startDate
-      if (endDate) params.endDate = endDate
+      const store = useMarketPricesStore()
+      await store.fetchAll(startDate, endDate)
 
-      const first = await getMarketPrices(params)
-      if (!first || !first.data) {
-        importedBeef8pc.value = { dates: [], values: [] }
-        return
-      }
-      const totalCount = first.total || 0
-      const pageSize = params.pageSize as number
-      const totalPages = Math.ceil(totalCount / pageSize)
-
-      const all: MarketPriceRecord[] = [...first.data]
-      if (totalPages > 1) {
-        const CONCURRENCY = 5
-        for (let batch = 2; batch <= totalPages; batch += CONCURRENCY) {
-          const batchEnd = Math.min(batch + CONCURRENCY - 1, totalPages)
-          const promises: Promise<{ data?: MarketPriceRecord[]; total?: number }>[] = []
-          for (let page = batch; page <= batchEnd; page++) {
-            promises.push(getMarketPrices({ ...params, page }))
-          }
-          const results = await Promise.allSettled(promises)
-          for (const r of results) {
-            if (r.status === 'fulfilled' && r.value?.data?.length) {
-              all.push(...r.value.data)
-            }
-          }
-        }
-      }
-
-      // 仅保留 牛前八件套（归一化后）
+      // 前端过滤：必孚数据 + 巴西 + 现货 + 牛前8件套（归一化后）
+      // store 全量为"牛产品"，原实现后端已按 dataSource/origin/supplyType 过滤，
+      // 此处补上前端过滤，结果与后端一致。
       const targetPart = normalizePartName('牛前8件套')
       const grouped = new Map<string, number[]>()
-      for (const r of all) {
+      for (const r of store.allRecords as MarketPriceRecord[]) {
+        if (String(r.data_source ?? '') !== '必孚数据') continue
+        if (String(r.origin ?? '') !== '巴西') continue
+        if (String(r.supply_type ?? '') !== '现货') continue
         if (normalizePartName(String(r.product_name ?? '')) !== targetPart) continue
         const d = extractDate(String(r.date ?? ''))
         const price = Number(r.price ?? 0)

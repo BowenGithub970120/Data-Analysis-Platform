@@ -28,38 +28,32 @@
 
   const navItems = [
     {
-      label: '全球肉牛分析',
-      desc: '15 国产业链全景',
-      icon: 'ri-global-line',
-      path: '/market-analysis/cattle-global',
-    },
-    {
       label: '宏观分析',
       desc: 'CPI 预测 / 进口数据',
       icon: 'ri-bar-chart-box-line',
-      path: '/market-analysis/macro-analysis',
+      path: '/market-analysis/macro-analysis'
     },
     {
       label: '市场洞察',
       desc: 'AI 预测模型 / 因子分析',
       icon: 'ri-search-eye-line',
-      path: '/market-analysis/insight',
+      path: '/market-analysis/insight'
     },
     {
       label: '牛肉资讯',
       desc: '全球牛肉新闻 / 文章',
       icon: 'ri-file-list-3-line',
-      path: '/market-analysis/beef-articles',
-    },
+      path: '/market-analysis/beef-articles'
+    }
   ]
 </script>
 
 <style lang="scss" scoped>
   .quick-nav-grid {
     display: grid;
+    flex: 1;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    flex: 1;
   }
 
   .quick-nav-item {
@@ -67,11 +61,13 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px;
+    cursor: pointer;
     background: var(--art-gray-100, #f5f7fa);
     border: 1px solid var(--art-border-color, #e4e7ed);
     border-radius: 8px;
-    cursor: pointer;
-    transition: border-color 0.2s, transform 0.1s;
+    transition:
+      border-color 0.2s,
+      transform 0.1s;
 
     &:hover {
       border-color: var(--el-color-primary, #409eff);

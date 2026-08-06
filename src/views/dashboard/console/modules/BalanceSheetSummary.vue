@@ -1,5 +1,5 @@
 <template>
-  <div class="balance-card console-card console-card--clickable" @click="goToGlobal">
+  <div class="balance-card console-card">
     <div class="console-card__header">
       <span class="console-card__title">全球供需平衡摘要</span>
       <span class="console-card__desc">Top 6 产消国：产量 / 消费 / 出口 / 进口</span>
@@ -12,11 +12,9 @@
   defineOptions({ name: 'BalanceSheetSummary' })
 
   import { ref, onMounted, onBeforeUnmount } from 'vue'
-  import { useRouter } from 'vue-router'
   import { echarts } from '@/plugins/echarts'
   import { createRawApi } from '@/utils/http/api-base'
 
-  const router = useRouter()
   const chartRef = ref<HTMLElement>()
   let chart: echarts.ECharts | null = null
 
@@ -106,10 +104,6 @@
       },
       series
     })
-  }
-
-  function goToGlobal() {
-    router.push({ path: '/market-analysis/cattle-global', query: { tab: 'global' } })
   }
 
   function handleResize() {

@@ -2,7 +2,7 @@
   <div class="cattle-map-card console-card">
     <div class="console-card__header">
       <span class="console-card__title">全球肉牛产业地图</span>
-      <span class="console-card__desc">气泡大小 = 产量 · 点击跳转详情</span>
+      <span class="console-card__desc">气泡大小 = 产量 · 悬浮查看详情</span>
     </div>
     <div ref="mapContainerRef" class="cattle-map-card__chart" />
     <div v-if="!mapRegistered" class="cattle-map-card__fallback">
@@ -15,7 +15,6 @@
   defineOptions({ name: 'GlobalCattleMap' })
 
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-  import { useRouter } from 'vue-router'
   import { echarts } from '@/plugins/echarts'
   import type { MapBubbleData } from '../types'
 
@@ -23,7 +22,6 @@
     mapData: MapBubbleData[]
   }>()
 
-  const router = useRouter()
   const mapContainerRef = ref<HTMLElement>()
   const mapRegistered = ref(false)
   let chart: echarts.ECharts | null = null
@@ -185,15 +183,6 @@
     if (!mapContainerRef.value || !mapRegistered.value) return
     chart = echarts.init(mapContainerRef.value)
     chart.setOption(getChartOption())
-
-    chart.on('click', (params: any) => {
-      if (params.data?.country_id) {
-        router.push({
-          path: '/market-analysis/cattle-global',
-          query: { tab: params.data.country_id }
-        })
-      }
-    })
 
     resizeObserver = new ResizeObserver(() => chart?.resize())
     resizeObserver.observe(mapContainerRef.value)
