@@ -255,11 +255,12 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // @ts-nocheck 已移除（审计报告 #9）：buildOption 核心逻辑已抽取至 composables/klineChartOptions.ts
   import { ref, watch, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefImportKline, type KlineItem } from '../composables/useBeefImportKline'
   import { useKlineIndicators, type IndicatorConfig } from '../composables/useKlineIndicators'
+  import { buildKlineOption } from '../composables/klineChartOptions'
   import { ElMessage } from '@/utils/element'
   import dayjs from 'dayjs'
   import IndicatorSelector from './IndicatorSelector.vue'
@@ -272,13 +273,59 @@
   // ---- ECharts ----
   const chartRef = ref<HTMLDivElement | null>(null)
   const viewMode = ref<'chart' | 'table'>('chart')
-  let chartInstance: echarts.ECharts | null = null
+  let chartInstance: ReturnType<typeof echarts.init> | null = null
   const insightDialogVisible = ref(false)
 
   // ---- 放大弹窗 ----
   const expandVisible = ref(false)
   const modalChartRef = ref<HTMLDivElement | null>(null)
-  let modalChartInstance: echarts.ECharts | null = null
+  let modalChartInstance: ReturnType<typeof echarts.init> | null = null
+
+  // ---- 尺寸同步（ResizeObserver 兜底） ----
+  // ECharts 实例尺寸在 init 时固定；容器尺寸变化（页面 resize / 侧栏折叠 / 副图数量增减导致高度变化）
+  // 时需调用 resize() 让 canvas 与容器保持一致，避免绘制内容溢出容器。resize 会重算内部百分比 grid，无需重建。
+  let chartResizeObserver: ResizeObserver | null = null
+  let modalResizeObserver: ResizeObserver | null = null
+
+  function bindChartResizeObserver(el: HTMLElement | null | undefined) {
+    if (chartResizeObserver) {
+      chartResizeObserver.disconnect()
+      chartResizeObserver = null
+    }
+    if (!el) return
+    chartResizeObserver = new ResizeObserver(() => {
+      // 容器被隐藏（v-show 切表格等）时尺寸为 0，跳过以避免 ECharts 0 尺寸告警
+      if (chartInstance && el.clientWidth > 0 && el.clientHeight > 0) {
+        chartInstance.resize()
+      }
+    })
+    chartResizeObserver.observe(el)
+  }
+
+  function bindModalResizeObserver(el: HTMLElement | null | undefined) {
+    if (modalResizeObserver) {
+      modalResizeObserver.disconnect()
+      modalResizeObserver = null
+    }
+    if (!el) return
+    modalResizeObserver = new ResizeObserver(() => {
+      if (modalChartInstance && el.clientWidth > 0 && el.clientHeight > 0) {
+        modalChartInstance.resize()
+      }
+    })
+    modalResizeObserver.observe(el)
+  }
+
+  function disposeResizeObservers() {
+    if (chartResizeObserver) {
+      chartResizeObserver.disconnect()
+      chartResizeObserver = null
+    }
+    if (modalResizeObserver) {
+      modalResizeObserver.disconnect()
+      modalResizeObserver = null
+    }
+  }
 
   function openExpandModal() {
     expandVisible.value = true
@@ -289,12 +336,17 @@
     modalChartInstance = echarts.init(modalChartRef.value)
     const opt = buildOption(klineData.value)
     if (opt) modalChartInstance.setOption(opt)
+    bindModalResizeObserver(modalChartRef.value)
   }
 
   function closeModalChart() {
     if (modalChartInstance) {
       modalChartInstance.dispose()
       modalChartInstance = null
+    }
+    if (modalResizeObserver) {
+      modalResizeObserver.disconnect()
+      modalResizeObserver = null
     }
   }
 
@@ -311,470 +363,79 @@
   /** 图表容器高度（随副图数量变化） */
   const chartStageHeight = computed(() => 460 + indicatorHook.subChartCount.value * 110 + 'px')
 
-  /** 统一 build option */
-  function buildOption(items: KlineItem[]): Record<string, unknown> {
-    if (!items.length) return null
-
-    const dates = items.map((d) => d.date)
-    const lows = items.map((d) => d.low)
-    const highs = items.map((d) => d.high)
-    const ranges = items.map((d) => d.high - d.low)
-    const medians = items.map((d, i) => [i, d.median])
-    const averages = items.map((d, i) => [i, d.average])
-
-    // ============ grid 布局（顺序累加，杜绝重叠） ============
-    // 布局示意（subCount = 2）：
-    //   0% ─── chartTop ───────────────────
-    //                      主图
-    //   ─── mainEnd ───────────────────────
-    //              gapH
-    //   ─── sub0 top ──────────────────────
-    //                      副图0
-    //   ─── sub0 end ──────────────────────
-    //              gapH
-    //   ─── sub1 top ──────────────────────
-    //                      副图1
-    //   ─── sub1 end ──────────────────────
-    //        reservedBottom = legend + dataZoom
-    // 100% ─────────────────────────────────
-    const subCount = indicatorHook.subChartCount.value
-    const grids: { top: string; bottom: string }[] = []
-
-    const dataZoomH = 5 // %
-    const legendH = 9 // %
-    const reservedBottom = dataZoomH + legendH // 14%
-    const subH = 10 // %
-    const gapH = 7 // %   副图之间的间距
-    const mainGapH = 6 // %   主图与第一个副图之间的间距
-    const chartTop = 2 // %
-
-    // 可用于图表的总高度
-    const chartAreaH = 100 - chartTop - reservedBottom
-
-    // 主图高度 = 剩余空间扣除所有副图 + 主图与副图间距 + 副图之间的间距
-    const mainH =
-      subCount > 0 ? chartAreaH - subCount * subH - (subCount - 1) * gapH - mainGapH : chartAreaH
-
-    // 主图
-    grids.push({
-      top: `${chartTop}%`,
-      bottom: `${100 - chartTop - mainH}%`
-    })
-
-    // 副图：从主图下方依次向下排列（主图与第一个副图使用 mainGapH）
-    let cursor = chartTop + mainH + mainGapH
-    for (let i = 0; i < subCount; i++) {
-      grids.push({
-        top: `${cursor}%`,
-        bottom: `${100 - cursor - subH}%`
-      })
-      cursor += subH + gapH
-    }
-
-    // xAxis / yAxis：主图一套 + 每个副图一套
-    const xAxes: unknown[] = []
-    const yAxes: unknown[] = []
-    // 副图指标列表（启用的）
-    const subActive: ('rsi' | 'macd' | 'kdj' | 'atr')[] = []
-    if (indicatorHook.config.rsi.enabled) subActive.push('rsi')
-    if (indicatorHook.config.macd.enabled) subActive.push('macd')
-    if (indicatorHook.config.kdj.enabled) subActive.push('kdj')
-    if (indicatorHook.config.atr.enabled) subActive.push('atr')
-
-    // 主图 xAxis + yAxis
-    xAxes.push({
-      type: 'category',
-      data: dates,
-      boundaryGap: true,
-      gridIndex: 0,
-      axisLabel: {
-        formatter: (val: string) => (val.length > 7 ? val.substring(5) : val),
-        fontSize: 10
-      },
-      axisLine: { lineStyle: { color: '#dcdfe6' } },
-      splitLine: { show: false }
-    })
-    yAxes.push({
-      type: 'value',
-      name: '元/公斤',
-      scale: true,
-      gridIndex: 0,
-      axisLabel: { fontSize: 10 },
-      splitArea: { show: true, areaStyle: { color: ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0)'] } }
-    })
-
-    // 副图 xAxis/yAxis
-    for (let i = 0; i < subActive.length; i++) {
-      const gi = i + 1 // gridIndex
-      const nameMap: Record<string, string> = { rsi: 'RSI', macd: 'MACD', kdj: 'KDJ', atr: 'ATR' }
-      // 副图 xAxis 隐藏标签，只显示轴线
-      xAxes.push({
-        type: 'category',
-        data: dates,
-        boundaryGap: true,
-        gridIndex: gi,
-        axisLabel: {
-          show: i === subActive.length - 1,
-          formatter: (v: string) => (v.length > 7 ? v.substring(5) : v),
-          fontSize: 10
-        },
-        axisLine: { lineStyle: { color: '#dcdfe6' } },
-        splitLine: { show: false }
-      })
-      const yAxisCfg: Record<string, unknown> = {
-        type: 'value',
-        name: nameMap[subActive[i]],
-        nameTextStyle: { fontSize: 10 },
-        nameGap: 3,
-        gridIndex: gi,
-        scale: true,
-        axisLabel: { fontSize: 10 }
-      }
-      // RSI 加 30/70 参考线
-      if (subActive[i] === 'rsi') {
-        yAxisCfg.min = 0
-        yAxisCfg.max = 100
-        yAxisCfg.splitLine = { show: true }
-      }
-      yAxes.push(yAxisCfg)
-    }
-
-    // dataZoom：底部一个滑动条，一个 inside；联动所有 gridIndex 的 x
-    const dataZoom: Record<string, unknown>[] = [
-      {
-        type: 'slider',
-        xAxisIndex: xAxes.map((_, i) => i),
-        start: 0,
-        end: 100,
-        bottom: 12,
-        height: 14
-      },
-      { type: 'inside', xAxisIndex: xAxes.map((_, i) => i), start: 0, end: 100 }
-    ]
-
-    // ============ series ============
-    const series: unknown[] = []
-
-    // 主图：low 柱（透明）+ range 柱（蓝）+ median/average 散点 + MA/EMA/布林线
-    series.push(
-      {
-        name: '最低价',
-        type: 'bar',
-        stack: 'price',
-        data: lows,
-        itemStyle: { color: 'transparent' },
-        xAxisIndex: 0,
-        yAxisIndex: 0,
-        silent: true,
-        tooltip: { show: false }
-      },
-      {
-        name: '价格区间',
-        type: 'bar',
-        stack: 'price',
-        data: ranges,
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(59,130,246,0.85)' },
-            { offset: 1, color: 'rgba(59,130,246,0.3)' }
-          ]),
-          borderColor: '#3b82f6',
-          borderWidth: 0.5
+  /** 统一 build option：核心结构（grid/xAxis/yAxis/series 轴映射）来自纯函数 buildKlineOption，
+   * 这里仅补充 tooltip 渲染细节（字符串拼接）。 */
+  function buildOption(items: KlineItem[]): Record<string, unknown> | null {
+    const opt = buildKlineOption(items, indicatorHook.config)
+    if (!opt) return null
+    opt.tooltip = {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params: Array<{ dataIndex?: number }>) => {
+        if (!params || !params.length) return ''
+        const idx = params[0].dataIndex
+        if (idx === undefined || idx === null) return ''
+        const item = items[idx]
+        if (!item) return ''
+        const lines: string[] = [`<strong>${item.date}</strong>`]
+        lines.push(
+          `最高价: <span style="color:var(--el-color-primary)">${item.high.toFixed(2)}</span>`
+        )
+        lines.push(
+          `最低价: <span style="color:var(--el-color-primary)">${item.low.toFixed(2)}</span>`
+        )
+        lines.push(
+          `中位数: <span style="color:var(--el-color-warning)">${item.median.toFixed(2)}</span>`
+        )
+        lines.push(`平均数: <span style="color:#8b5cf6">${item.average.toFixed(2)}</span>`)
+        const hlRatio = item.low > 0 ? (item.high / item.low).toFixed(4) : '—'
+        lines.push(`高低价比: <span style="color:#e11d48">${hlRatio}</span>`)
+        const haRatio = item.average > 0 ? (item.high / item.average).toFixed(4) : '—'
+        lines.push(`高价/均价: <span style="color:#0ea5e9">${haRatio}</span>`)
+        const laRatio = item.low > 0 ? (item.average / item.low).toFixed(4) : '—'
+        lines.push(`均价/低价: <span style="color:#10b981">${laRatio}</span>`)
+        // 各指标值
+        if (indicatorHook.config.ma.enabled && indicatorHook.indicators.value.ma) {
+          const mas = indicatorHook.indicators.value.ma
+          const vs = mas.short.ma[idx]
+          const vl = mas.long.ma[idx]
+          if (vs !== 0 && !isNaN(vs)) lines.push(`${mas.short.name}: ${vs.toFixed(2)}`)
+          if (vl !== 0 && !isNaN(vl)) lines.push(`${mas.long.name}: ${vl.toFixed(2)}`)
         }
-      },
-      {
-        name: '中位数',
-        type: 'scatter',
-        data: medians,
-        symbol: 'diamond',
-        symbolSize: 8,
-        itemStyle: { color: '#f59e0b' },
-        z: 5
-      },
-      {
-        name: '平均数',
-        type: 'scatter',
-        data: averages,
-        symbol: 'circle',
-        symbolSize: 7,
-        itemStyle: { color: '#8b5cf6' },
-        z: 5
-      }
-    )
-
-    // 主图叠加双均线（MA）
-    if (indicatorHook.indicators.value.ma && indicatorHook.config.ma.enabled) {
-      const maShort = indicatorHook.indicators.value.ma.short
-      const maLong = indicatorHook.indicators.value.ma.long
-      const visibleShort: (number | null)[] = maShort.ma.map((v) =>
-        v === 0 || isNaN(v) ? null : v
-      )
-      const visibleLong: (number | null)[] = maLong.ma.map((v) => (v === 0 || isNaN(v) ? null : v))
-      series.push({
-        name: maShort.name,
-        type: 'line',
-        data: visibleShort,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1.2, color: '#ff8c00' },
-        xAxisIndex: 0,
-        yAxisIndex: 0
-      })
-      series.push({
-        name: maLong.name,
-        type: 'line',
-        data: visibleLong,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1.5, color: '#ff6b6b' },
-        xAxisIndex: 0,
-        yAxisIndex: 0
-      })
-    }
-
-    // 主图叠加 EMA
-    if (indicatorHook.indicators.value.ema && indicatorHook.config.ema.enabled) {
-      const ema = indicatorHook.indicators.value.ema.ema
-      const visible: (number | null)[] = ema.map((v) => (v === 0 || isNaN(v) ? null : v))
-      series.push({
-        name: `EMA${indicatorHook.config.ema.period}`,
-        type: 'line',
-        data: visible,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1.5, color: '#1abc9c' },
-        xAxisIndex: 0,
-        yAxisIndex: 0
-      })
-    }
-
-    // 主图叠加布林带（三条线：上轨 / 中轨 / 下轨）
-    if (indicatorHook.indicators.value.boll && indicatorHook.config.boll.enabled) {
-      const boll = indicatorHook.indicators.value.boll
-      const visibleMid: (number | null)[] = boll.mid.map((v) => (v === 0 ? null : v))
-      const visibleUp: (number | null)[] = boll.upper.map((v) => (v === 0 ? null : v))
-      const visibleLow: (number | null)[] = boll.lower.map((v) => (v === 0 ? null : v))
-      // 中轨
-      series.push({
-        name: 'BOLL 中轨',
-        type: 'line',
-        data: visibleMid,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1.2, color: '#2c3e50' }
-      })
-      // 上轨
-      series.push({
-        name: 'BOLL 上轨',
-        type: 'line',
-        data: visibleUp,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1, color: '#e67e22', type: 'dashed' }
-      })
-      // 下轨
-      series.push({
-        name: 'BOLL 下轨',
-        type: 'line',
-        data: visibleLow,
-        smooth: true,
-        symbol: 'none',
-        lineStyle: { width: 1, color: '#e67e22', type: 'dashed' }
-      })
-    }
-
-    // 副图 series
-    for (let idx = 0; idx < subActive.length; idx++) {
-      const gi = idx + 1 // gridIndex（主图是 0）
-      const key = subActive[idx]
-      if (key === 'rsi' && indicatorHook.indicators.value.rsi) {
-        const rsi = indicatorHook.indicators.value.rsi.rsi
-        const visible: (number | null)[] = rsi.map((v) => (v === 0 || isNaN(v) ? null : v))
-        series.push({
-          name: `RSI${indicatorHook.config.rsi.period}`,
-          type: 'line',
-          data: visible,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.5, color: '#9b59b6' },
-          xAxisIndex: gi,
-          yAxisIndex: gi,
-          markLine: {
-            symbol: 'none',
-            lineStyle: { color: '#e74c3c', width: 0.5, type: 'dashed' },
-            data: [
-              { yAxis: 70, label: { formatter: '70 超买', color: '#e74c3c' } },
-              { yAxis: 30, label: { formatter: '30 超卖', color: '#27ae60' } }
-            ]
-          }
-        })
-      } else if (key === 'macd' && indicatorHook.indicators.value.macd) {
-        const m = indicatorHook.indicators.value.macd
-        const dif: (number | null)[] = m.dif.map((v) => (v === 0 || isNaN(v) ? null : v))
-        const dea: (number | null)[] = m.dea.map((v) => (v === 0 || isNaN(v) ? null : v))
-        const macd: (number | null)[] = m.macd.map((v) => (v === 0 || isNaN(v) ? null : v))
-        // 柱状图
-        series.push({
-          name: 'MACD 柱',
-          type: 'bar',
-          data: macd,
-          xAxisIndex: gi,
-          yAxisIndex: gi,
-          itemStyle: {
-            color: (p: Record<string, unknown>) =>
-              (p.value as number) >= 0 ? '#e74c3c' : '#27ae60'
-          }
-        })
-        series.push({
-          name: 'DIF',
-          type: 'line',
-          data: dif,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.2, color: '#34495e' },
-          xAxisIndex: gi,
-          yAxisIndex: gi
-        })
-        series.push({
-          name: 'DEA',
-          type: 'line',
-          data: dea,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.2, color: '#f39c12' },
-          xAxisIndex: gi,
-          yAxisIndex: gi
-        })
-      } else if (key === 'kdj' && indicatorHook.indicators.value.kdj) {
-        const k = indicatorHook.indicators.value.kdj
-        const kLine: (number | null)[] = k.k.map((v) => (v === 0 || isNaN(v) ? null : v))
-        const dLine: (number | null)[] = k.d.map((v) => (v === 0 || isNaN(v) ? null : v))
-        const jLine: (number | null)[] = k.j.map((v) => (v === 0 || isNaN(v) ? null : v))
-        series.push({
-          name: 'K',
-          type: 'line',
-          data: kLine,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.2, color: '#e74c3c' },
-          xAxisIndex: gi,
-          yAxisIndex: gi
-        })
-        series.push({
-          name: 'D',
-          type: 'line',
-          data: dLine,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.2, color: '#3498db' },
-          xAxisIndex: gi,
-          yAxisIndex: gi
-        })
-        series.push({
-          name: 'J',
-          type: 'line',
-          data: jLine,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.2, color: '#9b59b6' },
-          xAxisIndex: gi,
-          yAxisIndex: gi
-        })
-      } else if (key === 'atr' && indicatorHook.indicators.value.atr) {
-        const atr = indicatorHook.indicators.value.atr.atr
-        const visible: (number | null)[] = atr.map((v) => (v === 0 || isNaN(v) ? null : v))
-        series.push({
-          name: `ATR${indicatorHook.config.atr.period}`,
-          type: 'line',
-          data: visible,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.5, color: '#8e44ad' },
-          xAxisIndex: gi,
-          yAxisIndex: gi,
-          areaStyle: { color: 'rgba(142,68,173,0.1)' }
-        })
-      }
-    }
-
-    return {
-      title: { text: '', left: 'center' },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: (params: Array<Record<string, unknown>>) => {
-          if (!params || !params.length) return ''
-          const idx = params[0].dataIndex
-          if (idx === undefined || idx === null) return ''
-          const item = items[idx]
-          if (!item) return ''
-          const lines: string[] = [`<strong>${item.date}</strong>`]
-          lines.push(
-            `最高价: <span style="color:var(--el-color-primary)">${item.high.toFixed(2)}</span>`
-          )
-          lines.push(
-            `最低价: <span style="color:var(--el-color-primary)">${item.low.toFixed(2)}</span>`
-          )
-          lines.push(
-            `中位数: <span style="color:var(--el-color-warning)">${item.median.toFixed(2)}</span>`
-          )
-          lines.push(`平均数: <span style="color:#8b5cf6">${item.average.toFixed(2)}</span>`)
-          // 各指标值
-          if (indicatorHook.config.ma.enabled && indicatorHook.indicators.value.ma) {
-            const mas = indicatorHook.indicators.value.ma
-            const vs = mas.short.ma[idx]
-            const vl = mas.long.ma[idx]
-            if (vs !== 0 && !isNaN(vs)) lines.push(`${mas.short.name}: ${vs.toFixed(2)}`)
-            if (vl !== 0 && !isNaN(vl)) lines.push(`${mas.long.name}: ${vl.toFixed(2)}`)
-          }
-          if (indicatorHook.config.ema.enabled && indicatorHook.indicators.value.ema) {
-            const v = indicatorHook.indicators.value.ema.ema[idx]
-            if (v !== 0 && !isNaN(v))
-              lines.push(`EMA${indicatorHook.config.ema.period}: ${v.toFixed(2)}`)
-          }
-          if (indicatorHook.config.boll.enabled && indicatorHook.indicators.value.boll) {
-            const b = indicatorHook.indicators.value.boll
-            if (b.mid[idx] !== 0) lines.push(`布林中: ${b.mid[idx].toFixed(2)}`)
-            if (b.upper[idx] !== 0) lines.push(`布林上: ${b.upper[idx].toFixed(2)}`)
-            if (b.lower[idx] !== 0) lines.push(`布林下: ${b.lower[idx].toFixed(2)}`)
-          }
-          if (indicatorHook.config.rsi.enabled && indicatorHook.indicators.value.rsi) {
-            const v = indicatorHook.indicators.value.rsi.rsi[idx]
-            if (v !== 0 && !isNaN(v))
-              lines.push(`RSI: <span style="color:#9b59b6">${v.toFixed(2)}</span>`)
-          }
-          if (indicatorHook.config.macd.enabled && indicatorHook.indicators.value.macd) {
-            const m = indicatorHook.indicators.value.macd
-            lines.push(`MACD: DIF=${m.dif[idx].toFixed(2)}, DEA=${m.dea[idx].toFixed(2)}`)
-          }
-          if (indicatorHook.config.kdj.enabled && indicatorHook.indicators.value.kdj) {
-            const k = indicatorHook.indicators.value.kdj
-            lines.push(
-              `KDJ: K=${k.k[idx].toFixed(2)}, D=${k.d[idx].toFixed(2)}, J=${k.j[idx].toFixed(2)}`
-            )
-          }
-          if (indicatorHook.config.atr.enabled && indicatorHook.indicators.value.atr) {
-            const v = indicatorHook.indicators.value.atr.atr[idx]
-            if (v !== 0 && !isNaN(v)) lines.push(`ATR: ${v.toFixed(2)}`)
-          }
-          return lines.join('<br/>')
+        if (indicatorHook.config.ema.enabled && indicatorHook.indicators.value.ema) {
+          const v = indicatorHook.indicators.value.ema.ema[idx]
+          if (v !== 0 && !isNaN(v))
+            lines.push(`EMA${indicatorHook.config.ema.period}: ${v.toFixed(2)}`)
         }
-      },
-      grid: grids.map((g) => ({ ...g, left: '3%', right: '4%', containLabel: true })),
-      xAxis: xAxes,
-      yAxis: yAxes,
-      dataZoom,
-      legend: {
-        data: series.map((s) => s.name),
-        bottom: 44,
-        type: 'scroll',
-        itemGap: 6,
-        itemWidth: 14,
-        itemHeight: 10,
-        textStyle: { fontSize: 10 }
-      },
-      series
+        if (indicatorHook.config.boll.enabled && indicatorHook.indicators.value.boll) {
+          const b = indicatorHook.indicators.value.boll
+          if (b.mid[idx] !== 0) lines.push(`布林中: ${b.mid[idx].toFixed(2)}`)
+          if (b.upper[idx] !== 0) lines.push(`布林上: ${b.upper[idx].toFixed(2)}`)
+          if (b.lower[idx] !== 0) lines.push(`布林下: ${b.lower[idx].toFixed(2)}`)
+        }
+        if (indicatorHook.config.rsi.enabled && indicatorHook.indicators.value.rsi) {
+          const v = indicatorHook.indicators.value.rsi.rsi[idx]
+          if (v !== 0 && !isNaN(v))
+            lines.push(`RSI: <span style="color:#9b59b6">${v.toFixed(2)}</span>`)
+        }
+        if (indicatorHook.config.macd.enabled && indicatorHook.indicators.value.macd) {
+          const m = indicatorHook.indicators.value.macd
+          lines.push(`MACD: DIF=${m.dif[idx].toFixed(2)}, DEA=${m.dea[idx].toFixed(2)}`)
+        }
+        if (indicatorHook.config.kdj.enabled && indicatorHook.indicators.value.kdj) {
+          const k = indicatorHook.indicators.value.kdj
+          lines.push(
+            `KDJ: K=${k.k[idx].toFixed(2)}, D=${k.d[idx].toFixed(2)}, J=${k.j[idx].toFixed(2)}`
+          )
+        }
+        if (indicatorHook.config.atr.enabled && indicatorHook.indicators.value.atr) {
+          const v = indicatorHook.indicators.value.atr.atr[idx]
+          if (v !== 0 && !isNaN(v)) lines.push(`ATR: ${v.toFixed(2)}`)
+        }
+        return lines.join('<br/>')
+      }
     }
+    return opt
   }
 
   function initChart() {
@@ -783,6 +444,7 @@
     chartInstance = echarts.init(chartRef.value)
     const opt = buildOption(klineData.value)
     if (opt) chartInstance.setOption(opt)
+    bindChartResizeObserver(chartRef.value)
   }
 
   function disposeChart() {
@@ -814,9 +476,12 @@
     const data = kline.klineData.value
     if (!data || !data.length) return
     try {
-      const header = '日期,最高价,最低价,中位数,平均数'
+      const header = '日期,最高价,最低价,中位数,平均数,高低价比,高价/均价,均价/低价'
       const body = data
-        .map((r) => `${r.date},${r.high},${r.low},${r.median},${r.average}`)
+        .map(
+          (r) =>
+            `${r.date},${r.high},${r.low},${r.median},${r.average},${r.low > 0 ? (r.high / r.low).toFixed(4) : ''},${r.average > 0 ? (r.high / r.average).toFixed(4) : ''},${r.low > 0 ? (r.average / r.low).toFixed(4) : ''}`
+        )
         .join('\n')
       const blob = new Blob(['\uFEFF' + header + '\n' + body], {
         type: 'text/csv;charset=utf-8'
@@ -849,16 +514,10 @@
   watch(
     () => [kline.klineData.value, indicatorHook.indicators.value] as const,
     () => {
+      // flush: 'post' —— 等 Vue 完成 DOM 更新（副图增减使 .kline-stage__chart 高度变化生效）后再重建，
+      // 保证 echarts.init 读取到的是新容器尺寸，避免 canvas 按旧高度创建导致绘制内容溢出容器。
       if (chartRef.value) {
-        if (!chartInstance) {
-          initChart()
-        } else {
-          // 副图数量变化时需要重新 resize + 重建
-          chartInstance.dispose()
-          chartInstance = echarts.init(chartRef.value)
-          const opt = buildOption(kline.klineData.value)
-          if (opt) chartInstance.setOption(opt)
-        }
+        initChart()
       }
 
       if (expandVisible.value && modalChartRef.value) {
@@ -870,9 +529,10 @@
         }
         const opt = buildOption(kline.klineData.value)
         if (opt) modalChartInstance.setOption(opt)
+        bindModalResizeObserver(modalChartRef.value)
       }
     },
-    { deep: true }
+    { deep: true, flush: 'post' }
   )
 
   watch(
@@ -901,7 +561,11 @@
     }
   })
 
-  onBeforeUnmount(() => disposeChart())
+  onBeforeUnmount(() => {
+    disposeChart()
+    closeModalChart()
+    disposeResizeObservers()
+  })
 </script>
 
 <style scoped lang="scss">
