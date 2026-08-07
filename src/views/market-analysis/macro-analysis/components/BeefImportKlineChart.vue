@@ -255,12 +255,12 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck 已移除（审计报告 #9）：buildOption 核心逻辑已抽取至 composables/klineChartOptions.ts
+  // 说明：@ts-nocheck 已移除（审计报告 #9），buildOption 核心逻辑已抽取至 composables/klineChartOptions.ts
   import { ref, watch, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefImportKline, type KlineItem } from '../composables/useBeefImportKline'
   import { useKlineIndicators, type IndicatorConfig } from '../composables/useKlineIndicators'
-  import { buildKlineOption } from '../composables/klineChartOptions'
+  import { buildKlineOption, type KlineChartOption } from '../composables/klineChartOptions'
   import { ElMessage } from '@/utils/element'
   import dayjs from 'dayjs'
   import IndicatorSelector from './IndicatorSelector.vue'
@@ -365,7 +365,7 @@
 
   /** 统一 build option：核心结构（grid/xAxis/yAxis/series 轴映射）来自纯函数 buildKlineOption，
    * 这里仅补充 tooltip 渲染细节（字符串拼接）。 */
-  function buildOption(items: KlineItem[]): Record<string, unknown> | null {
+  function buildOption(items: KlineItem[]): KlineChartOption | null {
     const opt = buildKlineOption(items, indicatorHook.config)
     if (!opt) return null
     opt.tooltip = {

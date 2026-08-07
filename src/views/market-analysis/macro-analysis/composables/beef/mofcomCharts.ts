@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 商务部图表 computed（到港/装船走势 + 多口径对比）
  */
@@ -11,9 +10,9 @@ import {
   extractAllSeries,
   getUnifiedDates,
   alignToDates,
-  type ImportTimeSeries,
-  type SheetData
+  type ImportTimeSeries
 } from './chartOptions'
+import type { SheetData } from './types'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 
 /** 到港数量可选口径 */
@@ -24,10 +23,10 @@ export const SHIPMENT_CALIBERS = ['当期值', '当月值(当月预报)', '下�
 
 /** 口径 → 展示标签映射 */
 export const CALIBER_LABELS: Record<string, string> = {
-  '当期值': '当期值',
+  当期值: '当期值',
   '当月值(当月预报)': '当月值(当月预报)',
-  '下月预报': '下月预报',
-  '下期预报': '下期预报'
+  下月预报: '下月预报',
+  下期预报: '下期预报'
 }
 
 /** 多口径聚合：将某个口径下所有 series 按日期汇总为单一折线 */
@@ -211,7 +210,7 @@ export function useMofcomCharts(
 
     if (!seriesConfigs.length) return getEmptyChartOption('到港数量（多口径对比）')
 
-    return createBaseOption('到港数量（多口径对比）', dates, seriesConfigs as any, {
+    return createBaseOption('到港数量（多口径对比）', dates, seriesConfigs, {
       subtitle: `数据源：商务部 | 地区：${region} | 更新频率：月度`
     })
   })
@@ -292,7 +291,7 @@ export function useMofcomCharts(
 
     if (!seriesConfigs.length) return getEmptyChartOption('装船数量（多口径对比）')
 
-    return createBaseOption('装船数量（多口径对比）', dates, seriesConfigs as any, {
+    return createBaseOption('装船数量（多口径对比）', dates, seriesConfigs, {
       subtitle: `数据源：商务部 | 地区：${region} | 更新频率：月度`
     })
   })

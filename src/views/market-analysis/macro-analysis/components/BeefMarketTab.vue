@@ -54,7 +54,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   defineOptions({ name: 'BeefMarketTab' })
 
   import { onMounted } from 'vue'

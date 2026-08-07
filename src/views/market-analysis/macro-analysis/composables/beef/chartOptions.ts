@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * ECharts 图表配置生成器（主题、空图、基座）
  * 完全继承 CPI 折线图的样式基准。
@@ -30,6 +29,14 @@ export interface SeriesConfig {
   lineWidth?: number
   stack?: string
   areaStyle?: boolean
+}
+
+/** createBaseOption 的覆写项（仅声明实际使用到的字段） */
+export interface BaseOptionOverrides {
+  subtitle?: string
+  yAxisName?: string
+  /** 双 Y 轴配置（内部扩展，暂无调用方） */
+  _dualYAxis?: { names: string[] }
 }
 
 // ==================== 数据辅助 ====================
@@ -77,9 +84,18 @@ export function extractAllSeries(pivotRows: Record<string, unknown>[]): ImportTi
   }
 
   const metaKeys = new Set([
-    'month', 'date', 'period', 'time',
-    'sheet_name', 'id', '_id', 'frequency', 'unit',
-    'index', '__v', '_row_id'
+    'month',
+    'date',
+    'period',
+    'time',
+    'sheet_name',
+    'id',
+    '_id',
+    'frequency',
+    'unit',
+    'index',
+    '__v',
+    '_row_id'
   ])
 
   const dataKeys = Array.from(allKeys).filter((k) => {
@@ -97,7 +113,9 @@ export function extractAllSeries(pivotRows: Record<string, unknown>[]): ImportTi
 export function getUnifiedDates(seriesList: ImportTimeSeries[]): string[] {
   const dateSet = new Set<string>()
   for (const s of seriesList)
-    s.dates.forEach((d) => { if (d) dateSet.add(d) })
+    s.dates.forEach((d) => {
+      if (d) dateSet.add(d)
+    })
   const arr = Array.from(dateSet).sort()
   return arr.length ? arr : ['']
 }
@@ -114,7 +132,7 @@ export function createBaseOption(
   title: string,
   dates: string[],
   seriesList: SeriesConfig[],
-  overrides: Record<string, any> = {}
+  overrides: BaseOptionOverrides = {}
 ): EChartsCoreOption {
   const cpiStore = useMacroAnalysisStore()
   // 按 cpiStore 的数据周期裁剪

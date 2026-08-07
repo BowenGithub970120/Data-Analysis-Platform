@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { computed, type Ref } from 'vue'
 import type { ForecastPoint, SubItemForecastPoint } from '@/api/market/macro-analysis'
 import type { EChartsOption } from 'echarts'
@@ -15,6 +14,17 @@ const SUB_ITEM_COLORS: Record<string, string> = {
   鲜菜: '#52c41a',
   鲜果: '#2f54eb',
   水产品: '#13c2c2'
+}
+
+/**
+ * tooltip formatter 参数（echarts CallbackDataParams 的结构化子集）。
+ * 声明为兼容回调入参的宽松类型，避免与 echarts 严格类型互相拉扯。
+ */
+interface TooltipFormatterParam {
+  axisValue?: unknown
+  marker?: unknown
+  seriesName?: string
+  value?: unknown
 }
 
 export function useMacroChartOptions(
@@ -118,7 +128,7 @@ export function useMacroChartOptions(
         trigger: 'axis',
         axisPointer: { type: 'cross' },
 
-        formatter(params: Record<string, unknown>) {
+        formatter(params: TooltipFormatterParam | TooltipFormatterParam[]) {
           if (!Array.isArray(params) || !params.length) return ''
           const date = params[0].axisValue ?? ''
           const lines = [`<strong>${date}</strong>`]

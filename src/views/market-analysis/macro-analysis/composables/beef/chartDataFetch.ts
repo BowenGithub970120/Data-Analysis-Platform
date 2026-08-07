@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 牛肉进口数据获取逻辑
  *
@@ -26,10 +25,10 @@ export const SHIPMENT_CALIBERS = ['当期值', '当月值(当月预报)', '下�
 
 /** 口径 → 展示标签映射 */
 export const CALIBER_LABELS: Record<string, string> = {
-  '当期值': '当期值',
+  当期值: '当期值',
   '当月值(当月预报)': '当月值(当月预报)',
-  '下月预报': '下月预报',
-  '下期预报': '下期预报'
+  下月预报: '下月预报',
+  下期预报: '下期预报'
 }
 
 // ==================== 图表筛选预设 ====================
@@ -88,9 +87,23 @@ export const CUSTOMS_TRADE_MODES: string[] = [
 
 /** 17 个分省份（与 Excel 源数据一致） */
 export const CUSTOMS_PROVINCES: string[] = [
-  '北京市', '重庆市', '福建省', '广东省', '河北省', '江苏省',
-  '辽宁省', '山东省', '陕西省', '上海市', '天津市', '浙江省',
-  '安徽省', '黑龙江省', '湖南省', '河南省', '青海省'
+  '北京市',
+  '重庆市',
+  '福建省',
+  '广东省',
+  '河北省',
+  '江苏省',
+  '辽宁省',
+  '山东省',
+  '陕西省',
+  '上海市',
+  '天津市',
+  '浙江省',
+  '安徽省',
+  '黑龙江省',
+  '湖南省',
+  '河南省',
+  '青海省'
 ]
 
 /** 分省份 product 选项 */
@@ -128,7 +141,11 @@ export interface FetchTask {
 /**
  * 发现真实 sheet 名：获取数据库中所有 sheet 列表，按关键词模糊匹配
  */
-export async function discoverSheetNames(): Promise<{ mofcom: string; huiyi: string; customs: string }> {
+export async function discoverSheetNames(): Promise<{
+  mofcom: string
+  huiyi: string
+  customs: string
+}> {
   const analyzeResult = await analyzeMarketInsightExcel()
   if (analyzeResult.error || !analyzeResult.data) {
     return { mofcom: '商务部', huiyi: '汇易网', customs: '海关总署' }

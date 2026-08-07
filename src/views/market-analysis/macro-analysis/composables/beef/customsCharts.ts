@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 海关总署 4 段子图 computed（全品类总量 / 分贸易方式 / 大类 / 分省份）
  */
@@ -10,9 +9,9 @@ import {
   getEmptyChartOption,
   extractAllSeries,
   getUnifiedDates,
-  alignToDates,
-  type SheetData
+  alignToDates
 } from './chartOptions'
+import type { SheetData } from './types'
 import { CUSTOMS_HS8_PRODUCTS, PROVINCE_PRODUCT_OPTIONS } from './chartDataFetch'
 
 /** metric → (单位, y 轴标签, 是否除以 10000 转万美元) */
@@ -21,8 +20,7 @@ function getMetricDecorations(metric: string): {
   convertToWanUsd: boolean
   convertToTons?: boolean
 } {
-  if (metric === '进口数量')
-    return { yAxisName: '吨', convertToWanUsd: false, convertToTons: true }
+  if (metric === '进口数量') return { yAxisName: '吨', convertToWanUsd: false, convertToTons: true }
   if (metric === '进口金额') return { yAxisName: '万美元', convertToWanUsd: true }
   if (metric === '进口均价') return { yAxisName: '美元/吨', convertToWanUsd: false }
   return { yAxisName: '', convertToWanUsd: false }
@@ -159,5 +157,10 @@ export function useCustomsCharts(
     )
   })
 
-  return { customsTotalOption, customsTradeModeOption, customsCategoryOption, customsProvinceOption }
+  return {
+    customsTotalOption,
+    customsTradeModeOption,
+    customsCategoryOption,
+    customsProvinceOption
+  }
 }

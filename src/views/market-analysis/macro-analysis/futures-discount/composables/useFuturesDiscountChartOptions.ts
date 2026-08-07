@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { computed, type Ref } from 'vue'
 import type { SpotConvertedPoint } from '@/api/market/futures-discount'
 import type { EChartsOption } from 'echarts'
@@ -12,6 +11,18 @@ const CLR_SPREAD_NEG = '#ef4444' // 负价差 — 红
 const CLR_ZERO_LINE = '#cbd5e1' // 零值参考线
 const CLR_AXIS_LABEL = '#64748b' // 左轴标签色
 const CLR_TOOLTIP_DIVIDER = '#e2e8f0'
+
+/**
+ * tooltip formatter 参数（echarts CallbackDataParams 的结构化子集）。
+ * 声明为兼容回调入参的宽松类型，避免与 echarts 严格类型互相拉扯。
+ */
+interface TooltipFormatterParam {
+  axisValue?: unknown
+  marker?: unknown
+  seriesName?: string
+  value?: unknown
+  dataIndex?: number
+}
 
 function formatPrice(v: number): string {
   return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -64,7 +75,7 @@ export function useFuturesDiscountChartOptions(
 
     // ── Tooltip ──
 
-    const tooltipFormatter = (params: Record<string, unknown>) => {
+    const tooltipFormatter = (params: TooltipFormatterParam | TooltipFormatterParam[]) => {
       if (!Array.isArray(params) || !params.length) return ''
       const date = params[0].axisValue ?? ''
       const lines: string[] = [`<strong>${date}</strong>`]
@@ -79,16 +90,14 @@ export function useFuturesDiscountChartOptions(
       }
 
       // 分隔 + 价差
-      const spreadParam = params.find(
-        (p: Record<string, unknown>) => p.seriesName === '价差 (右轴)'
-      )
+      const spreadParam = params.find((p) => p.seriesName === '价差 (右轴)')
       if (spreadParam && spreadParam.value != null) {
         lines.push(`<hr style="margin:4px 0; border-color:${CLR_TOOLTIP_DIVIDER}"/>`)
         const spVal = Number(spreadParam.value)
         const sign = spVal > 0 ? '+' : ''
         const color = spVal >= 0 ? CLR_SPREAD_POS : CLR_SPREAD_NEG
         const idx = spreadParam.dataIndex
-        const point = points[idx]
+        const point = idx != null ? points[idx] : undefined
         const rateStr = point
           ? `  (${point.spreadRate > 0 ? '+' : ''}${point.spreadRate.toFixed(2)}%)`
           : ''

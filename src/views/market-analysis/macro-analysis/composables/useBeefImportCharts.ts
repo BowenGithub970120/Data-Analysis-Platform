@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useBeefImportCharts — 牛肉进口数据图表 composable（编排入口）
  *
@@ -34,12 +33,7 @@ import {
 } from './beef/chartDataFetch'
 
 // Re-export for external consumers (BeefImportTab.vue)
-export {
-  CUSTOMS_HS8_PRODUCTS,
-  CUSTOMS_HS46_CATEGORIES,
-  CUSTOMS_TRADE_MODES,
-  CUSTOMS_PROVINCES
-}
+export { CUSTOMS_HS8_PRODUCTS, CUSTOMS_HS46_CATEGORIES, CUSTOMS_TRADE_MODES, CUSTOMS_PROVINCES }
 import { exportToExcel as doExport } from './beef/chartExporter'
 import { useMofcomCharts, collectRegionNames as _collectRegionNames } from './beef/mofcomCharts'
 import { useHuiyiChart } from './beef/huiyiChart'
@@ -95,7 +89,8 @@ export function useBeefImportCharts() {
 
       if (names.mofcom) {
         for (const caliber of ARRIVAL_CALIBERS) {
-          const calValues = caliber === '当月值(当月预报)' ? ['当月值(当月预报)', '当月值'] : [caliber]
+          const calValues =
+            caliber === '当月值(当月预报)' ? ['当月值(当月预报)', '当月值'] : [caliber]
           tasks.push({
             key: `mofcom-arrival-${caliber}`,
             sheetName: names.mofcom,
@@ -107,7 +102,8 @@ export function useBeefImportCharts() {
           })
         }
         for (const caliber of SHIPMENT_CALIBERS) {
-          const calValues = caliber === '当月值(当月预报)' ? ['当月值(当月预报)', '当月值'] : [caliber]
+          const calValues =
+            caliber === '当月值(当月预报)' ? ['当月值(当月预报)', '当月值'] : [caliber]
           tasks.push({
             key: `mofcom-shipment-${caliber}`,
             sheetName: names.mofcom,

@@ -34,6 +34,24 @@ interface KlineSeriesLike {
 }
 
 /**
+ * buildKlineOption 的返回类型（仅声明实际使用到的顶层字段）。
+ * 字段类型保持宽松（Record<string, unknown>），避免与 echarts 严格 option
+ * 类型互相拉扯；setOption 接受任意 ECBasicOption 兼容结构。
+ */
+export interface KlineChartOption {
+  title: Record<string, unknown>
+  tooltip: Record<string, unknown>
+  grid: Record<string, unknown>[]
+  xAxis: Record<string, unknown>[]
+  yAxis: Record<string, unknown>[]
+  dataZoom: Record<string, unknown>[]
+  legend: Record<string, unknown>
+  series: Record<string, unknown>[]
+  /** 兼容 echarts ECBasicOption 的字符串索引签名（setOption 需要） */
+  [key: string]: unknown
+}
+
+/**
  * 构建牛肉 K 线图 ECharts option。
  *
  * 轴映射规则（核心，勿随意改动）：
@@ -50,7 +68,7 @@ interface KlineSeriesLike {
 export function buildKlineOption(
   items: KlineItem[],
   config: IndicatorConfig
-): Record<string, unknown> | null {
+): KlineChartOption | null {
   if (!items.length) return null
 
   const dates = items.map((d) => d.date)
@@ -121,8 +139,8 @@ export function buildKlineOption(
   // ============ xAxis / yAxis ============
   // 主图 xAxis index 0；副图 xAxis index = gi（gi 从 1 开始）
   // yAxes 数组下标：0 = 主图左轴，1 = 主图右轴（比值），2.. = 副图 y 轴
-  const xAxes: unknown[] = []
-  const yAxes: unknown[] = []
+  const xAxes: Record<string, unknown>[] = []
+  const yAxes: Record<string, unknown>[] = []
 
   // 主图 xAxis + yAxis（左轴）
   xAxes.push({
@@ -232,7 +250,7 @@ export function buildKlineOption(
   const atr = config.atr.enabled ? calcATR(highs, lows, closes, config.atr.period) : null
 
   // ============ series ============
-  const series: unknown[] = []
+  const series: Record<string, unknown>[] = []
 
   // 主图：low 柱（透明）+ range 柱（蓝）+ median/average 散点 + 右轴比值线 + MA/EMA/布林线
   series.push(

@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref, computed, watch } from 'vue'
 import type { EChartsCoreOption } from 'echarts'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
@@ -66,7 +65,8 @@ export function useMinervaPriceIndex() {
             '<div style="font-size:10px;color:#909399;margin-bottom:4px;">基准价：53.83元/千克（2026年第4周）</div>'
           const rows = items
             .map((p: Record<string, unknown>) => {
-              const val = p.value !== null && p.value !== undefined ? p.value.toFixed(2) : '-'
+              const val =
+                p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
               return `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:10px;height:10px;background-color:${p.color};"></span>${p.seriesName}: <strong>${val}</strong>`
             })
             .join('<br/>')

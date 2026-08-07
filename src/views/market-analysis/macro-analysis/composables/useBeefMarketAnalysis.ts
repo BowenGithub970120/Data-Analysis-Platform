@@ -1,5 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useBeefMarketAnalysis — 牛肉市场宏观分析 composable
  *
@@ -9,7 +7,7 @@
  * 图表完全继承 CPI 折线图的样式基准：配色体系、坐标轴格式、图例样式、tooltip 交互。
  */
 import { ref, computed, watch } from 'vue'
-import { getMacroData } from '@/api/market/macro-data'
+import { getMacroData, type MacroDataRecord } from '@/api/market/macro-data'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { normalizePartName } from './usePartNameMap'
@@ -227,23 +225,22 @@ export function useBeefMarketAnalysis() {
         return p
       }
 
-      const processPage = (data: Record<string, unknown>[]) => {
+      const processPage = (data: MacroDataRecord[]) => {
         for (const item of data) {
-          const name = (item as Record<string, unknown>).factor_name as string | undefined
+          const name = item.factor_name
           if (!name) continue
           if (!factorMap[name]) {
             factorMap[name] = {
               dates: [],
               values: [],
-              unit: (item as Record<string, unknown>).unit as string | undefined,
-              source: ((item as Record<string, unknown>).source ||
-                (item as Record<string, unknown>).macro_source) as string | undefined
+              unit: item.unit,
+              source: (item.source || (item as unknown as Record<string, unknown>).macro_source) as
+                | string
+                | undefined
             }
           }
-          factorMap[name].dates.push(((item as Record<string, unknown>).date || '') as string)
-          factorMap[name].values.push(
-            ((item as Record<string, unknown>).metric_value ?? 0) as number
-          )
+          factorMap[name].dates.push(item.date)
+          factorMap[name].values.push(item.metric_value)
         }
       }
 
@@ -294,7 +291,7 @@ export function useBeefMarketAnalysis() {
       allData.value = seriesMap
       exportReady.value = true
     } catch (e: unknown) {
-      error.value = e?.message || '数据加载失败'
+      error.value = (e as Error)?.message || '数据加载失败'
     } finally {
       loading.value = false
     }

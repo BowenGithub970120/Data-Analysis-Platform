@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 汇易网图表 computed（堆积面积图 + Top N + 其他）
  */
@@ -11,9 +10,9 @@ import {
   extractAllSeries,
   getUnifiedDates,
   alignToDates,
-  type ImportTimeSeries,
-  type SheetData
+  type ImportTimeSeries
 } from './chartOptions'
+import type { SheetData } from './types'
 
 export function useHuiyiChart(
   chartDataSheets: Ref<Record<string, SheetData>>,
@@ -95,7 +94,7 @@ export function useHuiyiChart(
       ? `数据源：汇易网 | ${titleSuffix} | 更新频率：月度 | Top ${n} 明细 + 其他（${othersNames.length} 项）`
       : `数据源：汇易网 | ${titleSuffix} | 更新频率：月度 | 完整明细（${sortedDesc.length} 项）`
 
-    return createBaseOption(`牛肉进口数据（${titleSuffix}）`, dates, seriesConfigs as any, {
+    return createBaseOption(`牛肉进口数据（${titleSuffix}）`, dates, seriesConfigs, {
       subtitle: subTitle
     })
   })

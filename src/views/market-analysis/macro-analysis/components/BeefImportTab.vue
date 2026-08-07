@@ -34,7 +34,7 @@
           <ElRadioGroup
             :model-value="charts.arrivalCaliber.value"
             size="small"
-            @update:model-value="charts.arrivalCaliber.value = $event"
+            @update:model-value="charts.arrivalCaliber.value = $event as string"
           >
             <ElRadioButton v-for="c in charts.ARRIVAL_CALIBERS" :key="c" :value="c">
               {{ charts.CALIBER_LABELS[c] || c }}
@@ -56,7 +56,7 @@
           <ElRadioGroup
             :model-value="charts.shipmentCaliber.value"
             size="small"
-            @update:model-value="charts.shipmentCaliber.value = $event"
+            @update:model-value="charts.shipmentCaliber.value = $event as string"
           >
             <ElRadioButton v-for="c in charts.SHIPMENT_CALIBERS" :key="c" :value="c">
               {{ charts.CALIBER_LABELS[c] || c }}
@@ -164,7 +164,9 @@
           <ElRadioGroup
             :model-value="customsTab"
             size="small"
-            @update:model-value="customsTab = $event"
+            @update:model-value="
+              customsTab = $event as 'total' | 'tradeMode' | 'category' | 'province'
+            "
           >
             <ElRadioButton value="total">全品类总量指标（8位HS编码）</ElRadioButton>
             <ElRadioButton value="tradeMode">分贸易方式进口数量（8位HS编码）</ElRadioButton>
@@ -182,7 +184,9 @@
             <ElRadioGroup
               :model-value="charts.customsTotalMetric.value"
               size="small"
-              @update:model-value="charts.customsTotalMetric.value = $event"
+              @update:model-value="
+                charts.customsTotalMetric.value = $event as '进口数量' | '进口金额' | '进口均价'
+              "
             >
               <ElRadioButton v-for="m in charts.CUSTOMS_TOTAL_METRICS" :key="m" :value="m">
                 {{ m }}
@@ -205,7 +209,7 @@
             <ElRadioGroup
               :model-value="charts.customsTradeModeProduct.value"
               size="small"
-              @update:model-value="charts.customsTradeModeProduct.value = $event"
+              @update:model-value="charts.customsTradeModeProduct.value = $event as string"
             >
               <ElRadioButton value="合计">合计</ElRadioButton>
               <ElRadioButton v-for="p in hs8Products" :key="p" :value="p">
@@ -244,7 +248,7 @@
               <ElRadioGroup
                 :model-value="charts.customsProvinceProduct.value"
                 size="small"
-                @update:model-value="charts.customsProvinceProduct.value = $event"
+                @update:model-value="charts.customsProvinceProduct.value = $event as string"
               >
                 <ElRadioButton value="合计">合计</ElRadioButton>
                 <ElRadioButton
@@ -261,7 +265,7 @@
               <ElRadioGroup
                 :model-value="charts.customsProvinceMetric.value"
                 size="small"
-                @update:model-value="charts.customsProvinceMetric.value = $event"
+                @update:model-value="charts.customsProvinceMetric.value = $event as string"
               >
                 <ElRadioButton v-for="m in provinceAllowedMetrics" :key="m" :value="m">
                   {{ m }}
@@ -288,7 +292,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   defineOptions({ name: 'BeefImportTab' })
 
   import { ref, nextTick, onMounted, watch } from 'vue'
@@ -369,10 +372,12 @@
   /**
    * 函数式 ref：每个 ChartTableCard 挂载时 push 进 chartRefs，卸载时清除
    * 必须在 mount/unmount 时配对调用，避免多次渲染导致重复 push
+   * 注：Vue 模板 ref 回调入参为 Element | ComponentPublicInstance | null，此处用 unknown 收窄。
    */
-  function setChartRef(el: InstanceType<typeof ChartTableCard> | null) {
+  function setChartRef(el: unknown) {
     if (el) {
-      if (!chartRefs.value.includes(el)) chartRefs.value.push(el)
+      const card = el as InstanceType<typeof ChartTableCard>
+      if (!chartRefs.value.includes(card)) chartRefs.value.push(card)
     } else {
       // Vue 在卸载时传 null，无法定位具体是哪个 — 直接过滤掉 null 即可
       chartRefs.value = chartRefs.value.filter(Boolean)

@@ -115,7 +115,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed } from 'vue'
   import LazyChart from './LazyChart.vue'
 
@@ -169,7 +168,7 @@
     const xData: string[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
 
     // 提取 series
-    const seriesArr: unknown[] = opt.series ?? []
+    const seriesArr = (opt.series ?? []) as Record<string, unknown>[]
     if (!xData.length || !seriesArr.length) {
       return { cols: [] as TableColumn[], rows: [] as TableRow[] }
     }
@@ -177,7 +176,7 @@
     // 列定义
     const cols: TableColumn[] = [{ key: 'date', label: '日期', width: '110', align: 'center' }]
     for (const s of seriesArr) {
-      const name = s.name || `系列${cols.length}`
+      const name = String(s.name || `系列${cols.length}`)
       cols.push({ key: name, label: name, minWidth: '100' })
     }
 
@@ -186,7 +185,7 @@
     for (let i = 0; i < xData.length; i++) {
       const row: TableRow = { date: xData[i] }
       for (const s of seriesArr) {
-        const name = s.name || `系列${cols.length}`
+        const name = String(s.name || `系列${cols.length}`)
         const raw = Array.isArray(s.data) ? s.data[i] : null
         if (raw === null || raw === undefined) {
           row[name] = ''
@@ -226,7 +225,7 @@
     return props.breakdownProvider(date).length > 0
   }
 
-  function handleCellClick(row: TableRow, column: TableColumn) {
+  function handleCellClick(row: TableRow, column: { key?: string; label?: string }) {
     if (!props.expandableKey || column.key !== props.expandableKey) return
     if (!props.breakdownProvider) return
     const date = String(row.date)
