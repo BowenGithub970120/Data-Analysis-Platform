@@ -1,9 +1,9 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 安全相关 API
  * IP 白名单校验、密码策略等
  */
 import { useSupabase } from '@/hooks'
+import type { Database, Json } from '@/types/database.generated'
 import { appConfig } from '@/config/app.config'
 
 const { supabase, responseHandle } = useSupabase()
@@ -100,7 +100,7 @@ export async function updateIPWhitelist(
   const ipAddr = data.ip_address || data.ipAddress
   // Supabase update() 要求与表结构完全匹配的类型，动态字段构造必须使用 any
 
-  const updatePayload: Record<string, unknown> = {}
+  const updatePayload: Database['public']['Tables']['ip_whitelist']['Update'] = {}
   if (ipAddr !== undefined) updatePayload.ip_address = ipAddr
   if (data.description !== undefined) updatePayload.description = data.description
   if (data.enabled !== undefined) updatePayload.enabled = data.enabled
@@ -182,10 +182,10 @@ export async function updatePasswordPolicy(policy: PasswordPolicy) {
         .from('system_configs')
         .upsert({
           config_key: 'password_policy',
-          config_value: policy as { [key: string]: unknown }
+          config_value: policy as unknown as Json
         })
         .select()
-        .single() as Promise<{
+        .single() as unknown as Promise<{
         data: { config_key: string; config_value: PasswordPolicy } | null
         error: null
       }>
@@ -222,7 +222,7 @@ export async function updateIpWhitelistConfig(config: IpWhitelistConfig) {
           config_value: { enabled: config.enabled }
         })
         .select()
-        .single() as Promise<{
+        .single() as unknown as Promise<{
         data: { config_key: string; config_value: IpWhitelistConfig } | null
         error: null
       }>

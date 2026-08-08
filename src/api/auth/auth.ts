@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 认证相关 API
  * 基于 Supabase Auth 实现登录、注册、登出等功能
@@ -6,6 +5,7 @@
  * 所有 supabase.auth.* 调用通过 authService 统一封装，本文件不再直接调用 supabase.auth。
  */
 import { useSupabase } from '@/hooks'
+import type { Database } from '@/types/database.generated'
 import type { User } from '@supabase/supabase-js'
 import {
   signInWithPassword as authSignIn,
@@ -205,7 +205,9 @@ export async function updateCurrentUserProfile(profile: {
   if (userError || !user) return { error: new Error('用户未登录') }
   // Supabase update() 要求与表结构完全匹配的类型，动态字段构造必须使用 any
 
-  const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  const updatePayload: Database['public']['Tables']['app_users']['Update'] = {
+    updated_at: new Date().toISOString()
+  }
   if (profile.userName !== undefined) updatePayload.user_name = profile.userName
   if (profile.nickName !== undefined) updatePayload.nick_name = profile.nickName
   if (profile.userPhone !== undefined) updatePayload.user_phone = profile.userPhone
