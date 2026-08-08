@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import { ref, onMounted } from 'vue'
   import { fetchDashboardData, type RecentEvent } from '@/api/dashboard'
 
@@ -85,14 +85,14 @@
     return map[type] || type
   }
 
-  function eventTagType(type: string): string {
+  function eventTagType(type: string): 'info' | 'success' | 'primary' | 'warning' | 'danger' {
     const map: Record<string, string> = {
       alert: 'danger',
       update: 'warning',
       user: 'primary',
       system: 'info'
     }
-    return map[type] || 'info'
+    return (map[type] as 'info' | 'success' | 'primary' | 'warning' | 'danger') || 'info'
   }
 
   function levelColor(level: string): string {

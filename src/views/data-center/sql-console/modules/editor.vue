@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import { ref, computed, onMounted, defineAsyncComponent, h } from 'vue'
   import { ElMessage, ElInput, ElAlert } from 'element-plus'
   import { fetchDatabaseMetadata } from '@/api/other/data-center'
@@ -64,7 +64,7 @@
 
   const editorRef = ref<InstanceType<typeof MonacoEditorAsync> | null>(null) // Monaco Editor 异步组件实例
 
-  let editorInstance: unknown = null
+  let editorInstance: any = null
 
   const editorOptions = ref({
     automaticLayout: true,
@@ -141,20 +141,21 @@
     emit('execute', sql)
   }
 
-  const handleKeyDown = (event: KeyboardEvent) => {
+  const handleKeyDown = (event: Event | KeyboardEvent) => {
+    const e = event as KeyboardEvent
     // Ctrl+Enter 或 Cmd+Enter 执行
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-      event.preventDefault()
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault()
       triggerExecute()
     }
     // Shift+Enter 执行
-    if (event.shiftKey && event.key === 'Enter') {
-      event.preventDefault()
+    if (e.shiftKey && e.key === 'Enter') {
+      e.preventDefault()
       triggerExecute()
     }
     // Ctrl+Shift+F 格式化
-    if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'F') {
-      event.preventDefault()
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
+      e.preventDefault()
       handleFormat()
     }
   }

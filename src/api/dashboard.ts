@@ -13,10 +13,7 @@
  * 确保仪表盘不会因为部分后端服务不可用而整体白屏。
  */
 import { fetchServerMetrics, type ServerMetrics } from '@/api/system/monitor'
-import {
-  fetchDashboardMetrics,
-  type DashboardMetricsResponse
-} from '@/api/monitor/prometheus'
+import { fetchDashboardMetrics, type DashboardMetricsResponse } from '@/api/monitor/prometheus'
 import { createApi, createRawApi } from '@/utils/http/api-base'
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
@@ -40,6 +37,8 @@ export interface SystemResourceOverview {
   uptime: number
   /** 运行时长 human-readable */
   uptimeDisplay: string
+  /** 系统版本（前端展示用，后端可选返回） */
+  version?: string
 }
 
 /** 核心业务统计 */
@@ -60,7 +59,7 @@ export interface RecentEvent {
   detail?: string
 }
 
-  /** 仪表盘完整数据 */
+/** 仪表盘完整数据 */
 export interface DashboardData {
   statusCards: DashboardStatusCards
   systemResources: SystemResourceOverview
@@ -74,7 +73,13 @@ export interface DashboardData {
     total_requests: number
   }>
   recentEvents: RecentEvent[]
-  monitorMetrics: { cpu: number; memory: number; disk: number; network_in: number; network_out: number } | null
+  monitorMetrics: {
+    cpu: number
+    memory: number
+    disk: number
+    network_in: number
+    network_out: number
+  } | null
 }
 
 // ─── API 客户端 ─────────────────────────────────────────────────────────────
@@ -310,9 +315,7 @@ const consoleApi = createRawApi('/api/v1/dashboard')
  */
 export async function fetchConsoleSummary(): Promise<ConsoleSummary> {
   try {
-    const json = await consoleApi.get<{ data?: ConsoleSummary; code?: number }>(
-      '/console-summary'
-    )
+    const json = await consoleApi.get<{ data?: ConsoleSummary; code?: number }>('/console-summary')
     if (json?.data) {
       return json.data
     }

@@ -56,6 +56,10 @@ export interface ColumnOption<T = any> {
   width?: string | number
   // 最小列宽度
   minWidth?: string | number
+  // 列对齐
+  align?: string
+  // 是否显示溢出 tooltip
+  showOverflowTooltip?: boolean
   // 固定列
   fixed?: boolean | 'left' | 'right'
   // 是否可排序

@@ -84,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import { ref, onMounted } from 'vue'
   import { fetchDashboardData } from '@/api/dashboard'
 

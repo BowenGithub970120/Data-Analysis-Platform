@@ -214,7 +214,7 @@
         :header-cell-style="
           tableStore.isHeaderBackground ? { background: 'var(--el-fill-color-light)' } : {}
         "
-        @row-click="handleRowClick"
+        @row-click="(row: any, column: any) => handleRowClick(row as Article, column)"
         @selection-change="handleSelectionChange"
       >
         <ElTableColumn
@@ -280,11 +280,11 @@
             <!-- 分类 -->
             <template v-else-if="col.prop === 'category'">
               <span
-                v-if="getCategoryName(row)"
+                v-if="getCategoryName(row as Article)"
                 class="inline-block px-2 py-0.5 rounded-full text-xs font-medium border"
-                :class="getCategoryBadgeClass(getCategoryName(row) || '')"
+                :class="getCategoryBadgeClass(getCategoryName(row as Article) || '')"
               >
-                {{ getCategoryName(row) }}
+                {{ getCategoryName(row as Article) }}
               </span>
               <span v-else class="text-g-400">未分类</span>
             </template>
@@ -292,7 +292,10 @@
             <!-- 状态 -->
             <template v-else-if="col.prop === 'status'">
               <div @click.stop>
-                <ElDropdown trigger="click" @command="(cmd) => handleStatusChange(row, cmd)">
+                <ElDropdown
+                  trigger="click"
+                  @command="(cmd) => handleStatusChange(row as Article, cmd)"
+                >
                   <span class="c-p flex items-center">
                     <ElTag :type="statusTagType(row.status)" size="small" disable-transitions>{{
                       statusLabel(row.status)
@@ -312,11 +315,15 @@
 
             <!-- 操作 -->
             <div v-else-if="col.prop === 'actions'" class="flex items-center" @click.stop>
-              <ArtButtonTable type="edit" permission="article:edit" @click="toEdit(row)" />
+              <ArtButtonTable
+                type="edit"
+                permission="article:edit"
+                @click="toEdit(row as Article)"
+              />
               <ArtButtonTable
                 type="delete"
                 permission="article:delete"
-                @click="handleDelete(row)"
+                @click="handleDelete(row as Article)"
               />
             </div>
           </template>
@@ -345,7 +352,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import { Search } from '@element-plus/icons-vue'
   import { useDateFormat } from '@vueuse/core'
   import EmojiText from '@/utils/ui/emojo'
@@ -353,6 +360,7 @@
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import type { ColumnOption } from '@/types/component'
+  import type { Article } from '@/api/beef/article-sqlite'
   import { useArticleList } from './composables/useArticleList'
   import { useArticleFilters } from './composables/useArticleFilters'
   import { useArticleActions } from './composables/useArticleActions'
