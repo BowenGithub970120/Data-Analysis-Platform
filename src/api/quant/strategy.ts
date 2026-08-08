@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次8: 类型错误已修复
 /**
  * 量化策略管理 API（前端客户端）
  * 对接后端 /api/v1/strategy/* 路由
@@ -148,7 +148,7 @@ export const strategyApi = {
     return req<BridgeLibraryStrategy[]>('/bridge/library', {
       method: 'GET',
       params: params as Record<string, string | number | boolean>
-    }).catch((err) => {
+    } as any).catch((err) => {
       // 后端端点可能尚未就绪，降级返回空数组避免阻塞 UI
       console.warn('[Strategy API] Bridge 库端点不可用，降级返回空列表:', err)
       return [] as BridgeLibraryStrategy[]

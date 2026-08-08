@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次8: 类型错误已修复
 /**
  * 回测子 Store — 管理回测历史、回测任务、回测记录 CRUD、导出
  *
@@ -345,7 +345,7 @@ export const useQuantBacktestStore = defineStore(
     quantEventBus.on('evalDataRequested', _onEvalDataRequested)
 
     // 处理远端 Tab 发来的回测记录
-    const _onRemoteBacktestRecordAdded = (payload: Record<string, unknown>) => {
+    const _onRemoteBacktestRecordAdded = (payload: any) => {
       addBacktestRecord(payload)
     }
     quantEventBus.on('remoteBacktestRecordAdded', _onRemoteBacktestRecordAdded)

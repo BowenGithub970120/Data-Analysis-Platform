@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次8: 类型错误已修复
 /**
  * 大模型 API 设置 — Provider CRUD
  */
@@ -91,7 +91,7 @@ export async function updateProvider(
 
 /** 删除 Provider */
 export async function deleteProvider(id: string): Promise<void> {
-  return api.delete(`/providers/${id}`)
+  return api.del(`/providers/${id}`)
 }
 
 /** 测试 Provider 连接 */
@@ -224,7 +224,7 @@ export async function updatePromptTemplate(
 
 /** 删除 Prompt 模板 */
 export async function deletePromptTemplate(id: number): Promise<void> {
-  return api.delete(`/prompts/${id}`)
+  return api.del(`/prompts/${id}`)
 }
 
 /** 获取模型价格配置 */

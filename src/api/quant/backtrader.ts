@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次8: 类型错误已修复
 /**
  * Backtrader 回测 API
  */
@@ -185,11 +185,9 @@ export interface StrategySpecificParams {
   expiry_date?: string
   strike_price?: number
   risk_free_rate?: number
-  obs_window?: number
-  noon_obs_window?: number
 
   /** 允许额外参数传递 */
-  [key: string]: string | number | boolean | undefined
+  [key: string]: string | number | boolean | string[] | undefined
 }
 
 /**
