@@ -10,17 +10,26 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 # ---- 前端 lint-staged（ESLint + Prettier + Stylelint） ----
 if [ -f "package.json" ]; then
   echo "  → lint-staged..."
-  pnpm lint-staged || {
-    RC=$?
-    # lint-staged v15 known bug: stash cleanup fails after successful run.
-    # "log for 'refs/stash' only has 1 entries" = backup was already restored.
-    # If stash is empty, lint checks actually passed — treat as success.
-    if git stash list 2>/dev/null | grep -q .; then
-      echo "❌ lint-staged failed (exit $RC) with active stash"
+  # 防丢失保险：lint-staged 会 stash 未暂存改动并在结束后恢复（lint-staged ≥15.2.10 已修复
+  # 恢复失败的已知 bug）。此处再做双重保险——记录运行前 stash 数量，运行后若发现遗留 stash
+  # （说明恢复失败/被中断），立即恢复未暂存改动并阻止提交，避免工作树改动被永久丢失。
+  BEFORE_STASH=$(git stash list 2>/dev/null | wc -l | tr -d ' ')
+  pnpm lint-staged
+  LS_RC=$?
+  AFTER_STASH=$(git stash list 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$AFTER_STASH" -gt "$BEFORE_STASH" ]; then
+    echo "⚠️  检测到 lint-staged 遗留 stash，正在恢复未暂存改动..."
+    git stash pop 2>/dev/null || git stash apply 2>/dev/null || {
+      echo "❌ 恢复 stash 失败！改动暂存于 git stash，请手动执行: git stash pop"
       exit 1
-    fi
-    echo "⚠️  lint-staged exited $RC but stash is clean (known v15 bug), continuing..."
-  }
+    }
+    echo "❌ lint-staged 异常（遗留 stash），已恢复改动并阻止提交，请检查后重试"
+    exit 1
+  fi
+  if [ $LS_RC -ne 0 ]; then
+    echo "❌ lint-staged failed (exit $LS_RC)"
+    exit 1
+  fi
 fi
 
 # ---- 后端检查 ----
