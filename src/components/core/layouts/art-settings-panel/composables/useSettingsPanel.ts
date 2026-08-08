@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次4: 类型错误已修复
 import { ref, computed, watch } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
 import { storeToRefs } from '@/store'
@@ -49,10 +49,10 @@ export function useSettingsPanel() {
 
     // 初始化系统主题
     const initSystemTheme = () => {
-      if (systemThemeMode.value === SystemThemeEnum.AUTO) {
+      if (systemThemeMode!.value! === SystemThemeEnum.AUTO) {
         setSystemAutoTheme()
       } else {
-        setSystemTheme(systemThemeType.value)
+        setSystemTheme(systemThemeType!.value!)
       }
     }
 
@@ -81,7 +81,7 @@ export function useSettingsPanel() {
         if (mobile) {
           // 切换到移动端布局
           if (!hasChangedMenu.value) {
-            beforeMenuType.value = menuType.value
+            beforeMenuType.value = menuType!.value!
             useSettingsState().switchMenuLayouts(MenuTypeEnum.LEFT)
             settingStore.setMenuOpen(false)
             hasChangedMenu.value = true

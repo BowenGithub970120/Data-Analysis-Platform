@@ -124,6 +124,28 @@
             </ElFormItem>
           </ElCol>
           <ElCol :span="6">
+            <ElFormItem label="饲养方式">
+              <ElSelect
+                v-model="filterForm.feedingMode"
+                multiple
+                filterable
+                :max-collapse-tags="2"
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="请选择饲养方式"
+                clearable
+                style="width: 100%"
+              >
+                <ElOption
+                  v-for="item in distinctOptions?.feeding_mode || []"
+                  :key="item"
+                  :label="item || '-'"
+                  :value="item"
+                />
+              </ElSelect>
+            </ElFormItem>
+          </ElCol>
+          <ElCol :span="6">
             <ElFormItem label="价格类型">
               <ElSelect
                 v-model="filterForm.priceType"

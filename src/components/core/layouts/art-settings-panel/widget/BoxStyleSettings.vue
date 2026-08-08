@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次4: 类型错误已修复
   import SectionTitle from './SectionTitle.vue'
   import { useSettingStore } from '@/store/modules/setting'
   import { useSettingsConfig } from '../composables/useSettingsConfig'
@@ -34,6 +34,6 @@
 
   // 判断当前选项是否激活
   const isActive = (type: 'border-mode' | 'shadow-mode') => {
-    return type === 'border-mode' ? boxBorderMode.value : !boxBorderMode.value
+    return type === 'border-mode' ? boxBorderMode!.value! : !boxBorderMode!.value!
   }
 </script>

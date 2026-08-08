@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次4: 类型错误已修复
 import { useSettingStore } from '@/store/modules/setting'
 import { storeToRefs } from '@/store'
 import type { ContainerWidthEnum } from '@/enums/appEnum'
@@ -133,8 +133,8 @@ export function useSettingsHandlers() {
 
       // 防止重复设置
       if (
-        (type === 'shadow-mode' && boxBorderMode.value === false) ||
-        (type === 'border-mode' && boxBorderMode.value === true)
+        (type === 'shadow-mode' && boxBorderMode!.value === false) ||
+        (type === 'border-mode' && boxBorderMode!.value === true)
       ) {
         return
       }

@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次4: 类型错误已修复
   import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
   import { useWindowSize } from '@vueuse/core'
   import { useI18n } from 'vue-i18n'
@@ -355,7 +355,7 @@
   defineExpose({
     ref: formInstance,
 
-    validate: (...args: unknown[]) => formInstance.value?.validate(...args),
+    validate: (...args: any[]) => formInstance.value?.validate(...args),
     reset: handleReset
   })
 
