@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次3: 类型错误已修复
   /**
    * CountryModelConfigPopover — 单国模型配置弹出面板
    *
@@ -219,9 +219,9 @@
                 >
                   <el-option
                     v-for="opt in field.options"
-                    :key="opt.value"
+                    :key="opt.value as string | number"
                     :label="opt.label"
-                    :value="opt.value"
+                    :value="opt.value as string | number"
                   />
                 </el-select>
                 <el-switch

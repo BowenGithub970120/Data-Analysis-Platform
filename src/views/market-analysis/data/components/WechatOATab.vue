@@ -238,7 +238,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次3: 类型错误已修复
   import { ref, computed } from 'vue'
   import dayjs from 'dayjs'
   import { useButtonPermission } from '@/hooks'
@@ -466,7 +466,7 @@
     sortFieldMap,
     useSelectAll: false,
     hasExportPermission: hasExportPermission as any,
-    hasEditPermission: ref(false),
+    hasEditPermission: computed(() => false),
     exportMapper: (row: WechatPriceData, index: number) => ({
       序号: index + 1,
       数据来源: row.source_miniapp || '-',
@@ -604,7 +604,7 @@
       loadData()
     } catch (err: unknown) {
       console.error('上传导入失败:', err)
-      const msg = err?.message || String(err)
+      const msg = (err as Error)?.message || String(err)
       ElMessage.error(`导入失败：${msg}`)
     } finally {
       uploadLoading.value = false

@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次3: 类型错误已修复
 /**
  * diagnosticMultiOptions.ts
  * 多模型叠加诊断图表 ECharts option 构建函数（9个 Multi-*）

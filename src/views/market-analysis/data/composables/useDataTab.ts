@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次3: 类型错误已修复
 import { ref, computed, watch, h, type Ref, type ComputedRef } from 'vue'
 import { storeToRefs } from '@/store'
 import { useDebounceFn } from '@vueuse/core'
@@ -380,8 +380,8 @@ export function useDataTab<TData, TFilterForm, TQueryParams>({
     loadData()
   }
 
-  const handleSelectionChange = (rows: TData[]) => {
-    selectedRows.value = rows.filter((row) => (row as Record<string, unknown>).id as number)
+  const handleSelectionChange = (rows: unknown[]) => {
+    selectedRows.value = (rows as TData[]).filter((row) => (row as Record<string, unknown>).id as number)
   }
 
   // ==================== Select-All Logic ====================
@@ -390,7 +390,7 @@ export function useDataTab<TData, TFilterForm, TQueryParams>({
     selectAllStates.value[key] = { selectAll, indeterminate }
 
     watch(
-      () => (filterForm.value as Record<string, unknown>)[key],
+      () => (filterForm.value as Record<string, unknown>)[key] as string[],
       (value: string[]) => {
         selectAll.value =
           value.length === (filterOptions.value[key] || []).length &&

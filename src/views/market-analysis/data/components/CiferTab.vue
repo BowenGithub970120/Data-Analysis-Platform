@@ -119,9 +119,10 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次3: 类型错误已修复
   import { ref, reactive, computed, onMounted } from 'vue'
   import { useButtonPermission } from '@/hooks'
+  import { useSettingStore } from '@/store/modules/setting'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import {
@@ -131,6 +132,9 @@
   } from '@/api/beef/beef-cattle'
 
   defineOptions({ name: 'CiferTab' })
+
+  const settingStore = useSettingStore()
+  const isDark = computed(() => settingStore.isDark)
 
   // ── 本地类型 ────────────────────────────────────────────────────────────────
   interface MonitorEnterprise {
@@ -369,7 +373,7 @@
 
       paginationState.total = filteredData.value.length
     } catch (e: unknown) {
-      ElMessage.error(e.message || '加载数据失败')
+      ElMessage.error((e as Error)?.message || '加载数据失败')
     } finally {
       loading.value = false
     }
@@ -395,8 +399,8 @@
     paginationState.current = 1
   }
 
-  function handleSelectionChange(rows: MonitorEnterprise[]) {
-    selectedRows.value = rows
+  function handleSelectionChange(rows: unknown[]) {
+    selectedRows.value = rows as MonitorEnterprise[]
   }
 
   function handlePageChange(page: number) {
@@ -473,7 +477,7 @@
         selectedRows.value = []
         await loadData()
       } else {
-        ElMessage.error(res.msg || '删除失败')
+        ElMessage.error(res.message || '删除失败')
       }
     } catch (error: unknown) {
       console.error('[CiferTab->res] error:', error)

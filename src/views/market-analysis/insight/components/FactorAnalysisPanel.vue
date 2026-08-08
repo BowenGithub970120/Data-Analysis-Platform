@@ -161,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次3: 类型错误已修复
   import { ref, computed, onMounted, nextTick, watch, onBeforeUnmount } from 'vue'
   import { CircleCheck, Warning } from '@element-plus/icons-vue'
   import { echarts } from '@/plugins/echarts'
@@ -347,8 +347,10 @@
       tooltip: {
         position: 'top',
 
-        formatter: (p: Record<string, unknown>) =>
-          `${variables[p.data[1]]} × ${components[p.data[0]]}<br/>载荷: ${p.data[2].toFixed(3)}`
+        formatter: (p: Record<string, unknown>) => {
+          const d = p.data as number[]
+          return `${variables[d[1]]} × ${components[d[0]]}<br/>载荷: ${d[2].toFixed(3)}`
+        }
       },
       grid: { left: 130, right: 60, top: 16, bottom: 32 },
       xAxis: { type: 'category', data: components, axisLabel: { fontSize: 11 } },
@@ -379,7 +381,7 @@
           label: {
             show: true,
             fontSize: 10,
-            formatter: (p: Record<string, unknown>) => p.data[2].toFixed(2)
+            formatter: (p: Record<string, unknown>) => (p.data as number[])[2].toFixed(2)
           },
           emphasis: { itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,.3)' } }
         }

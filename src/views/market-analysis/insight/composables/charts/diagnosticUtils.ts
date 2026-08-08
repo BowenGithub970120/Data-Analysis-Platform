@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次3: 类型错误已修复
 /**
  * diagnosticUtils.ts
  * 诊断图表共享常量、类型、工具函数
