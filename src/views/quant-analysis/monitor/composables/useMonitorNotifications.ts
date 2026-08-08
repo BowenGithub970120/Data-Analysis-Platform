@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useMonitorNotifications — 告警与通知页面的通知配置/信号日志逻辑
  * 从 monitor/index.vue 抽出，管理通知渠道 CRUD + 策略通知绑定 + 信号日志
@@ -6,6 +5,7 @@
 import { ref } from 'vue'
 import { ElMessage } from '@/utils/element'
 import * as ntfApi from '@/api/quant/notification'
+import type { NotificationConfigPayload } from '@/api/quant/notification'
 
 type ElTagType = '' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -19,7 +19,11 @@ export function useMonitorNotifications() {
   const selectedNtfConfigId = ref<string | null>(null)
   const editingNtfConfig = ref<Record<string, any> | null>(null)
   const ntfConfigDialogVisible = ref(false)
-  const newNtfConfigForm = ref({ name: '', channel: 'webhook' })
+  const newNtfConfigForm = ref<NotificationConfigPayload>({
+    name: '',
+    channel: 'webhook',
+    config: {}
+  })
 
   async function loadNtfConfigs() {
     loadingNtfConfigs.value = true
@@ -50,7 +54,7 @@ export function useMonitorNotifications() {
   }
 
   function openNtfConfigDialog() {
-    newNtfConfigForm.value = { name: '', channel: 'webhook' }
+    newNtfConfigForm.value = { name: '', channel: 'webhook', config: {} }
     ntfConfigDialogVisible.value = true
   }
 
@@ -72,7 +76,7 @@ export function useMonitorNotifications() {
       if (editingNtfConfig.value.id) {
         await ntfApi.updateConfig(editingNtfConfig.value.id as string, editingNtfConfig.value)
       } else {
-        await ntfApi.createConfig(editingNtfConfig.value)
+        await ntfApi.createConfig(editingNtfConfig.value as NotificationConfigPayload)
       }
       await loadNtfConfigs()
     } finally {

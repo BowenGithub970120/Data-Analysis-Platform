@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * optimizerUtils — 参数优化纯工具函数（从 useBacktestOptimizer.ts 拆出）
  */

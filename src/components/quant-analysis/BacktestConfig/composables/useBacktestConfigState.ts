@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 // ── useBacktestConfigState.ts ──────────────────────────────────────────────────
 // State 层：所有 ref / computed / store 同步 watch
 // 依赖：useQuantStrategyStore, useQuantBacktestStore, useQuantDataSourceStore

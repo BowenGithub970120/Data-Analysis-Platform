@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * 因子编辑器 Composable（增强版）
  * ==============================
@@ -20,7 +19,35 @@ self.MonacoEnvironment = {
 
 // ── 语言/主题注册（只注册一次）──────────────────────────────────────────────────
 let registered = false
-let editingRulesCache: Record<string, unknown> | null = null
+
+interface RuleField {
+  name: string
+  syntax?: string
+  description?: string
+  level?: number | string
+  category?: string
+  severity?: 'error' | 'warning'
+  message?: string
+  suggestion?: string
+  [k: string]: unknown
+}
+
+interface EditingRuleSet {
+  allowed_operators?: RuleField[]
+  allowed_columns?: RuleField[]
+  allowed_constants?: RuleField[]
+  forbidden_imports?: RuleField[]
+  forbidden_builtins?: RuleField[]
+  [k: string]: unknown
+}
+
+interface EditingRules {
+  formula?: EditingRuleSet
+  python?: EditingRuleSet
+  [k: string]: unknown
+}
+
+let editingRulesCache: EditingRules | null = null
 
 function registerFactorLanguage(): void {
   if (registered) return
@@ -96,10 +123,10 @@ function registerFactorLanguage(): void {
       let opSuggestions: monaco.languages.CompletionItem[]
 
       if (ops && ops.length > 0) {
-        opSuggestions = ops.map((op: Record<string, unknown>) => ({
+        opSuggestions = ops.map((op: RuleField) => ({
           label: op.name,
           kind: monaco.languages.CompletionItemKind.Function,
-          insertText: op.syntax.replace(/\(([^)]*)\)/, (_: string, args: string) => {
+          insertText: (op.syntax ?? '').replace(/\(([^)]*)\)/, (_: string, args: string) => {
             const params = args.split(',').map((p: string, i: number) => `\${${i + 1}:${p.trim()}}`)
             return `(${params.join(', ')})`
           }),
@@ -181,15 +208,12 @@ function registerFactorLanguage(): void {
 
 // ── 实时校验 ─────────────────────────────────────────────────────────────────
 
-function validateFormulaCode(
-  code: string,
-  rules: Record<string, unknown>
-): monaco.editor.IMarkerData[] {
+function validateFormulaCode(code: string, rules?: EditingRuleSet): monaco.editor.IMarkerData[] {
   const markers: monaco.editor.IMarkerData[] = []
   const allowedNames = new Set([
-    ...(rules?.allowed_operators || []).map((o: Record<string, unknown>) => o.name),
-    ...(rules?.allowed_columns || []).map((c: Record<string, unknown>) => c.name),
-    ...(rules?.allowed_constants || []).map((c: Record<string, unknown>) => c.name),
+    ...(rules?.allowed_operators || []).map((o: RuleField) => o.name),
+    ...(rules?.allowed_columns || []).map((c: RuleField) => c.name),
+    ...(rules?.allowed_constants || []).map((c: RuleField) => c.name),
     'True',
     'False',
     'None',
@@ -264,10 +288,7 @@ function validateFormulaCode(
   return markers
 }
 
-function validatePythonCode(
-  code: string,
-  rules: Record<string, unknown>
-): monaco.editor.IMarkerData[] {
+function validatePythonCode(code: string, rules?: EditingRuleSet): monaco.editor.IMarkerData[] {
   const markers: monaco.editor.IMarkerData[] = []
 
   // 禁止导入检测
@@ -340,7 +361,8 @@ function findSimilarOperator(input: string, operators: unknown[]): string | null
   let best: string | null = null
   let bestDist = 3
   for (const op of operators) {
-    const opName = op.name || op
+    const opObj = op as { name?: unknown }
+    const opName = typeof opObj.name === 'string' ? opObj.name : String(op)
     const d = levenshtein(upper, opName.toUpperCase())
     if (d > 0 && d < bestDist) {
       bestDist = d

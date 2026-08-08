@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref } from 'vue'
 
 /**
@@ -10,7 +9,7 @@ import { ref } from 'vue'
  */
 export function useLiveTradingWs(
   connectGatewayWebSocket: (gatewayKey: string) => WebSocket,
-  onReconnectDataRefresh: () => void,
+  onReconnectDataRefresh: () => void
 ) {
   const wsConnected = ref(false)
   let wsInstance: WebSocket | null = null
@@ -30,7 +29,7 @@ export function useLiveTradingWs(
     const jitter = Math.random() * 1000
     const baseDelay = Math.min(
       WS_RECONNECT_BASE_DELAY * Math.pow(1.5, wsReconnectAttempts - 1),
-      WS_RECONNECT_BASE_DELAY * 8,
+      WS_RECONNECT_BASE_DELAY * 8
     )
     return baseDelay + jitter
   }
@@ -39,7 +38,7 @@ export function useLiveTradingWs(
     if (wsReconnectAttempts >= WS_MAX_RECONNECT_ATTEMPTS) {
       wsConnected.value = false
       console.error(
-        `[LiveTrading] WebSocket 重连失败：已达最大重连次数 (${WS_MAX_RECONNECT_ATTEMPTS})，请手动刷新`,
+        `[LiveTrading] WebSocket 重连失败：已达最大重连次数 (${WS_MAX_RECONNECT_ATTEMPTS})，请手动刷新`
       )
       return
     }
@@ -48,7 +47,7 @@ export function useLiveTradingWs(
     wsReconnectAttempts++
     const delay = getWsReconnectDelay()
     console.warn(
-      `[LiveTrading] WebSocket 将在 ${(delay / 1000).toFixed(1)}s 后重连 (${wsReconnectAttempts}/${WS_MAX_RECONNECT_ATTEMPTS})`,
+      `[LiveTrading] WebSocket 将在 ${(delay / 1000).toFixed(1)}s 后重连 (${wsReconnectAttempts}/${WS_MAX_RECONNECT_ATTEMPTS})`
     )
 
     wsReconnectTimer = setTimeout(() => {
@@ -122,6 +121,6 @@ export function useLiveTradingWs(
   return {
     wsConnected,
     connectWebSocket,
-    cleanup,
+    cleanup
   }
 }

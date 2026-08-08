@@ -187,14 +187,23 @@ export interface StrategySpecificParams {
   risk_free_rate?: number
 
   /** 允许额外参数传递 */
-  [key: string]: string | number | boolean | string[] | undefined
+  [key: string]:
+    | string
+    | number
+    | boolean
+    | string[]
+    | Record<string, string | number | boolean>
+    | undefined
 }
 
 /**
  * 完整回测请求（基础参数 + 策略特定参数）
  * 重构：将原来的 80+ 字段扁平接口拆分为 BaseBacktestRequest + StrategySpecificParams
  */
-export interface BacktestRequest extends BaseBacktestRequest, StrategySpecificParams {}
+export interface BacktestRequest extends BaseBacktestRequest, StrategySpecificParams {
+  /** 策略参数（参数优化 / 回测透传，供优化端点使用） */
+  params?: Record<string, string | number | boolean>
+}
 
 export interface BacktestResult {
   symbol?: string

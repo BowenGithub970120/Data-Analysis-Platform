@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 // ── useMultiFactor.ts ─────────────────────────────────────────────────────
 // 多因子分析 composable（状态 + 操作）
 // 合并原 PortfolioAnalysis + AlphalensAnalysis + FactorCorrelation 的全部数据和操作
@@ -262,13 +261,11 @@ export async function loadSymbolOptions() {
       const list = Array.isArray(result)
         ? result
         : Array.isArray((result as Record<string, unknown>)?.data)
-          ? ((result as Record<string, unknown>).data as unknown[])
+          ? ((result as Record<string, unknown>).data as Record<string, unknown>[])
           : []
       stockSymbolOptions.value = mergeSymbolOptions(
         list
-          .map((item: Record<string, unknown>) =>
-            String(item?.symbol || item?.code || item?.ts_code || item || '')
-          )
+          .map((item: any) => String(item?.symbol || item?.code || item?.ts_code || item || ''))
           .slice(0, 500)
       )
     }
@@ -284,9 +281,9 @@ export async function loadSymbolOptions() {
         const list = Array.isArray(entry.value)
           ? entry.value
           : Array.isArray((entry.value as Record<string, unknown>)?.data)
-            ? ((entry.value as Record<string, unknown>).data as unknown[])
+            ? ((entry.value as Record<string, unknown>).data as Record<string, unknown>[])
             : []
-        return list.map((item: Record<string, unknown>) =>
+        return list.map((item: any) =>
           String(item?.symbol || item?.code || item?.ts_code || item || '')
         )
       })
@@ -308,9 +305,9 @@ export async function loadSymbolOptions() {
         const list = Array.isArray(entry.value)
           ? entry.value
           : Array.isArray((entry.value as Record<string, unknown>)?.data)
-            ? ((entry.value as Record<string, unknown>).data as unknown[])
+            ? ((entry.value as Record<string, unknown>).data as Record<string, unknown>[])
             : []
-        return list.map((item: Record<string, unknown>) =>
+        return list.map((item: any) =>
           String(item?.symbol || item?.code || item?.ts_code || item || '')
         )
       })

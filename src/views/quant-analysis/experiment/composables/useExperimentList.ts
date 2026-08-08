@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 /**
  * useExperimentList — 实验列表 CRUD + 分页 + 搜索 + 从策略/工作流导入
  * P1-3: 明确定位为多策略批量对比平台，只支持从策略库或工作流导入
@@ -7,7 +6,7 @@
 import { ref, computed, watch } from 'vue'
 import { useQuantExperimentStore } from '@/store/modules/quant-experiment'
 import { listWorkflows } from '@/api/quant/workflow'
-import { strategyApi } from '@/api/quant/strategy'
+import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
 import type { Experiment, CreateExperimentPayload, ExperimentResult } from '../types'
 import type { Workflow } from '@/views/quant-analysis/workflow/types'
 
@@ -100,7 +99,7 @@ export function useExperimentList() {
         const res = await strategyApi.list({ limit: 200 })
         const items = res?.data || []
         strategyList.value = Array.isArray(items)
-          ? items.map((s: Record<string, unknown>) => ({
+          ? items.map((s: QuantStrategy) => ({
               id: String(s.id || ''),
               name: String(s.name || s.id || '')
             }))

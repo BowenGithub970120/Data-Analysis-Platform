@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 // ── useSingleFactor.ts ───────────────────────────────────────────────────────
 // 单因子分析 composable（状态 + 操作）
 // 合并原 SingleFactorResearch + FactorAnalysisCharts 的全部数据和操作
@@ -182,8 +181,8 @@ export async function loadData() {
     )
 
     // ── 6. 因子评分（使用后端统一评分，v2.1 统一公式）──────────────────────
-    const backendScore = (result as Record<string, unknown>).quality_score
-    const backendGrade = (result as Record<string, unknown>).quality_grade
+    const backendScore = (result as unknown as Record<string, unknown>).quality_score
+    const backendGrade = (result as unknown as Record<string, unknown>).quality_grade
     if (typeof backendScore === 'number') {
       qualityScore.value = backendScore
       qualityGrade.value =
@@ -332,9 +331,7 @@ class ${factorName.replace(/[^a-zA-Z0-9]/g, '_')}_Strategy:
       query: { fromFactor: newStrategy.id }
     })
   } catch (error) {
-    ElMessage.error(
-      '导出策略失败: ' + (error instanceof Error ? error.message : '未知错误')
-    )
+    ElMessage.error('导出策略失败: ' + (error instanceof Error ? error.message : '未知错误'))
   }
 }
 
