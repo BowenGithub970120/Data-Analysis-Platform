@@ -1,4 +1,3 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
 import { ref, computed, nextTick, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useRouter } from 'vue-router'
@@ -32,6 +31,15 @@ import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
 import type { EngineStrategyMeta } from '@/constants/engine-strategies'
 import { safeRandomId } from '@/utils'
 import { isLocalOnlyStrategyId, emptyDraft } from './useDraftSync'
+
+/** 将策略参数字段列表转为 key→默认值的 Record，供事件总线 parameters 字段使用 */
+function paramFieldsToRecord(fields: StrategyParameterField[]): Record<string, unknown> {
+  const record: Record<string, unknown> = {}
+  for (const field of fields) {
+    if (field.key) record[field.key] = field.defaultValue
+  }
+  return record
+}
 
 export interface UseStrategyCrudOptions {
   draft: ResearchStrategy
@@ -402,7 +410,7 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
         strategyId: id,
         strategyName: selectedResearchStrategy.value?.name || '',
         code: selectedResearchStrategy.value?.code,
-        parameters: selectedResearchStrategy.value?.parameters
+        parameters: paramFieldsToRecord(selectedResearchStrategy.value?.params ?? [])
       })
     }
     await router.push('/quant-analysis/backtest')
@@ -429,7 +437,7 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
       strategyId: draft.id,
       strategyName: draft.name || '',
       code: draft.code,
-      parameters: draft.params,
+      parameters: paramFieldsToRecord(draft.params),
       backtestParams: btParams
     })
     await router.push('/quant-analysis/backtest')
