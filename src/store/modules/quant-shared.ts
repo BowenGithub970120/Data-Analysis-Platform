@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9: 类型错误已修复
 /**
  * 共享状态子 Store — 量化分析跨模块共享状态
  *
@@ -100,7 +100,7 @@ export const useQuantSharedStore = defineStore(
     quantEventBus.on('backtestRecordAdded', _onBacktestRecordAdded)
 
     // Backtest 响应评估数据请求时，设置 evalData
-    const _onEvalDataSettled = (data: Record<string, unknown>) => {
+    const _onEvalDataSettled =  (data: EvalData) => {
       setEvalData(data)
     }
     quantEventBus.on('evalDataSettled', _onEvalDataSettled)

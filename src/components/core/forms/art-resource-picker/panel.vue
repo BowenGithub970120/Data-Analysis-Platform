@@ -177,7 +177,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import type { FileType, Resource, ResourcePanelProps } from './type.ts'
   import ArtMenuRight from '@/components/core/others/art-menu-right/index.vue'
   import type { MenuItemType } from '@/components/core/others/art-menu-right/index.vue'
@@ -533,8 +533,8 @@
 
   // 保存事件处理函数引用，用于 onUnmounted 时正确移除
   const clickHandlers = new WeakMap<Element, (e: MouseEvent) => void>()
-  const mouseoverHandlers = new WeakMap<Element, () => void>()
-  const mouseoutHandlers = new WeakMap<Element, () => void>()
+  const mouseoverHandlers = new Map<Element, () => void>()
+  const mouseoutHandlers = new Map<Element, () => void>()
 
   onMounted(async () => {
     await handleGetResourceList()
@@ -618,7 +618,7 @@
     document.querySelectorAll('.ma-resource-dock .res-app').forEach((app) => {
       const clickHandler = clickHandlers.get(app)
       if (clickHandler) {
-        app.removeEventListener('click', clickHandler)
+        app.removeEventListener('click', clickHandler as EventListener)
       }
     })
     // 清理 parentElement 上的 mouseover/mouseout 监听

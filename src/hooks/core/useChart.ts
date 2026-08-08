@@ -706,7 +706,9 @@ export function useChartComponent<T extends BaseChartProps>(options: UseChartCom
   } = options
 
   const chart = useChart(chartOptions)
-  const { chartRef, initChart, isDark, emptyStateManager } = chart
+  const { chartRef, initChart, isDark: isDarkRaw, emptyStateManager } = chart
+  /** 主题暗色标记：storeToRefs 返回可能 undefined，统一收敛为确定布尔（消费方无需再判空） */
+  const isDark = computed(() => isDarkRaw?.value ?? false)
 
   // 检查是否为空数据
   const isEmpty = computed(() => {
@@ -753,7 +755,7 @@ export function useChartComponent<T extends BaseChartProps>(options: UseChartCom
     }
 
     // 监听主题变化
-    const themeStopHandle = watch(isDark as ReturnType<typeof ref>, () => {
+    const themeStopHandle = watch(isDark, () => {
       emptyStateManager.updateStyle()
       updateChart()
     })
@@ -795,6 +797,7 @@ export function useChartComponent<T extends BaseChartProps>(options: UseChartCom
 
   return {
     ...chart,
+    isDark,
     isEmpty,
     updateChart,
     handleChartVisible

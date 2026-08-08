@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9: 类型错误已修复
 /**
  * 统一字段映射层
  *
@@ -53,9 +53,9 @@ export const MOOKET_PRODUCT_CATEGORY_MAP: Record<string, string> = {
 }
 
 /** 牧集产品分类格式化函数 */
-export function formatMooketProductCategory(category: string | undefined | null): string {
-  if (!category) return '-'
-  return MOOKET_PRODUCT_CATEGORY_MAP[category] || category
+export function formatMooketProductCategory(value: unknown): string {
+  if (!value) return '-'
+  return MOOKET_PRODUCT_CATEGORY_MAP[value as string] || String(value ?? '')
 }
 
 // ─── 工具函数 ────────────────────────────────────────────────────────────────

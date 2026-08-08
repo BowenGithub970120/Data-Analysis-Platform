@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9: 类型错误已修复
   import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
   import { useChart, useChartComponent } from '@/hooks'
   import type { MapChartProps } from '@/types/component/chart'
@@ -46,10 +46,10 @@
 
   // 获取主题相关的样式配置
   const getThemeStyles = () => ({
-    borderColor: useChart().isDark.value ? 'rgba(255,255,255,0.6)' : 'rgba(147,235,248,1)',
-    shadowColor: useChart().isDark.value ? 'rgba(0,0,0,0.8)' : 'rgba(128,217,248,1)',
-    labelColor: useChart().isDark.value ? '#fff' : '#333',
-    backgroundColor: useChart().isDark.value ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)'
+    borderColor: useChart()!.isDark?.value ?? false ? 'rgba(255,255,255,0.6)' : 'rgba(147,235,248,1)',
+    shadowColor: useChart()!.isDark?.value ?? false ? 'rgba(0,0,0,0.8)' : 'rgba(128,217,248,1)',
+    labelColor: useChart()!.isDark?.value ?? false ? '#fff' : '#333',
+    backgroundColor: useChart()!.isDark?.value ?? false ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)'
   })
 
   // 根据 geoJson 数据准备地图数据
@@ -74,7 +74,7 @@
       tooltip: {
         show: true,
         backgroundColor: themeStyles.backgroundColor,
-        borderColor: useChart().isDark.value ? '#333' : '#ddd',
+        borderColor: useChart()!.isDark?.value ?? false ? '#333' : '#ddd',
         borderWidth: 1,
         textStyle: {
           color: themeStyles.labelColor
@@ -277,7 +277,7 @@
 
   // 监听主题变化
   watch(
-    () => useChart().isDark.value,
+    () => useChart()!.isDark?.value ?? false,
     () => {
       const chartInstance = getChartInstance()
       if (chartInstance && !checkIsEmpty()) {

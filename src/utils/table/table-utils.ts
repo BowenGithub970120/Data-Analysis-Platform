@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9: 类型错误已修复
 /**
  * 表格工具函数模块
  *
@@ -218,7 +218,7 @@ export const createSmartDebounce = <T extends (...args: unknown[]) => Promise<un
       timeoutId = setTimeout(async () => {
         try {
           const result = await fn(...args)
-          resolve(result)
+          resolve(result as Awaited<ReturnType<T>>)
         } catch (error) {
           reject(error)
         } finally {
@@ -251,7 +251,7 @@ export const createSmartDebounce = <T extends (...args: unknown[]) => Promise<un
       lastReject = null
       try {
         const result = await fn(...args)
-        resolve(result)
+        resolve(result as Awaited<ReturnType<T>>)
         return result
       } catch (error) {
         reject(error)

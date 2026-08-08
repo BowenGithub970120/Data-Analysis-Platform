@@ -1,10 +1,11 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9: 类型错误已修复
 /**
  * Quant Experiment Repository — 实验管道领域数据访问层
  * 封装 @/api/quant/experiment 调用，解耦 Store 与 API 直连
  */
 import * as experimentApi from '@/api/quant/experiment'
 import type { Experiment } from '@/views/quant-analysis/experiment/types'
+import type { AiPipelinePayload } from '@/api/quant/experiment'
 
 export class QuantExperimentRepository {
   async listExperiments(params?: Record<string, unknown>): Promise<Experiment[]> {
@@ -13,7 +14,7 @@ export class QuantExperimentRepository {
   }
 
   async getExperiment(id: string): Promise<Experiment | null> {
-    return (await experimentApi.getExperimentDetail(id)) as Experiment | null
+    return (await experimentApi.getExperimentDetail(id)) as unknown as Experiment | null
   }
 
   async runExperiment(data: Record<string, unknown>) {
@@ -21,7 +22,7 @@ export class QuantExperimentRepository {
   }
 
   async runAiPipeline(data: Record<string, unknown>) {
-    return await experimentApi.runAiPipeline(data)
+    return await experimentApi.runAiPipeline(data as unknown as AiPipelinePayload)
   }
 
   async deleteExperiment(id: string) {

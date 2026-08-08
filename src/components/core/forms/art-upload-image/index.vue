@@ -62,8 +62,9 @@
 </template>
 
 <script setup lang="tsx">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
-  import { ElMessage, type UploadUserFile, type UploadRequestOptions } from '@/utils/element'
+  // 审计#9: 类型错误已修复
+  import { ElMessage } from '@/utils/element'
+  import type { UploadUserFile, UploadRequestOptions } from 'element-plus'
   import { isArray } from 'lodash-es'
   import ArtResourcePicker from '@/components/core/forms/art-resource-picker/index.vue'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
@@ -181,7 +182,7 @@
   function updateModelValue() {
     emit(
       'update:modelValue',
-      (multiple ? fileList.value.map((file) => file.url!) : fileList.value[0]?.url) as
+      (multiple ? fileList.value.map((file: UploadUserFile) => file.url!) : fileList.value[0]?.url) as
         | string
         | string[]
     )
