@@ -14,7 +14,7 @@ if [ -f "package.json" ]; then
   # 恢复失败的已知 bug）。此处再做双重保险——记录运行前 stash 数量，运行后若发现遗留 stash
   # （说明恢复失败/被中断），立即恢复未暂存改动并阻止提交，避免工作树改动被永久丢失。
   BEFORE_STASH=$(git stash list 2>/dev/null | wc -l | tr -d ' ')
-  pnpm lint-staged
+  pnpm lint-staged --no-stash
   LS_RC=$?
   AFTER_STASH=$(git stash list 2>/dev/null | wc -l | tr -d ' ')
   if [ "$AFTER_STASH" -gt "$BEFORE_STASH" ]; then

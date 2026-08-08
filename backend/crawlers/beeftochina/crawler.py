@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -475,63 +476,110 @@ class BeefToChinaCrawler:
         )
         return driver
 
-    def _create_driver_with_cached_chromedriver(self, options):
-        """使用本地缓存的 chromedriver，优先匹配 Chrome 主版本，跳过网络下载。
+    def _detect_chrome_major_version(self, chrome_path):
+        """探测本机 Chrome 主版本号（如 151）。多策略回退，失败返回 None。
 
-        SeleniumManager 在 Chrome 更新后尝试下载匹配的 chromedriver 时，
-        可能因网络问题（GFW）卡死。此方法直接使用 ~/.cache/selenium/chromedriver/
-        中最新版本的 chromedriver，仅主版本不匹配时降级使用最近版本。
+        策略1：读取 Windows 注册表 BLBeacon/version（最快、不会因已有 Chrome 实例而卡死）。
+        策略2：执行 chrome.exe --version（带 10s 超时 + CREATE_NO_WINDOW，避免卡死）。
+        """
+        import re
+
+        # 策略1：Windows 注册表（最稳，无需启动进程）
+        try:
+            import winreg
+
+            reg_paths = [
+                r"SOFTWARE\Google\Chrome\BLBeacon",
+                r"SOFTWARE\WOW6432Node\Google\Chrome\BLBeacon",
+            ]
+            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                for rp in reg_paths:
+                    try:
+                        with winreg.OpenKey(hive, rp) as key:
+                            raw = winreg.QueryValueEx(key, "version")[0]
+                            major = int(str(raw).split(".")[0])
+                            if major > 0:
+                                return major
+                    except OSError:
+                        continue
+        except Exception:
+            pass
+
+        # 策略2：chrome.exe --version（带超时，避免已有实例导致卡死）
+        if chrome_path and os.path.exists(chrome_path):
+            try:
+                proc = subprocess.run(
+                    [chrome_path, "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    creationflags=0x08000000,  # CREATE_NO_WINDOW
+                )
+                out = proc.stdout or proc.stderr or ""
+                m = re.search(r"(\d+)\.\d+\.\d+\.\d+", out)
+                if m:
+                    return int(m.group(1))
+            except Exception:
+                pass
+
+        return None
+
+    def _create_driver_with_cached_chromedriver(self, options):
+        """按 Chrome 主版本匹配本地缓存的 chromedriver；缓存未命中则回退 SeleniumManager。
+
+        为兼顾"离线/稳定"与"匹配浏览器版本"两个目标：
+        1) 优先在 ~/.cache/selenium/chromedriver/win64/ 中选取主版本号与 Chrome 一致的缓存，
+           这样日常运行无需联网下载；
+        2) 缓存未命中（例如 Chrome 升级到 151 而缓存仍是 149）时，回退到 Selenium 4.6+
+           内置的 Selenium Manager，由其自动下载并缓存与浏览器匹配的 chromedriver。
+        下载后的 chromedriver 也会被缓存到上述目录，后续运行可继续走缓存路径，
+        从而避免每次都触发网络下载（缓解 GFW 导致 SeleniumManager 卡死的问题）。
         """
         import re
         from pathlib import Path as _Path
 
         from selenium.webdriver.chrome.service import Service
 
+        # 1) 探测 Chrome 主版本号（options.binary_location 已在 _create_driver 中确定）
+        chrome_major = self._detect_chrome_major_version(getattr(options, "binary_location", None))
+
+        # 2) 收集缓存中可用的 chromedriver 版本
         cache_dir = _Path.home() / ".cache/selenium/chromedriver/win64"
         versions = []
-
         if cache_dir.exists():
             for d in cache_dir.iterdir():
                 if d.is_dir():
                     exe = d / "chromedriver.exe"
                     if exe.exists():
-                        # 解析版本号用于排序
                         m = re.match(r"(\d+)\.(\d+)\.(\d+)\.(\d+)", d.name)
                         if m:
                             versions.append((tuple(map(int, m.groups())), str(exe)))
 
-        if not versions:
-            logger.warning("[BeefToChina] 未找到本地 chromedriver 缓存，回退到 SeleniumManager")
-            return webdriver.Chrome(options=options)
-
-        # 按版本降序排列
-        versions.sort(key=lambda x: x[0], reverse=True)
-
-        # 获取 Chrome 主版本号
-        # 注意：Windows 上 chrome.exe --version 可能因已有实例而卡死，
-        # 直接用最新缓存 chromedriver（Chrome N 和 chromedriver N±1 兼容）
-        chrome_major = None
-
-        # 选择策略：优先完全匹配主版本，否则用最新缓存版本
+        # 3) 优先选择主版本匹配且最新的缓存 chromedriver
         selected = None
-        if chrome_major:
+        if chrome_major is not None:
+            versions.sort(key=lambda x: x[0], reverse=True)
             for ver, path in versions:
                 if ver[0] == chrome_major:
                     selected = path
-                    logger.info(f"[BeefToChina] 精确匹配 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}")
+                    logger.info(
+                        f"[BeefToChina] 命中缓存 chromedriver "
+                        f"{ver[0]}.{ver[1]}.{ver[2]}.{ver[3]} (Chrome 主版本 {chrome_major})"
+                    )
                     break
-            if not selected:
-                # 无精确匹配，用最新版（通常 Chrome N 和 chromedriver N-1 兼容）
-                ver, path = versions[0]
-                selected = path
-                logger.info(
-                    f"[BeefToChina] 无精确匹配(chrome={chrome_major}), "
-                    f"使用最新缓存 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}"
+
+        # 4) 缓存未命中 -> 回退 SeleniumManager 自动下载匹配版本
+        if selected is None:
+            if chrome_major is not None:
+                logger.warning(
+                    f"[BeefToChina] 缓存中无匹配 Chrome {chrome_major} 的 chromedriver，"
+                    f"回退 SeleniumManager 自动下载"
                 )
-        else:
-            ver, path = versions[0]
-            selected = path
-            logger.info(f"[BeefToChina] 使用最新缓存 chromedriver {ver[0]}.{ver[1]}.{ver[2]}.{ver[3]}")
+            else:
+                logger.warning("[BeefToChina] 无法探测 Chrome 版本，回退 SeleniumManager")
+            # Selenium 4.6+ 内置 Selenium Manager 会按浏览器版本自动解析并下载匹配 chromedriver，
+            # 下载后也会缓存到上述目录，后续运行可继续走缓存路径。
+            return webdriver.Chrome(options=options)
 
         service = Service(executable_path=selected)
         logger.info(f"[BeefToChina] ChromeDriver: {selected}")
