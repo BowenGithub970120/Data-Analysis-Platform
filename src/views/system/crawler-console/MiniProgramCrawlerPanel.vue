@@ -196,7 +196,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
   import { ElMessage } from '@/utils/element'
   import {
@@ -328,7 +328,7 @@
       ElMessage.success('配置已保存')
       showConfigDialog.value = false
     } catch (e: unknown) {
-      ElMessage.error(e.message || '保存失败')
+      ElMessage.error((e as Error)?.message || '保存失败')
     } finally {
       saving.value = false
     }
@@ -400,7 +400,7 @@
         ElMessage.warning(res.message || '启动失败')
       }
     } catch (e: unknown) {
-      ElMessage.error(e.message || '启动失败')
+      ElMessage.error((e as Error)?.message || '启动失败')
     }
   }
 
@@ -411,7 +411,7 @@
         ElMessage.success(`${mp.name} 爬虫已停止`)
       }
     } catch (e: unknown) {
-      ElMessage.error(e.message || '停止失败')
+      ElMessage.error((e as Error)?.message || '停止失败')
     }
   }
 
@@ -425,7 +425,7 @@
         runningMpId.value = null
       }
     } catch (e: unknown) {
-      ElMessage.error(e.message || '停止失败')
+      ElMessage.error((e as Error)?.message || '停止失败')
     }
   }
 

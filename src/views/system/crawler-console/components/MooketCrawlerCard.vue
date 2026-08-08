@@ -191,9 +191,14 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref, watch, nextTick } from 'vue'
-  import type { CrawlerStatus, CrawlerStats, MooketAuthStatus } from '@/api/crawler'
+  import type {
+    CrawlerStatus,
+    CrawlerStats,
+    MooketAuthStatus,
+    CrawlerName
+  } from '@/api/system/crawler-manage'
 
   interface Props {
     status: Record<string, CrawlerStatus>
@@ -208,8 +213,8 @@
   const props = defineProps<Props>()
 
   const emit = defineEmits<{
-    (e: 'start', name: string, category?: string): void
-    (e: 'stop', name: string): void
+    (e: 'start', name: CrawlerName, category?: string): void
+    (e: 'stop', name: CrawlerName): void
     (e: 'toggleMacro'): void
     (e: 'openLoginDialog'): void
     (e: 'openConfig', name: string): void

@@ -17,60 +17,91 @@ export type CrawlerName =
   | 'wechat_miniapp'
   | 'niuxiaohao'
 
+export interface RoujiaosuoConfig {
+  enabled: boolean
+  schedule: string[]
+  max_pages: number
+  catid: number[] | null
+  proxy: { enabled: boolean; address: string }
+  concurrent: boolean
+  workers: number
+  timeout: number
+}
+
+export interface BeeftochinaConfig {
+  enabled: boolean
+  schedule: string[]
+  start_date: string
+  end_date: string
+  username: string
+  password: string
+  proxy: { enabled: boolean; address: string }
+  use_proxy_for_crawling: boolean
+  page_timeout: number
+  implicit_wait: number
+}
+
+export interface MooketConfig {
+  enabled: boolean
+  schedule: string[]
+  proxy: { enabled: boolean; address: string }
+  concurrency: number
+  timeout: number
+}
+
+export interface MooketMacroConfig {
+  enabled: boolean
+  schedule: string[]
+  keyword: string
+  limit: number
+  page_size: number
+}
+
+export interface WechatPriceConfig {
+  enabled: boolean
+  schedule: string[]
+  accounts: string[]
+  keywords: string[]
+  max_articles: number
+  after_date?: string
+  output_dir?: string
+  incremental?: boolean
+}
+
+export interface NiuxiaohaoConfig {
+  enabled: boolean
+  schedule: string[]
+  max_records: number
+  /** 兼容旧版后端字段（max_pages → max_records 迁移期的过渡键） */
+  max_pages?: number
+  start_date: string
+  end_date: string
+}
+
+export interface WechatMiniappItemConfig {
+  enabled: boolean
+  name: string
+  api_url: string
+  max_pages: number
+  incremental: boolean
+  auth_config: { tenant_id: string; token: string }
+  headers: Record<string, string>
+}
+
+export interface WechatMiniappConfig {
+  enabled: boolean
+  schedule: string[]
+  miniapps: Record<string, WechatMiniappItemConfig>
+}
+
 export interface CrawlerConfig {
-  roujiaosuo: {
-    enabled: boolean
-    schedule: string[]
-    max_pages: number
-    catid: number[] | null
-    proxy: { enabled: boolean; address: string }
-    concurrent: boolean
-    workers: number
-    timeout: number
-  }
-  beeftochina: {
-    enabled: boolean
-    schedule: string[]
-    start_date: string
-    end_date: string
-    username: string
-    password: string
-    proxy: { enabled: boolean; address: string }
-    use_proxy_for_crawling: boolean
-    page_timeout: number
-    implicit_wait: number
-  }
-  mooket: {
-    enabled: boolean
-    schedule: string[]
-    proxy: { enabled: boolean; address: string }
-    concurrency: number
-    timeout: number
-  }
-  mooket_macro: {
-    enabled: boolean
-    schedule: string[]
-    keyword: string
-    limit: number
-    page_size: number
-  }
-  wechat_price: {
-    enabled: boolean
-    schedule: string[]
-    accounts: string[]
-    keywords: string[]
-    max_articles: number
-    after_date?: string
-    output_dir?: string
-    incremental?: boolean
-  }
-  niuxiaohao: {
-    enabled: boolean
-    schedule: string[]
-    max_records: number
-    start_date: string
-    end_date: string
-  }
+  roujiaosuo: RoujiaosuoConfig
+  beeftochina: BeeftochinaConfig
+  mooket: MooketConfig
+  mooket_macro: MooketMacroConfig
+  wechat_price: WechatPriceConfig
+  wechat_miniapp: WechatMiniappConfig
+  niuxiaohao: NiuxiaohaoConfig
 }
 
 export interface CrawlerStatus {

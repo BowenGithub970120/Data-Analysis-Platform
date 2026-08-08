@@ -140,8 +140,8 @@
                       :model-value="schedule.enabled"
                       size="small"
                       @change="
-                        (val: boolean) =>
-                          $emit('update-spider-schedule', { ...schedule, enabled: val })
+                        (val: string | number | boolean) =>
+                          $emit('update-spider-schedule', { ...schedule, enabled: Boolean(val) })
                       "
                     />
                     <span class="text-sm text-text-secondary truncate">{{
@@ -158,8 +158,11 @@
                       style="width: 80px"
                       :controls="false"
                       @change="
-                        (val: number) =>
-                          $emit('update-spider-schedule', { ...schedule, interval_hours: val })
+                        (val: number | undefined) =>
+                          $emit('update-spider-schedule', {
+                            ...schedule,
+                            interval_hours: val ?? schedule.interval_hours
+                          })
                       "
                     />
                     <span class="text-xs text-text-muted">小时</span>
@@ -307,7 +310,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { reactive, computed, watch, ref } from 'vue'
   import type { SchedulerConfig } from '@/store/modules/beef-crawler'
   import WechatPanel from './WechatPanel.vue'
@@ -350,7 +353,7 @@
     'init-spider-schedules': []
     'update-spider-schedule': [schedule: SpiderSchedule]
     'update-spider-limit': [spiderKey: string, value: number | undefined]
-    'sync-global-limit': [value: number]
+    'sync-global-limit': [value: number | undefined]
     'save-translate-config': [config: TranslateConfig]
   }>()
 
@@ -363,7 +366,7 @@
     { deep: true }
   )
 
-  function handleGlobalLimitChange(val: number) {
+  function handleGlobalLimitChange(val: number | undefined) {
     emit('sync-global-limit', val)
   }
 

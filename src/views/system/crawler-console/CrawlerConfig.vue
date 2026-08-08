@@ -47,7 +47,10 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between py-1">
                 <span class="text-sm text-text-secondary">启用爬虫</span>
-                <el-switch v-model="form.roujiaosuo.enabled" v-auth="'system:crawler-console:config'" />
+                <el-switch
+                  v-model="form.roujiaosuo.enabled"
+                  v-auth="'system:crawler-console:config'"
+                />
               </div>
 
               <div>
@@ -158,7 +161,10 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between py-1">
                 <span class="text-sm text-text-secondary">启用爬虫</span>
-                <el-switch v-model="form.beeftochina.enabled" v-auth="'system:crawler-console:config'" />
+                <el-switch
+                  v-model="form.beeftochina.enabled"
+                  v-auth="'system:crawler-console:config'"
+                />
               </div>
 
               <div class="border-t border-white/8 pt-4">
@@ -276,7 +282,10 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between py-1">
                 <span class="text-sm text-text-secondary">启用爬虫</span>
-                <el-switch v-model="form.wechat_price.enabled" v-auth="'system:crawler-console:config'" />
+                <el-switch
+                  v-model="form.wechat_price.enabled"
+                  v-auth="'system:crawler-console:config'"
+                />
               </div>
 
               <div>
@@ -404,7 +413,10 @@
             <div class="space-y-4">
               <div class="flex items-center justify-between py-1">
                 <span class="text-sm text-text-secondary">启用爬虫</span>
-                <el-switch v-model="form.niuxiaohao.enabled" v-auth="'system:crawler-console:config'" />
+                <el-switch
+                  v-model="form.niuxiaohao.enabled"
+                  v-auth="'system:crawler-console:config'"
+                />
               </div>
 
               <div>
@@ -544,7 +556,10 @@
               <div class="border-t border-white/8 pt-4 space-y-4">
                 <div class="flex items-center justify-between py-1">
                   <span class="text-sm text-text-secondary">启用宏观数据定时同步</span>
-                  <el-switch v-model="form.mooket_macro.enabled" v-auth="'system:crawler-console:config'" />
+                  <el-switch
+                    v-model="form.mooket_macro.enabled"
+                    v-auth="'system:crawler-console:config'"
+                  />
                 </div>
 
                 <div>
@@ -624,7 +639,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import {

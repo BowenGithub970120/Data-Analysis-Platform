@@ -116,12 +116,12 @@
               <ArtButtonTable
                 type="edit"
                 permission="iam:menu:edit"
-                @click="$emit('editAuth', row)"
+                @click="$emit('editAuth', row as AppRouteRecord)"
               />
               <ArtButtonTable
                 type="delete"
                 permission="iam:menu:delete"
-                @click="$emit('deleteMenu', row)"
+                @click="$emit('deleteMenu', row as AppRouteRecord)"
               />
             </template>
             <template v-else>
@@ -129,17 +129,17 @@
                 type="add"
                 permission="iam:menu:add"
                 title="新增权限"
-                @click="$emit('addAuth', row)"
+                @click="$emit('addAuth', row as AppRouteRecord)"
               />
               <ArtButtonTable
                 type="edit"
                 permission="iam:menu:edit"
-                @click="$emit('editMenu', row)"
+                @click="$emit('editMenu', row as AppRouteRecord)"
               />
               <ArtButtonTable
                 type="delete"
                 permission="iam:menu:delete"
-                @click="$emit('deleteMenu', row)"
+                @click="$emit('deleteMenu', row as AppRouteRecord)"
               />
             </template>
           </div>
@@ -229,7 +229,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref } from 'vue'
   import { formatMenuTitle } from '@/utils/router'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'

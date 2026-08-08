@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref } from 'vue'
   import type { RoujiaosuoConfig } from '@/api/system/crawler-manage'
 

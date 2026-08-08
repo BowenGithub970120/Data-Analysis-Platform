@@ -1,4 +1,4 @@
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次2: 类型错误已修复
 import { nextTick, ref, reactive, computed, h } from 'vue'
 import DictTag from '@/components/common/DictTag.vue'
 import { formatMenuTitle } from '@/utils/router'
@@ -434,7 +434,7 @@ export function useMenuData() {
       })
       const descendants = treeUtils.getDescendants(tableData.value, row.id as string, true) ?? []
       const ids = descendants
-        .map((item: AppRouteRecord) => item.id)
+        .map((item) => item.id)
         .filter((id: string | undefined): id is string => id != null && String(id).trim() !== '')
       if (ids.length === 0) {
         ElMessage.error('未找到要删除的菜单')

@@ -226,11 +226,9 @@
 
 <script setup lang="ts">
   import { type PropType } from 'vue'
+  import type { MooketQrcodeStatus } from '@/api/system/crawler-manage'
 
-  interface QrStatus {
-    status?: string
-    message?: string
-    qrcode_image?: string
+  interface QrStatus extends MooketQrcodeStatus {
     error?: string
   }
 

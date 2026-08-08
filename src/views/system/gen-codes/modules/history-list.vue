@@ -45,11 +45,11 @@
       </ElTableColumn>
       <ElTableColumn label="操作" width="180" fixed="right">
         <template #default="{ row }">
-          <ElButton size="small" type="primary" link v-auth="'gen-codes:history:select'" @click="handleSelect(row)">
+          <ElButton size="small" type="primary" link v-auth="'gen-codes:history:select'" @click="handleSelect(row as GenCodeConfig)">
             <ArtSvgIcon icon="ri:settings-3-line" class="text-sm mr-1" />
             继续配置
           </ElButton>
-          <ElButton size="small" type="danger" link v-auth="'gen-codes:history:delete'" @click="handleDelete(row)">
+          <ElButton size="small" type="danger" link v-auth="'gen-codes:history:delete'" @click="handleDelete(row as GenCodeConfig)">
             <ArtSvgIcon icon="ri:delete-bin-line" class="text-sm mr-1" />
             删除
           </ElButton>
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次2: 类型错误已修复
   import { ElCheckbox, ElNotification } from 'element-plus'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import {
@@ -145,14 +145,14 @@
               [
                 h(ElCheckbox, {
                   modelValue: deleteOptions.deleteFiles,
-                  'onUpdate:modelValue': (v: boolean) => {
+                  'onUpdate:modelValue': (v: string | number | boolean) => {
                     deleteOptions.deleteFiles = !!v
                   },
                   label: '同时删除已生成的文件（后端 + 前端）'
                 }),
                 h(ElCheckbox, {
                   modelValue: deleteOptions.deleteMenus,
-                  'onUpdate:modelValue': (v: boolean) => {
+                  'onUpdate:modelValue': (v: string | number | boolean) => {
                     deleteOptions.deleteMenus = !!v
                   },
                   label: '同时删除已创建的菜单和权限'

@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次2: 类型错误已修复
   import { ElNotification } from '@/utils/element'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import { useClipboard } from '@vueuse/core'
@@ -64,7 +64,8 @@
     fetchGenCodesPreview,
     fetchGenCodesBuild,
     fetchGenCodesEdit,
-    fetchGenCodesPublishFrontend
+    fetchGenCodesPublishFrontend,
+    type GenCodeConfig
   } from '@/api/backend/develop/gen-codes'
 
   const props = defineProps<{ formData: Record<string, unknown> }>()
@@ -95,7 +96,7 @@
   const handlePreview = async () => {
     previewLoading.value = true
     try {
-      const res = await fetchGenCodesPreview(props.formData)
+      const res = await fetchGenCodesPreview(props.formData as GenCodeConfig)
       previewFiles.value = res.files || []
       if (previewFiles.value.length) {
         activeTab.value = previewFiles.value[0].path
@@ -113,10 +114,10 @@
     buildLoading.value = true
     try {
       buildStatusText.value = '保存配置...'
-      await fetchGenCodesEdit(props.formData)
+      await fetchGenCodesEdit(props.formData as GenCodeConfig)
 
       buildStatusText.value = '生成后端代码...'
-      await fetchGenCodesBuild(props.formData).catch(() => {})
+      await fetchGenCodesBuild(props.formData as GenCodeConfig).catch(() => {})
 
       buildStatusText.value = '发布前端文件...'
       try {

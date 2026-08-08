@@ -431,7 +431,8 @@
     }
   }
 
-  async function handleGlobalLimitChange(val: number) {
+  async function handleGlobalLimitChange(val: number | undefined) {
+    if (val == null) return
     if (!store.schedulerConfig.per_spider_limits) {
       store.schedulerConfig.per_spider_limits = {}
     }

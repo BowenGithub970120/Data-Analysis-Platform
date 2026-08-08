@@ -275,7 +275,7 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+// 审计#9批次2: 类型错误已修复
   import { Delete } from '@element-plus/icons-vue'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import { designTypes, snakeToPascal, snakeToCamel, type PropItem } from './field-library'
@@ -557,7 +557,7 @@
       if (!props.field._tableProps) props.field._tableProps = {}
       for (const [key, prop] of Object.entries(tableProps.value)) {
         if (props.field._tableProps[key] === undefined) {
-          props.field._tableProps[key] = prop.value
+          props.field._tableProps[key] = prop.value as string | undefined
         }
       }
       return props.field._tableProps

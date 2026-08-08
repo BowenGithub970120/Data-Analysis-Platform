@@ -24,8 +24,8 @@
         :status="status.roujiaosuo"
         :stats="stats.roujiaosuo"
         :logs="logs.roujiaosuo"
-        @start="handleStart('roujiaosuo')"
-        @stop="handleStop('roujiaosuo')"
+        @start="() => handleStart('roujiaosuo')"
+        @stop="() => handleStop('roujiaosuo')"
         @open-config="openConfig"
       />
 
@@ -37,8 +37,8 @@
         :status="status.beeftochina"
         :stats="stats.beeftochina"
         :logs="logs.beeftochina"
-        @start="handleStart('beeftochina')"
-        @stop="handleStop('beeftochina')"
+        @start="() => handleStart('beeftochina')"
+        @stop="() => handleStop('beeftochina')"
         @open-config="openConfig"
       />
 
@@ -67,8 +67,8 @@
         :status="status.wechat_price"
         :stats="stats.wechat_price"
         :logs="logs.wechat_price"
-        @start="handleStart('wechat_price')"
-        @stop="handleStop('wechat_price')"
+        @start="() => handleStart('wechat_price')"
+        @stop="() => handleStop('wechat_price')"
         @open-config="openConfig"
       />
 
@@ -80,8 +80,8 @@
         :status="status.niuxiaohao"
         :stats="stats.niuxiaohao"
         :logs="logs.niuxiaohao"
-        @start="handleStart('niuxiaohao')"
-        @stop="handleStop('niuxiaohao')"
+        @start="() => handleStart('niuxiaohao')"
+        @stop="() => handleStop('niuxiaohao')"
         @open-config="openConfig"
       />
 
@@ -108,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref, reactive, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { getAccessToken } from '@/services/auth/auth-service'
@@ -302,6 +302,7 @@
     mooket: null,
     mooket_macro: null,
     wechat_price: null,
+    wechat_miniapp: null,
     niuxiaohao: null
   }
   const wsClosingMap: Record<CrawlerName, boolean> = {
@@ -310,6 +311,7 @@
     mooket: false,
     mooket_macro: false,
     wechat_price: false,
+    wechat_miniapp: false,
     niuxiaohao: false
   }
 
@@ -583,6 +585,7 @@
         product_category?: string
         accounts?: string[]
         keywords?: string[]
+        max_records?: number
       } = {}
       if (name === 'roujiaosuo' && localConfig.value?.roujiaosuo.catid?.length) {
         params.catid = localConfig.value.roujiaosuo.catid
@@ -700,11 +703,11 @@
     }
   }
 
-  async function openConfig(name: CrawlerName) {
+  async function openConfig(name: string) {
     try {
       const res = await getCrawlerConfig()
       localConfig.value = res
-      configTarget.value = name
+      configTarget.value = name as CrawlerName
       configVisible.value = true
     } catch (error: unknown) {
       console.error('[CrawlerManager->res] error:', error)

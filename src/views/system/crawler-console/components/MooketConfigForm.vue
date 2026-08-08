@@ -46,7 +46,7 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-xs text-text-muted mb-1 block">并发数（1-10）</label>
-          <el-input-number v-model="form.currency" :min="1" :max="10" class="w-full" />
+          <el-input-number v-model="form.concurrency" :min="1" :max="10" class="w-full" />
         </div>
         <div>
           <label class="text-xs text-text-muted mb-1 block">操作超时（秒）</label>
@@ -112,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  // 审计#9批次2: 类型错误已修复
   import { ref, watch } from 'vue'
   import type { MooketConfig, MooketMacroConfig } from '@/api/system/crawler-manage'
 
