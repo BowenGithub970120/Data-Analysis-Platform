@@ -349,7 +349,6 @@
   import {
     performanceApi,
     type PerformanceReport,
-    type PerfMetrics,
     type RoundTripAnalysisResult,
     type CapacityAnalysisResult,
     type AttributionAnalysisResult
@@ -363,6 +362,7 @@
       rollingWindow?: number
     }>(),
     {
+      result: null,
       initialCapital: 100000,
       rollingWindow: 63
     }

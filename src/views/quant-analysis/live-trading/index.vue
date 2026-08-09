@@ -137,7 +137,6 @@ import { ElMessage } from '@/utils/element'
 import { useQuantExchangeStore } from '@/store/modules/quant-exchange'
 import { useGatewayConnection } from '../gateway/composables/useGatewayConnection'
 import { useGatewayTrading } from '../gateway/composables/useGatewayTrading'
-import { formatQuantPnl } from '../quant-common'
 import PageHeader from '../components/PageHeader.vue'
 import type { GatewayHealthInfo } from '@/api/system/gateway'
 import OverviewPanel from './OverviewPanel.vue'
@@ -284,7 +283,7 @@ const selectedGatewayKey = ref('')
 
 const conn = useGatewayConnection()
 const {
-  loading: connLoading, gateways, gatewayUnavailable, gatewayErrorMessage,
+  loading: connLoading, gateways, gatewayErrorMessage,
   showConnectDialog, connecting, disconnecting, connectForm, healthyCount,
   isGatewayEngineUnavailable,
   fetchHealth, handleConnect, handleDisconnect,

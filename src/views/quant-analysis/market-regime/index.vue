@@ -152,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, watch } from 'vue'
+  import { watch } from 'vue'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatQuantTime } from '../quant-common'
   import PageHeader from '../components/PageHeader.vue'

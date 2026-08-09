@@ -236,6 +236,10 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'QuantBacktest' })
+
+  interface BacktestConfigInstance {
+    applyFactorPreset: (preset: unknown) => void
+  }
   import { computed, onMounted, ref, nextTick, watch, onBeforeUnmount } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
@@ -248,12 +252,6 @@
   // 组件
   import BacktestHistory from '@/components/quant-analysis/BacktestHistory.vue'
   import BacktestConfig from '@/components/quant-analysis/BacktestConfigWrap.vue'
-  import DrawdownChart from '@/components/quant-analysis/DrawdownChart.vue'
-  import EvalMetricsPanel from '@/components/quant-analysis/EvalMetricsPanel.vue'
-  import ReturnHeatmap from '@/components/quant-analysis/ReturnHeatmap.vue'
-  import RiskMetricsPanel from '@/components/quant-analysis/RiskMetricsPanel.vue'
-  import TradeSignalChart from '@/components/quant-analysis/TradeSignalChart.vue'
-  import TradeTable from '@/components/quant-analysis/TradeTable.vue'
   import ComparisonPanel from '@/components/quant-analysis/ComparisonPanel.vue'
   import ForwardTestPanel from './components/ForwardTestPanel.vue'
   import OptimizationPanel from './components/OptimizationPanel.vue'
@@ -267,9 +265,6 @@
   import BacktestResultTabs from './components/BacktestResultTabs.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import PageHeader from '../components/PageHeader.vue'
-  import ArtKLineChart from '@/components/core/charts/art-k-line-chart/index.vue'
-  import ArtLineChart from '@/components/core/charts/art-line-chart/index.vue'
-  import QuantTearSheetPanel from '@/components/quant-analysis/tearsheet/QuantTearSheetPanel.vue'
   // composables
   import { useBacktestDataSource } from './composables/useBacktestDataSource'
   import {
@@ -296,12 +291,10 @@
   // ── UI 状态栏 ───────────────────────────────────────────────────
   const showHistory = ref(false)
   const showCompareDialog = ref(false)
-  const showOptimizationPanel = ref(false)
-  const showTearSheet = ref(false)
   const activeResultTab = ref<
     'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison' | 'forward'
   >('overview')
-  const backtestConfigRef = ref<any>(null)
+  const backtestConfigRef = ref<BacktestConfigInstance | null>(null)
 
   // ── 数据 & 资产类型 ─────────────────────────────────────────
   const dataSource = useBacktestDataSource()
@@ -311,7 +304,6 @@
     currentAssetMeta,
     localDataSource,
     dataSources,
-    sourcesAvailability,
     syncingSources,
     syncSourcesStatus
   } = dataSource
@@ -357,7 +349,6 @@
     latestResolvedDataSource,
     latestFailureReason,
     latestFailureHint,
-    latestTaskStatusTone,
     latestTaskStatusText,
     latestTaskFailureList,
     resolveDataSourceLabel,
@@ -382,23 +373,17 @@
     sharedBacktestParams
   )
   const {
-    safeReturns,
     safeEquityCurve,
     safeTimestamps,
-    safeBenchmarkReturns,
     benchmarkEquityCurve,
     monthColumns,
     monthlyReturnRows,
     monthlyHeatmapRows,
     yearlySummaryRows,
     drawdownPeriods,
-    downsideDeviation,
-    omegaRatio,
-    tailRatio,
     riskExtensionCards,
     batchHeadline,
     tradeInsightCards,
-    backtestDecision,
     getMonthlyCellClass,
     formatPercentCell
   } = metrics
@@ -426,8 +411,6 @@
     tradeHoldingChartRef,
     tradeSideChartRef,
     tradeMonthlyChartRef,
-    optimizationChartRef,
-    tradeSignalOverlayRef,
     visualizationSeries,
     equityCompareChartData,
     capitalTrendChartData,
@@ -458,42 +441,12 @@
   )
   const {
     optimizationObjective,
-    optimizationRunning,
-    optimizationSortBy,
     optimizationResults,
     optimizationAppliedParams,
-    optimizationFailures,
-    optimizationMeta,
-    optimizerProgress,
-    optimizationExecutionMode,
-    optimizationMaxWorkers,
-    optimizerRows,
     optimizerPreview,
     optimizationSortedRows,
-    optimizationTopFiveAverage,
-    optimizerStatsSummary,
-    optimizerEnabledCount,
-    optimizationObjectiveLabel,
-    optimizerProgressPercent,
-    optimizerCombinationCount,
-    bestOptimizationResult,
-    bestObjectiveDisplay,
-    bestParamEntries,
     optimizationScatterData,
-    optimizationSensitivity,
-    optimizationRobustnessScore,
-    getOptimizationRowRobustness,
-    optimizationDriverTags,
-    bestOptimizationNarrative,
-    optimizerTypeLabel,
-    estimateRowCount,
-    optimizerExecutionLimit,
-    syncOptimizerRows,
-    resetOptimizerRows,
-    runOptimizationPreview,
-    runOptimization,
-    applyOptimizationResult,
-    exportOptimizationResults
+    optimizationRobustnessScore
   } = optimizer
 
   // ── 导出 ──────────────────────────────────────────────────────
@@ -514,8 +467,7 @@
     roundTripAnalysis,
     attributionAnalysis
   })
-  const { exportEvalData, exportFullAnalysisReport, exportRemoteReport, exportPerformanceReport } =
-    exporter
+  const { exportEvalData, exportFullAnalysisReport, exportPerformanceReport } = exporter
 
   const handleExportCompare = () => exporter.exportCompareResults(compareResults.value)
 
@@ -527,11 +479,7 @@
   // ── 参数模板（P2-3 新增）──
   const selectedTemplateId = ref<string>('')
   const templateManager = useBacktestTemplates()
-  const {
-    templates,
-    showSaveDialog: templateShowSaveDialog,
-    saveName: templateSaveName
-  } = templateManager
+  const { templates, showSaveDialog: templateShowSaveDialog } = templateManager
 
   function onTemplateSelect(id: string) {
     if (!id) return
@@ -561,13 +509,7 @@
     selectedStrategyId
   })
 
-  const {
-    resultSourceText,
-    resultTabs,
-    commissionConfigSummary,
-    backtestSignalDiagnostics,
-    executionConfigSummary
-  } = summary
+  const { resultSourceText, resultTabs } = summary
   const handleDeployToLive = () => {
     router.push({
       path: '/quant-analysis/live-trading',
@@ -730,21 +672,6 @@
   const handleStartBacktest = () => {
     showHistory.value = false
     document.querySelector('.bh-ops-row')?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  const handleCancelTask = () => execution.handleCancelTask(backtestConfigRef.value)
-
-  // 回调包装（加 tab 切换
-  const onBacktestCompleteCompat = async (result: unknown) => {
-    await handleBacktestCompleteCompat(result)
-    activeResultTab.value = 'overview'
-    nextTick(() => syncActiveTabCharts())
-  }
-
-  const onFocusResult = (row: BacktestResult) => {
-    focusResult(row)
-    activeResultTab.value = 'overview'
-    nextTick(() => syncActiveTabCharts())
   }
 
   // Watch

@@ -94,7 +94,7 @@
 
 <script setup lang="ts">
   import { ref, computed, nextTick, watchEffect, h, isVNode } from 'vue'
-  import type { TableProps } from 'element-plus'
+  import { ElTable, type TableProps, type TableInstance } from 'element-plus'
   import { storeToRefs } from '@/store'
   import { type ColumnOption } from '@/types'
   import { useTableStore } from '@/store/modules/table'
@@ -104,7 +104,7 @@
   defineOptions({ name: 'ArtTable' })
 
   const { width } = useWindowSize()
-  const elTableRef = ref<any>(null)
+  const elTableRef = ref<TableInstance | null>(null)
   const paginationRef = ref<HTMLElement>()
   const tableHeaderRef = ref<HTMLElement>()
   const tableStore = useTableStore()
@@ -139,6 +139,7 @@
   }
 
   /** ArtTable 组件的 Props 接口 */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Element Plus TableProps 行泛型为 any，具体行接口无法赋值给 Record<string,unknown>
   interface ArtTableProps extends TableProps<Record<string, any>> {
     /** 加载状态 */
     loading?: boolean
@@ -163,6 +164,8 @@
     stripe: undefined,
     border: undefined,
     size: undefined,
+    pagination: () => ({ current: 1, size: 20, total: 0 }),
+    paginationOptions: () => ({}),
     emptyHeight: '100%',
     emptyText: '暂无数据',
     showTableHeader: true

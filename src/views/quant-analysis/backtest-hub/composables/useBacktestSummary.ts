@@ -2,7 +2,7 @@
  * useBacktestSummary — 回测结果摘要 computed（佣金配置/执行配置/信号诊断等）
  * 从 backtest-hub/index.vue 拆出的交叉 computed
  */
-import { computed, type Ref, type ComputedRef } from 'vue'
+import { computed, type Ref } from 'vue'
 
 // ── 标签常量 ──────────────────────────────────────────────────────────
 export const COMMISSION_TEMPLATE_LABELS: Record<string, string> = {
@@ -32,22 +32,25 @@ export const LIQUIDITY_MODE_LABELS: Record<string, string> = {
 }
 
 // ── 依赖类型 ──────────────────────────────────────────────────────────
+// 注：回测结果/元数据来自后端动态 JSON 负载，调用方（index.vue）已通过
+// 运行时收窄（?. / typeof / Array.isArray）消费，此处用 unknown 接收以保持类型安全。
 export interface BacktestSummaryDeps {
-  latestTaskPanel: Ref<any>
-  latestBacktestResult: Ref<any>
+  latestTaskPanel: Ref<unknown>
+  latestBacktestResult: Ref<unknown>
   latestResolvedDataSource: Ref<string>
   latestFailureReason: Ref<string>
-  batchResultList: Ref<any[]>
+  batchResultList: Ref<unknown[]>
   batchHeadline: Ref<{ bestSymbol: string }>
   selectedStrategy: Ref<{ name?: string } | undefined>
   resolveDataSourceLabel: (source: string) => string
   hasEvalData: Ref<boolean>
-  tradeList: Ref<any[]>
-  optimizationSortedRows: Ref<any[]>
+  tradeList: Ref<unknown[]>
+  optimizationSortedRows: Ref<unknown[]>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 兼容 index.vue 既有 trade-tab 禁用判定签名
   inferTradeTabDisabled: (result: any, trades: any[]) => boolean
-  latestMeta: Ref<Record<string, any>>
-  sharedBacktestParams: Ref<Record<string, any>>
-  backtestConfigSnapshot: Ref<{ params?: Record<string, any> } | null | undefined>
+  latestMeta: Ref<Record<string, unknown>>
+  sharedBacktestParams: Ref<Record<string, unknown>>
+  backtestConfigSnapshot: Ref<{ params?: Record<string, unknown> } | null | undefined>
   selectedStrategyId: Ref<string>
 }
 
@@ -67,14 +70,13 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
     inferTradeTabDisabled,
     latestMeta,
     sharedBacktestParams,
-    backtestConfigSnapshot,
-    selectedStrategyId
+    backtestConfigSnapshot
   } = deps
 
   // ── 结果来源文本 ──────────────────────────────────────────────────────
   const resultSourceText = computed(() => {
-    const task = latestTaskPanel.value
-    const result = latestBacktestResult.value
+    const task = latestTaskPanel.value as Record<string, unknown> | null
+    const result = latestBacktestResult.value as Record<string, unknown> | null
     const hasBatch = batchResultList.value.length > 1
     const sourceLabel = resolveDataSourceLabel(latestResolvedDataSource.value)
     if (task?.status === 'cancelled' && !result) return `最近一次${sourceLabel}回测已取消`
@@ -126,9 +128,9 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
   ])
 
   // ── 佣金配置摘要 ──────────────────────────────────────────────────────
-  const latestCommissionConfig = computed<Record<string, any>>(() => {
-    const raw = latestMeta.value.commission_config
-    return raw && typeof raw === 'object' ? raw : {}
+  const latestCommissionConfig = computed<Record<string, unknown>>(() => {
+    const raw = latestMeta.value?.commission_config
+    return (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   })
 
   const commissionConfigSummary = computed(() => {
@@ -184,7 +186,7 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
     } else if (signalCount > 0 && !tradeList.value.length) {
       message = `已记${signalCount} 个信号，但没有成交记录，需继续检查订单回写链路。`
     } else if (signalCount > 0 && tradeList.value.length) {
-      const lastSignal = signals[signals.length - 1] as Record<string, any> | undefined
+      const lastSignal = signals[signals.length - 1] as Record<string, unknown> | undefined
       const lastSignalText = lastSignal?.date
         ? `最近信号：${String(lastSignal.date)} ${String(lastSignal.side || '').toUpperCase()}`
         : '信号与成交记录链路已贯通'

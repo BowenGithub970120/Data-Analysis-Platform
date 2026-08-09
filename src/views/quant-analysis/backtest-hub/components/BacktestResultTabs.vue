@@ -34,7 +34,7 @@
     tabs: ResultTab[]
   }
 
-  const props = defineProps<BacktestResultTabsProps>()
+  defineProps<BacktestResultTabsProps>()
 
   defineEmits<{
     'update:activeTab': [value: string]

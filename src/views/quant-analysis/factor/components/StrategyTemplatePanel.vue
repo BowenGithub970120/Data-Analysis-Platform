@@ -181,10 +181,7 @@
   } from '../constants/strategy-templates'
   import { NEUTRALIZE_OPTIONS } from '../constants/factor-ui'
   import { useGlobalParams } from '../composables/core/useGlobalParams'
-  import {
-    useFactorComposition,
-    type WeightedFactor
-  } from '../composables/analysis/useFactorComposition'
+  import { useFactorComposition } from '../composables/analysis/useFactorComposition'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
   import { strategyApi } from '@/api/quant/strategy'
 

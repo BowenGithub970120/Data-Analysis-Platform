@@ -188,9 +188,7 @@
 
 <script setup lang="ts">
   import { computed, ref, onMounted, defineAsyncComponent } from 'vue'
-  import { useQuantFactorStore } from '@/store/modules/quant-factor'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
-  import { useSettingStore } from '@/store/modules/setting'
 
   // 子组件
   import FactorLibrary from '@/components/quant-analysis/FactorLibrary.vue'
@@ -267,7 +265,7 @@
 
   defineOptions({ name: 'QuantFactor' })
 
-  const props = defineProps({
+  defineProps({
     embedded: { type: Boolean, default: false }
   })
 
@@ -309,7 +307,6 @@
   }
 
   // ── 页面状态 ─────────────────────────────────────────────────────────────────
-  const factorStore = useQuantFactorStore()
   const { showFactorLibrary, activeAsset } = useFactorState()
   const { state: globalParams } = useGlobalParams()
 

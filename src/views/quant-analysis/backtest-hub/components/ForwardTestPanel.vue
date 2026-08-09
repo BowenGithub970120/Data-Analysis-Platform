@@ -154,7 +154,7 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted, watch } from 'vue'
-  import { ElMessage, ElMessageBox } from '@/utils/element'
+  import { ElMessage } from '@/utils/element'
   import {
     paperTradeApi,
     type PaperAccount,
@@ -218,10 +218,7 @@
       orders.value = Array.isArray(orderList) ? orderList : []
       positions.value = Array.isArray(posList) ? posList : []
       if (accDetail) {
-        snapshot.value = {
-          total_equity: (accDetail as any).total_equity,
-          total_return: (accDetail as any).total_return
-        }
+        snapshot.value = accDetail.snapshot ?? null
       }
     } catch (error: unknown) {
       console.error('[ForwardTestPanel->loadAccountDetail] error:', error)

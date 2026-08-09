@@ -214,7 +214,6 @@
     StrategyLifecycleStatus
   } from '@/strategies'
   import BacktestParamsDrawer from './components/BacktestParamsDrawer.vue'
-  import VersionHistorySection from './components/VersionHistorySection.vue'
   import StrategyLibraryDrawer from './components/StrategyLibraryDrawer.vue'
   import StrategyParamsBuilder from './components/StrategyParamsBuilder.vue'
   import StrategyFormGrid from './components/StrategyFormGrid.vue'
@@ -225,11 +224,13 @@
   import AICopilotDrawer from '@/views/quant-analysis/components/AICopilotDrawer.vue'
   import { useDraftSync, isLocalOnlyStrategyId } from './composables/useDraftSync'
   import { useStrategyCrud } from './composables/useStrategyCrud'
-  import { strategyApi } from '@/api/quant/strategy'
+  import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
   import { backtraderApi } from '@/api/quant/backtrader'
   import { useVersionHistory } from './composables/useVersionHistory'
   import { useEngineLibrary } from './composables/useEngineLibrary'
+  import type { editor as MonacoEditor } from 'monaco-editor'
   import { useBacktestParamsDrawer } from './composables/useBacktestParamsDrawer'
+  import type { BacktestParams } from './composables/useBacktestParamsDrawer'
 
   // ─── Store ───────────────────────────────────────────────────
   const strategyStore = useQuantStrategyStore()
@@ -323,17 +324,10 @@
   const codePreviewContent = ref('')
 
   // ─── Version History ─────────────────────────────────────────
-  const strategyVersionHistory = ref<any[]>([])
+  const strategyVersionHistory = ref<StrategyVersionRecord[]>([])
   const paramsCollapsed = ref(false)
 
   // ─── Statistics ─────────────────────────────────────────────
-  const engineLibraryTotal = ref(0)
-
-  const mineStrategyTotal = computed(
-    () => researchStrategies.value.filter((s) => s.source !== 'library' && !s.isArchived).length
-  )
-  const libraryTotal = computed(() => mineStrategyTotal.value + engineLibraryTotal.value)
-
   const selectedStrategyScore = computed(() => {
     const s = selectedStrategy.value
     if (!s?.latestBacktestScore && s?.latestBacktestScore !== 0) return '待评估'
@@ -388,7 +382,7 @@
   const compareCurrentLabel = ref('')
   const compareTargetLabel = ref('')
   const compareEditorRef = ref<HTMLDivElement | null>(null)
-  let compareEditorInstance: import('monaco-editor').editor.IStandaloneDiffEditor | null = null
+  let compareEditorInstance: MonacoEditor.IStandaloneDiffEditor | null = null
 
   // 当前草稿版本号（从 draft.version 派生）
   const currentVersion = computed(() => draft.value.version)
@@ -438,7 +432,7 @@
     applyBacktestParamsAndGoBacktest
   } = useBacktestParamsDrawer({
     store: {
-      sharedBacktestParams: sharedStore.sharedBacktestParams as any,
+      sharedBacktestParams: sharedStore.sharedBacktestParams as BacktestParams,
       updateSharedBacktestParams: sharedStore.updateSharedBacktestParams
     },
     goToResearchBacktest: () => goToResearchBacktest()
@@ -495,7 +489,7 @@
         try {
           const remote = await strategyApi.get(item.id)
           const remoteData = ((remote as unknown as Record<string, unknown>)?.data ??
-            remote) as import('@/api/quant/strategy').QuantStrategy
+            remote) as QuantStrategy
           fetchedCode = remoteData?.code || ''
         } catch (error: unknown) {
           console.error('[index->remoteData] error:', error)
@@ -521,7 +515,7 @@
           const bridgeId = item.originLibraryId || item.id
           const detail = await strategyApi.getBridgeStrategyDetail(bridgeId)
           fetchedCode = detail?.code_snippet || detail?.readme || ''
-        } catch (error: unknown) {
+        } catch {
           // 桥接策略详情不可用，忽略
         }
       }

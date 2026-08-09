@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onMounted, nextTick } from 'vue'
+  import { ref, watch, onMounted, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { factorApi } from '@/api/quant/factor'
   import { useGlobalParams } from '../composables/core/useGlobalParams'

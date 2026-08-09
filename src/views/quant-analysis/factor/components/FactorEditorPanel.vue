@@ -138,7 +138,7 @@
     isLoadingFromRegistry.value = true
     try {
       const res = await factorApi.getRegistrySource(name)
-      const data = (res as any)?.data || res
+      const data = res
       if (!data?.source_code) {
         ElMessage.warning(`因子 ${name} 没有可加载的源码`)
         return

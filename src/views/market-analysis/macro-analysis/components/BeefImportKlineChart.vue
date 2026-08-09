@@ -453,11 +453,6 @@
     }
   }
 
-  function resetView() {
-    if (!chartInstance) return
-    chartInstance.dispatchAction({ type: 'dataZoom', start: 0, end: 100 })
-  }
-
   function exportImage(fromModal = false) {
     const targetInstance = fromModal ? modalChartInstance : chartInstance
     if (!targetInstance) {

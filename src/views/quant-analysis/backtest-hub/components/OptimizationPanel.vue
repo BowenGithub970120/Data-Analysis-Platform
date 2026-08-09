@@ -510,7 +510,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, toRef } from 'vue'
+  import { computed, ref } from 'vue'
   import type { UseBacktestOptimizerReturn } from '../composables/useBacktestOptimizer'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import { formatPercent } from '../composables/useBacktestMetrics'

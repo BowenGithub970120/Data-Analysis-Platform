@@ -67,8 +67,8 @@ export function useRegimeDetection() {
   }
 
   /** 标的选择回调 */
-  function onSymbolSelect(item: Record<string, any>) {
-    symbol.value = item.value
+  function onSymbolSelect(item: Record<string, unknown>) {
+    symbol.value = String(item.value ?? '')
   }
 
   /** 运行完整分析 */

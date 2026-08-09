@@ -11,9 +11,9 @@
 import { ref, watch } from 'vue'
 import { ElMessage } from '@/utils/element'
 
-type CommissionTemplate = 'custom' | 'stock_a_share' | 'futures_value' | 'futures_fixed'
+export type CommissionTemplate = 'custom' | 'stock_a_share' | 'futures_value' | 'futures_fixed'
 
-interface BacktestParams {
+export interface BacktestParams {
   startDate: string
   endDate: string
   period: string
