@@ -5,7 +5,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
@@ -67,7 +66,7 @@
           }
         }
       })
-      .filter(Boolean)
+      .filter((m): m is TradeMarker => m != null)
 
     return {
       animation: false,

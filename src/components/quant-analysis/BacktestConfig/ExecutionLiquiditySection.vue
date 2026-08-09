@@ -86,7 +86,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { reactive, watch } from 'vue'
 
   const props = defineProps<{
@@ -97,7 +96,20 @@
     (e: 'update:params', value: Record<string, unknown>): void
   }>()
 
-  const localParams = reactive({ ...props.params })
+  interface LiquidityParams {
+    execution_mode: string
+    slippage_mode: string
+    slippage_value: number
+    liquidity_limit_mode: string
+    liquidity_limit_value: number
+    liquidity_minmov: number
+    slip_open: boolean
+    slip_match: boolean
+    slip_out: boolean
+    slip_limit: boolean
+  }
+
+  const localParams = reactive({ ...props.params }) as unknown as LiquidityParams
 
   watch(
     () => props.params,

@@ -102,7 +102,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, watch, onMounted, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { factorApi } from '@/api/quant/factor'
@@ -231,8 +230,12 @@
           else comparison = '不及'
         }
 
-        const backendScore = (result as Record<string, unknown>).quality_score as number | undefined
-        const backendGrade = (result as Record<string, unknown>).quality_grade as string | undefined
+        const backendScore = (result as unknown as Record<string, unknown>).quality_score as
+          | number
+          | undefined
+        const backendGrade = (result as unknown as Record<string, unknown>).quality_grade as
+          | string
+          | undefined
         const score =
           typeof backendScore === 'number'
             ? backendScore

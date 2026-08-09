@@ -55,7 +55,13 @@
       >
         <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
       </el-select>
-      <AuthButton size="small" text type="primary" action="save-template" @click="templateManager.openSaveDialog()">
+      <AuthButton
+        size="small"
+        text
+        type="primary"
+        action="save-template"
+        @click="templateManager.openSaveDialog()"
+      >
         <i class="ri-save-line"></i> 保存为模板
       </AuthButton>
     </div>
@@ -161,7 +167,7 @@
           :get-monthly-cell-class="getMonthlyCellClass"
           :format-percent-cell="formatPercentCell"
           :yearly-summary-rows="yearlySummaryRows"
-          :normalize-backtrader-result="normalizeBacktraderResult"
+          :normalize-backtrader-result="normalizeBacktraderResultProp"
           :initial-capital="sharedBacktestParams.initialCapital ?? 100000"
         />
         <RiskTab
@@ -229,7 +235,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   defineOptions({ name: 'QuantBacktest' })
   import { computed, onMounted, ref, nextTick, watch, onBeforeUnmount } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
@@ -238,7 +243,7 @@
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
   import type { BacktestRequest } from '@/api/quant/backtrader'
-  import type { AssetType } from '@/types/quant-analysis'
+  import type { AssetType, DataSource } from '@/types/quant-analysis'
   import type { BacktestResult } from '@/types/quant-analysis'
   // 组件
   import BacktestHistory from '@/components/quant-analysis/BacktestHistory.vue'
@@ -294,12 +299,9 @@
   const showOptimizationPanel = ref(false)
   const showTearSheet = ref(false)
   const activeResultTab = ref<
-    'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison'
+    'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison' | 'forward'
   >('overview')
-  const backtestConfigRef = ref<{
-    cancelActiveBacktest: () => Promise<boolean>
-    applyFactorPreset: (preset: Record<string, unknown>) => void
-  } | null>(null)
+  const backtestConfigRef = ref<any>(null)
 
   // ── 数据 & 资产类型 ─────────────────────────────────────────
   const dataSource = useBacktestDataSource()
@@ -315,7 +317,7 @@
   } = dataSource
 
   const switchAsset = (key: string) => {
-    dataSource.switchAsset(key, () => {
+    dataSource.switchAsset(key as AssetType, () => {
       batchResultList.value = []
       tradeList.value = []
       optimizationResults.value = []
@@ -326,7 +328,7 @@
   }
 
   const switchDataSource = (key: string) => {
-    dataSource.switchDataSource(key, () => {
+    dataSource.switchDataSource(key as DataSource, () => {
       batchResultList.value = []
       tradeList.value = []
       optimizationAppliedParams.value = null
@@ -367,6 +369,10 @@
     openFactorWorkspace,
     goToPaperTrade
   } = execution
+
+  // 包装以匹配 EvaluationTab 的 prop 类型 (result: unknown, capital: number) => unknown
+  const normalizeBacktraderResultProp = (result: unknown, capital: number): unknown =>
+    normalizeBacktraderResult(result as Record<string, unknown> | null | undefined, capital)
 
   // ── 指标计算 ──────────────────────────────────────────────────
   const metrics = useBacktestMetrics(
@@ -570,15 +576,20 @@
   }
 
   const handleExportRemoteReport = (format: string) => {
-    exporter.exportRemoteReport({ latestResult: latestBacktestResult.value }, format)
+    exporter.exportRemoteReport(
+      { latestResult: latestBacktestResult.value },
+      format as 'json' | 'html' | 'excel' | 'pdf'
+    )
   }
 
   const handleShowCompare = (results?: unknown[]) => {
-    const list = Array.isArray(results)
-      ? results
-      : latestBacktestResult.value
-        ? [latestBacktestResult.value]
-        : []
+    const list = (
+      Array.isArray(results)
+        ? results
+        : latestBacktestResult.value
+          ? [latestBacktestResult.value]
+          : []
+    ) as BacktestResult[]
     if (!list.length) return
     compareResults.value = list
     showCompareDialog.value = true
@@ -610,10 +621,10 @@
     activeResultTab.value = fallbackTab?.key || 'overview'
   }
 
-  const handleResultTabChange = (key: typeof activeResultTab.value) => {
+  const handleResultTabChange = (key: string) => {
     const targetTab = resultTabs.value.find((tab) => tab.key === key)
     if (targetTab?.disabled) return
-    activeResultTab.value = key
+    activeResultTab.value = key as typeof activeResultTab.value
     syncActiveTabCharts()
   }
 

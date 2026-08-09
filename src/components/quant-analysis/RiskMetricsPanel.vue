@@ -44,7 +44,8 @@
             ><span class="legend-dot" style="background: var(--art-warning)"></span> 波动率</div
           >
           <div class="legend-item"
-            ><span class="legend-dot" style="background: var(--art-purple, #8b5cf6)"></span> Beta</div
+            ><span class="legend-dot" style="background: var(--art-purple, #8b5cf6)"></span>
+            Beta</div
           >
         </div>
       </aside>
@@ -53,7 +54,7 @@
       <RiskKpiGrid
         :risk-metrics="riskMetrics"
         :active-var="activeVar"
-        :active-cvar="activeCVar"
+        :active-c-var="activeCVar"
         :var-confidence="varConfidence"
         :risk-period="riskPeriod"
         :risk-grade="riskGrade"
@@ -162,7 +163,9 @@
         <div class="advice-header">
           <i class="ri-links-line"></i>
           <span>基准对比解读</span>
-          <span class="advice-hint" style="margin-left: auto; font-size: 11px; color: var(--text-muted)"
+          <span
+            class="advice-hint"
+            style="margin-left: auto; font-size: 11px; color: var(--text-muted)"
             >Alpha = 年化超额收益 · Beta = 市场敏感度</span
           >
         </div>
@@ -210,7 +213,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
@@ -274,13 +276,25 @@
     return weekly
   })
 
-  const activeVar = computed(() =>
-    varConfidence.value >= 0.99 ? riskMetrics.value.var99 : riskMetrics.value.var95
-  )
-  const activeCVar = computed(() => riskMetrics.value.cvar95)
-
   // 风险指标计算
-  const riskMetrics = computed(() => {
+  interface RiskMetricValue {
+    var95: number
+    var99: number
+    cvar95: number
+    maxDrawdown: number
+    maxDrawdownDuration: number
+    volatility: number
+    alpha: number
+    beta: number
+    correlation: number
+    tailRatio: number
+    omegaRatio: number
+    stability: number
+    maxConsecutiveLoss: number
+    infoRatio: number
+  }
+
+  const riskMetrics = computed<RiskMetricValue>(() => {
     const r = lastResult.value
     if (!r) {
       return {
@@ -388,6 +402,11 @@
       infoRatio: Number(r.infoRatio ?? 0)
     }
   })
+
+  const activeVar = computed<number>(() =>
+    varConfidence.value >= 0.99 ? riskMetrics.value.var99 : riskMetrics.value.var95
+  )
+  const activeCVar = computed<number>(() => riskMetrics.value.cvar95)
 
   // 风险评级
   const riskGrade = computed(() => {

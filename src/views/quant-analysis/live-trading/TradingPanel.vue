@@ -6,6 +6,7 @@
         <h3><i class="ri-add-circle-line"></i> 快速下单</h3>
         <el-tag v-if="!selectedGatewayKey" type="warning" size="small">请先选择网关</el-tag>
       </div>
+      <!-- eslint-disable vue/no-mutating-props -- 既有双向表单绑定：父组件传入 orderForm 对象由子组件直接编辑，保留行为 -->
       <el-form :model="orderForm" label-width="80px" size="default" :disabled="!selectedGatewayKey">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="6">
@@ -23,7 +24,12 @@
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
             <el-form-item label="价格">
-              <el-input-number v-model="orderForm.price" :step="0.01" :min="0" style="width: 100%" />
+              <el-input-number
+                v-model="orderForm.price"
+                :step="0.01"
+                :min="0"
+                style="width: 100%"
+              />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
@@ -51,6 +57,7 @@
           </el-button>
         </div>
       </el-form>
+      <!-- eslint-enable vue/no-mutating-props -->
     </div>
 
     <!-- 委托订单 -->
@@ -69,39 +76,41 @@
       />
       <el-table v-else :data="orders" size="small" stripe>
         <el-table-column label="订单ID" min-width="120">
-          <template #default="{ row }">{{ (row as Record<string, unknown>).order_id || '-' }}</template>
+          <template #default="{ row }">{{ row.order_id || '-' }}</template>
         </el-table-column>
         <el-table-column label="交易对" min-width="100">
-          <template #default="{ row }"><strong>{{ (row as Record<string, unknown>).symbol || '-' }}</strong></template>
+          <template #default="{ row }"
+            ><strong>{{ row.symbol || '-' }}</strong></template
+          >
         </el-table-column>
         <el-table-column label="方向" width="70">
           <template #default="{ row }">
-            <el-tag :type="(row as Record<string, unknown>).side === 'buy' ? 'danger' : 'success'" size="small">
-              {{ (row as Record<string, unknown>).side === 'buy' ? '买' : '卖' }}
+            <el-tag :type="row.side === 'buy' ? 'danger' : 'success'" size="small">
+              {{ row.side === 'buy' ? '买' : '卖' }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="价格" width="100" align="right">
-          <template #default="{ row }">{{ (row as Record<string, unknown>).price ?? '-' }}</template>
+          <template #default="{ row }">{{ row.price ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="数量" width="80" align="right">
-          <template #default="{ row }">{{ (row as Record<string, unknown>).volume ?? '-' }}</template>
+          <template #default="{ row }">{{ row.volume ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="状态" width="80">
           <template #default="{ row }">
-            <el-tag :type="orderStatusType((row as Record<string, unknown>).status as string) as any" size="small">
-              {{ orderStatusLabel((row as Record<string, unknown>).status as string) }}
+            <el-tag :type="orderStatusType(row.status)" size="small">
+              {{ orderStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="80" fixed="right">
           <template #default="{ row }">
             <el-button
-              v-if="(row as Record<string, unknown>).status === 'pending' || (row as Record<string, unknown>).status === 'partial'"
+              v-if="row.status === 'pending' || row.status === 'partial'"
               size="small"
               text
               type="danger"
-              @click="$emit('cancelOrder', row as Record<string, unknown>)"
+              @click="$emit('cancelOrder', row)"
             >
               <i class="ri-close-circle-line"></i> 撤单
             </el-button>
@@ -113,70 +122,77 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
 
-defineProps<{
-  selectedGatewayKey: string
-  orderForm: { symbol: string; side: string; price: number; volume: number }
-  submittingOrder: boolean
-  orders: Record<string, unknown>[]
-}>()
+  defineProps<{
+    selectedGatewayKey: string
+    orderForm: { symbol: string; side: string; price: number; volume: number }
+    submittingOrder: boolean
+    orders: Record<string, unknown>[]
+  }>()
 
-defineEmits<{
-  confirmBuy: []
-  confirmSell: []
-  refreshOrders: []
-  cancelOrder: [row: Record<string, unknown>]
-}>()
+  defineEmits<{
+    confirmBuy: []
+    confirmSell: []
+    refreshOrders: []
+    cancelOrder: [row: Record<string, unknown>]
+  }>()
 
-function orderStatusType(status: string): '' | 'success' | 'warning' | 'danger' | 'info' {
-  const map: Record<string, '' | 'success' | 'warning' | 'danger' | 'info'> = {
-    filled: 'success', partial: 'warning', pending: 'info', cancelled: 'danger', rejected: 'danger',
+  function orderStatusType(status: string): 'info' | 'success' | 'warning' | 'danger' {
+    const map: Record<string, '' | 'success' | 'warning' | 'danger' | 'info'> = {
+      filled: 'success',
+      partial: 'warning',
+      pending: 'info',
+      cancelled: 'danger',
+      rejected: 'danger'
+    }
+    return map[status] || 'info'
   }
-  return map[status] || 'info'
-}
 
-function orderStatusLabel(status: string) {
-  const map: Record<string, string> = {
-    filled: '已成', partial: '部成', pending: '待成', cancelled: '已撤', rejected: '废单',
+  function orderStatusLabel(status: string) {
+    const map: Record<string, string> = {
+      filled: '已成',
+      partial: '部成',
+      pending: '待成',
+      cancelled: '已撤',
+      rejected: '废单'
+    }
+    return map[status] || status || '未知'
   }
-  return map[status] || status || '未知'
-}
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-analysis/quant-common' as *;
+  @use '../../quant-analysis/quant-common' as *;
 
-.lt-trading-form,
-.lt-trading-orders {
-  padding: 16px;
-}
+  .lt-trading-form,
+  .lt-trading-orders {
+    padding: 16px;
+  }
 
-.lt-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  h3 {
-    font-size: 15px;
-    font-weight: 600;
+  .lt-section-header {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    margin-bottom: 12px;
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
   }
-}
 
-.lt-trading-form__actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 12px;
-  justify-content: flex-end;
-}
-
-@media (max-width: (768px - 1px)) {
   .lt-trading-form__actions {
-    flex-direction: column;
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    justify-content: flex-end;
   }
-}
+
+  @media (max-width: (768px - 1px)) {
+    .lt-trading-form__actions {
+      flex-direction: column;
+    }
+  }
 </style>

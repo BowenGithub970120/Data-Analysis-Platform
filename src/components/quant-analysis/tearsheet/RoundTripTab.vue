@@ -13,22 +13,22 @@
       <div v-if="data.summary" class="tsp-risk-kpi-grid">
         <div class="tsp-risk-kpi">
           <div class="tsp-risk-kpi__label">闭环数量</div>
-          <div class="tsp-risk-kpi__value">{{ data.summary.round_trip_count }}</div>
+          <div class="tsp-risk-kpi__value">{{ summary.round_trip_count }}</div>
         </div>
         <div class="tsp-risk-kpi">
           <div class="tsp-risk-kpi__label">胜率</div>
-          <div class="tsp-risk-kpi__value" :class="data.summary.win_rate >= 0.5 ? 'up' : 'down'">
-            {{ (data.summary.win_rate * 100).toFixed(1) }}%
+          <div class="tsp-risk-kpi__value" :class="summary.win_rate >= 0.5 ? 'up' : 'down'">
+            {{ (summary.win_rate * 100).toFixed(1) }}%
           </div>
         </div>
         <div class="tsp-risk-kpi">
           <div class="tsp-risk-kpi__label">平均持仓天数</div>
-          <div class="tsp-risk-kpi__value">{{ data.summary.avg_holding_days.toFixed(1) }}天</div>
+          <div class="tsp-risk-kpi__value">{{ summary.avg_holding_days.toFixed(1) }}天</div>
         </div>
         <div class="tsp-risk-kpi">
           <div class="tsp-risk-kpi__label">平均盈亏</div>
-          <div class="tsp-risk-kpi__value" :class="data.summary.avg_pnl >= 0 ? 'up' : 'down'">
-            {{ data.summary.avg_pnl >= 0 ? '+' : '' }}{{ (data.summary.avg_pnl * 100).toFixed(2) }}%
+          <div class="tsp-risk-kpi__value" :class="summary.avg_pnl >= 0 ? 'up' : 'down'">
+            {{ summary.avg_pnl >= 0 ? '+' : '' }}{{ (summary.avg_pnl * 100).toFixed(2) }}%
           </div>
         </div>
       </div>
@@ -42,11 +42,9 @@
           <div ref="rtScatterEl" class="tsp-chart tsp-chart--short"></div>
         </div>
       </div>
-      <div v-if="data.trips?.length" class="tsp-drawdown-table">
-        <div class="tsp-chart-title"
-          >交易闭环明细（前 {{ Math.min(50, data.trips.length) }} 条）</div
-        >
-        <el-table :data="data.trips.slice(0, 50)" size="small" stripe style="font-size: 12px">
+      <div v-if="trips?.length" class="tsp-drawdown-table">
+        <div class="tsp-chart-title">交易闭环明细（前 {{ Math.min(50, trips.length) }} 条）</div>
+        <el-table :data="trips.slice(0, 50)" size="small" stripe style="font-size: 12px">
           <el-table-column prop="symbol" label="标的" width="100" />
           <el-table-column prop="open_date" label="开仓日" width="110" />
           <el-table-column prop="close_date" label="平仓日" width="110" />
@@ -72,17 +70,38 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
-  import { ref } from 'vue'
-  import type { BacktestResult } from '@/types'
+  import { ref, computed } from 'vue'
+  import type { BacktestResult } from '@/api/quant/backtrader'
+  import type { RoundTripAnalysisResult } from '@/api/quant/performance'
 
-  defineProps<{
+  const props = defineProps<{
     loading: boolean
     error: string
-    data: Record<string, unknown> | null
-    result: BacktestResult
+    data: RoundTripAnalysisResult | null
+    result?: BacktestResult | null
     initialCapital: number
   }>()
+
+  interface RoundTripItem {
+    symbol: string
+    open_date: string
+    close_date: string
+    holding_days: number
+    pnl_rate: number
+  }
+
+  const summary = computed(
+    () =>
+      props.data?.summary ?? {
+        round_trip_count: 0,
+        win_rate: 0,
+        avg_holding_days: 0,
+        avg_pnl: 0
+      }
+  )
+  const trips = computed<RoundTripItem[]>(
+    () => (props.data?.trips ?? []) as unknown as RoundTripItem[]
+  )
 
   const rtHoldingEl = ref<HTMLDivElement>()
   const rtScatterEl = ref<HTMLDivElement>()

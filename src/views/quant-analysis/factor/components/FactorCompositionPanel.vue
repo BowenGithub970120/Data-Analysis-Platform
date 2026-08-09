@@ -61,7 +61,7 @@
                   :step="1"
                   :show-tooltip="false"
                   class="fcp-slider"
-                  @update:model-value="(v: number) => updateWeight(wf.factorName, v)"
+                  @update:model-value="(v) => updateWeight(wf.factorName, v as number)"
                 />
                 <el-input-number
                   :model-value="wf.weight"
@@ -213,7 +213,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed } from 'vue'
   import { useFactorComposition } from '../composables/analysis/useFactorComposition'
 

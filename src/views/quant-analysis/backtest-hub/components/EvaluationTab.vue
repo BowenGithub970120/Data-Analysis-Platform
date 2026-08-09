@@ -76,7 +76,12 @@
         </div>
       </div>
       <QuantTearSheetPanel
-        :result="normalizeBacktraderResult(latestBacktestResult, initialCapital) || undefined"
+        :result="
+          (normalizeBacktraderResult(
+            latestBacktestResult,
+            initialCapital
+          ) as BacktestResult | null) || undefined
+        "
         :initial-capital="initialCapital"
       />
     </div>
@@ -181,12 +186,12 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import type { PropType } from 'vue'
   import { ref, computed } from 'vue'
   import EvalMetricsPanel from '@/components/quant-analysis/EvalMetricsPanel.vue'
   import ReturnHeatmap from '@/components/quant-analysis/ReturnHeatmap.vue'
   import QuantTearSheetPanel from '@/components/quant-analysis/tearsheet/QuantTearSheetPanel.vue'
+  import type { BacktestResult } from '@/api/quant/backtrader'
   import { usePerformanceAnalysis } from '../composables/usePerformanceAnalysis'
 
   interface MonthColumn {

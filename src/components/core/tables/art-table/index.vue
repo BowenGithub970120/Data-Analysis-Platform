@@ -13,27 +13,30 @@
       >
         <template v-for="col in columns" :key="col.prop || col.type">
           <!-- 渲染全局序号列 -->
-          <ElTableColumn v-if="col.type === 'globalIndex'" v-bind="{ ...col }">
+          <ElTableColumn v-if="col.type === 'globalIndex'" v-bind="{ ...col } as any">
             <template #default="{ $index }">
               <span>{{ getGlobalIndex($index) }}</span>
             </template>
           </ElTableColumn>
 
           <!-- 渲染 Element Plus 原生序号列（type="index"）-->
-          <ElTableColumn v-else-if="col.type === 'index'" v-bind="cleanColumnProps(col)">
+          <ElTableColumn v-else-if="col.type === 'index'" v-bind="cleanColumnProps(col) as any">
             <!-- 不覆盖 slot，让 Element Plus 原生渲染 1, 2, 3... -->
           </ElTableColumn>
           <!-- 渲染选择列（type="selection"）-->
-          <ElTableColumn v-else-if="col.type === 'selection'" v-bind="cleanColumnProps(col)" />
+          <ElTableColumn
+            v-else-if="col.type === 'selection'"
+            v-bind="cleanColumnProps(col) as any"
+          />
           <!-- 渲染展开行 -->
-          <ElTableColumn v-else-if="col.type === 'expand'" v-bind="cleanColumnProps(col)">
+          <ElTableColumn v-else-if="col.type === 'expand'" v-bind="cleanColumnProps(col) as any">
             <template #default="{ row }">
               <component :is="col.formatter ? col.formatter(row) : null" />
             </template>
           </ElTableColumn>
 
           <!-- 渲染普通列 -->
-          <ElTableColumn v-else v-bind="cleanColumnProps(col)">
+          <ElTableColumn v-else v-bind="cleanColumnProps(col) as any">
             <template v-if="col.useHeaderSlot && col.prop" #header="headerScope">
               <slot
                 :name="col.headerSlotName || `${col.prop}-header`"
@@ -90,9 +93,8 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, nextTick, watchEffect, h, isVNode } from 'vue'
-  import type { ElTable, TableProps } from 'element-plus'
+  import type { TableProps } from 'element-plus'
   import { storeToRefs } from '@/store'
   import { type ColumnOption } from '@/types'
   import { useTableStore } from '@/store/modules/table'
@@ -102,7 +104,7 @@
   defineOptions({ name: 'ArtTable' })
 
   const { width } = useWindowSize()
-  const elTableRef = ref<InstanceType<typeof ElTable> | null>(null)
+  const elTableRef = ref<any>(null)
   const paginationRef = ref<HTMLElement>()
   const tableHeaderRef = ref<HTMLElement>()
   const tableStore = useTableStore()
@@ -200,11 +202,11 @@
   }))
 
   // 边框 (优先级：props > store)
-  const border = computed(() => props.border ?? isBorder.value)
+  const border = computed(() => props.border ?? isBorder?.value ?? false)
   // 斑马纹
-  const stripe = computed(() => props.stripe ?? isZebra.value)
+  const stripe = computed(() => props.stripe ?? isZebra?.value ?? false)
   // 表格尺寸
-  const size = computed(() => props.size ?? tableSize.value)
+  const size = computed(() => props.size ?? tableSize?.value ?? 'default')
   // 数据是否为空
   const isEmpty = computed(() => props.data?.length === 0)
 
@@ -248,7 +250,7 @@
   // 传入 props.height 时优先使用（外部指定）
   // 全屏模式使用 100%，空数据时使用 emptyHeight
   const tableHeight = computed(() => {
-    if (isFullScreen.value) return '100%'
+    if (isFullScreen?.value ?? false) return '100%'
     if (isEmpty.value && !props.loading) return props.emptyHeight
     if (props.height) return props.height
     return '100%'
@@ -256,9 +258,10 @@
 
   // 表头背景颜色样式
   const headerCellStyle = computed(() => ({
-    background: isHeaderBackground.value
-      ? 'var(--el-fill-color-lighter)'
-      : 'var(--default-box-color)',
+    background:
+      (isHeaderBackground?.value ?? false)
+        ? 'var(--el-fill-color-lighter)'
+        : 'var(--default-box-color)',
     ...(props.headerCellStyle || {}) // 合并用户传入的样式
   }))
 

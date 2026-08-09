@@ -255,7 +255,6 @@
 </template>
 
 <script setup lang="ts">
-  // 说明：@ts-nocheck 已移除（审计报告 #9），buildOption 核心逻辑已抽取至 composables/klineChartOptions.ts
   import { ref, watch, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefImportKline, type KlineItem } from '../composables/useBeefImportKline'

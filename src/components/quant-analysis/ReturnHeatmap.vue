@@ -5,7 +5,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
@@ -45,8 +44,10 @@
 
     return {
       tooltip: {
-        formatter: (params: Record<string, unknown>) =>
-          `${years[params.value[1]]} ${months[params.value[0]]}: ${Number(params.value[2]).toFixed(2)}%`
+        formatter: (params: Record<string, unknown>) => {
+          const v = params.value as [number, number, number]
+          return `${years[v[1]]} ${months[v[0]]}: ${Number(v[2]).toFixed(2)}%`
+        }
       },
       grid: { left: 56, right: 24, top: 16, bottom: 36 },
       xAxis: { type: 'category', data: months },
@@ -65,7 +66,8 @@
           data,
           label: {
             show: true,
-            formatter: (p: Record<string, unknown>) => `${Number(p.value[2]).toFixed(1)}%`
+            formatter: (p: Record<string, unknown>) =>
+              `${Number((p.value as [number, number, number])[2]).toFixed(1)}%`
           }
         }
       ]

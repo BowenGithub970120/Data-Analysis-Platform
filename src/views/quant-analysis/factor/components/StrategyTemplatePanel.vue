@@ -170,7 +170,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { ElMessage } from '@/utils/element'
@@ -269,8 +268,7 @@
       const newStrategy = await strategyApi.create({
         name: `模板: ${tpl.name}`,
         code: code,
-        tags: ['from-factor', tpl.category],
-        source: 'factor-template'
+        tags: ['from-factor', tpl.category]
       })
       // 广播事件
       quantEventBus.emit('factorToStrategy', {

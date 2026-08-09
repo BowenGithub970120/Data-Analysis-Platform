@@ -1,5 +1,11 @@
 <template>
-  <el-dialog :model-value="modelValue" title="确认下单" width="400px" :close-on-click-modal="false" @update:model-value="$emit('update:modelValue', $event)">
+  <el-dialog
+    :model-value="modelValue"
+    title="确认下单"
+    width="400px"
+    :close-on-click-modal="false"
+    @update:model-value="$emit('update:modelValue', $event)"
+  >
     <div class="lt-confirm-order">
       <p>请确认以下订单信息：</p>
       <el-descriptions :column="1" border size="small">
@@ -23,28 +29,26 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  defineProps<{
+    modelValue: boolean
+    orderForm: { symbol: string; side: string; price: number; volume: number }
+    submitting: boolean
+  }>()
 
-defineProps<{
-  modelValue: boolean
-  orderForm: { symbol: string; side: string; price: number; volume: number }
-  submitting: boolean
-}>()
-
-defineEmits<{
-  'update:modelValue': [value: boolean]
-  confirm: []
-}>()
+  defineEmits<{
+    'update:modelValue': [value: boolean]
+    confirm: []
+  }>()
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-analysis/quant-common' as *;
+  @use '../../quant-analysis/quant-common' as *;
 
-.lt-confirm-order {
-  p {
-    margin-bottom: 12px;
-    font-size: 14px;
-    color: var(--quant-text-muted, var(--art-gray-700));
+  .lt-confirm-order {
+    p {
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: var(--quant-text-muted, var(--art-gray-700));
+    }
   }
-}
 </style>

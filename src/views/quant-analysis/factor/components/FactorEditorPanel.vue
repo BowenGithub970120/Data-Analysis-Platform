@@ -90,22 +90,15 @@
       />
 
       <!-- 编辑规则 -->
-      <FactorEditRules
-        :editing-rules="editingRules"
-        :code-type="codeType"
-      />
+      <FactorEditRules :editing-rules="editingRules" :code-type="codeType" />
 
       <!-- 已保存因子列表 -->
-      <SavedFactorList
-        :saved-factors="savedFactors"
-        @load-factor="loadFactorToEditor"
-      />
+      <SavedFactorList :saved-factors="savedFactors" @load-factor="loadFactorToEditor" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { useFactorEditor } from '../composables/editor/useFactorEditor'
@@ -209,7 +202,8 @@
     set: (val: '公式' | 'Python') => switchCodeType(val)
   })
 
-  function handleCodeTypeChange(val: string | number | boolean) {
+  function handleCodeTypeChange(val: string | number | boolean | undefined) {
+    if (val == null) return
     switchCodeType(val as '公式' | 'Python')
   }
 
@@ -402,20 +396,6 @@
   .fe-full-select {
     width: 100%;
   }
-
-  .fe-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    padding: 16px;
-
-    :deep(.el-button) {
-      width: 100%;
-      margin: 0;
-    }
-  }
-
-  // ── 操作按钮 ──────────────────────────────────────────────────────────────────
 
   .fe-actions {
     display: grid;

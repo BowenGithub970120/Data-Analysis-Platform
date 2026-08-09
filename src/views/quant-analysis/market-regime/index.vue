@@ -152,7 +152,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, watch } from 'vue'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatQuantTime } from '../quant-common'

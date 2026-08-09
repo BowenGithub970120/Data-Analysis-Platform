@@ -340,7 +340,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { echarts } from '@/plugins/echarts'
   import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
@@ -582,7 +581,7 @@
   }
 
   function normalizeChartOption(option: unknown): Record<string, unknown> {
-    if (!option || typeof option !== 'object') return option
+    if (!option || typeof option !== 'object') return option as unknown as Record<string, unknown>
 
     // structuredClone 无法序列化函数（如 ECharts formatter），直接用 JSON clone
 
@@ -592,7 +591,7 @@
     } catch (error: unknown) {
       console.error('[QuantTearSheetPanel->normalizeChartOption] error:', error)
       console.warn('[TearSheet] normalizeChartOption: JSON serialize failed, using original option')
-      return option
+      return option as unknown as Record<string, unknown>
     }
     const hasSeries = Array.isArray(normalized.series) && normalized.series.length > 0
 
@@ -610,7 +609,7 @@
         : []
 
     if (xAxisList.length > 0) {
-      normalized.dataZoom = normalized.dataZoom?.length
+      normalized.dataZoom = (normalized.dataZoom as unknown[] | undefined)?.length
         ? normalized.dataZoom
         : [
             {

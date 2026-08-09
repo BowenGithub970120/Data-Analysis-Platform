@@ -33,7 +33,7 @@
         :gateways="gateways"
         :healthy-count="healthyCount"
         :disconnecting="disconnecting"
-        :orders="orders"
+        :orders="(orders as Record<string, unknown>[])"
         :primary-gateway="primaryGateway"
         @open-connect="showConnectDialog = true"
         @select-gateway="selectedGatewayKey = $event"
@@ -48,7 +48,7 @@
         :selected-gateway-key="selectedGatewayKey"
         :order-form="orderForm"
         :submitting-order="submittingOrder"
-        :orders="orders"
+        :orders="(orders as Record<string, unknown>[])"
         @confirm-buy="confirmAndSubmitOrder"
         @confirm-sell="confirmAndSubmitSellOrder"
         @refresh-orders="trading.loadOrders()"
@@ -61,8 +61,8 @@
       <AccountPanel
         :selected-gateway-key="selectedGatewayKey"
         :exchange-loading="exchangeStore.loading"
-        :exchange-accounts="exchangeStore.accounts"
-        :positions="positions"
+        :exchange-accounts="(exchangeStore.accounts as Array<{ id: string; exchange: string; label: string; status: string; testnet: boolean }>)"
+        :positions="(positions as Record<string, unknown>[])"
         :account-info="accountInfo"
         @refresh-account="trading.loadAccountAndPositions()"
         @open-account-dialog="openAccountDialog"
@@ -76,7 +76,7 @@
       <ConditionPanel
         :selected-gateway-key="selectedGatewayKey"
         :stop-form="stopForm"
-        :condition-orders="conditionOrders"
+        :condition-orders="(conditionOrders as Record<string, unknown>[])"
         :condition-symbol-filter="conditionSymbolFilter"
         :deleting-condition-id="deletingConditionId"
         :resolve-condition-id="trading.resolveConditionId"
@@ -130,7 +130,6 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
  
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -223,7 +222,7 @@ async function saveRiskParams() {
     riskFormBackup.value = { ...riskForm.value }
     ElMessage.success('风控参数已保存')
   } catch (err: unknown) {
-    ElMessage.error('保存风控参数失败: ' + (err?.message || '未知错误'))
+    ElMessage.error('保存风控参数失败: ' + ((err as { message?: string })?.message || '未知错误'))
   } finally {
     riskSaving.value = false
   }
@@ -235,17 +234,17 @@ async function loadRiskParams() {
     const params = await trading.loadRiskParams?.(selectedGatewayKey.value)
     if (params) {
       riskForm.value = {
-        max_single_order_value: params.max_single_order_value ?? 100000,
-        max_daily_loss: params.max_daily_loss ?? 5000,
-        max_position_pct: params.max_position_pct ?? 0.3,
-        allow_market_open: params.allow_market_open ?? true,
-        allow_trading_time_check: params.allow_trading_time_check ?? true,
-        morning_start: typeof params.morning_start === 'string' ? params.morning_start : '09:30',
-        morning_end: typeof params.morning_end === 'string' ? params.morning_end : '11:30',
-        afternoon_start: typeof params.afternoon_start === 'string' ? params.afternoon_start : '13:00',
-        afternoon_end: typeof params.afternoon_end === 'string' ? params.afternoon_end : '15:00',
+        max_single_order_value: params.data.max_single_order_value ?? 100000,
+        max_daily_loss: params.data.max_daily_loss ?? 5000,
+        max_position_pct: params.data.max_position_pct ?? 0.3,
+        allow_market_open: params.data.allow_market_open ?? true,
+        allow_trading_time_check: params.data.allow_trading_time_check ?? true,
+        morning_start: typeof params.data.morning_start === 'string' ? params.data.morning_start : '09:30',
+        morning_end: typeof params.data.morning_end === 'string' ? params.data.morning_end : '11:30',
+        afternoon_start: typeof params.data.afternoon_start === 'string' ? params.data.afternoon_start : '13:00',
+        afternoon_end: typeof params.data.afternoon_end === 'string' ? params.data.afternoon_end : '15:00',
       }
-      riskDailyPnl.value = typeof params.daily_pnl === 'number' ? params.daily_pnl : null
+      riskDailyPnl.value = typeof params.data.daily_pnl === 'number' ? params.data.daily_pnl : null
       riskFormBackup.value = { ...riskForm.value }
       riskParamsLoaded.value = true
     }

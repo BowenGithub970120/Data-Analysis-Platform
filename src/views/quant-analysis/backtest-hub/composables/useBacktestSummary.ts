@@ -47,7 +47,7 @@ export interface BacktestSummaryDeps {
   inferTradeTabDisabled: (result: any, trades: any[]) => boolean
   latestMeta: Ref<Record<string, any>>
   sharedBacktestParams: Ref<Record<string, any>>
-  backtestConfigSnapshot: Ref<{ params?: Record<string, any> } | undefined>
+  backtestConfigSnapshot: Ref<{ params?: Record<string, any> } | null | undefined>
   selectedStrategyId: Ref<string>
 }
 

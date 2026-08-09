@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
   export interface ResultTab {
-    key: 'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison'
+    key: 'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison' | 'forward'
     label: string
     icon: string
     disabled?: boolean

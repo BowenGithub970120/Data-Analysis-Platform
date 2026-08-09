@@ -160,7 +160,7 @@
               >预览展示：前 <strong>{{ optimizer.optimizerPreview.value.length }}</strong> 组</span
             >
             <span
-              >执行上限：<strong>{{ optimizer.optimizerExecutionLimit.value }}</strong> 组</span
+              >执行上限：<strong>{{ optimizer.optimizerExecutionLimit }}</strong> 组</span
             >
             <span v-if="optimizer.optimizationMeta.value.maxWorkers > 1"
               >并发：<strong
@@ -479,7 +479,7 @@
             <el-table-column prop="sharpeRatio" label="夏普" width="100" />
             <el-table-column prop="robustness" label="稳健性" width="100">
               <template #default="{ row }">{{
-                optimizer.getOptimizationRowRobustness(row)
+                optimizer.getOptimizationRowRobustness(row as unknown as BacktestResult)
               }}</template>
             </el-table-column>
             <el-table-column label="操作" width="180">
@@ -489,7 +489,7 @@
                     size="small"
                     text
                     type="primary"
-                    @click="optimizer.applyOptimizationResult(row)"
+                    @click="optimizer.applyOptimizationResult(row as unknown as BacktestResult)"
                     >回填</el-button
                   >
                   <el-button
@@ -510,11 +510,11 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, ref, toRef } from 'vue'
-  import type { UseBacktestOptimizerReturn } from '../../composables/useBacktestOptimizer'
+  import type { UseBacktestOptimizerReturn } from '../composables/useBacktestOptimizer'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import { formatPercent } from '../composables/useBacktestMetrics'
+  import type { BacktestResult } from '@/types/quant-analysis'
 
   const props = defineProps<{
     optimizer: UseBacktestOptimizerReturn
@@ -525,7 +525,8 @@
     get: () => props.optimizer.optimizationObjective.value,
     set: (val: string) => {
       // eslint-disable-next-line vue/no-mutating-props -- optimizer是父组件共享的composable ref，Vue3标准模式
-      props.optimizer.optimizationObjective.value = val
+      props.optimizer.optimizationObjective.value =
+        val as typeof props.optimizer.optimizationObjective.value
     }
   })
 
@@ -536,13 +537,15 @@
   // 同步本地执行模式到 optimizer（共享composable ref，Vue3标准模式）
   /* eslint-disable vue/no-mutating-props */
   watch(localExecutionMode, (val) => {
-    props.optimizer.optimizationExecutionMode.value = val
+    props.optimizer.optimizationExecutionMode.value =
+      val as typeof props.optimizer.optimizationExecutionMode.value
   })
   watch(localMaxWorkers, (val) => {
     props.optimizer.optimizationMaxWorkers.value = val
   })
   watch(localSortBy, (val) => {
-    props.optimizer.optimizationSortBy.value = val
+    props.optimizer.optimizationSortBy.value =
+      val as typeof props.optimizer.optimizationSortBy.value
   })
   /* eslint-enable vue/no-mutating-props */
 

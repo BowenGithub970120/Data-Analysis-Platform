@@ -153,7 +153,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, onMounted, watch } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import {
@@ -259,7 +258,7 @@
         await loadAccountDetail()
       }
     } catch (error: unknown) {
-      ElMessage.error('创建失败: ' + (error?.message || '未知错误'))
+      ElMessage.error('创建失败: ' + ((error as { message?: string })?.message || '未知错误'))
     } finally {
       creatingAccount.value = false
     }
@@ -275,14 +274,15 @@
       const payload: SubmitOrderPayload = {
         account_id: activeAccountId.value,
         symbol: orderForm.value.symbol.trim().toUpperCase(),
-        volume: orderForm.value.volume,
+        order_type: 'market',
+        quantity: orderForm.value.volume,
         side: orderForm.value.side
       }
       await paperTradeApi.submitOrder(payload)
       ElMessage.success('订单已提交')
       await loadAccountDetail()
     } catch (error: unknown) {
-      ElMessage.error('下单失败: ' + (error?.message || '未知错误'))
+      ElMessage.error('下单失败: ' + ((error as { message?: string })?.message || '未知错误'))
     } finally {
       submittingOrder.value = false
     }

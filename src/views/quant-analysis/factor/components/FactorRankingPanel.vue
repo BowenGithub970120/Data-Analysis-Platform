@@ -89,7 +89,7 @@
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="jumpToFactor(row)">
+            <el-button size="small" text type="primary" @click="onJumpToFactor(row)">
               <i class="ri-flashlight-line"></i> 分析
             </el-button>
           </template>
@@ -111,7 +111,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { factorApi } from '@/api/quant/factor'
@@ -256,10 +255,10 @@
 
             if (s) {
               // 优先使用后端统一评分，降级时前端计算
-              const backendScore = (result as Record<string, unknown>).quality_score as
+              const backendScore = (result as unknown as Record<string, unknown>).quality_score as
                 | number
                 | undefined
-              const backendGrade = (result as Record<string, unknown>).quality_grade as
+              const backendGrade = (result as unknown as Record<string, unknown>).quality_grade as
                 | string
                 | undefined
               const score =
@@ -307,7 +306,10 @@
     }
   }
 
-  /** 跳转到单因子分析查看详情 */
+  /** 跳转到单因子分析查看详情（模板行类型为 DefaultRow，需转换） */
+  function onJumpToFactor(row: unknown) {
+    jumpToFactor(row as FactorRankRow)
+  }
   function jumpToFactor(row: FactorRankRow) {
     globalState.factorName = row.factorName
     globalState.activeMode = 'single'

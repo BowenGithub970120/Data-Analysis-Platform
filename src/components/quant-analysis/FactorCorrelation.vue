@@ -95,7 +95,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { echarts } from '@/plugins/echarts'
@@ -307,7 +306,7 @@
       backgroundColor: 'transparent',
       tooltip: {
         formatter: (params: Record<string, unknown>) => {
-          const [x, y, value] = params.value
+          const [x, y, value] = params.value as [number, number, number]
           return [
             `<strong>${labels[y]}</strong> × <strong>${labels[x]}</strong>`,
             `相关性：${formatCorrelation(value)}`,
@@ -349,7 +348,8 @@
           data: buildHeatmapData(),
           label: {
             show: true,
-            formatter: (params: Record<string, unknown>) => Number(params.value[2]).toFixed(2),
+            formatter: (params: Record<string, unknown>) =>
+              Number((params.value as [number, number, number])[2]).toFixed(2),
             color: '#e2e8f0'
           },
           emphasis: {
@@ -514,7 +514,7 @@
       linear-gradient(160deg, rgb(248 250 252 / 96%), rgb(241 245 249 / 92%));
     border: 1px solid rgb(148 163 184 / 14%);
     border-radius: var(--radius-xl);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
 
     html.dark & {
       background:
@@ -570,13 +570,13 @@
       transform 0.2s ease,
       border-color 0.2s ease,
       box-shadow 0.2s ease,
+      background 0.2s ease;
 
     html.dark & {
       color: var(--art-gray-300);
       background: rgb(15 23 42 / 8%);
       border-color: rgb(255 255 255 / 10%);
     }
-      background 0.2s ease;
   }
 
   .factor-chip:hover {

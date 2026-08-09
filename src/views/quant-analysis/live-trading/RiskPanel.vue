@@ -8,9 +8,7 @@
     </div>
 
     <el-alert type="warning" :closable="false" show-icon style="margin-bottom: 16px">
-      <template #title>
-        以下风控参数将直接影响实盘交易行为，修改前请确认风险可控
-      </template>
+      <template #title> 以下风控参数将直接影响实盘交易行为，修改前请确认风险可控 </template>
     </el-alert>
 
     <div class="lt-risk-grid">
@@ -28,7 +26,9 @@
             :step="10000"
             :disabled="!riskParamsLoaded"
             style="width: 100%"
-            @update:model-value="$emit('update:riskForm', { ...riskForm, max_single_order_value: $event as number })"
+            @update:model-value="
+              $emit('update:riskForm', { ...riskForm, max_single_order_value: $event as number })
+            "
           />
           <span class="lt-risk-card__unit">元</span>
         </div>
@@ -49,13 +49,19 @@
             :step="1000"
             :disabled="!riskParamsLoaded"
             style="width: 100%"
-            @update:model-value="$emit('update:riskForm', { ...riskForm, max_daily_loss: $event as number })"
+            @update:model-value="
+              $emit('update:riskForm', { ...riskForm, max_daily_loss: $event as number })
+            "
           />
           <span class="lt-risk-card__unit">元</span>
         </div>
         <p class="lt-risk-card__desc">
           当日累计亏损达此值后禁止新开仓位
-          <span v-if="riskDailyPnl !== null" class="lt-risk-card__pnl" :class="riskDailyPnl >= 0 ? 'is-profit' : 'is-loss'">
+          <span
+            v-if="riskDailyPnl !== null"
+            class="lt-risk-card__pnl"
+            :class="riskDailyPnl >= 0 ? 'is-profit' : 'is-loss'"
+          >
             (当前: {{ riskDailyPnl >= 0 ? '+' : '' }}{{ riskDailyPnl.toFixed(2) }})
           </span>
         </p>
@@ -76,9 +82,13 @@
             :disabled="!riskParamsLoaded"
             :format-tooltip="(v: number) => (v * 100).toFixed(0) + '%'"
             style="flex: 1; padding: 0 8px"
-            @update:model-value="$emit('update:riskForm', { ...riskForm, max_position_pct: $event as number })"
+            @update:model-value="
+              $emit('update:riskForm', { ...riskForm, max_position_pct: $event as number })
+            "
           />
-          <span class="lt-risk-card__unit">{{ (riskForm.max_position_pct * 100).toFixed(0) }}%</span>
+          <span class="lt-risk-card__unit"
+            >{{ (riskForm.max_position_pct * 100).toFixed(0) }}%</span
+          >
         </div>
         <p class="lt-risk-card__desc">单只股票持仓占比达此值后禁止买入</p>
       </div>
@@ -95,7 +105,9 @@
             :disabled="!riskParamsLoaded"
             active-text="允许"
             inactive-text="禁止"
-            @update:model-value="$emit('update:riskForm', { ...riskForm, allow_market_open: $event as boolean })"
+            @update:model-value="
+              $emit('update:riskForm', { ...riskForm, allow_market_open: $event as boolean })
+            "
           />
         </div>
         <p class="lt-risk-card__desc">控制是否允许在开盘集合竞价阶段下单</p>
@@ -113,7 +125,9 @@
             :disabled="!riskParamsLoaded"
             active-text="开启"
             inactive-text="关闭"
-            @update:model-value="$emit('update:riskForm', { ...riskForm, allow_trading_time_check: $event as boolean })"
+            @update:model-value="
+              $emit('update:riskForm', { ...riskForm, allow_trading_time_check: $event as boolean })
+            "
           />
         </div>
         <p class="lt-risk-card__desc">非交易时间是否允许下单</p>
@@ -134,7 +148,9 @@
               value-format="HH:mm"
               :disabled="!riskParamsLoaded"
               style="width: 120px"
-              @update:model-value="$emit('update:riskForm', { ...riskForm, morning_start: $event as string })"
+              @update:model-value="
+                $emit('update:riskForm', { ...riskForm, morning_start: $event as string })
+              "
             />
             <span class="lt-risk-time-item__sep">-</span>
             <el-time-picker
@@ -143,7 +159,9 @@
               value-format="HH:mm"
               :disabled="!riskParamsLoaded"
               style="width: 120px"
-              @update:model-value="$emit('update:riskForm', { ...riskForm, morning_end: $event as string })"
+              @update:model-value="
+                $emit('update:riskForm', { ...riskForm, morning_end: $event as string })
+              "
             />
           </div>
           <div class="lt-risk-time-item">
@@ -154,7 +172,9 @@
               value-format="HH:mm"
               :disabled="!riskParamsLoaded"
               style="width: 120px"
-              @update:model-value="$emit('update:riskForm', { ...riskForm, afternoon_start: $event as string })"
+              @update:model-value="
+                $emit('update:riskForm', { ...riskForm, afternoon_start: $event as string })
+              "
             />
             <span class="lt-risk-time-item__sep">-</span>
             <el-time-picker
@@ -163,7 +183,9 @@
               value-format="HH:mm"
               :disabled="!riskParamsLoaded"
               style="width: 120px"
-              @update:model-value="$emit('update:riskForm', { ...riskForm, afternoon_end: $event as string })"
+              @update:model-value="
+                $emit('update:riskForm', { ...riskForm, afternoon_end: $event as string })
+              "
             />
           </div>
         </div>
@@ -182,150 +204,154 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
+  export interface RiskParamsForm {
+    max_single_order_value: number
+    max_daily_loss: number
+    max_position_pct: number
+    allow_market_open: boolean
+    allow_trading_time_check: boolean
+    morning_start: string
+    morning_end: string
+    afternoon_start: string
+    afternoon_end: string
+  }
 
-export interface RiskParamsForm {
-  max_single_order_value: number
-  max_daily_loss: number
-  max_position_pct: number
-  allow_market_open: boolean
-  allow_trading_time_check: boolean
-  morning_start: string
-  morning_end: string
-  afternoon_start: string
-  afternoon_end: string
-}
+  defineProps<{
+    riskForm: RiskParamsForm
+    riskParamsLoaded: boolean
+    riskSaving: boolean
+    riskDailyPnl: number | null
+    riskDailyPnlBreached: boolean
+  }>()
 
-defineProps<{
-  riskForm: RiskParamsForm
-  riskParamsLoaded: boolean
-  riskSaving: boolean
-  riskDailyPnl: number | null
-  riskDailyPnlBreached: boolean
-}>()
-
-defineEmits<{
-  'update:riskForm': [form: RiskParamsForm]
-  save: []
-  reset: []
-}>()
+  defineEmits<{
+    'update:riskForm': [form: RiskParamsForm]
+    save: []
+    reset: []
+  }>()
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-analysis/quant-common' as *;
+  @use '../../quant-analysis/quant-common' as *;
 
-.lt-risk-section {
-  padding: 20px;
-}
+  .lt-risk-section {
+    padding: 20px;
+  }
 
-.lt-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  h3 {
-    margin: 0;
-    font-size: 16px;
+  .lt-section-header {
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-}
-
-.lt-risk-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-.lt-risk-card {
-  background: var(--el-bg-color-page, var(--art-gray-200));
-  border: 1px solid var(--el-border-color-lighter, var(--art-gray-400));
-  border-radius: 8px;
-  padding: 16px;
-  transition: border-color 0.3s;
-
-  &.is-breached {
-    border-color: var(--el-color-danger, var(--art-error));
-    background: var(--el-color-danger-light-9, var(--art-gray-100));
-  }
-
-  &--wide {
-    grid-column: span 2;
-  }
-
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    font-size: 14px;
-    margin-bottom: 12px;
-    color: var(--el-text-color-primary);
-    i {
-      font-size: 18px;
-      color: var(--el-color-primary);
+    justify-content: space-between;
+    margin-bottom: 16px;
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
   }
 
-  &__body {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    &--time {
-      flex-direction: column;
-      gap: 12px;
-      align-items: stretch;
-    }
-  }
-
-  &__unit {
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
-    white-space: nowrap;
-    min-width: 40px;
-  }
-
-  &__desc {
-    font-size: 12px;
-    color: var(--el-text-color-placeholder);
-    margin: 0;
-  }
-
-  &__pnl {
-    &.is-profit { color: var(--el-color-danger, var(--art-error)); font-weight: 600; }
-    &.is-loss { color: var(--el-color-success, var(--art-success)); font-weight: 600; }
-  }
-}
-
-.lt-risk-time-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  &__label {
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
-    min-width: 40px;
-  }
-  &__sep {
-    color: var(--el-text-color-placeholder);
-  }
-}
-
-.lt-risk-actions {
-  margin-top: 20px;
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-}
-
-@media (max-width: 768px) {
   .lt-risk-grid {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
   }
-  .lt-risk-card--wide {
-    grid-column: span 1;
+
+  .lt-risk-card {
+    background: var(--el-bg-color-page, var(--art-gray-200));
+    border: 1px solid var(--el-border-color-lighter, var(--art-gray-400));
+    border-radius: 8px;
+    padding: 16px;
+    transition: border-color 0.3s;
+
+    &.is-breached {
+      border-color: var(--el-color-danger, var(--art-error));
+      background: var(--el-color-danger-light-9, var(--art-gray-100));
+    }
+
+    &--wide {
+      grid-column: span 2;
+    }
+
+    &__header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 12px;
+      color: var(--el-text-color-primary);
+      i {
+        font-size: 18px;
+        color: var(--el-color-primary);
+      }
+    }
+
+    &__body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      &--time {
+        flex-direction: column;
+        gap: 12px;
+        align-items: stretch;
+      }
+    }
+
+    &__unit {
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
+      white-space: nowrap;
+      min-width: 40px;
+    }
+
+    &__desc {
+      font-size: 12px;
+      color: var(--el-text-color-placeholder);
+      margin: 0;
+    }
+
+    &__pnl {
+      &.is-profit {
+        color: var(--el-color-danger, var(--art-error));
+        font-weight: 600;
+      }
+      &.is-loss {
+        color: var(--el-color-success, var(--art-success));
+        font-weight: 600;
+      }
+    }
   }
-}
+
+  .lt-risk-time-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    &__label {
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
+      min-width: 40px;
+    }
+    &__sep {
+      color: var(--el-text-color-placeholder);
+    }
+  }
+
+  .lt-risk-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 768px) {
+    .lt-risk-grid {
+      grid-template-columns: 1fr;
+    }
+    .lt-risk-card--wide {
+      grid-column: span 1;
+    }
+  }
 </style>

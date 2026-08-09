@@ -49,7 +49,12 @@
             <el-table-column prop="forwardDays" label="预测天数" width="100" />
             <el-table-column prop="icMean" label="IC 均值" width="120">
               <template #default="{ row }">
-                <span :style="{ color: row.icMean > 0 ? 'var(--art-error)' : 'var(--art-success)', fontWeight: 700 }">
+                <span
+                  :style="{
+                    color: row.icMean > 0 ? 'var(--art-error)' : 'var(--art-success)',
+                    fontWeight: 700
+                  }"
+                >
                   {{ row.icMean.toFixed(4) }}
                 </span>
               </template>
@@ -147,7 +152,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, computed, watch, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -226,8 +230,12 @@
           }
         }
 
-        const score = (result as Record<string, unknown>).quality_score as number | undefined
-        const grade = (result as Record<string, unknown>).quality_grade as string | undefined
+        const score = (result as unknown as Record<string, unknown>).quality_score as
+          | number
+          | undefined
+        const grade = (result as unknown as Record<string, unknown>).quality_grade as
+          | string
+          | undefined
 
         return {
           forwardDays: fwd,

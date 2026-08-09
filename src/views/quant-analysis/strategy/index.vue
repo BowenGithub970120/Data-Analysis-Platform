@@ -46,7 +46,12 @@
               <span class="sr-panel__kbd-hints">
                 <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>
               </span>
-              <button v-auth="'quant:strategy:add'" class="sr-action-btn" type="button" @click="crudCreateStrategy">
+              <button
+                v-auth="'quant:strategy:add'"
+                class="sr-action-btn"
+                type="button"
+                @click="crudCreateStrategy"
+              >
                 <i class="ri-add-line"></i><span>新建</span>
               </button>
               <button
@@ -148,8 +153,8 @@
     <BacktestParamsDrawer
       v-model="showBacktestParamsDrawer"
       :params="draftBacktestParams"
-      @apply="applyBacktestParams"
-      @apply-and-backtest="applyBacktestParamsAndGoBacktest"
+      @apply="applyBacktestParams as any"
+      @apply-and-backtest="applyBacktestParamsAndGoBacktest as any"
     />
 
     <StrategyLibraryDrawer
@@ -169,10 +174,11 @@
 
     <!-- AI Copilot 抽屉 -->
     <AICopilotDrawer
-      v-model="copilotVisible"
+      :visible="copilotVisible"
       context="strategy"
       :quick-actions="copilotQuickActions"
       @action="handleCopilotAction"
+      @close="copilotVisible = false"
     />
 
     <!-- 版本对比对话框（P2-5 新增） -->
@@ -195,7 +201,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   defineOptions({ name: 'QuantStrategy' })
   import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'
@@ -203,7 +208,11 @@
   import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
-  import type { ResearchStrategy, StrategyVersionRecord } from '@/strategies'
+  import type {
+    ResearchStrategy,
+    StrategyVersionRecord,
+    StrategyLifecycleStatus
+  } from '@/strategies'
   import BacktestParamsDrawer from './components/BacktestParamsDrawer.vue'
   import VersionHistorySection from './components/VersionHistorySection.vue'
   import StrategyLibraryDrawer from './components/StrategyLibraryDrawer.vue'
@@ -283,10 +292,22 @@
   // ─── AI Copilot ────────────────────────────────────────────
   const copilotVisible = ref(false)
   const copilotQuickActions = [
-    { icon: 'ri-code-box-line', label: '解释这段策略代码', prompt: '请解释当前策略代码的逻辑和关键参数。' },
-    { icon: 'ri-lightbulb-line', label: '推荐优化方向', prompt: '根据当前策略，有什么优化建议？可以从参数调优、风控增强、信号过滤等角度分析。' },
-    { icon: 'ri-bug-line', label: '检查代码问题', prompt: '请检查当前策略代码是否有逻辑错误、边界条件遗漏或性能问题。' },
-    { icon: 'ri-translate-2', label: '代码注释', prompt: '请为当前策略代码添加详细的中文注释。' },
+    {
+      icon: 'ri-code-box-line',
+      label: '解释这段策略代码',
+      prompt: '请解释当前策略代码的逻辑和关键参数。'
+    },
+    {
+      icon: 'ri-lightbulb-line',
+      label: '推荐优化方向',
+      prompt: '根据当前策略，有什么优化建议？可以从参数调优、风控增强、信号过滤等角度分析。'
+    },
+    {
+      icon: 'ri-bug-line',
+      label: '检查代码问题',
+      prompt: '请检查当前策略代码是否有逻辑错误、边界条件遗漏或性能问题。'
+    },
+    { icon: 'ri-translate-2', label: '代码注释', prompt: '请为当前策略代码添加详细的中文注释。' }
   ]
 
   function handleCopilotAction(action: { type: string; payload?: Record<string, unknown> }) {
@@ -367,7 +388,7 @@
   const compareCurrentLabel = ref('')
   const compareTargetLabel = ref('')
   const compareEditorRef = ref<HTMLDivElement | null>(null)
-  let compareEditorInstance: unknown = null
+  let compareEditorInstance: import('monaco-editor').editor.IStandaloneDiffEditor | null = null
 
   // 当前草稿版本号（从 draft.version 派生）
   const currentVersion = computed(() => draft.value.version)
@@ -393,8 +414,8 @@
       if (compareEditorInstance) {
         compareEditorInstance.dispose()
       }
-      const originalModel = monaco.editor.createModel(targetCode || '', 'python')
-      const modifiedModel = monaco.editor.createModel(currentCode || '', 'python')
+      const originalModel = monaco.editor.createModel(targetCode?.code || '', 'python')
+      const modifiedModel = monaco.editor.createModel(currentCode?.code || '', 'python')
       compareEditorInstance = monaco.editor.createDiffEditor(compareEditorRef.value, {
         originalEditable: false,
         renderSideBySide: true,
@@ -405,7 +426,7 @@
       compareEditorInstance.setModel({ original: originalModel, modified: modifiedModel })
     } catch (error: unknown) {
       compareLoading.value = false
-      compareError.value = error?.message || '加载版本代码失败'
+      compareError.value = (error as { message?: string })?.message || '加载版本代码失败'
     }
   }
 
@@ -605,13 +626,13 @@
       live_ready: 'active',
       paused: 'active'
     }
-    const target = targetMap[status]
+    const target = status ? targetMap[status] : undefined
     if (!target) return
     try {
       const { strategyApi } = await import('@/api/quant/strategy')
       const result = await strategyApi.promote(String(draft.value.id), target)
       if (result) {
-        draft.value.status = result.status
+        draft.value.status = result.status as StrategyLifecycleStatus
         ElMessage.success(`策略已推进到 ${target}`)
       }
     } catch (error: unknown) {

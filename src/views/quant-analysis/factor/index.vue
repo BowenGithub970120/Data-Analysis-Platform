@@ -132,9 +132,10 @@
 
     <!-- ── AI Copilot 抽屉 ── -->
     <AICopilotDrawer
-      v-model="copilotVisible"
+      :visible="copilotVisible"
       context="factor"
       :quick-actions="copilotQuickActions"
+      @close="copilotVisible = false"
     />
 
     <!-- ── 模式管理对话框（P3-1 新增）────────────────────────── -->
@@ -143,7 +144,7 @@
         <p class="fa-mode-mgr__desc">勾选常用的研究模式，它们将显示在收藏栏中方便快速切换。</p>
         <div class="fa-mode-mgr__grid">
           <div
-            v-for="mode in ALL_MODES"
+            v-for="mode in RESEARCH_MODES"
             :key="mode.key"
             class="fa-mode-mgr__item"
             :class="{ 'is-fav': isFavorite(mode.key) }"
@@ -186,7 +187,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { computed, ref, onMounted, defineAsyncComponent } from 'vue'
   import { useQuantFactorStore } from '@/store/modules/quant-factor'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
@@ -327,10 +327,26 @@
   // ── AI Copilot ──────────────────────────────────────────────────────
   const copilotVisible = ref(false)
   const copilotQuickActions = [
-    { icon: 'ri-lightbulb-line', label: '解释因子含义', prompt: '请解释当前选中的因子含义、计算逻辑和适用场景。' },
-    { icon: 'ri-bar-chart-box-line', label: '解读IC/IR指标', prompt: '如何解读因子的IC和IR指标？什么值算好的因子？' },
-    { icon: 'ri-stack-line', label: '推荐因子组合', prompt: '根据当前市场环境，推荐适合的因子组合策略。' },
-    { icon: 'ri-filter-line', label: '正交化处理', prompt: '什么时候需要做因子正交化？具体怎么做？' },
+    {
+      icon: 'ri-lightbulb-line',
+      label: '解释因子含义',
+      prompt: '请解释当前选中的因子含义、计算逻辑和适用场景。'
+    },
+    {
+      icon: 'ri-bar-chart-box-line',
+      label: '解读IC/IR指标',
+      prompt: '如何解读因子的IC和IR指标？什么值算好的因子？'
+    },
+    {
+      icon: 'ri-stack-line',
+      label: '推荐因子组合',
+      prompt: '根据当前市场环境，推荐适合的因子组合策略。'
+    },
+    {
+      icon: 'ri-filter-line',
+      label: '正交化处理',
+      prompt: '什么时候需要做因子正交化？具体怎么做？'
+    }
   ]
 
   // ── 因子目录 → 编辑器联动 ──────────────────────────────────────────────────────
@@ -502,7 +518,7 @@
     border: 1px solid rgb(148 163 184 / 16%);
     border-radius: var(--radius-xl);
     box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.56),
+      inset 0 1px 0 rgb(255 255 255 / 56%),
       var(--shadow-md);
   }
 

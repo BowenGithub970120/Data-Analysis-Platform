@@ -54,7 +54,7 @@
         :rotation="modeParams.factorModel.rotation"
         :score-method="modeParams.factorModel.scoreMethod"
         :loading="step2Loading"
-        :result="step2Result"
+        :result="step2Result as unknown as Record<string, unknown>"
         :score-rank-data="scoreRankData"
         :bartlett-p="bartlettP"
         :bartlett-p-class="bartlettPClass"
@@ -66,9 +66,9 @@
         :cluster-ref="clusterRef ?? undefined"
         :attribution-ref="attributionRef ?? undefined"
         :cluster-loading="clusterLoading"
-        :cluster-result="clusterResult"
+        :cluster-result="clusterResult as unknown as Record<string, unknown>"
         :attribution-loading="attributionLoading"
-        :attribution-result="attributionResult"
+        :attribution-result="attributionResult as unknown as Record<string, unknown>"
         @run="runStep2"
         @go-back="currentStep = 1"
         @export-scores="exportScores"
@@ -87,7 +87,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { useGlobalParams } from '../composables/core/useGlobalParams'

@@ -67,7 +67,7 @@ export function useRegimeDetection() {
   }
 
   /** 标的选择回调 */
-  function onSymbolSelect(item: { value: string }) {
+  function onSymbolSelect(item: Record<string, any>) {
     symbol.value = item.value
   }
 

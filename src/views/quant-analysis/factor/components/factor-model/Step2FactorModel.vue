@@ -91,7 +91,7 @@
         <div ref="scoreRankRef" class="fmp-chart-area fmp-chart-area--sm"></div>
         <el-table
           v-if="scoreRankData.length > 0"
-          :data="scoreRankData"
+          :data="scoreRankData as any[]"
           size="small"
           class="fmp-score-table"
         >
@@ -138,10 +138,10 @@
           <div v-if="attributionResult" class="fmp-attribution-summary">
             <span
               >最大贡献因子：{{ attributionResult.top_factor }}（{{
-                (attributionResult.top_contribution_pct * 100).toFixed(1)
+                (Number(attributionResult.top_contribution_pct) * 100).toFixed(1)
               }}%）</span
             >
-            <span>评分方差：{{ attributionResult.score_variance.toFixed(6) }}</span>
+            <span>评分方差：{{ Number(attributionResult.score_variance).toFixed(6) }}</span>
           </div>
         </el-collapse-item>
       </el-collapse>
@@ -158,7 +158,6 @@
 </template>
 
 <script setup lang="ts">
-  // @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
   import { ref } from 'vue'
   import FactorEmptyState from '../shared/FactorEmptyState.vue'
 

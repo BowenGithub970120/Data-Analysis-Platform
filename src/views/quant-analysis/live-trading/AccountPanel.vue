@@ -20,26 +20,35 @@
           <el-col :xs="12" :sm="6">
             <div class="lt-balance-item">
               <span class="lt-balance-item__label">总资产</span>
-              <strong class="lt-balance-item__value">{{ formatBalance(accountInfo.total_balance) }}</strong>
+              <strong class="lt-balance-item__value">{{
+                formatBalance(accountInfo.total_balance)
+              }}</strong>
             </div>
           </el-col>
           <el-col :xs="12" :sm="6">
             <div class="lt-balance-item">
               <span class="lt-balance-item__label">可用资金</span>
-              <strong class="lt-balance-item__value is-ok">{{ formatBalance(accountInfo.available) }}</strong>
+              <strong class="lt-balance-item__value is-ok">{{
+                formatBalance(accountInfo.available)
+              }}</strong>
             </div>
           </el-col>
           <el-col :xs="12" :sm="6">
             <div class="lt-balance-item">
               <span class="lt-balance-item__label">冻结资金</span>
-              <strong class="lt-balance-item__value is-warn">{{ formatBalance(accountInfo.frozen) }}</strong>
+              <strong class="lt-balance-item__value is-warn">{{
+                formatBalance(accountInfo.frozen)
+              }}</strong>
             </div>
           </el-col>
           <el-col :xs="12" :sm="6">
             <div class="lt-balance-item">
               <span class="lt-balance-item__label">未实现盈亏</span>
-              <strong class="lt-balance-item__value" :class="(accountInfo.unrealized_pnl as number) >= 0 ? 'up' : 'down'">
-                {{ formatQuantPnl(accountInfo.unrealized_pnl as number) }}
+              <strong
+                class="lt-balance-item__value"
+                :class="pnlNumber(accountInfo.unrealized_pnl) >= 0 ? 'up' : 'down'"
+              >
+                {{ formatQuantPnl(pnlNumber(accountInfo.unrealized_pnl)) }}
               </strong>
             </div>
           </el-col>
@@ -66,7 +75,7 @@
       <el-table v-else :data="exchangeAccounts" size="small" stripe>
         <el-table-column label="交易所" min-width="100">
           <template #default="{ row }">
-            <strong>{{ exchangeLabel(row.exchange as string) }}</strong>
+            <strong>{{ exchangeLabel(row.exchange) }}</strong>
           </template>
         </el-table-column>
         <el-table-column label="标签" min-width="100">
@@ -87,10 +96,10 @@
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="$emit('testConnection', row.id as string)">
+            <el-button size="small" text type="primary" @click="$emit('testConnection', row.id)">
               <i class="ri-wifi-line"></i> 测试
             </el-button>
-            <el-popconfirm title="确定删除此账户？" @confirm="$emit('removeAccount', row.id as string)">
+            <el-popconfirm title="确定删除此账户？" @confirm="$emit('removeAccount', row.id)">
               <template #reference>
                 <el-button size="small" text type="danger">
                   <i class="ri-delete-bin-line"></i>
@@ -115,25 +124,27 @@
       />
       <el-table v-else :data="positions" size="small" stripe>
         <el-table-column label="交易对" min-width="100">
-          <template #default="{ row }"><strong>{{ (row as Record<string, unknown>).symbol }}</strong></template>
+          <template #default="{ row }"
+            ><strong>{{ row.symbol }}</strong></template
+          >
         </el-table-column>
         <el-table-column label="方向" width="70">
           <template #default="{ row }">
-            <el-tag :type="(row as Record<string, unknown>).side === 'long' ? 'danger' : 'success'" size="small">
-              {{ (row as Record<string, unknown>).side === 'long' ? '多' : '空' }}
+            <el-tag :type="row.side === 'long' ? 'danger' : 'success'" size="small">
+              {{ row.side === 'long' ? '多' : '空' }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="数量" width="80" align="right">
-          <template #default="{ row }">{{ (row as Record<string, unknown>).quantity ?? '-' }}</template>
+          <template #default="{ row }">{{ row.quantity ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="均价" width="100" align="right">
-          <template #default="{ row }">{{ (row as Record<string, unknown>).avg_price ?? '-' }}</template>
+          <template #default="{ row }">{{ row.avg_price ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="未实现盈亏" width="120" align="right">
           <template #default="{ row }">
-            <span :class="((row as Record<string, unknown>).unrealized_pnl as number) >= 0 ? 'up' : 'down'">
-              {{ formatQuantPnl((row as Record<string, unknown>).unrealized_pnl as number) }}
+            <span :class="row.unrealized_pnl >= 0 ? 'up' : 'down'">
+              {{ formatQuantPnl(row.unrealized_pnl) }}
             </span>
           </template>
         </el-table-column>
@@ -143,78 +154,101 @@
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck — FIXME: 移除 @ts-nocheck，修复类型错误（审计报告 #9）
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import { formatQuantPnl } from '../quant-common'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import { formatQuantPnl } from '../quant-common'
 
-defineProps<{
-  selectedGatewayKey: string
-  exchangeLoading: boolean
-  exchangeAccounts: { id: string; exchange: string; label: string; status: string; testnet: boolean }[]
-  positions: Record<string, unknown>[]
-  accountInfo: { total_balance: unknown; available: unknown; frozen: unknown; unrealized_pnl: unknown }
-}>()
+  defineProps<{
+    selectedGatewayKey: string
+    exchangeLoading: boolean
+    exchangeAccounts: {
+      id: string
+      exchange: string
+      label: string
+      status: string
+      testnet: boolean
+    }[]
+    positions: Record<string, unknown>[]
+    accountInfo: {
+      total_balance: unknown
+      available: unknown
+      frozen: unknown
+      unrealized_pnl: unknown
+    }
+  }>()
 
-defineEmits<{
-  refreshAccount: []
-  openAccountDialog: []
-  testConnection: [id: string]
-  removeAccount: [id: string]
-}>()
+  defineEmits<{
+    refreshAccount: []
+    openAccountDialog: []
+    testConnection: [id: string]
+    removeAccount: [id: string]
+  }>()
 
-function exchangeLabel(exchange: string) {
-  const map: Record<string, string> = { binance: 'Binance', okx: 'OKX', bybit: 'Bybit', gate: 'Gate.io' }
-  return map[exchange] || exchange || '-'
-}
+  function exchangeLabel(exchange: string) {
+    const map: Record<string, string> = {
+      binance: 'Binance',
+      okx: 'OKX',
+      bybit: 'Bybit',
+      gate: 'Gate.io'
+    }
+    return map[exchange] || exchange || '-'
+  }
 
-function formatBalance(value: unknown): string {
-  const num = Number(value ?? 0)
-  if (!Number.isFinite(num)) return '-'
-  return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+  function formatBalance(value: unknown): string {
+    const num = Number(value ?? 0)
+    if (!Number.isFinite(num)) return '-'
+    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
+
+  function pnlNumber(value: unknown): number {
+    return Number(value ?? 0)
+  }
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-analysis/quant-common' as *;
+  @use '../../quant-analysis/quant-common' as *;
 
-.lt-account-balance,
-.lt-account-exchanges,
-.lt-account-positions {
-  padding: 16px;
-}
+  .lt-account-balance,
+  .lt-account-exchanges,
+  .lt-account-positions {
+    padding: 16px;
+  }
 
-.lt-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  h3 {
-    font-size: 15px;
-    font-weight: 600;
+  .lt-section-header {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    margin-bottom: 12px;
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
   }
-}
 
-.lt-balance-cards {
-  margin-top: 8px;
-}
+  .lt-balance-cards {
+    margin-top: 8px;
+  }
 
-.lt-balance-item {
-  padding: 16px;
-  text-align: center;
-  &__label {
-    display: block;
-    font-size: 12px;
-    color: var(--quant-text-muted, var(--art-gray-700));
-    margin-bottom: 6px;
+  .lt-balance-item {
+    padding: 16px;
+    text-align: center;
+    &__label {
+      display: block;
+      font-size: 12px;
+      color: var(--quant-text-muted, var(--art-gray-700));
+      margin-bottom: 6px;
+    }
+    &__value {
+      font-size: 18px;
+      font-weight: 700;
+      &.is-ok {
+        color: var(--el-color-success, var(--art-success));
+      }
+      &.is-warn {
+        color: var(--el-color-warning, var(--art-warning));
+      }
+    }
   }
-  &__value {
-    font-size: 18px;
-    font-weight: 700;
-    &.is-ok { color: var(--el-color-success, var(--art-success)); }
-    &.is-warn { color: var(--el-color-warning, var(--art-warning)); }
-  }
-}
 </style>
