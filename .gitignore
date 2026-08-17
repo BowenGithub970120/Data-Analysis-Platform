@@ -23,6 +23,7 @@ build/
 backend/.env
 backend/.env.local
 backend/crawlers/config.json
+backend/crawlers/beeftochina/beeftochina_cookies.json
 
 # IDE
 .idea/

@@ -1,5 +1,13 @@
 # ADR-003 — pre-commit 钩子假阳性：架构检查历史债 + 覆盖率阈值按全仓计
 
+> **⚠️ 修订（2026-08-17）**：经复核，本文初版"两个假阳性会拦截提交"的结论**不成立**。
+>
+> - 实际生效的 pre-commit hook 是 `.husky/pre-commit`（`git config core.hooksPath = .husky/_`），只跑 **lint-staged（eslint+prettier+stylelint）+ ruff**，**不含** architecture-check 和 pytest。
+> - `.pre-commit-config.yaml` 与 `.git/hooks/pre-commit` 是**僵尸配置**（被 core.hooksPath 绕过，从未在提交时执行）。
+> - 问题重新定性：
+>   - `--cov-fail-under=50` 只影响**本地 pytest**（跑少量文件时 fail），CI 已有独立覆盖率门禁 `.github/workflows/ci-coverage-gate.yml`（用 `-o addopts=""` 覆盖，阈值 60%）。✅ **已修复**：从 `backend/pyproject.toml` addopts 删除该参数。
+>   - architecture-check 的 11 errors 是真实历史 DDD 债（含部分模块未声明 `__architecture_pattern__`），但它不拦截提交，属独立技术债项，**未清**。
+
 **日期**: 2026-08-09 | **状态**: 已诊断，待团队决策 | **作者**: 齐活林
 
 ## 摘要
