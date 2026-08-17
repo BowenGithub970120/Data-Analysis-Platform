@@ -34,10 +34,21 @@ LAYER_REQUIRED_FILES_SERVICE_ONLY = {
     "api": ["controllers.py"],
 }
 
+# engine 模式各层必需的文件（引擎/插件架构，不要求标准层内文件）
+LAYER_REQUIRED_FILES_ENGINE = {}
+
+# bff 模式各层必需的文件（聚合只读层，仅要求聚合查询 + 控制器）
+LAYER_REQUIRED_FILES_BFF = {
+    "application": ["query_handlers.py"],
+    "api": ["controllers.py"],
+}
+
 # 架构模式 → 所需文件映射
 PATTERN_TO_REQUIRED_FILES = {
     "standard": LAYER_REQUIRED_FILES_STANDARD,
     "service-only": LAYER_REQUIRED_FILES_SERVICE_ONLY,
+    "engine": LAYER_REQUIRED_FILES_ENGINE,
+    "bff": LAYER_REQUIRED_FILES_BFF,
 }
 
 # CQRS模式检查（仅 standard 模式）
@@ -97,10 +108,20 @@ class ArchitectureChecker:
         return self.issues, self.warnings
 
     def _check_ddd_layers(self):
-        """检查DDD分层目录是否存在"""
+        """检查DDD分层目录是否存在（按模块声明的模式决定检查哪些层）"""
         print("\n[1/5] 检查DDD分层目录...")
 
-        for layer in REQUIRED_LAYERS:
+        # engine 模式：引擎/插件架构，不要求标准四层目录
+        if self.pattern == "engine":
+            print("  (engine 模式，跳过四层目录检查)")
+            return
+        # bff 模式：聚合只读层，仅要求 application/ 和 api/
+        if self.pattern == "bff":
+            layers = ["application", "api"]
+        else:
+            layers = REQUIRED_LAYERS
+
+        for layer in layers:
             layer_path = self.module_path / layer
             if not layer_path.exists():
                 self.issues.append(f"[FAIL] 缺少层级目录: {layer}/")
@@ -129,9 +150,9 @@ class ArchitectureChecker:
                     print(f"  [OK] {layer}/{req_file}")
 
     def _check_cqrs_pattern(self):
-        """检查CQRS模式实现（仅 standard 模式检查）"""
-        if self.pattern == "service-only":
-            print("\n[3/5] 检查CQRS模式... (service-only 模式，跳过)")
+        """检查CQRS模式实现（standard 模式检查，service-only/engine/bff 跳过）"""
+        if self.pattern in ("service-only", "engine", "bff"):
+            print(f"\n[3/5] 检查CQRS模式... ({self.pattern} 模式，跳过)")
             return
 
         print("\n[3/5] 检查CQRS模式...")
