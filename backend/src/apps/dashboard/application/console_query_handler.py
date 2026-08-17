@@ -15,16 +15,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 from typing import Any
 
-from backend.core.config import settings
+from ..infrastructure.db_readers import query_country_production, query_mooket_macro, query_psd_raw
 
 logger = logging.getLogger(__name__)
-
-# ── 数据库路径（使用项目标准配置） ──
-_GLOBAL_PSD_DB = settings.DB_PATH_GLOBAL_PSD  # data/app/global_psd.db
-_MARKET_PRICES_DB = settings.DB_PATH_MARKET_PRICES  # data/app/market_prices.db
 
 # ── 15 国地图气泡坐标 (lat, lng) ──
 _COUNTRY_COORDS: dict[str, tuple[float, float]] = {
@@ -69,9 +64,6 @@ _PSD_PRODUCTION = "Production"
 _PSD_EXPORTS = "Exports"
 _PSD_IMPORTS = "Imports"
 _PSD_CONSUMPTION = "Domestic Consumption"
-
-# 牛肉商品代码
-_BEEF_COMMODITY_CODE = "0111000"
 
 
 async def get_console_summary() -> dict[str, Any]:
@@ -119,7 +111,7 @@ def _null_kpi(source: str) -> dict[str, Any]:
 
 
 def _query_psd_raw(attribute_label: str, country_code: str | None = None) -> list[dict[str, Any]]:
-    """从 psd_raw 表查询数据。
+    """从 psd_raw 表查询数据（委托基础设施层读取器）。
 
     Args:
         attribute_label: 指标名 (Production / Exports / Imports / Domestic Consumption)
@@ -128,33 +120,7 @@ def _query_psd_raw(attribute_label: str, country_code: str | None = None) -> lis
     Returns:
         按 market_year DESC 排序的记录列表
     """
-    if not _GLOBAL_PSD_DB.exists():
-        return []
-
-    conn = sqlite3.connect(str(_GLOBAL_PSD_DB), timeout=30)
-    conn.row_factory = sqlite3.Row
-    try:
-        if country_code:
-            rows = conn.execute(
-                """SELECT market_year, value, unit_desc, is_forecast
-                   FROM psd_raw
-                   WHERE commodity_code = ? AND country_code = ? AND attribute_label = ?
-                   ORDER BY market_year DESC LIMIT 3""",
-                (_BEEF_COMMODITY_CODE, country_code, attribute_label),
-            ).fetchall()
-        else:
-            # 汇总所有国家的指定指标
-            rows = conn.execute(
-                """SELECT market_year, SUM(value) as value, unit_desc, MAX(is_forecast) as is_forecast
-                   FROM psd_raw
-                   WHERE commodity_code = ? AND attribute_label = ?
-                   GROUP BY market_year
-                   ORDER BY market_year DESC LIMIT 3""",
-                (_BEEF_COMMODITY_CODE, attribute_label),
-            ).fetchall()
-        return [dict(r) for r in rows]
-    finally:
-        conn.close()
+    return query_psd_raw(attribute_label, country_code)
 
 
 async def _get_global_production() -> dict[str, Any] | None:
@@ -220,37 +186,26 @@ async def _get_global_trade() -> dict[str, Any] | None:
 async def _get_china_import() -> dict[str, Any] | None:
     """从牧集宏观数据获取中国牛肉进口量"""
     try:
-        if not _MARKET_PRICES_DB.exists():
-            return None
 
         def _query():
-            conn = sqlite3.connect(str(_MARKET_PRICES_DB), timeout=30)
-            conn.row_factory = sqlite3.Row
-            try:
-                # 精确匹配 '中国牛肉进口量' factor_name
-                rows = conn.execute(
-                    """SELECT date, metric_value FROM mooket_macro_data
-                       WHERE factor_name = '中国牛肉进口量'
-                       ORDER BY date DESC LIMIT 25"""
-                ).fetchall()
-                if not rows:
-                    return None
-                # 最近12条记录合计（月频数据 ≈ 近一年）
-                latest_year = sum(r["metric_value"] or 0 for r in rows[:12])
-                prev_year = sum(r["metric_value"] or 0 for r in rows[12:24]) if len(rows) > 12 else None
-                yoy_pct = None
-                if prev_year and latest_year:
-                    yoy_pct = round((latest_year - prev_year) / prev_year * 100, 1)
-                return {
-                    "value": round(latest_year, 1) if latest_year else None,
-                    "unit": "万吨",
-                    "yoy_pct": yoy_pct,
-                    "yoy_direction": "up" if yoy_pct and yoy_pct > 0 else "down" if yoy_pct else None,
-                    "source": "牧集/海关",
-                    "year": str(rows[0]["date"][:4]) if rows else None,
-                }
-            finally:
-                conn.close()
+            # 精确匹配 '中国牛肉进口量' factor_name
+            rows = query_mooket_macro("中国牛肉进口量", 25)
+            if not rows:
+                return None
+            # 最近12条记录合计（月频数据 ≈ 近一年）
+            latest_year = sum(r["metric_value"] or 0 for r in rows[:12])
+            prev_year = sum(r["metric_value"] or 0 for r in rows[12:24]) if len(rows) > 12 else None
+            yoy_pct = None
+            if prev_year and latest_year:
+                yoy_pct = round((latest_year - prev_year) / prev_year * 100, 1)
+            return {
+                "value": round(latest_year, 1) if latest_year else None,
+                "unit": "万吨",
+                "yoy_pct": yoy_pct,
+                "yoy_direction": "up" if yoy_pct and yoy_pct > 0 else "down" if yoy_pct else None,
+                "source": "牧集/海关",
+                "year": str(rows[0]["date"][:4]) if rows else None,
+            }
 
         return await asyncio.to_thread(_query)
     except Exception:
@@ -293,41 +248,29 @@ async def _get_cpi_forecast() -> dict[str, Any] | None:
 async def _get_live_cattle_index() -> dict[str, Any] | None:
     """从牧集数据获取活牛价格指数（巴西胴体价格）"""
     try:
-        if not _MARKET_PRICES_DB.exists():
-            return None
 
         def _query():
-            conn = sqlite3.connect(str(_MARKET_PRICES_DB), timeout=30)
-            conn.row_factory = sqlite3.Row
-            try:
-                # 使用实际 factor_name: 巴西当地活牛胴体价格指数
-                rows = conn.execute(
-                    """SELECT date, metric_value, change_ratio
-                       FROM mooket_macro_data
-                       WHERE factor_name = '巴西当地活牛胴体价格指数'
-                       ORDER BY date DESC LIMIT 30"""
-                ).fetchall()
-                if not rows:
-                    return None
-                latest_val = rows[0]["metric_value"]
-                # change_ratio 是日环比，用最近一条作为趋势
-                change_ratio = rows[0]["change_ratio"]
-                if change_ratio is not None:
-                    yoy_pct = round(change_ratio, 1)
-                    direction = "up" if yoy_pct > 0 else "down" if yoy_pct < 0 else None
-                else:
-                    yoy_pct = None
-                    direction = None
-                return {
-                    "value": round(latest_val, 2) if latest_val else None,
-                    "unit": "美元/千克",
-                    "yoy_pct": yoy_pct,
-                    "yoy_direction": direction,
-                    "source": "CEPEA/牧集",
-                    "note": "巴西活牛胴体",
-                }
-            finally:
-                conn.close()
+            # 使用实际 factor_name: 巴西当地活牛胴体价格指数
+            rows = query_mooket_macro("巴西当地活牛胴体价格指数", 30, include_change_ratio=True)
+            if not rows:
+                return None
+            latest_val = rows[0]["metric_value"]
+            # change_ratio 是日环比，用最近一条作为趋势
+            change_ratio = rows[0]["change_ratio"]
+            if change_ratio is not None:
+                yoy_pct = round(change_ratio, 1)
+                direction = "up" if yoy_pct > 0 else "down" if yoy_pct < 0 else None
+            else:
+                yoy_pct = None
+                direction = None
+            return {
+                "value": round(latest_val, 2) if latest_val else None,
+                "unit": "美元/千克",
+                "yoy_pct": yoy_pct,
+                "yoy_direction": direction,
+                "source": "CEPEA/牧集",
+                "note": "巴西活牛胴体",
+            }
 
         return await asyncio.to_thread(_query)
     except Exception:
@@ -344,34 +287,12 @@ def _build_map_data() -> list[dict[str, Any]]:
     country_production: dict[str, float | None] = {}
 
     try:
-        if _GLOBAL_PSD_DB.exists():
-            conn = sqlite3.connect(str(_GLOBAL_PSD_DB), timeout=30)
-            conn.row_factory = sqlite3.Row
-            try:
-                # 查询最新年份各国产量
-                rows = conn.execute(
-                    """SELECT country_code, market_year, value
-                       FROM psd_raw
-                       WHERE commodity_code = ? AND attribute_label = ?
-                       AND market_year = (SELECT MAX(market_year) FROM psd_raw WHERE commodity_code = ?)
-                       ORDER BY value DESC""",
-                    (_BEEF_COMMODITY_CODE, _PSD_PRODUCTION, _BEEF_COMMODITY_CODE),
-                ).fetchall()
+        psd_prod = query_country_production()  # psd_code → 百万吨
 
-                # 建立 psd_code → production 映射
-                psd_prod: dict[str, float] = {}
-                for r in rows:
-                    code = r["country_code"]
-                    val = r["value"]
-                    if val:
-                        psd_prod[code] = val / 1000  # 千吨 → 百万吨
-
-                # 将 psd_prod 映射到 country_id
-                for country_id, info in _COUNTRY_INFO.items():
-                    psd_code = info.get("psd", "")
-                    country_production[country_id] = psd_prod.get(psd_code)
-            finally:
-                conn.close()
+        # 将 psd_prod 映射到 country_id
+        for country_id, info in _COUNTRY_INFO.items():
+            psd_code = info.get("psd", "")
+            country_production[country_id] = psd_prod.get(psd_code)
     except Exception:
         logger.warning("Console summary: 地图产量数据查询失败，使用近似值", exc_info=True)
 

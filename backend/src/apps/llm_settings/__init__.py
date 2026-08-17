@@ -1,11 +1,10 @@
-"""大模型 Provider 配置管理（DDD 四层架构）
+"""大模型 Provider 配置管理。
 
-layers:
-  api/            — FastAPI 路由 + Pydantic schema
-  application/    — 命令/查询处理器（业务用例编排）
-  domain/         — 领域实体 + 仓储接口
-  infrastructure/ — SQLAlchemy 仓储实现
+api 直连 domain/infrastructure（无 application 命令/查询层），
+故声明 api-only 架构模式（跳 CQRS、application 层可选）。
 """
+
+__architecture_pattern__ = "api-only"
 
 # router 已拆分为子模块，通过 controllers.py 聚合 export 发现
 from .api.controllers import provider_router as router  # 向后兼容：provider_router 作为主路由

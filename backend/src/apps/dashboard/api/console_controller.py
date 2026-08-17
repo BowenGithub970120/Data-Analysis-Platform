@@ -13,6 +13,7 @@ from backend.core.responses import success
 from backend.src.apps import ROUTER_PREFIX
 
 from ..application.console_query_handler import get_console_summary
+from .schemas import ConsoleSummary
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +33,8 @@ async def console_summary():
     - map_data: 15 个主要产牛国气泡数据
     """
     try:
-        data = await get_console_summary()
-        return success(data=data, message="获取大屏摘要数据成功")
+        summary = ConsoleSummary.model_validate(await get_console_summary())
+        return success(data=summary.model_dump(), message="获取大屏摘要数据成功")
     except Exception as e:
         logger.error("Console summary API failed", exc_info=True)
         return success(data={"kpi": {}, "map_data": []}, message=f"获取大屏数据失败: {e}")

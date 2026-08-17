@@ -19,8 +19,10 @@ BACKEND_SRC = PROJECT_ROOT / "backend" / "src" / "apps"
 REQUIRED_LAYERS = ["domain", "application", "infrastructure", "api"]
 
 # 标准模式各层必需的文件
+# 注：domain 不强制 value_objects.py —— 值对象常合并写在 entities.py（小模块常见）；
+# repositories.py 允许 interfaces.py 别名（见 _LAYER_FILE_ALIASES）。
 LAYER_REQUIRED_FILES_STANDARD = {
-    "domain": ["entities.py", "value_objects.py", "repositories.py"],
+    "domain": ["entities.py", "repositories.py"],
     "application": ["commands.py", "queries.py", "command_handlers.py", "query_handlers.py"],
     "infrastructure": ["repositories.py"],
     "api": ["controllers.py", "schemas.py"],
@@ -43,12 +45,25 @@ LAYER_REQUIRED_FILES_BFF = {
     "api": ["controllers.py"],
 }
 
+# api-only 模式各层必需的文件（API 直连领域/基础设施，无 application 层）
+LAYER_REQUIRED_FILES_API_ONLY = {
+    "domain": ["entities.py"],
+    "infrastructure": ["repositories.py"],
+    "api": ["controllers.py"],
+}
+
 # 架构模式 → 所需文件映射
 PATTERN_TO_REQUIRED_FILES = {
     "standard": LAYER_REQUIRED_FILES_STANDARD,
     "service-only": LAYER_REQUIRED_FILES_SERVICE_ONLY,
     "engine": LAYER_REQUIRED_FILES_ENGINE,
     "bff": LAYER_REQUIRED_FILES_BFF,
+    "api-only": LAYER_REQUIRED_FILES_API_ONLY,
+}
+
+# 层文件别名（命名差异：如接口定义文件等价于仓库接口）
+_LAYER_FILE_ALIASES: dict[str, list[str]] = {
+    "repositories.py": ["interfaces.py"],
 }
 
 # CQRS模式检查（仅 standard 模式）
@@ -118,6 +133,9 @@ class ArchitectureChecker:
         # bff 模式：聚合只读层，仅要求 application/ 和 api/
         if self.pattern == "bff":
             layers = ["application", "api"]
+        # api-only 模式：API 直连领域/基础设施，仅要求 domain/infrastructure/api（跳过 application）
+        elif self.pattern == "api-only":
+            layers = ["domain", "infrastructure", "api"]
         else:
             layers = REQUIRED_LAYERS
 
@@ -144,14 +162,20 @@ class ArchitectureChecker:
 
             for req_file in required_files:
                 file_path = layer_path / req_file
-                if not file_path.exists():
-                    self.warnings.append(f"[WARN]  {layer}/{req_file} 不存在")
-                else:
+                if file_path.exists():
                     print(f"  [OK] {layer}/{req_file}")
+                    continue
+                # 检查别名（命名差异，如 interfaces.py 等价于 repositories.py）
+                aliases = _LAYER_FILE_ALIASES.get(req_file, [])
+                matched_alias = next((a for a in aliases if (layer_path / a).exists()), None)
+                if matched_alias:
+                    print(f"  [OK] {layer}/{req_file} (别名 {matched_alias})")
+                    continue
+                self.warnings.append(f"[WARN]  {layer}/{req_file} 不存在")
 
     def _check_cqrs_pattern(self):
-        """检查CQRS模式实现（standard 模式检查，service-only/engine/bff 跳过）"""
-        if self.pattern in ("service-only", "engine", "bff"):
+        """检查CQRS模式实现（standard 模式检查，service-only/engine/bff/api-only 跳过）"""
+        if self.pattern in ("service-only", "engine", "bff", "api-only"):
             print(f"\n[3/5] 检查CQRS模式... ({self.pattern} 模式，跳过)")
             return
 
@@ -264,6 +288,15 @@ class ArchitectureChecker:
                     if test_file.is_file():
                         print(f"  [OK] 找到测试文件: apps/{self.module_name}/{test_file.name}")
                         found_tests = True
+
+        # 模块内 tests/ 目录（backend/src/apps/{module}/tests/）
+        module_tests_dir = BACKEND_SRC / self.module_name / "tests"
+        if module_tests_dir.exists():
+            for test_file in sorted(module_tests_dir.rglob("test_*.py")):
+                if test_file.is_file():
+                    rel = test_file.relative_to(module_tests_dir)
+                    print(f"  [OK] 找到测试文件: {self.module_name}/tests/{rel}")
+                    found_tests = True
 
         if not found_tests:
             self.warnings.append(f"[WARN]  未找到 {self.module_name} 模块的测试文件")

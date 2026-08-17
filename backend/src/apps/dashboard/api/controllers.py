@@ -8,6 +8,7 @@ from backend.core.responses import success
 from backend.src.apps import ROUTER_PREFIX
 
 from ..application.query_handlers import get_dashboard_overview
+from .schemas import DashboardOverview
 
 router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/quant/dashboard",
@@ -20,5 +21,5 @@ router = APIRouter(
 async def overview(request: Request):
     """聚合策略/模拟交易/回测/通知的关键指标"""
     uid = _user_id(request)
-    data = await get_dashboard_overview(uid)
-    return success(data=data, message="获取仪表盘概览成功")
+    overview_data = DashboardOverview.model_validate(await get_dashboard_overview(uid))
+    return success(data=overview_data.model_dump(), message="获取仪表盘概览成功")

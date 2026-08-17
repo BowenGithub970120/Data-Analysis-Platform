@@ -6,3 +6,8 @@
 """
 
 __architecture_pattern__ = "engine"
+
+# 路由位置说明（ADR-002 legacy 冻结）：workflow 的 HTTP 路由保留在
+# backend/routers/quant/workflow_router.py 与 node_registry_router.py，
+# 未收编到 apps/workflow/api/。legacy 路由已冻结（仅允许 Bug 修复），
+# 此处正式接受该位置，暂不迁移。
