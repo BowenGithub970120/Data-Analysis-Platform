@@ -19,7 +19,9 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-ARTIFACT_DIR = Path(__file__).resolve().parents[3] / "database" / "data" / "market_sktime_models"
+# 与 forecast.py 保持一致：模型产物目录位于 market_data 模块内
+# （parents[2] = market_data/，而非 apps/；parents[3] 会错误地指向 apps/database/）
+ARTIFACT_DIR = Path(__file__).resolve().parents[2] / "database" / "data" / "market_sktime_models"
 ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
 
