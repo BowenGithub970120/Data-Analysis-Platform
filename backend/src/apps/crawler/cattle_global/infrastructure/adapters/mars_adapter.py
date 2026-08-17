@@ -38,12 +38,12 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
     should_skip_api_call,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -276,8 +276,14 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
 
     # full_refresh: 清空所有 MARS 表，强制重新写入
     if full_refresh:
-        _MARS_TABLES = ("mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter",
-                        "mars_feedlot_cost", "mars_direct_slaughter", "mars_daily_summary")
+        _MARS_TABLES = (
+            "mars_boxed_beef",
+            "mars_feeder_cattle",
+            "mars_weekly_slaughter",
+            "mars_feedlot_cost",
+            "mars_direct_slaughter",
+            "mars_daily_summary",
+        )
         for tbl in _MARS_TABLES:
             conn.execute(f"DELETE FROM {tbl}")  # nosec: tbl from hardcoded whitelist
         conn.commit()
@@ -369,8 +375,7 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
 
         if still_empty:
             logger.info(
-                "MARS: %d tables still empty after ERS fallback: %s. "
-                "Trying free LMR data conversion.",
+                "MARS: %d tables still empty after ERS fallback: %s. Trying free LMR data conversion.",
                 len(still_empty),
                 ", ".join(still_empty),
             )
@@ -915,10 +920,20 @@ def _insert_direct_slaughter(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            category, price_type, price, head_count, avg_weight,
-            change_prev_week, change_prev_year,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            category,
+            price_type,
+            price,
+            head_count,
+            avg_weight,
+            change_prev_week,
+            change_prev_year,
         ),
     )
 
@@ -956,14 +971,35 @@ def _insert_daily_summary(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            category, state, head_count, avg_price, avg_weight,
+            report_date,
+            slug_id,
+            slug_name,
+            report_title,
+            published_at,
+            report_begin_date,
+            report_end_date,
+            category,
+            state,
+            head_count,
+            avg_price,
+            avg_weight,
         ),
     )
 
 
 # ━━━ 辅助函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _normalize_date(value: str) -> str:
+    """标准化 MARS report_date 为 YYYY-MM-DD。
+
+    MARS API 的 report_date 通常为 ISO 格式（YYYY-MM-DD 或带时间/时区），
+    截取前 10 个字符得到可比较的日期字符串；无法解析则返回空串。
+    """
+    value = (value or "").strip()
+    if not value:
+        return ""
+    return value[:10]
 
 
 def _safe_str(val: Any) -> str:
@@ -1100,9 +1136,7 @@ def _migrate_sj_ls712_schema(conn: sqlite3.Connection) -> None:
     Args:
         conn: SQLite 连接
     """
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='usda_weekly_meat_production'"
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='usda_weekly_meat_production'")
     if not cur.fetchone():
         return  # 表不存在，由 DDL 创建
 
@@ -1110,19 +1144,13 @@ def _migrate_sj_ls712_schema(conn: sqlite3.Connection) -> None:
     cols = [r[1] for r in cur.fetchall()]
 
     if "cattle_slaughter_head" not in cols:
-        conn.execute(
-            "ALTER TABLE usda_weekly_meat_production ADD COLUMN cattle_slaughter_head INTEGER DEFAULT 0"
-        )
+        conn.execute("ALTER TABLE usda_weekly_meat_production ADD COLUMN cattle_slaughter_head INTEGER DEFAULT 0")
         logger.info("SJ_LS712: added cattle_slaughter_head column")
 
     # 创建唯一索引（INSERT OR REPLACE 依赖此索引实现 UPSERT）
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_weekly_week_ending'"
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_weekly_week_ending'")
     if not cur.fetchone():
-        conn.execute(
-            "CREATE UNIQUE INDEX idx_weekly_week_ending ON usda_weekly_meat_production(week_ending)"
-        )
+        conn.execute("CREATE UNIQUE INDEX idx_weekly_week_ending ON usda_weekly_meat_production(week_ending)")
         logger.info("SJ_LS712: created unique index on week_ending")
 
     conn.commit()
@@ -1153,6 +1181,8 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
 
     # 读取代理配置（中国大陆需代理访问 USDA）
     proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
+    # MARS v1.2 API Key（可选；不设置则历史周度产量数据按周累积）
+    api_key: str | None = _os.environ.get("MARS_API_KEY")
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
@@ -1178,15 +1208,11 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
     # 解析所有产量数据行（当周、上周、去年同期）
     # 格式: "  25-Jul-26       467.3          1.1        486.9         1.9     957.2"
     # YTD 行年份为 4 位（2026 YTD），不会匹配 \d{2} 模式
-    prod_pattern = re.compile(
-        r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)"
-    )
+    prod_pattern = re.compile(r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)")
 
     # 解析所有屠宰头数行
     # 格式: "  25-Jul-26     528,000        5,000    2,268,000      32,000"
-    slaughter_pattern = re.compile(
-        r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)"
-    )
+    slaughter_pattern = re.compile(r"(\d{1,2}-[A-Za-z]{3}-\d{2})\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)")
 
     # 收集产量数据（报告中的第一行数据 = 当周 = 最新）
     prod_map: dict[str, dict[str, float]] = {}
@@ -1279,6 +1305,8 @@ async def _fetch_sj_ls712_history(conn: sqlite3.Connection, api_key: str) -> dic
     此函数尝试使用 MARS API 获取更多历史数据. 若 API 不支持此 slug,
     静默降级（数据将随每周运行逐步累积）.
     """
+    from datetime import datetime
+
     proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
     headers: dict[str, str] = {
@@ -1398,6 +1426,8 @@ async def _fetch_sj_ls712_history(conn: sqlite3.Connection, api_key: str) -> dic
 
     logger.info(
         "SJ_LS712 history: inserted=%d, skipped=%d, errors=%d",
-        inserted, skipped, errors,
+        inserted,
+        skipped,
+        errors,
     )
     return {"inserted": inserted, "skipped": skipped, "errors": errors}

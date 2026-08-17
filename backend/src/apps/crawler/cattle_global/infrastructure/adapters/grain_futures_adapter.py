@@ -19,11 +19,11 @@ from __future__ import annotations
 
 import logging
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +146,9 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
                     logger.debug("Grain futures %s insert %s: %s", symbol, date_str, exc)
 
             conn.execute(
-                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                "INSERT OR REPLACE INTO fetch_state "
+                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                "VALUES (?, ?, ?, 1, ?, datetime('now'), NULL)",
                 (SOURCE, symbol, "latest", count),
             )
             conn.commit()

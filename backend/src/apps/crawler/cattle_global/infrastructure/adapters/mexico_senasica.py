@@ -27,8 +27,8 @@ import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
-    should_skip_api_call,
     record_fetch_meta,
+    should_skip_api_call,
 )
 
 logger = logging.getLogger(__name__)
@@ -68,11 +68,31 @@ _COMTRADE_BASE: str = "https://comtradeapi.un.org/public/v1/preview"
 
 # ISO2 → UN M49 数字代码映射
 _ISO2_TO_M49: dict[str, int] = {
-    "USA": 842, "JPN": 392, "KOR": 410, "CHN": 156, "CAN": 124,
-    "MEX": 484, "BRA": 76, "ARG": 32, "AUS": 36, "NZL": 554,
-    "PRY": 600, "IND": 356, "ZAF": 710, "RUS": 643, "CHL": 152,
-    "ISR": 376, "VNM": 704, "MYS": 458, "EGY": 818, "IDN": 360,
-    "SAU": 682, "ARE": 784, "KWT": 414, "QAT": 634, "EUU": 918,
+    "USA": 842,
+    "JPN": 392,
+    "KOR": 410,
+    "CHN": 156,
+    "CAN": 124,
+    "MEX": 484,
+    "BRA": 76,
+    "ARG": 32,
+    "AUS": 36,
+    "NZL": 554,
+    "PRY": 600,
+    "IND": 356,
+    "ZAF": 710,
+    "RUS": 643,
+    "CHL": 152,
+    "ISR": 376,
+    "VNM": 704,
+    "MYS": 458,
+    "EGY": 818,
+    "IDN": 360,
+    "SAU": 682,
+    "ARE": 784,
+    "KWT": 414,
+    "QAT": 634,
+    "EUU": 918,
 }
 
 # 墨西哥主要牛肉出口目的地
@@ -151,7 +171,7 @@ async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[
                 _exports_last_date = get_last_date(conn, "mexico_exports", "date")
                 if _exports_last_date:
                     _exports_last_year = int(_exports_last_date[:4])
-                    if _exports_last_year >= 2024:
+                    if _exports_last_year >= int(__import__("datetime").datetime.now().year):
                         logger.info(
                             "Mexico Comtrade: exports data already up to %d, skipping",
                             _exports_last_year,
@@ -193,7 +213,9 @@ async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[
 
     logger.info(
         "Mexico fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -233,6 +255,7 @@ async def _fetch_comtrade(
     async with session.get(url, params=params, proxy=proxy_url) as resp:
         if resp.status == 429:
             import asyncio
+
             await asyncio.sleep(3)
             return 0, 0, 1
         if resp.status != 200:

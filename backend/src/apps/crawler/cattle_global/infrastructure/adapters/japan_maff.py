@@ -22,8 +22,8 @@ import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
-    should_skip_api_call,
     record_fetch_meta,
+    should_skip_api_call,
 )
 
 logger = logging.getLogger(__name__)
@@ -60,11 +60,31 @@ _JAPAN_SUPPLIERS: list[str] = ["AUS", "USA", "NZL", "CAN", "MEX"]
 
 # ISO2 → UN M49
 _ISO2_TO_M49: dict[str, int] = {
-    "USA": 842, "JPN": 392, "KOR": 410, "CHN": 156, "CAN": 124,
-    "MEX": 484, "BRA": 76, "ARG": 32, "AUS": 36, "NZL": 554,
-    "PRY": 600, "IND": 356, "ZAF": 710, "RUS": 643, "CHL": 152,
-    "ISR": 376, "VNM": 704, "MYS": 458, "EGY": 818, "IDN": 360,
-    "SAU": 682, "ARE": 784, "KWT": 414, "QAT": 634, "EUU": 918,
+    "USA": 842,
+    "JPN": 392,
+    "KOR": 410,
+    "CHN": 156,
+    "CAN": 124,
+    "MEX": 484,
+    "BRA": 76,
+    "ARG": 32,
+    "AUS": 36,
+    "NZL": 554,
+    "PRY": 600,
+    "IND": 356,
+    "ZAF": 710,
+    "RUS": 643,
+    "CHL": 152,
+    "ISR": 376,
+    "VNM": 704,
+    "MYS": 458,
+    "EGY": 818,
+    "IDN": 360,
+    "SAU": 682,
+    "ARE": 784,
+    "KWT": 414,
+    "QAT": 634,
+    "EUU": 918,
 }
 
 
@@ -119,7 +139,7 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
                 _imports_last_date = get_last_date(conn, "japan_imports", "date")
                 if _imports_last_date:
                     _imports_last_year = int(_imports_last_date[:4])
-                    if _imports_last_year >= 2024:
+                    if _imports_last_year >= int(__import__("datetime").datetime.now().year):
                         logger.info(
                             "Japan Comtrade: imports data already up to %d, skipping",
                             _imports_last_year,
@@ -133,10 +153,18 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
                     for hs_code, hs_desc in [("0201", "Beef Fresh/Chilled"), ("0202", "Beef Frozen")]:
                         try:
                             ins, skp, err = await _fetch_comtrade_import(
-                                session, "JPN", supplier, hs_code, hs_desc,
-                                conn, "japan_imports", proxy_url,
+                                session,
+                                "JPN",
+                                supplier,
+                                hs_code,
+                                hs_desc,
+                                conn,
+                                "japan_imports",
+                                proxy_url,
                             )
-                            total_inserted += ins; total_skipped += skp; total_errors += err
+                            total_inserted += ins
+                            total_skipped += skp
+                            total_errors += err
                         except Exception as exc:
                             logger.debug("Japan Comtrade %s→JPN: %s", supplier, exc)
                             total_errors += 1
@@ -151,15 +179,19 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
     finally:
         conn.close()
 
-    logger.info("Japan fetch complete: inserted=%d, skipped=%d, errors=%d",
-                total_inserted, total_skipped, total_errors)
+    logger.info("Japan fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
 async def _fetch_comtrade_import(
     session: aiohttp.ClientSession,
-    reporter: str, partner: str, hs_code: str, hs_desc: str,
-    conn: sqlite3.Connection, table: str, proxy_url: str | None = None,
+    reporter: str,
+    partner: str,
+    hs_code: str,
+    hs_desc: str,
+    conn: sqlite3.Connection,
+    table: str,
+    proxy_url: str | None = None,
 ) -> tuple[int, int, int]:
     """获取日本进口数据 (flowCode=M for Import)."""
     reporter_m49 = _ISO2_TO_M49.get(reporter)
@@ -179,6 +211,7 @@ async def _fetch_comtrade_import(
     async with session.get(url, params=params, proxy=proxy_url) as resp:
         if resp.status == 429:
             import asyncio
+
             await asyncio.sleep(3)
             return 0, 0, 1
         if resp.status != 200:
@@ -189,7 +222,8 @@ async def _fetch_comtrade_import(
     inserted, skipped, errors = 0, 0, 0
     for record in data.get("data", []) or []:
         year = record.get("period", "")
-        if not year: continue
+        if not year:
+            continue
         # 日本贸易统计: value 通常是千日元或美元，Comtrade 返回美元
         try:
             conn.execute(
@@ -197,8 +231,7 @@ async def _fetch_comtrade_import(
                 "VALUES (?, ?, ?, ?, ?) "
                 "ON CONFLICT(date, origin, product) DO UPDATE SET "
                 "value_jpy=excluded.value_jpy, quantity_kg=excluded.quantity_kg",
-                (f"{year}-01-01", partner, hs_desc,
-                 _sfloat(record.get("primaryValue")), _sfloat(record.get("netWgt"))),
+                (f"{year}-01-01", partner, hs_desc, _sfloat(record.get("primaryValue")), _sfloat(record.get("netWgt"))),
             )
             inserted += 1
         except sqlite3.IntegrityError:
@@ -212,5 +245,7 @@ async def _fetch_comtrade_import(
 
 
 def _sfloat(val: Any) -> float | None:
-    try: return float(val) if val is not None else None
-    except (TypeError, ValueError): return None
+    try:
+        return float(val) if val is not None else None
+    except (TypeError, ValueError):
+        return None

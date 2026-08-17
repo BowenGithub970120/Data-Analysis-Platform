@@ -286,6 +286,14 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 self.source_name,
                 _elapsed,
             )
+            # 子类 _fetch_external 常只设 success=False 而不填 error_message，
+            # 导致 job/UI 只显示无意义的 "External fetch failed"。
+            # 这里补默认错误信息，至少暴露 errors/inserted/skipped 计数。
+            if not external_result.error_message:
+                external_result.error_message = (
+                    f"fetch failed: {external_result.rows_errors} rows error, "
+                    f"{external_result.rows_inserted} inserted, {external_result.rows_skipped} skipped"
+                )
             return external_result
 
         # 阶段 2：遍历表，验证源 DB 并更新 checkpoint
