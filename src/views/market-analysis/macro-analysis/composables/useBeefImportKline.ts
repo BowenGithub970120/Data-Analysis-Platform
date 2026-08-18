@@ -16,28 +16,12 @@ import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
-import { extractDate } from './beef/merged-record'
+import { extractDate, type MergedRecord } from './beef/merged-record'
 
 dayjs.extend(isoWeek)
 
 // ==================== 类型 ====================
-
-export interface MergedRecord {
-  /** 数据来源 */
-  dataSource: string
-  /** 产地 */
-  origin: string
-  /** 部位 */
-  part: string
-  /** 厂号 */
-  factoryCode: string
-  /** 价格 */
-  price: number
-  /** 日期 (YYYY-MM-DD) */
-  date: string
-  /** 更新时间 */
-  updatedAt: string
-}
+// MergedRecord 已收敛到 ./beef/merged-record 统一层（含可选的 updatedAt），本文件不再重复定义。
 
 export interface KlineItem {
   date: string
@@ -302,10 +286,10 @@ export function useBeefImportKline() {
   const lastUpdatedAt = computed(() => {
     if (!allRecords.value.length) return ''
     const latest = allRecords.value.reduce(
-      (a, b) => (b.updatedAt > a.updatedAt ? b : a),
+      (a, b) => ((b.updatedAt ?? '') > (a.updatedAt ?? '') ? b : a),
       allRecords.value[0]
     )
-    return latest.updatedAt
+    return latest.updatedAt ?? ''
   })
 
   // ==================== 初始化 ====================

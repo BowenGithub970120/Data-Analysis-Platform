@@ -300,7 +300,7 @@ export function useUptickAnalysis() {
   const recordsByDataSourceAndSupplyType = computed<MergedRecord[]>(() => {
     const ds = recordsByDataSource.value
     if (!supplyTypes.value.length) return ds
-    return ds.filter((r) => supplyTypes.value.includes(r.supplyType))
+    return ds.filter((r) => supplyTypes.value.includes(r.supplyType ?? ''))
   })
 
   /** 饲养方式下拉：按「数据来源 + 供货类型」过滤 */
@@ -312,7 +312,7 @@ export function useUptickAnalysis() {
   const recordsByDataSourceSupplyTypeFeeding = computed<MergedRecord[]>(() => {
     const base = recordsByDataSourceAndSupplyType.value
     if (!feedingModes.value.length) return base
-    return base.filter((r) => feedingModes.value.includes(r.feedingMode))
+    return base.filter((r) => feedingModes.value.includes(r.feedingMode ?? ''))
   })
 
   /** 产地下拉（单选）：按「数据来源 + 供货类型 + 饲养方式」过滤 */

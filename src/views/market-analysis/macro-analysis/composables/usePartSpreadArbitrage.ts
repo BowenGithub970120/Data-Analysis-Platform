@@ -94,7 +94,7 @@ export function usePartSpreadArbitrage() {
   const recordsByDataSourceAndSupplyType = computed<MergedRecord[]>(() => {
     const ds = recordsByDataSource.value
     if (!supplyTypes.value.length) return ds
-    return ds.filter((r) => supplyTypes.value.includes(r.supplyType))
+    return ds.filter((r) => supplyTypes.value.includes(r.supplyType ?? ''))
   })
 
   /**

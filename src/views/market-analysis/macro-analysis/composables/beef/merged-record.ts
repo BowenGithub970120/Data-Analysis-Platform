@@ -27,14 +27,33 @@ export { normalizePart, extractOptions }
  * - `date` 已归一到 `YYYY-MM-DD`。
  */
 export interface MergedRecord {
+  /** 数据来源 */
   dataSource: string
+  /** 产地 */
   origin: string
-  supplyType: string
-  feedingMode: string
+  /**
+   * 供货类型（如「现货」/「期货」）
+   * —— 可选：K 线 composable 走自己的 transformRecords/mergeRecords，不设置此字段。
+   */
+  supplyType?: string
+  /**
+   * 饲养方式
+   * —— 可选：K 线 composable 不设置此字段。
+   */
+  feedingMode?: string
+  /** 部位 */
   part: string
+  /** 厂号 */
   factoryCode: string
+  /** 价格 */
   price: number
+  /** 日期 (YYYY-MM-DD) */
   date: string
+  /**
+   * 更新时间（用于时间戳去重 / 最近更新展示）
+   * —— 可选：K 线 composable 设置此字段；其余 composable 由 toMergedRecords 产出，不设置。
+   */
+  updatedAt?: string
 }
 
 /**
