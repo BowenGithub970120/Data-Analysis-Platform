@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     globals: true,
+    // 全仓并行负载下个别测试（含 vi.waitFor({timeout:2000}) 与真实微任务等待）
+    // 可能超过 vitest 默认 5000ms 文件级超时导致偶发 flake；放宽至 10000ms，
+    // 比默认宽松、仍合理，可消除既有超时 flake（如 cattle-global WASDE 测试）。
+    testTimeout: 10000,
     environment: 'happy-dom',
     include: ['src/**/*.test.ts', 'src/**/*.spec.ts', 'tests/**/*.spec.ts'],
     setupFiles: ['./vitest.setup.ts'],

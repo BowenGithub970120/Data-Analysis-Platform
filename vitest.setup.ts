@@ -287,3 +287,39 @@ class IntersectionObserverStub {
 }
 
 globalThis.IntersectionObserver = IntersectionObserverStub as unknown as typeof IntersectionObserver
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 全局 stub：indexedDB
+//
+// 根因：src/utils/storage/notification-storage.ts 的 NotificationStorage.init()
+// 在 L29 直接调用全局 `indexedDB.open(...)` 打开 IndexedDB 数据库。测试运行环境
+// （happy-dom 基底）默认未提供该全局对象，导致相关模块被导入/触发时抛出
+// `ReferenceError: indexedDB is not defined`，污染测试输出、干扰结果判读
+// （与上方 IntersectionObserver 桩同源：测试环境缺浏览器全局对象）。
+//
+// 解决方案：提供一个最小的 indexedDB fake，使 init() 返回的 Promise 能正常
+// resolve（避免挂起），同时消除 ReferenceError 告警。该 fake 不模拟真实
+// IndexedDB 行为（相关测试未断言存储结果）：open 返回的 request 在微任务中
+// 直接触发 onsuccess，使 init() 走 success 分支（this.db = request.result）。
+// 测试文件如需自定义 indexedDB 行为，可用 vi.stubGlobal('indexedDB', ...) 覆盖本桩。
+// ─────────────────────────────────────────────────────────────────────────────
+class FakeIDBRequest {
+  result: unknown = null
+  onsuccess: ((e: unknown) => void) | null = null
+  onerror: ((e: unknown) => void) | null = null
+  onupgradeneeded: ((e: unknown) => void) | null = null
+  constructor() {
+    queueMicrotask(() => this.onsuccess?.({ target: this }))
+  }
+}
+
+class FakeIDBFactory {
+  open(): FakeIDBRequest {
+    return new FakeIDBRequest()
+  }
+  deleteDatabase(): FakeIDBRequest {
+    return new FakeIDBRequest()
+  }
+}
+
+globalThis.indexedDB = new FakeIDBFactory() as unknown as IDBFactory
