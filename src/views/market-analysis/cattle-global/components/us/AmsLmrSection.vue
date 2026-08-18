@@ -18,7 +18,7 @@
     </div>
 
     <!-- 空态 -->
-    <div v-else-if="!hasCattlePrices && !hasBoxedBeef" class="section-empty">
+    <div v-else-if="!hasCattlePrices && !hasBoxedBeef && !hasBoxedBeefCuts" class="section-empty">
       <span class="empty-text">暂无 AMS LMR 数据</span>
     </div>
 
@@ -64,6 +64,17 @@
               <el-table-column prop="region" label="地区" width="100" />
             </el-table>
             <div class="tab-summary"> 共 {{ cattlePrices.length }} 条记录 </div>
+            <el-pagination
+              class="ams-pagination"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="cattlePrices.length"
+              :page-size="cattlePageSize"
+              :current-page="cattlePage"
+              :page-sizes="[50, 100, 200, 500]"
+              small
+              @size-change="setCattleSize"
+              @current-change="setCattlePage"
+            />
           </div>
         </el-tab-pane>
 
@@ -81,6 +92,7 @@
               class="ams-table"
             >
               <el-table-column prop="date" label="日期" width="110" sortable />
+              <el-table-column prop="cutout_name" label="切块" min-width="190" />
               <el-table-column prop="quality_grade" label="质量等级" width="100" />
               <el-table-column prop="cut_type" label="切割类型" min-width="140" />
               <el-table-column prop="load_count" label="装运量" width="100" sortable>
@@ -110,6 +122,89 @@
               <el-table-column prop="region" label="地区" width="100" />
             </el-table>
             <div class="tab-summary"> 共 {{ boxedBeef.length }} 条记录 </div>
+            <el-pagination
+              class="ams-pagination"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="boxedBeef.length"
+              :page-size="boxedPageSize"
+              :current-page="boxedPage"
+              :page-sizes="[50, 100, 200, 500]"
+              small
+              @size-change="setBoxedSize"
+              @current-change="setBoxedPage"
+            />
+          </div>
+        </el-tab-pane>
+
+        <!-- 明细切块 Tab -->
+        <el-tab-pane label="明细切块" name="cuts">
+          <div v-if="!hasBoxedBeefCuts" class="tab-empty">
+            <span class="empty-text">暂无明细切块数据</span>
+          </div>
+          <div v-else class="tab-table-wrapper">
+            <div class="tab-filter">
+              <span class="filter-label">明细段</span>
+              <el-select
+                v-model="cutsSectionFilter"
+                placeholder="全部明细段"
+                clearable
+                size="small"
+                style="width: 260px"
+                @change="cutsPage = 1"
+              >
+                <el-option label="全部明细段" value="" />
+                <el-option v-for="s in cutsSections" :key="s" :label="s" :value="s" />
+              </el-select>
+            </div>
+            <el-table
+              :data="paginatedBoxedBeefCuts"
+              stripe
+              size="small"
+              max-height="400"
+              class="ams-table"
+            >
+              <el-table-column prop="date" label="日期" width="110" sortable />
+              <el-table-column prop="section_name" label="明细段" min-width="170" />
+              <el-table-column prop="cut_description" label="切块" min-width="240" />
+              <el-table-column prop="quality_grade" label="质量等级" width="110" />
+              <el-table-column prop="avg_price_cwt" label="均价($/cwt)" width="120" sortable>
+                <template #default="{ row }">
+                  <span class="price-cell">${{ Number(row.avg_price_cwt).toFixed(2) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="price_range_low" label="低价($/cwt)" width="110" sortable>
+                <template #default="{ row }">
+                  ${{ Number(row.price_range_low).toFixed(2) }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="price_range_high" label="高价($/cwt)" width="110" sortable>
+                <template #default="{ row }">
+                  ${{ Number(row.price_range_high).toFixed(2) }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="number_trades" label="笔数" width="90" sortable>
+                <template #default="{ row }">
+                  {{ Number(row.number_trades).toLocaleString() }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="total_pounds" label="总重量(lbs)" width="120" sortable>
+                <template #default="{ row }">
+                  {{ Number(row.total_pounds).toLocaleString() }}
+                </template>
+              </el-table-column>
+            </el-table>
+            <div class="tab-summary"> 共 {{ boxedBeefCuts.length }} 条记录 </div>
+            <el-pagination
+              class="ams-pagination"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="boxedBeefCuts.length"
+              :page-size="cutsPageSize"
+              :current-page="cutsPage"
+              :page-sizes="[50, 100, 200, 500]"
+              small
+              @size-change="setCutsSize"
+              @current-change="setCutsPage"
+            />
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -119,13 +214,18 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import type { AmsLmrCattlePricePoint, AmsLmrBoxedBeefPoint } from '@/types/cattle-global'
+  import type {
+    AmsLmrCattlePricePoint,
+    AmsLmrBoxedBeefPoint,
+    AmsLmrBoxedBeefCutPoint
+  } from '@/types/cattle-global'
 
   defineOptions({ name: 'AmsLmrSection' })
 
   const props = defineProps<{
     cattlePrices?: AmsLmrCattlePricePoint[] | null
     boxedBeef?: AmsLmrBoxedBeefPoint[] | null
+    boxedBeefCuts?: AmsLmrBoxedBeefCutPoint[] | null
     loading?: boolean
     error?: string | null
   }>()
@@ -140,6 +240,10 @@
     return props.boxedBeef && props.boxedBeef.length > 0
   })
 
+  const hasBoxedBeefCuts = computed(() => {
+    return props.boxedBeefCuts && props.boxedBeefCuts.length > 0
+  })
+
   /** 活牛价格数据（按日期降序） */
   const cattlePrices = computed(() => {
     if (!props.cattlePrices) return []
@@ -152,15 +256,69 @@
     return [...props.boxedBeef].sort((a, b) => b.date.localeCompare(a.date))
   })
 
-  /** 前端分页：活牛价格（最多展示 200 条，避免表格卡顿） */
-  const paginatedCattlePrices = computed(() => {
-    return cattlePrices.value.slice(0, 200)
+  /** 前端分页状态（避免大窗口下静默截断，使全部数据可经翻页浏览） */
+  const cattlePage = ref(1)
+  const cattlePageSize = ref(100)
+  const boxedPage = ref(1)
+  const boxedPageSize = ref(100)
+  const cutsPage = ref(1)
+  const cutsPageSize = ref(100)
+  /** 明细段过滤（Tessa P0：此前无 section 过滤 UI，单段仍可能超 1,800 行） */
+  const cutsSectionFilter = ref('')
+  const cutsSections = computed(() => {
+    const set = new Set<string>()
+    for (const r of props.boxedBeefCuts ?? []) {
+      if (r.section_name) set.add(r.section_name)
+    }
+    return Array.from(set).sort()
   })
 
-  /** 前端分页：盒装牛肉（最多展示 200 条） */
-  const paginatedBoxedBeef = computed(() => {
-    return boxedBeef.value.slice(0, 200)
+  /** 前端分页：活牛价格 */
+  const paginatedCattlePrices = computed(() => {
+    const start = (cattlePage.value - 1) * cattlePageSize.value
+    return cattlePrices.value.slice(start, start + cattlePageSize.value)
   })
+
+  /** 前端分页：盒装牛肉 */
+  const paginatedBoxedBeef = computed(() => {
+    const start = (boxedPage.value - 1) * boxedPageSize.value
+    return boxedBeef.value.slice(start, start + boxedPageSize.value)
+  })
+
+  /** 明细切块数据（按段过滤 + 日期降序） */
+  const boxedBeefCuts = computed(() => {
+    if (!props.boxedBeefCuts) return []
+    const filtered = cutsSectionFilter.value
+      ? props.boxedBeefCuts.filter((r) => r.section_name === cutsSectionFilter.value)
+      : props.boxedBeefCuts
+    return [...filtered].sort((a, b) => b.date.localeCompare(a.date))
+  })
+
+  /** 前端分页：明细切块 */
+  const paginatedBoxedBeefCuts = computed(() => {
+    const start = (cutsPage.value - 1) * cutsPageSize.value
+    return boxedBeefCuts.value.slice(start, start + cutsPageSize.value)
+  })
+
+  /** 分页事件处理 */
+  function setCattlePage(p: number) {
+    cattlePage.value = p
+  }
+  function setCattleSize(s: number) {
+    cattlePageSize.value = s
+  }
+  function setBoxedPage(p: number) {
+    boxedPage.value = p
+  }
+  function setBoxedSize(s: number) {
+    boxedPageSize.value = s
+  }
+  function setCutsPage(p: number) {
+    cutsPage.value = p
+  }
+  function setCutsSize(s: number) {
+    cutsPageSize.value = s
+  }
 
   /** 格式化环比/同比变化值 */
   function formatChange(value: number): string {
@@ -264,6 +422,24 @@
     font-size: 12px;
     color: var(--text-secondary, #7987a1);
     text-align: right;
+  }
+
+  .tab-filter {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+
+    .filter-label {
+      font-size: 12px;
+      color: var(--text-secondary, #7987a1);
+      white-space: nowrap;
+    }
+  }
+
+  .ams-pagination {
+    justify-content: flex-end;
+    margin-top: 10px;
   }
 
   .price-cell {

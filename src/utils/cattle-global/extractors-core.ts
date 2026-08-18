@@ -814,9 +814,10 @@ export function extractInventory(
       // → 返回 [] 让 EmptyState 兜底（"存栏数据暂无"）
       return []
     }
-    // ── 6 国：用屠宰表的 head_count 作为存栏近似（月度数据，取年度总和/均值） ──
+    // ── 墨西哥/巴拉圭/韩国/南非：真实存栏来自 FAOSTAT Stocks（<country>_inventory 表）──
+    // ── 日本：优先 e-Stat 真实存栏（见下方 case） ──
     case 'mexico': {
-      const t = tbl(tables, 'mexico_slaughter')
+      const t = tbl(tables, 'mexico_inventory')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String(r.date || '').slice(0, 4)
@@ -833,7 +834,7 @@ export function extractInventory(
       )
     }
     case 'paraguay': {
-      const t = tbl(tables, 'paraguay_slaughter')
+      const t = tbl(tables, 'paraguay_inventory')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String(r.date || '').slice(0, 4)
@@ -887,7 +888,7 @@ export function extractInventory(
       )
     }
     case 'korea': {
-      const t = tbl(tables, 'korea_hanwoo')
+      const t = tbl(tables, 'korea_inventory')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String(r.date || '').slice(0, 4)
@@ -904,7 +905,7 @@ export function extractInventory(
       )
     }
     case 'south_africa': {
-      const t = tbl(tables, 'south_africa_slaughter')
+      const t = tbl(tables, 'south_africa_inventory')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String(r.date || '').slice(0, 4)

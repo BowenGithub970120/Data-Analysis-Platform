@@ -106,6 +106,24 @@ async def fetch_south_africa(source_db_path: str, full_refresh: bool = False) ->
         conn.execute(_SA_EXPORTS_DDL)
         conn.commit()
 
+        # ── FAOSTAT 真实数据覆盖（替代 seed 合成数据）──
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.faostat_adapter import (
+                default_cache_dir,
+                ensure_qcl_zip,
+                needs_faostat_sync,
+                sync_faostat_cattle,
+            )
+
+            if full_refresh or needs_faostat_sync(conn, "south_africa"):
+                _zip = await ensure_qcl_zip(default_cache_dir(), proxy_url)
+                sync_faostat_cattle(
+                    conn, str(db_path), "south_africa", _zip, slaughter_ddl=_SA_SLAUGHTER_DDL
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("South Africa FAOSTAT sync failed: %s", exc)
+            total_errors += 1
+
         # ── 增量检查：24 小时内已获取则整体跳过 ──
         if not full_refresh:
             try:

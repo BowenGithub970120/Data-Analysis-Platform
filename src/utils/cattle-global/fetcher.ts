@@ -360,18 +360,18 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
   },
   mexico: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
+    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
   paraguay: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
+    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
   japan: {
@@ -384,18 +384,18 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
   },
   korea: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
+    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
   south_africa: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    production: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
+    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
+    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
   uk: {

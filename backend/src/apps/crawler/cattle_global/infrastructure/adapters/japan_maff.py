@@ -41,19 +41,6 @@ CREATE TABLE IF NOT EXISTS japan_imports (
 )
 """
 
-_JAPAN_PRODUCTION_DDL: str = """
-CREATE TABLE IF NOT EXISTS japan_production (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    date TEXT NOT NULL,
-    category TEXT NOT NULL DEFAULT 'Wagyu',
-    head_count INTEGER DEFAULT 0,
-    carcass_weight_kg REAL,
-    price_jpy_per_kg REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(date, category)
-)
-"""
-
 _COMTRADE_BASE: str = "https://comtradeapi.un.org/public/v1/preview"
 # 日本主要牛肉进口来源
 _JAPAN_SUPPLIERS: list[str] = ["AUS", "USA", "NZL", "CAN", "MEX"]
@@ -105,7 +92,6 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
 
     try:
         conn.execute(_JAPAN_IMPORTS_DDL)
-        conn.execute(_JAPAN_PRODUCTION_DDL)
         conn.commit()
 
         # ── 增量检查：12 小时内已获取则整体跳过 ──

@@ -672,6 +672,8 @@ export interface AmsLmrCattlePricePoint {
 /** AMS LMR 盒装牛肉价格数据点 */
 export interface AmsLmrBoxedBeefPoint {
   date: string
+  /** 切块名称（如 Choice 600-900 · Primal Rib） */
+  cutout_name: string
   /** 质量等级 */
   quality_grade: string
   /** 切割类型 */
@@ -686,6 +688,27 @@ export interface AmsLmrBoxedBeefPoint {
   change_prev_year: number
   /** 地区 */
   region: string
+}
+
+/** AMS LMR 盒装牛肉明细切块数据点（Choice/Select Cuts、Ground Beef、Trimmings 等） */
+export interface AmsLmrBoxedBeefCutPoint {
+  date: string
+  /** 明细段名：Choice Cuts / Select Cuts / Choice and Select Cuts / Ground Beef / Blended Ground Beef / Beef Trimmings */
+  section_name: string
+  /** 具体切块描述（item_description / trim_description） */
+  cut_description: string
+  /** 质量等级：Choice / Select / Choice/Select */
+  quality_grade: string
+  /** 均价($/cwt)，后端 weighted_average */
+  avg_price_cwt: number
+  /** 价格区间下界($/cwt) */
+  price_range_low: number
+  /** 价格区间上界($/cwt) */
+  price_range_high: number
+  /** 成交笔数 */
+  number_trades: number
+  /** 总重量(lbs) */
+  total_pounds: number
 }
 
 /** MARS Boxed Beef 分割肉价格数据点 */
@@ -861,6 +884,8 @@ export interface USAExtendedData {
   amsLmrCattlePrices?: AmsLmrCattlePricePoint[] | null
   /** AMS LMR 盒装牛肉价格 */
   amsLmrBoxedBeef?: AmsLmrBoxedBeefPoint[] | null
+  /** AMS LMR 盒装牛肉明细切块（Choice/Select Cuts、Ground Beef、Trimmings 等） */
+  amsLmrBoxedBeefCuts?: AmsLmrBoxedBeefCutPoint[] | null
 }
 
 /** COMTRADE 贸易流向数据点（桑基图用） */

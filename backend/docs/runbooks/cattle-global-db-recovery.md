@@ -504,7 +504,6 @@ CEPEA/CME 活牛价格 DB，数据通过 Excel 上传或手动触发获取。
 | `cattle_europe.db` | `data/cattle_global/` |
 | `cattle_fao.db` | `data/cattle_global/` |
 | `cattle_global.db` | `data/cattle_global/` |
-| `cattle_india.db` | `data/cattle_global/` |
 | `cattle_japan.db` | `data/cattle_global/` |
 | `cattle_korea.db` | `data/cattle_global/` |
 | `cattle_mexico.db` | `data/cattle_global/` |

@@ -23,6 +23,7 @@ import type {
   NassCattleInventoryPoint,
   AmsLmrCattlePricePoint,
   AmsLmrBoxedBeefPoint,
+  AmsLmrBoxedBeefCutPoint,
   DroughtMonitorPoint
 } from '@/types/cattle-global'
 import {
@@ -34,6 +35,7 @@ import {
   getNassCattleInventory,
   getAmsLmrCattlePrices,
   getAmsLmrBoxedBeef,
+  getAmsLmrBoxedBeefCuts,
   getDroughtMonitor
 } from '@/api/market/cattle-global'
 import {
@@ -187,11 +189,25 @@ export async function aggregateUSAData(
     start_date: dateStart || undefined,
     end_date: dateEnd || undefined
   }
-  const [amsLmrCattleRes, amsLmrBoxedRes, droughtMonitorRes] = await Promise.allSettled([
-    getAmsLmrCattlePrices(amsParams),
-    getAmsLmrBoxedBeef(amsParams),
-    getDroughtMonitor({ start_date: dateStart || undefined, end_date: dateEnd || undefined })
-  ])
+  const [amsLmrCattleRes, amsLmrBoxedRes, amsLmrCutsRes, droughtMonitorRes] =
+    await Promise.allSettled([
+      getAmsLmrCattlePrices(amsParams),
+      getAmsLmrBoxedBeef(amsParams),
+      getAmsLmrBoxedBeefCuts(amsParams),
+      getDroughtMonitor({ start_date: dateStart || undefined, end_date: dateEnd || undefined })
+    ])
+
+  // #2 修复：聚合器此前对 rejected 的 AMS LMR 请求静默置 null，故障不可见。
+  // 这里显式记录，避免「无数据」被误判为「无数据可显示」。
+  if (amsLmrCattleRes.status === 'rejected') {
+    console.warn('[aggregator] AMS LMR cattle-prices 请求失败:', amsLmrCattleRes.reason)
+  }
+  if (amsLmrBoxedRes.status === 'rejected') {
+    console.warn('[aggregator] AMS LMR boxed-beef 请求失败:', amsLmrBoxedRes.reason)
+  }
+  if (amsLmrCutsRes.status === 'rejected') {
+    console.warn('[aggregator] AMS LMR boxed-beef-cuts 请求失败:', amsLmrCutsRes.reason)
+  }
 
   let amsLmrCattlePrices: AmsLmrCattlePricePoint[] | null = null
   if (amsLmrCattleRes.status === 'fulfilled') {
@@ -217,6 +233,7 @@ export async function aggregateUSAData(
     if (raw && raw.length > 0) {
       amsLmrBoxedBeef = raw.map((row) => ({
         date: row.date,
+        cutout_name: row.cutout_name || '',
         quality_grade: row.quality_grade || '',
         cut_type: row.cut_type || '',
         load_count: Number(row.load_count) || 0,
@@ -225,6 +242,24 @@ export async function aggregateUSAData(
         change_prev_year: Number(row.change_prev_year) || 0,
         region: row.region || ''
       })) as AmsLmrBoxedBeefPoint[]
+    }
+  }
+
+  let amsLmrBoxedBeefCuts: AmsLmrBoxedBeefCutPoint[] | null = null
+  if (amsLmrCutsRes.status === 'fulfilled') {
+    const raw = amsLmrCutsRes.value
+    if (raw && raw.length > 0) {
+      amsLmrBoxedBeefCuts = raw.map((row) => ({
+        date: row.date,
+        section_name: row.section_name || '',
+        cut_description: row.cut_description || '',
+        quality_grade: row.quality_grade || '',
+        avg_price_cwt: Number(row.avg_price_cwt) || 0,
+        price_range_low: Number(row.price_range_low) || 0,
+        price_range_high: Number(row.price_range_high) || 0,
+        number_trades: Number(row.number_trades) || 0,
+        total_pounds: Number(row.total_pounds) || 0
+      })) as AmsLmrBoxedBeefCutPoint[]
     }
   }
 
@@ -269,6 +304,7 @@ export async function aggregateUSAData(
     nassCattleInventory,
     amsLmrCattlePrices,
     amsLmrBoxedBeef,
+    amsLmrBoxedBeefCuts,
     droughtMonitor
   }
 }

@@ -45,9 +45,15 @@
 
     <!-- AMS LMR 活牛与盒装牛肉价格 -->
     <AmsLmrSection
-      v-if="data?.usaExtended?.amsLmrCattlePrices || data?.usaExtended?.amsLmrBoxedBeef || loading"
+      v-if="
+        data?.usaExtended?.amsLmrCattlePrices ||
+        data?.usaExtended?.amsLmrBoxedBeef ||
+        data?.usaExtended?.amsLmrBoxedBeefCuts ||
+        loading
+      "
       :cattle-prices="data?.usaExtended?.amsLmrCattlePrices"
       :boxed-beef="data?.usaExtended?.amsLmrBoxedBeef"
+      :boxed-beef-cuts="data?.usaExtended?.amsLmrBoxedBeefCuts"
       :loading="loading"
       :error="error"
     />
@@ -118,7 +124,7 @@
     if (ext?.cftcCot !== undefined) count++
     if (ext?.ersLivestockOutlook?.length) count++
     count++ // S6 期货市场（始终展示）
-    if (ext?.amsLmrCattlePrices || ext?.amsLmrBoxedBeef) count++ // AMS LMR
+    if (ext?.amsLmrCattlePrices || ext?.amsLmrBoxedBeef || ext?.amsLmrBoxedBeefCuts) count++ // AMS LMR
     count++ // Direct Slaughter（自取数据，始终展示）
     count++ // Daily Summary（自取数据，始终展示）
     return count

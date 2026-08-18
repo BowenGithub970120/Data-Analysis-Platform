@@ -19,7 +19,7 @@ RSS_SOURCES / HTML_SOURCES 字段说明：
                       触发条件：未达到 max_items 时继续翻页；
                       不设则只抓第一页
 
-当前信息源清单（16 RSS Feed + 13 HTML 列表页 = 29 个源）：
+当前信息源清单（23 RSS Feed + 31 HTML 列表页 = 54 个源；2026-08-17 新增 7 RSS + 18 HTML）：
   ┌──────────────────────────────────────────────────────────────────────────────────┐
   │ [RSS]  Beef Central（澳）       https://www.beefcentral.com/feed/               │
   │ [RSS]  The Cattle Site（英）    https://www.thecattlesite.com/all.rss           │
@@ -50,6 +50,32 @@ RSS_SOURCES / HTML_SOURCES 字段说明：
   │ [HTML] Noticias Agricolas（巴西） https://www.noticiasagricolas.com.br/          │ ← 新增
   │ [HTML] Jornal de Brasilia（巴西） https://jornaldebrasilia.com.br/               │ ← 新增
   │ [HTML] Nebraska Public Media（美） https://nebraskapublicmedia.org/en/news/news-articles/ │ ← 新增
+  │ ── 2026-08-17 新增 ────────────────────────────────────────────────────────────── │
+  │ [RSS]  Farmnews（巴西）        https://www.farmnews.com.br/feed/                 │
+  │ [RSS]  ABIEC（巴西）           https://www.abiec.com.br/feed/                    │
+  │ [RSS]  Alberta Beef（加）      https://www.albertabeef.org/feed/                 │
+  │ [RSS]  AG Daily（美）          https://www.agdaily.com/feed/                     │
+  │ [RSS]  Western Producer（加）  https://www.producer.com/feed/                    │
+  │ [RSS]  Ars Technica（美）      https://feeds.arstechnica.com/arstechnica/index   │
+  │ [RSS]  24 Hours Worlds         https://24hoursworlds.com/feed/                   │
+  │ [HTML] The Beef Site           https://www.thebeefsite.com/markets               │
+  │ [HTML] CEPEA/Esalq（巴西）     https://www.cepea.esalq.usp.br/br/noticias        │
+  │ [HTML] B3（巴西）              https://www.b3.com.br/pt_br/noticias/             │
+  │ [HTML] Agrifatto（巴西）       https://www.agrifatto.com.br/noticias/            │
+  │ [HTML] Portal GHF（巴西）      https://www.portalghf.com.br/                     │
+  │ [HTML] Canfax（加拿大）        https://www.canfax.ca/                            │
+  │ [HTML] USDA APHIS（美）        https://www.aphis.usda.gov/aphis/newsroom/news    │
+  │ [HTML] USDA 主站（美）         https://www.usda.gov/media/news                   │
+  │ [HTML] Screwworm（美）         https://www.screwworm.gov/                        │
+  │ [HTML] Reuters 商品（美）      https://www.reuters.com/markets/commodities/      │
+  │ [HTML] Ag Bull（美）           https://www.agbull.com/                           │
+  │ [HTML] Market to Market（美）  https://www.markettomarket.org/episodes/          │
+  │ [HTML] 9News（美）             https://www.9news.com/news                        │
+  │ [HTML] CDC（美）               https://www.cdc.gov/media/releases.html           │
+  │ [HTML] Blasina y Asociados     https://blasinayasociados.com/                    │
+  │ [HTML] Marfrig IR（巴西）      https://ri.marfrig.com.br/                        │
+  │ [HTML] Minerva IR（巴西）      https://ri.minervafoods.com/                      │
+  │ [HTML] Globe and Mail（加）    https://www.theglobeandmail.com/business/         │
   └──────────────────────────────────────────────────────────────────────────────────┘
 
 网络：
@@ -262,8 +288,83 @@ RSS_SOURCES: list[dict] = [
         "max_items": 15,
         "fetch_detail": False,
     },
-    # ── AgWeb Livestock — RSS 403，移至 HTML_SOURCES 用 curl_cffi 爬取
-    # （见 HTML_SOURCES 中的 agweb 条目）
+    # ── Farmnews — 巴西农业资讯门户，牛肉/畜牧覆盖广，RSS 有效（葡语）
+    {
+        "name": "farmnews_br",
+        "source": "Farmnews（巴西）",
+        "category": "市场动态",
+        "rss_url": "https://www.farmnews.com.br/feed/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "fetch_detail": False,
+    },
+    # ── ABIEC — 巴西牛肉出口协会官方资讯，RSS 有效（葡语）
+    {
+        "name": "abiec_br",
+        "source": "ABIEC（巴西牛肉出口协会）",
+        "category": "行业资讯",
+        "rss_url": "https://www.abiec.com.br/feed/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "fetch_detail": False,
+    },
+    # ── Alberta Beef Producers — 加拿大阿尔伯塔肉牛产业协会，RSS 有效（英语）
+    {
+        "name": "alberta_beef",
+        "source": "Alberta Beef Producers（加拿大）",
+        "category": "行业资讯",
+        "rss_url": "https://www.albertabeef.org/feed/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "fetch_detail": False,
+    },
+    # ── AG Daily — 美国农业新闻综合门户，WordPress /feed/（英语）
+    {
+        "name": "agdaily",
+        "source": "AG Daily（美国）",
+        "category": "新闻",
+        "rss_url": "https://www.agdaily.com/feed/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "fetch_detail": False,
+    },
+    # ── The Western Producer — 加拿大西部农业报纸，WordPress /feed/（英语）
+    {
+        "name": "producer",
+        "source": "The Western Producer（加拿大）",
+        "category": "新闻",
+        "rss_url": "https://www.producer.com/feed/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "fetch_detail": False,
+    },
+    # ── Ars Technica — 科技媒体，覆盖替代蛋白/合成生物学等牛肉产业关联议题（英语）
+    {
+        "name": "arstechnica",
+        "source": "Ars Technica（美国·科技）",
+        "category": "新闻",
+        "rss_url": "https://feeds.arstechnica.com/arstechnica/index",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "fetch_detail": False,
+    },
+    # ── 24 Hours Worlds — 国际资讯聚合站，RSS 有效（英语）
+    {
+        "name": "24hoursworlds",
+        "source": "24 Hours Worlds（国际聚合）",
+        "category": "新闻",
+        "rss_url": "https://24hoursworlds.com/feed/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "fetch_detail": False,
+    },
     # ── 以下为无 RSS Feed 的源，通过 HTML_SOURCES 独立处理（见下方配置表）
     # AHDB / Beef+Lamb NZ 已移至 HTML_SOURCES
 ]
@@ -482,6 +583,311 @@ HTML_SOURCES: list[dict] = [
         "date_sel": "em",
         "summary_sel": "",
         "next_page_sel": "nav.pager__container a[href*='?p=']",
+    },
+    # ── The Beef Site Markets — 国际肉牛/牛肉市场资讯站（英语）
+    {
+        "name": "thebeefsite",
+        "source": "The Beef Site（英国）",
+        "category": "市场动态",
+        "list_url": "https://www.thebeefsite.com/markets",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.news-item, li.news, div.article",
+        "title_sel": "h2 a, h3 a, a[href*='/markets/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt, div.summary",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── CEPEA/Esalq — 巴西农业经济研究中心，牛肉价格/市场研究权威（葡语）
+    {
+        "name": "cepea_br",
+        "source": "CEPEA/Esalq（巴西）",
+        "category": "数据报告",
+        "list_url": "https://www.cepea.esalq.usp.br/br/noticias",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/noticia']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── B3 — 巴西证券交易所，牛肉期货/上市肉类企业动态（葡语）
+    {
+        "name": "b3_br",
+        "source": "B3（巴西证券交易所）",
+        "category": "市场动态",
+        "list_url": "https://www.b3.com.br/pt_br/noticias/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, div.item",
+        "title_sel": "h2 a, h3 a, a[href*='/noticias/']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Agrifatto — 巴西肉牛产业咨询机构，市场报告与行情（葡语）
+    {
+        "name": "agrifatto_br",
+        "source": "Agrifatto（巴西）",
+        "category": "市场动态",
+        "list_url": "https://www.agrifatto.com.br/noticias/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, div.post",
+        "title_sel": "h2 a, h3 a, a[href*='/noticias/']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Portal GHF — 巴西农业资讯门户（葡语）
+    {
+        "name": "portalghf_br",
+        "source": "Portal GHF（巴西）",
+        "category": "行业资讯",
+        "list_url": "https://www.portalghf.com.br/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, div.post",
+        "title_sel": "h2 a, h3 a, a[href*='/noticia']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Canfax — 加拿大西部牛价与市场权威数据源（英语）
+    {
+        "name": "canfax",
+        "source": "Canfax（加拿大）",
+        "category": "市场动态",
+        "list_url": "https://www.canfax.ca/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "article, div.news-item, li.news, div.article",
+        "title_sel": "h2 a, h3 a, a[href*='/news']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt, div.summary",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── USDA APHIS — 美国动植物检疫局，螺旋蝇/疫病新闻（英语）
+    {
+        "name": "aphis",
+        "source": "USDA APHIS（美国动植物检疫局）",
+        "category": "数据报告",
+        "list_url": "https://www.aphis.usda.gov/aphis/newsroom/news",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.news-item, li.news, div.view-row",
+        "title_sel": "h2 a, h3 a, a[href*='/newsroom/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt, div.summary",
+        "next_page_sel": "a[rel='next'], li.pager__item--next a, a.next",
+    },
+    # ── USDA 主站新闻 — 美国农业部新闻发布（英语）
+    {
+        "name": "usda_main",
+        "source": "USDA（美国农业部主站）",
+        "category": "数据报告",
+        "list_url": "https://www.usda.gov/media/news",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.news-item, li.news, div.view-row",
+        "title_sel": "h2 a, h3 a, a[href*='/media/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt, div.summary",
+        "next_page_sel": "a[rel='next'], li.pager__item--next a, a.next",
+    },
+    # ── Screwworm Program — 美国螺旋蝇根除计划（肉牛疫病，英语）
+    {
+        "name": "screwworm",
+        "source": "Screwworm Program（美国螺旋蝇计划）",
+        "category": "数据报告",
+        "list_url": "https://www.screwworm.gov/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "article, div.news-item, li.news, div.article",
+        "title_sel": "h2 a, h3 a, a[href*='/news']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt, div.summary",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Reuters Commodities — 路透大宗商品频道（综合，靠关键词过滤，英语）
+    {
+        "name": "reuters_commodities",
+        "source": "Reuters（路透·大宗商品）",
+        "category": "新闻",
+        "list_url": "https://www.reuters.com/markets/commodities/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "article, div.story, div[class*='story'], div[data-testid='story']",
+        "title_sel": "h2 a, h3 a, a[href*='/markets/']",
+        "date_sel": "time[datetime], span[class*='date']",
+        "summary_sel": "p",
+        "next_page_sel": "",
+    },
+    # ── Ag Bull — 美国农产品/活牛市场资讯（英语）
+    {
+        "name": "agbull",
+        "source": "Ag Bull（美国）",
+        "category": "市场动态",
+        "list_url": "https://www.agbull.com/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.post, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/20']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Market to Market — 美国 PBS 农业电视节目，牛肉/畜牧市场专题（英语）
+    {
+        "name": "markettomarket",
+        "source": "Market to Market（美国·PBS）",
+        "category": "行业资讯",
+        "list_url": "https://www.markettomarket.org/episodes/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.episode, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/episodes/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── 9News — 美国科罗拉多地方新闻（肉牛主产区，综合，靠关键词过滤，英语）
+    {
+        "name": "9news",
+        "source": "9News（美国科罗拉多）",
+        "category": "新闻",
+        "list_url": "https://www.9news.com/news",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "article, div.article, div[class*='story'], div.news-item",
+        "title_sel": "h2 a, h3 a, a[href*='/article/']",
+        "date_sel": "time[datetime], span[class*='date']",
+        "summary_sel": "p",
+        "next_page_sel": "",
+    },
+    # ── CDC — 美国疾控中心新闻发布（人畜共患病/食品安全，综合，英语）
+    {
+        "name": "cdc",
+        "source": "CDC（美国疾控中心）",
+        "category": "数据报告",
+        "list_url": "https://www.cdc.gov/media/releases.html",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "li.entry, div.news-item, article, li",
+        "title_sel": "h2 a, h3 a, a[href*='/media/releases/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p",
+        "next_page_sel": "",
+    },
+    # ── Blasina y Asociados — 乌拉圭/阿根廷牛肉产业咨询（西语）
+    {
+        "name": "blasina",
+        "source": "Blasina y Asociados（乌拉圭/阿根廷）",
+        "category": "行业资讯",
+        "list_url": "https://blasinayasociados.com/",
+        "lang": "es",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, div.post",
+        "title_sel": "h2 a, h3 a, a[href*='/noticia']",
+        "date_sel": "time[datetime], span.fecha, span.date",
+        "summary_sel": "p, div.resumen, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Marfrig IR — 巴西肉类巨头 Marfrig 投资者关系公告（葡语）
+    {
+        "name": "marfrig_ri",
+        "source": "Marfrig IR（巴西）",
+        "category": "行业资讯",
+        "list_url": "https://ri.marfrig.com.br/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/noticia'], a[href*='/news']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── Minerva Foods IR — 巴西肉类巨头 Minerva 投资者关系公告（葡语）
+    {
+        "name": "minerva_ri",
+        "source": "Minerva Foods IR（巴西）",
+        "category": "行业资讯",
+        "list_url": "https://ri.minervafoods.com/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.noticia, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/noticia'], a[href*='/news']",
+        "date_sel": "time[datetime], span.data, span.date",
+        "summary_sel": "p, div.resumo, div.excerpt",
+        "next_page_sel": "a[rel='next'], a.next, li.next a",
+    },
+    # ── The Globe and Mail Business — 加拿大商业新闻（综合，靠关键词过滤，英语）
+    {
+        "name": "globeandmail",
+        "source": "The Globe and Mail（加拿大）",
+        "category": "新闻",
+        "list_url": "https://www.theglobeandmail.com/business/",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 15,
+        "use_curl": True,
+        "item_sel": "article, div.c-article-card, div.news-item, li",
+        "title_sel": "h2 a, h3 a, a[href*='/business/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p",
+        "next_page_sel": "",
+    },
+    # ── WATTAgNet — WATT Global Media 旗下畜牧/禽类/饲料行业媒体（美国），全站 Cloudflare 拦截，走代理 + curl_cffi；
+    #    含大量 poultry/feed 内容，加严畜牧词过滤（与综合新闻源同逻辑）
+    {
+        "name": "wattagnet",
+        "source": "WATTAgNet（美国）",
+        "category": "行业资讯",
+        "list_url": "https://www.wattagnet.com/meat",
+        "lang": "en",
+        "use_proxy": True,
+        "max_items": 20,
+        "use_curl": True,
+        "item_sel": "article, div.views-row, div.article-card, div.news-item",
+        "title_sel": "h2 a, h3 a, a[href*='/articles/'], a[href*='/meat/']",
+        "date_sel": "time[datetime], span.date, div.date",
+        "summary_sel": "p, div.field--name-body, div.summary",
+        "next_page_sel": "a[rel='next'], li.pager__item--next a, a.next",
     },
 ]
 
@@ -1053,8 +1459,19 @@ class RssBeefSpider(scrapy.Spider):
         if not RssBeefSpider._is_relevant(text, lang):
             return False
 
-        # Irish Times / Nebraska Public Media 是综合新闻流，额外要求出现核心畜牧词，降低误抓
-        if cfg.get("name") in ("irish_times", "nebraska_public_media"):
+        # 综合新闻流（非畜牧垂直媒体）额外要求出现核心畜牧词，降低误抓
+        # 含：Irish Times / Nebraska Public Media + 本轮新增的综合新闻源
+        if cfg.get("name") in (
+            "irish_times",
+            "nebraska_public_media",
+            "reuters_commodities",
+            "9news",
+            "cdc",
+            "arstechnica",
+            "globeandmail",
+            "wattagnet",
+            "24hoursworlds",
+        ):
             core_terms = ("beef", "cattle", "bovine", "livestock", "feedlot", "feeder", "steer", "heifer")
             if not any(term in text.lower() for term in core_terms):
                 return False

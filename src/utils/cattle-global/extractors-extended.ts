@@ -1314,6 +1314,7 @@ export function extractAmsLmrBoxedBeef(
   if (countryId !== 'usa' || !data || !data.length) return []
   return data.map((row) => ({
     date: normDate(row.date),
+    cutout_name: row.cutout_name || '',
     quality_grade: row.quality_grade || '',
     cut_type: row.cut_type || '',
     load_count: num(row.load_count),

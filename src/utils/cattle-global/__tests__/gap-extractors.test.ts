@@ -1,5 +1,5 @@
 /**
- * GAP1 / GAP2 / GAP3 — cattle-global extractor 运行时回归测试
+ * GAP1 / GAP3 — cattle-global extractor 运行时回归测试
  * ============================================================
  * 直接读取真实 SQLite 数据库（data/cattle_global/*.db）的行数据，
  * 喂给三个新增/改写的 extractor 纯函数，验证其在真实数据下产出
@@ -18,7 +18,6 @@ import path from 'node:path'
 import fs from 'node:fs'
 
 import { extractSecexVolumeByHs } from '../secex-volume-extractor'
-import { extractEstatProduction } from '../japan-estat-extractor'
 import { extractTradeByDimension } from '../extractors-core'
 import { PER_COUNTRY_TRADE_META } from '../trade-dimension-meta'
 
@@ -103,41 +102,6 @@ describe('GAP1 - extractSecexVolumeByHs (real data)', () => {
   it('抽样：至少一条 series 的 value 合计 > 0（真实吨位存在）', () => {
     const sums = [...res.hs6, ...res.hs8].map((s) => sumValues(s.data))
     expect(Math.max(...sums)).toBeGreaterThan(0)
-  })
-})
-
-// ════════════════════════════════════════════════════════════
-// GAP2 — extractEstatProduction（日本生产，回退 japan_production）
-// ════════════════════════════════════════════════════════════
-describe('GAP2 - extractEstatProduction (real data, fallback to japan_production)', () => {
-  let items: ReturnType<typeof extractEstatProduction>
-
-  beforeAll(() => {
-    const rows = readTable('cattle_japan.db', 'japan_production')
-    // 注意：不传入 japan_estat_production，模拟其在当前 DB 中不存在 → 触发回退
-    items = extractEstatProduction({ japan_production: rows })
-
-    report.gap2 = {
-      rowsFed: rows.length,
-      items: items.length,
-      minProduction: items.length ? Math.min(...items.map((i) => i.production)) : 0,
-      minSlaughter: items.length ? Math.min(...items.map((i) => i.slaughter)) : 0,
-      dateFormatOk: items.every((i) => /^\d{4}-\d{2}(-\d{2})?$/.test(i.date)),
-      sample: items.slice(0, 2)
-    }
-  })
-
-  it('返回非空数组（证明回退到 japan_production 生效）', () => {
-    expect(items.length).toBeGreaterThan(0)
-  })
-
-  it('每个 item 的 production > 0(吨) 且 slaughter > 0(头)，date 格式 YYYY-MM(DD)', () => {
-    const dateRe = /^\d{4}-\d{2}(-\d{2})?$/
-    for (const it of items) {
-      expect(it.production).toBeGreaterThan(0)
-      expect(it.slaughter).toBeGreaterThan(0)
-      expect(dateRe.test(it.date)).toBe(true)
-    }
   })
 })
 
