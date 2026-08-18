@@ -22,6 +22,17 @@
         </template>
       </Suspense>
     </div>
+
+    <div class="imported-uptick-section">
+      <Suspense>
+        <UptickAnalysisChart />
+        <template #fallback>
+          <div class="imported-beef-loading">
+            <ElSkeleton :rows="6" animated />
+          </div>
+        </template>
+      </Suspense>
+    </div>
   </div>
 </template>
 
@@ -38,6 +49,7 @@
     () => import('./PartSpreadArbitrageChart.vue')
   )
   const SameFactoryPartChart = defineAsyncComponent(() => import('./SameFactoryPartChart.vue'))
+  const UptickAnalysisChart = defineAsyncComponent(() => import('./UptickAnalysisChart.vue'))
 
   // 该 tab 无加载态，导出始终就绪
   const exportReady = ref(true)
@@ -193,6 +205,10 @@
     }
 
     .imported-same-factory-section {
+      margin-top: 16px;
+    }
+
+    .imported-uptick-section {
       margin-top: 16px;
     }
 

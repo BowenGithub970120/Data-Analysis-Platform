@@ -3,36 +3,11 @@ import dayjs from 'dayjs'
 import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
-import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
+import { type MergedRecord, extractOptions, toMergedRecords } from './beef/merged-record'
 import { applyForwardFill, type ForwardFillInput } from './useForwardFill'
 
 /** 图表标题常量 */
 export const SAME_FACTORY_PART_CHART_TITLE = '同厂号部位图'
-
-export interface MergedRecord {
-  dataSource: string
-  origin: string
-  supplyType: string
-  feedingMode: string
-  part: string
-  factoryCode: string
-  price: number
-  date: string
-}
-
-export interface SameFactoryPartItem {
-  date: string
-  [partName: string]: number | string // price or date
-}
-
-function extractDate(raw: string): string {
-  if (!raw) return ''
-  const d = dayjs(raw)
-  if (d.isValid()) return d.format('YYYY-MM-DD')
-  const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`
-  return ''
-}
 
 export function useSameFactoryPart() {
   const loading = ref(false)
@@ -72,24 +47,9 @@ export function useSameFactoryPart() {
       if (currentSeq !== fetchSeq) return // 请求已过期，忽略结果
 
       const rawData: MarketPriceRecord[] = store.allRecords
-      const records: MergedRecord[] = rawData
-        .filter((r: MarketPriceRecord) => {
-          const cat = String(r.product_category ?? '')
-          return cat === '牛产品' || !cat || cat.includes('牛')
-        })
-        .map((r: MarketPriceRecord) => ({
-          dataSource: String(r.data_source ?? ''),
-          origin: String(r.origin ?? ''),
-          supplyType: String(r.supply_type ?? ''),
-          feedingMode: String(r.feeding_mode ?? '').trim() || '未标注',
-          part: normalizePart(String(r.product_name ?? '')),
-          factoryCode: String(r.factory_code ?? '').trim() || '随机',
-          price: Number(r.price ?? 0),
-          date: extractDate(String(r.date ?? ''))
-        }))
-        .filter((r) => r.date && r.price > 0)
-
+      const records: MergedRecord[] = toMergedRecords(rawData)
       if (currentSeq !== fetchSeq) return // 请求已过期，忽略结果
+
       allRecords.value = records
 
       allDataSources.value = extractOptions(records, 'dataSource')
@@ -230,4 +190,10 @@ export function useSameFactoryPart() {
     chartData,
     fetchAllRecords
   }
+}
+
+/** 同厂号部位图行结构（按部位展开为列） */
+export interface SameFactoryPartItem {
+  date: string
+  [partName: string]: number | string // price or date
 }
