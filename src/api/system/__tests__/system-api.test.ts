@@ -335,7 +335,7 @@ describe('api/system 模块', () => {
 
     it('deleteProvider 调用 DELETE /providers/{id}', async () => {
       await llmSettings.deleteProvider('p1')
-      expect(mockClient.delete).toHaveBeenCalledWith('/providers/p1')
+      expect(mockClient.del).toHaveBeenCalledWith('/providers/p1')
     })
 
     it('testProviderConnection 调用 POST /providers/test', async () => {
@@ -397,7 +397,7 @@ describe('api/system 模块', () => {
 
     it('deletePromptTemplate 调用 DELETE /prompts/{id}', async () => {
       await llmSettings.deletePromptTemplate(1)
-      expect(mockClient.delete).toHaveBeenCalledWith('/prompts/1')
+      expect(mockClient.del).toHaveBeenCalledWith('/prompts/1')
     })
   })
 

@@ -95,6 +95,19 @@ vi.mock('vue-router', () => ({
 }))
 
 // ── Mock API ──────────────────────────────────────────────────────────────────
+vi.mock('@/api/monitor/ip-whitelist', () => ({
+  ipWhitelistApi: {
+    fetchConfig: vi.fn(async () => ({ enabled: false })),
+    fetchList: vi.fn(async () => ({ records: [], total: 0 })),
+    setConfig: vi.fn(async () => ({ enabled: false })),
+    add: vi.fn(async () => ({})),
+    update: vi.fn(async () => ({})),
+    delete: vi.fn(async () => undefined),
+    batchDelete: vi.fn(async () => undefined),
+    check: vi.fn(async () => ({ allowed: true }))
+  }
+}))
+
 vi.mock('@/api/monitor/cache', () => ({
   default: {
     fetchStats: vi.fn(async () => ({
@@ -193,7 +206,10 @@ const elementStubs = {
     template: '<button><slot /></button>',
     props: ['type', 'loading', 'disabled', 'circle', 'class', 'plain', 'size', 'link', 'text']
   },
-  ElInput: { template: '<input />', props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon'] },
+  ElInput: {
+    template: '<input />',
+    props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon']
+  },
   ElSelect: {
     template: '<select><slot /></select>',
     props: ['modelValue', 'placeholder', 'multiple', 'clearable', 'filterable', 'size']
@@ -221,15 +237,24 @@ const elementStubs = {
     template: '<div class="el-dialog" v-if="modelValue"><slot /></div>',
     props: ['modelValue', 'title', 'width', 'destroyOnClose']
   },
-  ElDescriptions: { template: '<div class="el-descriptions"><slot /></div>', props: ['column', 'border'] },
-  ElDescriptionsItem: { template: '<div class="el-desc-item"><slot /></div>', props: ['label', 'span'] },
+  ElDescriptions: {
+    template: '<div class="el-descriptions"><slot /></div>',
+    props: ['column', 'border']
+  },
+  ElDescriptionsItem: {
+    template: '<div class="el-desc-item"><slot /></div>',
+    props: ['label', 'span']
+  },
   ElSwitch: { template: '<input type="checkbox" />', props: ['modelValue', 'loading'] },
   ElRadioGroup: { template: '<div><slot /></div>', props: ['modelValue', 'size'] },
   ElRadioButton: {
     template: '<label><input type="radio" /><slot /></label>',
     props: ['value', 'label']
   },
-  ElCheckbox: { template: '<label><input type="checkbox" /><slot /></label>', props: ['modelValue', 'label'] },
+  ElCheckbox: {
+    template: '<label><input type="checkbox" /><slot /></label>',
+    props: ['modelValue', 'label']
+  },
   // 自定义组件 stubs
   ArtTableHeader: {
     template: '<div class="art-table-header"><slot name="left" /><slot /></div>',

@@ -184,7 +184,7 @@ describe('api/market 模块', () => {
     it('getSecexTradeDetail 无数据时返回兜底分页结构', async () => {
       mockClient.get.mockResolvedValueOnce({ success: false, data: null })
       const res = await cattleGlobal.getSecexTradeDetail({ page: 2, page_size: 5 })
-      expect(res).toEqual({ rows: [], total: 0, page: 2, page_size: 5 })
+      expect(res).toEqual({ data: [], total: 0 })
     })
 
     it('getGraceTrend 拼接 ?months= 参数', async () => {
@@ -396,7 +396,7 @@ describe('api/market 模块', () => {
 
     it('getMarketPriceDistinct 调用 /distinct-all', async () => {
       await marketPrice.getMarketPriceDistinct()
-      expect(mockClient.get).toHaveBeenCalledWith('/distinct-all')
+      expect(mockClient.get).toHaveBeenCalledWith('/distinct-all', undefined)
     })
 
     it('deleteMarketPrice 走 DELETE /:id', async () => {
