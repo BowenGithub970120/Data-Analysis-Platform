@@ -259,3 +259,31 @@ global.fetch = vi.fn().mockImplementation(() =>
     }
   } as Response)
 )
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 全局 stub：IntersectionObserver
+//
+// 根因：ChainNavBar.vue 在挂载时实例化 IntersectionObserver 用于滚动监听，
+// 而测试运行环境（happy-dom 基底）默认未提供该全局对象，导致 ChainNavBar 相关
+// 测试在控制台抛出 `ReferenceError: IntersectionObserver is not defined`。
+// 该错误是非致命的（不计入 failed），但会污染测试输出、干扰结果判读。
+//
+// 解决方案：在全局 setup 中提供一个最小的 IntersectionObserver 桩实现，
+// 暴露 observe/disconnect/unobserve/takeRecords 等必需方法，使其可被安全调用。
+// 测试文件如需自定义交叉观察行为，可用 vi.stubGlobal('IntersectionObserver', ...)
+// 覆盖本桩。
+// ─────────────────────────────────────────────────────────────────────────────
+class IntersectionObserverStub {
+  constructor(_cb: IntersectionObserverCallback) {}
+  readonly root: Element | Document | null = null
+  readonly rootMargin: string = ''
+  readonly thresholds: ReadonlyArray<number> = []
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+  takeRecords(): IntersectionObserverEntry[] {
+    return []
+  }
+}
+
+globalThis.IntersectionObserver = IntersectionObserverStub as unknown as typeof IntersectionObserver
