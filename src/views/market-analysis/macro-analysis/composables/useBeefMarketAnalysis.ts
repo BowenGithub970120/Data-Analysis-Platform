@@ -11,6 +11,7 @@ import { getMacroData, type MacroDataRecord } from '@/api/market/macro-data'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { normalizePartName } from './usePartNameMap'
+import { extractDate } from './beef/merged-record'
 import { getBrazilExportChartData } from '@/api/market/market-insight'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import type { EChartsCoreOption } from 'echarts'
@@ -323,16 +324,6 @@ export function useBeefMarketAnalysis() {
     const mid = Math.floor(sorted.length / 2)
     if (sorted.length % 2 === 0) return (sorted[mid - 1] + sorted[mid]) / 2
     return sorted[mid]
-  }
-
-  /** 从多种日期格式中提取 YYYY-MM-DD */
-  function extractDate(raw: string): string {
-    if (!raw) return ''
-    const d = dayjs(raw)
-    if (d.isValid()) return d.format('YYYY-MM-DD')
-    const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
-    if (m) return `${m[1]}-${m[2]}-${m[3]}`
-    return ''
   }
 
   /**

@@ -1,9 +1,9 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
-import dayjs from 'dayjs'
 import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName, extractOptions } from './usePartNameMap'
+import { extractDate } from './beef/merged-record'
 
 export interface SetPartConfig {
   part: string
@@ -134,15 +134,6 @@ export function useBeefSetArbitrage() {
   const allParts = ref<string[]>([]) // 用于配置弹窗中选择部位
 
   const cpiStore = useMacroAnalysisStore()
-
-  function extractDate(raw: string): string {
-    if (!raw) return ''
-    const d = dayjs(raw)
-    if (d.isValid()) return d.format('YYYY-MM-DD')
-    const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
-    if (m) return `${m[1]}-${m[2]}-${m[3]}`
-    return ''
-  }
 
   async function fetchAllRecords(startDate?: string, endDate?: string) {
     loading.value = true

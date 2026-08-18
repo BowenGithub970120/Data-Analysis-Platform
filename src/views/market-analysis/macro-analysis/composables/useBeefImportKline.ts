@@ -16,6 +16,7 @@ import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
+import { extractDate } from './beef/merged-record'
 
 dayjs.extend(isoWeek)
 
@@ -147,17 +148,6 @@ export function useBeefImportKline() {
   }
 
   // ==================== 数据合并 ====================
-
-  function extractDate(raw: string): string {
-    if (!raw) return ''
-    // 尝试多种格式: YYYY-MM-DD, YYYY/MM/DD, YYYYMMDD, timestamp
-    const d = dayjs(raw)
-    if (d.isValid()) return d.format('YYYY-MM-DD')
-    // 尝试 8 位数字
-    const m = raw.match(/(\d{4})-?(\d{2})-?(\d{2})/)
-    if (m) return `${m[1]}-${m[2]}-${m[3]}`
-    return ''
-  }
 
   function mergeRecords(records: MergedRecord[]): MergedRecord[] {
     // 不做去重 — 同一数据源同一天同一部位会有多个价格（不同厂号），全部保留
