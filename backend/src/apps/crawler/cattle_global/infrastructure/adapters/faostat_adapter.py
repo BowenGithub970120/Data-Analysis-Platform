@@ -205,9 +205,52 @@ def _inventory_ddl(table: str) -> str:
         head_count INTEGER DEFAULT 0,
         source TEXT NOT NULL DEFAULT 'FAOSTAT',
         inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(date)
+        UNIQUE(date, source)
     )
     """
+
+
+def _ensure_source_schema(conn: sqlite3.Connection, table: str, ddl: str | None) -> None:
+    """将 slaughter 表迁移到「含不可变 source 列 + 含 source 的复合 UNIQUE」形态。
+
+    目的：满足「单一数据源隔离」铁律——FAOSTAT 只动自己写入的行，绝不清空/覆盖
+    其他数据源（如未来的 KREI 价格行）写入同一张表的数据。
+
+    幂等：schema 已带 source 列则直接返回；否则用新 DDL 在临时表上重建并回拷现有行
+    （现有行归属 FAOSTAT，source 默认填充 'FAOSTAT'）。
+    """
+    info = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    if any(r[1] == "source" for r in info):
+        return
+
+    if not ddl:
+        # 拿不到新 DDL，退化为仅补列兜底（不重建 UNIQUE）
+        try:
+            conn.execute(
+                f"ALTER TABLE {table} ADD COLUMN source TEXT NOT NULL DEFAULT 'FAOSTAT'"
+            )
+        except sqlite3.OperationalError:
+            pass
+        return
+
+    tmp = f"_mig_{table}"
+    conn.execute(f"DROP TABLE IF EXISTS {tmp}")
+    tmp_ddl = ddl.replace(
+        f"CREATE TABLE IF NOT EXISTS {table}",
+        f"CREATE TABLE IF NOT EXISTS {tmp}",
+    )
+    conn.execute(tmp_ddl)
+    cols = [
+        r[1]
+        for r in conn.execute(f"PRAGMA table_info({tmp})").fetchall()
+        if r[1] not in ("id", "source", "inserted_at")
+    ]
+    col_list = ",".join(cols)
+    conn.execute(f"INSERT INTO {tmp} ({col_list}) SELECT {col_list} FROM {table}")
+    conn.execute(f"DROP TABLE {table}")
+    conn.execute(f"ALTER TABLE {tmp} RENAME TO {table}")
+    # 提交迁移，避免后续 backup_db(conn.backup) 因未提交事务而自死锁
+    conn.commit()
 
 
 def backup_db(conn: sqlite3.Connection, db_path: str) -> str | None:
@@ -252,7 +295,11 @@ def sync_faostat_cattle(
 ) -> dict[str, int]:
     """将 FAOSTAT 真实年度数据写入指定国家的 slaughter / inventory 表。
 
-    全量覆盖（先 DELETE 再 INSERT），幂等（INSERT OR REPLACE + UNIQUE）。
+    覆盖式写入（先按 source 作用域 DELETE 再 INSERT OR REPLACE），幂等。
+
+    满足「单一数据源隔离」铁律：DELETE 仅清除 source='FAOSTAT' 的行，绝不触碰
+    同一张表中其他数据源（如未来 KREI 写入 korea_hanwoo 的价格行）的数据；
+    每行都带不可变 source='FAOSTAT' 标记。
     """
     if country_key not in WRITE_SPECS:
         raise ValueError(f"FAOSTAT: unsupported country_key={country_key}")
@@ -266,14 +313,16 @@ def sync_faostat_cattle(
     if slaughter_ddl:
         conn.execute(slaughter_ddl)
     conn.execute(_inventory_ddl(inventory_table))
+    # 迁移：确保 slaughter 表带 source 列 + 含 source 的复合 UNIQUE（铁律前置条件）
+    _ensure_source_schema(conn, slaughter_table, slaughter_ddl)
 
     # 改动前备份
     backup_db(conn, db_path)
 
-    # ── slaughter 表：清除假数据，写入真实年度屠宰 + 产量 ──
-    conn.execute(f"DELETE FROM {slaughter_table}")
+    # ── slaughter 表：仅清除 FAOSTAT 自有行（保留其他数据源行），写入真实年度屠宰 + 产量 ──
+    conn.execute(f"DELETE FROM {slaughter_table} WHERE source = 'FAOSTAT'")
     defs = spec["slaughter_defaults"]
-    cols = ["date"] + list(defs.keys()) + ["head_count", "carcass_weight_kg"]
+    cols = ["date"] + list(defs.keys()) + ["head_count", "carcass_weight_kg", "source"]
     placeholders = ",".join("?" * len(cols))
     sql = (
         f"INSERT OR REPLACE INTO {slaughter_table} ({','.join(cols)}) VALUES ({placeholders})"
@@ -284,12 +333,12 @@ def sync_faostat_cattle(
         prod_t = prod_by_year.get(year)
         # carcass_weight_kg 承载「产量(吨) × 1000」，复用前端 /1000 口径
         cw = int(round((prod_t or 0) * 1000))
-        params = [f"{year}-01-01"] + list(defs.values()) + [int(round(heads)), cw]
+        params = [f"{year}-01-01"] + list(defs.values()) + [int(round(heads)), cw, "FAOSTAT"]
         conn.execute(sql, params)
         s_count += 1
 
-    # ── inventory 表：清除，写入真实年度存栏 ──
-    conn.execute(f"DELETE FROM {inventory_table}")
+    # ── inventory 表：仅清除 FAOSTAT 自有行，写入真实年度存栏 ──
+    conn.execute(f"DELETE FROM {inventory_table} WHERE source = 'FAOSTAT'")
     i_count = 0
     for (year, heads) in ann["stocks"]:
         conn.execute(

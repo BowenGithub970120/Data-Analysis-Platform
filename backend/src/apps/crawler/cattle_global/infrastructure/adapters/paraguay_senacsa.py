@@ -35,8 +35,9 @@ CREATE TABLE IF NOT EXISTS paraguay_slaughter (
     category TEXT NOT NULL DEFAULT '',
     head_count INTEGER DEFAULT 0,
     carcass_weight_kg REAL,
+    source TEXT NOT NULL DEFAULT 'FAOSTAT',
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(date, species, category)
+    UNIQUE(date, species, category, source)
 )
 """
 

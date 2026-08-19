@@ -35,8 +35,9 @@ CREATE TABLE IF NOT EXISTS korea_hanwoo (
     head_count INTEGER DEFAULT 0,
     price_krw_per_kg REAL,
     carcass_weight_kg REAL,
+    source TEXT NOT NULL DEFAULT 'FAOSTAT',
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(date, category, grade)
+    UNIQUE(date, category, grade, source)
 )
 """
 
