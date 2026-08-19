@@ -166,8 +166,8 @@ def test_no_unscoped_whole_table_delete():
 | 3 | 落地 CI 防护网：新增 `isolation-guard` job（断言 A schema + 断言 B AST 扫描多源表 DELETE 必含 WHERE source=），并前置 pre-commit 仅扫改动文件 | Tessa（方案）/ 开发 | P1 | 本周 |
 | 4 | 修正多源表 `source` 默认值为真实源（KREI/SENASICA）或强制显式传入，消除语义陷阱 | Cody（建议）/ 开发 | P1 | 本周 |
 | 5 | 固化 ADR-021 + 团队规范文档（`docs/adr/`、`architecture-rules.md §19`、代码审查清单 4 项、README 提示） | Archi + Docu（草案）/ 开发 | P1 | 本周 |
-| 6 | 部署前检查清单新增「数据源隔离合规」三道卡口 + 发布后抽检脚本纳入监控 + 应急 Runbook | Rex（方案）/ SRE | P1 | 本周 |
-| 7 | 统一 `usa_inventory_clean.py` / `shipping/excel_upload.py` 破坏性重建纳入 source 范式（防未来多源） | 开发 | P2 | 排期 |
+| 6 | 部署前检查清单新增「数据源隔离合规」三道卡口 + 发布后抽检脚本纳入监控 + 应急 Runbook | Rex（方案）/ SRE | P1 | 📅 **已排期**（W1–W4，约 2.5 人日；详见 `schedule-source-isolation-2026-08-19.md`） |
+| 7 | 统一 `usa_inventory_clean.py` / `shipping/excel_upload.py` 破坏性重建纳入 source 范式（防未来多源） | 开发 | P2 | 📅 **已排期**（处1豁免 0.25d / 处2改造 0.5–1d；前置决策 source 语义，详见 `schedule-source-isolation-2026-08-19.md`） |
 | 8 | 🔴 **修复 `exchange_rate_sync.py:62-64` 语法错误**（`try:` 块缺 `except/finally`，`src_conn.execute` 缩进错位）→ 会导致 `usa_collector.py:83` 动态 import 失败、汇率同步模块无法加载 | 开发 | P0 | ✅ **已修复**（commit `e5c64912`，见 P1 落地记录） |
 
 ---
