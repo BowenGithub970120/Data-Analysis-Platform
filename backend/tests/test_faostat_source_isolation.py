@@ -160,3 +160,104 @@ def test_inventory_ddl_has_source_and_composite_unique():
     assert "source" in _source_cols(conn, "mexico_inventory")
     assert _unique_includes_source(conn, "mexico_inventory")
     conn.close()
+
+
+def test_ensure_source_schema_failfast_without_ddl(tmp_path):
+    """兜底分支（ddl=None）必须 fail-fast，禁止静默降级为「仅补列无 UNIQUE」。
+
+    对应修复 2：原实现在无 DDL 时只 ALTER ADD COLUMN source 而不重建复合 UNIQUE，
+    会让隔离铁律形同虚设。现改为抛 RuntimeError 强制调用方传入正确 DDL。
+    """
+    import pytest
+
+    db = str(tmp_path / "t.db")
+    conn = sqlite3.connect(db)
+    # 旧 schema（缺 source 列）
+    conn.execute(_old_mexico_ddl())
+    conn.commit()
+
+    with pytest.raises(RuntimeError):
+        _ensure_source_schema(conn, "mexico_slaughter", None)
+
+    # 防御性断言：fail-fast 未偷偷补列（表仍无 source 列）
+    assert "source" not in _source_cols(conn, "mexico_slaughter")
+    conn.close()
+
+
+def test_clean_source_table_scoped_delete_preserves_other_source(tmp_path, monkeypatch):
+    """修复 1 验证：多源表清洗只清本源行，绝不触碰其他数据源写入的行。
+
+    回归风险：修复前 _clean_source_table 是整表 `DELETE FROM t` 后重插，
+    一旦为多源表加清洗规则会清空其他源（如 SENASICA）写入的行。
+    修复后多源表改用 `DELETE FROM t WHERE source=?`（携带 self.source_name）。
+    """
+    import backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner as dc_mod
+    from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+    rule = ("TEST", "test_multi", lambda rows: [])  # 清洗规则：过滤掉所有 TEST 行
+    monkeypatch.setattr(dc_mod, "CLEANING_RULES", [rule])
+
+    inst = BaseCollector(db_session=None)
+    inst.source_name = "TEST"
+
+    db = str(tmp_path / "t.db")
+    conn = sqlite3.connect(db)
+    conn.execute(
+        """
+        CREATE TABLE test_multi (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            val REAL,
+            source TEXT NOT NULL DEFAULT 'TEST',
+            UNIQUE(date, source)
+        )
+        """
+    )
+    conn.execute("INSERT INTO test_multi (date, val, source) VALUES ('2020-01-01', 1, 'TEST')")
+    conn.execute("INSERT INTO test_multi (date, val, source) VALUES ('2019-01-01', 9, 'OTHER')")
+    conn.commit()
+
+    conn.execute("BEGIN")
+    n = inst._clean_source_table(conn, "test_multi")
+    conn.commit()
+
+    # TEST 源行被 scoped 清空，OTHER 源行必须保留（修复前会被整表 DELETE 误删）
+    remaining = conn.execute("SELECT source FROM test_multi").fetchall()
+    assert [r[0] for r in remaining] == ["OTHER"]
+    assert n == 1
+    conn.close()
+
+
+def test_clean_source_table_legacy_table_no_source_col_full_delete(tmp_path, monkeypatch):
+    """遗留单源表（无 source 列）仍走整表 DELETE 清洗语义，不被修复破坏。"""
+    import backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner as dc_mod
+    from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+
+    rule = ("TEST", "test_legacy", lambda rows: [])
+    monkeypatch.setattr(dc_mod, "CLEANING_RULES", [rule])
+
+    inst = BaseCollector(db_session=None)
+    inst.source_name = "TEST"
+
+    db = str(tmp_path / "t.db")
+    conn = sqlite3.connect(db)
+    conn.execute(
+        """
+        CREATE TABLE test_legacy (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            val REAL
+        )
+        """
+    )
+    conn.execute("INSERT INTO test_legacy (date, val) VALUES ('2020-01-01', 1)")
+    conn.commit()
+
+    conn.execute("BEGIN")
+    n = inst._clean_source_table(conn, "test_legacy")
+    conn.commit()
+
+    # 无 source 列的遗留表：保持原整表 DELETE 语义，行被清空且不报错
+    assert conn.execute("SELECT COUNT(*) FROM test_legacy").fetchone()[0] == 0
+    assert n == 1
+    conn.close()

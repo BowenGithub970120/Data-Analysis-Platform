@@ -649,9 +649,19 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         if not has_rules:
             return 0
 
-        # 读取所有行
+        # 探测表是否含 source 列：区分「多源表」与「遗留单源表」。
+        # 多源表必须只清洗 self.source_name 所属行，绝不能整表清空（铁律：scoped delete）。
+        _tinfo = src_conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+        _has_source_col = any(r[1] == "source" for r in _tinfo)
+
+        # 读取数据（多源表仅取本源行，避免清洗/重写其他数据源写入的行）
         src_conn.row_factory = sqlite3.Row
-        rows_raw = src_conn.execute(f'SELECT * FROM "{table_name}"').fetchall()
+        if _has_source_col:
+            rows_raw = src_conn.execute(
+                f'SELECT * FROM "{table_name}" WHERE source = ?', (self.source_name,)
+            ).fetchall()
+        else:
+            rows_raw = src_conn.execute(f'SELECT * FROM "{table_name}"').fetchall()
         if not rows_raw:
             return 0
 
@@ -690,8 +700,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 return 0
             # cleaned 为空但有变更标记（行数变化），表示所有行都被清洗规则过滤掉了。
             # 在 <=100 行的场景下，这是预期行为（如过滤空行）。
-            # 事务由调用者管理，此处直接执行 DELETE。
-            src_conn.execute(f'DELETE FROM "{table_name}"')
+            # 事务由调用者管理，此处直接执行 DELETE（多源表仅删本源行）。
+            if _has_source_col:
+                src_conn.execute(f'DELETE FROM "{table_name}" WHERE source = ?', (self.source_name,))
+            else:
+                src_conn.execute(f'DELETE FROM "{table_name}"')
             logger.warning(
                 "%s: cleaned all %d rows from '%s' (<=100 rows, treated as intentional)",
                 self.source_name,
@@ -704,8 +717,11 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         col_names = ", ".join(f'"{c}"' for c in columns)
         placeholders = ", ".join("?" for _ in columns)
 
-        # 在调用者管理的事务中替换
-        src_conn.execute(f'DELETE FROM "{table_name}"')
+        # 在调用者管理的事务中替换（多源表仅删本源行，保留其他数据源写入的行）
+        if _has_source_col:
+            src_conn.execute(f'DELETE FROM "{table_name}" WHERE source = ?', (self.source_name,))
+        else:
+            src_conn.execute(f'DELETE FROM "{table_name}"')
         for row in cleaned:
             values = [row.get(c) for c in columns]
             src_conn.execute(

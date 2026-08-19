@@ -41,9 +41,7 @@ logger = logging.getLogger(__name__)
 
 # ━━━ 常量 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-FAOSTAT_BULK_URL: str = (
-    "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data.zip"
-)
+FAOSTAT_BULK_URL: str = "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data.zip"
 QCL_CSV_NAME: str = "Production_Crops_Livestock_E_All_Data.csv"
 
 # 目标国 → FAOSTAT Area 名称（按名称匹配，规避 M49 返回带单引号前缀的问题）
@@ -157,7 +155,7 @@ def parse_qcl_cattle(
 
     reader = csv.DictReader(io.StringIO(text))
     for r in reader:
-        area = (r.get("Area") or "")
+        area = r.get("Area") or ""
         if area not in area_to_key:
             continue
         key = area_to_key[area]
@@ -224,14 +222,15 @@ def _ensure_source_schema(conn: sqlite3.Connection, table: str, ddl: str | None)
         return
 
     if not ddl:
-        # 拿不到新 DDL，退化为仅补列兜底（不重建 UNIQUE）
-        try:
-            conn.execute(
-                f"ALTER TABLE {table} ADD COLUMN source TEXT NOT NULL DEFAULT 'FAOSTAT'"
-            )
-        except sqlite3.OperationalError:
-            pass
-        return
+        # 拿不到新 DDL：无法保证重建「含 source 的复合 UNIQUE」。
+        # 静默降级为「仅补列」会让隔离铁律形同虚设（表有 source 列却无 UNIQUE 约束）。
+        # 改为 fail-fast，强制调用方传入含 source 复合 UNIQUE 的正确 DDL
+        # （见 sync_faostat_cattle 的 slaughter_ddl 参数；所有已知调用方均已传入）。
+        raise RuntimeError(
+            f"FAOSTAT: table {table!r} lacks 'source' column and no DDL was supplied; "
+            f"cannot rebuild the source-inclusive composite UNIQUE. "
+            f"Pass the correct slaughter_ddl when calling sync_faostat_cattle()."
+        )
 
     tmp = f"_mig_{table}"
     conn.execute(f"DROP TABLE IF EXISTS {tmp}")
@@ -324,12 +323,10 @@ def sync_faostat_cattle(
     defs = spec["slaughter_defaults"]
     cols = ["date"] + list(defs.keys()) + ["head_count", "carcass_weight_kg", "source"]
     placeholders = ",".join("?" * len(cols))
-    sql = (
-        f"INSERT OR REPLACE INTO {slaughter_table} ({','.join(cols)}) VALUES ({placeholders})"
-    )
+    sql = f"INSERT OR REPLACE INTO {slaughter_table} ({','.join(cols)}) VALUES ({placeholders})"
     prod_by_year = {y: v for (y, v) in ann["production"]}
     s_count = 0
-    for (year, heads) in ann["slaughter"]:
+    for year, heads in ann["slaughter"]:
         prod_t = prod_by_year.get(year)
         # carcass_weight_kg 承载「产量(吨) × 1000」，复用前端 /1000 口径
         cw = int(round((prod_t or 0) * 1000))
@@ -340,7 +337,7 @@ def sync_faostat_cattle(
     # ── inventory 表：仅清除 FAOSTAT 自有行，写入真实年度存栏 ──
     conn.execute(f"DELETE FROM {inventory_table} WHERE source = 'FAOSTAT'")
     i_count = 0
-    for (year, heads) in ann["stocks"]:
+    for year, heads in ann["stocks"]:
         conn.execute(
             f"INSERT OR REPLACE INTO {inventory_table} (date, head_count, source) VALUES (?, ?, ?)",
             (f"{year}-01-01", int(round(heads)), "FAOSTAT"),
@@ -363,9 +360,7 @@ def sync_faostat_cattle(
 def _load_slaughter_ddl(country_key: str) -> str | None:
     mod_name, attr = _SLAUGHTER_DDL_REF[country_key]
     try:
-        mod = importlib.import_module(
-            f"backend.src.apps.crawler.cattle_global.infrastructure.adapters.{mod_name}"
-        )
+        mod = importlib.import_module(f"backend.src.apps.crawler.cattle_global.infrastructure.adapters.{mod_name}")
         return getattr(mod, attr, None)
     except Exception as exc:  # noqa: BLE001
         logger.warning("FAOSTAT: failed to load DDL for %s: %s", country_key, exc)
@@ -387,11 +382,7 @@ def run_faostat_sync(
 
     _load_env()
     if proxy_url is None:
-        proxy_url = (
-            __import__("os").environ.get("PROXY_HTTP")
-            or __import__("os").environ.get("HTTP_PROXY")
-            or None
-        )
+        proxy_url = __import__("os").environ.get("PROXY_HTTP") or __import__("os").environ.get("HTTP_PROXY") or None
 
     zip_path = None
     if not force_download:
@@ -407,13 +398,9 @@ def run_faostat_sync(
         except RuntimeError:
             loop = None
         if loop:
-            zip_path = loop.run_until_complete(
-                ensure_qcl_zip(cache_dir, proxy_url, force=force_download)
-            )
+            zip_path = loop.run_until_complete(ensure_qcl_zip(cache_dir, proxy_url, force=force_download))
         else:
-            zip_path = asyncio.run(
-                ensure_qcl_zip(cache_dir, proxy_url, force=force_download)
-            )
+            zip_path = asyncio.run(ensure_qcl_zip(cache_dir, proxy_url, force=force_download))
 
     db_p = Path(db_path)
     db_p.parent.mkdir(parents=True, exist_ok=True)
