@@ -75,8 +75,9 @@ DB_FILES = {
 
 # 环境变量名：可用于覆盖 data 根目录（绝对路径或相对仓库根的路径）
 DATA_ROOT_ENV = "CATTLE_DATA_ROOT"
-# 默认 data 根目录（相对仓库根）
-DEFAULT_DATA_ROOT = "backend/data"
+# 默认 data 根目录（相对仓库根）：cattle_global 多源表实际位于 data/cattle_global/。
+# （此前误写为 backend/data，导致断言 A 永远找不到 db 而 skip，失去真实保护。）
+DEFAULT_DATA_ROOT = "data/cattle_global"
 
 
 # --------------------------------------------------------------------------- #

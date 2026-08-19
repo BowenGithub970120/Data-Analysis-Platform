@@ -261,3 +261,91 @@ def test_clean_source_table_legacy_table_no_source_col_full_delete(tmp_path, mon
     assert conn.execute("SELECT COUNT(*) FROM test_legacy").fetchone()[0] == 0
     assert n == 1
     conn.close()
+
+
+def test_ensure_source_schema_migrates_source_col_but_missing_source_unique(tmp_path):
+    """历史遗留「ALTER 仅补 source 列、UNIQUE 仍是 (date)」的表必须被迁移重建。
+
+    回归风险：幂等判断若只看「有无 source 列」会直接 return，
+    导致表有 source 列却缺含 source 的复合 UNIQUE——跨源写入同一 date 会被静默覆盖。
+    修复后幂等条件 = source 列存在 **且** 复合 UNIQUE 含 source。
+    """
+    db = str(tmp_path / "t.db")
+    conn = sqlite3.connect(db)
+    # 模拟历史遗留形态：有 source 列，但 UNIQUE 只含 date（ALTER 补列产物）
+    conn.execute(
+        """
+        CREATE TABLE mexico_inventory (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            head_count INTEGER DEFAULT 0,
+            source TEXT NOT NULL DEFAULT 'FAOSTAT',
+            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(date)
+        )
+        """
+    )
+    conn.execute("INSERT INTO mexico_inventory (date, head_count, source) VALUES ('2020-01-01', 100, 'FAOSTAT')")
+    conn.commit()
+
+    assert "source" in _source_cols(conn, "mexico_inventory")
+    assert not _unique_includes_source(conn, "mexico_inventory")  # 迁移前：UNIQUE 缺 source
+
+    _ensure_source_schema(conn, "mexico_inventory", _inventory_ddl("mexico_inventory"))
+
+    # 迁移后：复合 UNIQUE 含 source（(date, source)）
+    assert _unique_includes_source(conn, "mexico_inventory")
+    # 旧行保留且归因 FAOSTAT
+    rows = conn.execute("SELECT date, source FROM mexico_inventory").fetchall()
+    assert len(rows) == 1
+    assert rows[0][1] == "FAOSTAT"
+    # 幂等：再次调用直接返回，不重复迁移
+    _ensure_source_schema(conn, "mexico_inventory", _inventory_ddl("mexico_inventory"))
+    assert conn.execute("SELECT COUNT(*) FROM mexico_inventory").fetchone()[0] == 1
+    conn.close()
+
+
+def test_sync_faostat_migrates_inventory_table_too(tmp_path, monkeypatch):
+    """sync_faostat_cattle 必须对 inventory 表同样执行 schema 迁移。
+
+    回归风险：此前仅迁移 slaughter 表，inventory 表若以历史形态存在
+    （有 source 列但 UNIQUE 只有 date），sync 后仍缺含 source 的复合 UNIQUE。
+    """
+    db = str(tmp_path / "t.db")
+    conn = sqlite3.connect(db)
+    conn.execute(_old_mexico_ddl())
+    # 历史形态 inventory：有 source 列但 UNIQUE 只有 date
+    conn.execute(
+        """
+        CREATE TABLE mexico_inventory (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            head_count INTEGER DEFAULT 0,
+            source TEXT NOT NULL DEFAULT 'FAOSTAT',
+            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(date)
+        )
+        """
+    )
+    conn.commit()
+
+    fake = {
+        "mexico": {
+            "slaughter": [(2020, 100)],
+            "production": [(2020, 5)],
+            "stocks": [(2020, 50)],
+        }
+    }
+
+    def _fake_parse(zip_path):
+        return fake
+
+    monkeypatch.setattr(faostat_adapter, "parse_qcl_cattle", _fake_parse)
+
+    sync_faostat_cattle(conn, db, "mexico", "dummy.zip", slaughter_ddl=_load_slaughter_ddl("mexico"))
+
+    # inventory 表已迁移：UNIQUE 含 source，且存量行归因 FAOSTAT
+    assert _unique_includes_source(conn, "mexico_inventory")
+    inv_n = conn.execute("SELECT COUNT(*) FROM mexico_inventory WHERE source='FAOSTAT'").fetchone()[0]
+    assert inv_n >= 1
+    conn.close()

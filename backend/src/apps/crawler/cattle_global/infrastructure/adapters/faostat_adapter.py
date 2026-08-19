@@ -208,17 +208,39 @@ def _inventory_ddl(table: str) -> str:
     """
 
 
+def _has_source_unique(conn: sqlite3.Connection, table: str) -> bool:
+    """判断表是否已有「含 source 的复合 UNIQUE」（含 sqlite_autoindex 自动索引）。"""
+    for idx in conn.execute(f'PRAGMA index_list("{table}")').fetchall():
+        # PRAGMA index_list 行: (seq, name, unique, origin, partial)
+        if not idx[2]:
+            continue
+        cols = [
+            r[2]
+            for r in conn.execute(f'PRAGMA index_info("{idx[1]}")').fetchall()
+            if r[2] is not None
+        ]
+        if len(cols) > 1 and "source" in cols:
+            return True
+    return False
+
+
 def _ensure_source_schema(conn: sqlite3.Connection, table: str, ddl: str | None) -> None:
-    """将 slaughter 表迁移到「含不可变 source 列 + 含 source 的复合 UNIQUE」形态。
+    """将 slaughter/inventory 表迁移到「含不可变 source 列 + 含 source 的复合 UNIQUE」形态。
 
     目的：满足「单一数据源隔离」铁律——FAOSTAT 只动自己写入的行，绝不清空/覆盖
     其他数据源（如未来的 KREI 价格行）写入同一张表的数据。
 
-    幂等：schema 已带 source 列则直接返回；否则用新 DDL 在临时表上重建并回拷现有行
-    （现有行归属 FAOSTAT，source 默认填充 'FAOSTAT'）。
+    幂等：已含 source 列 **且** 复合 UNIQUE 含 source 则直接返回；否则用新 DDL 在
+    临时表上重建并回拷现有行（现有行归属 FAOSTAT，source 默认填充 'FAOSTAT'）。
+
+    注意：幂等判断必须同时校验 UNIQUE——历史遗留库存在「ALTER 补了 source 列但
+    UNIQUE 仍是 (date)」的形态（此前兜底仅补列所致），若不重建 UNIQUE，隔离铁律
+    形同虚设（跨源写入同一 date 会被静默覆盖）。
     """
     info = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    if any(r[1] == "source" for r in info):
+    has_source = any(r[1] == "source" for r in info)
+    unique_ok = _has_source_unique(conn, table)
+    if has_source and unique_ok:
         return
 
     if not ddl:
@@ -227,7 +249,8 @@ def _ensure_source_schema(conn: sqlite3.Connection, table: str, ddl: str | None)
         # 改为 fail-fast，强制调用方传入含 source 复合 UNIQUE 的正确 DDL
         # （见 sync_faostat_cattle 的 slaughter_ddl 参数；所有已知调用方均已传入）。
         raise RuntimeError(
-            f"FAOSTAT: table {table!r} lacks 'source' column and no DDL was supplied; "
+            f"FAOSTAT: table {table!r} needs migration (source col: {has_source}, "
+            f"source-inclusive UNIQUE: {unique_ok}) but no DDL was supplied; "
             f"cannot rebuild the source-inclusive composite UNIQUE. "
             f"Pass the correct slaughter_ddl when calling sync_faostat_cattle()."
         )
@@ -312,8 +335,10 @@ def sync_faostat_cattle(
     if slaughter_ddl:
         conn.execute(slaughter_ddl)
     conn.execute(_inventory_ddl(inventory_table))
-    # 迁移：确保 slaughter 表带 source 列 + 含 source 的复合 UNIQUE（铁律前置条件）
+    # 迁移：确保 slaughter 与 inventory 表均带 source 列 + 含 source 的复合 UNIQUE（铁律前置条件）。
+    # inventory 表同样需要迁移——历史库可能存在「ALTER 补了 source 列但 UNIQUE 仍是 (date)」的形态。
     _ensure_source_schema(conn, slaughter_table, slaughter_ddl)
+    _ensure_source_schema(conn, inventory_table, _inventory_ddl(inventory_table))
 
     # 改动前备份
     backup_db(conn, db_path)

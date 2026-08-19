@@ -354,3 +354,39 @@ grep -rE "(password|secret|api_key|token)\s*=\s*['\"][^'\"]{8,}" backend/ --incl
    - 编写 Post-Mortem 报告（见 §7）
    - 更新安全策略和告警规则
    - 如有泄露，通知受影响用户
+
+## 8. 数据源隔离应急（ADR-021 / 单一数据源隔离铁律）
+
+> 约束背景：单表只由单一数据源写入（source 不可变列 + 复合 UNIQUE 含 source + scoped DELETE）。若 CI（`source-isolation` job）或抽检脚本（`scripts/check_source_isolation.py`）报违规，按本流程处置。所有清理动作**必须先备份**（铁律）：`cp <db> 备份路径`。
+
+### 检测
+
+```bash
+# 全库抽检（部署后/发布后）：退出码 1 即存在违规
+python scripts/check_source_isolation.py --data-dirs data/app backend/data data/cattle_global --post-deploy
+# 严格模式（pre-commit / CI 同款）
+python scripts/check_source_isolation.py --data-dirs data/app backend/data data/cattle_global --strict
+```
+
+### 应急五步
+
+1. **止血**：暂停违规表所在采集器 / 写入任务，防止污染扩散（隔离铁律下绝不就地改数据）。
+2. **定位**：跑抽检脚本，锁定违规 db::表 与计数（`source IS NULL` 行数 / `COUNT(DISTINCT source)>1` / 缺列 / UNIQUE 缺 source）。
+3. **清理**（先备份再操作）：
+   - 可识别非法源 → `DELETE FROM <t> WHERE source NOT IN ('合法源列表')`（先 SELECT 备份受影响行）
+   - 需回滚单源 → 用合法源数据 dump → truncate → 仅回灌单源
+   - schema 缺 source 列/UNIQUE 缺 source → 走 FAOSTAT 适配器 `_ensure_source_schema` 迁移（或 `sync_faostat_cattle` 触发迁移），**勿手写 ALTER**
+4. **回滚**：若由本次发布引入 → `git revert` 发布提交；数据库层面用备份快照恢复。
+5. **复盘**：CI 补断言卡口（防复发）；更新本手册与白名单；记入技术债审计。
+
+### 常用核验 SQL（只读）
+
+```sql
+-- 有 source 列的表：NULL/空行
+SELECT 't' 表名, COUNT(*) FROM t WHERE source IS NULL OR source='';
+-- 有 source 列的表：跨源混合
+SELECT source, COUNT(*) FROM t GROUP BY source;
+-- UNIQUE 是否含 source（复合唯一键列集）
+PRAGMA index_list(t);  -- 定位 origin='u' 的索引名
+PRAGMA index_info(索引名);
+```

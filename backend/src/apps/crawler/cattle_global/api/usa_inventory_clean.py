@@ -1,6 +1,14 @@
 """
 🇺🇸 美国 USDA NASS 牛存栏数据采集（CP3 修复）
 
+⚠️ 数据源隔离（ADR-021）「单源豁免」声明：
+  本文件对 usda_cattle_inventory_clean 表执行「临时表 _new + DELETE→INSERT→
+  DROP→RENAME」原子切换重建。该表为**单源豁免**：唯一写入方=refresh 端点、
+  唯一消费方=/clean 端点、唯一上游=usda_cattle_all_inventory（USDA NASS），
+  且美国牛存栏按国别分表、未来不混源——因此无需 source 列，原子切换本身
+  即安全重建（无他源行可误删）。guard 的 MULTI_SOURCE_TABLES 不含此表。
+  若未来引入第二数据源，必须拆分独立表并补 source 列 + 复合 UNIQUE。
+
 修复背景：
   cattle_usa.db::usda_cattle_inventory 339 行全是 NASS HTML 文本（table_id/row_type/value 行结构无意义）
   前端 extractInventory('usa') 无法提取真实数据 → EmptyState

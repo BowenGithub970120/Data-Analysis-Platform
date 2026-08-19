@@ -23,6 +23,12 @@ from backend.src.apps.crawler.cattle_global.shipping.api.schemas import (
 from backend.src.apps.crawler.cattle_global.shipping.application.excel_handlers import (
     ExcelUploadHandler,
 )
+from backend.src.apps.crawler.cattle_global.shipping.infrastructure.excel_parser import (
+    parse_excel,
+)
+from backend.src.apps.crawler.cattle_global.shipping.infrastructure.indicator_registry import (
+    lookup,
+)
 from backend.src.apps.crawler.cattle_global.shipping.infrastructure.repositories import (
     SqlShippingRepository,
 )
@@ -35,6 +41,35 @@ excel_router = APIRouter(tags=["Shipping Excel 上传"])
 # 一键入库的默认文件路径
 _INIT_FILE_PATH: str = r"C:\Users\Scarcity\Desktop\beef import data.xlsx"
 _INIT_SHEET_NAME: str = "海运数据"
+
+
+def _scoped_init_delete_sql(normal_codes: set[str]) -> list[tuple[str, list[str]]]:
+    """构建 /init 的 scoped 删除语句（数据源隔离铁律 ADR-021）。
+
+    语义：**以 Excel 为准重建 Excel 涉及的航线**——只删除本次 Excel 中含
+    route_code 的航线及其价格，**不在 Excel 中的航线（如 scheduler 挂载的
+    collector 增量写入）不受影响**。
+
+    - shipping_prices 无 source 列，经 route_id 推导（不做整表 DELETE）；
+    - shipping_routes 按 route_code 作用域删除（不再整表 DELETE）；
+    - scfis_futures：唯一写入方为 Excel 上传，保留整表删除（无他源数据可误删）。
+
+    Returns:
+        [(sql, params), ...] 按顺序执行（先 prices 后 routes，避免依赖 CASCADE）。
+    """
+    if not normal_codes:
+        return [("DELETE FROM scfis_futures", [])]
+    placeholders = ",".join("?" * len(normal_codes))
+    codes = list(normal_codes)
+    return [
+        (
+            "DELETE FROM shipping_prices WHERE route_id IN "
+            f"(SELECT id FROM shipping_routes WHERE route_code IN ({placeholders}))",
+            codes,
+        ),
+        (f"DELETE FROM shipping_routes WHERE route_code IN ({placeholders})", codes),
+        ("DELETE FROM scfis_futures", []),
+    ]
 
 
 async def _get_shipping_db() -> AsyncSession:
@@ -192,14 +227,33 @@ async def init_shipping_data(
         len(file_content),
     )
 
-    # ── 4. 清空旧数据（DELETE 三张表） ──────────────────────────────
+    # ── 4. 清空旧数据（scoped：仅清除 Excel 涉及的航线，保护其他写入方数据）──
+    #    数据源隔离铁律（ADR-021）：不做三表整表 DELETE——shipping_prices /
+    #    shipping_routes 存在多写方（scheduler.py 挂载 6 个 collector 增量写入），
+    #    整表清空会周期性抹掉 collector 数据。改为先解析 Excel 提取 route_code
+    #    集合，按作用域删除；解析失败则中止（不删除任何数据，安全失败）。
     try:
+        parsed_init = parse_excel(file_content)
+        if not parsed_init.dates:
+            error_msg = "Excel 文件中无有效日期数据，中止清空与入库"
+            logger.error("[ShippingInit] %s", error_msg)
+            return ApiResponse(success=False, data=None, error=error_msg)
+
+        # 提取 Excel 中普通指标（非 SCFIS）涉及的 route_code 集合
+        normal_codes: set[str] = set()
+        for indicator_name in parsed_init.indicators.keys():
+            meta = lookup(indicator_name)
+            if meta is not None and meta.source != "SCFIS":
+                normal_codes.add(meta.route_code)
+
         repo = SqlShippingRepository(db)
-        await db.execute(text("DELETE FROM shipping_prices"))
-        await db.execute(text("DELETE FROM scfis_futures"))
-        await db.execute(text("DELETE FROM shipping_routes"))
+        for sql, params in _scoped_init_delete_sql(normal_codes):
+            await db.execute(text(sql), params)
         await db.flush()
-        logger.info("[ShippingInit] 已清空旧数据 (shipping_prices, scfis_futures, shipping_routes)")
+        logger.info(
+            "[ShippingInit] 已按 Excel 作用域清空旧数据 (routes=%d, scfis_futures 整删)",
+            len(normal_codes),
+        )
     except Exception as exc:
         logger.exception("[ShippingInit] 清空旧数据失败")
         raise HTTPException(status_code=500, detail=f"清空旧数据失败: {exc}")

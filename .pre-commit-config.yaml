@@ -34,6 +34,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: source-isolation-guard
+        name: 'Source Isolation Guard (ADR-021)'
+        description: 'Check single-source-per-table compliance (read-only)'
+        entry: python scripts/check_source_isolation.py --data-dirs data/app backend/data data/cattle_global --strict
+        language: system
+        pass_filenames: false
+
       # ── 安全扫描钩子 ──────────────────────────────────────────────
       # 防止硬编码私钥、API Key、Token 等凭据提交到仓库
       - id: detect-private-key

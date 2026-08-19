@@ -124,23 +124,71 @@
 
 | # | 行动 | 负责角色 | 紧急度 | 预期完成 |
 | --- | --- | --- | --- | --- |
-| 1 | **决策** shipping source 语义拍板（指数来源 vs 写入通道）+ 核查 wci_adapter 是否填 source | 工程负责人 | P0 | 立即 |
-| 2 | W1：`scripts/check_source_isolation.py`（三卡口 + --post-deploy 抽检，列名参数化） | 开发 | P1 | 第 1 天 |
-| 3 | W2：ci.yml 新增 isolation job（PR 只读跑三卡口）+ pre-commit 挂自检 | 开发 | P1 | 第 2 天 |
-| 4 | W3：`docs/runbooks/ops-runbook.md` 新增「数据源隔离应急」章节 | 开发/Docu | P1 | 第 2 天 |
-| 5 | #7 处 2：excel_upload `/init` scoped 改造（route_id 推导 + source 作用域）+ 「他源行存活」回归测试（依赖行动 1） | 开发 | P2 | 第 1–2 天 |
-| 6 | #7 处 1：usa_inventory_clean 单源豁免注释 | 开发 | P3 | 第 2 天 |
-| 7 | W4：全库基线清零（21 个 \*.db 存量违规清零，依赖行动 2） | 开发 | P1 | 第 3 天 |
+| 1 | **决策** shipping source 语义拍板（指数来源 vs 写入通道）+ 核查 wci_adapter 是否填 source | 工程负责人 | P0 | ✅ **已拍板**（见实施记录，2026-08-19） |
+| 2 | W1：`scripts/check_source_isolation.py`（三卡口 + --post-deploy 抽检，列名参数化） | 开发 | P1 | ✅ **已落地**（见实施记录） |
+| 3 | W2：ci.yml 新增 isolation job（PR 只读跑三卡口）+ pre-commit 挂自检 | 开发 | P1 | ✅ **已落地**（见实施记录） |
+| 4 | W3：`docs/runbooks/ops-runbook.md` 新增「数据源隔离应急」章节 | 开发/Docu | P1 | ✅ **已落地**（见实施记录） |
+| 5 | #7 处 2：excel_upload `/init` scoped 改造（route_id 推导 + source 作用域）+ 「他源行存活」回归测试（依赖行动 1） | 开发 | P2 | ✅ **已落地**（见实施记录） |
+| 6 | #7 处 1：usa_inventory_clean 单源豁免注释 | 开发 | P3 | ✅ **已落地**（见实施记录） |
+| 7 | W4：全库基线清零（存量违规清零） | 开发 | P1 | ✅ **已落地**（40 db / 402 表 0 违规，见实施记录） |
 
 ---
 
 ## ⚠️ 待完善 / 已知局限
 
-- **source 语义未定**：shipping 模块的 source 含义（指数来源 vs 写入通道）直接影响 scoped 方案与 wci_adapter 改造，是 #7 处 2 的唯一阻塞。
-- 列名 `source` / `data_source` 并存，抽检脚本需参数化并逐库核对实际 schema。
-- 本机无 sqlite3 CLI，所有核验以 Python stdlib 为准（跨平台一致）。
+- **source 语义已拍板 = 指数来源**（与生产库 shipping_routes.source 现状一致：CICFI/SCFI/BDI 等）；不做「写入通道」维度（通道属写入方元数据，记录在 shipping_crawl_logs）。
+- ⚠️ **wci_adapter schema 漂移（独立 bug，未在本专项修复）**：`wci_adapter.py:80-84` 的 INSERT 用 `index_type`/`description` 列，生产表无此列 → 执行必失败（OperationalError）。已实证（生产库 shipping_routes 10 列含 source，无 index_type/description）。建议另立任务修复 INSERT 为 ORM 兼容列（route_code/route_name/source/origin_region/origin_countries/destination/unit/created_at）。
+- 列名 `source` / `data_source` 并存，抽检脚本以参数化 `--col` 覆盖（默认 source）。
 - `backend/docs/`、`cattle_global/docs/` 仍未纳入版本控制（本次仅放行根 `docs/`）。
-- #6/#7 排期均为**方案层产出，未修改任何仓库文件**；落地需开发实施。
+- guard 断言 A 的 db 路径此前误写 `backend/data` → 已修正为 `data/cattle_global`（此前该断言永远 skip、失去保护；现真实生效）。
+
+---
+
+## 🛠️ 实施落地记录（2026-08-19，用户授权「剩余都做完」）
+
+> 主理人依据 Rex（#6）/Cody（#7）排期方案直接实施；数据库变更前已按铁律完整备份至桌面 `backup_cattle_global_20260819/`。
+
+**决策 1 · shipping source 语义（P0 拍板）**
+
+- 结论：`source` 语义 = **指数来源**（与生产库 shipping_routes.source 10 源现状一致），不做「写入通道」维度。
+- wci_adapter 核查：确认真实 schema 漂移（INSERT 列名 `index_type`/`description` 与生产表不符）→ 列为独立 bug 上报，不在本专项擅自改采集器行为。
+
+**W1 · 抽检脚本 `scripts/check_source_isolation.py`（新增）**
+
+- 三卡口：A 多源表必含 source 列 / B 多源表复合 UNIQUE 含 source（含 autoindex）/ C 存量 source 非 NULL/空（strict 扩展至所有含 source 列的表）。
+- `--post-deploy` 额外检查多源表 `COUNT(DISTINCT source)>1`；`--col` 列名参数化；跳过 `*_reports_index` 元数据表与 `*_backup*` 备份库。
+- 验证：`--strict --post-deploy` 全量 40 db / 402 表 **0 违规**、退出码 0。
+
+**W2 · CI + pre-commit 接入**
+
+- `.github/workflows/ci.yml` 新增 `source-isolation` job（只读跑三卡口，失败阻断合并）。
+- `.pre-commit-config.yaml` 新增 `source-isolation-guard` local hook（`--strict`）。
+- 修正 strict 语义：单列唯一键（如 shipping_routes.UNIQUE(route_code)）全局唯一即满足单源，不强制 UNIQUE 含 source（否则误红）。
+
+**W3 · Runbook**
+
+- `docs/runbooks/ops-runbook.md` 新增 §8「数据源隔离应急」（检测命令 / 应急五步 / 核验 SQL）。
+
+**W4 · 生产库基线迁移（关键发现 + 清零）**
+
+- **发现**：8 张 FAOSTAT 多源表在生产库仍是旧 schema（代码 c53d2d11 整改未在库上生效）——4 张 `*_slaughter` 缺 source 列；4 张 `*_inventory` 有 source 列但 UNIQUE 仅 `(date)`。
+- **根因补充修复**：`_ensure_source_schema` 幂等判断原只看「有无 source 列」→ 增强为「source 列 **且** 复合 UNIQUE 含 source」；`sync_faostat_cattle` 增加对 inventory 表的迁移调用（原只迁移 slaughter）。
+- **迁移**：备份 4 个 db 至桌面后，对 8 张表执行本地 schema 迁移（保留 64 行/表存量数据，归因 FAOSTAT）。迁移后 40 db / 402 表 **0 违规**。
+- 补充测试：`test_faostat_source_isolation.py` 新增 2 例（有 source 无 UNIQUE 迁移 / sync 迁移 inventory），现 **10 passed**。
+
+**#7 处 1 · usa_inventory_clean 单源豁免**
+
+- 文件头 docstring 增补「单源豁免」声明（唯一写方/消费方/上游、原子切换安全、guard 清单不含此表、未来多源须拆表）。
+
+**#7 处 2 · excel_upload `/init` scoped 改造**
+
+- 新增 `_scoped_init_delete_sql(normal_codes)` 辅助函数：先解析 Excel 提取 route_code 集合，`DELETE shipping_prices WHERE route_id IN (SELECT id FROM shipping_routes WHERE route_code IN (...))` + `DELETE shipping_routes WHERE route_code IN (...)`（**不再整表 DELETE**）；`scfis_futures` 保留整删（Excel 唯一写方）；解析失败则中止、不删任何数据。
+- 新增回归测试 `shipping/tests/test_excel_upload_isolation.py`（2 例）：collector 航线存活 / 空集合仅整删 scfis。shipping 全套 **45 passed**。
+
+**验证汇总**
+
+- 隔离相关测试 13 passed；shipping 全套 45 passed；py_compile + ruff check 全部通过。
+- 临时迁移脚本已备份至桌面后删除（铁律）。
 
 ---
 

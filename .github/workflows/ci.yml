@@ -97,6 +97,20 @@ jobs:
       - name: Run frontend tests
         run: pnpm test -- --reporter=verbose
 
+  # ── 数据源隔离合规（ADR-021 三卡口：source 列 / UNIQUE 含 source / 存量干净）──
+  # 独立 job：对 data/app、backend/data、data/cattle_global 全部 .db 只读跑抽检脚本。
+  # 通过=required check；失败（退出码 1）= 阻断合并。注意：.db 多为 gitignored，
+  # 本 job 以「检出后存在的 db」为检查对象（与 magyp-frozen 同理，缺库不误红）。
+  source-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Run source isolation check (read-only)
+        run: python scripts/check_source_isolation.py --data-dirs data/app backend/data data/cattle_global --post-deploy
+
   # ━━━ 镜像安全扫描 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   security-scan:
     runs-on: ubuntu-latest
