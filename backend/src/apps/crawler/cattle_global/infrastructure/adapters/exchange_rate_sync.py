@@ -61,9 +61,9 @@ def sync_exchange_rates(target_db_path: str | Path, full_refresh: bool = False) 
     # 1. 从 market_prices.db 读取日度汇率
     try:
         src_conn = sqlite3.connect(market_db, timeout=30)
-    src_conn.execute("PRAGMA journal_mode=WAL")
-    src_conn.execute("PRAGMA synchronous=OFF")
-    src_conn.execute("PRAGMA foreign_keys=ON")
+        src_conn.execute("PRAGMA journal_mode=WAL")
+        src_conn.execute("PRAGMA synchronous=OFF")
+        src_conn.execute("PRAGMA foreign_keys=ON")
         src_conn.row_factory = sqlite3.Row
         cur = src_conn.cursor()
         cur.execute(
