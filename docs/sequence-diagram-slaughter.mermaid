@@ -1,0 +1,94 @@
+sequenceDiagram
+    participant Scheduler as 定时调度
+    participant Collector as CanadaCollector
+    participant Adapter as SlaughterAdapter
+    participant AAFC as AAFC HTTP CSV
+    participant SQLite as cattle_canada.db
+    participant FetchState as fetch_state 表
+
+    %% ═══════════════════════════════════════════════════
+    %% 采集流程
+    %% ═══════════════════════════════════════════════════
+
+    rect rgb(240, 248, 255)
+        Note over Scheduler,FetchState: 阶段1：外部数据拉取（_fetch_external）
+
+        Scheduler->>Collector: collect(full_refresh=False)
+        Collector->>Collector: _fetch_external()
+
+        alt 非首次采集
+            Collector->>FetchState: SELECT completed FROM fetch_state WHERE source='canada' AND dataset='slaughter'
+            FetchState-->>Collector: last_end_dt = '2025-07-19'
+        end
+
+        Collector->>Adapter: fetch_slaughter_csv(source_db_path, full_refresh)
+        
+        Adapter->>AAFC: GET WeeklyRedMeatSlaughter CSV
+        AAFC-->>Adapter: CSV content (stream)
+
+        Adapter->>Adapter: csv.DictReader 逐行解析
+        Adapter->>Adapter: _filter_cattle_rows() 过滤 Cattle/Calves
+        Adapter->>Adapter: _normalize_row() 清理列名+类型
+
+        Adapter->>SQLite: _ensure_weekly_table() 确保周度表存在
+        Adapter->>SQLite: INSERT OR IGNORE INTO canada_federal_slaughter_weekly (批量1000行)
+        SQLite-->>Adapter: inserted_count
+
+        Adapter->>SQLite: _ensure_monthly_table() 确保月度表存在
+        Adapter->>SQLite: INSERT OR REPLACE INTO canada_federal_slaughter_monthly (聚合SQL)
+        SQLite-->>Adapter: monthly_inserted
+
+        Adapter->>FetchState: INSERT OR REPLACE fetch_state (更新 last_end_dt)
+        Adapter-->>Collector: {"inserted_weekly": N, "inserted_monthly": M, "errors": 0}
+    end
+
+    rect rgb(255, 248, 240)
+        Note over Collector,SQLite: 阶段2：逐表验证 checkpoint（基类 _collect_table）
+
+        loop 遍历 _TABLES
+            Collector->>SQLite: SELECT MAX(end_dt) FROM canada_federal_slaughter_weekly
+            SQLite-->>Collector: latest_key
+            Collector->>Collector: save_checkpoint(table_name, last_key, total_rows)
+        end
+    end
+
+    Collector-->>Scheduler: FetchResult(success=True, rows_inserted=...)
+
+    %% ═══════════════════════════════════════════════════
+    %% 前端数据流
+    %% ═══════════════════════════════════════════════════
+
+    rect rgb(240, 255, 240)
+        Note over Scheduler,FetchState: 前端数据流
+
+        participant UI as Canada Tab UI
+        participant Fetcher as fetcher.ts
+        participant API as /api/cattle-global
+        participant Aggregator as country-aggregator.ts
+        participant Extractor as extractors-core.ts
+        participant ExtExt as extractors-extended.ts
+
+        UI->>Fetcher: getCountryOverview('canada')
+        Fetcher->>API: GET /api/cattle-global/canada/overview
+        API->>SQLite: SELECT * FROM canada_federal_slaughter_monthly
+        SQLite-->>API: rows[]
+        API-->>Fetcher: { data: { canada_federal_slaughter_monthly: [...] } }
+
+        Fetcher->>Aggregator: aggregateCountryData('canada', tables)
+        
+        Aggregator->>Extractor: extractSlaughterProduction('canada', tables)
+        Extractor->>Extractor: case 'canada': 读 canada_federal_slaughter_monthly
+        Extractor->>Extractor: 按 month 聚合 Cattle 总头数
+        Extractor-->>Aggregator: ProductionItem[]
+
+        Aggregator->>ExtExt: extractCanSlaughterByCategory('canada', tables)
+        ExtExt->>ExtExt: 读 canada_federal_slaughter_monthly
+        ExtExt->>ExtExt: 按 (month, category_en) 分组
+        ExtExt-->>Aggregator: CategoryBreakdownItem[]
+
+        Aggregator-->>Fetcher: CountryAggregatedData { overview, extended }
+        Fetcher-->>UI: typed data
+
+        UI->>UI: 渲染 slaughterProduction 折线图
+        UI->>UI: 渲染 canadaSlaughterByCategory 堆叠柱状图
+    end

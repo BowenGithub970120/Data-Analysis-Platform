@@ -141,8 +141,8 @@ scripts/analysis/
 # OCR libs (binary)
 scripts/ocr_libs/
 
-# Docs (generated)
-docs/
+# Docs (source of truth, version-controlled since 2026-08-19)
+# docs/ 整体纳入版本控制（ADR/架构规则/审查标准等为真实文档资产，非 generated）
 
 # Backend cache
 backend/src/data/

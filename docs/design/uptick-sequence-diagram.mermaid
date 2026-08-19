@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant U as UptickAnalysisChart.vue
+    participant C as useUptickAnalysis
+    participant S as useMarketPricesStore
+    participant O as useUptickAnalysisChartOptions
+    participant E as ECharts
+
+    U->>C: onMounted → fetchAllRecords(start, end)
+    C->>S: fetchAll(start, end)
+    S-->>C: MarketPriceRecord[]
+    C->>C: toMergedRecords() → MergedRecord[]<br/>(normalizePart / extractDate)
+    Note over C: 级联筛选链<br/>数据来源→供货类型→饲养方式→产地→部位
+    C->>C: filteredRecords = 产地∈origins ∧ 部位=part
+    C->>C: aggregateDailyAverage() 按(factoryCode,date)算日均价
+    C->>C: 逐厂号逐日 diff = 今日价 − 对照日价
+    C->>C: 汇总 DailyUptickSummary[] + 派生 UptickChartSource
+    C-->>U: dailySummaries / chartSource (Computed)
+    U->>O: 传入 chartSource → chartOption (Computed)
+    O-->>U: EChartsCoreOption (堆叠柱+折线)
+    U->>E: setOption(option)
+    U->>U: 渲染汇总表（dailySummaries[]）

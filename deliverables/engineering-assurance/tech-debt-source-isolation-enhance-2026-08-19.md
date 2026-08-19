@@ -7,20 +7,20 @@
 ## 📌 TL;DR（执行摘要）
 
 - 整体结论：**隔离铁律防护网已闭环**——P0 代码修复（base_collector scoped DELETE / faostat_adapter fail-fast）+ P1 CI 断言 `isolation-guard` + ADR-021 固化 + 团队规范文档（§19 / §17）全部落地，pytest 8 passed / 1 skipped。
-- 严重度分布（原始方案）：🔴严重 1 项 / 🟠高 1 项 / 🟡中 1 项 / 🟢低 2 项 —— **均已处置**；额外发现 🔴 独立语法错误 1 项（exchange_rate_sync.py，见行动清单 #8）。
+- 严重度分布（原始方案）：🔴严重 1 项 / 🟠高 1 项 / 🟡中 1 项 / 🟢低 2 项 —— **均已处置**；额外发现 🔴 独立语法错误 1 项（exchange_rate_sync.py，**已修复**，见行动清单 #8 / commit e5c64912）。
 - 本次五位成员一致方案已完整落地：代码修复 + ADR 固化 + CI 断言 + 部署检查 + 团队规范「五位一体」。
-- 阻塞 / 非阻塞：隔离铁律本体 **无阻塞项（🟢 通过）**；🟢 低优先级项（usa_inventory_clean / shipping 重建范式）与部署检查卡口（Rex 方案）可排期；exchange_rate_sync 语法错误为 🔴 独立阻塞项，需单独修复。
+- 阻塞 / 非阻塞：隔离铁律本体 **无阻塞项（🟢 通过）**；🟢 低优先级项（usa_inventory_clean / shipping 重建范式）与部署检查卡口（Rex 方案）可排期；exchange_rate_sync 语法错误（🔴 独立阻塞项）**已修复**（commit e5c64912）。
 
 ---
 
 ## 🎯 核心结论卡片
 
-| 项目 | 内容 |
-| --- | --- |
-| 整体评级 | 🟢 通过（隔离铁律防护网闭环；另含 1 项 🔴 独立语法错误待修，见 #8） |
-| 阻塞项数量 | 1（exchange_rate_sync.py:62-64 语法错误，独立于隔离铁律） |
-| 关键行动项 | 8 条（P0×2 已落地 + P0×1 待修 + P1×5 已落地/排期） |
-| 建议下一步 | 修复 exchange_rate_sync 语法错误 → 调整 .gitignore 纳入 docs 追踪 → 部署检查卡口与低优项排期 |
+| 项目       | 内容                                                                               |
+| ---------- | ---------------------------------------------------------------------------------- |
+| 整体评级   | 🟢 通过（隔离铁律防护网闭环；额外 🔴 独立语法错误已修复，见 #8 / commit e5c64912） |
+| 阻塞项数量 | 0（exchange_rate_sync.py 语法错误已修复，commit e5c64912）                         |
+| 关键行动项 | 8 条（P0×3 已落地 + P1×5 已落地/排期）                                             |
+| 建议下一步 | 调整 .gitignore 纳入 docs 追踪 → 部署检查卡口（#6）与低优项（#7）排期              |
 
 ---
 
@@ -168,7 +168,7 @@ def test_no_unscoped_whole_table_delete():
 | 5 | 固化 ADR-021 + 团队规范文档（`docs/adr/`、`architecture-rules.md §19`、代码审查清单 4 项、README 提示） | Archi + Docu（草案）/ 开发 | P1 | 本周 |
 | 6 | 部署前检查清单新增「数据源隔离合规」三道卡口 + 发布后抽检脚本纳入监控 + 应急 Runbook | Rex（方案）/ SRE | P1 | 本周 |
 | 7 | 统一 `usa_inventory_clean.py` / `shipping/excel_upload.py` 破坏性重建纳入 source 范式（防未来多源） | 开发 | P2 | 排期 |
-| 8 | 🔴 **修复 `exchange_rate_sync.py:62-64` 语法错误**（`try:` 块缺 `except/finally`，`src_conn.execute` 缩进错位）→ 会导致 `usa_collector.py:83` 动态 import 失败、汇率同步模块无法加载 | 开发 | P0 | 立即 |
+| 8 | 🔴 **修复 `exchange_rate_sync.py:62-64` 语法错误**（`try:` 块缺 `except/finally`，`src_conn.execute` 缩进错位）→ 会导致 `usa_collector.py:83` 动态 import 失败、汇率同步模块无法加载 | 开发 | P0 | ✅ **已修复**（commit `e5c64912`，见 P1 落地记录） |
 
 ---
 
@@ -224,7 +224,7 @@ def test_no_unscoped_whole_table_delete():
 **P1 #3 — CI 防护网 `isolation-guard`（已落地）**
 
 - 新增 `backend/tests/test_source_isolation_guard.py`（Tessa 产出）：
-  - 断言 A（schema，只读 PRAGMA）：8 张多源表（korea*hanwoo/korea_inventory/mexico*_/paraguay\__/south*africa*\*）必须含 `source` 列且复合 UNIQUE 含 source；缺 .db 时 warnings + skip（不误红）。
+  - 断言 A（schema，只读 PRAGMA）：8 张多源表（korea*hanwoo/korea_inventory/mexico*\_/paraguay\_\_/south*africa*\*）必须含 `source` 列且复合 UNIQUE 含 source；缺 .db 时 warnings + skip（不误红）。
   - 断言 B（静态 AST 扫描，零库依赖）：遍历 `backend/src/apps/crawler/**/*.py`，多源表任何 `DELETE` 未含 `WHERE source=` 即 raise；文档字符串/日志散文排除防误报；f-string + 变量表名（现有 base_collector / faostat_adapter 写法）天然通过。
 - 复用 `test_faostat_source_isolation.py` 的 `_source_cols` / `_unique_includes_source` 单一事实来源。
 - 实证：本文件 + 现有隔离测试合计 **8 passed / 1 skipped**（skip 因本地缺 cattle\_\*.db，CI 有 db 时生效）；`ruff check` / `ruff format` 通过。
@@ -241,16 +241,17 @@ def test_no_unscoped_whole_table_delete():
 - `docs/standards/code-review-standards.md` §17「数据源隔离审查清单」：4 条 Blocker 级审查项（source 列 / scoped DELETE / UNIQUE 含 source / 不污染他源表）。
 - ⚠️ 已知局限：`docs/` 目录被仓库 `.gitignore` 忽略，上述文档写入了文件系统但**未进版本控制**；需人工调整忽略规则或单独 `git add -f` 让其纳入追踪。
 
-**额外发现 🔴（独立阻塞 bug，不在隔离铁律范围）**
+**额外发现 🔴（独立阻塞 bug，已修复 → 阻塞清除）**
 
-- `backend/src/apps/crawler/cattle_global/infrastructure/adapters/exchange_rate_sync.py:62-64` 存在真实 SyntaxError：`try:` 块只包裹 `src_conn = sqlite3.connect(...)`，随后 `src_conn.execute("PRAGMA journal_mode=WAL")` 缩进错位且缺失 `except/finally` → 模块无法被 Python 编译。
+- `backend/src/apps/crawler/cattle_global/infrastructure/adapters/exchange_rate_sync.py:62-67` 曾存在真实 SyntaxError：`try:` 块只包裹 `src_conn = sqlite3.connect(...)`，随后 3 个 `src_conn.execute(...)` 被错误退回缩进、`src_conn.row_factory` 又多缩进 → try 块体缺失、except 悬空，模块无法被 Python 编译。
 - 影响面：`usa_collector.py:83` 动态 `from ...exchange_rate_sync import (...)`，该语法错误会导致 usa_collector 的 exchange_rate 同步模块加载失败（🔴 阻塞）。
-- 处置：未擅自修改（修复需判断 try 块边界与异常处理）；已列入行动清单 #8 P0，待授权修复。AST 扫描测试因此对它 `warnings.warn` 跳过（不影响隔离断言）。
+- 修复（用户授权，commit `e5c64912`）：统一 line 63-67 缩进至 try 块内（8 空格），`try/except/finally` 闭合正常；`py_compile` + `ast.parse` + `ruff check` 均通过，模块可正常 import。AST 扫描测试不再需要对该文件 warn 跳过。
 
 **Git 提交**
 
-- 本次提交包含：P0 代码修复（base_collector / faostat_adapter）+ 隔离回归测试（test_faostat_source_isolation.py 7 例）+ 新增 CI 防护网（test_source_isolation_guard.py）+ 本报告。
-- 文档（docs/）因 .gitignore 未纳入本次提交。
+- commit `926fbb30`：P0 代码修复（base_collector / faostat_adapter）+ 隔离回归测试（test_faostat_source_isolation.py 7 例）+ 新增 CI 防护网（test_source_isolation_guard.py）+ 本报告。
+- commit `e5c64912`：exchange_rate_sync.py 语法修复（1 文件 +3/-3），husky 全过。
+- 文档（docs/）因 .gitignore 未纳入上述提交。
 
 ---
 

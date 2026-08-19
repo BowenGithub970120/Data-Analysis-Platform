@@ -1,0 +1,59 @@
+classDiagram
+    class MergedRecord {
+        +string dataSource
+        +string origin
+        +string supplyType
+        +string feedingMode
+        +string part
+        +string factoryCode
+        +number price
+        +string date
+    }
+    class FactoryDailyPrice {
+        +string factoryCode
+        +string date
+        +number avgPrice
+    }
+    class DailyUptickSummary {
+        +string date
+        +number upCount
+        +number downCount
+        +number flatCount
+        +number totalCount
+        +number upRatio
+        +number downRatio
+        +number netCount
+        +string maxUpFactory
+        +number maxUpAmount
+        +string maxDownFactory
+        +number maxDownAmount
+    }
+    class UptickChartSource {
+        +string[] dates
+        +number[] upSeries
+        +number[] downSeries
+        +number[] flatSeries
+        +number[] upRatioSeries
+    }
+    class useUptickAnalysis {
+        +Computed filteredRecords
+        +Computed dailySummaries
+        +Computed chartSource
+        +fetchAllRecords()
+    }
+    class useUptickAnalysisChartOptions {
+        +Computed chartOption
+    }
+    class UptickAnalysisChart {
+        +render filters
+        +render chart
+        +render summaryTable
+    }
+
+    useUptickAnalysis ..> MergedRecord : maps to
+    useUptickAnalysis ..> FactoryDailyPrice : aggregates
+    useUptickAnalysis ..> DailyUptickSummary : produces
+    useUptickAnalysis ..> UptickChartSource : derives
+    useUptickAnalysisChartOptions ..> UptickChartSource : consumes
+    useUptickAnalysisChartOptions ..> UptickAnalysisChart : options for
+    UptickAnalysisChart ..> useUptickAnalysis : uses

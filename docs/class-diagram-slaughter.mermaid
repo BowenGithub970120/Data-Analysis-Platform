@@ -1,0 +1,123 @@
+classDiagram
+    %% ── 后端 Python 类 ──
+
+    class CanadaCollector {
+        +source_name: "canada"
+        +source_type: DataSourceType.CSV_DOWNLOAD
+        +_TABLES: list~str~
+        +_fetch_external(full_refresh) FetchResult
+        +collect() FetchResult
+    }
+
+    class FetchResult {
+        +source_name: str
+        +table_name: str
+        +rows_inserted: int
+        +rows_skipped: int
+        +rows_errors: int
+        +success: bool
+    }
+
+    class SlaughterAdapter {
+        +AAFC_CSV_URL: str
+        +CATTLE_CATEGORIES: set~str~
+        +fetch_slaughter_csv(source_db_path, full_refresh) dict
+        -_filter_cattle_rows(reader) list~dict~
+        -_normalize_row(row) dict
+        -_ensure_weekly_table(conn) None
+        -_ensure_monthly_table(conn) None
+        -_aggregate_monthly(conn) int
+    }
+
+    CanadaCollector ..> SlaughterAdapter : calls fetch_slaughter_csv()
+    CanadaCollector --> FetchResult : returns
+
+    %% ── 数据库表 ──
+
+    class SlaughterWeekly {
+        +id: INTEGER PK
+        +end_dt: TEXT (YYYY-MM-DD)
+        +commodity_en: TEXT
+        +commodity_fr: TEXT
+        +category_en: TEXT
+        +category_fr: TEXT
+        +head_count: INTEGER
+        +UNIQUE(end_dt, commodity_en, category_en)
+    }
+
+    class SlaughterMonthly {
+        +id: INTEGER PK
+        +month: TEXT (YYYY-MM)
+        +commodity_en: TEXT
+        +category_en: TEXT
+        +head_count: INTEGER
+        +week_count: INTEGER
+        +UNIQUE(month, commodity_en, category_en)
+    }
+
+    class FetchState {
+        +source: TEXT
+        +dataset: TEXT
+        +slice_key: TEXT
+        +completed: INTEGER
+        +row_count: INTEGER
+        +updated_at: TEXT
+        +last_end_dt: TEXT
+        +PK(source, dataset, slice_key)
+    }
+
+    SlaughterAdapter ..> SlaughterWeekly : writes to
+    SlaughterAdapter ..> SlaughterMonthly : aggregates into
+    SlaughterAdapter ..> FetchState : updates checkpoint
+
+    %% ── 前端 TypeScript 类型 ──
+
+    class ProductionItem {
+        +date: string
+        +slaughter: number
+        +production: number
+        +inventory: number
+    }
+
+    class CategoryBreakdownItem {
+        +date: string
+        +category: string
+        +head: number
+    }
+
+    class CountryOverview {
+        +slaughterProduction: ProductionItem[]
+        +slaughterProductionMeta: ChartMeta
+    }
+
+    class CountryExtended {
+        +farmPrices: FarmPriceSeries[]
+        +canadaLivestockValue: PriceSeries[]
+        +canadaCropAcreage: PriceSeries[]
+        +canadaSeedCrush: PriceSeries[]
+        +canadaSlaughterByCategory: CategoryBreakdownItem[]
+    }
+
+    class ChartMeta {
+        +frequency: string
+        +source: string
+        +unit: string
+    }
+
+    CountryOverview --> ProductionItem : contains
+    CountryExtended --> CategoryBreakdownItem : contains
+    CountryOverview --> ChartMeta : contains
+
+    %% ── Extractor 函数 ──
+
+    class ExtractorsCore {
+        +extractSlaughterProduction(countryId, tables) ProductionItem[]
+        +extractStackedSlaughter(countryId, tables) ProductionStackItem[]
+    }
+
+    class ExtractorsExtended {
+        +extractCanSlaughterByCategory(countryId, tables) CategoryBreakdownItem[]
+    }
+
+    ExtractorsCore ..> SlaughterMonthly : reads (case 'canada')
+    ExtractorsExtended ..> SlaughterMonthly : reads (canada only)

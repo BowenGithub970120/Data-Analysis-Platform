@@ -1,0 +1,87 @@
+classDiagram
+    class PeriodRange {
+        +string start
+        +string end
+    }
+
+    class computePeriodZoomPercent {
+        +computePeriodZoomPercent(dates: string[], range?: PeriodRange|null) {start:number; end:number}
+    }
+
+    class createDataZoom {
+        +createDataZoom(dates: string[], range?: PeriodRange|null) Array~Record~string, unknown~~
+    }
+
+    class usePeriodZoom {
+        +usePeriodZoom() { periodRange: ComputedRef~PeriodRange|null~ }
+    }
+
+    class useCattleGlobalStore {
+        +displayDateStart: Ref~string|null~
+        +displayDateEnd: Ref~string|null~
+        +loadTabData(tab, opts) Promise~void~
+    }
+
+    class buildMultiLineChart {
+        +buildMultiLineChart(series: PriceSeries[], title?: string, meta?: ChartMeta, periodRange?: PeriodRange|null) EChartsCoreOption
+    }
+
+    class buildAreaChart {
+        +buildAreaChart(data: PricePoint[], title?: string, color?: string, meta?: ChartMeta, periodRange?: PeriodRange|null) EChartsCoreOption
+    }
+
+    class buildStackedBarChart {
+        +buildStackedBarChart(series: PriceSeries[], title?: string, meta?: ChartMeta, periodRange?: PeriodRange|null) EChartsCoreOption
+    }
+
+    class ErsFeedGrainsSection {
+        +props.data: ErsFeedGrainPoint[]|null
+        +periodRange: ComputedRef~PeriodRange|null~
+        +chartOption: ComputedRef~EChartsCoreOption~
+    }
+
+    class ErsLivestockOutlookSection {
+        +periodRange: ComputedRef~PeriodRange|null~
+        +chartOption: ComputedRef~EChartsCoreOption~
+    }
+
+    class NassInventorySection {
+        +periodRange: ComputedRef~PeriodRange|null~
+        +chartOption: ComputedRef~EChartsCoreOption~
+    }
+
+    class NassCattleOnFeedSection {
+        +periodRange: ComputedRef~PeriodRange|null~
+        +chartOption: ComputedRef~EChartsCoreOption~
+    }
+
+    class useFuturesCharts {
+        +useFuturesCharts() 
+        +klineOption: ComputedRef~EChartsCoreOption~
+        +spreadOption: ComputedRef~EChartsCoreOption~
+        +fetchFuturesData() Promise~void~
+    }
+
+    class FuturesSection {
+        +klineOption: ComputedRef~EChartsCoreOption~
+        +spreadOption: ComputedRef~EChartsCoreOption~
+    }
+
+    computePeriodZoomPercent <.. createDataZoom : uses
+    createDataZoom <.. buildMultiLineChart : uses
+    createDataZoom <.. buildAreaChart : uses
+    createDataZoom <.. buildStackedBarChart : uses
+    createDataZoom <.. ErsFeedGrainsSection : uses
+    createDataZoom <.. ErsLivestockOutlookSection : uses
+    createDataZoom <.. NassInventorySection : uses
+    createDataZoom <.. NassCattleOnFeedSection : uses
+    createDataZoom <.. useFuturesCharts : uses (fixed 10y, no range)
+
+    usePeriodZoom ..> useCattleGlobalStore : reads
+    ErsFeedGrainsSection ..> usePeriodZoom : uses
+    ErsLivestockOutlookSection ..> usePeriodZoom : uses
+    NassInventorySection ..> usePeriodZoom : uses
+    NassCattleOnFeedSection ..> usePeriodZoom : uses
+
+    FuturesSection ..> useFuturesCharts : uses (no dateRange after rollback)
+    FuturesSection ..> useCattleGlobalStore : NOT used after rollback

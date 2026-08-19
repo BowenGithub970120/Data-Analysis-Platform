@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant Scheduler as 调度器
+    participant Spider as CanfaxSpider
+    participant ListPage as canfax.ca
+    participant Mixin as BeefBaseMixin
+    participant Pipeline as Scrapy Pipeline
+
+    Scheduler->>Spider: spider_opened
+    Spider->>Mixin: _load_crawl_state()
+
+    loop 翻页 (MAX_PAGES)
+        Spider->>ListPage: GET /news?page=N
+        ListPage-->>Spider: HTML 列表页
+
+        Spider->>Spider: parse_list(response)
+        Note over Spider: BS4 提取文章链接+标题+摘要+日期<br/>CSS选择器: Canfax 专用
+
+        Spider->>Spider: 关键词过滤 (is_beef_related_en)
+
+        alt 新文章
+            Note over Spider: ⚠️ 不调用 parse_detail()<br/>直接从列表页构造 ArticleItem
+            Spider->>Pipeline: yield ArticleItem(summary=列表摘要)
+        else 历史文章
+            Spider->>Spider: 跳过
+        end
+    end
+
+    Spider->>Mixin: _save_crawl_state()

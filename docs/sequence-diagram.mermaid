@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant Page as index.vue
+    participant Store as useCattleGlobalStore
+    participant Agg as usa-extended-aggregator.ts
+    participant API as /ers-feed-grains/
+    participant Comp as ErsFeedGrainsSection.vue
+    participant Zoom as usePeriodZoom + createDataZoom
+
+    Note over User, Zoom: 新机制：数据周期 = x轴窗口（全量数据 + dataZoom 轴控）
+
+    User->>Page: 修改"数据周期"（月范围选择器）
+    Page->>Store: displayDateStart / displayDateEnd = YYYY-MM-DD
+    Page->>Store: loadTabData(tab, {force:true})
+
+    rect rgb(235, 245, 255)
+        Note over Agg, API: 全量拉取（不再按年份过滤）
+        Agg->>API: getErsFeedGrains()  ← 去掉 start_year/end_year
+        API-->>Agg: 全量年度数据（1960~今，60+ 行 × 6 品种）
+        Agg-->>Store: ersFeedGrains（全量）
+    end
+
+    Store-->>Comp: props.data = ersFeedGrains（全量）
+    Comp->>Zoom: usePeriodZoom() → periodRange = {start, end}
+    Comp->>Zoom: createDataZoom(years, periodRange)
+    Zoom->>Zoom: computePeriodZoomPercent(dates, range)<br/>（parseDateValue 解析 → 窗口内首/末索引 → start%/end%）
+    Zoom-->>Comp: dataZoom = [{slider,start,end},{inside,start,end}]
+    Comp->>Comp: chartOption（grid=ZOOM_GRID, xAxis=全量年份, dataZoom=周期窗口）
+    Comp-->>User: 显示周期窗口内数据，可拖拽查看全量历史
+
+    Note over User, Zoom: 回退路径：Futures（硬约束）
+    User->>Page: 打开 US tab 期货
+    Page->>Comp2: FuturesSection.vue
+    Comp2->>Zoom2: useFuturesCharts()  ← 恢复原签名（无 dateRange）
+    Zoom2->>API2: getTableData('grain_futures','grain_futures',1,50000)  ← 全量
+    Zoom2->>Zoom2: dataZoom = createDataZoom(allDates)  ← 固定最近10年
+    Comp2-->>User: K线/价差 = 全量数据 + 固定10年窗口
