@@ -1,0 +1,60 @@
+sequenceDiagram
+    participant MC as MLACollector
+    participant FA as fetch_australia_mla
+    participant DB as SQLite (cattle_mla.db)
+    participant API as MLA API v2
+    
+    MC->>FA: fetch_australia_mla(source_db_path)
+    FA->>DB: _migrate_fetch_state(): RENAME fetch_state → fetch_state_v1_backup
+    FA->>DB: _init_db(): CREATE TABLE IF NOT EXISTS fetch_state_v2
+    FA->>DB: _ensure_mla_tables()
+    
+    loop 每个 report ∈ REPORTS_V2
+        FA->>FA: _resolve_date_window(report_id)
+        alt 首次采集（fetch_state_v2 无记录）
+            FA->>FA: fromDate = '2015-01-01', toDate = today
+        else 增量采集
+            FA->>DB: SELECT MAX(last_data_date) FROM fetch_state_v2 WHERE report_id=?
+            FA->>FA: fromDate = last_data_date + 1day, toDate = today
+        end
+        
+        FA->>DB: SELECT completed FROM fetch_state_v2 WHERE report_id=? AND from_date=? AND to_date=?
+        alt 已完成
+            FA->>FA: skip, continue to next report
+        end
+        
+        loop 每个参数组合（_iter_report_params）
+            FA->>FA: _build_params_v2(report_id, fromDate, toDate, extra_params)
+            
+            loop 分页 page=1,2,3...
+                FA->>API: GET /report/{id}?fromDate=...&toDate=...&page=N
+                API-->>FA: {"message":"Data returned","total number rows":250,"data":[...]}
+                
+                alt HTTP != 200
+                    FA->>FA: logger.warning("HTTP %d", status)
+                    FA->>DB: INSERT INTO fetch_state_v2 completed=0
+                    FA->>FA: errors++, break pagination
+                else data 为空 []
+                    FA->>FA: logger.warning("empty data")
+                    FA->>DB: INSERT INTO fetch_state_v2 completed=0
+                    FA->>FA: errors++, break pagination
+                else 正常数据
+                    FA->>DB: _ensure_table_dynamic(mla_report*)
+                    FA->>DB: _batch_insert(mla_report*, rows)
+                    FA->>FA: inserted += len(rows)
+                    
+                    alt total number rows > page * PAGE_SIZE
+                        FA->>FA: page++, await asyncio.sleep(DELAY)
+                    else 最后一页
+                        FA->>FA: 提取 last_data_date = max(date_field in rows)
+                        FA->>DB: INSERT INTO fetch_state_v2 completed=1, row_count, last_data_date
+                        FA->>FA: break pagination
+                    end
+                end
+            end
+            
+            FA->>FA: await asyncio.sleep(DELAY)
+        end
+    end
+    
+    FA-->>MC: {"inserted": N, "skipped": 0, "errors": E}

@@ -1,0 +1,69 @@
+classDiagram
+    class ReportConfig {
+        +int id
+        +str name
+        +str desc
+        +str param_mode
+    }
+    
+    class FetchStateV2 {
+        +str source
+        +int report_id
+        +str from_date
+        +str to_date
+        +int completed
+        +int row_count
+        +str last_data_date
+        +str updated_at
+    }
+    
+    class ReportDataTable {
+        +str table_name
+        +list~str~ columns
+        +dict sample_row
+    }
+    
+    class FetchAustraliaMLA {
+        <<main entry>>
+        +fetch_australia_mla(source_db_path) dict
+    }
+    
+    class DBInit {
+        <<module functions>>
+        +_init_db(conn)
+        +_migrate_fetch_state(conn)
+        +_ensure_mla_tables(conn)
+    }
+    
+    class DateWindowResolver {
+        <<module functions>>
+        +_resolve_date_window(report_id, conn) tuple~str,str~
+    }
+    
+    class ParamIterator {
+        <<module functions>>
+        +_iter_report_params(report_id, conn) Iterator~dict~
+        +_build_params_v2(report_id, from_date, to_date, extra) dict
+    }
+    
+    class PageFetcher {
+        <<module functions>>
+        +_fetch_report_pages(session, report_id, params, conn, table_name) tuple~int,int~
+    }
+    
+    class DataWriter {
+        <<module functions (preserved)>>
+        +_insert_report_data(conn, table, rows) int
+        +_ensure_table_dynamic(conn, table_name, cols, sample)
+        +_batch_insert(conn, table, cols, rows)
+    }
+    
+    FetchAustraliaMLA --> DBInit : calls
+    FetchAustraliaMLA --> DateWindowResolver : calls
+    FetchAustraliaMLA --> ParamIterator : calls
+    FetchAustraliaMLA --> PageFetcher : calls
+    PageFetcher --> DataWriter : calls
+    PageFetcher --> FetchStateV2 : writes
+    DateWindowResolver --> FetchStateV2 : reads
+    ParamIterator --> ReportConfig : driven by
+    ReportDataTable --> DataWriter : populated by
