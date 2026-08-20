@@ -77,10 +77,19 @@ async def _ensure_wci_routes(conn: sqlite3.Connection) -> dict[str, int]:
             continue
 
         # 插入新航线
+        # 修复（2026-08-20）：原 INSERT 使用 index_type/description 列，与生产表
+        # shipping_routes schema（id/route_code/route_name/source/origin_region/
+        # origin_countries/destination/unit/created_at/updated_at）不符，
+        # 执行必抛 OperationalError: no such column —— WCI 航线从未成功注册。
+        # 现对齐 ORM 列；WCI 为全球综合通道指数（非单港航线），
+        # origin_region/origin_countries/destination 以 Global 表示，unit 为 USD/FEU。
         cur = conn.execute(
-            """INSERT INTO shipping_routes (route_code, route_name, index_type, description, created_at)
-               VALUES (?, ?, 'WCI', ?, datetime('now'))""",
-            (route_code, route_code, description),
+            """INSERT INTO shipping_routes
+               (route_code, route_name, source, origin_region, origin_countries,
+                destination, unit, created_at, updated_at)
+               VALUES (?, ?, 'WCI', 'Global', '["Global"]', 'Global', 'USD/FEU',
+                       datetime('now'), datetime('now'))""",
+            (route_code, description),
         )
         route_ids[route_code] = cur.lastrowid
         logger.info("[WCI] 注册新航线: %s (id=%d)", route_code, cur.lastrowid)
@@ -290,7 +299,7 @@ async def _fetch_investing_com_wci() -> list[dict[str, Any]]:
                             "change_pct": None,
                         })
                     except ValueError:
-                        logger.debug("[WCI] Investing.com 解析 index_value 失败: %r", index_str)
+                        logger.debug("[WCI] Investing.com 解析 index_value 失败: %r", value_str)
     except Exception as exc:
         logger.warning("[WCI] Investing.com 降级失败: %s", exc)
 
