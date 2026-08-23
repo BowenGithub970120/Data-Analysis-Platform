@@ -15,10 +15,17 @@ v2 全量采集（2026-08-05 重构）：
 
 from __future__ import annotations
 
+import asyncio
+import csv
+import io
 import json
 import logging
 import os as _os
 import sqlite3
+import ssl
+import time
+import urllib.request
+import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -110,6 +117,7 @@ CREATE TABLE IF NOT EXISTS fas_gats_beef_trade (
     quantity_unit TEXT DEFAULT 'KG',
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
     source TEXT,
+    source_detail TEXT,
     UNIQUE(date, reporter_code, partner_code, hs_code, flow)
 )
 """
@@ -120,6 +128,7 @@ _NEW_COLUMNS: dict[str, str] = {
     "partner_name_en": "TEXT DEFAULT ''",
     "partner_name_cn": "TEXT DEFAULT ''",
     "source": "TEXT",
+    "source_detail": "TEXT",
 }
 
 
@@ -157,7 +166,8 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
 
     策略：
     1. 使用 USDA_FAS_API_KEY（需在 .env.local 中设置）→ FAS API 全量（reporter 维度，不带 partnerCode）
-    2. 无 key 或 key 失效（401/403）时跳过（返回 0，不写 Comtrade），由 cattle_comtrade.db 承载贸易数据
+    2. 无 key 时降级到 USDA ERS 公开 CSV（无需 Key），回填 US 牛肉进出口流向（source='FAS'，
+       export=US→伙伴、import=伙伴→US，方向真实），不再降级 Comtrade。其余各国贸易数据由 cattle_comtrade.db 承载。
 
     Args:
         source_db_path: 源 DB 路径（cattle_usa.db）
@@ -217,13 +227,16 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
         if not api_key:
-            # 单一数据源：无 FAS key 则跳过，不降级 Comtrade。
-            # 美国（及各国）Comtrade 数据由 ComtradeCollector 写入 cattle_comtrade.db。
-            logger.warning(
-                "FAS GATS: USDA_FAS_API_KEY not set — skipping FAS fetch "
-                "(no Comtrade fallback; US Comtrade data lives in cattle_comtrade.db)"
-            )
-            return {"inserted": 0, "skipped": 1, "errors": 0}
+            # 单一数据源：无 FAS API key → 尝试 USDA ERS 公开 CSV（无需 Key）填充 US 牛肉进出口流向
+            # （export=US→伙伴；import=伙伴→US，方向真实）。Comtrade 数据仍由 cattle_comtrade.db 承载。
+            logger.info("FAS GATS: USDA_FAS_API_KEY not set — attempting USDA ERS public source (no key)")
+            try:
+                inserted, errors = await _fetch_fas_public_ers(conn, source_db_path)
+                logger.info("FAS GATS: ERS public fallback inserted=%d errors=%d", inserted, errors)
+                return {"inserted": inserted, "skipped": 0, "errors": errors}
+            except Exception as exc:
+                logger.warning("FAS GATS: ERS public fetch failed (%s) — keeping placeholder, no data", exc)
+                return {"inserted": 0, "skipped": 1, "errors": 0}
 
         if not await _test_fas_api_key(api_key, proxy_url):
             logger.warning("FAS GATS: API key invalid (403) — skipping FAS fetch (no Comtrade fallback)")
@@ -282,6 +295,178 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
         total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+# ━━━ 无 Key 公开源：USDA ERS《Livestock and Meat International Trade Data》━━━
+#
+# USDA FAS GATS OpenData API 需要 API key；但 USDA ERS 提供同一底层（美国普查局贸易）
+# 的「美国牛肉及小牛肉进出口」年度/月度 CSV（ZIP，无需 Key），可作为无 Key 时的回填源。
+# 出口+进口、KG 行、Beef and veal 聚合项，跳过 World 聚合项。
+# 数据写入 fas_gats_beef_trade（source='FAS'）以填充「FAS GATS」桑基图。
+
+_ERS_ZIP_URL: str = (
+    "https://www.ers.usda.gov/media/5615/"
+    "zip-file-contains-two-csv-files-one-with-export-data-and-one-with-import-data-"
+    "files-include-monthly-and-annual-data-for-live-cattle-hogs-sheep-and-goats-as-well-as-"
+    "beef-and-veal-pork-lamb-and-mutton-chicken-meat-turkey-meat-and-eggs.zip?v=58317"
+)
+_ERS_EXPORT_FILE: str = "LivestockMeat_Exports.csv"
+_ERS_IMPORT_FILE: str = "LivestockMeat_Imports.csv"
+_ERS_COMMODITY: str = "Beef and veal"
+_ERS_CACHE_DIR: str = "_cache"
+_ERS_ZIP_NAME: str = "ers_livestock_meat.zip"
+_ERS_PARSED_NAME: str = "ers_beef_trade_annual.json"
+_ERS_CACHE_STALE_DAYS: int = 30
+
+# 严格溯源（source_detail 列）：source='FAS' 为来源家族标记，source_detail 记录精确数据源
+_ERS_SOURCE_DETAIL: str = (
+    "USDA ERS 'Livestock and Meat International Trade Data' "
+    "(U.S. Census Bureau trade data derived); "
+    "https://www.ers.usda.gov/data-products/livestock-and-meat-international-trade-data/"
+)
+_FAS_API_SOURCE_DETAIL: str = "USDA FAS GATS OpenData API (apps.fas.usda.gov/OpenData)"
+
+
+def _ers_download_zip(zip_path: Path) -> None:
+    """下载 ERS ZIP 到本地缓存（缺失或过期时）。"""
+    need_dl = True
+    if zip_path.exists():
+        age_days = (time.time() - zip_path.stat().st_mtime) / 86400.0
+        if age_days < _ERS_CACHE_STALE_DAYS:
+            need_dl = False
+    if not need_dl:
+        return
+    logger.info("FAS ERS: downloading ZIP from %s", _ERS_ZIP_URL)
+    req = urllib.request.Request(_ERS_ZIP_URL, headers={"User-Agent": "Mozilla/5.0"})
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    with urllib.request.urlopen(req, timeout=180, context=ctx) as r, open(zip_path, "wb") as f:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+
+
+def _ers_parse_annual(zip_path: Path, parsed_path: Path) -> dict:
+    """解析 Beef & veal 出口/进口 KG 行，按 (flow, year, partner) 汇总年度 kg。
+
+    Returns: {flow: {year: {geo_code: [geo_name, kg]}}}，仅保留完整年（>=12 个月）。
+    flow ∈ {'export', 'import'}，geo_code 为 ERS GEOGRAPHY_CODE（如 5800=韩国）。
+    """
+    if parsed_path.exists() and zip_path.exists() and parsed_path.stat().st_mtime >= zip_path.stat().st_mtime:
+        try:
+            with open(parsed_path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
+    result: dict = {}
+    for flow, fname in (("export", _ERS_EXPORT_FILE), ("import", _ERS_IMPORT_FILE)):
+        agg: dict[int, dict[str, list]] = {}
+        months_per_year: dict[int, set] = {}
+        with zipfile.ZipFile(zip_path) as z:
+            with z.open(fname) as f:
+                reader = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8", errors="ignore"))
+                for row in reader:
+                    if (row.get("COMMODITY_DESC") or "").strip('"') != _ERS_COMMODITY:
+                        continue
+                    if (row.get("UNIT_DESC") or "").strip('"') != "KG":
+                        continue  # 仅取 KG 行；CWE（磅）行与之重复，跳过避免重复计数
+                    geo = (row.get("GEOGRAPHY_CODE") or "").strip('"')
+                    if geo == "1":  # GEOGRAPHY_CODE '1' = World 聚合项，跳过以免与各伙伴求和重复
+                        continue
+                    name = (row.get("GEOGRAPHY_DESC") or "").strip('"')
+                    try:
+                        year = int((row.get("YEAR_ID") or "").strip('"'))
+                        month = int((row.get("TIMEPERIOD_ID") or "").strip('"'))
+                        amt = float((row.get("AMOUNT") or "0").strip('"') or 0)
+                    except (ValueError, TypeError):
+                        continue
+                    yr = agg.setdefault(year, {})
+                    if geo not in yr:
+                        yr[geo] = [name, 0.0]
+                    yr[geo][1] += amt
+                    months_per_year.setdefault(year, set()).add(month)
+
+        # 仅保留完整年（12 个月齐全），避免展示未完成的当年（部分月份）导致低估
+        result[flow] = {}
+        for year, partners in agg.items():
+            if len(months_per_year.get(year, set())) >= 12:
+                result[flow][year] = partners
+
+    with open(parsed_path, "w", encoding="utf-8") as f:
+        json.dump(result, f)
+    return result
+
+
+def _ers_write_to_db(conn: sqlite3.Connection, agg: dict) -> tuple[int, int]:
+    inserted: int = 0
+    errors: int = 0
+    sql = """
+        INSERT INTO fas_gats_beef_trade
+            (date, reporter_code, reporter_name, partner_code, partner_name_en, partner_name_cn,
+             hs_code, hs_desc, flow, value_usd, quantity_kg, source, source_detail)
+        VALUES (?, ?, ?, ?, ?, '', '', 'Beef and veal', ?, NULL, ?, 'FAS', ?)
+        ON CONFLICT(date, reporter_code, partner_code, hs_code, flow) DO NOTHING
+    """
+    for flow, years in agg.items():
+        for year, partners in years.items():
+            for geo, (name, kg) in partners.items():
+                if flow == "export":
+                    # 出口：US → 伙伴（reporter=US，partner=伙伴）
+                    reporter_code, reporter_name = "US", "United States"
+                    partner_code, partner_name = geo, name
+                else:
+                    # 进口：真实方向为 伙伴 → US，故行内 reporter=伙伴、partner=US
+                    # （桑基图 source=reporter、target=partner，方向才真实，不作假）
+                    reporter_code, reporter_name = geo, name
+                    partner_code, partner_name = "US", "United States"
+                try:
+                    conn.execute(
+                        sql,
+                        (
+                            str(year),
+                            reporter_code,
+                            reporter_name,
+                            partner_code,
+                            partner_name,
+                            flow,
+                            kg,
+                            _ERS_SOURCE_DETAIL,
+                        ),
+                    )
+                    inserted += 1
+                except Exception as exc:
+                    logger.debug("FAS ERS insert error: %s", exc)
+                    errors += 1
+    conn.commit()
+    return inserted, errors
+
+
+def _fetch_fas_public_ers_sync(conn: sqlite3.Connection, db_path: str) -> tuple[int, int]:
+    """无 Key 公开源（USDA ERS）填充 US 牛肉进出口流向。返回 (inserted, errors)。
+
+    方向真实性：export 行 reporter=US/partner=伙伴（US→伙伴）；import 行 reporter=伙伴/partner=US
+    （伙伴→US，真实方向）。设计：仅补位（DO NOTHING），绝不覆盖已存在的 API-key 路径数据。
+    """
+    dbp = Path(db_path)
+    cache_dir = dbp.parent / _ERS_CACHE_DIR
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = cache_dir / _ERS_ZIP_NAME
+    parsed_path = cache_dir / _ERS_PARSED_NAME
+
+    _ers_download_zip(zip_path)
+    agg = _ers_parse_annual(zip_path, parsed_path)
+    inserted, errors = _ers_write_to_db(conn, agg)
+    logger.info("FAS ERS: wrote %d rows (%d errors) across %d complete years", inserted, errors, len(agg))
+    return inserted, errors
+
+
+async def _fetch_fas_public_ers(conn: sqlite3.Connection, db_path: str) -> tuple[int, int]:
+    """异步包装：在 worker 线程执行 ERS 公开源抓取（避免阻塞事件循环）。"""
+    return await asyncio.to_thread(_fetch_fas_public_ers_sync, conn, db_path)
 
 
 async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> bool:
@@ -353,12 +538,14 @@ async def _fetch_fas_reporter(
                 """
                 INSERT INTO fas_gats_beef_trade
                     (date, reporter_code, reporter_name, partner_code,
-                     partner_name_en, partner_name_cn, hs_code, hs_desc, flow, value_usd, quantity_kg, source)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'export', ?, ?, 'FAS')
+                     partner_name_en, partner_name_cn, hs_code, hs_desc, flow, value_usd, quantity_kg,
+                     source, source_detail)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'export', ?, ?, 'FAS', ?)
                 ON CONFLICT(date, reporter_code, partner_code, hs_code, flow) DO UPDATE SET
                     value_usd=excluded.value_usd,
                     quantity_kg=excluded.quantity_kg,
-                    source=excluded.source
+                    source=excluded.source,
+                    source_detail=excluded.source_detail
                 """,
                 (
                     date_str,
@@ -372,6 +559,7 @@ async def _fetch_fas_reporter(
                     value_usd,
                     qty_kg,
                     "FAS",
+                    _FAS_API_SOURCE_DETAIL,
                 ),
             )
             inserted += 1

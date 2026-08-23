@@ -1,7 +1,7 @@
 # 决策：India（及 6 国）牛肉贸易数据源切换为 FAOSTAT Trade
 
 ## 状态
-Accepted（2026-08-21）· 方案定稿 · 落地排期（代码未落）
+Accepted（2026-08-21）· 后端已落地（2026-08-23，faostat_adapter.py Trade 域）· 数据获取待 FAO 恢复
 
 ## 背景
 `cattle_comtrade.db`（comtrade_adapter / comtrade_collector）经确认：
@@ -29,6 +29,12 @@ Accepted（2026-08-21）· 方案定稿 · 落地排期（代码未落）
 2. `comtrade_collector` 对空表国家调用 FAOSTAT 兜底（4）；
 3. 前端 India tab 读新表 + 单位文案；
 4. 全量 fetch 验证 + 测试（对齐 `data-source-5countries-plan-2026-08-17.md` 的 5 国方案）。
+
+## 实现注记（2026-08-23 落地，对决策的细化）
+- 已实现（faostat_adapter.py）：`FAOSTAT_TRADE_URL` / `ensure_trade_zip`（复用 QCL 下载，走代理，缓存 `_faostat_cache/trade.zip`）/ `parse_faostat_trade`（全量国家，兼容宽/长两种 CSV 格式，M49 取官方「Area Code (M49)」列）/ `sync_faostat_trade` / `run_faostat_trade_sync`（独立入口，`countries` 参数支持按 M49 过滤）。
+- **架构细化——统一表替代按国家表**：决策原拟按国家建 `<country>_trade`；为覆盖「全部国家」（用户 2026-08-23 明确）且避免 16+ 张表爆炸，改为统一表 `faostat_trade(country_code M49, country_name, date, import_tonnes, export_tonnes, source='FAOSTAT')`，落 `cattle_comtrade.db`（贸易域聚合库，与 comtrade_trade 同库异表，source 隔离）。M49 与 Comtrade reporter_code 对齐（中国=156、印度=356）。
+- **数据获取阻塞（FAO 侧，非本项目）**：2026-08-23 实测 bulks-faostat.fao.org 上 `Trade_Crops_Livestock_E_All_Data.zip` 返回 403（同域 QCL 正常 200），fenixservices.fao.org（FAOSTAT 新平台 API/bulkdownloads）返回 521「Web server is down」。代码已就绪，待 FAO 恢复后执行 `run_faostat_trade_sync('data/cattle_global/cattle_comtrade.db')` 即可灌入全国家数据。
+- **Comtrade 侧补充（2026-08-23）**：`comtrade_adapter.TARGETS` 新增 中国(156)、印度(356)，`fetch_comtrade` 增加 `countries` 过滤参数；实测 preview API 中国有 HS 级数据（抓取中），印度无数据（items=0，确认依赖 FAOSTAT 兜底）。
 
 ## 后果
 - 容易：与 5 国 FAOSTAT 方案同源同口径，维护心智统一；India 贸易图从空 → 有（吨数）。

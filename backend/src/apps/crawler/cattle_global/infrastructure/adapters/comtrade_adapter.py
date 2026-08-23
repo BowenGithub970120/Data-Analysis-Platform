@@ -52,6 +52,10 @@ TARGETS = [
     (392, "日本"),
     (410, "韩国"),
     (710, "南非"),
+    # 2026-08-23: 补充中国（preview API 实测有 HS 级数据，2000 起 518 行已入库）。
+    # 印度(356) 实测 preview API 无 HS 级数据（items=0），已从 TARGETS 移除，
+    # 其贸易数据待 FAOSTAT Trade 兜底（faostat_adapter.run_faostat_trade_sync）。
+    (156, "中国"),
 ]
 
 # ── Partner code → name mappings (shared by both fetch_comtrade and fetch_comtrade_by_partner) ──
@@ -299,7 +303,7 @@ PARTNER_CODE_TO_EN = {
     798: "Tuvalu",
     # ── Comtrade 专用代码（非标准 M49，但 API 实际返回）──
     579: "Puerto Rico",  # M49=630, Comtrade 用 579
-    666: "Guadeloupe",   # M49=312, Comtrade 用 666
+    666: "Guadeloupe",  # M49=312, Comtrade 用 666
     678: "Sao Tome and Principe",  # M49 标准代码，原字典遗漏
 }
 
@@ -333,25 +337,10 @@ PARTNER_CN = {
     "Chile": "智利",
     "Peru": "秘鲁",
     "Colombia": "哥伦比亚",
-    "Cuba": "古巴",
-    "Panama": "巴拿马",
-    "Honduras": "洪都拉斯",
-    "Egypt": "埃及",
-    "South Africa": "南非",
-    "Nigeria": "尼日利亚",
-    "Algeria": "阿尔及利亚",
-    "Morocco": "摩洛哥",
-    "Tunisia": "突尼斯",
-    "Libya": "利比亚",
-    "Kenya": "肯尼亚",
     "India": "印度",
-    "Pakistan": "巴基斯坦",
-    "Bangladesh": "孟加拉国",
     "Thailand": "泰国",
     "Singapore": "新加坡",
     "Malaysia": "马来西亚",
-    "Myanmar": "缅甸",
-    "Cambodia": "柬埔寨",
     "Macao, China": "中国澳门",
     "Israel": "以色列",
     "Turkiye": "土耳其",
@@ -420,7 +409,6 @@ PARTNER_CN = {
     "Pakistan": "巴基斯坦",
     "Bangladesh": "孟加拉国",
     "Sri Lanka": "斯里兰卡",
-    "Maldives": "马尔代夫",
     "Nepal": "尼泊尔",
     "Bhutan": "不丹",
     "Mongolia": "蒙古",
@@ -459,7 +447,6 @@ PARTNER_CN = {
     "Gabon": "加蓬",
     "Congo": "刚果",
     "DR Congo": "刚果民主共和国",
-    "Sao Tome and Principe": "圣多美和普林西比",
     "Angola": "安哥拉",
     "Mozambique": "莫桑比克",
     "Malawi": "马拉维",
@@ -566,11 +553,17 @@ PARTNER_CN = {
 }
 
 
-async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dict:
+async def fetch_comtrade(
+    source_db_path: str,
+    full_refresh: bool = False,
+    countries: list[int] | None = None,
+) -> dict:
     """从 UN Comtrade API 拉取巴西+EU27 贸易数据并写入源 DB。
 
     Args:
         source_db_path: 源 DB 路径（cattle_comtrade.db）
+        full_refresh: 清空 comtrade_trade 后全量重抓
+        countries: 仅抓取指定 reporter M49 列表（None=全部 TARGETS，用于增量补国）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
@@ -620,8 +613,10 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
         logger.info("Comtrade: full_refresh enabled, cleared tables")
 
     from datetime import datetime as _dt
+
     _max_year = _dt.now().year
-    for code, name in TARGETS:
+    targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
+    for code, name in targets:
         for year in range(2000, _max_year + 1):
             for hs_code, hs_name in HS_CODES.items():
                 for flow in ("X", "M"):
@@ -680,15 +675,20 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
-async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None) -> dict:
-    """Fetch UN Comtrade by-partner data for all 8 target countries.
+async def fetch_comtrade_by_partner(
+    source_db_path: str,
+    year: int | None = None,
+    countries: list[int] | None = None,
+) -> dict:
+    """Fetch UN Comtrade by-partner data for target countries.
 
     Unlike fetch_comtrade() which uses partnerCode=0 (aggregated), this function
     omits partnerCode so every row carries a specific partnerCode/Desc.
@@ -697,12 +697,14 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None
     Args:
         source_db_path: path to cattle_comtrade.db
         year: target year (default: current year)
+        countries: 仅抓取指定 reporter M49 列表（None=全部 TARGETS，用于增量补国）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
     if year is None:
         from datetime import datetime as _dt
+
         year = _dt.now().year
     import sqlite3
 
@@ -746,7 +748,8 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None
     total_skipped = 0
     total_errors = 0
 
-    for code, name in TARGETS:
+    targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
+    for code, name in targets:
         for hs_code, hs_name in HS_CODES.items():
             for flow in ("X", "M"):
                 sid = f"{code}_{hs_code}_{flow}_{year}_partner"
@@ -810,11 +813,14 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None
 
     try:
         _last = get_last_date(conn, "comtrade_trade_by_partner", "year")
-        record_fetch_meta(conn, "comtrade_by_partner", last_date=str(_last) if _last else None, row_count=total_inserted)
+        record_fetch_meta(
+            conn, "comtrade_by_partner", last_date=str(_last) if _last else None, row_count=total_inserted
+        )
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
 
     conn.close()

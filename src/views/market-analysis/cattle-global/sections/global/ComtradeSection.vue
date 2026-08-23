@@ -3,7 +3,7 @@
 
   同一个 ChainSection 内并列展示两张贸易流向桑基图：
   1. UN COMTRADE 桑基图：comtrade_trade_by_partner（reporter → partner 贸易额）
-  2. FAS GATS 桑基图：fas_gats_beef_trade（USDA FAS / UN Comtrade 降级全量）
+  2. FAS GATS 桑基图：fas_gats_beef_trade（USDA FAS API；无 API Key 时回落 USDA ERS 公开 CSV）
 
   数据源：
   - UN COMTRADE：global-aggregator.ts → getTableData('comtrade', 'comtrade_trade_by_partner')
@@ -76,7 +76,8 @@
             </el-radio-group>
           </div>
           <span class="comtrade-section-header__meta">
-            {{ fasFilteredCount }} 条贸易流 | 来源: USDA FAS GATS | 权重:
+            {{ fasFilteredCount }} 条贸易流 | 来源: USDA ERS（美国牛肉进出口·普查局贸易派生） |
+            权重:
             {{ fasMetric === 'usd' ? '美元' : '千克' }}
           </span>
         </div>
@@ -85,7 +86,7 @@
           title="牛肉贸易流向（FAS GATS 桑基图）"
           :meta="{
             frequency: '年度',
-            source: 'USDA FAS GATS / UN COMTRADE',
+            source: 'USDA ERS（美国普查局贸易派生，无 API Key）',
             unit: fasMetric === 'usd' ? 'USD' : 'kg',
             updateFrequency: '年度（滞后1年）'
           }"
@@ -174,8 +175,9 @@
 
   // ━━━ FAS GATS 年份筛选 + 权重切换 ━━━
   const fasSelectedYear = ref<number | null>(null)
-  /** 连线权重：金额(USD) / 数量(kg) 切换 */
-  const fasMetric = ref<SankeyWeightBy>('usd')
+  /** 连线权重：金额(USD) / 数量(kg) 切换。
+   *  默认 'kg'：当前 FAS 数据来自 USDA ERS 公开 CSV（仅含数量，无金额），用数量权重方可渲染。 */
+  const fasMetric = ref<SankeyWeightBy>('kg')
 
   const fasAvailableYears = computed<number[]>(() => {
     if (!props.fasData || props.fasData.length === 0) return []

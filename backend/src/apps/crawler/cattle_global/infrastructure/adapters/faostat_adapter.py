@@ -214,11 +214,7 @@ def _has_source_unique(conn: sqlite3.Connection, table: str) -> bool:
         # PRAGMA index_list 行: (seq, name, unique, origin, partial)
         if not idx[2]:
             continue
-        cols = [
-            r[2]
-            for r in conn.execute(f'PRAGMA index_info("{idx[1]}")').fetchall()
-            if r[2] is not None
-        ]
+        cols = [r[2] for r in conn.execute(f'PRAGMA index_info("{idx[1]}")').fetchall() if r[2] is not None]
         if len(cols) > 1 and "source" in cols:
             return True
     return False
@@ -443,3 +439,270 @@ def needs_faostat_sync(conn: sqlite3.Connection, country_key: str) -> bool:
     """判断是否需要执行 FAOSTAT 覆盖（表为空或仍是月度 seed 假数据）。"""
     spec = WRITE_SPECS[country_key]
     return _is_seed_like(conn, spec["slaughter_table"])
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# FAOSTAT Trade 域（全国家牛肉进出口，吨）——决策：decision-india-trade-data-source-2026-08-21.md
+#
+# 数据源：bulks-faostat.fao.org/production/Trade_Crops_Livestock_E_All_Data.zip（与 QCL 同域同机制）
+# 口径：Item='Beef and Buffalo Meat, primary' × Element='Import Quantity'/'Export Quantity'（吨）
+# 覆盖：FAOSTAT 全部国家（M49 与 Comtrade reporter_code 对齐，中国=156、印度=356）
+#
+# 架构注记（对决策文档的细化）：
+#   决策文档原拟按国家建 <country>_trade 表；为满足「覆盖全部国家」且避免 16+ 张表爆炸，
+#   采用统一表 faostat_trade（country_code 为主键维度，M49 编码），落在 cattle_comtrade.db
+#   （贸易域聚合库），与 comtrade_trade 同库不同表，source='FAOSTAT' 隔离。
+# ═══════════════════════════════════════════════════════════════════════════════
+
+FAOSTAT_TRADE_URL: str = "https://bulks-faostat.fao.org/production/Trade_Crops_Livestock_E_All_Data.zip"
+TRADE_ZIP_NAME: str = "trade.zip"
+ELEM_IMPORT_QTY: str = "Import Quantity"
+ELEM_EXPORT_QTY: str = "Export Quantity"
+
+
+def _trade_csv_name(z: zipfile.ZipFile) -> str:
+    """定位 Trade zip 内的数据 CSV（容忍文件名后缀差异，如 (Normalized)/NOFLAG）。"""
+    for n in z.namelist():
+        if n.lower().endswith(".csv") and "trade_crops_livestock" in n.lower():
+            return n
+    for n in z.namelist():
+        if n.lower().endswith(".csv"):
+            return n
+    raise RuntimeError(f"FAOSTAT Trade zip 内未找到 CSV：{z.namelist()}")
+
+
+async def ensure_trade_zip(
+    cache_dir: Path | None = None,
+    proxy_url: str | None = None,
+    force: bool = False,
+) -> Path:
+    """确保 Trade zip 存在；缺失或 force 时经代理下载（全国家牛肉贸易，约几十 MB）。"""
+    cache_dir = Path(cache_dir) if cache_dir else default_cache_dir()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = cache_dir / TRADE_ZIP_NAME
+    if zip_path.exists() and not force:
+        return zip_path
+
+    logger.info("FAOSTAT: downloading Trade bulk CSV via proxy=%s", bool(proxy_url))
+    timeout = aiohttp.ClientTimeout(total=600)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.get(FAOSTAT_TRADE_URL, proxy=proxy_url) as resp:
+            resp.raise_for_status()
+            data = await resp.read()
+    zip_path.write_bytes(data)
+    logger.info("FAOSTAT: Trade zip saved %s (%d bytes)", zip_path, len(data))
+    return zip_path
+
+
+def _read_year_value(row: dict[str, str], field: str, year: int) -> float | None:
+    """宽格式取 Y{year} 值；兼容长格式（Value 列 + Year Code/Year 列）。"""
+    raw = (row.get(f"Y{year}") or "").strip()
+    if raw:
+        try:
+            return float(raw)
+        except ValueError:
+            return None
+    # 长格式兼容：本行即 (area,item,element) 单年值
+    if field in row and (row.get("Year Code") == str(year) or row.get("Year") == str(year)):
+        try:
+            return float((row.get(field) or "").strip() or 0)
+        except ValueError:
+            return None
+    return None
+
+
+def parse_faostat_trade(
+    zip_path: str | Path,
+    years: tuple[int, int] | None = None,
+) -> dict[str, dict]:
+    """解析 FAOSTAT Trade CSV，返回全部国家的牛肉进出口年度吨数。
+
+    Returns:
+      { area_name: {"code": int(M49), "years": {year: {"import_tonnes": float, "export_tonnes": float}}} }
+    M49 取官方「Area Code (M49)」列；缺失列时回退 _area_m49()。
+    """
+    zip_path = Path(zip_path)
+    with zipfile.ZipFile(zip_path) as z:
+        csv_name = _trade_csv_name(z)
+        text = z.read(csv_name).decode("utf-8", errors="replace")
+
+    y_min, y_max = years or (_YEAR_MIN, _YEAR_MAX)
+    result: dict[str, dict] = {}
+
+    reader = csv.DictReader(io.StringIO(text))
+    for r in reader:
+        if (r.get("Item") or "") != ITEM_BEEF:
+            continue
+        elem = (r.get("Element") or "").strip()
+        if elem not in (ELEM_IMPORT_QTY, ELEM_EXPORT_QTY):
+            continue
+        area = r.get("Area") or ""
+        if not area:
+            continue
+        code_raw = (r.get("Area Code (M49)") or "").strip()
+        code = int(code_raw) if code_raw.isdigit() else 0
+        entry = result.setdefault(area, {"code": code, "years": {}})
+        if entry["code"] == 0 and code:
+            entry["code"] = code
+        for y in range(y_min, y_max + 1):
+            val = _read_year_value(r, "Value", y)
+            if val is None or val == 0:
+                continue
+            d = entry["years"].setdefault(y, {"import_tonnes": 0.0, "export_tonnes": 0.0})
+            if elem == ELEM_IMPORT_QTY:
+                d["import_tonnes"] += val
+            else:
+                d["export_tonnes"] += val
+    # 兜底：CSV 无 M49 列时回退映射表
+    for area, entry in result.items():
+        if entry["code"] == 0:
+            entry["code"] = _area_m49(area)
+    return result
+
+
+def _faostat_trade_ddl() -> str:
+    return """
+    CREATE TABLE IF NOT EXISTS faostat_trade (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        country_code INTEGER NOT NULL,
+        country_name TEXT DEFAULT '',
+        date TEXT NOT NULL,
+        import_tonnes REAL DEFAULT 0,
+        export_tonnes REAL DEFAULT 0,
+        source TEXT NOT NULL DEFAULT 'FAOSTAT',
+        inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(country_code, date, source)
+    )
+    """
+
+
+def sync_faostat_trade(
+    conn: sqlite3.Connection,
+    db_path: str,
+    zip_path: str | Path,
+    countries: list[int] | None = None,
+    years: tuple[int, int] | None = None,
+) -> dict[str, int]:
+    """将 FAOSTAT Trade 全部国家（或指定 countries，M49 列表）牛肉进出口写入 faostat_trade 表。
+
+    覆盖式写入（仅清 source='FAOSTAT' 行），幂等；改动前在线备份（铁律）。
+    countries=None 时覆盖全部国家（满足「全部国家」需求）。
+    """
+    table = "faostat_trade"
+    conn.execute(_faostat_trade_ddl())
+    _ensure_source_schema(conn, table, _faostat_trade_ddl())
+
+    backup_db(conn, db_path)
+
+    data = parse_faostat_trade(zip_path, years=years)
+
+    # 仅清 source='FAOSTAT' 自有行（隔离铁律），再全量覆盖
+    conn.execute(f"DELETE FROM {table} WHERE source = 'FAOSTAT'")
+
+    sql = (
+        f"INSERT OR REPLACE INTO {table} "
+        f"(country_code, country_name, date, import_tonnes, export_tonnes, source) "
+        f"VALUES (?, ?, ?, ?, ?, 'FAOSTAT')"
+    )
+    cnt = 0
+    skipped_code0 = 0
+    for area, entry in data.items():
+        code = entry["code"]
+        if countries is not None and code not in countries:
+            continue
+        if code == 0:
+            skipped_code0 += 1  # M49 缺失的国家不写，避免 country_code=0 脏数据
+            continue
+        for year, v in entry["years"].items():
+            conn.execute(
+                sql,
+                (code, area, f"{year}-01-01", v["import_tonnes"], v["export_tonnes"]),
+            )
+            cnt += 1
+    conn.commit()
+    logger.info(
+        "FAOSTAT: trade synced — %d (country,year) rows, M49-unknown areas skipped=%d",
+        cnt,
+        skipped_code0,
+    )
+    return {"rows": cnt, "skipped_no_m49": skipped_code0}
+
+
+def run_faostat_trade_sync(
+    db_path: str,
+    proxy_url: str | None = None,
+    cache_dir: str | Path | None = None,
+    force_download: bool = False,
+    countries: list[int] | None = None,
+    years: tuple[int, int] | None = None,
+) -> dict[str, int]:
+    """独立入口：对 cattle_comtrade.db 执行一次 FAOSTAT Trade 全国家覆盖（用于采集/校验）。"""
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
+    _load_env()
+    if proxy_url is None:
+        proxy_url = __import__("os").environ.get("PROXY_HTTP") or __import__("os").environ.get("HTTP_PROXY") or None
+
+    zip_path = None
+    if not force_download:
+        cand = (Path(cache_dir) if cache_dir else default_cache_dir()) / TRADE_ZIP_NAME
+        if cand.exists():
+            zip_path = cand
+    if zip_path is None:
+        import asyncio
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop:
+            zip_path = loop.run_until_complete(ensure_trade_zip(cache_dir, proxy_url, force=force_download))
+        else:
+            zip_path = asyncio.run(ensure_trade_zip(cache_dir, proxy_url, force=force_download))
+
+    db_p = Path(db_path)
+    db_p.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_p))
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=OFF")
+        return sync_faostat_trade(conn, str(db_p), zip_path, countries=countries, years=years)
+    finally:
+        conn.close()
+
+
+_area_m49_cache: dict[str, int] = {}
+
+
+def _area_m49(area_name: str) -> int:
+    """Area 名称 → M49 国家码。
+
+    优先精确匹配，回退前缀匹配（FAOSTAT 国家名偶带区域后缀）；未知返回 0（避免误配对）。
+    注意：FAOSTAT 明细（如 'China, mainland'）与标准 M49 不同名，需手工映射表兜底。
+    """
+    if area_name in _area_m49_cache:
+        return _area_m49_cache[area_name]
+    # 手工映射（FAOSTAT Area 名 → M49），覆盖本项目目标国 + 常见别名
+    mapping = {
+        "Mexico": 484,
+        "Paraguay": 600,
+        "South Africa": 710,
+        "Republic of Korea": 410,
+        "Japan": 392,
+        "Brazil": 76,
+        "Argentina": 32,
+        "United States of America": 840,
+        "Uruguay": 858,
+        "New Zealand": 554,
+        "Canada": 124,
+        "United Kingdom": 826,
+        "China, mainland": 156,
+        "China": 156,
+        "India": 356,
+        "EU27": 97,
+        "Australia": 36,
+        "European Union (27)": 97,
+    }
+    code = mapping.get(area_name, 0)
+    _area_m49_cache[area_name] = code
+    return code

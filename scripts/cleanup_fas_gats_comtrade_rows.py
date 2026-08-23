@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""清理 fas_gats_beef_trade 表中混入的 UN Comtrade 行，仅保留 FAS GATS 数据。
+"""清理 fas_gats_beef_trade 表中混入的 UN Comtrade 行，仅保留 FAS 槽位数据。
 
 背景：
 - fas_gats.py 旧版本在无 USDA_FAS_API_KEY 时会降级把 UN Comtrade 数据写进
   cattle_usa.db 的 fas_gats_beef_trade 表（同一张表，原本无来源标记）。
-- 修复后（commit 03723792）该表只写 FAS 数据；存量 Comtrade 行需手动清理。
+- 修复后（commit 03723792）该表只写 FAS 槽位数据；存量 Comtrade 行需手动清理。
 
-判别器（可靠，基于实际数据形状，不依赖 source 列）：
-- FAS 写入 reporter_code = ISO2 字母码（如 'US'、'BR'）；
-- Comtrade 降级写入 reporter_code = M49 数字码（如 '840'、'76'）。
-- 因此 reporter_code 为纯数字 => Comtrade；为字母 => FAS。
-- （若表已含 source 列，则以 source != 'FAS' 为准，二者一致。）
+判别器（2026-08-23 更新，避免误删 ERS 回填行）：
+- 表含 source 列时（现状）：source='FAS' => FAS 槽位（保留）；source IS NULL/其他 => 待清理。
+  （历史 Comtrade 混入行写于 source 列引入之前，均为 NULL。）
+- 表不含 source 列时（旧库回退）：reporter_code 形状判别——
+  * 3 位数字（M49，如 '840'、'76'）=> Comtrade（删）
+  * 4 位数字（ERS GEOGRAPHY_CODE，如 '5800'=韩国；2026-08-23 起 ERS 无 Key 回填行）=> 保留
+  * 字母（ISO2，如 'US'、'BR'）=> FAS API（保留）
 
 安全：运行前对目标 DB 做完整文件备份（同目录 *_before_cleanup_<ts>.db）。幂等。
 
@@ -21,6 +23,7 @@
 注：2026-08-23 已于权威库 data/cattle_global/cattle_usa.db 执行过一次，
 删除 37793 行 Comtrade（全表），备份在 data/cattle_global/_backups_fas_gats_comtrade_2026-08-23/。
 """
+
 from __future__ import annotations
 
 import shutil
@@ -45,15 +48,25 @@ def _count(conn: sqlite3.Connection) -> int:
         return 0
 
 
+def _has_source_col(conn: sqlite3.Connection) -> bool:
+    cols = [r[1] for r in conn.execute(f"PRAGMA table_info({TABLE})")]
+    return "source" in cols
+
+
 def _discriminate(conn: sqlite3.Connection) -> tuple[int, int]:
-    """返回 (comtrade 行数, fas 行数)，按 reporter_code 形状判定。"""
-    comtrade = conn.execute(
-        f"SELECT COUNT(*) FROM {TABLE} WHERE reporter_code GLOB '[0-9]*'"
-    ).fetchone()[0]
-    fas = conn.execute(
-        f"SELECT COUNT(*) FROM {TABLE} WHERE reporter_code GLOB '[A-Za-z]*'"
-    ).fetchone()[0]
-    return comtrade, fas
+    """返回 (待清理行数, 保留行数)。
+
+    优先 source 列（历史 Comtrade 行为 NULL）；无 source 列时回退 reporter_code 形状：
+    3 位数字=M49 Comtrade；4 位数字=ERS GEOGRAPHY_CODE（保留）；字母=ISO2 FAS（保留）。
+    """
+    if _has_source_col(conn):
+        bad = conn.execute(f"SELECT COUNT(*) FROM {TABLE} WHERE source IS NULL OR source <> 'FAS'").fetchone()[0]
+        keep = conn.execute(f"SELECT COUNT(*) FROM {TABLE} WHERE source = 'FAS'").fetchone()[0]
+        return bad, keep
+    # 无 source 列的旧库：仅 3 位数字（M49）判定为 Comtrade
+    comtrade = conn.execute(f"SELECT COUNT(*) FROM {TABLE} WHERE reporter_code GLOB '[0-9][0-9][0-9]'").fetchone()[0]
+    total = conn.execute(f"SELECT COUNT(*) FROM {TABLE}").fetchone()[0]
+    return comtrade, total - comtrade
 
 
 def cleanup(db_path: Path) -> None:
@@ -70,16 +83,19 @@ def cleanup(db_path: Path) -> None:
     conn = sqlite3.connect(str(db_path))
     try:
         before = _count(conn)
-        comtrade_rows, fas_rows = _discriminate(conn)
-        print(f"  清理前: 总行={before} | Comtrade(M49)={comtrade_rows} | FAS(ISO2)={fas_rows}")
+        bad_rows, keep_rows = _discriminate(conn)
+        print(f"  清理前: 总行={before} | 待清理={bad_rows} | 保留={keep_rows}")
 
-        # 删 Comtrade（reporter_code 为纯数字）。FAS 永不会写数字码，绝不误删。
-        conn.execute(f"DELETE FROM {TABLE} WHERE reporter_code GLOB '[0-9]*'")
+        if _has_source_col(conn):
+            # 现状库：source != 'FAS'（含历史 Comtrade 的 NULL）即为待清理
+            conn.execute(f"DELETE FROM {TABLE} WHERE source IS NULL OR source <> 'FAS'")
+        else:
+            # 旧库回退：仅删 3 位 M49 数字码（Comtrade）；ERS 4 位码与 ISO2 字母码保留
+            conn.execute(f"DELETE FROM {TABLE} WHERE reporter_code GLOB '[0-9][0-9][0-9]'")
         conn.commit()
 
         after = _count(conn)
-        fas_after, _ = _discriminate(conn)
-        print(f"  ✓ 清理完成: {before} -> {after} 行（删除 {before - after} 行 Comtrade 存量；剩余 FAS={fas_after}）")
+        print(f"  ✓ 清理完成: {before} -> {after} 行（删除 {before - after} 行待清理数据）")
     finally:
         conn.close()
 
