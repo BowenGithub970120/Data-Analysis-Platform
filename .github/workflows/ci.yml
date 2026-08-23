@@ -21,6 +21,12 @@ jobs:
     defaults:
       run:
         working-directory: ./
+    env:
+      # 注入临时 SQLite，使所有依赖 get_db()/init_db() 的后端与 API 测试在 CI 中真正跑起来。
+      # 爬虫各自硬编码的 data/*.db 仍按需本地提供；缺库时对应测试 skip/error 属预期（见 magyp-frozen）。
+      SYNC_DATABASE_URL: sqlite:///${{ github.workspace }}/.ci-test-unified.db
+      DATABASE_URL: sqlite+aiosqlite:///${{ github.workspace }}/.ci-test-unified.db
+      APP_ENV: testing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +35,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff pytest pytest-asyncio pip-audit
+          pip install -r backend/requirements.txt
+          pip install ruff pip-audit
       - name: Ruff lint
         run: ruff check backend/
       - name: Ruff format check
@@ -38,8 +45,10 @@ jobs:
         run: python scripts/pr_review.py --security-only --ci
       - name: Python dependency audit (pip-audit)
         run: pip-audit -r backend/requirements.txt --ignore-vuln PYSEC-2023-228 --strict
+      - name: Provision test database (temp SQLite from ORM)
+        run: python -c "import sys; sys.path.insert(0,'.'); sys.path.insert(0,'backend'); sys.path.insert(0,'backend/src'); from backend.db.engine import init_db; init_db(); print('schema provisioned')"
       - name: Run backend tests
-        run: python -m pytest backend/tests/ backend/src/apps/*/tests/ -v --timeout=60
+        run: python -m pytest backend/tests/ backend/src/apps/*/tests/ -v --timeout=60 -rfE
 
   # ── MAGyP 对比表冻结断言（独立 stage，避免被默认套件收集错误掩盖）──
   # ADR-002：magyp_mercosur_price / magyp_international_price 冻结于 2025-12。
@@ -51,26 +60,26 @@ jobs:
       run:
         working-directory: ./
     env:
-      # 指向 MAGyP 两对比表所在的主库。用 github.workspace 展开为绝对路径，避免 cwd 歧义。
-      # 相对写法等价于 data/cattle_global/cattle_argentina.db（相对 CI 工作区根）。
+      # 指向 MAGyP 两对比表所在的主库（绝对路径，避免 cwd 歧义）。
       CATTLE_ARGENTINA_DB: ${{ github.workspace }}/data/cattle_global/cattle_argentina.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      # cattle_argentina.db 在 .gitignore 中（约 65MB），不随仓库检入。
+      # 以下 cache 恢复：团队首次通过 `actions/cache/save`（key=magyp-frozen-db-v1）
+      # 上传该 DB 后，本 stage 即自动恢复并对两冻结表做硬断言；
+      # 未上传时缺库，测试按设计 pytest.skip（隔离信号，不强制该不变式）。
+      - name: Restore MAGyP frozen DB from cache (if previously uploaded)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/cattle_global/cattle_argentina.db
+          key: magyp-frozen-db-v1
+          restore-keys: |
+            magyp-frozen-db-
       - name: Install pytest
         run: python -m pip install --upgrade pip && pip install pytest
-      # 注意：cattle_argentina.db 在 .gitignore 中（约 65MB），默认不随仓库检入。
-      # 因此 CI 默认无 DB → 测试会 pytest.skip（仅提供隔离信号，不强制该不变式）。
-      # 若要让本 stage 真正“强制”冻结断言（硬 pass/fail），需先恢复 DB，例如：
-      #   - 用 cache 恢复预先上传的 DB（推荐）：
-      #       - uses: actions/cache@v4
-      #         with:
-      #           path: data/cattle_global/cattle_argentina.db
-      #           key: magyp-frozen-db-v1
-      #   - 或从 Release Artifact / 对象存储下载后解压到 data/cattle_global/。
-      # 一旦 DB 存在，本 stage 即对两表 max(period) 与 >=2026-01 行数做硬断言。
       - name: Run MAGyP frozen comparison test (isolated)
         run: python -m pytest backend/tests/test_magyp_comparison_frozen.py -o addopts="" -v
 
@@ -88,6 +97,10 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Block new any escapes (ADR-003)
+        run: |
+          git fetch --depth=1 origin develop 2>/dev/null || true
+          node scripts/check-new-any.mjs --base origin/develop
       - name: Type check
         run: pnpm type-check
       - name: Lint
