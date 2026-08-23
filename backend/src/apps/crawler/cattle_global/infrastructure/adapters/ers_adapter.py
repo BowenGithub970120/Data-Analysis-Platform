@@ -171,8 +171,11 @@ async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str
                     try:
                         local_path.unlink(missing_ok=True)
                         logger.debug("ERS %s: removed cached file %s", name, local_path)
-                    except Exception:
-                        pass
+                    except Exception as _e:
+                        logger.warning(
+                            "Swallowed exception (non-fatal, observability added): %s",
+                            _e, exc_info=True,
+                        )
 
                     # 记录单文件元数据（ETag / Last-Modified）
                     try:

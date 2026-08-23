@@ -538,9 +538,19 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                                     months_behind,
                                 )
                         except (ValueError, TypeError):
-                            pass
+                            logger.debug(
+                                "STALENESS date parse failed for %s.%s (non-fatal)",
+                                self.source_name,
+                                table_name,
+                                exc_info=True,
+                            )
                 except Exception:
-                    pass  # 时效性检查失败不影响主流程
+                    logger.warning(
+                        "STALENESS check failed for %s.%s — monitoring signal lost (non-fatal)",
+                        self.source_name,
+                        table_name,
+                        exc_info=True,
+                    )
 
                 # 清洗 + checkpoint 一起原子提交
                 src_conn.commit()

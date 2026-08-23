@@ -44,9 +44,43 @@ class Database:
                 raise
 
     async def create_tables(self):
-        """创建所有表"""
+        """创建所有表，并在启动后检测 schema 漂移（ORM 列 vs 实际库表）"""
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+        await self._check_schema_drift()
+
+    async def _check_schema_drift(self):
+        """检测 ORM 模型与现有库表的列漂移。
+
+        create_all 只会建缺失的表，不会给已存在的表加列。
+        若 ORM 新增了列而库表未迁移，这里给出 WARNING，避免静默 drift。
+        本检测绝不阻断启动（纯可读 + 异常兜底）。
+        """
+        try:
+            from sqlalchemy import inspect
+
+            def _collect(sync_conn):
+                inspector = inspect(sync_conn)
+                drift = []
+                for table_name, table in Base.metadata.tables.items():
+                    if inspector.has_table(table_name):
+                        existing = {c["name"] for c in inspector.get_columns(table_name)}
+                        for col in table.columns:
+                            if col.name not in existing:
+                                drift.append(f"{table_name}.{col.name}")
+                return drift
+
+            drift = await self.engine.run_sync(_collect)
+            if drift:
+                logger.warning(
+                    "SCHEMA DRIFT detected (%d column(s) in ORM missing from DB, needs manual migration): %s",
+                    len(drift),
+                    ", ".join(drift),
+                )
+            else:
+                logger.info("Schema drift check passed: ORM matches DB schema")
+        except Exception as _e:  # 漂移检测失败绝不阻断启动
+            logger.warning("Schema drift check skipped due to error: %s", _e)
 
     async def drop_tables(self):
         """删除所有表"""

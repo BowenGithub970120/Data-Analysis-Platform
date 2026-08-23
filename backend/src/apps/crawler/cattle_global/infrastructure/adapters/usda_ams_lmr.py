@@ -668,8 +668,11 @@ async def _fetch_single_lmr_report(
                     cuts_last = get_last_date(conn, "ams_lmr_boxed_beef_cuts", "report_date")
                     if cuts_last and (last_date is None or cuts_last < last_date):
                         last_date = cuts_last
-                except Exception:
-                    pass
+                except Exception as _e:
+                    logger.warning(
+                        "Swallowed exception (non-fatal, observability added): %s",
+                        _e, exc_info=True,
+                    )
         except Exception:
             last_date = None
 

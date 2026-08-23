@@ -159,8 +159,11 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
                         logger.info("ERS Livestock Outlook: file unchanged, skipping download and parse")
                         try:
                             record_fetch_meta(conn, "ers_livestock_outlook")
-                        except Exception:
-                            pass
+                        except Exception as _e:
+                            logger.warning(
+                                "Swallowed exception (non-fatal, observability added): %s",
+                                _e, exc_info=True,
+                            )
                         return {"inserted": 0, "skipped": 0, "errors": 0}
                 except Exception as exc:
                     logger.debug("ERS Livestock Outlook: file change check failed, will download: %s", exc)

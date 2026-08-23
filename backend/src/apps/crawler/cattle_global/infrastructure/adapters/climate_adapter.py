@@ -591,8 +591,11 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
         try:
             _last = get_last_date(conn, "nino_sst", "year")
             record_fetch_meta(conn, "climate", last_date=_last, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         try:
             # 每次气候采集后重建 MJO 合并表 (OMI 权威历史 + ROMI 近实时扩展)
             _merge_mjo_rmm(conn)

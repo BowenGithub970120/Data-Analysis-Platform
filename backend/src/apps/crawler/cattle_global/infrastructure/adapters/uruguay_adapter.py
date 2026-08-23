@@ -368,8 +368,11 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         try:
             _last = get_last_date(conn, "inac_monthly_slaughter_serie_faena", "year")
             record_fetch_meta(conn, "uruguay", last_date=str(_last) if _last else None, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     logger.info("INAC fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)

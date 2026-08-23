@@ -9,6 +9,17 @@ from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# ORDER BY 的列名无法用参数化占位符绑定，必须以白名单约束，防止 SQL 注入
+_ALLOWED_SORT_COLUMNS = {
+    "id": "id",
+    "title": "title",
+    "source": "source",
+    "category": "category",
+    "product_type": "product_type",
+    "publish_time": "publish_time",
+}
+_ALLOWED_SORT_ORDER = frozenset({"ASC", "DESC"})
+
 
 def _safe_deserialize(value: str | None) -> dict:
     """安全反序列化存储的 dict 字符串（Python repr 格式）。"""
@@ -115,7 +126,10 @@ class SQLiteArticleRepository(ArticleRepository):
             count_query = query.replace("SELECT *", "SELECT COUNT(*)")
             total = conn.execute(count_query, params).fetchone()[0]
 
-            query += f" ORDER BY {sort_by} {order.upper()}"
+            # 列名无法参数化：用白名单约束列与方向，order 仅允许 ASC/DESC，其余回退安全默认
+            sort_col = _ALLOWED_SORT_COLUMNS.get(sort_by, "publish_time")
+            sort_dir = "DESC" if str(order).strip().upper() == "DESC" else "ASC"
+            query += f" ORDER BY {sort_col} {sort_dir}"
             query += " LIMIT ? OFFSET ?"
             params.extend([page_size, (page - 1) * page_size])
 

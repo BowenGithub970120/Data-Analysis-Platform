@@ -200,8 +200,11 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
         try:
             _last = get_last_date(conn, "mla_report10_nlrs_slaughter", "date")
             record_fetch_meta(conn, "australia_mla", last_date=_last, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     logger.info("MLA v2 fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)

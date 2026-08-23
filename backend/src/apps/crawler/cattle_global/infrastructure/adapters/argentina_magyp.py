@@ -261,8 +261,11 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
         try:
             _last = get_last_date(conn, "magyp_industry_indicators", "year")
             record_fetch_meta(conn, "argentina_magyp", last_date=str(_last) if _last else None, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     logger.info("MAGyP fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)

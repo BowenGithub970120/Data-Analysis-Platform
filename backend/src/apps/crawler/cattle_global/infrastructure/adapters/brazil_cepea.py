@@ -254,8 +254,11 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
         try:
             _last = get_last_date(conn, "cepea_precos", "date")
             record_fetch_meta(conn, "brazil_cepea", last_date=_last, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     logger.info("CEPEA fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
@@ -468,8 +471,11 @@ async def _fetch_investing_bgi_continuous(
                     headers=_build_investing_headers(),
                     timeout=15,
                 )
-            except Exception:
-                pass  # 首页失败不阻塞 API
+            except Exception as _e:
+                logger.warning(
+                    "Swallowed exception (non-fatal, observability added): %s",
+                    _e, exc_info=True,
+                )  # 首页失败不阻塞 API
 
             # 真实数据请求
             resp = await session.get(
@@ -601,8 +607,11 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
         try:
             _last = get_last_date(conn, "b3_bgi_futures", "date")
             record_fetch_meta(conn, "brazil_b3_futures", last_date=_last, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     # 写 fetch_state（标记完成）

@@ -677,8 +677,11 @@ async def fetch_comtrade(source_db_path: str, full_refresh: bool = False) -> dic
     try:
         _last = get_last_date(conn, "comtrade_trade", "year")
         record_fetch_meta(conn, "comtrade", last_date=str(_last) if _last else None, row_count=total_inserted)
-    except Exception:
-        pass
+    except Exception as _e:
+        logger.warning(
+            "Swallowed exception (non-fatal, observability added): %s",
+            _e, exc_info=True,
+        )
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
@@ -808,8 +811,11 @@ async def fetch_comtrade_by_partner(source_db_path: str, year: int | None = None
     try:
         _last = get_last_date(conn, "comtrade_trade_by_partner", "year")
         record_fetch_meta(conn, "comtrade_by_partner", last_date=str(_last) if _last else None, row_count=total_inserted)
-    except Exception:
-        pass
+    except Exception as _e:
+        logger.warning(
+            "Swallowed exception (non-fatal, observability added): %s",
+            _e, exc_info=True,
+        )
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}

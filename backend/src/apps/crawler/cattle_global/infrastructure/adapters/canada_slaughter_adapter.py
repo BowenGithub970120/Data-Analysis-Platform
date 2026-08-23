@@ -121,8 +121,11 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
                 last_date=_last,
                 row_count=result["inserted_weekly"] + result["inserted_monthly"],
             )
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     return result
@@ -244,8 +247,11 @@ def _insert_weekly(conn: sqlite3.Connection, rows: list[dict]) -> int:
             )
             if cur.rowcount > 0:
                 count += 1
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
     return count
 
 

@@ -221,8 +221,11 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
             try:
                 _last = get_last_date(conn, "comext_beef_trade", "time")
                 record_fetch_meta(conn, "eurostat_comext", last_date=_last, row_count=count)
-            except Exception:
-                pass
+            except Exception as _e:
+                logger.warning(
+                    "Swallowed exception (non-fatal, observability added): %s",
+                    _e, exc_info=True,
+                )
 
             return {"inserted": count, "skipped": 0, "errors": 0 if count > 0 else 1}
 

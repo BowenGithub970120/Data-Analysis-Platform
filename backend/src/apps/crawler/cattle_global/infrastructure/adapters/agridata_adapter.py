@@ -258,8 +258,11 @@ class AgridataAdapter:
                         parts = last_date.split("-")
                         if len(parts) == 3:
                             begin_date_api = f"{parts[2]}/{parts[1]}/{parts[0]}"
-                    except Exception:
-                        pass
+                    except Exception as _e:
+                        logger.warning(
+                            "Swallowed exception (non-fatal, observability added): %s",
+                            _e, exc_info=True,
+                        )
 
             while True:
                 params: dict[str, Any] = {

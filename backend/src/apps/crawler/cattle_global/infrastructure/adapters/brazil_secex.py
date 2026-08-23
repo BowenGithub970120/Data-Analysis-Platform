@@ -287,8 +287,11 @@ async def fetch_brazil_secex(
     try:
         _last = get_last_date(conn, "secex_trade", "date")
         record_fetch_meta(conn, "brazil_secex", last_date=_last, row_count=total_inserted)
-    except Exception:
-        pass
+    except Exception as _e:
+        logger.warning(
+            "Swallowed exception (non-fatal, observability added): %s",
+            _e, exc_info=True,
+        )
     conn.close()
     await client.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}

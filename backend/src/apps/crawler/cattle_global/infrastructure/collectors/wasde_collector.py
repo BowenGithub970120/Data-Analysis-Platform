@@ -111,8 +111,12 @@ class WasdeCollector(BaseCollector):
         try:
             _last = get_last_date(conn, "wasde_data", "date")
             record_fetch_meta(conn, "usda_wasde", last_date=_last, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e,
+                exc_info=True,
+            )
 
         conn.close()
 
@@ -161,8 +165,12 @@ class WasdeCollector(BaseCollector):
                 # 安全三步切换：备份 → 重命名 → 清理备份
                 try:
                     conn.execute("ALTER TABLE wasde_data RENAME TO wasde_data_backup")
-                except Exception:
-                    pass  # wasde_data 可能已被删除或不存在
+                except Exception as _e:
+                    logger.warning(
+                        "Swallowed exception (non-fatal, observability added): %s",
+                        _e,
+                        exc_info=True,
+                    )  # wasde_data 可能已被删除或不存在
                 try:
                     conn.execute("ALTER TABLE wasde_data_v2 RENAME TO wasde_data")
                 except Exception as exc_inner:
@@ -170,13 +178,21 @@ class WasdeCollector(BaseCollector):
                     logger.error("WASDE: rename v2→wasde_data failed, attempting rollback: %s", exc_inner)
                     try:
                         conn.execute("ALTER TABLE wasde_data_backup RENAME TO wasde_data")
-                    except Exception:
-                        pass
+                    except Exception as _e:
+                        logger.warning(
+                            "Swallowed exception (non-fatal, observability added): %s",
+                            _e,
+                            exc_info=True,
+                        )
                     raise
                 try:
                     conn.execute("DROP TABLE IF EXISTS wasde_data_backup")
-                except Exception:
-                    pass
+                except Exception as _e:
+                    logger.warning(
+                        "Swallowed exception (non-fatal, observability added): %s",
+                        _e,
+                        exc_info=True,
+                    )
                 conn.commit()
                 logger.info("WASDE: migration complete")
             except Exception as exc:

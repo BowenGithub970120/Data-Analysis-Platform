@@ -164,8 +164,11 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
         try:
             row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]
             record_fetch_meta(conn, SOURCE, row_count=row_count)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
 

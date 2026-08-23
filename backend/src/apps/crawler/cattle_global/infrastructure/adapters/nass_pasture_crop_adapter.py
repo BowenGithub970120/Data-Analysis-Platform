@@ -195,8 +195,11 @@ async def _fetch_crop_progress(
             last_year = get_last_year(conn, "nass_crop_progress", "year")
             if last_year is not None and last_year > start_year:
                 start_year = last_year
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
 
     for year in range(start_year, 2027):
         params = {
@@ -358,8 +361,11 @@ async def _fetch_pasture_condition(session: aiohttp.ClientSession, conn: sqlite3
             last_year = get_last_year(conn, "nass_pasture_condition", "year")
             if last_year is not None and last_year > start_year:
                 start_year = last_year
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
 
     for year in range(start_year, 2027):
         params = {

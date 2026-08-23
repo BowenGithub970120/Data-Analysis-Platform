@@ -137,8 +137,11 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
                     logger.info("ERS Feed Grains: file unchanged, skipping download and parse")
                     try:
                         record_fetch_meta(conn, "ers_feed_grains")
-                    except Exception:
-                        pass
+                    except Exception as _e:
+                        logger.warning(
+                            "Swallowed exception (non-fatal, observability added): %s",
+                            _e, exc_info=True,
+                        )
                     return {"inserted": 0, "skipped": 0, "errors": 0}
             except Exception as exc:
                 logger.debug("ERS Feed Grains: file change check failed, will download: %s", exc)

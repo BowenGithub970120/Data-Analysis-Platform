@@ -168,8 +168,11 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
         try:
             _last = get_last_date(conn, "faostat_qcl", "year")
             record_fetch_meta(conn, "fao", last_date=str(_last) if _last else None, row_count=total_inserted)
-        except Exception:
-            pass
+        except Exception as _e:
+            logger.warning(
+                "Swallowed exception (non-fatal, observability added): %s",
+                _e, exc_info=True,
+            )
         conn.close()
 
     logger.info("FAO fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)

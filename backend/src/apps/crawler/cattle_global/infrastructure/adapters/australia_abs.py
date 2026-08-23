@@ -165,8 +165,11 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     try:
         _last = get_last_date(conn, "aus_slaughter_v2", "period")
         record_fetch_meta(conn, "australia_abs", last_date=_last, row_count=total_inserted)
-    except Exception:
-        pass
+    except Exception as _e:
+        logger.warning(
+            "Swallowed exception (non-fatal, observability added): %s",
+            _e, exc_info=True,
+        )
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
 
