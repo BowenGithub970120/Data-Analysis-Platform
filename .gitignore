@@ -209,3 +209,9 @@ test/
 # Temp run scripts
 /run-monitor-tests.ps1
 /run-tests.cjs
+
+# Local backups (architecture refactor artifacts, keep on disk, never in git)
+backend/_backups/
+
+# Runtime user uploads (generated data, not source)
+backend/src/database/data/market_insight_uploads/
