@@ -15,7 +15,6 @@ v2 全量采集（2026-08-05 重构）：
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import os as _os
@@ -25,8 +24,6 @@ from pathlib import Path
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
-    PARTNER_CODE_TO_EN,
-    PARTNER_CN,
     TARGETS,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
@@ -45,17 +42,13 @@ SOURCE = "fas_gats"
 # USDA FAS API 基础 URL
 FAS_API_BASE: str = "https://apps.fas.usda.gov/OpenData/api"
 
-# UN Comtrade 公开 API（降级方案，无需 API Key）
-# 不带 partnerCode 参数 → 返回该 reporter 的所有 partner 明细
-COMTRADE_API_BASE: str = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
-
 # ISO2 → UN M49 数字代码映射（USDA FAS API 路径使用 ISO2 代码）
 _ISO2_TO_M49: dict[str, int] = {
-    "AR": 32,   # Argentina
-    "AU": 36,   # Australia
-    "BR": 76,   # Brazil
+    "AR": 32,  # Argentina
+    "AU": 36,  # Australia
+    "BR": 76,  # Brazil
     "CA": 124,  # Canada
-    "CHN": 156, # China
+    "CHN": 156,  # China
     "EU": 918,  # European Union (aggregate)
     "JP": 392,  # Japan
     "KR": 410,  # Korea
@@ -116,6 +109,7 @@ CREATE TABLE IF NOT EXISTS fas_gats_beef_trade (
     quantity_kg REAL,
     quantity_unit TEXT DEFAULT 'KG',
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT,
     UNIQUE(date, reporter_code, partner_code, hs_code, flow)
 )
 """
@@ -125,16 +119,14 @@ _NEW_COLUMNS: dict[str, str] = {
     "reporter_name": "TEXT DEFAULT ''",
     "partner_name_en": "TEXT DEFAULT ''",
     "partner_name_cn": "TEXT DEFAULT ''",
+    "source": "TEXT",
 }
 
 
 def _migrate_schema(conn: sqlite3.Connection) -> None:
     """CREATE TABLE IF NOT EXISTS + ALTER TABLE 补列，兼容 v1 存量表。"""
     conn.execute(_FAS_GATS_DDL)
-    existing = {
-        row[1]
-        for row in conn.execute("PRAGMA table_info(fas_gats_beef_trade)").fetchall()
-    }
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(fas_gats_beef_trade)").fetchall()}
     for col, ddl in _NEW_COLUMNS.items():
         if col not in existing:
             conn.execute(f"ALTER TABLE fas_gats_beef_trade ADD COLUMN {col} {ddl}")
@@ -156,12 +148,16 @@ def _migrate_schema(conn: sqlite3.Connection) -> None:
 
 
 async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
-    """从 USDA FAS GATS 或 UN Comtrade 拉取牛肉贸易数据（全量，v2）并写入源 DB。
+    """从 USDA FAS GATS 拉取牛肉贸易数据（全量，v2）并写入源 DB。
+
+    数据来源单一：仅 USDA FAS GATS API（需 USDA_FAS_API_KEY）。
+    不再降级到 UN Comtrade —— 美国（及各国）的 Comtrade 数据由独立管线写入
+    cattle_comtrade.db（comtrade_trade / comtrade_trade_by_partner 表），
+    避免两个数据源混写同一张 FAS 表。
 
     策略：
-    1. 优先使用 USDA_FAS_API_KEY（需在 .env.local 中设置）→ FAS API 全量（reporter 维度，不带 partnerCode）
-    2. API Key 无效（401/403）或无 key 时降级到 UN Comtrade 公开 API（全 partner 明细）
-    3. 两者都不可用时返回 errors
+    1. 使用 USDA_FAS_API_KEY（需在 .env.local 中设置）→ FAS API 全量（reporter 维度，不带 partnerCode）
+    2. 无 key 或 key 失效（401/403）时跳过（返回 0，不写 Comtrade），由 cattle_comtrade.db 承载贸易数据
 
     Args:
         source_db_path: 源 DB 路径（cattle_usa.db）
@@ -220,80 +216,52 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
         api_key = _os.environ.get("USDA_FAS_API_KEY")
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
-        # 验证 FAS API Key 是否有效
-        use_comtrade: bool = True
-        if api_key:
-            use_comtrade = not await _test_fas_api_key(api_key, proxy_url)
-            if use_comtrade:
-                logger.warning("FAS GATS: API key invalid (403), falling back to UN Comtrade")
-            else:
-                logger.info("FAS GATS: API key valid, using USDA FAS GATS API")
-        else:
-            logger.info("FAS GATS: no API key, using UN Comtrade (full partner)")
+        if not api_key:
+            # 单一数据源：无 FAS key 则跳过，不降级 Comtrade。
+            # 美国（及各国）Comtrade 数据由 ComtradeCollector 写入 cattle_comtrade.db。
+            logger.warning(
+                "FAS GATS: USDA_FAS_API_KEY not set — skipping FAS fetch "
+                "(no Comtrade fallback; US Comtrade data lives in cattle_comtrade.db)"
+            )
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+
+        if not await _test_fas_api_key(api_key, proxy_url):
+            logger.warning("FAS GATS: API key invalid (403) — skipping FAS fetch (no Comtrade fallback)")
+            return {"inserted": 0, "skipped": 1, "errors": 0}
 
         client = HttpClient(delay=_REQUEST_DELAY_SEC, max_retries=5, timeout=60)
 
-        if not use_comtrade and api_key:
-            # 方案1: USDA FAS GATS API（reporter 维度全量，逐 HS × 年）
-            for m49, name in TARGETS:
-                iso2 = _M49_TO_ISO2.get(m49)
-                if not iso2:
-                    logger.debug("FAS GATS: no ISO2 for M49 %s (%s), skipped FAS API", m49, name)
-                    continue
-                for hs_code, hs_desc in BEEF_HS_CODES.items():
-                    for year in request_years:
-                        sid = f"{iso2}_{hs_code}_{year}"
-                        if _slice_done(conn, SOURCE, sid):
-                            total_skipped += 1
-                            continue
-                        try:
-                            inserted, skipped, errors = await _fetch_fas_reporter(
-                                client=client,
-                                reporter=iso2,
-                                hs_code=hs_code,
-                                hs_desc=hs_desc,
-                                conn=conn,
-                                year=str(year),
-                                reporter_m49=str(m49),
-                                reporter_name=name,
-                            )
-                            total_inserted += inserted
-                            total_skipped += skipped
-                            total_errors += errors
-                            if errors == 0:
-                                _mark_slice(conn, SOURCE, sid, inserted)
-                        except Exception as exc:
-                            logger.warning("GATS %s HS%s Y%s: %s", iso2, hs_code, year, exc)
-                            total_errors += 1
-        else:
-            # 方案2: UN Comtrade 公开 API 全量降级（reporter 维度全 partner，X/M 双向）
-            for m49, name in TARGETS:
-                for hs_code, hs_desc in BEEF_HS_CODES.items():
-                    for flow in ("X", "M"):
-                        for year in request_years:
-                            sid = f"{m49}_{hs_code}_{flow}_{year}"
-                            if _slice_done(conn, SOURCE, sid):
-                                total_skipped += 1
-                                continue
-                            try:
-                                inserted, skipped, errors = await _fetch_comtrade_reporter(
-                                    client=client,
-                                    reporter_m49=str(m49),
-                                    reporter_name=name,
-                                    hs_code=hs_code,
-                                    hs_desc=hs_desc,
-                                    conn=conn,
-                                    flow=flow,
-                                    year=year,
-                                )
-                                total_inserted += inserted
-                                total_skipped += skipped
-                                total_errors += errors
-                                if errors == 0:
-                                    _mark_slice(conn, SOURCE, sid, inserted)
-                            except Exception as exc:
-                                logger.warning("Comtrade %s %s HS%s %s Y%s: %s", name, flow, hs_code, year, exc)
-                                total_errors += 1
+        # 方案1: USDA FAS GATS API（reporter 维度全量，逐 HS × 年）
+        for m49, name in TARGETS:
+            iso2 = _M49_TO_ISO2.get(m49)
+            if not iso2:
+                logger.debug("FAS GATS: no ISO2 for M49 %s (%s), skipped FAS API", m49, name)
+                continue
+            for hs_code, hs_desc in BEEF_HS_CODES.items():
+                for year in request_years:
+                    sid = f"{iso2}_{hs_code}_{year}"
+                    if _slice_done(conn, SOURCE, sid):
+                        total_skipped += 1
+                        continue
+                    try:
+                        inserted, skipped, errors = await _fetch_fas_reporter(
+                            client=client,
+                            reporter=iso2,
+                            hs_code=hs_code,
+                            hs_desc=hs_desc,
+                            conn=conn,
+                            year=str(year),
+                            reporter_m49=str(m49),
+                            reporter_name=name,
+                        )
+                        total_inserted += inserted
+                        total_skipped += skipped
+                        total_errors += errors
+                        if errors == 0:
+                            _mark_slice(conn, SOURCE, sid, inserted)
+                    except Exception as exc:
+                        logger.warning("GATS %s HS%s Y%s: %s", iso2, hs_code, year, exc)
+                        total_errors += 1
 
         # 记录获取元数据
         try:
@@ -309,7 +277,9 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
 
     logger.info(
         "FAS GATS fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -383,14 +353,26 @@ async def _fetch_fas_reporter(
                 """
                 INSERT INTO fas_gats_beef_trade
                     (date, reporter_code, reporter_name, partner_code,
-                     partner_name_en, partner_name_cn, hs_code, hs_desc, flow, value_usd, quantity_kg)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'export', ?, ?)
+                     partner_name_en, partner_name_cn, hs_code, hs_desc, flow, value_usd, quantity_kg, source)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'export', ?, ?, 'FAS')
                 ON CONFLICT(date, reporter_code, partner_code, hs_code, flow) DO UPDATE SET
                     value_usd=excluded.value_usd,
-                    quantity_kg=excluded.quantity_kg
+                    quantity_kg=excluded.quantity_kg,
+                    source=excluded.source
                 """,
-                (date_str, reporter, reporter_name, partner_code,
-                 partner_code, partner_code, hs_code, hs_desc, value_usd, qty_kg),
+                (
+                    date_str,
+                    reporter,
+                    reporter_name,
+                    partner_code,
+                    partner_code,
+                    partner_code,
+                    hs_code,
+                    hs_desc,
+                    value_usd,
+                    qty_kg,
+                    "FAS",
+                ),
             )
             inserted += 1
         except sqlite3.IntegrityError:
@@ -403,80 +385,7 @@ async def _fetch_fas_reporter(
     return inserted, skipped, errors
 
 
-# ━━━ UN Comtrade 公开 API 降级（全量）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-async def _fetch_comtrade_reporter(
-    client: HttpClient,
-    reporter_m49: str,
-    reporter_name: str,
-    hs_code: str,
-    hs_desc: str,
-    conn: sqlite3.Connection,
-    flow: str,
-    year: int,
-) -> tuple[int, int, int]:
-    """通过 UN Comtrade preview API 拉取单个 reporter 的全部 partner 数据。
-
-    不带 partnerCode 参数 → 返回该 reporter 当年该 HS 该流向的全部 partner 明细。
-    每行写入 fas_gats_beef_trade，flow 映射为 'export'/'import'。
-    """
-    params: dict[str, Any] = {
-        "reporterCode": reporter_m49,
-        "cmdCode": hs_code,
-        "flowCode": flow,
-        "period": str(year),
-    }
-
-    text = await client.get_text(COMTRADE_API_BASE, params=params)
-    data: dict[str, Any] = json.loads(text)
-
-    inserted: int = 0
-    skipped: int = 0
-    errors: int = 0
-    records = data.get("data", [])
-    if not isinstance(records, list):
-        records = []
-
-    for record in records:
-        pcode = record.get("partnerCode", 0)
-        if not pcode or pcode == 0:
-            continue  # 跳过 World aggregate
-        date_str = f"{year}-01-01"
-        value_usd = _safe_float(record.get("primaryValue"))
-        qty_kg = _safe_float(record.get("netWgt"))
-        partner_en = PARTNER_CODE_TO_EN.get(pcode, f"Partner-{pcode}")
-        partner_cn = PARTNER_CN.get(partner_en, partner_en)
-        flow_label = "export" if flow == "X" else "import"
-        try:
-            conn.execute(
-                """
-                INSERT INTO fas_gats_beef_trade
-                    (date, reporter_code, reporter_name, partner_code,
-                     partner_name_en, partner_name_cn, hs_code, hs_desc, flow, value_usd, quantity_kg)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(date, reporter_code, partner_code, hs_code, flow) DO UPDATE SET
-                    value_usd=excluded.value_usd,
-                    quantity_kg=excluded.quantity_kg,
-                    reporter_name=excluded.reporter_name,
-                    partner_name_en=excluded.partner_name_en,
-                    partner_name_cn=excluded.partner_name_cn
-                """,
-                (date_str, reporter_m49, reporter_name, str(pcode),
-                 partner_en, partner_cn, hs_code, hs_desc, flow_label, value_usd, qty_kg),
-            )
-            inserted += 1
-        except sqlite3.IntegrityError:
-            skipped += 1
-        except Exception as exc:
-            logger.debug("Comtrade insert error: %s", exc)
-            errors += 1
-
-    conn.commit()
-    return inserted, skipped, errors
-
-
-# ━━━ fetch_state 断点续传 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ━━━ fetch_state 断点续传 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 def _slice_done(conn: sqlite3.Connection, source: str, slice_key: str) -> bool:
