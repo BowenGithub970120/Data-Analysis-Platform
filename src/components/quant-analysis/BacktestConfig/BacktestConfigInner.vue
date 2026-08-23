@@ -144,100 +144,29 @@
         </div>
       </section>
 
-      <section v-if="intradayWindowFields.length" class="config-section">
-        <div class="section-title">观察窗口</div>
-        <div class="form-grid form-grid--quad responsive-auto-grid">
-          <div v-for="field in intradayWindowFields" :key="field.key" class="field-block">
-            <label>{{ field.label }}</label>
-            <el-input-number
-              v-if="field.type === 'number' || field.type === 'integer'"
-              :model-value="(params as any)[field.key]"
-              :step="resolveStep(field)"
-              :precision="field.type === 'integer' ? 0 : undefined"
-              :controls="field.type !== 'integer'"
-              size="default"
-              controls-position="right"
-              @update:model-value="
-                (val: unknown) => {
-                  if (val !== undefined) (params as any)[field.key] = val
-                }
-              "
-            />
-            <el-input
-              v-else
-              :model-value="(params as any)[field.key]"
-              :placeholder="field.placeholder || `请输入${field.label}`"
-              @update:model-value="
-                (v: unknown) => {
-                  ;(params as any)[field.key] = v
-                }
-              "
-            />
-            <span v-if="field.description" class="field-help">{{ field.description }}</span>
-          </div>
-        </div>
-      </section>
+      <BacktestDynamicFieldsSection
+        v-if="intradayWindowFields.length"
+        title="观察窗口"
+        :fields="intradayWindowFields"
+        :params="params"
+        @field-change="
+          (key, val) => {
+            if (val !== undefined) (params as any)[key] = val
+          }
+        "
+      />
 
-      <section v-if="renderableStrategyParams.length" class="config-section">
-        <div class="section-title">策略参数</div>
-        <div class="form-grid form-grid--quad responsive-auto-grid">
-          <div v-for="field in renderableStrategyParams" :key="field.key" class="field-block">
-            <label>{{ field.label }}</label>
-            <el-input-number
-              v-if="field.type === 'number' || field.type === 'integer'"
-              :model-value="(params as any)[field.key]"
-              :step="resolveStep(field)"
-              :precision="field.type === 'integer' ? 0 : undefined"
-              :controls="field.type !== 'integer'"
-              size="default"
-              controls-position="right"
-              @update:model-value="
-                (val: unknown) => {
-                  if (val !== undefined) (params as any)[field.key] = val
-                }
-              "
-            />
-            <el-switch
-              v-else-if="field.type === 'boolean'"
-              :model-value="(params as any)[field.key]"
-              @update:model-value="
-                (v: unknown) => {
-                  ;(params as any)[field.key] = v
-                }
-              "
-            />
-            <el-select
-              v-else-if="field.type === 'select'"
-              :model-value="(params as any)[field.key]"
-              size="default"
-              :placeholder="field.placeholder || `请选择${field.label}`"
-              @update:model-value="
-                (v: unknown) => {
-                  ;(params as any)[field.key] = v
-                }
-              "
-            >
-              <el-option
-                v-for="option in field.options || []"
-                :key="String(option.value)"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
-            <el-input
-              v-else
-              :model-value="(params as any)[field.key]"
-              :placeholder="field.placeholder || `请输入${field.label}`"
-              @update:model-value="
-                (v: unknown) => {
-                  ;(params as any)[field.key] = v
-                }
-              "
-            />
-            <span v-if="field.description" class="field-help">{{ field.description }}</span>
-          </div>
-        </div>
-      </section>
+      <BacktestDynamicFieldsSection
+        v-if="renderableStrategyParams.length"
+        title="策略参数"
+        :fields="renderableStrategyParams"
+        :params="params"
+        @field-change="
+          (key, val) => {
+            if (val !== undefined) (params as any)[key] = val
+          }
+        "
+      />
 
       <section v-if="assetType === 'futures'" class="config-section">
         <div class="section-title">期货参数</div>
@@ -402,6 +331,7 @@
   import BacktestBaseParamsSection from './BacktestBaseParamsSection.vue'
   import BacktestRunSummary from './BacktestRunSummary.vue'
   import ExecutionLiquiditySection from './ExecutionLiquiditySection.vue'
+  import BacktestDynamicFieldsSection from './BacktestDynamicFieldsSection.vue'
   import StrategyLibraryDrawer from '@/views/quant-analysis/strategy/components/StrategyLibraryDrawer.vue'
   import type { BacktestResult, BacktestRequest } from '@/api/quant/backtrader'
   import {
@@ -482,7 +412,7 @@
   const latestTask = currentTask
 
   // ── Layer 2: Formatters ─────────────────────────────────────────────────
-  const { formatStreamStepLabel, normalizeTaskMessage, formatTaskStatusLabel, resolveStep } =
+  const { formatStreamStepLabel, normalizeTaskMessage, formatTaskStatusLabel } =
     useBacktestConfigFormatters()
 
   // ── Layer 3: Actions ────────────────────────────────────────────────────

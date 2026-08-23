@@ -46,3 +46,27 @@ Accepted（2026-08-21）· 拆分标准定稿 + 路线图 · 示范拆分列入�
 ## 与 H3 的关系
 - 拆分不改类型契约：子组件 props 用既有 `BacktestResult` 等具名类型，**不新增 any**（受 B1 git-diff 门禁约束）。
 - 拆分过程中顺手收口该组件内的 any（受 B2 标注现状约束，已标注的保持）。
+
+## 示范拆分记录（2026-08-23，已完成 ✅）
+
+**目标组件**：`src/components/quant-analysis/BacktestConfig/BacktestConfigInner.vue`（拆分前 1002 行）
+
+**抽取动作**：将模板中「观察窗口」与「策略参数」两个动态字段区块（共用 number / switch / select / input 四态渲染分支，数据源分别为 `intradayWindowFields` 与 `renderableStrategyParams`，均为 `StrategyParameterField[]`）抽为**一个可复用子组件** `BacktestDynamicFieldsSection.vue`（176 行）。
+
+**契约设计**：
+- Props：`title: string`、`fields: StrategyParameterField[]`、`params: BacktestRequest`
+- Emit：`'field-change': [key: string, value: unknown]`
+- **父级保留 `params` 唯一写入源**：子组件只上抛变更、不直接写 props，避免 `vue/no-mutating-props`；格式化器 `resolveStep` 在子组件内独立调用（`useBacktestConfigFormatters` 为纯函数，无状态）。
+- 样式随块走：子组件自带 `<style scoped>`（form-grid / field-block 等专属样式），与既有兄弟组件 `BacktestBaseParamsSection.vue` 自包含样式风格一致。
+
+**验收**：
+- `eslint` 父组件 + 子组件：**0 errors / 0 warnings**（含 `no-explicit-any` 无新增逃逸）
+- `vue-tsc --noEmit`：**EXIT=0**
+- 相关 `vitest`：无（该组件无单测，跳过）
+
+**结果**：父组件 1002 → 929 行（净减 73）。仍 > 600 行，**主因是 `<style scoped>` 占比高（约 480 行）**，非模板/逻辑耦合。
+
+**下一步建议**：
+1. 父组件继续降行：可抽剩余静态区块（期货参数 / 期权参数 / CSV 数据 / 特殊数据）为子表单；或把共享 form 样式下沉到全局 SCSS（避免子组件重复拷贝）。
+2. 其余 54 个 >600 行组件按第一梯队行数降序（QuantTearSheetPanel 1071 → RiskMetricsPanel 1043 → …）逐个推进，每个独立 commit。
+3. 每拆 5 个回写本文件进度。
