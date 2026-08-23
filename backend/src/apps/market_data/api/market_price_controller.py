@@ -94,6 +94,8 @@ def get_market_prices(
     endDate: str | None = Query(None),
     sortBy: str | None = Query(None),
     sortOrder: str = Query("desc"),
+    cursorDate: str | None = Query(None, description="游标分页：上一页最后一条记录的 date"),
+    cursorId: int | None = Query(None, description="游标分页：上一页最后一条记录的 id"),
 ):
     return query_prices(
         page=page,
@@ -115,6 +117,8 @@ def get_market_prices(
         end_date=endDate,
         sort_by=sortBy,
         sort_order=sortOrder,
+        cursor_date=cursorDate,
+        cursor_id=cursorId,
     )
 
 

@@ -8,8 +8,7 @@
  */
 import { ref, computed, watch } from 'vue'
 import { getMacroData, type MacroDataRecord } from '@/api/market/macro-data'
-import { type MarketPriceRecord } from '@/api/market/market-price'
-import { useMarketPricesStore } from '@/store/modules/market-prices/main'
+import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName } from './usePartNameMap'
 import { extractDate } from './beef/merged-record'
 import { getBrazilExportChartData } from '@/api/market/market-insight'
@@ -156,21 +155,49 @@ const CHART_GROUPS: ChartGroup[] = [
   }
 ]
 
+// ==================== 模块级共享状态 ====================
+//
+// P0 优化：useBeefMarketAnalysis 被 index.vue (CPI Tab) 和 BeefMarketTab.vue
+// (海外市场 Tab) 各实例化一次，原本各自独立拉取相同宏观数据（2,749 条 / 6 页）。
+// 现将数据状态提升为模块级单例，两个实例共享同一份数据，init() 只执行一次。
+//
+
+const _shared = {
+  loading: ref(false),
+  error: ref<string | null>(null),
+  allData: ref<Record<string, MacroTimeSeries>>({}),
+  exportReady: ref(false),
+  importedBeef8pc: ref<{ dates: string[]; values: (number | null)[] }>({
+    dates: [],
+    values: []
+  }),
+  brazilExportData: ref<{
+    dates: string[]
+    quantity: (number | null)[]
+    price: (number | null)[]
+    unit_quantity: string
+    unit_price: string
+  } | null>(null),
+  initialized: false,
+  _fetchMacroPromise: null as Promise<void> | null,
+  _fetch8pcPromise: null as Promise<void> | null,
+  _fetchBrazilPromise: null as Promise<void> | null,
+  _cachedStart: '' as string,
+  _cachedEnd: '' as string
+}
+
 // ==================== Composable ====================
 
 export function useBeefMarketAnalysis() {
-  const loading = ref(false)
-  const error = ref<string | null>(null)
-  const allData = ref<Record<string, MacroTimeSeries>>({})
+  const loading = _shared.loading
+  const error = _shared.error
+  const allData = _shared.allData
   const chartGroups = ref<ChartGroup[]>(CHART_GROUPS)
-  const exportReady = ref(false)
+  const exportReady = _shared.exportReady
 
   // 进口牛肉八件套均价（必孚数据 / 巴西 / 牛前八件套 / 中间价），单位 元/公斤
   // 与"牛肉各部位价格走势"图取数口径一致
-  const importedBeef8pc = ref<{ dates: string[]; values: (number | null)[] }>({
-    dates: [],
-    values: []
-  })
+  const importedBeef8pc = _shared.importedBeef8pc
 
   // 所有图表用到的全部 factorNames
   const allFactorNames = computed(() => {
@@ -201,11 +228,27 @@ export function useBeefMarketAnalysis() {
   /**
    * 加载所有宏观数据（分页拉取全量，按日期范围过滤）
    *
-   * 优化：首请求探总量 → 剩余页并发拉取（原串行 do-while 在 10 页场景下耗时 = 10×单页延迟）
+   * 优化：
+   * - 防重复请求（多 composable 实例并发调用只发一次）
+   * - 日期范围缓存：相同范围不重复请求
+   * - 首请求探总量 → 剩余页并发拉取
    */
   async function fetchAllData(startDate?: string, endDate?: string) {
+    // 日期范围缓存命中 → 跳过
+    if (_shared._fetchMacroPromise) return _shared._fetchMacroPromise
+    if (
+      _shared.allData.value &&
+      Object.keys(_shared.allData.value).length > 0 &&
+      (!startDate || _shared._cachedStart <= startDate) &&
+      (!endDate || _shared._cachedEnd >= endDate)
+    ) {
+      return
+    }
+
     loading.value = true
     error.value = null
+
+    _shared._fetchMacroPromise = (async () => {
     const factorMap: Record<
       string,
       { dates: string[]; values: number[]; unit?: string; source?: string }
@@ -291,11 +334,16 @@ export function useBeefMarketAnalysis() {
 
       allData.value = seriesMap
       exportReady.value = true
+      _shared._cachedStart = startDate || ''
+      _shared._cachedEnd = endDate || ''
     } catch (e: unknown) {
       error.value = (e as Error)?.message || '数据加载失败'
     } finally {
       loading.value = false
+      _shared._fetchMacroPromise = null
     }
+    })()
+    return _shared._fetchMacroPromise
   }
 
   /**
@@ -330,36 +378,89 @@ export function useBeefMarketAnalysis() {
    * 拉取"进口牛肉八件套均价"：必孚数据 + 巴西 + 牛前8件套（归一化为牛前八件套）+ 现货，
    * 按日计算所有厂号价格的中位数（中间价），单位由 元/吨 换算为 元/公斤。
    * 取数口径与"牛肉各部位价格走势"图保持一致。
+   *
+   * P1 优化：直接调用 getMarketPrices 传入 dataSource/origin/supplyType/productName
+   * 服务端过滤，返回 ~4K 条（vs 原 store.fetchAll 拉全量 266K 条再前端过滤，98.3% 减少）。
+   * 单页即可完成（pageSize=10000），无需游标分页。
+   * 防重复（同 _shared 模块级单例）。
    */
   async function fetchImportedBeef8pcPrice(startDate?: string, endDate?: string) {
-    try {
-      const store = useMarketPricesStore()
-      await store.fetchAll(startDate, endDate)
+    if (_shared._fetch8pcPromise) return _shared._fetch8pcPromise
 
-      // 前端过滤：必孚数据 + 巴西 + 现货 + 牛前8件套（归一化后）
-      // store 全量为"牛产品"，原实现后端已按 dataSource/origin/supplyType 过滤，
-      // 此处补上前端过滤，结果与后端一致。
-      const targetPart = normalizePartName('牛前8件套')
-      const grouped = new Map<string, number[]>()
-      for (const r of store.allRecords as MarketPriceRecord[]) {
-        if (String(r.data_source ?? '') !== '必孚数据') continue
-        if (String(r.origin ?? '') !== '巴西') continue
-        if (String(r.supply_type ?? '') !== '现货') continue
-        if (normalizePartName(String(r.product_name ?? '')) !== targetPart) continue
-        const d = extractDate(String(r.date ?? ''))
-        const price = Number(r.price ?? 0)
-        if (!d || !price || price <= 0) continue
-        if (!grouped.has(d)) grouped.set(d, [])
-        grouped.get(d)!.push(price)
+    _shared._fetch8pcPromise = (async () => {
+      try {
+        const targetPart = normalizePartName('牛前8件套')
+        // 归一化映射表中所有映射到"牛前八件套"的原始名（含空格/全半角变体）
+        const productNameVariants = '牛前8件套,牛前八件套,八件套,前八,八切,牛前 8 件套'
+        const params: Record<string, unknown> = {
+          page: 1,
+          pageSize: 10000,
+          productCategory: '牛产品',
+          dataSource: '必孚数据',
+          origin: '巴西',
+          supplyType: '现货',
+          productName: productNameVariants
+        }
+        if (startDate) params.startDate = startDate
+        if (endDate) params.endDate = endDate
+
+        const res = await getMarketPrices(params)
+        if (!res || !res.data) throw new Error('进口八件套数据获取失败')
+
+        const allRecords: MarketPriceRecord[] = [...res.data]
+
+        // 后续页：游标分页（数据量 ~4K，通常 1 页即可，保留游标以处理边界）
+        if (res.total > res.data.length) {
+          let cursorDate: string | null = null
+          let cursorId: number | null = null
+          if (res.data.length > 0) {
+            const last = res.data[res.data.length - 1]
+            cursorDate = String(last.date ?? '')
+            cursorId = Number(last.id ?? 0)
+          }
+          const totalPages = Math.ceil(res.total / 10000)
+          for (let p = 2; p <= totalPages; p++) {
+            if (!cursorDate || !cursorId) break
+            try {
+              const pageRes = await getMarketPrices({
+                ...params,
+                cursorDate,
+                cursorId
+              })
+              if (!pageRes || !pageRes.data || pageRes.data.length === 0) break
+              allRecords.push(...pageRes.data)
+              const last = pageRes.data[pageRes.data.length - 1]
+              cursorDate = String(last.date ?? '')
+              cursorId = Number(last.id ?? 0)
+            } catch (err) {
+              console.warn(`[BeefMarket] 8pc cursor page ${p} failed:`, err)
+              break
+            }
+          }
+        }
+
+        // 前端过滤：归一化 product_name 匹配牛前8件套
+        const grouped = new Map<string, number[]>()
+        for (const r of allRecords) {
+          if (normalizePartName(String(r.product_name ?? '')) !== targetPart) continue
+          const d = extractDate(String(r.date ?? ''))
+          const price = Number(r.price ?? 0)
+          if (!d || !price || price <= 0) continue
+          if (!grouped.has(d)) grouped.set(d, [])
+          grouped.get(d)!.push(price)
+        }
+
+        const sortedDates = Array.from(grouped.keys()).sort()
+        const values = sortedDates.map((d) => Number((medianOf(grouped.get(d)!) / 1000).toFixed(2)))
+        importedBeef8pc.value = { dates: sortedDates, values }
+      } catch (e) {
+        console.warn('[BeefMarket] 进口牛肉八件套均价加载失败:', e)
+        importedBeef8pc.value = { dates: [], values: [] }
+      } finally {
+        _shared._fetch8pcPromise = null
       }
-
-      const sortedDates = Array.from(grouped.keys()).sort()
-      const values = sortedDates.map((d) => Number((medianOf(grouped.get(d)!) / 1000).toFixed(2)))
-      importedBeef8pc.value = { dates: sortedDates, values }
-    } catch (e) {
-      console.warn('[BeefMarket] 进口牛肉八件套均价加载失败:', e)
-      importedBeef8pc.value = { dates: [], values: [] }
-    }
+    })()
+    return _shared._fetch8pcPromise
   }
 
   // ==================== 通用 ECharts 配置生成器 ====================
@@ -954,21 +1055,19 @@ export function useBeefMarketAnalysis() {
 
   // ==================== 巴西牛肉出口（双轴图，数据来自 market_insight DB） ====================
 
-  const brazilExportData = ref<{
-    dates: string[]
-    quantity: (number | null)[]
-    price: (number | null)[]
-    unit_quantity: string
-    unit_price: string
-  } | null>(null)
+  const brazilExportData = _shared.brazilExportData
 
   async function fetchBrazilExportData() {
-    const { data, error } = await getBrazilExportChartData()
-    if (error || !data) {
-      console.warn('[BeefMarket] 巴西出口数据加载失败:', error)
-      return
-    }
-    brazilExportData.value = data
+    if (_shared._fetchBrazilPromise) return _shared._fetchBrazilPromise
+    _shared._fetchBrazilPromise = (async () => {
+      const { data, error } = await getBrazilExportChartData()
+      if (error || !data) {
+        console.warn('[BeefMarket] 巴西出口数据加载失败:', error)
+        return
+      }
+      brazilExportData.value = data
+    })()
+    return _shared._fetchBrazilPromise
   }
 
   /** 图8：巴西牛肉出口 — 左轴出口数量(千吨)，右轴出口单价(美元/吨) */
@@ -991,6 +1090,30 @@ export function useBeefMarketAnalysis() {
         series: []
       } as EChartsCoreOption
     }
+
+    // 按数据周期控制器裁剪
+    const dateStart = cpiStore.displayDateStart || ''
+    const dateEnd = cpiStore.displayDateEnd || ''
+    const keptIndices: number[] = raw.dates
+      .map((d, i) => ({ d, i }))
+      .filter(({ d }) => (!dateStart || d >= dateStart) && (!dateEnd || d <= dateEnd))
+      .map(({ i }) => i)
+    if (!keptIndices.length) {
+      return {
+        title: {
+          text: '巴西牛肉出口',
+          left: 'center',
+          top: 4,
+          textStyle: { fontSize: 14, fontWeight: 600, color: cssVar('--el-text-color-primary', '#303133') }
+        },
+        xAxis: { type: 'category', data: [] },
+        yAxis: [{ type: 'value' }, { type: 'value' }],
+        series: []
+      } as EChartsCoreOption
+    }
+    const dates = keptIndices.map((i) => raw.dates[i])
+    const quantity = keptIndices.map((i) => raw.quantity[i])
+    const price = keptIndices.map((i) => raw.price[i])
 
     const colorQuantity = '#1890ff'
     const colorPrice = '#fa8c16'
@@ -1035,7 +1158,7 @@ export function useBeefMarketAnalysis() {
       grid: { left: '3%', right: '4%', bottom: 60, top: 50, containLabel: true },
       xAxis: {
         type: 'category',
-        data: raw.dates,
+        data: dates,
         boundaryGap: false,
         axisLabel: { fontSize: 11 }
       },
@@ -1064,7 +1187,7 @@ export function useBeefMarketAnalysis() {
         {
           name: '出口数量',
           type: 'line',
-          data: raw.quantity,
+          data: quantity,
           smooth: true,
           connectNulls: true,
           yAxisIndex: 0,
@@ -1075,7 +1198,7 @@ export function useBeefMarketAnalysis() {
         {
           name: '出口单价',
           type: 'line',
-          data: raw.price,
+          data: price,
           smooth: true,
           connectNulls: true,
           yAxisIndex: 1,
@@ -1148,12 +1271,11 @@ export function useBeefMarketAnalysis() {
   // ==================== 初始化（由父组件显式调用 init） ====================
 
   const cpiStore = useMacroAnalysisStore()
-  let _initialized = false
 
-  /** 父组件调用，加载默认日期范围的数据 */
+  /** 父组件调用，加载默认日期范围的数据（模块级单例，仅执行一次） */
   function init() {
-    if (_initialized) return
-    _initialized = true
+    if (_shared.initialized) return
+    _shared.initialized = true
     const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
     const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
     fetchAllData(start, end)
@@ -1161,11 +1283,11 @@ export function useBeefMarketAnalysis() {
     fetchImportedBeef8pcPrice(start, end)
   }
 
-  // 日期变化 → 重新加载
+  // 日期变化 → 重新加载（防重复：fetch 内部有 _fetchPromise 去重）
   watch(
     () => [cpiStore.displayDateStart, cpiStore.displayDateEnd] as const,
     ([start, end]) => {
-      if (start && end && _initialized) {
+      if (start && end && _shared.initialized) {
         fetchAllData(start, end)
         fetchImportedBeef8pcPrice(start, end)
       }

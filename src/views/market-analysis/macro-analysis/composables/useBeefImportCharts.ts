@@ -11,7 +11,6 @@
  * 图表完全继承 CPI 折线图的样式基准。
  */
 import { ref, computed, onMounted, watch } from 'vue'
-import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 
 // Sub-modules
 import type { SheetData } from './beef/types'
@@ -243,18 +242,13 @@ export function useBeefImportCharts() {
 
   // ---- 初始化 ----
 
-  const cpiStore = useMacroAnalysisStore()
-
   onMounted(() => {
     fetchAllData()
   })
 
-  watch(
-    () => [cpiStore.displayDateStart, cpiStore.displayDateEnd] as const,
-    () => {
-      fetchAllData()
-    }
-  )
+  // 日期变化时无需重拉：API 不传日期参数（market_insight 全量拉取），
+  // chart options 的 computed 已通过 createBaseOption() 按 displayDateStart/End 响应式裁剪。
+  // 移除冗余 watch，避免日期切换时触发无意义的全量 API 重拉。
 
   // ---- Return ----
 

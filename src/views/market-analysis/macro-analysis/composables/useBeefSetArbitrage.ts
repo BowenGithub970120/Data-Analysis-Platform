@@ -1,4 +1,5 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
+import dayjs from 'dayjs'
 import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
@@ -429,7 +430,9 @@ export function useBeefSetArbitrage() {
   })
 
   onMounted(() => {
-    fetchAllRecords()
+    const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
+    const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
+    fetchAllRecords(start, end)
   })
 
   watch(

@@ -138,10 +138,32 @@
   const store = useMacroAnalysisStore()
   const detailsDialogVisible = ref(false)
 
-  const forecastPoints = computed<ForecastPoint[]>(() => store.report?.forecast ?? [])
-  const subItemForecasts = computed<SubItemForecastPoint[]>(
-    () => store.report?.sub_item_forecasts ?? []
-  )
+  // 受数据周期控制器裁剪：按 displayDateStart/End 过滤历史数据，保留全部未来预测值
+  const forecastPoints = computed<ForecastPoint[]>(() => {
+    const all = store.report?.forecast ?? []
+    const dateStart = store.displayDateStart?.substring(0, 7) || ''
+    const dateEnd = store.displayDateEnd?.substring(0, 7) || ''
+    if (!dateStart && !dateEnd) return all
+    return all.filter((p) => {
+      if (dateStart && p.date < dateStart) return false
+      // 未来预测点（actual === null）始终保留，不受 dateEnd 裁剪
+      if (p.actual === null && p.forecast !== null) return true
+      if (dateEnd && p.date > dateEnd) return false
+      return true
+    })
+  })
+  const subItemForecasts = computed<SubItemForecastPoint[]>(() => {
+    const all = store.report?.sub_item_forecasts ?? []
+    const dateStart = store.displayDateStart?.substring(0, 7) || ''
+    const dateEnd = store.displayDateEnd?.substring(0, 7) || ''
+    if (!dateStart && !dateEnd) return all
+    return all.filter((p) => {
+      if (dateStart && p.date < dateStart) return false
+      if (p.actual === null && p.forecast !== null) return true
+      if (dateEnd && p.date > dateEnd) return false
+      return true
+    })
+  })
 
   const { chartOption, subItemLegendLink } = useMacroChartOptions(forecastPoints, subItemForecasts)
 

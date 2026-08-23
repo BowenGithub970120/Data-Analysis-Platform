@@ -325,6 +325,8 @@
   const _provinces = CUSTOMS_PROVINCES
 
   // 监听 4 组 customs 筛选 ref 变化，自动重拉 customs 数据
+  // P2 优化：加 300ms 防抖，避免快速切换筛选器时产生多次冗余请求
+  let _customsDebounceTimer: ReturnType<typeof setTimeout> | null = null
   watch(
     [
       charts.customsTotalMetric,
@@ -334,7 +336,10 @@
       charts.customsProvinceMetric
     ],
     () => {
-      charts.refetchCustoms()
+      if (_customsDebounceTimer) clearTimeout(_customsDebounceTimer)
+      _customsDebounceTimer = setTimeout(() => {
+        charts.refetchCustoms()
+      }, 300)
     }
   )
 
