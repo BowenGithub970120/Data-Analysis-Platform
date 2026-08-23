@@ -3,7 +3,6 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { logger } from '@/utils/logger'
-import type { ApiResponse } from '@/types/api'
 
 /** market-insight 模块统一 API 客户端 */
 const _api = createApi(API_PREFIX.MARKET_INSIGHT)
@@ -710,7 +709,7 @@ export interface MarketInsightReport {
   /** 分国深度诊断图表数据：country_label → 诊断数据（直方图/ACF/PACF/相空间） */
   countryDiagnosticsMap?: Record<string, ModelDiagnosticsData>
   /** 所有模型评估结果（诊断Tab对比用）：country_key → 所有模型评估结果列表 */
-  countryAllModelsMap?: Record<string, any[]>
+  countryAllModelsMap?: Record<string, MarketInsightModelResultRow[]>
   /** 分国预测结果：country_key → 预测结果详情 */
   countryModelDetailMap?: Record<string, CountryModelDetail>
   /** 分国预测加总预测值 */

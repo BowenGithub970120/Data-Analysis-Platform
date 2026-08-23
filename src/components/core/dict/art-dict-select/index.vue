@@ -53,7 +53,7 @@
 
   interface Props {
     /** 绑定值 */
-    modelValue?: string | number | string[] | number[]
+    modelValue?: string | number | string[] | number[] // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
     /** 字典类型 */
     dictType: DictType | string
     /** 占位符 */
@@ -71,7 +71,7 @@
     /** 是否显示字典编码 */
     showCode?: boolean
     /** 自定义过滤函数 */
-    filter?: (item: DictItem) => boolean
+    filter?: (item: DictItem) => boolean // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -98,7 +98,7 @@
 
     // 如果有自定义过滤函数，应用过滤
     if (props.filter) {
-      return options.filter(props.filter as any)
+      return options.filter(props.filter as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     }
 
     return options

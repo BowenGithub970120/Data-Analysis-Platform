@@ -29,7 +29,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     title: 'menus.quantAnalysis.title',
     icon: 'ri-bar-chart-box-line',
     order: 6,
-    roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
+    roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+    keepAlive: false,
+    authMark: 'quantanalysis'
   },
   children: [
     // ── 📊 量化总览（新增 P0）──
@@ -231,7 +233,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.quantAnalysis.paperTrade',
         icon: 'ri:test-tube-line',
-        order: 6.5,
+        order: 6.6,
         group: 'trading',
         isHide: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],

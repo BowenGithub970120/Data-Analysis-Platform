@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useVueFlow } from '@vue-flow/core'
 import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
-import type { ParamDef, NodeTypeDefinition } from '../types'
+import type { ParamDef } from '../types'
 
 /** 节点参数配置表 */
 const nodeParamDefs: Record<string, Record<string, ParamDef>> = {

@@ -84,6 +84,7 @@ class StorageCompatibilityManager {
   /**
    * 获取旧格式的本地存储数据
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   private getLegacyStorageData(): Record<string, any> {
     try {
       const systemStorage = this.getSystemStorage()

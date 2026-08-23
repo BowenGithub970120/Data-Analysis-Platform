@@ -8,7 +8,9 @@ export const businessAnalysisRoutes: AppRouteRecord = {
     title: 'menus.businessAnalysis.title',
     icon: 'ri:bar-chart-box-line',
     order: 2,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'businessanalysis'
   },
   children: [
     {
@@ -22,7 +24,8 @@ export const businessAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'business-analysis:profit-analysis',
-        authActions: ['import', 'export-detail', 'operation']
+        authActions: ['import', 'export-detail', 'operation'],
+        order: 2.1
       }
     },
     {
@@ -36,7 +39,8 @@ export const businessAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'business-analysis:break-even-analysis',
-        authActions: ['import', 'operation']
+        authActions: ['import', 'operation'],
+        order: 2.11
       }
     }
   ]

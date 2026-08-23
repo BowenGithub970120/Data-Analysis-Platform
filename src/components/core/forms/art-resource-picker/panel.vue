@@ -242,6 +242,7 @@
   /**
    * 查询参数
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const queryParams = ref<Record<string, any>>({
     page: 1,
     pageSize: props.pageSize,
@@ -556,6 +557,7 @@
           .getAllButton()
           ?.find((item) => item.name === fileInput.getAttribute('name'))
         if (btn?.click) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           btn?.click?.(btn, selected as any)
         }
         if (btn?.upload) {
@@ -604,6 +606,7 @@
       mouseoverHandlers.set(parentEl, mouseoverHandler)
 
       const mouseoutHandler = () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         for (const a of apps as any) {
           a.className = 'res-app'
         }
@@ -618,7 +621,7 @@
     document.querySelectorAll('.ma-resource-dock .res-app').forEach((app) => {
       const clickHandler = clickHandlers.get(app)
       if (clickHandler) {
-        app.removeEventListener('click', clickHandler as EventListener)
+        app.removeEventListener('click', clickHandler as (e: Event) => void)
       }
     })
     // 清理 parentElement 上的 mouseover/mouseout 监听

@@ -138,9 +138,12 @@
 
   const loading = ref(false)
   const exporting = ref(false)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const article = ref<any>({})
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const categories = ref<any[]>([])
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   let pdfDepsPromise: Promise<any[]> | null = null
   const preloadPdfDeps = () => {
     if (!pdfDepsPromise) {

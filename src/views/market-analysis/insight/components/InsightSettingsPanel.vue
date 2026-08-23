@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, watch } from 'vue'
+  import { ref, watch } from 'vue'
   import { useMarketInsightStore, useMarketInsightModelStore } from '@/store/modules/market-insight'
   import { saveMarketInsightRuntimeConfig } from '@/api/market/market-insight'
   import { ElMessage } from '@/utils/element'

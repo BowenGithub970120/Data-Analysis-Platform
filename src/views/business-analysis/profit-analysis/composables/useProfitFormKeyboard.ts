@@ -1,5 +1,4 @@
 import { watch, onUnmounted } from 'vue'
-import type { ProfitFormData } from '../utils/types'
 
 export function useProfitFormKeyboard(
   visible: () => boolean,

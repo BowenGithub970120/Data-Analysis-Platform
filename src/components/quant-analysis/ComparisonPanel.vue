@@ -17,7 +17,7 @@
         <el-table v-loading="loading" :data="comparisons" stripe size="small">
           <el-table-column prop="name" label="对比名称" min-width="180">
             <template #default="{ row }">
-              <span class="cp-link" @click="openComparison((row as any))">{{ row.name }}</span>
+              <span class="cp-link" @click="openComparison(row as any)">{{ row.name }}</span>
             </template>
           </el-table-column>
           <el-table-column label="关联回测" width="110" align="center">
@@ -49,7 +49,7 @@
           </el-table-column>
           <el-table-column label="操作" width="140" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="primary" text @click="openComparison((row as any))"
+              <el-button size="small" type="primary" text @click="openComparison(row as any)"
                 >查看</el-button
               >
               <el-popconfirm title="确定删除此对比？" @confirm="handleDelete(row.id)">
@@ -159,7 +159,7 @@
 
 <script setup lang="ts">
   import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-  import { Plus, ArrowLeft, StarFilled } from '@element-plus/icons-vue'
+  import { ArrowLeft, StarFilled } from '@element-plus/icons-vue'
   import { ElMessage } from '@/utils/element'
   import { echarts, type SeriesOption } from '@/plugins/echarts'
   import { comparisonApi } from '@/api/quant/comparison'

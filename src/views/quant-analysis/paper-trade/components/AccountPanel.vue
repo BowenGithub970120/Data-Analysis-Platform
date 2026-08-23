@@ -23,12 +23,7 @@
           filterable
           @change="(val: string) => $emit('selectAccount', val)"
         >
-          <el-option
-            v-for="acc in accounts"
-            :key="acc.id"
-            :label="acc.name"
-            :value="acc.id"
-          >
+          <el-option v-for="acc in accounts" :key="acc.id" :label="acc.name" :value="acc.id">
             <span style="float: left">{{ acc.name }}</span>
             <span
               style="float: right; font-size: 12px"
@@ -141,175 +136,170 @@
           />
         </el-form-item>
         <el-form-item label="绑定策略">
-          <el-input
-            v-model="createForm.strategy_id"
-            placeholder="可选，输入策略 ID"
-          />
+          <el-input v-model="createForm.strategy_id" placeholder="可选，输入策略 ID" />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="createDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="handleCreate">
-          创建账户
-        </el-button>
+        <el-button type="primary" :loading="creating" @click="handleCreate"> 创建账户 </el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import { formatQuantTime } from '../../quant-common'
-import type { PaperAccount, CreateAccountRequest } from '../types'
+  import { ref } from 'vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import { formatQuantTime } from '../../quant-common'
+  import type { PaperAccount, CreateAccountRequest } from '../types'
 
-defineOptions({ name: 'PaperTradeAccountPanel' })
+  defineOptions({ name: 'PaperTradeAccountPanel' })
 
-const props = defineProps<{
-  accounts: PaperAccount[]
-  accountsLoading: boolean
-  selectedAccountId: string
-  selectedAccount: PaperAccount | null
-  creating: boolean
-}>()
+  const _props = defineProps<{
+    accounts: PaperAccount[]
+    accountsLoading: boolean
+    selectedAccountId: string
+    selectedAccount: PaperAccount | null
+    creating: boolean
+  }>()
 
-const emit = defineEmits<{
-  (e: 'refresh'): void
-  (e: 'selectAccount', id: string): void
-  (e: 'openCreateDialog'): void
-  (e: 'createAccount', data: CreateAccountRequest): void
-  (e: 'deleteAccount', id: string): void
-}>()
+  const emit = defineEmits<{
+    (e: 'refresh'): void
+    (e: 'selectAccount', id: string): void
+    (e: 'openCreateDialog'): void
+    (e: 'createAccount', data: CreateAccountRequest): void
+    (e: 'deleteAccount', id: string): void
+  }>()
 
-// ── 新建账户对话框 ──
-const createDialogVisible = ref(false)
-const createForm = ref<CreateAccountRequest>({
-  name: '模拟账户',
-  initial_cash: 100000,
-  strategy_id: null
-})
+  // ── 新建账户对话框 ──
+  const createDialogVisible = ref(false)
+  const createForm = ref<CreateAccountRequest>({
+    name: '模拟账户',
+    initial_cash: 100000,
+    strategy_id: null
+  })
 
-// 暴露 openCreateDialog 让父组件调用
-function openCreateDialog(): void {
-  createForm.value = { name: '模拟账户', initial_cash: 100000, strategy_id: null }
-  createDialogVisible.value = true
-}
+  // 暴露 openCreateDialog 让父组件调用
+  function openCreateDialog(): void {
+    createForm.value = { name: '模拟账户', initial_cash: 100000, strategy_id: null }
+    createDialogVisible.value = true
+  }
 
-function handleCreate(): void {
-  emit('createAccount', { ...createForm.value })
-  createDialogVisible.value = false
-}
+  function handleCreate(): void {
+    emit('createAccount', { ...createForm.value })
+    createDialogVisible.value = false
+  }
 
-// 监听父组件 emit 的 openCreateDialog
-defineExpose({ openCreateDialog })
+  // 监听父组件 emit 的 openCreateDialog
+  defineExpose({ openCreateDialog })
 
-// ── 格式化 ──
-const formatTime = formatQuantTime
+  // ── 格式化 ──
+  const formatTime = formatQuantTime
 
-function formatMoney(v: number | null | undefined): string {
-  if (v == null) return '-'
-  return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+  function formatMoney(v: number | null | undefined): string {
+    if (v == null) return '-'
+    return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
 
-function formatPercent(v: number | null | undefined): string {
-  if (v == null) return '-'
-  return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`
-}
+  function formatPercent(v: number | null | undefined): string {
+    if (v == null) return '-'
+    return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`
+  }
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-common' as *;
+  @use '../../quant-common' as *;
 
-.pt-accounts {
-  padding: 16px;
-}
+  .pt-accounts {
+    padding: 16px;
+  }
 
-.pt-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-
-  h3 {
+  .pt-section-header {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    &__actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+  }
+
+  .pt-account-selector {
+    margin-bottom: 16px;
+  }
+
+  .pt-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .pt-kpi-card {
+    display: flex;
+    flex-direction: column;
     gap: 6px;
-    align-items: center;
-    font-size: 15px;
-    font-weight: 600;
+    padding: 14px 16px;
+    background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: var(--radius-lg);
+
+    &__label {
+      font-size: 12px;
+      color: var(--quant-text-muted, var(--art-gray-700));
+    }
+
+    &__value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
   }
 
-  &__actions {
+  .pt-account-meta {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 16px;
     align-items: center;
-  }
-}
-
-.pt-account-selector {
-  margin-bottom: 16px;
-}
-
-.pt-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.pt-kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  background: var(--quant-surface-1);
-  border: 1px solid var(--quant-border-soft);
-  border-radius: var(--radius-lg);
-
-  &__label {
+    margin-top: 12px;
     font-size: 12px;
     color: var(--quant-text-muted, var(--art-gray-700));
+
+    &__item {
+      white-space: nowrap;
+    }
   }
 
-  &__value {
-    font-size: 20px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    font-family: var(--font-mono);
-    color: var(--text-primary);
+  // 涨跌色
+  .up {
+    color: var(--art-error);
   }
-}
-
-.pt-account-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  margin-top: 12px;
-  font-size: 12px;
-  color: var(--quant-text-muted, var(--art-gray-700));
-
-  &__item {
-    white-space: nowrap;
+  .down {
+    color: var(--art-success);
   }
-}
 
-// 涨跌色
-.up {
-  color: var(--art-error);
-}
-.down {
-  color: var(--art-success);
-}
-
-@media (max-width: 767px) {
-  .pt-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+  @media (max-width: 767px) {
+    .pt-kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
-}
 
-@media (max-width: 480px) {
-  .pt-kpi-grid {
-    grid-template-columns: 1fr;
+  @media (max-width: 480px) {
+    .pt-kpi-grid {
+      grid-template-columns: 1fr;
+    }
   }
-}
 </style>

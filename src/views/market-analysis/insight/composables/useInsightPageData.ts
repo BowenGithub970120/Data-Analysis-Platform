@@ -172,10 +172,12 @@ export function loadPageData(
       }
       store.modelResults = prevModelResults
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const prevDetailMap: Record<string, any> = { ...store.modelDetailMap }
       if (result.data.modelDetailMap) {
         Object.assign(prevDetailMap, result.data.modelDetailMap)
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.modelDetailMap = prevDetailMap as Record<string, any>
       store.selectedSeasonalSeries = (() => {
         const dataKeys = new Set(

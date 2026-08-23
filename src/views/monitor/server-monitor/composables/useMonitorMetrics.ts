@@ -22,7 +22,7 @@ import {
   transformSlowRequests,
   transformCacheHitRate,
   transformDbQueryDuration,
-  transformCircuitBreaker,
+  transformCircuitBreaker
 } from '@/api/monitor/prometheus'
 import type { AppChartData } from './useServerCharts'
 
@@ -96,7 +96,9 @@ export function useMonitorMetrics() {
       const m = sysResult.value as unknown as AnyObj
       cpuData.value = (m.cpu as CpuData) ?? null
       memoryData.value = (m.memory as MemoryData) ?? null
-      diskData.value = Array.isArray(m.disk) ? (m.disk as DiskItem[]) : ((m.disk_list as DiskItem[]) ?? [])
+      diskData.value = Array.isArray(m.disk)
+        ? (m.disk as DiskItem[])
+        : ((m.disk_list as DiskItem[]) ?? [])
     } else {
       // 保留上一次数据，只静默记录
       console.warn('[Monitor] 系统资源获取失败:', sysResult.reason)
@@ -117,16 +119,22 @@ export function useMonitorMetrics() {
 
       appData.value = {
         httpLatency: httpLatencyHistory.value,
-        slowRequests: transformSlowRequests((dashMetrics.slow_requests as never) ?? []) as AppChartData['slowRequests'],
+        slowRequests: transformSlowRequests(
+          (dashMetrics.slow_requests as never) ?? []
+        ) as AppChartData['slowRequests'],
         cacheHitRate: cacheHitRateHistory.value,
-        dbQueryDuration: transformDbQueryDuration((dashMetrics.db_query_duration as never) ?? []) as AppChartData['dbQueryDuration'],
-        circuitBreaker: transformCircuitBreaker((dashMetrics.circuit_breaker as never) ?? []) as AppChartData['circuitBreaker'],
+        dbQueryDuration: transformDbQueryDuration(
+          (dashMetrics.db_query_duration as never) ?? []
+        ) as AppChartData['dbQueryDuration'],
+        circuitBreaker: transformCircuitBreaker(
+          (dashMetrics.circuit_breaker as never) ?? []
+        ) as AppChartData['circuitBreaker'],
         systemResource: {
           cpu: sr.cpu ?? 0,
           memory: sr.memory ?? 0,
           disk: sr.disk ?? 0,
           networkIn: sr.network_in ?? 0,
-          networkOut: sr.network_out ?? 0,
+          networkOut: sr.network_out ?? 0
         }
       }
     } else {

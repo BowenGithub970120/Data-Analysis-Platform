@@ -47,4 +47,13 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
+if [ -f "package.json" ]; then
+  echo "  → check-new-any (staged diff)..."
+  node scripts/check-new-any.mjs --cached || {
+    echo "❌ 新增 any 逃逸被拦截：请改用具名类型/unknown/泛型；确为动态边界须加行内 eslint-disable 说明"
+    exit 1
+  }
+fi
+
 echo "✅ All pre-commit checks passed!"

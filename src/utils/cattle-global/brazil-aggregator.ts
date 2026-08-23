@@ -7,6 +7,7 @@
  * buildB3ContractGroups / buildB3ContinuousByMonth / aggregateBrazilData
  */
 
+import type { B3ContinuousByMonth } from '@/types/cattle-global'
 import type {
   BrazilAggregatedData,
   B3ContractGroup,
@@ -117,7 +118,7 @@ const SECEX_HS6_LABELS: Record<string, string> = {
 }
 
 /** 取 IPEA 月度表数据（refdate, value）→ PricePoint[]，按日期升序 */
-function ipeaMonthlySeries(tables: Record<string, any[]>, name: string): PricePoint[] {
+function ipeaMonthlySeries(tables: Record<string, unknown[]>, name: string): PricePoint[] {
   const t = tbl(tables, name)
   if (!t || !t.length) return []
   const out: PricePoint[] = []
@@ -132,7 +133,7 @@ function ipeaMonthlySeries(tables: Record<string, any[]>, name: string): PricePo
 
 /** 取 IPEA 月度表按品类拆分为多条 PriceSeries（共用 x 轴） */
 function ipeaCategorySeries(
-  tables: Record<string, any[]>,
+  tables: Record<string, unknown[]>,
   prefix: string,
   suffixMap: Record<string, string>
 ): PriceSeries[] {
@@ -156,7 +157,7 @@ function parsePtQuarter(s: string): string {
 }
 
 /** 解析 "1º trimestre 1997" → 季度末（用于按年排序时的截止） */
-function parsePtQuarterEnd(s: string): string {
+function _parsePtQuarterEnd(s: string): string {
   if (!s) return ''
   const m = String(s).match(/(\d+)[ºo°]?\s*trimestre\s*(\d{4})/i)
   if (!m) return ''
@@ -167,12 +168,15 @@ function parsePtQuarterEnd(s: string): string {
 }
 
 /** 从 ibge_slaughter_monthly 构建全国屠宰总量序列 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries[] {
   // 仅取季度总计行，避免 2025 Q2 后月度明细/检疫分类行被重复累加
-  const filtered = raw.filter((r: any) =>
-    r.variable === variable &&
-    r.herd_type === 'Total' &&
-    (r.inspection_type === 'Total do trimestre' || r.inspection_type == null)
+
+  const filtered = raw.filter(
+    (r) =>
+      r.variable === variable &&
+      r.herd_type === 'Total' &&
+      (r.inspection_type === 'Total do trimestre' || r.inspection_type == null)
   )
   if (!filtered.length) return []
   const data: PricePoint[] = []
@@ -196,13 +200,17 @@ function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries
 }
 
 /** 从 IBGE slaughter_state 行构建"按州按品类"序列 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean): PriceSeries[] {
   // 过滤目标 variavel + tipo_rebanho='Total' + tipo_inspecao 季度总计（避免月度/检疫分类行重复累加）
   // DB 中旧数据为 'Total'，2025 Q2 后为 'Total do trimestre - Total'，均为正确的季度总计行
-  const filtered = raw.filter((r) =>
-    r.variavel === variavel &&
-    r.tipo_rebanho === 'Total' &&
-    (r.tipo_inspecao === 'Total' || r.tipo_inspecao === 'Total do trimestre - Total' || r.tipo_inspecao == null)
+  const filtered = raw.filter(
+    (r) =>
+      r.variavel === variavel &&
+      r.tipo_rebanho === 'Total' &&
+      (r.tipo_inspecao === 'Total' ||
+        r.tipo_inspecao === 'Total do trimestre - Total' ||
+        r.tipo_inspecao == null)
   )
   if (!filtered.length) return []
   // 按 (uf, trimestre) 聚合
@@ -282,9 +290,11 @@ function resampleStack(series: PriceSeries[], mode: 'half' | 'year'): PriceSerie
 }
 
 /** B3 期货：按合约代码分组 OHLC + 成交量 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildB3ContractGroups(rows: any[]): { groups: B3ContractGroup[]; all: B3ContractGroup[] } {
   if (!rows.length) return { groups: [], all: [] }
   // 按 symbol 分组
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bySymbol = new Map<string, any[]>()
   for (const r of rows) {
     const sym = r.symbol
@@ -337,9 +347,7 @@ function buildB3ContractGroups(rows: any[]): { groups: B3ContractGroup[]; all: B
  * 拼接策略：按 refdate 升序串联 ohlc/volume/contractPoints；contractPoints.symbol 保留原合约
  * 代码，tooltip 可显示当前段是哪个合约。
  */
-function buildB3ContinuousByMonth(
-  groups: B3ContractGroup[]
-): import('@/types/cattle-global').B3ContinuousByMonth[] {
+function buildB3ContinuousByMonth(groups: B3ContractGroup[]): B3ContinuousByMonth[] {
   if (!groups.length) return []
   const monthNames = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z']
   // 月份代码 → 数组（每个合约一组）
@@ -351,7 +359,7 @@ function buildB3ContinuousByMonth(
     if (!byMonth.has(monthChar)) byMonth.set(monthChar, [])
     byMonth.get(monthChar)!.push(g)
   }
-  const result: import('@/types/cattle-global').B3ContinuousByMonth[] = []
+  const result: B3ContinuousByMonth[] = []
   for (const monthChar of monthNames) {
     const gs = byMonth.get(monthChar) || []
     if (!gs.length) continue
@@ -842,7 +850,7 @@ export async function aggregateBrazilData(
   // ── 2. 拉取跨国源（FAO + Comtrade）──
   const { data: crossData, errors: crossErrors } = await fetchCrossSourceData('brazil')
   warnings.push(...crossErrors)
-  const allTables: Record<string, any[]> = { ...brTables, ...crossData }
+  const allTables: Record<string, unknown[]> = { ...brTables, ...crossData }
 
   // ── 3. FAO Brazil 牛肉价格（USD/tonne + PPI）──
   // 接受的 item 列表：主项 + (biological) 子项 + Raw milk of cattle

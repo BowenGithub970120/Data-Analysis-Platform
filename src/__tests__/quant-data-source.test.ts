@@ -91,6 +91,7 @@ describe('utils/quant-data-source', () => {
     })
 
     it('should preserve other fields', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const result = withApiDataSource({ symbol: '000001.SZ', period: '1d', count: 100 } as any, {
         currentSource: 'akshare'
       })

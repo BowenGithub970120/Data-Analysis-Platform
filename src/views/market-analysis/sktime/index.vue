@@ -76,9 +76,9 @@
 
   defineOptions({ name: 'MarketSktime' })
 
-  const dataStore = useMarketSktimeDataStore()
+  const _dataStore = useMarketSktimeDataStore()
   const modelStore = useMarketSktimeModelStore()
-  const executionStore = useMarketSktimeExecutionStore()
+  const _executionStore = useMarketSktimeExecutionStore()
 
   // ── 新增：步骤系统状态 ───────────────────────────────────────────────────
   const STEPS = [

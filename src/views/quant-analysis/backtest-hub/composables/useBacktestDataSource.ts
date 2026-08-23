@@ -68,6 +68,7 @@ export function useBacktestDataSource() {
   )
 
   const switchAsset = (key: AssetType, onClear: () => void) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     dsStore.setActiveAsset(key as any)
     onClear()
   }

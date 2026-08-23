@@ -87,7 +87,8 @@
 
   const props = withDefaults(defineProps<Props>(), {
     open: true,
-    icon: ''
+    icon: '',
+    count: 0
   })
 
   const emit = defineEmits<{

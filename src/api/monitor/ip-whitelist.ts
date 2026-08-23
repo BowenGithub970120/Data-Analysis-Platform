@@ -33,12 +33,7 @@ const api = createApi('/api/v1/monitor')
 
 export const ipWhitelistApi = {
   /** 分页查询 IP 白名单列表 */
-  fetchList(params?: {
-    page?: number
-    size?: number
-    keyword?: string
-    enabled?: boolean
-  }) {
+  fetchList(params?: { page?: number; size?: number; keyword?: string; enabled?: boolean }) {
     return api.get<IPWhitelistListResponse>('/ip-whitelist', params as Record<string, unknown>)
   },
 

@@ -263,7 +263,7 @@ export const createParamField = (): StrategyParameterField => ({
 export const createParamFieldFromCode = (
   key: string,
   rawValue?: string,
-  index = 0
+  _index = 0
 ): StrategyParameterField => {
   const defaultValue = rawValue !== undefined ? parseCodeLiteralValue(rawValue) : ''
   const normalizedType = rawValue !== undefined ? inferParamTypeFromValue(defaultValue) : 'text'

@@ -212,7 +212,7 @@
 
   const props = defineProps<Props>()
 
-  const emit = defineEmits<{
+  const _emit = defineEmits<{
     (e: 'start', name: CrawlerName, category?: string): void
     (e: 'stop', name: CrawlerName): void
     (e: 'toggleMacro'): void

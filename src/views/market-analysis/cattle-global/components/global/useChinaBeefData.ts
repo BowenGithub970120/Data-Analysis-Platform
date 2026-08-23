@@ -117,6 +117,7 @@ export function useChinaBeefData(options: UseChinaBeefDataOptions) {
   /** 当前 Tab 的行数据 */
   const activeRows = computed<ChinaTableRow[]>(() => {
     if (!chinaTable.value) return []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const raw = (chinaTable.value as any)?.[activeTab.value]
     return Array.isArray(raw) ? (raw as ChinaTableRow[]) : []
   })

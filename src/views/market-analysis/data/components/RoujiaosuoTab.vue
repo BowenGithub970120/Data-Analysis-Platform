@@ -149,7 +149,6 @@
   import { computed } from 'vue'
   import { useButtonPermission } from '@/hooks'
   import ArtDictTag from '@/components/core/dict/art-dict-tag/index.vue'
-  import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import dayjs from 'dayjs'
   import {
     getProducts,
@@ -421,11 +420,8 @@
   const {
     loading,
     searchKeyword,
-    tableData,
-    totalCount,
     showFilters,
     selectedRows,
-    sortConfig,
     filterForm,
     columnConfigs,
     pagination,
@@ -434,7 +430,6 @@
     visibleColumns,
     activeFilterFields,
     loadData,
-    loadOptions,
     handleSearch,
     applyFilters,
     resetFilters,
@@ -448,10 +443,15 @@
     handleExport,
     onMountedHook
   } = useDataTab<ProductData, ReturnType<typeof filterFormDefaults>, ProductQueryParams>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 配置插槽函数赋值（鸭子类型边界）
     apiGetList: getProducts as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     apiBuildParams: buildQueryParams as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 配置插槽函数赋值（鸭子类型边界）
     apiGetDistinctValues: getAllDistinctValues as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     apiBatchDelete: batchDeleteProducts as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     apiDelete: deleteProduct as any,
     filterFormDefaults,
     columnConfigs: initialColumnConfigs,
@@ -466,7 +466,9 @@
     customFormatters,
     sortFieldMap,
     useSelectAll: false,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     hasEditPermission: hasEditPermission as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     hasExportPermission: hasExportPermission as any,
     exportMapper,
     apiBuildExportParams: buildExportParams
@@ -476,9 +478,11 @@
   const activeFilterCount = computed(() => {
     let count = 0
     for (const field of activeFilterFields.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       const val = (filterForm.value as any)[field.key]
       if (Array.isArray(val) && val.length > 0) count++
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     if ((filterForm.value as any).updateDateRange) count++
     return count
   })

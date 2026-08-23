@@ -25,9 +25,7 @@
     <template v-else>
       <div class="fe-rule-section">
         <span class="fe-rule-label">允许导入</span>
-        <span class="fe-rule-value">{{
-          editingRules.python?.allowed_imports?.join(', ')
-        }}</span>
+        <span class="fe-rule-value">{{ editingRules.python?.allowed_imports?.join(', ') }}</span>
       </div>
       <div class="fe-rule-section">
         <span class="fe-rule-label">必须继承</span>

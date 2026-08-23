@@ -12,7 +12,7 @@
           detailData.strategy_name || detailData.strategy_id || '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="状态">
-          <el-tag :type="(statusTagType(detailData.status) as any)" size="small">
+          <el-tag :type="statusTagType(detailData.status) as any" size="small">
             {{ statusLabel(detailData.status) }}
           </el-tag>
         </el-descriptions-item>
@@ -54,7 +54,7 @@
 <script setup lang="ts">
   import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
   import { echarts, type LineSeriesOption } from '@/plugins/echarts'
-  import type { Experiment, ExperimentResult, EquityCurvePoint } from '../types'
+  import type { Experiment, EquityCurvePoint } from '../types'
 
   const props = defineProps<{
     visible: boolean
@@ -130,7 +130,10 @@
         xAxis: {
           type: 'category',
           data: dates,
-          axisLabel: { fontSize: 10, formatter: (val: string) => val.length > 10 ? val.slice(5, 10) : val },
+          axisLabel: {
+            fontSize: 10,
+            formatter: (val: string) => (val.length > 10 ? val.slice(5, 10) : val)
+          },
           boundaryGap: false
         },
         yAxis: {
@@ -145,11 +148,16 @@
 
   function normalizeMetric(key: string, value: number): number {
     switch (key) {
-      case 'total_return': return Math.max(0, Math.min(100, (value + 1) * 50))
-      case 'sharpe_ratio': return Math.max(0, Math.min(100, (value + 2) * 25))
-      case 'max_drawdown': return Math.max(0, Math.min(100, (1 - Math.abs(value)) * 100))
-      case 'score': return Math.max(0, Math.min(100, value))
-      default: return Math.max(0, Math.min(100, value))
+      case 'total_return':
+        return Math.max(0, Math.min(100, (value + 1) * 50))
+      case 'sharpe_ratio':
+        return Math.max(0, Math.min(100, (value + 2) * 25))
+      case 'max_drawdown':
+        return Math.max(0, Math.min(100, (1 - Math.abs(value)) * 100))
+      case 'score':
+        return Math.max(0, Math.min(100, value))
+      default:
+        return Math.max(0, Math.min(100, value))
     }
   }
 
@@ -190,7 +198,14 @@
           axisName: { fontSize: 11, color: 'var(--quant-text-muted, #64748b)' },
           splitArea: { areaStyle: { color: ['rgba(64,158,255,0.02)', 'rgba(64,158,255,0.05)'] } }
         },
-        series: [{ type: 'radar', data: seriesData, lineStyle: { width: 1.5 }, areaStyle: { opacity: 0.15 } }]
+        series: [
+          {
+            type: 'radar',
+            data: seriesData,
+            lineStyle: { width: 1.5 },
+            areaStyle: { opacity: 0.15 }
+          }
+        ]
       })
     })
   }
@@ -207,16 +222,31 @@
   )
 
   // Drawer 关闭时清理
-  watch(() => props.visible, (visible) => {
-    if (!visible) {
-      if (equityChartInstance) { equityChartInstance.dispose(); equityChartInstance = null }
-      if (scoreRadarInstance) { scoreRadarInstance.dispose(); scoreRadarInstance = null }
+  watch(
+    () => props.visible,
+    (visible) => {
+      if (!visible) {
+        if (equityChartInstance) {
+          equityChartInstance.dispose()
+          equityChartInstance = null
+        }
+        if (scoreRadarInstance) {
+          scoreRadarInstance.dispose()
+          scoreRadarInstance = null
+        }
+      }
     }
-  })
+  )
 
   onBeforeUnmount(() => {
-    if (equityChartInstance) { equityChartInstance.dispose(); equityChartInstance = null }
-    if (scoreRadarInstance) { scoreRadarInstance.dispose(); scoreRadarInstance = null }
+    if (equityChartInstance) {
+      equityChartInstance.dispose()
+      equityChartInstance = null
+    }
+    if (scoreRadarInstance) {
+      scoreRadarInstance.dispose()
+      scoreRadarInstance = null
+    }
   })
 </script>
 

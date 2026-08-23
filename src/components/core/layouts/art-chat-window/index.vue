@@ -92,7 +92,7 @@
     return u?.nickName || u?.userName || u?.email || '我'
   })
   const userAvatar = computed(() => userStore.info?.avatar || defaultAvatar)
-  const { width } = useWindowSize()
+  useWindowSize()
 
   const fileInput = ref<HTMLInputElement | null>(null)
 
@@ -109,9 +109,7 @@
 
   const {
     messageContainer,
-    textareaRef,
     chatContainer,
-    toolbarEl,
     messages,
     isLoading,
     isDragOver,

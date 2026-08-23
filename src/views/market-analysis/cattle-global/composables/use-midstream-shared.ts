@@ -13,11 +13,14 @@ export interface MidstreamCard {
   k: string
   has: boolean
   t: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   m: any
   h: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   o: ComputedRef<any>
   e?: {
     v: 'db-missing' | 'source-uncovered' | 'cross-source' | 'insufficient-data' | 'no-plan'
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     m: any
   }
 }
@@ -44,8 +47,10 @@ export function groupBy<K extends string, T, V>(
 }
 
 /** 复用 helper — groupStack */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function groupStack(arr: { date: string }[], k: (x: any) => string, v: (x: any) => number) {
   const m: Record<string, Record<string, number>> = {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   for (const r of arr as any[]) {
     m[r.date] ||= {}
     m[r.date][k(r)] = (m[r.date][k(r)] || 0) + v(r)

@@ -55,6 +55,7 @@ function normalizeSpecArray(specs: FilterSpec[], camelToSnake: boolean): FilterS
 /** Apply eq filters（保留你的原函数） */
 
 export function applyEqFilters(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   query: any,
   filters: Filters,
   opts: { skipEmpty?: boolean; camelToSnake?: boolean } = {}
@@ -95,6 +96,7 @@ const opHandlers: Record<Op, (query: any, col: string, val: FilterValue) => any>
  */
 
 export function applyFilters(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   query: any,
   specs: FilterSpec[] | Record<string, unknown>,
   opts: { skipEmpty?: boolean; camelToSnake?: boolean } = {}

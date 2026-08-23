@@ -311,7 +311,7 @@ export async function getPriceSearchRange(
     const priceMax = customMax !== undefined ? customMax : Math.max(20000, costPerTon * 5)
 
     return [priceMin, priceMax]
-  } catch (error) {
+  } catch (_error) {
     // 如果计算失败，返回默认范围
     return [customMin || 0, customMax || 50000]
   }

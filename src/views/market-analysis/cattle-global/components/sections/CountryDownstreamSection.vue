@@ -334,20 +334,20 @@
         height="400px"
       />
       <!-- EU 专属：Agridata 牛肉胴体价格 — 按成员国多折线 -->
-    <ChartTableCard
-      v-if="countryId === 'europe' && agridataCarcassOption"
-      title="EU 活牛价格（Young bulls，按成员国）"
-      :option="agridataCarcassOption"
-      :meta="{
-        frequency: '周度',
-        source: 'Agridata EU',
-        unit: '€/100Kg',
-        updateFrequency: '每周更新'
-      }"
-      :loading="loading"
-      height="400px"
-    />
-    <!-- EU 专属：OECD EU-27 人均消费量 -->
+      <ChartTableCard
+        v-if="countryId === 'europe' && agridataCarcassOption"
+        title="EU 活牛价格（Young bulls，按成员国）"
+        :option="agridataCarcassOption"
+        :meta="{
+          frequency: '周度',
+          source: 'Agridata EU',
+          unit: '€/100Kg',
+          updateFrequency: '每周更新'
+        }"
+        :loading="loading"
+        height="400px"
+      />
+      <!-- EU 专属：OECD EU-27 人均消费量 -->
       <ChartTableCard
         v-if="countryId === 'europe' && oecdConsumptionOption"
         title="EU-27 人均牛肉消费量"
@@ -408,7 +408,6 @@
   }>()
 
   const {
-    hasMultiLine,
     downstreamEmptyVariant,
     multiLineUnitGroups,
     multiLineGroupOptions,
@@ -473,7 +472,8 @@
   })
   const gradePricesMeta = computed(() => {
     const grades = props.data.extended?.gradePrices
-    if (!grades?.length) return { frequency: '月度', source: 'KREI', unit: 'KRW/kg', updateFrequency: '每月15号左右' }
+    if (!grades?.length)
+      return { frequency: '月度', source: 'KREI', unit: 'KRW/kg', updateFrequency: '每月15号左右' }
     return {
       frequency: '月度',
       source: 'KREI',

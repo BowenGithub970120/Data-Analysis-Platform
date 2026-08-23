@@ -127,10 +127,7 @@ export function useServerCharts(
     memoryChart.setOption(createGaugeOption(memoryData.percent, '内存'))
   }
 
-  const initSystemCharts = (
-    cpuData: GaugeChartData,
-    memoryData: GaugeChartData
-  ) => {
+  const initSystemCharts = (cpuData: GaugeChartData, memoryData: GaugeChartData) => {
     if (
       cpuChartRef.value &&
       cpuChartRef.value.clientWidth > 0 &&
@@ -160,7 +157,9 @@ export function useServerCharts(
       Math.round(d.latency)
     ])
     chart.setOption({
-      tooltip: { formatter: (params: { value: [number, number, number] }) => `延迟: ${params.value[2]}ms` },
+      tooltip: {
+        formatter: (params: { value: [number, number, number] }) => `延迟: ${params.value[2]}ms`
+      },
       grid: { top: 40, right: 80, bottom: 40, left: 120, containLabel: false },
       xAxis: { type: 'category', data: hours.map((h) => `${h}:00`), splitArea: { show: true } },
       yAxis: { type: 'category', data: endpoints, splitArea: { show: true } },
@@ -269,10 +268,7 @@ export function useServerCharts(
     } as EChartsCoreOption)
   }
 
-  const renderCircuitBreakerChart = (
-    chart: EChartsType,
-    data: AppChartData['circuitBreaker']
-  ) => {
+  const renderCircuitBreakerChart = (chart: EChartsType, data: AppChartData['circuitBreaker']) => {
     chart.setOption({
       tooltip: {
         formatter: (params: { dataIndex: number }) => {

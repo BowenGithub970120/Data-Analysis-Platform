@@ -61,5 +61,5 @@ export interface DashboardOverview {
 
 export const dashboardApi = {
   /** 获取仪表盘概览 */
-  overview: () => req<DashboardOverview>('/overview', { method: 'GET' }),
+  overview: () => req<DashboardOverview>('/overview', { method: 'GET' })
 }

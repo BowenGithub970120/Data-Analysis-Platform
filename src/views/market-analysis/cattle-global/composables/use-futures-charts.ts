@@ -85,6 +85,7 @@ export function useFuturesCharts() {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = params[0].axisValue ?? ''
@@ -166,10 +167,13 @@ export function useFuturesCharts() {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = params[0].axisValue ?? ''
-          const lines = [`<strong>${formatTooltipDate(String(rawDate), spreadDates.value)}</strong>`]
+          const lines = [
+            `<strong>${formatTooltipDate(String(rawDate), spreadDates.value)}</strong>`
+          ]
           for (const p of params) {
             if (p.value == null || isNaN(Number(p.value))) continue
             lines.push(
@@ -234,6 +238,7 @@ export function useFuturesCharts() {
           data: spreadValues.value,
           yAxisIndex: 1,
           itemStyle: {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
             color: (params: any) => (params.value >= 0 ? '#ef5350' : '#26a69a')
           }
         }
@@ -248,14 +253,23 @@ export function useFuturesCharts() {
     error.value = null
     try {
       const result = await getTableData('grain_futures', 'grain_futures', 1, 50000)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       rawData.value = (result.rows ?? []).map((row: any[]) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         date: row[result.columns.findIndex((c: any) => c.name === 'date')] ?? '',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         symbol: row[result.columns.findIndex((c: any) => c.name === 'symbol')] ?? '',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         symbol_name: row[result.columns.findIndex((c: any) => c.name === 'symbol_name')] ?? '',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         open: row[result.columns.findIndex((c: any) => c.name === 'open')],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         high: row[result.columns.findIndex((c: any) => c.name === 'high')],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         low: row[result.columns.findIndex((c: any) => c.name === 'low')],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         close: row[result.columns.findIndex((c: any) => c.name === 'close')],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         volume: row[result.columns.findIndex((c: any) => c.name === 'volume')]
       }))
     } catch (e: unknown) {

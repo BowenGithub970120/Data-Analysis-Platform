@@ -18,7 +18,8 @@
 
   const props = withDefaults(defineProps<Props>(), {
     size: 500,
-    themeColor: 'var(--el-color-primary)'
+    themeColor: 'var(--el-color-primary)',
+    src: ''
   })
 
   const svgContent = ref('')

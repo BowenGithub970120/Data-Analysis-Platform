@@ -292,13 +292,13 @@
         interpretLatest?: (v: number | null) => string
       }
       badge?: string
-      chartEvents?: Record<string, (params: any, chart?: any) => void>
+      chartEvents?: Record<string, (params: any, chart?: any) => void> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
       /** 最新数据值，用于动态解读 */
       latestValue?: number | null
       /** 隐藏指标解读面板 */
       hideInterpretation?: boolean
       /** 显式指定页面 authMark（用于跨页面复用组件时的权限控制） */
-      pageAuthMark?: string
+      pageAuthMark?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
       /** 空数据占位文案（提供后，option 为空时显示该文案而非空白图表） */
       emptyText?: string
     }>(),
@@ -338,23 +338,23 @@
    * 数据最新时间点（从 xAxis.data 最后一项提取），作为 updateFrequency 缺失时的 fallback。
    */
   const lastUpdatedLabel = computed(() => {
-    const opt = props.option as Record<string, any>
+    const opt = props.option as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     if (!opt) return ''
     const xAxis = opt.xAxis
     if (!xAxis) return ''
-    const axis = Array.isArray(xAxis) ? xAxis.find((a: any) => a?.data?.length) : xAxis
+    const axis = Array.isArray(xAxis) ? xAxis.find((a: any) => a?.data?.length) : xAxis // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     const data: unknown[] = axis?.data ?? []
     if (!data.length) return ''
     const last = data[data.length - 1]
     if (last === null || last === undefined) return ''
-    if (typeof last === 'object') return String((last as any).value ?? '')
+    if (typeof last === 'object') return String((last as any).value ?? '') // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     return String(last)
   })
 
   // C8 (PR-2): 仅判断 option 是否含有可被转表格的结构（xData + series），
   // 用于控制"切换为表格"按钮的可见性。真正的 rows/cols 计算交给 tableMeta。
   const canHaveTable = computed(() => {
-    const opt = props.option as Record<string, any>
+    const opt = props.option as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     if (!opt) return false
     const xData: unknown[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
     const seriesArr: unknown[] = opt.series ?? []
@@ -368,7 +368,7 @@
     // 强制依赖追踪
     const mode = viewMode.value
     if (mode !== 'table') return { cols: [] as TableColumn[], rows: [] as TableRow[] }
-    const opt = props.option as Record<string, any>
+    const opt = props.option as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     if (!opt) return { cols: [] as TableColumn[], rows: [] as TableRow[] }
     const xData: string[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
     const seriesArr: unknown[] = opt.series ?? []
@@ -376,7 +376,7 @@
 
     const cols: TableColumn[] = [{ key: 'date', label: '日期', width: '110', align: 'center' }]
     for (const s of seriesArr) {
-      const name = (s as any).name || `系列${cols.length}`
+      const name = (s as any).name || `系列${cols.length}` // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
       cols.push({ key: name, label: name, minWidth: '100' })
     }
 
@@ -384,7 +384,7 @@
     for (let i = 0; i < xData.length; i++) {
       const row: TableRow = { date: xData[i] }
       for (const s of seriesArr) {
-        const sn = s as any
+        const sn = s as any // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
         const name = sn.name || ''
         const raw = Array.isArray(sn.data) ? sn.data[i] : null
         if (raw == null) row[name] = ''
@@ -484,21 +484,21 @@
    * C8 (PR-2): 不依赖 viewMode 的纯计算函数，供 downloadModalCSV 调用。
    */
   function computeTableMeta(): { cols: TableColumn[]; rows: TableRow[] } {
-    const opt = props.option as Record<string, any>
+    const opt = props.option as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     if (!opt) return { cols: [], rows: [] }
     const xData: string[] = opt.xAxis?.data ?? opt.xAxis?.[0]?.data ?? []
     const seriesArr: unknown[] = opt.series ?? []
     if (!xData.length || !seriesArr.length) return { cols: [], rows: [] }
     const cols: TableColumn[] = [{ key: 'date', label: '日期', width: '110', align: 'center' }]
     for (const s of seriesArr) {
-      const name = (s as any).name || `系列${cols.length}`
+      const name = (s as any).name || `系列${cols.length}` // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
       cols.push({ key: name, label: name, minWidth: '100' })
     }
     const rows: TableRow[] = []
     for (let i = 0; i < xData.length; i++) {
       const row: TableRow = { date: xData[i] }
       for (const s of seriesArr) {
-        const sn = s as any
+        const sn = s as any // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
         const name = sn.name || ''
         const raw = Array.isArray(sn.data) ? sn.data[i] : null
         if (raw == null) row[name] = ''

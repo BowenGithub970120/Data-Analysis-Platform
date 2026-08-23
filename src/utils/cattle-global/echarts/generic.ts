@@ -20,6 +20,7 @@ import {
 /** ECharts 构造器输入 */
 export interface EChartsBuilderInput {
   analysis: SchemaAnalysis
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   rows: any[][]
   columns: ColumnDef[]
   title?: string
@@ -80,9 +81,7 @@ export function buildEChartsOption(input: EChartsBuilderInput): EChartsCoreOptio
         data,
         itemStyle: { color: PALETTE[seriesIndex % PALETTE.length] },
         lineStyle:
-          chartType === 'line'
-            ? { color: PALETTE[seriesIndex % PALETTE.length] }
-            : undefined
+          chartType === 'line' ? { color: PALETTE[seriesIndex % PALETTE.length] } : undefined
       }
     }
   )
@@ -98,6 +97,7 @@ export function buildEChartsOption(input: EChartsBuilderInput): EChartsCoreOptio
       axisLabel: { rotate: xAxisData.length > 20 ? 45 : 0 }
     },
     yAxis: { type: 'value' },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     series: injectEmphasis(series as any[])
   }
 }
@@ -173,10 +173,12 @@ export function buildMiniChartOption(input: EChartsBuilderInput): EChartsCoreOpt
       axisTick: { show: false },
       splitLine: { show: false }
     },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     series: injectEmphasis(series as any[])
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function extractTableData(input: EChartsBuilderInput): { columns: string[]; rows: any[][] } {
   const { analysis, rows, columns } = input
 
@@ -197,6 +199,7 @@ export function extractTableData(input: EChartsBuilderInput): { columns: string[
   const timeData = extractColumnData(rows, timeColIndex)
   const sortedIndices = sortByTime(timeData)
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const tableRows: any[][] = sortedIndices.map((ri) =>
     outputColIndices.map((ci) => (ci !== -1 ? rows[ri][ci] : null))
   )

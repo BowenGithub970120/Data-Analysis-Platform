@@ -109,7 +109,9 @@ export function useWholesalePrice() {
     // 简化处理：取第一个市场的日期轴
     const firstGroup = marketGroups.values().next().value as WholesalePriceRow[] | undefined
     const xData = firstGroup
-      ? [...firstGroup].sort((a, b) => (a.week ?? a.date ?? '').localeCompare(b.week ?? b.date ?? '')).map((r) => r.week ?? r.date ?? '')
+      ? [...firstGroup]
+          .sort((a, b) => (a.week ?? a.date ?? '').localeCompare(b.week ?? b.date ?? ''))
+          .map((r) => r.week ?? r.date ?? '')
       : []
 
     return {

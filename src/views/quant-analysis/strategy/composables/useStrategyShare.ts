@@ -71,7 +71,9 @@ const SHARE_VERSION = '1.0.0'
  * 从任意策略对象提取可分享配置
  * 兼容 QuantStrategy（来自 API）与 StrategyCodeTemplate（来自模板库）
  */
-function toShareable(strategy: SharedStrategyConfig | Record<string, unknown>): SharedStrategyConfig {
+function toShareable(
+  strategy: SharedStrategyConfig | Record<string, unknown>
+): SharedStrategyConfig {
   const s = strategy as Record<string, unknown>
   return {
     name: String(s.name ?? ''),

@@ -179,7 +179,6 @@
     freqTableRows,
     freqFmt,
     initFreqChart,
-    updateFreqChart,
     disposeFreqChart,
     resizeFreqChart,
     freqChartInstance: _freqChartInstance

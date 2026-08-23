@@ -146,6 +146,7 @@
       label: '类型',
       width: 120,
       formatter: (row: CacheKeyItem) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         h(ElTag as any, { type: getTypeColor(row.type) as string, size: 'small' }, () => row.type)
     },
     {
@@ -161,6 +162,7 @@
       formatter: (row: CacheKeyItem) =>
         h('div', { class: 'flex gap-1' }, [
           h(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             ElTag as any,
             {
               type: 'primary',
@@ -170,6 +172,7 @@
             () => '查看值'
           ),
           h(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             ElTag as any,
             {
               type: 'danger',
@@ -182,6 +185,7 @@
     }
   ])
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const columnChecks = ref<any[]>(columns.value.map((c) => c.prop || c.type || ''))
 
   function getTypeColor(type: string): 'success' | 'warning' | 'info' | '' {

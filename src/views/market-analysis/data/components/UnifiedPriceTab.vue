@@ -431,7 +431,6 @@
   import {
     ElTag,
     ElButton,
-    ElIcon,
     ElSpace,
     ElForm,
     ElFormItem,
@@ -443,7 +442,6 @@
     ElInput,
     ElMessage
   } from 'element-plus'
-  import { Filter } from '@element-plus/icons-vue'
   import dayjs from 'dayjs'
   import { useButtonPermission } from '@/hooks'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
@@ -470,7 +468,6 @@
     distinctOptions,
     loadData,
     handleSortChange,
-    handleDelete,
     handleBatchDelete,
     resetFilters
   } = useMarketPriceTab()
@@ -488,6 +485,7 @@
     return count
   })
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const handleSelectionChange = (selection: any[]) => {
     selectedIds.value = selection.map((item) => item.id)
   }
@@ -547,6 +545,7 @@
 
     try {
       // 构建与 loadData 相同的查询参数（仅 pageSize 设为 total）
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const params: Record<string, any> = {
         page: 1,
         pageSize: total.value,
@@ -615,6 +614,7 @@
     ElMessage.success(`导出成功，共 ${count} 条`)
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const columnConfigs = ref<any[]>([
     { prop: 'selection', type: 'selection', width: 50, fixed: 'left' },
     {
@@ -727,6 +727,7 @@
     }
   ])
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const visibleColumns = computed(() => columnConfigs.value.filter((c: any) => c.visible !== false))
 </script>
 

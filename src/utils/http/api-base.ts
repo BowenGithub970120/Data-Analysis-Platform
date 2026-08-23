@@ -121,7 +121,8 @@ async function parseResponse<T>(
     const looksLikeHtml = /<!doctype|<html/i.test(text)
     throw new Error(
       looksLikeHtml
-        ? extractError(result ?? {}, res.status) || '接口返回了 HTML 页面，请检查前端代理配置或后端路由是否存在'
+        ? extractError(result ?? {}, res.status) ||
+            '接口返回了 HTML 页面，请检查前端代理配置或后端路由是否存在'
         : extractError(result ?? {}, res.status) || '接口返回了非 JSON 内容，请检查代理或路由配置'
     )
   }
@@ -130,7 +131,9 @@ async function parseResponse<T>(
       throw new Error(String(result.error))
     }
     if ('data' in result && result.data === null && result.message !== SUCCESS_CODE) {
-      throw new Error((result.message as string) || extractError(result, res.status) || $t('httpMsg.emptyData'))
+      throw new Error(
+        (result.message as string) || extractError(result, res.status) || $t('httpMsg.emptyData')
+      )
     }
     if ('data' in result) {
       return result.data as T

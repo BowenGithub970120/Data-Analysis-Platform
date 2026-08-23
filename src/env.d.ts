@@ -2,7 +2,6 @@
 
 declare module 'nprogress'
 
-
 declare module 'vue-img-cutter'
 
 declare module 'file-saver'
@@ -25,6 +24,7 @@ declare module 'qrcode.vue' {
     foreground?: string
     renderAs?: RenderAs
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const QrcodeVue: any
   export default QrcodeVue
 }

@@ -61,28 +61,34 @@
   import TradeSignalChart from '@/components/quant-analysis/TradeSignalChart.vue'
   import TradeTable from '@/components/quant-analysis/TradeTable.vue'
 
-  const props = defineProps({
+  const _props = defineProps({
     latestBacktestResult: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       default: null
     },
     visualizationSeries: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       required: true
     },
     tradeSignalKline: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       required: true
     },
     tradeSignalTrades: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     tradeInsightCards: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     tradeList: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
@@ -90,18 +96,22 @@
     // Note: type Object does not match Vue Ref (which is a function), so skip type check
     //       and rely on runtime guard (if (!ref.value) return) in each chart render fn
     tradePnlChartRef: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: [Object] as PropType<any>,
       default: undefined
     },
     tradeHoldingChartRef: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: [Object] as PropType<any>,
       default: undefined
     },
     tradeSideChartRef: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: [Object] as PropType<any>,
       default: undefined
     },
     tradeMonthlyChartRef: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: [Object] as PropType<any>,
       default: undefined
     }

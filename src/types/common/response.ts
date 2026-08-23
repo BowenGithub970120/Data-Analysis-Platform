@@ -1,3 +1,4 @@
+import type { ApiResponse } from '../api'
 /**
  * API 响应类型定义模块
  *
@@ -22,4 +23,4 @@
 export type { ApiResponse, ApiErrorResponse, ApiListResponse } from '../api'
 
 /** 基础 API 响应结构（向后兼容别名） */
-export type BaseResponse<T = unknown> = import('../api').ApiResponse<T>
+export type BaseResponse<T = unknown> = ApiResponse<T>

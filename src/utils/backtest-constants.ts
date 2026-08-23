@@ -70,6 +70,7 @@ export const intradayWindowParamKeys = new Set([
 // These are the hardcoded fallback values used when store.sharedBacktestParams
 // is not yet initialized or for resetBaseParams.
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export const DEFAULT_BACKTEST_PARAMS: BacktestRequest & Record<string, any> = {
   symbol: '000001.SZ',
   strategy: 'ma-crossover',

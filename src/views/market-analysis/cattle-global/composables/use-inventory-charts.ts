@@ -58,6 +58,7 @@ export function useInventoryCards(
         if (dl.length === 1) return buildDualLineChart(dl[0], { name: '', data: [] })
         if (dl.length === 2) return buildDualLineChart(dl[0], dl[1])
         return buildMultiLineChart(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           dl.map((s) => ({ name: s.name, data: s.data, unit: (s as any).unit || '头' })),
           '屠宰量/产量/存栏量'
         )
@@ -147,6 +148,7 @@ export function useInventoryCards(
       o: computed(() => {
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.heifersHerd) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const unit = (r as any).unit || '未知单位'
           if (!unit.includes('head') && !unit.includes('Head')) continue
           const key = `${t(r.attribute)}（${unit}）`

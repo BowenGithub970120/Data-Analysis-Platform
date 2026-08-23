@@ -4,6 +4,7 @@
  *
  * 所有 supabase.auth.* 调用通过 authService 统一封装，本文件不再直接调用 supabase.auth。
  */
+import type { Session } from '@supabase/supabase-js'
 import { useSupabase } from '@/hooks'
 import type { Database } from '@/types/database.generated'
 import type { User } from '@supabase/supabase-js'
@@ -68,7 +69,7 @@ export interface LoginParams {
  */
 export interface LoginResult {
   user: User | null
-  session: import('@supabase/supabase-js').Session | null
+  session: Session | null
 }
 
 /**
@@ -86,7 +87,7 @@ export async function login(params: LoginParams) {
   } catch (err) {
     if (isNetworkError(err)) {
       const netErr = new Error('网络连接失败，请检查网络后重试')
-      ;(netErr as any).isNetworkError = true
+      Object.assign(netErr, { isNetworkError: true })
       throw netErr
     }
     throw err
@@ -137,7 +138,7 @@ export async function fetchGetUserInfo() {
       .eq('user_id', appUser.id)
     if (roleData && Array.isArray(roleData)) {
       roles = roleData
-        .map((r: any) => r.roles)
+        .map((r: { roles: { id: string; role_name: string; role_code: string } | null }) => r.roles)
         .filter((r): r is { id: string; role_name: string; role_code: string } => r !== null)
     }
   }

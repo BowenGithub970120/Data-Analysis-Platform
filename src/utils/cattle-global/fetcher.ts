@@ -435,6 +435,7 @@ export async function fetchAllPages(
   dateRange?: { start: string; end: string }
 ): Promise<{
   columns: { name: string; type: string }[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   rows: any[][]
   truncated: boolean
   totalExpected: number
@@ -443,6 +444,7 @@ export async function fetchAllPages(
   // 默认：跨国源带 filter 10000，否则 500；本国表无 filter 但要 pageSizeOverride 10000
   const defaultPageSize = filter ? 10000 : 500
   const pageSize = pageSizeOverride ?? defaultPageSize
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   let allRows: any[][] = []
   let columns: { name: string; type: string }[] = []
   let total = 0
@@ -498,10 +500,12 @@ export async function fetchCountryTables(
    * 避免全量拉取后 pageSize 截断导致丢失最新数据。
    */
   dateRange?: { start: string; end: string }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Promise<{ data: Record<string, any[]>; warnings: string[] }> {
   const dbName = COUNTRY_DB_MAP[countryId]
   const tables = await getSourceTables(dbName)
   const warnings: string[] = []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const result: Record<string, any[]> = {}
 
   // CP2 T05: 跨库待验（架构 Q4）—— 推 warnings（仅一次）
@@ -625,9 +629,11 @@ export async function fetchCountryTables(
 
 export async function fetchCrossSourceData(
   countryId: CountryId
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Promise<{ data: Record<string, any[]>; errors: string[] }> {
   const filters = CROSS_SOURCE_FILTERS[countryId] || []
   const errors: string[] = []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const result: Record<string, any[]> = {}
 
   // 跳过已废弃的数据源（如 owid，DB 已删除）
@@ -644,6 +650,7 @@ export async function fetchCrossSourceData(
     activeFilters.map(async (filter) => {
       // 跨国源按列等值过滤，无过滤条件时全量拉取
       // column: null 时 opts=undefined（falsy），避免触发 effectiveMaxPages=1 单页限制
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const opts: any = filter.column ? { column: filter.column, value: filter.value } : undefined
       // 无 filter 跨国源 pageSize 提升到 10000（如 climate us_pdsi_state 23,670 行 > 默认 4×500=2000）
       const pageSizeOverride = filter.column ? undefined : 10000

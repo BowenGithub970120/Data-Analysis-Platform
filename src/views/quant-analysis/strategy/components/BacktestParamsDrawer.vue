@@ -130,7 +130,7 @@
     params: BacktestParamsDraft
   }>()
 
-  const emit = defineEmits<{
+  const _emit = defineEmits<{
     'update:modelValue': [value: boolean]
     apply: [params: BacktestParamsDraft]
     'apply-and-backtest': [params: BacktestParamsDraft]

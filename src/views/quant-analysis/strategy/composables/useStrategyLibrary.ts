@@ -3,7 +3,7 @@
  * 策略库逻辑共享（StrategyLibraryDrawer + index.vue）
  * 支持 research 模式和 chooser 模式
  */
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useRouter } from 'vue-router'
 import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
@@ -16,11 +16,7 @@ import {
   getStrategyCategoryLabel,
   normalizeStrategyCategoryKey
 } from '@/constants/strategy-categories'
-import {
-  strategyStatusMeta,
-  createParamField,
-  humanizeParamLabel
-} from '../utils/strategyTransformers'
+import { createParamField, humanizeParamLabel } from '../utils/strategyTransformers'
 
 // ─── 类型 ─────────────────────────────────────────────────────────────────
 
@@ -52,7 +48,7 @@ export interface UseStrategyLibraryOptions {
 // ─── Composable ─────────────────────────────────────────────────────────────
 
 export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
-  const router = useRouter()
+  const _router = useRouter()
   const strategyStore = useQuantStrategyStore()
   const researchStrategies = computed(() => strategyStore.researchStrategies)
   const mode = options.mode || 'research'
@@ -162,7 +158,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
               hasCode: true
             }))
         : []
-    } catch (error) {
+    } catch (_error) {
       engineLibraryList.value = []
     }
   }

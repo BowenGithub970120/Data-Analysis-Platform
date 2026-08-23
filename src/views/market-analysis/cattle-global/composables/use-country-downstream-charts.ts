@@ -78,6 +78,7 @@ export function useCountryDownstreamCharts(
   })
 
   const multiLineGroupOptions = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const map = new Map<string, any>()
     for (const [unit, group] of Object.entries(multiLineUnitGroups.value)) {
       if (group.length > 0) {
@@ -120,7 +121,9 @@ export function useCountryDownstreamCharts(
       ...new Set([...(cad?.data.map((d) => d.date) ?? []), ...(usd?.data.map((d) => d.date) ?? [])])
     ].sort()
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const series: any[] = []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const yAxis: any[] = []
 
     if (cad) {
@@ -201,6 +204,7 @@ export function useCountryDownstreamCharts(
       return {} as Record<string, { name: string; data: { date: string; value: number }[] }[]>
     const groups = new Map<string, Map<string, { date: string; value: number }[]>>()
     for (const r of items) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const rawUnit = (r as any).unit || '未知单位'
       const unit = DAIRY_ANNUAL_UNITS[rawUnit] || rawUnit
       if (!groups.has(unit)) groups.set(unit, new Map())
@@ -224,9 +228,11 @@ export function useCountryDownstreamCharts(
     const map = new Map<string, string>()
     if (!items) return map
     for (const r of items) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const rawUnit = (r as any).unit || '未知单位'
       const unit = DAIRY_ANNUAL_UNITS[rawUnit] || rawUnit
       if (!map.has(unit)) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         map.set(unit, (r as any).category || '')
       }
     }
@@ -251,6 +257,7 @@ export function useCountryDownstreamCharts(
   })
 
   const usaDairyAnnualGroupOptions = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const map = new Map<string, any>()
     for (const [unit, series] of Object.entries(usaDairyAnnualGroups.value)) {
       if (series.length > 0) {
@@ -302,6 +309,7 @@ export function useCountryDownstreamCharts(
   interface DairyChartEntry {
     key: string
     label: string
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     option: any
     meta: { frequency: string; source: string; unit: string; updateFrequency?: string }
   }
@@ -387,12 +395,14 @@ export function useCountryDownstreamCharts(
     const items = data().extended?.oecdMeatConsumption
     if (!items?.length) return null
     return {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       xAxis: { type: 'category', data: items.map((d: any) => d.year + (d.is_forecast ? 'E' : '')) },
       yAxis: { type: 'value', name: '千克/人' },
       series: [
         {
           type: 'line',
           name: '人均消费量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: items.map((d: any) => d.value),
           smooth: true,
           areaStyle: { opacity: 0.2 },

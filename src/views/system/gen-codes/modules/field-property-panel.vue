@@ -589,6 +589,7 @@
     const def = designTypes[newType]
     if (!def) return
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const newTableProps: Record<string, any> = {}
     for (const [key, prop] of Object.entries(def.table)) {
       newTableProps[key] = prop.value
@@ -606,6 +607,7 @@
       'relation-search-fields',
       'relation-export-fields'
     ]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const newFormProps: Record<string, any> = {}
     for (const [key, prop] of Object.entries(def.form)) {
       newFormProps[key] =

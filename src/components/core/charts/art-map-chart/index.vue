@@ -46,10 +46,12 @@
 
   // 获取主题相关的样式配置
   const getThemeStyles = () => ({
-    borderColor: useChart()!.isDark?.value ?? false ? 'rgba(255,255,255,0.6)' : 'rgba(147,235,248,1)',
-    shadowColor: useChart()!.isDark?.value ?? false ? 'rgba(0,0,0,0.8)' : 'rgba(128,217,248,1)',
-    labelColor: useChart()!.isDark?.value ?? false ? '#fff' : '#333',
-    backgroundColor: useChart()!.isDark?.value ?? false ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)'
+    borderColor:
+      (useChart()!.isDark?.value ?? false) ? 'rgba(255,255,255,0.6)' : 'rgba(147,235,248,1)',
+    shadowColor: (useChart()!.isDark?.value ?? false) ? 'rgba(0,0,0,0.8)' : 'rgba(128,217,248,1)',
+    labelColor: (useChart()!.isDark?.value ?? false) ? '#fff' : '#333',
+    backgroundColor:
+      (useChart()!.isDark?.value ?? false) ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.9)'
   })
 
   // 根据 geoJson 数据准备地图数据
@@ -74,7 +76,7 @@
       tooltip: {
         show: true,
         backgroundColor: themeStyles.backgroundColor,
-        borderColor: useChart()!.isDark?.value ?? false ? '#333' : '#ddd',
+        borderColor: (useChart()!.isDark?.value ?? false) ? '#333' : '#ddd',
         borderWidth: 1,
         textStyle: {
           color: themeStyles.labelColor
@@ -200,7 +202,7 @@
   }
 
   // 使用图表组件抽象
-  const { chartRef, initChart, getChartInstance, updateChart } = useChartComponent({
+  const { chartRef, initChart, getChartInstance } = useChartComponent({
     props,
     checkEmpty: checkIsEmpty,
     watchSources: [() => props.mapData, () => props.showLabels, () => props.showScatter],

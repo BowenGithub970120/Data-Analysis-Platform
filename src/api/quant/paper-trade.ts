@@ -19,6 +19,7 @@ export interface PaperAccount {
   strategy_id?: string
   strategy_name?: string
   strategy_code?: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   strategy_params?: Record<string, any>
   created_at: string
   updated_at: string
@@ -79,11 +80,13 @@ export interface PaperAccountAnalysis {
   strategy_id?: string
   strategy_name?: string
   strategy_code?: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   strategy_params?: Record<string, any>
   symbol: string
   metrics: Record<string, number>
   equity_curve: Array<{ date: string; total_assets: number; cash: number; position_value: number }>
   drawdown_curve: Array<{ date: string; drawdown: number; peak: number }>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   trades: Array<Record<string, any>>
   created_at: string
 }
@@ -116,6 +119,7 @@ export const paperTradeApi = {
     strategy_id?: string
     strategy_name?: string
     strategy_code?: string
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     strategy_params?: Record<string, any>
   }) {
     return req<PaperAccount>('/accounts', { method: 'POST', body: payload })

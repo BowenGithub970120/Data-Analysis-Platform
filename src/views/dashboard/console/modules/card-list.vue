@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
-  import { fetchDashboardData, type DashboardStatusCards } from '@/api/dashboard'
+  import { fetchDashboardData } from '@/api/dashboard'
 
   interface StatusCard {
     label: string

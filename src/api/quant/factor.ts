@@ -506,6 +506,7 @@ export const factorApi = {
     tags?: string[]
     builtin_name?: string
   }) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
     return apiPost<any>('/definitions', data)
   },
 
@@ -519,11 +520,13 @@ export const factorApi = {
 
   /** 获取单个因子定义 */
   getDefinition(id: string) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
     return apiGet<any>(`/definitions/${id}`)
   },
 
   /** 删除因子定义 */
   deleteDefinition(id: string) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
     return apiPost<any>(`/definitions/${id}/delete`, {})
   },
 
@@ -607,6 +610,7 @@ export const factorApi = {
 
   /** 获取算子列表 */
   getOperators(level?: number) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
     return apiGet<any>('/operators', level ? { level } : undefined)
   },
 

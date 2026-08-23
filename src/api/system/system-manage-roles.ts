@@ -36,7 +36,7 @@ interface IamGenericResponse extends ApiResponse<unknown> {
 }
 
 /** 后端单个角色响应（扩展自统一 ApiResponse） */
-interface IamRoleDetailResponse extends ApiResponse<IamRoleResponse> {
+interface _IamRoleDetailResponse extends ApiResponse<IamRoleResponse> {
   success: boolean
 }
 

@@ -52,7 +52,8 @@ export interface IndustrySourceInfo {
 }
 
 /** 数据源列表响应 */
-interface SourcesResponse extends ApiResponse<Array<{
+interface SourcesResponse extends ApiResponse<
+  Array<{
     source: string
     country: string
     sourceType: string
@@ -63,7 +64,8 @@ interface SourcesResponse extends ApiResponse<Array<{
     status: string
     tables: Array<{ table: string; rows: number; lastFetched: string | null }>
     error: string | null
-  }>> {
+  }>
+> {
   success: boolean
   total: number
   error?: string | null
@@ -115,11 +117,12 @@ export async function getSources(): Promise<IndustrySourceInfo[]> {
     const tables = item.tables ?? []
     const tableCount = tables.length
     const totalRows = tables.reduce((sum, t) => sum + (t.rows ?? 0), 0)
-    const lastFetched = tables
-      .map((t) => t.lastFetched)
-      .filter(Boolean)
-      .sort()
-      .reverse()[0] ?? item.lastFetched
+    const lastFetched =
+      tables
+        .map((t) => t.lastFetched)
+        .filter(Boolean)
+        .sort()
+        .reverse()[0] ?? item.lastFetched
 
     const displayName =
       item.source.charAt(0).toUpperCase() + item.source.slice(1).replace(/_/g, ' ')

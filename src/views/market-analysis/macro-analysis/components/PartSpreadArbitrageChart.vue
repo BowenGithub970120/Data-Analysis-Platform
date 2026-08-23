@@ -260,12 +260,10 @@
   const {
     loading,
     isFilterReady,
-    allDataSources,
     availableOrigins,
     availableSupplyTypes,
     availableFeedingModes,
     availableParts,
-    dataSources,
     origins,
     supplyTypes,
     feedingMode,

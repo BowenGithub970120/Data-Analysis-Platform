@@ -21,7 +21,7 @@ interface Options {
   formatters: ReturnType<typeof useInsightFormatters>
 }
 
-export function useInsightLifecycle({ actionsModule, computedResults, formatters }: Options) {
+export function useInsightLifecycle({ actionsModule }: Options) {
   const store = useMarketInsightStore()
 
   onMounted(async () => {

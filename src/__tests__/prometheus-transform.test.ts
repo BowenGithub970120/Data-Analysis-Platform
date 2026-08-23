@@ -15,7 +15,6 @@ import {
   transformDbQueryDuration,
   transformCircuitBreaker,
   type HttpLatencyPoint,
-  type DbQueryDurationPoint,
   type CircuitBreakerState as PromCircuitBreaker
 } from '@/api/monitor/prometheus'
 

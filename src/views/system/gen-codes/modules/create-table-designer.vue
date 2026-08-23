@@ -149,6 +149,7 @@
         isNullable: 0,
         defaultValue: ''
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     ] as any[]
   })
 

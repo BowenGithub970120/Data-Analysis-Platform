@@ -18,6 +18,7 @@ vi.stubGlobal('onMounted', onMounted)
 vi.stubGlobal('nextTick', nextTick)
 vi.stubGlobal('storeToRefs', () => ({}))
 // defineStore 是 pinia 的 auto-import，vitest 配置中没有 unplugin-auto-import
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 vi.stubGlobal('defineStore', (id: string, setup: () => any) => {
   return () => (typeof setup === 'function' ? setup() : {})
 })
@@ -190,6 +191,7 @@ vi.mock('@/utils/time', () => ({
 }))
 
 vi.mock('@/utils/table/table-utils', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   pageInfoHandler: vi.fn((res: any) => res ?? { list: [], total: 0 })
 }))
 
@@ -273,10 +275,21 @@ const elementStubs = {
     template: '<button><slot /></button>',
     props: ['type', 'loading', 'disabled', 'circle', 'class', 'plain', 'size', 'link', 'text']
   },
-  ElInput: { template: '<input />', props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon'] },
+  ElInput: {
+    template: '<input />',
+    props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon']
+  },
   ElSelect: {
     template: '<select><slot /></select>',
-    props: ['modelValue', 'placeholder', 'multiple', 'clearable', 'filterable', 'collapseTags', 'size']
+    props: [
+      'modelValue',
+      'placeholder',
+      'multiple',
+      'clearable',
+      'filterable',
+      'collapseTags',
+      'size'
+    ]
   },
   ElOption: { template: '<option><slot /></option>', props: ['key', 'label', 'value'] },
   ElForm: { template: '<form><slot /></form>', props: ['model', 'labelWidth'] },
@@ -298,13 +311,22 @@ const elementStubs = {
   ElTooltip: { template: '<div><slot /></div>' },
   ElPopconfirm: { template: '<div><slot /></div>' },
   ElImage: { template: '<img />', props: ['src', 'previewSrcList'] },
-  ElDialog: { template: '<div class="el-dialog"><slot /></div>', props: ['modelValue', 'title', 'width'] },
+  ElDialog: {
+    template: '<div class="el-dialog"><slot /></div>',
+    props: ['modelValue', 'title', 'width']
+  },
   ElDropdown: { template: '<div><slot /></div>' },
   ElDropdownMenu: { template: '<div><slot /></div>' },
   ElDropdownItem: { template: '<div><slot /></div>' },
-  ElCheckbox: { template: '<label><input type="checkbox" /><slot /></label>', props: ['modelValue', 'label'] },
+  ElCheckbox: {
+    template: '<label><input type="checkbox" /><slot /></label>',
+    props: ['modelValue', 'label']
+  },
   ElRadioGroup: { template: '<div><slot /></div>', props: ['modelValue', 'size'] },
-  ElRadioButton: { template: '<label><input type="radio" /><slot /></label>', props: ['value', 'label'] },
+  ElRadioButton: {
+    template: '<label><input type="radio" /><slot /></label>',
+    props: ['value', 'label']
+  },
   ElTree: { template: '<div class="el-tree"><slot /></div>', props: ['data', 'props', 'nodeKey'] },
   ElAvatar: { template: '<div class="el-avatar"></div>' },
   // 自定义组件 stubs
@@ -326,10 +348,19 @@ const elementStubs = {
   ArtSvgIcon: { template: '<i></i>', props: ['icon', 'class'] },
   // 子组件 stubs
   UserSearch: { template: '<div class="user-search"></div>', props: ['modelValue'] },
-  UserDialog: { template: '<div class="user-dialog"></div>', props: ['visible', 'type', 'userData'] },
+  UserDialog: {
+    template: '<div class="user-dialog"></div>',
+    props: ['visible', 'type', 'userData']
+  },
   UserRoleDialog: { template: '<div class="user-role-dialog"></div>' },
-  RoleEditDialog: { template: '<div class="role-edit-dialog"></div>', props: ['modelValue', 'role'] },
-  RolePermissionDialog: { template: '<div class="role-perm-dialog"></div>', props: ['modelValue', 'roleId'] },
+  RoleEditDialog: {
+    template: '<div class="role-edit-dialog"></div>',
+    props: ['modelValue', 'role']
+  },
+  RolePermissionDialog: {
+    template: '<div class="role-perm-dialog"></div>',
+    props: ['modelValue', 'roleId']
+  },
   RoleButtonPermissionDialog: {
     template: '<div class="role-btn-perm-dialog"></div>',
     props: ['modelValue', 'roleId', 'roleCode']
@@ -340,9 +371,23 @@ const elementStubs = {
   },
   MenuList: {
     template: '<div class="menu-list"><slot /></div>',
-    props: ['isFromFrontendRoutes', 'loading', 'syncing', 'loadingDatabase', 'isExpanded', 'columnChecks', 'columns', 'filteredTableData', 'diffDialogVisible', 'diffData']
+    props: [
+      'isFromFrontendRoutes',
+      'loading',
+      'syncing',
+      'loadingDatabase',
+      'isExpanded',
+      'columnChecks',
+      'columns',
+      'filteredTableData',
+      'diffDialogVisible',
+      'diffData'
+    ]
   },
-  MenuDialog: { template: '<div class="menu-dialog"></div>', props: ['visible', 'editData', 'lockType'] },
+  MenuDialog: {
+    template: '<div class="menu-dialog"></div>',
+    props: ['visible', 'editData', 'lockType']
+  },
   DepartmentDialog: { template: '<div class="dept-dialog"></div>', props: ['modelValue'] },
   DepartmentSearch: { template: '<div class="dept-search"></div>', props: ['modelValue'] }
 }

@@ -240,6 +240,7 @@
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--border-color, #e0e0e0)',
         textStyle: { color: 'var(--text-primary, #333)', fontSize: 12 },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -258,7 +259,9 @@
         top: 0,
         textStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 }
       },
-      grid: isMultiYear ? { ...ZOOM_GRID } : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+      grid: isMultiYear
+        ? { ...ZOOM_GRID }
+        : { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
       ...(isMultiYear ? { dataZoom: createDataZoom(dates) } : {}),
       xAxis: {
         type: 'category',

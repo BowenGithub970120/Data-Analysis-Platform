@@ -245,7 +245,9 @@
     syncing: boolean
     loadingDatabase: boolean
     isExpanded: boolean
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     columnChecks: any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     columns: any[]
     filteredTableData: AppRouteRecord[]
     diffDialogVisible: boolean
@@ -259,6 +261,7 @@
   }>()
 
   defineEmits<{
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     'update:columnChecks': [value: any]
     'update:diffDialogVisible': [value: boolean]
     refresh: []

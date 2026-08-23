@@ -174,13 +174,13 @@
   }
   const executionStore = useMarketSktimeExecutionStore()
   const dataStore = useMarketSktimeDataStore()
-  const modelStore = useMarketSktimeModelStore()
+  const _modelStore = useMarketSktimeModelStore()
   const chartRef = ref<HTMLElement>()
   const showInterval = ref(true)
   const smoothLines = ref(true)
   const drawerVisible = ref(false)
 
-  const { chartRef: chartEl, initChart, updateChart } = useChart()
+  const { chartRef: _chartEl, initChart, updateChart } = useChart()
 
   const sortKey = computed({
     get: () => executionStore.leaderboardSortKey,

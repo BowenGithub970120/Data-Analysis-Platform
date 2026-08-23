@@ -231,7 +231,12 @@
               <el-table-column prop="icWinRate" label="IC胜率(%)" width="120" />
               <el-table-column label="操作" width="80">
                 <template #default="{ row }">
-                  <el-button size="small" text type="primary" @click="handleViewFactorIC((row as any))">
+                  <el-button
+                    size="small"
+                    text
+                    type="primary"
+                    @click="handleViewFactorIC(row as any)"
+                  >
                     查看
                   </el-button>
                 </template>
@@ -338,7 +343,6 @@
     handleExportToStrategy,
     handleExportReport,
     handleViewFactorIC,
-    renderCharts,
     handleResize,
     disposeCharts
   } = useSingleFactor()
@@ -346,7 +350,7 @@
   const { getICClass, getICIRClass, getGradeColorClass } = useFactorFormatters()
 
   // Props & Emits（B4 恢复历史）
-  const props = defineProps({
+  const _props = defineProps({
     hasHistory: { type: Boolean, default: false }
   })
   const emit = defineEmits<{
@@ -496,7 +500,7 @@
     background: linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 0.95%));
     border-radius: var(--radius-xl);
     box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.07),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
       var(--shadow-md);
   }
 

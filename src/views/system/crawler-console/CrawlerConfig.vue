@@ -828,6 +828,7 @@
       await updateCrawlerConfig(form.value)
       emit('saved', form.value)
     } catch (e: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ElMessage.error((e as any)?.response?.data?.detail || '保存失败')
     } finally {
       saving.value = false

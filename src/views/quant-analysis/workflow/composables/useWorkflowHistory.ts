@@ -4,18 +4,11 @@
  */
 
 import { ref, watch, nextTick } from 'vue'
-import { ElMessage } from '@/utils/element'
 import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
 import { formatQuantTime } from '../../quant-common'
 import * as workflowApi from '@/api/quant/workflow'
 import type { Ref } from 'vue'
-import type {
-  ElTagType,
-  WorkflowRun,
-  WorkflowLog,
-  WorkflowTemplate,
-  WorkflowRunStatus
-} from '../types'
+import type { ElTagType, WorkflowRun, WorkflowLog, WorkflowRunStatus } from '../types'
 
 /** useWorkflowHistory 需要从 canvas/runner 接收的依赖 */
 export interface HistoryDependencies {
@@ -148,6 +141,7 @@ export function useWorkflowHistory(deps: HistoryDependencies) {
   }
 
   function loadWorkflow(wf: Record<string, unknown>) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     store.currentWorkflow = wf as any
     store.loadFromWorkflow()
     showRunHistory.value = false

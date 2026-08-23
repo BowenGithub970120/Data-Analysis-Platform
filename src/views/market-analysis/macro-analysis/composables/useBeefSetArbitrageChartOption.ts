@@ -36,13 +36,19 @@ export function useBeefSetArbitrageChartOption(
         trigger: 'axis',
         axisPointer: { type: 'cross' },
         formatter: function (params: unknown) {
-          const pArr = params as Array<{ axisValue: string; dataIndex: number; marker: string; seriesName: string; value: number | null }>
+          const pArr = params as Array<{
+            axisValue: string
+            dataIndex: number
+            marker: string
+            seriesName: string
+            value: number | null
+          }>
           if (!pArr || !pArr.length) return ''
           const dataIndex = pArr[0].dataIndex
           const dataItem = chartData.value[dataIndex]
           let html = `<div style="margin-bottom:4px;font-weight:bold;">${pArr[0].axisValue}</div>`
           pArr.forEach((p) => {
-            let val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
+            const val = p.value !== null && p.value !== undefined ? Number(p.value).toFixed(2) : '-'
             let suffix = ''
             if (p.seriesName === '件套成品价格' && dataItem?.isSetFilled) {
               suffix = ' <span style="color:#e6a23c;font-size:12px">(前向填充)</span>'

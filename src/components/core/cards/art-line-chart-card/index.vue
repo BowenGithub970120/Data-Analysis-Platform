@@ -59,7 +59,9 @@
   }
 
   const props = withDefaults(defineProps<Props>(), {
-    height: 11
+    height: 11,
+    date: '',
+    color: ''
   })
 
   // 使用新的图表组件抽象

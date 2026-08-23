@@ -47,7 +47,7 @@
     <!-- ── 策略库 Tab ──────────────────── -->
     <LibraryTab
       v-if="activeTab === 'library'"
-      :lib="lib"
+      v-model:lib="lib"
       :mode="mode"
       :only-research="onlyResearch"
       :show-archived-button="showArchivedButton"
@@ -57,25 +57,16 @@
     />
 
     <!-- ── 策略模板 Tab ──────────────────── -->
-    <TemplatesTab
-      v-if="activeTab === 'templates'"
-      @close="$emit('update:modelValue', false)"
-    />
+    <TemplatesTab v-if="activeTab === 'templates'" @close="$emit('update:modelValue', false)" />
 
     <!-- ── 策略市场 Tab ──────────────────── -->
-    <StrategyMarketTab
-      v-if="activeTab === 'market'"
-      @close="$emit('update:modelValue', false)"
-    />
+    <StrategyMarketTab v-if="activeTab === 'market'" @close="$emit('update:modelValue', false)" />
   </el-drawer>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, ref, watch } from 'vue'
-  import {
-    useStrategyLibrary,
-    type UseStrategyLibraryOptions
-  } from '../composables/useStrategyLibrary'
+  import { useStrategyLibrary } from '../composables/useStrategyLibrary'
   import type { ResearchStrategy } from '@/strategies'
   import LibraryTab from './LibraryTab.vue'
   import TemplatesTab from './TemplatesTab.vue'
@@ -206,7 +197,9 @@
     border: none;
     border-bottom: 2px solid transparent;
     margin-bottom: -2px;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
 
     &:hover {
       color: var(--art-gray-700, var(--art-gray-900));

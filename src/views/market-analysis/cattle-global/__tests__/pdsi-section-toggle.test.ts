@@ -6,7 +6,7 @@
  *   2. 切换到 heatmap 后渲染热力图卡片（heatmapOption 生效）
  *   3. 折线模式原有逻辑保留（州选择器存在 / loading-error-empty 三态完好）
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PasturePdsiSection from '../sections/pasture/PasturePdsiSection.vue'
 import UsaPdsiSection from '../sections/us/UsaPdsiSection.vue'
@@ -191,6 +191,7 @@ describe('UsaPdsiSection — 切换冒烟', () => {
     expect(title).toContain('热力图')
     expect(wrapper.find('.card-series-type').text()).toBe('heatmap')
     // 通过真实 heatmapOption 校验数据格数（组件内部 computed 已生效）
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = (wrapper.vm as any).heatmapOption
     expect(option).not.toBeNull()
     expect(option.series[0].data).toHaveLength(15 * 12)

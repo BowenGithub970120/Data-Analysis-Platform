@@ -28,8 +28,7 @@ vi.mock('html2canvas', () => ({
   default: vi.fn(async () => ({
     width: 800,
     height: 600,
-    toBlob: (cb: (b: Blob | null) => void) =>
-      cb(new Blob([''], { type: 'image/png' })),
+    toBlob: (cb: (b: Blob | null) => void) => cb(new Blob([''], { type: 'image/png' })),
     toDataURL: () => 'data:image/png;base64,mock'
   }))
 }))
@@ -92,9 +91,7 @@ describe('useMjoPhaseData', () => {
 
     it('有数据时返回 true', () => {
       const data = ref<ClimateData>({
-        mjoRmm: [
-          { date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }
-        ]
+        mjoRmm: [{ date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }]
       } as unknown as ClimateData)
       const { hasData } = useMjoPhaseData(() => data.value)
       expect(hasData.value).toBe(true)
@@ -139,25 +136,24 @@ describe('useMjoPhaseData', () => {
 
     it('有数据时返回包含 series 的 ECharts option', () => {
       const data = ref<ClimateData>({
-        mjoRmm: [
-          { date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }
-        ]
+        mjoRmm: [{ date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }]
       } as unknown as ClimateData)
       const { buildOption } = useMjoPhaseData(() => data.value)
       const opt = buildOption()
       expect(opt).toHaveProperty('series')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(Array.isArray((opt as any).series)).toBe(true)
       // series 应包含：单位圆、8条分区线、分区标签、散点、高亮点
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect((opt as any).series.length).toBeGreaterThanOrEqual(4)
     })
 
     it('option 包含 xAxis 和 yAxis 配置', () => {
       const data = ref<ClimateData>({
-        mjoRmm: [
-          { date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }
-        ]
+        mjoRmm: [{ date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }]
       } as unknown as ClimateData)
       const { buildOption } = useMjoPhaseData(() => data.value)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const opt = buildOption() as any
       expect(opt.xAxis).toBeDefined()
       expect(opt.yAxis).toBeDefined()
@@ -167,11 +163,10 @@ describe('useMjoPhaseData', () => {
 
     it('tooltip formatter 返回格式化字符串', () => {
       const data = ref<ClimateData>({
-        mjoRmm: [
-          { date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }
-        ]
+        mjoRmm: [{ date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }]
       } as unknown as ClimateData)
       const { buildOption } = useMjoPhaseData(() => data.value)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const opt = buildOption() as any
       const tooltipFormatter = opt.tooltip?.formatter
       expect(typeof tooltipFormatter).toBe('function')
@@ -189,6 +184,7 @@ describe('useMjoPhaseData', () => {
     it('深拷贝 option 对象', () => {
       const data = ref<ClimateData>({ mjoRmm: [] } as unknown as ClimateData)
       const { cloneOption } = useMjoPhaseData(() => data.value)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const original = { a: 1, b: { c: 2 } } as any
       const cloned = cloneOption(original)
       expect(cloned).toEqual(original)
@@ -199,7 +195,9 @@ describe('useMjoPhaseData', () => {
     it('null/非对象直接返回', () => {
       const data = ref<ClimateData>({ mjoRmm: [] } as unknown as ClimateData)
       const { cloneOption } = useMjoPhaseData(() => data.value)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(cloneOption(null as any)).toBeNull()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(cloneOption('string' as any)).toBe('string')
     })
   })
@@ -216,14 +214,13 @@ describe('useMjoPhaseData', () => {
 
     it('有数据时触发下载', () => {
       const data = ref<ClimateData>({
-        mjoRmm: [
-          { date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }
-        ]
+        mjoRmm: [{ date: '2024-01-01', rmm1: 1, rmm2: 0.5, phase: 1, amplitude: 1.1 }]
       } as unknown as ClimateData)
       const { downloadCsv } = useMjoPhaseData(() => data.value)
       const clickSpy = vi.fn()
       const createElementSpy = vi
         .spyOn(document, 'createElement')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .mockReturnValue({ click: clickSpy, href: '', download: '' } as any)
       vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:url')
       vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
@@ -261,13 +258,21 @@ describe('use-midstream-shared', () => {
         { cat: 'A', val: 2 },
         { cat: 'B', val: 3 }
       ]
-      const result = groupBy(arr, (x) => x.cat, (x) => x.val)
+      const result = groupBy(
+        arr,
+        (x) => x.cat,
+        (x) => x.val
+      )
       expect(result.get('A')).toEqual([1, 2])
       expect(result.get('B')).toEqual([3])
     })
 
     it('空数组返回空 Map', () => {
-      const result = groupBy([], () => '', () => 0)
+      const result = groupBy(
+        [],
+        () => '',
+        () => 0
+      )
       expect(result.size).toBe(0)
     })
 
@@ -277,7 +282,11 @@ describe('use-midstream-shared', () => {
         { cat: 'Y', val: 20 },
         { cat: 'X', val: 30 }
       ]
-      const result = groupBy(arr, (x) => x.cat, (x) => x.val)
+      const result = groupBy(
+        arr,
+        (x) => x.cat,
+        (x) => x.val
+      )
       expect(result.size).toBe(2)
       expect(result.get('X')).toEqual([10, 30])
       expect(result.get('Y')).toEqual([20])
@@ -292,8 +301,11 @@ describe('use-midstream-shared', () => {
         { date: '2024-02', cat: 'A', val: 15 }
       ]
       const result = groupStack(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
         arr as any[],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         (x: any) => x.cat,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         (x: any) => x.val
       )
       expect(result).toHaveLength(2)
@@ -309,8 +321,11 @@ describe('use-midstream-shared', () => {
         { date: '2024-01', cat: 'A', val: 5 }
       ]
       const result = groupStack(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
         arr as any[],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         (x: any) => x.cat,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         (x: any) => x.val
       )
       expect(result).toHaveLength(1)
@@ -318,7 +333,11 @@ describe('use-midstream-shared', () => {
     })
 
     it('空数组返回空数组', () => {
-      const result = groupStack([], () => '', () => 0)
+      const result = groupStack(
+        [],
+        () => '',
+        () => 0
+      )
       expect(result).toEqual([])
     })
   })

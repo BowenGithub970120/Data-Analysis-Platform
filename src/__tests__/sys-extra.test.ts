@@ -92,11 +92,13 @@ describe('utils/sys/upgrade - extra cases', () => {
 
   it('SKIP_UPGRADE_VERSION 等于 CURRENT_VERSION 时应跳过', async () => {
     // 临时修改 mock
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     ;(mockStorageConfig as any).SKIP_UPGRADE_VERSION = '2.0.0'
     localStorage.setItem('app_version', '1.0.0')
     await systemUpgrade()
     expect(mockElNotification).not.toHaveBeenCalled()
     // 恢复
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     ;(mockStorageConfig as any).SKIP_UPGRADE_VERSION = '0.0.0'
   })
 

@@ -288,6 +288,7 @@
       const response = await fetchBusinessList(params)
       if (response && response.success) {
         tableData.value = response.data
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .map(mapBusinessRow as any)
           .map((item) => item as AnalysisRow)
         if (!silent) ElMessage.success('数据刷新成功')

@@ -20,12 +20,13 @@ import {
 } from '@/api/market/cattle-global'
 
 // 子文件内部 helper（精简版，复制自 country-aggregator.ts 避免循环依赖）
-const num = (v: any): number => {
+const num = (v: unknown): number => {
   if (v == null) return 0
   const n = Number(v)
   return isNaN(n) ? 0 : n
 }
-const tbl = (tables: Record<string, any[]>, name: string): any[] => tables[name] ?? []
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+const tbl = (tables: Record<string, unknown[]>, name: string): any[] => tables[name] ?? []
 const normDate = (d: string): string => {
   if (!d) return ''
   const s = String(d).slice(0, 10)
@@ -42,6 +43,7 @@ interface LargeTableSampleConfig {
   defaultTopN: number
   fetch: (params: {
     topN?: number
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   }) => Promise<{ data: Array<Record<string, any>>; total: number; sampleNote: string }>
 }
 
@@ -115,6 +117,7 @@ export const MLA_PENDING_CROSS_SOURCE: readonly string[] = [
 
 // ═══ CP3: 中游段抽取器 ═══
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function rowToProductionItem(row: Record<string, any>, fallbackIdx: number): ProductionItem {
   const date = normDate(
     String(row.date ?? row.period ?? row.year_id ?? row.year ?? row.refdate ?? row.REF_DATE ?? '')
@@ -132,7 +135,7 @@ function rowToProductionItem(row: Record<string, any>, fallbackIdx: number): Pro
 }
 
 function tableToProductionItems(
-  tables: Record<string, any[]>,
+  tables: Record<string, unknown[]>,
   tableName: string
 ): ProductionItem[] {
   return tbl(tables, tableName).map((r, i) => rowToProductionItem(r, i))
@@ -141,7 +144,7 @@ function tableToProductionItems(
 /** R-05 6 表 → data.midstream.slaughter subkey（CA/NZ = null） */
 export function extractSlaughterDetail(
   countryId: CountryId,
-  tables: Record<string, any[]>
+  tables: Record<string, unknown[]>
 ): SlaughterDetail | null {
   if (countryId === 'canada' || countryId === 'new_zealand') return null
   return {
@@ -195,7 +198,7 @@ function parseWeeklyDate(dateStr: string): string {
  */
 export function extractWeekly(
   countryId: CountryId,
-  tables: Record<string, any[]>
+  tables: Record<string, unknown[]>
 ): ProductionItem[] {
   if (countryId !== 'usa') return []
   const rows = tbl(tables, 'usda_weekly_meat_production')
@@ -281,8 +284,8 @@ export function extractWeekly(
  */
 export function extractMidstreamInventory(
   countryId: CountryId,
-  tables: Record<string, any[]>,
-  extractInventory: (c: CountryId, t: Record<string, any[]>) => ProductionItem[]
+  tables: Record<string, unknown[]>,
+  extractInventory: (c: CountryId, t: Record<string, unknown[]>) => ProductionItem[]
 ): ProductionItem[] | null {
   if (countryId === 'europe') return null
   return extractInventory(countryId, tables)
@@ -291,7 +294,7 @@ export function extractMidstreamInventory(
 /** 价格序列抽取（EU/NZ 缺表时 null） */
 export function extractCountryPrices(
   countryId: CountryId,
-  tables: Record<string, any[]>,
+  tables: Record<string, unknown[]>,
   primaryTable: string,
   dateField = 'date',
   valueField = 'value'

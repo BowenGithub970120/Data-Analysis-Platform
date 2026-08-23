@@ -280,7 +280,7 @@
       await deleteCategory(category.id!)
       ElMessage.success('删除成功')
       await loadCategories()
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }
@@ -328,7 +328,7 @@
       await deleteTag(tag.id!)
       ElMessage.success('删除成功')
       await loadTags()
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }

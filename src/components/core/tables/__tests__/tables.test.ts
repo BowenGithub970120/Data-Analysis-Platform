@@ -160,8 +160,7 @@ vi.mock('@/components/core/base/art-svg-icon/index.vue', () => ({
 // ── Element Plus stubs ────────────────────────────────────────────────────────
 const elementStubs = {
   ElTable: {
-    template:
-      '<div class="el-table"><slot /><slot name="empty" /></div>',
+    template: '<div class="el-table"><slot /><slot name="empty" /></div>',
     props: ['data', 'height', 'stripe', 'border', 'size', 'loading', 'headerCellStyle']
   },
   ElTableColumn: {
@@ -173,7 +172,10 @@ const elementStubs = {
     template: '<div class="el-pagination"></div>',
     props: ['total', 'currentPage', 'pageSize', 'layout', 'disabled']
   },
-  ElEmpty: { template: '<div class="el-empty"><slot /></div>', props: ['description', 'imageSize'] },
+  ElEmpty: {
+    template: '<div class="el-empty"><slot /></div>',
+    props: ['description', 'imageSize']
+  },
   ElDropdown: { template: '<div class="el-dropdown"><slot /><slot name="dropdown" /></div>' },
   ElDropdownMenu: { template: '<div class="el-dropdown-menu"><slot /></div>' },
   ElDropdownItem: { template: '<div class="el-dropdown-item"><slot /></div>', props: ['command'] },

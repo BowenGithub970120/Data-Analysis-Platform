@@ -49,6 +49,7 @@ export function useProductionCards(
 ): { cards: ComputedRef<MidstreamCard[]> } {
   const cards = computed(() => {
     const d = data
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     const c = (k: keyof typeof d.extended): boolean => (d.extended[k] as any[]).length > 0
 
     const o: MidstreamCard[] = []
@@ -145,6 +146,7 @@ export function useProductionCards(
       o: computed(() => {
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.dairyMilkProd) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const unit = (r as any).unit || '未知单位'
           const key = `${t(r.dataItem)}（${unit}）`
           if (!groups.has(key)) groups.set(key, [])
@@ -174,6 +176,7 @@ export function useProductionCards(
         const s = entries.map(([name, data]) => ({
           name,
           data,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           unit: (entries[0] as any)?.[1]?.[0] ? '数量' : '数量'
         }))
         return buildMultiLineChart(s, '关联市场：奶业 — 状况（按类别×指标分组）')
@@ -190,6 +193,7 @@ export function useProductionCards(
       o: computed(() => {
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.feederSupply) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const unit = (r as any).unit || '未知单位'
           const key = `${t(r.attribute)}（${unit}）`
           if (!groups.has(key)) groups.set(key, [])
@@ -302,6 +306,7 @@ export function useProductionCards(
         }
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.euroMeatProd) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const unit = (r as any).unit || '未知单位'
           const unitLabel = UNIT_LABEL_MAP[unit] || unit
           const key = `${r.meat}（${unitLabel}）`
@@ -330,6 +335,7 @@ export function useProductionCards(
         }
         const groups = new Map<string, { date: string; value: number }[]>()
         for (const r of d.extended.euroMilk) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const unit = (r as any).unit || '未知单位'
           const unitLabel = UNIT_LABEL_MAP[unit] || unit
           const key = `${r.product}（${unitLabel}）`

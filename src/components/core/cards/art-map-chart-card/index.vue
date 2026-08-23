@@ -39,12 +39,13 @@
     showScatter?: boolean
   }
 
-  const props = withDefaults(defineProps<Props>(), {
+  const _props = withDefaults(defineProps<Props>(), {
     height: '500px',
     chartHeight: 'calc(100% - 40px)',
     mapData: () => [],
     showLabels: true,
-    showScatter: true
+    showScatter: true,
+    title: ''
   })
 
   // 定义 emit

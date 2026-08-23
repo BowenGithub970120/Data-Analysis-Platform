@@ -9,12 +9,7 @@
           style="width: 200px"
           size="small"
         >
-          <el-option
-            v-for="s in availableStrategies"
-            :key="s.id"
-            :label="s.name"
-            :value="s.id"
-          />
+          <el-option v-for="s in availableStrategies" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
         <el-select
           v-model="selectedBacktestId"
@@ -46,10 +41,7 @@
       <div class="pf-attribution-panel__kpi-row">
         <div class="pf-attribution-kpi glass-card">
           <span class="pf-attribution-kpi__label">超额收益 Alpha</span>
-          <span
-            class="pf-attribution-kpi__value"
-            :class="attribution.alpha >= 0 ? 'up' : 'down'"
-          >
+          <span class="pf-attribution-kpi__value" :class="attribution.alpha >= 0 ? 'up' : 'down'">
             {{ attribution.alpha > 0 ? '+' : '' }}{{ attribution.alpha.toFixed(1) }} bps
           </span>
         </div>
@@ -181,9 +173,7 @@
     const tStats = factors.map((f) => f.tStat)
 
     // 颜色：正贡献红色（涨），负贡献绿色（跌）
-    const barColors = values.map((v) =>
-      v >= 0 ? 'var(--art-error)' : 'var(--art-success)'
-    )
+    const _barColors = values.map((v) => (v >= 0 ? 'var(--art-error)' : 'var(--art-success)'))
 
     attributionChart.setOption({
       tooltip: {
@@ -200,25 +190,25 @@
           return `<strong>${p.name}</strong><br/>
             收益贡献: ${sign}${p.value.toFixed(1)} bps<br/>
             t 统计量: ${t.toFixed(2)} (${sig})`
-        },
+        }
       },
       grid: {
         top: 8,
         right: 24,
         bottom: 8,
         left: 12,
-        containLabel: true,
+        containLabel: true
       },
       xAxis: {
         type: 'value',
         axisLabel: {
           color: 'var(--text-muted)',
           fontSize: 11,
-          formatter: (val: number) => `${val.toFixed(0)} bps`,
+          formatter: (val: number) => `${val.toFixed(0)} bps`
         },
         splitLine: {
-          lineStyle: { color: 'var(--art-card-border)', type: 'dashed' },
-        },
+          lineStyle: { color: 'var(--art-card-border)', type: 'dashed' }
+        }
       },
       yAxis: {
         type: 'category',
@@ -226,10 +216,10 @@
         axisLabel: {
           color: 'var(--text-primary)',
           fontSize: 12,
-          fontWeight: 500,
+          fontWeight: 500
         },
         axisLine: { show: false },
-        axisTick: { show: false },
+        axisTick: { show: false }
       },
       series: [
         {
@@ -240,8 +230,8 @@
               value: v,
               itemStyle: {
                 color: values.reverse()[i] >= 0 ? '#EF4444' : '#22C55E',
-                borderRadius: [0, 4, 4, 0],
-              },
+                borderRadius: [0, 4, 4, 0]
+              }
             }))
             .reverse(),
           barWidth: 20,
@@ -253,10 +243,10 @@
             formatter: (params: { value: number }) => {
               const sign = params.value >= 0 ? '+' : ''
               return `${sign}${params.value.toFixed(1)}`
-            },
-          },
-        },
-      ],
+            }
+          }
+        }
+      ]
     })
   }
 

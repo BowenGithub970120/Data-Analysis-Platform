@@ -69,7 +69,8 @@
           unit:
             (currentIndicatorConfig as Record<string, { label: string; unit: string }>)[indicator]
               ?.unit || '',
-          updateFrequency: granularity === 'daily' ? '每日（次日UTC更新）' : '每月5-10号（滞后2-3个月）'
+          updateFrequency:
+            granularity === 'daily' ? '每日（次日UTC更新）' : '每月5-10号（滞后2-3个月）'
         }"
         :option="getIndicatorOption(indicator)!"
         height="380px"
@@ -83,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
@@ -272,6 +273,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue

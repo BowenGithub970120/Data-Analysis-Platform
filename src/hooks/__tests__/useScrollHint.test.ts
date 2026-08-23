@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+/* eslint-disable vue/one-component-per-file -- 测试桩组件（同文件多桩，测试挂载用） */
+
 import { defineComponent, ref, h, createApp, nextTick } from 'vue'
 import { useScrollHint } from '@/composables/useScrollHint'
 
@@ -99,6 +101,7 @@ describe('composables/useScrollHint', () => {
       },
       render() {
         return h('div', {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           ref: (node: any) => {
             if (node) containerRef.value = el
           }
@@ -143,6 +146,7 @@ describe('composables/useScrollHint', () => {
       },
       render() {
         return h('div', {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           ref: (node: any) => {
             if (node) containerRef.value = el
           }

@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { defaultResearchStrategies } from '@/strategies'
-import type { ResearchStrategy, StrategyLifecycleStatus } from '@/strategies/types'
+import type { StrategyLifecycleStatus } from '@/strategies/types'
 
 const ALLOWED_LIFECYCLE: StrategyLifecycleStatus[] = [
   'draft',

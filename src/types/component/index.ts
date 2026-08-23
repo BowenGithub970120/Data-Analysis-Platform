@@ -45,6 +45,7 @@ export interface SearchChangeParams {
 }
 
 // 表格列配置接口
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export interface ColumnOption<T = any> {
   // 列类型
   type?: 'selection' | 'expand' | 'index' | 'globalIndex'

@@ -4,7 +4,7 @@
  * 测试策略：vi.mock Pinia Store，Mock 后验证 critical 业务逻辑
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { ref, reactive } from 'vue'
+import { reactive } from 'vue'
 
 // ── 模拟 Pinia Store ──────────────────────────────────────
 const mockStore = reactive({
@@ -13,18 +13,28 @@ const mockStore = reactive({
   historyWindow: 24,
   seasonalPeriod: 12,
   seasonalModel: 'additive',
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   summary: null as any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   insightControls: null as any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   runtimeConfig: null as any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   totalSeriesRows: [] as any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   forecastTimelineRows: [] as any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   countryStructureRows: [] as any[],
   loading: false,
   selectedBackcastTargets: [] as string[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   backcastRows: [] as any[],
   selectedSeasonalSeries: [] as string[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   seasonalDecompositionMap: {} as Record<string, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   availableColumns: [] as any[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   availableModels: [] as any[],
   availableHistoryWindows: [] as number[],
   availableTargetMonths: [] as string[],
@@ -46,7 +56,7 @@ const fakeBuildMonthRangeFromList = (values: string[]) => {
   return sorted // 简化，返回排序后的月份
 }
 
-const fakeCalculateForecastHorizon = (selectedTargetMonth?: string | string[]) => {
+const fakeCalculateForecastHorizon = (_selectedTargetMonth?: string | string[]) => {
   return 12
 }
 

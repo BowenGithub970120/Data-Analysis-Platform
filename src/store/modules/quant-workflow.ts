@@ -11,12 +11,8 @@ import type { Node as VueFlowNode, Edge as VueFlowEdge } from '@vue-flow/core'
 import { useQuantWorkflowRepository } from '@/repositories/quant-workflow'
 import type {
   Workflow,
-  WorkflowNode,
-  WorkflowEdge,
   WorkflowRun,
-  NodeTypeDefinition,
-  QueueStatus,
-  WorkflowTemplate
+  NodeTypeDefinition
 } from '@/views/quant-analysis/workflow/types'
 
 export const useQuantWorkflowStore = defineStore(
@@ -52,7 +48,7 @@ export const useQuantWorkflowStore = defineStore(
       loading.value = true
       try {
         workflowList.value = await repo.listWorkflows()
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         workflowList.value = []
       } finally {
         loading.value = false
@@ -93,7 +89,7 @@ export const useQuantWorkflowStore = defineStore(
     async function fetchWorkflowRun(runId: string) {
       try {
         runStatus.value = await repo.getWorkflowRun(runId)
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         runStatus.value = null
       }
     }
@@ -105,7 +101,7 @@ export const useQuantWorkflowStore = defineStore(
     async function loadNodeTypes() {
       try {
         nodeTypes.value = await repo.listNodeTypes()
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         // 后端可能尚未实现此接口，静默忽略
         nodeTypes.value = []
       }

@@ -14,9 +14,12 @@ export function useMonitorNotifications() {
   const loadingNtfConfigs = ref(false)
   const savingNtf = ref(false)
   const testingNtf = ref(false)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const ntfConfigList = ref<Record<string, any>[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const ntfSignalList = ref<Record<string, any>[]>([])
   const selectedNtfConfigId = ref<string | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const editingNtfConfig = ref<Record<string, any> | null>(null)
   const ntfConfigDialogVisible = ref(false)
   const newNtfConfigForm = ref<NotificationConfigPayload>({
@@ -48,6 +51,7 @@ export function useMonitorNotifications() {
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function selectNtfConfig(cfg: Record<string, any>) {
     selectedNtfConfigId.value = cfg.id as string
     editingNtfConfig.value = { ...cfg }
@@ -58,10 +62,10 @@ export function useMonitorNotifications() {
     ntfConfigDialogVisible.value = true
   }
 
-  async function submitNewNtfConfig() {
+  async function submitNewNtfConfig(form: Record<string, unknown> = newNtfConfigForm.value) {
     savingNtf.value = true
     try {
-      await ntfApi.createConfig(newNtfConfigForm.value)
+      await ntfApi.createConfig(form as never)
       await loadNtfConfigs()
       ntfConfigDialogVisible.value = false
     } finally {
@@ -69,14 +73,14 @@ export function useMonitorNotifications() {
     }
   }
 
-  async function saveNtfConfig() {
-    if (!editingNtfConfig.value) return
+  async function saveNtfConfig(form: Record<string, unknown> = editingNtfConfig.value ?? {}) {
+    if (!form || !Object.keys(form).length) return
     savingNtf.value = true
     try {
-      if (editingNtfConfig.value.id) {
-        await ntfApi.updateConfig(editingNtfConfig.value.id as string, editingNtfConfig.value)
+      if (form.id) {
+        await ntfApi.updateConfig(form.id as string, form as never)
       } else {
-        await ntfApi.createConfig(editingNtfConfig.value as NotificationConfigPayload)
+        await ntfApi.createConfig(form as never)
       }
       await loadNtfConfigs()
     } finally {

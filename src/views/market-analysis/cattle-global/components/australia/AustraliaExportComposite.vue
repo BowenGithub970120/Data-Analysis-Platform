@@ -141,9 +141,24 @@
   }
   const tCountry = (n: string) => COUNTRY_NAME_MAP[n] || COMTRADE_PARTNER_EN_LABELS[n] || n
 
-  const AUS_META = { frequency: '年度', source: 'UN Comtrade', unit: 'USD', updateFrequency: '每年（滞后1年）' }
-  const EXPORT_PRICE_IDX_META = { frequency: '季度', source: 'ABS', unit: '指数', updateFrequency: '每季度（ABS 发布后）' }
-  const US_IMPORT_META = { frequency: '周度', source: 'MLA', unit: '美分/磅', updateFrequency: '每周/每月混合（MLA周度+ABS月度）' }
+  const AUS_META = {
+    frequency: '年度',
+    source: 'UN Comtrade',
+    unit: 'USD',
+    updateFrequency: '每年（滞后1年）'
+  }
+  const EXPORT_PRICE_IDX_META = {
+    frequency: '季度',
+    source: 'ABS',
+    unit: '指数',
+    updateFrequency: '每季度（ABS 发布后）'
+  }
+  const US_IMPORT_META = {
+    frequency: '周度',
+    source: 'MLA',
+    unit: '美分/磅',
+    updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+  }
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
@@ -162,6 +177,7 @@
       [
         {
           name: '出口金额',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: (props.data?.trade?.mixed || []).map((r: any) => ({
             date: r.date,
             value: r.exportValue
@@ -170,6 +186,7 @@
         },
         {
           name: '进口金额',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: (props.data?.trade?.mixed || []).map((r: any) => ({
             date: r.date,
             value: r.importValue
@@ -182,6 +199,7 @@
   )
   const partnersOption = computed(() =>
     buildTreemapChart(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       (props.data?.trade?.partners || []).map((p: any) => ({
         name: tCountry(p.name),
         value: p.value

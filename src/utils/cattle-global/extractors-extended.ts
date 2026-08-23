@@ -13,7 +13,48 @@
  */
 
 import type { PriceSeries, ProductionStackItem } from '@/types/cattle-global'
-import { tbl, num, sortByDate, normDate } from './helpers'
+import { tblR, num, sortByDate, normDate, type RawRow } from './helpers'
+import type {
+  AnnualSlaughterByDeptItem,
+  AusPriceIdxItem,
+  AusSlaughterVsMeatSeries,
+  CategoryBreakdownItem,
+  CattleFeedingSeries,
+  CountryId,
+  DairyAnnualItem,
+  DairyByStateItem,
+  DairyMilkProdItem,
+  DairySituationItem,
+  DairySupplySeries,
+  EuroMeatProdItem,
+  EuroMilkItem,
+  ExportByExporterItem,
+  ExportByMercadoItem,
+  ExportByProductoItem,
+  ExportEvolucionItem,
+  FarmPriceSeries,
+  FeederSupplyItem,
+  HeifersHerdItem,
+  MeatStatSeries,
+  MonthlyWeightsBovinosItem,
+  NzSlaughterItem,
+  PesoCategoriaItem,
+  PesoEspecieItem,
+  SlaughterByEspecieItem,
+  SlaughterByEstablecimientoMesItem,
+  SlaughterByEstablishmentItem,
+  SlaughterSerieFaenaItem,
+  StateMeatProdItem,
+  WeeklyDressingGraficoItem,
+  WeeklySlaughterBovinoItem,
+  WholesalePriceSeries
+} from '@/types/cattle-global'
+import type {
+  ComextTradeItem,
+  NassCattleOnFeedItem,
+  PriceIndexItem,
+  SlaughterByAgeItem
+} from '@/types/cattle-global/country'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CP5 T08.1: 6 国 tab 补全（18 个新 extractor —— DB 有但前端没做可视化）
@@ -27,14 +68,14 @@ import { tbl, num, sortByDate, normDate } from './helpers'
  * 按月聚合所有屠宰场得到全国月度5类牛屠宰量。
  */
 export function extractSlaughterByAge(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').SlaughterByAgeItem[] {
-  const out: import('@/types/cattle-global').SlaughterByAgeItem[] = []
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): SlaughterByAgeItem[] {
+  const out: SlaughterByAgeItem[] = []
   if (countryId === 'uruguay') {
     // inac_monthly_slaughter_serie_faena: 按屠宰场×月，含5列牛种
     // 按月聚合所有屠宰场得到全国月度5类牛屠宰量
-    const t = tbl(tables, 'inac_monthly_slaughter_serie_faena')
+    const t = tblR(tables, 'inac_monthly_slaughter_serie_faena')
     const byMonth: Record<string, Record<string, number>> = {}
     for (const r of t) {
       const yr = String(r.year || '').replace('.0', '')
@@ -61,8 +102,8 @@ export function extractSlaughterByAge(
       'Bulls, bullocks and steers',
       'Cows and heifers'
     ])
-    const t = tbl(tables, 'aus_slaughter_v2').filter(
-      (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught)
+    const t = tblR(tables, 'aus_slaughter_v2').filter(
+      (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught as string)
     )
     for (const r of t) {
       if (!r.lstock_slaught || !r.period) continue
@@ -78,19 +119,19 @@ export function extractSlaughterByAge(
 
 /** 17. Uruguay 屠宰按物种（Todas/Ovinos/Equinos 等 + 当年/去年）*/
 export function extractSlaughterByEspecie(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').SlaughterByEspecieItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): SlaughterByEspecieItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_faena_especie')
-  const out: import('@/types/cattle-global').SlaughterByEspecieItem[] = []
+  const t = tblR(tables, 'inac_faena_especie')
+  const out: SlaughterByEspecieItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
     out.push({
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      category: r.categoria || 'Unknown',
+      category: String(r.categoria || 'Unknown'),
       cabezas: num(r.cabezas),
       cabezas_py: num(r.cabezas_py)
     })
@@ -100,19 +141,19 @@ export function extractSlaughterByEspecie(
 
 /** 18. Uruguay 屠宰按重量/出肉率（Novillos/Terneros/Vacas/Toros × kg_pie/kg_4ta/rendimiento）*/
 export function extractPesoCategoria(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').PesoCategoriaItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): PesoCategoriaItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_faena_peso_categoria')
-  const out: import('@/types/cattle-global').PesoCategoriaItem[] = []
+  const t = tblR(tables, 'inac_faena_peso_categoria')
+  const out: PesoCategoriaItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
     out.push({
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      category: r.categoria || 'Unknown',
+      category: String(r.categoria || 'Unknown'),
       kgPie: num(r.kg_pie),
       kg4ta: num(r.kg_4ta),
       yield: num(r.rendimiento)
@@ -123,16 +164,16 @@ export function extractPesoCategoria(
 
 /** 19. Uruguay 出口按大洲（AFRICA/ASIA/MERCOSUR/OCEANIA/RESTO AMERICA/RESTO EUROPA/UNION EUROPEA/USMCA）*/
 export function extractExportByMercado(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').ExportByMercadoItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): ExportByMercadoItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_exportacion_mercados').filter(
+  const t = tblR(tables, 'inac_exportacion_mercados').filter(
     (r) => r.mercado && r.mercado !== 'Total' && r.valor === 'dolares'
   )
   const byMercado: Record<string, number> = {}
   for (const r of t) {
-    byMercado[r.mercado] = (byMercado[r.mercado] || 0) + num(r.value)
+    byMercado[r.mercado as string] = (byMercado[r.mercado as string] || 0) + num(r.value)
   }
   return Object.entries(byMercado)
     .map(([name, value]) => ({ name, value }))
@@ -142,19 +183,19 @@ export function extractExportByMercado(
 
 /** 20. Uruguay 出口按产品（按 (year, month, n1) 聚合时间序列）*/
 export function extractExportByProducto(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').ExportByProductoItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): ExportByProductoItem[] {
   if (countryId !== 'uruguay') return []
   // 使用 n4（最细粒度）作为产品分类，共 10 类（如 "Carnes chicas"、"Cuarto o corte..." 等）
   // 翻译由 CountryTradeSection.vue 的 PRODUCTO_MAP 统一处理
-  const t = tbl(tables, 'inac_exportacion_producto')
+  const t = tblR(tables, 'inac_exportacion_producto')
   const byDate: Record<string, Record<string, number>> = {}
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
-    const cat = r.n4 || r.n3 || r.n2 || r.n1 || 'Otros'
+    const cat = String(r.n4 || r.n3 || r.n2 || r.n1 || 'Otros')
     const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
     if (!byDate[dk]) byDate[dk] = {}
     byDate[dk][cat] = (byDate[dk][cat] || 0) + num(r.usd_mil)
@@ -177,15 +218,15 @@ export function extractExportByProducto(
 
 /** 21. Uruguay 出口按出口商（Top 15 月度堆叠时间序列）*/
 export function extractExportByExporter(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').ExportByExporterItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): ExportByExporterItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_exportacion_exportador')
+  const t = tblR(tables, 'inac_exportacion_exportador')
   // 改：先求 Top 15 出口商，再按 (year, month) × 出口商聚合堆叠时间序列
   const totals: Record<string, number> = {}
   for (const r of t) {
-    const name = r.exporter || 'Unknown'
+    const name = String(r.exporter || 'Unknown')
     totals[name] = (totals[name] || 0) + num(r.usd_mensual)
   }
   const top15 = new Set(
@@ -196,7 +237,7 @@ export function extractExportByExporter(
   )
   const byDate: Record<string, Record<string, number>> = {}
   for (const r of t) {
-    const name = r.exporter || 'Unknown'
+    const name = String(r.exporter || 'Unknown')
     if (!top15.has(name)) continue
     const yr = num(r.year)
     const mo = num(r.month)
@@ -210,12 +251,12 @@ export function extractExportByExporter(
 
 /** 22. Uruguay 出口月度演变（bovinos/ovinos/otros/total USD 千）*/
 export function extractExportEvolucion(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').ExportEvolucionItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): ExportEvolucionItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_exportacion_evolucion')
-  const out: import('@/types/cattle-global').ExportEvolucionItem[] = []
+  const t = tblR(tables, 'inac_exportacion_evolucion')
+  const out: ExportEvolucionItem[] = []
   for (const r of t) {
     const yr = num(r.ano)
     const mo = num(r.mes)
@@ -242,15 +283,15 @@ export function extractExportEvolucion(
  *  修复：每个产品线 = 全国 10 省当月的算术平均值，得到 1 条干净的全国月度曲线
  */
 export function extractFarmPrices(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').FarmPriceSeries[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): FarmPriceSeries[] {
   if (countryId !== 'canada') return []
   // 限定 10 省（无 Canada 全国行），按 (product, UOM) + month 分组 → 各省平均
   // 关键修复：不同 UOM（Dollars per hundredweight vs Dollars per kilolitre）不能混在一张图
   //   牛奶 (Dollars per kilolitre) 单位是体积，与百公斤活重完全不同量纲
   //   按 (product, UOM) 组合分图
-  const t = tbl(tables, 'statcan_farm_product_prices')
+  const t = tblR(tables, 'statcan_farm_product_prices')
   const sumByKey = new Map<string, Map<string, { sum: number; cnt: number }>>()
   for (const r of t) {
     const product = r.Farm_products || 'Unknown'
@@ -266,7 +307,7 @@ export function extractFarmPrices(
     cell.sum += num(r.value)
     cell.cnt += 1
   }
-  const series: import('@/types/cattle-global').FarmPriceSeries[] = []
+  const series: FarmPriceSeries[] = []
   for (const [key, m] of sumByKey) {
     const data: { date: string; value: number }[] = []
     for (const [ym, cell] of m) {
@@ -302,19 +343,19 @@ export function extractFarmPrices(
  *  正确做法：固定 Harvest_disposition='Seeded area (acres)' + GEO='Canada' 全国，按 Type_of_crop 分 4 条线
  */
 export function extractCanadaCropAcreage(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
   if (countryId !== 'canada') return []
   // 过滤：加拿大全国 + 播种面积英亩（4 类 × 27 年 = 108 行）
-  const t = tbl(tables, 'statcan_crop_acreage').filter(
+  const t = tblR(tables, 'statcan_crop_acreage').filter(
     (r) => r.GEO === 'Canada' && r.Harvest_disposition === 'Seeded area (acres)'
   )
   const byCrop = new Map<string, { date: string; value: number }[]>()
   for (const r of t) {
-    const name = r.Type_of_crop || 'Unknown'
+    const name = String(r.Type_of_crop || 'Unknown')
     if (!byCrop.has(name)) byCrop.set(name, [])
-    byCrop.get(name)!.push({ date: normDate(r.REF_DATE), value: num(r.value) })
+    byCrop.get(name)!.push({ date: normDate(r.REF_DATE as string), value: num(r.value) })
   }
   const series: PriceSeries[] = []
   for (const [name, data] of byCrop) {
@@ -335,20 +376,20 @@ export function extractCanadaCropAcreage(
  *  进一步过滤 Process='Seed crushed'（按"种子压榨量"语义；同表还有 Oil produced/Meal produced 副产品）
  */
 export function extractCanadaSeedCrush(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
   if (countryId !== 'canada') return []
-  const t = tbl(tables, 'statcan_seed_crush').filter(
+  const t = tblR(tables, 'statcan_seed_crush').filter(
     (r) => r.GEO === 'Canada' && r.Process === 'Seed crushed'
   )
   const byCom = new Map<string, { date: string; value: number }[]>()
   for (const r of t) {
-    const name = r.Commodity || 'Unknown'
+    const name = String(r.Commodity || 'Unknown')
     const v = num(r.value)
     if (v === 0) continue // 0 值视为缺失（StatsCan 用 0 表示未披露）
     if (!byCom.has(name)) byCom.set(name, [])
-    byCom.get(name)!.push({ date: normDate(r.REF_DATE), value: v })
+    byCom.get(name)!.push({ date: normDate(r.REF_DATE as string), value: v })
   }
   const series: PriceSeries[] = []
   for (const [name, data] of byCom) {
@@ -365,21 +406,21 @@ export function extractCanadaSeedCrush(
 
 /** 25. USA 奶业年度（1980-至今 13 个 data_item）*/
 export function extractDairyAnnual(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').DairyAnnualItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): DairyAnnualItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_dairy_annual')
-  const out: import('@/types/cattle-global').DairyAnnualItem[] = []
+  const t = tblR(tables, 'usda_dairy_annual')
+  const out: DairyAnnualItem[] = []
   for (const r of t) {
     // 跳过 value 为 'NA' 的行（USDA 表示无数据），避免 num() 把 'NA' 转为 0
     if (String(r.value).trim().toUpperCase() === 'NA') continue
     out.push({
       date: normDate(String(r.year || '')),
-      dataItem: r.data_item || 'Unknown',
+      dataItem: String(r.data_item || 'Unknown'),
       value: num(r.value),
-      unit: r.units || r.unit || '未知单位',
-      category: r.category || ''
+      unit: String(r.units || r.unit || '未知单位'),
+      category: String(r.category || '')
     })
   }
   return sortByDate(out)
@@ -387,18 +428,18 @@ export function extractDairyAnnual(
 
 /** 26. USA 50 州奶用母牛（usda_dairy_cows_state 13K 行）*/
 export function extractDairyByState(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').DairyByStateItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): DairyByStateItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_dairy_cows_state').filter(
+  const t = tblR(tables, 'usda_dairy_cows_state').filter(
     (r) => r.table === 'Milk cows' && r.region && r.state
   )
-  const out: import('@/types/cattle-global').DairyByStateItem[] = []
+  const out: DairyByStateItem[] = []
   for (const r of t) {
     out.push({
       date: normDate(String(r.year || '')),
-      state: r.state || 'Unknown',
+      state: String(r.state || 'Unknown'),
       value: num(r.value)
     })
   }
@@ -407,12 +448,12 @@ export function extractDairyByState(
 
 /** 27. USA 奶品供给（usda_dairy_milk_supply + usda_dairy_product_supply）按 product 分组 */
 export function extractDairySupply(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').DairySupplySeries[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): DairySupplySeries[] {
   if (countryId !== 'usa') return []
-  const t1 = tbl(tables, 'usda_dairy_milk_supply').filter((r) => r.frequency === 'Annual')
-  const t2 = tbl(tables, 'usda_dairy_product_supply').filter((r) => r.frequency === 'Annual')
+  const t1 = tblR(tables, 'usda_dairy_milk_supply').filter((r) => r.frequency === 'Annual')
+  const t2 = tblR(tables, 'usda_dairy_product_supply').filter((r) => r.frequency === 'Annual')
   const byKey = new Map<string, { date: string; value: number }[]>()
   for (const r of t1) {
     if (String(r.quantity).trim().toUpperCase() === 'NA') continue
@@ -426,7 +467,7 @@ export function extractDairySupply(
     if (!byKey.has(key)) byKey.set(key, [])
     byKey.get(key)!.push({ date: normDate(String(r.year || '')), value: num(r.quantity) })
   }
-  const series: import('@/types/cattle-global').DairySupplySeries[] = []
+  const series: DairySupplySeries[] = []
   for (const [name, data] of byKey) {
     if (data.length >= 1) series.push({ name, data: sortByDate(data) })
   }
@@ -435,12 +476,12 @@ export function extractDairySupply(
 
 /** 28. USA 批发价（usda_wholesale_prices 切 Beef/Pork）*/
 export function extractWholesalePrices(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').WholesalePriceSeries[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): WholesalePriceSeries[] {
   if (countryId !== 'usa') return []
   // 只保留牛肉类（Beef / Veal）—— 排除猪/羊/禽/蛋（用户要求"只显示牛"）
-  const t = tbl(tables, 'usda_wholesale_prices').filter(
+  const t = tblR(tables, 'usda_wholesale_prices').filter(
     (r) => r.commodity_desc === 'Beef' || r.commodity_desc === 'Veal'
   )
   const byKey = new Map<string, { date: string; value: number }[]>()
@@ -452,7 +493,7 @@ export function extractWholesalePrices(
       value: num(r.amount)
     })
   }
-  const series: import('@/types/cattle-global').WholesalePriceSeries[] = []
+  const series: WholesalePriceSeries[] = []
   for (const [name, data] of byKey) {
     if (data.length >= 1) {
       series.push({
@@ -467,13 +508,13 @@ export function extractWholesalePrices(
 
 /** 29. USA 肉类产量多指标（usda_meat_stats 切 Cold storage / Commercial production）*/
 export function extractMeatStats(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').MeatStatSeries[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): MeatStatSeries[] {
   if (countryId !== 'usa') return []
   // 提取牛肉相关指标：冷库库存 + 平均活重/胴体重
   // 仅取月度数据（timeperiod_id 1-12），排除季度/年度汇总
-  const t = tbl(tables, 'usda_meat_stats').filter(
+  const t = tblR(tables, 'usda_meat_stats').filter(
     (r) =>
       Number(r.timeperiod_id) >= 1 &&
       Number(r.timeperiod_id) <= 12 &&
@@ -484,7 +525,8 @@ export function extractMeatStats(
           r.commodity_desc === 'Bulls and stags' ||
           r.commodity_desc === 'Cows' ||
           r.commodity_desc === 'Calves') &&
-          (r.attribute_desc.includes('weight') || r.attribute_desc.includes('Weight'))))
+          (String(r.attribute_desc).includes('weight') ||
+            String(r.attribute_desc).includes('Weight'))))
   )
   const byKey = new Map<string, { date: string; value: number }[]>()
   for (const r of t) {
@@ -495,7 +537,7 @@ export function extractMeatStats(
       value: num(r.amount)
     })
   }
-  const series: import('@/types/cattle-global').MeatStatSeries[] = []
+  const series: MeatStatSeries[] = []
   for (const [name, data] of byKey) {
     if (data.length >= 1) {
       series.push({
@@ -510,12 +552,12 @@ export function extractMeatStats(
 
 /** 30. USA 育肥成本（usda_cattle_feeding 切 'Prices:' 开头 attribute）*/
 export function extractCattleFeeding(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').CattleFeedingSeries[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): CattleFeedingSeries[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_cattle_feeding').filter((r) =>
-    (r.attribute_desc || '').startsWith('Prices:')
+  const t = tblR(tables, 'usda_cattle_feeding').filter((r) =>
+    String(r.attribute_desc || '').startsWith('Prices:')
   )
   const byKey = new Map<string, { date: string; value: number }[]>()
   for (const r of t) {
@@ -523,7 +565,7 @@ export function extractCattleFeeding(
     if (!byKey.has(key)) byKey.set(key, [])
     byKey.get(key)!.push({ date: normDate(String(r.year_id || '')), value: num(r.amount) })
   }
-  const series: import('@/types/cattle-global').CattleFeedingSeries[] = []
+  const series: CattleFeedingSeries[] = []
   for (const [name, data] of byKey) {
     if (data.length >= 1) {
       series.push({
@@ -538,20 +580,20 @@ export function extractCattleFeeding(
 
 /** 31. USA 母牛存栏演变（usda_heifers_herd 1月1日 × attribute）*/
 export function extractHeifersHerd(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').HeifersHerdItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): HeifersHerdItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_heifers_herd').filter(
+  const t = tblR(tables, 'usda_heifers_herd').filter(
     (r) => r.table_name === 'January 1 cattle inventory'
   )
-  const out: import('@/types/cattle-global').HeifersHerdItem[] = []
+  const out: HeifersHerdItem[] = []
   for (const r of t) {
     out.push({
       date: normDate(String(r.year_id || '')),
-      attribute: r.attribute_desc || 'Unknown',
+      attribute: String(r.attribute_desc || 'Unknown'),
       value: num(r.amount),
-      unit: r.unit_desc || '未知单位'
+      unit: String(r.unit_desc || '未知单位')
     })
   }
   return sortByDate(out)
@@ -559,18 +601,18 @@ export function extractHeifersHerd(
 
 /** 32. AUS 州肉品产量（aus_meat_prod_v2 按 state × Beef/Veal）*/
 export function extractStateMeatProd(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').StateMeatProdItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): StateMeatProdItem[] {
   if (countryId !== 'australia') return []
-  const t = tbl(tables, 'aus_meat_prod_v2').filter(
+  const t = tblR(tables, 'aus_meat_prod_v2').filter(
     (r) => r.lstock_meat === 'Beef' && r.state !== 'Australia'
   )
-  const out: import('@/types/cattle-global').StateMeatProdItem[] = []
+  const out: StateMeatProdItem[] = []
   for (const r of t) {
     out.push({
       date: normDate(String(r.period || '')),
-      state: r.state || 'Unknown',
+      state: String(r.state || 'Unknown'),
       value: num(r.value)
     })
   }
@@ -579,16 +621,16 @@ export function extractStateMeatProd(
 
 /** 33. AUS 出口价格指数（aus_export_price_idx 已部分被 extractPriceTrend 复用；这里返回全部指标）*/
 export function extractAusExportPriceIdx(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').AusPriceIdxItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): AusPriceIdxItem[] {
   if (countryId !== 'australia') return []
-  const t = tbl(tables, 'aus_export_price_idx').filter((r) => r.measure === 'Index Number')
-  const out: import('@/types/cattle-global').AusPriceIdxItem[] = []
+  const t = tblR(tables, 'aus_export_price_idx').filter((r) => r.measure === 'Index Number')
+  const out: AusPriceIdxItem[] = []
   for (const r of t) {
     out.push({
       date: normDate(String(r.period || '')),
-      index: r.index_desc || r.index || 'Unknown',
+      index: String(r.index_desc || r.index || 'Unknown'),
       value: num(r.value)
     })
   }
@@ -597,9 +639,9 @@ export function extractAusExportPriceIdx(
 
 /** 34. NZ 周度屠宰按 type（nz_weekly_slaughter 7 种 type）*/
 export function extractNzSlaughterByType(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').NzSlaughterItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): NzSlaughterItem[] {
   if (countryId !== 'new_zealand') return []
   // 只保留牛类（Steer/Heifer/Cow/Bull/Calf/Bobby Veal/Total Beef）—— 排除羊/鹿/马/山羊
   const cattleTypes = new Set([
@@ -611,24 +653,24 @@ export function extractNzSlaughterByType(
     'Bobby Veal',
     'Total Beef'
   ])
-  const t = tbl(tables, 'nz_weekly_slaughter').filter(
-    (r) => r.area === 'National' && r.category === 'Main' && cattleTypes.has(r.type)
+  const t = tblR(tables, 'nz_weekly_slaughter').filter(
+    (r) => r.area === 'National' && r.category === 'Main' && cattleTypes.has(r.type as string)
   )
-  const out: import('@/types/cattle-global').NzSlaughterItem[] = []
+  const out: NzSlaughterItem[] = []
   for (const r of t) {
     const season = String(r.season || '')
     const week = String(r.week || '').padStart(2, '0')
     if (!season || !week) continue
     // NZ 屠宰季从 10 月开始：season='2024-2025' 起始年=2024, W01≈10月第1周
     const startYear = parseInt(season.split('-')[0]) || 2000
-    const weekNum = parseInt(r.week) || 1
+    const weekNum = parseInt(String(r.week)) || 1
     // 10月1日 + (weekNum-1)*7 天 → YYYY-MM-DD
     const d = new Date(startYear, 9, 1 + (weekNum - 1) * 7) // month=9 = 10月
     const dateStr = d.toISOString().slice(0, 10)
     out.push({
       date: dateStr,
-      type: r.type,
-      area: r.area,
+      type: String(r.type),
+      area: String(r.area),
       thisperiod: num(r.thisperiod)
     })
   }
@@ -637,23 +679,23 @@ export function extractNzSlaughterByType(
 
 /** 35. EU 肉品产量多指标（euro_meat_prod 仅保留牛肉，按 meat_zh × year）*/
 export function extractEuroMeatProd(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').EuroMeatProdItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): EuroMeatProdItem[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_meat_prod').filter(
+  const t = tblR(tables, 'euro_meat_prod').filter(
     (r) => r.meat_zh === '牛肉总计' || r.meat_zh === '牛肉'
   )
-  const out: import('@/types/cattle-global').EuroMeatProdItem[] = []
+  const out: EuroMeatProdItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     if (!yr) continue
     // r.period 已是 "YYYY-MM" 格式，直接传 normDate
     out.push({
       date: normDate(String(r.period || '')),
-      meat: r.meat_zh || 'Unknown',
+      meat: String(r.meat_zh || 'Unknown'),
       value: num(r.value),
-      unit: r.unit || '未知单位'
+      unit: String(r.unit || '未知单位')
     })
   }
   return sortByDate(out)
@@ -661,20 +703,20 @@ export function extractEuroMeatProd(
 
 /** 36. EU 牛奶多指标（euro_milk 按 dairyprod_zh × year）*/
 export function extractEuroMilk(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').EuroMilkItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): EuroMilkItem[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_milk')
-  const out: import('@/types/cattle-global').EuroMilkItem[] = []
+  const t = tblR(tables, 'euro_milk')
+  const out: EuroMilkItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     if (!yr) continue
     out.push({
       date: normDate(String(yr)),
-      product: r.dairyprod_zh || 'Unknown',
+      product: String(r.dairyprod_zh || 'Unknown'),
       value: num(r.value),
-      unit: r.unit || '未知单位'
+      unit: String(r.unit || '未知单位')
     })
   }
   return sortByDate(out)
@@ -682,21 +724,21 @@ export function extractEuroMilk(
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CP6 T09.1: 6 国 tab 全量补全 —— DB 有但前端没做可视化
-// 严格原则：每张图严格用本国本地表（tbl(tables, 'xx')），无则返回 []，
+// 严格原则：每张图严格用本国本地表（tblR(tables, 'xx')），无则返回 []，
 //          绝不混用跨源兜底；切片≤20 控制 series 数量
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** 37. URU 屠宰按屠宰场 top 15（inac_faena_establecimiento 累计头数）*/
 export function extractSlaughterByEstablishment(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').SlaughterByEstablishmentItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): SlaughterByEstablishmentItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_faena_establecimiento')
+  const t = tblR(tables, 'inac_faena_establecimiento')
   // 1) 累计求 Top 15 屠宰场
   const totals: Record<string, number> = {}
   for (const r of t) {
-    const name = r.establecimiento || 'Unknown'
+    const name = String(r.establecimiento || 'Unknown')
     totals[name] = (totals[name] || 0) + num(r.total)
   }
   const top15 = new Set(
@@ -708,7 +750,7 @@ export function extractSlaughterByEstablishment(
   // 2) 按 (year, month) × 屠宰场 Top 15 堆叠时间序列
   const byDate: Record<string, Record<string, number>> = {}
   for (const r of t) {
-    const name = r.establecimiento || 'Unknown'
+    const name = String(r.establecimiento || 'Unknown')
     if (!top15.has(name)) continue
     const yr = num(r.year)
     const mo = num(r.month)
@@ -722,21 +764,21 @@ export function extractSlaughterByEstablishment(
 
 /** 38. URU 屠宰按屠宰场月度堆叠（inac_faena_establecimiento_mes）*/
 export function extractSlaughterByEstablecimientoMes(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').SlaughterByEstablecimientoMesItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): SlaughterByEstablecimientoMesItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_faena_establecimiento_mes').filter(
+  const t = tblR(tables, 'inac_faena_establecimiento_mes').filter(
     (r) => num(r.year) >= 2018 // 仅取近 7 年，避免数据过密
   )
-  const out: import('@/types/cattle-global').SlaughterByEstablecimientoMesItem[] = []
+  const out: SlaughterByEstablecimientoMesItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
     out.push({
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      establishment: r.establecimiento || 'Unknown',
+      establishment: String(r.establecimiento || 'Unknown'),
       cabezas: num(r.cabezas)
     })
   }
@@ -745,19 +787,19 @@ export function extractSlaughterByEstablecimientoMes(
 
 /** 39. URU 屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
 export function extractPesoEspecie(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').PesoEspecieItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): PesoEspecieItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_faena_peso_especie')
-  const out: import('@/types/cattle-global').PesoEspecieItem[] = []
+  const t = tblR(tables, 'inac_faena_peso_especie')
+  const out: PesoEspecieItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     const mo = num(r.month)
     if (!yr || !mo) continue
     out.push({
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      species: r.especie || 'Unknown',
+      species: String(r.especie || 'Unknown'),
       kgPie: num(r.kg_pie),
       kg4ta: num(r.kg_4ta),
       yield: num(r.rendimiento)
@@ -768,11 +810,11 @@ export function extractPesoEspecie(
 
 /** 40. URU 屠宰序列月度×屠宰场 top 10（inac_monthly_slaughter_serie_faena）*/
 export function extractSlaughterSerieFaena(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').SlaughterSerieFaenaItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): SlaughterSerieFaenaItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_monthly_slaughter_serie_faena')
+  const t = tblR(tables, 'inac_monthly_slaughter_serie_faena')
   // 字段是字符串（来自 Excel），需解析
   const byEst: Record<string, number> = {}
   const byEstDate: Record<string, Record<string, number>> = {}
@@ -792,7 +834,7 @@ export function extractSlaughterSerieFaena(
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
     .map(([e]) => e)
-  const out: import('@/types/cattle-global').SlaughterSerieFaenaItem[] = []
+  const out: SlaughterSerieFaenaItem[] = []
   for (const dk of Object.keys(byEstDate).sort()) {
     for (const est of top10) {
       const v = byEstDate[dk][est]
@@ -804,12 +846,12 @@ export function extractSlaughterSerieFaena(
 
 /** 41. URU 月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
 export function extractMonthlyWeightsBovinos(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').MonthlyWeightsBovinosItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): MonthlyWeightsBovinosItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_monthly_weights_bovinos')
-  const out: import('@/types/cattle-global').MonthlyWeightsBovinosItem[] = []
+  const t = tblR(tables, 'inac_monthly_weights_bovinos')
+  const out: MonthlyWeightsBovinosItem[] = []
   for (const r of t) {
     const yr = String(r.year || '').replace('.0', '')
     const mo = String(r.month || '').replace('.0', '')
@@ -828,12 +870,12 @@ export function extractMonthlyWeightsBovinos(
 
 /** 42. URU 周度屠宰（inac_weekly_slaughter_bovinos — 2005-至今 1100+ 周）*/
 export function extractWeeklySlaughterBovinos(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').WeeklySlaughterBovinoItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): WeeklySlaughterBovinoItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_weekly_slaughter_bovinos')
-  const out: import('@/types/cattle-global').WeeklySlaughterBovinoItem[] = []
+  const t = tblR(tables, 'inac_weekly_slaughter_bovinos')
+  const out: WeeklySlaughterBovinoItem[] = []
   for (const r of t) {
     const sd = String(r.start_date || '').slice(0, 10)
     if (!sd.match(/^\d{4}-\d{2}-\d{2}$/)) continue
@@ -864,11 +906,11 @@ export function extractWeeklySlaughterBovinos(
  *       两者产出的 yield4th/yield3rd 数值不同，不可互换。修改本函数时需同步检查 core 侧是否受影响。
  */
 export function extractWeeklyDressingGrafico(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').WeeklyDressingGraficoItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): WeeklyDressingGraficoItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tbl(tables, 'inac_weekly_dressing_dcp3_bdd').filter(
+  const t = tblR(tables, 'inac_weekly_dressing_dcp3_bdd').filter(
     (r) =>
       r.category && (r.category === 'Novillos' || r.category === 'Vacas') && num(r.head_count) > 0
   )
@@ -885,7 +927,7 @@ export function extractWeeklyDressingGrafico(
     byMonth[k].y4 += num(r.yield_4th) * h
     byMonth[k].y3 += num(r.yield_3rd) * h
   }
-  const out: import('@/types/cattle-global').WeeklyDressingGraficoItem[] = []
+  const out: WeeklyDressingGraficoItem[] = []
   for (const [date, v] of Object.entries(byMonth)) {
     if (v.h > 0) {
       out.push({
@@ -900,24 +942,24 @@ export function extractWeeklyDressingGrafico(
 
 /** 44. URU 年度屠宰按部门（3 表合一 1991-至今）*/
 export function extractAnnualSlaughterByDept(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').AnnualSlaughterByDeptItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): AnnualSlaughterByDeptItem[] {
   if (countryId !== 'uruguay') return []
-  const out: import('@/types/cattle-global').AnnualSlaughterByDeptItem[] = []
+  const out: AnnualSlaughterByDeptItem[] = []
   for (const tname of [
     'inac_annual_slaughter_faenaxdpto_1991_al_2000',
     'inac_annual_slaughter_faenaxdpto_2001',
     'inac_annual_slaughter_faenaxdpto_2002_en_adelante'
   ]) {
-    const t = tbl(tables, tname)
+    const t = tblR(tables, tname)
     for (const r of t) {
       const yr = String(r.year || '').replace('.0', '')
       if (!yr.match(/^\d{4}$/)) continue
       out.push({
         date: normDate(`${yr}-01-01`),
-        department: r.department || 'Unknown',
-        category: r.category || 'Unknown',
+        department: String(r.department || 'Unknown'),
+        category: String(r.category || 'Unknown'),
         head: num(r.head_count)
       })
     }
@@ -932,9 +974,9 @@ export function extractAnnualSlaughterByDept(
  * 覆盖 1991-至今完整年份范围，按年份×省份聚合为 ProductionStackItem 格式。
  */
 export function extractSlaughterByDeptPivot(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').ProductionStackItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): ProductionStackItem[] {
   if (countryId !== 'uruguay') return []
   const byYear = new Map<string, Record<string, number>>()
   for (const tname of [
@@ -942,7 +984,7 @@ export function extractSlaughterByDeptPivot(
     'inac_annual_slaughter_faenaxdpto_2001',
     'inac_annual_slaughter_faenaxdpto_2002_en_adelante'
   ]) {
-    const t = tbl(tables, tname)
+    const t = tblR(tables, tname)
     for (const r of t) {
       const yr = String(r.year || '').replace('.0', '')
       if (!yr.match(/^\d{4}$/)) continue
@@ -952,7 +994,7 @@ export function extractSlaughterByDeptPivot(
       byYear.get(yr)![dept] = (byYear.get(yr)![dept] || 0) + num(r.head_count)
     }
   }
-  const out: import('@/types/cattle-global').ProductionStackItem[] = []
+  const out: ProductionStackItem[] = []
   for (const [yr, depts] of byYear) {
     out.push({ date: normDate(`${yr}-01-01`), categories: depts })
   }
@@ -961,20 +1003,20 @@ export function extractSlaughterByDeptPivot(
 
 /** 45. USA 奶业多指标（usda_dairy_milk_prod — 5 data_item）*/
 export function extractDairyMilkProd(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').DairyMilkProdItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): DairyMilkProdItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_dairy_milk_prod')
-  const out: import('@/types/cattle-global').DairyMilkProdItem[] = []
+  const t = tblR(tables, 'usda_dairy_milk_prod')
+  const out: DairyMilkProdItem[] = []
   for (const r of t) {
     const yr = String(r.year || '').replace(/[^0-9]/g, '')
     if (!yr.match(/^\d{4}$/)) continue
     out.push({
       date: normDate(`${yr}-01-01`),
-      dataItem: r.data_item || 'Unknown',
+      dataItem: String(r.data_item || 'Unknown'),
       value: num(r.value),
-      unit: r.unit || r.units || '未知单位'
+      unit: String(r.unit || r.units || '未知单位')
     })
   }
   return sortByDate(out)
@@ -982,21 +1024,21 @@ export function extractDairyMilkProd(
 
 /** 46. USA 奶业状况（usda_dairy_situation — 23 data_item × 10 category）*/
 export function extractDairySituation(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').DairySituationItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): DairySituationItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_dairy_situation')
-  const out: import('@/types/cattle-global').DairySituationItem[] = []
+  const t = tblR(tables, 'usda_dairy_situation')
+  const out: DairySituationItem[] = []
   for (const r of t) {
     const yr = String(r.year || '').replace(/[^0-9]/g, '')
     if (!yr.match(/^\d{4}$/)) continue
     out.push({
       date: normDate(`${yr}-01-01`),
-      category: r.category || 'Unknown',
-      dataItem: r.data_item || 'Unknown',
+      category: String(r.category || 'Unknown'),
+      dataItem: String(r.data_item || 'Unknown'),
       value: num(r.value),
-      unit: r.unit || '未知单位'
+      unit: String(r.unit || '未知单位')
     })
   }
   return sortByDate(out)
@@ -1004,20 +1046,20 @@ export function extractDairySituation(
 
 /** 47. USA 育肥牛供给（usda_feeder_supply — 年度 × 16 attribute）*/
 export function extractFeederSupply(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').FeederSupplyItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): FeederSupplyItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'usda_feeder_supply')
-  const out: import('@/types/cattle-global').FeederSupplyItem[] = []
+  const t = tblR(tables, 'usda_feeder_supply')
+  const out: FeederSupplyItem[] = []
   for (const r of t) {
     const yr = String(r.year_id || '').replace(/[^0-9]/g, '')
     if (!yr.match(/^\d{4}$/)) continue
     out.push({
       date: normDate(`${yr}-01-01`),
-      attribute: r.attribute_desc || 'Unknown',
+      attribute: String(r.attribute_desc || 'Unknown'),
       value: num(r.amount),
-      unit: r.unit_desc || '未知单位'
+      unit: String(r.unit_desc || '未知单位')
     })
   }
   return sortByDate(out)
@@ -1030,19 +1072,19 @@ export function extractFeederSupply(
 
 /** 48. USA 牛屠宰按年（usda_livestock_slaughter —— 综合多表后选 1 张）*/
 export function extractUsaSlaughterByYear(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): ProductionStackItem[] {
   if (countryId !== 'usa') return []
   // 用 usda_livestock_slaughter（434 行，覆盖所有畜种但 Cattle 主体）
   // 排除猪羊（用户要求"不要猪羊"）
-  const t = tbl(tables, 'usda_livestock_slaughter').filter((r) => r.commodity_desc === 'Cattle')
+  const t = tblR(tables, 'usda_livestock_slaughter').filter((r) => r.commodity_desc === 'Cattle')
   const byYear = new Map<string, Record<string, number>>()
   for (const r of t) {
     const key = String(r.year_id || '')
     if (!key) continue
     if (!byYear.has(key)) byYear.set(key, {})
-    const cat = r.attribute_desc || 'Other'
+    const cat = String(r.attribute_desc || 'Other')
     byYear.get(key)![cat] = (byYear.get(key)![cat] || 0) + num(r.amount)
   }
   return sortByDate(
@@ -1061,29 +1103,29 @@ export function extractUsaSlaughterByYear(
 
 /** 50. AUS 屠宰 vs 肉产（双指标对比）*/
 export function extractAusSlaughterVsMeat(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').AusSlaughterVsMeatSeries {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): AusSlaughterVsMeatSeries {
   if (countryId !== 'australia')
     return {
       slaughter: { name: '屠宰量（头）', data: [] },
       production: { name: '肉产量（吨）', data: [] }
     }
-  const sl = tbl(tables, 'aus_slaughter_v2').filter(
+  const sl = tblR(tables, 'aus_slaughter_v2').filter(
     (r) => r.lstock_slaught === 'Cattle (excl. calves)' && r.state === 'Australia'
   )
-  const mp = tbl(tables, 'aus_meat_prod_v2').filter(
+  const mp = tblR(tables, 'aus_meat_prod_v2').filter(
     (r) => r.lstock_meat === 'Beef' && r.state === 'Australia'
   )
   const slBy: Record<string, number> = {}
   for (const r of sl) {
-    const k = normDate(r.period)
+    const k = normDate(r.period as string)
     if (!k) continue
     slBy[k] = (slBy[k] || 0) + num(r.value) * 1000
   }
   const mpBy: Record<string, number> = {}
   for (const r of mp) {
-    const k = normDate(r.period)
+    const k = normDate(r.period as string)
     if (!k) continue
     mpBy[k] = (mpBy[k] || 0) + num(r.value)
   }
@@ -1107,15 +1149,15 @@ export function extractAusSlaughterVsMeat(
 
 /** 51. NZL 周度屠宰（按类型：牛）*/
 export function extractNzSlaughterByTypeAndArea(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): ProductionStackItem[] {
   if (countryId !== 'new_zealand') return []
   // 列说明：season='2025-2026' + week=1-52 + type=Steer/Heifer/Cow/Bull/Total Beef/Bobby Veal
   // 排除 pig/sheep/deer/horse/goat —— 只保留 cattle
   const cattleTypes = new Set(['Steer', 'Heifer', 'Cow', 'Bull', 'Total Beef', 'Bobby Veal'])
-  const t = tbl(tables, 'nz_weekly_slaughter').filter(
-    (r) => cattleTypes.has(r.type) && r.area === 'National' && r.category === 'Main'
+  const t = tblR(tables, 'nz_weekly_slaughter').filter(
+    (r) => cattleTypes.has(r.type as string) && r.area === 'National' && r.category === 'Main'
   )
   // 按 (season-Wxx) × type 聚合
   const byWeek = new Map<string, Record<string, number>>()
@@ -1125,11 +1167,11 @@ export function extractNzSlaughterByTypeAndArea(
     if (!season || !week) continue
     // NZ 屠宰季从 10 月开始：season='2024-2025' 起始年=2024, W01≈10月第1周
     const startYear = parseInt(season.split('-')[0]) || 2000
-    const weekNum = parseInt(r.week) || 1
+    const weekNum = parseInt(String(r.week)) || 1
     const d = new Date(startYear, 9, 1 + (weekNum - 1) * 7) // month=9 = 10月
     const k = d.toISOString().slice(0, 10)
     if (!byWeek.has(k)) byWeek.set(k, {})
-    const type = r.type || 'Other'
+    const type = String(r.type || 'Other')
     byWeek.get(k)![type] = (byWeek.get(k)![type] || 0) + num(r.thisperiod)
   }
   return sortByDate(
@@ -1163,17 +1205,19 @@ import { resolveFaoItemName } from './fao-item-dict'
 
 /** 提取 FAO 饲料原料生产者价格 (USD/tonne) */
 export function extractForagePriceUsd(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
-  const faoRaw = tbl(tables, 'cattle_fao__fao_prices')
+  const faoRaw = tblR(tables, 'cattle_fao__fao_prices')
   if (!faoRaw.length) return []
   const area = COUNTRY_AREA_MAP[countryId]
   if (!area) return []
 
   const rows = faoRaw.filter(
     (r) =>
-      r.area === area && FORAGE_ITEMS.includes(r.item) && r.element === 'Producer Price (USD/tonne)'
+      r.area === area &&
+      FORAGE_ITEMS.includes(r.item as (typeof FORAGE_ITEMS)[number]) &&
+      r.element === 'Producer Price (USD/tonne)'
   )
 
   const itemMap = new Map<string, { date: string; value: number }[]>()
@@ -1182,8 +1226,8 @@ export function extractForagePriceUsd(
     if (v <= 0) continue
     const year = String(r.year || '')
     if (!year) continue
-    if (!itemMap.has(r.item)) itemMap.set(r.item, [])
-    itemMap.get(r.item)!.push({ date: normDate(year), value: v })
+    if (!itemMap.has(r.item as string)) itemMap.set(r.item as string, [])
+    itemMap.get(r.item as string)!.push({ date: normDate(year), value: v })
   }
 
   const series: PriceSeries[] = []
@@ -1203,10 +1247,10 @@ export function extractForagePriceUsd(
 
 /** 提取 FAO 饲料原料价格指数 (PPI) */
 export function extractForagePricePpi(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
-  const faoRaw = tbl(tables, 'cattle_fao__fao_prices')
+  const faoRaw = tblR(tables, 'cattle_fao__fao_prices')
   if (!faoRaw.length) return []
   const area = COUNTRY_AREA_MAP[countryId]
   if (!area) return []
@@ -1214,7 +1258,7 @@ export function extractForagePricePpi(
   const rows = faoRaw.filter(
     (r) =>
       r.area === area &&
-      FORAGE_ITEMS.includes(r.item) &&
+      FORAGE_ITEMS.includes(r.item as (typeof FORAGE_ITEMS)[number]) &&
       r.element === 'Producer Price Index (2014-2016 = 100)'
   )
 
@@ -1224,8 +1268,8 @@ export function extractForagePricePpi(
     if (v <= 0) continue
     const year = String(r.year || '')
     if (!year) continue
-    if (!itemMap.has(r.item)) itemMap.set(r.item, [])
-    itemMap.get(r.item)!.push({ date: normDate(year), value: v })
+    if (!itemMap.has(r.item as string)) itemMap.set(r.item as string, [])
+    itemMap.get(r.item as string)!.push({ date: normDate(year), value: v })
   }
 
   const series: PriceSeries[] = []
@@ -1248,11 +1292,11 @@ export function extractForagePricePpi(
  * 仅 USA Dashboard 调用此函数。
  */
 export function extractUsaPdsi(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): { date: string; state: string; value: number }[] {
   if (countryId !== 'usa') return []
-  const raw = tbl(tables, 'cattle_climate__us_pdsi_state')
+  const raw = tblR(tables, 'cattle_climate__us_pdsi_state')
   if (!raw.length) return []
   const out: { date: string; state: string; value: number }[] = []
   for (const r of raw) {
@@ -1265,7 +1309,7 @@ export function extractUsaPdsi(
     // （normDate 会补 -01 → yyyy-mm-dd，导致 interval 按日度算得太大、x 轴间隔过宽）
     out.push({
       date: `${yr}-${String(mo).padStart(2, '0')}`,
-      state: r.state_code || 'Unknown',
+      state: String(r.state_code || 'Unknown'),
       value: v
     })
   }
@@ -1286,7 +1330,7 @@ import type { AmsLmrCattlePriceRow, AmsLmrBoxedBeefRow } from '@/api/market/catt
  */
 export function extractAmsLmrCattlePrices(
   data: AmsLmrCattlePriceRow[] | null | undefined,
-  countryId: import('@/types/cattle-global').CountryId
+  countryId: CountryId
 ): AmsLmrCattlePricePoint[] {
   if (countryId !== 'usa' || !data || !data.length) return []
   return data.map((row) => ({
@@ -1309,7 +1353,7 @@ export function extractAmsLmrCattlePrices(
  */
 export function extractAmsLmrBoxedBeef(
   data: AmsLmrBoxedBeefRow[] | null | undefined,
-  countryId: import('@/types/cattle-global').CountryId
+  countryId: CountryId
 ): AmsLmrBoxedBeefPoint[] {
   if (countryId !== 'usa' || !data || !data.length) return []
   return data.map((row) => ({
@@ -1334,11 +1378,11 @@ export function extractAmsLmrBoxedBeef(
  */
 export function extractComextTrade(
   countryId: string,
-  allTables: Record<string, any[]>
-): import('@/types/cattle-global/country').ComextTradeItem[] {
+  allTables: Record<string, unknown[]>
+): ComextTradeItem[] {
   if (countryId !== 'europe') return []
 
-  const table = allTables['comext_beef_trade']
+  const table = allTables['comext_beef_trade'] as RawRow[]
   if (!table?.length) return []
 
   const hs6NameMap: Record<string, string> = {
@@ -1363,12 +1407,12 @@ export function extractComextTrade(
   }
 
   return table
-    .filter((r: any) => r.value !== null)
-    .map((r: any) => ({
-      product: r.product,
-      productName: hs6NameMap[r.product] || r.product,
+    .filter((r) => r.value !== null)
+    .map((r) => ({
+      product: String(r.product),
+      productName: hs6NameMap[String(r.product)] || String(r.product),
       flow: String(r.flow) === '1' ? 'import' : 'export',
-      time: r.time,
+      time: String(r.time),
       value: Number(r.value),
       unit: r.unit === 'VALUE_IN_EUROS' ? 'EUR' : 'KG'
     }))
@@ -1382,12 +1426,12 @@ export function extractComextTrade(
  * 仅 USA 有值，其他国家返回 []。
  */
 export function extractNassCattleOnFeed(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global/country').NassCattleOnFeedItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): NassCattleOnFeedItem[] {
   if (countryId !== 'usa') return []
-  const t = tbl(tables, 'nass_cattle_on_feed')
-  const out: import('@/types/cattle-global/country').NassCattleOnFeedItem[] = []
+  const t = tblR(tables, 'nass_cattle_on_feed')
+  const out: NassCattleOnFeedItem[] = []
   for (const r of t) {
     const val = num(r.value)
     if (val === 0) continue // 跳过 NULL / 抑制码
@@ -1408,21 +1452,21 @@ export function extractNassCattleOnFeed(
  */
 export function extractEuroSlaughterByAge(
   countryId: string,
-  allTables: Record<string, any[]>
-): import('@/types/cattle-global/country').SlaughterByAgeItem[] {
+  allTables: Record<string, unknown[]>
+): SlaughterByAgeItem[] {
   if (countryId !== 'europe') return []
 
-  const table = allTables['euro_slaughter']
+  const table = allTables['euro_slaughter'] as RawRow[]
   if (!table?.length) return []
 
   return table
     .filter(
-      (r: any) =>
+      (r) =>
         r.geo_es === 'EU27_2020' && r.value !== null && r.animals_zh && r.animals_zh !== '活牛总计'
     )
-    .map((r: any) => ({
+    .map((r) => ({
       date: String(r.year),
-      category: r.animals_zh,
+      category: String(r.animals_zh),
       head: Number(r.value)
     }))
 }
@@ -1432,22 +1476,22 @@ export function extractEuroSlaughterByAge(
  */
 export function extractEuroPriceIndex(
   countryId: string,
-  allTables: Record<string, any[]>
-): import('@/types/cattle-global/country').PriceIndexItem[] {
+  allTables: Record<string, unknown[]>
+): PriceIndexItem[] {
   if (countryId !== 'europe') return []
 
-  const table = allTables['euro_price_idx']
+  const table = allTables['euro_price_idx'] as RawRow[]
   if (!table?.length) return []
 
   return table
-    .filter((r: any) => r.geo_es === 'EU27_2020' && r.value !== null)
-    .map((r: any) => ({
-      year: r.year,
-      month: r.month,
-      period: r.period || `${r.year}-${String(r.month).padStart(2, '0')}`,
-      item: r.price_item_es,
+    .filter((r) => r.geo_es === 'EU27_2020' && r.value !== null)
+    .map((r) => ({
+      year: Number(r.year),
+      month: Number(r.month),
+      period: String(r.period || `${r.year}-${String(r.month).padStart(2, '0')}`),
+      item: String(r.price_item_es),
       value: Number(r.value),
-      unit: r.unit || 'Index'
+      unit: String(r.unit || 'Index')
     }))
 }
 
@@ -1499,20 +1543,20 @@ const MILKITEM_ZH: Record<string, string> = {
  * 返回 EuroMilkItem[]，按 milkitem 分组为多线图。
  */
 export function extractEuroFatprot(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').EuroMilkItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): EuroMilkItem[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_fatprot').filter(
+  const t = tblR(tables, 'euro_fatprot').filter(
     (r) => r.geo_es === 'EU27_2020' && r.value !== null && r.value !== undefined
   )
-  const out: import('@/types/cattle-global').EuroMilkItem[] = []
+  const out: EuroMilkItem[] = []
   for (const r of t) {
     const yr = num(r.year)
     if (!yr) continue
     out.push({
       date: normDate(String(yr)),
-      product: MILKITEM_ZH[r.milkitem_es] || r.milkitem_es || '未知',
+      product: MILKITEM_ZH[String(r.milkitem_es)] || String(r.milkitem_es) || '未知',
       value: num(r.value),
       unit: '%'
     })
@@ -1525,11 +1569,11 @@ export function extractEuroFatprot(
  * 每个 2 字母国家代码为一条 PriceSeries，值为年度收购价格（EUR/吨）。
  */
 export function extractEuroMilkPrice(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_milk_price')
+  const t = tblR(tables, 'euro_milk_price')
   // 仅保留 2 字母国家代码（排除 NUTS 子区域如 AL01, AT11 等）
   const countryRows = t.filter((r) => {
     const geo = String(r.geo_es || '')
@@ -1539,7 +1583,7 @@ export function extractEuroMilkPrice(
   // 按国家分组
   const byCountry = new Map<string, { date: string; value: number }[]>()
   for (const r of countryRows) {
-    const geo = r.geo_es
+    const geo = r.geo_es as string
     if (!byCountry.has(geo)) byCountry.set(geo, [])
     byCountry.get(geo)!.push({
       date: normDate(String(r.period || r.year || '')),
@@ -1566,11 +1610,11 @@ export function extractEuroMilkPrice(
  * 每个 2 字母国家代码为一条 PriceSeries，值为年度价格指数。
  */
 export function extractEuroCropPrice(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
 ): PriceSeries[] {
   if (countryId !== 'europe') return []
-  const t = tbl(tables, 'euro_crop_price')
+  const t = tblR(tables, 'euro_crop_price')
   // 仅保留有中文名的 2 字母国家代码
   const countryRows = t.filter((r) => {
     const geo = String(r.geo_es || '')
@@ -1580,7 +1624,7 @@ export function extractEuroCropPrice(
   // 按国家分组
   const byCountry = new Map<string, { date: string; value: number }[]>()
   for (const r of countryRows) {
-    const geo = r.geo_es
+    const geo = r.geo_es as string
     if (!byCountry.has(geo)) byCountry.set(geo, [])
     byCountry.get(geo)!.push({
       date: normDate(String(r.period || r.year || '')),
@@ -1613,12 +1657,12 @@ export function extractEuroCropPrice(
  * 仅加拿大有值，其他国家返回 []。
  */
 export function extractCanSlaughterByCategory(
-  countryId: import('@/types/cattle-global').CountryId,
-  tables: Record<string, any[]>
-): import('@/types/cattle-global').CategoryBreakdownItem[] {
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): CategoryBreakdownItem[] {
   if (countryId !== 'canada') return []
-  const items: import('@/types/cattle-global').CategoryBreakdownItem[] = []
-  const table = tables['canada_federal_slaughter_monthly']
+  const items: CategoryBreakdownItem[] = []
+  const table = tables['canada_federal_slaughter_monthly'] as RawRow[]
   if (!table || !table.length) return items
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -1631,11 +1675,11 @@ export function extractCanSlaughterByCategory(
 
   for (const row of table) {
     if (row.commodity_en !== 'Cattle') continue // 仅成年牛
-    const date = row.month + '-01'
+    const date = String(row.month) + '-01'
     items.push({
       date: normDate(date),
-      category: CATEGORY_LABELS[row.category_en] || row.category_en,
-      head: row.head_count || 0
+      category: CATEGORY_LABELS[String(row.category_en)] || String(row.category_en),
+      head: num(row.head_count)
     })
   }
   return items

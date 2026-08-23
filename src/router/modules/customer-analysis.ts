@@ -16,7 +16,9 @@ export const customerAnalysisRoutes: AppRouteRecord = {
     icon: 'ri:user-search-line',
     isHide: true,
     order: 3,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'customeranalysis'
   },
   children: [
     {
@@ -31,7 +33,8 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'customer-analysis:basic-info',
-        authActions: ['import', 'operation']
+        authActions: ['import', 'operation'],
+        order: 3.1
       }
     },
     {
@@ -46,7 +49,8 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'customer-analysis:business-analysis',
-        authActions: ['import', 'operation']
+        authActions: ['import', 'operation'],
+        order: 3.11
       }
     },
     {
@@ -61,7 +65,8 @@ export const customerAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'customer-analysis:risk-management',
-        authActions: ['import', 'operation']
+        authActions: ['import', 'operation'],
+        order: 0
       }
     }
   ]

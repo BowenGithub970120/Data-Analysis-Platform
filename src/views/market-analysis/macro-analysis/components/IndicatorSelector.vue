@@ -100,6 +100,7 @@
 
   const dialogVisible = ref(false)
   const activeKey = ref<keyof IndicatorConfig | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const tempCfg = reactive<Partial<Record<keyof IndicatorConfig, any>>>({})
 
   interface ParamField {
@@ -152,6 +153,7 @@
 
   function openParams(k: keyof IndicatorConfig) {
     activeKey.value = k
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     tempCfg[k] = { ...(cfg[k] as object) } as any
     dialogVisible.value = true
   }
@@ -162,13 +164,17 @@
 
   function getParamValue(key: string): number | undefined {
     if (!activeKey.value) return undefined
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const bucket: Record<string, any> | undefined = tempCfg[activeKey.value]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
     return bucket ? (bucket as any)[key] : undefined
   }
   function setParamValue(key: string, value: number | undefined) {
     if (!activeKey.value) return
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const bucket: Record<string, any> = tempCfg[activeKey.value] ?? {}
     bucket[key] = value
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     tempCfg[activeKey.value] = bucket as any
   }
 

@@ -19,7 +19,7 @@ import type { LibraryStrategy } from '@/api/quant/backtrader'
 
 // ── 常量映射 ──────────────────────────────────────────────────────────────────
 
-const assetTypeScopeMap: Record<StrategyAssetType, StrategyAssetScope> = {
+const _assetTypeScopeMap: Record<StrategyAssetType, StrategyAssetScope> = {
   股票: 'stock',
   期货: 'futures',
   期权: 'general'

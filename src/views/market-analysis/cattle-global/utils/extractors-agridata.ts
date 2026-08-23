@@ -226,6 +226,7 @@ export function extractAgridataCerealsByProduct(
  * @param tables - fetchCountryTables 返回的 tables 字典
  * @returns PriceSeries 数组
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function extractAgridataLivePricesFromTables(tables: Record<string, any[]>): PriceSeries[] {
   const rows = (tables['agridata_beef_prices'] ?? []) as AgridataBeefPrice[]
   return extractAgridataLivePrices(rows)
@@ -239,6 +240,7 @@ export function extractAgridataLivePricesFromTables(tables: Record<string, any[]
  * @returns PriceSeries 数组
  */
 export function extractAgridataCerealsFromTables(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   tables: Record<string, any[]>,
   productName?: string
 ): PriceSeries[] {
@@ -276,6 +278,7 @@ export function extractAgridataCarcassPrices(data: AgridataBeefPrice[]): PriceSe
  * @returns PriceSeries 数组
  */
 export function extractAgridataCarcassPricesFromTables(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   tables: Record<string, any[]>
 ): PriceSeries[] {
   const rows = (tables['agridata_beef_prices'] ?? []) as AgridataBeefPrice[]
@@ -400,6 +403,7 @@ function groupDairyByProduct<
  * @param tables - fetchCountryTables 返回的 tables 字典
  * @returns DairyProductGroup 数组（每组含一个产品的各成员国 PriceSeries）
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function extractAgridataDairyFromTables(tables: Record<string, any[]>): DairyProductGroup[] {
   const rows = (tables['agridata_dairy_prices'] ?? []) as AgridataDairyPrice[]
   if (!rows || rows.length === 0) return []
@@ -427,6 +431,7 @@ export function extractAgridataDairyFromTables(tables: Record<string, any[]>): D
  * @returns DairyProductGroup 数组
  */
 export function extractAgridataRawMilkFromTables(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   tables: Record<string, any[]>
 ): DairyProductGroup[] {
   const rows = (tables['agridata_raw_milk_prices'] ?? []) as AgridataRawMilkPrice[]

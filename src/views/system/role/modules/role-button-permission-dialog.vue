@@ -77,7 +77,7 @@
           </ElTableColumn>
           <ElTableColumn label="说明" min-width="160">
             <template #default="{ row }">
-              <span>{{ formatPermDesc((row as any)) }}</span>
+              <span>{{ formatPermDesc(row as any) }}</span>
             </template>
           </ElTableColumn>
         </ElTable>
@@ -117,7 +117,6 @@
     ElTree,
     ElButton,
     ElInput,
-    ElTag,
     ElSelect,
     ElOption,
     ElTable,
@@ -129,10 +128,7 @@
     getRoleButtonPermissions,
     saveRoleButtonPermissions
   } from '@/api/system/system-manage-menus'
-  import {
-    fetchAllPermissions,
-    fetchPermissionsByMenu
-  } from '@/api/system/system-manage-permissions'
+  import { fetchAllPermissions } from '@/api/system/system-manage-permissions'
   import { formatMenuTitle } from '@/utils/router'
 
   interface MenuNode {
@@ -181,6 +177,7 @@
   const saving = ref<boolean>(false)
 
   const menuTreeRef = ref<InstanceType<typeof ElTree>>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const tableRef = ref<any>()
 
   const allActions = computed<string[]>(() => {
@@ -207,6 +204,7 @@
     return list
   })
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function filterMenuNode(value: string, data: any): boolean {
     if (!value) return true
     return data.title.toLowerCase().includes(value.toLowerCase())
@@ -222,6 +220,7 @@
         fetchGetEnableMenuList(),
         fetchAllPermissions()
       ])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       const rawList = (treeRes.data || []) as any[]
       menuTree.value = buildTree(rawList)
       allPerms.value = (permsRes.data || []) as PermItem[]
@@ -288,6 +287,7 @@
     return row.code
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function buildTree(list: any[]): MenuNode[] {
     const map = new Map<string, MenuNode>()
     list.forEach((m) => {

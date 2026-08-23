@@ -48,7 +48,9 @@ function makeSubItem(
 }
 
 // ── 辅助：提取 series 数据 ──────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function findSeries(option: any, name: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   return option.series?.find((s: any) => s.name === name)
 }
 
@@ -349,6 +351,7 @@ describe('useMacroChartOptions', () => {
 
       const { chartOption } = useMacroChartOptions(ref(points), ref<SubItemForecastPoint[]>([]))
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const legendData = (chartOption.value as any).legend?.data as string[]
       expect(legendData).toContain('食品CPI')
       expect(legendData).toContain('食品CPI预测')
@@ -364,6 +367,7 @@ describe('useMacroChartOptions', () => {
 
       const { chartOption } = useMacroChartOptions(ref(points), ref<SubItemForecastPoint[]>([]))
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const selected = (chartOption.value as any).legend?.selected as Record<string, boolean>
       const subItems = ['食用油', '畜肉', '蛋类', '鲜菜', '鲜果', '水产品']
       for (const item of subItems) {
@@ -381,6 +385,7 @@ describe('useMacroChartOptions', () => {
 
       const { chartOption } = useMacroChartOptions(ref(points), ref<SubItemForecastPoint[]>([]))
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const selected = (chartOption.value as any).legend?.selected as Record<string, boolean>
       // 主系列不应该在 selected 中被设为 false
       expect(selected['CPI实际值']).toBeUndefined()
@@ -639,6 +644,7 @@ describe('useMacroChartOptions', () => {
 
       const { chartOption } = useMacroChartOptions(ref(points), ref(subItems))
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const names = (chartOption.value as any).series.map((s: any) => s.name)
 
       // 主系列

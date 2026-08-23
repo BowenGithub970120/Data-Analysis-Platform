@@ -43,7 +43,7 @@ export function formatDuration(seconds: number): string {
 export function useCrawlerPolling(
   crawlProgress: CrawlProgressState,
   onPollTick?: () => void | Promise<void>,
-  onCrawlEnd?: () => void
+  _onCrawlEnd?: () => void
 ) {
   // Per-spider running timers (seconds elapsed)
   const spiderTimers = ref<Record<string, number>>({})

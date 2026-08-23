@@ -6,11 +6,13 @@
 import * as exchangeApi from '@/api/quant/exchange'
 
 export class QuantExchangeRepository {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async listAccounts(): Promise<any[]> {
     const result = await exchangeApi.listAccounts()
     return Array.isArray(result) ? result : []
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async createAccount(data: any) {
     await exchangeApi.createAccount(data)
   }
@@ -23,6 +25,7 @@ export class QuantExchangeRepository {
     return await exchangeApi.testConnection(id)
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async getPositions(accountId: string): Promise<any[]> {
     const result = await exchangeApi.getPositions(accountId)
     return Array.isArray(result) ? result : []

@@ -200,6 +200,7 @@
       await initShippingData()
       ElMessage.success('海运数据更新成功')
       await refreshCurrentTab()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (error: any) {
       const msg = error?.message || '海运数据更新失败'
       ElMessage.error(msg)
@@ -239,6 +240,7 @@
       } else {
         ElMessage.error(result.errors?.join('; ') || '上传失败')
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (error: any) {
       const msg = error?.message || 'Excel 上传失败'
       ElMessage.error(msg)

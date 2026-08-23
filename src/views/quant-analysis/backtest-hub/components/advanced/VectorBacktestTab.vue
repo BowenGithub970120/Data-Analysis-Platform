@@ -18,10 +18,22 @@
           <el-input-number v-model="initialCapital" :min="1000" :max="10000000" :step="10000" />
         </el-form-item>
         <el-form-item label="佣金费率">
-          <el-input-number v-model="commissionRate" :min="0" :max="0.01" :step="0.0001" :precision="4" />
+          <el-input-number
+            v-model="commissionRate"
+            :min="0"
+            :max="0.01"
+            :step="0.0001"
+            :precision="4"
+          />
         </el-form-item>
         <el-form-item label="滑点费率">
-          <el-input-number v-model="slippageRate" :min="0" :max="0.01" :step="0.0001" :precision="4" />
+          <el-input-number
+            v-model="slippageRate"
+            :min="0"
+            :max="0.01"
+            :step="0.0001"
+            :precision="4"
+          />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="loading" @click="runAnalysis">
@@ -95,7 +107,8 @@
   const result = ref<VectorBTResult | null>(null)
 
   const hasData = computed(
-    () => Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
+    () =>
+      Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
   )
 
   const formatPct = (v: number) => `${(v * 100).toFixed(2)}%`

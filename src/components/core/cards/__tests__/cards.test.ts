@@ -77,7 +77,7 @@ vi.mock('@/hooks', () => ({
     chartColors: ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C'],
     isDark: ref(false)
   }),
-  useChartComponent: (options: Record<string, unknown>) => {
+  useChartComponent: (_options: Record<string, unknown>) => {
     const chartRef = ref<HTMLElement | null>(null)
     return {
       chartRef,
@@ -152,6 +152,7 @@ const allSlots =
   '<slot name="prepend" /><slot name="append" /><slot name="placeholder" />' +
   '<slot name="error" /><slot name="loading" />'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {
   ElProgress: {
     name: 'ElProgress',

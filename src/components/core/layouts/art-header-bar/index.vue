@@ -208,13 +208,14 @@
   } = useHeaderBar()
 
   const menuOpen = toRef(settingStore, 'menuOpen')
-  const systemThemeColor = toRef(settingStore, 'systemThemeColor')
+  const _systemThemeColor = toRef(settingStore, 'systemThemeColor')
   const menuType = toRef(settingStore, 'menuType')
   const isDark = toRef(settingStore, 'isDark')
   const tabStyle = toRef(settingStore, 'tabStyle')
 
   const language = toRef(userStore, 'language')
   const menuList = toRef(menuStore, 'menuList')
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const menuListAny = computed(() => (menuList.value || []) as any)
 
   const showNotice = ref(false)

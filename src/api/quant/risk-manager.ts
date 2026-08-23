@@ -5,7 +5,6 @@
  */
 
 import { createApi } from '@/utils/http/api-base'
-import { API_PREFIX } from '@/config/app.config'
 
 // ── 枚举 ──────────────────────────────────────────────────────────────────────
 
@@ -73,33 +72,33 @@ export const RISK_RULE_TYPE_LABELS: Record<RiskRuleType, string> = {
   max_drawdown: '最大回撤限制',
   single_position_limit: '单标的持仓上限',
   daily_trade_limit: '每日交易次数限制',
-  volatility_circuit_breaker: '异常波动熔断',
+  volatility_circuit_breaker: '异常波动熔断'
 }
 
 export const RISK_RULE_TYPE_ICONS: Record<RiskRuleType, string> = {
   max_drawdown: 'ri-arrow-down-line',
   single_position_limit: 'ri-stack-line',
   daily_trade_limit: 'ri-calendar-check-line',
-  volatility_circuit_breaker: 'ri-flashlight-line',
+  volatility_circuit_breaker: 'ri-flashlight-line'
 }
 
 export const RISK_SEVERITY_LABELS: Record<RiskRuleSeverity, string> = {
   warn: '仅告警',
   block: '阻止交易',
-  liquidate: '强制平仓',
+  liquidate: '强制平仓'
 }
 
 export const RISK_SEVERITY_COLORS: Record<RiskRuleSeverity, string> = {
   warn: 'warning',
   block: 'danger',
-  liquidate: 'danger',
+  liquidate: 'danger'
 }
 
 export const RISK_STATUS_LABELS: Record<RiskRuleStatus, string> = {
   active: '运行中',
   paused: '已暂停',
   triggered: '已触发',
-  disabled: '已禁用',
+  disabled: '已禁用'
 }
 
 // ── API ───────────────────────────────────────────────────────────────────────
@@ -142,5 +141,5 @@ export const riskManagerApi = {
   /** 重置已触发的风控规则 */
   resetRule(ruleId: string) {
     return post<{ message: string; rule: RiskRule }>(`/rules/${encodeURIComponent(ruleId)}/reset`)
-  },
+  }
 }

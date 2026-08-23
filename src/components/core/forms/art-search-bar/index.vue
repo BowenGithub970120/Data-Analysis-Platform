@@ -173,10 +173,13 @@
     /** 表单项占据的列宽，基于24格栅格系统 */
     span?: number
     /** 选项数据，用于 select、checkbox-group、radio-group 等 */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     options?: Record<string, any>
     /** 传递给表单项组件的属性 */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     props?: Record<string, any>
     /** 表单项的插槽配置 */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     slots?: Record<string, (() => any) | undefined>
     /** 表单项的占位符文本 */
     placeholder?: string
@@ -233,6 +236,7 @@
 
   const emit = defineEmits<SearchBarEmits>()
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const modelValue = defineModel<Record<string, any>>({ default: {} })
 
   /**
@@ -245,6 +249,7 @@
   const getProps = (item: SearchFormItem) => {
     if (item.props) return item.props
     const props = { ...item }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     rootProps.forEach((key) => delete (props as Record<string, any>)[key])
     return props
   }
@@ -252,6 +257,7 @@
   // 获取插槽
   const getSlots = (item: SearchFormItem) => {
     if (!item.slots) return {}
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const validSlots: Record<string, () => any> = {}
     Object.entries(item.slots).forEach(([key, slotFn]) => {
       if (slotFn) {
@@ -355,6 +361,7 @@
   defineExpose({
     ref: formInstance,
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     validate: (...args: any[]) => formInstance.value?.validate(...args),
     reset: handleReset
   })

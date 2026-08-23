@@ -6,7 +6,7 @@
  * 与其他 stores (beef-crawler, beef-articles) 保持一致的风格
  */
 import { defineStore } from 'pinia'
-import { ref, reactive, computed, onUnmounted } from 'vue'
+import { reactive, computed, onUnmounted } from 'vue'
 import { businessEventBus } from '@/logic/businessEventManager'
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
@@ -191,9 +191,8 @@ export const useBusinessStore = defineStore(
      * 更新缓存数据（运行时缓存，不持久化到 localStorage）
      */
     const updateCache = (type: keyof CachedData, data: CachedData[keyof CachedData]) => {
-      if (!settings.enableCache)
-        return // eslint-disable-next-line @typescript-eslint/no-explicit-any -- reactive indexed assignment type narrowing
-      ;(cachedData as any)[type] = data
+      if (!settings.enableCache) return
+      ;(cachedData as Record<keyof CachedData, unknown>)[type] = data
       cachedData.lastUpdate = new Date()
     }
 

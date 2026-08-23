@@ -400,15 +400,19 @@
     AM141000: '农业总产出（基准）'
   }
   const hasEuroPriceIndex = computed(() => (props.data.extended?.euroPriceIndex?.length ?? 0) > 0)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const euroPriceIndexOption = computed((): any => {
     const items = props.data.extended?.euroPriceIndex
     if (!items?.length) return null
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const periods = [...new Set(items.map((d: any) => d.period))].sort()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const categories = [...new Set(items.map((d: any) => d.item))]
     const series = categories.map((cat) => ({
       name: EURO_PRICE_ITEM_ZH[cat] || cat,
       data: periods
         .map((p) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const item = items.find((i: any) => i.period === p && i.item === cat)
           return item ? { date: p, value: item.value } : { date: p, value: 0 }
         })
@@ -551,6 +555,7 @@
   const hasCropAcreage = computed(() => (props.data.extended?.canadaCropAcreage?.length ?? 0) > 0)
   const cropAcreageOption = computed(() =>
     buildMultiLineChart(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       (props.data.extended?.canadaCropAcreage ?? []).map((s: any) => ({
         ...s,
         name: CROP_NAME_MAP[s.name] || s.name

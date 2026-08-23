@@ -10,13 +10,7 @@ import {
   generateDbQueryDurationData,
   generateCircuitBreakerData,
   generateSystemResourceData,
-  generateAllMonitorData,
-  type HttpLatencyData,
-  type SlowRequestData,
-  type CacheHitRateData,
-  type DbQueryDurationData,
-  type CircuitBreakerState,
-  type SystemResourceData
+  generateAllMonitorData
 } from '@/api/mock/monitor'
 
 describe('api/mock/monitor', () => {

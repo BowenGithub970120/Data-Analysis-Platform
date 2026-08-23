@@ -10,7 +10,6 @@ import {
   calculateActualExchangeRate,
   calculateBankFee,
   calculateCrossYearOccupancyDays,
-  formatAmount,
   getMinDate,
   validateDateNotAfterSettlement,
   getDaysInYear

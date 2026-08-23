@@ -45,16 +45,19 @@
   import RiskMetricsPanel from '@/components/quant-analysis/RiskMetricsPanel.vue'
   import DrawdownChart from '@/components/quant-analysis/DrawdownChart.vue'
 
-  const props = defineProps({
+  const _props = defineProps({
     drawdownPeriods: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     drawdownChartPoints: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     riskExtensionCards: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },

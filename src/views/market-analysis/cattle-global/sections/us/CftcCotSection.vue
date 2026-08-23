@@ -183,7 +183,10 @@
   }
 
   /** 构建净多持仓 + Spread 折线图 */
-  function buildNetPositionOption(points: CftcCotPoint[], title: string): EChartsCoreOption | null {
+  function buildNetPositionOption(
+    points: CftcCotPoint[],
+    _title: string
+  ): EChartsCoreOption | null {
     if (!points || points.length === 0) return null
 
     const dates = points.map((p) => p.report_date)
@@ -196,7 +199,7 @@
     const spreadData = points.map((p) => p.managed_money_spread ?? null)
 
     // 为 tooltip 附加元数据
-    const enrichedDates = points.map((p, i) => ({
+    const _enrichedDates = points.map((p, i) => ({
       value: p.report_date,
       report_type: p.report_type,
       source_report: p.source_report,
@@ -212,6 +215,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -300,7 +304,7 @@
   }
 
   /** 构建 OI 持仓量面积图 */
-  function buildOIAreaOption(points: CftcCotPoint[], title: string): EChartsCoreOption | null {
+  function buildOIAreaOption(points: CftcCotPoint[], _title: string): EChartsCoreOption | null {
     if (!points || points.length === 0) return null
     const dates = points.map((p) => p.report_date)
     const oiData = points.map((p) => p.open_interest ?? null)
@@ -310,6 +314,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -382,7 +387,10 @@
   }
 
   /** 构建 OI 变化柱状图（红涨绿跌） */
-  function buildOIChangeBarOption(points: CftcCotPoint[], title: string): EChartsCoreOption | null {
+  function buildOIChangeBarOption(
+    points: CftcCotPoint[],
+    _title: string
+  ): EChartsCoreOption | null {
     if (!points || points.length === 0) return null
     const dates = points.map((p) => p.report_date)
     const changeData = points.map((p) => p.change_oi ?? 0)
@@ -392,6 +400,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -428,6 +437,7 @@
           type: 'bar',
           data: changeData,
           itemStyle: {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
             color: (params: any) => {
               const v = changeData[params.dataIndex]
               return v >= 0 ? PALETTE[7] : PALETTE[3]
@@ -460,6 +470,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any[]) => {
           if (!params || params.length === 0) return ''
           const date = formatTooltipDate(String(params[0].axisValue ?? ''), dates)

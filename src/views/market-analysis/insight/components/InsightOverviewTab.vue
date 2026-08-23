@@ -129,15 +129,8 @@
   }>()
 
   const store = useMarketInsightStore()
-  const {
-    formatTon,
-    formatPercent,
-    formatDecimalWithUnit,
-    buildMonthRangeFromList,
-    formatDecimal,
-    formatMonthAxis,
-    normalizeMonthText
-  } = useInsightFormatters()
+  const { formatTon, buildMonthRangeFromList, formatDecimal, formatMonthAxis, normalizeMonthText } =
+    useInsightFormatters()
 
   const computedResults = useInsightComputed({
     buildMonthRangeFromList,

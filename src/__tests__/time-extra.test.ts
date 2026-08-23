@@ -3,7 +3,7 @@
  * 覆盖 time/index.ts barrel 导出 + time/format.ts 补充用例
  * 不与已有的 time-format.test.ts 重复
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 
 // ── 导入被测模块 ────────────────────────────────────────────
 import * as timeIndex from '@/utils/time/index'

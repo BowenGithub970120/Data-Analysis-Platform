@@ -8,7 +8,9 @@ import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, TradePartnerItem } from '@/types/cattle-global'
 import { buildTitle } from './common'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildTreemapHierarchy(data: TradePartnerItem[]): any[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const rootMap = new Map<string, any[]>()
   data.forEach((d) => {
     const key = d.parent || '__root__'

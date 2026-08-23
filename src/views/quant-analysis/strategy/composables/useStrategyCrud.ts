@@ -1,4 +1,4 @@
-import { ref, computed, nextTick, type Ref } from 'vue'
+import { computed, nextTick, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useRouter } from 'vue-router'
 import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
@@ -9,26 +9,21 @@ import {
   type ResearchStrategy,
   type StrategyParameterField,
   type StrategyVersionRecord,
-  normalizeStrategyParamFields,
-  normalizeStrategyParamField
+  normalizeStrategyParamFields
 } from '@/strategies'
 import type { SharedBacktestParams } from '@/types/quant-analysis'
 import {
-  createParamField,
   createParamFieldFromCode,
   toApiAssetClass,
   toResearchStrategy,
   extractStrategyClassName,
   humanizeStrategyName,
-  humanizeParamLabel,
   inferAssetTypeFromCode,
   getCodeParamTuples,
   getCodeParamReferenceKeys,
   getCodeParamKeys
 } from '../utils/strategyTransformers'
 import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
-import { backtraderApi, type LibraryStrategy } from '@/api/quant/backtrader'
-import type { EngineStrategyMeta } from '@/constants/engine-strategies'
 import { safeRandomId } from '@/utils'
 import { isLocalOnlyStrategyId, emptyDraft } from './useDraftSync'
 
@@ -60,17 +55,15 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
     draftTags,
     draftBacktestParams,
     selectedId,
-    engineSelectedId,
     strategyVersionHistory,
     loadEngineLibrary,
     refreshRemoteVersionHistory,
-    syncDraft,
-    updateEditor
+    syncDraft
   } = options
 
   const strategyStore = useQuantStrategyStore()
   const sharedStore = useQuantSharedStore()
-  const settingStore = useSettingStore()
+  const _settingStore = useSettingStore()
   const router = useRouter()
   const researchStrategies = computed(() => strategyStore.researchStrategies)
   const selectedResearchStrategy = computed(() => strategyStore.selectedResearchStrategy)

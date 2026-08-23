@@ -43,7 +43,7 @@ vi.mock('@/repositories/quant-experiment', () => ({
 
 describe('useQuantExperimentStore', () => {
   let store: ReturnType<
-    (typeof import('@/store/modules/quant-experiment'))['useQuantExperimentStore']
+    (typeof import('@/store/modules/quant-experiment'))['useQuantExperimentStore'] // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
   >
 
   const mockExperiment = {

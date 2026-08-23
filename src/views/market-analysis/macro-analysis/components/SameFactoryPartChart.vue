@@ -266,12 +266,10 @@
   const {
     loading,
     isFilterReady,
-    allDataSources,
     availableOrigins,
     availableSupplyTypes,
     availableFeedingModes,
     availableFactoryCodes,
-    dataSources,
     origins,
     supplyTypes,
     feedingModes,

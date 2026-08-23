@@ -7,7 +7,12 @@
         代码预览
         <el-tag class="ml-2" size="small">{{ templateType }}</el-tag>
       </h3>
-      <el-button type="primary" :loading="generating" v-auth="'system:code-generator:generate'" @click="handleGenerate">
+      <el-button
+        v-auth="'system:code-generator:generate'"
+        type="primary"
+        :loading="generating"
+        @click="handleGenerate"
+      >
         <Download class="w-4 h-4 mr-1" />
         生成代码
       </el-button>

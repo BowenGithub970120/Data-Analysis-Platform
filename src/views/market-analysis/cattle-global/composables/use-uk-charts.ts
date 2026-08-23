@@ -27,7 +27,12 @@ export function useUKUpstreamCharts(data: Ref<CountryAggregatedData | null>) {
     if (!d) return null
     const series = wrapAsSeries(d.overview.priceTrend, '加权均价', 'GBP/kg')
     if (!series.length) return null
-    return buildMultiLineChart(series, '', { frequency: '月度', source: 'AHDB', unit: 'GBP/kg', updateFrequency: '每月15号左右' })
+    return buildMultiLineChart(series, '', {
+      frequency: '月度',
+      source: 'AHDB',
+      unit: 'GBP/kg',
+      updateFrequency: '每月15号左右'
+    })
   })
 
   /** 维度对比多线 */
@@ -45,7 +50,12 @@ export function useUKUpstreamCharts(data: Ref<CountryAggregatedData | null>) {
     }
 
     if (!series.length) return null
-    return buildMultiLineChart(series, '', { frequency: '月度', source: 'AHDB', unit: 'GBP/kg', updateFrequency: '每月15号左右' })
+    return buildMultiLineChart(series, '', {
+      frequency: '月度',
+      source: 'AHDB',
+      unit: 'GBP/kg',
+      updateFrequency: '每月15号左右'
+    })
   })
 
   /** 按品种价格多线（数据来自 price.multiLine，由 extractMultiLinePrices case 'uk' 按月分组提取） */
@@ -96,7 +106,12 @@ export function useUKMidstreamCharts(data: Ref<CountryAggregatedData | null>) {
     }
 
     if (!series.length) return null
-    return buildMultiLineChart(series, '', { frequency: '月度', source: 'Defra/AHDB', unit: '头', updateFrequency: '每月15号左右' })
+    return buildMultiLineChart(series, '', {
+      frequency: '月度',
+      source: 'Defra/AHDB',
+      unit: '头',
+      updateFrequency: '每月15号左右'
+    })
   })
 
   /** 产量吨趋势（单线） */

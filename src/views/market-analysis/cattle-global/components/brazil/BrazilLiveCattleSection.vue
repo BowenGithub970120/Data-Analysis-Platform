@@ -235,7 +235,9 @@
     try {
       const result = await getTableData('brazil', 'b3_beef_stocks', 1, 50000)
       const cols = result.columns ?? []
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const idx = (name: string) => cols.findIndex((c: any) => c.name === name)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       beefStocksData.value = (result.rows ?? []).map((row: any[]) => ({
         date: row[idx('date')] ?? '',
         symbol: row[idx('symbol')] ?? '',
@@ -279,6 +281,7 @@
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any[]) => {
           if (!params.length) return ''
           const date = params[0].axisValue
@@ -494,10 +497,12 @@
       // 以 BRL 第一个指标的日期为主轴
       const brlData0 = brlSeries[0]?.data ?? []
       if (!brlData0.length) return null
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const allDates = brlData0.map((p: any) => p.date)
 
       // 构建 series：遍历四个指标，每个指标 BRL+USD 两条线，同名（共享图例项）
       const legendData: string[] = []
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const seriesList: any[] = []
 
       for (let i = 0; i < brlSeries.length; i++) {
@@ -508,6 +513,7 @@
         legendData.push(zhName)
 
         // BRL 线
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const brlMap = new Map(brlItem.data.map((p: any) => [p.date, p.value]))
         const brlData = allDates.map((dt: string) => brlMap.get(dt) ?? null)
         seriesList.push({
@@ -523,6 +529,7 @@
         })
 
         // USD 线（同名，共享图例）
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const usdMap = new Map(usdItem.data.map((p: any) => [p.date, p.value]))
         const usdData = allDates.map((dt: string) => usdMap.get(dt) ?? null)
         seriesList.push({
@@ -689,6 +696,7 @@
       if (!matrixChartRef.value) return
       if (!matrixChartInstance) {
         matrixChartInstance = echarts.init(matrixChartRef.value)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         matrixChartInstance.on('click', (params: any) => {
           if (!params || !Array.isArray(params.data)) return
           const x = params.data[0]
@@ -793,8 +801,10 @@
       const months = data.b3ContinuousByMonth?.filter((m) => m.monthNum > 0) ?? []
       if (months.length > 0) {
         let best = months[0]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         let bestVol = best.volume.reduce((sum: number, p: any) => sum + p.value, 0)
         for (const m of months) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const vol = m.volume.reduce((sum: number, p: any) => sum + p.value, 0)
           if (vol > bestVol) {
             bestVol = vol

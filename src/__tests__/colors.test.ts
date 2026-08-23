@@ -30,12 +30,14 @@ import {
 
 // 引用 ElMessage 的 mock（实际通过 vi.stubGlobal 注入）
 // globalThis 上无类型声明，使用 any 绕过
-const ElMessage = (globalThis as any).ElMessage
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+const _ElMessage = (globalThis as any).ElMessage
 
 describe('utils/ui/colors', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     // stub document.documentElement.style for DOM-bound functions
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     document.documentElement.style.setProperty = vi.fn() as any
   })
 
@@ -172,6 +174,7 @@ describe('utils/ui/colors', () => {
 
   describe('handleElementThemeColor', () => {
     it('should set 19 CSS custom properties', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       handleElementThemeColor('#409EFF', false)
       // 1 primary + 9 light + 9 dark
@@ -180,6 +183,7 @@ describe('utils/ui/colors', () => {
     })
 
     it('should use dark-aware lighten when isDark', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       handleElementThemeColor('#409EFF', true)
       expect(setProp).toHaveBeenCalledTimes(19)
@@ -188,6 +192,7 @@ describe('utils/ui/colors', () => {
 
   describe('setElementThemeColor', () => {
     it('should set primary and 15 custom blend colors', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       setElementThemeColor('#409EFF')
       // primary + 19 (from handleElement) + 15 custom blends = 35

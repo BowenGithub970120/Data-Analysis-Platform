@@ -337,6 +337,7 @@
   const computedResults = useInsightComputed({
     buildMonthRangeFromList,
     calculateForecastHorizon: (selectedTargetMonth?: string | string[]) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const configHorizon = (store.runtimeConfig as any)?.forecast_horizon
       if (configHorizon) return configHorizon
       if (Array.isArray(selectedTargetMonth)) {
@@ -376,6 +377,7 @@
   useInsightLifecycle({
     actionsModule,
     computedResults,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     formatters: { buildMonthRangeFromList } as any
   })
 

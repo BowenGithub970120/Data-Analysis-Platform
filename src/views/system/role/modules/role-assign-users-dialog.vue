@@ -142,6 +142,7 @@
   const selectedRows = ref<UserItem[]>([])
   const saving = ref<boolean>(false)
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const tableRef = ref<any>()
 
   const filteredUsers = computed<UserItem[]>(() => {
@@ -162,22 +163,29 @@
     keyword.value = ''
     try {
       // 1. 加载全量用户列表（复用现有 fetchGetUserList）
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const res = await fetchGetUserList({ from: 0, to: 499 } as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       const raw = (res.data || []) as any[]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const userIds: string[] = raw.map((u: any) => u.id).filter(Boolean)
 
       // 2. 批量查询 sys_role_user 获取所有用户的角色关联
 
       const { data: roleUserRows } = (await (supabase
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .from('sys_role_user' as any)
         .select('user_id, role_id, roles!inner(role_code)')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .in('user_id', userIds) as unknown)) as { data: any[] | null; error: any }
 
       // 构建 user_id → { role_id set, role_code[] } 的映射
       const userRoleMap = new Map<string, { roleIds: Set<string>; roleCodes: string[] }>()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       for (const row of (roleUserRows as any[]) || []) {
         const uid = row.user_id as string
         const roleId = row.role_id as string
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const roleCode = (row.roles as any)?.role_code as string
         if (!userRoleMap.has(uid)) {
           userRoleMap.set(uid, { roleIds: new Set(), roleCodes: [] })
@@ -190,6 +198,7 @@
       }
 
       // 3. 组装 UserItem
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       allUsers.value = raw.map((u: any) => {
         const uid = u.id
         const roleInfo = userRoleMap.get(uid)
@@ -252,7 +261,9 @@
         }
         if (addInserts.length > 0) {
           const { error: insertErr } = (await (supabase
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             .from('sys_role_user' as any)
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             .insert(addInserts) as unknown)) as { error: any }
           if (insertErr) throw insertErr
         }
@@ -263,9 +274,11 @@
         const removeUserIds = toRemove.map((u) => u.auth_user_id)
 
         const { error: deleteErr } = (await (supabase
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .from('sys_role_user' as any)
           .delete()
           .eq('role_id', props.roleId)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .in('user_id', removeUserIds) as unknown)) as { error: any }
         if (deleteErr) throw deleteErr
       }

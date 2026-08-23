@@ -44,7 +44,7 @@
       class="rp-tree"
       @check="onCheck"
     >
-      <template #default="{ node, data }">
+      <template #default="{ _node, data }">
         <span class="rp-node">
           <span class="rp-node__title">{{ data.title }}</span>
           <ElTag v-if="data.type === 'menu'" type="info" size="small">菜单</ElTag>
@@ -126,6 +126,7 @@
     return n
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function filterNode(value: string, data: any): boolean {
     if (!value) return true
     const kw = value.toLowerCase()
@@ -139,12 +140,15 @@
         fetchGetEnableMenuList(),
         getCurrentRoleMenus({ id: props.roleId })
       ])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       const rawList = (treeRes.data || []) as any[]
       // 构造成树形
       tree.value = buildTree(rawList)
       await nextTick()
       // 回填已选中的菜单
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       const roleMenuRows = (roleMenusRes?.data || []) as any[]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const checkedMenuIds = roleMenuRows.map((r: any) => r.menu_id)
       checkedMenuIds.forEach((id: string) => {
         treeRef.value?.setChecked(id, true, false)
@@ -157,6 +161,7 @@
   }
 
   /** 把扁平菜单列表构造成树（按 parent_id） */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function buildTree(list: any[]): MenuNode[] {
     const map = new Map<string, MenuNode>()
     list.forEach((m) => {

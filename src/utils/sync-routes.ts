@@ -53,6 +53,7 @@ export function routesToMenuList(
   routes: AppRouteRecord[],
   parentPath: string | null = null,
   startSort = 0
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Array<Record<string, any>> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const list: Array<Record<string, any>> = []

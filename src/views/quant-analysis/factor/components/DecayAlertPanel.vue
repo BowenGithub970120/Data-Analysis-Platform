@@ -151,12 +151,7 @@
   import { factorApi } from '@/api/quant/factor'
   import { useFactorState } from '../composables/core/useFactorState'
   import { useGlobalParams } from '../composables/core/useGlobalParams'
-  import {
-    rankData,
-    lastScanTime,
-    type FactorRankRow
-  } from '../composables/analysis/useFactorRanking'
-  import { getAnalysisCache } from '../composables/core/useAnalysisCache'
+  import { rankData, type FactorRankRow } from '../composables/analysis/useFactorRanking'
   import type { DecayAlertItem } from '../types/factor'
 
   defineOptions({ name: 'DecayAlertPanel' })

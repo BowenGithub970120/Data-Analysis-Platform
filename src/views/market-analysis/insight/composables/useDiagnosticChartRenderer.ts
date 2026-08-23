@@ -56,6 +56,7 @@ export function useDiagnosticChartRenderer(
   ) {
     if (!instance) return
     instance.off('click')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     instance.on('click', (params: any) => {
       emit('drilldown', {
         chartType,

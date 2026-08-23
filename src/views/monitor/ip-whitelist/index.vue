@@ -67,7 +67,7 @@
 
   // 加载开关状态
   const loadWhitelistConfig = async () => {
-    whitelistEnabled.value = await ipWhitelistApi.fetchConfig().then(r => r.enabled)
+    whitelistEnabled.value = await ipWhitelistApi.fetchConfig().then((r) => r.enabled)
   }
 
   // 切换开关

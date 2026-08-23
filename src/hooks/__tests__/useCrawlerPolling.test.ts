@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createApp, defineComponent, h, nextTick } from 'vue'
+import { createApp, defineComponent, h } from 'vue'
 import type { CrawlProgressState } from '@/composables/useCrawlerPolling'
 import {
   useCrawlerPolling,

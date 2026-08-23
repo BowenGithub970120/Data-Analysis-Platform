@@ -120,11 +120,13 @@ export const MONTH_NAME_TO_IDX: Record<string, number> = {
  *  对于 >=3 条线的多系列图，注入 emphasis 使非 hover 系列变淡（focus:'series'），
  *  同时继承每条线的 normal 样式（lineStyle/itemStyle/areaStyle），防止 hover 时
  *  ECharts 回退到默认值导致"折线消失"或线宽跳动。 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function injectEmphasis(series: any[] | undefined): any[] {
   if (!series) return []
   if (series.length <= 2) return series
   return series.map((s) => {
     if (!s) return s
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const emphasis: any = { ...SERIES_EMPHASIS }
     // 继承 normal 样式，防止 emphasis 状态回退到默认值（透明/0宽）
     if (s.lineStyle) emphasis.lineStyle = { ...s.lineStyle }
@@ -270,6 +272,7 @@ export function parseDateValue(value: unknown): Date | null {
 
 /** 从二维数组中提取指定列索引的数据 */
 export function extractColumnData(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   rows: any[][],
   colIndex: number
 ): Array<{ value: unknown; rowIndex: number }> {

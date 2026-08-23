@@ -3,9 +3,8 @@
  * 对接后端 /api/v1/monitor/* 路由
  */
 import { createApi } from '@/utils/http/api-base'
-import type { ApiResponse } from '@/types/api'
 
-const { req, get } = createApi('/api/v1/monitor')
+const { get } = createApi('/api/v1/monitor')
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 

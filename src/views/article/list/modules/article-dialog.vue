@@ -33,10 +33,9 @@
   import ArtForm from '@/components/core/forms/art-form/index.vue'
   import type { FormItem } from '@/components/core/forms/art-form/index.vue'
   import type { FormRules } from '@/utils/element'
-  import { cloneDeep, isEmpty, omit } from 'lodash-es'
+  import { cloneDeep, isEmpty } from 'lodash-es'
   import { ElMessage } from '@/utils/element'
   import { createArticle, updateArticle, type Article } from '@/api/beef/article-sqlite'
-  import { useUserStore } from '@/store/modules/user'
 
   const emits = defineEmits(['success'])
 
@@ -221,7 +220,7 @@
       } finally {
         dialog.value.loading = false
       }
-    } catch (error) {}
+    } catch (_error) {}
   }
 
   defineExpose({

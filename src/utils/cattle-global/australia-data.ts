@@ -343,7 +343,7 @@ function extractMlaUsImport(raw: MlaTableRow[]): PriceSeries[] {
     const name = String(row.indicator_name || '').trim()
     const date = String(row.indicator_date || '').trim()
     const value = Number(row.indicator_value)
-    const unit = String(row.indicator_units || 'US c/lb')
+    const _unit = String(row.indicator_units || 'US c/lb')
 
     if (!name || !date || isNaN(value)) continue
 

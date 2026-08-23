@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // ── xlsx mock (hoisted) ──────────────────────────────────────────────────────
 const { mockXlsxUtils } = vi.hoisted(() => ({
   mockXlsxUtils: {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     json_to_sheet: vi.fn(() => ({}) as any),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     book_new: vi.fn(() => ({}) as any),
     book_append_sheet: vi.fn()
   }
@@ -23,6 +25,7 @@ const mockDocument = {
     removeChild: vi.fn()
   },
   createElement: vi.fn((tag: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const elem: Record<string, any> = {
       tag,
       style: { display: '' },
@@ -82,6 +85,7 @@ describe('export', () => {
 
     it('should throw error for empty data', () => {
       expect(() => exportToCSV([], 'test')).toThrow('没有数据可导出')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(() => exportToCSV(null as any, 'test')).toThrow('没有数据可导出')
     })
 
@@ -156,13 +160,14 @@ describe('export', () => {
   describe('exportToExcel', () => {
     it('should throw error for empty data', async () => {
       await expect(exportToExcel([], 'test')).rejects.toThrow('没有数据可导出')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await expect(exportToExcel(null as any, 'test')).rejects.toThrow('没有数据可导出')
     })
 
     it('should create workbook and write file', async () => {
-      let mockWriteFile: ReturnType<typeof vi.fn>
       const xlsx = await import('xlsx')
-      mockWriteFile = xlsx.writeFile as any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const mockWriteFile: ReturnType<typeof vi.fn> = xlsx.writeFile as any
 
       const data = [{ name: 'Alice', score: 95 }]
       await exportToExcel(data, 'results')
@@ -181,13 +186,14 @@ describe('export', () => {
   describe('exportMultiSheetExcel', () => {
     it('should throw error for empty sheets', async () => {
       await expect(exportMultiSheetExcel([], 'test')).rejects.toThrow('没有数据可导出')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await expect(exportMultiSheetExcel(null as any, 'test')).rejects.toThrow('没有数据可导出')
     })
 
     it('should create workbook with multiple sheets', async () => {
-      let mockWriteFile: ReturnType<typeof vi.fn>
       const xlsx = await import('xlsx')
-      mockWriteFile = xlsx.writeFile as any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const mockWriteFile: ReturnType<typeof vi.fn> = xlsx.writeFile as any
 
       const sheets = [
         { name: 'Sheet1', data: [{ id: 1 }] },
@@ -201,9 +207,9 @@ describe('export', () => {
     })
 
     it('should skip sheets with empty data array', async () => {
-      let mockWriteFile: ReturnType<typeof vi.fn>
       const xlsx = await import('xlsx')
-      mockWriteFile = xlsx.writeFile as any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const _mockWriteFile: ReturnType<typeof vi.fn> = xlsx.writeFile as any
 
       const sheets = [
         { name: 'Empty', data: [] },
@@ -221,11 +227,12 @@ describe('export', () => {
     })
 
     it('should skip null/undefined data in sheets', async () => {
-      let mockWriteFile: ReturnType<typeof vi.fn>
       const xlsx = await import('xlsx')
-      mockWriteFile = xlsx.writeFile as any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const mockWriteFile: ReturnType<typeof vi.fn> = xlsx.writeFile as any
 
       const sheets = [
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         { name: 'NullData', data: null as any },
         { name: 'Good', data: [{ x: 1 }] }
       ]

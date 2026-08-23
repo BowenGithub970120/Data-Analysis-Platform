@@ -231,12 +231,12 @@
     return row.correct ? 'direction-row--correct' : 'direction-row--wrong'
   }
 
-  const latestForecast = computed(() => {
+  const _latestForecast = computed(() => {
     const withForecast = forecastPoints.value.filter((p) => p.forecast !== null)
     return withForecast.length ? withForecast[withForecast.length - 1] : null
   })
 
-  const latestYoY = computed(() => {
+  const _latestYoY = computed(() => {
     const yoy = store.report?.cpi_yoy
     return yoy?.length ? yoy[yoy.length - 1] : null
   })

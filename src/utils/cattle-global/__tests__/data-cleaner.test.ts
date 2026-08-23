@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 // ── 通过 mock import.meta.env 来启用清洗 ──
 // data-cleaner 内部在模块顶层判断 ENABLE_CLEANING，必须 mock 后再动态导入
@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/utils/cattle-global/data-cleaner', async () => {
   // 强制启用清洗
   vi.stubEnv('VITE_ENABLE_FRONTEND_CLEANING', 'true')
-  const actual = await vi.importActual<typeof import('@/utils/cattle-global/data-cleaner')>(
+  const actual = await vi.importActual<typeof import('@/utils/cattle-global/data-cleaner')>( // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
     '@/utils/cattle-global/data-cleaner'
   )
   return actual
@@ -28,17 +28,11 @@ import {
   cleanUsdaSlaughterHtmlResidue,
   cleanStatcanSurveyDate,
   cleanUsdaDairyCowsState,
-  cleanUsdaDairySituation,
-  castUsdaTextNumber,
   cleanInacPrecios,
-  cleanEuroMonthPeriod,
-  cleanEuroAnnualToDate,
   cleanNassValue,
   cleanFaoElement,
-  cleanInacExportacionEvolucion,
   cleanArgMagypColumns,
   applyCleaning,
-  CLEANING_RULES,
   ARG_MAGYP_COLUMNS
 } from '@/utils/cattle-global/data-cleaner'
 
@@ -142,7 +136,9 @@ describe('fixEuroCattleHerds', () => {
 
 describe('castArgSlaughterValues', () => {
   it('should preserve id/row_hash/crawled_at fields as-is', () => {
-    const rows = [{ id: 1, row_hash: 'abc', crawled_at: '2024-01-01', period: '2024-Q1', faena: '1000' }]
+    const rows = [
+      { id: 1, row_hash: 'abc', crawled_at: '2024-01-01', period: '2024-Q1', faena: '1000' }
+    ]
     const result = castArgSlaughterValues(rows)
     expect(result[0].id).toBe(1)
     expect(result[0].row_hash).toBe('abc')
@@ -178,11 +174,7 @@ describe('cleanInacWeeklySlaughter', () => {
   })
 
   it('should filter out rows with invalid start_date', () => {
-    const rows = [
-      { start_date: '2024-01-15' },
-      { start_date: '' },
-      { start_date: 'invalid' }
-    ]
+    const rows = [{ start_date: '2024-01-15' }, { start_date: '' }, { start_date: 'invalid' }]
     const result = cleanInacWeeklySlaughter(rows)
     expect(result).toHaveLength(1)
   })
@@ -379,7 +371,9 @@ describe('cleanInacPrecios', () => {
 
 describe('cleanNassValue', () => {
   it('should strip commas from Value string', () => {
-    const rows = [{ Value: '86,662,000', year: '2024', freq_desc: 'ANNUAL', reference_period_desc: 'YEAR' }]
+    const rows = [
+      { Value: '86,662,000', year: '2024', freq_desc: 'ANNUAL', reference_period_desc: 'YEAR' }
+    ]
     const result = cleanNassValue(rows)
     expect(result[0].Value).toBe(86662000)
   })
@@ -391,7 +385,9 @@ describe('cleanNassValue', () => {
   })
 
   it('should set date for MONTHLY frequency', () => {
-    const rows = [{ Value: '5000', year: '2024', freq_desc: 'MONTHLY', reference_period_desc: 'MAR' }]
+    const rows = [
+      { Value: '5000', year: '2024', freq_desc: 'MONTHLY', reference_period_desc: 'MAR' }
+    ]
     const result = cleanNassValue(rows)
     expect(result[0].date).toBe('2024-03-01')
   })
@@ -430,18 +426,14 @@ describe('cleanFaoElement', () => {
 
 describe('cleanArgMagypColumns', () => {
   it('should normalize Spanish column names', () => {
-    const rows = [
-      { 'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1,200,000', period: '2024-01' }
-    ]
+    const rows = [{ 'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1,200,000', period: '2024-01' }]
     const result = cleanArgMagypColumns(rows)
     expect(result[0].normalized_faena_total_cabezas).toBe(1200000)
   })
 
   it('should keep period columns as-is', () => {
     // The map key is 'Periodo' (capital P), not 'period'
-    const rows = [
-      { 'Mes/Año': 'Enero 2024', Periodo: '2024-01' }
-    ]
+    const rows = [{ 'Mes/Año': 'Enero 2024', Periodo: '2024-01' }]
     const result = cleanArgMagypColumns(rows)
     expect(result[0].normalized_mes_anio).toBe('Enero 2024')
     expect(result[0].normalized_periodo).toBe('2024-01')
@@ -479,7 +471,9 @@ describe('applyCleaning', () => {
 describe('ARG_MAGYP_COLUMNS', () => {
   it('should export column map', () => {
     expect(ARG_MAGYP_COLUMNS).toBeDefined()
-    expect(ARG_MAGYP_COLUMNS['TRANSFORMACIÓN / Faena Total País (Cabezas)']).toBe('faena_total_cabezas')
+    expect(ARG_MAGYP_COLUMNS['TRANSFORMACIÓN / Faena Total País (Cabezas)']).toBe(
+      'faena_total_cabezas'
+    )
     expect(ARG_MAGYP_COLUMNS['NOVILLOS / Precio (KgVivo en Pesos)']).toBe('novillos_precio_pesos')
   })
 })

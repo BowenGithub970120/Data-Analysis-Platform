@@ -3,7 +3,6 @@
  * 提供与仪表盘一致的图表风格
  */
 
-import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
 import { useSettingStore } from '@/store/modules/setting'
 
 /**
@@ -142,7 +141,7 @@ export function useInventoryChart() {
     showArea?: boolean
   }) => {
     const color = options.color || getPrimaryColor()
-    const borderRadius = getBorderRadius()
+    const _borderRadius = getBorderRadius()
 
     return {
       name: options.name,

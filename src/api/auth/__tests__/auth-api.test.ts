@@ -39,6 +39,7 @@ const {
   mockGetAccessToken: vi.fn(),
   mockLogsGet: vi.fn(),
   mockLogsRequest: vi.fn(),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   mockSupabaseResult: { data: null as any, error: null as any, count: null as any },
   mockFunctionsInvoke: vi.fn(),
   mockAuthGetSession: vi.fn(),

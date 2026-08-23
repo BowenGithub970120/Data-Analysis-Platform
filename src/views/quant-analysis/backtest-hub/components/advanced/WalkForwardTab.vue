@@ -46,19 +46,25 @@
           <el-col :span="6">
             <div class="metric-card">
               <div class="metric-card__label">OOS 夏普</div>
-              <div class="metric-card__value">{{ result.aggregated_metrics.sharpe.toFixed(4) }}</div>
+              <div class="metric-card__value">{{
+                result.aggregated_metrics.sharpe.toFixed(4)
+              }}</div>
             </div>
           </el-col>
           <el-col :span="6">
             <div class="metric-card">
               <div class="metric-card__label">OOS 年化</div>
-              <div class="metric-card__value">{{ fmtPct(result.aggregated_metrics.annualized_return) }}</div>
+              <div class="metric-card__value">{{
+                fmtPct(result.aggregated_metrics.annualized_return)
+              }}</div>
             </div>
           </el-col>
           <el-col :span="6">
             <div class="metric-card">
               <div class="metric-card__label">OOS 最大回撤</div>
-              <div class="metric-card__value">{{ fmtPct(result.aggregated_metrics.max_drawdown) }}</div>
+              <div class="metric-card__value">{{
+                fmtPct(result.aggregated_metrics.max_drawdown)
+              }}</div>
             </div>
           </el-col>
         </el-row>
@@ -106,7 +112,8 @@
   const result = ref<WalkForwardResult | null>(null)
 
   const hasData = computed(
-    () => Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
+    () =>
+      Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
   )
   const fmtPct = (v: number) => `${(v * 100).toFixed(2)}%`
   const windowRows = computed(() => (result.value ? result.value.summary().windows : []))

@@ -119,6 +119,7 @@ import ArtTrendTag from '../art-trend-tag/index.vue'
 import ArtWatermark from '../art-watermark/index.vue'
 
 // ── 全局 stubs ──────────────────────────────────────────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {
   ElWatermark: {
     name: 'ElWatermark',

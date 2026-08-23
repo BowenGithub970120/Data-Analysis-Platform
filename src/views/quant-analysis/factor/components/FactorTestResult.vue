@@ -16,9 +16,7 @@
       </div>
       <div class="fe-result-row">
         <span class="fe-result-label">IC 胜率</span>
-        <span class="fe-result-value"
-          >{{ ((testResult.ic_win_rate ?? 0) * 100).toFixed(1) }}%</span
-        >
+        <span class="fe-result-value">{{ ((testResult.ic_win_rate ?? 0) * 100).toFixed(1) }}%</span>
       </div>
       <div class="fe-result-row">
         <span class="fe-result-label">样本数</span>

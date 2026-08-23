@@ -211,7 +211,7 @@
     (e: 'drilldown', payload: { chartType: string; dataPoint: Record<string, unknown> }): void
   }>()
 
-  const store = useMarketInsightStore()
+  const _store = useMarketInsightStore()
 
   // ── 透传 prop 为 ComputedRef ───────────────
   const _map = computed<ModelDiagnosticsMap>(() => props.diagnosticsMap ?? {})

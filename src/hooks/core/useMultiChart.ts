@@ -24,7 +24,7 @@
  */
 
 import { echarts } from '@/plugins/echarts'
-import { onMounted, onBeforeUnmount, onUnmounted, nextTick } from 'vue'
+import { onMounted, onBeforeUnmount, onUnmounted } from 'vue'
 import type { EChartsCoreOption } from 'echarts'
 
 export interface ChartInstance {
@@ -48,7 +48,7 @@ export function useMultiChart(chartNames: string[]) {
   }
 
   let resizeTimer: ReturnType<typeof setTimeout> | null = null
-  let mounted = false
+  let mounted = false // eslint-disable-line @typescript-eslint/no-unused-vars -- 生命周期标志（onMounted 回调内赋值/使用）
 
   // 初始化单个图表
   const initChart = (name: string, options: EChartsCoreOption = {}) => {

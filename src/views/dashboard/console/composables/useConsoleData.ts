@@ -36,6 +36,6 @@ export function useConsoleData() {
     summary,
     loading,
     error,
-    refresh: loadSummary,
+    refresh: loadSummary
   }
 }

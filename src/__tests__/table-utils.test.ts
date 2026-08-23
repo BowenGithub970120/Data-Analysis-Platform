@@ -5,9 +5,7 @@ import {
   updatePaginationFromResponse,
   createSmartDebounce,
   createErrorHandler,
-  pageInfoHandler,
-  type BaseRequestParams,
-  type TableError
+  pageInfoHandler
 } from '@/utils/table/table-utils'
 
 describe('utils/table/table-utils', () => {
@@ -126,6 +124,7 @@ describe('utils/table/table-utils', () => {
     })
 
     it('should handle non-array value', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const result = extractTableData({ records: 'not-array' as any, total: 0 })
       expect(result).toEqual([])
     })
@@ -138,18 +137,21 @@ describe('utils/table/table-utils', () => {
 
   describe('updatePaginationFromResponse', () => {
     it('should update total from response', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const pagination = { current: 1, size: 10 } as any
       updatePaginationFromResponse(pagination, { records: [], total: 100 })
       expect(pagination.total).toBe(100)
     })
 
     it('should update current page from response', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const pagination = { current: 1, size: 10 } as any
       updatePaginationFromResponse(pagination, { records: [], total: 100, current: 3 })
       expect(pagination.current).toBe(3)
     })
 
     it('should clip current page to max page', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const pagination = { current: 10, size: 10 } as any
       updatePaginationFromResponse(pagination, { records: [], total: 50 })
       expect(pagination.current).toBe(5)
@@ -211,7 +213,7 @@ describe('utils/table/table-utils', () => {
       const fn = vi.fn().mockResolvedValue('flushed')
       const debounced = createSmartDebounce(fn, 5000) // long delay
 
-      const promise = debounced('arg1') // starts timer
+      const _promise = debounced('arg1') // starts timer
       const result = await debounced.flush() // force immediate execution
 
       expect(result).toBe('flushed')

@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { safeRandomId } from '@/utils'
 import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
@@ -13,10 +13,8 @@ import {
   createParamField,
   createParamFieldFromCode,
   getCodeParamKeys,
-  getCodeParamTuples,
-  humanizeParamLabel
+  getCodeParamTuples
 } from '../utils/strategyTransformers'
-import { strategyApi } from '@/api/quant/strategy'
 
 export const LOCAL_DRAFT_CACHE_KEY = 'quant_strategy_editor_draft_v1'
 export const HAS_VISITED_BEFORE_KEY = 'quant_strategy_visited_v1'
@@ -130,7 +128,7 @@ export function mergeParamsWithCode(
 export function useDraftSync(options: UseDraftSyncOptions) {
   const { draft, draftTags, updateEditor, isHydratingDraft } = options
   const strategyStore = useQuantStrategyStore()
-  const researchStrategies = computed(() => strategyStore.researchStrategies)
+  const _researchStrategies = computed(() => strategyStore.researchStrategies)
 
   function syncParamAutoKeys(): void {
     const hasExistingKeys = draft.params.some((param) => param.key?.trim())
@@ -222,6 +220,7 @@ export function useDraftSync(options: UseDraftSyncOptions) {
       (payloadParams.length ? payloadParams : []).map((param, index) => ({
         ...createParamField(),
         ...normalizeStrategyParamField(param, index),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         __uiId: (param as any).__uiId || `param-${safeRandomId('param')}-${index}`,
         options: Array.isArray(param.options) ? [...param.options] : undefined
       }))
@@ -229,6 +228,7 @@ export function useDraftSync(options: UseDraftSyncOptions) {
 
     draft.params = normalizedParams
     syncParamAutoKeys()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     syncSelectOptionsText({ value: [] } as any) // placeholder, will be set by caller
     updateEditor(draft.code)
   }

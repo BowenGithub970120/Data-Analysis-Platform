@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * 存储键名管理器模块
  *

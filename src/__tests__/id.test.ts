@@ -1,7 +1,7 @@
 /**
  * id.ts 测试 — 完整覆盖：基础行为 + crypto.randomUUID 路径 + Date.now 降级
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { safeRandomId } from '@/utils/id'
 
 describe('utils/id', () => {

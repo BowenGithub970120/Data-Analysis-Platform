@@ -199,6 +199,6 @@
       emit('success')
       emit('saved')
       handleClose()
-    } catch (error) {}
+    } catch (_error) {}
   }
 </script>

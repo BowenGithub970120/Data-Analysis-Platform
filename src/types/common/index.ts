@@ -45,9 +45,11 @@ export type SortOrder = 'ascending' | 'descending'
 export type ActionType = 'create' | 'update' | 'delete' | 'view'
 
 // 可选的记录类型
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export type Recordable<T = any> = Record<string, T>
 
 // 键值对类型
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export type KeyValue<T = any> = {
   key: string
   value: T

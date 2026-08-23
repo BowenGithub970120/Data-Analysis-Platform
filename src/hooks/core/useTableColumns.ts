@@ -83,6 +83,7 @@ export const getColumnChecks = <T>(columns: ColumnOption<T>[]) => {
 /**
  * 动态列配置接口
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export interface DynamicColumnConfig<T = any> {
   /**
    * 新增列（支持单个或批量）
@@ -134,6 +135,7 @@ export interface DynamicColumnConfig<T = any> {
   resetColumns: () => void
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function useTableColumns<T = any>(
   columnsFactory: () => ColumnOption<T>[]
 ): {

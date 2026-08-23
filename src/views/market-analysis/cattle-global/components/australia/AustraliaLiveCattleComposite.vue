@@ -75,15 +75,26 @@
   const hasPriceTrend = computed(() => (props.data?.overview?.priceTrend?.length ?? 0) > 0)
   const priceTrendMeta = computed(
     () =>
-      props.data?.overview?.priceTrendMeta || { frequency: '年度', source: 'FAO', unit: 'USD/吨', updateFrequency: '每月15号左右' }
+      props.data?.overview?.priceTrendMeta || {
+        frequency: '年度',
+        source: 'FAO',
+        unit: 'USD/吨',
+        updateFrequency: '每月15号左右'
+      }
   )
   const priceTrendOption = computed(() =>
     buildAreaChart(props.data?.overview?.priceTrend || [], '国际价格趋势')
   )
 
   // ── ABS/FAO 数据：存栏按畜种分类（堆叠柱状图）──
-  const INVENTORY_CATEGORY_META = { frequency: '年度', source: 'ABS/FAO', unit: '头', updateFrequency: '每年（FAO 发布后）' }
+  const INVENTORY_CATEGORY_META = {
+    frequency: '年度',
+    source: 'ABS/FAO',
+    unit: '头',
+    updateFrequency: '每年（FAO 发布后）'
+  }
   const inventoryByCategoryOption = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     const rows = props.data?.midstream?.inventoryByCategory as any[] | undefined
     if (!rows?.length) return null
     const stacked = buildProductionStack(rows, 'category', (k) => MIDSTREAM_LABELS[k] || k)
@@ -91,8 +102,14 @@
   })
 
   // ── ABS/FAO 数据：存栏按州分布（堆叠柱状图）──
-  const INVENTORY_COUNTRY_META = { frequency: '年度', source: 'ABS/FAO', unit: '头', updateFrequency: '每年（FAO 发布后）' }
+  const INVENTORY_COUNTRY_META = {
+    frequency: '年度',
+    source: 'ABS/FAO',
+    unit: '头',
+    updateFrequency: '每年（FAO 发布后）'
+  }
   const inventoryByCountryOption = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     const rows = props.data?.midstream?.inventoryByCountry as any[] | undefined
     if (!rows?.length) return null
     const stacked = buildProductionStack(rows, 'geo', (k) => ABS_STATE_FULL_LABELS[k] || k)
@@ -114,6 +131,7 @@
 
   // ── 辅助函数：{date, <key>, head/value}[] → ProductionStackItem[] ──
   function buildProductionStack(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     rows: { date: string; [key: string]: any }[],
     keyField: string,
     translate?: (k: string) => string

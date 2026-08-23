@@ -76,6 +76,7 @@
     remark: ''
   }
   const form = ref({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     data: cloneDeep(dataDefault) as DictListItem | Record<string, any>,
     items: computed(
       () =>
@@ -233,7 +234,7 @@
       } finally {
         dialog.value.loading = false
       }
-    } catch (error) {}
+    } catch (_error) {}
   }
 
   defineExpose({

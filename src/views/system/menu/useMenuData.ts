@@ -26,7 +26,9 @@ function buildMenuListFromRoutes(
   routes: AppRouteRecord[] = routeModules,
   parentPath: string | null = null,
   startSort = 0
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Array<Record<string, any>> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const list: Array<Record<string, any>> = []
   if (!Array.isArray(routes)) return list
 
@@ -157,6 +159,7 @@ export function useMenuData() {
       label: '菜单名称',
       minWidth: 160,
       formatter: (row: AppRouteRecord) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const title = formatMenuTitle(row.meta?.title ?? (row as any).title)
         return h('span', title || '-')
       }
@@ -228,6 +231,7 @@ export function useMenuData() {
       label: '更新时间',
       width: 170,
       formatter: (row: AppRouteRecord) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         formatWithDayjs((row as any)?.updateTime ?? (row as any)?.updatedAt) || '-'
     },
     {
@@ -413,6 +417,7 @@ export function useMenuData() {
   /**
    * 弹窗提交后刷新列表与侧栏
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const handleSubmit = async (_formData: any): Promise<void> => {
     if (isFromFrontendRoutes.value) {
       loadFrontendRoutes()

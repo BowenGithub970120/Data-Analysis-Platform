@@ -165,7 +165,7 @@
   import type { BrazilAggregatedData, PriceSeries } from '@/types/cattle-global'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
-  import { buildMultiLineChart, buildStackedLineChart } from '@/utils/cattle-global/echarts-builder'
+  import { buildStackedLineChart } from '@/utils/cattle-global/echarts-builder'
   import { PALETTE } from '@/utils/cattle-global/echarts/common'
   import { formatXAxisDate, formatTooltipDate } from '@/utils/cattle-global/date-format'
 
@@ -276,6 +276,7 @@
    *   避免共享对象引用导致的跨图干扰。
    */
   const secexChartEvents = computed(() => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     legendselectchanged: (params: any, chartInstance: any) => {
       if (!chartInstance) return
       const { name, selected } = params
@@ -287,6 +288,7 @@
 
       // 防御：检查 chartInstance 是否包含 _secexGroup 元数据，
       // 如果不包含（说明不是净出口图），直接跳过
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const hasSecexGroup = seriesArr.some((s: any) => s._secexGroup != null)
       if (!hasSecexGroup) return
 
@@ -349,6 +351,7 @@
       else if (isImport) entry.imp = s
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const chartSeries: any[] = []
     const legendNames: string[] = [] // 图例只放编码名
     let colorIdx = 0
@@ -412,6 +415,7 @@
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDatesRaw)
@@ -544,6 +548,7 @@
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDatesRaw)

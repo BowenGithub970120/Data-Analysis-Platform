@@ -1,4 +1,4 @@
-import { ref, reactive, onMounted, watch, computed } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import {
   getMacroData,
@@ -14,6 +14,7 @@ export function useMooketMacroTab() {
   const loading = ref(false)
   const data = ref<MacroDataRecord[]>([])
   const total = ref(0)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const distinctOptions = ref<any>(null)
 
   const filterForm = reactive({
@@ -47,6 +48,7 @@ export function useMooketMacroTab() {
   const loadData = async () => {
     loading.value = true
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const params: Record<string, any> = {
         page: pagination.page,
         pageSize: pagination.pageSize,

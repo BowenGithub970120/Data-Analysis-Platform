@@ -80,10 +80,7 @@
 <script setup lang="ts">
   import { computed, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
-  import {
-    useFactorPersistence,
-    type PersistedAnalysis
-  } from '../composables/infra/useFactorPersistence'
+  import { useFactorPersistence } from '../composables/infra/useFactorPersistence'
   import { useSingleFactor } from '../composables/analysis/useSingleFactor'
   import { useFactorFormatters } from '../composables/core/useFactorFormatters'
 

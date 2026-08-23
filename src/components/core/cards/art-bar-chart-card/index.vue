@@ -56,7 +56,9 @@
 
   const props = withDefaults(defineProps<Props>(), {
     height: 11,
-    barWidth: '26%'
+    barWidth: '26%',
+    date: '',
+    color: ''
   })
 
   // 使用新的图表组件抽象

@@ -70,7 +70,11 @@
   const props = withDefaults(defineProps<Props>(), {
     height: 9,
     radius: () => ['70%', '90%'],
-    data: () => [0, 0]
+    data: () => [0, 0],
+    percentageLabel: '',
+    currentValue: '',
+    previousValue: '',
+    color: ''
   })
 
   const formatNumber = (num: number) => {

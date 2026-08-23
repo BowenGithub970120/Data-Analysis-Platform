@@ -41,10 +41,12 @@ export function vueErrorHandler(err: unknown, instance: unknown, info: string) {
   console.error('[VueError]', err, info, instance)
 
   // 向用户展示友好提示（避免频繁弹窗：同一消息 5s 内去重）
-  const msg = err instanceof Error ? err.message : String(err)
+  const _msg = err instanceof Error ? err.message : String(err)
   const dedupeKey = `__vue_err_ts__`
   const now = Date.now()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- window 自定义属性（DOM 全局增强边界）
   if (!(window as any)[dedupeKey] || now - (window as any)[dedupeKey] > 5000) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- window 自定义属性（DOM 全局增强边界）
     ;(window as any)[dedupeKey] = now
     try {
       ElNotification({
@@ -154,7 +156,9 @@ function httpErrorHandler(
   if (context.status !== 401 && context.status !== 403) {
     const dedupeKey = '__http_err_ts__'
     const now = Date.now()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- window 自定义属性（DOM 全局增强边界）
     if (!(window as any)[dedupeKey] || now - (window as any)[dedupeKey] > 5000) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- window 自定义属性（DOM 全局增强边界）
       ;(window as any)[dedupeKey] = now
       try {
         ElNotification({

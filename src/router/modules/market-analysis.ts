@@ -8,7 +8,9 @@ export const marketAnalysisRoutes: AppRouteRecord = {
     title: 'menus.marketAnalysis.title',
     icon: 'ri:line-chart-line',
     order: 5,
-    roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
+    roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+    keepAlive: false,
+    authMark: 'marketanalysis'
   },
   children: [
     {

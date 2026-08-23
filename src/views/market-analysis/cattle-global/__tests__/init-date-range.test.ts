@@ -70,7 +70,7 @@ function initDateRangePure(params: InitDateRangeParams): InitDateRangeResult {
 // ── 测试 ────────────────────────────────────────────────────────────────────────
 
 describe('initDateRange (pure logic)', () => {
-  let realNow: typeof dayjs
+  let _realNow: typeof dayjs
 
   beforeEach(() => {
     // 固定"当前时间"为 2026-07-20，使 currentMonthEnd = 2026-07-31

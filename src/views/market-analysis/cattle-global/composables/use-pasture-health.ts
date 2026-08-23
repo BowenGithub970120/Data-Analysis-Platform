@@ -83,9 +83,14 @@ export function usePastureHealth(): PastureHealthReturn {
   const twsTrend = ref<Record<string, unknown>>({})
 
   // 当前选择的 GEE 环境指标
-  const selectedGeeMetric = ref<'ndvi' | 'evi' | 'soil_moisture' | 'evapotranspiration' | 'temperature' | 'precipitation'>('ndvi')
+  const selectedGeeMetric = ref<
+    'ndvi' | 'evi' | 'soil_moisture' | 'evapotranspiration' | 'temperature' | 'precipitation'
+  >('ndvi')
 
-  const GEE_METRIC_META: Record<string, { label: string; unit: string; min?: number; max?: number }> = {
+  const GEE_METRIC_META: Record<
+    string,
+    { label: string; unit: string; min?: number; max?: number }
+  > = {
     ndvi: { label: 'NDVI', unit: '0-1', min: 0, max: 1 },
     evi: { label: 'EVI', unit: '0-1', min: 0, max: 1 },
     soil_moisture: { label: '土壤湿度', unit: 'mm' },
@@ -101,8 +106,12 @@ export function usePastureHealth(): PastureHealthReturn {
     const metric = selectedGeeMetric.value
     const meta = GEE_METRIC_META[metric]
 
-    const regions = [...new Set(ndviData.value.map((d: Record<string, unknown>) => d.region as string))]
-    const dates = [...new Set(ndviData.value.map((d: Record<string, unknown>) => d.date as string))].sort()
+    const regions = [
+      ...new Set(ndviData.value.map((d: Record<string, unknown>) => d.region as string))
+    ]
+    const dates = [
+      ...new Set(ndviData.value.map((d: Record<string, unknown>) => d.date as string))
+    ].sort()
     const isMultiYear = dates.length > 24
 
     const series = regions.map((region: string) => ({
@@ -112,7 +121,7 @@ export function usePastureHealth(): PastureHealthReturn {
         const row = ndviData.value.find(
           (d: Record<string, unknown>) => d.region === region && d.date === date
         )
-        return row ? (row[metric] as number) ?? null : null
+        return row ? ((row[metric] as number) ?? null) : null
       }),
       smooth: true,
       symbol: 'none',
@@ -122,6 +131,7 @@ export function usePastureHealth(): PastureHealthReturn {
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           let html = `<strong>${formatTooltipDate(params[0].axisValue, dates)}</strong><br/>`
@@ -139,7 +149,15 @@ export function usePastureHealth(): PastureHealthReturn {
       ...(isMultiYear
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
-      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10, formatter: (value: string) => formatXAxisDate(value, dates) } },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: {
+          rotate: 45,
+          fontSize: 10,
+          formatter: (value: string) => formatXAxisDate(value, dates)
+        }
+      },
       yAxis: {
         type: 'value',
         name: `${meta.label} (${meta.unit})`,
@@ -154,12 +172,15 @@ export function usePastureHealth(): PastureHealthReturn {
   const twsChartOption = computed<EChartsCoreOption | null>(() => {
     if (!twsData.value.length) return null
 
-    const dates = [...new Set(twsData.value.map((d: Record<string, unknown>) => d.date as string))].sort()
+    const dates = [
+      ...new Set(twsData.value.map((d: Record<string, unknown>) => d.date as string))
+    ].sort()
     const isMultiYear = dates.length > 24
 
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const item = params[0]
@@ -188,7 +209,15 @@ export function usePastureHealth(): PastureHealthReturn {
       ...(isMultiYear
         ? { dataZoom: [{ type: 'slider', bottom: 30, height: 16 }, { type: 'inside' }] }
         : {}),
-      xAxis: { type: 'category', data: dates, axisLabel: { rotate: 45, fontSize: 10, formatter: (value: string) => formatXAxisDate(value, dates) } },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLabel: {
+          rotate: 45,
+          fontSize: 10,
+          formatter: (value: string) => formatXAxisDate(value, dates)
+        }
+      },
       yAxis: { type: 'value', name: '陆地水储量异常 (厘米)' },
       series: [
         {
@@ -196,7 +225,7 @@ export function usePastureHealth(): PastureHealthReturn {
           type: 'bar',
           data: dates.map((date: string) => {
             const row = twsData.value.find((d: Record<string, unknown>) => d.date === date)
-            return row ? (row.tws_anomaly_cm as number) ?? null : null
+            return row ? ((row.tws_anomaly_cm as number) ?? null) : null
           }),
           itemStyle: {
             color: (params: { value: number }) => {

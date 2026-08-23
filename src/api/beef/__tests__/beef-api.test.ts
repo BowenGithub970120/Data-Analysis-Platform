@@ -30,7 +30,10 @@ vi.mock('@/utils/http/api-base', () => ({
 }))
 
 // ── mock authFetch ─────────────────────────────────────────────────────────────
-function makeResponse(body: unknown, init: { ok?: boolean; status?: number; statusText?: string } = {}) {
+function makeResponse(
+  body: unknown,
+  init: { ok?: boolean; status?: number; statusText?: string } = {}
+) {
   const ok = init.ok ?? true
   const status = init.status ?? 200
   const statusText = init.statusText ?? 'OK'
@@ -39,8 +42,7 @@ function makeResponse(body: unknown, init: { ok?: boolean; status?: number; stat
     status,
     statusText,
     headers: {
-      get: (name: string) =>
-        name.toLowerCase() === 'content-type' ? 'application/json' : null
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
     },
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
@@ -248,7 +250,13 @@ describe('beefo-data.ts', () => {
 
   describe('createBeefoChinaProduct', () => {
     it('调用 POST /products', async () => {
-      const payload = { 供货类型: '现货', 产地: '巴西', 部位: '牛腩', 货币类型: 'CNY', 更新时间: '2024-01-01' }
+      const payload = {
+        供货类型: '现货',
+        产地: '巴西',
+        部位: '牛腩',
+        货币类型: 'CNY',
+        更新时间: '2024-01-01'
+      }
       mockClient.post.mockResolvedValueOnce({ id: 1 })
       const result = await beefoData.createBeefoChinaProduct(payload)
       expect(mockClient.post).toHaveBeenCalledWith('/products', payload)
@@ -349,9 +357,7 @@ describe('article-sqlite.ts', () => {
   describe('fetchArticleList', () => {
     it('无参数调用并解析 data.data 数组', async () => {
       const articles = [{ id: '1', title: 'test' }]
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { data: articles, total: 1 } })
-      )
+      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { data: articles, total: 1 } }))
       const result = await articleSqlite.fetchArticleList()
       expect(result.list).toEqual(articles)
       expect(result.total).toBe(1)
@@ -359,7 +365,12 @@ describe('article-sqlite.ts', () => {
 
     it('有参数时构造 query string', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { list: [], total: 0 } }))
-      await articleSqlite.fetchArticleList({ page: 2, pageSize: 10, title: '牛', status: 'published' })
+      await articleSqlite.fetchArticleList({
+        page: 2,
+        pageSize: 10,
+        title: '牛',
+        status: 'published'
+      })
       expect(mockAuthFetch).toHaveBeenCalledTimes(1)
       const calledUrl = mockAuthFetch.mock.calls[0][0] as string
       expect(calledUrl).toContain('current=2')
@@ -426,7 +437,9 @@ describe('article-sqlite.ts', () => {
     })
 
     it('HTTP 错误时抛出异常', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 404, statusText: 'Not Found' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 404, statusText: 'Not Found' })
+      )
       await expect(articleSqlite.deleteArticle('1')).rejects.toThrow('HTTP 404')
     })
   })
@@ -594,7 +607,9 @@ describe('article-sqlite.ts', () => {
     })
 
     it('异常时返回全零', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Server Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Server Error' })
+      )
       const result = await articleSqlite.fetchArticleStatistics()
       expect(result.total).toBe(0)
       expect(result.published).toBe(0)
@@ -642,7 +657,9 @@ describe('beef-cattle.ts - 爬虫控制', () => {
     })
 
     it('HTTP 错误时抛出异常', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Server Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Server Error' })
+      )
       await expect(beefCattle.fetchCrawlerStatus()).rejects.toThrow('HTTP 500')
     })
   })
@@ -756,7 +773,9 @@ describe('beef-cattle.ts - 微信相关', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getWechatConfig()
       expect(result.code).toBe(-1)
     })
@@ -772,7 +791,9 @@ describe('beef-cattle.ts - 微信相关', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.saveWechatConfig('cookie', 'token')
       expect(result.code).toBe(-1)
     })
@@ -798,7 +819,9 @@ describe('beef-cattle.ts - 微信相关', () => {
     })
 
     it('异常时返回 code: -1 + msg', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.addWechatAccount('公众号', 'gh_123')
       expect(result.code).toBe(-1)
       expect(result.msg).toBeTruthy()
@@ -815,7 +838,9 @@ describe('beef-cattle.ts - 微信相关', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.deleteWechatAccount(1)
       expect(result.code).toBe(-1)
     })
@@ -831,7 +856,9 @@ describe('beef-cattle.ts - 微信相关', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.toggleWechatAccount(1, true)
       expect(result.code).toBe(-1)
     })
@@ -864,7 +891,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1 + 空数组', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getFilterGroups()
       expect(result.code).toBe(-1)
       expect(result.data).toEqual([])
@@ -880,7 +909,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getFilterRules()
       expect(result.code).toBe(-1)
     })
@@ -896,7 +927,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.createFilterGroup({ name: '组1', rules: [] })
       expect(result.code).toBe(-1)
     })
@@ -912,7 +945,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.updateFilterGroup(1, { name: 'updated' })
       expect(result.code).toBe(-1)
     })
@@ -928,7 +963,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.deleteFilterGroup(1)
       expect(result.code).toBe(-1)
     })
@@ -944,7 +981,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.updateSpiderFilterConfig('spider1', { rules: [] })
       expect(result.code).toBe(-1)
     })
@@ -960,7 +999,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.previewFilter('标题')
       expect(result.code).toBe(-1)
     })
@@ -1012,7 +1053,9 @@ describe('beef-cattle.ts - 过滤配置', () => {
     })
 
     it('HTTP 错误时抛出异常', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       await expect(beefCattle.deleteFilterConfig(1)).rejects.toThrow('HTTP 500')
     })
   })
@@ -1035,7 +1078,9 @@ describe('beef-cattle.ts - 文章抓取', () => {
     })
 
     it('有参数时构造 query string', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { items: [], total: 0 } }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({ code: 200, data: { items: [], total: 0 } })
+      )
       await beefCattle.fetchBeefArticles({
         page: 2,
         pageSize: 10,
@@ -1075,7 +1120,9 @@ describe('beef-cattle.ts - 文章抓取', () => {
     })
 
     it('HTTP 错误时抛出异常', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       await expect(beefCattle.deleteBeefArticle(1)).rejects.toThrow('HTTP 500')
     })
   })
@@ -1091,7 +1138,9 @@ describe('beef-cattle.ts - 文章抓取', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.batchDeleteArticles([1, 2, 3])
       expect(result.code).toBe(-1)
     })
@@ -1100,7 +1149,10 @@ describe('beef-cattle.ts - 文章抓取', () => {
   describe('getFilterOptions', () => {
     it('调用 GET /beef/articles/filter-options', async () => {
       mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ code: 200, data: { source: ['微信'], category: ['市场'], product_type: ['牛肉'] } })
+        makeResponse({
+          code: 200,
+          data: { source: ['微信'], category: ['市场'], product_type: ['牛肉'] }
+        })
       )
       const result = await beefCattle.getFilterOptions()
       expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/filter-options')
@@ -1109,7 +1161,9 @@ describe('beef-cattle.ts - 文章抓取', () => {
     })
 
     it('异常时返回 code: -1 + 空数组', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getFilterOptions()
       expect(result.code).toBe(-1)
       expect(result.data.source).toEqual([])
@@ -1278,7 +1332,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1 + 空数组', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getSpiderSchedules()
       expect(result.code).toBe(-1)
       expect(result.data).toEqual([])
@@ -1295,7 +1351,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.updateSpiderSchedule('spider1', true, 6)
       expect(result.code).toBe(-1)
     })
@@ -1317,7 +1375,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.initSpiderSchedules()
       expect(result.code).toBe(-1)
     })
@@ -1335,7 +1395,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1 + 默认值', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getTranslateStatus()
       expect(result.code).toBe(-1)
       expect(result.data?.configured).toBe(false)
@@ -1345,7 +1407,16 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
   describe('getTranslateConfig', () => {
     it('调用 GET /translate/config', async () => {
       mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ code: 200, data: { engine: 'baidu', baidu_app_id: 'app', baidu_secret: 'sec', tencent_secret_id: '', tencent_secret_key: '' } })
+        makeResponse({
+          code: 200,
+          data: {
+            engine: 'baidu',
+            baidu_app_id: 'app',
+            baidu_secret: 'sec',
+            tencent_secret_id: '',
+            tencent_secret_key: ''
+          }
+        })
       )
       const result = await beefCattle.getTranslateConfig()
       expect(mockAuthFetch.mock.calls[0][0]).toContain('/translate/config')
@@ -1353,7 +1424,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.getTranslateConfig()
       expect(result.code).toBe(-1)
     })
@@ -1369,7 +1442,9 @@ describe('beef-cattle.ts - 爬虫定时配置 & 翻译', () => {
     })
 
     it('异常时返回 code: -1 + msg', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}, { ok: false, status: 500, statusText: 'Error' }))
+      mockAuthFetch.mockResolvedValueOnce(
+        makeResponse({}, { ok: false, status: 500, statusText: 'Error' })
+      )
       const result = await beefCattle.saveTranslateConfig({ engine: 'baidu' })
       expect(result.code).toBe(-1)
       expect(result.msg).toBeTruthy()

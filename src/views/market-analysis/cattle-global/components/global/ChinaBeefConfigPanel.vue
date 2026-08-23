@@ -115,10 +115,19 @@
               </td>
               <td v-for="year in FORECAST_YEARS" :key="year">
                 <input
-                  v-model.number="localForecastGrowthRates[key][year]"
+                  :value="localForecastGrowthRates[key][year]"
                   type="number"
                   step="0.1"
                   class="config-input"
+                  @input="
+                    (e: Event) =>
+                      $emit(
+                        'update:rate',
+                        key,
+                        year,
+                        parseFloat((e.target as HTMLInputElement).value)
+                      )
+                  "
                 />
               </td>
             </tr>
@@ -152,12 +161,7 @@
    *   - apply: 应用配置
    *   - reset: 重置配置
    */
-  import {
-    RATE_LABELS,
-    GROWTH_LABELS,
-    FORECAST_YEARS,
-    RATE_FORMULAS
-  } from './useChinaBeefConfig'
+  import { RATE_LABELS, GROWTH_LABELS, FORECAST_YEARS, RATE_FORMULAS } from './useChinaBeefConfig'
 
   defineOptions({ name: 'ChinaBeefConfigPanel' })
 

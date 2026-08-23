@@ -157,7 +157,9 @@
       radius: '6px'
     }),
     meteorConfig: () => ({ enabled: false, count: 10 }),
-    imageConfig: () => ({ src: '', width: '12rem', bottom: '-3rem', right: '0' })
+    imageConfig: () => ({ src: '', width: '12rem', bottom: '-3rem', right: '0' }),
+    title: '',
+    subtitle: ''
   })
 
   // 定义组件事件

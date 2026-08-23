@@ -305,7 +305,7 @@ export async function syncFrontendRoutePermissions(options?: {
       ...(shouldSyncButtonPermissions ? Array.from(buttonPermissionMap.keys()) : [])
     ])
   )
-  const allKnownButtonKeys = getAllUnifiedButtonPermissionKeys()
+  const _allKnownButtonKeys = getAllUnifiedButtonPermissionKeys()
 
   const { data: roleRows, error: roleError } = await supabase
     .from('roles')

@@ -1,12 +1,12 @@
 <template>
   <div class="pf-page quant-page art-full-height animate-slide-up">
     <PageHeader
+      v-model="activeTab"
       eyebrow="Performance Analysis"
       title="绩效分析"
       title-icon="ri-line-chart-line"
       description="回测对比、因子表现评估与策略归因分析"
       :tabs="tabs"
-      v-model="activeTab"
     />
 
     <div class="pf-content">
@@ -39,7 +39,9 @@
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">最大回撤</span>
-            <span class="pf-summary-card__value down">{{ formatPercent(summary.maxDrawdown) }}</span>
+            <span class="pf-summary-card__value down">{{
+              formatPercent(summary.maxDrawdown)
+            }}</span>
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">胜率</span>
@@ -78,14 +80,22 @@
                 <span>{{ item.backtest_task_ids?.length || 0 }} 个任务</span>
                 <span>{{ formatTime(item.created_at) }}</span>
               </div>
-              <div v-if="item.comparison_data?.metrics_comparison" class="pf-comparison-card__metrics">
+              <div
+                v-if="item.comparison_data?.metrics_comparison"
+                class="pf-comparison-card__metrics"
+              >
                 <div
-                  v-for="(val, key) in item.comparison_data.metrics_comparison as Record<string, number>"
+                  v-for="(val, key) in item.comparison_data.metrics_comparison as Record<
+                    string,
+                    number
+                  >"
                   :key="key"
                   class="pf-metric-row"
                 >
                   <span class="pf-metric-row__label">{{ key }}</span>
-                  <span class="pf-metric-row__value">{{ typeof val === 'number' ? val.toFixed(4) : val }}</span>
+                  <span class="pf-metric-row__value">{{
+                    typeof val === 'number' ? val.toFixed(4) : val
+                  }}</span>
                 </div>
               </div>
             </div>
@@ -128,253 +138,246 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import PageHeader from '../components/PageHeader.vue'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import ComparisonPanel from './components/ComparisonPanel.vue'
-import FactorPerformancePanel from './components/FactorPerformancePanel.vue'
-import { comparisonApi, type ComparisonItem } from '@/api/quant/comparison'
-import { usePerformanceDashboard } from './composables/usePerformanceDashboard'
-import { useQuantBacktestStore } from '@/store/modules/quant-backtest'
-import type { BacktestResult } from '@/types/quant-analysis'
-import type { ComparisonItem as LocalComparisonItem } from './types'
-import { formatQuantTime } from '../quant-common'
+  import { ref, onMounted, watch } from 'vue'
+  import PageHeader from '../components/PageHeader.vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import ComparisonPanel from './components/ComparisonPanel.vue'
+  import FactorPerformancePanel from './components/FactorPerformancePanel.vue'
+  import { comparisonApi, type ComparisonItem } from '@/api/quant/comparison'
+  import { usePerformanceDashboard } from './composables/usePerformanceDashboard'
+  import { useQuantBacktestStore } from '@/store/modules/quant-backtest'
+  import type { BacktestResult } from '@/types/quant-analysis'
+  import type { ComparisonItem as LocalComparisonItem } from './types'
+  import { formatQuantTime } from '../quant-common'
 
-defineOptions({ name: 'QuantPerformance' })
+  defineOptions({ name: 'QuantPerformance' })
 
-const tabs = [
-  { key: 'comparison', label: '回测对比', icon: 'ri-git-compare-line' },
-  { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
-  { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
-]
+  const tabs = [
+    { key: 'comparison', label: '回测对比', icon: 'ri-git-compare-line' },
+    { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
+    { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
+  ]
 
-const activeTab = ref('comparison')
+  const activeTab = ref('comparison')
 
-// ── 绩效分析 composable（performanceApi） ──
-const {
-  summary,
-  comparisons,
-  factors,
-  loading,
-  fetchSummary,
-  fetchCompare,
-  fetchFactors,
-} = usePerformanceDashboard()
+  // ── 绩效分析 composable（performanceApi） ──
+  const { summary, comparisons, factors, loading, fetchSummary, fetchCompare, fetchFactors } =
+    usePerformanceDashboard()
 
-// ── 已保存的对比记录（comparisonApi） ──
-const comparisonList = ref<ComparisonItem[]>([])
-const loadingComparison = ref(false)
+  // ── 已保存的对比记录（comparisonApi） ──
+  const comparisonList = ref<ComparisonItem[]>([])
+  const loadingComparison = ref(false)
 
-// ── 可选回测列表（供 ComparisonPanel 选择） ──
-const availableBacktests = ref<LocalComparisonItem[]>([])
-const backtestStore = useQuantBacktestStore()
+  // ── 可选回测列表（供 ComparisonPanel 选择） ──
+  const availableBacktests = ref<LocalComparisonItem[]>([])
+  const backtestStore = useQuantBacktestStore()
 
-async function loadAvailableBacktests() {
-  try {
-    const history = await backtestStore.loadBacktestHistory()
-    availableBacktests.value = (history || []).map((r: BacktestResult) => ({
-      id: r.id,
-      name: `${r.strategyName} · ${r.stockCode}`,
-      strategyName: r.strategyName,
-      symbol: r.stockCode,
-      startDate: r.startDate,
-      endDate: r.endDate,
-      metrics: {
-        totalReturn: r.totalReturn,
-        annualReturn: r.annualReturn,
-        sharpeRatio: r.sharpeRatio,
-        maxDrawdown: r.maxDrawdown,
-        winRate: r.winRate,
-        profitLossRatio: r.profitLossRatio,
-        totalTrades: 0,
-      },
-    }))
-  } catch {
-    availableBacktests.value = []
+  async function loadAvailableBacktests() {
+    try {
+      const history = await backtestStore.loadBacktestHistory()
+      availableBacktests.value = (history || []).map((r: BacktestResult) => ({
+        id: r.id,
+        name: `${r.strategyName} · ${r.stockCode}`,
+        strategyName: r.strategyName,
+        symbol: r.stockCode,
+        startDate: r.startDate,
+        endDate: r.endDate,
+        metrics: {
+          totalReturn: r.totalReturn,
+          annualReturn: r.annualReturn,
+          sharpeRatio: r.sharpeRatio,
+          maxDrawdown: r.maxDrawdown,
+          winRate: r.winRate,
+          profitLossRatio: r.profitLossRatio,
+          totalTrades: 0
+        }
+      }))
+    } catch {
+      availableBacktests.value = []
+    }
   }
-}
 
-/** 多回测对比 + 摘要 */
-async function handleCompare(backtestIds: string[]): Promise<void> {
-  await fetchCompare(backtestIds)
-  // 对比完成后，获取第一个回测的绩效摘要
-  if (backtestIds.length > 0) {
-    await fetchSummary(backtestIds[0])
+  /** 多回测对比 + 摘要 */
+  async function handleCompare(backtestIds: string[]): Promise<void> {
+    await fetchCompare(backtestIds)
+    // 对比完成后，获取第一个回测的绩效摘要
+    if (backtestIds.length > 0) {
+      await fetchSummary(backtestIds[0])
+    }
   }
-}
 
-/** 因子表现刷新 */
-function handleFactorRefresh(period: string): void {
-  fetchFactors('', period)
-}
-
-/** 加载已保存的对比记录 */
-async function loadComparisons() {
-  loadingComparison.value = true
-  try {
-    const res = await comparisonApi.list()
-    comparisonList.value = res?.items ?? []
-  } catch {
-    comparisonList.value = []
-  } finally {
-    loadingComparison.value = false
+  /** 因子表现刷新 */
+  function handleFactorRefresh(period: string): void {
+    fetchFactors('', period)
   }
-}
 
-/** 格式化百分比 */
-function formatPercent(value: number): string {
-  return `${(value * 100).toFixed(2)}%`
-}
-
-function formatTime(t: string): string {
-  return formatQuantTime(t) || t?.slice(0, 16) || '-'
-}
-
-// 切换到因子表现 Tab 时自动加载
-watch(activeTab, (tab) => {
-  if (tab === 'factors' && factors.value.length === 0) {
-    fetchFactors('', '1y')
+  /** 加载已保存的对比记录 */
+  async function loadComparisons() {
+    loadingComparison.value = true
+    try {
+      const res = await comparisonApi.list()
+      comparisonList.value = res?.items ?? []
+    } catch {
+      comparisonList.value = []
+    } finally {
+      loadingComparison.value = false
+    }
   }
-})
 
-onMounted(() => {
-  loadComparisons()
-  loadAvailableBacktests()
-})
+  /** 格式化百分比 */
+  function formatPercent(value: number): string {
+    return `${(value * 100).toFixed(2)}%`
+  }
+
+  function formatTime(t: string): string {
+    return formatQuantTime(t) || t?.slice(0, 16) || '-'
+  }
+
+  // 切换到因子表现 Tab 时自动加载
+  watch(activeTab, (tab) => {
+    if (tab === 'factors' && factors.value.length === 0) {
+      fetchFactors('', '1y')
+    }
+  })
+
+  onMounted(() => {
+    loadComparisons()
+    loadAvailableBacktests()
+  })
 </script>
 
 <style lang="scss" scoped>
-@use '../quant-common' as *;
+  @use '../quant-common' as *;
 
-.pf-page {
-  padding: 18px;
-}
-
-.pf-content {
-  margin-top: 16px;
-}
-
-.pf-tab-content {
-  padding: 16px;
-  border-radius: var(--radius-lg);
-}
-
-.pf-tab-header {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-
-  h3 {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
-}
-
-/* ── 绩效摘要 KPI 卡片 ── */
-.pf-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.pf-summary-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-
-  &__label {
-    font-size: 12px;
-    color: var(--text-secondary);
+  .pf-page {
+    padding: 18px;
   }
 
-  &__value {
-    font-size: 20px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
-
-    &.up {
-      color: var(--art-error);
-    }
-
-    &.down {
-      color: var(--art-success);
-    }
-  }
-}
-
-/* ── 已保存对比记录 ── */
-.pf-saved-section {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--el-border-color-lighter);
-
-  &__title h4 {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin: 0 0 12px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-}
-
-.pf-comparison-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-}
-
-.pf-comparison-card {
-  padding: 14px;
-  border-radius: var(--radius-lg);
-
-  &__header {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
+  .pf-content {
+    margin-top: 16px;
   }
 
-  &__meta {
+  .pf-tab-content {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .pf-tab-header {
     display: flex;
     gap: 12px;
-    margin-bottom: 10px;
-    font-size: 12px;
-    color: var(--text-muted);
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
   }
 
-  &__metrics {
+  /* ── 绩效摘要 KPI 卡片 ── */
+  .pf-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .pf-summary-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding-top: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+
+    &__label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    &__value {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+
+      &.up {
+        color: var(--art-error);
+      }
+
+      &.down {
+        color: var(--art-success);
+      }
+    }
+  }
+
+  /* ── 已保存对比记录 ── */
+  .pf-saved-section {
+    margin-top: 20px;
+    padding-top: 16px;
     border-top: 1px solid var(--el-border-color-lighter);
-  }
-}
 
-.pf-metric-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-
-  &__label {
-    color: var(--text-secondary);
+    &__title h4 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
   }
 
-  &__value {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .pf-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
   }
-}
+
+  .pf-comparison-card {
+    padding: 14px;
+    border-radius: var(--radius-lg);
+
+    &__header {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    &__meta {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    &__metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--el-border-color-lighter);
+    }
+  }
+
+  .pf-metric-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+
+    &__label {
+      color: var(--text-secondary);
+    }
+
+    &__value {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
 </style>

@@ -5,7 +5,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage } from '@/utils/element'
-import { normalizeStrategyParamFields, type StrategyParameterField } from '@/strategies'
+import { type StrategyParameterField } from '@/strategies'
 import { createParamField, getCodeParamKeys } from '../utils/strategyTransformers'
 import { mergeParamsWithCode } from './useDraftSync'
 
@@ -27,7 +27,7 @@ export function useStrategyParams(options: {
   // ── 本地状态 ────────────────────────────────────────────────────
   const paramOptionsText = ref<string[]>([])
   const collapsedParamIds = ref<string[]>([])
-  const collapsedParamsByStrategy = ref<Record<string, string[]>>({})
+  const _collapsedParamsByStrategy = ref<Record<string, string[]>>({})
 
   // ── 初始化：从 params 同步 optionsText（单向，仅执行一次）────────────
   const syncParamOptionsTextFromParams = () => {
@@ -86,7 +86,9 @@ export function useStrategyParams(options: {
         }
       } else if (param.type === 'integer' || param.type === 'number') {
         // 确保 step 存在
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         if (typeof (param as any).step !== 'number') {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           ;(param as any).step = param.type === 'integer' ? 1 : 0.1
         }
       } else if (param.options?.length) {

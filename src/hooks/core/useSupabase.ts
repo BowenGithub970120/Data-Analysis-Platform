@@ -29,6 +29,7 @@ export type QueryResult<T> = {
   total?: number
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
 type QueryFactory = () => PromiseLike<any>
 
 export function useSupabase() {
@@ -54,6 +55,7 @@ export function useSupabase() {
    *   const { data, error } = await runQuery<MyType[]>(supabase.from('app_users').select(), { showMessage: true })
    */
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async function responseHandle<T = any>(
     queryFactory: QueryFactory,
     options: RunQueryOptions = {
@@ -72,8 +74,7 @@ export function useSupabase() {
       breakReturn = false,
       convertToCamel = true,
       convertToCamelShadow = false,
-      returnRawError = false,
-      ignoreCheck = false
+      returnRawError = false
     } = options ?? {}
     // 写入权限检查由调用方通过 ignoreCheck 参数控制，具体权限逻辑见 usePermission hook
 
@@ -83,7 +84,8 @@ export function useSupabase() {
     if (error) {
       const responseJson = await response?.json?.()
       let message = String(
-        (responseJson?.error || (error instanceof Error ? error.message : undefined)) ?? JSON.stringify(error)
+        (responseJson?.error || (error instanceof Error ? error.message : undefined)) ??
+          JSON.stringify(error)
       )
       // 用户管理的新增/删除/初始化密码依赖 Edge Function；角色/菜单管理不依赖
       if (message.includes('Failed to send a request to the Edge Function')) {
@@ -93,7 +95,7 @@ export function useSupabase() {
           if (error instanceof Error) {
             error.message = message
           }
-        } catch (_) {}
+        } catch (__) {}
       }
       if (showMessage || showErrorMessage) {
         ElMessage.error(message)

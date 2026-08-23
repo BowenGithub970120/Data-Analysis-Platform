@@ -4,7 +4,6 @@
 // =============================================================================
 
 import { ref, nextTick } from 'vue'
-import type { Ref } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import type { factorApi } from '@/api/quant/factor'
 
@@ -26,7 +25,10 @@ let rebalanceChart: ChartInst | null = null
 let capacityChart: ChartInst | null = null
 
 /** 安全初始化 ECharts */
-function safeInit(el: HTMLElement | null | undefined, existing: ChartInst | null): ChartInst | null {
+function safeInit(
+  el: HTMLElement | null | undefined,
+  existing: ChartInst | null
+): ChartInst | null {
   if (!el) return existing
   if (existing) existing.dispose()
   const { clientWidth, clientHeight } = el
@@ -161,8 +163,7 @@ function renderSensitivityChart(result: CostResult) {
         label: {
           show: true,
           fontSize: 10,
-          formatter: (p: { value: [number, number, number] }) =>
-            `${(p.value[2] * 100).toFixed(1)}%`
+          formatter: (p: { value: [number, number, number] }) => `${(p.value[2] * 100).toFixed(1)}%`
         }
       }
     ]

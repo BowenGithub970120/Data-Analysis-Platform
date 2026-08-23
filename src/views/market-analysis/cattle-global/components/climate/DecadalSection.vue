@@ -101,10 +101,10 @@
   const latestAmo = computed(() => maxDateItem(props.data.amo)?.value ?? null)
   const latestPacWarmpool = computed(() => maxDateItem(props.data.pacWarmpool)?.value ?? null)
   const latestWhwp = computed(() => maxDateItem(props.data.whwp)?.value ?? null)
-  const latestGistempMonthly = computed(
+  const _latestGistempMonthly = computed(
     () => maxDateItem(props.data?.gistempMonthly)?.value ?? null
   )
-  const latestGistempAnnual = computed(() => {
+  const _latestGistempAnnual = computed(() => {
     const a = props.data?.gistempAnnual
     return a?.length ? a.reduce((x, y) => (x.date > y.date ? x : y)).jones : null
   })
@@ -132,16 +132,12 @@
   )
 
   // 月度热力图
-  const gistempMonthlyOption = computed<EChartsCoreOption>(() =>
-    buildMonthlyHeatmap(
-      props.data.gistempMonthly,
-      '温度异常 (℃)',
-      CLIMATE_META.gistempMonthly
-    )
+  const _gistempMonthlyOption = computed<EChartsCoreOption>(() =>
+    buildMonthlyHeatmap(props.data.gistempMonthly, '温度异常 (℃)', CLIMATE_META.gistempMonthly)
   )
 
   // 年均趋势
-  const gistempAnnualOption = computed<EChartsCoreOption>(() => {
+  const _gistempAnnualOption = computed<EChartsCoreOption>(() => {
     const d = props.data.gistempAnnual
     if (!d.length) return {}
     // 年度数据：x 轴用年份，tooltip 只显示年份
@@ -158,13 +154,18 @@
           const year = params[0]?.axisValue ?? ''
 
           const lines = params.map(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             (p: any) =>
               `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}: ${p.value?.toFixed(2)}℃`
           )
           return `<strong>${formatTooltipDate(String(year), years)}</strong><br/>${lines.join('<br/>')}`
         }
       },
-      legend: { data: ['Jones 方法（英国气象局）', 'DN 方法（美国 NOAA）'], bottom: 30, textStyle: { fontSize: 11 } },
+      legend: {
+        data: ['Jones 方法（英国气象局）', 'DN 方法（美国 NOAA）'],
+        bottom: 30,
+        textStyle: { fontSize: 11 }
+      },
       xAxis: {
         type: 'category',
         data: years,

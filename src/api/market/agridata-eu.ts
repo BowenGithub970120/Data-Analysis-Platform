@@ -13,7 +13,7 @@
 
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
-import type { ApiResponse as SharedApiResponse } from '@/types/api'
+import type {} from '@/types/api'
 import type {
   AgridataBeefPrice,
   AgridataCerealPrice,

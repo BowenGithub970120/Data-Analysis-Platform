@@ -163,7 +163,10 @@ const elementStubs = {
     template: '<input />',
     props: ['modelValue', 'placeholder', 'type', 'autocomplete', 'showPassword']
   },
-  ElButton: { template: '<button><slot /></button>', props: ['type', 'loading', 'class', 'circle'] },
+  ElButton: {
+    template: '<button><slot /></button>',
+    props: ['type', 'loading', 'class', 'circle']
+  },
   ElSelect: { template: '<select><slot /></select>', props: ['modelValue'] },
   ElOption: { template: '<option><slot /></option>', props: ['key', 'label', 'value'] }
 }

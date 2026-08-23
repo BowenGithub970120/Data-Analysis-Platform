@@ -18,11 +18,14 @@ import {
 import type { PricePoint, PriceSeries } from '@/types/cattle-global'
 
 // ── 测试辅助：提取 series 的 data 数组 ──────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function extractSeriesData(option: any, seriesIndex = 0): (number | null)[] {
   return option.series?.[seriesIndex]?.data ?? []
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function extractAllSeriesData(option: any): Array<{ name: string; data: (number | null)[] }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   return (option.series ?? []).map((s: any) => ({ name: s.name, data: s.data ?? [] }))
 }
 
@@ -298,6 +301,7 @@ describe('边界条件测试', () => {
         unit: 'USD',
         data: [
           { date: '2021', value: 100 },
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           { date: '2022', value: null as any },
           { date: '2023', value: 300 }
         ]
@@ -344,6 +348,7 @@ describe('边界条件测试', () => {
     const allSeries = extractAllSeriesData(option)
 
     // xAxis 应该包含 2019, 2020, 2021, 2022 四个日期
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const xData = (option.xAxis as any)?.data
     expect(xData).toHaveLength(4)
 

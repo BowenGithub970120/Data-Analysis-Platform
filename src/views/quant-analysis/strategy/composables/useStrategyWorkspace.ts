@@ -14,7 +14,7 @@ export interface UseStrategyWorkspaceOptions {
   versionCount?: number
 }
 
-export function useStrategyWorkspace(options: UseStrategyWorkspaceOptions) {
+export function useStrategyWorkspace(_options: UseStrategyWorkspaceOptions) {
   const strategyStore = useQuantStrategyStore()
 
   // ─── Store Refs ──────────────────────────────────────────────
@@ -136,6 +136,7 @@ export function useStrategyWorkspace(options: UseStrategyWorkspaceOptions) {
   // ─── Computed ────────────────────────────────────────────────
   const strategyVersionHistory = computed(() => {
     // 从 draft.versionHistory 提取，或返回空数组
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     return (draft as any).versionHistory || []
   })
 

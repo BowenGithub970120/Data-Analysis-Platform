@@ -44,25 +44,43 @@
       </div>
       <ElTable
         v-if="tableData.length"
+        v-loading="loading"
         :data="tableData"
         stripe
         border
         size="small"
         max-height="420"
-        v-loading="loading"
       >
         <ElTableColumn prop="date" label="日期" width="120" align="center" sortable />
-        <ElTableColumn prop="import_volume" label="进口量(吨)" min-width="140" align="right" sortable>
+        <ElTableColumn
+          prop="import_volume"
+          label="进口量(吨)"
+          min-width="140"
+          align="right"
+          sortable
+        >
           <template #default="{ row }">
             {{ formatNumber(row.import_volume) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="import_value" label="进口额(万美元)" min-width="140" align="right" sortable>
+        <ElTableColumn
+          prop="import_value"
+          label="进口额(万美元)"
+          min-width="140"
+          align="right"
+          sortable
+        >
           <template #default="{ row }">
             {{ formatNumber(row.import_value) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="avg_price" label="均价(美元/吨)" min-width="130" align="right" sortable>
+        <ElTableColumn
+          prop="avg_price"
+          label="均价(美元/吨)"
+          min-width="130"
+          align="right"
+          sortable
+        >
           <template #default="{ row }">
             {{ formatNumber(row.avg_price) }}
           </template>
@@ -81,14 +99,7 @@
 
   defineOptions({ name: 'ChinaImportsTab' })
 
-  const {
-    loading,
-    error,
-    chartOption,
-    pieOption,
-    tableData,
-    fetchData
-  } = useChinaImports()
+  const { loading, error, chartOption, pieOption, tableData, fetchData } = useChinaImports()
 
   /** 数字格式化 */
   function formatNumber(val: unknown): string {

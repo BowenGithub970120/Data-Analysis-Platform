@@ -296,6 +296,7 @@ export async function calculateFundProfitRateTimeSeries(
     try {
       const cacheKey = getCacheKey(formData, currentDate)
       const _cached = calculationCache.get(cacheKey)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       let calculated: Record<string, any>
 
       if (!_cached) {
@@ -304,8 +305,10 @@ export async function calculateFundProfitRateTimeSeries(
         // 图表上每个点 = 主表格选择该日期后的计算结果
         const _result = await performCalculations(formData, new Date(currentDate))
         calculationCache.set(cacheKey, _result as unknown as CalculationResultLike)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         calculated = _result as unknown as Record<string, any>
       } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         calculated = _cached as unknown as Record<string, any>
       }
 
@@ -626,7 +629,7 @@ async function calculateCostSensitivity(
  * 生成业务解读文本（扩展版）
  */
 function generateInterpretation(result: Omit<SensitivityResult, 'interpretation'>): string {
-  const { costName, fundProfitRate, netProfit, profitRate, unit, baseValue } = result
+  const { fundProfitRate, netProfit, profitRate, unit, baseValue } = result
 
   let text = ''
 

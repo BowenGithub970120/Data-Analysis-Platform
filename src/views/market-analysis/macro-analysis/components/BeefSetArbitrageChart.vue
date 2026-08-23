@@ -683,7 +683,7 @@
           editingSetId.value = editingConfigs.value[0].id
         }
       }
-    } catch (e) {
+    } catch (_e) {
       // 取消删除
     }
   }

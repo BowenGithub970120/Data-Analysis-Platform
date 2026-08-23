@@ -301,6 +301,7 @@ vi.mock('../../others/art-menu-right/index.vue', () => ({
 const allSlots =
   '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" /><slot name="reference" /><slot name="footer" />'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {
   ElDialog: {
     name: 'ElDialog',

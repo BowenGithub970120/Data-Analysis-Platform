@@ -254,7 +254,7 @@ export async function deleteComment(id: string): Promise<void> {
 
 // ─── 回收站 ───────────────────────────────────────────────────────────────────
 
-export async function fetchRecycleBin(params: ArticleListParams = {}): Promise<ArticleListResult> {
+export async function fetchRecycleBin(_params: ArticleListParams = {}): Promise<ArticleListResult> {
   const res = await get<ApiResponse<Article[]>>('/beef/articles/trash')
   const data = res.data
   const list = Array.isArray(data) ? data : []

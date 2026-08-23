@@ -103,11 +103,13 @@
       [
         {
           name: '产量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.production })),
           unit: '千吨 CWE'
         },
         {
           name: '国内消费',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.beef.map((d: any) => ({
             date: String(d.year),
             value: d.domesticConsumption
@@ -116,11 +118,13 @@
         },
         {
           name: '出口',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.exports })),
           unit: '千吨 CWE'
         },
         {
           name: '进口',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.beef.map((d: any) => ({ date: String(d.year), value: d.imports })),
           unit: '千吨 CWE'
         }
@@ -132,7 +136,12 @@
     k: 'eu_usda_beef',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
     t: 'EU 牛肉供需平衡表',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千吨 CWE', updateFrequency: '每月12号左右（WASDE 发布）' },
+    m: {
+      frequency: '年度',
+      source: 'USDA FAS PSD',
+      unit: '千吨 CWE',
+      updateFrequency: '每月12号左右（WASDE 发布）'
+    },
     o: usdaBeefOption
   }))
 
@@ -144,21 +153,25 @@
       [
         {
           name: '期初库存',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.beginningStocks })),
           unit: '千头'
         },
         {
           name: '产量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.production })),
           unit: '千头'
         },
         {
           name: '进口',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.imports })),
           unit: '千头'
         },
         {
           name: '出口',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: sheet.cattle.map((d: any) => ({ date: String(d.year), value: d.exports })),
           unit: '千头'
         }
@@ -170,7 +183,12 @@
     k: 'eu_usda_cattle',
     has: props.countryId === 'europe' && hasUsdaPsd.value,
     t: 'EU 活牛供需平衡表',
-    m: { frequency: '年度', source: 'USDA FAS PSD', unit: '千头', updateFrequency: '每月12号左右（WASDE 发布）' },
+    m: {
+      frequency: '年度',
+      source: 'USDA FAS PSD',
+      unit: '千头',
+      updateFrequency: '每月12号左右（WASDE 发布）'
+    },
     o: usdaCattleOption
   }))
 
@@ -181,11 +199,14 @@
   const euroSlaughterByAgeOption = computed<EChartsCoreOption | null>(() => {
     const items = props.data.extended?.euroSlaughterByAge
     if (!items?.length) return null
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const years = [...new Set(items.map((d: any) => d.date))].sort()
     const data = years.map((y) => {
       const categories: Record<string, number> = {}
       items
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .filter((i: any) => i.date === y)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .forEach((i: any) => {
           categories[i.category] = (categories[i.category] || 0) + i.head / 1000
         })
@@ -195,13 +216,19 @@
       frequency: '年度',
       source: 'Eurostat apro_mt_lscatl',
       unit: '千头'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
   })
   const euroSlaughterByAgeCard = computed(() => ({
     k: 'eu_slaughter_age',
     has: props.countryId === 'europe' && hasEuroSlaughterByAge.value,
     t: 'EU 屠宰结构（按年龄/性别）',
-    m: { frequency: '年度', source: 'Eurostat apro_mt_lscatl', unit: '千头', updateFrequency: '每月15号左右' },
+    m: {
+      frequency: '年度',
+      source: 'Eurostat apro_mt_lscatl',
+      unit: '千头',
+      updateFrequency: '每月15号左右'
+    },
     o: euroSlaughterByAgeOption
   }))
 
@@ -215,25 +242,33 @@
       result.splice(
         eu3Idx + 1,
         0,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         usdaBeefCard.value as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         usdaCattleCard.value as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         euroSlaughterByAgeCard.value as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         euroFatprotCard.value as any
       )
     }
     // 6 国补全：品类分解卡片（MX/PY/IN/JP/KR/ZA）
     if (hasCategoryBreakdown.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       result.push(categoryBreakdownCard.value as any)
     }
     // GAP2：日本产量趋势卡片
     if (hasJapanProduction.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       result.push(japanProductionCard.value as any)
     }
     // 日本 e-Stat 屠宰量 + 存栏量
     if (hasJapanSlaughter.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       result.push(japanSlaughterCard.value as any)
     }
     if (hasJapanInventory.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       result.push(japanInventoryCard.value as any)
     }
     return result
@@ -290,6 +325,7 @@
                   ? 'DAFF'
                   : '本国统计',
       unit: '千头'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
   })
   const categoryBreakdownCard = computed(() => ({
@@ -312,11 +348,13 @@
       [
         {
           name: '产量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: items.map((d: any) => ({ date: d.date, value: d.production })),
           unit: '吨'
         },
         {
           name: '屠宰',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: items.map((d: any) => ({ date: d.date, value: d.slaughter })),
           unit: '头'
         }
@@ -328,15 +366,19 @@
     k: 'japan_production',
     has: hasJapanProduction.value,
     t: '日本牛肉产量与屠宰趋势',
-    m: { frequency: '月度', source: 'MAFF e-Stat', unit: '吨 / 头', updateFrequency: '每月15号左右' },
+    m: {
+      frequency: '月度',
+      source: 'MAFF e-Stat',
+      unit: '吨 / 头',
+      updateFrequency: '每月15号左右'
+    },
     o: japanProductionOption,
     h: '360px'
   }))
 
   // ── 日本 e-Stat 屠宰量趋势（japan_estat_slaughter）──
   const hasJapanSlaughter = computed(
-    () =>
-      props.countryId === 'japan' && (props.data.extended?.japanEstatSlaughter?.length ?? 0) > 0
+    () => props.countryId === 'japan' && (props.data.extended?.japanEstatSlaughter?.length ?? 0) > 0
   )
   const japanSlaughterOption = computed<EChartsCoreOption | null>(() => {
     const items = props.data.extended?.japanEstatSlaughter ?? []
@@ -345,6 +387,7 @@
       [
         {
           name: '屠宰量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: items.map((d: any) => ({ date: d.date, value: d.slaughter })),
           unit: '头'
         }
@@ -356,15 +399,19 @@
     k: 'japan_slaughter',
     has: hasJapanSlaughter.value,
     t: '日本牛屠宰量趋势',
-    m: { frequency: '月度', source: 'e-Stat 畜産物流通調査', unit: '头', updateFrequency: '每月15号左右' },
+    m: {
+      frequency: '月度',
+      source: 'e-Stat 畜産物流通調査',
+      unit: '头',
+      updateFrequency: '每月15号左右'
+    },
     o: japanSlaughterOption,
     h: '360px'
   }))
 
   // ── 日本 e-Stat 存栏量趋势（japan_estat_inventory）──
   const hasJapanInventory = computed(
-    () =>
-      props.countryId === 'japan' && (props.data.extended?.japanEstatInventory?.length ?? 0) > 0
+    () => props.countryId === 'japan' && (props.data.extended?.japanEstatInventory?.length ?? 0) > 0
   )
   const japanInventoryOption = computed<EChartsCoreOption | null>(() => {
     const items = props.data.extended?.japanEstatInventory ?? []
@@ -373,6 +420,7 @@
       [
         {
           name: '存栏量',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           data: items.map((d: any) => ({ date: d.date, value: d.inventory })),
           unit: '头'
         }
@@ -412,7 +460,12 @@
     k: 'euro_fatprot',
     has: hasEuroFatprot.value,
     t: 'EU 乳脂肪/蛋白含量趋势',
-    m: { frequency: '年度', source: 'Eurostat apro_mk_fatprot', unit: '%', updateFrequency: '每月15号左右' },
+    m: {
+      frequency: '年度',
+      source: 'Eurostat apro_mk_fatprot',
+      unit: '%',
+      updateFrequency: '每月15号左右'
+    },
     o: euroFatprotOption,
     h: '360px'
   }))

@@ -31,7 +31,14 @@
     permission?: string
   }
 
-  const props = withDefaults(defineProps<Props>(), {})
+  const props = withDefaults(defineProps<Props>(), {
+    type: undefined,
+    icon: '',
+    iconClass: '',
+    iconColor: '',
+    buttonBgColor: '',
+    permission: ''
+  })
 
   const emit = defineEmits<{
     (e: 'click'): void

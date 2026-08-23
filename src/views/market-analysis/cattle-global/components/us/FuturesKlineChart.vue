@@ -17,16 +17,22 @@
     GridComponent,
     DataZoomComponent,
     DataZoomInsideComponent,
-    DataZoomSliderComponent,
+    DataZoomSliderComponent
   } from 'echarts/components'
   import { CanvasRenderer } from 'echarts/renderers'
   import type { EChartsCoreOption } from 'echarts/core'
 
   echarts.use([
-    CandlestickChart, BarChart, LineChart,
-    TitleComponent, TooltipComponent, GridComponent,
-    DataZoomComponent, DataZoomInsideComponent, DataZoomSliderComponent,
-    CanvasRenderer,
+    CandlestickChart,
+    BarChart,
+    LineChart,
+    TitleComponent,
+    TooltipComponent,
+    GridComponent,
+    DataZoomComponent,
+    DataZoomInsideComponent,
+    DataZoomSliderComponent,
+    CanvasRenderer
   ])
 
   defineOptions({ name: 'FuturesKlineChart' })
@@ -54,11 +60,15 @@
     resizeObserver.observe(el)
   }
 
-  watch(() => props.option, (opt) => {
-    if (chart && !chart.isDisposed()) {
-      chart.setOption(opt, true)
-    }
-  }, { deep: true })
+  watch(
+    () => props.option,
+    (opt) => {
+      if (chart && !chart.isDisposed()) {
+        chart.setOption(opt, true)
+      }
+    },
+    { deep: true }
+  )
 
   onMounted(() => {
     initChart()

@@ -39,6 +39,7 @@ export interface CrawlStatus {
   }
   start_error?: string
   message?: string
+  msg?: string
 }
 
 export interface CrawlProgress {
@@ -68,6 +69,22 @@ export interface SchedulerConfig {
   show_spider_schedules: boolean
   proxy_enabled: boolean
   proxy_url: string
+}
+
+export interface CrawlLogItem {
+  time?: string
+  created_at?: string
+  message?: string
+  msg?: string
+  [key: string]: unknown
+}
+
+export type CrawlLogResponse = unknown[] | { logs?: unknown[]; items?: unknown[] }
+
+export interface SaveSchedulerResult {
+  code?: number
+  data?: Partial<SchedulerConfig> | null
+  msg?: string
 }
 
 export const useCrawlerStore = defineStore('beef-crawler', () => {
@@ -135,7 +152,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取统计数据 */
   async function fetchStats() {
     try {
-      const data: any = await repo.getStats()
+      const data = await repo.getStats()
       stats.total = data.total ?? 0
       stats.today_new = data.today_new ?? 0
       stats.source_count = data.source_count ?? 0
@@ -150,7 +167,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取资讯爬虫运行状态 */
   async function fetchStatus() {
     try {
-      const data: any = await repo.getStatus()
+      const data = (await repo.getStatus()) as CrawlStatus
       Object.assign(crawlStatus, {
         running: data.running ?? false,
         state: data.state ?? (data.running ? 'running' : 'idle'),
@@ -171,7 +188,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取爬取进度详情 */
   async function fetchCrawlProgress() {
     try {
-      const data: any = await repo.getProgress()
+      const data = (await repo.getProgress()) as CrawlProgress
       Object.assign(crawlProgress, {
         running: data.running ?? false,
         total_spiders: data.total_spiders ?? 0,
@@ -188,13 +205,13 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取爬取日志 */
   async function fetchLogs(limit = 50) {
     try {
-      const data: any = await repo.getLogs(limit)
+      const data = (await repo.getLogs(limit)) as CrawlLogResponse
       const rawLogs: unknown[] = Array.isArray(data) ? data : (data.logs ?? data.items ?? [])
-      logs.value = rawLogs.map((l: any) =>
-        typeof l === 'string'
-          ? l
-          : `[${l.time ?? l.created_at ?? ''}] ${l.message ?? l.msg ?? JSON.stringify(l)}`
-      )
+      logs.value = rawLogs.map((l) => {
+        if (typeof l === 'string') return l
+        const item = l as CrawlLogItem
+        return `[${item.time ?? item.created_at ?? ''}] ${item.message ?? item.msg ?? JSON.stringify(item)}`
+      })
       if (logs.value.length > 500) logs.value = logs.value.slice(-500)
     } catch (error: unknown) {
       console.error('[fetchLogs] failed:', error)
@@ -204,7 +221,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 获取调度配置 */
   async function fetchSchedulerConfig() {
     try {
-      const data: any = await repo.getScheduleConfig()
+      const data = (await repo.getScheduleConfig()) as SchedulerConfig
       Object.assign(schedulerConfig, data)
       scheduleEnabled.value = data.enabled ?? false
     } catch (error: unknown) {
@@ -215,15 +232,15 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   /** 保存调度配置 */
   async function saveSchedulerConfig() {
     try {
-      const result: any = await repo.updateScheduleConfig(
+      const result = (await repo.updateScheduleConfig(
         schedulerConfig as unknown as Record<string, unknown>
-      )
+      )) as SaveSchedulerResult
       if (result.data) {
         Object.assign(schedulerConfig, result.data)
         scheduleEnabled.value = result.data.enabled ?? false
       }
       return result
-    } catch (error: unknown) {
+    } catch (_error: unknown) {
       return { code: -1, data: null, msg: '保存失败' }
     }
   }
@@ -232,7 +249,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   async function triggerCrawl(params?: Record<string, unknown>) {
     try {
       return await repo.startCrawl(params)
-    } catch (error: unknown) {
+    } catch (_error: unknown) {
       return { code: -1, data: null, msg: '启动失败' }
     }
   }
@@ -241,7 +258,7 @@ export const useCrawlerStore = defineStore('beef-crawler', () => {
   async function stopCrawl() {
     try {
       return await repo.abortCrawl()
-    } catch (error: unknown) {
+    } catch (_error: unknown) {
       return { code: -1, data: null, msg: '停止失败' }
     }
   }

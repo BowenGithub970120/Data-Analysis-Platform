@@ -71,7 +71,7 @@ async function invokeEdgeFunction<T = unknown>(
         '认证失败：请确保已登录并且 Edge Function 已正确部署。如果问题持续，请检查 Supabase 项目设置中的 JWT Secret 配置。'
       try {
         authEventBus.emit('auth:logout')
-      } catch (_logoutErr) {
+      } catch (__logoutErr) {
         // 登出失败不阻断后续错误处理流程
       }
     }
@@ -81,7 +81,7 @@ async function invokeEdgeFunction<T = unknown>(
       try {
         responseJson = (await (res as Response).json()) as Record<string, unknown>
         if (responseJson && typeof responseJson.error === 'string') message = responseJson.error
-      } catch (_) {
+      } catch (__) {
         responseJson = { error: message }
       }
     } else {

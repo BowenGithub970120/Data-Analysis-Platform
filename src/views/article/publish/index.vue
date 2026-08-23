@@ -330,7 +330,7 @@
   /**
    * 图片上传成功回调
    */
-  const onSuccess = (response: UploadResponse) => {
+  const _onSuccess = (response: UploadResponse) => {
     cover.value = response.data.url
     ElMessage.success(`图片上传成功 ${EmojiText[200]}`)
   }
@@ -338,14 +338,14 @@
   /**
    * 图片上传失败回调
    */
-  const onError = () => {
+  const _onError = () => {
     ElMessage.error(`图片上传失败 ${EmojiText[500]}`)
   }
 
   /**
    * 上传前的文件校验
    */
-  const beforeUpload = (file: File): boolean => {
+  const _beforeUpload = (file: File): boolean => {
     const isImage = file.type.startsWith('image/')
     const isLt2M = file.size / 1024 / 1024 < MAX_IMAGE_SIZE
 

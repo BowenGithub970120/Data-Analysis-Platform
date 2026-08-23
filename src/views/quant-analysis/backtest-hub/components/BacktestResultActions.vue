@@ -24,13 +24,7 @@
     <el-button v-if="hasEvalData" size="small" text type="primary" @click="emit('show-compare')">
       <i class="ri-git-branch-line"></i> 回测对比
     </el-button>
-    <el-button
-      v-if="hasEvalData"
-      size="small"
-      text
-      type="success"
-      @click="emit('add-to-compare')"
-    >
+    <el-button v-if="hasEvalData" size="small" text type="success" @click="emit('add-to-compare')">
       <i class="ri-add-circle-line"></i> 加入对比
     </el-button>
     <el-button

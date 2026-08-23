@@ -21,7 +21,7 @@
  *
  * @module useFieldPerm
  */
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { storeToRefs } from '@/store'
 import { useFieldPermStore } from '@/store/modules/field-perm'
 import type { PermType } from '@/api/iam/field-perm'
@@ -36,7 +36,7 @@ export interface UseFieldPermOptions {
 }
 
 export function useFieldPerm(options: UseFieldPermOptions = {}) {
-  const { resource, source = 'route', autoLoad = true } = options
+  const { resource = 'route', autoLoad = true } = options
 
   const fieldPermStore = useFieldPermStore()
   const { cache, loading, error } = storeToRefs(fieldPermStore)

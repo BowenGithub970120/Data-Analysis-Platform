@@ -47,7 +47,7 @@ export function nullKpi(source: string): KpiItem {
     unit: '',
     yoy_pct: null,
     yoy_direction: null,
-    source,
+    source
   }
 }
 
@@ -59,8 +59,8 @@ export function emptySummary(): ConsoleSummary {
       global_trade: nullKpi('USDA FAS'),
       china_import: nullKpi('海关数据'),
       cpi_forecast: nullKpi('SARIMAX'),
-      live_cattle_index: nullKpi('牧集'),
+      live_cattle_index: nullKpi('牧集')
     },
-    map_data: [],
+    map_data: []
   }
 }

@@ -159,6 +159,7 @@
 
   const aiSaving = ref(false)
   const aiTesting = ref(false)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const aiTest = ref({ title: '', result: null as any, error: '' })
 
   async function loadAiStatus() {
@@ -184,6 +185,7 @@
         aiForm.value.GROQ_API_KEY = ''
         aiForm.value.SILICONFLOW_API_KEY = ''
       } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         ElMessage.error((res as any).message || '保存失败')
       }
     } finally {
@@ -199,6 +201,7 @@
     try {
       const res = await api.testAiClassifier(aiTest.value.title)
       if (res.code === 200) aiTest.value.result = res.data
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       else aiTest.value.error = (res as any).msg || '调用失败'
     } catch (e: unknown) {
       aiTest.value.error = e instanceof Error ? e.message : '调用失败'

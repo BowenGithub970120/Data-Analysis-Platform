@@ -19,6 +19,7 @@ const ENABLE_CLEANING = import.meta.env.VITE_ENABLE_FRONTEND_CLEANING === 'true'
 // 清洗函数（仅在 ENABLE_CLEANING=true 时导出真实实现）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanUsdaSlaughter(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.filter((row) => {
     const val = row['1'] || row['t']
@@ -29,6 +30,7 @@ function _cleanUsdaSlaughter(rows: Record<string, any>[]): Record<string, any>[]
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _castNzSlaughterValues(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => ({
     ...row,
@@ -39,6 +41,7 @@ function _castNzSlaughterValues(rows: Record<string, any>[]): Record<string, any
   }))
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _castFaoPriceValue(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => ({
     ...row,
@@ -46,6 +49,7 @@ function _castFaoPriceValue(rows: Record<string, any>[]): Record<string, any>[] 
   }))
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _fixEuroCattleHerds(rows: Record<string, any>[]): Record<string, any>[] {
   return rows
     .filter((row) => {
@@ -58,8 +62,10 @@ function _fixEuroCattleHerds(rows: Record<string, any>[]): Record<string, any>[]
     }))
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _castArgSlaughterValues(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = {}
     for (const [key, val] of Object.entries(row)) {
       if (['id', 'row_hash', 'crawled_at', 'period', 'Mes', 'Ano', 'year', 'month'].includes(key)) {
@@ -72,6 +78,7 @@ function _castArgSlaughterValues(rows: Record<string, any>[]): Record<string, an
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanInacWeeklySlaughter(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.filter((row) => {
     const start = String(row.start_date || '').trim()
@@ -79,6 +86,7 @@ function _cleanInacWeeklySlaughter(rows: Record<string, any>[]): Record<string, 
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanInacWeeklyDressing(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.filter((row) => {
     const start = String(row.start_date || '').trim()
@@ -86,8 +94,10 @@ function _cleanInacWeeklyDressing(rows: Record<string, any>[]): Record<string, a
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanBrazilIbgePeriod(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     for (const key of ['period', 'trimestre', 'Periodo', 'TRIMESTRE']) {
       const v = cleaned[key]
@@ -102,8 +112,10 @@ function _cleanBrazilIbgePeriod(rows: Record<string, any>[]): Record<string, any
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanNzLivestockYear(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (typeof cleaned.year === 'string') {
       const m = cleaned.year.match(/(\d{4})/)
@@ -115,8 +127,10 @@ function _cleanNzLivestockYear(rows: Record<string, any>[]): Record<string, any>
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanUsdaDairyPeriod(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     const year = String(cleaned.year_id || '').trim()
     const period = String(cleaned.period || '')
@@ -143,6 +157,7 @@ function _cleanUsdaDairyPeriod(rows: Record<string, any>[]): Record<string, any>
 }
 
 const _USDA_SLAUGHTER_VALID_ROW_TYPES = new Set(['d'])
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanUsdaSlaughterHtmlResidue(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.filter((row) => {
     const rowType = String(row.row_type || '').trim()
@@ -158,8 +173,10 @@ const _STATCAN_SURVEY_MONTH: Record<string, string> = {
   'at july 1': '07',
   annual: '01'
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanStatcanSurveyDate(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.date) return cleaned
     const refDate = String(cleaned.REF_DATE || cleaned.ref_date || '').trim()
@@ -181,8 +198,10 @@ function _cleanStatcanSurveyDate(rows: Record<string, any>[]): Record<string, an
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanUsdaDairyCowsState(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.value !== null && cleaned.value !== undefined) {
       const n = Number(String(cleaned.value).replace(/,/g, ''))
@@ -198,8 +217,10 @@ function _cleanUsdaDairyCowsState(rows: Record<string, any>[]): Record<string, a
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanUsdaDairySituation(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.Value !== null && cleaned.Value !== undefined) {
       const n = Number(String(cleaned.Value).replace(/,/g, ''))
@@ -228,8 +249,10 @@ function _cleanUsdaDairySituation(rows: Record<string, any>[]): Record<string, a
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _castUsdaTextNumber(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     for (const key of ['amount', 'value', 'Value']) {
       if (cleaned[key] !== null && cleaned[key] !== undefined) {
@@ -255,8 +278,10 @@ function _castUsdaTextNumber(rows: Record<string, any>[]): Record<string, any>[]
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanInacPrecios(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (typeof cleaned.variacao === 'string') {
       const s = cleaned.variacao.replace(/[%\s]/g, '').replace(',', '.')
@@ -296,8 +321,10 @@ const _EURO_MONTH_PERIOD: Record<string, number> = {
   november: 11,
   december: 12
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanEuroMonthPeriod(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.date) return cleaned
     const mp = String(cleaned.month_period || '')
@@ -314,8 +341,10 @@ function _cleanEuroMonthPeriod(rows: Record<string, any>[]): Record<string, any>
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanEuroAnnualToDate(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (cleaned.date) return cleaned
     if (cleaned.period && /^\d{4}-\d{2}/.test(String(cleaned.period))) {
@@ -361,8 +390,10 @@ const _NASS_QUARTER_MAP: Record<string, number> = {
   'END OF MAR': 3,
   'END OF SEP': 9
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanNassValue(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     if (typeof cleaned.Value === 'string') {
       const stripped = cleaned.Value.replace(/,/g, '').trim()
@@ -401,8 +432,10 @@ const _FAO_ELEMENT_MAP: Record<string, string> = {
   'Producer Price (SLC/tonne)': 'slc',
   'Producer Price Index (2014-2016 = 100)': 'index'
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanFaoElement(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     const elem = String(cleaned.element || '').trim()
     const norm = _FAO_ELEMENT_MAP[elem]
@@ -423,6 +456,7 @@ function _cleanFaoElement(rows: Record<string, any>[]): Record<string, any>[] {
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanInacExportacionEvolucion(rows: Record<string, any>[]): Record<string, any>[] {
   const now = new Date()
   const currentYear = now.getFullYear()
@@ -481,8 +515,10 @@ const _ARG_MAGYP_COLUMN_MAP: Record<string, string> = {
   'EE.UU / Novillo Choice': 'usa_novillo_choice'
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function _cleanArgMagypColumns(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
     for (const [esName, enName] of Object.entries(_ARG_MAGYP_COLUMN_MAP)) {
       if (esName in cleaned) {
@@ -515,6 +551,7 @@ function _cleanArgMagypColumns(rows: Record<string, any>[]): Record<string, any>
 // 条件导出：Feature Flag 控制是否启用清洗
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const _noop = (rows: Record<string, any>[]) => rows
 
 export const cleanUsdaSlaughter = ENABLE_CLEANING ? _cleanUsdaSlaughter : _noop
@@ -553,6 +590,7 @@ export const ARG_MAGYP_COLUMNS: Record<string, string> = _ARG_MAGYP_COLUMN_MAP
 export interface CleaningRule {
   sourceDb: string
   tableName: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   cleaner: (rows: Record<string, any>[]) => Record<string, any>[]
 }
 
@@ -747,7 +785,9 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
 export function applyCleaning(
   sourceDb: string,
   tableName: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   rows: Record<string, any>[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Record<string, any>[] {
   if (!ENABLE_CLEANING) return rows
   const rule = CLEANING_RULES.find((r) => r.sourceDb === sourceDb && r.tableName === tableName)

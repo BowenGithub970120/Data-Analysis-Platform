@@ -7,7 +7,7 @@
  * - CSV 下载逻辑
  * - 弹窗图表生命周期管理
  */
-import { ref, computed, watch, nextTick } from 'vue'
+import { computed } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ClimateData } from '@/types/cattle-global'
 import dayjs from 'dayjs'
@@ -30,8 +30,14 @@ const PHASE_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
 /** 相位分区扇形线方向向量 */
 const SECTOR_LINES: [number, number][] = [
-  [0, 0], [0.707, 0.707], [1, 0], [0.707, -0.707],
-  [0, -1], [-0.707, -0.707], [-1, 0], [-0.707, 0.707]
+  [0, 0],
+  [0.707, 0.707],
+  [1, 0],
+  [0.707, -0.707],
+  [0, -1],
+  [-0.707, -0.707],
+  [-1, 0],
+  [-0.707, 0.707]
 ]
 
 export function useMjoPhaseData(data: () => ClimateData) {
@@ -77,7 +83,14 @@ export function useMjoPhaseData(data: () => ClimateData) {
     // 当前点高亮
     const latest = recent90d.length > 0 ? recent90d[recent90d.length - 1] : null
     const highlightData = latest
-      ? [{ value: [latest.rmm1, latest.rmm2], date: latest.date, phase: latest.phase, amplitude: latest.amplitude }]
+      ? [
+          {
+            value: [latest.rmm1, latest.rmm2],
+            date: latest.date,
+            phase: latest.phase,
+            amplitude: latest.amplitude
+          }
+        ]
       : []
 
     // 单位圆
@@ -89,7 +102,8 @@ export function useMjoPhaseData(data: () => ClimateData) {
 
     return {
       toolbox: {
-        right: 10, top: 0,
+        right: 10,
+        top: 0,
         feature: {
           saveAsImage: { title: '保存图片', pixelRatio: 2 },
           dataView: { title: '数据视图', readOnly: true, lang: ['数据视图', '关闭', '刷新'] }
@@ -97,19 +111,28 @@ export function useMjoPhaseData(data: () => ClimateData) {
       },
       grid: { left: 40, right: 40, top: 30, bottom: 40 },
       xAxis: {
-        type: 'value', name: 'RMM1 指数', nameLocation: 'middle', nameGap: 25,
-        min: -3.5, max: 3.5,
+        type: 'value',
+        name: 'RMM1 指数',
+        nameLocation: 'middle',
+        nameGap: 25,
+        min: -3.5,
+        max: 3.5,
         axisLine: { lineStyle: { color: '#666' } },
         splitLine: { show: false }
       },
       yAxis: {
-        type: 'value', name: 'RMM2 指数', nameLocation: 'middle', nameGap: 35,
-        min: -3.5, max: 3.5,
+        type: 'value',
+        name: 'RMM2 指数',
+        nameLocation: 'middle',
+        nameGap: 35,
+        min: -3.5,
+        max: 3.5,
         axisLine: { lineStyle: { color: '#666' } },
         splitLine: { show: false }
       },
       tooltip: {
         trigger: 'item',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (p: any) => {
           const d = p.data
           const phaseDesc = d.phase && MJO_PHASE_LABELS[d.phase] ? MJO_PHASE_LABELS[d.phase] : '—'
@@ -119,16 +142,24 @@ export function useMjoPhaseData(data: () => ClimateData) {
       series: [
         // 单位圆
         {
-          type: 'line', data: [circlePoints],
+          type: 'line',
+          data: [circlePoints],
           lineStyle: { color: 'rgba(255,255,255,0.15)', width: 1, type: 'dashed' },
-          symbol: 'none', silent: true, z: 1
+          symbol: 'none',
+          silent: true,
+          z: 1
         },
         // 8条分区线
         ...SECTOR_LINES.map(([x, y]) => ({
           type: 'line' as const,
-          data: [[0, 0], [x * 3.5, y * 3.5]],
+          data: [
+            [0, 0],
+            [x * 3.5, y * 3.5]
+          ],
           lineStyle: { color: 'rgba(255,255,255,0.08)', width: 1 },
-          symbol: 'none', silent: true, z: 1
+          symbol: 'none',
+          silent: true,
+          z: 1
         })),
         // 分区标签
         {
@@ -138,17 +169,28 @@ export function useMjoPhaseData(data: () => ClimateData) {
             return { value: [Math.cos(rad) * 2.8, Math.sin(rad) * 2.8], label: PHASE_LABELS[i] }
           }),
           symbolSize: 0,
-          label: { show: true, formatter: (p: any) => p.data.label, color: 'rgba(255,255,255,0.3)', fontSize: 11 },
-          silent: true, z: 1
+
+          label: {
+            show: true,
+            formatter: (p: { data: { label: string } }) => p.data.label,
+            color: 'rgba(255,255,255,0.3)',
+            fontSize: 11
+          },
+          silent: true,
+          z: 1
         },
         // 90天轨迹散点
         {
-          type: 'scatter', data: scatterData, symbolSize: 6, z: 2,
+          type: 'scatter',
+          data: scatterData,
+          symbolSize: 6,
+          z: 2,
           emphasis: { scale: 2, itemStyle: { borderColor: '#fff', borderWidth: 2 } }
         },
         // 当前点高亮
         {
-          type: 'scatter', data: highlightData,
+          type: 'scatter',
+          data: highlightData,
           symbolSize: 14,
           itemStyle: { color: '#c084fc', borderColor: '#fff', borderWidth: 2 },
           z: 3,

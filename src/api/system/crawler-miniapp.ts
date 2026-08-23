@@ -18,6 +18,7 @@ export interface MiniProgramInfo {
 export interface MiniProgramCrawlerStatus {
   running: boolean
   last_run: string | null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   last_result: Record<string, any> | null
 }
 

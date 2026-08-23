@@ -126,8 +126,8 @@
   const props = withDefaults(
     defineProps<{
       option: Record<string, unknown>
-      height?: number
-      chartEvents?: Record<string, (params: any, chart: any) => void>
+      height?: number // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      chartEvents?: Record<string, (params: any, chart: any) => void> // eslint-disable-line @typescript-eslint/no-explicit-any, vue/require-default-prop -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
       /** 需要支持「二次展开」的列名（如 "其他"）；留空则禁用展开 */
       expandableKey?: string
       /** 给定日期，返回该日期下「其他」分组包含的明细项（按值降序） */
@@ -161,7 +161,7 @@
 
   /** 从 ECharts option 中自动提取表格数据 */
   const tableMeta = computed(() => {
-    const opt = props.option as Record<string, any>
+    const opt = props.option as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     if (!opt) return { cols: [] as TableColumn[], rows: [] as TableRow[] }
 
     // 提取 x 轴标签（日期）

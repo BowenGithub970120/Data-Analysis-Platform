@@ -109,7 +109,7 @@
 
 <script setup lang="ts">
   // 审计#9批次2: 类型错误已修复
-  import { ref, reactive, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
+  import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { getAccessToken } from '@/services/auth/auth-service'
   import CrawlerCard from './components/CrawlerCard.vue'
@@ -315,13 +315,13 @@
     niuxiaohao: false
   }
 
-  const mooketCurrentCategory = computed(() => {
+  const _mooketCurrentCategory = computed(() => {
     if (mooketPendingCategory.value) return mooketPendingCategory.value
     if (status.mooket?.running) return mooketRunningCategory.value
     return ''
   })
 
-  const macroScheduleSummary = computed(() => {
+  const _macroScheduleSummary = computed(() => {
     const macro = localConfig.value?.mooket_macro
     if (!macro) return '读取配置中...'
     const scheduleText = macro.schedule?.length ? macro.schedule.join(' / ') : '未设置时间'
@@ -403,7 +403,7 @@
 
   // 扫码确认后，触发后端捕获认证数据
   const capturingAfterScan = ref(false)
-  async function handleCaptureAfterScan() {
+  async function _handleCaptureAfterScan() {
     capturingAfterScan.value = true
     try {
       await captureMooketAuthAfterScan()

@@ -149,8 +149,8 @@ export function useMonitorRules() {
     return true
   }
 
-  async function saveRule() {
-    if (!ruleForm.value.name.trim()) {
+  async function saveRule(form: RuleForm) {
+    if (!form.name.trim()) {
       ElMessage.warning('请填写规则名称')
       return
     }
@@ -158,11 +158,11 @@ export function useMonitorRules() {
     savingRule.value = true
     try {
       const body = {
-        ...ruleForm.value,
-        channels: Array.isArray(ruleForm.value.channels)
-          ? ([...ruleForm.value.channels] as AlertRule['channels'])
+        ...form,
+        channels: Array.isArray(form.channels)
+          ? ([...form.channels] as AlertRule['channels'])
           : (['email'] as AlertRule['channels']),
-        channel_config: { ...ruleForm.value.channel_config }
+        channel_config: { ...form.channel_config }
       }
       if (editingRule.value?.id) {
         const updatedRule = await alertsApi.updateRule(editingRule.value.id, body)

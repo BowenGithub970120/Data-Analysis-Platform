@@ -403,7 +403,6 @@
   import BacktestRunSummary from './BacktestRunSummary.vue'
   import ExecutionLiquiditySection from './ExecutionLiquiditySection.vue'
   import StrategyLibraryDrawer from '@/views/quant-analysis/strategy/components/StrategyLibraryDrawer.vue'
-  import type { UploadFile } from '@/utils/element'
   import type { BacktestResult, BacktestRequest } from '@/api/quant/backtrader'
   import {
     useBacktestConfigState,
@@ -456,7 +455,6 @@
     benchmarkPresetSymbols,
     invalidSymbols,
     isBatchMode,
-    xtquantConnected,
     selectedStrategyProviderReady,
     selectedStrategyDataProfileLabel,
     selectedStrategyRequiredColumnsLabel,
@@ -465,7 +463,6 @@
     strategyLifecycleLabel,
     strategyRuntimeLabel,
     strategyAssetScopeLabel,
-    strategyParams,
     renderableStrategyParams,
     intradayWindowFields,
     assetLabel,

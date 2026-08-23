@@ -76,6 +76,7 @@
   const allRoles = ref<RoleItem[]>([])
   const preSelectedIds = ref<Set<string>>(new Set())
   const selectedRoles = ref<RoleItem[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const tableRef = ref<any>()
   const currentUserId = ref<string>('')
 
@@ -106,7 +107,9 @@
     try {
       // 1. 加载全量角色列表
       const res = await fetchGetEnableRoleList()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
       const roles = (res.data || []) as any[]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       allRoles.value = roles.map((r: any) => ({
         id: r.id,
         role_name: r.roleName || r.role_name,
@@ -117,8 +120,10 @@
       // 2. 查询当前用户已关联的角色
       if (currentUserId.value) {
         const { data: roleUserRows } = (await (supabase
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .from('sys_role_user' as any)
           .select('role_id')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .eq('user_id', currentUserId.value) as unknown)) as { data: any[] | null; error: any }
 
         preSelectedIds.value = new Set((roleUserRows || []).map((r) => r.role_id))
@@ -171,7 +176,9 @@
       if (toAdd.length > 0) {
         const inserts = toAdd.map((r) => ({ user_id: uid, role_id: r.id }))
         const { error: insertErr } = (await (supabase
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .from('sys_role_user' as any)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .insert(inserts) as unknown)) as { error: any }
         if (insertErr) throw insertErr
       }
@@ -180,9 +187,11 @@
       if (toRemove.length > 0) {
         const removeIds = toRemove.map((r) => r.id)
         const { error: deleteErr } = (await (supabase
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .from('sys_role_user' as any)
           .delete()
           .eq('user_id', uid)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .in('role_id', removeIds) as unknown)) as { error: any }
         if (deleteErr) throw deleteErr
       }

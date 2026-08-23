@@ -109,7 +109,7 @@
 
   const chartRef = defineModel<HTMLElement | undefined>('chartRef')
 
-  const props = defineProps<{
+  const _props = defineProps<{
     loading: boolean
     loadingProgress: number
     loadingTotal: number
@@ -129,6 +129,7 @@
   }>()
 
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bindChartRef = (el: any): void => {
     if (el) {
       chartRef.value = el as HTMLElement

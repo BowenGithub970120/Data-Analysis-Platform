@@ -9,10 +9,11 @@ const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
 vi.mock('@/router', () => ({ router: { push: mockPush } }))
 
 import { openExternalLink, handleMenuJump } from '@/utils/navigation/jump'
-import type { AppRouteRecord } from '@/types/router'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function createMockRoute(overrides: any = {}): any {
   const overridesMeta = overrides.meta
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const result: any = { path: '/default', ...overrides }
   result.meta = { title: '', ...(overridesMeta || {}) }
   return result
@@ -39,6 +40,7 @@ describe('utils/navigation/jump', () => {
     it('should open external link when meta.link is set and not iframe', () => {
       const item = createMockRoute({
         path: '/ext',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         meta: { link: 'https://external.com', isIframe: false } as any
       })
       handleMenuJump(item)
@@ -48,6 +50,7 @@ describe('utils/navigation/jump', () => {
     it('should NOT open external link when isIframe is true', () => {
       const item = createMockRoute({
         path: '/iframe',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         meta: { link: 'https://iframe.com', isIframe: true } as any
       })
       handleMenuJump(item)
@@ -71,7 +74,9 @@ describe('utils/navigation/jump', () => {
       const item = createMockRoute({
         path: '/parent',
         children: [
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/child1', meta: { isHide: false } as any }),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/child2', meta: { isHide: false } as any })
         ]
       })
@@ -83,7 +88,9 @@ describe('utils/navigation/jump', () => {
       const item = createMockRoute({
         path: '/parent',
         children: [
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/hidden', meta: { isHide: true } as any }),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/visible', meta: { isHide: false } as any })
         ]
       })
@@ -97,8 +104,10 @@ describe('utils/navigation/jump', () => {
         children: [
           createMockRoute({
             path: '/parent/group',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             meta: { isHide: false } as any,
             children: [
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
               createMockRoute({ path: '/parent/group/leaf', meta: { isHide: false } as any })
             ]
           })
@@ -114,6 +123,7 @@ describe('utils/navigation/jump', () => {
         children: [
           createMockRoute({
             path: '/parent/ext',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             meta: { isHide: false, link: 'https://leaf-external.com' } as any
           })
         ]
@@ -126,7 +136,9 @@ describe('utils/navigation/jump', () => {
       const item = createMockRoute({
         path: '/parent',
         children: [
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/h1', meta: { isHide: true } as any }),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           createMockRoute({ path: '/parent/h2', meta: { isHide: true } as any })
         ]
       })

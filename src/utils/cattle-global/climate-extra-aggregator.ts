@@ -24,6 +24,7 @@ import type {
  * 表字段: id, date, symbol, symbol_name, open, high, low, close, volume
  */
 export function extractGrainFutures(rows: Record<string, unknown>[]): GrainFuturesSeries[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const groups = new Map<string, { symbolName: string; ohlc: any[]; closeLine: any[] }>()
 
   for (const row of rows) {

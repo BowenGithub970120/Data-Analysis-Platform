@@ -190,7 +190,7 @@
   import { useChart } from '@/hooks'
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import { useMarketSktimeExecutionStore } from '@/store/modules/market-sktime'
-  import type { SktimeLeaderboardRow, SktimePredictPoint } from '@/api/market/market-sktime'
+  import type { SktimeLeaderboardRow } from '@/api/market/market-sktime'
 
   const props = defineProps<{ modelValue: boolean }>()
   const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>()
@@ -198,7 +198,7 @@
   const executionStore = useMarketSktimeExecutionStore()
   const activeTab = ref('leaderboard')
   const forecastChartRef = ref<HTMLElement>()
-  const { chartRef: forecastChartEl, initChart, updateChart } = useChart()
+  const { chartRef: _forecastChartEl, initChart, updateChart } = useChart()
 
   const visible = computed({
     get: () => props.modelValue,

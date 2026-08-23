@@ -54,14 +54,17 @@
     height: '500px',
     mode: 'default',
     placeholder: '请输入内容...',
-    excludeKeys: () => ['fontFamily']
+    excludeKeys: () => ['fontFamily'],
+    toolbarKeys: () => [],
+    insertKeys: undefined,
+    uploadConfig: undefined
   })
 
   const modelValue = defineModel<string>({ required: true })
 
   // 编辑器实例
   const editorRef = shallowRef<IDomEditor>()
-  const userStore = useUserStore()
+  const _userStore = useUserStore()
 
   /** 从 Supabase 获取认证 Token（页面刷新后仍可正确获取） */
   async function getAuthToken(): Promise<string> {

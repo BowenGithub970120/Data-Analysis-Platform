@@ -79,9 +79,7 @@ export const useAuth = () => {
 
     // 后端模式 - 降级到旧系统
     const list = buttonList!.value
-    const backendAuthList: AppRouteRecord[] = Array.isArray(list)
-      ? (list as AppRouteRecord[])
-      : []
+    const backendAuthList: AppRouteRecord[] = Array.isArray(list) ? (list as AppRouteRecord[]) : []
     return backendAuthList.some((item) => item?.name === auth)
   }
 

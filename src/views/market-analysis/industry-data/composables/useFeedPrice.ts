@@ -26,8 +26,8 @@ export interface FeedPriceData {
 }
 
 const COLORS = {
-  corn: '#f59e0b',       // 橙 — 玉米
-  soybean: '#8b5cf6'     // 紫 — 豆粕
+  corn: '#f59e0b', // 橙 — 玉米
+  soybean: '#8b5cf6' // 紫 — 豆粕
 }
 
 export function useFeedPrice() {
@@ -78,7 +78,10 @@ export function useFeedPrice() {
           areaStyle: {
             color: {
               type: 'linear',
-              x: 0, y: 0, x2: 0, y2: 1,
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
               colorStops: [
                 { offset: 0, color: 'rgba(245, 158, 11, 0.25)' },
                 { offset: 1, color: 'rgba(245, 158, 11, 0.02)' }
@@ -134,7 +137,10 @@ export function useFeedPrice() {
           areaStyle: {
             color: {
               type: 'linear',
-              x: 0, y: 0, x2: 0, y2: 1,
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
               colorStops: [
                 { offset: 0, color: 'rgba(139, 92, 246, 0.25)' },
                 { offset: 1, color: 'rgba(139, 92, 246, 0.02)' }

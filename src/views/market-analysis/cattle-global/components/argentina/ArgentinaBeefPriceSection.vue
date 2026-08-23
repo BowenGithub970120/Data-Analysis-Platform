@@ -194,7 +194,9 @@
     const d = props.data
     if (!d) return null
     const ind = d.industryIndicators
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const timeArrRaw: any[] = ind['period'] || []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
     // 列名实际是 'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)'
     // 和 'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'

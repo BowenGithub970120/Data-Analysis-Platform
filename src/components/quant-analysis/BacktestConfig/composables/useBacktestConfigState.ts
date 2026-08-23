@@ -418,11 +418,13 @@ export function useBacktestConfigState(props: {
     if (!Array.isArray(fields)) return
     fields.forEach((field) => {
       if (field.key) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
         ;(params.value as any)[field.key] = field.defaultValue ?? undefined
       }
     })
     if (optimizerParams && typeof optimizerParams === 'object') {
       Object.entries(optimizerParams).forEach(([key, value]) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
         ;(params.value as any)[key] = value
       })
     }
@@ -479,6 +481,7 @@ export function useBacktestConfigState(props: {
       sharedStore.sharedBacktestParams = {
         ...sharedStore.sharedBacktestParams,
         ...factorMeta
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
     }
   }

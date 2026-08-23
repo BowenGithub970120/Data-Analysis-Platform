@@ -27,7 +27,7 @@ import type {
 /** 单年派生指标计算 */
 export function calcIndicatorsSingle(rec: BeefBalanceRecord): BalanceSheetIndicators {
   const consumption = safeNum(rec.domestic_consumption)
-  const supply = safeNum(rec.production) + safeNum(rec.beginning_stocks) + safeNum(rec.imports)
+  const _supply = safeNum(rec.production) + safeNum(rec.beginning_stocks) + safeNum(rec.imports)
   const demand = safeNum(rec.domestic_consumption) + safeNum(rec.exports)
 
   return {

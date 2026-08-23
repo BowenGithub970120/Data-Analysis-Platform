@@ -3,14 +3,14 @@
 // 依赖：useBacktestConfigState、useBacktestConfigFormatters
 // =============================================================================
 
+import type { useBacktestConfigState } from './useBacktestConfigState'
 import { watch } from 'vue'
 import { ElMessage } from '@/utils/element'
 import type { UploadFile } from '@/utils/element'
 import {
   backtraderApi,
   type BacktestResult,
-  type BacktestStreamEvent,
-  type BacktestRequest
+  type BacktestStreamEvent
 } from '@/api/quant/backtrader'
 import type { AssetType } from '@/types/quant-analysis'
 import type { ResearchStrategy, StrategyParameterField } from '@/strategies'
@@ -19,13 +19,12 @@ import { useBacktestConfigFormatters } from './'
 export type { BacktestResult, BacktestStreamEvent }
 
 export function useBacktestConfigActions(
-  state: ReturnType<typeof import('./useBacktestConfigState').useBacktestConfigState>,
+  state: ReturnType<typeof useBacktestConfigState>,
   emitBacktestComplete?: (result: BacktestResult) => void
 ) {
   const {
     strategyStore,
     backtestStore,
-    dsStore,
     sharedStore,
     params,
     selectedSymbols,
@@ -34,7 +33,6 @@ export function useBacktestConfigActions(
     uploadedSpecialData,
     loading,
     streamState,
-    streamTimeline,
     activeStreamController,
     selectedStrategy,
     localDataSource,
@@ -60,8 +58,8 @@ export function useBacktestConfigActions(
 
   function emitCompletedResult(
     result: BacktestResult,
-    taskId: string,
-    symbol?: string,
+    _taskId: string,
+    _symbol?: string,
     _summary?: Record<string, unknown>
   ) {
     if (!result) {
@@ -142,6 +140,7 @@ export function useBacktestConfigActions(
       return
     }
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const data = (await backtraderApi.uploadCsv(rawFile)) as any
       uploadedSpecialData.value = data
       params.value.csv_path = data.path
@@ -265,6 +264,7 @@ export function useBacktestConfigActions(
       required_columns: Array.isArray(selectedStrategy.value?.requiredColumns)
         ? [...selectedStrategy.value.requiredColumns]
         : params.value.required_columns
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any
 
     streamState.value = {
@@ -377,6 +377,7 @@ export function useBacktestConfigActions(
         params.value.data_source === 'csv'
           ? [String(params.value.symbol || '')]
           : [...selectedSymbols.value],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       dataSource: params.value.data_source as any,
       status: 'queued',
       progress: 0,
@@ -407,6 +408,7 @@ export function useBacktestConfigActions(
           required_columns: Array.isArray(selectedStrategy.value?.requiredColumns)
             ? [...selectedStrategy.value.requiredColumns]
             : params.value.required_columns
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         } as any
         try {
           const controller = await backtraderApi.runBacktestStream(payload, {
@@ -470,6 +472,7 @@ export function useBacktestConfigActions(
           required_columns: Array.isArray(selectedStrategy.value?.requiredColumns)
             ? [...selectedStrategy.value.requiredColumns]
             : params.value.required_columns
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         } as any
 
         streamState.value = {

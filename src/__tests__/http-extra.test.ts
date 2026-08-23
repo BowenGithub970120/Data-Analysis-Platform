@@ -19,6 +19,7 @@ function mockJsonResponse(data: unknown, ok = true, status = 200) {
     },
     json: async () => data,
     text: async () => JSON.stringify(data)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   } as any
 }
 
@@ -31,6 +32,7 @@ function mockHtmlResponse(ok = true, status = 200) {
     },
     json: async () => ({}),
     text: async () => '<!doctype html><html></html>'
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   } as any
 }
 

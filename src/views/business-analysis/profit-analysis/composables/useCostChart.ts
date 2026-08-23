@@ -1,5 +1,5 @@
 import { ref, computed, watch, type ComputedRef } from 'vue'
-import { echarts, type LineSeriesOption } from '@/plugins/echarts'
+import { echarts } from '@/plugins/echarts'
 import {
   calculateDailyCosts,
   calculateStartDate,

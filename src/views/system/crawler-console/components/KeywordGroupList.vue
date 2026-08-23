@@ -65,8 +65,6 @@
 </template>
 
 <script setup lang="ts">
-  import { type PropType } from 'vue'
-
   interface FilterKeywordGroup {
     id: number
     name: string

@@ -9,7 +9,6 @@ import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, PricePoint, PriceSeries } from '@/types/cattle-global'
 import {
   PALETTE,
-  DEFAULT_GRID,
   ZOOM_GRID,
   injectEmphasis,
   createDataZoom,
@@ -45,6 +44,7 @@ export function buildAreaChart(
       // 单系列面积图只需垂直 snap 线；cross 会额外画一条跟随鼠标 Y 的水平游标线，
       // 交互时凭空出现，造成"隐藏折线"观感，故改为 'line'（仅垂直）
       axisPointer: { type: 'line' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
@@ -152,7 +152,8 @@ export function buildMultiLineChart(
   const leftAxisUnit = getAxisUnit(0)
   const rightAxisUnit = getAxisUnit(1)
 
-  function buildYAxis(axisUnit: string): any {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  function buildYAxis(_axisUnit: string): any {
     return {
       type: 'value',
       scale: true,
@@ -168,6 +169,7 @@ export function buildMultiLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -208,7 +210,9 @@ export function buildMultiLineChart(
         symbol: 'none',
         sampling: 'lttb',
         // 显式清除 stack/areaStyle，防止从堆积图切换时 ECharts 增量合并残留
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         stack: undefined as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         areaStyle: undefined as any,
         lineStyle: { width: 1.5, color: PALETTE[i % PALETTE.length] },
         itemStyle: { color: PALETTE[i % PALETTE.length] }
@@ -244,6 +248,7 @@ export function buildDualLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -317,11 +322,13 @@ export function buildStackedLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
         const tooltipDate = formatTooltipDate(
           rawDate,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           firstData.map((d: any) => d.date)
         )
         const lines = [`<strong>${tooltipDate}</strong>`]
@@ -348,6 +355,7 @@ export function buildStackedLineChart(
     },
     xAxis: {
       type: 'category',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       data: formatXAxisLabels(firstData.map((d: any) => d.date)),
       axisLabel: {
         rotate: firstData.length > 30 ? 45 : 0,
@@ -364,12 +372,15 @@ export function buildStackedLineChart(
       : {
           type: 'value',
           scale: true,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           min: undefined as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           max: undefined as any,
           axisLabel: { formatter: (v: number) => formatAxisValue(v) }
         },
     series: injectEmphasis(
       series.map((s, i) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const base: any = {
           name: s.name,
           type: 'line' as const,
@@ -436,6 +447,7 @@ export function buildCumulativeLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -509,6 +521,7 @@ export function buildSimpleLineChart(
     animation: false,
     tooltip: {
       trigger: 'axis',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const p = params[0]

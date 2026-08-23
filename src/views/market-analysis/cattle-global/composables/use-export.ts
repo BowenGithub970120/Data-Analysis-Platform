@@ -65,8 +65,8 @@ export function useExport(exportRef: Ref<HTMLElement | null>, getTabLabel: () =>
     if (!exportRef.value) throw new Error('导出区域未找到')
 
     const bg =
-      getComputedStyle(document.querySelector('.cattle-global-v2') as HTMLElement).backgroundColor ||
-      '#f5f7fa'
+      getComputedStyle(document.querySelector('.cattle-global-v2') as HTMLElement)
+        .backgroundColor || '#f5f7fa'
 
     // 先手写 wrapper 包裹标题+数据区，保证范围正确
     const wrapper = document.createElement('div')

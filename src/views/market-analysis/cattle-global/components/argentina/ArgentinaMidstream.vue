@@ -277,6 +277,7 @@
 
   // 分品类平均胴体重
   const avgWeightCategoryOption = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const d = (props.data as any)?.avgWeightByCategory
     if (!d) return null
     const timeKey = 'period'
@@ -373,7 +374,7 @@
     const d = props.data
     if (!d) return null
     const sd = d.slaughterData
-    const timeArr = sd['period'] || []
+    const _timeArr = sd['period'] || []
     const categories = ['Vaquillonas', 'Vacas', 'MEJ', 'Novillitos', 'Novillos', 'Toros']
     const series = buildPriceSeries(sd, 'period', categories, SLAUGHTER_LABELS)
 
@@ -540,7 +541,7 @@
     value: string
     trend: 'up' | 'down' | 'flat'
   }
-  const b8LatestKpis = computed<MonthlyKpiChip[]>(() => {
+  const _b8LatestKpis = computed<MonthlyKpiChip[]>(() => {
     const d = props.data
     if (!d) return []
     const ms = d.monthlySummaryData

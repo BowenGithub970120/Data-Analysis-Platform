@@ -279,11 +279,7 @@ describe('usePartNameMap', () => {
     })
 
     it('结果已排序', () => {
-      const records = [
-        { dataSource: 'C' },
-        { dataSource: 'A' },
-        { dataSource: 'B' }
-      ]
+      const records = [{ dataSource: 'C' }, { dataSource: 'A' }, { dataSource: 'B' }]
       const result = extractOptions(records, 'dataSource')
       expect(result).toEqual(['A', 'B', 'C'])
     })
@@ -296,6 +292,7 @@ describe('usePartNameMap', () => {
         { dataSource: '' },
         { dataSource: 'B' }
       ]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const result = extractOptions(records as any, 'dataSource')
       expect(result).toEqual(['A', 'B'])
     })
@@ -306,6 +303,7 @@ describe('usePartNameMap', () => {
         { dataSource: '', origin: 'BR' },
         { dataSource: null, origin: 'AR' }
       ]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const result = extractOptions(records as any, ['dataSource', 'origin'])
       expect(result).toContain('A')
       expect(result).toContain('BR')

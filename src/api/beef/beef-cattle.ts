@@ -18,7 +18,7 @@ const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_BEEF_API_URL ?? '/api'
 
 /** beef-cattle 后端返回格式为 { code, data?, message? }，自定义错误提取 */
-function extractBeefError(result: ApiResponse, _status: number): string {
+function _extractBeefError(result: ApiResponse, _status: number): string {
   return result?.message || ''
 }
 
@@ -150,7 +150,7 @@ export async function fetchWechatAccounts(): Promise<WechatAccount[]> {
 export async function getWechatConfig(): Promise<ApiResponse<Record<string, unknown>>> {
   try {
     return await get<ApiResponse<Record<string, unknown>>>('/wechat/config')
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: {} as Record<string, unknown> }
   }
 }
@@ -159,7 +159,7 @@ export async function getWechatConfig(): Promise<ApiResponse<Record<string, unkn
 export async function saveWechatConfig(cookie: string, token: string): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/wechat/config', { cookie, token })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -168,7 +168,7 @@ export async function saveWechatConfig(cookie: string, token: string): Promise<A
 export async function testWechatConfig(): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/wechat/test')
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -195,7 +195,7 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -204,7 +204,7 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
 export async function toggleWechatAccount(id: number, enabled: boolean): Promise<{ code: number }> {
   try {
     return await post<ApiResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -221,7 +221,7 @@ export interface FilterConfig {
 /** 获取关键词组列表 → GET /api/filter/groups */
 export async function fetchFilterConfigs(): Promise<FilterConfig[]> {
   const res = await get<{ code: number; data: FilterConfig[] }>('/filter/groups')
-  return (res as any).data ?? res
+  return res.data
 }
 
 /** 获取关键词组列表（别名，兼容 api.getFilterGroups 调用）*/
@@ -229,7 +229,7 @@ export async function getFilterGroups(): Promise<{ code: number; data: FilterCon
   try {
     const res = await get<ApiResponse<FilterConfig[]>>('/filter/groups')
     return { code: res.code, data: res.data ?? [] }
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, data: [] }
   }
 }
@@ -238,8 +238,12 @@ export async function getFilterGroups(): Promise<{ code: number; data: FilterCon
 export async function getFilterRules(): Promise<ApiResponse<Record<string, unknown>>> {
   try {
     return await get<ApiResponse<Record<string, unknown>>>('/filter/spiders')
-  } catch (error) {
-    return { code: -1, message: '', data: { configs: [], all_groups: [] } as unknown as Record<string, unknown> }
+  } catch (_error) {
+    return {
+      code: -1,
+      message: '',
+      data: { configs: [], all_groups: [] } as unknown as Record<string, unknown>
+    }
   }
 }
 
@@ -247,7 +251,7 @@ export async function getFilterRules(): Promise<ApiResponse<Record<string, unkno
 export async function createFilterGroup(data: Record<string, unknown>): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/filter/groups', data)
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -265,7 +269,7 @@ export async function updateFilterGroup(
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -276,7 +280,7 @@ export async function deleteFilterGroup(id: number): Promise<{ code: number }> {
     const res = await authFetch(`${BASE_URL}/filter/groups/${id}`, { method: 'DELETE' })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -294,7 +298,7 @@ export async function updateSpiderFilterConfig(
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json()
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -303,7 +307,7 @@ export async function updateSpiderFilterConfig(
 export async function previewFilter(title: string, spiderName?: string): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/filter/preview', { title, spider_name: spiderName ?? '' })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -312,7 +316,7 @@ export async function previewFilter(title: string, spiderName?: string): Promise
 export async function getAiClassifierStatus(): Promise<ApiResponse> {
   try {
     return await get<ApiResponse>('/filter/ai/status')
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -321,7 +325,7 @@ export async function getAiClassifierStatus(): Promise<ApiResponse> {
 export async function saveAiConfig(config: Record<string, unknown>): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/filter/ai/config', config)
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -330,7 +334,7 @@ export async function saveAiConfig(config: Record<string, unknown>): Promise<Api
 export async function testAiClassifier(title: string): Promise<ApiResponse> {
   try {
     return await post<ApiResponse>('/filter/ai/test', { title })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '', data: undefined }
   }
 }
@@ -408,7 +412,7 @@ export async function batchDeleteArticles(
 ): Promise<{ code: number; data?: { deleted: number } }> {
   try {
     return await post('/beef/articles/batch-delete', { ids })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -420,7 +424,7 @@ export async function getFilterOptions(): Promise<{
 }> {
   try {
     return await get('/beef/articles/filter-options')
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, data: { source: [], category: [], product_type: [] } }
   }
 }
@@ -545,9 +549,7 @@ export async function saveMeatScheduleConfig(
 }
 
 /** 批量删除输华肉类记录 → POST /api/v1/meat-import/enterprises/batch-delete */
-export async function deleteMeatMonitorEnterprises(
-  ids: (string | number)[]
-): Promise<ApiResponse> {
+export async function deleteMeatMonitorEnterprises(ids: (string | number)[]): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/enterprises/batch-delete', { ids })
 }
 
@@ -561,7 +563,7 @@ export async function getSpiderSchedules(): Promise<{ code: number; data: Spider
   try {
     const res = await get<ApiResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
     return { code: res.code, data: res.data ?? [] }
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, data: [] }
   }
 }
@@ -577,7 +579,7 @@ export async function updateSpiderSchedule(
       enabled,
       interval_hours: intervalHours
     })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -588,7 +590,7 @@ export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: num
     return await post<ApiResponse>('/article-crawler/schedule/spiders/init', {
       default_interval_hours: defaultHours
     })
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -602,7 +604,7 @@ export async function getTranslateStatus(): Promise<{
     return await get<ApiResponse<{ configured: boolean; baidu: boolean; tencent: boolean }>>(
       '/translate/status'
     )
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, data: { configured: false, baidu: false, tencent: false } }
   }
 }
@@ -628,7 +630,7 @@ export async function getTranslateConfig(): Promise<{
         tencent_secret_key: string
       }>
     >('/translate/config')
-  } catch (error) {
+  } catch (_error) {
     return { code: -1 }
   }
 }
@@ -639,7 +641,7 @@ export async function saveTranslateConfig(
 ): Promise<ApiResponse & { msg?: string }> {
   try {
     return await post<ApiResponse>('/translate/config', data)
-  } catch (error) {
+  } catch (_error) {
     return { code: -1, message: '保存失败', msg: '保存失败', data: undefined }
   }
 }

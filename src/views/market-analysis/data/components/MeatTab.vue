@@ -273,7 +273,7 @@
   // Active filter count for header badge
   const activeFilterCount = computed(() => {
     let count = 0
-    for (const [key, values] of Object.entries(filterForm)) {
+    for (const [_key, values] of Object.entries(filterForm)) {
       if (values.length > 0) count++
     }
     return count
@@ -323,6 +323,7 @@
       ])
 
       if (dataRes.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const d = (dataRes.data as Record<string, any>) || {}
         allData.value = d.enterprises || []
         lastUpdate.value = d.stats?.last_update || '-'

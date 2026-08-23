@@ -92,7 +92,7 @@ vi.stubGlobal('onScopeDispose', onScopeDispose)
 // ── Mock @/hooks：图表抽象 hook ────────────────────────────────────────────────
 // 使用 vi.hoisted 确保 mock 变量在 vi.mock 提升之前被初始化
 const { mockChartRef, mockIsDark } = vi.hoisted(() => {
-  const { ref } = require('vue') as typeof import('vue')
+  const { ref } = require('vue') as typeof import('vue') // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
   return {
     mockChartRef: ref<HTMLElement | null>(null),
     mockIsDark: ref(false)
@@ -235,6 +235,7 @@ describe('charts - 图表组件', () => {
     })
 
     it('应用 height 到根元素 style', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const wrapper = mount(ArtBarChart, { props: { height: '200px' } as any })
       expect(wrapper.find('div').attributes('style')).toContain('height: 200px')
     })

@@ -6,7 +6,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // mitt 本身是被测对象，不需要 mock
-import type mitt from 'mitt'
 
 vi.mock('@/utils/logger', () => ({
   log: vi.fn(),
@@ -30,6 +29,7 @@ vi.mock('@/router', () => ({
 }))
 
 describe('quantEventBus', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   let quantEventBus: any
   let disposeQuantEventBus: () => void
 

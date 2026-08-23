@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="china-import-card console-card console-card--clickable"
-    @click="goToImport"
-  >
+  <div class="china-import-card console-card console-card--clickable" @click="goToImport">
     <div class="console-card__header">
       <span class="console-card__title">中国进口分析</span>
       <span class="console-card__desc">来源国结构 + 月度进口趋势</span>
@@ -36,23 +33,33 @@
     { name: '澳洲', value: 14 },
     { name: '乌拉圭', value: 12 },
     { name: '新西兰', value: 6 },
-    { name: '其他', value: 6 },
+    { name: '其他', value: 6 }
   ]
 
-  const PIE_GRADIENTS: Array<{ type: 'linear'; x: number; y: number; x2: number; y2: number; colorStops: Array<{ offset: number; color: string }> }> = [
+  const PIE_GRADIENTS: Array<{
+    type: 'linear'
+    x: number
+    y: number
+    x2: number
+    y2: number
+    colorStops: Array<{ offset: number; color: string }>
+  }> = [
     ['#378add', '#5ba8f0'],
     ['#06b6d4', '#22d3ee'],
     ['#10b981', '#34d399'],
     ['#f59e0b', '#fbbf24'],
     ['#8b5cf6', '#a78bfa'],
-    ['#6b7280', '#9ca3af'],
+    ['#6b7280', '#9ca3af']
   ].map(([c1, c2]) => ({
     type: 'linear' as const,
-    x: 0, y: 0, x2: 1, y2: 1,
+    x: 0,
+    y: 0,
+    x2: 1,
+    y2: 1,
     colorStops: [
       { offset: 0, color: c1 },
-      { offset: 1, color: c2 },
-    ],
+      { offset: 1, color: c2 }
+    ]
   }))
 
   function getCssVar(name: string, fallback: string): string {
@@ -64,7 +71,7 @@
       const res = await macroApi.get<{ data?: Array<Record<string, unknown>> }>('', {
         factor_name: '中国牛肉进口',
         limit: '12',
-        order: 'asc',
+        order: 'asc'
       })
       const records = res?.data || []
       if (records.length > 0) {
@@ -99,14 +106,14 @@
         top: 'center',
         textStyle: { fontSize: 22, fontWeight: 'bold', color: primaryColor },
         subtextStyle: { fontSize: 11, color: textColor },
-        itemGap: 2,
+        itemGap: 2
       },
       tooltip: {
         trigger: 'item',
         backgroundColor: tooltipBg,
         borderColor: tooltipBorder,
         textStyle: { color: primaryColor, fontSize: 12 },
-        formatter: '{b}: {c} ({d}%)',
+        formatter: '{b}: {c} ({d}%)'
       },
       series: [
         {
@@ -117,13 +124,13 @@
           label: {
             color: textColor,
             fontSize: 10,
-            formatter: '{b}\n{d}%',
+            formatter: '{b}\n{d}%'
           },
           labelLine: { length: 8, length2: 8 },
           itemStyle: { borderColor, borderWidth: 2 },
-          color: PIE_GRADIENTS,
-        },
-      ],
+          color: PIE_GRADIENTS
+        }
+      ]
     })
   }
 
@@ -149,14 +156,14 @@
         formatter: (params: { name: string; marker: string; value: number }[]) => {
           const p = params[0]
           return `${p.name}<br/>${p.marker} 进口量: ${Number(p.value).toFixed(1)} 万吨`
-        },
+        }
       },
       legend: {
         data: ['进口量'],
         bottom: 0,
         textStyle: { color: textColor, fontSize: 10 },
         itemWidth: 12,
-        itemHeight: 8,
+        itemHeight: 8
       },
       grid: { left: 36, right: 8, top: 12, bottom: 32 },
       xAxis: {
@@ -164,13 +171,13 @@
         data: xData,
         boundaryGap: false,
         axisLine: { lineStyle: { color: gridColor } },
-        axisLabel: { color: textColor, fontSize: 10, rotate: 30 },
+        axisLabel: { color: textColor, fontSize: 10, rotate: 30 }
       },
       yAxis: {
         type: 'value',
         axisLine: { show: false },
         splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
-        axisLabel: { color: textColor, fontSize: 10 },
+        axisLabel: { color: textColor, fontSize: 10 }
       },
       series: [
         {
@@ -186,17 +193,20 @@
           areaStyle: {
             color: {
               type: 'linear',
-              x: 0, y: 0, x2: 0, y2: 1,
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
               colorStops: [
                 { offset: 0, color: 'rgba(55, 138, 221, 0.35)' },
                 { offset: 0.5, color: 'rgba(55, 138, 221, 0.12)' },
-                { offset: 1, color: 'rgba(55, 138, 221, 0)' },
-              ],
-            },
+                { offset: 1, color: 'rgba(55, 138, 221, 0)' }
+              ]
+            }
           },
-          emphasis: { focus: 'series' },
-        },
-      ],
+          emphasis: { focus: 'series' }
+        }
+      ]
     })
   }
 

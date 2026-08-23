@@ -9,6 +9,7 @@
 import { h } from 'vue'
 
 export class ComponentLoader {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   private modules: Record<string, () => Promise<any>>
 
   constructor() {
@@ -56,6 +57,7 @@ export class ComponentLoader {
   /**
    * 加载组件
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   load(componentPath: string): () => Promise<any> {
     if (!componentPath) {
       return this.createEmptyComponent()
@@ -88,6 +90,7 @@ export class ComponentLoader {
   /**
    * 加载布局组件
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   loadLayout(): () => Promise<any> {
     return () => import('@/views/index/index.vue')
   }
@@ -95,6 +98,7 @@ export class ComponentLoader {
   /**
    * 加载 iframe 组件
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   loadIframe(): () => Promise<any> {
     return () => import('@/views/outside/Iframe.vue')
   }
@@ -102,6 +106,7 @@ export class ComponentLoader {
   /**
    * 创建空组件
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   private createEmptyComponent(): () => Promise<any> {
     return () =>
       Promise.resolve({
@@ -114,6 +119,7 @@ export class ComponentLoader {
   /**
    * 创建错误提示组件
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   private createErrorComponent(componentPath: string): () => Promise<any> {
     return () =>
       Promise.resolve({

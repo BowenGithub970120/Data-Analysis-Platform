@@ -29,7 +29,12 @@
         <AuthButton v-if="isRunning" type="danger" size="default" action="stop" @click="cancelRun">
           <i class="ri-stop-circle-line"></i> 停止
         </AuthButton>
-        <AuthButton type="warning" :disabled="!canSendToExperiment" action="send-to-experiment" @click="sendToExperiment">
+        <AuthButton
+          type="warning"
+          :disabled="!canSendToExperiment"
+          action="send-to-experiment"
+          @click="sendToExperiment"
+        >
           <i class="ri-test-tube-line"></i> 发送到实验管道
         </AuthButton>
         <el-button @click="showRunHistory = true"> <i class="ri-history-line"></i> 历史 </el-button>
@@ -49,7 +54,9 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-button v-auth="'quant:workflow:clear'" @click="clearCanvas"> <i class="ri-delete-bin-line"></i> 清空 </el-button>
+        <el-button v-auth="'quant:workflow:clear'" @click="clearCanvas">
+          <i class="ri-delete-bin-line"></i> 清空
+        </el-button>
       </template>
     </PageHeader>
 
@@ -82,7 +89,7 @@
 
       <!-- 右侧：配置面板 -->
       <WorkflowConfigPanel
-        :selected-flow-node="selectedFlowNode"
+        v-model:selected-flow-node="selectedFlowNode"
         :get-node-params="getNodeParams"
         :get-node-port-info="getNodePortInfo"
         :get-port-type-label="getPortTypeLabel"
@@ -151,7 +158,6 @@
       v-model:node-output-drawer-visible="nodeOutputDrawerVisible"
       :node-output-data="nodeOutputData"
       :node-output-items="nodeOutputItems"
-      :node-output-chart-els="nodeOutputChartEls"
       :is-object-output="isObjectOutput"
       :flatten-output="flattenOutput"
       :format-output-value="formatOutputValue"
@@ -224,7 +230,6 @@
     handleBeforeUnload,
     nodeOutputDrawerVisible,
     nodeOutputData,
-    nodeOutputChartEls,
     nodeOutputItems,
     isObjectOutput,
     flattenOutput,

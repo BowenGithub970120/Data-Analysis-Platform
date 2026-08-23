@@ -35,7 +35,7 @@ vi.mock('@/utils/cattle-global/fetcher', () => ({
 }))
 
 vi.mock('@/utils/cattle-global/date-filter', () => ({
-  filterByDateRange: vi.fn((data, start, end, _key) => {
+  filterByDateRange: vi.fn((data, _start, _end, _key) => {
     // Simple mock: just return the data as-is
     return data
   })
@@ -274,6 +274,7 @@ describe('aggregateCountryData', () => {
   it('should accept null dateStart and dateEnd', async () => {
     await aggregateCountryData('argentina', null, null)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect((result: any) => result.countryId).toBeDefined()
   })
 

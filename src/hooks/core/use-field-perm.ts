@@ -24,7 +24,7 @@
  *
  * @module useFormFieldPerm
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useFieldPerm } from './useFieldPerm'
 
 export interface FormItem {

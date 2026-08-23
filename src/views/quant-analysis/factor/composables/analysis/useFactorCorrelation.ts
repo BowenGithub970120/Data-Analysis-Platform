@@ -7,11 +7,7 @@ import { ElMessage } from '@/utils/element'
 import { factorApi } from '@/api/quant/factor'
 import type { FactorItem, MultiFactorInput, CorrelationResult } from '@/api/quant/factor'
 import { useQuantFactorStore } from '@/store/modules/quant-factor'
-import {
-  correlationMatrixRef,
-  renderCorrelationHeatmap,
-  clearCorrelationChart
-} from './useAlphaCharts'
+import { renderCorrelationHeatmap, clearCorrelationChart } from './useAlphaCharts'
 import { multiResolvedSymbols, alphaResolvedSymbols, multiParams } from './useMultiFactor'
 import { activeAsset } from '../core/useFactorState'
 

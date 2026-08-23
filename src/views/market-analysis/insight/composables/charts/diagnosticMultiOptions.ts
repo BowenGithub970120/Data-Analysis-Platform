@@ -9,7 +9,6 @@ import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
 import {
   SHARED_GRID,
   sharedTooltip,
-  ACCENT,
   NEUTRAL,
   computeQQData,
   buildLegend,
@@ -23,6 +22,7 @@ export function buildMultiResidualHistogramOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   for (const [key, data] of Object.entries(map)) {
     if (!visible.has(key)) continue
@@ -64,6 +64,7 @@ export function buildMultiResidualTimelineOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const xSet = new Set<string>()
   for (const [key, data] of Object.entries(map)) {
@@ -133,6 +134,7 @@ export function buildMultiRollingAEOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const xSet = new Set<string>()
   for (const [key, data] of Object.entries(map)) {
@@ -183,6 +185,7 @@ export function buildMultiACFPACFOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const xSet = new Set<string>()
   for (const [key, data] of Object.entries(map)) {
@@ -240,6 +243,7 @@ export function buildMultiPhaseSpaceOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   for (const [key, data] of Object.entries(map)) {
     if (!visible.has(key) || !data) continue
@@ -279,6 +283,7 @@ export function buildMultiQQOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   let xMin = Infinity
   let xMax = -Infinity
@@ -336,6 +341,7 @@ export function buildMultiLagCoefOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const nameSet = new Set<string>()
   type CoefEntry = { name: string; coef: number; ciLower: number; ciUpper: number }
@@ -400,6 +406,7 @@ export function buildMultiBootstrapBandOption(
   colorOf: (k: string) => string,
   labelOf: (k: string) => string
 ): EChartsCoreOption {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const xSet = new Set<string>()
   for (const [key, data] of Object.entries(map)) {

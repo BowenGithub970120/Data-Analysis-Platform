@@ -19,7 +19,7 @@ export const useQuantExchangeStore = defineStore(
       loading.value = true
       try {
         accounts.value = await repo.listAccounts()
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         accounts.value = []
       } finally {
         loading.value = false
@@ -60,7 +60,7 @@ export const useQuantExchangeStore = defineStore(
     async function fetchPositions(accountId: string) {
       try {
         positions.value[accountId] = await repo.getPositions(accountId)
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         positions.value[accountId] = []
       }
     }

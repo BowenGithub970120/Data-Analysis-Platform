@@ -73,7 +73,7 @@
         <el-table-column prop="sharpeRatio" label="夏普比率" width="110" />
         <el-table-column label="查看详情" width="100">
           <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="emit('focusResult', (row as any))"
+            <el-button size="small" text type="primary" @click="emit('focusResult', row as any)"
               >查看</el-button
             >
           </template>
@@ -301,18 +301,22 @@
 
   const props = defineProps({
     batchResultList: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     batchHeadline: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       required: true
     },
     latestBacktestResult: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       default: null
     },
     lastRunSummary: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       default: null
     },
@@ -338,26 +342,32 @@
     },
     // chart data
     visualizationSeries: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       required: true
     },
     equityCompareChartData: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     capitalTrendChartData: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     positionPnlChartData: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     },
     tradeSignalKline: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       type: Object as PropType<any>,
       required: true
     },
     tradeSignalTrades: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true
     }

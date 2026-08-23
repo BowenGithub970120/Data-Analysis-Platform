@@ -254,7 +254,7 @@
   // ==================== 工具函数 ====================
 
   /** 获取主题色 */
-  const getThemeColor = () => getCssVar('--el-color-primary').trim() || '#5D87FF'
+  const _getThemeColor = () => getCssVar('--el-color-primary').trim() || '#5D87FF'
 
   /** 格式化数字（带千分位，保留2位小数） */
   const fmtN = (v: number): string => {

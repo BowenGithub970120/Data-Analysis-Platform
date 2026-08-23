@@ -335,6 +335,7 @@
     return count
   })
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const handleSelectionChange = (selection: any[]) => {
     selectedIds.value = selection.map((item) => item.id)
   }
@@ -381,6 +382,7 @@
     ElMessage.success(`导出成功，共 ${exportData.length} 条`)
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const columnConfigs = ref<any[]>([
     { prop: 'selection', type: 'selection', width: 50, fixed: 'left' },
     {
@@ -424,6 +426,7 @@
       prop: 'price_type',
       label: '频率',
       width: 100,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (row: any) => row.price_type || '-'
     },
     {
@@ -453,6 +456,7 @@
     }
   ])
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const visibleColumns = computed(() => columnConfigs.value.filter((c: any) => c.visible !== false))
 
   onMounted(() => {

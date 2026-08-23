@@ -96,7 +96,6 @@ import {
 import {
   extractSlaughterDetail,
   extractWeekly,
-  extractCountryPrices,
   extractMidstreamInventory
 } from './country-aggregator-midstream'
 import {

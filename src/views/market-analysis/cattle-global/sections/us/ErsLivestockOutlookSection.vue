@@ -92,6 +92,7 @@
     const categories = Array.from(groups.keys()).sort()
     const allYears = Array.from(new Set(props.data.map((p) => p.year))).sort()
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const series: any[] = []
     categories.forEach((cat, idx) => {
       const points = groups.get(cat)!
@@ -138,6 +139,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''

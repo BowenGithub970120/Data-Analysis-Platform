@@ -11,7 +11,6 @@ import {
   taskStatusLabelMap,
   streamStepLabelMap
 } from '@/utils/backtest-formatters'
-import type { StrategyParameterField } from '@/strategies'
 
 describe('backtest-formatters', () => {
   describe('formatTaskStatusLabel', () => {

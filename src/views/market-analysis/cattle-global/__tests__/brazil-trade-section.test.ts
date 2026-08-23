@@ -20,7 +20,7 @@ import type { PriceSeries } from '@/types/cattle-global'
 // 辅助：构造测试数据
 // ───────────────────────────────────────────────────────────────────────
 
-function makeSecexExportData(): PriceSeries[] {
+function _makeSecexExportData(): PriceSeries[] {
   return [
     {
       name: '活牛',
@@ -43,7 +43,7 @@ function makeSecexExportData(): PriceSeries[] {
   ]
 }
 
-function makeSecexImportData(): PriceSeries[] {
+function _makeSecexImportData(): PriceSeries[] {
   return [
     {
       name: '活牛',
@@ -163,7 +163,7 @@ function makeHs8CombinedData(): PriceSeries[] {
   ]
 }
 
-function makeHs8ExportData(): PriceSeries[] {
+function _makeHs8ExportData(): PriceSeries[] {
   return [
     {
       name: '02013000',
@@ -176,7 +176,7 @@ function makeHs8ExportData(): PriceSeries[] {
   ]
 }
 
-function makeHs8ImportData(): PriceSeries[] {
+function _makeHs8ImportData(): PriceSeries[] {
   return [
     {
       name: '02013000',
@@ -203,6 +203,7 @@ import { PALETTE } from '@/utils/cattle-global/echarts/common'
  *   - legend 无 data 字段（ECharts 自动生成）
  *   - 每条 series 有 _secexGroup: baseName
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildSecexCombinedOption(source: PriceSeries[], allDatesRawOverride?: string[]): any {
   if (!source?.length) return null
 
@@ -224,6 +225,7 @@ function buildSecexCombinedOption(source: PriceSeries[], allDatesRawOverride?: s
     Array.from(new Set(source.flatMap((s) => s.data.map((p) => p.date)))).sort()
 
   // 构建 series：只渲染同时有出口和进口的编码
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const chartSeries: any[] = []
   let colorIdx = 0
   for (const [baseName, { exp, imp }] of groupMap) {
@@ -291,6 +293,7 @@ function buildSecexCombinedOption(source: PriceSeries[], allDatesRawOverride?: s
  *   - 通过 _secexGroup 联动（非 name 前缀匹配 `${name}-出口`/`${name}-进口`）
  */
 function createLegendSelectChangedHandler() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
   return (params: any, chartInstance: any) => {
     if (!chartInstance) return
     const { name, selected } = params
@@ -372,6 +375,7 @@ describe('secexCombinedOption — 同编码过滤', () => {
     // 2 个编码 × 2 条线 = 4 条 series
     expect(option!.series).toHaveLength(4)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const seriesNames = option!.series.map((s: any) => s.name)
     expect(seriesNames).toContain('活牛-出口')
     expect(seriesNames).toContain('活牛-进口')
@@ -407,6 +411,7 @@ describe('secexCombinedOption — 同编码过滤', () => {
     expect(option).not.toBeNull()
     // 只有活牛（同时有进出口），冷冻牛肉仅有出口被跳过
     expect(option!.series).toHaveLength(2)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const names = option!.series.map((s: any) => s.name)
     expect(names).toContain('活牛-出口')
     expect(names).toContain('活牛-进口')
@@ -455,7 +460,9 @@ describe('secexCombinedOption — legend 无 data + _secexGroup', () => {
     const data = makeSecexCombinedData()
     const option = buildSecexCombinedOption(data)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const expLive = option!.series.find((s: any) => s.name === '活牛-出口')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const impLive = option!.series.find((s: any) => s.name === '活牛-进口')
     expect(expLive._secexGroup).toBe(impLive._secexGroup)
     expect(expLive._secexGroup).toBe('活牛')
@@ -592,11 +599,8 @@ describe('BrazilTradeSection — 导入验证', () => {
     return content.slice(startIdx, endIdx)
   }
 
-  it('buildMultiLineChart 和 buildStackedLineChart 同时导入', () => {
+  it('buildStackedLineChart 已从 echarts-builder 导入', () => {
     const scriptContent = readScriptContent()
-
-    // 应同时导入 buildMultiLineChart 和 buildStackedLineChart
-    expect(scriptContent).toContain('buildMultiLineChart')
     expect(scriptContent).toContain('buildStackedLineChart')
   })
 
@@ -698,7 +702,9 @@ describe('secexCombinedOption — Series 结构回归', () => {
     const data = makeSecexCombinedData()
     const option = buildSecexCombinedOption(data)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const expSeries = option!.series.find((s: any) => s.name === '活牛-出口')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const impSeries = option!.series.find((s: any) => s.name === '活牛-进口')
 
     expect(expSeries.lineStyle.type).toBe('solid')
@@ -709,11 +715,15 @@ describe('secexCombinedOption — Series 结构回归', () => {
     const data = makeSecexCombinedData()
     const option = buildSecexCombinedOption(data)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const expLive = option!.series.find((s: any) => s.name === '活牛-出口')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const impLive = option!.series.find((s: any) => s.name === '活牛-进口')
     expect(expLive.lineStyle.color).toBe(impLive.lineStyle.color)
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const expFrozen = option!.series.find((s: any) => s.name === '冷冻牛肉-出口')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const impFrozen = option!.series.find((s: any) => s.name === '冷冻牛肉-进口')
     expect(expFrozen.lineStyle.color).toBe(impFrozen.lineStyle.color)
 
@@ -735,7 +745,9 @@ describe('secexCombinedOption — Series 结构回归', () => {
   })
 
   it('null/undefined 数据返回 null', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(buildSecexCombinedOption(null as any)).toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(buildSecexCombinedOption(undefined as any)).toBeNull()
   })
 
@@ -764,11 +776,13 @@ describe('secexCombinedOption — Series 结构回归', () => {
       expect(s.data).toHaveLength(3)
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const expData = option!.series.find((s: any) => s.name === '活牛-出口')!.data
     expect(expData[0]).toBe(10000)
     expect(expData[1]).toBe(12000)
     expect(expData[2]).toBeNull()
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const impData = option!.series.find((s: any) => s.name === '活牛-进口')!.data
     expect(impData[0]).toBeNull()
     expect(impData[1]).toBe(4000)
@@ -813,6 +827,7 @@ describe('HS6/HS8 切换 — 合并图', () => {
     const option = buildSecexCombinedOption(source)
 
     expect(option).not.toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const seriesNames = option!.series.map((s: any) => s.name)
     expect(seriesNames.some((n: string) => n.includes('活牛'))).toBe(true)
   })
@@ -825,6 +840,7 @@ describe('HS6/HS8 切换 — 合并图', () => {
     const option = buildSecexCombinedOption(source)
 
     expect(option).not.toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const seriesNames = option!.series.map((s: any) => s.name)
     expect(seriesNames.some((n: string) => n.includes('02013000'))).toBe(true)
     expect(seriesNames.some((n: string) => n.includes('活牛'))).toBe(false)
@@ -838,6 +854,7 @@ describe('HS6/HS8 切换 — 合并图', () => {
     const option = buildSecexCombinedOption(source)
 
     expect(option).not.toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const seriesNames = option!.series.map((s: any) => s.name)
     expect(seriesNames.some((n: string) => n.includes('活牛'))).toBe(true)
   })

@@ -108,7 +108,9 @@ export function formatTooltipDate(value: string, allDates?: string[]): string {
  *     formatter: makeTooltipFormatter(allDates)
  *   }
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
 export function makeTooltipFormatter(allDates: string[]): (params: any) => string {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
   return (params: any) => {
     const items = Array.isArray(params) ? params : [params]
     if (items.length === 0) return ''

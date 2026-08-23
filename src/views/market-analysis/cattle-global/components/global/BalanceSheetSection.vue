@@ -109,7 +109,8 @@
 
   const props = withDefaults(defineProps<Props>(), {
     countryIcon: '🌍',
-    countryCode: ''
+    countryCode: '',
+    filteredYears: () => []
   })
 
   const emit = defineEmits<{

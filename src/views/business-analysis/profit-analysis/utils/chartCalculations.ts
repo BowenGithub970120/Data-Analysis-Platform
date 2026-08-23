@@ -8,7 +8,6 @@ import {
   getDaysInYear,
   getDaysBetweenInclusive,
   getDaysBetween,
-  getMinDate,
   calculateCrossYearOccupancyDays
 } from './helpers'
 import { FULL_PERCENTAGE } from './constants'

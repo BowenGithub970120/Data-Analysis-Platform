@@ -721,9 +721,11 @@ export function getDesignTypeName(dt: string): string {
   return designTypes[dt]?.name || dt
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function getDefaultTableProps(dt: string): Record<string, any> {
   const def = designTypes[dt]
   if (!def) return {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const result: Record<string, any> = {}
   for (const [key, prop] of Object.entries(def.table)) {
     result[key] = prop.value
@@ -731,9 +733,11 @@ export function getDefaultTableProps(dt: string): Record<string, any> {
   return result
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function getDefaultFormProps(dt: string): Record<string, any> {
   const def = designTypes[dt]
   if (!def) return {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const result: Record<string, any> = {}
   for (const [key, prop] of Object.entries(def.form)) {
     result[key] = prop.value

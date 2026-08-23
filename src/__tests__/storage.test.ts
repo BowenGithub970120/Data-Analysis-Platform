@@ -174,20 +174,41 @@ vi.mock('@/logic/authEventManager', () => ({
 
 // Proxy-based localStorage
 const ls = new Proxy(dataStore, {
-  ownKeys() { return Object.keys(dataStore) },
-  getOwnPropertyDescriptor() { return { enumerable: true, configurable: true } },
+  ownKeys() {
+    return Object.keys(dataStore)
+  },
+  getOwnPropertyDescriptor() {
+    return { enumerable: true, configurable: true }
+  },
   get(_t, p) {
     if (p === 'getItem') return (k: string) => dataStore[k] ?? null
-    if (p === 'setItem') return (k: string, v: string) => { dataStore[k] = v }
-    if (p === 'removeItem') return (k: string) => { delete dataStore[k] }
-    if (p === 'clear') return () => { for (const k of Object.keys(dataStore)) delete dataStore[k] }
+    if (p === 'setItem')
+      return (k: string, v: string) => {
+        dataStore[k] = v
+      }
+    if (p === 'removeItem')
+      return (k: string) => {
+        delete dataStore[k]
+      }
+    if (p === 'clear')
+      return () => {
+        for (const k of Object.keys(dataStore)) delete dataStore[k]
+      }
     if (p === 'length') return Object.keys(dataStore).length
     if (p === 'key') return (i: number) => Object.keys(dataStore)[i] ?? null
     return undefined
   },
-  set(_t, k: string, v: string) { dataStore[k] = v; return true },
-  deleteProperty(_t, k: string) { delete dataStore[k]; return true },
-  has(_t, k) { return k in dataStore }
+  set(_t, k: string, v: string) {
+    dataStore[k] = v
+    return true
+  },
+  deleteProperty(_t, k: string) {
+    delete dataStore[k]
+    return true
+  },
+  has(_t, k) {
+    return k in dataStore
+  }
 })
 
 vi.stubGlobal('localStorage', ls)
@@ -279,18 +300,28 @@ describe('utils/storage — core functions', () => {
     })
 
     it('localStorage 访问异常 requireAuth=false → 返回 true', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const broken = new Proxy({} as any, {
-        ownKeys() { throw new Error('quota exceeded') },
-        get() { throw new Error('quota exceeded') }
+        ownKeys() {
+          throw new Error('quota exceeded')
+        },
+        get() {
+          throw new Error('quota exceeded')
+        }
       })
       vi.stubGlobal('localStorage', broken)
       expect(validateStorageData(false)).toBe(true)
     })
 
     it('localStorage 访问异常 requireAuth=true → 返回 false', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const broken = new Proxy({} as any, {
-        ownKeys() { throw new Error('quota exceeded') },
-        get() { throw new Error('quota exceeded') }
+        ownKeys() {
+          throw new Error('quota exceeded')
+        },
+        get() {
+          throw new Error('quota exceeded')
+        }
       })
       vi.stubGlobal('localStorage', broken)
       const result = validateStorageData(true)
@@ -316,9 +347,14 @@ describe('utils/storage — core functions', () => {
     })
 
     it('异常时 → 返回 false', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const broken = new Proxy({} as any, {
-        ownKeys() { throw new Error('boom') },
-        get() { throw new Error('boom') }
+        ownKeys() {
+          throw new Error('boom')
+        },
+        get() {
+          throw new Error('boom')
+        }
       })
       vi.stubGlobal('localStorage', broken)
       expect(checkStorageCompatibility()).toBe(false)
@@ -330,7 +366,9 @@ describe('utils/storage — core functions', () => {
 // Part 3: NotificationStorage (IndexedDB)
 // ═══════════════════════════════════════
 
-interface MockIDBRecord { [key: string]: unknown }
+interface MockIDBRecord {
+  [key: string]: unknown
+}
 
 const mockDB = vi.hoisted(() => {
   const store: Map<string, MockIDBRecord> = new Map()
@@ -338,8 +376,10 @@ const mockDB = vi.hoisted(() => {
 })
 
 function createMockRequest(result: unknown) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const req: any = { onsuccess: null, onerror: null, result, error: null }
   Promise.resolve().then(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const event = { target: req } as any
     if (req.onsuccess) req.onsuccess(event)
   })
@@ -402,8 +442,10 @@ const mockIndexedDB = {
       error: null
     }
     Promise.resolve().then(() => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const upgradeEvent = { target: { result: db } } as any
       if (request.onupgradeneeded) request.onupgradeneeded(upgradeEvent)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const successEvent = { target: { result: db } } as any
       if (request.onsuccess) request.onsuccess(successEvent)
     })
@@ -490,7 +532,10 @@ describe('utils/storage — NotificationStorage', () => {
   describe('add & getAll', () => {
     it('添加通知并获取', async () => {
       const id = await notificationStorage.add({
-        title: '测试通知', content: '内容', time: '2024-01-01', type: 'notice'
+        title: '测试通知',
+        content: '内容',
+        time: '2024-01-01',
+        type: 'notice'
       })
       expect(id).toMatch(/^notif_\d+_/)
       const all = await notificationStorage.getAll()
@@ -507,6 +552,7 @@ describe('utils/storage — NotificationStorage', () => {
 
       const notices = await notificationStorage.getAll('notice')
       expect(notices).toHaveLength(2)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       notices.forEach((n: any) => expect(n.type).toBe('notice'))
 
       const messages = await notificationStorage.getAll('message')
@@ -519,8 +565,16 @@ describe('utils/storage — NotificationStorage', () => {
       const realNow = Date.now
       vi.spyOn(Date, 'now').mockImplementation(() => mockTime++)
 
-      const id1 = await notificationStorage.add({ title: '第一条', time: '2024-01-01', type: 'notice' })
-      const id2 = await notificationStorage.add({ title: '第二条', time: '2024-01-01', type: 'notice' })
+      const id1 = await notificationStorage.add({
+        title: '第一条',
+        time: '2024-01-01',
+        type: 'notice'
+      })
+      const id2 = await notificationStorage.add({
+        title: '第二条',
+        time: '2024-01-01',
+        type: 'notice'
+      })
 
       Date.now = realNow
 
@@ -532,7 +586,11 @@ describe('utils/storage — NotificationStorage', () => {
 
   describe('markAsRead', () => {
     it('标记单条通知为已读', async () => {
-      const id = await notificationStorage.add({ title: '测试', time: '2024-01-01', type: 'notice' })
+      const id = await notificationStorage.add({
+        title: '测试',
+        time: '2024-01-01',
+        type: 'notice'
+      })
       await notificationStorage.markAsRead(id)
       const all = await notificationStorage.getAll()
       expect(all[0].read).toBe(true)
@@ -548,6 +606,7 @@ describe('utils/storage — NotificationStorage', () => {
       await notificationStorage.add({ title: '3', time: '2024-01-01', type: 'message' })
       await notificationStorage.markAllAsRead()
       const all = await notificationStorage.getAll()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(all.every((n: any) => n.read)).toBe(true)
     })
 
@@ -556,16 +615,24 @@ describe('utils/storage — NotificationStorage', () => {
       await notificationStorage.add({ title: '2', time: '2024-01-01', type: 'message' })
       await notificationStorage.markAllAsRead('notice')
       const all = await notificationStorage.getAll()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const notices = all.filter((n: any) => n.type === 'notice')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const messages = all.filter((n: any) => n.type === 'message')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(notices.every((n: any) => n.read)).toBe(true)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(messages.every((n: any) => n.read)).toBe(false)
     })
   })
 
   describe('delete', () => {
     it('删除通知', async () => {
-      const id = await notificationStorage.add({ title: '待删除', time: '2024-01-01', type: 'notice' })
+      const id = await notificationStorage.add({
+        title: '待删除',
+        time: '2024-01-01',
+        type: 'notice'
+      })
       await notificationStorage.delete(id)
       const all = await notificationStorage.getAll()
       expect(all).toHaveLength(0)

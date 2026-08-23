@@ -215,6 +215,7 @@ describe('api/market 模块', () => {
     })
 
     it('saveMacroRuntimeConfig 走 POST /runtime-config', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const cfg = { mode: 'auto' } as any
       await macroAnalysis.saveMacroRuntimeConfig(cfg)
       expect(mockClient.post).toHaveBeenCalledWith('/runtime-config', cfg)
@@ -287,11 +288,13 @@ describe('api/market 模块', () => {
     })
 
     it('createProduct 走 POST /products', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await marketData.createProduct({ 厂号: '123' } as any)
       expect(mockClient.post).toHaveBeenCalledWith('/products', { 厂号: '123' })
     })
 
     it('updateProduct 走 PUT /products/:id', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await marketData.updateProduct(42, { 价格: '100' } as any)
       expect(mockClient.put).toHaveBeenCalledWith('/products/42', { 价格: '100' })
     })
@@ -338,6 +341,7 @@ describe('api/market 模块', () => {
     })
 
     it('getMarketInsightReport 将数组 backcast_targets 合并为字符串', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       mockClient.get.mockResolvedValueOnce({ summary: {} } as any)
       await marketInsight.getMarketInsightReport({
         backcast_targets: ['2024-01', '2024-02'],
@@ -353,6 +357,7 @@ describe('api/market 模块', () => {
     })
 
     it('saveMarketInsightRuntimeConfig 走 POST /runtime-config', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const cfg = { min_train_size: 12 } as any
       await marketInsight.saveMarketInsightRuntimeConfig(cfg)
       expect(mockClient.post).toHaveBeenCalledWith('/runtime-config', { runtime_config: cfg })
@@ -364,6 +369,7 @@ describe('api/market 模块', () => {
     })
 
     it('getFactorAnalysis 将 variables 数组序列化为逗号分隔', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       mockClient.get.mockResolvedValueOnce({ eigenvalues: [] } as any)
       await marketInsight.getFactorAnalysis({
         method: 'pca',
@@ -446,6 +452,7 @@ describe('api/market 模块', () => {
     })
 
     it('getFeederCattlePrices 调用 /feeder-cattle/prices', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await marsMarket.getFeederCattlePrices({ state: 'TX' } as any)
       expect(mockClient.get).toHaveBeenCalledWith('/feeder-cattle/prices', expect.any(Object))
     })
@@ -478,6 +485,7 @@ describe('api/market 模块', () => {
 
     it('getPrices 将 routeIds 数组转为逗号分隔 route_ids', async () => {
       mockClient.get.mockResolvedValueOnce({ data: [] })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await shipping.getPrices({ routeIds: [1, 2, 3] } as any)
       expect(mockClient.get).toHaveBeenCalledWith(
         '/prices',
@@ -665,6 +673,7 @@ describe('api/market 模块', () => {
     })
 
     it('calculateFuturesDiscount 走 POST /calculate', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const req = { startDate: '2024-01', endDate: '2024-02', params: {} as any }
       await futuresDiscount.calculateFuturesDiscount(req)
       expect(mockClient.post).toHaveBeenCalledWith('/calculate', req)
@@ -672,6 +681,7 @@ describe('api/market 模块', () => {
 
     it('calculateFuturesDiscount 失败时返回 error', async () => {
       mockClient.post.mockRejectedValueOnce(new Error('calc failed'))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const res = await futuresDiscount.calculateFuturesDiscount({} as any)
       expect(res.data).toBeNull()
       expect(res.error).toBe('calc failed')

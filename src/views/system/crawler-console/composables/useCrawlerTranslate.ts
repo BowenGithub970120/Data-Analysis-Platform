@@ -58,7 +58,7 @@ export function useCrawlerTranslate() {
       translateConfig.value = { ...config }
       await checkTranslateStatus()
     }
-    return { success, message: success ? '翻译密钥已保存，即时生效' : (res.msg || '保存失败') }
+    return { success, message: success ? '翻译密钥已保存，即时生效' : res.msg || '保存失败' }
   }
 
   return {

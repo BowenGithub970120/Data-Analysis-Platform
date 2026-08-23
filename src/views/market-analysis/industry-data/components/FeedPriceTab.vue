@@ -44,13 +44,7 @@
 
   defineOptions({ name: 'FeedPriceTab' })
 
-  const {
-    loading,
-    error,
-    cornChartOption,
-    soybeanChartOption,
-    fetchAll
-  } = useFeedPrice()
+  const { loading, error, cornChartOption, soybeanChartOption, fetchAll } = useFeedPrice()
 
   onMounted(() => {
     fetchAll()

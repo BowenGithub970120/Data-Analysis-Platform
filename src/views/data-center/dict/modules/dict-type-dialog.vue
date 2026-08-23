@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+  import type { DictTypeItem } from '@/api/other/data-center'
   import ArtForm from '@/components/core/forms/art-form/index.vue'
   import type { FormItem } from '@/components/core/forms/art-form/index.vue'
   import type { FormRules } from '@/utils/element'
@@ -154,7 +155,7 @@
           ...rest
         }
         if (!isEdit.value) {
-          await addDictType(params as Omit<import('@/api/other/data-center').DictTypeItem, 'id'>)
+          await addDictType(params as Omit<DictTypeItem, 'id'>)
         } else {
           await editDictType(id as string, params)
         }
@@ -165,7 +166,7 @@
       } finally {
         dialog.value.loading = false
       }
-    } catch (error) {}
+    } catch (_error) {}
   }
 
   defineExpose({

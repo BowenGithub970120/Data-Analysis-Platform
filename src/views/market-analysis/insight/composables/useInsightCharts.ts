@@ -149,12 +149,14 @@ export function useInsightCharts(externals: InsightChartsExternals) {
 
   // ── 图表配置构建（委托给子模块）──────────────────────────────
   const buildCombined = (): EChartsCoreOption =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     buildCombinedChartOption(store, { dualChartMonths }, formatters as any, useChartHelpers)
 
   const buildCountryShare = (): EChartsCoreOption =>
     buildCountryShareChartOption(
       store,
       { dualChartMonths, topCountryShareSummary },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatters as any,
       useChartHelpers
     )
@@ -169,6 +171,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
     initCountryShareChart(
       buildCountryShare(),
       !COUNTRY_KEYS.some((key) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         store.countryStructureRows.some((row: any) => row[key] !== undefined)
       )
     )
@@ -202,6 +205,7 @@ export function useInsightCharts(externals: InsightChartsExternals) {
         initCountryShareChart(
           buildCountryShare(),
           !COUNTRY_KEYS.some((key) =>
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             store.countryStructureRows.some((row: any) => row[key] !== undefined)
           )
         )

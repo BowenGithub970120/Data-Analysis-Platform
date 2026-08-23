@@ -1,8 +1,6 @@
 <template>
   <div class="dash-strategy-list">
-    <h3 class="dash-section-title">
-      <i class="ri-list-check-2"></i> 策略列表
-    </h3>
+    <h3 class="dash-section-title"> <i class="ri-list-check-2"></i> 策略列表 </h3>
     <el-table :data="strategies" size="small" stripe>
       <el-table-column label="策略名称" min-width="140">
         <template #default="{ row }">
@@ -37,42 +35,55 @@
 </template>
 
 <script setup lang="ts">
-import type { StrategySummary } from '../types'
+  import type { StrategySummary } from '../types'
 
-defineProps<{
-  strategies: StrategySummary[]
-}>()
+  defineProps<{
+    strategies: StrategySummary[]
+  }>()
 
-function statusType(s: string): 'success' | 'warning' | 'info' | 'danger' {
-  switch (s) {
-    case 'active': return 'success'
-    case 'paused': return 'warning'
-    case 'error': return 'danger'
-    default: return 'info'
+  function statusType(s: string): 'success' | 'warning' | 'info' | 'danger' {
+    switch (s) {
+      case 'active':
+        return 'success'
+      case 'paused':
+        return 'warning'
+      case 'error':
+        return 'danger'
+      default:
+        return 'info'
+    }
   }
-}
 
-function statusLabel(s: string): string {
-  const map: Record<string, string> = { active: '运行中', paused: '暂停', draft: '草稿', error: '异常' }
-  return map[s] || s
-}
+  function statusLabel(s: string): string {
+    const map: Record<string, string> = {
+      active: '运行中',
+      paused: '暂停',
+      draft: '草稿',
+      error: '异常'
+    }
+    return map[s] || s
+  }
 </script>
 
 <style lang="scss" scoped>
-.dash-section-title {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
+  .dash-section-title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
 
-.dash-strategy-name {
-  font-weight: 500;
-}
+  .dash-strategy-name {
+    font-weight: 500;
+  }
 
-.dash-up { color: var(--art-error); }
-.dash-down { color: var(--art-success); }
+  .dash-up {
+    color: var(--art-error);
+  }
+  .dash-down {
+    color: var(--art-success);
+  }
 </style>

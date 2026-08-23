@@ -126,6 +126,7 @@
 
   const props = defineProps<{
     /** 聚合后的数据（含 foragePriceUsd / foragePricePpi） */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     data: any
     /** 国家ID，用于显示标签 */
     countryId?: string

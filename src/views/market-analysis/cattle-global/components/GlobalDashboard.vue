@@ -67,14 +67,19 @@
 
   // ━━ P1-3: 数据健康指示器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   const healthSummary = computed(() => props.data?._health ?? null)
-  const hasDegradedCountries = computed(() => {
+  const _hasDegradedCountries = computed(() => {
     if (!props.data?.countries) return []
-    return Object.entries(props.data.countries)
-      .filter(([, c]: [string, any]) => c._degraded === true)
-      .map(([iso]) => iso)
+    return (
+      Object.entries(props.data.countries)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+        .filter(([, c]: [string, any]) => c._degraded === true)
+        .map(([iso]) => iso)
+    )
   })
-  const isComtradeDegraded = computed(() => !!(props.data?.extended as any)?._degradedComtrade)
-  const isFAODegraded = computed(() => !!(props.data?.extended as any)?._degradedFAO)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  const _isComtradeDegraded = computed(() => !!(props.data?.extended as any)?._degradedComtrade)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  const _isFAODegraded = computed(() => !!(props.data?.extended as any)?._degradedFAO)
 </script>
 
 <template>
@@ -132,7 +137,7 @@
       </template>
 
       <!-- 宏观经济 -->
-      <template #section-macro="{ open, updateOpen }">
+      <template #section-macro="{}">
         <MacroSection />
       </template>
 

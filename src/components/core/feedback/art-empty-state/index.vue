@@ -108,7 +108,7 @@
   })
 
   // 根据类型获取默认标题
-  const defaultTitle = computed(() => {
+  const _defaultTitle = computed(() => {
     if (props.title) return props.title
 
     const titleMap: Record<string, string> = {
@@ -121,7 +121,7 @@
   })
 
   // 根据类型获取默认描述
-  const defaultDescription = computed(() => {
+  const _defaultDescription = computed(() => {
     if (props.description) return props.description
 
     const descMap: Record<string, string> = {

@@ -359,7 +359,7 @@
     spotOrigins.value = res.data?.origins ?? []
   }
 
-  async function onFuturesDataSourceChange() {
+  async function _onFuturesDataSourceChange() {
     store.futuresOrigin = ''
     store.futuresPart = ''
     store.spotFactoryCode = ''
@@ -369,7 +369,7 @@
     await loadFuturesOrigins()
   }
 
-  async function onSpotDataSourceChange() {
+  async function _onSpotDataSourceChange() {
     store.spotOrigin = ''
     store.spotPart = ''
     store.spotFactoryCode = ''
@@ -418,14 +418,14 @@
    * 标准名 -> 当前选中的原始品名（同一标准名下若存在多个原始名，
    * 选第一个 raw 作为向后端传值的代表）
    */
-  const futuresPartToRaw = computed<Record<string, string>>(() => {
+  const _futuresPartToRaw = computed<Record<string, string>>(() => {
     const map: Record<string, string> = {}
     for (const g of futuresPartGroups.value) {
       map[g.standard] = g.rawList[0]
     }
     return map
   })
-  const spotPartToRaw = computed<Record<string, string>>(() => {
+  const _spotPartToRaw = computed<Record<string, string>>(() => {
     const map: Record<string, string> = {}
     for (const g of spotPartGroups.value) {
       map[g.standard] = g.rawList[0]
@@ -452,7 +452,7 @@
     spotParts.value = []
   }
 
-  async function onSpotPartChange(part: string) {
+  async function _onSpotPartChange(_part: string) {
     // 保留此函数以保持向后兼容，但厂号不再由部位触发
   }
 

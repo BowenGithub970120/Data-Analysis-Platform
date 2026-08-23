@@ -24,21 +24,14 @@
       <tbody>
         <tr v-for="(row, idx) in rows" :key="`${row.label}-${idx}`">
           <td class="china-beef-formula-table__label">
-            <span
-              class="indicator-dot"
-              :class="row.isCalculated ? 'calculated' : 'input'"
-            ></span>
+            <span class="indicator-dot" :class="row.isCalculated ? 'calculated' : 'input'"></span>
             <span
               :title="row.isCalculated ? row.formula : ''"
               :class="{ 'sub-metric': row.isPercent }"
-            >{{ row.label }}</span
+              >{{ row.label }}</span
             >
           </td>
-          <td
-            v-for="year in years"
-            :key="year"
-            :class="{ 'percent-cell': row.isPercent }"
-          >
+          <td v-for="year in years" :key="year" :class="{ 'percent-cell': row.isPercent }">
             {{ formatValue(row.data?.[year], row.isPercent) }}
           </td>
           <td class="china-beef-formula-table__sparkline-col">

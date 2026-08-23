@@ -20,6 +20,7 @@ export function useArticleList() {
   const currentPage = ref(1)
   const pageSize = ref(40)
   const total = ref(0)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const categories = ref<any[]>([])
 
   // ─── 分类映射 ────────────────────────────────────────────
@@ -34,6 +35,7 @@ export function useArticleList() {
   })
 
   const getCategoryName = (article: Article): string | null => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     if ((article as any).category_name) return (article as any).category_name
     if (article.category) return categoryMap.value[article.category] || article.category
     return null

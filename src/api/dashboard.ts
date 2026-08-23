@@ -101,7 +101,7 @@ async function getServerMetrics(): Promise<ServerMetrics> {
 async function getDashboardMetrics(): Promise<DashboardMetricsResponse | null> {
   try {
     return await fetchDashboardMetrics()
-  } catch (error) {
+  } catch (_error) {
     return null
   }
 }

@@ -63,7 +63,9 @@ describe('utils/time/format', () => {
     })
 
     it('should return null for falsy values', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(toStartOfDayUTC(null as any)).toBeNull()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(toStartOfDayUTC(undefined as any)).toBeNull()
     })
   })

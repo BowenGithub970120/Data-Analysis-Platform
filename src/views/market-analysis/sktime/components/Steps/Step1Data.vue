@@ -154,14 +154,7 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import {
-    Setting,
-    Upload,
-    Connection,
-    DataAnalysis,
-    ArrowRight,
-    Lightning
-  } from '@element-plus/icons-vue'
+  import { Setting, Upload, Connection, ArrowRight, Lightning } from '@element-plus/icons-vue'
   import { ElMessage } from '@/utils/element'
   import {
     useMarketSktimeDataStore,

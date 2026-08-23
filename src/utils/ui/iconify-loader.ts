@@ -18,6 +18,7 @@ import { addCollection } from '@iconify/vue'
 // 只导入使用的 Remix Icons（优化后 51KB，原 1MB）
 import riIcons from './optimized-icons.json'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 addCollection(riIcons as any)
 
 /**

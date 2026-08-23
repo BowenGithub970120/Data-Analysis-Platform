@@ -132,10 +132,10 @@
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" text @click="viewDetail((row as any))">
+            <el-button size="small" text @click="viewDetail(row as any)">
               <i class="ri-file-info-line"></i> 详情
             </el-button>
-            <el-button size="small" text @click="viewResult((row as any))">
+            <el-button size="small" text @click="viewResult(row as any)">
               <i class="ri-eye-line"></i> 结果
             </el-button>
             <el-popconfirm title="确定删除此实验？" @confirm="deleteExperiment(row.id)">
@@ -295,7 +295,7 @@
     formatJson
   } = useExperimentDetail()
 
-  const { isRunning, runProgress, STAGES, runExperiment, runAiPipeline, cancelRun, getStageIndex } =
+  const { isRunning, runProgress, STAGES, runAiPipeline, cancelRun, getStageIndex } =
     useExperimentRun()
 
   // ── 监听 Workflow→Experiment 事件（P1-3） ──
@@ -324,23 +324,23 @@
     generations: 10
   })
 
-  async function submitAiPipeline() {
+  async function submitAiPipeline(form: typeof aiPipelineForm.value) {
     aiSubmitting.value = true
     try {
       const payload: AiPipelinePayload = {
-        strategy_id: aiPipelineForm.value.strategy_id,
-        objective: aiPipelineForm.value.objective,
-        max_rounds: aiPipelineForm.value.max_rounds,
-        mode: aiPipelineForm.value.mode
+        strategy_id: form.strategy_id,
+        objective: form.objective,
+        max_rounds: form.max_rounds,
+        mode: form.mode
       }
-      if (aiPipelineForm.value.mode === 'evolution') {
-        payload.population_size = aiPipelineForm.value.population_size
-        payload.mutation_rate = aiPipelineForm.value.mutation_rate
-        payload.generations = aiPipelineForm.value.generations
+      if (form.mode === 'evolution') {
+        payload.population_size = form.population_size
+        payload.mutation_rate = form.mutation_rate
+        payload.generations = form.generations
       }
-      if (aiPipelineForm.value.initial_params) {
+      if (form.initial_params) {
         try {
-          payload.parameterSpace = JSON.parse(aiPipelineForm.value.initial_params)
+          payload.parameterSpace = JSON.parse(form.initial_params)
         } catch (error: unknown) {
           console.error('[index->submitAiPipeline] error:', error)
           /* ignore */

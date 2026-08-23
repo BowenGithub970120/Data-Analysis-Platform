@@ -281,7 +281,7 @@
       localSettings.value = { ...businessStore.settings }
 
       ElMessage.success('已恢复默认设置')
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }
@@ -297,7 +297,7 @@
 
       businessStore.clearCache()
       ElMessage.success('缓存已清除')
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }

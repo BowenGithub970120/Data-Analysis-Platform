@@ -4,7 +4,7 @@
  * 与 useDiagnosticChartRenderer 并列：单模型版按 selected model 画一份，
  * 多模型版按 visible 集合画叠加图，两者共享 ECharts 实例管理。
  */
-import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref } from 'vue'
+import { computed, watch, onMounted, onUnmounted, nextTick, type Ref } from 'vue'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
 import {
@@ -104,54 +104,54 @@ export function useMultiModelChartRenderer(
   const candidateHasResiduals = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.residual_kde_x?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.residual_kde_x?.length ?? 0) > 0)
   })
   const candidateHasResidualDates = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.residual_dates?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.residual_dates?.length ?? 0) > 0)
   })
   const candidateHasResidualAcf = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.residual_acf_values?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.residual_acf_values?.length ?? 0) > 0)
   })
   const candidateHasRollingAe = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.rolling_ae_values?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.rolling_ae_values?.length ?? 0) > 0)
   })
   const candidateHasSeriesAcf = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.series_acf_values?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.series_acf_values?.length ?? 0) > 0)
   })
   const candidateHasPhaseSpace = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.phase_space_x?.length ?? 0) >= 2)
+    return Object.entries(m).some(([_k, d]) => (d?.phase_space_x?.length ?? 0) >= 2)
   })
   const candidateHasQQ = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.residuals?.length ?? 0) >= 3)
+    return Object.entries(m).some(([_k, d]) => (d?.residuals?.length ?? 0) >= 3)
   })
   const candidateHasLagCoefficients = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.lag_coefficients?.length ?? 0) > 0)
+    return Object.entries(m).some(([_k, d]) => (d?.lag_coefficients?.length ?? 0) > 0)
   })
   const candidateHasBootstrap = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => (d?.bootstrap_point_forecast?.length ?? 0) >= 1)
+    return Object.entries(m).some(([_k, d]) => (d?.bootstrap_point_forecast?.length ?? 0) >= 1)
   })
 
   /** 是否有任何时间序列族模型有诊断数据（无视 visible） */
   const hasAnyTimeSeriesDiagnostics = computed(() => {
     const m = diagnosticsMap.value
     if (!m) return false
-    return Object.entries(m).some(([k, d]) => d?.is_time_series)
+    return Object.entries(m).some(([_k, d]) => d?.is_time_series)
   })
 
   function safeRender(

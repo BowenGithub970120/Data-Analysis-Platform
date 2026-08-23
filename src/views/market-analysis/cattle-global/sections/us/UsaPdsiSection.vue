@@ -193,6 +193,7 @@
       // 按 dates 顺序填充，缺失值填 null
       const data = dates.map((d) => dateMap.get(d) ?? null)
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const seriesItem: any = {
         name: translateState(state),
         type: 'line',
@@ -264,6 +265,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const rawDate = params[0].axisValue
@@ -271,6 +273,7 @@
           let html = `<strong>${dateLabel}</strong><br/>`
           // 按 value 降序排列（湿润在上）
           const sorted = [...params].sort(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             (a: any, b: any) => (b.value ?? -Infinity) - (a.value ?? -Infinity)
           )
           for (const item of sorted) {

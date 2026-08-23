@@ -23,7 +23,12 @@ export interface WalkForwardWindow {
   train_period: string
   test_period: string
   best_params: Record<string, number | string | boolean>
-  oos_metrics: { sharpe: number; max_drawdown: number; total_return: number; annualized_return: number }
+  oos_metrics: {
+    sharpe: number
+    max_drawdown: number
+    total_return: number
+    annualized_return: number
+  }
 }
 
 export interface WalkForwardResult {
@@ -34,10 +39,20 @@ export interface WalkForwardResult {
     test_start: string
     test_end: string
     best_params: Record<string, number | string | boolean>
-    oos_metrics: { sharpe: number; max_drawdown: number; total_return: number; annualized_return: number }
+    oos_metrics: {
+      sharpe: number
+      max_drawdown: number
+      total_return: number
+      annualized_return: number
+    }
   }>
   oos_equity_curve: number[] | null
-  aggregated_metrics: { sharpe: number; max_drawdown: number; total_return: number; annualized_return: number }
+  aggregated_metrics: {
+    sharpe: number
+    max_drawdown: number
+    total_return: number
+    annualized_return: number
+  }
   n_windows: number
   summary(): { n_windows: number; aggregated_metrics: object; windows: WalkForwardWindow[] }
 }
@@ -87,7 +102,12 @@ export interface GeneticFactorResult {
     fitness: number
     generation: number
   }>
-  history: Array<{ generation: number; best_fitness: number; best_expression: string; avg_fitness: number }>
+  history: Array<{
+    generation: number
+    best_fitness: number
+    best_expression: string
+    avg_fitness: number
+  }>
   summary(): Record<string, number | string | boolean>
 }
 
@@ -157,11 +177,8 @@ export const runGeneticFactor = (params: {
   seed: number
 }) => post<GeneticFactorResult>('/genetic-factor', params)
 
-export const aggregateTicks = (params: {
-  n_ticks: number
-  freq: string
-  seed: number
-}) => post<TickDataResult>('/tick-aggregate', params)
+export const aggregateTicks = (params: { n_ticks: number; freq: string; seed: number }) =>
+  post<TickDataResult>('/tick-aggregate', params)
 
 export const listDeployments = () => get<DeploymentListResult>('/deployments')
 

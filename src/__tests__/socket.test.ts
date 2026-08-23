@@ -21,6 +21,7 @@ interface MockWSInstance {
   readyState: number
   onopen: ((ev: Event) => void) | null
   onmessage: ((ev: MessageEvent) => void) | null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   onclose: ((ev: any) => void) | null
   onerror: ((ev: Event) => void) | null
   send: ReturnType<typeof vi.fn>
@@ -52,9 +53,13 @@ function createMockWS(url: string): MockWSInstance {
 }
 
 const MockWebSocket = vi.fn((url: string) => createMockWS(url))
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ;(MockWebSocket as any).CONNECTING = CONNECTING
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ;(MockWebSocket as any).OPEN = OPEN
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ;(MockWebSocket as any).CLOSING = CLOSING
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ;(MockWebSocket as any).CLOSED = CLOSED
 
 vi.stubGlobal('WebSocket', MockWebSocket)
@@ -62,6 +67,7 @@ vi.stubGlobal('WebSocket', MockWebSocket)
 // mock import.meta.env
 vi.stubGlobal('import', {
   meta: { env: { VITE_LOGIN_WEBSOCKET: 'ws://test.local/ws', DEV: false } }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 } as any)
 
 // ── 动态导入 ──
@@ -253,6 +259,7 @@ describe('utils/socket/index.ts - WebSocketClient', () => {
       client.close()
       const wsCountBefore = mockInstances.length
       // 模拟 onclose 事件
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ws.onclose!({ code: 1001, reason: 'Force closed', wasClean: true } as any)
       vi.advanceTimersByTime(60000)
       // 没有创建新的 WebSocket
@@ -309,6 +316,7 @@ describe('utils/socket/index.ts - WebSocketClient', () => {
       const ws = getLastMockWS()!
       ws.readyState = OPEN
       ws.onopen!(new Event('open'))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ws.onclose!({ code: 1001, reason: '', wasClean: false } as any)
       expect(client.isWebSocketConnected).toBe(false)
     })
@@ -393,6 +401,7 @@ describe('utils/socket/index.ts - WebSocketClient', () => {
       const ws = getLastMockWS()!
       // 模拟异常关闭（非 1000）
       ws.readyState = CLOSED
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ws.onclose!({ code: 1006, reason: 'abnormal', wasClean: false } as any)
       // 推进重连定时器
       vi.advanceTimersByTime(60000)
@@ -411,6 +420,7 @@ describe('utils/socket/index.ts - WebSocketClient', () => {
       const ws = getLastMockWS()!
       ws.readyState = CLOSED
       // 使用普通对象代替 CloseEvent（happy-dom 没有 CloseEvent 构造函数）
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ws.onclose!({ code: 1000, reason: 'normal', wasClean: true } as any)
       vi.advanceTimersByTime(60000)
       // 正常关闭不应创建新的 WebSocket 连接

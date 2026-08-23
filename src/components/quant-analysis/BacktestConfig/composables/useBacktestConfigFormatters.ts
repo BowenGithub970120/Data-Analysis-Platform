@@ -3,7 +3,7 @@
 // 依赖：无
 // =============================================================================
 
-import type { StrategyParameterField, ResearchStrategy } from '@/strategies'
+import type { StrategyParameterField } from '@/strategies'
 
 export function formatTaskStatusLabel(status: string): string {
   const map: Record<string, string> = {

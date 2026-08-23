@@ -69,18 +69,17 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue'
   import type { CostItem } from '../../composables/sharedChartTypes'
 
-  const chartMode = defineModel<'total' | 'perTon' | 'percentage'>('chartMode', {
+  const _chartMode = defineModel<'total' | 'perTon' | 'percentage'>('chartMode', {
     required: true
   })
-  const weightUnit = defineModel<'ton' | 'kg'>('weightUnit', {
+  const _weightUnit = defineModel<'ton' | 'kg'>('weightUnit', {
     required: true
   })
   const chartRef = defineModel<HTMLElement | undefined>('chartRef')
 
-  const props = defineProps<{
+  const _props = defineProps<{
     costStartDate: string
     costEndDate: string
     costTotalDays: number
@@ -91,6 +90,7 @@
   }>()
 
   /** 将 DOM 元素绑定到 chartRef（通过 defineModel 双向绑定） */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const bindChartRef = (el: any): void => {
     if (el) {
       chartRef.value = el as HTMLElement

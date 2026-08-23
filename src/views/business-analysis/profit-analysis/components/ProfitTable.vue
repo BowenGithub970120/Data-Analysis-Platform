@@ -421,8 +421,11 @@
 
   /** 组件 emits */
   const emit = defineEmits<{
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (e: 'edit', row: any): void
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (e: 'delete', row: any): void
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (e: 'analyze', row: any): void
   }>()
 

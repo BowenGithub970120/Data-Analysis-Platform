@@ -2,7 +2,7 @@
  * auth.ts 测试
  * mock @/hooks 以绕过 useSupabase() 顶层调用
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 // mock @/hooks 在导入 auth 之前
 vi.mock('@/hooks', () => ({

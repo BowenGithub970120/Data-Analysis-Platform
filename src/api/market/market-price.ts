@@ -52,10 +52,12 @@ export interface MarketPriceDistinctResponse {
   macroPriceType?: string[]
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export async function getMarketPrices(params: Record<string, any>) {
   return _raw.get<MarketPriceResponse>('', params)
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export async function getMarketPriceDistinct(params?: Record<string, any>) {
   return _raw.get<MarketPriceDistinctResponse>('/distinct-all', params)
 }

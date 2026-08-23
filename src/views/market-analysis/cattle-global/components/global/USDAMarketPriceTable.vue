@@ -32,7 +32,9 @@
               </tr>
               <!-- Section Rows -->
               <tr v-for="indicator in section.indicators" :key="indicator">
-                <td class="usda-indicator-name">{{ USDA_INDICATOR_LABELS[indicator] || indicator }}</td>
+                <td class="usda-indicator-name">{{
+                  USDA_INDICATOR_LABELS[indicator] || indicator
+                }}</td>
                 <td v-for="year in years" :key="year" class="usda-price-cell">
                   {{ formatPrice(getPrice(indicator, year)) }}
                 </td>
@@ -74,6 +76,7 @@
     }
     try {
       const yearsResp = await fetchUSDAMarketYears()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const yearList: number[] = (yearsResp as any).data ?? yearsResp ?? []
       years.value = yearList.sort((a, b) => a - b)
 
@@ -82,9 +85,11 @@
         const endYear = yearList[yearList.length - 1]
         const pricesResp = await fetchUSDAMarketPrices(startYear, endYear)
         const data: USDAMarketPriceItem[] =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (pricesResp as any).data?.prices ?? (pricesResp as any).prices ?? []
         prices.value = data
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (e: any) {
       error.value = e?.message ?? '加载 USDA 市场价格失败'
     } finally {
@@ -101,10 +106,10 @@
     'Choice Cutout': 'Choice 级分割肉',
     'Select Cutout': 'Select 级分割肉',
     'Comprehensive Cutout': '综合分割肉',
-    'Chuck': '肩肉',
-    'Round': '后腿肉',
-    'Loin': '腰肉',
-    'Rib': '肋排'
+    Chuck: '肩肉',
+    Round: '后腿肉',
+    Loin: '腰肉',
+    Rib: '肋排'
   }
 
   // ━━━ 计算属性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

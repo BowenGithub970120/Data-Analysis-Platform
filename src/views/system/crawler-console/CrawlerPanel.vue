@@ -182,18 +182,11 @@
   import CrawlerPanelSettings from './CrawlerPanelSettings.vue'
   import { useCrawlProgress } from '@/composables/useCrawlProgress'
   import { useCrawlerSchedules } from './composables/useCrawlerSchedules'
-  import api, { type SpiderConfig } from '@/api/beef/beef-cattle'
-  import {
-    SPIDER_REGISTRY,
-    SPIDER_NAME_MAP,
-    getSpiderName,
-    SPIDER_COLORS
-  } from '@/utils/crawler-registry'
-  import { calcDuration, formatDuration, useCrawlerPolling } from '@/composables/useCrawlerPolling'
+  import { useCrawlerPolling } from '@/composables/useCrawlerPolling'
   import { useCrawlerTranslate, type TranslateConfigData } from './composables/useCrawlerTranslate'
 
   // ========= 类型定义 =========
-  interface SpiderProgressInfo {
+  interface _SpiderProgressInfo {
     status?: string
     start_time?: string
     end_time?: string
@@ -253,13 +246,10 @@
 
   // ========= 接入 useCrawlProgress composable =========
   const {
-    isRssSpiderRunning,
-    normalizedSpiderProgress,
     completedSpiderCount,
     failedSpiderCount,
     pendingSpiderCount,
     runningSpiderCount,
-    hasRunningSpiders,
     hasStartedAnySpider,
     progressStage,
     progressHeadline,
@@ -271,7 +261,6 @@
     progressDotClass,
     progressStageClass,
     progressMicroStatus,
-    activeSpiderKey,
     activeSpiderLabel,
     initializationLabel,
     visibleSpiderProgressList

@@ -71,7 +71,7 @@ export class SelfOperatedProfitStrategy extends AbstractProfitStrategy {
    *
    * 自营模式：没有额外收益，全部返回 0
    */
-  calculateAdditionalRevenues(context: ProfitCalculationContext): {
+  calculateAdditionalRevenues(_context: ProfitCalculationContext): {
     clientServiceFeeRevenue: number
     exchangeRateBenefit: number
     otherFeesRevenue: number

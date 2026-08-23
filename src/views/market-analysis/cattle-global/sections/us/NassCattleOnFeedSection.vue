@@ -44,7 +44,6 @@
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { NassCattleOnFeedItem } from '@/types/cattle-global'
-  import { formatTooltipDate } from '@/utils/cattle-global/date-format'
   import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
 
   defineOptions({ name: 'NassCattleOnFeedSection' })
@@ -86,6 +85,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           return `<div style="font-weight:bold;margin-bottom:4px">${p.axisValue}</div>

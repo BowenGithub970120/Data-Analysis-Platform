@@ -25,10 +25,7 @@
       </div>
       <div class="sr-library-item__meta sr-library-item__meta--summary">
         <span><i class="ri-folder-line"></i> {{ lib.getDisplayCategory(entry.item) }}</span>
-        <span
-          ><i class="ri-price-tag-3-line"></i>
-          {{ lib.getDisplaySourceLabel(entry.item) }}</span
-        >
+        <span><i class="ri-price-tag-3-line"></i> {{ lib.getDisplaySourceLabel(entry.item) }}</span>
         <span><i class="ri-stock-line"></i> {{ lib.getDisplayAssetType(entry.item) }}</span>
         <span><i class="ri-time-line"></i> {{ lib.getDisplayUpdatedAt(entry.item) }}</span>
         <span
@@ -45,8 +42,7 @@
           <i class="ri-medal-line"></i>
           {{ entry.item.scoreGrade ? `${entry.item.scoreGrade}` : '' }}
           {{
-            entry.item.latestBacktestScore !== undefined &&
-            entry.item.latestBacktestScore !== null
+            entry.item.latestBacktestScore !== undefined && entry.item.latestBacktestScore !== null
               ? `${entry.item.latestBacktestScore}分`
               : '待评估'
           }}
@@ -88,11 +84,7 @@
             </el-button>
           </el-tooltip>
           <el-tooltip content="复制">
-            <el-button
-              size="small"
-              text
-              @click.stop="lib.duplicateStrategy(entry.item)"
-            >
+            <el-button size="small" text @click.stop="lib.duplicateStrategy(entry.item)">
               <i class="ri-file-copy-line"></i>
             </el-button>
           </el-tooltip>
@@ -188,9 +180,7 @@
 
   // ── 分享策略：复制摘要到剪贴板 ──────────────────────────────
   async function handleShare() {
-    const result = await share.shareStrategy(
-      props.entry.item as unknown as Record<string, unknown>
-    )
+    const result = await share.shareStrategy(props.entry.item as unknown as Record<string, unknown>)
     if (result.success) {
       ElMessage.success('策略已分享到剪贴板')
     }

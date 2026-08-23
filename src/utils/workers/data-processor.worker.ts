@@ -148,7 +148,7 @@ const aggregateData = (
 // 仅支持：数字字面量、+、-、*、/、(、) 及字段占位符 {fieldName}
 // 不支持任何函数调用、属性访问或控制流——任何非法 token 均抛出异常。
 
-type ASTNode =
+type ASTNode = // eslint-disable-line @typescript-eslint/no-unused-vars -- AST 节点类型（联合类型定义，递归使用）
   | { type: 'number'; value: number }
   | { type: 'binary'; op: '+' | '-' | '*' | '/'; left: ASTNode; right: ASTNode }
 

@@ -7,6 +7,7 @@
 
 /** 安全取表数据，不存在时返回空数组 */
 export function tbl(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   tables: Record<string, any[]>,
   name: string,
   /**
@@ -16,6 +17,7 @@ export function tbl(
    * 本参数只是冗余防御，便于在已经 in-memory 的 records 上做更细过滤。
    */
   filter?: { column: string; value: string }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): any[] {
   const rows = tables[name] ?? []
   if (!filter) return rows
@@ -23,6 +25,7 @@ export function tbl(
 }
 
 /** 安全转数字 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function num(v: any): number {
   if (v == null) return 0
   const n = Number(v)
@@ -196,13 +199,55 @@ export function yoy(
 
 export function rowsToRecords(
   columns: { name: string; type: string }[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   rows: any[][]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): Record<string, any>[] {
   return rows.map((row) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const record: Record<string, any> = {}
     columns.forEach((col, idx) => {
       record[col.name] = row[idx] ?? null
     })
     return record
   })
+}
+
+// ── 抓取层类型化边界（替代 tbl 的 any[] 边界） ──
+// 上游 20+ 个异构 DB 拼装成 Record<string, unknown[]>，行形状未知；
+// 用 RawRow（= Record<string, unknown>）取代 any，让行级访问获得类型安全，
+// 调用方通过 cell / numCell / strCell 收敛字段，避免 unknown 上直接调方法。
+
+/** 抓取层原始行：字段形状未知，用 unknown 而非 any 保持边界诚实 */
+export type RawRow = Record<string, unknown>
+
+/** 安全取字段，返回 unknown（调用方按需用 numCell / strCell 收敛） */
+export function cell(row: RawRow, key: string): unknown {
+  return row[key]
+}
+
+/** 数值字段安全访问：等价于 num(cell(row, key)) */
+export function numCell(row: RawRow, key: string): number {
+  return num(row[key])
+}
+
+/** 字符串字段安全访问：等价于 String(cell(row, key))，避免 unknown 上调用方法 */
+export function strCell(row: RawRow, key: string): string {
+  const v = row[key]
+  return v == null ? '' : String(v)
+}
+
+/**
+ * 类型化表访问（tbl 的 unknown 友好版本）。
+ * 接受上游拼装的 Record<string, unknown[]>，返回 RawRow[]，
+ * 让消费方在行级获得类型安全（替代 tbl 的 any[] 边界）。
+ */
+export function tblR(
+  tables: Record<string, unknown[]>,
+  name: string,
+  filter?: { column: string; value: string }
+): RawRow[] {
+  const rows = (tables[name] ?? []) as RawRow[]
+  if (!filter) return rows
+  return rows.filter((r) => r?.[filter.column] === filter.value)
 }

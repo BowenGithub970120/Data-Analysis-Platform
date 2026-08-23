@@ -10,16 +10,10 @@ import {
   calculateCrossYearOccupancyDays,
   getMinDate,
   getDaysBetweenInclusive,
-  getDaysInYear,
-  calculateReceiptAmount,
-  calculateReceiptWeightedDays,
-  calculateReceiptFundOccupation,
   createFundCostItem,
-  calculateFundCostBatch,
-  calculateFundRevenue
+  calculateFundCostBatch
 } from '../helpers'
 import type { FundCostItem } from '../helpers'
-import { FULL_PERCENTAGE } from '../constants'
 import type { BasicDataResult } from './basicData'
 import type { PurchaseDataResult, PaymentDetail } from './purchaseData'
 import type { TaxDataResult } from './taxData'

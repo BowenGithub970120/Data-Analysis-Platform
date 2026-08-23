@@ -9,6 +9,7 @@
  * 4. LRU 淘汰策略
  */
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 interface CacheItem<T = any> {
   key: string
   value: T
@@ -74,6 +75,7 @@ class IndexedDBCache {
   /**
    * 获取缓存
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async get<T = any>(key: string): Promise<T | null> {
     if (!this.db) await this.init()
 
@@ -117,6 +119,7 @@ class IndexedDBCache {
   /**
    * 设置缓存
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   async set<T = any>(key: string, value: T, ttl?: number): Promise<void> {
     if (!this.db) await this.init()
 
@@ -298,6 +301,7 @@ class IndexedDBCache {
   /**
    * 缓存装饰器
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   cached<T = any>(key: string, ttl?: number) {
     return async (fetchFn: () => Promise<T>): Promise<T> => {
       // 尝试从缓存获取

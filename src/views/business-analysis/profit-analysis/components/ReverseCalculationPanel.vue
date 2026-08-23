@@ -283,7 +283,13 @@
                       <div>• 银行费用：电汇费、手续费等</div>
                       <div>• 清关费用：报关费、商检费等</div>
                       <div>• 滞纳金：如有延期产生的费用</div>
-                      <div style="padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--el-border-color-lighter)">
+                      <div
+                        style="
+                          padding-top: 8px;
+                          margin-top: 8px;
+                          border-top: 1px solid var(--el-border-color-lighter);
+                        "
+                      >
                         <div style="color: var(--art-success)">收益计算：</div>
                         <div style="font-size: 12px; color: var(--el-text-color-secondary)">
                           客户其他费用 - (银行费用成本 + 清关费用成本)

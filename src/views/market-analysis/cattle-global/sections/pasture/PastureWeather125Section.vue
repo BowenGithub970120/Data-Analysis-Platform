@@ -89,7 +89,14 @@
   }>()
 
   // ── 指标配置 ──
-  type IndicatorKey = 'tempMean' | 'tempMax' | 'tempMin' | 'precipSum' | 'humidityMean' | 'windSpeed' | 'thi'
+  type IndicatorKey =
+    | 'tempMean'
+    | 'tempMax'
+    | 'tempMin'
+    | 'precipSum'
+    | 'humidityMean'
+    | 'windSpeed'
+    | 'thi'
 
   const INDICATOR_OPTIONS = [
     { value: 'tempMean' as IndicatorKey, label: '日均温度' },
@@ -158,6 +165,7 @@
       if (!regionDateMap.has(p.region)) regionDateMap.set(p.region, new Map())
       const dateMap = regionDateMap.get(p.region)!
       if (!dateMap.has(p.date)) dateMap.set(p.date, [])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       dateMap.get(p.date)!.push((p as any)[indicator] as number)
     }
 
@@ -191,6 +199,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue

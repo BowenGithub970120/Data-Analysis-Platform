@@ -19,7 +19,7 @@ import {
 } from '@/api/market/market-insight'
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'
-import type { FilterOptions, MarketDataSource, ImportDataSheet } from './marketFilterTypes'
+import type { FilterOptions, MarketDataSource } from './marketFilterTypes'
 export type { FilterOptions, MarketDataSource, ImportDataSheet } from './marketFilterTypes'
 
 // 缓存数据（全局共享）
@@ -188,7 +188,7 @@ export function useMarketFilters() {
         throw new Error('无法获取样本数据')
       }
 
-      const data = result.data as any[]
+      const data = result.data as unknown as Record<string, unknown>[]
 
       // 统一处理厂号：将 "/" 和 "-" 视为空白
       const normalizeFactoryNumber = (value: unknown): string | null => {
@@ -327,7 +327,7 @@ export function useMarketFilters() {
         throw new Error('无法获取样本数据')
       }
 
-      const data = result.data as any[]
+      const data = result.data as unknown as Record<string, unknown>[]
 
       // 统一处理厂号：将 "/" 和 "-" 视为空白
       const normalizeFactoryNumber = (value: unknown): string | null => {
@@ -461,9 +461,9 @@ export function useMarketFilters() {
         throw new Error('无法获取牧集样本数据')
       }
 
-      const data = result.data as any[]
+      const data = result.data as unknown as Record<string, unknown>[]
 
-      const extractDistinct = (getter: (item: any) => unknown): string[] => {
+      const extractDistinct = (getter: (item: Record<string, unknown>) => unknown): string[] => {
         const values = new Set<string>()
         let hasEmpty = false
 

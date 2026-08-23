@@ -9,11 +9,11 @@ import {
   yoy,
   rowsToRecords
 } from '@/utils/cattle-global/helpers'
-import type { DateFrequency } from '@/utils/cattle-global/helpers'
 
 // ── tbl ───────────────────────────────────────────────────────────────────────
 
 describe('tbl', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const tables: Record<string, any[]> = {
     cepea: [
       { indicador: 'Boi Gordo', brl_arroba: 320 },
@@ -32,10 +32,12 @@ describe('tbl', () => {
   })
 
   it('should throw for null tables (no defensive null check)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(() => tbl(null as unknown as Record<string, any[]>, 'cepea')).toThrow()
   })
 
   it('should throw for undefined tables (no defensive undefined check)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(() => tbl(undefined as unknown as Record<string, any[]>, 'cepea')).toThrow()
   })
 

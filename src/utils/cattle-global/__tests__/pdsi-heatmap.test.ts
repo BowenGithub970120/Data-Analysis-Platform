@@ -55,6 +55,7 @@ describe('buildPdsiHeatmapOption — 矩阵构建', () => {
     const points = buildMockPoints()
     const option = buildPdsiHeatmapOption(points)
     expect(option).not.toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const series = (option as any).series[0]
     expect(series.type).toBe('heatmap')
     expect(series.data).toHaveLength(STATES.length * 12) // 180
@@ -62,6 +63,7 @@ describe('buildPdsiHeatmapOption — 矩阵构建', () => {
 
   it('同州同月多年度数据取均值（均值=该值）', () => {
     const points = buildMockPoints()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(points) as any
     const data = option.series[0].data as number[][]
 
@@ -76,6 +78,7 @@ describe('buildPdsiHeatmapOption — 矩阵构建', () => {
   })
 
   it('缺失月份填 0（单州单月数据 → 其余 11 个月为 0）', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption([{ state: 'TX', month: 3, value: 2.5 }]) as any
     const data = option.series[0].data as number[][]
     expect(data).toHaveLength(12)
@@ -87,6 +90,7 @@ describe('buildPdsiHeatmapOption — 矩阵构建', () => {
 
   it('州按字母排序，y 轴数据与 states 一致', () => {
     const points = buildMockPoints()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(points) as any
     expect(option.yAxis.data).toEqual([...STATES].sort())
   })
@@ -98,13 +102,16 @@ describe('buildPdsiHeatmapOption — 边界', () => {
   })
 
   it('null/undefined 输入 → 返回 null', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(buildPdsiHeatmapOption(null as any)).toBeNull()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(buildPdsiHeatmapOption(undefined as any)).toBeNull()
   })
 })
 
 describe('buildPdsiHeatmapOption — 关键配置', () => {
   it('tooltip 存在且 position=top', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     expect(option.tooltip).toBeTruthy()
     expect(option.tooltip.position).toBe('top')
@@ -112,6 +119,7 @@ describe('buildPdsiHeatmapOption — 关键配置', () => {
   })
 
   it('visualMap min:-6 max:6，9 级色阶', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     expect(option.visualMap.min).toBe(-6)
     expect(option.visualMap.max).toBe(6)
@@ -120,6 +128,7 @@ describe('buildPdsiHeatmapOption — 关键配置', () => {
   })
 
   it('x 轴 12 个月标签', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     expect(option.xAxis.data).toEqual(PDSI_MONTH_LABELS)
   })
@@ -127,11 +136,13 @@ describe('buildPdsiHeatmapOption — 关键配置', () => {
 
 describe('buildPdsiHeatmapOption — tooltip formatter（设计正确性）', () => {
   /** 调用 formatter 模拟 ECharts hover 回调 */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function callFormatter(option: any, cell: number[]): string {
     return option.tooltip.formatter({ data: cell })
   }
 
   it('严重度分级：极端干旱(≤-4) / 极端湿润(≥+4) / 正常(0)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     expect(callFormatter(option, [0, 0, -5])).toContain('极端干旱')
     expect(callFormatter(option, [0, 0, 5])).toContain('极端湿润')
@@ -141,6 +152,7 @@ describe('buildPdsiHeatmapOption — tooltip formatter（设计正确性）', ()
   })
 
   it('州名/月份映射正确：data=[monthIdx, stateIdx, value] → 应显示 states[stateIdx] · PDSI_MONTH_LABELS[monthIdx]', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     // 单元格：第 3 个月（index 2）× 州 index 5 → 应显示 states[5]='KY' · '3月'
     const out = callFormatter(option, [2, 5, -1.5])
@@ -153,6 +165,7 @@ describe('buildPdsiHeatmapOption — tooltip formatter（设计正确性）', ()
   })
 
   it('所有州 index 的月份标签均不应为 undefined（15 州场景：stateIdx 0-14）', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const option = buildPdsiHeatmapOption(buildMockPoints()) as any
     // 遍历所有 state index (0..14) × month index 0，检查 formatter 输出无 undefined
     for (let si = 0; si < STATES.length; si++) {

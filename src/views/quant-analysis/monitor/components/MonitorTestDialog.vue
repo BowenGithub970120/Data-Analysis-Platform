@@ -6,9 +6,13 @@
     @update:model-value="$emit('update:testDialogVisible', $event)"
   >
     <div v-if="testingRule" class="mon-test-panel">
-      <p>规则：<strong>{{ testingRule.name }}</strong></p>
-      <p>条件：指标 <code>{{ testingRule.metric }}</code> {{ testingRule.operator }}
-        {{ testingRule.threshold }}</p>
+      <p
+        >规则：<strong>{{ testingRule.name }}</strong></p
+      >
+      <p
+        >条件：指标 <code>{{ testingRule.metric }}</code> {{ testingRule.operator }}
+        {{ testingRule.threshold }}</p
+      >
       <el-divider />
       <el-form label-width="80px">
         <el-form-item label="测试收件人">

@@ -65,6 +65,7 @@ export function formatMooketProductCategory(value: unknown): string {
  * @param row 数据行对象
  * @param mapping 字段映射配置
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function getFieldValue<T extends Record<string, any>>(
   row: T,
   mapping: FieldMapping

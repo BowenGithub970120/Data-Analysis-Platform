@@ -80,9 +80,7 @@ export function useStrategyTemplates(options: UseStrategyTemplatesOptions = {}) 
         query: { fromTemplate: newStrategy.id }
       })
     } catch (error) {
-      ElMessage.error(
-        '克隆模板失败: ' + (error instanceof Error ? error.message : '未知错误')
-      )
+      ElMessage.error('克隆模板失败: ' + (error instanceof Error ? error.message : '未知错误'))
     }
   }
 

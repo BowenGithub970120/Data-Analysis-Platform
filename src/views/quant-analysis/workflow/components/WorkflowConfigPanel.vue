@@ -67,7 +67,12 @@
         </div>
       </div>
       <el-divider />
-      <el-button size="small" type="danger" style="width: 100%" @click="$emit('remove-selected-node')">
+      <el-button
+        size="small"
+        type="danger"
+        style="width: 100%"
+        @click="$emit('remove-selected-node')"
+      >
         <i class="ri-delete-bin-line"></i> 删除节点
       </el-button>
     </template>
@@ -105,13 +110,17 @@
   }
 
   interface Props {
-    selectedFlowNode: SelectedFlowNode | null
     getNodeParams: (nodeType: string) => Record<string, ParamDef>
     getNodePortInfo: (nodeType: string) => NodePortInfo
     getPortTypeLabel: (portType: string) => string
   }
 
   defineProps<Props>()
+
+  // 选中节点以 v-model 双向绑定：子组件编辑节点 data 需回写父级状态（vue/no-mutating-props 修复）
+  const selectedFlowNode = defineModel<SelectedFlowNode | null>('selectedFlowNode', {
+    required: true
+  })
 
   defineEmits<{
     'remove-selected-node': []

@@ -65,10 +65,14 @@ export default [
       quotes: ['error', 'single'], // 使用单引号
       semi: ['error', 'never'], // 语句末尾不加分号
       'no-var': 'error', // 要求使用 let 或 const 而不是 var
-      '@typescript-eslint/no-explicit-any': 'warn', // 新代码禁止 any，存量 warn 逐步清除
+      '@typescript-eslint/no-explicit-any': 'error', // B3（2026-08-21）：存量已全部标注/收口，升级为 error；新增由 scripts/check-new-any.mjs 拦截
       '@typescript-eslint/no-unused-vars': [
         'warn',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_' // catch (_e) 豁免（错误对象常无需使用）
+        }
       ],
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/no-require-imports': 'off',
@@ -111,6 +115,8 @@ export default [
       '.vscode/**',
       '.recycle-bin/**',
       'src/assets/**',
+      'src/types/import/auto-imports.d.ts', // unplugin-auto-import 生成，勿 lint
+      'src/types/import/components.d.ts', // unplugin-vue-components 生成，勿 lint
       'backend/**',
       'scripts/**',
       'htmlcov/**',

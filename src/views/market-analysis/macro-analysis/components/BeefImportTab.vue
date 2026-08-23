@@ -294,7 +294,7 @@
 <script setup lang="ts">
   defineOptions({ name: 'BeefImportTab' })
 
-  import { ref, nextTick, onMounted, watch } from 'vue'
+  import { ref, onMounted, watch } from 'vue'
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
   import {
     useBeefImportCharts,
@@ -320,9 +320,9 @@
 
   // 暴露 4 组海关总署筛选可选项给模板（composable 内部也引用了同名常量，这里再暴露一次方便模板多选）
   const hs8Products = CUSTOMS_HS8_PRODUCTS
-  const hs46Categories = CUSTOMS_HS46_CATEGORIES
-  const tradeModes = CUSTOMS_TRADE_MODES
-  const provinces = CUSTOMS_PROVINCES
+  const _hs46Categories = CUSTOMS_HS46_CATEGORIES
+  const _tradeModes = CUSTOMS_TRADE_MODES
+  const _provinces = CUSTOMS_PROVINCES
 
   // 监听 4 组 customs 筛选 ref 变化，自动重拉 customs 数据
   watch(
@@ -443,7 +443,7 @@
       }
 
       const { jsPDF } = await import('jspdf')
-      const imgData = canvas.toDataURL('image/jpeg', 0.92)
+      const _imgData = canvas.toDataURL('image/jpeg', 0.92)
 
       // A4 横向
       const pdfWidth = 297

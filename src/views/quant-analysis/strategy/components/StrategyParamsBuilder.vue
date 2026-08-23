@@ -324,14 +324,14 @@
     code: string
   }>()
 
-  const emit = defineEmits<{
+  const _emit = defineEmits<{
     'sync-from-code': []
   }>()
 
   const paramsBuilderRef = ref<HTMLElement>()
 
   const params = computed(() => props.params)
-  const code = computed(() => props.code)
+  const _code = computed(() => props.code)
 
   const p = useStrategyParams({
     getParams: () => props.params,

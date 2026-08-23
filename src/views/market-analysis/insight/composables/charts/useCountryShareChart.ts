@@ -14,7 +14,9 @@ import {
 } from './chartUtils'
 
 export function buildCountryShareChartOption(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   externals: { dualChartMonths: any; topCountryShareSummary: any },
   formatters: {
     formatDecimal: (v: number) => string
@@ -22,6 +24,7 @@ export function buildCountryShareChartOption(
     normalizeMonthText: (m: string) => string
     buildMonthRangeFromList: (m: string[]) => string[]
   },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   useChartHelpers: any
 ): EChartsCoreOption {
   const { dualChartMonths, topCountryShareSummary } = externals
@@ -44,6 +47,7 @@ export function buildCountryShareChartOption(
   const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
   const visibleCountryKeys = COUNTRY_KEYS.filter((key) =>
     store.countryStructureRows.some(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       (row: any) => row[key as keyof _MarketInsightChartRow] !== undefined
     )
   )
@@ -55,6 +59,7 @@ export function buildCountryShareChartOption(
   const months = allMonths.filter((m: string) => timelineMonthSet.has(m))
   const totalPointMap = new Map(totalTimeline.map((point) => [point.month, point]))
   const historyCountryMap = new Map<string, Record<string, number | null>>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store.countryStructureRows.forEach((row: any) => {
     const month = normalizeMonthText(row.month) || row.month
     const normalizedRow = Object.fromEntries(
@@ -66,6 +71,7 @@ export function buildCountryShareChartOption(
     historyCountryMap.set(month, normalizedRow)
   })
   const forecastCountryMap = new Map<string, Record<string, number | null>>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store.forecastTimelineRows.forEach((row: any) => {
     const month = normalizeMonthText(row.month) || row.month
     if (!COUNTRY_KEYS.includes(row.country)) return
@@ -137,6 +143,7 @@ export function buildCountryShareChartOption(
   })
   const topThreeCountryKeys = topCountryShareSummary.value
     .slice(0, 3)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     .map((item: any) =>
       Object.keys(SERIES_LABELS).find(
         (key) => SERIES_LABELS[key as keyof typeof SERIES_LABELS] === item.label

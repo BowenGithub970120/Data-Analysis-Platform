@@ -58,6 +58,7 @@
    * @param tooltip 提示文本
    * @returns 渲染函数
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const createLabelTooltip = (label: string, tooltip: string | (() => any)) => {
     return () =>
       h('span', { class: 'flex items-center' }, [
@@ -167,6 +168,7 @@
         id: node.id,
         value: node.id,
         label: formatMenuTitle(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           node.meta?.title ?? (node as any).title ?? node.path ?? node.name ?? ''
         ),
         children: node.children?.length ? map(node.children) : undefined

@@ -123,6 +123,7 @@
     try {
       const resp = await fetchCostBenefitData()
       response.value = resp as unknown as CostBenefitResponse
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (e: any) {
       error.value = e?.message ?? '加载成本收益数据失败'
     } finally {

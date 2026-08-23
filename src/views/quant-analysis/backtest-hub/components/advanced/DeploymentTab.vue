@@ -13,9 +13,7 @@
         <el-button type="primary" :loading="creating" @click="handleCreate">
           <i class="ri-add-line"></i> 创建部署
         </el-button>
-        <el-button @click="loadList">
-          <i class="ri-refresh-line"></i> 刷新列表
-        </el-button>
+        <el-button @click="loadList"> <i class="ri-refresh-line"></i> 刷新列表 </el-button>
       </el-form-item>
     </el-form>
 
@@ -38,7 +36,7 @@
               v-if="canPromote(row.stage, 'paper')"
               size="small"
               type="primary"
-              @click="handlePromote((row as any), 'paper')"
+              @click="handlePromote(row as any, 'paper')"
             >
               晋级 → 模拟
             </el-button>
@@ -46,7 +44,7 @@
               v-if="canPromote(row.stage, 'live')"
               size="small"
               type="success"
-              @click="handlePromote((row as any), 'live')"
+              @click="handlePromote(row as any, 'live')"
             >
               晋级 → 实盘
             </el-button>
@@ -70,11 +68,7 @@
    */
   import { ref, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import {
-    listDeployments,
-    createDeployment,
-    promoteDeployment
-  } from '@/api/quant/advanced'
+  import { listDeployments, createDeployment, promoteDeployment } from '@/api/quant/advanced'
   import type { DeploymentRecord } from '@/api/quant/advanced'
   import type { BacktestResult } from '@/api/quant/backtrader'
 

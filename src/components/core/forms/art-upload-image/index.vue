@@ -182,9 +182,9 @@
   function updateModelValue() {
     emit(
       'update:modelValue',
-      (multiple ? fileList.value.map((file: UploadUserFile) => file.url!) : fileList.value[0]?.url) as
-        | string
-        | string[]
+      (multiple
+        ? fileList.value.map((file: UploadUserFile) => file.url!)
+        : fileList.value[0]?.url) as string | string[]
     )
   }
 

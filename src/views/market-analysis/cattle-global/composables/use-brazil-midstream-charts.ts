@@ -4,7 +4,12 @@
  * 从 BrazilMidstream.vue 提取所有图表的 ECharts option 计算逻辑。
  */
 import { reactive, ref, computed } from 'vue'
-import type { BrazilAggregatedData, ChartMeta, PricePoint, PriceSeries } from '@/types/cattle-global'
+import type {
+  BrazilAggregatedData,
+  ChartMeta,
+  PricePoint,
+  PriceSeries
+} from '@/types/cattle-global'
 import {
   buildMultiLineChart,
   buildStackedLineChart,
@@ -41,7 +46,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   const stateChartUnit = ref<'head' | 'ton' | 'tonPerHead'>('head')
 
   const stateChartTitle = computed(() => {
-    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.state]
+    const _freqLabel = FREQUENCY_LABELS[slaughterFrequency.state]
     const modeLabel = slaughterMode.state === 'share' ? '占比' : ''
     switch (stateChartUnit.value) {
       case 'head':
@@ -50,6 +55,8 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
         return `各州胴体总重量${modeLabel}`
       case 'tonPerHead':
         return '各州屠宰均重'
+      default:
+        return `各州屠宰量${modeLabel}`
     }
   })
 
@@ -74,6 +81,12 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
           frequency: freqLabel,
           source: 'IBGE',
           unit: '吨/头'
+        }
+      default:
+        return {
+          frequency: freqLabel,
+          source: 'IBGE',
+          unit: isShare ? '%' : '头'
         }
     }
   })
@@ -158,7 +171,14 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
       const series = getQuantitySeries(d, isShare, freq)
       if (!series.length) return null
       const normalized = normalizeSeriesDates(series)
-      if (isShare) return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value, 0, 100)
+      if (isShare)
+        return buildStackedLineChart(
+          normalized,
+          stateChartTitle.value,
+          stateChartMeta.value,
+          0,
+          100
+        )
       return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value)
     }
 
@@ -172,7 +192,14 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
         data: s.data.map((p) => ({ date: p.date, value: p.value / 1000 }))
       }))
       const normalized = normalizeSeriesDates(series)
-      if (isShare) return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value, 0, 100)
+      if (isShare)
+        return buildStackedLineChart(
+          normalized,
+          stateChartTitle.value,
+          stateChartMeta.value,
+          0,
+          100
+        )
       return buildStackedLineChart(normalized, stateChartTitle.value, stateChartMeta.value)
     }
 
@@ -190,6 +217,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
             textStyle: { fontSize: 14, color: '#999' },
             subtextStyle: { fontSize: 12, color: '#bbb' }
           }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         } as any
       }
 
@@ -217,7 +245,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
           if (wt == null || p.value === 0) continue // 取交集，排除头数为0的异常数据
           // weight(kg) ÷ 1000 = 吨, quantity(头) 不变
           // 吨/头 = (kg ÷ 1000) / 头
-          data.push({ date: p.date, value: (wt / 1000) / p.value })
+          data.push({ date: p.date, value: wt / 1000 / p.value })
         }
 
         return { name: qtyS.name, data, unit: '吨/头' }
@@ -232,7 +260,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
 
   // ── 图1c+1f：各州屠宰场数 ──
   const chart1UnitsTitle = computed(() => {
-    const freqLabel = FREQUENCY_LABELS[slaughterFrequency.units]
+    const _freqLabel = FREQUENCY_LABELS[slaughterFrequency.units]
     const modeLabel = slaughterMode.units === 'share' ? '占比' : ''
     return `各州屠宰场数${modeLabel}`
   })
@@ -279,11 +307,33 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
   const categoryMeta = computed((): ChartMeta => {
     switch (categoryUnit.value) {
       case 'ton':
-        return { frequency: '日度', source: 'IPEA', unit: '吨', updateFrequency: '每日（交易日），滞后1天' }
+        return {
+          frequency: '日度',
+          source: 'IPEA',
+          unit: '吨',
+          updateFrequency: '每日（交易日），滞后1天'
+        }
       case 'head':
-        return { frequency: '日度', source: 'IPEA', unit: '头', updateFrequency: '每日（交易日），滞后1天' }
+        return {
+          frequency: '日度',
+          source: 'IPEA',
+          unit: '头',
+          updateFrequency: '每日（交易日），滞后1天'
+        }
       case 'tonPerHead':
-        return { frequency: '日度', source: 'IPEA', unit: '吨/头', updateFrequency: '每日（交易日），滞后1天' }
+        return {
+          frequency: '日度',
+          source: 'IPEA',
+          unit: '吨/头',
+          updateFrequency: '每日（交易日），滞后1天'
+        }
+      default:
+        return {
+          frequency: '日度',
+          source: 'IPEA',
+          unit: '吨',
+          updateFrequency: '每日（交易日），滞后1天'
+        }
     }
   })
 
@@ -359,7 +409,9 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     const wtSeries = d.nationalSlaughterWeight?.[0]
     if (!qtySeries?.data?.length && !wtSeries?.data?.length) return null
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const qtyMap = new Map(qtySeries?.data?.map((p: any) => [p.date, p.value]) || [])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const wtMap = new Map(wtSeries?.data?.map((p: any) => [p.date, p.value]) || [])
 
     const allDates = Array.from(new Set([...qtyMap.keys(), ...wtMap.keys()])).sort()
@@ -372,6 +424,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const date = formatTooltipDate(String(params[0].axisValue ?? ''), allDates)
@@ -474,7 +527,9 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     const wtSeries = d.nationalSlaughterWeight?.[0]
     if (!qtySeries?.data?.length || !wtSeries?.data?.length) return null
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const qtyMap = new Map(qtySeries.data.map((p: any) => [p.date, p.value]))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const wtMap = new Map(wtSeries.data.map((p: any) => [p.date, p.value]))
 
     const allDates = Array.from(new Set([...qtyMap.keys(), ...wtMap.keys()])).sort()
@@ -490,6 +545,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params
           if (!p || p.value == null) return ''

@@ -19,7 +19,6 @@ import {
   CLIMATE_SOURCES,
   ORG_SOURCES,
   EXTENDED_COUNTRY_SOURCES,
-  ALL_CATTLE_SOURCES,
   type AmsLmrBoxedBeefCutPoint
 } from '@/types/cattle-global'
 
@@ -117,7 +116,7 @@ export interface TableMeta {
 /** 查询结果 */
 export interface QueryResult {
   columns: { name: string; type: string }[]
-  rows: any[][]
+  rows: (string | number | null)[][]
   total: number
   page: number
   pageSize: number
@@ -138,7 +137,7 @@ interface RawSourceItem {
 }
 
 /** 数据源列表响应（后端实际格式） */
-interface SourcesResponse {
+interface _SourcesResponse {
   success: boolean
   data: RawSourceItem[]
   total: number
@@ -146,7 +145,7 @@ interface SourcesResponse {
 }
 
 /** 表列表响应 */
-interface TablesResponse {
+interface _TablesResponse {
   tables: string[]
   total: number
   error?: string | null
@@ -160,7 +159,7 @@ interface SchemaResponse {
 }
 
 /** 采集响应 */
-interface FetchResponse {
+interface _FetchResponse {
   success: boolean
   taskId: string
   sourceName: string
@@ -170,7 +169,7 @@ interface FetchResponse {
 }
 
 /** 批量采集响应 */
-interface FetchAllResponse {
+interface _FetchAllResponse {
   success: boolean
   total: number
   succeeded: number
@@ -255,8 +254,10 @@ export async function getTableData(
   const columns: { name: string; type: string }[] = schemaRes.columns ?? []
 
   // 将对象行 [{col1: v1, col2: v2}, ...] 转换为二维数组 [[v1, v2], ...]
-  const rows: any[][] = (paginated.rows ?? []).map((rowObj) =>
-    columns.map((col) => (rowObj as Record<string, unknown>)[col.name] ?? null)
+  const rows: (string | number | null)[][] = (paginated.rows ?? []).map((rowObj) =>
+    columns.map(
+      (col) => ((rowObj as Record<string, unknown>)[col.name] as string | number | null) ?? null
+    )
   )
 
   return {
@@ -271,6 +272,7 @@ export async function getTableData(
 // ── Phase 1: 气候额外数据 API ──
 
 /** 气候额外数据通用响应 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export interface ClimateExtraResponse<T = any> extends SharedApiResponse<T> {
   success: boolean
 }
@@ -335,9 +337,11 @@ export async function getNassCropProgress(
 // ── CP2 T04: 4 个采样接口（架构 §4.2 + 7.1） ────────────────────────────────
 
 /** 通用采样响应（架构 §4.2） */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export interface SampleResponse extends SharedApiResponse<Array<Record<string, any>>> {
   total: number
   sampleNote: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   aggregated?: Record<string, any>
 }
 
@@ -998,7 +1002,7 @@ export async function getAmsLmrBoxedBeefCuts(
  *
  * 所有分类集合引用自 @/types/cattle-global 中的单一真相来源常量。
  */
-function inferSourceType(source: string): string {
+function _inferSourceType(source: string): string {
   // 已废弃的数据源
   if (isDeprecatedSource(source)) return 'deprecated'
 

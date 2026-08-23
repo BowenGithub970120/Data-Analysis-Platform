@@ -38,7 +38,9 @@
           <p class="mon-history-card__message">{{ item.message }}</p>
           <div class="mon-history-card__meta">
             <span>指标: {{ metricLabel(item.metric) }}</span>
-            <span>当前值：<strong>{{ item.current_value }}</strong></span>
+            <span
+              >当前值：<strong>{{ item.current_value }}</strong></span
+            >
             <span>阈值：{{ item.operator }} {{ item.threshold }}</span>
           </div>
         </div>

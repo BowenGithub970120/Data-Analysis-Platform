@@ -2,11 +2,7 @@
  * 牛肉进口数据导出（CSV）
  */
 import { type SheetData } from './types'
-import {
-  extractAllSeries,
-  getUnifiedDates,
-  type ImportTimeSeries
-} from './chartOptions'
+import { extractAllSeries, getUnifiedDates } from './chartOptions'
 import dayjs from 'dayjs'
 
 export function exportToExcel(chartDataSheets: Record<string, SheetData>) {

@@ -104,6 +104,7 @@
   const preview = ref({
     title: '',
     spiderName: '',
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     result: null as any
   })
 

@@ -202,6 +202,7 @@ export function buildLineTriplet(
  */
 export function buildSeriesTimeline(
   seriesKey: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store: any,
   formatters: {
     normalizeMonthText: (m: string) => string
@@ -225,6 +226,7 @@ export function buildSeriesTimeline(
   if (seriesKey === 'total_import') {
     const horizon = Math.max(1, store.forecastHorizon || 1)
     const rows = store.totalSeriesRows
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       .map((row: any) => ({
         month: normalizeMonthText(row.month) || row.month,
         actual: row.actual ?? null,
@@ -244,6 +246,7 @@ export function buildSeriesTimeline(
         return false
       })
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     store.forecastTimelineRows.forEach((row: any) => {
       const month = normalizeMonthText(row.month) || row.month
       if (row.country === 'total_import') {
@@ -261,6 +264,7 @@ export function buildSeriesTimeline(
     })
 
     if (isHistoryTarget && currentTargetMonth) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const backcastHit = store.backcastRows.find((r: any) => r.target_month === currentTargetMonth)
       if (backcastHit?.forecast_value != null) {
         const existing = rows.find((r: { month: string }) => r.month === currentTargetMonth)
@@ -284,6 +288,7 @@ export function buildSeriesTimeline(
     currentTargetMonth,
     Math.max(1, store.forecastHorizon || 1)
   )
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store.forecastTimelineRows.forEach((row: any) => {
     const month = normalizeMonthText(row.month) || row.month
     if (row.country === seriesKey) {
@@ -297,6 +302,7 @@ export function buildSeriesTimeline(
   // 造成“预测区出现两个重复值”的 tooltip 重复。
   const forecastMonths = new Set(forecastMap.keys())
   const historyMap = new Map<string, number | null>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store.countryStructureRows.forEach((row: any) => {
     const value = row[seriesKey as keyof MarketInsightChartRow]
     const month = normalizeMonthText(row.month) || row.month
@@ -317,8 +323,10 @@ export function buildSeriesTimeline(
   return filterByHistoryWindow(allRows, effectiveHistoryWindow, normalizeMonthText)
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function hasCountrySeriesData(store: any, key: string): boolean {
   return store.countryStructureRows.some(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (row: any) => row[key as keyof MarketInsightChartRow] !== undefined
   )
 }
@@ -339,7 +347,8 @@ export function buildReconciliationLines(
   reconciledHistoryTotal: number[],
   reconciledTotal: number | null,
   buLastMonth: string,
-  forecastMonth: string
+  _forecastMonth: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): any[] {
   if (!historyMonths.length || reconciledTotal === null) return []
 
@@ -372,6 +381,7 @@ export function buildReconciliationLines(
       legendHoverLink: true,
       z: 5,
       tooltip: {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         valueFormatter: (value: any) =>
           value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
       }
@@ -389,6 +399,7 @@ export function buildReconciliationLines(
       legendHoverLink: true,
       z: 6,
       tooltip: {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         valueFormatter: (value: any) =>
           value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
       }

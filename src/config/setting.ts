@@ -101,6 +101,7 @@ export function getSettingDefaults() {
  * 重置为默认设置
  * @param currentSettings 当前设置对象
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function resetToDefaults(currentSettings: Record<string, any>) {
   const defaults = getSettingDefaults()
   Object.keys(defaults).forEach((key) => {

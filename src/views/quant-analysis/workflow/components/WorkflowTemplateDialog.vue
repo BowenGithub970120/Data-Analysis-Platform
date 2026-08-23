@@ -82,7 +82,7 @@
     createFromTemplate: [tpl: Record<string, unknown>]
   }>()
 
-  const handleCreateFromTemplate = (tpl: Record<string, unknown>) =>
+  const _handleCreateFromTemplate = (tpl: Record<string, unknown>) =>
     emit('createFromTemplate', tpl as Record<string, unknown>)
 </script>
 

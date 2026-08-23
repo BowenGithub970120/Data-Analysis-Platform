@@ -62,6 +62,12 @@
     iconSize: 30,
     iconBgRadius: 50,
     decimals: 0,
-    separator: ','
+    separator: ',',
+    boxStyle: '',
+    icon: '',
+    iconStyle: '',
+    title: '',
+    count: 0,
+    textColor: ''
   })
 </script>

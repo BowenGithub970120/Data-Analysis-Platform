@@ -5,7 +5,9 @@ const mockGetTableData = vi.fn()
 const mockGetSourceTables = vi.fn()
 
 vi.mock('@/api/market/cattle-global', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   getTableData: (...args: any[]) => mockGetTableData(...args),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   getSourceTables: (...args: any[]) => mockGetSourceTables(...args),
   DEPRECATED_SOURCES: new Set<string>(['owid'])
 }))
@@ -318,10 +320,7 @@ describe('fetchCountryTables', () => {
   })
 
   it('should skip euro_pig_herds table (v1 legacy in SKIP_TABLES)', async () => {
-    mockGetSourceTables.mockResolvedValueOnce([
-      'euro_pig_herds',
-      'euro_slaughter'
-    ])
+    mockGetSourceTables.mockResolvedValueOnce(['euro_pig_herds', 'euro_slaughter'])
     mockGetTableData.mockResolvedValueOnce({
       columns: [{ name: 'year', type: 'INTEGER' }],
       rows: [['2024']],

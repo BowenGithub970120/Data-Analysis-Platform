@@ -7,7 +7,7 @@
  * 通过 mock 与 stub 隔离后验证组件契约（挂载、props、emit、渲染）。
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount, config } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import {
   ref,
@@ -374,6 +374,7 @@ vi.mock('element-plus', () => {
 // ── 全局 stubs：用于模板中 auto-import 的 Element Plus 组件 ─────────────────────
 // art-form / art-search-bar 在模板中使用 ElForm、ElRow 等组件（未显式 import），
 // 需要全局注册 stub 才能在测试中解析
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {}
 {
   const allSlots =
@@ -1116,7 +1117,7 @@ describe('forms - 表单组件', () => {
         global: makeGlobal()
       })
       // dialog visible=false 时 panel 不渲染
-      const panels = wrapper.findAllComponents({ name: 'ResourcePanel' })
+      const _panels = wrapper.findAllComponents({ name: 'ResourcePanel' })
       // ElDialog stub 总是渲染，但 ResourcePanel 在 v-model=false 时应该不渲染
       // 取决于 stub 实现，但 props 应该正确
       expect(wrapper.props('visible')).toBe(false)

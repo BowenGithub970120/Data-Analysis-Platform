@@ -16,12 +16,7 @@
         style="width: 160px"
         @change="onSourceChange"
       >
-        <el-option
-          v-for="s in sources"
-          :key="s.id"
-          :label="s.name"
-          :value="s.id"
-        />
+        <el-option v-for="s in sources" :key="s.id" :label="s.name" :value="s.id" />
       </el-select>
 
       <el-select
@@ -32,12 +27,7 @@
         :disabled="!selectedSourceId"
         @change="onTableChange"
       >
-        <el-option
-          v-for="t in tables"
-          :key="t"
-          :label="t"
-          :value="t"
-        />
+        <el-option v-for="t in tables" :key="t" :label="t" :value="t" />
       </el-select>
 
       <el-button
@@ -108,7 +98,9 @@
           <el-table-column prop="nullCount" label="空值数" width="100" sortable />
           <el-table-column prop="nullRatio" label="空值率" width="100" sortable>
             <template #default="{ row }">
-              <span :style="{ color: row.nullRatio > 0.1 ? 'var(--art-error)' : 'var(--art-warning)' }">
+              <span
+                :style="{ color: row.nullRatio > 0.1 ? 'var(--art-error)' : 'var(--art-warning)' }"
+              >
                 {{ (row.nullRatio * 100).toFixed(2) }}%
               </span>
             </template>
@@ -130,11 +122,11 @@
 
 <script setup lang="ts">
   import { ref, computed } from 'vue'
-  import type { DataSourceSummary, DataQualityReport } from '../types'
+  import type { DataSourceSummary } from '../types'
   import { useDataQuality } from '../composables/useDataQuality'
   import { useDataPreview } from '../composables/useDataPreview'
 
-  const props = defineProps<{
+  const _props = defineProps<{
     sources: DataSourceSummary[]
   }>()
 

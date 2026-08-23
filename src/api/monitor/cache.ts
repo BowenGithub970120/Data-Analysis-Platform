@@ -5,9 +5,8 @@
  * 注意：createApi 只暴露 post/get/req，parseResponse 自动解包 { data: ... } 只返回内层数据。
  */
 import { createApi } from '@/utils/http/api-base'
-import type { ApiResponse } from '@/types/api'
 
-const { get, post, req } = createApi('/api/v1/cache')
+const { get, req } = createApi('/api/v1/cache')
 
 export interface CacheStats {
   enabled: boolean

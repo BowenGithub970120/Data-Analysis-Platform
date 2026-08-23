@@ -270,6 +270,7 @@
       if (props.config.key === 'usda_psd') {
         const entries = await getUsdaPsdPullLogs(50)
         // entries 形如 [{startedAt, status, records, error}, ...] → 拼成可读行
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         logLines.value = entries.map((e: any) => {
           const when = (e.startedAt || e.started_at || '').slice(0, 19).replace('T', ' ')
           const status = e.status || 'unknown'

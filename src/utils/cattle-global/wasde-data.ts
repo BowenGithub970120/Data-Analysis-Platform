@@ -116,6 +116,7 @@ export function buildWasdeChartOption(
   return {
     tooltip: {
       trigger: 'axis',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const raw = params[0].axisValue
@@ -165,7 +166,7 @@ export function buildWasdeChartOption(
  */
 export function buildStockToUseOption(
   data: WasdeStockToUsePoint[],
-  commodity: string
+  _commodity: string
 ): EChartsCoreOption | null {
   if (!data.length) return null
 
@@ -178,6 +179,7 @@ export function buildStockToUseOption(
   return {
     tooltip: {
       trigger: 'axis',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const raw = params[0].axisValue

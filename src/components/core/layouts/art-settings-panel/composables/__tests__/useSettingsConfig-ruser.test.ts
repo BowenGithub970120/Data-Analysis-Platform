@@ -7,7 +7,7 @@
  * 3. 空值防御
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ── 可动态控制的 userStore.info ──────────────────────────────────────────────

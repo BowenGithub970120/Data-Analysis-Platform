@@ -164,9 +164,19 @@
 
   // ── KPI 计算属性 ─────────────────────────────────────────────────────
   const {
-    turnoverLabel, netReturnLabel, netReturnClass, grossReturnLabel,
-    capacityLabel, capitalLabel, costRatioLabel, rebalanceFreqLabel
-  } = useCostAnalysisKpi(result, () => modeParams.cost.capital, () => modeParams.cost.rebalanceFreq)
+    turnoverLabel,
+    netReturnLabel,
+    netReturnClass,
+    grossReturnLabel,
+    capacityLabel,
+    capitalLabel,
+    costRatioLabel,
+    rebalanceFreqLabel
+  } = useCostAnalysisKpi(
+    result,
+    () => modeParams.cost.capital,
+    () => modeParams.cost.rebalanceFreq
+  )
 
   // ── 折叠面板打开时渲染 ──────────────────────────────────────────────
   watch(openCollapse, (opened) => {

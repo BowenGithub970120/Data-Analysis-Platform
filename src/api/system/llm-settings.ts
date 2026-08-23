@@ -4,7 +4,6 @@
  */
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
-import type { ApiResponse } from '@/types/api'
 
 const api = createApi(API_PREFIX.LLM)
 
@@ -228,6 +227,7 @@ export async function deletePromptTemplate(id: number): Promise<void> {
 }
 
 /** 获取模型价格配置 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export async function fetchModelPrices(): Promise<Record<string, any>> {
   return api.get('/model-prices')
 }

@@ -8,7 +8,6 @@
  *   Vue 组件无修改使用。
  * - CattleGlobalScriptKey → DDD sourceName 通过 SCRIPT_KEY_TO_SOURCE 映射。
  */
-import { authFetch } from '@/utils/http/auth-fetch'
 import type { ApiResponse } from '@/types/api'
 import { getBalanceSheetStatus } from '@/api/market/global-balance'
 import {
@@ -16,11 +15,10 @@ import {
   startCGDDDFetch,
   stopCGDDDFetch,
   fetchCGDDDSources,
-  fetchCGDDDSourceStatus,
   fetchCGDDDJSON
 } from './cattle-global-ddd'
-import type { CrawlLogsResult, CrawlLogsClearResult, CGDDDWSMessage } from './cattle-global-ddd'
-import { formatCrawlLogLine, CG_DDD_BASE } from './cattle-global-ddd'
+import type { CrawlLogsResult, CrawlLogsClearResult } from './cattle-global-ddd'
+import { formatCrawlLogLine } from './cattle-global-ddd'
 
 /**
  * 老脚本 Key → DDD sourceName 映射表。

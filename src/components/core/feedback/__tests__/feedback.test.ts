@@ -112,6 +112,7 @@ vi.mock('@/components/core/base/art-svg-icon/index.vue', () => ({
 // ── 全局 stubs ──────────────────────────────────────────────────────────────────
 const allSlots = '<slot /><slot name="default" /><slot name="prefix" /><slot name="suffix" />'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {
   // el-icon / el-button 在 ErrorBoundary 和 FeedbackFab 中为 lowercase 自动注册
   ElIcon: {
@@ -201,7 +202,7 @@ describe('feedback - 反馈组件', () => {
         global: makeGlobal()
       })
       // 手动触发 onErrorCaptured
-      const error = new Error('测试错误')
+      const _error = new Error('测试错误')
       wrapper.vm.$options.setup!.toString() // 确保组件已挂载
       // 模拟错误捕获：通过 vm 触发
       // ErrorBoundary 使用 onErrorCaptured，需要子组件抛出错误

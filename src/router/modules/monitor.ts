@@ -8,7 +8,9 @@ export const monitorRoutes: AppRouteRecord = {
     title: 'menus.monitor.title',
     icon: 'ri:dashboard-line',
     order: 8,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'monitor'
   },
   children: [
     {
@@ -20,7 +22,8 @@ export const monitorRoutes: AppRouteRecord = {
         icon: 'ri:server-line',
         keepAlive: true,
         pageWrapperClass: 'is-full-width',
-        authMark: 'monitor:server-monitor'
+        authMark: 'monitor:server-monitor',
+        order: 8.1
       }
     },
     {
@@ -34,7 +37,8 @@ export const monitorRoutes: AppRouteRecord = {
         pageWrapperClass: 'is-full-width',
         authMark: 'monitor:online-users',
         authActions: ['forceLogout', 'operation'],
-        authExcludeActions: ['export']
+        authExcludeActions: ['export'],
+        order: 8.11
       }
     },
     {
@@ -47,7 +51,8 @@ export const monitorRoutes: AppRouteRecord = {
         keepAlive: true,
         pageWrapperClass: 'is-full-width',
         authMark: 'monitor:logs',
-        authActions: ['clear', 'view', 'operation']
+        authActions: ['clear', 'view', 'operation'],
+        order: 0
       }
     },
     {
@@ -61,7 +66,8 @@ export const monitorRoutes: AppRouteRecord = {
         pageWrapperClass: 'is-full-width',
         authMark: 'monitor:ip',
         authActions: ['operation'],
-        authExcludeActions: ['export']
+        authExcludeActions: ['export'],
+        order: 0.01
       }
     },
     {
@@ -72,7 +78,8 @@ export const monitorRoutes: AppRouteRecord = {
         title: 'menus.monitor.cache',
         icon: 'ri:database-2-line',
         keepAlive: true,
-        authMark: 'monitor:cache'
+        authMark: 'monitor:cache',
+        order: 0.02
       }
     }
   ]

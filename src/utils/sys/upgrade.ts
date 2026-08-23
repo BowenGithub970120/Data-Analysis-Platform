@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * 系统版本升级管理模块
  *

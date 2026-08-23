@@ -67,10 +67,12 @@ describe('utils/ui/animation', () => {
     it('应设置 CSS 变量 --x/--y/--r', () => {
       const fakeEvent = { clientX: 100, clientY: 200 } as MouseEvent
       // mock startViewTransition 不存在 → 走 toggleTheme 分支
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       delete (document as any).startViewTransition
 
       themeAnimation(fakeEvent)
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       expect(setProp).toHaveBeenCalledWith('--x', '100px')
       expect(setProp).toHaveBeenCalledWith('--y', '200px')
@@ -81,6 +83,7 @@ describe('utils/ui/animation', () => {
     it('有 startViewTransition 时应调用它', () => {
       const fakeEvent = { clientX: 0, clientY: 0 } as MouseEvent
       const mockStartViewTransition = vi.fn((cb: () => void) => cb())
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(document as any).startViewTransition = mockStartViewTransition
 
       themeAnimation(fakeEvent)
@@ -93,6 +96,7 @@ describe('utils/ui/animation', () => {
 
     it('无 startViewTransition 时应直接 toggleTheme', () => {
       const fakeEvent = { clientX: 10, clientY: 10 } as MouseEvent
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       delete (document as any).startViewTransition
 
       themeAnimation(fakeEvent)
@@ -104,12 +108,15 @@ describe('utils/ui/animation', () => {
     it('应正确计算到视窗角落的最大半径', () => {
       // innerWidth / innerHeight 在 happy-dom 中有默认值
       const fakeEvent = { clientX: 0, clientY: 0 } as MouseEvent
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       delete (document as any).startViewTransition
 
       themeAnimation(fakeEvent)
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       // 第三次调用是 --r
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const rCall = setProp.mock.calls.find((c: any[]) => c[0] === '--r')
       expect(rCall).toBeDefined()
       const radius = parseFloat(rCall[1])
@@ -169,6 +176,7 @@ describe('utils/ui/loading', () => {
 
     it('应传入包含 svg 和 customClass 的配置', () => {
       loadingService.showLoading()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.svg).toBe('<svg>mock</svg>')
       expect(config.svgViewBox).toBe('0 0 40 40')
@@ -180,6 +188,7 @@ describe('utils/ui/loading', () => {
       // mock dark class
       vi.spyOn(document.documentElement.classList, 'contains').mockReturnValue(true)
       loadingService.showLoading()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.background).toBe('rgba(7, 7, 7, 0.85)')
     })
@@ -187,6 +196,7 @@ describe('utils/ui/loading', () => {
     it('应根据亮色主题设置背景色', () => {
       vi.spyOn(document.documentElement.classList, 'contains').mockReturnValue(false)
       loadingService.showLoading()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       const config = (mockElLoadingService.mock.calls[0] as any)[0]
       expect(config.background).toBe('#fff')
     })

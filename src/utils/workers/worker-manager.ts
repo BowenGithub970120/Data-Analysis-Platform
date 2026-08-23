@@ -52,7 +52,7 @@ class WorkerManager {
       })
 
       this.worker.onmessage = (e: MessageEvent<WorkerResultMessage>) => {
-        const { id, success, result, error, duration } = e.data
+        const { id, success, result, error } = e.data
 
         const task = this.taskQueue.get(id)
         if (!task) return

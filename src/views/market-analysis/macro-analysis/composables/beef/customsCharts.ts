@@ -12,7 +12,7 @@ import {
   alignToDates
 } from './chartOptions'
 import type { SheetData } from './types'
-import { CUSTOMS_HS8_PRODUCTS, PROVINCE_PRODUCT_OPTIONS } from './chartDataFetch'
+import { PROVINCE_PRODUCT_OPTIONS } from './chartDataFetch'
 
 /** metric → (单位, y 轴标签, 是否除以 10000 转万美元) */
 function getMetricDecorations(metric: string): {

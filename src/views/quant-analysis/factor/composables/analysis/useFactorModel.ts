@@ -316,7 +316,7 @@ function renderClusterChart(clusterData: { labels: string[]; linkage: number[][]
   }
 
   for (const row of clusterData.linkage) {
-    const [left, right, _dist, nodeCount] = row
+    const [left, right, _dist, _nodeCount] = row
     const newIdx = Object.keys(nodes).length
     nodes[newIdx] = {
       name: `C${newIdx - n + 1}`,

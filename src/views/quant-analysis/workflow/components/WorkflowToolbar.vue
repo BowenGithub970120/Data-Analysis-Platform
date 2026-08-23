@@ -51,19 +51,11 @@
       <el-button size="small" :loading="isValidating" @click="$emit('validate')">
         <i class="ri-shield-check-line"></i> 校验
       </el-button>
-      <el-button size="small" @click="$emit('save')">
-        <i class="ri-save-line"></i> 保存
-      </el-button>
+      <el-button size="small" @click="$emit('save')"> <i class="ri-save-line"></i> 保存 </el-button>
       <el-button v-if="isRunning" size="small" type="danger" @click="$emit('cancel-run')">
         <i class="ri-stop-circle-line"></i> 停止
       </el-button>
-      <el-button
-        v-else
-        size="small"
-        type="primary"
-        :loading="storeLoading"
-        @click="$emit('run')"
-      >
+      <el-button v-else size="small" type="primary" :loading="storeLoading" @click="$emit('run')">
         <i class="ri-play-line"></i> 运行
       </el-button>
     </div>

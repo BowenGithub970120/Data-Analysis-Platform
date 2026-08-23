@@ -71,7 +71,7 @@
     // 柔和的地图区域色调
     const areaColor = getCssVar('--el-bg-color-page', isDark ? '#1c2028' : '#eef2f8')
     const borderColor = getCssVar('--default-border', isDark ? '#2c323c' : '#cdd5e0')
-    const textColor = getCssVar('--text-secondary', isDark ? '#a3a6ad' : '#909399')
+    const _textColor = getCssVar('--text-secondary', isDark ? '#a3a6ad' : '#909399')
     const textMuted = getCssVar('--text-muted', isDark ? '#6b7280' : '#a0a4ab')
     const primaryColor = getCssVar('--art-primary', '#5B8DEF')
     const tooltipBg = getCssVar('--default-box-color', isDark ? '#161618' : '#fff')
@@ -102,6 +102,7 @@
         padding: [10, 14],
         textStyle: { color: tooltipText, fontSize: 12 },
         extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px;',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const d = params.data
           if (!d) return params.name

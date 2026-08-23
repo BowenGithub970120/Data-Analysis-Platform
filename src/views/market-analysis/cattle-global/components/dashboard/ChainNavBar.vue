@@ -98,7 +98,8 @@
   const navItems = computed<NavItem[]>(() => {
     return props.sections.map((s) => {
       // 从 title 提取简短标签（如 "S1 饲料" → "S1饲料"，或直接用 title）
-      const label = s.navLabel || (s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title)
+      const label =
+        s.navLabel || (s.title.length <= 8 ? s.title : s.title.split(' — ')[0] || s.title)
       return {
         key: s.key,
         chain: s.chain,
@@ -139,7 +140,7 @@
     const sectionKeys = props.sections.map((s) => s.key)
     if (sectionKeys.length === 0) return
 
-    const observerOptions: IntersectionObserverInit = {
+    const observerOptions: { root?: Element | null; rootMargin: string; threshold: number[] } = {
       rootMargin: '-80px 0px -60% 0px',
       threshold: [0, 0.1, 0.25, 0.5]
     }
@@ -147,25 +148,22 @@
       observerOptions.root = scrollContainer
     }
 
-    observer = new IntersectionObserver(
-      (entries) => {
-        // 找出所有当前在视口中的 section
-        const visibleEntries = entries.filter((e) => e.isIntersecting)
-        if (visibleEntries.length === 0) return
+    observer = new IntersectionObserver((entries) => {
+      // 找出所有当前在视口中的 section
+      const visibleEntries = entries.filter((e) => e.isIntersecting)
+      if (visibleEntries.length === 0) return
 
-        // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
-        visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
-        const topEntry = visibleEntries[0]
+      // 优先选择最靠近顶部的那个（intersectionRatio 最大的）
+      visibleEntries.sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+      const topEntry = visibleEntries[0]
 
-        // 从 id 中提取 key：chain-section-{key}
-        const id = topEntry.target.id
-        const key = id.replace(/^chain-section-/, '')
-        if (key && sectionKeys.includes(key)) {
-          activeKey.value = key
-        }
-      },
-      observerOptions
-    )
+      // 从 id 中提取 key：chain-section-{key}
+      const id = topEntry.target.id
+      const key = id.replace(/^chain-section-/, '')
+      if (key && sectionKeys.includes(key)) {
+        activeKey.value = key
+      }
+    }, observerOptions)
 
     // 观察每个 section 元素
     for (const key of sectionKeys) {

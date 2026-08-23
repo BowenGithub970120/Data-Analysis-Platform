@@ -62,6 +62,7 @@
   }
 
   // 部门树数据（响应式）
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const treeData = ref<any[]>([])
 
   // 用 reactive 包裹 form，保证嵌套属性 parentId 变化时 formItems computed 始终响应
@@ -277,7 +278,7 @@
       } finally {
         dialog.value.loading = false
       }
-    } catch (error) {}
+    } catch (_error) {}
   }
 
   defineExpose({

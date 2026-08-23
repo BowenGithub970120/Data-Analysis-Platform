@@ -77,6 +77,7 @@ type MappedBusinessRow = BusinessRecord & {
  * @returns 映射后并兼容旧字段的业务行数据
  */
 export function mapBusinessRow(item: RawBusinessItem | BusinessRecord): MappedBusinessRow {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const businessData = ((item as any).businessData ?? item) as Record<string, unknown>
   const createTime = item.createTime ? new Date(item.createTime).toLocaleDateString('zh-CN') : ''
   const updateTime = item.updateTime ? new Date(item.updateTime).toLocaleDateString('zh-CN') : ''

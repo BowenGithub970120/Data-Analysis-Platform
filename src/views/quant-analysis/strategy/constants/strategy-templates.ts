@@ -663,7 +663,8 @@ class DonchianChannelStrategy:
     difficulty: 'intermediate',
     tags: ['ATR', '波动率', '突破', '自适应'],
     suitableFor: '波动率变化大、趋势启动行情',
-    logic: '以昨日收盘价为基准，价格超过 收盘 + N*ATR 做多，低于 收盘 - N*ATR 做空，ATR 自适应波动。',
+    logic:
+      '以昨日收盘价为基准，价格超过 收盘 + N*ATR 做多，低于 收盘 - N*ATR 做空，ATR 自适应波动。',
     riskNote: 'ATR 过小时阈值过窄易被噪声触发，建议设置最小 ATR 下限。',
     code: `# -*- coding: utf-8 -*-
 # 策略模板: ATR 突破

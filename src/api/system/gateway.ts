@@ -123,6 +123,7 @@ export const gatewayApi = {
     return request<GatewayHealthResponse>('/api/v1/gateway/health')
   },
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   connect(payload: { exchange_type: string; credentials: Record<string, any> }) {
     return request<{ gateway_key: string; message: string; state: string; account_id: string }>(
       '/api/v1/gateway/connect',
@@ -142,19 +143,21 @@ export const gatewayApi = {
   },
 
   getOrders(gatewayKey: string) {
-    return request<any[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders`)
+    return request<unknown[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders`)
   },
 
   getAccount(gatewayKey: string) {
-    return request<Record<string, any>>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/account`)
+    return request<Record<string, unknown>>(
+      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/account`
+    )
   },
 
   getPositions(gatewayKey: string) {
-    return request<any[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/positions`)
+    return request<unknown[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/positions`)
   },
 
   submitOrder(gatewayKey: string, payload: GatewayOrderPayload) {
-    return request<Record<string, any>>(
+    return request<Record<string, unknown>>(
       `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders`,
       {
         method: 'POST',

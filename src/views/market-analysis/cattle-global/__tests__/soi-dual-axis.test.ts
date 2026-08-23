@@ -155,6 +155,7 @@ function mountAndGetSoiOption(
     .findAllComponents(ChartTableCardStub)
     .find((c) => c.props('title') === 'SOI 南方涛动指数')
   expect(soiCard, '应渲染 SOI 卡片').toBeTruthy()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const option = (soiCard as any).props('option') as any
   wrapper.unmount()
   return option
@@ -205,9 +206,11 @@ describe('TropicalSection — SOI 月频双源双轴同图', () => {
     // markLine 是 ECharts 系列级配置；LP 系列 yAxisIndex=0 → 阈值线落在左轴
     const lp = opt.series[0]
     expect(lp.markLine).toBeTruthy()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     const ys = (lp.markLine.data as any[]).map((d) => d.yAxis)
     expect(ys).toContain(8)
     expect(ys).toContain(-8)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     const labels = (lp.markLine.data as any[]).map((d) => d.label?.formatter)
     expect(labels.some((f) => String(f)?.includes('拉尼娜'))).toBe(true)
     expect(labels.some((f) => String(f)?.includes('厄尔尼诺'))).toBe(true)

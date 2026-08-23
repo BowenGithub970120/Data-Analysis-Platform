@@ -6,13 +6,7 @@
  */
 
 import type { EChartsCoreOption } from 'echarts/core'
-import type {
-  ChartMeta,
-  PricePoint,
-  ProductionStackItem,
-  TradePartnerItem,
-  NetTradeItem
-} from '@/types/cattle-global'
+import type { ChartMeta, ProductionStackItem, NetTradeItem } from '@/types/cattle-global'
 import {
   PALETTE,
   ZOOM_GRID,
@@ -45,6 +39,7 @@ export function buildStackedBarChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -95,6 +90,7 @@ export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): 
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
@@ -117,6 +113,7 @@ export function buildDivergingBarChart(data: NetTradeItem[], meta?: ChartMeta): 
                 : cssVar('--art-success', '#22c55e')
           }
         })),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         label: { show: true, position: 'right', formatter: (p: any) => formatAxisValue(p.value) }
       }
     ]),
@@ -150,6 +147,7 @@ export function buildGlobalBarOption(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         return `${p.name}<br/>${p.marker} ${formatAxisValue(p.value)}`
@@ -186,6 +184,7 @@ export function buildGlobalBarOption(
         label: {
           show: true,
           position: 'right',
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           formatter: (p: any) => formatAxisValue(p.value)
         }
       }
@@ -235,6 +234,7 @@ export function buildSignedBarChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         if (!p) return ''
@@ -293,6 +293,7 @@ export function buildBarChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const p = params[0]

@@ -17,7 +17,7 @@ import { mount } from '@vue/test-utils'
 // 使用 vi.hoisted 提升 mock 数据，避免 vi.mock 工厂引用未初始化变量
 // 在 hoisted 块中使用 require('vue') 创建真正的 ref，确保响应式可用
 const { mockWidthRef, mockHeightRef, mockAppConfig } = vi.hoisted(() => {
-  const { ref } = require('vue') as typeof import('vue')
+  const { ref } = require('vue') as typeof import('vue') // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
   return {
     mockWidthRef: ref(1024),
     mockHeightRef: ref(768),
@@ -263,6 +263,7 @@ describe('useFastEnter', () => {
 
   it('配置不存在时返回空数组 + 默认 minWidth', () => {
     const originalFastEnter = mockAppConfig.fastEnter
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     mockAppConfig.fastEnter = undefined as any
     const { result, unmount } = withSetup(useFastEnter)
     expect(result.enabledApplications.value).toEqual([])

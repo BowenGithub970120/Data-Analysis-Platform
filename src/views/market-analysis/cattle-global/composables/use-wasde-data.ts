@@ -18,7 +18,6 @@ import {
 } from '@/api/market/cattle-global'
 import {
   WASDE_COMMODITY_LABELS,
-  WASDE_METRIC_LABELS,
   WASDE_COMMODITY_ORDER,
   buildWasdeChartOption,
   buildStockToUseOption

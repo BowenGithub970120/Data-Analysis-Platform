@@ -138,7 +138,7 @@
             </ElTableColumn>
             <ElTableColumn label="操作" width="100">
               <template #default="{ row }">
-                <ElButton type="primary" size="small" text @click="handleView((row as any))">
+                <ElButton type="primary" size="small" text @click="handleView(row as any)">
                   <ArtSvgIcon icon="ri:eye-line" class="mr-1" />
                   查看
                 </ElButton>

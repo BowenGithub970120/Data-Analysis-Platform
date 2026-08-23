@@ -11,12 +11,7 @@
     <ExperimentEmptyState v-else-if="items.length === 0" />
 
     <div v-else class="sw-list">
-      <ExperimentListItem
-        v-for="exp in items"
-        :key="exp.id"
-        :experiment="exp"
-        @navigate="goTo"
-      />
+      <ExperimentListItem v-for="exp in items" :key="exp.id" :experiment="exp" @navigate="goTo" />
     </div>
   </div>
 </template>

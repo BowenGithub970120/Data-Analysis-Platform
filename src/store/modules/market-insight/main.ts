@@ -5,6 +5,7 @@
  * 替代原 useInsightState composable 的 ref 状态管理，
  * 提供全局单例、持久化、跨组件共享能力。
  */
+import type { CountryModelDetail } from '@/api/market/market-insight'
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import type {
@@ -104,7 +105,7 @@ export const useMarketInsightStore = defineStore(
         {
           model_mode: string
           enabled_models?: string[]
-          model_params?: Record<string, any>
+          model_params?: Record<string, unknown>
           optimize?: boolean
         }
       >
@@ -119,7 +120,7 @@ export const useMarketInsightStore = defineStore(
         if (enabledModels.value.length > 0 && Array.isArray(models)) {
           const existingKeys = new Set(enabledModels.value)
           const newKeys = models
-            .map((m: any) => (typeof m === 'string' ? m : m.value))
+            .map((m: { label: string; value: string }) => m.value)
             .filter((k: string) => k && !existingKeys.has(k))
 
           if (newKeys.length > 0) {
@@ -162,12 +163,10 @@ export const useMarketInsightStore = defineStore(
     // ── 分国深度诊断：country_label → 诊断图表数据（直方图/ACF/PACF/相空间）──
     const countryDiagnosticsMap = ref<Record<string, ModelDiagnosticsData>>({})
     // ── 所有模型评估结果（诊断Tab对比用）────────────────────────────
-    const countryAllModelsMap = ref<Record<string, any[]>>({})
+    const countryAllModelsMap = ref<Record<string, unknown[]>>({})
 
     // ── 分国预测结果 ─────────────────────────────────────────────
-    const countryModelDetailMap = ref<
-      Record<string, import('@/api/market/market-insight').CountryModelDetail>
-    >({})
+    const countryModelDetailMap = ref<Record<string, CountryModelDetail>>({})
     const bottomUpTotalForecast = ref<number | null>(null)
     const bottomUpTotalTimeline = ref<number[]>([])
 
@@ -286,7 +285,7 @@ export const useMarketInsightStore = defineStore(
           return
         }
         diagnosticsBootstrap.value = data
-      } catch (err) {
+      } catch (_err) {
       } finally {
         diagnosticsBootstrapLoading.value = false
       }
@@ -331,7 +330,7 @@ export const useMarketInsightStore = defineStore(
         const { data, error } = await getModelResultsHistory()
         if (error || !data) return
         modelResults.value = data
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         // 静默失败，不影响页面
       }
     }
@@ -518,15 +517,18 @@ export const useMarketInsightStore = defineStore(
         // 不再写入 localStorage，确保每次进入页面都从后端获取最新数据。
         // 保留字段：用户偏好设置（modelMode / historyWindow / chartShowFittedLines 等）
       ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       afterHydrate(ctx: any) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+        const store = ctx.store as any
         // 一次性迁移：旧用户 localStorage 可能缓存了 mapeDecayEnabled=false（旧默认值）
         // 新默认值为 true，与 DB 配置 market_insight_config.json 一致
-        if ((ctx.store as any).mapeDecayEnabled === false) {
-          ;(ctx.store as any).mapeDecayEnabled = true
+        if (store.mapeDecayEnabled === false) {
+          store.mapeDecayEnabled = true
         }
         // 迁移：旧用户可能缓存了废弃的 'structure' Tab
-        if ((ctx.store as any).activeSection === 'structure') {
-          ;(ctx.store as any).activeSection = 'overview'
+        if (store.activeSection === 'structure') {
+          store.activeSection = 'overview'
         }
         // 从后端加载训练结果（user-state）
         // ── 关键：smart merge，不要无脑覆盖 localStorage 中已有的「用户最新选择」 ──
@@ -539,7 +541,6 @@ export const useMarketInsightStore = defineStore(
         loadUserState()
           .then((remote) => {
             if (remote && Object.keys(remote).length > 0) {
-              const store = ctx.store as any
               // 深度判定：insightControls / modelResults 这种「顶层非空但核心字段空」
               // 的脏状态，merge 时也要用后端 user-state 覆盖（不然后端有数据也拉不回）
               const isFieldShallowEmpty = (v: unknown) =>
@@ -610,8 +611,7 @@ export const useMarketInsightStore = defineStore(
               // store.historyWindow 默认 18，若不从后端同步，刷新后图表 dataZoom
               // 仍按 18 计算窗口，即使用户设了 48 并重新训练。
               const remoteHw =
-                (store.insightControls as any)?.history_window ||
-                (store.last_trained_params as any)?.history_window
+                store.insightControls?.history_window || store.last_trained_params?.history_window
               if (remoteHw && remoteHw > 0) {
                 store.historyWindow = remoteHw
               }
@@ -625,7 +625,7 @@ export const useMarketInsightStore = defineStore(
               ) {
                 const existingKeys = new Set(store.enabledModels)
                 const newKeys = store.availableModels
-                  .map((m: any) => (typeof m === 'string' ? m : m.value))
+                  .map((m: { label: string; value: string }) => m.value)
                   .filter((k: string) => k && !existingKeys.has(k))
                 if (newKeys.length > 0) {
                   store.enabledModels.push(...newKeys)

@@ -4,7 +4,7 @@
  * 封装 Monaco 编辑器初始化 + factor DSL/Python 语言 + 自动补全 + 悬浮文档
  * + 实时校验 + Python 模式支持 + 编辑规则
  */
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { ref } from 'vue'
 import * as monaco from 'monaco-editor'
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 import { OPERATORS, DATA_COLUMNS, FACTOR_CONSTANTS } from '../../constants/factor-language'
@@ -417,6 +417,7 @@ export function useFactorEditor() {
   const isSaving = ref(false)
   const savedFactors = ref<FactorDefinitionItem[]>([])
   const codeType = ref<'公式' | 'Python'>('公式')
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const editingRules = ref<any>(null)
 
   let editorInstance: monaco.editor.IStandaloneCodeEditor | null = null
@@ -428,6 +429,7 @@ export function useFactorEditor() {
   async function loadEditingRules(): Promise<void> {
     try {
       const res = await factorApi.getEditingRules()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       editingRules.value = (res as any)?.data || res
       editingRulesCache = editingRules.value
     } catch (error: unknown) {
@@ -563,6 +565,7 @@ export function useFactorEditor() {
       testResult.value = res as unknown as TestFormulaResult
 
       // 映射后端校验错误到编辑器
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const result = res as any
       if (result?.validation_errors?.length > 0) {
         applyValidationErrors(result.validation_errors)

@@ -26,7 +26,6 @@ import type {
   ReverseCalculationConfig,
   ReverseCalculationResult,
   ReverseCalculationVariable,
-  AgentMultiVariableConfig,
   SolverStatus,
   OptimalSolutionCandidate
 } from '../types/reverseTypes'
@@ -74,7 +73,7 @@ interface OptimalSolution {
 /**
  * 求解器统计信息
  */
-interface SolverStatistics {
+interface _SolverStatistics {
   totalIterations: number
   convergenceHistory: number[] // 每轮的最佳误差
   normalizationStats: Map<string, NormalizationStats>
@@ -157,7 +156,7 @@ function computeNormalizationStats(
 /**
  * 标准化变量值
  */
-function normalizeValues(
+function _normalizeValues(
   values: VariableValues,
   stats: Map<string, NormalizationStats>
 ): VariableValues {
@@ -177,7 +176,7 @@ function normalizeValues(
 /**
  * 反标准化变量值
  */
-function denormalizeValues(
+function _denormalizeValues(
   normalized: VariableValues,
   stats: Map<string, NormalizationStats>
 ): VariableValues {
@@ -286,7 +285,7 @@ async function evaluateObjective(
 
     // 防止数值溢出
     return isFinite(total) ? total : NaN
-  } catch (error) {
+  } catch (_error) {
     return NaN
   }
 }
@@ -797,8 +796,8 @@ async function detectMultipleOptima(
   mode: 'netProfit' | 'profitRate' | 'fundProfitRate',
   targetValue: number,
   normStats: Map<string, NormalizationStats>,
-  conditionNumber: number,
-  adaptiveLambda: number
+  _conditionNumber: number,
+  _adaptiveLambda: number
 ): Promise<OptimalSolution[]> {
   // 自适应初始点数：变量越多，初始点越少（加速）
   const numTrials = Math.max(3, Math.min(10, Math.ceil(15 / variables.length)))

@@ -32,7 +32,7 @@
   import { fetchOnlineUsersList, forceUserOffline, type OnlineUser } from '@/api/system/monitor'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import DictTag from '@/components/common/DictTag.vue'
-  import { ElMessageBox, ElMessage, ElTag } from 'element-plus'
+  import { ElMessageBox, ElMessage } from 'element-plus'
   import type { TagProps } from '@/utils/element'
   import { type ColumnOption } from '@/types'
   import { formatWithDayjs } from '@/utils/time'
@@ -94,6 +94,7 @@
             }
             return h(DictTag, {
               dictType: DictType.STATUS,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
               value: (row as any).status === 'online' ? '1' : '0',
               typeMap
             })
@@ -109,7 +110,8 @@
           prop: 'last_active_time',
           label: '最后活跃',
           width: 180,
-          formatter: (row: OnlineUser) => formatWithDayjs(row.last_active_time || row.lastActiveTime)
+          formatter: (row: OnlineUser) =>
+            formatWithDayjs(row.last_active_time || row.lastActiveTime)
         },
         {
           prop: 'user_agent',
@@ -148,14 +150,16 @@
       )
 
       const sessionId = row.session_id || row.sessionId || ''
-    const result = await forceUserOffline(sessionId)
+      const result = await forceUserOffline(sessionId)
 
       // 无论成功或失败，都刷新列表以显示最新状态
       await getData()
 
       if (!result.data) {
         console.error('强制下线失败:', result.error)
-        ElMessage.error((result.error as { message?: string } | null)?.message || '强制下线失败，请稍后重试')
+        ElMessage.error(
+          (result.error as { message?: string } | null)?.message || '强制下线失败，请稍后重试'
+        )
       }
     } catch (error) {
       // 用户取消操作或其他错误
@@ -166,6 +170,7 @@
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const handleGetOnlineUsers = async (params?: Record<string, any>) => {
     const { user_email, status } = form.value
 

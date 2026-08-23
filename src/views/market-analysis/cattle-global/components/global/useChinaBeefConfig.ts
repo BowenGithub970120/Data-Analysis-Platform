@@ -71,6 +71,7 @@ export function useChinaBeefConfig() {
   // ── 方法 ──
 
   /** 深拷贝辅助：对 undefined/null 返回空对象，避免 JSON.parse(undefined) 报错 */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const safeClone = (v: unknown): Record<string, any> => {
     if (v == null) return {}
     if (typeof v !== 'object') return {}
@@ -84,17 +85,30 @@ export function useChinaBeefConfig() {
   /** 从后端拉取配置参数 */
   async function fetchConfig(): Promise<void> {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       const raw = await configApi.get<any>('/china/config')
       // 安全赋值：API 可能返回 undefined 或缺少字段
       // 注意：createRawApi 的 parseRawResponse 直接返回 res.json()，
       // 不会自动提取 data 字段，所以 raw 可能是 { success, data: {...} } 或直接是 data
       const data = raw?.data ?? raw
-      localTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates) as Record<string, Record<string, number>>
-      originalTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates) as Record<string, Record<string, number>>
+      localTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates) as Record<
+        string,
+        Record<string, number>
+      >
+      originalTheoreticalCullRates.value = safeClone(data?.theoreticalCullRates) as Record<
+        string,
+        Record<string, number>
+      >
       localCarcassWeights.value = safeClone(data?.carcassWeights) as Record<string, number>
       originalCarcassWeights.value = safeClone(data?.carcassWeights) as Record<string, number>
-      localForecastGrowthRates.value = safeClone(data?.forecastGrowthRates) as Record<string, Record<string, number>>
-      originalForecastGrowthRates.value = safeClone(data?.forecastGrowthRates) as Record<string, Record<string, number>>
+      localForecastGrowthRates.value = safeClone(data?.forecastGrowthRates) as Record<
+        string,
+        Record<string, number>
+      >
+      originalForecastGrowthRates.value = safeClone(data?.forecastGrowthRates) as Record<
+        string,
+        Record<string, number>
+      >
     } catch (err) {
       console.error('[ChinaBeefSection] fetchConfig failed:', err)
       // 静默降级：所有配置保持空对象，不影响页面渲染

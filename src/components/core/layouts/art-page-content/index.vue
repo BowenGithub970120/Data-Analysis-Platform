@@ -14,20 +14,20 @@
       </div>
     </div>
 
-    <RouterView v-if="isRefresh" v-slot="{ Component, route }" :style="contentStyle">
+    <RouterView v-if="isRefresh" v-slot="{ Component, route: slotRoute }" :style="contentStyle">
       <!-- 缓存路由动画 -->
       <Transition :name="showTransitionMask ? '' : actualTransition" mode="out-in">
         <KeepAlive :max="8" :exclude="keepAliveExclude">
           <ArtResponsivePage
-            v-if="Component && route.meta.keepAlive && !isFullPage"
-            :wrapper-class="route.meta.pageWrapperClass as string"
+            v-if="Component && slotRoute.meta.keepAlive && !isFullPage"
+            :wrapper-class="slotRoute.meta.pageWrapperClass as string"
           >
-            <component :is="Component" :key="route.path" class="art-page-view" />
+            <component :is="Component" :key="slotRoute.path" class="art-page-view" />
           </ArtResponsivePage>
           <component
             :is="Component"
-            v-else-if="Component && route.meta.keepAlive"
-            :key="route.path"
+            v-else-if="Component && slotRoute.meta.keepAlive"
+            :key="slotRoute.path"
             class="art-page-view"
           />
         </KeepAlive>
@@ -36,15 +36,15 @@
       <!-- 非缓存路由动画 -->
       <Transition :name="showTransitionMask ? '' : actualTransition" mode="out-in">
         <ArtResponsivePage
-          v-if="Component && !route.meta.keepAlive && !isFullPage"
-          :wrapper-class="route.meta.pageWrapperClass as string"
+          v-if="Component && !slotRoute.meta.keepAlive && !isFullPage"
+          :wrapper-class="slotRoute.meta.pageWrapperClass as string"
         >
-          <component :is="Component" :key="route.path" class="art-page-view" />
+          <component :is="Component" :key="slotRoute.path" class="art-page-view" />
         </ArtResponsivePage>
         <component
           :is="Component"
-          v-else-if="Component && !route.meta.keepAlive"
-          :key="route.path"
+          v-else-if="Component && !slotRoute.meta.keepAlive"
+          :key="slotRoute.path"
           class="art-page-view"
         />
       </Transition>

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { TableCache, CacheInvalidationStrategy } from '@/utils/table/table-cache'
 
 describe('utils/table/table-cache', () => {
@@ -47,6 +47,7 @@ describe('utils/table/table-cache', () => {
 
       it('should return null for expired cache', () => {
         // Create cache with very short TTL
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
         const shortCache = new TableCache<any>(1, 50)
         shortCache.set({ page: 1 }, [{ id: 1, name: '' }], { records: [{ id: 1, name: '' }] })
         // Wait a bit
@@ -142,6 +143,7 @@ describe('utils/table/table-cache', () => {
 
     describe('cleanupExpired', () => {
       it('should cleanup expired entries', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
         const quickCache = new TableCache<any>(1, 50)
         quickCache.set({ page: 1 }, [{ id: 1, name: '' }], { records: [{ id: 1, name: '' }] })
 
@@ -163,6 +165,7 @@ describe('utils/table/table-cache', () => {
 
     describe('LRU eviction', () => {
       it('should enforce max size limit via LRU eviction', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
         const smallCache = new TableCache<any>(60000, 3)
         // evictLRU 在 set 之前调用，需 5 次 set 才能触发 1 次 eviction
         for (let i = 0; i < 5; i++) {
@@ -173,6 +176,7 @@ describe('utils/table/table-cache', () => {
       })
 
       it('should eventually stabilize at maxSize+1 without growing unbounded', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
         const tinyCache = new TableCache<any>(60000, 2)
         for (let i = 0; i < 10; i++) {
           tinyCache.set({ page: i }, [{ id: i, name: '' }], { records: [{ id: i, name: '' }] })

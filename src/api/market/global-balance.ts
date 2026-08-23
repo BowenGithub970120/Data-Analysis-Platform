@@ -23,7 +23,7 @@
 import { createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import type { CountryBalanceSheet, ChinaBeefTableData, ChinaBeefKpi } from '@/types/cattle-global'
-import type { ApiResponse as SharedApiResponse } from '@/types/api'
+import type {} from '@/types/api'
 
 const api = createRawApi(API_PREFIX.CATTLE_GLOBAL)
 

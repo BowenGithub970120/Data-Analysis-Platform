@@ -12,7 +12,6 @@
  */
 import { ref, computed, onMounted, watch } from 'vue'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
-import dayjs from 'dayjs'
 
 // Sub-modules
 import type { SheetData } from './beef/types'
@@ -161,6 +160,7 @@ export function useBeefImportCharts() {
         error.value = '未能加载任何牛肉进口数据，请确认已上传 Excel 文件'
       }
     } catch (e: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       error.value = (e as any)?.message || '数据加载失败'
     } finally {
       loading.value = false
@@ -198,6 +198,7 @@ export function useBeefImportCharts() {
       }
       chartDataSheets.value = next
     } catch (e: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       error.value = (e as any)?.message || '海关总署数据重拉失败'
     } finally {
       loading.value = false

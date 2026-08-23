@@ -56,14 +56,8 @@
 
   defineOptions({ name: 'FuturesTab' })
 
-  const {
-    loading,
-    error,
-    cmeChartOption,
-    b3ChartOption,
-    spreadChartOption,
-    fetchAll
-  } = useFutures()
+  const { loading, error, cmeChartOption, b3ChartOption, spreadChartOption, fetchAll } =
+    useFutures()
 
   onMounted(() => {
     fetchAll()

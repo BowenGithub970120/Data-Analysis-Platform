@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { SPIDER_COLORS, SPIDER_NAME_MAP } from '@/utils/crawler-registry'
+import { SPIDER_NAME_MAP } from '@/utils/crawler-registry'
 import { calcDuration, formatDuration } from '@/composables/useCrawlerPolling'
 
 export interface SpiderProgressInfo {

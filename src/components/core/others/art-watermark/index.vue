@@ -38,6 +38,7 @@
 
   /** R_USER 时强制显示水印，否则跟随用户设置 */
   const effectiveVisible = computed(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     () => isRUser.value || ((watermarkVisible as any)?.value ?? false)
   )
 
@@ -85,7 +86,8 @@
     gapY: 100,
     offsetX: 50,
     offsetY: 50,
-    zIndex: 3100
+    zIndex: 3100,
+    fontColor: ''
   })
 
   // 暗色模式下自动使用更亮的颜色确保水印可见

@@ -69,7 +69,7 @@ vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
 
 // ── Mock @vueuse/core ─────────────────────────────────────────────────────────
 vi.mock('@vueuse/core', () => {
-  const sourceRef = ref(0)
+  const _sourceRef = ref(0)
   return {
     useTransition: (source: { value: number }, options?: Record<string, unknown>) => {
       // 返回一个跟随 source 的 ref
@@ -158,6 +158,7 @@ import ArtTextScroll from '../art-text-scroll/index.vue'
 import ArtFestivalTextScroll from '../art-festival-text-scroll/index.vue'
 
 // ── 全局 stubs ──────────────────────────────────────────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const elGlobalStubs: Record<string, any> = {
   ArtSvgIcon: {
     name: 'ArtSvgIcon',

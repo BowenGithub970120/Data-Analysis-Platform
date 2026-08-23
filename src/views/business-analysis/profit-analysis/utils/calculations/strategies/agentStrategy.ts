@@ -149,8 +149,7 @@ export class AgentProfitStrategy extends AbstractProfitStrategy {
     otherFeesRevenue: number
     warehouseFeesRevenue: number
   } {
-    const { form, basicData, purchaseData, taxData, warehouseData, fundData } = context
-    const { weight, today, settlementDate } = basicData
+    const { form, purchaseData, taxData, fundData } = context
     const { bankFeesCost, totalExchangeRateBenefit } = purchaseData
     const { customsFees } = taxData
 

@@ -35,11 +35,7 @@
         </div>
 
         <div class="sr-overview-card__actions">
-          <el-button
-            size="default"
-            class="sr-overview-card__ai-btn"
-            @click="$emit('open-copilot')"
-          >
+          <el-button size="default" class="sr-overview-card__ai-btn" @click="$emit('open-copilot')">
             <i class="ri-robot-2-line"></i>
             AI 助手
           </el-button>
@@ -322,6 +318,7 @@
 
   /** 回测速览（P3-2：跨页面工作区） */
   const btPreview = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const r = sharedStore.lastBacktestResult as any
     if (!r?.sharpeRatio && !r?.totalReturn) return null
     return {
@@ -369,18 +366,29 @@
   /** 策略是否可推进状态 */
   const canPromote = computed(() => {
     const s = props.draft?.status as string
-    return s === 'backtest_passed' || s === 'pass' || s === 'paper' || s === 'live_ready' || s === 'paused'
+    return (
+      s === 'backtest_passed' ||
+      s === 'pass' ||
+      s === 'paper' ||
+      s === 'live_ready' ||
+      s === 'paused'
+    )
   })
 
   const promoteLabel = computed(() => {
     const s = props.draft?.status as string
     switch (s) {
       case 'backtest_passed':
-      case 'pass': return '启动模拟'
-      case 'paper': return '实盘就绪'
-      case 'live_ready': return '激活实盘'
-      case 'paused': return '恢复运行'
-      default: return '推进'
+      case 'pass':
+        return '启动模拟'
+      case 'paper':
+        return '实盘就绪'
+      case 'live_ready':
+        return '激活实盘'
+      case 'paused':
+        return '恢复运行'
+      default:
+        return '推进'
     }
   })
 </script>

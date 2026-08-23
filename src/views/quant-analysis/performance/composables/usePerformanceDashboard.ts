@@ -18,7 +18,7 @@ import type {
   ComparisonItem,
   FactorPerformance,
   AttributionResult,
-  AttributionRequest,
+  AttributionRequest
 } from '../types'
 
 export function usePerformanceDashboard() {
@@ -52,7 +52,7 @@ export function usePerformanceDashboard() {
         maxDrawdown: data.max_drawdown,
         winRate: data.win_rate,
         profitLossRatio: data.profit_loss_ratio,
-        totalTrades: data.total_trades,
+        totalTrades: data.total_trades
       }
     } catch (err: unknown) {
       error.value = err instanceof Error ? err.message : '获取绩效摘要失败'
@@ -86,9 +86,9 @@ export function usePerformanceDashboard() {
           maxDrawdown: item.metrics.max_drawdown,
           winRate: item.metrics.win_rate,
           profitLossRatio: item.metrics.profit_loss_ratio,
-          totalTrades: item.metrics.total_trades,
+          totalTrades: item.metrics.total_trades
         },
-        equityCurve: item.equity_curve,
+        equityCurve: item.equity_curve
       }))
     } catch (err: unknown) {
       error.value = err instanceof Error ? err.message : '回测对比失败'
@@ -105,7 +105,7 @@ export function usePerformanceDashboard() {
     try {
       const data = await performanceApi.getFactorPerformance({
         factor: factorIds,
-        period,
+        period
       })
       factors.value = data.map((item) => ({
         factorName: item.factor_name,
@@ -114,7 +114,7 @@ export function usePerformanceDashboard() {
         icir: item.icir,
         rankIcMean: item.rank_ic_mean,
         cumulativeReturn: item.cumulative_return,
-        period: item.period,
+        period: item.period
       }))
     } catch (err: unknown) {
       error.value = err instanceof Error ? err.message : '获取因子表现失败'
@@ -125,22 +125,16 @@ export function usePerformanceDashboard() {
   }
 
   /** 策略归因分析 */
-  async function fetchAttribution(
-    strategyId: string,
-    backtestId: string
-  ): Promise<void> {
+  async function fetchAttribution(strategyId: string, backtestId: string): Promise<void> {
     loading.value = true
     error.value = null
     try {
       const payload: AttributionRequest = { strategyId, backtestId }
-      const response = await fetch(
-        `${API_PREFIX.PERFORMANCE}/attribution`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }
-      )
+      const response = await fetch(`${API_PREFIX.PERFORMANCE}/attribution`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
       const json = await response.json()
       if (json.code !== 0) {
         throw new Error(json.message || '归因分析失败')
@@ -163,6 +157,6 @@ export function usePerformanceDashboard() {
     fetchSummary,
     fetchCompare,
     fetchFactors,
-    fetchAttribution,
+    fetchAttribution
   }
 }

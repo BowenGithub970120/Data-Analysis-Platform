@@ -6,7 +6,7 @@
  */
 import { ref } from 'vue'
 import { dataCenterApi } from '@/api/quant/data-center'
-import type { DataSourceSummary, SyncTaskResponse } from '../types'
+import type { DataSourceSummary } from '../types'
 
 export function useDataSourceConfig() {
   const sources = ref<DataSourceSummary[]>([])

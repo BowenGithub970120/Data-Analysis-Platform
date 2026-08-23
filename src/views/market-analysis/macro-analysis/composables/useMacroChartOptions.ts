@@ -359,6 +359,7 @@ export function useMacroChartOptions(
   }
 
   /** 图例联动：点击组内任意系列同步切换组内所有系列 */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
   function subItemLegendLink(params: any, chart: any) {
     const name: string = params.name
     const linked = LINKED_GROUPS[name]

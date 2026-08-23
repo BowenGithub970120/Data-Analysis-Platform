@@ -131,7 +131,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total = data.total
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
-    } catch (error) {
+    } catch (_error) {
       dataSources.value = []
     } finally {
       loading.value = false
@@ -144,7 +144,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
     try {
       const data = await repo.fetchDataSourceById(id)
       return data
-    } catch (error) {
+    } catch (_error) {
       return null
     } finally {
       loading.value = false
@@ -158,7 +158,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.createDataSource(payload as DataSourceCreatePayload)
       await fetchDataSources()
       return { code: 0, data, msg: '创建成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -172,7 +172,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.updateDataSource(id, payload as Partial<DataSourceCreatePayload>)
       await fetchDataSources()
       return { code: 0, data, msg: '更新成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -186,7 +186,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.deleteDataSource(id)
       await fetchDataSources()
       return { code: 0, data, msg: '删除成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '删除失败' }
     } finally {
       loading.value = false
@@ -203,7 +203,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total = data.total
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
-    } catch (error) {
+    } catch (_error) {
       dataTables.value = []
     } finally {
       loading.value = false
@@ -216,7 +216,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
     try {
       const data = await repo.fetchDataTableById(id)
       return data
-    } catch (error) {
+    } catch (_error) {
       return null
     } finally {
       loading.value = false
@@ -227,11 +227,12 @@ export const useDataCenterStore = defineStore('datacenter', () => {
   async function createDataTable(payload: Partial<DataTable>) {
     loading.value = true
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- repo layer expects different shape than Store's DataTable
-      const data = await repo.createDataTable(payload as any)
+      const data = await repo.createDataTable(
+        payload as unknown as Parameters<typeof repo.createDataTable>[0]
+      )
       await fetchDataTables()
       return { code: 0, data, msg: '创建成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -242,11 +243,10 @@ export const useDataCenterStore = defineStore('datacenter', () => {
   async function updateDataTable(id: string, payload: Partial<DataTable>) {
     loading.value = true
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- repo layer expects Record<string, unknown> shape
-      const data = await repo.updateDataTable(id, payload as any)
+      const data = await repo.updateDataTable(id, payload as Record<string, unknown>)
       await fetchDataTables()
       return { code: 0, data, msg: '更新成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -260,7 +260,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.deleteDataTable(id)
       await fetchDataTables()
       return { code: 0, data, msg: '删除成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '删除失败' }
     } finally {
       loading.value = false
@@ -277,7 +277,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
         pagination.total = data.total
         pagination.total_pages = Math.ceil(data.total / pagination.page_size)
       }
-    } catch (error) {
+    } catch (_error) {
       syncTasks.value = []
     } finally {
       loading.value = false
@@ -291,7 +291,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.createSyncTask(payload as SyncTaskCreatePayload)
       await fetchSyncTasks()
       return { code: 0, data, msg: '创建成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '创建失败' }
     } finally {
       loading.value = false
@@ -305,7 +305,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.updateSyncTask(id, payload as Partial<SyncTaskCreatePayload>)
       await fetchSyncTasks()
       return { code: 0, data, msg: '更新成功' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '更新失败' }
     } finally {
       loading.value = false
@@ -319,7 +319,7 @@ export const useDataCenterStore = defineStore('datacenter', () => {
       const data = await repo.runSyncTask(id)
       await fetchSyncTasks()
       return { code: 0, data, msg: '任务已触发' }
-    } catch (error) {
+    } catch (_error) {
       return { code: -1, data: null, msg: '触发失败' }
     } finally {
       loading.value = false

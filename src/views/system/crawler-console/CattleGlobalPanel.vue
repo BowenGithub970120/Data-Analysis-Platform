@@ -58,15 +58,12 @@
           {{ fetchAllProgress.completed }}/{{ fetchAllProgress.total }}
         </span>
         <div class="cg-panel__refresh">
-          <span class="cg-panel__refresh-dot" :class="{ 'is-pulse': isDDDMode ? dddPolling : polling }" />
+          <span
+            class="cg-panel__refresh-dot"
+            :class="{ 'is-pulse': isDDDMode ? dddPolling : polling }"
+          />
           <span class="cg-panel__refresh-text">{{
-            isDDDMode
-              ? dddPolling
-                ? '轮询中'
-                : '已停止'
-              : polling
-                ? '轮询中'
-                : '已停止'
+            isDDDMode ? (dddPolling ? '轮询中' : '已停止') : polling ? '轮询中' : '已停止'
           }}</span>
         </div>
       </div>
@@ -92,9 +89,9 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">📡 核心数据更新</span>
-          <span class="cg-panel__group-count">{{
-            isDDDMode ? dddGroupedCards.core.length : coreCards.length
-          }} 脚本</span>
+          <span class="cg-panel__group-count"
+            >{{ isDDDMode ? dddGroupedCards.core.length : coreCards.length }} 脚本</span
+          >
         </button>
         <div v-show="expandedGroups.core" class="cg-panel__group-body">
           <template v-if="isDDDMode">
@@ -144,9 +141,9 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">🌦️ 气候数据更新</span>
-          <span class="cg-panel__group-count">{{
-            isDDDMode ? dddGroupedCards.climate.length : climateCards.length
-          }} 脚本</span>
+          <span class="cg-panel__group-count"
+            >{{ isDDDMode ? dddGroupedCards.climate.length : climateCards.length }} 脚本</span
+          >
         </button>
         <div v-show="expandedGroups.climate" class="cg-panel__group-body">
           <template v-if="isDDDMode">
@@ -198,9 +195,9 @@
           <span class="cg-panel__group-title">{{
             isDDDMode ? '📊 贸易与报告' : '📦 批量导入'
           }}</span>
-          <span class="cg-panel__group-count">{{
-            isDDDMode ? dddGroupedCards.trade.length : importCards.length
-          }} 脚本</span>
+          <span class="cg-panel__group-count"
+            >{{ isDDDMode ? dddGroupedCards.trade.length : importCards.length }} 脚本</span
+          >
         </button>
         <div v-show="expandedGroups.import" class="cg-panel__group-body">
           <template v-if="isDDDMode">
@@ -250,9 +247,9 @@
             <polyline points="9 18 15 12 9 6" />
           </svg>
           <span class="cg-panel__group-title">🚢 海运运价数据</span>
-          <span class="cg-panel__group-count">{{
-            isDDDMode ? dddGroupedCards.shipping.length : shippingCards.length
-          }} 脚本</span>
+          <span class="cg-panel__group-count"
+            >{{ isDDDMode ? dddGroupedCards.shipping.length : shippingCards.length }} 脚本</span
+          >
         </button>
         <div v-show="expandedGroups.shipping" class="cg-panel__group-body">
           <template v-if="isDDDMode">
@@ -303,7 +300,6 @@
     type CattleGlobalCardConfig,
     type CGDDDSourceStatus,
     type FetchAllStartResponse,
-    type AllCompletedMessage,
     type SourceProgressItem
   } from '@/api/system/crawler-manage'
   import { CRAWLER_POLL_INTERVAL_MS } from '@/composables/useCrawlerPolling'
@@ -405,13 +401,7 @@
    * 这些是后端 _SOURCE_META 中实际存在的独立数据源，
    * 但都共享 climate 相关 collector，前端合并为一张卡片。
    */
-  const CLIMATE_SOURCES = new Set([
-    'climate',
-    'grain_futures',
-    'gee_ndvi',
-    'grace',
-    'us_drought'
-  ])
+  const CLIMATE_SOURCES = new Set(['climate', 'grain_futures', 'gee_ndvi', 'grace', 'us_drought'])
 
   /** 贸易/报告类数据源名称集合（DDD 模式分组用）。 */
   const TRADE_SOURCES = new Set([
@@ -498,11 +488,13 @@
       const dbSuffix = src.source === 'shipping' ? 'shipping_freight' : src.source
 
       const card: CattleGlobalCardConfig = {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         key: src.source as any,
         displayName: `${emoji} ${src.country}${src.sourceType ? ' · ' + src.sourceType : ''}`,
         scriptName: src.source,
         targetDb: `cattle_${dbSuffix}.db`,
         estimatedDuration: '—',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         group: group as any,
         disabled: !src.enabled,
         badges: [],
@@ -515,11 +507,13 @@
     // 合并气候卡片（如果后端返回了任何气候子源）
     if (climateTableCount > 0 || climateEnabled) {
       groups.climate.push({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         key: 'climate' as any,
         displayName: '🌡️ 气候与环境数据',
         scriptName: 'climate',
         targetDb: 'cattle_climate.db',
         estimatedDuration: '—',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         group: 'climate' as any,
         disabled: false,
         badges: [`${climateTableCount} 表 · ${climateTotalRows.toLocaleString()} 行`],
@@ -605,7 +599,9 @@
     // 清理 WebSocket 连接，防止组件卸载后回调触发
     if (progressWS) {
       // P1-5: 使用主动关闭避免触发自动重连
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       if (typeof (progressWS as any)._closeIntentional === 'function') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         ;(progressWS as any)._closeIntentional()
       } else {
         progressWS.close(1000, 'Component unmount')
@@ -665,7 +661,7 @@
    * 若 WS 断连或超时未收到 all_completed，自动恢复按钮。
    * 注意：当前已改用动态超时公式（FETCH_ALL_*），此常量保留供未来 WS 级别兜底使用。
    */
-  const WS_FALLBACK_TIMEOUT_MS = Number(import.meta.env.VITE_CG_WS_FALLBACK_TIMEOUT_MS) || 30_000
+  const _WS_FALLBACK_TIMEOUT_MS = Number(import.meta.env.VITE_CG_WS_FALLBACK_TIMEOUT_MS) || 30_000
 
   /** WS 兜底定时器：若 WS 断连或超时未收到 all_completed，自动恢复按钮。 */
   let fetchAllTimeout: ReturnType<typeof setTimeout> | null = null
@@ -681,7 +677,9 @@
     }
     if (progressWS) {
       // P1-5: 使用主动关闭避免触发自动重连
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       if (typeof (progressWS as any)._closeIntentional === 'function') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         ;(progressWS as any)._closeIntentional()
       } else {
         progressWS.close(1000, 'Task complete')
@@ -700,9 +698,7 @@
     fetchAllProgress.value = { completed: 0, total: 0, succeeded: 0, failed: 0 }
 
     // P1-5: 动态兜底超时 — 根据采集器总数自动调整
-    const sourceCount = isDDDMode.value
-      ? dddTotalCardCount.value
-      : CATTLE_GLOBAL_CARDS.length
+    const sourceCount = isDDDMode.value ? dddTotalCardCount.value : CATTLE_GLOBAL_CARDS.length
     const timeoutMs = Math.min(
       Math.max(
         FETCH_ALL_BASE_TIMEOUT_MS + sourceCount * FETCH_ALL_PER_SOURCE_TIMEOUT_MS,
@@ -812,7 +808,7 @@
   }
 
   // ── 事件处理 ──
-  function onStart(key: string) {
+  function onStart(_key: string) {
     // 立即刷新状态
     if (isDDDMode.value) {
       fetchDDDStatus()
@@ -821,7 +817,7 @@
     }
   }
 
-  function onStop(key: string) {
+  function onStop(_key: string) {
     if (isDDDMode.value) {
       fetchDDDStatus()
     } else {
@@ -829,7 +825,7 @@
     }
   }
 
-  function onClearLogs(key: string) {
+  function onClearLogs(_key: string) {
     // 无需额外操作
   }
 </script>

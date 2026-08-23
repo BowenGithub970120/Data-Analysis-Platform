@@ -6,7 +6,6 @@
  *   - useInsightPageData.ts: 首次数据加载（完整报告）
  *   - useInsightSettings.ts: 版本管理/运行时配置/设置面板回调
  */
-import { nextTick } from 'vue'
 import { getMarketInsightRuntimeConfig } from '@/api/market/market-insight'
 import type { MarketInsightRuntimeConfig } from '@/api/market/market-insight'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
@@ -72,7 +71,7 @@ export function buildRuntimePayload(includeUIParams: boolean = false): MarketIns
 /** 传入 charts 模块的 refreshCharts 即可，其余状态从 Store 读取 */
 export function useInsightActions(chartsModule: ReturnType<typeof useInsightCharts>) {
   const store = useMarketInsightStore()
-  const { parseMonthText, buildMonthRange } = useInsightFormatters()
+  const { parseMonthText } = useInsightFormatters()
   const refreshCharts = chartsModule.refreshCharts
 
   // ── buildTargetMonthOptions ──────────────────────────────────

@@ -13,10 +13,7 @@ import type { PricePoint } from '@/types/cattle-global'
 import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
 import { echarts } from '@/plugins/echarts'
 
-export function useBalanceSheetModal(
-  title: () => string,
-  years: Ref<number[]>
-) {
+export function useBalanceSheetModal(title: () => string, years: Ref<number[]>) {
   // ── 状态 ──
 
   const modalVisible = ref(false)

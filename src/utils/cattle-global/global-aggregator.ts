@@ -41,8 +41,8 @@ import { TARGET_COUNTRIES_PSD } from './global-target-countries'
  * @returns 聚合后的全局数据,含 countries/chinaTable/chinaKpi/warnings/extended
  */
 export async function aggregateGlobalData(
-  dateStart: string | null = null,
-  dateEnd: string | null = null
+  _dateStart: string | null = null,
+  _dateEnd: string | null = null
 ): Promise<GlobalAggregatedData> {
   const warnings: string[] = []
 
@@ -126,6 +126,7 @@ export async function aggregateGlobalData(
 
       // ── Comtrade by_partner: 正确映射 reporter + partner ──
       comtradeFlows = comtradeRes.rows
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .map((row: any[]) => {
           // P2-3: 防御性 — row 可能为 null/undefined 或长度不匹配
           if (!Array.isArray(row) || row.length === 0) return null
@@ -188,6 +189,7 @@ export async function aggregateGlobalData(
     } else {
       const fasCols = fasRes.columns.map((c) => c?.name ?? '')
       fasFlows = fasRes.rows
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .map((row: any[]) => {
           if (!Array.isArray(row) || row.length === 0) return null
           try {
@@ -233,11 +235,15 @@ export async function aggregateGlobalData(
     fasFlows,
     faoSupplyDemand
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   if (degradedFlags.comtrade) (finalExtended as any)._degradedComtrade = true
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   if (degradedFlags.fas) (finalExtended as any)._degradedFas = true
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   if (degradedFlags.fao) (finalExtended as any)._degradedFAO = true
 
   // P1-3: 计算降级统计
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const degradedCountries = Object.values(countries).filter((c: any) => c._degraded === true).length
   const degradedSections: string[] = []
   if (degradedCountries > 0) degradedSections.push(`${degradedCountries} 国平衡表`)

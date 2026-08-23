@@ -19,6 +19,7 @@ import type { MarketDataSource } from '@/composables/useMarketFilters'
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export type DataItem = Record<string, any>
 export type FilterRecord = Record<string, string | null>
 
@@ -39,6 +40,7 @@ export interface DataSourceAdapter {
   /** 数据源中文名（用于日志） */
   label: string
   /** 加载数据的 API 函数 */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   loadData: (params: Record<string, any>) => Promise<{ data: DataItem[] }>
   /** 从 item 获取日期字段 */
   getDate: (item: DataItem) => string
@@ -158,7 +160,7 @@ const mooketPriceAdapter: DataSourceAdapter = {
   getUnit: (data) => {
     const firstItem = data[0]
     if (firstItem) {
-      const raw = (firstItem as any).currency_type || ''
+      const raw = firstItem.currency_type || ''
       return CURRENCY_UNIT_MAP[raw] || `${raw}/千克`
     }
     return '元/千克'
@@ -184,7 +186,7 @@ const mooketMacroAdapter: DataSourceAdapter = {
   getUnit: (data) => {
     const firstItem = data[0]
     if (firstItem) {
-      return (firstItem as any).unit || '指标单位'
+      return firstItem.unit || '指标单位'
     }
     return '指标单位'
   },
@@ -226,12 +228,7 @@ export const DATA_SOURCE_ADAPTERS: Record<MarketDataSource, DataSourceAdapter> =
       const firstItem = data[0]
       if (firstItem) {
         // 尝试多个可能的单位字段
-        return (
-          (firstItem as any).currency_type ||
-          (firstItem as any).价格单位 ||
-          (firstItem as any).price_unit ||
-          '元/千克'
-        )
+        return firstItem.currency_type || firstItem.价格单位 || firstItem.price_unit || '元/千克'
       }
       return '元/千克'
     },
@@ -332,6 +329,7 @@ export const DATA_SOURCE_ADAPTERS: Record<MarketDataSource, DataSourceAdapter> =
         const unit = historyData.footer_meta?.unit || '吨'
         const data: DataItem[] = historyData.rows.map((row) => {
           // 过滤掉元数据字段
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           const filteredRow: Record<string, any> = {}
           Object.entries(row).forEach(([key, value]) => {
             if (!excludeFields.has(key)) {
@@ -366,8 +364,8 @@ export const DATA_SOURCE_ADAPTERS: Record<MarketDataSource, DataSourceAdapter> =
     // 牛肉进口数据从数据项的 _unit 字段获取单位（来自 footer_meta.unit）
     getUnit: (data) => {
       const firstItem = data[0]
-      if (firstItem && (firstItem as any)._unit) {
-        return (firstItem as any)._unit
+      if (firstItem && firstItem._unit) {
+        return firstItem._unit
       }
       return '吨' // 默认单位
     },

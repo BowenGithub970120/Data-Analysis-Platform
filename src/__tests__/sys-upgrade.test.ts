@@ -11,6 +11,7 @@ const { mockElNotification, mockLogOut, dataStore, upgLogList, sc } = vi.hoisted
     mockElNotification: vi.fn(),
     mockLogOut: vi.fn(),
     dataStore: s,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     upgLogList: { value: [] as any[] },
     sc: {
       CURRENT_VERSION: '1.0.0',
@@ -73,7 +74,7 @@ vi.stubGlobal('localStorage', ls)
 
 // ── vue: intercept ref([]) to capture upgradeLogList ──
 vi.mock('vue', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('vue')>()
+  const actual = await importOriginal<typeof import('vue')>() // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
   return {
     ...actual,
     ref: (val: unknown) => {
@@ -127,7 +128,7 @@ vi.mock('@/utils/storage/storage-config', () => {
 const mockConsoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {})
 const mockConsoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const mockConsoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-const mockConsoleDebug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+const _mockConsoleDebug = vi.spyOn(console, 'debug').mockImplementation(() => {})
 
 import { systemUpgrade } from '@/utils/sys/upgrade'
 

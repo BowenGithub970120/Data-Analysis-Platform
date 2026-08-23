@@ -43,7 +43,11 @@
         :key="tplItem.id"
         class="sr-library-item sr-library-item--template"
       >
-        <button type="button" class="sr-library-item__main" @click="tpl.showTemplateDetail(tplItem)">
+        <button
+          type="button"
+          class="sr-library-item__main"
+          @click="tpl.showTemplateDetail(tplItem)"
+        >
           <div class="sr-library-item__banner">
             <span
               class="sr-source-badge"
@@ -71,19 +75,17 @@
           </div>
           <p class="sr-library-item__summary">{{ tplItem.description }}</p>
           <div class="sr-library-item__tags">
-            <el-tag
-              v-for="tag in tplItem.tags"
-              :key="tag"
-              size="small"
-              type="info"
-              >{{ tag }}</el-tag
-            >
+            <el-tag v-for="tag in tplItem.tags" :key="tag" size="small" type="info">{{
+              tag
+            }}</el-tag>
           </div>
           <div class="sr-library-item__meta sr-library-item__meta--summary">
             <span><i class="ri-compass-3-line"></i> {{ tplItem.suitableFor }}</span>
           </div>
           <div class="sr-library-item__meta sr-library-item__meta--actions">
-            <span class="sr-library-item__version">{{ tpl.getTemplateCodeLines(tplItem) }} 行代码</span>
+            <span class="sr-library-item__version"
+              >{{ tpl.getTemplateCodeLines(tplItem) }} 行代码</span
+            >
             <div class="sr-library-item__actions">
               <el-tooltip content="查看详情">
                 <el-button size="small" text @click.stop="tpl.showTemplateDetail(tplItem)">
@@ -135,7 +137,9 @@
           <div class="stp-detail__section">
             <h4>标签</h4>
             <div class="flex flex-wrap gap-2">
-              <el-tag v-for="tag in tpl.templateDetail.value.tags" :key="tag" size="small">{{ tag }}</el-tag>
+              <el-tag v-for="tag in tpl.templateDetail.value.tags" :key="tag" size="small">{{
+                tag
+              }}</el-tag>
             </div>
           </div>
 
@@ -154,7 +158,10 @@
         <el-button @click="tpl.templateDetailVisible.value = false">关闭</el-button>
         <el-button
           type="primary"
-          @click="tpl.templateDetail.value && tpl.cloneTemplate(tpl.templateDetail.value); tpl.templateDetailVisible.value = false"
+          @click="
+            tpl.templateDetail.value && tpl.cloneTemplate(tpl.templateDetail.value)
+            tpl.templateDetailVisible.value = false
+          "
         >
           <i class="ri-file-copy-line"></i> 克隆到我的策略
         </el-button>
@@ -164,10 +171,7 @@
 </template>
 
 <script setup lang="ts">
-  import {
-    STRATEGY_CATEGORIES,
-    STRATEGY_DIFFICULTY_LABELS
-  } from '../constants/strategy-templates'
+  import { STRATEGY_CATEGORIES, STRATEGY_DIFFICULTY_LABELS } from '../constants/strategy-templates'
   import { useStrategyTemplates } from '../composables/useStrategyTemplates'
 
   const emit = defineEmits<{

@@ -13,16 +13,12 @@
       <el-tabs v-model="activeTab" class="sw-tabs__inner">
         <el-tab-pane label="工作流编排" name="workflow">
           <template #label>
-            <span class="sw-tab-label">
-              <i class="ri-flow-chart"></i> 工作流编排
-            </span>
+            <span class="sw-tab-label"> <i class="ri-flow-chart"></i> 工作流编排 </span>
           </template>
         </el-tab-pane>
         <el-tab-pane label="实验管理" name="experiment">
           <template #label>
-            <span class="sw-tab-label">
-              <i class="ri-test-tube-line"></i> 实验管理
-            </span>
+            <span class="sw-tab-label"> <i class="ri-test-tube-line"></i> 实验管理 </span>
           </template>
         </el-tab-pane>
       </el-tabs>
@@ -141,150 +137,150 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import PageHeader from '../components/PageHeader.vue'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import { ref, computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import PageHeader from '../components/PageHeader.vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
 
-defineOptions({ name: 'QuantStrategyWorkbench' })
+  defineOptions({ name: 'QuantStrategyWorkbench' })
 
-const router = useRouter()
+  const router = useRouter()
 
-// ── Tab ──
-const activeTab = ref<'workflow' | 'experiment'>('workflow')
+  // ── Tab ──
+  const activeTab = ref<'workflow' | 'experiment'>('workflow')
 
-const workbenchStats = computed(() => [
-  { label: '状态', value: '功能开发中', tone: 'alert' as const }
-])
+  const workbenchStats = computed(() => [
+    { label: '状态', value: '功能开发中', tone: 'alert' as const }
+  ])
 
-// ── 导航 ──
-function goToWorkflow(): void {
-  router.push('/quant-analysis/workflow')
-}
+  // ── 导航 ──
+  function goToWorkflow(): void {
+    router.push('/quant-analysis/workflow')
+  }
 
-function goToExperiment(): void {
-  router.push('/quant-analysis/experiment')
-}
+  function goToExperiment(): void {
+    router.push('/quant-analysis/experiment')
+  }
 
-function goToStrategyTemplate(): void {
-  router.push('/quant-analysis/strategy-template')
-}
+  function goToStrategyTemplate(): void {
+    router.push('/quant-analysis/strategy-template')
+  }
 
-function goToBacktest(): void {
-  router.push('/quant-analysis/backtest')
-}
+  function goToBacktest(): void {
+    router.push('/quant-analysis/backtest')
+  }
 
-function goToPerformance(): void {
-  router.push('/quant-analysis/performance')
-}
+  function goToPerformance(): void {
+    router.push('/quant-analysis/performance')
+  }
 </script>
 
 <style lang="scss" scoped>
-@use '../quant-common' as *;
+  @use '../quant-common' as *;
 
-.sw-tabs {
-  padding: 0 16px;
+  .sw-tabs {
+    padding: 0 16px;
 
-  &__inner {
-    --el-tabs-header-height: 44px;
+    &__inner {
+      --el-tabs-header-height: 44px;
+    }
   }
-}
 
-.sw-tab-label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 500;
-
-  i {
-    font-size: 16px;
-  }
-}
-
-.sw-section {
-  padding: 16px;
-}
-
-.sw-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-
-  h3 {
+  .sw-tab-label {
     display: flex;
     gap: 6px;
     align-items: center;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
+
+    i {
+      font-size: 16px;
+    }
   }
 
-  &__actions {
+  .sw-section {
+    padding: 16px;
+  }
+
+  .sw-section-header {
     display: flex;
-    gap: 8px;
-  }
-}
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
 
-// 快速操作卡片
-.sw-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.sw-quick-action-card {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 16px;
-  cursor: pointer;
-  background: var(--quant-surface-1);
-  border: 1px solid var(--quant-border-soft);
-  border-radius: var(--radius-lg);
-  transition: all 0.2s;
-
-  &:hover {
-    background: var(--quant-surface-4);
-    border-color: var(--art-primary);
-    transform: translateY(-1px);
-  }
-
-  > i:first-child {
-    font-size: 24px;
-    color: var(--art-primary);
-  }
-
-  div {
-    flex: 1;
-    min-width: 0;
-
-    strong {
-      display: block;
-      margin-bottom: 2px;
-      font-size: 14px;
+    h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 15px;
       font-weight: 600;
-      color: var(--text-primary);
     }
 
-    p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--quant-text-muted, var(--art-gray-700));
+    &__actions {
+      display: flex;
+      gap: 8px;
     }
   }
 
-  &__arrow {
-    font-size: 18px;
-    color: var(--quant-text-muted, var(--art-gray-700));
-    opacity: 0.5;
-  }
-}
-
-@media (max-width: 767px) {
+  // 快速操作卡片
   .sw-quick-actions {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
   }
-}
+
+  .sw-quick-action-card {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 16px;
+    cursor: pointer;
+    background: var(--quant-surface-1);
+    border: 1px solid var(--quant-border-soft);
+    border-radius: var(--radius-lg);
+    transition: all 0.2s;
+
+    &:hover {
+      background: var(--quant-surface-4);
+      border-color: var(--art-primary);
+      transform: translateY(-1px);
+    }
+
+    > i:first-child {
+      font-size: 24px;
+      color: var(--art-primary);
+    }
+
+    div {
+      flex: 1;
+      min-width: 0;
+
+      strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--quant-text-muted, var(--art-gray-700));
+      }
+    }
+
+    &__arrow {
+      font-size: 18px;
+      color: var(--quant-text-muted, var(--art-gray-700));
+      opacity: 0.5;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .sw-quick-actions {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

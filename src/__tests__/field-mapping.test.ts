@@ -117,6 +117,7 @@ describe('utils/market/fieldMapping', () => {
     })
 
     it('should return empty array for unknown source', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const configs = getColumnConfigs('__nonexistent__' as any)
       expect(configs).toEqual([])
     })
@@ -130,6 +131,7 @@ describe('utils/market/fieldMapping', () => {
     })
 
     it('should return empty array for unknown source', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const configs = getFilterConfigs('__nonexistent__' as any)
       expect(configs).toEqual([])
     })
@@ -143,6 +145,7 @@ describe('utils/market/fieldMapping', () => {
     })
 
     it('should return empty array for unknown source', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const configs = getExportConfigs('__nonexistent__' as any)
       expect(configs).toEqual([])
     })

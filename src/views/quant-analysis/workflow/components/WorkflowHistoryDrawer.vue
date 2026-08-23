@@ -10,11 +10,7 @@
       @update:model-value="$emit('update:historyTab', $event as string)"
     >
       <el-tab-pane label="工作流列表" name="workflows">
-        <QuantEmptyState
-          v-if="workflowList.length === 0"
-          type="history"
-          title="暂无工作流记录"
-        />
+        <QuantEmptyState v-if="workflowList.length === 0" type="history" title="暂无工作流记录" />
         <div v-else class="wf-history-list">
           <div
             v-for="wf in workflowList"

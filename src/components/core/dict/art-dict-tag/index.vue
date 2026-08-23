@@ -60,7 +60,9 @@
     effect: 'light',
     round: false,
     closable: false,
-    emptyText: '-'
+    emptyText: '-',
+    value: undefined,
+    colorMap: () => ({})
   })
 
   const emit = defineEmits<{

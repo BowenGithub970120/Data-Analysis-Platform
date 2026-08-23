@@ -76,7 +76,7 @@
             </thead>
             <tbody>
               <tr
-                v-for="(m, idx) in currentCountryAllModels"
+                v-for="(m, _idx) in currentCountryAllModels"
                 :key="m.model_name"
                 :class="{ 'country-mape-row--active': m.is_optimal }"
               >
@@ -455,6 +455,7 @@
   const hasAnyDiagnostics = diag.hasAnyDiagnostics
 
   // ── 所有模型对比数据 ────────────────────────────────────────────
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const allModelsMap = computed<Record<string, any[]>>(() => {
     return store.countryAllModelsMap ?? {}
   })

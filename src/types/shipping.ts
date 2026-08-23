@@ -112,11 +112,7 @@ export interface ShippingDashboardData {
 // ── V2 类型：Section-based 海运Dashboard ────────────────────────────────────
 
 /** Section Key 枚举 */
-export type ShippingSectionKey =
-  | 'global-dry-bulk'
-  | 'china-europe'
-  | 'china-us'
-  | 'other-routes'
+export type ShippingSectionKey = 'global-dry-bulk' | 'china-europe' | 'china-us' | 'other-routes'
 
 /** 单指标序列（Section图表的系列数据） */
 export interface ShippingPriceSeries {

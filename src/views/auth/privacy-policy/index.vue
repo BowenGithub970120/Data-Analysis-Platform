@@ -13,9 +13,7 @@
 
       <section class="policy-section">
         <h2>2. 信息使用</h2>
-        <p>
-          收集的个人信息将用于以下目的：
-        </p>
+        <p> 收集的个人信息将用于以下目的： </p>
         <ul>
           <li>创建和管理您的账号</li>
           <li>提供、维护和改进我们的服务</li>
@@ -33,9 +31,7 @@
 
       <section class="policy-section">
         <h2>4. 信息共享</h2>
-        <p>
-          我们不会将您的个人信息出售、交易或转让给第三方，除非：
-        </p>
+        <p> 我们不会将您的个人信息出售、交易或转让给第三方，除非： </p>
         <ul>
           <li>获得您的明确同意</li>
           <li>法律法规要求</li>
@@ -46,7 +42,9 @@
       <section class="policy-section">
         <h2>5. Cookie 使用</h2>
         <p>
-          我们使用 Cookie 和类似技术来提升用户体验、分析使用趋势以及管理网站。您可以通过浏览器设置控制 Cookie 的使用。
+          我们使用 Cookie
+          和类似技术来提升用户体验、分析使用趋势以及管理网站。您可以通过浏览器设置控制 Cookie
+          的使用。
         </p>
       </section>
 
@@ -70,9 +68,7 @@
 
       <section class="policy-section">
         <h2>8. 联系我们</h2>
-        <p>
-          如果您对本隐私政策有任何疑问，请通过以下方式联系我们：support@example.com
-        </p>
+        <p> 如果您对本隐私政策有任何疑问，请通过以下方式联系我们：support@example.com </p>
       </section>
 
       <div class="policy-footer">

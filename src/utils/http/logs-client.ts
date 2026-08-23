@@ -13,6 +13,7 @@ function normalizeLogPath(path: string): string {
   return path.startsWith('/') ? path : `/${path}`
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export async function logsGet<T = any>(path: string, query: Record<string, any> = {}): Promise<T> {
   const qs = new URLSearchParams()
   Object.entries(query).forEach(([k, v]) => {
@@ -24,6 +25,7 @@ export async function logsGet<T = any>(path: string, query: Record<string, any> 
   return res.json()
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
 export async function logsRequest(method: string, path: string, body?: unknown): Promise<any> {
   const res = await authFetch(`${LOGS_API}${normalizeLogPath(path)}`, {
     method,

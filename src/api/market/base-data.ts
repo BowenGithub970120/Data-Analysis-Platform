@@ -15,6 +15,7 @@ function normalizeBaseDataPath(path: string): string {
   return `/base-data${path.startsWith('/') ? path : `/${path}`}`
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 async function baseDataGet<T = any>(
   path: string,
   query?: Record<string, string | number | null | undefined>

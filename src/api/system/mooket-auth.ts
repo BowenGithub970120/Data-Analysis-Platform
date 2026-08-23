@@ -1,5 +1,4 @@
-import { authFetch } from '@/utils/http/auth-fetch'
-import { fetchJSON, BASE } from './crawler-core'
+import { fetchJSON } from './crawler-core'
 import type { ApiResponse } from '@/types/api'
 
 export interface MooketAuthStatus {

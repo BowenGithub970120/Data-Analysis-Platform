@@ -1,3 +1,5 @@
+import type { StrategyLifecycleStatus } from '@/strategies'
+import type { UnifiedTrade } from '@/types/quant-trade'
 /**
  * quant-analysis 模块类型定义
  * ================================
@@ -24,7 +26,7 @@ export interface BacktestResult {
   strategyVersion?: string
   strategyName: string
   strategyType: string
-  strategyStatus?: import('@/strategies').StrategyLifecycleStatus
+  strategyStatus?: StrategyLifecycleStatus
   evaluationStatus?: 'pass' | 'fail' | 'warning'
   evaluationSummary?: string
   evaluationReasons?: string[]
@@ -45,8 +47,10 @@ export interface BacktestResult {
   timestamps: string[]
   createdAt: string
   note?: string
-  trades?: import('@/types/quant-trade').UnifiedTrade[]
+  trades?: UnifiedTrade[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   meta?: Record<string, any>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   summary?: Record<string, any>
   alpha?: number
   beta?: number
@@ -134,7 +138,7 @@ export interface UnifiedBacktestRecord {
   equityCurve: number[]
   timestamps: string[]
   dailyReturns: { date: string; ret: number; nav: number; bench_nav: number }[]
-  trades: import('@/types/quant-trade').UnifiedTrade[]
+  trades: UnifiedTrade[]
   createdAt: string
   note?: string
 }
@@ -149,6 +153,7 @@ export interface FactorData {
   symbol?: string
   period?: string
   forwardDays?: number
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   paramsSnapshot?: Record<string, any>
   linkedStrategyId?: string
   linkedStrategyName?: string

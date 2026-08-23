@@ -12,7 +12,6 @@ import { ref, onBeforeUnmount } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { API_PREFIX } from '@/config/app.config'
 import { useQuantExperimentStore } from '@/store/modules/quant-experiment'
-import { authFetch } from '@/utils/http/auth-fetch'
 import type { AiPipelinePayload, RunProgress, ExperimentStatus } from '../types'
 
 /** 运行阶段定义 */

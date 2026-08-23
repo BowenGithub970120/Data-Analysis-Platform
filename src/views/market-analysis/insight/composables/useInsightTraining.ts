@@ -14,7 +14,6 @@ import { getTrainingStatus, clearTrainingStatus } from '@/api/market/market-insi
 import { useMarketInsightStore } from '@/store/modules/market-insight'
 import { useMarketInsightModelStore } from '@/store/modules/market-insight'
 import { buildRuntimePayload } from './useInsightActions'
-import type { useInsightCharts } from './useInsightCharts'
 
 const trainingPollTimer = ref<number | null>(null)
 
@@ -93,7 +92,7 @@ export function pollTrainingCompletion(): () => Promise<void> {
 }
 
 /** 用户主动放弃训练 / 训练卡死时调用：清理后端锁 */
-export function resetTrainingLock(pollCompletionFn: () => Promise<void>): () => Promise<void> {
+export function resetTrainingLock(_pollCompletionFn: () => Promise<void>): () => Promise<void> {
   const store = useMarketInsightStore()
   return async (): Promise<void> => {
     if (trainingPollTimer.value) {

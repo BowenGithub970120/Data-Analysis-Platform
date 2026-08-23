@@ -165,7 +165,7 @@ export async function loadData() {
         ? ((icStatsData as Record<string, unknown>).rolling_ic as number[])
         : []
       layerReturnsData.value = calculateLayerReturnsLocal({
-        factor_detail: (result.factor_values || []).map((v, i) => ({
+        factor_detail: (result.factor_values || []).map((v, _i) => ({
           factor: v,
           forward_return: null
         }))

@@ -91,7 +91,7 @@
     // 收集所有日期
     const allDates = Array.from(new Set(series.flatMap((s) => s.data.map((p) => p.date)))).sort()
 
-    const colors = ['#5470c6', '#ee6666', '#91cc75', '#fac858', '#73c0de', '#fc8452']
+    const _colors = ['#5470c6', '#ee6666', '#91cc75', '#fac858', '#73c0de', '#fc8452']
 
     const lineSeries = series.map((s, idx) => {
       const dateMap = new Map(s.data.map((p) => [p.date, p.value]))
@@ -112,6 +112,7 @@
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''

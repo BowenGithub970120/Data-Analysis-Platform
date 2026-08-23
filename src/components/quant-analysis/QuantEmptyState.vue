@@ -40,11 +40,11 @@
   const props = withDefaults(
     defineProps<{
       type?: EmptyType
-      title?: string
-      description?: string
-      icon?: string
-      primaryAction?: string
-      secondaryAction?: string
+      title?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      description?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      icon?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      primaryAction?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      secondaryAction?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
       showDefaultAction?: boolean
     }>(),
     {

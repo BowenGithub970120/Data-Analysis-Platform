@@ -107,7 +107,9 @@
     emoji: { type: String, default: '📰' },
     label: { type: String, required: true },
     subtitle: { type: String, default: '' },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     status: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     stats: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
     logs: { type: Array as PropType<string[]>, default: () => [] },
     mooketRunningCategory: { type: String, default: '牛' }

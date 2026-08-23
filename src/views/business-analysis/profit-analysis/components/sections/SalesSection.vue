@@ -295,7 +295,7 @@
   import { ref, computed } from 'vue'
   import { calculateDefaultRatio } from '../../utils/helpers'
   import type { PaymentInfo, ProfitFormData, ReceiptInfo } from '../../utils/types'
-  import { getMarketPrices, type MarketPriceRecord } from '@/api/market/market-price'
+  import { getMarketPrices } from '@/api/market/market-price'
   import { SALES_PRICE_SOURCES } from '../../utils/constants'
 
   type RatioItem = {
@@ -390,7 +390,7 @@
         props.form.sales.unitPrice = Number(avg.toFixed(2))
         priceSource.value = `已匹配 ${sorted.length} 期有价数据，取最新一期 ${latest[0]}（三源均值）`
       }
-    } catch (e) {
+    } catch (_e) {
       if (token !== fetchToken.value) return
       props.form.sales.unitPrice = null
       priceSource.value = '价格取数失败，请稍后重试'
@@ -408,6 +408,7 @@
   // 因此编辑回填（fillFormData 的 Object.assign）后不会触发取数，保留用户保存的销售单价。
   function clearDownstream(fromLevel: number) {
     for (let i = fromLevel + 1; i < CASCADE_FIELDS.length; i++) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
       ;(props.form.sales as any)[CASCADE_FIELDS[i]] = ''
     }
   }

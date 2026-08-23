@@ -25,7 +25,7 @@
     historyCount: number
   }
 
-  const props = defineProps<BacktestOverviewProps>()
+  const _props = defineProps<BacktestOverviewProps>()
 
   defineEmits<{
     'show-history': []

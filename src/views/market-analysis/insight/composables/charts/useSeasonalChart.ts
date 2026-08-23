@@ -7,11 +7,14 @@ import type { MarketInsightSeriesDecomposition as _MarketInsightSeriesDecomposit
 import { SERIES_LABELS, SERIES_COLORS, type TooltipParam, type SeriesItem } from './chartUtils'
 
 export function buildSeasonalChartOption(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   externals: { selectedSeasonalKeys: any },
   formatters: {
     formatDecimal: (v: number) => string
   },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   useChartHelpers: any
 ): EChartsCoreOption {
   const { selectedSeasonalKeys } = externals
@@ -47,6 +50,7 @@ export function buildSeasonalChartOption(
       ]
     })
     .map((v: string) => parseMonthValue(v))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     .filter((v: any): v is { year: number; month: number } => v !== null)
 
   if (allMonthValues.length === 0) {

@@ -206,7 +206,7 @@ export class MenuProcessor {
     const cleanEmptyChildren = (items: AppRouteRecord[]): AppRouteRecord[] => {
       return items.map((item) => {
         if (item.children && item.children.length === 0) {
-          const { children, ...rest } = item
+          const { ...rest } = item
           return rest as AppRouteRecord
         }
         if (item.children && item.children.length > 0) {

@@ -17,31 +17,17 @@
         size="small"
         style="width: 130px"
       >
-        <el-option
-          v-for="cat in availableCategories"
-          :key="cat"
-          :label="cat"
-          :value="cat"
-        />
+        <el-option v-for="cat in availableCategories" :key="cat" :label="cat" :value="cat" />
       </el-select>
       <span class="sr-lib-toolbar-count">{{ filteredCards.length }}</span>
-      <el-button
-        size="small"
-        type="primary"
-        plain
-        @click="importDialogVisible = true"
-      >
+      <el-button size="small" type="primary" plain @click="importDialogVisible = true">
         <i class="ri-upload-2-line"></i> 导入策略
       </el-button>
     </div>
 
     <!-- 精选策略卡片网格 -->
     <div class="sr-library-list">
-      <div
-        v-for="card in filteredCards"
-        :key="card.name"
-        class="sr-market-card"
-      >
+      <div v-for="card in filteredCards" :key="card.name" class="sr-market-card">
         <div class="sr-market-card__head">
           <strong>{{ card.name }}</strong>
           <span class="sr-market-card__author">
@@ -80,13 +66,7 @@
 
         <!-- 标签 -->
         <div class="sr-market-card__tags">
-          <el-tag
-            v-for="tag in card.tags"
-            :key="tag"
-            size="small"
-            type="info"
-            >{{ tag }}</el-tag
-          >
+          <el-tag v-for="tag in card.tags" :key="tag" size="small" type="info">{{ tag }}</el-tag>
         </div>
 
         <!-- 卡片底部 -->
@@ -123,16 +103,11 @@
     </div>
 
     <!-- 导入策略 Dialog -->
-    <el-dialog
-      v-model="importDialogVisible"
-      title="导入策略"
-      width="600px"
-      append-to-body
-    >
+    <el-dialog v-model="importDialogVisible" title="导入策略" width="600px" append-to-body>
       <div class="sr-import-dialog">
         <p class="sr-import-hint">
-          <i class="ri-information-line"></i> 粘贴策略分享 JSON 配置（包含
-          strategy 字段的结构），解析成功后将输出策略对象。
+          <i class="ri-information-line"></i> 粘贴策略分享 JSON 配置（包含 strategy
+          字段的结构），解析成功后将输出策略对象。
         </p>
         <el-input
           v-model="importJsonText"
@@ -144,11 +119,7 @@
       </div>
       <template #footer>
         <el-button @click="importDialogVisible = false">取消</el-button>
-        <el-button
-          type="primary"
-          :loading="share.importing.value"
-          @click="handleImport"
-        >
+        <el-button type="primary" :loading="share.importing.value" @click="handleImport">
           <i class="ri-check-line"></i> 确认导入
         </el-button>
       </template>
@@ -184,28 +155,23 @@
   }
 
   // 为内置策略附加代表性绩效数据（基于策略类别/特征生成稳定的演示数据）
-  const featuredStrategies: FeaturedStrategy[] = defaultResearchStrategies.map(
-    (strategy, idx) => {
-      // 基于索引生成稳定的演示绩效，使其在不同会话间一致
-      const seed = idx + 1
-      return {
-        strategy,
-        performance: {
-          return: Number(((seed % 7) * 0.045 + 0.03).toFixed(4)),
-          maxDrawdown: Number((-0.05 - (seed % 5) * 0.015).toFixed(4)),
-          sharpe: Number((0.8 + (seed % 6) * 0.25).toFixed(2))
-        }
+  const featuredStrategies: FeaturedStrategy[] = defaultResearchStrategies.map((strategy, idx) => {
+    // 基于索引生成稳定的演示绩效，使其在不同会话间一致
+    const seed = idx + 1
+    return {
+      strategy,
+      performance: {
+        return: Number(((seed % 7) * 0.045 + 0.03).toFixed(4)),
+        maxDrawdown: Number((-0.05 - (seed % 5) * 0.015).toFixed(4)),
+        sharpe: Number((0.8 + (seed % 6) * 0.25).toFixed(2))
       }
     }
-  )
+  })
 
   // ── 使用 buildShareCard 构建展示数据 ─────────────────────────
   const marketCards = computed<ShareCardData[]>(() =>
     featuredStrategies.map(({ strategy, performance }) =>
-      share.buildShareCard(
-        strategy as unknown as Record<string, unknown>,
-        performance
-      )
+      share.buildShareCard(strategy as unknown as Record<string, unknown>, performance)
     )
   )
 
@@ -222,9 +188,7 @@
     return marketCards.value.filter((card) => {
       if (categoryFilter.value) {
         // 通过 name 反查 strategy.category
-        const matched = featuredStrategies.find(
-          ({ strategy }) => strategy.name === card.name
-        )
+        const matched = featuredStrategies.find(({ strategy }) => strategy.name === card.name)
         if (!matched || matched.strategy.category !== categoryFilter.value) {
           return false
         }
@@ -241,9 +205,7 @@
   const sharingMap = reactive<Record<string, boolean>>({})
 
   async function handleShare(card: ShareCardData) {
-    const target = featuredStrategies.find(
-      ({ strategy }) => strategy.name === card.name
-    )
+    const target = featuredStrategies.find(({ strategy }) => strategy.name === card.name)
     if (!target) return
     sharingMap[card.name] = true
     try {
@@ -260,9 +222,7 @@
   }
 
   function handleExport(card: ShareCardData) {
-    const target = featuredStrategies.find(
-      ({ strategy }) => strategy.name === card.name
-    )
+    const target = featuredStrategies.find(({ strategy }) => strategy.name === card.name)
     if (!target) return
     share.exportStrategyFile(target.strategy as unknown as Record<string, unknown>)
   }
@@ -357,7 +317,11 @@
       height: 3px;
       margin-bottom: 2px;
       content: '';
-      background: linear-gradient(90deg, var(--el-color-primary, var(--art-primary)), rgb(14 165 233 / 30%));
+      background: linear-gradient(
+        90deg,
+        var(--el-color-primary, var(--art-primary)),
+        rgb(14 165 233 / 30%)
+      );
       border-radius: 2px;
     }
 

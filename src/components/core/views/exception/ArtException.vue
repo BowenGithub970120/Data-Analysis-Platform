@@ -30,7 +30,7 @@
 
   const props = withDefaults(
     defineProps<{
-      btnEvents?: () => void
+      btnEvents?: () => void // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
       data: ExceptionData
     }>(),
     {}

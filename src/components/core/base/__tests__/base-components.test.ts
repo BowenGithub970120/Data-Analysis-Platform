@@ -302,7 +302,9 @@ describe('base - 基础组件', () => {
     it('渲染 ArtSvgIcon 图标', () => {
       const wrapper = mount(ArtBackToTop, { global: makeGlobal() })
       // 组件包含 ArtSvgIcon
-      expect(wrapper.findComponent({ name: 'ArtSvgIcon' }).exists() || wrapper.find('svg').exists()).toBe(true)
+      expect(
+        wrapper.findComponent({ name: 'ArtSvgIcon' }).exists() || wrapper.find('svg').exists()
+      ).toBe(true)
     })
 
     it('点击按钮触发 scrollToTop', async () => {

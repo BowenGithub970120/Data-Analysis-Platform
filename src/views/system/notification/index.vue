@@ -77,12 +77,12 @@
             <ArtButtonTable
               type="edit"
               permission="iam:notification:edit"
-              @click="showDialog('edit', (row as any))"
+              @click="showDialog('edit', row as any)"
             />
             <ArtButtonTable
               type="delete"
               permission="iam:notification:delete"
-              @click="handleDelete((row as any))"
+              @click="handleDelete(row as any)"
             />
           </template>
         </ElTableColumn>
@@ -189,6 +189,7 @@
   })
 
   const getTypeTag = (type: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const map: Record<string, any> = {
       notice: 'primary',
       message: 'success',

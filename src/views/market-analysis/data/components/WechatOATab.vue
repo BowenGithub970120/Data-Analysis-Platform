@@ -348,15 +348,16 @@
     { prop: 'remark', label: '备注', visible: false }
   ]
 
-  const sourceNameMap: Record<string, string> = {
+  const _sourceNameMap: Record<string, string> = {
     cokuai: '酷快',
     abagui: '阿巴圭'
   }
 
-  const miniappDisplay: Record<string, { category: string; currency: string; priceMul: number }> = {
-    cokuai: { category: '牛产品', currency: 'RMB', priceMul: 1000 },
-    abagui: { category: '自动', currency: 'RMB', priceMul: 1 }
-  }
+  const _miniappDisplay: Record<string, { category: string; currency: string; priceMul: number }> =
+    {
+      cokuai: { category: '牛产品', currency: 'RMB', priceMul: 1000 },
+      abagui: { category: '自动', currency: 'RMB', priceMul: 1 }
+    }
 
   const sortFieldMap: Record<string, string> = {
     index: '',
@@ -380,6 +381,7 @@
   const buildQueryParams = (
     page: number,
     pageSize: number,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     form: any,
     keyword: string,
     sort: { prop: string; order: string }
@@ -399,6 +401,7 @@
   })
 
   // ---- 自定义格式化（按 Excel 实际列，直接取 DB 值） ----
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const customFormatters: Record<string, (row: WechatPriceData, helpers: any) => any> = {
     source_miniapp: (row: WechatPriceData) => row.source_miniapp || '-',
     product_category: (row: WechatPriceData) => row.product_category || '-',
@@ -426,7 +429,6 @@
     loading,
     searchKeyword,
     showFilters,
-    sortConfig,
     filterForm,
     columnConfigs,
     pagination,
@@ -445,7 +447,9 @@
     handleExport,
     onMountedHook
   } = useDataTab<WechatPriceData, ReturnType<typeof filterFormDefaults>, QueryParams>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 配置插槽函数赋值（鸭子类型边界）
     apiGetList: getWechatProducts as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     apiBuildParams: buildQueryParams as any,
     filterFormDefaults,
     columnConfigs: initialColumnConfigs,
@@ -465,6 +469,7 @@
     customFormatters,
     sortFieldMap,
     useSelectAll: false,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     hasExportPermission: hasExportPermission as any,
     hasEditPermission: computed(() => false),
     exportMapper: (row: WechatPriceData, index: number) => ({
@@ -542,6 +547,7 @@
     uploadDialogVisible.value = true
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function handleFileSelected(uploadFileObj: any) {
     uploadFile.value = uploadFileObj?.raw ?? null
   }
@@ -582,6 +588,7 @@
       const errorHtml =
         errors && errors.length
           ? `<br/><br/><b>前 ${errors.length} 条错误：</b><br/>${errors
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
               .map((e: any) => `第 ${e.row} 行: ${e.error}`)
               .join('<br/>')}`
           : ''

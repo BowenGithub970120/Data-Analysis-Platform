@@ -7,7 +7,6 @@ import { ref, reactive, computed } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { factorApi } from '@/api/quant/factor'
 import { useGlobalParams } from '../core/useGlobalParams'
-import { useFactorState } from '../core/useFactorState'
 import { factorList as sharedFactorList } from './useSingleFactor'
 import { useQuantFactorStore } from '@/store/modules/quant-factor'
 

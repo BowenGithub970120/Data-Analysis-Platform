@@ -11,16 +11,19 @@ import { API_PREFIX } from '@/config/app.config'
 // ─── 统计 API（beef articles 域）────────────────────────────────────────────
 const _stats = createApi(API_PREFIX.BEEF_ARTICLES)
 
-/** 获取资讯爬虫统计数据 */
-export function fetchArticleStats(): Promise<{
+/** 资讯爬虫统计数据结构 */
+export interface ArticleStats {
   total?: number
   today_new?: number
   source_count?: number
   last_crawl_time?: string
   categories?: Array<{ name: string; count: number }>
   sources?: Array<{ name: string; count: number }>
-}> {
-  return _stats.get('/stats') as Promise<any>
+}
+
+/** 获取资讯爬虫统计数据 */
+export function fetchArticleStats(): Promise<ArticleStats> {
+  return _stats.get<ArticleStats>('/stats')
 }
 
 // ─── 爬虫控制 API（article-crawler 域）─────────────────────────────────────

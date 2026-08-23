@@ -16,7 +16,7 @@
  * @module useTable
  */
 
-import { ref, reactive, computed, onMounted, onUnmounted, nextTick, readonly, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, readonly } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { logger as appLogger } from '@/utils/logger'
 import { useTableColumns } from './useTableColumns'
@@ -42,7 +42,7 @@ import type { PermType } from '@/api/iam/field-perm'
  * 从 API 函数签名推导请求参数类型
  * @example type Params = InferApiParams<typeof fetchUserList>
  */
-type InferApiParams<T> = T extends (params: infer P) => any ? P : never
+type InferApiParams<T> = T extends (params: infer P) => unknown ? P : never
 
 /**
  * 从 API 函数签名推导响应类型
@@ -60,8 +60,10 @@ type InferRecordType<T> = T extends Api.Common.PaginatedResponse<infer U> ? U : 
 
 // 优化的配置接口 - 支持自动类型推导
 export interface UseTableConfig<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   TApiFn extends (params: Record<string, unknown>) => Promise<any> = (
     params: Record<string, unknown>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   ) => Promise<any>,
   TRecord = InferRecordType<InferApiResponse<TApiFn>>,
   TParams = InferApiParams<TApiFn>,
@@ -146,6 +148,7 @@ export interface UseTableConfig<
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
 export function useTable<TApiFn extends (params: Record<string, unknown>) => Promise<any>>(
   config: UseTableConfig<TApiFn>
 ) {
@@ -163,6 +166,7 @@ export function useTable<TApiFn extends (params: Record<string, unknown>) => Pro
  * - 错误处理
  * - 列配置管理
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
 function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promise<any>>(
   config: UseTableConfig<TApiFn>
 ) {

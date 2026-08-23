@@ -62,7 +62,7 @@
         // Try to parse as JSON and format
         const json = JSON.parse(props.content)
         return JSON.stringify(json, null, 2)
-      } catch (e) {
+      } catch (_e) {
         // If not JSON, return as is
         return props.content
       }

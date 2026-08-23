@@ -18,16 +18,22 @@
     GridComponent,
     DataZoomComponent,
     DataZoomInsideComponent,
-    DataZoomSliderComponent,
+    DataZoomSliderComponent
   } from 'echarts/components'
   import { CanvasRenderer } from 'echarts/renderers'
   import type { EChartsCoreOption } from 'echarts/core'
 
   echarts.use([
-    BarChart, LineChart,
-    TitleComponent, TooltipComponent, LegendComponent, GridComponent,
-    DataZoomComponent, DataZoomInsideComponent, DataZoomSliderComponent,
-    CanvasRenderer,
+    BarChart,
+    LineChart,
+    TitleComponent,
+    TooltipComponent,
+    LegendComponent,
+    GridComponent,
+    DataZoomComponent,
+    DataZoomInsideComponent,
+    DataZoomSliderComponent,
+    CanvasRenderer
   ])
 
   defineOptions({ name: 'FuturesSpreadChart' })
@@ -52,11 +58,15 @@
     resizeObserver.observe(el)
   }
 
-  watch(() => props.option, (opt) => {
-    if (chart && !chart.isDisposed()) {
-      chart.setOption(opt, true)
-    }
-  }, { deep: true })
+  watch(
+    () => props.option,
+    (opt) => {
+      if (chart && !chart.isDisposed()) {
+        chart.setOption(opt, true)
+      }
+    },
+    { deep: true }
+  )
 
   onMounted(() => initChart())
   onBeforeUnmount(() => {

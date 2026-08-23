@@ -24,16 +24,10 @@ export function useWorkflowExperiment() {
 
     // 从工作流节点中提取策略 ID 和参数空间
     const allNodes = store.flowNodes as unknown as Array<{ data: Record<string, unknown> }>
-    const strategyNodes = allNodes.filter(
-      (n) => n.data?.nodeType === 'strategy_node'
-    )
+    const strategyNodes = allNodes.filter((n) => n.data?.nodeType === 'strategy_node')
     const strategyId =
       strategyNodes.length > 0
-        ? String(
-            strategyNodes[0].data?.strategy_id ||
-              strategyNodes[0].data?.id ||
-              ''
-          )
+        ? String(strategyNodes[0].data?.strategy_id || strategyNodes[0].data?.id || '')
         : ''
 
     // 收集所有可调参数

@@ -14,6 +14,7 @@
   }>()
 
   const chartRef = ref<HTMLElement>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   let chartInstance: any = null
 
   const handleResize = () => {
@@ -47,6 +48,7 @@
           type: 'bar',
           data: returnData,
           itemStyle: {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
             color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c')
           }
         },

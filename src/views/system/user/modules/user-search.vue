@@ -14,10 +14,13 @@
   import { useUserStore } from '@/store/modules/user'
 
   interface Props {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     modelValue: Record<string, any>
   }
   interface Emits {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (e: 'update:modelValue', value: Record<string, any>): void
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     (e: 'search', params: Record<string, any>): void
     (e: 'reset'): void
   }
@@ -25,6 +28,7 @@
   const emit = defineEmits<Emits>()
 
   const userStore = useUserStore()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const { getDictMap } = storeToRefs(userStore) as Record<string, any>
 
   // 表单数据双向绑定

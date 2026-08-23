@@ -40,7 +40,7 @@
 
   // Configure Monaco workers
   self.MonacoEnvironment = {
-    getWorker(_, label) {
+    getWorker(_, _label) {
       return new editorWorker()
     }
   }

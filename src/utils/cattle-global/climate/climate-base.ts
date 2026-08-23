@@ -541,6 +541,7 @@ export async function aggregateClimateData(
 ): Promise<ClimateData> {
   try {
     const tables = await getSourceTables('climate')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const result: Record<string, any[]> = {}
 
     for (const table of tables) {

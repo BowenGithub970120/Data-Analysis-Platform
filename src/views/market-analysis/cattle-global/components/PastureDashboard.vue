@@ -29,9 +29,7 @@
             <PastureGraceSection />
           </template>
           <template #pdsi>
-            <PasturePdsiSection
-              :data="data?.pdsiState ?? null"
-            />
+            <PasturePdsiSection :data="data?.pdsiState ?? null" />
           </template>
         </PastureDroughtSection>
       </template>
@@ -117,5 +115,4 @@
   .pasture-dashboard {
     position: relative;
   }
-
 </style>

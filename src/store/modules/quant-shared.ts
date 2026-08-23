@@ -31,7 +31,7 @@ export const useQuantSharedStore = defineStore(
   () => {
     const evalData = ref<EvalData | null>(null)
     const lastBacktestResult = ref<BacktestResult | null>(null)
-    const portfolioPositions = ref<any[]>([])
+    const portfolioPositions = ref<unknown[]>([])
     /** 当前市场环境状态（P1-2 新增） */
     const currentRegime = ref<RegimeInfo | null>(null)
 
@@ -100,7 +100,7 @@ export const useQuantSharedStore = defineStore(
     quantEventBus.on('backtestRecordAdded', _onBacktestRecordAdded)
 
     // Backtest 响应评估数据请求时，设置 evalData
-    const _onEvalDataSettled =  (data: EvalData) => {
+    const _onEvalDataSettled = (data: EvalData) => {
       setEvalData(data)
     }
     quantEventBus.on('evalDataSettled', _onEvalDataSettled)

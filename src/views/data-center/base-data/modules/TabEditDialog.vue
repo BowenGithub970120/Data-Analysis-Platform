@@ -91,12 +91,11 @@
   import { ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { getAccessToken } from '@/services/auth/auth-service'
-  import { saveBaseData } from '@/api/other/data-center'
   import { API_PREFIX } from '@/config/app.config'
 
   defineOptions({ name: 'TabEditDialog' })
 
-  import type { ColumnDef, TabConfig } from '../types'
+  import type { TabConfig } from '../types'
 
   interface Props {
     visible: boolean

@@ -106,7 +106,7 @@ describe('dashboard-loaders registry', () => {
 
   describe('loader function signatures', () => {
     it('should have a function for each registered tab', () => {
-      for (const { tab, loader } of getTabs()) {
+      for (const { loader } of getTabs()) {
         expect(loader).toBeDefined()
         expect(typeof loader).toBe('function')
       }
@@ -294,11 +294,11 @@ describe('dashboard-loaders registry', () => {
 
   describe('error handling and edge cases', () => {
     it('should not throw when loading any tab with valid date range', async () => {
-      for (const { tab, loader } of getTabs()) {
+      for (const { loader } of getTabs()) {
         try {
           const result = await loader('2024-01-01', '2024-12-31')
           expect(result).toBeDefined()
-        } catch (_e) {
+        } catch (__e) {
           // Some loaders may fail in test env without real DB — that's acceptable
           // as long as the loader exists and can be called
         }

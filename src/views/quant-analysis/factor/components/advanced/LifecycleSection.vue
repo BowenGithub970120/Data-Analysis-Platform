@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+  import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
   import { factorApi } from '@/api/quant/factor'

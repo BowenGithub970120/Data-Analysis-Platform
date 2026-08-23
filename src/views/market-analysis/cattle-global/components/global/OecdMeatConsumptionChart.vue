@@ -70,6 +70,7 @@
       }
 
       rawData.value = records
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (err: any) {
       error.value = `OECD 数据加载失败: ${err?.message ?? String(err)}`
     } finally {
@@ -91,6 +92,7 @@
       } else {
         fetchMessage.value = `数据采集失败: ${result.error ?? '未知错误'}`
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } catch (err: any) {
       fetchMessage.value = `数据采集请求失败: ${err?.message ?? String(err)}`
     } finally {
@@ -128,6 +130,7 @@
         .sort((a, b) => a - b)[0] ?? Infinity
 
     // 构建 series
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const series: any[] = []
     for (const [code, countryRecords] of countryMap) {
       countryRecords.sort((a, b) => a.year - b.year)
@@ -180,6 +183,7 @@
         backgroundColor: 'var(--default-box-color, #fff)',
         borderColor: 'var(--art-gray-300, #e6eaeb)',
         textStyle: { color: 'var(--text-primary, #323251)' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const year = params[0]?.axisValue ?? ''

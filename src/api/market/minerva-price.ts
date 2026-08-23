@@ -21,9 +21,27 @@ export interface MinervaConfig {
   row_count: number
 }
 
+/** 刷新/配置类写操作的 data 载荷（后端返回的核心字段；允许扩展） */
+export interface MinervaActionData {
+  row_count?: number
+  message?: string
+  [key: string]: unknown
+}
+
+/** 刷新/配置类写操作的统一响应 */
+export interface MinervaActionResponse {
+  data?: MinervaActionData
+  error?: string
+}
+
+export interface MinervaActionResult {
+  data: MinervaActionData | null
+  error: string | null
+}
+
 // ── API Methods ────────────────────────────────────────────────────────────────
 
-export async function importMinervaExcel(file: File) {
+export async function importMinervaExcel(file: File): Promise<MinervaActionResult> {
   try {
     const formData = new FormData()
     formData.append('file', file)
@@ -32,20 +50,20 @@ export async function importMinervaExcel(file: File) {
       body: formData
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const payload = await res.json()
+    const payload: MinervaActionResponse = await res.json()
     if (payload?.error) return { data: null, error: String(payload.error) }
-    return { data: payload?.data, error: null }
+    return { data: payload?.data ?? null, error: null }
   } catch (error: unknown) {
     logger.error('导入Minerva数据失败:', error)
     return { data: null, error: getErrorMessage(error) }
   }
 }
 
-export async function refreshMinervaData() {
+export async function refreshMinervaData(): Promise<MinervaActionResult> {
   try {
-    const payload: any = await _raw.post('/refresh', {})
+    const payload = await _raw.post<MinervaActionResponse>('/refresh', {})
     if (payload?.error) return { data: null, error: String(payload.error) }
-    return { data: payload?.data, error: null }
+    return { data: payload?.data ?? null, error: null }
   } catch (error: unknown) {
     logger.error('刷新Minerva数据失败:', error)
     return { data: null, error: getErrorMessage(error) }
@@ -80,11 +98,11 @@ export async function getMinervaConfig(): Promise<{
   }
 }
 
-export async function updateMinervaConfig(sourcePath: string) {
+export async function updateMinervaConfig(sourcePath: string): Promise<MinervaActionResult> {
   try {
-    const payload: any = await _raw.post('/config', { source_path: sourcePath })
+    const payload = await _raw.post<MinervaActionResponse>('/config', { source_path: sourcePath })
     if (payload?.error) return { data: null, error: String(payload.error) }
-    return { data: payload?.data, error: null }
+    return { data: payload?.data ?? null, error: null }
   } catch (error: unknown) {
     logger.error('更新Minerva配置失败:', error)
     return { data: null, error: getErrorMessage(error) }

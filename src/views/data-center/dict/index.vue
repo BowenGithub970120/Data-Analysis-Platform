@@ -63,7 +63,6 @@
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
   import ArtDictTag from '@/components/core/dict/art-dict-tag/index.vue'
   import { ElMessageBox } from '@/utils/element'
-  import { useUserStore } from '@/store/modules/user'
   import { DictType } from '@/enums/dictEnum'
   import { type ColumnOption } from '@/types'
 
@@ -101,6 +100,7 @@
         current: 1,
         size: 20
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       columnsFactory: (): ColumnOption<any>[] => [
         {
           type: 'selection'

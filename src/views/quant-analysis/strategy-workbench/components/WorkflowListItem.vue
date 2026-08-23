@@ -26,7 +26,11 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import dayjs from 'dayjs'
-  import type { Workflow, WorkflowRunStatus, ElTagType } from '@/views/quant-analysis/workflow/types'
+  import type {
+    Workflow,
+    WorkflowRunStatus,
+    ElTagType
+  } from '@/views/quant-analysis/workflow/types'
 
   const props = defineProps<{ workflow: Workflow }>()
   const emit = defineEmits<{ navigate: [id: string] }>()
@@ -67,7 +71,9 @@
     background: var(--bg-card, var(--art-gray-100, #f5f7fa));
     border: 1px solid var(--art-border-color, var(--art-gray-200, #ebeef5));
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
 
     &__head {
       display: flex;

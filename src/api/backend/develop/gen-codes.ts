@@ -8,7 +8,6 @@
  */
 
 import { createApi } from '@/utils/http/api-base'
-import type { ApiResponse } from '@/types/api'
 
 // API 客户端 - 连接 FastAPI 后端
 const api = createApi('/api/v1/code-gen')
@@ -245,7 +244,7 @@ export async function fetchGenCodesColumnList(tableName: string): Promise<{ list
 }
 
 /** 获取生成配置列表 */
-export async function fetchGenCodesList(params: {
+export async function fetchGenCodesList(_params: {
   keyword?: string
   page?: number
   pageSize?: number

@@ -6,17 +6,12 @@ import {
   extractPriceTrend,
   extractSlaughterProduction,
   extractInventory,
-  extractMultiLinePrices,
   extractOhlc,
   extractCalendarHeatmap,
   extractStackedSlaughter,
-  extractProductionArea,
   extractDualLine,
   extractTradeFlow,
   _extractComtradePartnersForReporter,
-  extractTradePartners,
-  extractInventoryByCategory,
-  extractInventoryByCountry,
   extractNetTrade,
   extractAusExportByHsCode,
   extractUruguayWeeklyDressing
@@ -24,11 +19,12 @@ import {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function makeTables(overrides: Record<string, any[]> = {}): Record<string, any[]> {
   return { ...overrides }
 }
 
-const defaultMeta: ChartMeta = {
+const _defaultMeta: ChartMeta = {
   frequency: '月度',
   source: 'Test',
   unit: 'unit'

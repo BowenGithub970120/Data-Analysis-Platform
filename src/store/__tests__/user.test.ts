@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ── vi.hoisted: 共享容器（在所有 import 之前执行）──
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const M = vi.hoisted(() => ({}) as Record<string, any>)
 
 // ── Mock useUserLogic ─────────────────────────────────────────────────────────
@@ -90,17 +91,17 @@ const {
   mockSearchHistory,
   mockDictMap,
   mockButtonPermissions,
-  mockGetDictMap,
+  _mockGetDictMap,
   mockGetUserInfo,
-  mockGetSettingState,
-  mockGetWorktabState,
+  _mockGetSettingState,
+  _mockGetWorktabState,
   mockGetDictLabelByValue,
   mockSetDictMap,
   mockClearDictCache,
   mockSetButtonPermissions,
   mockSetUserInfo,
   mockSetLoginStatus,
-  mockSetLanguage,
+  _mockSetLanguage,
   mockSetSearchHistory,
   mockSetLockStatus,
   mockSetLockPassword,
@@ -202,7 +203,9 @@ describe('useUserStore', () => {
 
     it('调用 setSearchHistory 应代理到 mock', () => {
       const store = useUserStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.setSearchHistory([{ path: '搜索词1' } as any])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(mockSetSearchHistory).toHaveBeenCalledWith([{ path: '搜索词1' } as any])
     })
 
@@ -226,6 +229,7 @@ describe('useUserStore', () => {
 
     it('调用 fetchDictList 应代理到 mock', () => {
       const store = useUserStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(store.fetchDictList as any)('type_code')
       expect(mockFetchDictList).toHaveBeenCalledWith('type_code')
     })
@@ -238,7 +242,9 @@ describe('useUserStore', () => {
 
     it('调用 setDictMap 应代理到 mock', () => {
       const store = useUserStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.setDictMap({ key: 'val' as any })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(mockSetDictMap).toHaveBeenCalledWith({ key: 'val' as any })
     })
 
@@ -256,6 +262,7 @@ describe('useUserStore', () => {
 
     it('调用 setUserInfo 应代理到 mock', () => {
       const store = useUserStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const userData = { name: 'test', id: '1' } as any
       store.setUserInfo(userData)
       expect(mockSetUserInfo).toHaveBeenCalledWith(userData)

@@ -1,7 +1,10 @@
 <template>
   <div class="wf-panel glass-card">
     <h3 class="wf-panel__title"><i class="ri-apps-2-line"></i> 节点</h3>
-    <el-collapse :model-value="expandedGroups" @update:model-value="$emit('update:expandedGroups', $event as string[])">
+    <el-collapse
+      :model-value="expandedGroups"
+      @update:model-value="$emit('update:expandedGroups', $event as string[])"
+    >
       <el-collapse-item
         v-for="group in nodeGroups"
         :key="group.key"

@@ -176,7 +176,7 @@
   import { useInsightComputed } from '@/views/market-analysis/insight/composables/useInsightComputed'
 
   // ── 状态 ─────────────────────────────────────────────────────────────────────
-  const store = useMarketInsightStore()
+  const _store = useMarketInsightStore()
   const selectedMethod = ref<'pca' | 'famd'>('pca')
   const selectedVariables = ref<string[]>([])
   const historyWindow = ref(36)
@@ -193,7 +193,7 @@
     buildMonthRangeFromList: (_values: string[]) => [],
     calculateForecastHorizon: () => 1
   })
-  const { featureColumnTree, featureColumnLeafMap } = computedHelper
+  const { featureColumnTree } = computedHelper
 
   // ── 计算属性 ──────────────────────────────────────────────────────────────────
   const maxComponents = computed(() => Math.max(2, selectedVariables.value.length))

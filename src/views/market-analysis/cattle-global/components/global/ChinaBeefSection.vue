@@ -144,6 +144,7 @@
   } from './useChinaBeefData'
 
   const props = defineProps<{
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     data: any
     open: boolean
     /** 从 GlobalDashboard 传入的年份筛选列表；为空/undefined 时显示全部年份 */
@@ -206,7 +207,7 @@
   })
 
   /** 是否有数据可展示 */
-  const hasData = computed(() => {
+  const _hasData = computed(() => {
     return years.value.length > 0 && activeRows.value.length > 0
   })
 
@@ -216,13 +217,8 @@
   })
 
   // ── Modal composable ──
-  const {
-    modalVisible,
-    modalTitle,
-    chartRef,
-    openSparklineModal,
-    initModalChart
-  } = useChinaBeefModal(years)
+  const { modalVisible, modalTitle, chartRef, openSparklineModal, initModalChart } =
+    useChinaBeefModal(years)
 </script>
 
 <style scoped lang="scss">

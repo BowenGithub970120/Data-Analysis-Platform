@@ -6,13 +6,7 @@
 <template>
   <ChainSection chain="slaughter" title="S3 屠宰与加工" :count="subChartCount" :open="true">
     <!-- USDA 屠宰综合图（屠宰量/体重/红肉产量） -->
-    <UsdaSlaughterSection
-      v-if="data"
-      :data="data"
-      :loading="loading"
-      :error="error"
-      :open="true"
-    />
+    <UsdaSlaughterSection v-if="data" :data="data" :loading="loading" :error="error" :open="true" />
 
     <!-- 中游屠宰/产量/存栏（通用组件） -->
     <CountryMidstreamSection
@@ -35,9 +29,7 @@
     />
 
     <!-- USDA 周度肉类产量 (SJ_LS712, 自包含数据获取) -->
-    <USDAWeeklyMeatProductionChart
-      :open="true"
-    />
+    <USDAWeeklyMeatProductionChart :open="true" />
   </ChainSection>
 </template>
 

@@ -38,6 +38,7 @@ export function buildCandlestickChart(
   const priceAxisName = priceUnit ? `价格（${priceUnit}）` : '价格'
   const oiAxisName = oiUnit ? `持仓量（${oiUnit}）` : '持仓量'
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const seriesArr: any[] = [
     {
       name: 'K线',
@@ -51,6 +52,7 @@ export function buildCandlestickChart(
       }
     }
   ]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const yAxisArr: any[] = [
     {
       type: 'value',
@@ -85,6 +87,7 @@ export function buildCandlestickChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -159,6 +162,7 @@ export function buildB3ContinuousChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -334,6 +338,7 @@ export function buildRenkoChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const idx = params[0].dataIndex
@@ -441,6 +446,7 @@ export function buildFuturesSpreadChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -577,6 +583,7 @@ export function buildFuturesMatrixHeatmap(
     title: buildTitle(`价差矩阵（${date}，${unit}）`, meta),
     tooltip: {
       trigger: 'item',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!params || !Array.isArray(params.data)) return ''
         const [x, y, v] = params.data
@@ -655,6 +662,7 @@ export function buildFuturesMatrixHeatmap(
         label: {
           show: true,
           fontSize: 11,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           formatter: (p: any) => {
             const v = p.data[2]
             return v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2)

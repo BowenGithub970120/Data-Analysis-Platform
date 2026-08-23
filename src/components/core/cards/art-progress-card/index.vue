@@ -46,7 +46,9 @@
 
   const props = withDefaults(defineProps<Props>(), {
     strokeWidth: 5,
-    color: '#67C23A'
+    color: '#67C23A',
+    icon: '',
+    iconStyle: ''
   })
 
   const animationDuration = 500

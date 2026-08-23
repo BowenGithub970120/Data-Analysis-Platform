@@ -9,11 +9,7 @@ import { ref, type Ref } from 'vue'
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { ElMessage } from '@/utils/element'
-import type {
-  StrategyTemplate,
-  ApiResponse,
-  TemplateCloneResponse
-} from '../types'
+import type { StrategyTemplate, ApiResponse, TemplateCloneResponse } from '../types'
 
 const { get: httpGet, post: httpPost } = createApi(API_PREFIX.STRATEGY_TEMPLATE)
 
@@ -25,7 +21,10 @@ export interface UseTemplateLibraryReturn {
   /** 获取模板列表（支持按分类/难度筛选） */
   fetchTemplates: (category?: string, difficulty?: string) => Promise<void>
   /** 克隆模板为新策略 */
-  cloneTemplate: (templateId: string, newStrategyName: string) => Promise<TemplateCloneResponse | null>
+  cloneTemplate: (
+    templateId: string,
+    newStrategyName: string
+  ) => Promise<TemplateCloneResponse | null>
 }
 
 /**
@@ -82,13 +81,10 @@ export function useTemplateLibrary(): UseTemplateLibraryReturn {
     newStrategyName: string
   ): Promise<TemplateCloneResponse | null> {
     try {
-      const response = await httpPost<ApiResponse<TemplateCloneResponse>>(
-        `/${templateId}/clone`,
-        {
-          template_id: templateId,
-          new_strategy_name: newStrategyName
-        }
-      )
+      const response = await httpPost<ApiResponse<TemplateCloneResponse>>(`/${templateId}/clone`, {
+        template_id: templateId,
+        new_strategy_name: newStrategyName
+      })
       const data = response as unknown as ApiResponse<TemplateCloneResponse>
       if (data.code === 0) {
         // 克隆成功后刷新列表以更新 usageCount

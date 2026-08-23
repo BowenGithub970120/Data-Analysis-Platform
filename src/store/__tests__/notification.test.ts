@@ -18,13 +18,21 @@ const mockInit = vi.fn()
 
 vi.mock('@/utils/storage/notification-storage', () => ({
   notificationStorage: {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     init: (...args: any[]) => mockInit(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     add: (...args: any[]) => mockAdd(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     getAll: (...args: any[]) => mockGetAll(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     markAsRead: (...args: any[]) => mockMarkAsRead(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     markAllAsRead: (...args: any[]) => mockMarkAllAsRead(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     delete: (...args: any[]) => mockDelete(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     clear: (...args: any[]) => mockClear(...args),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     getUnreadCount: (...args: any[]) => mockGetUnreadCount(...args)
   }
 }))
@@ -86,7 +94,7 @@ describe('useNotificationStore', () => {
       mockGetUnreadCount.mockResolvedValue(0)
 
       const store = useNotificationStore()
-      const loadingChanges: boolean[] = []
+      const _loadingChanges: boolean[] = []
 
       // 捕获 loading 变化
       const promise = store.refreshUnreadCount()

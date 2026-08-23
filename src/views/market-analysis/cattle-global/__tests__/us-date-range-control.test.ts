@@ -16,8 +16,8 @@
  *   E. 专题 tab 的 WasdeSection 不传 dateRange → 行为不变
  *   F. FuturesSection 已回退：useFuturesCharts() 无参、全量拉取、不随周期重拉
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ref, computed, nextTick } from 'vue'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { ref, nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ═══════════════════════════════════════════════════════════════════════════════

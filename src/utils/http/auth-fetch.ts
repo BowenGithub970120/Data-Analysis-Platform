@@ -152,6 +152,7 @@ export async function authFetch(
         if (!isNetworkError(err)) throw err
         if (attempt === attempts - 1) {
           const netErr = new Error('网络连接失败，请检查网络后重试')
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           ;(netErr as any).isNetworkError = true
           throw netErr
         }

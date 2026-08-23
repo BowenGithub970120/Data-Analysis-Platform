@@ -20,13 +20,7 @@
  */
 
 import type {
-  JapanEstatSlaughterItem,
-  JapanEstatProductionItem,
-  JapanEstatPriceItem,
-  JapanEstatInventoryItem,
-  JapanEstatTradeItem,
   JapanEstatPriceSeries,
-  JapanEstatSlaughterStack,
   PricePoint,
   ProductionItem,
   ProductionStackItem,
@@ -41,7 +35,7 @@ import { tbl, num, sortByDate, normDate } from './helpers'
  * 优先使用 japan_estat_slaughter 表，回退到 japan_production（MAFF 页面数据）。
  * 按类别（肉用牛 / 乳用牛）分组。
  */
-export function extractEstatSlaughter(tables: Record<string, any[]>): ProductionItem[] {
+export function extractEstatSlaughter(tables: Record<string, unknown[]>): ProductionItem[] {
   const estat = tbl(tables, 'japan_estat_slaughter')
   if (estat.length) {
     return sortByDate(
@@ -73,7 +67,9 @@ export function extractEstatSlaughter(tables: Record<string, any[]>): Production
  * 优先使用 japan_estat_slaughter，回退到 japan_production。
  * 返回按 category 分组的堆叠数据。
  */
-export function extractEstatSlaughterStack(tables: Record<string, any[]>): ProductionStackItem[] {
+export function extractEstatSlaughterStack(
+  tables: Record<string, unknown[]>
+): ProductionStackItem[] {
   const estat = tbl(tables, 'japan_estat_slaughter')
   const source = estat.length ? estat : tbl(tables, 'japan_production')
 
@@ -98,7 +94,7 @@ export function extractEstatSlaughterStack(tables: Record<string, any[]>): Produ
  * 提取生产时间序列。
  * 从 japan_estat_production 表中提取全国汇总的生产数据。
  */
-export function extractEstatProduction(tables: Record<string, any[]>): ProductionItem[] {
+export function extractEstatProduction(tables: Record<string, unknown[]>): ProductionItem[] {
   // 优先使用 e-Stat 生产表（japan_estat_production）
   const estat = tbl(tables, 'japan_estat_production')
   if (estat.length) {
@@ -136,7 +132,9 @@ export function extractEstatProduction(tables: Record<string, any[]>): Productio
  * 提取生产按品类堆叠数据。
  * 优先使用 japan_estat_production，回退到 japan_production（carcass_weight_kg）。
  */
-export function extractEstatProductionStack(tables: Record<string, any[]>): ProductionStackItem[] {
+export function extractEstatProductionStack(
+  tables: Record<string, unknown[]>
+): ProductionStackItem[] {
   const estat = tbl(tables, 'japan_estat_production')
   const source = estat.length ? estat : tbl(tables, 'japan_production')
 
@@ -164,7 +162,7 @@ export function extractEstatProductionStack(tables: Record<string, any[]>): Prod
  * 优先使用 japan_estat_price 表，回退到 japan_production（price_jpy_per_kg）。
  * 返回格式：PriceSeries[]，每个 category 一条折线。
  */
-export function extractEstatPrices(tables: Record<string, any[]>): JapanEstatPriceSeries[] {
+export function extractEstatPrices(tables: Record<string, unknown[]>): JapanEstatPriceSeries[] {
   const estat = tbl(tables, 'japan_estat_price')
   const source = estat.length ? estat : tbl(tables, 'japan_production')
 
@@ -203,12 +201,12 @@ export function extractEstatPrices(tables: Record<string, any[]>): JapanEstatPri
  * 提取价格简单时间序列（PricePoint 格式，用于价格趋势图）。
  * 优先使用 japan_estat_price，回退到 japan_production。
  */
-export function extractEstatPricePoints(tables: Record<string, any[]>): PricePoint[] {
+export function extractEstatPricePoints(tables: Record<string, unknown[]>): PricePoint[] {
   const estat = tbl(tables, 'japan_estat_price')
   const source = estat.length ? estat : tbl(tables, 'japan_production')
 
   return source
-    .filter((r) => estat.length ? (r.area === '全国' || !r.area) : true)
+    .filter((r) => (estat.length ? r.area === '全国' || !r.area : true))
     .map((r) => ({
       date: normDate(r.date),
       value: num(r.price_jpy_per_kg)
@@ -223,7 +221,7 @@ export function extractEstatPricePoints(tables: Record<string, any[]>): PricePoi
  * 提取存栏时间序列。
  * 优先使用 japan_estat_inventory 表，回退到 japan_production（head_count 按年聚合）。
  */
-export function extractEstatInventory(tables: Record<string, any[]>): ProductionItem[] {
+export function extractEstatInventory(tables: Record<string, unknown[]>): ProductionItem[] {
   const estat = tbl(tables, 'japan_estat_inventory')
   if (estat.length) {
     return sortByDate(
@@ -260,7 +258,9 @@ export function extractEstatInventory(tables: Record<string, any[]>): Production
  * 提取存栏按品类堆叠数据。
  * 优先使用 japan_estat_inventory，回退到 japan_production。
  */
-export function extractEstatInventoryStack(tables: Record<string, any[]>): ProductionStackItem[] {
+export function extractEstatInventoryStack(
+  tables: Record<string, unknown[]>
+): ProductionStackItem[] {
   const estat = tbl(tables, 'japan_estat_inventory')
   const source = estat.length ? estat : tbl(tables, 'japan_production')
 
@@ -286,7 +286,7 @@ export function extractEstatInventoryStack(tables: Record<string, any[]>): Produ
  * 优先使用 japan_estat_trade 表，回退到 japan_imports（MAFF/海关月度进口数据）。
  * 从月度进口数据中聚合为 TradeFlowItem[]。
  */
-export function extractEstatTrade(tables: Record<string, any[]>): TradeFlowItem[] {
+export function extractEstatTrade(tables: Record<string, unknown[]>): TradeFlowItem[] {
   const estat = tbl(tables, 'japan_estat_trade')
   if (estat.length) {
     const byDate: Record<string, { imports: number; exports: number }> = {}
@@ -340,7 +340,9 @@ export function extractEstatTrade(tables: Record<string, any[]>): TradeFlowItem[
  * 提取贸易按伙伴堆叠数据（按 partner/origin 分组）。
  * 优先使用 japan_estat_trade，回退到 japan_imports（按 origin 分组）。
  */
-export function extractEstatTradeByPartner(tables: Record<string, any[]>): ProductionStackItem[] {
+export function extractEstatTradeByPartner(
+  tables: Record<string, unknown[]>
+): ProductionStackItem[] {
   const estat = tbl(tables, 'japan_estat_trade')
   const source = estat.length ? estat : tbl(tables, 'japan_imports')
   if (!source.length) return []
@@ -369,7 +371,7 @@ export function extractEstatTradeByPartner(tables: Record<string, any[]>): Produ
  * 提取 Japan e-Stat 所有可视化数据。
  * 一次调用返回所有图表所需的数据。
  */
-export function extractJapanEstatAll(tables: Record<string, any[]>): {
+export function extractJapanEstatAll(tables: Record<string, unknown[]>): {
   slaughter: ProductionItem[]
   slaughterStack: ProductionStackItem[]
   production: ProductionItem[]

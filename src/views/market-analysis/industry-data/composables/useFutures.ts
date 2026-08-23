@@ -122,12 +122,7 @@ function buildKlineOption(
   return {
     animation: false,
     legend: {
-      data: [
-        { name: title, icon: 'rect' },
-        { name: 'MA5' },
-        { name: 'MA10' },
-        { name: 'MA20' }
-      ],
+      data: [{ name: title, icon: 'rect' }, { name: 'MA5' }, { name: 'MA10' }, { name: 'MA20' }],
       top: 4,
       right: 16,
       itemGap: 16,
@@ -141,6 +136,7 @@ function buildKlineOption(
       textStyle: { color: COLORS.textPrimary, fontSize: 12 },
       extraCssText:
         'box-shadow: 0 4px 16px rgba(0,0,0,0.10); border-radius: 8px; padding: 12px 16px;',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const date = params[0]?.axisValue ?? ''
@@ -154,9 +150,7 @@ function buildKlineOption(
         const prevClose = idx > 0 ? closes[idx - 1] : null
         const change = close != null && prevClose != null ? close - prevClose : null
         const changePct =
-          change != null && prevClose != null && prevClose !== 0
-            ? (change / prevClose) * 100
-            : null
+          change != null && prevClose != null && prevClose !== 0 ? (change / prevClose) * 100 : null
         const upColor = trendData[idx] === 1 ? COLORS.up : COLORS.down
         const arrow = change != null ? (change >= 0 ? '▲' : '▼') : '-'
         const changeStr =
@@ -234,7 +228,11 @@ function buildKlineOption(
         scale: true,
         name: '成交量',
         nameTextStyle: { color: COLORS.textMuted, fontSize: 10 },
-        axisLabel: { color: COLORS.textMuted, fontSize: 10, formatter: (v: number) => v >= 1000 ? (v / 1000).toFixed(0) + 'K' : String(v) },
+        axisLabel: {
+          color: COLORS.textMuted,
+          fontSize: 10,
+          formatter: (v: number) => (v >= 1000 ? (v / 1000).toFixed(0) + 'K' : String(v))
+        },
         splitLine: { show: false },
         axisLine: { show: false },
         axisTick: { show: false }
@@ -260,7 +258,10 @@ function buildKlineOption(
         borderColor: 'transparent',
         backgroundColor: 'var(--bg-secondary, #f5f7fa)',
         fillerColor: isCme ? 'rgba(91, 141, 239, 0.20)' : 'rgba(245, 158, 11, 0.20)',
-        handleStyle: { color: isCme ? COLORS.cme : COLORS.b3, borderColor: isCme ? COLORS.cme : COLORS.b3 },
+        handleStyle: {
+          color: isCme ? COLORS.cme : COLORS.b3,
+          borderColor: isCme ? COLORS.cme : COLORS.b3
+        },
         textStyle: { color: COLORS.textMuted, fontSize: 10 }
       }
     ],

@@ -5,7 +5,7 @@
         <i class="ri-database-2-line"></i>
         数据源配置
       </h3>
-      <el-button size="small" text @click="$emit('refresh')" :loading="loading">
+      <el-button size="small" text :loading="loading" @click="$emit('refresh')">
         <i class="ri-refresh-line"></i>
         刷新
       </el-button>
@@ -64,11 +64,7 @@
             <i class="ri-refresh-line"></i>
             同步
           </el-button>
-          <el-button
-            size="small"
-            text
-            @click.stop="$emit('view-tables', source.id)"
-          >
+          <el-button size="small" text @click.stop="$emit('view-tables', source.id)">
             <i class="ri-eye-line"></i>
             查看表
           </el-button>
@@ -103,7 +99,7 @@
       tushare: 'TuShare',
       csv: 'CSV',
       mysql: 'MySQL',
-      api: 'API',
+      api: 'API'
     }
     return map[type] || type
   }
@@ -114,7 +110,7 @@
       connected: '已连接',
       disconnected: '未连接',
       error: '异常',
-      syncing: '同步中',
+      syncing: '同步中'
     }
     return map[status] || status
   }
@@ -182,7 +178,7 @@
 
     &.is-selected {
       border-color: var(--art-primary);
-      background: oklch(0.70 0.23 260 / 0.06);
+      background: oklch(0.7 0.23 260 / 0.06);
     }
 
     &:hover {
@@ -212,7 +208,7 @@
     border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    background: oklch(0.70 0.23 260 / 0.12);
+    background: oklch(0.7 0.23 260 / 0.12);
     color: var(--art-primary);
   }
 
@@ -279,8 +275,13 @@
   }
 
   @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.4;
+    }
   }
 
   .dc-source-card__tables {

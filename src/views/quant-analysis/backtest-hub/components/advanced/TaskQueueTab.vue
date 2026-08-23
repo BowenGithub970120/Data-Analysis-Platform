@@ -13,9 +13,7 @@
         <el-button type="primary" :loading="registering" @click="handleRegister">
           <i class="ri-add-line"></i> 注册 Handler
         </el-button>
-        <el-button @click="loadStats">
-          <i class="ri-refresh-line"></i> 刷新统计
-        </el-button>
+        <el-button @click="loadStats"> <i class="ri-refresh-line"></i> 刷新统计 </el-button>
       </el-form-item>
     </el-form>
 
@@ -115,7 +113,7 @@
     let seed = 1
     for (let i = 0; i < n; i++) {
       seed = (seed * 9301 + 49297) % 233280
-      const r = ((seed / 233280) - 0.5) * 0.04 // 约 ±2% 随机收益
+      const r = (seed / 233280 - 0.5) * 0.04 // 约 ±2% 随机收益
       returns.push(Number(r.toFixed(6)))
     }
     return { returns }

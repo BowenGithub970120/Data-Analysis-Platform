@@ -279,6 +279,7 @@
 
     try {
       const cfg = await getCrawlerConfig()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const miniappCfg = cfg.wechat_miniapp || ({} as any)
       const miniapps = miniappCfg.miniapps || {}
       configList.value = configList.value.map((item) => {
@@ -303,10 +304,13 @@
     saving.value = true
     try {
       const fullConfig = await getCrawlerConfig()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const miniappCfg = fullConfig.wechat_miniapp || ({} as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const miniapps: Record<string, any> = {}
 
       for (const item of configList.value) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const entry: Record<string, any> = {
           enabled: true,
           name: item.name,

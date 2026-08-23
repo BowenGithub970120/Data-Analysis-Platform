@@ -44,6 +44,7 @@ function createMockResponse(
       getReader: () => reader
     },
     text: async () => ''
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   } as any
 }
 
@@ -69,7 +70,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     const onDone = vi.fn()
 
     // createSSEStream 是 async，先 await 它返回 controller
-    const controller = await createSSEStream('http://test/sse', {}, { onMessage, onDone })
+    const _controller = await createSSEStream('http://test/sse', {}, { onMessage, onDone })
 
     // 等待所有微任务完成
     await vi.runAllTimersAsync()
@@ -92,7 +93,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     mockAuthFetch.mockResolvedValue(createMockResponse(reader))
 
     const onProgress = vi.fn()
-    const controller = await createSSEStream('http://test/sse', {}, { onProgress })
+    const _controller = await createSSEStream('http://test/sse', {}, { onProgress })
 
     await vi.runAllTimersAsync()
 
@@ -113,7 +114,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     mockAuthFetch.mockResolvedValue(createMockResponse(reader))
 
     const onDone = vi.fn()
-    const controller = await createSSEStream('http://test/sse', {}, { onDone })
+    const _controller = await createSSEStream('http://test/sse', {}, { onDone })
 
     await vi.runAllTimersAsync()
 
@@ -195,6 +196,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
         })
       }
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     mockAuthFetch.mockResolvedValue(createMockResponse(reader as any))
 
     const onDone = vi.fn()
@@ -217,7 +219,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     mockAuthFetch.mockResolvedValue(createMockResponse(reader))
 
     const onMessage = vi.fn()
-    const controller = await createSSEStream('http://test/sse', {}, { onMessage })
+    const _controller = await createSSEStream('http://test/sse', {}, { onMessage })
 
     await vi.runAllTimersAsync()
 
@@ -232,7 +234,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     mockAuthFetch.mockResolvedValue(createMockResponse(reader, { ok: false, status: 500 }))
 
     const onError = vi.fn()
-    const controller = await createSSEStream('http://test/sse', {}, { onError })
+    const _controller = await createSSEStream('http://test/sse', {}, { onError })
 
     await vi.runAllTimersAsync()
 
@@ -251,7 +253,7 @@ describe('utils/sse-stream.ts - createSSEStream', () => {
     mockAuthFetch.mockResolvedValue(createMockResponse(reader))
 
     const onResult = vi.fn()
-    const controller = await createSSEStream('http://test/sse', {}, { onResult })
+    const _controller = await createSSEStream('http://test/sse', {}, { onResult })
 
     await vi.runAllTimersAsync()
 

@@ -10,7 +10,6 @@ import type { ProfitFormData } from '../types'
 import type {
   ConstraintConfig,
   ConstraintCheckResult,
-  ConstraintStatus,
   ReverseCalculationConfig
 } from '../types/reverseTypes'
 import type { ProfitModelResult } from '../model/profitModel'

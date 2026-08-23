@@ -69,7 +69,7 @@ export function assembleCalculationResult(
   profitData: ProfitDataResult
 ) {
   const { weight, today, ageDays, contractAmountForeign } = basicData
-  const { paymentsDetails, bankFeesCost, totalExchangeRateBenefit } = purchaseData
+  const { paymentsDetails, bankFeesCost } = purchaseData
   const {
     customsDuty,
     importVAT,
@@ -81,7 +81,6 @@ export function assembleCalculationResult(
     constructionTax,
     clearanceFee,
     lateFee,
-    otherTaxCost,
     stampTaxCost,
     customsDutyFundCost,
     importVATFundCost,

@@ -8,7 +8,6 @@
 
 import {
   getDaysInYear,
-  formatAmount,
   calculateReceiptAmount,
   calculateReceiptWeightedDays,
   calculateReceiptFundRevenue,
@@ -136,7 +135,7 @@ export function calculateProfitData(
   fundData: FundDataResult
 ): ProfitDataResult {
   const { weight, today, settlementDate, contractAmountForeign } = basicData
-  const { totalPaymentRMB, bankFeesCost, totalExchangeRateBenefit } = purchaseData
+  const { totalPaymentRMB, bankFeesCost } = purchaseData
   const {
     customsDuty,
     customsFees,
@@ -145,12 +144,10 @@ export function calculateProfitData(
     stampTaxCost,
     stampPurchase,
     stampSales,
-    salesRevenueExVAT,
     salesVatRate
   } = taxData
   const { warehouseCost } = warehouseData
-  const { totalFundCost, holdingPeriodDays, weightedAvgHoldingDays, avgFundOccupation } = fundData
-
+  const { totalFundCost, weightedAvgHoldingDays, avgFundOccupation } = fundData
   // 收款信息计算 - 使用共享函数避免重复
   let totalReceiptRevenue = 0
   const receiptsDetails = form.sales.receipts.map((receipt: ReceiptInfo, index: number) => {

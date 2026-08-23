@@ -44,7 +44,7 @@ vi.mock('@/repositories/quant-workflow', () => ({
 }))
 
 describe('useQuantWorkflowStore', () => {
-  let store: ReturnType<(typeof import('@/store/modules/quant-workflow'))['useQuantWorkflowStore']>
+  let store: ReturnType<(typeof import('@/store/modules/quant-workflow'))['useQuantWorkflowStore']> // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
 
   const mockWorkflow = {
     id: 'wf-1',
@@ -168,6 +168,7 @@ describe('useQuantWorkflowStore', () => {
 
   describe('runWorkflow', () => {
     it('should run current workflow', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.currentWorkflow = { ...mockWorkflow } as any
       mockRunWorkflow.mockResolvedValue(mockWorkflowRun)
 
@@ -236,6 +237,7 @@ describe('useQuantWorkflowStore', () => {
         ...mockWorkflow,
         nodes: [node1],
         edges: [edge1]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
 
       store.loadFromWorkflow()
@@ -256,6 +258,7 @@ describe('useQuantWorkflowStore', () => {
     })
 
     it('should handle missing nodes/edges gracefully', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.currentWorkflow = { ...mockWorkflow } as any
       store.flowNodes = [{ id: 'old', type: 'test', position: { x: 0, y: 0 }, data: {} }]
 

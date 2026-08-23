@@ -371,7 +371,7 @@
       } else {
         ElMessage.error('保存失败，请重试')
       }
-    } catch (e) {
+    } catch (_e) {
       ElMessage.error('保存失败，请检查网络')
     } finally {
       saving.value = false
@@ -389,10 +389,11 @@
       } else {
         testResult.value = {
           valid: false,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           msg: (res as any).msg || (res as any).message || '验证失败'
         }
       }
-    } catch (e) {
+    } catch (_e) {
       testResult.value = { valid: false, msg: '请求失败，请检查网络' }
     } finally {
       testing.value = false
@@ -411,6 +412,7 @@
     }
     adding.value = true
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const res = (await api.addWechatAccount(addForm.name, addForm.gh_id)) as any
       if (res.code === 200) {
         ElMessage.success(`已添加「${addForm.name}」`)
@@ -452,7 +454,7 @@
       } else {
         ElMessage.error('删除失败，请重试')
       }
-    } catch (e) {
+    } catch (_e) {
       ElMessage.error('删除失败，请检查网络')
     } finally {
       deleting.value = false
@@ -469,7 +471,7 @@
         acct.enabled = enabled ? 1 : 0
         ElMessage.success(enabled ? `「${acct.name}」已启用` : `「${acct.name}」已禁用`)
       }
-    } catch (e) {
+    } catch (_e) {
       ElMessage.error('操作失败')
     }
   }

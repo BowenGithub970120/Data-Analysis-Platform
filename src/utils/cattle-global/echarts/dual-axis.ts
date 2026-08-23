@@ -56,6 +56,7 @@ export function buildDualAxisChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -134,7 +135,7 @@ export function buildDualAxisLineChart(
   rightColor?: string,
   leftUnit?: string,
   rightUnit?: string,
-  meta?: ChartMeta
+  _meta?: ChartMeta
 ): EChartsCoreOption {
   const sortedLeft = [...leftData].sort((a, b) => a.date.localeCompare(b.date))
   const sortedRight = [...rightData].sort((a, b) => a.date.localeCompare(b.date))
@@ -161,6 +162,7 @@ export function buildDualAxisLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''
@@ -298,6 +300,7 @@ export function buildDualAxisMultiLineChart(
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return ''
         const rawDate = params[0].axisValue ?? ''

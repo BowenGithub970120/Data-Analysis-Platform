@@ -46,6 +46,7 @@
     <!-- Tab: 通知中心 -->
     <MonitorNotificationsTab
       v-if="activeTab === 'notifications'"
+      v-model:ntf-config-dialog-visible="ntfConfigDialogVisible"
       :loading-channel-settings="loadingChannelSettings"
       :channel-settings="channelSettings"
       :saving-channel="savingChannel"
@@ -57,7 +58,6 @@
       :ntf-config-list="ntfConfigList"
       :selected-ntf-config-id="selectedNtfConfigId"
       :editing-ntf-config="editingNtfConfig"
-      v-model:ntf-config-dialog-visible="ntfConfigDialogVisible"
       :new-ntf-config-form="newNtfConfigForm"
       :ntf-channel-tag-type="ntfChannelTagType"
       :ntf-channel-label="ntfChannelLabel"
@@ -99,8 +99,8 @@
     <!-- 测试规则对话框 -->
     <MonitorTestDialog
       v-model:test-dialog-visible="testDialogVisible"
-      :testing-rule="testingRule"
       v-model:test-value="testValue"
+      :testing-rule="testingRule"
       :test-result="testResult"
       :testing-loading="testingLoading"
       @run-test="runTest"
@@ -216,8 +216,8 @@
   ])
 
   // ── Wrapped actions ──
-  async function saveRule() {
-    await _rules.saveRule()
+  async function saveRule(form: Record<string, unknown>) {
+    await _rules.saveRule(form as never)
     await loadRules()
     await loadQuantSummary()
   }

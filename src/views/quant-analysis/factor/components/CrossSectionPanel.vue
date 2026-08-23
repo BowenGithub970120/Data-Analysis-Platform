@@ -144,7 +144,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, nextTick } from 'vue'
+  import { ref, computed, nextTick } from 'vue'
   import { Plus } from '@element-plus/icons-vue'
   import { useGlobalParams } from '../composables/core/useGlobalParams'
   import { useMultiFactor } from '../composables/analysis/useMultiFactor'
@@ -153,7 +153,7 @@
   import ResultKpiCard from './shared/ResultKpiCard.vue'
 
   const { state: globalState, modeParams, markStepComplete } = useGlobalParams()
-  const { formatNum } = useFactorFormatters()
+  useFactorFormatters()
 
   // 复用 useMultiFactor 的已有逻辑（截面分析部分）
   const {

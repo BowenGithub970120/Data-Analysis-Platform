@@ -8,7 +8,9 @@ export const systemRoutes: AppRouteRecord = {
     title: 'menus.system.title',
     icon: 'ri:settings-3-line',
     order: 7,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'system'
   },
   children: [
     {
@@ -22,7 +24,8 @@ export const systemRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'iam:user',
         authActions: ['resetPassword', 'operation'],
-        authExcludeActions: ['export']
+        authExcludeActions: ['export'],
+        order: 7.1
       }
     },
     {
@@ -36,7 +39,8 @@ export const systemRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'iam:role',
         authActions: ['assign_menu', 'assign_button', 'assign_user', 'operation'],
-        authExcludeActions: ['export']
+        authExcludeActions: ['export'],
+        order: 7.11
       }
     },
     {
@@ -49,7 +53,8 @@ export const systemRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'iam:menu',
-        authActions: ['operation']
+        authActions: ['operation'],
+        order: 0
       }
     },
     {
@@ -62,7 +67,8 @@ export const systemRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'iam:dept',
-        authActions: ['operation']
+        authActions: ['operation'],
+        order: 0.01
       }
     },
     {
@@ -76,7 +82,8 @@ export const systemRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'iam:notification',
         authActions: ['clear', 'operation'],
-        authExcludeActions: ['export']
+        authExcludeActions: ['export'],
+        order: 0.02
       }
     },
     {
@@ -90,7 +97,8 @@ export const systemRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'system:crawler-console',
-        authActions: ['start', 'stop', 'restart', 'view-log', 'operation']
+        authActions: ['start', 'stop', 'restart', 'view-log', 'operation'],
+        order: 0.03
       }
     },
     {
@@ -103,7 +111,8 @@ export const systemRoutes: AppRouteRecord = {
         isHide: true,
         keepAlive: true,
         authMark: 'system:user-center',
-        authActions: ['operation']
+        authActions: ['operation'],
+        order: 0.04
       }
     },
     {
@@ -116,7 +125,8 @@ export const systemRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         authMark: 'system:gen-codes',
-        authActions: ['generate', 'operation']
+        authActions: ['generate', 'operation'],
+        order: 0.05
       }
     },
     {

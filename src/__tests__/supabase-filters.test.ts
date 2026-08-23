@@ -11,7 +11,9 @@ import {
 
 // 创建 mock Supabase query builder
 function createMockQuery() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const spyMethods: Record<string, any> = {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const query: Record<string, any> = {}
   for (const op of [
     'eq',
@@ -77,7 +79,9 @@ describe('utils/supabase-filters', () => {
     })
 
     it('should handle null/undefined by returning empty object', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(convertKeysToSnake(null as any)).toEqual({})
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(convertKeysToSnake(undefined as any)).toEqual({})
     })
   })
@@ -85,6 +89,7 @@ describe('utils/supabase-filters', () => {
   describe('buildSpecsFromMap', () => {
     it('should build FilterSpec[] from filters map', () => {
       const filters = { name: 'John', age: 30 }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const specs = buildSpecsFromMap(filters as Record<string, any>)
 
       expect(specs).toHaveLength(2)
@@ -96,6 +101,7 @@ describe('utils/supabase-filters', () => {
     it('should use custom ops when provided', () => {
       const filters = { name: 'John', age: 30 }
       const ops: Record<string, Op> = { name: 'like', age: 'gt' }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const specs = buildSpecsFromMap(filters as Record<string, any>, ops)
 
       const nameSpec = specs.find((s) => s.col === 'name')
@@ -106,12 +112,14 @@ describe('utils/supabase-filters', () => {
 
     it('should convert camelCase keys by default', () => {
       const filters = { firstName: 'John' }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const specs = buildSpecsFromMap(filters as Record<string, any>)
       expect(specs[0].col).toBe('first_name')
     })
 
     it('should skip camelToSnake when false', () => {
       const filters = { first_name: 'John' }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const specs = buildSpecsFromMap(filters as Record<string, any>, undefined, false)
       expect(specs[0].col).toBe('first_name')
     })

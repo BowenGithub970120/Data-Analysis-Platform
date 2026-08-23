@@ -57,6 +57,7 @@ const {
   const mockSupabase = {
     from: mockFrom,
     functions: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
       invoke: vi.fn((): Promise<any> => Promise.resolve({ data: null, error: null }))
     },
     auth: {
@@ -756,6 +757,7 @@ describe('data-center.ts - 字典项', () => {
   describe('addDict', () => {
     it('调用 POST /items', async () => {
       mockClient.post.mockResolvedValueOnce({ id: '1' })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await dataCenter.addDict({ label: '项1', value: 'val1', typeId: '1' } as any)
       expect(mockClient.post).toHaveBeenCalledWith('/items', {
         label: '项1',

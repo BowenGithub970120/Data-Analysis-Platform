@@ -153,16 +153,23 @@
   const cpiTabMounted = ref(false)
 
   // 批发价格走势 / Minerva — 懒初始化的 composable 引用
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const beefMarket = shallowRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const minervaIndex = shallowRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const syncedRowRef = ref<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const macroOverviewRef = ref<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const klineChartRef = ref<any>(null)
 
   // 模板用的 computed 代理（避免模板中 null 检查）
   const wholesalePriceOption = ref<EChartsCoreOption>({})
   const beefPorkComparisonOption = ref<EChartsCoreOption>({})
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const minervaOption = ref<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const minervaConfig = ref<any>({})
   const minervaRefreshLoading = ref(false)
   const minervaImportLoading = ref(false)
@@ -176,8 +183,11 @@
   const importedBeefTabMounted = ref(false)
 
   // 头部导出按钮按 tab 分发的组件 ref（组件通过 defineExpose 暴露 handleExport / exportReady）
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const beefMarketTabRef = ref<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const beefImportTabRef = ref<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const importedBeefTabRef = ref<any>(null)
 
   // ── Minerva 事件处理 ──

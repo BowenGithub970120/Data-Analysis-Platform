@@ -8,8 +8,7 @@ import { ElMessage } from '@/utils/element'
 import { factorApi } from '@/api/quant/factor'
 import type { OrthogonalResult as ApiOrthogonalResult } from '@/api/quant/factor'
 import { useQuantDataSource } from '@/composables/useQuantDataSource'
-import { safeInitChart } from '../core/useFactorFormatters'
-import { factorCatalog, loadFactorCatalog } from '../core/useFactorState'
+import { factorCatalog } from '../core/useFactorState'
 import type { OrthogonalParams, OrthogonalResult } from '../../types/factor'
 
 const { activeDataSource } = useQuantDataSource()

@@ -19,6 +19,7 @@
  * @param dateField 日期字段名，默认 'date'
  * @returns 过滤后的数组（新数组，不修改原数组）
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function filterByDateRange<T extends Record<string, any>>(
   items: T[],
   dateStart?: string | null,
@@ -51,6 +52,7 @@ export function filterByDateRange<T extends Record<string, any>>(
  * @param timeKey 时间列的 key 名，默认 'period'
  * @returns 过滤后的 Record（新对象，不修改原对象）
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export function filterRecordByDateRange<T extends Record<string, any>>(
   record: T,
   dateStart?: string | null,
@@ -78,6 +80,7 @@ export function filterRecordByDateRange<T extends Record<string, any>>(
   if (validIndices.length === timeArr.length) return record
 
   // 构建过滤后的对象
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const filtered = {} as Record<string, any>
   for (const [key, arr] of Object.entries(record)) {
     if (!Array.isArray(arr)) {

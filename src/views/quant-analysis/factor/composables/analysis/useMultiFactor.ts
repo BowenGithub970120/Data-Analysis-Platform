@@ -12,8 +12,7 @@ import type {
   FactorItem,
   MultiFactorResult,
   TearSheetResult,
-  EventStudyResult,
-  MultiFactorInput
+  EventStudyResult
 } from '@/api/quant/factor'
 import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
 import { useQuantFactorStore } from '@/store/modules/quant-factor'
@@ -25,7 +24,7 @@ import {
   mergeSymbolOptions,
   formatNum
 } from '../core/useFactorFormatters'
-import type { MultiFactorSourceType, MultiFactorICRow, SymbolOption } from '../../types/factor'
+import type { MultiFactorSourceType, SymbolOption } from '../../types/factor'
 import {
   factorCatalog,
   factorList,
@@ -45,11 +44,9 @@ import {
   correlationMatrixRef,
   renderMultiReturnsChart,
   renderAllAlphaCharts,
-  renderCorrelationHeatmap,
   resizeAllAlphaCharts,
   clearAlphalensCharts,
   clearMultiReturnsChart,
-  clearCorrelationChart,
   disposeAllAlphaCharts
 } from './useAlphaCharts'
 import {
@@ -121,8 +118,8 @@ export const alphaEventStudyResult = ref<EventStudyResult | null>(null)
 
 // ── Computed ───────────────────────────────────────────────────────────
 
-const dsStore = useQuantDataSourceStore()
-const factorStore = useQuantFactorStore()
+const _dsStore = useQuantDataSourceStore()
+const _factorStore = useQuantFactorStore()
 
 export const builtinFactorOptions = computed(() =>
   factorList.value.map((factor) => ({
@@ -265,6 +262,7 @@ export async function loadSymbolOptions() {
           : []
       stockSymbolOptions.value = mergeSymbolOptions(
         list
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           .map((item: any) => String(item?.symbol || item?.code || item?.ts_code || item || ''))
           .slice(0, 500)
       )
@@ -283,6 +281,7 @@ export async function loadSymbolOptions() {
           : Array.isArray((entry.value as Record<string, unknown>)?.data)
             ? ((entry.value as Record<string, unknown>).data as Record<string, unknown>[])
             : []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         return list.map((item: any) =>
           String(item?.symbol || item?.code || item?.ts_code || item || '')
         )
@@ -307,6 +306,7 @@ export async function loadSymbolOptions() {
           : Array.isArray((entry.value as Record<string, unknown>)?.data)
             ? ((entry.value as Record<string, unknown>).data as Record<string, unknown>[])
             : []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         return list.map((item: any) =>
           String(item?.symbol || item?.code || item?.ts_code || item || '')
         )

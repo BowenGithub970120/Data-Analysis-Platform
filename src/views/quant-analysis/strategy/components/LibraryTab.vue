@@ -82,16 +82,11 @@
     </div>
 
     <!-- 导入策略 Dialog -->
-    <el-dialog
-      v-model="importDialogVisible"
-      title="导入策略"
-      width="600px"
-      append-to-body
-    >
+    <el-dialog v-model="importDialogVisible" title="导入策略" width="600px" append-to-body>
       <div class="sr-import-dialog">
         <p class="sr-import-hint">
-          <i class="ri-information-line"></i> 粘贴策略分享 JSON 配置（包含
-          strategy 字段的结构），解析成功后将输出策略对象。
+          <i class="ri-information-line"></i> 粘贴策略分享 JSON 配置（包含 strategy
+          字段的结构），解析成功后将输出策略对象。
         </p>
         <el-input
           v-model="importJsonText"
@@ -103,11 +98,7 @@
       </div>
       <template #footer>
         <el-button @click="importDialogVisible = false">取消</el-button>
-        <el-button
-          type="primary"
-          :loading="share.importing.value"
-          @click="handleImport"
-        >
+        <el-button type="primary" :loading="share.importing.value" @click="handleImport">
           <i class="ri-check-line"></i> 确认导入
         </el-button>
       </template>
@@ -128,7 +119,6 @@
   type StrategyLibrary = ReturnType<typeof useStrategyLibrary>
 
   interface Props {
-    lib: StrategyLibrary
     mode: 'research' | 'chooser'
     onlyResearch: boolean
     showArchivedButton: boolean
@@ -137,10 +127,13 @@
 
   const props = defineProps<Props>()
 
+  // lib 为父级 composable 状态（共享响应式），以 v-model 双向绑定（vue/no-mutating-props 修复）
+  const lib = defineModel<StrategyLibrary>('lib', { required: true })
+
   const emit = defineEmits<{
     close: []
     'create-strategy': []
-    'imported': []
+    imported: []
   }>()
 
   const share = useStrategyShare()
@@ -167,20 +160,20 @@
   const handlePreviewCode = (item: ResearchStrategy) => {
     emit('close')
     nextTick(() => {
-      props.lib.previewStrategyCode(item)
+      lib.value.previewStrategyCode(item)
     })
   }
 
   const handlePreviewEngineCode = (item: EngineStrategyMeta) => {
     emit('close')
     nextTick(() => {
-      props.lib.previewEngineCode(item)
+      lib.value.previewEngineCode(item)
     })
   }
 
   // ── 处理我的策略条目点击 ─────────────────────────────────────
   const handleItemClick = async (item: ResearchStrategy) => {
-    props.lib.handleSelectStrategy(item)
+    lib.value.handleSelectStrategy(item)
     if (props.mode === 'research') {
       await nextTick()
       await nextTick()
@@ -194,7 +187,7 @@
       ElMessage?.info(`引擎策略「${item.name}」请先在策略研究页导入后再选择`)
       return
     }
-    await props.lib.loadEngineToEditor(item)
+    await lib.value.loadEngineToEditor(item)
     if (props.mode === 'research') {
       await nextTick()
       await nextTick()

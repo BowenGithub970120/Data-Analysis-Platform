@@ -8,7 +8,9 @@ export const articleRoutes: AppRouteRecord = {
     title: 'menus.article.title',
     icon: 'ri:article-line',
     order: 10,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'article'
   },
   children: [
     {
@@ -21,7 +23,8 @@ export const articleRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'article'
+        authMark: 'article',
+        order: 10.1
       }
     },
     {
@@ -31,11 +34,12 @@ export const articleRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.article.detail',
         icon: 'ri:file-text-line',
-        isHide: true, // 隐藏路由，不在菜单中显示
+        isHide: true, // 隐藏路由，不在菜单中显示,
         keepAlive: false,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'article'
+        authMark: 'article',
+        order: 10.11
       }
     },
     {
@@ -48,7 +52,8 @@ export const articleRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'article'
+        authMark: 'article',
+        order: 0
       }
     },
     {
@@ -61,7 +66,8 @@ export const articleRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'article:content'
+        authMark: 'article:content',
+        order: 0.01
       }
     },
     {
@@ -73,7 +79,8 @@ export const articleRoutes: AppRouteRecord = {
         icon: 'ri:bar-chart-grouped-line',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
-        authMark: 'article:statistics'
+        authMark: 'article:statistics',
+        order: 0.02
       }
     },
     {
@@ -87,7 +94,8 @@ export const articleRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'article:recycle',
-        authActions: ['restore', 'clear', 'operation']
+        authActions: ['restore', 'clear', 'operation'],
+        order: 0.03
       }
     }
   ]

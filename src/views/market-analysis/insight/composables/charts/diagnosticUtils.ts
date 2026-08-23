@@ -46,7 +46,7 @@ export function normalQuantile(p: number): number {
   const a3 = -275.9285104469687
   const a4 = 138.357751867269
   const a5 = -30.6647980661472
-  const a6 = 2.50662827745924
+  const _a6 = 2.50662827745924
   const b1 = -54.4760987982241
   const b2 = 161.5858368580409
   const b3 = -155.6989798598866
@@ -92,7 +92,7 @@ export function computeQQData(residuals: number[]): QQRawData {
 }
 
 // ── Multi 内部辅助 ───────────────────────────────────────────────────
-export function buildLegend(count: number, extraHeight = 0) {
+export function buildLegend(count: number, _extraHeight = 0) {
   if (count === 0) return undefined
   return {
     top: 0,
@@ -104,15 +104,19 @@ export function buildLegend(count: number, extraHeight = 0) {
 }
 
 export function buildMultiLagBar(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   map: any,
   visible: Set<string>,
   colorOf: (k: string) => string,
   labelOf: (k: string) => string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   extract: (d: any) => { lags: number[]; values: number[] },
   yName: string,
   yMin: number,
   yMax: number
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 ): any {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const series: any[] = []
   const lagSet = new Set<number>()
   for (const [key, data] of Object.entries(map)) {

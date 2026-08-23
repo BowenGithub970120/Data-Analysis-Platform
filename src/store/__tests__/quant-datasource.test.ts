@@ -27,7 +27,7 @@ vi.mock('@/router', () => ({
 
 describe('useQuantDataSourceStore', () => {
   let store: ReturnType<
-    (typeof import('@/store/modules/quant-datasource'))['useQuantDataSourceStore']
+    (typeof import('@/store/modules/quant-datasource'))['useQuantDataSourceStore'] // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
   >
 
   beforeEach(async () => {

@@ -39,7 +39,7 @@
 
   interface Props {
     /** 绑定值 */
-    modelValue?: string | number
+    modelValue?: string | number // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
     /** 字典类型 */
     dictType: DictType | string
     /** 是否禁用 */
@@ -49,7 +49,7 @@
     /** 是否使用按钮样式 */
     button?: boolean
     /** 自定义过滤函数 */
-    filter?: (item: DictItem) => boolean
+    filter?: (item: DictItem) => boolean // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -70,7 +70,7 @@
     const options = userStore.dictMap[props.dictType] || []
 
     if (props.filter) {
-      return options.filter(props.filter as any)
+      return options.filter(props.filter as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：echarts 事件/运行时结构未知（ADR-003）
     }
 
     return options

@@ -14,7 +14,7 @@ import { downloadFile } from '../core/useFactorFormatters'
 import { activeAsset } from '../core/useFactorState'
 import type { FactorStatRow, StockPickRow } from '../../types/factor'
 
-const { activeDataSource } = useQuantDataSource()
+useQuantDataSource()
 
 // ── 单因子导出 ────────────────────────────────────────────────────────
 

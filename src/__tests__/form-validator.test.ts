@@ -36,8 +36,11 @@ describe('utils/form/validator', () => {
     })
 
     it('should return empty string for non-string input', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(trimSpaces(null as any)).toBe('')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(trimSpaces(undefined as any)).toBe('')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(trimSpaces(123 as any)).toBe('')
     })
 
@@ -65,7 +68,9 @@ describe('utils/form/validator', () => {
 
     it('should reject empty/falsy values', () => {
       expect(validatePhone('')).toBe(false)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validatePhone(null as any)).toBe(false)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validatePhone(undefined as any)).toBe(false)
     })
 
@@ -137,6 +142,7 @@ describe('utils/form/validator', () => {
 
     it('should reject non-string truthy value', () => {
       // !value is false (truthy value), but typeof value !== 'string' is true
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validatePassword(42 as any)).toBe(false)
     })
   })
@@ -156,6 +162,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should reject non-string truthy value', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validateStrongPassword(42 as any)).toBe(false)
     })
   })
@@ -180,6 +187,7 @@ describe('utils/form/validator', () => {
 
     it('should return WEAK for empty input', () => {
       expect(getPasswordStrength('')).toBe(PasswordStrength.WEAK)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(getPasswordStrength(null as any)).toBe(PasswordStrength.WEAK)
     })
   })
@@ -281,7 +289,9 @@ describe('utils/form/validator', () => {
     })
 
     it('should reject null/undefined', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validateBankCard(null as any)).toBe(false)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       expect(validateBankCard(undefined as any)).toBe(false)
     })
   })
@@ -300,6 +310,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should call callback() when checkUnique returns true', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(checkUnique as any).mockResolvedValueOnce(true)
       const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
@@ -314,6 +325,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should call callback(Error) when checkUnique returns false', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(checkUnique as any).mockResolvedValueOnce(false)
       const validator = uniqueValidator({ table: 'users', field: 'email', message: '已存在' })!
       const callback = vi.fn()
@@ -323,6 +335,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should call callback(Error) when checkUnique throws', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(checkUnique as any).mockRejectedValueOnce(new Error('Network error'))
       const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
@@ -332,6 +345,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should handle non-Error thrown value', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(checkUnique as any).mockRejectedValueOnce('string error')
       const validator = uniqueValidator({ table: 'users', field: 'email' })!
       const callback = vi.fn()
@@ -341,6 +355,7 @@ describe('utils/form/validator', () => {
     })
 
     it('should pass excludeId from getExcludeId', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(checkUnique as any).mockResolvedValueOnce(true)
       const validator = uniqueValidator({
         table: 'users',

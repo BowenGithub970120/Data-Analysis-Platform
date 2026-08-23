@@ -72,7 +72,7 @@
 <script setup lang="ts">
   import type { ResearchStrategy } from '@/strategies'
 
-  const props = defineProps<{
+  const _props = defineProps<{
     draft?: ResearchStrategy
     selectedStrategy?: ResearchStrategy | null
     selectedStrategyScore?: string

@@ -9,7 +9,6 @@ import type { EChartsCoreOption } from 'echarts/core'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
 import {
   buildDualAxisChart,
-  buildDualLineChart,
   buildMultiLineChart,
   buildStackedBarChart
 } from '@/utils/cattle-global/echarts-builder'
@@ -35,6 +34,7 @@ export function useSlaughterCards(
 
   const cards = computed(() => {
     const d = data
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
     const c = (k: keyof typeof d.extended): boolean => (d.extended[k] as any[]).length > 0
 
     const o: MidstreamCard[] = []
@@ -164,6 +164,7 @@ export function useSlaughterCards(
           tooltip: {
             trigger: 'axis',
             axisPointer: { type: 'cross' },
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
             formatter: (params: any) => {
               if (!Array.isArray(params) || !params.length) return ''
               const rawDate = params[0].axisValue ?? ''
@@ -286,6 +287,7 @@ export function useSlaughterCards(
           toros: { name: t('Toros'), data: [], unit: '头' }
         }
         for (const r of d.extended.weeklySlaughterBovinos) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
           for (const kk of Object.keys(k)) k[kk].data.push({ date: r.date, value: (r as any)[kk] })
         }
         return buildMultiLineChart(Object.values(k), '周度屠宰（牛，按5类）')

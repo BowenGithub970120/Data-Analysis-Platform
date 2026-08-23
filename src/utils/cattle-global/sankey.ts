@@ -212,6 +212,7 @@ export function buildTradeSankeyOption(
       backgroundColor: 'var(--default-box-color, #fff)',
       borderColor: 'var(--art-gray-300, #e6eaeb)',
       textStyle: { color: 'var(--text-primary, #323251)', fontSize: 12 },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         if (params.dataType === 'edge') {
           const usd = Number(params.data.usd)

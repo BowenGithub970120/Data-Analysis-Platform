@@ -34,7 +34,7 @@
   const NODE_COUNT = 100
   const CONNECT_DIST = 200
   const MOUSE_RADIUS = 200
-  const DRIFT_SPEED = 0.3
+  const _DRIFT_SPEED = 0.3
 
   let nodes: Node[] = []
   let mouseX = -9999
@@ -43,7 +43,7 @@
   let ctx: CanvasRenderingContext2D
   let w = 0
   let h = 0
-  let frame = 0
+  let frame = 0 // eslint-disable-line @typescript-eslint/no-unused-vars -- 帧计数变量（createNodes 内 frame++ 使用）
 
   function createNodes(cw: number, ch: number): Node[] {
     return Array.from({ length: NODE_COUNT }, () => {

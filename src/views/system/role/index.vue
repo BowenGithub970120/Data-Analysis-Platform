@@ -33,23 +33,31 @@
       >
         <template #action="{ row }">
           <div class="art-action-cell">
-            <AuthButton link type="primary" perm="iam:role:edit" @click="onEdit((row as any))"
+            <AuthButton link type="primary" perm="iam:role:edit" @click="onEdit(row as any)"
               >编辑</AuthButton
             >
-            <AuthButton link type="primary" perm="iam:role:assign_menu" @click="onAssignMenu((row as any))"
+            <AuthButton
+              link
+              type="primary"
+              perm="iam:role:assign_menu"
+              @click="onAssignMenu(row as any)"
               >分配菜单</AuthButton
             >
             <AuthButton
               link
               type="primary"
               perm="iam:role:assign_button"
-              @click="onAssignButton((row as any))"
+              @click="onAssignButton(row as any)"
               >分配按钮</AuthButton
             >
-            <AuthButton link type="warning" perm="iam:role:assign_user" @click="onAssignUser((row as any))"
+            <AuthButton
+              link
+              type="warning"
+              perm="iam:role:assign_user"
+              @click="onAssignUser(row as any)"
               >分配用户</AuthButton
             >
-            <AuthButton link type="danger" perm="iam:role:delete" @click="onDelete((row as any))"
+            <AuthButton link type="danger" perm="iam:role:delete" @click="onDelete(row as any)"
               >删除</AuthButton
             >
           </div>
@@ -117,7 +125,7 @@
     roleCode?: string
   }
 
-  const router = useRouter()
+  const _router = useRouter()
   const list = ref<RoleItem[]>([])
   const loading = ref<boolean>(false)
   const pagination = reactive({ current: 1, size: 20, total: 0 })
@@ -129,10 +137,12 @@
   const buttonVisible = ref<boolean>(false)
   const assignVisible = ref<boolean>(false)
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const searchItems: any[] = [
     { prop: 'keyword', label: '关键字', component: 'ElInput', placeholder: '角色名 / 编码' }
   ]
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const columns = ref<any[]>([
     { prop: 'roleName', label: '角色名', width: 160 },
     { prop: 'roleCode', label: '编码', width: 140 },
@@ -143,12 +153,14 @@
       label: '状态',
       width: 80,
       align: 'center',
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (row: any) => (row.enabled ? '启用' : '禁用')
     },
     {
       prop: 'createdAt',
       label: '创建时间',
       width: 180,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (row: any) => formatTime(row.createdAt)
     },
     { prop: 'action', label: '操作', width: 380, fixed: 'right', useSlot: true }
@@ -175,6 +187,7 @@
       // 实际 API: fetchGetRoleList({ roleName, roleCode, description, enabled, startTime, endTime, from, to })
       const from = (pagination.current - 1) * pagination.size
       const to = from + pagination.size - 1
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const res: any = await fetchGetRoleList({
         roleName: queryParams.keyword,
         from,
@@ -189,6 +202,7 @@
         return
       }
       // 响应可能是 { data, total } 或 { data: { list, total } }，兼容两种
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const payload: any = res.data
       if (Array.isArray(payload)) {
         list.value = payload as RoleItem[]
@@ -238,6 +252,7 @@
         cancelButtonText: '取消'
       })
       // deleteRole 接收 RoleListItem 对象（含 id 字段）
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await deleteRole({ id: row.role_id } as any)
       ElMessage.success('删除成功')
       loadList()

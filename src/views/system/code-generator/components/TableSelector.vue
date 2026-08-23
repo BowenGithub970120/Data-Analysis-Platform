@@ -37,7 +37,7 @@
       <el-table-column prop="table_comment" label="说明" min-width="200" />
       <el-table-column label="操作" width="120" align="center">
         <template #default="{ row }">
-          <el-button type="primary" size="small" link @click.stop="$emit('select', (row as any))">
+          <el-button type="primary" size="small" link @click.stop="$emit('select', row as any)">
             选择
           </el-button>
         </template>
@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
   import { ref, onMounted } from 'vue'
-  import { Search, Refresh, Coin } from '@element-plus/icons-vue'
+  import { Search, Coin } from '@element-plus/icons-vue'
   import { getTableSelect } from '@/api/system/code-generator'
   import type { TableInfo } from '@/api/system/code-generator'
 

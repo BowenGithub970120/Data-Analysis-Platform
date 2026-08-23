@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { HttpError, isHttpError, type ErrorLogData } from '@/utils/http/error'
+import { HttpError, isHttpError } from '@/utils/http/error'
 
 describe('utils/http/error', () => {
   describe('HttpError', () => {

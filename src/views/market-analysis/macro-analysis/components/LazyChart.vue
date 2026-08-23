@@ -89,6 +89,7 @@
     /** 表格数据，用于在放大弹窗中导出 CSV */
     tableData?: { rows: TableRow[]; cols: TableColumn[] }
     /** ECharts 事件监听器，键为事件名，值为处理函数 */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
     chartEvents?: Record<string, (params: any, chart?: any) => void>
   }>()
 
@@ -146,7 +147,7 @@
       if (props.option && Object.keys(props.option).length > 0) {
         chart.setOption(props.option)
       }
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
   }
@@ -155,6 +156,7 @@
     if (!chart || !props.chartEvents) return
     for (const [eventName, handler] of Object.entries(props.chartEvents)) {
       chart.off(eventName)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       chart.on(eventName, (params: any) => handler(params, chart))
     }
   }
@@ -166,7 +168,7 @@
       chart.setOption(opt, true)
       // 每次 setOption 后重新绑定事件（chart.clear 不会解绑，但安全起见刷新）
       bindEvents()
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
   }
@@ -250,7 +252,7 @@
       link.download = `图表_${dayjs().format('YYYYMMDD_HHmmss')}.png`
       link.href = url
       link.click()
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
   }
@@ -272,7 +274,7 @@
       a.download = `图表数据_${dayjs().format('YYYYMMDD_HHmmss')}.csv`
       a.click()
       URL.revokeObjectURL(url)
-    } catch (e) {
+    } catch (_e) {
       // ignore
     }
   }

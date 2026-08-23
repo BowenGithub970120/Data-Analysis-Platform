@@ -185,6 +185,7 @@ describe('utils/error-handler', () => {
     it('should wrap method and catch errors', async () => {
       // 直接调用 handleErrors 函数而非通过装饰器语法（兼容无装饰器编译的环境）
       const descriptor = {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         value: async function (this: any) {
           throw new Error('decorator test')
         }
@@ -196,6 +197,7 @@ describe('utils/error-handler', () => {
 
     it('should pass through successful calls', async () => {
       const descriptor = {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         value: async function (this: any) {
           return 42
         }

@@ -10,7 +10,7 @@ import type { DirectiveBinding } from 'vue'
 import { fetchCurrentUserMenu } from '@/api/system/system-manage-menus'
 import { useSupabase } from '@/hooks/core/useSupabase'
 import { getSession as getAuthSession } from '@/services/auth/auth-service'
-import { RoleCode, isSuperAdmin, isAdmin, hasRole, hasPermission } from '@/config/supabase.config'
+import { RoleCode, isAdmin, hasRole, hasPermission } from '@/config/supabase.config'
 import type { AppUser, Role, Menu } from '@/types/supabase'
 
 const { supabase } = useSupabase()
@@ -56,13 +56,15 @@ export function usePermission() {
 
       // 通过 sys_role_user 多对多表查询角色（不再使用已废弃的 app_users.role_id）
       if (data?.id) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const { data: roleData } = await (supabase as any)
           .from('sys_role_user')
           .select('roles:role_id (*)')
           .eq('user_id', data.id)
         const rolesArr =
           roleData && Array.isArray(roleData)
-            ? roleData.map((r: any) => r.roles).filter((r: any) => r !== null)
+            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+              roleData.map((r: any) => r.roles).filter((r: any) => r !== null)
             : []
         // 取第一个角色作为 currentRole（兼容旧逻辑）
         currentRole.value = (rolesArr[0] as unknown as Role) || null

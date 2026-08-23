@@ -17,9 +17,7 @@ import {
   ACCENT_WARM,
   NEUTRAL,
   DANGER,
-  CATEGORY_COLORS,
-  computeQQData,
-  normalQuantile
+  CATEGORY_COLORS
 } from './diagnosticUtils'
 
 /** P0-1a: 残差直方图 + 重叠 KDE 曲线 */
@@ -122,7 +120,7 @@ export function buildACFBarOption(
   lags: number[],
   values: number[],
   ciUpper: number[],
-  ciLower: number[]
+  _ciLower: number[]
 ): EChartsCoreOption {
   const ciVal = ciUpper.length > 0 ? ciUpper[0] : 0.2
 
@@ -151,6 +149,7 @@ export function buildACFBarOption(
         data: values,
         barWidth: '60%',
         itemStyle: {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           color: (params: any) => {
             const v = params.value
             return v != null && Math.abs(v) > ciVal ? ACCENT : NEUTRAL
@@ -430,6 +429,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
     tooltip: {
       trigger: 'item',
       confine: true,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       formatter: (params: any) => {
         const idx = params.dataIndex
         if (idx == null || !coeffs[idx]) return ''
@@ -458,6 +458,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
         data: coeffs.map((c) => c.coef),
         barWidth: '60%',
         itemStyle: {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
           color: (params: any) => {
             const c = coeffs[params.dataIndex]
             return CATEGORY_COLORS[c?.category ?? 'feature'] ?? ACCENT
@@ -467,7 +468,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
       {
         name: 'CI 上限',
         type: 'scatter',
-        data: errorBars.map(([lo, hi]) => hi),
+        data: errorBars.map(([_lo, hi]) => hi),
         symbolSize: 4,
         itemStyle: { color: NEUTRAL },
         silent: true
@@ -475,7 +476,7 @@ export function buildLagCoefBarOption(coeffs: LagCoefficient[]): EChartsCoreOpti
       {
         name: 'CI 下限',
         type: 'scatter',
-        data: errorBars.map(([lo, hi]) => lo),
+        data: errorBars.map(([lo, _hi]) => lo),
         symbolSize: 4,
         itemStyle: { color: NEUTRAL },
         silent: true

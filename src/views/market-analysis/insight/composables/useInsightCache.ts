@@ -31,6 +31,7 @@ export function loadInsightCache(
           console.warn('[Insight] loadInsightCache: 后端缓存为空')
           return false
         }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const storeAny = store as any
         const RESULT_FIELDS = [
           'summary',
@@ -118,7 +119,9 @@ export function loadInsightCache(
           }
         }
         const remoteHw =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (storeAny.insightControls as any)?.history_window ||
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (remote as any)?.last_trained_params?.history_window
         if (remoteHw && remoteHw > 0) {
           storeAny.historyWindow = remoteHw
@@ -146,6 +149,7 @@ export function loadInsightCache(
           let selectedModelKey = 'auto'
           const results = store.modelResults || {}
           for (const [key, row] of Object.entries(results as object)) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             if ((row as any)?.model_name === selectedName) {
               selectedModelKey = key
               break

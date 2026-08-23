@@ -31,6 +31,7 @@ const PY = 'C:/Users/Scarcity/.workbuddy/binaries/python/versions/3.13.12/python
 const READER = path.join(__dirname, '_db_reader.py')
 
 /** 真实读取 DB 表，返回行数组（Record<string, any>[]） */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function readTable(dbFile: string, table: string, cols?: string[]): any[] {
   const db = path.join(DATA_DIR, dbFile)
   if (!fs.existsSync(db)) throw new Error(`DB not found: ${db}`)
@@ -55,6 +56,7 @@ function topNByValue(
 const sumValues = (data: { value?: number }[]) => data.reduce((a, p) => a + (p.value || 0), 0)
 
 // ── 汇总报告（供主理人查看抽样数据） ──
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const report: Record<string, any> = {}
 
 // ════════════════════════════════════════════════════════════
@@ -124,6 +126,7 @@ describe.each(GAP3_COUNTRIES)(
 
     beforeAll(() => {
       const rows = readTable(db, meta.table)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       series = extractTradeByDimension(country as any, { [meta.table]: rows })
 
       const dims = series.map((s) => s.dimension)

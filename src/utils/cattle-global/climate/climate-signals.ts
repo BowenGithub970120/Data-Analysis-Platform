@@ -258,8 +258,7 @@ export function computeIodDiagnosis(data: ClimateData): IodDiagnosis | null {
   // 当周度数据存在但最新条目超过 7 天时，标记数据延迟警告
   const dataDelayNote =
     !useWeekly && weeklyArr.length > 0 ? '（BOM周度数据延迟>7天，已回退至CPC月度数据）' : ''
-  const dataDelayWarning: string | undefined =
-    dataDelayNote || undefined
+  const dataDelayWarning: string | undefined = dataDelayNote || undefined
   if (arr.length === 0) return null
 
   const sorted = [...arr].sort((a, b) => b.date.localeCompare(a.date))

@@ -5,19 +5,18 @@
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import {
   SERIES_LABELS,
-  SERIES_COLORS,
   COUNTRY_KEYS,
   type TooltipParam,
-  type SeriesItem,
   computeMaxForecastMonth,
-  filterByHistoryWindow,
   buildLineTriplet,
   buildSeriesTimeline,
   hasCountrySeriesData
 } from './chartUtils'
 
 export function buildCombinedChartOption(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   externals: { dualChartMonths: any },
   formatters: {
     formatDecimal: (v: number) => string
@@ -25,6 +24,7 @@ export function buildCombinedChartOption(
     normalizeMonthText: (m: string) => string
     buildMonthRangeFromList: (m: string[]) => string[]
   },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   useChartHelpers: any
 ): EChartsCoreOption {
   const { dualChartMonths } = externals
@@ -130,6 +130,7 @@ export function buildCombinedChartOption(
         legendHoverLink: true,
         z: 5,
         tooltip: {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           valueFormatter: (value: any) =>
             value != null ? `${Number(value).toLocaleString('zh-CN')} 吨` : '-'
         }

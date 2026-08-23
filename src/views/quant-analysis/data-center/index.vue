@@ -64,10 +64,7 @@
           @table-selected="handleTableSelected"
         />
 
-        <DataQualityPanel
-          v-show="activeTab === 'quality'"
-          :sources="sources"
-        />
+        <DataQualityPanel v-show="activeTab === 'quality'" :sources="sources" />
       </div>
     </div>
   </div>
@@ -93,23 +90,21 @@
   const tabs = [
     { key: 'sources' as const, label: '数据源配置', icon: 'ri-database-2-line' },
     { key: 'preview' as const, label: '数据预览', icon: 'ri-table-line' },
-    { key: 'quality' as const, label: '数据质量', icon: 'ri-shield-check-line' },
+    { key: 'quality' as const, label: '数据质量', icon: 'ri-shield-check-line' }
   ]
 
   /** 已连接数据源数量 */
-  const connectedCount = computed(() =>
-    sources.value.filter((s) => s.status === 'connected').length
+  const connectedCount = computed(
+    () => sources.value.filter((s) => s.status === 'connected').length
   )
 
   /** 未连接数据源数量 */
-  const disconnectedCount = computed(() =>
-    sources.value.filter((s) => s.status === 'disconnected' || s.status === 'error').length
+  const disconnectedCount = computed(
+    () => sources.value.filter((s) => s.status === 'disconnected' || s.status === 'error').length
   )
 
   /** 总数据表数量 */
-  const totalTableCount = computed(() =>
-    sources.value.reduce((sum, s) => sum + s.tableCount, 0)
-  )
+  const totalTableCount = computed(() => sources.value.reduce((sum, s) => sum + s.tableCount, 0))
 
   /** 刷新数据源列表 */
   async function handleRefreshSources(): Promise<void> {

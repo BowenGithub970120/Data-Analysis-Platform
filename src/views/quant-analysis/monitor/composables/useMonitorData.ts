@@ -111,20 +111,23 @@ export function useMonitorData() {
     }
   }
 
-  async function saveChannelSettings(channel: string) {
+  async function saveChannelSettings(
+    channel: string,
+    form: Record<string, unknown> = channelForm.value
+  ) {
     savingChannel.value = true
     try {
       const body: Record<string, unknown> = {}
       if (channel === 'email') {
-        body.smtp_host = channelForm.value.smtp_host
-        body.smtp_port = channelForm.value.smtp_port
-        body.smtp_user = channelForm.value.smtp_user
-        body.smtp_from = channelForm.value.smtp_from
-        if (channelForm.value.smtp_pass) body.smtp_pass = channelForm.value.smtp_pass
+        body.smtp_host = form.smtp_host
+        body.smtp_port = form.smtp_port
+        body.smtp_user = form.smtp_user
+        body.smtp_from = form.smtp_from
+        if (form.smtp_pass) body.smtp_pass = form.smtp_pass
       } else if (channel === 'wechat') {
-        body.wechat_webhook = channelForm.value.wechat_webhook
+        body.wechat_webhook = form.wechat_webhook
       } else if (channel === 'sms') {
-        body.sms_api_url = channelForm.value.sms_api_url
+        body.sms_api_url = form.sms_api_url
       }
       const data = await alertsApi.updateChannelSettings(body as never)
       channelSettings.value = data

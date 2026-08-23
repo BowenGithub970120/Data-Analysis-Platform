@@ -54,7 +54,7 @@
     auth?: string
   }
 
-  const props = withDefaults(defineProps<Props>(), {})
+  const props = withDefaults(defineProps<Props>(), { auth: '' })
 
   const dropdownList = computed(() =>
     typeof props.list === 'function' ? props?.list() : props.list

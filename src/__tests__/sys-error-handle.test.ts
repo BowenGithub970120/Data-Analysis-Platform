@@ -104,12 +104,14 @@ describe('utils/sys/error-handle', () => {
   // registerPromiseErrorHandler
   // ═══════════════════════════════════════
   describe('registerPromiseErrorHandler', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     let capturedHandler: ((ev: any) => void) | null = null
 
     beforeEach(() => {
       capturedHandler = null
       vi.spyOn(window, 'addEventListener').mockImplementation((_event, handler) => {
         if (_event === 'unhandledrejection') {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           capturedHandler = handler as any
         }
       })
@@ -130,6 +132,7 @@ describe('utils/sys/error-handle', () => {
 
       capturedHandler!({
         reason: new Error('async fail')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any)
 
       expect(console.error).toHaveBeenCalledWith('[PromiseError]', expect.any(Error))
@@ -137,6 +140,7 @@ describe('utils/sys/error-handle', () => {
 
     it('should log string reason', () => {
       registerPromiseErrorHandler()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       capturedHandler!({ reason: 'string reason' } as any)
       expect(console.error).toHaveBeenCalledWith('[PromiseError]', 'string reason')
     })
@@ -152,12 +156,14 @@ describe('utils/sys/error-handle', () => {
       capturedHandler = null
       vi.spyOn(window, 'addEventListener').mockImplementation((_event, handler) => {
         if (_event === 'error') {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           capturedHandler = handler as any
         }
       })
     })
 
     function makeTarget(tagName: string, srcOrHref: string): HTMLElement {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const el = document.createElement(tagName.toLowerCase()) as any
       if (tagName === 'IMG') el.src = srcOrHref
       if (tagName === 'SCRIPT') el.src = srcOrHref
@@ -177,6 +183,7 @@ describe('utils/sys/error-handle', () => {
     it('should log IMG resource error', () => {
       registerResourceErrorHandler()
       const target = makeTarget('IMG', 'https://example.com/x.png')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const event = new Event('error', { cancelable: true }) as any
       Object.defineProperty(event, 'target', { value: target })
       capturedHandler!(event)
@@ -189,6 +196,7 @@ describe('utils/sys/error-handle', () => {
     it('should log SCRIPT resource error', () => {
       registerResourceErrorHandler()
       const target = makeTarget('SCRIPT', 'https://cdn.example.com/app.js')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const event = new Event('error', { cancelable: true }) as any
       Object.defineProperty(event, 'target', { value: target })
       capturedHandler!(event)
@@ -201,6 +209,7 @@ describe('utils/sys/error-handle', () => {
     it('should log LINK resource error', () => {
       registerResourceErrorHandler()
       const target = makeTarget('LINK', 'https://cdn.example.com/style.css')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const event = new Event('error', { cancelable: true }) as any
       Object.defineProperty(event, 'target', { value: target })
       capturedHandler!(event)
@@ -216,6 +225,7 @@ describe('utils/sys/error-handle', () => {
         'SCRIPT',
         'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js'
       )
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const event = new Event('error', { cancelable: true }) as any
       Object.defineProperty(event, 'target', { value: target })
       capturedHandler!(event)
@@ -232,6 +242,7 @@ describe('utils/sys/error-handle', () => {
   // ═══════════════════════════════════════
   describe('setupErrorHandle', () => {
     it('should assign all handlers on app', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const mockApp: any = { config: { errorHandler: null } }
       const originalOnerror = window.onerror
       window.onerror = null

@@ -8,12 +8,11 @@
  * 4. 各图表按自身维度独立获取数据（到港/装船分开、数量/金额/均价分开等）
  * 5. 商务部口径数据一次性拉取所有口径（当期值/当月值/下月预报/下期预报），切换口径不重新请求
  */
-import { ref } from 'vue'
 import {
   getMarketInsightHistoryTable,
   analyzeMarketInsightExcel
 } from '@/api/market/market-insight'
-import type { ImportTimeSeries, SheetData } from './types'
+import type { SheetData } from './types'
 
 // ==================== 口径定义 ====================
 
@@ -34,25 +33,25 @@ export const CALIBER_LABELS: Record<string, string> = {
 // ==================== 图表筛选预设 ====================
 
 /** 商务部 → 到港数量（基础筛选，不含 caliber） */
-const MOFCOM_ARRIVAL_BASE_FILTERS: Record<string, string[]> = {
+const _MOFCOM_ARRIVAL_BASE_FILTERS: Record<string, string[]> = {
   product_category: ['牛肉'],
   metric_name: ['到港数量']
 }
 
 /** 商务部 → 装船数量（基础筛选，不含 caliber） */
-const MOFCOM_SHIPMENT_BASE_FILTERS: Record<string, string[]> = {
+const _MOFCOM_SHIPMENT_BASE_FILTERS: Record<string, string[]> = {
   product_category: ['牛肉'],
   metric_name: ['装船数量']
 }
 
 /** 汇易网 → 按产地（国家维度） */
-const HUIYI_COUNTRY_FILTERS: Record<string, string[]> = {
+const _HUIYI_COUNTRY_FILTERS: Record<string, string[]> = {
   metric_name: ['进口数量'],
   region_scope: ['country']
 }
 
 /** 汇易网 → 按省份 */
-const HUIYI_PROVINCE_FILTERS: Record<string, string[]> = {
+const _HUIYI_PROVINCE_FILTERS: Record<string, string[]> = {
   metric_name: ['进口数量'],
   region_scope: ['province']
 }
@@ -187,6 +186,7 @@ export async function fetchSheetData(
 
     if (result.error) return null
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const resp = result.data as any
     if (!resp) return null
 

@@ -68,7 +68,7 @@
   import { saveBaseData } from '@/api/other/data-center'
   import { authFetch } from '@/utils/http/auth-fetch'
   import { API_PREFIX } from '@/config/app.config'
-  import type { TabConfig, ColumnDef } from './types'
+  import type { TabConfig } from './types'
 
   defineOptions({ name: 'BaseData' })
 

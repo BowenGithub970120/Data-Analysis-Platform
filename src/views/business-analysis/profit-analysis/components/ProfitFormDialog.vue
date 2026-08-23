@@ -153,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
+  import { ref, reactive, computed, watch, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import BasicInfoSection from './sections/BasicInfoSection.vue'
   import PurchaseCostSection from './sections/PurchaseCostSection.vue'
@@ -164,16 +164,11 @@
   import PreviewSection from './PreviewSection.vue'
   import { performCalculations } from '../utils/calculations'
   import { calculateRemainingRatio } from '../utils/helpers'
-  import {
-    AUTO_SAVE_DELAY,
-    DEFAULT_SETTLEMENT_DAYS,
-    FULL_PERCENTAGE,
-    SALES_PRICE_SOURCES
-  } from '../utils/constants'
+  import { FULL_PERCENTAGE, SALES_PRICE_SOURCES } from '../utils/constants'
   import type { PaymentInfo, ProfitFormData, ReceiptInfo } from '../utils/types'
   import { createDefaultForm, formRules } from '../utils/profitFormDefaults'
   import { useUserStore } from '@/store/modules/user'
-  import { fetchDraft, saveDraft, deleteDraft } from '@/api/business/profit-analysis'
+  import { deleteDraft } from '@/api/business/profit-analysis'
   import { getMarketPriceDistinct } from '@/api/market/market-price'
   import { useProfitFormDraft } from '../composables/useProfitFormDraft'
   import { useProfitFormMatching } from '../composables/useProfitFormMatching'
@@ -183,7 +178,7 @@
   // --- Props / Emits ---
   const props = defineProps({
     visible: Boolean,
-    formData: Object,
+    formData: { type: Object, default: () => ({}) },
     isEdit: Boolean
   })
   const emit = defineEmits(['update:visible', 'submit', 'draft-deleted'])
@@ -244,14 +239,16 @@
     if (form.sales.businessMode === 'agent' && !form.sales.clientServiceFeeRate)
       errors.push('代理模式下，请输入客户服务费率')
     if (form.sales.businessMode === 'self' && form.sales.unitPrice == null)
-      errors.push('自营模式下，销售单价无法根据品类/厂号/产地/产品名称取到，请检查筛选条件或综合价格数据')
+      errors.push(
+        '自营模式下，销售单价无法根据品类/厂号/产地/产品名称取到，请检查筛选条件或综合价格数据'
+      )
     if (remainingRatio.value !== 0)
       errors.push(`付款比例总和必须为100%（当前：${FULL_PERCENTAGE - remainingRatio.value}%）`)
     return errors
   })
 
   // --- Composables ---
-  const { savingDraft, handleManualSaveDraft, loadDraftFromDb } = useProfitFormDraft(
+  const { savingDraft, handleManualSaveDraft } = useProfitFormDraft(
     form,
     currentStep,
     () => visible.value,
@@ -263,7 +260,7 @@
   const { loadingMatchedData, matchedDataError, matchedData, loadMatchedData } =
     useProfitFormMatching(form)
 
-  const { calculateSettlementDate } = useProfitFormSettlement(form)
+  useProfitFormSettlement(form)
 
   // 键盘快捷键（传递步骤导航函数）
   function nextStep() {

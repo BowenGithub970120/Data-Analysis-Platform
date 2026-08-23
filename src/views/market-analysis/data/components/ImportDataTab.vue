@@ -194,7 +194,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref, watch } from 'vue'
+  import { computed, onMounted, ref } from 'vue'
   import { storeToRefs } from '@/store'
   import { UploadFilled } from '@element-plus/icons-vue'
   import { ElMessage } from '@/utils/element'

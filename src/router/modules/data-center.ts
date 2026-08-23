@@ -8,7 +8,9 @@ export const dataCenterRoutes: AppRouteRecord = {
     title: 'menus.dataCenter.title',
     icon: 'ri:database-2-line',
     order: 9,
-    roles: ['R_SUPER', 'R_ADMIN']
+    roles: ['R_SUPER', 'R_ADMIN'],
+    keepAlive: false,
+    authMark: 'datacenter'
   },
   children: [
     {
@@ -22,7 +24,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'data:basedata',
-        authActions: ['addTab', 'editTab', 'deleteTab', 'manage', 'operation']
+        authActions: ['addTab', 'editTab', 'deleteTab', 'manage', 'operation'],
+        order: 9.1
       }
     },
     {
@@ -36,7 +39,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
         authMark: 'data:dict',
-        authActions: ['batchDelete', 'operation']
+        authActions: ['batchDelete', 'operation'],
+        order: 9.11
       }
     },
     {
@@ -49,7 +53,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'data:sql-console'
+        authMark: 'data:sql-console',
+        order: 0
       }
     },
     {
@@ -62,7 +67,8 @@ export const dataCenterRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'data:attachment'
+        authMark: 'data:attachment',
+        order: 0.01
       }
     }
   ]

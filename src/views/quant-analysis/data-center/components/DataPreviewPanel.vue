@@ -16,12 +16,7 @@
         style="width: 160px"
         @change="onSourceChange"
       >
-        <el-option
-          v-for="s in sources"
-          :key="s.id"
-          :label="s.name"
-          :value="s.id"
-        />
+        <el-option v-for="s in sources" :key="s.id" :label="s.name" :value="s.id" />
       </el-select>
 
       <el-select
@@ -32,12 +27,7 @@
         :disabled="!selectedSourceId"
         @change="onTableChange"
       >
-        <el-option
-          v-for="t in tables"
-          :key="t"
-          :label="t"
-          :value="t"
-        />
+        <el-option v-for="t in tables" :key="t" :label="t" :value="t" />
       </el-select>
 
       <div class="dc-preview-panel__toolbar-spacer"></div>
@@ -46,8 +36,8 @@
         v-if="selectedSourceId && selectedTable"
         size="small"
         text
-        @click="loadPreview"
         :loading="loading"
+        @click="loadPreview"
       >
         <i class="ri-search-line"></i>
         查询
@@ -97,9 +87,7 @@
 
       <!-- 分页器 -->
       <div class="dc-preview-panel__pagination">
-        <span class="dc-preview-panel__total">
-          共 {{ previewData.total }} 条
-        </span>
+        <span class="dc-preview-panel__total"> 共 {{ previewData.total }} 条 </span>
         <el-pagination
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
@@ -116,10 +104,10 @@
 
 <script setup lang="ts">
   import { ref } from 'vue'
-  import type { DataSourceSummary, DataPreviewResponse } from '../types'
+  import type { DataSourceSummary } from '../types'
   import { useDataPreview } from '../composables/useDataPreview'
 
-  const props = defineProps<{
+  const _props = defineProps<{
     sources: DataSourceSummary[]
   }>()
 
@@ -159,7 +147,7 @@
       sourceId: selectedSourceId.value,
       tableName: selectedTable.value,
       page: currentPage.value,
-      pageSize: pageSize.value,
+      pageSize: pageSize.value
     })
   }
 

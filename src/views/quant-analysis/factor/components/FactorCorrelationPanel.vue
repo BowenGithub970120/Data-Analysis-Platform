@@ -96,7 +96,7 @@
   import type { CorrelationResult } from '@/api/quant/factor'
 
   const { factorList } = useFactorState()
-  const { state: globalState } = useGlobalParams()
+  const { state: _globalState } = useGlobalParams()
   // #14 修复：复用 useMultiFactor 的共享相关性状态和操作
   const {
     correlationResult,
@@ -104,8 +104,7 @@
     correlationAvailableFactors,
     correlationSelectedFactorIds,
     runCorrelation,
-    toggleCorrelationFactor,
-    highCorrelationPairs
+    toggleCorrelationFactor
   } = useMultiFactor()
 
   const method = ref<'spearman' | 'pearson'>('spearman')

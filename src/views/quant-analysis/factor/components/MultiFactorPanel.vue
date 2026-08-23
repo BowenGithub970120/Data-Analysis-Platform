@@ -284,7 +284,6 @@
     runTearSheet,
     checkAlphaStatus,
     handleSaveAndGoBacktest,
-    renderAlphaCharts,
     handleResize,
     disposeCharts,
     formatNum

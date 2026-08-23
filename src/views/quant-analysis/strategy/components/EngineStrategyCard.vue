@@ -6,11 +6,7 @@
       'is-special-data': entry.item.requires_special_data
     }"
   >
-    <button
-      type="button"
-      class="sr-library-item__main"
-      @click="emit('click', entry.item)"
-    >
+    <button type="button" class="sr-library-item__main" @click="emit('click', entry.item)">
       <div class="sr-library-item__banner">
         <span class="sr-source-badge sr-source-badge--engine"
           ><i class="ri-cpu-line"></i> 引擎策略</span
@@ -73,11 +69,7 @@
             </el-button>
           </el-tooltip>
           <el-tooltip content="复制到我的策略">
-            <el-button
-              size="small"
-              text
-              @click.stop="lib.duplicateEngineStrategy(entry.item)"
-            >
+            <el-button size="small" text @click.stop="lib.duplicateEngineStrategy(entry.item)">
               <i class="ri-file-copy-line"></i>
             </el-button>
           </el-tooltip>

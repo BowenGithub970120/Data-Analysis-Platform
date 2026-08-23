@@ -150,7 +150,9 @@ export function useChart(options: UseChartOptions = {}) {
 
   const setupMenuWatchers = () => {
     if (!menuOpen || !menuType) return
-    menuOpenStopHandle = watch(menuOpen as ReturnType<typeof ref>, () => multiDelayResize(RESIZE_DELAYS))
+    menuOpenStopHandle = watch(menuOpen as ReturnType<typeof ref>, () =>
+      multiDelayResize(RESIZE_DELAYS)
+    )
     menuTypeStopHandle = watch(menuType as ReturnType<typeof ref>, () => {
       nextTick(requestAnimationResize)
       setTimeout(() => multiDelayResize(MENU_RESIZE_DELAYS), 0)

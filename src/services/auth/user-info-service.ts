@@ -106,6 +106,7 @@ export class UserInfoService {
         'address',
         'des'
       ]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const updateData: Record<string, any> = {
         updated_at: new Date().toISOString()
       }
@@ -119,6 +120,7 @@ export class UserInfoService {
 
       const { data, error } = await supabase
         .from('app_users')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .update(updateData as any)
         .eq('auth_user_id', session.user.id)
         .select('*, roles:role_id(role_code, role_name, role_type)')

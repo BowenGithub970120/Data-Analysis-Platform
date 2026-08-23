@@ -252,8 +252,7 @@
     buildMultiLineChart,
     buildTreemapChart,
     buildDivergingBarChart,
-    buildStackedBarChart,
-    buildGlobalBarOption
+    buildStackedBarChart
   } from '@/utils/cattle-global/echarts-builder'
   import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
 
@@ -371,7 +370,7 @@
     updateFrequency: '每月15号左右'
   }
   // URU 出口商/产品名较长 → 2 倍高（图例 1 行 + 堆叠系列 6-15 条）
-  const UY_STACK_META = {
+  const _UY_STACK_META = {
     frequency: '月度',
     source: 'INAC',
     unit: 'USD 百万',
@@ -516,15 +515,19 @@
   // ── EU Tab 补全：Eurostat Comext HS6 牛肉出口按产品 ──
   const comextExportByProductOption = computed(() => {
     const items = (props.data.extended?.comextTrade ?? []).filter(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       (d: any) => d.flow === 'export' && d.unit === 'EUR'
     )
     if (!items.length) return null
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const times = [...new Set(items.map((d: any) => d.time))].sort()
     const data = times.map((t) => {
       const categories: Record<string, number> = {}
       items
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .filter((d: any) => d.time === t)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         .forEach((d: any) => {
           categories[d.productName] = (categories[d.productName] || 0) + d.value / 1_000_000
         })
@@ -534,6 +537,7 @@
       frequency: '年度',
       source: 'Eurostat Comext DS-045409',
       unit: '百万 EUR'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
   })
   const comextMeta = {

@@ -8,7 +8,9 @@ export const dashboardRoutes: AppRouteRecord = {
     title: 'menus.dashboard.title',
     icon: 'ri:pie-chart-line',
     order: 1,
-    roles: ['R_SUPER', 'R_ADMIN', 'R_USER']
+    roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+    keepAlive: false,
+    authMark: 'dashboard'
   },
   children: [
     {
@@ -22,7 +24,8 @@ export const dashboardRoutes: AppRouteRecord = {
         fixedTab: true,
         pageWrapperClass: 'is-full-width',
         authMark: 'dashboard',
-        authExcludeActions: ['add', 'edit', 'delete', 'export']
+        authExcludeActions: ['add', 'edit', 'delete', 'export'],
+        order: 1.1
       }
     }
   ]

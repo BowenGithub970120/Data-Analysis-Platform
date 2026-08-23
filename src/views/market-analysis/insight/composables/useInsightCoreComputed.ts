@@ -5,11 +5,7 @@
  * 从 useInsightComputed 拆分（原 542 行），职责：核心业务 computed
  */
 import { computed } from 'vue'
-import type {
-  MarketInsightChartRow,
-  MarketInsightControls,
-  MarketInsightRuntimeConfig
-} from '@/api/market/market-insight'
+import type { MarketInsightControls } from '@/api/market/market-insight'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
 import { SERIES_LABELS, COUNTRY_SUMMARY_ORDER, COUNTRY_SUMMARY_LABELS } from './useInsightState'
 import { useInsightFormatters } from './useInsightFormatters'
@@ -22,7 +18,7 @@ interface CoreExternals {
 export function useInsightCoreComputed(externals: CoreExternals) {
   const store = useMarketInsightStore()
   const { buildMonthRangeFromList, calculateForecastHorizon } = externals
-  const { formatTon, formatPercent, formatDecimal, formatInteger } = useInsightFormatters()
+  const { formatDecimal } = useInsightFormatters()
 
   // ── 预测基础 ──────────────────────────────────────────────────
   const selectedBackcastTarget = computed(() => store.targetMonth || '')
@@ -209,6 +205,7 @@ export function useInsightCoreComputed(externals: CoreExternals) {
 
   // ── 当前选中算法的调和结果（优先于原始 forecast）───────────────
   const activeReconciliationResult = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const results = store.reconciliationResults as Record<string, any> | null
     const algo = (store.reconciliationAlgorithm || 'ols') as string
     if (!results || !results[algo] || results[algo].status !== 'success') return null

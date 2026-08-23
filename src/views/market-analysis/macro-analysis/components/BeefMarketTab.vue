@@ -116,7 +116,7 @@
       link.href = canvas.toDataURL('image/png')
       link.click()
       ElMessage.success('图片导出成功')
-    } catch (e) {
+    } catch (_e) {
       ElMessage.error('导出图片失败')
     }
   }
@@ -137,7 +137,7 @@
       }
 
       const { jsPDF } = await import('jspdf')
-      const imgData = canvas.toDataURL('image/jpeg', 0.92)
+      const _imgData = canvas.toDataURL('image/jpeg', 0.92)
 
       // A4 横向
       const pdfWidth = 297
@@ -180,7 +180,7 @@
 
       doc.save(`海外市场分析_${dayjs().format('YYYYMMDD_HHmmss')}.pdf`)
       ElMessage.success('PDF导出成功')
-    } catch (e) {
+    } catch (_e) {
       ElMessage.error('导出PDF失败')
     }
   }

@@ -14,7 +14,7 @@ import {
 import { multiParams, alphaParams, loadSymbolOptions } from '../analysis/useMultiFactor'
 import { activeModule, activeAsset, loadFactorCatalog } from '../core/useFactorState'
 
-const { activeDataSource } = useQuantDataSource()
+useQuantDataSource()
 
 // ── 标的选项加载（转发到 useMultiFactor）──────────────────────────────────
 export { loadSymbolOptions } from '../analysis/useMultiFactor'

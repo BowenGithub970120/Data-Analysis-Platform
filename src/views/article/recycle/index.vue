@@ -287,6 +287,7 @@
       articles.value = list.map((item: Article) => ({
         ...item,
         deletedAt: item.deletedAt,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         trashId: (item as any).trashId || item.id // 优先使用后端返回的 trashId 字段
       }))
       pagination.value.total = result.total ?? articles.value.length
@@ -307,10 +308,11 @@
         type: 'success'
       })
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await restoreArticle((article as any).trashId ?? article.id)
       ElMessage.success('恢复成功')
       loadRecycleBin()
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }
@@ -328,10 +330,11 @@
         }
       )
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await permanentlyDeleteArticle((article as any).trashId ?? article.id ?? '')
       ElMessage.success('已永久删除')
       loadRecycleBin()
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }
@@ -352,7 +355,7 @@
       await clearRecycleBin()
       ElMessage.success('回收站已清空')
       loadRecycleBin()
-    } catch (error) {
+    } catch (_error) {
       // 用户取消
     }
   }

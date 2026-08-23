@@ -12,7 +12,6 @@
 import {
   calculateContractAmount,
   calculateActualExchangeRate,
-  calculatePaymentAmount,
   calculateBankFee,
   calculateReceiptAmount,
   calculateCrossYearOccupancyDays,
@@ -22,7 +21,6 @@ import {
   formatExchangeRate
 } from './helpers'
 import { FULL_PERCENTAGE } from './constants'
-import { getBankFeeInfo } from './matchingData'
 import type { BankFeeInfo, ProfitFormData, PaymentInfo, ReceiptInfo } from './types'
 
 /**

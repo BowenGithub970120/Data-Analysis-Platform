@@ -53,7 +53,7 @@
   import { useTable, useAuth } from '@/hooks'
   import UserSearch from './modules/user-search.vue'
   import UserDialog from './modules/user-dialog.vue'
-  import { ElTag, ElMessageBox, ElImage, type TagProps } from 'element-plus'
+  import { ElTag, ElMessageBox, ElImage } from 'element-plus'
   import { type ColumnOption, type DialogType } from '@/types'
   import defaultAvatar from '@imgs/user/avatar.webp'
 
@@ -371,6 +371,7 @@
   /**
    * 处理表格行选择变化
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const handleSelectionChange = (selection: any[]): void => {
     selectedRows.value = selection
   }

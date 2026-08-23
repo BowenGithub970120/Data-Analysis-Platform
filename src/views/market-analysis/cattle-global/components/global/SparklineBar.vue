@@ -61,7 +61,7 @@
 
   // ━━━ Emits ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const emit = defineEmits<{
+  const _emit = defineEmits<{
     click: []
   }>()
 

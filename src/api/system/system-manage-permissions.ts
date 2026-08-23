@@ -10,14 +10,12 @@
  * 注：saveRoleButtonPermissions / getRoleButtonPermissions 在
  *  system-manage-menus.ts 已有定义，本文件 re-export 避免重复实现。
  */
-import { ElMessage } from '@/utils/element'
 import { useSupabase } from '@/hooks'
 import { createApi } from '@/utils/http/api-base'
 import {
   saveRoleButtonPermissions as _saveRoleButtonPermissions,
   getRoleButtonPermissions as _getRoleButtonPermissions
 } from './system-manage-menus'
-import type { SupabaseResult } from './system-manage.types'
 
 const { supabase, responseHandle } = useSupabase()
 const { req: iamReq } = createApi('/api/v1/iam')
@@ -82,7 +80,9 @@ export async function fetchAllPermissions() {
       const seen = new Set<string>()
       const mapped: PermissionItem[] = []
       for (const row of bpResult.data) {
-        const key = (row as any).button_key || (row as any).buttonKey
+        const key =
+          (row as { button_key?: string; buttonKey?: string }).button_key ||
+          (row as { button_key?: string; buttonKey?: string }).buttonKey
         if (!key || seen.has(key)) continue
         seen.add(key)
         mapped.push({
@@ -105,9 +105,9 @@ export async function fetchAllPermissions() {
 
   // 尝试 3: 后端 IAM
   try {
-    const fallback = await iamReq<any>('/permissions/list')
-    const list = (fallback?.data || fallback || []) as any[]
-    const mapped: PermissionItem[] = list.map((p: any) => ({
+    const fallback = await iamReq<PermissionItem[]>('/permissions/list')
+    const list: PermissionItem[] = Array.isArray(fallback) ? fallback : []
+    const mapped: PermissionItem[] = list.map((p: PermissionItem) => ({
       code: p.code,
       name: p.name,
       domain: p.domain || p.resource || '',

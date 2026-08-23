@@ -3,14 +3,7 @@ import { ref, computed, watch, h, type Ref, type ComputedRef } from 'vue'
 import { storeToRefs } from '@/store'
 import { useDebounceFn } from '@vueuse/core'
 import { useSettingStore } from '@/store/modules/setting'
-import {
-  ElMessage,
-  ElMessageBox,
-  ElTag,
-  ElButton,
-  ElCheckbox,
-  type CheckboxValueType
-} from 'element-plus'
+import { ElMessage, ElMessageBox, ElTag, ElButton, type CheckboxValueType } from 'element-plus'
 import dayjs from 'dayjs'
 import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
 import { exportProducts } from '@/api/market/market-data'
@@ -173,7 +166,6 @@ export function useDataTab<TData, TFilterForm, TQueryParams>({
   sortFieldMap = {},
   useSelectAll = false,
   hasEditPermission,
-  hasExportPermission,
   exportMapper,
   apiBuildExportParams
 }: UseDataTabConfig<TData, TFilterForm, TQueryParams>) {
@@ -207,7 +199,7 @@ export function useDataTab<TData, TFilterForm, TQueryParams>({
   const paginatedData = computed(() => tableData.value)
 
   const visibleColumns = computed<ColumnRenderConfig[]>(() => {
-    const helpers = createHelpers()
+    const _helpers = createHelpers()
     return columnConfigs.value
       .filter((col) => col.visible)
       .map((col) => {
@@ -381,7 +373,9 @@ export function useDataTab<TData, TFilterForm, TQueryParams>({
   }
 
   const handleSelectionChange = (rows: unknown[]) => {
-    selectedRows.value = (rows as TData[]).filter((row) => (row as Record<string, unknown>).id as number)
+    selectedRows.value = (rows as TData[]).filter(
+      (row) => (row as Record<string, unknown>).id as number
+    )
   }
 
   // ==================== Select-All Logic ====================

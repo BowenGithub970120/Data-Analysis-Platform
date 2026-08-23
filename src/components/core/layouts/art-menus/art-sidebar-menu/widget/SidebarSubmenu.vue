@@ -297,7 +297,7 @@
 
     // 分隔线也染上主色，增强视觉引导
     .menu-group-header__line {
-      background: oklch(0.70 0.23 260 / 0.25);
+      background: oklch(0.7 0.23 260 / 0.25);
     }
   }
 

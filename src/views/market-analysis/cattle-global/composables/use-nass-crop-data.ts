@@ -160,7 +160,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     if (!d || d.length === 0) return null
     if (viewMode.value !== 'by_state') return null
 
-    let filtered = d.filter(
+    const filtered = d.filter(
       (p) => p.commodity === selectedCommodity.value && p.stage === selectedStage.value
     )
     if (filtered.length === 0) return null
@@ -201,6 +201,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           const items = Array.isArray(params) ? params : [params]
           if (items.length === 0) return ''
@@ -278,7 +279,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
       targetStages = mainAvailable.length > 0 ? mainAvailable : stageOptions.value
     }
 
-    let dataSlice = filteredByCommodity.value
+    const dataSlice = filteredByCommodity.value
     if (dataSlice.length === 0) return null
 
     // 按 (stage, week_ending) 聚合所有选定州的均值
@@ -297,7 +298,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
       for (const d of dateMap.keys()) allDates.add(d)
     }
     const dates = Array.from(allDates).sort()
-    const isMultiYear = dates.length > 52
+    const _isMultiYear = dates.length > 52
 
     const series = targetStages.map((stage, idx) => {
       const dateMap = stageDateMap.get(stage)
@@ -319,6 +320,7 @@ export function useNassCropData(data: () => NassCropProgressPoint[] | null | und
     return {
       tooltip: {
         trigger: 'axis',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || params.length === 0) return ''
           const date = params[0].axisValue

@@ -28,6 +28,7 @@ export interface CountryLineChartFormatters {
 }
 
 export function useCountryLineChart(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   store: any,
   formatters: CountryLineChartFormatters,
   monthsRef: Ref<string[]>
@@ -39,7 +40,6 @@ export function useCountryLineChart(
     initChart,
     updateChart,
     destroyChart,
-    getChartInstance,
     getAxisLineStyle,
     getAxisLabelStyle,
     getAxisTickStyle,
@@ -56,7 +56,7 @@ export function useCountryLineChart(
       store.summary?.quality?.raw_end?.slice(0, 7) ||
       ''
     const currentTargetMonth = (store.targetMonth || store.summary?.target_month || '') as string
-    const historyWindow = Math.max(3, store.historyWindow || 18)
+    const _historyWindow = Math.max(3, store.historyWindow || 18)
     const forecastHorizon = Math.max(1, store.forecastHorizon || 1)
 
     // ── 总计系列 ────────────────────────────────────────────────
@@ -107,11 +107,12 @@ export function useCountryLineChart(
     // ── DataZoom ────────────────────────────────────────────────
     const showDataZoom = months.length > 12
     const forecastEndMonth = computeMaxForecastMonth(currentTargetMonth, forecastHorizon)
-    const forecastEndIndex = months.includes(forecastEndMonth)
+    const _forecastEndIndex = months.includes(forecastEndMonth)
       ? months.indexOf(forecastEndMonth)
       : months.length - 1
 
     // ── Bootstrap 置信区间带 ────────────────────────────────────
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const bootstrapSeries: any[] = []
     if (store.diagnosticsBootstrap?.lower && store.diagnosticsBootstrap?.upper) {
       const lowerData = store.diagnosticsBootstrap.lower as number[]
@@ -284,11 +285,9 @@ export function useCountryLineChart(
   }
 
   // ── 响应式刷新 ────────────────────────────────────────────────
-  watch(
-    [monthsRef, () => store.chartShowFittedLines],
-    () => refreshCountryLineChart(),
-    { deep: false }
-  )
+  watch([monthsRef, () => store.chartShowFittedLines], () => refreshCountryLineChart(), {
+    deep: false
+  })
 
   // ── 清理 ──────────────────────────────────────────────────────
   onUnmounted(() => {

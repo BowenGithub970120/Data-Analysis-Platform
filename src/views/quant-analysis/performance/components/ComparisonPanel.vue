@@ -31,31 +31,21 @@
 
     <!-- 对比表格 -->
     <div v-if="comparisons.length > 0" class="pf-compare-panel__table-wrap">
-      <el-table
-        :data="comparisons"
-        stripe
-        size="small"
-        :border="false"
-        class="pf-compare-table"
-      >
+      <el-table :data="comparisons" stripe size="small" :border="false" class="pf-compare-table">
         <el-table-column prop="strategyName" label="策略名" min-width="120" />
         <el-table-column prop="symbol" label="标的" min-width="110" />
         <el-table-column prop="startDate" label="起始日期" min-width="110" />
         <el-table-column prop="endDate" label="结束日期" min-width="110" />
         <el-table-column label="总收益" min-width="100" align="right">
           <template #default="{ row }">
-            <span
-              :class="row.metrics.totalReturn >= 0 ? 'up' : 'down'"
-            >
+            <span :class="row.metrics.totalReturn >= 0 ? 'up' : 'down'">
               {{ formatPercent(row.metrics.totalReturn) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column label="年化收益" min-width="100" align="right">
           <template #default="{ row }">
-            <span
-              :class="row.metrics.annualReturn >= 0 ? 'up' : 'down'"
-            >
+            <span :class="row.metrics.annualReturn >= 0 ? 'up' : 'down'">
               {{ formatPercent(row.metrics.annualReturn) }}
             </span>
           </template>
@@ -157,8 +147,14 @@
     equityChart = echarts.init(container)
 
     const chartColors = [
-      '#378add', '#1d9e75', '#f59e0b', '#8b5cf6',
-      '#ef4444', '#06b6d4', '#ec4899', '#6366f1',
+      '#378add',
+      '#1d9e75',
+      '#f59e0b',
+      '#8b5cf6',
+      '#ef4444',
+      '#06b6d4',
+      '#ec4899',
+      '#6366f1'
     ]
 
     const series = props.comparisons.map((item, idx) => ({
@@ -167,7 +163,7 @@
       smooth: true,
       symbol: 'none',
       lineStyle: { width: 2, color: chartColors[idx % chartColors.length] },
-      data: item.equityCurve?.map((p) => p.value) ?? [],
+      data: item.equityCurve?.map((p) => p.value) ?? []
     }))
 
     // 基准线（初始资金 = 1.0）
@@ -179,13 +175,13 @@
           type: 'line' as const,
           smooth: true,
           symbol: 'none',
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           lineStyle: {
             width: 1.5,
             color: 'var(--art-gray-500)',
-            type: 'dashed',
+            type: 'dashed'
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           } as any,
-          data: firstCurve.map(() => 1.0),
+          data: firstCurve.map(() => 1.0)
         })
       }
     }
@@ -197,38 +193,38 @@
         borderColor: 'var(--art-card-border)',
         textStyle: {
           color: 'var(--text-primary)',
-          fontSize: 12,
-        },
+          fontSize: 12
+        }
       },
       legend: {
         bottom: 0,
         textStyle: {
           color: 'var(--text-secondary)',
-          fontSize: 12,
-        },
+          fontSize: 12
+        }
       },
       grid: {
         top: 16,
         right: 16,
         bottom: 36,
-        left: 56,
+        left: 56
       },
       xAxis: {
         type: 'category',
         data: props.comparisons[0]?.equityCurve?.map((p) => p.date) ?? [],
         axisLine: { lineStyle: { color: 'var(--art-card-border)' } },
-        axisLabel: { color: 'var(--text-muted)', fontSize: 11 },
+        axisLabel: { color: 'var(--text-muted)', fontSize: 11 }
       },
       yAxis: {
         type: 'value',
         axisLabel: {
           color: 'var(--text-muted)',
           fontSize: 11,
-          formatter: (val: number) => (val * 100).toFixed(0) + '%',
+          formatter: (val: number) => (val * 100).toFixed(0) + '%'
         },
-        splitLine: { lineStyle: { color: 'var(--art-card-border)', type: 'dashed' } },
+        splitLine: { lineStyle: { color: 'var(--art-card-border)', type: 'dashed' } }
       },
-      series,
+      series
     })
   }
 

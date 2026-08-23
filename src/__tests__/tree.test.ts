@@ -32,7 +32,9 @@ describe('tree', () => {
 
     describe('listToTree', () => {
       it('should return empty array for non-array input', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect(defaultTreeUtils.listToTree(null as any)).toEqual([])
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect(defaultTreeUtils.listToTree(undefined as any)).toEqual([])
       })
 
@@ -128,24 +130,33 @@ describe('tree', () => {
       ]
 
       it('should flatten tree to list', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const list = defaultTreeUtils.treeToList(tree as any)
         expect(list).toHaveLength(3)
       })
 
       it('should include depth when option set', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const list = defaultTreeUtils.treeToList(tree as any, { includeDepth: true })
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((list[0] as any).__depth).toBe(0)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((list[1] as any).__depth).toBe(1)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((list[2] as any).__depth).toBe(2)
       })
 
       it('should include parent chain when option set', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const list = defaultTreeUtils.treeToList(tree as any, { includeParentChain: true })
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((list[2] as any).__parentChain).toEqual([1, 2])
       })
 
       it('should remove children key from flattened nodes', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const list = defaultTreeUtils.treeToList(tree as any)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((list[0] as any).children).toBeUndefined()
       })
     })
@@ -160,12 +171,15 @@ describe('tree', () => {
       ]
 
       it('should find node by id', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const node = defaultTreeUtils.findNode(tree as any, 2)
         expect(node).not.toBeNull()
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((node as any).name).toBe('Child')
       })
 
       it('should return null if not found', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const node = defaultTreeUtils.findNode(tree as any, 999)
         expect(node).toBeNull()
       })
@@ -181,14 +195,17 @@ describe('tree', () => {
       ]
 
       it('should update node by id', () => {
-        const { tree: updatedTree, updatedNode } = defaultTreeUtils.updateNode(tree as any, 2, {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+        const { tree: _updatedTree, updatedNode } = defaultTreeUtils.updateNode(tree as any, 2, {
           name: 'Updated'
         })
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((updatedNode as any)?.name).toBe('Updated')
       })
 
       it('should return null if node not found', () => {
-        const { tree: updatedTree, updatedNode } = defaultTreeUtils.updateNode(tree as any, 999, {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+        const { tree: _updatedTree, updatedNode } = defaultTreeUtils.updateNode(tree as any, 999, {
           name: 'Test'
         })
         expect(updatedNode).toBeNull()
@@ -199,6 +216,7 @@ describe('tree', () => {
       const tree = [{ id: 1, name: 'Root' }]
 
       it('should add node as root', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const newTree = defaultTreeUtils.addNode(tree as any, {
           id: 2,
           name: 'New',
@@ -208,16 +226,19 @@ describe('tree', () => {
       })
 
       it('should add node as child', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const newTree = defaultTreeUtils.addNode(tree as any, {
           id: 2,
           name: 'Child',
           parent_id: 1
         })
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((newTree[0] as any).children).toHaveLength(1)
       })
 
       it('should add node as root when parent not found', () => {
         const tree = [{ id: 1, name: 'Root' }]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const newTree = defaultTreeUtils.addNode(tree as any, {
           id: 3,
           name: 'Orphan',
@@ -238,13 +259,15 @@ describe('tree', () => {
       ]
 
       it('should remove node by id', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const { tree: newTree, removed } = defaultTreeUtils.removeNode(tree as any, 2)
         expect(newTree[0].children).toHaveLength(0)
         expect(removed).not.toBeNull()
       })
 
       it('should return null if node not found', () => {
-        const { tree: newTree, removed } = defaultTreeUtils.removeNode(tree as any, 999)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+        const { tree: _newTree, removed } = defaultTreeUtils.removeNode(tree as any, 999)
         expect(removed).toBeNull()
       })
     })
@@ -252,6 +275,7 @@ describe('tree', () => {
     describe('mapTree', () => {
       it('should map each node', () => {
         const tree = [{ id: 1, name: 'Test' }]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const mapped = defaultTreeUtils.mapTree(tree as any, (node) => ({
           ...node,
           name: 'Mapped'
@@ -261,7 +285,9 @@ describe('tree', () => {
 
       it('should handle empty children array', () => {
         const tree = [{ id: 1, children: [] }]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const mapped = defaultTreeUtils.mapTree(tree as any, (node) => ({ ...node, label: 'X' }))
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((mapped[0] as any).children).toEqual([])
       })
     })
@@ -271,7 +297,9 @@ describe('tree', () => {
 
       it('should traverse all nodes', () => {
         const visited: number[] = []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         defaultTreeUtils.traverse(tree as any, (node) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           visited.push((node as any).id)
         })
         expect(visited).toEqual([1, 2])
@@ -279,8 +307,11 @@ describe('tree', () => {
 
       it('should stop traversal when callback returns false', () => {
         const visited: number[] = []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         defaultTreeUtils.traverse(tree as any, (node) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           visited.push((node as any).id)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           if ((node as any).id === 1) return false
         })
         expect(visited).toEqual([1])
@@ -289,8 +320,11 @@ describe('tree', () => {
       it('should stop traversal when child callback returns false', () => {
         const tree = [{ id: 1, children: [{ id: 2, children: [{ id: 3 }] }, { id: 4 }] }]
         const visited: number[] = []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         defaultTreeUtils.traverse(tree as any, (node) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           visited.push((node as any).id)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           if ((node as any).id === 2) return false
         })
         // should visit 1, then 2, then stop (never reaches 3 or 4)
@@ -303,10 +337,14 @@ describe('tree', () => {
 
       it('should sort tree', () => {
         const sorted = defaultTreeUtils.sortTree(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           tree as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (a, b) => (a as any).id - (b as any).id
         )
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).id).toBe(1)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).id).toBe(2)
       })
 
@@ -316,15 +354,23 @@ describe('tree', () => {
           { id: 1, children: [{ id: 6 }, { id: 5 }] }
         ]
         const sorted = defaultTreeUtils.sortTree(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           tree as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (a, b) => (a as any).id - (b as any).id
         )
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).id).toBe(1)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).id).toBe(2)
         // children also sorted recursively
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).children[0].id).toBe(5)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).children[1].id).toBe(6)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).children[0].id).toBe(3)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).children[1].id).toBe(4)
       })
     })
@@ -335,6 +381,7 @@ describe('tree', () => {
           { id: 1, parent_id: null },
           { id: 2, parent_id: 1 }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const result = defaultTreeUtils.detectCycle(items as any)
         expect(result.hasCycle).toBe(false)
         expect(result.cycles).toHaveLength(0)
@@ -345,6 +392,7 @@ describe('tree', () => {
           { id: 1, parent_id: 2 },
           { id: 2, parent_id: 1 }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const result = defaultTreeUtils.detectCycle(items as any)
         expect(result.hasCycle).toBe(true)
         expect(result.cycles.length).toBeGreaterThan(0)
@@ -356,6 +404,7 @@ describe('tree', () => {
           { id: 1, parent_id: null },
           { id: 2, parent_id: 99 }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const result = defaultTreeUtils.detectCycle(items as any)
         expect(result.hasCycle).toBe(false)
       })
@@ -365,11 +414,13 @@ describe('tree', () => {
       const tree = [{ id: 1, children: [{ id: 2, children: [{ id: 3 }] }] }]
 
       it('should return path to node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const path = defaultTreeUtils.getPathToNode(tree as any, 3)
         expect(path).toEqual([1, 2, 3])
       })
 
       it('should return null for non-existent node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const path = defaultTreeUtils.getPathToNode(tree as any, 999)
         expect(path).toBeNull()
       })
@@ -379,6 +430,7 @@ describe('tree', () => {
       const tree = [{ id: 1, children: [{ id: 2, children: [{ id: 3 }] }] }]
 
       it('should return ancestors for a deep node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const ancestors = defaultTreeUtils.getAncestors(tree as any, 3)
         expect(ancestors).toHaveLength(3)
         expect(ancestors[0].id).toBe(1)
@@ -387,12 +439,14 @@ describe('tree', () => {
       })
 
       it('should return empty array for root node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const ancestors = defaultTreeUtils.getAncestors(tree as any, 1)
         expect(ancestors).toHaveLength(1)
         expect(ancestors[0].id).toBe(1)
       })
 
       it('should return empty array for non-existent node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const ancestors = defaultTreeUtils.getAncestors(tree as any, 999)
         expect(ancestors).toEqual([])
       })
@@ -402,16 +456,19 @@ describe('tree', () => {
       const tree = [{ id: 1, children: [{ id: 2 }, { id: 3 }] }]
 
       it('should get descendants excluding self', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const descendants = defaultTreeUtils.getDescendants(tree as any, 1, false)
         expect(descendants).toHaveLength(2)
       })
 
       it('should get descendants including self', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const descendants = defaultTreeUtils.getDescendants(tree as any, 1, true)
         expect(descendants).toHaveLength(3)
       })
 
       it('should return empty array for non-existent node', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const descendants = defaultTreeUtils.getDescendants(tree as any, 999, false)
         expect(descendants).toEqual([])
       })
@@ -419,6 +476,7 @@ describe('tree', () => {
       it('should handle node with undefined children', () => {
         // children key is missing, triggering ?? [] fallback
         const tree = [{ id: 1 }]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const descendants = defaultTreeUtils.getDescendants(tree as any, 1, false)
         expect(descendants).toEqual([])
       })
@@ -428,6 +486,7 @@ describe('tree', () => {
       it('should merge multiple lists', () => {
         const list1 = [{ id: 1, parent_id: null }]
         const list2 = [{ id: 2, parent_id: 1 }]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const merged = defaultTreeUtils.mergeListToTree(list1 as any, list2 as any)
         expect(merged).toHaveLength(1)
       })
@@ -440,13 +499,18 @@ describe('tree', () => {
       ]
 
       it('should sort by field ascending', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'name', 'asc')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).name).toBe('A')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).name).toBe('B')
       })
 
       it('should sort by field descending', () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'name', 'desc')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).name).toBe('B')
       })
 
@@ -458,12 +522,17 @@ describe('tree', () => {
           { id: 3, name: undefined },
           { id: 4, name: 'A' }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'name', 'asc')
         // defined values come before null/undefined
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).name).toBe('A')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).name).toBe('B')
         // null and undefined end up at the end (order between them depends on sort algo)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect([null, undefined]).toContain((sorted[2] as any).name)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect([null, undefined]).toContain((sorted[3] as any).name)
       })
 
@@ -479,12 +548,17 @@ describe('tree', () => {
           },
           { id: 2, name: 'A', children: [] }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'name', 'asc')
         // top-level sorted
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).name).toBe('A')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).name).toBe('Z')
         // children sorted recursively
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).children[0].name).toBe('X')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).children[1].name).toBe('Y')
       })
 
@@ -494,9 +568,13 @@ describe('tree', () => {
           { id: 2, score: 10 },
           { id: 3, score: 20 }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'score', 'asc')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).score).toBe(10)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).score).toBe(20)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[2] as any).score).toBe(30)
       })
 
@@ -506,9 +584,13 @@ describe('tree', () => {
           { id: 2, score: 30 },
           { id: 3, score: 20 }
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const sorted = defaultTreeUtils.sortTreeByField(tree as any, 'score', 'desc')
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[0] as any).score).toBe(30)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[1] as any).score).toBe(20)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         expect((sorted[2] as any).score).toBe(10)
       })
     })
@@ -520,8 +602,10 @@ describe('tree', () => {
       ]
 
       it('should remove nodes by condition', () => {
-        const { tree: newTree, removed } = defaultTreeUtils.removeNodesByCondition(
+        const { tree: _newTree, removed } = defaultTreeUtils.removeNodesByCondition(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           tree as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           (node) => (node as any).name === 'Remove'
         )
         expect(removed).toHaveLength(1)

@@ -39,8 +39,7 @@ function makeResponse(body: unknown, init: { ok?: boolean; status?: number } = {
     ok,
     status,
     headers: {
-      get: (name: string) =>
-        name.toLowerCase() === 'content-type' ? 'application/json' : null
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
     },
     json: async () => body,
     text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
@@ -91,33 +90,17 @@ import {
   deleteWorkflow,
   runWorkflow
 } from '../workflow'
-import {
-  runWalkForward,
-  runMonteCarlo,
-  vectorBacktest,
-  listDeployments,
-  createDeployment,
-  getQueueStats
-} from '../advanced'
+import { runWalkForward, runMonteCarlo, listDeployments, getQueueStats } from '../advanced'
 import { dashboardApi } from '../dashboard'
 import { dataCenterApi } from '../data-center'
-import {
-  createAccount,
-  listAccounts,
-  deleteAccount,
-  testConnection,
-  placeOrder,
-  getPositions
-} from '../exchange'
+import { createAccount, listAccounts, deleteAccount, placeOrder } from '../exchange'
 import { factorApi } from '../factor'
 import {
   createConfig,
   listConfigs,
-  getConfig,
   updateConfig,
   deleteConfig,
-  bindNotification,
-  testNotification
+  bindNotification
 } from '../notification'
 import { paperTradeApi } from '../paper-trade'
 import { easyxtApi } from '../quant-analysis'
@@ -152,7 +135,12 @@ describe('api/quant 模块', () => {
 
     it('runBacktest 走 postNormalized /run', async () => {
       mockClient.req.mockResolvedValueOnce({ summary: {} })
-      await backtraderApi.runBacktest({ symbol: '000001.SZ', strategy: 'MA', start_date: '2024-01-01', end_date: '2024-06-01' })
+      await backtraderApi.runBacktest({
+        symbol: '000001.SZ',
+        strategy: 'MA',
+        start_date: '2024-01-01',
+        end_date: '2024-06-01'
+      })
       expect(mockClient.req).toHaveBeenCalledWith(
         '/run',
         expect.objectContaining({ method: 'POST' })
@@ -160,6 +148,7 @@ describe('api/quant 模块', () => {
     })
 
     it('batchRunBacktest 走 /batch-run', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       await backtraderApi.batchRunBacktest({ symbol_list: ['a', 'b'], base_request: {} as any })
       expect(mockClient.req).toHaveBeenCalledWith(
         '/batch-run',
@@ -170,6 +159,7 @@ describe('api/quant 模块', () => {
     it('optimizeBacktest 走 POST /optimize', async () => {
       mockClient.post.mockResolvedValueOnce({ objective: 'sharpe', items: [] })
       await backtraderApi.optimizeBacktest({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         base_request: {} as any,
         param_grid: { fast: [5, 10] }
       })
@@ -201,7 +191,11 @@ describe('api/quant 模块', () => {
 
     it('getXtquantConnectionStatus 使用 authFetch 并行请求', async () => {
       mockAuthFetch
-        .mockResolvedValueOnce(makeResponse({ data: { xtquant_runtime: { xtquant_available: true }, trade_connected: true } }))
+        .mockResolvedValueOnce(
+          makeResponse({
+            data: { xtquant_runtime: { xtquant_available: true }, trade_connected: true }
+          })
+        )
         .mockResolvedValueOnce(makeResponse({ data: { xtquant_data_dir: '/qmt' } }))
       const res = await backtraderApi.getXtquantConnectionStatus()
       expect(mockAuthFetch).toHaveBeenCalledTimes(2)
@@ -221,7 +215,10 @@ describe('api/quant 模块', () => {
     })
 
     it('list 兼容 { data, total } 返回格式', async () => {
-      mockClient.req.mockResolvedValueOnce({ data: [{ id: 's1', asset_class: 'futures' }], total: 5 })
+      mockClient.req.mockResolvedValueOnce({
+        data: [{ id: 's1', asset_class: 'futures' }],
+        total: 5
+      })
       const res = await strategyApi.list()
       expect(res.data).toHaveLength(1)
       // list() 始终用 raw.length 作为 total，不透传后端的 total 字段
@@ -260,25 +257,37 @@ describe('api/quant 模块', () => {
 
     it('saveVersion 走 POST /:id/versions', async () => {
       await strategyApi.saveVersion('s1', { version_name: 'v1', code: 'x' })
-      expect(mockClient.req).toHaveBeenCalledWith('/s1/versions', expect.objectContaining({ method: 'POST' }))
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/s1/versions',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
 
     it('rollback 走 POST /:id/rollback', async () => {
       await strategyApi.rollback('s1', 'v1')
-      expect(mockClient.req).toHaveBeenCalledWith('/s1/rollback', expect.objectContaining({ method: 'POST' }))
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/s1/rollback',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
 
     it('promote 走 POST /:id/promote', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 's1', asset_class: 'stock' })
       await strategyApi.promote('s1', 'ready')
-      expect(mockClient.req).toHaveBeenCalledWith('/s1/promote', expect.objectContaining({ method: 'POST' }))
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/s1/promote',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
   })
 
   // ── quant-monitor.ts ──────────────────────────────────────────────────────
   describe('quant-monitor', () => {
     it('summary 调用 /quant-summary', async () => {
-      mockClient.get.mockResolvedValueOnce({ system: {}, gateway: { total: 0, healthy: 0, items: [] } })
+      mockClient.get.mockResolvedValueOnce({
+        system: {},
+        gateway: { total: 0, healthy: 0, items: [] }
+      })
       await quantMonitorApi.summary()
       expect(mockClient.get).toHaveBeenCalledWith('/quant-summary')
     })
@@ -346,7 +355,10 @@ describe('api/quant 模块', () => {
 
     it('runAiPipeline 走 POST /ai-pipeline', async () => {
       await runAiPipeline({ mode: 'ai_pipeline', strategy_id: 's1' })
-      expect(mockClient.post).toHaveBeenCalledWith('/ai-pipeline', { mode: 'ai_pipeline', strategy_id: 's1' })
+      expect(mockClient.post).toHaveBeenCalledWith('/ai-pipeline', {
+        mode: 'ai_pipeline',
+        strategy_id: 's1'
+      })
     })
 
     it('listExperiments 调用 /list', async () => {
@@ -372,6 +384,7 @@ describe('api/quant 模块', () => {
     it('report 走 POST /report 并归一化数据', async () => {
       mockClient.post.mockResolvedValueOnce({ metrics: {}, tearsheets: {} })
       await performanceApi.report(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         { equity_curve: [{ date: '2024-01', value: 100 }], trades: [] } as any,
         { initialCapital: 50000 }
       )
@@ -383,6 +396,7 @@ describe('api/quant 模块', () => {
 
     it('metrics 从 report 提取 .metrics', async () => {
       mockClient.post.mockResolvedValueOnce({ metrics: { sharpe_ratio: 1.5 }, tearsheets: {} })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const res = await performanceApi.metrics({ equity_curve: [] } as any)
       expect(res.sharpe_ratio).toBe(1.5)
     })
@@ -403,7 +417,12 @@ describe('api/quant 模块', () => {
   // ── risk-manager.ts ───────────────────────────────────────────────────────
   describe('risk-manager', () => {
     it('getOverview 调用 /overview', async () => {
-      mockClient.get.mockResolvedValueOnce({ total_rules: 0, active_rules: 0, triggered_rules: 0, rules: [] })
+      mockClient.get.mockResolvedValueOnce({
+        total_rules: 0,
+        active_rules: 0,
+        triggered_rules: 0,
+        rules: []
+      })
       await riskManagerApi.getOverview()
       expect(mockClient.get).toHaveBeenCalledWith('/overview')
     })
@@ -415,7 +434,11 @@ describe('api/quant 模块', () => {
 
     it('createRule 走 POST /rules', async () => {
       mockClient.post.mockResolvedValueOnce({ id: 'r1' })
-      await riskManagerApi.createRule({ name: 'rule1', rule_type: 'max_drawdown', threshold_value: 0.1 })
+      await riskManagerApi.createRule({
+        name: 'rule1',
+        rule_type: 'max_drawdown',
+        threshold_value: 0.1
+      })
       expect(mockClient.post).toHaveBeenCalledWith('/rules', expect.any(Object))
     })
 
@@ -598,7 +621,10 @@ describe('api/quant 模块', () => {
     it('updateConfig 走 PUT /configs/:id', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 'n1' })
       await updateConfig('n1', { enabled: false })
-      expect(mockClient.req).toHaveBeenCalledWith('/configs/n1', expect.objectContaining({ method: 'PUT' }))
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/configs/n1',
+        expect.objectContaining({ method: 'PUT' })
+      )
     })
 
     it('deleteConfig 走 DELETE /configs/:id', async () => {
@@ -625,7 +651,10 @@ describe('api/quant 模块', () => {
     it('createAccount 走 POST /accounts', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 'a1' })
       await paperTradeApi.createAccount({ name: 'acc1', initial_cash: 100000 })
-      expect(mockClient.req).toHaveBeenCalledWith('/accounts', expect.objectContaining({ method: 'POST' }))
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/accounts',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
 
     it('deleteAccount 走 DELETE /accounts/:id', async () => {
@@ -636,8 +665,17 @@ describe('api/quant 模块', () => {
 
     it('submitOrder 走 POST /orders', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 'o1' })
-      await paperTradeApi.submitOrder({ account_id: 'a1', symbol: 'BTC', side: 'buy', order_type: 'market', quantity: 1 })
-      expect(mockClient.req).toHaveBeenCalledWith('/orders', expect.objectContaining({ method: 'POST' }))
+      await paperTradeApi.submitOrder({
+        account_id: 'a1',
+        symbol: 'BTC',
+        side: 'buy',
+        order_type: 'market',
+        quantity: 1
+      })
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/orders',
+        expect.objectContaining({ method: 'POST' })
+      )
     })
 
     it('getPositions 拼接 account_id 参数', async () => {
@@ -658,19 +696,28 @@ describe('api/quant 模块', () => {
     it('getQuote 调用 /market/quote', async () => {
       mockClient.get.mockResolvedValueOnce({})
       await easyxtApi.getQuote('000001.SZ')
-      expect(mockClient.get).toHaveBeenCalledWith('/market/quote', expect.objectContaining({ symbol: '000001.SZ' }))
+      expect(mockClient.get).toHaveBeenCalledWith(
+        '/market/quote',
+        expect.objectContaining({ symbol: '000001.SZ' })
+      )
     })
 
     it('getKline 调用 /market/kline', async () => {
       mockClient.get.mockResolvedValueOnce([])
       await easyxtApi.getKline('000001.SZ', '1d', 100)
-      expect(mockClient.get).toHaveBeenCalledWith('/market/kline', expect.objectContaining({ symbol: '000001.SZ', period: '1d', count: 100 }))
+      expect(mockClient.get).toHaveBeenCalledWith(
+        '/market/kline',
+        expect.objectContaining({ symbol: '000001.SZ', period: '1d', count: 100 })
+      )
     })
 
     it('connectQMT 走 POST /trade/connect', async () => {
       mockClient.post.mockResolvedValueOnce({ connected: true })
       await easyxtApi.connectQMT('/qmt/path', 'simulated')
-      expect(mockClient.post).toHaveBeenCalledWith('/trade/connect', expect.objectContaining({ path: '/qmt/path' }))
+      expect(mockClient.post).toHaveBeenCalledWith(
+        '/trade/connect',
+        expect.objectContaining({ path: '/qmt/path' })
+      )
     })
   })
 
@@ -730,7 +777,10 @@ describe('api/quant 模块', () => {
     it('cloneTemplate 走 POST /:id/clone', async () => {
       mockClient.post.mockResolvedValueOnce({ new_strategy_id: 's1' })
       await strategyTemplateApi.cloneTemplate('t1', 'my-strategy')
-      expect(mockClient.post).toHaveBeenCalledWith('/t1/clone', { template_id: 't1', new_strategy_name: 'my-strategy' })
+      expect(mockClient.post).toHaveBeenCalledWith('/t1/clone', {
+        template_id: 't1',
+        new_strategy_name: 'my-strategy'
+      })
     })
   })
 })

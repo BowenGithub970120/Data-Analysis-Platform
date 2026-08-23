@@ -164,6 +164,7 @@ export const setSelectedResearchStrategy = (id: string) => {
   const strategy = normalized.find((item) => item.id === id)
   const dsStore = useQuantDataSourceStore()
   if (strategy) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     dsStore.setActiveAsset(assetTypeMap[strategy.assetType] as any)
   }
 }
@@ -209,6 +210,7 @@ export const saveResearchStrategy = (strategy: ResearchStrategy) => {
   selectedResearchStrategyId.value = payload.id
 
   const dsStore = useQuantDataSourceStore()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   dsStore.setActiveAsset(assetTypeMap[payload.assetType] as any)
   return payload.id
 }

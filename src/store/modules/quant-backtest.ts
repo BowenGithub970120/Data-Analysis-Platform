@@ -175,7 +175,7 @@ export const useQuantBacktestStore = defineStore(
       backtestHistory.value = backtestHistory.value.filter((record) => record.id !== id)
       try {
         await repo.deleteBacktestRecord(id)
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         // 静默降级：本地删除成功即可
       }
     }
@@ -194,7 +194,7 @@ export const useQuantBacktestStore = defineStore(
         const remoteList = await repo.getBacktestHistory({ limit: 200, offset: 0 })
         backtestHistory.value = remoteList.slice(0, MAX_BACKTEST_HISTORY)
         return remoteList
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         return backtestHistory.value
       }
     }
@@ -233,7 +233,7 @@ export const useQuantBacktestStore = defineStore(
           relativeReturn: record.relativeReturn,
           note: record.note
         })
-      } catch (error: unknown) {
+      } catch (_error: unknown) {
         // 后端 API 不可用时静默降级
       }
     }
@@ -345,7 +345,7 @@ export const useQuantBacktestStore = defineStore(
     quantEventBus.on('evalDataRequested', _onEvalDataRequested)
 
     // 处理远端 Tab 发来的回测记录
-    const _onRemoteBacktestRecordAdded = (payload: any) => {
+    const _onRemoteBacktestRecordAdded = (payload: Omit<BacktestResult, 'id' | 'createdAt'>) => {
       addBacktestRecord(payload)
     }
     quantEventBus.on('remoteBacktestRecordAdded', _onRemoteBacktestRecordAdded)

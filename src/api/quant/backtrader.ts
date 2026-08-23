@@ -9,7 +9,6 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createSSEStream, type SSEStreamController } from '@/utils/sse-stream'
 import { API_PREFIX } from '@/config/app.config'
 import type { Trade } from '@/types/quant-trade'
-import type { ApiResponse } from '@/types/api'
 
 export interface Strategy {
   id: string
@@ -368,7 +367,7 @@ export interface XtquantConnectionStatus {
 const { get, post, req } = createApi(API_PREFIX.BACKTRADER)
 
 /** 自定义解析：保留原有 backtrader 特有的 data:null + error 检查逻辑 */
-async function parseResponse<T>(res: Response): Promise<T> {
+async function _parseResponse<T>(res: Response): Promise<T> {
   const result = await res.json().catch(() => null)
   if (!res.ok) {
     const message = (result && (result.message || result.error)) || `HTTP ${res.status}`
@@ -429,12 +428,13 @@ export const backtraderApi = {
 
     const easyxtData = (
       easyxtJson && typeof easyxtJson === 'object' ? easyxtJson.data : null
-    ) as Record<string, any> | null
-    const runtime =
+    ) as Record<string, unknown> | null
+    const runtime = (
       easyxtData && typeof easyxtData.xtquant_runtime === 'object' ? easyxtData.xtquant_runtime : {}
+    ) as Record<string, unknown>
     const qmtData = (qmtJson && typeof qmtJson === 'object' ? qmtJson.data : null) as Record<
       string,
-      any
+      unknown
     > | null
 
     const tradeConnected = Boolean(easyxtData?.trade_connected)
@@ -443,7 +443,7 @@ export const backtraderApi = {
     const qmtConfigured =
       Boolean(runtimeDataDir) ||
       Boolean(qmtData?.xtquant_data_dir) ||
-      Boolean(qmtData?.qmt_paths?.length)
+      Boolean((qmtData?.qmt_paths as unknown[] | undefined)?.length)
     const dataConnected = Boolean(easyxtData?.data_connected)
 
     const connected = runtimeAvailable && (tradeConnected || dataConnected)
@@ -481,11 +481,15 @@ export const backtraderApi = {
   }> {
     const res = await authFetch(`${API_PREFIX.EASYXT}/sources/status`)
     const json = await res.json().catch(() => null)
-    const data = (json && typeof json === 'object' ? json.data : null) as Record<string, any> | null
+    const data = (json && typeof json === 'object' ? json.data : null) as Record<
+      string,
+      unknown
+    > | null
     return {
-      sources: data?.sources ?? [],
-      chain: data?.chain ?? [],
-      defaultChain: data?.default_chain ?? []
+      sources:
+        (data?.sources as { name: string; available: boolean; label: string }[] | undefined) ?? [],
+      chain: (data?.chain as string[] | undefined) ?? [],
+      defaultChain: (data?.default_chain as string[] | undefined) ?? []
     }
   },
 
@@ -524,6 +528,7 @@ export const backtraderApi = {
     return createSSEStream<OptimizeStreamEvent, OptimizeBacktestResult>(
       `${API_PREFIX.BACKTRADER}/optimize-stream`,
       payload,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       handlers as any,
       { errorMessagePrefix: '参数优化流式请求失败' }
     )

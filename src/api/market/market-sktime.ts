@@ -2,7 +2,6 @@ import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
 import { API_PREFIX } from '@/config/app.config'
 import { logger } from '@/utils/logger'
-import type { ApiResponse } from '@/types/api'
 
 const SKTIME_BASE = API_PREFIX.MARKET_SKTIME
 

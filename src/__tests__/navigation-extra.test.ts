@@ -52,7 +52,6 @@ vi.mock('@/utils/navigation/preload', () => ({
 import * as navIndex from '@/utils/navigation/index'
 import { isIframe, getFirstMenuPath } from '@/utils/navigation/route'
 import { openExternalLink, handleMenuJump } from '@/utils/navigation/jump'
-import { TAB_CONFIG } from '@/utils/ui/tabs' // just for sanity check on barrel
 import { router } from '@/router'
 
 // ── barrel 导出完整性 ───────────────────────────────────────
@@ -98,6 +97,7 @@ describe('utils/navigation/route - extra edge cases', () => {
 
   describe('getFirstMenuPath - additional nesting', () => {
     it('多层嵌套：应找到最深层的第一个有效叶子', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const menu: any[] = [
         {
           path: '/a',
@@ -118,6 +118,7 @@ describe('utils/navigation/route - extra edge cases', () => {
     })
 
     it('兄弟节点中第一个隐藏、第二个有子节点：应进入第二个的子节点', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const menu: any[] = [
         { path: '/hidden', meta: { isHide: true }, children: [{ path: '/hidden/x', meta: {} }] },
         {
@@ -130,6 +131,7 @@ describe('utils/navigation/route - extra edge cases', () => {
     })
 
     it('所有节点都隐藏：应返回空字符串', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const menu: any[] = [
         { path: '/h1', meta: { isHide: true } },
         { path: '/h2', meta: { isHide: true } }
@@ -138,6 +140,7 @@ describe('utils/navigation/route - extra edge cases', () => {
     })
 
     it('path 为空白字符串的节点应被跳过', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const menu: any[] = [
         { path: '  ', meta: {} },
         { path: '/real', meta: {} }
@@ -172,6 +175,7 @@ describe('utils/navigation/jump - extra cases', () => {
       const item = {
         path: '/some',
         meta: { link: 'https://ext.com', isIframe: false }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
       const spy = vi.spyOn(window, 'open')
       handleMenuJump(item)
@@ -182,18 +186,21 @@ describe('utils/navigation/jump - extra cases', () => {
       const item = {
         path: '/outside/iframe/page',
         meta: { link: 'https://ext.com', isIframe: true }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
       handleMenuJump(item)
       expect(router.push).toHaveBeenCalledWith('/outside/iframe/page')
     })
 
     it('无 link 且 jumpToFirst=false 应直接 push path', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const item = { path: '/dashboard', meta: {} } as any
       handleMenuJump(item, false)
       expect(router.push).toHaveBeenCalledWith('/dashboard')
     })
 
     it('无子菜单且 jumpToFirst=true 应直接 push path', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const item = { path: '/dashboard', meta: {}, children: [] } as any
       handleMenuJump(item, true)
       expect(router.push).toHaveBeenCalledWith('/dashboard')
@@ -204,9 +211,12 @@ describe('utils/navigation/jump - extra cases', () => {
         path: '/parent',
         meta: {},
         children: [
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           { path: '/hidden-child', meta: { isHide: true } } as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           { path: '/visible-child', meta: {} } as any
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
       handleMenuJump(item, true)
       expect(router.push).toHaveBeenCalledWith('/visible-child')
@@ -216,7 +226,9 @@ describe('utils/navigation/jump - extra cases', () => {
       const item = {
         path: '/parent',
         meta: {},
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         children: [{ path: '/child', meta: { link: 'https://child.com' } } as any]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
       const spy = vi.spyOn(window, 'open')
       handleMenuJump(item, true)
@@ -231,9 +243,12 @@ describe('utils/navigation/jump - extra cases', () => {
           {
             path: '/l2',
             meta: {},
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             children: [{ path: '/l3', meta: {} } as any]
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           } as any
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
       handleMenuJump(item, true)
       expect(router.push).toHaveBeenCalledWith('/l3')

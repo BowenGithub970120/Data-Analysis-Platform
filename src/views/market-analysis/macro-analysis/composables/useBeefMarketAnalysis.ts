@@ -506,10 +506,12 @@ export function useBeefMarketAnalysis() {
       },
       yAxis: {
         type: 'value',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         name: (overrides.yAxis as any)?.name,
         axisLabel: {
           fontSize: 11,
           formatter:
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
             (overrides.yAxis as any)?.axisLabel?.formatter || ((val: number) => val.toFixed(2))
         }
       },
@@ -566,6 +568,7 @@ export function useBeefMarketAnalysis() {
             color: cssVar('--el-text-color-primary', '#303133')
           }
         }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any)
     })
   })
@@ -605,6 +608,7 @@ export function useBeefMarketAnalysis() {
           formatter: (val: number) => val?.toFixed(2) ?? val
         }
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
   })
 
@@ -759,6 +763,7 @@ export function useBeefMarketAnalysis() {
         }
       ],
       series
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
   })
 
@@ -851,6 +856,7 @@ export function useBeefMarketAnalysis() {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any[]) => {
           if (!Array.isArray(params) || !params.length) return ''
           const date = params[0].axisValue ?? ''
@@ -932,6 +938,7 @@ export function useBeefMarketAnalysis() {
         }
       ],
       series
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any
   })
 
@@ -1004,6 +1011,7 @@ export function useBeefMarketAnalysis() {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any[]) => {
           if (!Array.isArray(params) || !params.length) return ''
           const date = params[0].axisValue ?? ''

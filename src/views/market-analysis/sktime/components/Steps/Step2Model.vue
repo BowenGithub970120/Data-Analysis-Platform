@@ -143,7 +143,7 @@
   } from '@/store/modules/market-sktime'
   import type { SktimeLeaderboardRow } from '@/api/market/market-sktime'
 
-  const props = defineProps<{ selectedModel: string }>()
+  const _props = defineProps<{ selectedModel: string }>()
   const emit = defineEmits<{
     'update:selectedModel': [key: string]
     prev: []

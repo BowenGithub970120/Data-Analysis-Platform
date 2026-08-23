@@ -68,7 +68,7 @@ export const useArticlesStore = defineStore('beef-articles', () => {
       })
       articles.value = res.list
       total.value = res.total
-    } catch (e) {
+    } catch (_e) {
       articles.value = []
       total.value = 0
     } finally {

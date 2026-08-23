@@ -139,6 +139,7 @@ export function useMonacoEditor(onCodeChange: (code: string) => void) {
         folding: true,
         lineDecorationsWidth: 10,
         padding: { top: 14, bottom: 14 }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any) as MonacoEditorInstance
 
       editorReady.value = true

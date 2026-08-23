@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 const { mockRouter, mockRouteRegistryInstance, MockMenuProcessor, MockIframeRouteManager } =
   vi.hoisted(() => {
@@ -9,7 +9,7 @@ const { mockRouter, mockRouteRegistryInstance, MockMenuProcessor, MockIframeRout
       getRemoveRouteFns: vi.fn(() => [])
     }
 
-    function RouteRegistryCtor() {
+    function _RouteRegistryCtor() {
       return inst
     }
 
@@ -51,6 +51,7 @@ vi.mock('@/router/core', () => ({
 
 vi.mock('@utils/tree', () => ({
   default: vi.fn().mockImplementation(() => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     sortTreeByField: vi.fn((list: any[]) => list)
   }))
 }))

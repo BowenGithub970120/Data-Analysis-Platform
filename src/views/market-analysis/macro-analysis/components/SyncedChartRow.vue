@@ -127,7 +127,6 @@
   import type { UploadFile } from '@/utils/element'
   import type { EChartsCoreOption } from 'echarts'
   import type { MinervaConfig } from '@/api/market/minerva-price'
-  import LazyChart from './LazyChart.vue'
   import ChartTableCard from './ChartTableCard.vue'
 
   const props = defineProps<{

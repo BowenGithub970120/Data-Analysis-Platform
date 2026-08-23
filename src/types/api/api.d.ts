@@ -51,14 +51,18 @@ declare namespace Api {
     type CommonSearchParams = Pick<PaginationParams, 'from' | 'to'>
 
     /** 分页响应基础结构 */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     interface PaginatedResponse<T = any> {
       records?: T[]
       current?: number
       size?: number
       total?: number
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       data?: any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       error?: any
       count?: number | null
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       response?: any
     }
 
@@ -191,6 +195,7 @@ declare namespace Api {
     }
     namespace Resources {
       interface Args {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         [key: string]: any
       }
 
@@ -203,8 +208,10 @@ declare namespace Api {
         name: string
         label: string
         icon: string
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         click?: (btn: Resources.Button, selected: any[]) => void
         upload?: (files: File | File[], args: Args) => void
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         uploadConfig?: Record<string, any>
         order?: number
       }
@@ -263,6 +270,7 @@ declare namespace Api {
       interface SqlExecuteResponse {
         status: 'ok' | 'error'
         errorMessage?: string
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         rows?: any[]
         columns?: Array<{
           name: string

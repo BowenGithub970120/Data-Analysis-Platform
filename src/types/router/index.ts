@@ -82,6 +82,7 @@ export interface AppRouteRecord extends Omit<RouteRecordRaw, 'meta' | 'children'
   type?: string
   meta: RouteMeta
   children?: AppRouteRecord[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   component?: string | (() => Promise<any>)
   updateTime?: string
 }

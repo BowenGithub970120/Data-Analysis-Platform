@@ -387,6 +387,7 @@
       ])
 
       if (ciferRes.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = ciferRes.data as Record<string, any>
         const ciferStatus = data?.cifer || data || {}
         status.cifer = {
@@ -399,6 +400,7 @@
       }
 
       if (meatRes.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = meatRes.data as Record<string, any>
         status.meat = {
           running: !!data.running,
@@ -422,6 +424,7 @@
       ])
 
       if (ciferRes.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = ciferRes.data as Record<string, any>
         const s = data?.stats || {}
         const enterprises = data?.enterprises || []
@@ -433,6 +436,7 @@
       }
 
       if (meatRes.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = meatRes.data as Record<string, any>
         const s = data?.stats || {}
         const enterprises = data?.enterprises || []
@@ -487,6 +491,7 @@
     try {
       const res = await api.getMonitorScheduleConfig()
       if (res.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = res.data as Record<string, any>
         ciferSchedule.enabled = data.enabled ?? false
         ciferSchedule.interval_hours = data.cifer_interval_hours ?? data.interval_hours ?? 24
@@ -527,6 +532,7 @@
     try {
       const res = await api.getMeatScheduleConfig()
       if (res.code === 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const data = res.data as Record<string, any>
         meatSchedule.enabled = data.enabled ?? false
         meatSchedule.interval_hours = data.meat_interval_hours ?? data.interval_hours ?? 24

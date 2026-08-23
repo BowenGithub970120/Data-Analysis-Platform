@@ -45,7 +45,7 @@
   })
 
   // ── 启用模型（多选芯片） ──
-  const allModelOptions = computed(() => {
+  const _allModelOptions = computed(() => {
     return modelStore.models.map((m) => ({ value: m.key, label: m.label }))
   })
   const enabledModels = computed({
@@ -53,6 +53,7 @@
     set: (v: string[]) => {
       store.countryModels = {
         ...store.countryModels,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         [props.countryKey]: { ...config.value, enabled_models: v.length > 0 ? v : undefined } as any
       }
     }
@@ -72,6 +73,7 @@
     () => schemaGroups.value.length > 0 && schemaGroups.value.some((g) => g.fields.length > 0)
   )
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const localParams = ref<Record<string, any>>({})
   watch(
     () => config.value.model_params,
@@ -81,6 +83,7 @@
     { immediate: true }
   )
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   function updateParam(key: string, val: any) {
     localParams.value = { ...localParams.value, [key]: val }
     store.countryModels = {
@@ -219,9 +222,9 @@
                 >
                   <el-option
                     v-for="opt in field.options"
-                    :key="opt.value as string | number"
+                    :key="String(opt.value)"
                     :label="opt.label"
-                    :value="opt.value as string | number"
+                    :value="opt.value"
                   />
                 </el-select>
                 <el-switch

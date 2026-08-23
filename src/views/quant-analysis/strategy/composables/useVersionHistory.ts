@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
 import type { ResearchStrategy, StrategyVersionRecord, StrategyParameterField } from '@/strategies'
@@ -14,7 +14,7 @@ export interface UseVersionHistoryOptions {
 }
 
 export function useVersionHistory(options: UseVersionHistoryOptions) {
-  const { draft, strategyVersionHistory, syncDraft } = options
+  const { draft, strategyVersionHistory } = options
   const strategyStore = useQuantStrategyStore()
 
   async function refreshRemoteVersionHistory(strategyId: string): Promise<void> {
@@ -56,6 +56,7 @@ export function useVersionHistory(options: UseVersionHistoryOptions) {
           version: item.version_name,
           code: item.code || '',
           params: Object.entries(item.params || {}).map(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             ([key, value]: [string, any], index: number) => ({
               ...createParamFieldFromCode(key, JSON.stringify(value), index),
               key,

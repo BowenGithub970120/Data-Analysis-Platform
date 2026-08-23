@@ -30,12 +30,7 @@
         :default-sort="{ prop: 'icir', order: 'descending' }"
         @sort-change="handleSortChange"
       >
-        <el-table-column
-          prop="factorName"
-          label="因子名称"
-          min-width="160"
-          sortable="custom"
-        />
+        <el-table-column prop="factorName" label="因子名称" min-width="160" sortable="custom" />
         <el-table-column
           prop="icMean"
           label="IC 均值"
@@ -60,13 +55,7 @@
             {{ row.icStd.toFixed(4) }}
           </template>
         </el-table-column>
-        <el-table-column
-          prop="icir"
-          label="ICIR"
-          min-width="90"
-          align="right"
-          sortable="custom"
-        >
+        <el-table-column prop="icir" label="ICIR" min-width="90" align="right" sortable="custom">
           <template #default="{ row }">
             <span :class="row.icir >= 0 ? 'up' : 'down'">
               {{ row.icir.toFixed(2) }}
@@ -99,12 +88,7 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="period"
-          label="周期"
-          min-width="80"
-          align="center"
-        />
+        <el-table-column prop="period" label="周期" min-width="80" align="center" />
       </el-table>
     </div>
 
@@ -137,7 +121,7 @@
   /** 当前排序字段与方向 */
   const sortState = ref<{ prop: string; order: 'ascending' | 'descending' }>({
     prop: 'icir',
-    order: 'descending',
+    order: 'descending'
   })
 
   /** 排序后的因子列表 */
@@ -170,7 +154,10 @@
   }
 
   /** 排序变化 */
-  function handleSortChange(sort: { prop: string | null; order: 'ascending' | 'descending' | null }): void {
+  function handleSortChange(sort: {
+    prop: string | null
+    order: 'ascending' | 'descending' | null
+  }): void {
     if (sort.prop && sort.order) {
       sortState.value = { prop: sort.prop, order: sort.order }
     }

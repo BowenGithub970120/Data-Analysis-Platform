@@ -71,7 +71,6 @@
 </template>
 
 <script setup lang="ts">
-  import { type PropType } from 'vue'
   import { ElSwitch } from 'element-plus'
 
   interface FilterKeywordGroup {

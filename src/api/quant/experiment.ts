@@ -5,7 +5,6 @@
 
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
-import type { ApiResponse } from '@/types/api'
 
 const { post, get, req } = createApi(API_PREFIX.EXPERIMENT)
 

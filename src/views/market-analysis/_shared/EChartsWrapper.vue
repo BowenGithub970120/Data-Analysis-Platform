@@ -36,6 +36,7 @@
     defineProps<{
       option: EChartsCoreOption
       height?: string
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       chartEvents?: Record<string, (params: any, chart?: any) => void>
       /** 表格数据（用于外部 CSV 导出） */
       tableData?: { rows: TableRow[]; cols: TableColumn[] }
@@ -77,6 +78,7 @@
     if (!chart || !props.chartEvents) return
     for (const [evt, handler] of Object.entries(props.chartEvents)) {
       chart.off(evt)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
       chart.on(evt, (params: any) => handler(params, chart))
     }
   }
@@ -87,12 +89,16 @@
    */
   function cloneOption(opt: EChartsCoreOption): EChartsCoreOption {
     if (!opt || typeof opt !== 'object') return opt
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cloned = { ...opt } as Record<string, any>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     if (Array.isArray((opt as any).series)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       cloned.series = (opt as any).series.map((s: any) => {
         if (!s || typeof s !== 'object') return s
         const cs = { ...s }
         if (Array.isArray(s.data)) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           cs.data = s.data.map((item: any) => {
             if (Array.isArray(item)) return [...item]
             if (item && typeof item === 'object') return { ...item }
@@ -102,7 +108,9 @@
         return cs
       })
     }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     if (Array.isArray((opt as any).xAxis?.data)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       cloned.xAxis = { ...(opt as any).xAxis, data: [...(opt as any).xAxis.data] }
     }
     return cloned as EChartsCoreOption
@@ -139,7 +147,9 @@
   function computeFingerprint(opt: EChartsCoreOption): string {
     if (!opt || typeof opt !== 'object') return ''
     try {
-      const safe = JSON.parse(JSON.stringify(opt, (_key, value) => (typeof value === 'function' ? undefined : value)))
+      const safe = JSON.parse(
+        JSON.stringify(opt, (_key, value) => (typeof value === 'function' ? undefined : value))
+      )
       return JSON.stringify(safe)
     } catch (e) {
       console.error('[EChartsWrapper] computeFingerprint failed:', e)
@@ -153,6 +163,7 @@
    * 此时需要 notMerge: true 重建。
    */
   function computeSeriesKey(opt: EChartsCoreOption): string {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const o = opt as Record<string, any>
     const series = Array.isArray(o.series) ? o.series : []
     const firstType = series[0]?.type ?? ''

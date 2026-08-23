@@ -13,7 +13,7 @@
  * <div v-else>桌面布局</div>
  */
 
-import { useBreakpoints, breakpointsTailwind, useWindowSize } from '@vueuse/core'
+import { useBreakpoints, useWindowSize } from '@vueuse/core'
 import { computed } from 'vue'
 
 /** 断点常量（与 variables.scss 严格同步） */

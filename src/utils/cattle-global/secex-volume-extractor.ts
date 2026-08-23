@@ -58,6 +58,7 @@ type LevelAgg = {
  * @param dateEnd - 可选日期终点（YYYY-MM / YYYY-MM-DD），按月过滤 period
  */
 export function extractSecexVolumeByHs(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   tables: Record<string, any[]>,
   dateStart?: string | null,
   dateEnd?: string | null

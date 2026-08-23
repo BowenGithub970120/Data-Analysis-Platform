@@ -8,7 +8,6 @@ import type { PriceSeries } from '@/types/cattle-global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
 import {
   buildPriceSeries,
-  buildCategorySeries,
   buildWeightedDailyAvgSeries,
   buildDailyVolumeSeries
 } from '@/utils/cattle-global/argentina-data'
@@ -24,8 +23,7 @@ import {
   buildMultiLineChart,
   buildDualAxisLineChart,
   buildSimpleLineChart,
-  buildStackedLineChart,
-  buildBarChart
+  buildStackedLineChart
 } from '@/utils/cattle-global/echarts-builder'
 import { formatTooltipDate, formatXAxisDate } from '@/utils/cattle-global/date-format'
 
@@ -70,7 +68,9 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const d = data()
     if (!d) return null
     const ind = d.industryIndicators
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const timeArrRaw: any[] = ind['period'] || []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
     const ars = ind['NOVILLOS / Precio (KgVivo en Pesos)'] || []
     const usd = ind['NOVILLOS / Precio (Kg Vivo en Dólares)'] || []
@@ -170,6 +170,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     allKeys: string[],
     mode: 'all' | 'top10' | 'custom',
     selectedKeys: string[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     pd: Record<string, any[]>
   ): string[] {
     if (mode === 'custom') {
@@ -482,6 +483,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return ''
           const rawDate = formatTooltipDate(String(params[0].axisValue ?? ''), allDates)
@@ -634,8 +636,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     // 列包括 col(概念标签), en_pie, muertos, caidos 等
     const labelArr = (md['col'] || []) as unknown as string[]
     const enPieArr = md['en_pie'] as number[] | undefined
-    const muertosArr = md['muertos'] as number[] | undefined
-    const caidosArr = md['caídos'] as number[] | undefined
+    const _muertosArr = md['muertos'] as number[] | undefined
+    const _caidosArr = md['caídos'] as number[] | undefined
 
     if (!labelArr.length) return null
 

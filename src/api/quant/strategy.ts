@@ -148,6 +148,7 @@ export const strategyApi = {
     return req<BridgeLibraryStrategy[]>('/bridge/library', {
       method: 'GET',
       params: params as Record<string, string | number | boolean>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any).catch((err) => {
       // 后端端点可能尚未就绪，降级返回空数组避免阻塞 UI
       console.warn('[Strategy API] Bridge 库端点不可用，降级返回空列表:', err)

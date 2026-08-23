@@ -24,10 +24,7 @@
       <el-table-column label="规则名称" min-width="160">
         <template #default="{ row }">
           <div class="mon-rule-name">
-            <span
-              class="mon-status-dot"
-              :class="row.enabled ? 'is-active' : 'is-inactive'"
-            ></span>
+            <span class="mon-status-dot" :class="row.enabled ? 'is-active' : 'is-inactive'"></span>
             {{ row.name }}
           </div>
         </template>
@@ -73,7 +70,12 @@
               </el-button>
             </el-tooltip>
             <el-tooltip content="编辑">
-              <el-button v-auth="'quant:monitor:edit'" size="small" text @click="$emit('open-edit-dialog', row)">
+              <el-button
+                v-auth="'quant:monitor:edit'"
+                size="small"
+                text
+                @click="$emit('open-edit-dialog', row)"
+              >
                 <i class="ri-edit-line"></i>
               </el-button>
             </el-tooltip>
@@ -84,7 +86,13 @@
             </el-tooltip>
             <el-popconfirm title="确定删除此规则？" @confirm="$emit('delete-rule', String(row.id))">
               <template #reference>
-                <el-button v-auth="'quant:monitor:delete'" size="small" text type="danger" @click.stop>
+                <el-button
+                  v-auth="'quant:monitor:delete'"
+                  size="small"
+                  text
+                  type="danger"
+                  @click.stop
+                >
                   <i class="ri-delete-bin-line"></i>
                 </el-button>
               </template>
@@ -112,5 +120,11 @@
 
   defineProps<Props>()
 
-  defineEmits(['open-create-dialog', 'toggle-rule', 'open-edit-dialog', 'open-test-dialog', 'delete-rule'])
+  defineEmits([
+    'open-create-dialog',
+    'toggle-rule',
+    'open-edit-dialog',
+    'open-test-dialog',
+    'delete-rule'
+  ])
 </script>

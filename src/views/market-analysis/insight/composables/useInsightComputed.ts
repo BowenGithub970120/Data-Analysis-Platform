@@ -6,7 +6,7 @@
  * 三个子模块，统一返回所有 computed refs。
  * 调用签名不变，index.vue 无需改动。
  */
-import { computed, type ComputedRef } from 'vue'
+import { type ComputedRef } from 'vue'
 import type { MarketInsightControls } from '@/api/market/market-insight'
 import { useInsightCoreComputed } from './useInsightCoreComputed'
 import { useInsightNarrative } from './useInsightNarrative'

@@ -34,7 +34,7 @@
 
 <script setup lang="ts">
   // 审计#9: 类型错误已修复
-  import { ref, computed, onMounted, defineAsyncComponent, h } from 'vue'
+  import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
   import { ElMessage, ElInput, ElAlert } from 'element-plus'
   import { fetchDatabaseMetadata } from '@/api/other/data-center'
   import { useSettingStore } from '@/store/modules/setting'
@@ -64,6 +64,7 @@
 
   const editorRef = ref<InstanceType<typeof MonacoEditorAsync> | null>(null) // Monaco Editor 异步组件实例
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   let editorInstance: any = null
 
   const editorOptions = ref({

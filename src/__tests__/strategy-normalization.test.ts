@@ -4,6 +4,7 @@ import type { ResearchStrategy, StrategyParameterField } from '@/strategies/type
 // ─── hoisted mocks ──────────────────────────────────────────────────────────
 const { mockNormalizeStrategyParamFields, mockDefaultStrategies } = vi.hoisted(() => ({
   mockNormalizeStrategyParamFields: vi.fn(),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
   mockDefaultStrategies: [] as any[]
 }))
 
@@ -87,6 +88,7 @@ describe('normalizeStrategyParams', () => {
     mockNormalizeStrategyParamFields.mockReturnValue(normalized)
 
     const result = normalizeStrategyParams([
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { key: 'p1', label: 'P1', type: 'number', defaultValue: 1 } as any
     ])
     expect(mockNormalizeStrategyParamFields).toHaveBeenCalled()
@@ -184,6 +186,7 @@ describe('normalizeResearchStrategy', () => {
   })
 
   it('should preserve factorResearchLinks as array', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const links: any = [{ name: 'test', url: 'http://example.com' }]
     const s = normalizeResearchStrategy(makeStrategy({ factorResearchLinks: links }))
     expect(s.factorResearchLinks).toEqual(links)
@@ -295,6 +298,7 @@ describe('sanitizeResearchStrategies', () => {
   })
 
   it('should handle strategy with falsy id in userDefined filter', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const falsyId = makeStrategy({ id: '' as any })
     const result = sanitizeResearchStrategies([falsyId])
     // strategy with empty id is included (String('' || '') = '')
@@ -318,6 +322,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
       data_profile: 'ohlcv',
       required_columns: ['close', 'volume'],
       ...overrides
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     }) as any
 
   it('should normalize runtime_type', () => {
@@ -345,6 +350,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
 
   it('should map options asset_scope to general', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       makeLib({ asset_scope: 'options' as any })
     )
     expect(result.assetScope).toBe('general')
@@ -364,6 +370,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   it('should normalize boolean param type', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
       makeLib({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         params: [{ name: 'flag', label: 'Flag', type: 'boolean' as any, default: true as any }]
       })
     )
@@ -373,6 +380,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   it('should normalize select param type', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
       makeLib({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         params: [{ name: 'choice', label: 'Choice', type: 'select' as any, default: 'a' as any }]
       })
     )
@@ -382,6 +390,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   it('should default unknown param type to text', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
       makeLib({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         params: [{ name: 'x', label: 'X', type: 'custom' as any, default: '' as any }]
       })
     )
@@ -389,6 +398,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   })
 
   it('should handle non-array params gracefully', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const result = normalizeLibraryStrategyToResearchStrategy(makeLib({ params: null as any }))
     expect(result.params).toBeInstanceOf(Array)
     expect(result.params).toEqual([])
@@ -402,6 +412,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   it('should use param name as label when label is missing', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
       makeLib({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         params: [{ name: 'myParam', label: undefined as any, type: 'text', default: '' as any }]
       })
     )
@@ -434,12 +445,14 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   })
 
   it('should default category to 其他 when missing', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const result = normalizeLibraryStrategyToResearchStrategy(makeLib({ category: '' as any }))
     expect(result.category).toBe('其他')
   })
 
   it('should default data_profile to ohlcv when missing', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       makeLib({ data_profile: undefined as any })
     )
     expect(result.dataProfile).toBe('ohlcv')
@@ -447,6 +460,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
 
   it('should default required_columns to empty array when not an array', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       makeLib({ required_columns: null as any })
     )
     expect(result.requiredColumns).toEqual([])

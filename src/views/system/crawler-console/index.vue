@@ -229,7 +229,7 @@
     }
   }
 
-  const barColors = [
+  const _barColors = [
     'bg-primary',
     'bg-primary-green',
     'bg-warning',
@@ -237,7 +237,7 @@
     'bg-danger',
     'bg-success'
   ]
-  const barBgs = [
+  const _barBgs = [
     'bg-primary',
     'bg-primary-green',
     'bg-warning',
@@ -297,11 +297,11 @@
     crawlerStore.stats.categories.filter((cat) => Number(cat.count) > 0)
   )
 
-  const sortedSources = computed(() =>
+  const _sortedSources = computed(() =>
     [...crawlerStore.stats.sources].sort((a, b) => b.count - a.count)
   )
 
-  const maxSourceCount = computed(() =>
+  const _maxSourceCount = computed(() =>
     Math.max(...crawlerStore.stats.sources.map((s) => s.count), 1)
   )
 

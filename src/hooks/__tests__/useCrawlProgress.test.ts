@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { ref, computed, nextTick } from 'vue'
+import { ref } from 'vue'
 import { useCrawlProgress } from '@/composables/useCrawlProgress'
 import type { SpiderProgressInfo } from '@/composables/useCrawlProgress'
 
@@ -16,7 +16,7 @@ vi.mock('@/utils/crawler-registry', () => ({
 
 // Mock useCrawlerPolling exports (calcDuration, formatDuration)
 vi.mock('@/composables/useCrawlerPolling', async () => {
-  const actual = await vi.importActual<typeof import('@/composables/useCrawlerPolling')>(
+  const actual = await vi.importActual<typeof import('@/composables/useCrawlerPolling')>( // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
     '@/composables/useCrawlerPolling'
   )
   return {

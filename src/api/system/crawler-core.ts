@@ -5,7 +5,6 @@
  * 不使用 axios（axios baseURL 指向 Supabase，会绕过 Vite 代理）
  */
 import { authFetch } from '@/utils/http/auth-fetch'
-import { getBalanceSheetStatus } from '@/api/market/global-balance'
 import type { ApiResponse } from '@/types/api'
 
 export type CrawlerName =
@@ -113,6 +112,7 @@ export interface CrawlerStatus {
   completed_spiders?: number
   progress_percent?: number
   last_run?: string | null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   last_result: Record<string, any> | null
   start_error?: string
   message?: string

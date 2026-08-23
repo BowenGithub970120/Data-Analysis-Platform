@@ -57,8 +57,6 @@
 <script setup lang="ts">
   // 审计#9批次2: 类型错误已修复
   import { ref, onMounted, nextTick } from 'vue'
-  import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'
-  import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import MenuList from './MenuList.vue'
   import MenuDialog from './modules/menu-dialog.vue'
   import { useMenuData } from './useMenuData'
@@ -83,7 +81,6 @@
     columns,
     tableData,
     filteredTableData,
-    treeUtils,
     loadFrontendRoutes,
     handleLoadFromDatabase,
     handleCheckAndSync,

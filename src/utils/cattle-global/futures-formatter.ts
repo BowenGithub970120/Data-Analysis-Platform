@@ -31,13 +31,13 @@ export const SYMBOL_NAMES: Record<string, string> = {
   'LE=F': 'CME活牛',
   'GF=F': 'CME育肥牛',
   'HE=F': 'CME瘦肉猪',
-  'DC=F': 'CME三级牛奶',
+  'DC=F': 'CME三级牛奶'
 }
 
 /** 品种分组 */
 export const SYMBOL_GROUPS: Record<string, { label: string; symbols: string[] }> = {
   grains: { label: '饲料谷物', symbols: ['ZC=F', 'ZS=F', 'ZM=F', 'ZL=F', 'ZW=F', 'KE=F', 'ZO=F'] },
-  livestock: { label: '活畜期货', symbols: ['LE=F', 'GF=F', 'HE=F', 'DC=F'] },
+  livestock: { label: '活畜期货', symbols: ['LE=F', 'GF=F', 'HE=F', 'DC=F'] }
 }
 
 /** 默认选择的品种 */
@@ -55,7 +55,7 @@ type CandlePoint = [number, number, number, number]
  */
 export function formatOhlcData(
   rows: FuturesRawRow[],
-  symbol: string,
+  symbol: string
 ): { dates: string[]; ohlc: CandlePoint[]; volumes: number[] } {
   const filtered = rows
     .filter((r) => r.symbol === symbol && r.date)
@@ -67,12 +67,7 @@ export function formatOhlcData(
 
   for (const r of filtered) {
     dates.push(r.date)
-    ohlc.push([
-      r.open ?? 0,
-      r.close ?? 0,
-      r.low ?? 0,
-      r.high ?? 0,
-    ])
+    ohlc.push([r.open ?? 0, r.close ?? 0, r.low ?? 0, r.high ?? 0])
     volumes.push(r.volume ?? 0)
   }
 
@@ -88,7 +83,7 @@ export function formatOhlcData(
  */
 export function calcSpread(
   rows1: FuturesRawRow[],
-  rows2: FuturesRawRow[],
+  rows2: FuturesRawRow[]
 ): { dates: string[]; spread: number[]; price1: number[]; price2: number[] } {
   const map1 = new Map<string, number>()
   const map2 = new Map<string, number>()

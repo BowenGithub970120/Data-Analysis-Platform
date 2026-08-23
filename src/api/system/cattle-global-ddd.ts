@@ -316,7 +316,7 @@ export function createCGProgressWS(
   ws = connect()
 
   // 暴露主动关闭方法（通过自定义属性）
-  ;(ws as any)._closeIntentional = () => {
+  ;(ws as { _closeIntentional?: () => void })._closeIntentional = () => {
     isIntentionalClose = true
     if (reconnectTimer) {
       clearTimeout(reconnectTimer)

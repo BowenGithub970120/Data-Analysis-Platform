@@ -235,9 +235,18 @@ const elementStubs = {
   RouterLink: { template: '<a><slot /></a>', props: ['to'] },
   ElRow: { template: '<div><slot /></div>' },
   ElCol: { template: '<div><slot /></div>' },
-  ElButton: { template: '<button><slot /></button>', props: ['type', 'loading', 'disabled', 'circle', 'class'] },
-  ElInput: { template: '<input />', props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon'] },
-  ElSelect: { template: '<select><slot /></select>', props: ['modelValue', 'placeholder', 'multiple', 'clearable', 'filterable', 'collapseTags'] },
+  ElButton: {
+    template: '<button><slot /></button>',
+    props: ['type', 'loading', 'disabled', 'circle', 'class']
+  },
+  ElInput: {
+    template: '<input />',
+    props: ['modelValue', 'placeholder', 'clearable', 'prefixIcon']
+  },
+  ElSelect: {
+    template: '<select><slot /></select>',
+    props: ['modelValue', 'placeholder', 'multiple', 'clearable', 'filterable', 'collapseTags']
+  },
   ElOption: { template: '<option><slot /></option>', props: ['key', 'label', 'value'] },
   ElForm: { template: '<form><slot /></form>', props: ['model', 'labelWidth'] },
   ElFormItem: { template: '<div><slot /></div>', props: ['label'] },
@@ -246,10 +255,33 @@ const elementStubs = {
   ElDivider: { template: '<hr />' },
   ElIcon: { template: '<span><slot /></span>' },
   ElEmpty: { template: '<div class="el-empty"><slot /></div>', props: ['description'] },
-  ElTable: { template: '<div class="el-table"><slot /></div>', props: ['data', 'rowKey', 'vLoading', 'size', 'class', 'style', 'stripe', 'border', 'headerCellStyle'] },
+  ElTable: {
+    template: '<div class="el-table"><slot /></div>',
+    props: [
+      'data',
+      'rowKey',
+      'vLoading',
+      'size',
+      'class',
+      'style',
+      'stripe',
+      'border',
+      'headerCellStyle'
+    ]
+  },
   ElTableColumn: {
     template: '<div class="el-table-column"><slot name="default" :row="{}" :$index="0" /></div>',
-    props: ['prop', 'label', 'width', 'minWidth', 'fixed', 'sortable', 'align', 'type', 'showOverflowTooltip']
+    props: [
+      'prop',
+      'label',
+      'width',
+      'minWidth',
+      'fixed',
+      'sortable',
+      'align',
+      'type',
+      'showOverflowTooltip'
+    ]
   },
   ElPagination: { template: '<div></div>', props: ['currentPage', 'pageSize', 'total', 'layout'] },
   ElTooltip: { template: '<div><slot /></div>' },
@@ -259,7 +291,10 @@ const elementStubs = {
   ElDropdown: { template: '<div><slot /></div>' },
   ElDropdownMenu: { template: '<div><slot /></div>' },
   ElDropdownItem: { template: '<div><slot /></div>' },
-  ElCheckbox: { template: '<label><input type="checkbox" /><slot /></label>', props: ['modelValue', 'label'] },
+  ElCheckbox: {
+    template: '<label><input type="checkbox" /><slot /></label>',
+    props: ['modelValue', 'label']
+  },
   ElAvatar: { template: '<div class="el-avatar"></div>' },
   ElTextarea: { template: '<textarea></textarea>', props: ['modelValue', 'placeholder'] },
   ArtSvgIcon: { template: '<i></i>', props: ['icon', 'class'] },
@@ -303,7 +338,7 @@ describe('article/detail', () => {
         global: { stubs: elementStubs }
       })
       // Wait for all pending promises (onMounted async API calls)
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
       await nextTick()
       expect(wrapper.exists()).toBe(true)
     })
@@ -313,7 +348,7 @@ describe('article/detail', () => {
         global: { stubs: elementStubs }
       })
       // Wait for onMounted async API calls to resolve
-      await new Promise(resolve => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 50))
       await nextTick()
       const html = wrapper.html()
       // ElCard header stub doesn't render slot, but article content should show the title

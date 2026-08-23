@@ -3,7 +3,7 @@
  * P1-3: 明确定位为多策略批量对比平台，只支持从策略库或工作流导入
  */
 
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useQuantExperimentStore } from '@/store/modules/quant-experiment'
 import { listWorkflows } from '@/api/quant/workflow'
 import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
@@ -157,15 +157,15 @@ export function useExperimentList() {
     createDialogVisible.value = true
   }
 
-  async function submitCreate() {
+  async function submitCreate(form: CreateExperimentPayload & { paramSpaceText?: string }) {
     submitting.value = true
     try {
       const payload: Record<string, unknown> = {
-        ...createForm.value
+        ...form
       }
-      if (paramSpaceText.value) {
+      if (form.paramSpaceText) {
         try {
-          payload.parameterSpace = JSON.parse(paramSpaceText.value)
+          payload.parameterSpace = JSON.parse(form.paramSpaceText)
         } catch (error: unknown) {
           console.error('[useExperimentList->submitCreate] error:', error)
           /* ignore */

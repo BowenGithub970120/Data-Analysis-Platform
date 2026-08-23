@@ -10,7 +10,7 @@ import { setActivePinia, createPinia } from 'pinia'
 // Mock BroadcastChannel before any imports
 const mockPostMessage = vi.fn()
 const mockClose = vi.fn()
-const broadcastMessageHandler: ((event: MessageEvent) => void) | null = null
+const _broadcastMessageHandler: ((event: MessageEvent) => void) | null = null
 
 class MockBroadcastChannel {
   name: string
@@ -51,7 +51,7 @@ vi.mock('@/router', () => ({
 }))
 
 describe('useQuantSharedStore', () => {
-  let store: ReturnType<(typeof import('@/store/modules/quant-shared'))['useQuantSharedStore']>
+  let store: ReturnType<(typeof import('@/store/modules/quant-shared'))['useQuantSharedStore']> // eslint-disable-line @typescript-eslint/consistent-type-imports -- typeof import() 模块类型惯用法
 
   beforeEach(async () => {
     setActivePinia(createPinia())
@@ -164,6 +164,7 @@ describe('useQuantSharedStore', () => {
         createdAt: '2023-01-02T00:00:00Z'
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.setLastBacktestResult(result as any)
       expect(store.lastBacktestResult).toEqual(result)
     })

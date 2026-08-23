@@ -69,7 +69,12 @@
   )
 
   // ── ABS 数据：屠宰量 vs 肉产量（双轴图）──
-  const SLAUGHTER_VS_MEAT_META = { frequency: '季度', source: 'ABS', unit: '头 / 吨', updateFrequency: '每季度（ABS 发布后）' }
+  const SLAUGHTER_VS_MEAT_META = {
+    frequency: '季度',
+    source: 'ABS',
+    unit: '头 / 吨',
+    updateFrequency: '每季度（ABS 发布后）'
+  }
   const slaughterVsMeatOption = computed(() => {
     const d = props.data?.extended?.ausSlaughterVsMeat as AusSlaughterVsMeatSeries | undefined
     if (!d?.slaughter?.data?.length || !d?.production?.data?.length) return null
@@ -91,6 +96,7 @@
 
   // ── 图表计数 ──
   const chartCount = computed(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     let n = midstreamCards.value.filter((c: any) => c.has).length
     if (slaughterVsMeatOption.value) n++
     if (mlaData.value) n += 4 // slaughterProd(2) + nlrs(2)

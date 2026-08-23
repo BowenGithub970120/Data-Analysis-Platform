@@ -88,6 +88,7 @@ export function useBeefSetArbitrage() {
   const loading = ref(false)
   const error = ref<string | null>(null)
   // 使用 shallowRef 避免 Vue 对大量数据进行深度代理，极大提升性能
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const allRecords = shallowRef<any[]>([])
 
   // 数据来源已固定为必孚数据、牧集数据、阿巴圭
@@ -194,6 +195,7 @@ export function useBeefSetArbitrage() {
    * 按当前"数据来源"过滤后的记录
    * —— 产地 / 部位 / 厂号 三个下拉的级联源头
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const recordsByDataSource = computed<any[]>(() => {
     if (!dataSources.value.length) return allRecords.value
     return allRecords.value.filter((r) => dataSources.value.includes(r.dataSource))
@@ -208,6 +210,7 @@ export function useBeefSetArbitrage() {
    * 按"数据来源 + 产地"过滤后的记录
    * —— 厂号下拉的源头
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const recordsByDataSourceAndOrigin = computed<any[]>(() => {
     const ds = recordsByDataSource.value
     if (!origins.value.length) return ds
@@ -226,6 +229,7 @@ export function useBeefSetArbitrage() {
    * 按"数据来源 + 产地 + 厂号"过滤后的记录
    * —— 部位下拉的源头
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const recordsByDataSourceOriginAndFactory = computed<any[]>(() => {
     const dso = recordsByDataSourceAndOrigin.value
     if (!setFactoryCodes.value.length) return dso
@@ -243,6 +247,7 @@ export function useBeefSetArbitrage() {
    * 共用筛选后剩余的记录（应用数据来源、产地、厂号、部位四级）
    * —— chartData 的源头
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const sharedFilteredRecords = computed<any[]>(() => {
     const base = recordsByDataSourceOriginAndFactory.value
     if (!setParts.value.length) return base

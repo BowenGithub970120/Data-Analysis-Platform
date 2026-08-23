@@ -32,9 +32,7 @@
  */
 
 import { type App, type Directive, type DirectiveBinding } from 'vue'
-import { useMenuStore } from '@/store/modules/menu'
 import { useUserStore } from '@/store/modules/user'
-import { AppRouteRecord } from '@/types'
 
 interface AuthBinding extends DirectiveBinding {
   value: string

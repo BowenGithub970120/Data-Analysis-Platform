@@ -72,7 +72,7 @@ export function generateHttpLatencyData(): HttpLatencyData[] {
     methods.forEach((method) => {
       // 生成最近 24 小时的数据点
       for (let i = 0; i < 24; i++) {
-        const hour = Math.floor(i / 4)
+        const _hour = Math.floor(i / 4)
         const baseLatency = Math.random() * 100 + 10
         const spike = Math.random() > 0.9 ? Math.random() * 500 : 0
         data.push({

@@ -49,7 +49,9 @@
           <el-col :span="6">
             <div class="metric-card">
               <div class="metric-card__label">亏损概率</div>
-              <div class="metric-card__value">{{ (result.probability_of_loss * 100).toFixed(2) }}%</div>
+              <div class="metric-card__value"
+                >{{ (result.probability_of_loss * 100).toFixed(2) }}%</div
+              >
             </div>
           </el-col>
           <el-col :span="6">
@@ -96,7 +98,8 @@
   const result = ref<MonteCarloResult | null>(null)
 
   const hasData = computed(
-    () => Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
+    () =>
+      Boolean(props.latestBacktestResult) && (props.latestBacktestResult?.returns.length ?? 0) > 10
   )
 
   const runAnalysis = async () => {

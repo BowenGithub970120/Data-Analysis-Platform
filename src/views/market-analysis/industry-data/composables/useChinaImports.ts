@@ -29,9 +29,9 @@ export interface ChinaImportsData {
 
 /** ECharts 颜色（来自 DESIGN.md Chart Palette） */
 const CHART_COLORS = {
-  volume: '#378add',    // 蓝 — 进口量
-  value: '#1d9e75',     // 绿 — 进口额
-  price: '#f59e0b'      // 橙 — 均价
+  volume: '#378add', // 蓝 — 进口量
+  value: '#1d9e75', // 绿 — 进口额
+  price: '#f59e0b' // 橙 — 均价
 }
 
 export function useChinaImports() {
@@ -53,7 +53,9 @@ export function useChinaImports() {
       return aDate.localeCompare(bDate)
     })
 
-    const xData = sorted.map((r) => r.date ?? `${r.year ?? ''}-${String(r.month ?? '').padStart(2, '0')}`)
+    const xData = sorted.map(
+      (r) => r.date ?? `${r.year ?? ''}-${String(r.month ?? '').padStart(2, '0')}`
+    )
     const volumeData = sorted.map((r) => r.import_volume ?? null)
     const valueData = sorted.map((r) => r.import_value ?? null)
 
@@ -118,10 +120,12 @@ export function useChinaImports() {
     const data = rawData.value.byCountry
     if (!data.length) return {}
 
-    const pieData = data.map((r) => ({
-      name: r.country ?? '未知',
-      value: r.import_volume ?? 0
-    })).filter((d) => d.value > 0)
+    const pieData = data
+      .map((r) => ({
+        name: r.country ?? '未知',
+        value: r.import_volume ?? 0
+      }))
+      .filter((d) => d.value > 0)
 
     if (!pieData.length) return {}
 
@@ -159,12 +163,11 @@ export function useChinaImports() {
 
   /** D3: 表格数据 */
   const tableData = computed<MonthlyImportRow[]>(() => {
-    return [...rawData.value.monthly]
-      .sort((a, b) => {
-        const aDate = a.date ?? `${a.year ?? ''}-${String(a.month ?? '').padStart(2, '0')}`
-        const bDate = b.date ?? `${b.year ?? ''}-${String(b.month ?? '').padStart(2, '0')}`
-        return bDate.localeCompare(aDate)
-      })
+    return [...rawData.value.monthly].sort((a, b) => {
+      const aDate = a.date ?? `${a.year ?? ''}-${String(a.month ?? '').padStart(2, '0')}`
+      const bDate = b.date ?? `${b.year ?? ''}-${String(b.month ?? '').padStart(2, '0')}`
+      return bDate.localeCompare(aDate)
+    })
   })
 
   // ── 数据获取 ──

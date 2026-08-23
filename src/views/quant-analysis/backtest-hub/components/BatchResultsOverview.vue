@@ -59,7 +59,7 @@
       <el-table-column prop="sharpeRatio" label="夏普比率" width="100" />
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button size="small" text type="primary" @click="$emit('focus-result', (row as any))"
+          <el-button size="small" text type="primary" @click="$emit('focus-result', row as any)"
             >查看</el-button
           >
         </template>
@@ -85,7 +85,7 @@
     }
   }
 
-  const props = defineProps<BatchResultsOverviewProps>()
+  const _props = defineProps<BatchResultsOverviewProps>()
 
   defineEmits<{
     'focus-result': [row: BacktestResult]

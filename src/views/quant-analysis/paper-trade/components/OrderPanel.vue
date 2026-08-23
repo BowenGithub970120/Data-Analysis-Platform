@@ -16,10 +16,7 @@
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="6">
             <el-form-item label="标的代码">
-              <el-input
-                v-model="orderForm.symbol"
-                placeholder="如 000001.SZ"
-              />
+              <el-input v-model="orderForm.symbol" placeholder="如 000001.SZ" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
@@ -123,10 +120,7 @@
         description="选择账户后查看委托订单"
         icon="ri-file-list-3-line"
       />
-      <QuantEmptyState
-        v-else-if="ordersLoading"
-        type="loading"
-      />
+      <QuantEmptyState v-else-if="ordersLoading" type="loading" />
       <QuantEmptyState
         v-else-if="orders.length === 0"
         type="no-data"
@@ -146,10 +140,7 @@
         </el-table-column>
         <el-table-column label="方向" width="70">
           <template #default="{ row }">
-            <el-tag
-              :type="row.side === 'buy' ? 'danger' : 'success'"
-              size="small"
-            >
+            <el-tag :type="row.side === 'buy' ? 'danger' : 'success'" size="small">
               {{ row.side === 'buy' ? '买' : '卖' }}
             </el-tag>
           </template>
@@ -205,131 +196,131 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-import { formatQuantTime } from '../../quant-common'
-import type { PaperOrder, PaperOrderRecord } from '../types'
+  import { ref, computed } from 'vue'
+  import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import { formatQuantTime } from '../../quant-common'
+  import type { PaperOrder, PaperOrderRecord } from '../types'
 
-defineOptions({ name: 'PaperTradeOrderPanel' })
+  defineOptions({ name: 'PaperTradeOrderPanel' })
 
-const props = defineProps<{
-  selectedAccountId: string
-  orders: PaperOrderRecord[]
-  ordersLoading: boolean
-  submitting: boolean
-}>()
+  const props = defineProps<{
+    selectedAccountId: string
+    orders: PaperOrderRecord[]
+    ordersLoading: boolean
+    submitting: boolean
+  }>()
 
-const emit = defineEmits<{
-  (e: 'submitOrder', data: PaperOrder): void
-  (e: 'cancelOrder', orderId: string): void
-  (e: 'refreshOrders'): void
-}>()
+  const emit = defineEmits<{
+    (e: 'submitOrder', data: PaperOrder): void
+    (e: 'cancelOrder', orderId: string): void
+    (e: 'refreshOrders'): void
+  }>()
 
-// ── 下单表单 ──
-const orderForm = ref<{
-  symbol: string
-  side: 'buy' | 'sell'
-  order_type: 'market' | 'limit' | 'stop'
-  quantity: number
-  price?: number
-  stop_price?: number
-}>({
-  symbol: '',
-  side: 'buy',
-  order_type: 'market',
-  quantity: 100,
-  price: undefined,
-  stop_price: undefined
-})
+  // ── 下单表单 ──
+  const orderForm = ref<{
+    symbol: string
+    side: 'buy' | 'sell'
+    order_type: 'market' | 'limit' | 'stop'
+    quantity: number
+    price?: number
+    stop_price?: number
+  }>({
+    symbol: '',
+    side: 'buy',
+    order_type: 'market',
+    quantity: 100,
+    price: undefined,
+    stop_price: undefined
+  })
 
-const canSubmit = computed(() => {
-  return !!props.selectedAccountId && !!orderForm.value.symbol && orderForm.value.quantity > 0
-})
+  const canSubmit = computed(() => {
+    return !!props.selectedAccountId && !!orderForm.value.symbol && orderForm.value.quantity > 0
+  })
 
-function handleSubmitOrder(side: 'buy' | 'sell'): void {
-  const data: PaperOrder = {
-    account_id: props.selectedAccountId,
-    symbol: orderForm.value.symbol,
-    side,
-    order_type: orderForm.value.order_type,
-    quantity: orderForm.value.quantity
-  }
-  if (orderForm.value.order_type !== 'market') {
-    if (orderForm.value.price != null) data.price = orderForm.value.price
-    if (orderForm.value.order_type === 'stop' && orderForm.value.stop_price != null) {
-      data.stop_price = orderForm.value.stop_price
+  function handleSubmitOrder(side: 'buy' | 'sell'): void {
+    const data: PaperOrder = {
+      account_id: props.selectedAccountId,
+      symbol: orderForm.value.symbol,
+      side,
+      order_type: orderForm.value.order_type,
+      quantity: orderForm.value.quantity
     }
+    if (orderForm.value.order_type !== 'market') {
+      if (orderForm.value.price != null) data.price = orderForm.value.price
+      if (orderForm.value.order_type === 'stop' && orderForm.value.stop_price != null) {
+        data.stop_price = orderForm.value.stop_price
+      }
+    }
+    emit('submitOrder', data)
+    // 重置表单
+    orderForm.value.symbol = ''
+    orderForm.value.quantity = 100
+    orderForm.value.price = undefined
+    orderForm.value.stop_price = undefined
   }
-  emit('submitOrder', data)
-  // 重置表单
-  orderForm.value.symbol = ''
-  orderForm.value.quantity = 100
-  orderForm.value.price = undefined
-  orderForm.value.stop_price = undefined
-}
 
-// ── 格式化 ──
-const formatTime = formatQuantTime
+  // ── 格式化 ──
+  const formatTime = formatQuantTime
 
-function orderTypeLabel(type: string): string {
-  const map: Record<string, string> = {
-    market: '市价',
-    limit: '限价',
-    stop: '止损'
+  function orderTypeLabel(type: string): string {
+    const map: Record<string, string> = {
+      market: '市价',
+      limit: '限价',
+      stop: '止损'
+    }
+    return map[type] || type
   }
-  return map[type] || type
-}
 
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
-    pending: '待成交',
-    filled: '已成交',
-    cancelled: '已撤销',
-    rejected: '已拒绝'
+  function statusLabel(status: string): string {
+    const map: Record<string, string> = {
+      pending: '待成交',
+      filled: '已成交',
+      cancelled: '已撤销',
+      rejected: '已拒绝'
+    }
+    return map[status] || status
   }
-  return map[status] || status
-}
 
-function statusTagType(status: string): 'warning' | 'success' | 'info' | 'danger' {
-  const map: Record<string, 'warning' | 'success' | 'info' | 'danger'> = {
-    pending: 'warning',
-    filled: 'success',
-    cancelled: 'info',
-    rejected: 'danger'
+  function statusTagType(status: string): 'warning' | 'success' | 'info' | 'danger' {
+    const map: Record<string, 'warning' | 'success' | 'info' | 'danger'> = {
+      pending: 'warning',
+      filled: 'success',
+      cancelled: 'info',
+      rejected: 'danger'
+    }
+    return map[status] || 'info'
   }
-  return map[status] || 'info'
-}
 </script>
 
 <style lang="scss" scoped>
-@use '../../quant-common' as *;
+  @use '../../quant-common' as *;
 
-.pt-order-form {
-  padding: 16px;
+  .pt-order-form {
+    padding: 16px;
 
-  &__actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 8px;
+    &__actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
   }
-}
 
-.pt-orders {
-  padding: 16px;
-}
+  .pt-orders {
+    padding: 16px;
+  }
 
-.pt-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-
-  h3 {
+  .pt-section-header {
     display: flex;
-    gap: 6px;
     align-items: center;
-    font-size: 15px;
-    font-weight: 600;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    h3 {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
   }
-}
 </style>

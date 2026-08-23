@@ -185,7 +185,7 @@ function mergeOptionsWithDict(tabKey: string, apiOptions: string[]): DictOptionM
     return apiOptions.map((v, i) => ({ value: v, label: v, sort: i }))
   }
 
-  const dictMap = new Map(def.options.map((o) => [o.value, o]))
+  const _dictMap = new Map(def.options.map((o) => [o.value, o]))
   const result: DictOptionMeta[] = []
 
   const sortedDict = def.options

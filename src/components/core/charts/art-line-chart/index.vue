@@ -67,7 +67,7 @@
   })
 
   // 缓存计算的最大值，避免重复计算
-  const maxValue = computed(() => {
+  const _maxValue = computed(() => {
     if (isMultipleData.value) {
       const multiData = props.data as LineDataItem[]
       return multiData.reduce((max, item) => {

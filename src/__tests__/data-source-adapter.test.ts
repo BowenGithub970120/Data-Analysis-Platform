@@ -26,7 +26,7 @@ vi.mock('@/api/market/market-insight', () => ({
   })
 }))
 
-import type { DataSourceAdapter, FilterDimension } from '@/utils/market/data-source-adapter'
+import type { DataSourceAdapter } from '@/utils/market/data-source-adapter'
 import {
   generateCombinations,
   getAdapter,
@@ -36,6 +36,7 @@ import {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const makeAdapter = (overrides: Partial<DataSourceAdapter> = {}): DataSourceAdapter => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   key: 'test' as any,
   label: 'Test',
   loadData: async () => ({ data: [] }),
@@ -346,6 +347,7 @@ describe('adapter accessor functions', () => {
     it('should load data with pivot_rows branch', async () => {
       // Mock returns rows branch by default; override for pivot_rows
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: null,
         data: {
@@ -361,6 +363,7 @@ describe('adapter accessor functions', () => {
 
     it('should return empty data when API returns error', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: 'API error',
         data: null
@@ -371,6 +374,7 @@ describe('adapter accessor functions', () => {
 
     it('should return empty data when no rows nor pivot_rows', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({ error: null, data: {} })
       const result = await adapter.loadData({})
       expect(result.data).toEqual([])
@@ -378,6 +382,7 @@ describe('adapter accessor functions', () => {
 
     it('should handle filters param correctly', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: null,
         data: { rows: [] }
@@ -390,6 +395,7 @@ describe('adapter accessor functions', () => {
 
     it('should handle product_categories and factor_names string params', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: null,
         data: { rows: [] }
@@ -399,6 +405,7 @@ describe('adapter accessor functions', () => {
         product_categories: '牛肉,鸡肉',
         factor_names: '进口量,出口量'
       })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const callArg = (getMarketInsightHistoryTable as any).mock.lastCall[0]
       expect(callArg.filters.product_category).toEqual(['牛肉', '鸡肉'])
       expect(callArg.filters.metric_name).toEqual(['进口量', '出口量'])
@@ -406,6 +413,7 @@ describe('adapter accessor functions', () => {
 
     it('should handle caliber and regionScope string params', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: null,
         data: { rows: [{ date: '2025-01', value: 100 }] }
@@ -416,6 +424,7 @@ describe('adapter accessor functions', () => {
         data_calibers: '按金额,按数量',
         dataSources: '巴西,阿根廷'
       })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const callArg = (getMarketInsightHistoryTable as any).mock.lastCall[0]
       expect(callArg.filters.caliber).toEqual(['按金额', '按数量'])
       expect(callArg.filters.region_scope).toEqual(['巴西', '阿根廷'])
@@ -423,6 +432,7 @@ describe('adapter accessor functions', () => {
 
     it('should handle caliber and regionScope array params', async () => {
       const { getMarketInsightHistoryTable } = await import('@/api/market/market-insight')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(getMarketInsightHistoryTable as any).mockResolvedValueOnce({
         error: null,
         data: { rows: [] }
@@ -432,6 +442,7 @@ describe('adapter accessor functions', () => {
         caliber: ['按金额', '按数量'],
         regionScope: ['CN', 'US']
       })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const callArg = (getMarketInsightHistoryTable as any).mock.lastCall[0]
       expect(callArg.filters.caliber).toEqual(['按金额', '按数量'])
       expect(callArg.filters.region_scope).toEqual(['CN', 'US'])

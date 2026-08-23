@@ -152,7 +152,6 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import type { NassCropProgressPoint } from '@/types/cattle-global'
@@ -184,7 +183,6 @@
     byStageChartOption,
     COMMODITY_LABELS,
     STAGE_LABELS,
-    US_STATE_LABELS,
     onFilterChange
   } = useNassCropData(() => props.data)
 </script>

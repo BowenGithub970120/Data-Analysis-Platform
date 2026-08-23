@@ -26,6 +26,7 @@ export interface MacroDataResponse extends ApiResponse<MacroDataRecord[]> {
   totalPages: number
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export async function getMacroData(params: Record<string, any>) {
   return _raw.get<MacroDataResponse>('', params)
 }

@@ -69,6 +69,7 @@
 
   // 统一的设置变更处理
   const handleSettingChange = (handlerName: string, value: unknown) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态表单/对象键访问（运行时 schema 未知）
     const handler = (basicHandlers as any)[handlerName]
     if (typeof handler === 'function') {
       handler(value)

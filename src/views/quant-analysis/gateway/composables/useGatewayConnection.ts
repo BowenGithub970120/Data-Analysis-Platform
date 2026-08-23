@@ -10,6 +10,7 @@ export function useGatewayConnection() {
   const showConnectDialog = ref(false)
   const connecting = ref(false)
   const disconnecting = ref<string | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const connectForm = reactive<{ exchange_type: string; credentials: Record<string, any> }>({
     exchange_type: '',
     credentials: {}

@@ -109,6 +109,7 @@
     list: () => []
   })
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
   const scrollbarRef = ref<any>()
   const showLeftArrow = ref(false)
   const showRightArrow = ref(false)

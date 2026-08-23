@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ── vi.hoisted: 共享容器（在所有 import 之前执行）──
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 const M = vi.hoisted(() => ({}) as Record<string, any>)
 
 // ── Mock useSettingLogic ──────────────────────────────────────────────────────
@@ -197,13 +198,13 @@ const {
   mockFestivalDate,
   mockDualMenuShowText,
   mockContainerWidth,
-  mockGetMenuTheme,
-  mockIsDark,
-  mockGetMenuOpenWidth,
-  mockGetCustomRadius,
-  mockIsShowFireworks,
+  _mockGetMenuTheme,
+  _mockIsDark,
+  _mockGetMenuOpenWidth,
+  _mockGetCustomRadius,
+  _mockIsShowFireworks,
   mockSwitchMenuLayouts,
-  mockSetMenuOpenWidth,
+  _mockSetMenuOpenWidth,
   mockSetGlopTheme,
   mockSwitchMenuStyles,
   mockSetElementTheme,
@@ -211,23 +212,23 @@ const {
   mockSetContainerWidth,
   mockSetUniqueOpened,
   mockSetButton,
-  mockSetFastEnter,
+  _mockSetFastEnter,
   mockSetAutoClose,
-  mockSetShowRefreshButton,
+  _mockSetShowRefreshButton,
   mockSetCrumbs,
   mockSetWorkTab,
-  mockSetLanguage,
-  mockSetNprogress,
+  _mockSetLanguage,
+  _mockSetNprogress,
   mockSetColorWeak,
   mockHideSettingGuide,
   mockOpenSettingGuide,
-  mockSetPageTransition,
-  mockSetTabStyle,
+  _mockSetPageTransition,
+  _mockSetTabStyle,
   mockSetMenuOpen,
   mockReload,
   mockSetWatermarkVisible,
   mockSetCustomRadius,
-  mockSetholidayFireworksLoaded,
+  _mockSetholidayFireworksLoaded,
   mockSetShowFestivalText,
   mockSetFestivalDate,
   mockSetDualMenuShowText
@@ -362,12 +363,14 @@ describe('useSettingStore', () => {
   describe('核心 actions 代理', () => {
     it('switchMenuLayouts 应代理到 mock', () => {
       const store = useSettingStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.switchMenuLayouts('top' as any)
       expect(mockSwitchMenuLayouts).toHaveBeenCalledWith('top')
     })
 
     it('setGlopTheme 应代理到 mock', () => {
       const store = useSettingStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.setGlopTheme('dark' as any, 'dark' as any)
       expect(mockSetGlopTheme).toHaveBeenCalledWith('dark', 'dark')
     })
@@ -458,12 +461,14 @@ describe('useSettingStore', () => {
 
     it('switchMenuStyles 应代理到 mock', () => {
       const store = useSettingStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.switchMenuStyles('dark' as any)
       expect(mockSwitchMenuStyles).toHaveBeenCalledWith('dark')
     })
 
     it('setContainerWidth 应代理到 mock', () => {
       const store = useSettingStore()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       store.setContainerWidth('1200px' as any)
       expect(mockSetContainerWidth).toHaveBeenCalledWith('1200px')
     })

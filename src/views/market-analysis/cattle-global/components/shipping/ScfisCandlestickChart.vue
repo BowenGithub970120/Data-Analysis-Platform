@@ -90,8 +90,10 @@
       .map((p) => [p.tradeDate, p.openInterest] as [string, number])
 
     if (settleData.length > 0 || openInterestData.length > 0) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const seriesArr = Array.isArray((baseOption as any).series)
-        ? [...(baseOption as any).series]
+        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+          [...(baseOption as any).series]
         : []
 
       if (settleData.length > 0) {
@@ -122,9 +124,12 @@
         })
 
         // 确保第三根 y 轴存在
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         const yAxisArr = Array.isArray((baseOption as any).yAxis)
-          ? [...(baseOption as any).yAxis]
-          : [(baseOption as any).yAxis]
+          ? // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+            [...(baseOption as any).yAxis]
+          : // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+            [(baseOption as any).yAxis]
         if (yAxisArr.length < 3) {
           yAxisArr.push({
             type: 'value',
@@ -135,10 +140,12 @@
             position: 'right',
             offset: 60
           })
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           ;(baseOption as any).yAxis = yAxisArr
         }
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       ;(baseOption as any).series = seriesArr
     }
 

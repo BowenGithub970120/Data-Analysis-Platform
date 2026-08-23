@@ -9,7 +9,6 @@ import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
 import { useQuantSharedStore } from '@/store/modules/quant-shared'
 import { useQuantBacktestStore } from '@/store/modules/quant-backtest'
 import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
-import { backtraderApi } from '@/api/quant/backtrader'
 import { performanceApi } from '@/api/quant/performance'
 import type {
   BacktestResult,
@@ -20,13 +19,10 @@ import type {
 import type { Trade } from '@/api/quant/backtrader'
 import type { KlineItem } from './useBacktestCharts'
 import {
-  formatTaskStatusLabel,
   formatStreamStepLabel,
   normalizeTaskMessage,
-  normalizeTaskErrorMessage,
   parseMetricNumber,
   buildReturnsFromEquityCurve,
-  normalizeTradeRow,
   extractTradesFromResult,
   mapStrategyAsset,
   inferTradeTabDisabled,

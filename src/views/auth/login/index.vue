@@ -123,7 +123,7 @@
   import { login, isNetworkError, getAuthErrorMessage } from '@/api/auth'
   import { preloadRoutes } from '@/utils/navigation/preload'
 
-  const getErrorMessage = (error: unknown): string => {
+  const _getErrorMessage = (error: unknown): string => {
     if (error instanceof Error) return error.message
     return String(error)
   }
@@ -147,7 +147,7 @@
   defineOptions({ name: 'Login' })
 
   const settingStore = useSettingStore()
-  const { isDark } = storeToRefs(settingStore)
+  storeToRefs(settingStore)
   const { t, locale } = useI18n()
   const formKey = ref(0)
 
@@ -156,7 +156,7 @@
     formKey.value++
   })
 
-  type AccountKey = 'super' | 'admin' | 'user'
+  type _AccountKey = 'super' | 'admin' | 'user'
 
   const dragVerify = ref()
 

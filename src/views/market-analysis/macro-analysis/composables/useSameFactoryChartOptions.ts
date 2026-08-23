@@ -46,7 +46,9 @@ export function useSameFactoryPartChartOptions(
       },
       tooltip: {
         trigger: 'axis',
-        formatter: (params: { axisValue: string; value: unknown; marker: string; seriesName: string }[]) => {
+        formatter: (
+          params: { axisValue: string; value: unknown; marker: string; seriesName: string }[]
+        ) => {
           if (!params || !params.length) return ''
           const date = params[0].axisValue
           let html = `<strong>${date}</strong><br/>`

@@ -57,7 +57,9 @@ const EXPECTED_SUM: Record<string, Record<number, number>> = {
   [CAT2]: { 2020: 200 + 60, 2021: 220 + 70, 2022: 240 + 80 }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function makeComtradeRows(): any[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const rows: any[] = []
   // 每个 (year, cat) 设定 export / import 金额
   const plan: Array<{ year: number; cat: string; exp: number; imp: number }> = [
@@ -162,6 +164,7 @@ describe('aggregateBrazilData — comtradeBeefCategory x 轴年份去重回归',
 
     // ── 同时通过真实下游构造函数 buildStackedLineChart 端到端验证 ──
     const option = buildStackedLineChart(series)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const realXAxisLabels = (option.xAxis as any).data as string[]
     expect(realXAxisLabels.length, 'buildStackedLineChart xAxis.data 长度应 == 年份数').toBe(
       YEARS.length

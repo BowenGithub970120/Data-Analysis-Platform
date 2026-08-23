@@ -14,14 +14,18 @@
           class="color-dots absolute right-0 rounded-full flex-c gap-2 rounded-5 px-2.5 py-2 pr-9 pl-2.5 opacity-0"
         >
           <div
-            v-for="(color, index) in mainColors"
-            :key="color"
+            v-for="(dotColor, index) in mainColors"
+            :key="dotColor"
             class="color-dot relative size-5 c-p flex-cc rounded-full opacity-0"
-            :class="{ active: color === systemThemeColor }"
+            :class="{ active: dotColor === systemThemeColor }"
             :style="{ background: color, '--index': index }"
             @click="changeThemeColor(color)"
           >
-            <ArtSvgIcon v-if="color === systemThemeColor" icon="ri:check-fill" class="text-white" />
+            <ArtSvgIcon
+              v-if="dotColor === systemThemeColor"
+              icon="ri:check-fill"
+              class="text-white"
+            />
           </div>
         </div>
         <div class="btn palette-btn relative z-[2] h-8 w-8 c-p flex-cc tad-300">

@@ -11,12 +11,7 @@
     <WorkflowEmptyState v-else-if="items.length === 0" />
 
     <div v-else class="sw-list">
-      <WorkflowListItem
-        v-for="wf in items"
-        :key="wf.id"
-        :workflow="wf"
-        @navigate="goTo"
-      />
+      <WorkflowListItem v-for="wf in items" :key="wf.id" :workflow="wf" @navigate="goTo" />
     </div>
   </div>
 </template>

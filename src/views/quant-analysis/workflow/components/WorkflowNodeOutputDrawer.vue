@@ -94,7 +94,6 @@
     nodeOutputDrawerVisible: boolean
     nodeOutputData: Record<string, unknown> | null
     nodeOutputItems: NodeOutputItem[]
-    nodeOutputChartEls: Record<number, HTMLElement>
     isObjectOutput: (output: unknown) => boolean
     flattenOutput: (output: unknown) => Record<string, unknown>
     formatOutputValue: (val: unknown) => string
@@ -102,6 +101,9 @@
   }
 
   defineProps<Props>()
+
+  // 图表 DOM 引用容器：组件内部实现细节（原为 prop，属误设计，已下沉本地）
+  const nodeOutputChartEls: Record<number, HTMLElement> = {}
 
   defineEmits<{
     'update:nodeOutputDrawerVisible': [value: boolean]

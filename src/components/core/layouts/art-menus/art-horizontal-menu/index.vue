@@ -54,7 +54,6 @@
   import HorizontalSubmenu from './widget/HorizontalSubmenu.vue'
   import { useSettingStore } from '@/store/modules/setting'
   import { useWindowSize } from '@vueuse/core'
-  import { handleMenuJump } from '@/utils/navigation'
 
   defineOptions({ name: 'ArtHorizontalMenu' })
 

@@ -42,7 +42,7 @@ export function useHuiyiChart(
     })
     const sortedDesc = [...totals].sort((a, b) => b.sum - a.sum)
     const n = Math.max(1, Math.min(huiyiTopN.value, sortedDesc.length))
-    const topNames = new Set(sortedDesc.slice(0, n).map((t) => t.name))
+    const _topNames = new Set(sortedDesc.slice(0, n).map((t) => t.name))
     const othersNames = sortedDesc.slice(n).map((t) => t.name)
 
     const finalSeriesNames: string[] = []

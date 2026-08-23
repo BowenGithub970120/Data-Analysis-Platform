@@ -22,23 +22,29 @@ describe('getFirstMenuPath', () => {
   })
 
   it('should return empty string for null/undefined input', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(getFirstMenuPath(null as any)).toBe('')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     expect(getFirstMenuPath(undefined as any)).toBe('')
   })
 
   it('should return normalized path of first valid menu', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const menu: AppRouteRecord[] = [{ path: 'dashboard', meta: {} } as any]
     expect(getFirstMenuPath(menu)).toBe('/dashboard')
   })
 
   it('should keep leading slash if already present', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const menu: AppRouteRecord[] = [{ path: '/dashboard', meta: {} } as any]
     expect(getFirstMenuPath(menu)).toBe('/dashboard')
   })
 
   it('should skip hidden menus', () => {
     const menu: AppRouteRecord[] = [
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/hidden', meta: { isHide: true } } as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/visible', meta: {} } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/visible')
@@ -46,7 +52,9 @@ describe('getFirstMenuPath', () => {
 
   it('should skip menus with empty path', () => {
     const menu: AppRouteRecord[] = [
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '', meta: {} } as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/valid', meta: {} } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/valid')
@@ -54,7 +62,9 @@ describe('getFirstMenuPath', () => {
 
   it('should skip menus with whitespace-only path', () => {
     const menu: AppRouteRecord[] = [
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '   ', meta: {} } as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/valid', meta: {} } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/valid')
@@ -65,7 +75,9 @@ describe('getFirstMenuPath', () => {
       {
         path: '/parent',
         meta: {},
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         children: [{ path: '/child', meta: {} } as any]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/child')
@@ -76,7 +88,9 @@ describe('getFirstMenuPath', () => {
       {
         path: '/parent',
         meta: {},
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         children: [{ path: '/hidden-child', meta: { isHide: true } } as any]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/parent')
@@ -91,9 +105,12 @@ describe('getFirstMenuPath', () => {
           {
             path: '/level-2',
             meta: {},
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
             children: [{ path: '/level-3', meta: {} } as any]
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
           } as any
         ]
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/level-3')
@@ -101,7 +118,9 @@ describe('getFirstMenuPath', () => {
 
   it('should skip invalid first-level, move to second', () => {
     const menu: AppRouteRecord[] = [
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/hidden-1', meta: { isHide: true } } as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/visible-1', meta: {} } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('/visible-1')
@@ -109,7 +128,9 @@ describe('getFirstMenuPath', () => {
 
   it('should return empty string if all menus are invalid', () => {
     const menu: AppRouteRecord[] = [
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '/hidden', meta: { isHide: true } } as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       { path: '', meta: {} } as any
     ]
     expect(getFirstMenuPath(menu)).toBe('')
