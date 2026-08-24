@@ -363,31 +363,11 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         else:
             logger.info("MARS: All tables have data, skipping ERS fallback")
 
-        # ━━ 阶段 3: LMR Data Conversion Fallback（免费，从 ams_lmr_cattle_prices 转换）━━━
-        # AMS LMR API 是免费公开 API，LM_CT100/154/155 报告包含直接屠宰牛交易数据。
-        # ERS XLSX fallback 不覆盖 mars_direct_slaughter 和 mars_daily_summary，
-        # 因此从已有 LMR 数据转换填充这两个表。
-        still_empty: list[str] = []
-        for target_table in ("mars_direct_slaughter", "mars_daily_summary"):
-            count_row = conn.execute(f"SELECT COUNT(*) FROM {target_table}").fetchone()
-            if count_row and count_row[0] == 0:
-                still_empty.append(target_table)
-
-        if still_empty:
-            logger.info(
-                "MARS: %d tables still empty after ERS fallback: %s. Trying free LMR data conversion.",
-                len(still_empty),
-                ", ".join(still_empty),
-            )
-            try:
-                lmr_result = _fill_from_lmr_data(conn)
-                total_inserted += lmr_result["inserted"]
-                total_skipped += lmr_result["skipped"]
-                total_errors += lmr_result["errors"]
-                logger.info("MARS: LMR conversion complete — inserted=%d", lmr_result["inserted"])
-            except Exception as exc:
-                logger.exception("MARS: LMR conversion failed: %s", exc)
-                total_errors += 1
+        # ━━ 阶段 3: LMR 转换已停用（2026-08-24 数据治理）━━━
+        # 数据库只保留数据源原始数据，禁止加工。mars_direct_slaughter /
+        # mars_daily_summary 为 ams_lmr_cattle_prices 的 SUM/AVG 聚合产物（加工数据），
+        # 已删除。前端改为直接查询原始表 ams_lmr_cattle_prices（查询层聚合）。
+        # 保留 _fill_from_lmr_data 定义以兼容引用，但不再调用。
 
         # ━━ 阶段 4: SJ_LS712 周度肉类产量报告 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
         # USDA AMS Market News 发布的 SJ_LS712 报告（Estimated Weekly Meat

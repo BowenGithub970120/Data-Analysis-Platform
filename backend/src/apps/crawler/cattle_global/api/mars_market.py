@@ -255,7 +255,7 @@ async def get_direct_slaughter(
 
     返回按类别分组的交易价格序列（$/cwt）、头数和均重。
 
-    数据来源：mars_direct_slaughter 表（cattle_usa.db）。
+    数据来源：ams_lmr_cattle_prices 原始表（cattle_usa.db，LMR 直接屠宰报告）。
     """
     data = _db.get_direct_slaughter(start=start, end=end, category=category)
 
@@ -311,7 +311,7 @@ async def get_daily_summary(
 
     返回按州分组的日交易头数、均价（$/cwt）和均重。
 
-    数据来源：mars_daily_summary 表（cattle_usa.db）。
+    数据来源：ams_lmr_cattle_prices 原始表（查询层聚合，不落库加工数据）。
     """
     data = _db.get_daily_summary(start=start, end=end, state=state)
 

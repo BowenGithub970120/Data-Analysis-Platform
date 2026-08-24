@@ -427,14 +427,15 @@ class MarsMarketDB:
                 SELECT
                     report_date,
                     category,
-                    price_type,
+                    trade_type AS price_type,
                     price_dollars_per_cwt,
                     head_count,
                     avg_weight_lbs,
-                    change_prev_week,
-                    change_prev_year
-                FROM mars_direct_slaughter
-                WHERE {where_sql}
+                    NULL AS change_prev_week,
+                    NULL AS change_prev_year
+                FROM ams_lmr_cattle_prices
+                WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
+                  AND ({where_sql})
                 ORDER BY report_date, category, price_type
                 """,
                 params,
@@ -476,19 +477,22 @@ class MarsMarketDB:
         end: str | None = None,
         state: str | None = None,
     ) -> list[dict[str, Any]]:
-        """查询每日活牛交易汇总数据（mars_daily_summary 表）。
+        """查询每日活牛交易汇总数据（查询层聚合，来源 ams_lmr_cattle_prices 原始表）。
+
+        2026-08-24 数据治理：数据库只保留数据源原始数据，聚合（SUM/AVG）仅在查询层执行，
+        不再落库。state 参数保留兼容（ams_lmr_cattle_prices 无州维度，忽略）。
 
         Args:
             start: 起始日期（YYYY-MM-DD）
             end: 结束日期（YYYY-MM-DD）
-            state: 州筛选（可选）
+            state: 保留参数（兼容，忽略）
 
         Returns:
             [
                 {
                     "report_date": "2024-01-05",
                     "category": "Slaughter Cattle",
-                    "state": "TX",
+                    "state": "",
                     "head_count": 8500,
                     "avg_price_dollars_per_cwt": 178.25,
                     "avg_weight_lbs": 1420,
@@ -509,9 +513,6 @@ class MarsMarketDB:
             if end:
                 where_clauses.append("report_date <= ?")
                 params.append(end)
-            if state:
-                where_clauses.append("state = ?")
-                params.append(state)
 
             where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
 
@@ -520,13 +521,15 @@ class MarsMarketDB:
                 SELECT
                     report_date,
                     category,
-                    state,
-                    head_count,
-                    avg_price_dollars_per_cwt,
-                    avg_weight_lbs
-                FROM mars_daily_summary
-                WHERE {where_sql}
-                ORDER BY report_date, category, state
+                    '' AS state,
+                    SUM(head_count) AS head_count,
+                    AVG(price_dollars_per_cwt) AS avg_price_dollars_per_cwt,
+                    AVG(avg_weight_lbs) AS avg_weight_lbs
+                FROM ams_lmr_cattle_prices
+                WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
+                  AND ({where_sql})
+                GROUP BY report_date, category
+                ORDER BY report_date, category
                 """,
                 params,
             )

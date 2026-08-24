@@ -220,41 +220,16 @@ def _simulate_grace(conn: sqlite3.Connection) -> dict:
     模拟逻辑：从 pasture_spei 表读取 SPEI 指数，反推 TWS 异常。
     TWS ≈ -SPEI * 3.0（SPEI 负值 = 干旱 = TWS 负值）
 
-    ⚠️ 数据治理（2026-08-24）：模拟数据 ≠ GRACE 卫星实测，
-    一律写入隔离表 grace_tws_simulated，禁止写入 grace_tws 真表。
+    ⚠️ 数据治理（2026-08-24）：**禁止写入任何模拟数据**。
+    数据库只保留从数据源获得的原始数据，不得加工——SPEI 反推 TWS 属于
+    合成加工数据，一律不落库。本函数保持签名兼容，直接返回跳过。
     真表 grace_tws 仅接受 GRACE JPL Mascon CSV 解析数据（source='GRACE_JPL'）。
     """
-    try:
-        # 检查 pasture_spei 是否有数据
-        cur = conn.execute("SELECT COUNT(*) FROM pasture_spei")
-        if cur.fetchone()[0] == 0:
-            logger.warning("GRACE: no pasture_spei data for simulation")
-            return {"inserted": 0, "skipped": 1, "errors": 0}
-
-        # 从 SPEI 反推 TWS：TWS ≈ -SPEI * 3.0（近似关系）→ 只写隔离表
-        conn.execute("""
-            INSERT OR IGNORE INTO grace_tws_simulated (region, date, tws_anomaly_cm, source)
-            SELECT
-                region,
-                printf('%04d-%02d-01', year, month) AS date,
-                ROUND(-spei * 3.0, 4) AS tws_anomaly_cm,
-                'SPEI_SIMULATED' AS source
-            FROM pasture_spei
-            WHERE spei IS NOT NULL
-        """)
-        conn.commit()
-
-        cur = conn.execute("SELECT COUNT(*) FROM grace_tws_simulated")
-        total = cur.fetchone()[0]
-        logger.warning(
-            "GRACE: 模拟模式写入 grace_tws_simulated（%d 行）——非实测数据，不进入 grace_tws 真表",
-            total,
-        )
-        return {"inserted": total, "skipped": 0, "errors": 0}
-
-    except Exception as exc:
-        logger.exception("GRACE: simulation error: %s", exc)
-        return {"inserted": 0, "skipped": 0, "errors": 1}
+    logger.warning(
+        "GRACE: 模拟模式已禁用（2026-08-24 数据治理：禁止加工/合成数据落库）。"
+        "grace_tws 只接受 GRACE JPL 实测 CSV；数据源未接入前保持空表。"
+    )
+    return {"inserted": 0, "skipped": 1, "errors": 0}
 
 
 def _extract_csv_end_date(csv_path: str) -> str | None:

@@ -64,4 +64,27 @@
 
 - 单一表内禁止混入多数据源（行级需可溯源，必要时加 source 列）
 - 删除/迁移前先完整备份（`cp -r` / sqlite backup API）至桌面
-- 治理校验：`backend/scripts/check_cattle_governance.py`（24 项）作为守门检查
+- 治理校验：`backend/scripts/check_cattle_governance.py`（29 项）作为守门检查
+
+## 五、原始数据原则（2026-08-24 用户定稿）
+
+> **数据库只保留从数据源获得的原始数据，不得加工。**
+
+1. **禁止落库的加工/合成数据**：任何计算、换算、聚合、反推产物（如 SPEI→TWS 反推、土壤湿度→NDVI 换算、LMR→屠宰聚合、程序累计值）一律不写入数据库
+2. **查询层可聚合**：展示所需的 SUM/AVG 等计算在查询层执行，不落库
+3. **源未提供的字段**：写 NULL（诚实缺失），不填 0、不程序推导
+
+### 已执行清理（2026-08-24，备份桌面 `cattle_global_raw_only_20260824/`）
+
+| 删除/修改 | 类型 | 处理 |
+| --- | --- | --- |
+| grace_tws_simulated（4480 行） | SPEI 反推合成 | 删除；模拟模式禁用（grace_adapter 直接跳过） |
+| gee_ndvi_proxy（14784 行） | 土壤湿度换算 NDVI | 删除；适配器停用 |
+| mars_direct_slaughter / mars_daily_summary（各 288 行） | LMR SUM/AVG 聚合 | 删除；`_fill_from_lmr_data` 停用；API 改为查询原始 `ams_lmr_cattle_prices`（查询层聚合） |
+| inac usd_acumulado（8077 行） | 源未提供累计值 | 0 → NULL（不程序累计） |
+
+### 源侧受限（保持空表，不加工不伪造）
+
+- **imf_weo**：IMF API HTTP 403（5 指标全 403，源侧拒绝）——表保持 0 行，待源恢复
+- **grace_tws** 真表空：GRACE JPL 实测 CSV 未接入，模拟已禁用
+- **FAOSTAT Trade**：FAO 侧 403/521 阻塞，代码就绪待灌数

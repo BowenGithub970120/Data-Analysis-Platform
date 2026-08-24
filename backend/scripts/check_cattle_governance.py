@@ -183,6 +183,35 @@ def main() -> int:
         ok.append("cattle_fao.db: 含全部 4 国 FAOSTAT QCL 表 ✓")
     con.close()
 
+    # 11. 禁止加工/合成数据落库（2026-08-24 规范："数据库只保留数据源原始数据"）
+    processed_tables = [
+        ("cattle_climate.db", "grace_tws_simulated"),
+        ("cattle_climate.db", "gee_ndvi_proxy"),
+        ("cattle_usa.db", "mars_direct_slaughter"),
+        ("cattle_usa.db", "mars_daily_summary"),
+    ]
+    for db, tbl in processed_tables:
+        con = _conn(db)
+        if tbl in _tables(con):
+            problems.append(f"{db}.{tbl}: 加工/合成数据表仍存在（应已删除）")
+        else:
+            ok.append(f"{db}.{tbl}: 加工数据已清除 ✓")
+        con.close()
+    # inac usd_acumulado 应为全 NULL（源未提供，禁止程序加工累计）
+    con = _conn("cattle_uruguay.db")
+    try:
+        n_null = con.execute("SELECT COUNT(*) FROM inac_exportacion_exportador WHERE usd_acumulado IS NULL").fetchone()[
+            0
+        ]
+        n_zero = con.execute("SELECT COUNT(*) FROM inac_exportacion_exportador WHERE usd_acumulado = 0").fetchone()[0]
+        if n_zero > 0:
+            problems.append(f"inac usd_acumulado: {n_zero} 行为 0（应为 NULL，源未提供累计值）")
+        else:
+            ok.append(f"inac usd_acumulado: 全 NULL（{n_null} 行，未加工）✓")
+    except sqlite3.OperationalError as e:
+        problems.append(f"inac usd_acumulado: 检查失败 {e}")
+    con.close()
+
     # 输出
     print("=== Cattle Global 数据治理校验 ===")
     for line in ok:
