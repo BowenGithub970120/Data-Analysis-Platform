@@ -262,3 +262,36 @@ MAGyP 132 行冻结 ✅｜grace_tws 空 ✅｜gee_ndvi_proxy ✅｜mars source �
 ### 结论
 
 **"还有没有假数据"：已修复项全部保持，新发现 1 个解析错位假数据（ers_livestock_outlook）并已处理。** 剩余均为"半空/占位填充"类质量问题（字段未解析导致 0/空），无编造数据。治理校验 **19/19 通过**。
+
+---
+
+## 十一、跟进修复（2026-08-24 · ers_livestock_outlook 更新数据 + 半空数据解决进展）
+
+### ✅ ers_livestock_outlook 已恢复正确数据（27 行，有更新数据）
+
+修复适配器排除维度 id 后，实跑一次抓取成功：从 ERS 官网机器可读 ZIP（`LivestockPrices.csv`）解析出 **27 行真实年度数据**——
+
+| 验证项 | 修复前（错位）                         | 修复后（正确）                           |
+| ------ | -------------------------------------- | ---------------------------------------- |
+| metric | `month_id`/`timeperiod_id`（维度列名） | `amount`（真实指标）                     |
+| value  | 1~17（月/季序号）                      | **64.0~230.0**（Million lbs 牛肉生产量） |
+| 时间   | —                                      | 2000~2026 逐年                           |
+
+### ✅ 半空数据解决进展（3/5 项已处理）
+
+| 问题 | 处理 | 结果 |
+| --- | --- | --- |
+| us_drought_monitor 3 列全 0 | 适配器 INSERT 改写 **NULL**（API 确实不返回这些字段，0 是误导占位）+ 存量 8334 行 0→NULL | ✅ 8334 行已诚实标记 |
+| mars_direct_slaughter 元数据空 | 适配器补 `slug_name='LMR Direct Slaughter'`、`report_title`、`report_begin_date` + 存量 288 行 | ✅ 288 行已补 |
+| mars_daily_summary 元数据空 | 同上（`LMR Daily Summary`） | ✅ 288 行已补 |
+| inac usd_acumulado 全 0 | **待处理**：需确认 INAC 源 XLS 是否提供累计列；若否需程序按出口商累计（动态列解析，改动风险中等） | ⏳ 评估中 |
+| mag_resumen_precios 单日 | **待处理**：单日快照为 MAG 抓取策略所致，补全需重跑抓取（依赖网络与源可用性） | ⏳ 需网络重抓 |
+
+### 验证
+
+治理校验 **19/19 通过**（outlook 27 行正确数据通过第 9 项检查）；pytest 32 passed；语法全过。
+
+### 结论
+
+- **ers_livestock_outlook：有更新数据**（27 行正确年度生产数据，已落库）
+- **半空数据：5 项中 3 项已解决**（drought 诚实 NULL、mars 元数据补齐）；2 项（inac 累计、mag 单日）需源数据/网络支持，属功能性补全

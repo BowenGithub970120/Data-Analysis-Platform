@@ -385,9 +385,11 @@ def _parse_drought_csv_and_insert(
                         week_end,
                         level,
                         area_pct,
-                        0.0,
-                        0.0,
-                        0,
+                        # 2026-08-24 数据治理：该 API 不返回面积/人口字段，写 NULL 而非 0，
+                        # 避免 0 被误读为"面积/人口为 0"（0 是误导性占位）。
+                        None,
+                        None,
+                        None,
                         source_url,
                         fetched_at,
                     ),

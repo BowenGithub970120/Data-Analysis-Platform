@@ -1064,9 +1064,13 @@ def _fill_from_lmr_data(conn: sqlite3.Connection) -> dict[str, int]:
             "price_dollars_per_cwt": row[6],
             "head_count": row[7],
             "avg_weight_lbs": row[8],
+            # 2026-08-24 数据治理：补充可读元数据（LMR 源无 report_title/begin_date，
+            # 用固定可读名，避免空字符串元数据）
+            "report_title": "Direct Slaughter (LMR)",
+            "report_begin_date": row[0],
         }
         try:
-            _insert_direct_slaughter(conn, item, "ams_2495", "")
+            _insert_direct_slaughter(conn, item, "ams_2495", "LMR Direct Slaughter")
         except sqlite3.IntegrityError:
             skipped += 1
         except Exception:
@@ -1098,9 +1102,12 @@ def _fill_from_lmr_data(conn: sqlite3.Connection) -> dict[str, int]:
             "head_count": row[4],
             "avg_price_dollars_per_cwt": row[5],
             "avg_weight_lbs": row[6],
+            # 2026-08-24 数据治理：补充可读元数据
+            "report_title": "Daily Summary (LMR)",
+            "report_begin_date": row[0],
         }
         try:
-            _insert_daily_summary(conn, item, "ams_2460", "")
+            _insert_daily_summary(conn, item, "ams_2460", "LMR Daily Summary")
         except sqlite3.IntegrityError:
             skipped += 1
         except Exception:
