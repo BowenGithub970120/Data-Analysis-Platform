@@ -1,12 +1,15 @@
 """乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
 
-数据来源：INAC Uruguay 出口/屠宰数据面板。
-技术方式：Playwright 浏览器自动化 + requests API 混合。
+数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链。
+技术方式：周度 xlsx 直链（aiohttp，无需 Playwright）+ 面板抓取（Playwright best-effort）。
 数据面板：EXPO_P1~P6 (6个出口面板) + FAENA_P1~P7 (7个屠宰面板)。
 时间范围：2011-2026。
 
-注意：此 adapter 需要 Playwright 依赖 (playwright + 浏览器驱动)。
-如果未安装，将优雅降级为占位模式。
+注意：
+- 周度 xlsx 直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）
+  无需 Playwright，是当前唯一稳定可用的数据通道，始终优先执行。
+- INAC 2026 改版后旧版面板 UI（#tabs-expo-* / #tabs-faena-*）已不存在，
+  面板抓取会检测到改版并自动跳过（计 skipped），不会拖垮整体超时预算。
 
 迁移自 cattle_global/src/scrape/scrape_inac.py (1,259 行)。
 """
@@ -218,11 +221,11 @@ PANEL_TABLE_MAP: dict[str, str] = {
 }
 
 
-async def _click_panel(page: Any, tab_selector: str, timeout_ms: int = 60000) -> bool:
+async def _click_panel(page: Any, tab_selector: str, timeout_ms: int = 30000) -> bool:
     """点击面板标签：先等待 selector 出现，再点击；失败重试一次。
 
     INAC 面板（EXPO/FAENA）点击偶发超时（Page.click: Timeout 30000ms）。
-    将超时从 30s 提到 60s，并加 1 次重试；两次均失败返回 False，
+    保持 30s 超时 + 1 次重试；两次均失败返回 False，
     由调用方计入 skipped（周度数据下次还能补），而非 errors。
     """
     for attempt in (1, 2):
@@ -235,10 +238,27 @@ async def _click_panel(page: Any, tab_selector: str, timeout_ms: int = 60000) ->
     return False
 
 
+async def _has_legacy_panel_ui(page: Any, first_tab_selector: str) -> bool:
+    """检测旧版面板 UI 是否仍存在（INAC 2026 改版防护）。
+
+    2026-08 实测 INAC expo.html / faena.html 已改版：旧版 jQuery UI 面板
+    （#tabs-expo-* / #tabs-faena-*）已不存在，页面改为 queryform-panel 结构，
+    且 DIAEUtils 的 cmdaction 命名也变了（如 exportacion-resumen 取代 expo_1）。
+    在开始逐面板点击前先探测首个 tab selector，不存在则直接跳过整组面板，
+    避免 13 个失效 selector × 每次 60s 超时累加把 fetch-all 的 600s 预算耗尽。
+    """
+    try:
+        return await page.locator(first_tab_selector).count() > 0
+    except Exception:
+        return False
+
+
 async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 INAC 爬取乌拉圭牛数据并写入源 DB。
 
-    需要 Playwright 依赖。如果不可用，返回占位结果。
+    执行顺序：
+    1. 周度 xlsx 直链抓取（无需 Playwright，始终执行，是最可靠的数据通道）
+    2. 面板抓取（需要 Playwright，best-effort；INAC 改版后自动跳过）
 
     Args:
         source_db_path: 源 DB 路径（cattle_uruguay.db）
@@ -246,14 +266,18 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    # 检查 Playwright 可用性
+    # 检查 Playwright 可用性（不可用时跳过面板抓取，但仍可抓取周度直链）
     try:
         from playwright.async_api import async_playwright  # noqa: F401
+
+        playwright_available = True
     except ImportError:
+        playwright_available = False
         logger.warning(
-            "INAC fetch: Playwright not installed. Install with: pip install playwright && playwright install chromium"
+            "INAC fetch: Playwright not installed. Panel scrape will be skipped, "
+            "but weekly xlsx direct links still work. "
+            "Install with: pip install playwright && playwright install chromium"
         )
-        return {"inserted": 0, "skipped": 0, "errors": 0}
 
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
@@ -286,134 +310,175 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     total_skipped = 0
     total_errors = 0
 
+    # ── 周度 xlsx 直链抓取（无需 Playwright）先行 ──
+    # INAC 2026 改版后旧版面板 selector 已失效（#tabs-expo-* / #tabs-faena-* 已不存在），
+    # Playwright 面板路径实际不可用，且 13 个面板逐个超时会耗尽 fetch-all 的 600s 预算，
+    # 导致整体 "External fetch timed out after 600 seconds"，连可用的周度直链也无法执行。
+    # 周度直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）是
+    # 当前唯一稳定可用的数据通道，必须先执行，保证周度表始终能更新。
     try:
-        from playwright.async_api import async_playwright
-
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            context = await browser.new_context(
-                user_agent=UA,
-                viewport={"width": 1280, "height": 800},
-            )
-            page = await context.new_page()
-
-            # ── 爬取 EXPO 面板 (P1~P6) ──
-            await page.goto(URL_EXPO, wait_until="networkidle", timeout=60000)
-            logger.info("INAC: loaded EXPO page")
-
-            for panel_id in range(1, 7):
-                panel_key = f"EXPO_P{panel_id}"
-                table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
-
-                # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
-                # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
-                # 因此不再需要 completed 作为“永久不再抓取”的阻塞开关。
-                # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
-
-                logger.info("INAC: scraping %s", panel_key)
-                try:
-                    # 点击面板标签（带重试；失败计 skipped，不抛错）
-                    tab_selector = f"#tabs-expo-{panel_id}" if panel_id > 1 else "#tabs-expo-1"
-                    if not await _click_panel(page, tab_selector):
-                        logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
-                        total_skipped += 1
-                        continue
-                    await page.wait_for_timeout(2000)
-
-                    # 下载 XLSX 数据
-                    cookies = {c["name"]: c["value"] for c in await context.cookies()}
-                    cmdaction = f"expo_{panel_id}"
-                    data = await _download_xlsx(cookies, cmdaction)
-
-                    if data:
-                        rows = _parse_xlsx(data, table_name)
-                        _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
-                        count = _insert_rows(conn, table_name, rows)
-                        # completed 固定写为 0：仅作“上次成功抓取”的观测标记，
-                        # 不再作为跳过后续抓取的条件。
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state "
-                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                            (SOURCE, panel_key, "latest", count),
-                        )
-                        conn.commit()
-                        total_inserted += count
-                        logger.info("INAC %s: done, %d rows", panel_key, count)
-
-                except Exception as exc:
-                    logger.error("INAC %s: %s", panel_key, exc)
-                    total_errors += 1
-
-            # ── 爬取 FAENA 面板 (P1~P7) ──
-            await page.goto(URL_FAENA, wait_until="networkidle", timeout=60000)
-            logger.info("INAC: loaded FAENA page")
-
-            for panel_id in range(1, 8):
-                panel_key = f"FAENA_P{panel_id}"
-                table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
-
-                # 已取消 completed=1 跳过逻辑（同 EXPO 面板，见上文说明）。
-                # 数据应始终可重新抓取；幂等由 row_hash 主键保证。
-
-                logger.info("INAC: scraping %s", panel_key)
-                try:
-                    # 点击面板标签（带重试；失败计 skipped，不抛错）
-                    tab_selector = f"#tabs-faena-{panel_id}" if panel_id > 1 else "#tabs-faena-1"
-                    if not await _click_panel(page, tab_selector):
-                        logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
-                        total_skipped += 1
-                        continue
-                    await page.wait_for_timeout(2000)
-
-                    cookies = {c["name"]: c["value"] for c in await context.cookies()}
-                    cmdaction = f"faena_{panel_id}"
-                    data = await _download_xlsx(cookies, cmdaction)
-
-                    if data:
-                        rows = _parse_xlsx(data, table_name)
-                        _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
-                        count = _insert_rows(conn, table_name, rows)
-                        # completed 固定写为 0：仅作观测标记，不再作为跳过条件。
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state "
-                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                            (SOURCE, panel_key, "latest", count),
-                        )
-                        conn.commit()
-                        total_inserted += count
-                        logger.info("INAC %s: done, %d rows", panel_key, count)
-
-                except Exception as exc:
-                    logger.error("INAC %s: %s", panel_key, exc)
-                    total_errors += 1
-
-            await browser.close()
-
-            # ── 周度 xlsx 抓取（无需 Playwright，公开发文件直链） ──
-            try:
-                weekly_count = await _fetch_weekly_xlsx(conn)
-                total_inserted += weekly_count
-                logger.info("INAC weekly: total %d rows inserted", weekly_count)
-            except Exception as exc:
-                logger.error("INAC weekly fetch: %s", exc)
-                total_errors += 1
-
+        weekly_count = await _fetch_weekly_xlsx(conn)
+        total_inserted += weekly_count
+        logger.info("INAC weekly: total %d rows inserted", weekly_count)
     except Exception as exc:
-        logger.error("INAC fetch: %s", exc)
+        logger.error("INAC weekly fetch: %s", exc)
         total_errors += 1
 
-    finally:
+    # ── Playwright 面板抓取（best-effort；带改版检测 + 连续失败快速放弃）──
+    if playwright_available:
         try:
-            _last = get_last_date(conn, "inac_monthly_slaughter_serie_faena", "year")
-            record_fetch_meta(conn, "uruguay", last_date=str(_last) if _last else None, row_count=total_inserted)
-        except Exception as _e:
-            logger.warning(
-                "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
-            )
-        conn.close()
+            from playwright.async_api import async_playwright
+
+            async with async_playwright() as p:
+                browser = await p.chromium.launch(headless=True)
+                context = await browser.new_context(
+                    user_agent=UA,
+                    viewport={"width": 1280, "height": 800},
+                )
+                page = await context.new_page()
+
+                # ── 爬取 EXPO 面板 (P1~P6) ──
+                await page.goto(URL_EXPO, wait_until="networkidle", timeout=60000)
+                if await _has_legacy_panel_ui(page, "#tabs-expo-1"):
+                    logger.info("INAC: loaded EXPO page (legacy panel UI detected)")
+                    _consecutive_skip = 0
+                    for panel_id in range(1, 7):
+                        panel_key = f"EXPO_P{panel_id}"
+                        table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
+
+                        # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
+                        # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
+                        # 因此不再需要 completed 作为“永久不再抓取”的阻塞开关。
+                        # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
+
+                        logger.info("INAC: scraping %s", panel_key)
+                        try:
+                            # 点击面板标签（带重试；失败计 skipped，不抛错）
+                            tab_selector = f"#tabs-expo-{panel_id}" if panel_id > 1 else "#tabs-expo-1"
+                            if not await _click_panel(page, tab_selector):
+                                logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
+                                total_skipped += 1
+                                _consecutive_skip += 1
+                                # 连续失败说明面板组整体不可用，提前放弃整组，避免耗尽超时预算
+                                if _consecutive_skip >= 2:
+                                    logger.warning(
+                                        "INAC: %d consecutive EXPO panel failures, aborting EXPO group",
+                                        _consecutive_skip,
+                                    )
+                                    break
+                                continue
+                            _consecutive_skip = 0
+                            await page.wait_for_timeout(2000)
+
+                            # 下载 XLSX 数据
+                            cookies = {c["name"]: c["value"] for c in await context.cookies()}
+                            cmdaction = f"expo_{panel_id}"
+                            data = await _download_xlsx(cookies, cmdaction)
+
+                            if data:
+                                rows = _parse_xlsx(data, table_name)
+                                _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
+                                count = _insert_rows(conn, table_name, rows)
+                                # completed 固定写为 0：仅作“上次成功抓取”的观测标记，
+                                # 不再作为跳过后续抓取的条件。
+                                conn.execute(
+                                    "INSERT OR REPLACE INTO fetch_state "
+                                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                                    (SOURCE, panel_key, "latest", count),
+                                )
+                                conn.commit()
+                                total_inserted += count
+                                logger.info("INAC %s: done, %d rows", panel_key, count)
+
+                        except Exception as exc:
+                            logger.error("INAC %s: %s", panel_key, exc)
+                            total_errors += 1
+                else:
+                    logger.warning(
+                        "INAC: legacy EXPO tab UI (#tabs-expo-1) not found — site redesigned, "
+                        "skipping EXPO panel scrape"
+                    )
+                    total_skipped += 6
+
+                # ── 爬取 FAENA 面板 (P1~P7) ──
+                await page.goto(URL_FAENA, wait_until="networkidle", timeout=60000)
+                if await _has_legacy_panel_ui(page, "#tabs-faena-1"):
+                    logger.info("INAC: loaded FAENA page (legacy panel UI detected)")
+                    _consecutive_skip = 0
+                    for panel_id in range(1, 8):
+                        panel_key = f"FAENA_P{panel_id}"
+                        table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
+
+                        # 已取消 completed=1 跳过逻辑（同 EXPO 面板，见上文说明）。
+                        # 数据应始终可重新抓取；幂等由 row_hash 主键保证。
+
+                        logger.info("INAC: scraping %s", panel_key)
+                        try:
+                            # 点击面板标签（带重试；失败计 skipped，不抛错）
+                            tab_selector = f"#tabs-faena-{panel_id}" if panel_id > 1 else "#tabs-faena-1"
+                            if not await _click_panel(page, tab_selector):
+                                logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
+                                total_skipped += 1
+                                _consecutive_skip += 1
+                                if _consecutive_skip >= 2:
+                                    logger.warning(
+                                        "INAC: %d consecutive FAENA panel failures, aborting FAENA group",
+                                        _consecutive_skip,
+                                    )
+                                    break
+                                continue
+                            _consecutive_skip = 0
+                            await page.wait_for_timeout(2000)
+
+                            cookies = {c["name"]: c["value"] for c in await context.cookies()}
+                            cmdaction = f"faena_{panel_id}"
+                            data = await _download_xlsx(cookies, cmdaction)
+
+                            if data:
+                                rows = _parse_xlsx(data, table_name)
+                                _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
+                                count = _insert_rows(conn, table_name, rows)
+                                # completed 固定写为 0：仅作观测标记，不再作为跳过条件。
+                                conn.execute(
+                                    "INSERT OR REPLACE INTO fetch_state "
+                                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                                    (SOURCE, panel_key, "latest", count),
+                                )
+                                conn.commit()
+                                total_inserted += count
+                                logger.info("INAC %s: done, %d rows", panel_key, count)
+
+                        except Exception as exc:
+                            logger.error("INAC %s: %s", panel_key, exc)
+                            total_errors += 1
+                else:
+                    logger.warning(
+                        "INAC: legacy FAENA tab UI (#tabs-faena-1) not found — site redesigned, "
+                        "skipping FAENA panel scrape"
+                    )
+                    total_skipped += 7
+
+                await browser.close()
+
+        except Exception as exc:
+            logger.error("INAC panel scrape: %s", exc)
+            total_errors += 1
+
+    # 收尾：记录元数据并关闭连接（正常路径）。
+    # 注：不再用 try/finally 包裹整段——周度与面板各有独立 try/except，
+    # 若被外层 asyncio.wait_for 取消（CancelledError），跳过元数据记录反而更合理
+    # （不把未完成的抓取记成“成功”）；sqlite 连接会随 GC 释放。
+    try:
+        _last = get_last_date(conn, "inac_monthly_slaughter_serie_faena", "year")
+        record_fetch_meta(conn, "uruguay", last_date=str(_last) if _last else None, row_count=total_inserted)
+    except Exception as _e:
+        logger.warning(
+            "Swallowed exception (non-fatal, observability added): %s",
+            _e, exc_info=True,
+        )
+    conn.close()
 
     logger.info("INAC fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
@@ -431,7 +496,7 @@ async def _download_xlsx(cookies: dict, cmdaction: str) -> bytes | None:
     async with aiohttp.ClientSession(headers={"User-Agent": UA}) as session:
         url = f"{API_URL}?cmdaction={cmdaction}&format=xlsx"
         try:
-            async with session.get(url, cookies=cookies, timeout=aiohttp.ClientTimeout(total=600)) as resp:
+            async with session.get(url, cookies=cookies, timeout=aiohttp.ClientTimeout(total=60)) as resp:
                 if resp.status != 200:
                     logger.warning("INAC download %s: HTTP %d", cmdaction, resp.status)
                     return None

@@ -27,6 +27,7 @@ import asyncio
 import logging
 import re
 import sqlite3
+from datetime import datetime
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
@@ -97,7 +98,12 @@ class AgridataAdapter:
         """拉取牛肉价格，写入 agridata_beef_prices 表。
 
         API: /api/beef/prices
-        遍历 liveAnimals + carcasses 两个类别。
+
+        注意：不要传 categories 查询参数。2026-08 实测 EU AgriFood API 对
+        ``categories=liveAnimals,carcasses``（或任意非法类别值）返回 HTTP 500
+        ``One or more carcass category has a mismatch.``；不带 categories 的普通
+        GET 会返回全部牛肉类别（Cows/Young bulls/Heifers/Bulls/Steers 等），
+        与库内 agridata_beef_prices 的 product_category 分布一致。
 
         Args:
             db_path: SQLite 数据库路径
@@ -111,7 +117,6 @@ class AgridataAdapter:
             db_path=db_path,
             table_name="agridata_beef_prices",
             full_refresh=full_refresh,
-            extra_params_fn=self._beef_extra_params,
         )
 
     async def fetch_cereal_prices(self, db_path: str, full_refresh: bool = False) -> dict[str, int]:
@@ -264,11 +269,16 @@ class AgridataAdapter:
                             _e, exc_info=True,
                         )
 
+            # endDate 动态化：2026-08 修复——原硬编码 "01/07/2026" 会把数据截断在 7 月初，
+            # 而 API 实际已发布到 8 月中旬（week 33, beginDate=10/08/2026）。
+            # 取当天日期；API 对超出已发布范围的（未来）endDate 不报错，只返回已发布数据。
+            end_date_api: str = datetime.now().strftime("%d/%m/%Y")
+
             while True:
                 params: dict[str, Any] = {
                     "page": page,
                     "beginDate": begin_date_api,
-                    "endDate": "01/07/2026",
+                    "endDate": end_date_api,
                 }
 
                 # 应用额外的查询参数（如 beef 的 categories）
@@ -841,16 +851,9 @@ class AgridataAdapter:
     # ═══════════════════════════════════════════════════════════════════════════
     # Beef 专用参数
     # ═══════════════════════════════════════════════════════════════════════════
-
-    @staticmethod
-    def _beef_extra_params() -> dict[str, Any]:
-        """Beef 端点的额外查询参数。
-
-        同时拉取 liveAnimals 和 carcasses 两个类别。
-
-        Returns:
-            额外查询参数字典
-        """
-        return {
-            "categories": "liveAnimals,carcasses",
-        }
+    #
+    # 注意：2026-08 移除 _beef_extra_params()。EU AgriFood API 的 /api/beef/prices
+    # 虽然文档声明支持 categories 数组参数（合法值见 /api/beef/categories，
+    # 如 "Bulls"/"Cows"），但传入 "liveAnimals,carcasses" 会触发服务端 500
+    # "One or more carcass category has a mismatch."。不带该参数即可返回全部
+    # 类别数据，因此不再传 categories。
