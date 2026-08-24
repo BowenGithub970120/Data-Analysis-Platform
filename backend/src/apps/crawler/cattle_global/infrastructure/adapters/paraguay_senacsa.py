@@ -112,23 +112,9 @@ async def fetch_paraguay(source_db_path: str, full_refresh: bool = False) -> dic
         conn.execute(_PARAGUAY_EXPORTS_DDL)
         conn.commit()
 
-        # ── FAOSTAT 真实数据覆盖（替代 seed 合成数据）──
-        try:
-            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.faostat_adapter import (
-                default_cache_dir,
-                ensure_qcl_zip,
-                needs_faostat_sync,
-                sync_faostat_cattle,
-            )
-
-            if full_refresh or needs_faostat_sync(conn, "paraguay"):
-                _zip = await ensure_qcl_zip(default_cache_dir(), proxy_url)
-                sync_faostat_cattle(
-                    conn, str(db_path), "paraguay", _zip, slaughter_ddl=_PARAGUAY_SLAUGHTER_DDL
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Paraguay FAOSTAT sync failed: %s", exc)
-            total_errors += 1
+        # ── FAOSTAT QCL 同步已移除（2026-08-24 数据归属规范）──
+        # FAOSTAT 为联合国全球数据源，统一由 FAOCollector 写入 cattle_fao.db
+        # （paraguay_slaughter/paraguay_inventory 已迁移）。本适配器仅处理巴拉圭本土源。
 
         # ── 增量检查：24 小时内已获取则整体跳过 ──
         if not full_refresh:

@@ -140,25 +140,9 @@ async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[
         conn.execute(_MEXICO_EXPORTS_DDL)
         conn.commit()
 
-        # ── FAOSTAT 真实数据覆盖（替代 seed 合成数据）──
-        # 仅在 full_refresh 或 slaughter 表仍是月度 seed 假数据时执行；
-        # 真实年度数据写入后（日期均为 YYYY-01-01）增量 fetch 自动跳过，避免重复下载/重写。
-        try:
-            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.faostat_adapter import (
-                default_cache_dir,
-                ensure_qcl_zip,
-                needs_faostat_sync,
-                sync_faostat_cattle,
-            )
-
-            if full_refresh or needs_faostat_sync(conn, "mexico"):
-                _zip = await ensure_qcl_zip(default_cache_dir(), proxy_url)
-                sync_faostat_cattle(
-                    conn, str(db_path), "mexico", _zip, slaughter_ddl=_MEXICO_SLAUGHTER_DDL
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Mexico FAOSTAT sync failed: %s", exc)
-            total_errors += 1
+        # ── FAOSTAT QCL 同步已移除（2026-08-24 数据归属规范）──
+        # FAOSTAT 为联合国全球数据源，统一由 FAOCollector 写入 cattle_fao.db
+        # （mexico_slaughter/mexico_inventory 已迁移）。本适配器仅处理墨西哥本土源。
 
         # ── 增量检查：24 小时内已获取则整体跳过 ──
         if not full_refresh:

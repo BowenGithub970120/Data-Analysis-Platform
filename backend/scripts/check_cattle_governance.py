@@ -149,6 +149,40 @@ def main() -> int:
             ok.append(f"ers_livestock_outlook: {n_outlook} 行，未发现错位序号 ✓")
     con.close()
 
+    # 10. FAOSTAT 归属规范（2026-08-24）：联合国数据源只落 cattle_fao.db，
+    #     国家库不得存 FAOSTAT 表；fao 库应含 4 国 QCL 表（korea/mexico/paraguay/south_africa）
+    fao_tables = [
+        "korea_hanwoo",
+        "korea_inventory",
+        "mexico_slaughter",
+        "mexico_inventory",
+        "paraguay_slaughter",
+        "paraguay_inventory",
+        "south_africa_slaughter",
+        "south_africa_inventory",
+    ]
+    country_dbs = {
+        "cattle_korea.db": fao_tables[:2],
+        "cattle_mexico.db": fao_tables[2:4],
+        "cattle_paraguay.db": fao_tables[4:6],
+        "cattle_south_africa.db": fao_tables[6:8],
+    }
+    for db, tbls in country_dbs.items():
+        con = _conn(db)
+        leak = [t for t in tbls if t in _tables(con)]
+        if leak:
+            problems.append(f"{db}: 残留 FAOSTAT 表 {leak}（应归属 cattle_fao.db）")
+        else:
+            ok.append(f"{db}: 无 FAOSTAT 表（归属规范 ✓）")
+        con.close()
+    con = _conn("cattle_fao.db")
+    missing = [t for t in fao_tables if t not in _tables(con)]
+    if missing:
+        problems.append(f"cattle_fao.db: 缺失 FAOSTAT QCL 表 {missing}")
+    else:
+        ok.append("cattle_fao.db: 含全部 4 国 FAOSTAT QCL 表 ✓")
+    con.close()
+
     # 输出
     print("=== Cattle Global 数据治理校验 ===")
     for line in ok:

@@ -112,23 +112,10 @@ async def fetch_korea(source_db_path: str, full_refresh: bool = False) -> dict[s
         conn.execute(_KOREA_IMPORTS_DDL)
         conn.commit()
 
-        # ── FAOSTAT 真实数据覆盖（替代 seed 合成数据）──
-        try:
-            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.faostat_adapter import (
-                default_cache_dir,
-                ensure_qcl_zip,
-                needs_faostat_sync,
-                sync_faostat_cattle,
-            )
-
-            if full_refresh or needs_faostat_sync(conn, "korea"):
-                _zip = await ensure_qcl_zip(default_cache_dir(), proxy_url)
-                sync_faostat_cattle(
-                    conn, str(db_path), "korea", _zip, slaughter_ddl=_KOREA_HANWOO_DDL
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Korea FAOSTAT sync failed: %s", exc)
-            total_errors += 1
+        # ── FAOSTAT QCL 同步已移除（2026-08-24 数据归属规范）──
+        # FAOSTAT 为联合国全球数据源，按"国家-本土数据源-表"规范统一由
+        # FAOCollector 写入 cattle_fao.db（korea_hanwoo/korea_inventory 已迁移）。
+        # 本适配器仅处理韩国本土数据源（KREI 等）。
 
         # ── 增量检查：12 小时内已获取则整体跳过 ──
         if not full_refresh:
