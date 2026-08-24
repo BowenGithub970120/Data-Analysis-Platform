@@ -26,6 +26,7 @@ import {
   type UptickChartSource
 } from './beef/uptick-types'
 import { UPTICK_EPSILON } from './beef/uptick-theme'
+import { BEEF_ALLOWED_DATA_SOURCES } from './beef/data-sources'
 
 /** 图表标题常量 */
 export const UPTICK_CHART_TITLE = '进口牛肉每日涨跌统计'
@@ -227,7 +228,7 @@ export function useUptickAnalysis() {
 
   // ==================== 筛选状态 ====================
   // 数据来源(固定) → 供货类型(多选) → 饲养方式(多选) → 产地(单选) → 部位(单选)
-  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
+  const dataSources = ref<string[]>([...BEEF_ALLOWED_DATA_SOURCES])
   const supplyTypes = ref<string[]>(['现货']) // 多选，默认现货
   const feedingModes = ref<string[]>(['草饲']) // 多选，默认草饲
   const origin = ref<string>('') // 单选（决策 3）
@@ -260,7 +261,9 @@ export function useUptickAnalysis() {
 
       allRecords.value = records
 
-      allDataSources.value = extractOptions(records, 'dataSource')
+      allDataSources.value = extractOptions(records, 'dataSource').filter((s) =>
+        BEEF_ALLOWED_DATA_SOURCES.includes(s)
+      )
       allOrigins.value = extractOptions(records, 'origin')
       allSupplyTypes.value = extractOptions(records, 'supplyType')
       allFeedingModes.value = extractOptions(records, 'feedingMode')

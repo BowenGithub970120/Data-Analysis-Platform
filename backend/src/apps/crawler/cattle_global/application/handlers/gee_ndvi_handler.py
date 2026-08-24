@@ -1,4 +1,9 @@
-"""GEE NDVI Handler — 植被指数数据查询。"""
+"""GEE NDVI Proxy Handler — 植被代理指数数据查询。
+
+⚠️ 数据治理（2026-08-24）：表 gee_ndvi_proxy 内的 ndvi/evi/soil_moisture
+为 NASA POWER 土壤湿度换算的代理值（非 MODIS 卫星实测），仅 temperature/
+precipitation 为真实数据。API 保留但调用方须知晓代理性质。
+"""
 
 from __future__ import annotations
 
@@ -22,7 +27,7 @@ class GeeNdviHandler:
         """获取已采集的牧区列表。"""
         try:
             conn = sqlite3.connect(self._source_db_path)
-            cur = conn.execute("SELECT DISTINCT region FROM gee_ndvi ORDER BY region")
+            cur = conn.execute("SELECT DISTINCT region FROM gee_ndvi_proxy ORDER BY region")
             result = [row[0] for row in cur.fetchall()]
             conn.close()
             return result
@@ -50,7 +55,7 @@ class GeeNdviHandler:
             conn = sqlite3.connect(self._source_db_path)
             conn.row_factory = sqlite3.Row
 
-            query = "SELECT * FROM gee_ndvi WHERE 1=1"
+            query = "SELECT * FROM gee_ndvi_proxy WHERE 1=1"
             params: list[Any] = []
 
             if region:
@@ -100,7 +105,7 @@ class GeeNdviHandler:
 
             query = """
                 SELECT region, date, ndvi, ndvi_anomaly
-                FROM gee_ndvi
+                FROM gee_ndvi_proxy
                 WHERE ndvi_anomaly IS NOT NULL
                   AND date >= date('now', ?)
             """
@@ -146,10 +151,10 @@ class GeeNdviHandler:
                         ORDER BY date
                         ROWS BETWEEN 29 PRECEDING AND CURRENT ROW
                     ), 4) AS ndvi_30d_avg
-                FROM gee_ndvi
-                WHERE date = (SELECT MAX(date) FROM gee_ndvi WHERE region = g.region)
+                FROM gee_ndvi_proxy
+                WHERE date = (SELECT MAX(date) FROM gee_ndvi_proxy WHERE region = g.region)
                 ORDER BY region
-            """.replace("g.region", "gee_ndvi.region")
+            """.replace("g.region", "gee_ndvi_proxy.region")
             )
             rows = [dict(row) for row in cur.fetchall()]
             conn.close()

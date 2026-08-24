@@ -1,6 +1,8 @@
 """Australia 数据采集器。
 
-数据来源：MLA (Meat & Livestock Australia) / ABS 公开数据。
+数据来源：ABS 公开数据（SDMX API）。
+⚠️ 数据治理（2026-08-24）：MLA 数据统一由 MLACollector 写入 cattle_mla.db
+（权威库），本采集器不再拉取 MLA，避免同一数据源双库重复存储。
 采集方式：ABS SDMX API → 源 DB → 增量同步到目标 DB。
 """
 
@@ -16,11 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class AustraliaCollector(BaseCollector):
-    """澳大利亚牛肉产业数据采集器。
-
-    采集 MLA 屠宰量、存栏量、出口数据，
-    以及 ABS 农业统计等。
-    """
+    """澳大利亚牛肉产业数据采集器（仅 ABS 数据）。"""
 
     source_name: str = "australia"
     source_type: DataSourceType = DataSourceType.API
@@ -33,15 +31,14 @@ class AustraliaCollector(BaseCollector):
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 ABS SDMX + MLA API 拉取澳大利亚畜牧数据并写入源 DB。"""
+        """从 ABS SDMX API 拉取澳大利亚畜牧数据并写入源 DB。"""
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.australia_abs import fetch_australia_abs
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.australia_mla import fetch_australia_mla
 
         total_inserted = 0
         total_skipped = 0
         total_errors = 0
 
-        # ABS
+        # ABS（MLA 已移除：权威库为 cattle_mla.db，见 MLACollector）
         try:
             result = await fetch_australia_abs(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
@@ -49,16 +46,6 @@ class AustraliaCollector(BaseCollector):
             total_errors += result["errors"]
         except Exception as e:
             logger.exception("ABS fetch failed: %s", e)
-            total_errors += 1
-
-        # MLA
-        try:
-            result = await fetch_australia_mla(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("MLA fetch failed: %s", e)
             total_errors += 1
 
         return FetchResult(

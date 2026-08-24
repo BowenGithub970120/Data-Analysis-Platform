@@ -706,8 +706,8 @@ def _insert_boxed_beef(
             report_begin_date, report_end_date,
             cutout_name, cutout_type, price_type,
             price_dollars_per_cwt, load_count,
-            change_prev_day, change_week_ago, change_year_ago
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            change_prev_day, change_week_ago, change_year_ago, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MARS')
         """,
         (
             report_date,
@@ -762,8 +762,8 @@ def _insert_feeder_cattle(
             report_begin_date, report_end_date,
             state, weight_class, price_type,
             price_dollars_per_cwt, head_count,
-            change_prev_week, change_week_ago, change_year_ago
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            change_prev_week, change_week_ago, change_year_ago, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MARS')
         """,
         (
             report_date,
@@ -813,8 +813,8 @@ def _insert_weekly_slaughter(
             report_date, slug_id, slug_name, report_title, published_at,
             report_begin_date, report_end_date,
             species, category, head_count,
-            change_prev_week, change_prev_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            change_prev_week, change_prev_year, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MARS')
         """,
         (
             report_date,
@@ -863,8 +863,8 @@ def _insert_feedlot_cost(
             report_begin_date, report_end_date,
             cost_type, cost_category,
             cost_dollars_per_head, cost_dollars_per_cwt,
-            change_prev_week, change_prev_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            change_prev_week, change_prev_year, source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MARS')
         """,
         (
             report_date,

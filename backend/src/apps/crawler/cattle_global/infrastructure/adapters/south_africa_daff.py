@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS south_africa_exports (
 """
 
 _COMTRADE_BASE: str = "https://comtradeapi.un.org/public/v1/preview"
+
+# 2026-08-24 数据治理：UN Comtrade 单年快照（exports/imports 小表）已停用。
+# 全量贸易数据在 cattle_comtrade.db（comtrade_trade / comtrade_trade_by_partner），
+# 各国家库不再落单年快照，避免重复存储与日期口径歧义。恢复时置 True。
+_COMTRADE_SNAPSHOT_ENABLED: bool = False
 _SA_PARTNERS: list[str] = ["CHN", "KWT", "ARE", "QAT", "SAU", "EUU"]
 
 # ISO2 → UN M49
@@ -164,7 +169,7 @@ async def fetch_south_africa(source_db_path: str, full_refresh: bool = False) ->
             except (ValueError, TypeError, sqlite3.Error) as exc:
                 logger.debug("South Africa Comtrade: incremental check failed, fallback to full fetch: %s", exc)
 
-            if not _exports_skip:
+            if not _exports_skip and _COMTRADE_SNAPSHOT_ENABLED:
                 for partner in _SA_PARTNERS:
                     for hs_code, hs_desc in [("0201", "Beef Fresh/Chilled"), ("0202", "Beef Frozen")]:
                         try:

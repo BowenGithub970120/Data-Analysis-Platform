@@ -280,16 +280,49 @@ async def update_comparison_tables(source_db_path: str) -> dict:
     原始 MAGyP 对比 Excel 已 404 停发，故这两张表在最后官方版本（2025-12）冻结，
     不再续更、不再跨源拼凑。
 
-    本函数保留签名以兼容 ArgentinaCollector._fetch_external() 调用，但为空操作。
+    本函数保留签名以兼容 ArgentinaCollector._fetch_external() 调用，为空操作，
+    并附带冻结守卫（2026-08-24 新增）：每次调用校验两表状态（行数=132 且
+    MAX(period)='2025-12'），越界即返回 error，绝不续写。
 
     Args:
         source_db_path: 源 DB 路径（cattle_argentina.db）
 
     Returns:
         {"frozen": True, "tables": [...], "reason": "..."}
+        或 {"error": "..."}（冻结守卫发现越界时）
     """
+    # ── 冻结守卫：任何续写路径先验状态，越界则拒绝 ──────────────
+    import sqlite3 as _sqlite3
+
+    frozen_tables = {
+        "magyp_mercosur_price": 132,
+        "magyp_international_price": 132,
+    }
+    guard_errors: list[str] = []
+    try:
+        conn = _sqlite3.connect(source_db_path)
+        for tbl, expect_rows in frozen_tables.items():
+            try:
+                cnt, max_period = conn.execute(
+                    f"SELECT COUNT(*), MAX(period) FROM {tbl!r}"
+                ).fetchone()
+            except _sqlite3.OperationalError:
+                cnt, max_period = None, None
+            if cnt != expect_rows or max_period != "2025-12":
+                guard_errors.append(
+                    f"{tbl}: rows={cnt} (期望 {expect_rows}), MAX(period)={max_period} (期望 2025-12)"
+                )
+        conn.close()
+    except Exception as exc:  # 连接失败不阻塞主流程，仅告警
+        logger.warning("update_comparison_tables: 冻结守卫检查异常: %s", exc)
+
+    if guard_errors:
+        msg = "MAGyP 冻结表被越界写入，违反 ADR-002： " + " | ".join(guard_errors)
+        logger.error(msg)
+        return {"frozen": False, "error": msg, "tables": list(frozen_tables)}
+
     logger.info(
-        "update_comparison_tables: MAGyP 对比表已按数据治理决策冻结（不注入第三方源），跳过续更"
+        "update_comparison_tables: MAGyP 对比表冻结状态校验通过（132 行/表，MAX=2025-12），跳过续更"
     )
     return {
         "frozen": True,

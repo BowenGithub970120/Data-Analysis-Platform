@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
@@ -13,6 +14,10 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSour
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
 
 logger = logging.getLogger(__name__)
+
+# 每个 Brazil 子模块的独立超时上限（秒）。
+# 任一子模块超时只记 error 并继续，避免单个慢模块拖垮整体（总上限 6×120=720s）。
+_SUBMODULE_TIMEOUT_SECONDS = 120
 
 
 class BrazilCollector(BaseCollector):
@@ -46,7 +51,11 @@ class BrazilCollector(BaseCollector):
     ]
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 SECEX API + CEPEA + B3 + IBGE + IPEA 拉取巴西数据并写入源 DB。"""
+        """从 SECEX API + CEPEA + B3 + IBGE + IPEA 拉取巴西数据并写入源 DB。
+
+        每个子模块用 asyncio.wait_for 限制独立超时（120s），
+        单个子模块超时只记 error 并继续，不拖垮整体。
+        """
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import (
             fetch_brazil_b3_futures,
             fetch_brazil_cepea,
@@ -59,69 +68,86 @@ class BrazilCollector(BaseCollector):
         total_skipped = 0
         total_errors = 0
 
+        async def _run_submodule(name: str, coro) -> dict:
+            """运行单个 Brazil 子模块，超时视为失败（不影响后续子模块）。
+
+            Args:
+                name: 子模块名（用于日志）
+                coro: 子模块的协程对象
+
+            Returns:
+                与子模块返回结构一致的 {"inserted", "skipped", "errors"}
+            """
+            try:
+                return await asyncio.wait_for(coro, timeout=_SUBMODULE_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError:
+                logger.error(
+                    "Brazil %s timed out after %ds",
+                    name,
+                    _SUBMODULE_TIMEOUT_SECONDS,
+                )
+                return {"inserted": 0, "skipped": 0, "errors": 1}
+            except Exception as e:
+                logger.exception("Brazil %s fetch failed: %s", name, e)
+                return {"inserted": 0, "skipped": 0, "errors": 1}
+
         # SECEX
-        try:
-            result = await fetch_brazil_secex(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("Brazil SECEX fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "SECEX",
+            fetch_brazil_secex(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         # CEPEA (活牛价格 + 饲料价格)
-        try:
-            result = await fetch_brazil_cepea(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("CEPEA fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "CEPEA",
+            fetch_brazil_cepea(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         # B3 活牛期货
-        try:
-            result = await fetch_brazil_b3_futures(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("B3 futures fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "B3 futures",
+            fetch_brazil_b3_futures(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         # IBGE (牛屠宰 + 猪屠宰)
-        try:
-            result = await fetch_brazil_ibge(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("IBGE fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "IBGE",
+            fetch_brazil_ibge(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         # B3 牛肉上市企业股价
-        try:
-            from backend.src.apps.crawler.cattle_global.infrastructure.adapters.b3_beef_stocks_adapter import (
-                fetch_b3_beef_stocks,
-            )
+        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.b3_beef_stocks_adapter import (
+            fetch_b3_beef_stocks,
+        )
 
-            result = await fetch_b3_beef_stocks(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("B3 beef stocks fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "B3 beef stocks",
+            fetch_b3_beef_stocks(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         # IPEA (价格/屠宰指数)
-        try:
-            result = await fetch_brazil_ipea(self._source_db_path, full_refresh=full_refresh)
-            total_inserted += result["inserted"]
-            total_skipped += result["skipped"]
-            total_errors += result["errors"]
-        except Exception as e:
-            logger.exception("IPEA fetch failed: %s", e)
-            total_errors += 1
+        result = await _run_submodule(
+            "IPEA",
+            fetch_brazil_ipea(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
 
         return FetchResult(
             source_name=self.source_name,

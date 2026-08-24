@@ -17,6 +17,7 @@ import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
 import { extractDate, type MergedRecord } from './beef/merged-record'
+import { BEEF_ALLOWED_DATA_SOURCES } from './beef/data-sources'
 
 dayjs.extend(isoWeek)
 
@@ -49,8 +50,8 @@ export function useBeefImportKline() {
   // 筛选状态（多选）
   // 注意：按用户最新要求，此图不显示"供货类型"下拉，固定只看现货
   // —— 移除 supplyTypes 筛选状态
-  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
-  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
+  // 数据来源已固定为牧集数据、必孚数据
+  const dataSources = ref<string[]>([...BEEF_ALLOWED_DATA_SOURCES])
   // 默认聚焦：产地=巴西、厂号=全部（空即全部）、部位=牛前八件套
   // —— 避免页面刷新时把全产地×全部位×全厂号的汇总数据一次性渲染出来
   const origins = ref<string[]>(['巴西'])
@@ -94,7 +95,9 @@ export function useBeefImportKline() {
    * 从已合并的 records 刷新所有下拉筛选项
    */
   function refreshFilterOptions(merged: MergedRecord[]) {
-    allDataSources.value = extractOptions(merged, 'dataSource')
+    allDataSources.value = extractOptions(merged, 'dataSource').filter((s) =>
+      BEEF_ALLOWED_DATA_SOURCES.includes(s)
+    )
     allOrigins.value = extractOptions(merged, 'origin')
     allFactoryCodes.value = extractOptions(merged, 'factoryCode')
     allParts.value = extractOptions(merged, 'part')

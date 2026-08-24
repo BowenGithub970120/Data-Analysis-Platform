@@ -1,0 +1,163 @@
+"""Cattle Global 数据治理完整性校验脚本。
+
+2026-08-24 整改后新增。退出码：0=全部通过，1=存在越界/残留。
+
+检查项：
+1. MAGyP 冻结表：magyp_mercosur_price / magyp_international_price
+   必须 = 132 行且 MAX(period)='2025-12'（ADR-002）
+2. grace_tws 真表必须为空（模拟数据隔离在 grace_tws_simulated）
+3. gee_ndvi 旧表名必须不存在（已改名 gee_ndvi_proxy）
+4. mars_* 四表必须带 source 列（MARS/ERS 双源可溯源）
+5. cattle_australia.db 不得残留 MLA 表（权威库=cattle_mla.db）
+6. cattle_mla.db 不得残留无前缀旧表（mla_ 前缀为唯一命名）
+
+用法：python backend/scripts/check_cattle_governance.py
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import sys
+
+DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "cattle_global")
+
+
+def _conn(db_name: str) -> sqlite3.Connection:
+    return sqlite3.connect(os.path.join(DATA_DIR, db_name))
+
+
+def _tables(con: sqlite3.Connection) -> set[str]:
+    return {
+        r[0]
+        for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+    }
+
+
+def _cols(con: sqlite3.Connection, tbl: str) -> list[str]:
+    return [r[1] for r in con.execute(f"PRAGMA table_info({tbl!r})").fetchall()]
+
+
+def main() -> int:
+    problems: list[str] = []
+    ok: list[str] = []
+
+    # 1. MAGyP 冻结表
+    con = _conn("cattle_argentina.db")
+    for tbl in ("magyp_mercosur_price", "magyp_international_price"):
+        try:
+            cnt, mx = con.execute(f"SELECT COUNT(*), MAX(period) FROM {tbl!r}").fetchone()
+            if cnt == 132 and mx == "2025-12":
+                ok.append(f"{tbl}: 冻结状态正常 ({cnt} 行, MAX={mx})")
+            else:
+                problems.append(f"{tbl}: 越界 rows={cnt} MAX={mx}（期望 132/2025-12）")
+        except sqlite3.OperationalError as e:
+            problems.append(f"{tbl}: 查询失败 {e}")
+    con.close()
+
+    # 2. grace_tws 真表为空
+    con = _conn("cattle_climate.db")
+    ts = _tables(con)
+    if "grace_tws" not in ts:
+        problems.append("grace_tws: 表缺失（应存在空真表）")
+    else:
+        n = con.execute("SELECT COUNT(*) FROM grace_tws").fetchone()[0]
+        if n == 0:
+            ok.append("grace_tws: 真表为空 ✓（模拟数据隔离在 grace_tws_simulated）")
+        else:
+            problems.append(f"grace_tws: 真表有 {n} 行数据（应为 0）")
+
+    # 3. gee_ndvi 旧表名不存在
+    if "gee_ndvi" in ts:
+        problems.append("gee_ndvi: 旧表名仍存在（应已改名 gee_ndvi_proxy）")
+    else:
+        ok.append("gee_ndvi: 旧表名已移除，代理数据在 gee_ndvi_proxy ✓")
+    con.close()
+
+    # 4. mars_* 四表 source 列
+    con = _conn("cattle_usa.db")
+    for tbl in ("mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter", "mars_feedlot_cost"):
+        cols = _cols(con, tbl)
+        if "source" in cols:
+            ok.append(f"{tbl}: 含 source 列 ✓")
+        else:
+            problems.append(f"{tbl}: 缺 source 列（MARS/ERS 双源无法溯源）")
+    con.close()
+
+    # 5/6. MLA 双库归一
+    con = _conn("cattle_australia.db")
+    ts_aus = _tables(con)
+    mla_leak = {t for t in ts_aus if t.startswith(("report", "mla_", "saleyard", "indicators"))}
+    if mla_leak:
+        problems.append(f"cattle_australia.db 残留 MLA 表: {sorted(mla_leak)}")
+    else:
+        ok.append("cattle_australia.db: 仅含 ABS 表 ✓")
+    con.close()
+
+    con = _conn("cattle_mla.db")
+    ts_mla = _tables(con)
+    legacy = {
+        t
+        for t in ts_mla
+        if not t.startswith("mla_") and t not in ("fetch_state_v2", "fetch_state_v1_backup", "_fetch_state")
+    }
+    if legacy:
+        problems.append(f"cattle_mla.db 残留无前缀旧表: {sorted(legacy)}")
+    else:
+        ok.append("cattle_mla.db: 命名统一（mla_ 前缀）✓")
+    con.close()
+
+    # 7. Comtrade 单年快照表不得存在（2026-08-24 已停用）
+    snapshot_tables = [
+        ("cattle_japan.db", "japan_imports"),
+        ("cattle_korea.db", "korea_imports"),
+        ("cattle_mexico.db", "mexico_exports"),
+        ("cattle_paraguay.db", "paraguay_exports"),
+        ("cattle_south_africa.db", "south_africa_exports"),
+    ]
+    for db, tbl in snapshot_tables:
+        con = _conn(db)
+        if tbl in _tables(con):
+            problems.append(f"{db}.{tbl}: Comtrade 快照表仍存在（应已停用）")
+        else:
+            ok.append(f"{db}.{tbl}: Comtrade 快照已停用 ✓")
+        con.close()
+
+    # 8. 根目录不得残留废弃 db 文件
+    for fname in ("cattle_brazil.db", "unified.db", "cattle_global_jobs.db"):
+        p = os.path.join(DATA_DIR, "..", fname)
+        if os.path.exists(p):
+            problems.append(f"data/{fname}: 废弃文件仍存在（应已移至桌面）")
+        else:
+            ok.append(f"data/{fname}: 已清理 ✓")
+
+    # 9. ers_livestock_outlook 不得含错位序号数据（2026-08-24 解析 bug 已清空，
+    #    修复后应保持 0 行直到适配器正确解析真实指标）
+    con = _conn("cattle_usa.db")
+    n_outlook = con.execute("SELECT COUNT(*) FROM ers_livestock_outlook").fetchone()[0]
+    if n_outlook == 0:
+        ok.append("ers_livestock_outlook: 已清空（解析错位数据已移除）✓")
+    else:
+        bad = con.execute(
+            "SELECT COUNT(*) FROM ers_livestock_outlook WHERE metric IN ('month_id','timeperiod_id') OR value <= 20"
+        ).fetchone()[0]
+        if bad:
+            problems.append(f"ers_livestock_outlook: 存在 {bad} 行疑似错位序号数据（metric=维度id 或 value<=20）")
+        else:
+            ok.append(f"ers_livestock_outlook: {n_outlook} 行，未发现错位序号 ✓")
+    con.close()
+
+    # 输出
+    print("=== Cattle Global 数据治理校验 ===")
+    for line in ok:
+        print(f"  [OK]   {line}")
+    for line in problems:
+        print(f"  [FAIL] {line}")
+    print(f"\n结果: {len(ok)} 通过 / {len(problems)} 失败")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -451,6 +451,16 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
+    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态，
+    # 否则 7 值 INSERT 会报 "table fetch_state has 6 columns but 7 values were supplied"。
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
+        if "last_data_date" not in cols:
+            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
+            conn.commit()
+            logger.info("Climate: migrated fetch_state to add last_data_date column")
+    except Exception:
+        pass
 
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 

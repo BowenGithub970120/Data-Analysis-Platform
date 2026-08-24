@@ -95,7 +95,10 @@ async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False) -> di
             logger.info("GRACE: skipped — within 7-day minimum interval")
             conn.close()
             return {"inserted": 0, "skipped": 1, "errors": 0}
-        last_date = get_last_date(conn, "grace_tws", "date")
+        # 真表 + 模拟表均视为"已采集"（模拟表也有 last_date 语义），避免 30 天内重复执行
+        last_date = get_last_date(conn, "grace_tws", "date") or get_last_date(
+            conn, "grace_tws_simulated", "date"
+        )
         if last_date:
             # 如果最新数据距今 < 30天，跳过
             if today_str() <= date_offset(last_date, 30):
@@ -128,7 +131,9 @@ async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False) -> di
 
     # 记录获取元数据
     try:
-        last_date = get_last_date(conn, "grace_tws", "date")
+        last_date = get_last_date(conn, "grace_tws", "date") or get_last_date(
+            conn, "grace_tws_simulated", "date"
+        )
         cur = conn.execute("SELECT COUNT(*) FROM grace_tws")
         row_count = cur.fetchone()[0]
         record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
@@ -214,6 +219,10 @@ def _simulate_grace(conn: sqlite3.Connection) -> dict:
     实际环境中 GRACE CSV 数据较大，首次采集时使用简化的模拟模式。
     模拟逻辑：从 pasture_spei 表读取 SPEI 指数，反推 TWS 异常。
     TWS ≈ -SPEI * 3.0（SPEI 负值 = 干旱 = TWS 负值）
+
+    ⚠️ 数据治理（2026-08-24）：模拟数据 ≠ GRACE 卫星实测，
+    一律写入隔离表 grace_tws_simulated，禁止写入 grace_tws 真表。
+    真表 grace_tws 仅接受 GRACE JPL Mascon CSV 解析数据（source='GRACE_JPL'）。
     """
     try:
         # 检查 pasture_spei 是否有数据
@@ -222,9 +231,9 @@ def _simulate_grace(conn: sqlite3.Connection) -> dict:
             logger.warning("GRACE: no pasture_spei data for simulation")
             return {"inserted": 0, "skipped": 1, "errors": 0}
 
-        # 从 SPEI 反推 TWS：TWS ≈ -SPEI * 3.0（近似关系）
+        # 从 SPEI 反推 TWS：TWS ≈ -SPEI * 3.0（近似关系）→ 只写隔离表
         conn.execute("""
-            INSERT OR IGNORE INTO grace_tws (region, date, tws_anomaly_cm, source)
+            INSERT OR IGNORE INTO grace_tws_simulated (region, date, tws_anomaly_cm, source)
             SELECT
                 region,
                 printf('%04d-%02d-01', year, month) AS date,
@@ -235,9 +244,12 @@ def _simulate_grace(conn: sqlite3.Connection) -> dict:
         """)
         conn.commit()
 
-        cur = conn.execute("SELECT COUNT(*) FROM grace_tws")
+        cur = conn.execute("SELECT COUNT(*) FROM grace_tws_simulated")
         total = cur.fetchone()[0]
-        logger.info("GRACE: simulated %d rows from SPEI", total)
+        logger.warning(
+            "GRACE: 模拟模式写入 grace_tws_simulated（%d 行）——非实测数据，不进入 grace_tws 真表",
+            total,
+        )
         return {"inserted": total, "skipped": 0, "errors": 0}
 
     except Exception as exc:

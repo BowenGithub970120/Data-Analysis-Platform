@@ -5,6 +5,7 @@ import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { type MergedRecord, extractOptions, toMergedRecords } from './beef/merged-record'
 import { applyForwardFill, type ForwardFillInput } from './useForwardFill'
+import { BEEF_ALLOWED_DATA_SOURCES } from './beef/data-sources'
 
 export interface PartSpreadItem {
   date: string
@@ -18,8 +19,8 @@ export function usePartSpreadArbitrage() {
 
   // 筛选状态
   //   数据来源(多选) → 产地(多选) → 供货类型(多选) → 饲养方式(单选) → 部位(单选)
-  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
-  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
+  // 数据来源已固定为牧集数据、必孚数据
+  const dataSources = ref<string[]>([...BEEF_ALLOWED_DATA_SOURCES])
   const origins = ref<string[]>([])
   const supplyTypes = ref<string[]>(['现货'])
   const feedingMode = ref<string>('草饲') // 单选：草饲/谷饲/空=全部
@@ -48,7 +49,9 @@ export function usePartSpreadArbitrage() {
 
       allRecords.value = records
 
-      allDataSources.value = extractOptions(records, 'dataSource')
+      allDataSources.value = extractOptions(records, 'dataSource').filter((s) =>
+        BEEF_ALLOWED_DATA_SOURCES.includes(s)
+      )
       allOrigins.value = extractOptions(records, 'origin')
       allSupplyTypes.value = extractOptions(records, 'supplyType')
       allFeedingModes.value = extractOptions(records, 'feedingMode')

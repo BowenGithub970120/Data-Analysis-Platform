@@ -310,8 +310,8 @@ def _parse_wholesale_prices(
                     """
                     INSERT OR IGNORE INTO mars_boxed_beef (
                         report_date, slug_id, slug_name, cutout_name, cutout_type,
-                        price_type, price_dollars_per_cwt, load_count
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        price_type, price_dollars_per_cwt, load_count, source
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ERS')
                     """,
                     (
                         report_date,
@@ -341,8 +341,8 @@ def _parse_wholesale_prices(
                     """
                     INSERT OR IGNORE INTO mars_boxed_beef (
                         report_date, slug_id, slug_name, cutout_name, cutout_type,
-                        price_type, price_dollars_per_cwt, load_count
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        price_type, price_dollars_per_cwt, load_count, source
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ERS')
                     """,
                     (
                         report_date,
@@ -372,8 +372,8 @@ def _parse_wholesale_prices(
                     """
                     INSERT OR IGNORE INTO mars_boxed_beef (
                         report_date, slug_id, slug_name, cutout_name, cutout_type,
-                        price_type, price_dollars_per_cwt, load_count
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        price_type, price_dollars_per_cwt, load_count, source
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ERS')
                     """,
                     (
                         report_date,
@@ -488,8 +488,8 @@ def _parse_livestock_prices(
                         """
                         INSERT OR IGNORE INTO mars_feeder_cattle (
                             report_date, slug_id, slug_name, state, weight_class,
-                            price_type, price_dollars_per_cwt, head_count
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            price_type, price_dollars_per_cwt, head_count, source
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ERS')
                         """,
                         (
                             report_date,
@@ -520,8 +520,8 @@ def _parse_livestock_prices(
                         """
                         INSERT OR IGNORE INTO mars_feedlot_cost (
                             report_date, slug_id, slug_name, cost_type, cost_category,
-                            cost_dollars_per_head, cost_dollars_per_cwt
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                            cost_dollars_per_head, cost_dollars_per_cwt, source
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'ERS')
                         """,
                         (
                             report_date,
@@ -621,8 +621,8 @@ def _parse_meat_statistics(
                         """
                         INSERT OR IGNORE INTO mars_weekly_slaughter (
                             report_date, slug_id, slug_name, species, category,
-                            head_count
-                        ) VALUES (?, ?, ?, ?, ?, ?)
+                            head_count, source
+                        ) VALUES (?, ?, ?, ?, ?, ?, 'ERS')
                         """,
                         (
                             report_date,

@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 
@@ -69,6 +70,8 @@ class WasdeCollector(BaseCollector):
         """从 USDA WASDE API 拉取供需数据并写入源 DB。
 
         遍历所有商品 × 地区组合，按维度拉取数据。
+        v2.2: 60 组合（10 商品 × 6 地区）并发拉取 + Semaphore 限流，
+        替代原串行遍历（实测串行 ~288s → 并发预期 ~30s）。
         """
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usda_wasde import (
             SUPPORTED_COMMODITIES,
@@ -85,28 +88,56 @@ class WasdeCollector(BaseCollector):
         # 确保表存在（含 v2.1 region 列）
         self._ensure_schema(conn)
 
-        for commodity in SUPPORTED_COMMODITIES:
-            try:
-                # 按地区循环拉取
-                for region in WASDE_REGIONS:
-                    try:
-                        df = fetch_usda_wasde(commodity=commodity, region=region)
-                        if df.empty:
-                            logger.debug("WASDE: no data for %s / %s, skipping", commodity, region)
-                            continue
+        # fetch_usda_wasde 是同步函数（内部 requests.get + time.sleep 重试），
+        # 必须用 asyncio.to_thread 放到线程池执行，避免阻塞 async event loop，
+        # 拖垮 fetch-all 中其他源（argentina/brazil/uruguay 等）。
+        #
+        # 并发化（v2.2）：60 组合（10 商品 × 6 地区）全部并发调度。
+        # 用 Semaphore 限制并发度（10），避免一次 60 个同时打 USDA API 触发
+        # 限流/429；fetch_usda_wasde 内部无共享可变状态（纯 requests 调用），
+        # 可安全在多个 to_thread worker 中并发执行。
+        _MAX_CONCURRENCY = 10
+        _sem = asyncio.Semaphore(_MAX_CONCURRENCY)
 
-                        count = self._insert_rows(conn, df, commodity, region)
-                        total_inserted += count
-                        if count > 0:
-                            logger.info("WASDE %s/%s: %d rows", commodity, region, count)
+        async def _fetch_one(commodity: str, region: str):
+            async with _sem:
+                return await asyncio.to_thread(
+                    fetch_usda_wasde,
+                    commodity=commodity,
+                    region=region,
+                )
 
-                    except Exception as exc:
-                        logger.warning("WASDE %s/%s failed: %s", commodity, region, exc)
-                        total_errors += 1
+        # 按 SUPPORTED_COMMODITIES × WASDE_REGIONS 顺序构造 60 个组合；
+        # gather 结果与输入顺序一致，便于下方 zip 对齐。
+        # return_exceptions=True：单组合异常以 Exception 实例出现在对应位置，
+        # 不中断整体拉取（等价于原实现的 try/except 单组合计数）。
+        _combos = [(c, r) for c in SUPPORTED_COMMODITIES for r in WASDE_REGIONS]
+        _results = await asyncio.gather(
+            *(_fetch_one(c, r) for c, r in _combos),
+            return_exceptions=True,
+        )
 
-            except Exception as exc:
-                logger.error("WASDE %s failed: %s", commodity, exc)
+        # 主协程串行处理结果并写入 sqlite：_insert_rows 复用同一连接，
+        # 必须顺序执行，避免 sqlite 并发写；单组合异常单独计 errors。
+        for (commodity, region), outcome in zip(_combos, _results, strict=True):
+            if isinstance(outcome, Exception):
+                logger.warning("WASDE %s/%s failed: %s", commodity, region, outcome)
                 total_errors += 1
+                continue
+
+            if outcome.empty:
+                logger.debug("WASDE: no data for %s / %s, skipping", commodity, region)
+                continue
+
+            try:
+                count = self._insert_rows(conn, outcome, commodity, region)
+            except Exception as exc:
+                logger.warning("WASDE %s/%s insert failed: %s", commodity, region, exc)
+                total_errors += 1
+                continue
+            total_inserted += count
+            if count > 0:
+                logger.info("WASDE %s/%s: %d rows", commodity, region, count)
 
         try:
             _last = get_last_date(conn, "wasde_data", "date")

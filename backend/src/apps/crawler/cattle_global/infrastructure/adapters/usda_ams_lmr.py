@@ -19,11 +19,11 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 import re
 import sqlite3
-import datetime
 from pathlib import Path
 from typing import Any
 
@@ -681,15 +681,22 @@ async def _fetch_single_lmr_report(
             continue
         for item in section_results:
             # 增量跳过：跳过 report_date <= last_date 的记录
+            # 日期字段兼容：slug 2656（Committed & Delivered）接口返回 report_date_end
+            # 而非 report_date，两字段都试（优先 report_date）。
             if last_date:
-                item_date = _normalize_date(_safe_str(item.get("report_date", "")))
+                item_date = _normalize_date(
+                    _safe_str(item.get("report_date", "") or item.get("report_date_end", ""))
+                )
                 if item_date and item_date <= last_date:
                     skipped += 1
                     continue
             try:
                 if table == "ams_lmr_cattle_prices":
-                    _insert_cattle_price(conn, item, slug)
-                    inserted += 1
+                    # _insert_cattle_price 返回 False 表示该行无价格字段被跳过（计 skipped，非 errors）
+                    if _insert_cattle_price(conn, item, slug):
+                        inserted += 1
+                    else:
+                        skipped += 1
                 elif table == "ams_lmr_boxed_beef":
                     if _is_boxed_beef_detail(item):
                         ok = _insert_boxed_beef_cut(conn, item, slug, section_name)
@@ -726,7 +733,7 @@ def _insert_cattle_price(
     conn: sqlite3.Connection,
     item: dict[str, Any],
     slug: str,
-) -> None:
+) -> bool:
     """插入一条活牛价格记录。
 
     适配 USDA AMS API 2025-12 后新字段名：
@@ -736,8 +743,15 @@ def _insert_cattle_price(
 
     同时兼容旧格式字段名（以旧字段为 fallback）。
     report_date 从 MM/DD/YYYY 转为 YYYY-MM-DD。
+
+    Returns:
+        True 表示已写入价格行；False 表示该行无价格字段被跳过（由外层计 skipped，而非 errors）。
     """
-    report_date: str = _normalize_date(_safe_str(item.get("report_date", "")))
+    # 日期字段兼容：slug 2656（Committed & Delivered）接口返回 report_date_end
+    # 而非 report_date，两字段都试（优先 report_date）。
+    report_date: str = _normalize_date(
+        _safe_str(item.get("report_date", "") or item.get("report_date_end", ""))
+    )
     report_end_date: str = _normalize_date(_safe_str(item.get("report_end_date", "")))
     published_at: str = _safe_str(item.get("published_at", ""))
 
@@ -774,6 +788,13 @@ def _insert_cattle_price(
     if not report_date:
         raise ValueError("Missing report_date")
 
+    # slug 2656（National Daily Slaughter Cattle - Committed & Delivered）为日度
+    # 成交量报告，行内通常无价格语义字段（current_volume/week_ago_volume 等）。
+    # 无价格字段的行不写入价格表，返回 False 由外层计 skipped（而非 errors），
+    # 避免向价格表写入无价格垃圾行（#1 修复取舍：写入保留有价格的行）。
+    if price is None:
+        return False
+
     conn.execute(
         """
         INSERT OR IGNORE INTO ams_lmr_cattle_prices (
@@ -804,6 +825,8 @@ def _insert_cattle_price(
         parts = [p for p in (category, quality_grade, weight_range, trade_type) if p]
         report_type = " ".join(parts) if parts else slug
         _insert_lmprs_price(conn, report_type, report_date, report_end_date, price)
+
+    return True
 
 
 def _insert_lmprs_price(

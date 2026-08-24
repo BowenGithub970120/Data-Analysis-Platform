@@ -13,11 +13,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
+from backend.core.config import settings
+from backend.db.models.crawl_log import CrawlStatus
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     FetchResult,
     FetchTask,
@@ -46,6 +48,8 @@ _SOURCE_NAME_ALIAS: dict[str, str] = {
     "nass": "usa",
     "acquire_all": "run_all",
     "run_all": "run_all",
+    # 2026-08-24 治理：JapanCollector（Comtrade 快照）停用，旧 key 路由到 e-Stat 采集器
+    "japan": "japan_estat",
 }
 
 
@@ -132,20 +136,68 @@ class CattleGlobalDomainService:
         """获取 source_name 对应源 DB 的锁，确保同一 DB 内的采集器串行执行。
 
         多个采集器共享同一个源 DB 文件（如 cattle_usa.db），并行写入会导致
-        SQLITE_BUSY 写锁冲突。用 asyncio.Lock 按 DB 路径分组，同 DB 内串行，
+        SQLITE_BUSY 写锁冲突。用 asyncio.Lock 按真实 DB 路径分组，同 DB 内串行，
         不同 DB 间并行。
-        """
-        from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (
-            _SOURCE_META,
-        )
 
-        meta = _SOURCE_META.get(source_name, {})
-        db_path = meta.get("db_path", "unknown")
+        注意：DB 路径必须从 settings.DB_PATHS 解析（source_name → Path 映射，
+        与 SqlDataQueryRepository.get_db_path() / BaseCollector 保持一致）。
+        不能使用 _SOURCE_META —— 它只有 country/source_type/source_dir 三个字段，
+        没有 db_path，会让所有源退化为共享 "unknown" 锁，导致 fetch-all 完全串行。
+        """
+        db_path = str(settings.DB_PATHS.get(source_name, "unknown"))
 
         if db_path not in self._db_locks:
             self._db_locks[db_path] = asyncio.Lock()
 
         return self._db_locks[db_path]
+
+    async def _write_crawl_log(
+        self,
+        source_name: str,
+        status: CrawlStatus,
+        *,
+        rows_inserted: int = 0,
+        error_message: str | None = None,
+        started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+        duration_ms: int | None = None,
+    ) -> None:
+        """写入一条采集日志（写日志失败不影响采集结果）。
+
+        domain service 不注入 CrawlLogRepository，这里延迟构造
+        CrawlLogRepository(self._session)，在采集完成/失败/跳过时调用，
+        供前端日志面板与健康检查读取。所有异常都被吞掉并降级为 warning。
+        """
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
+                CrawlLogRepository,
+            )
+
+            # 由起止时间推算耗时（毫秒），未显式传入时
+            if duration_ms is None and started_at is not None and completed_at is not None:
+                duration_ms = max(0, int((completed_at - started_at).total_seconds() * 1000))
+
+            if status == CrawlStatus.FAILED:
+                level = "ERROR"
+            elif status == CrawlStatus.SKIPPED:
+                level = "WARN"
+            else:
+                level = "INFO"
+
+            repo = CrawlLogRepository(self._session)
+            await repo.save_log(
+                source_name=source_name,
+                table_name="all",
+                status=status,
+                rows_inserted=rows_inserted,
+                error_message=error_message,
+                started_at=started_at,
+                completed_at=completed_at or datetime.now(timezone.utc),
+                level=level,
+                duration_ms=duration_ms,
+            )
+        except Exception:
+            logger.warning("Failed to write crawl log for %s", source_name, exc_info=True)
 
     # ━━━ 数据源管理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -308,6 +360,14 @@ class CattleGlobalDomainService:
             task.complete(rows_fetched=0)
             await self._task_repo.save(task)
             self._notify_progress(source_name, "skipped", f"{source_name}: {reason}")
+            await self._write_crawl_log(
+                source_name,
+                CrawlStatus.SKIPPED,
+                rows_inserted=0,
+                error_message=reason,
+                started_at=task.started_at,
+                completed_at=task.completed_at,
+            )
             self._stop_events.pop(source_name, None)
             return task
         elif not should_run:
@@ -331,6 +391,15 @@ class CattleGlobalDomainService:
                 ds.mark_fetched(table_count=1)
                 await self._source_repo.save(ds)
 
+                await self._write_crawl_log(
+                    source_name,
+                    CrawlStatus.SUCCESS,
+                    rows_inserted=result.rows_inserted,
+                    error_message=None,
+                    started_at=task.started_at,
+                    completed_at=task.completed_at,
+                )
+
                 self._notify_progress(
                     source_name,
                     "completed",
@@ -352,6 +421,15 @@ class CattleGlobalDomainService:
                 task.fail(result.error_message or "External fetch failed")
                 await self._task_repo.save(task)
 
+                await self._write_crawl_log(
+                    source_name,
+                    CrawlStatus.FAILED,
+                    rows_inserted=result.rows_inserted,
+                    error_message=result.error_message or "External fetch failed",
+                    started_at=task.started_at,
+                    completed_at=task.completed_at,
+                )
+
                 self._notify_progress(
                     source_name,
                     "failed",
@@ -372,6 +450,15 @@ class CattleGlobalDomainService:
             task.fail(str(exc))
             await self._task_repo.save(task)
 
+            await self._write_crawl_log(
+                source_name,
+                CrawlStatus.FAILED,
+                rows_inserted=0,
+                error_message=str(exc),
+                started_at=task.started_at,
+                completed_at=task.completed_at,
+            )
+
             self._notify_progress(source_name, "failed", f"{source_name}: {exc}")
 
         finally:
@@ -388,7 +475,8 @@ class CattleGlobalDomainService:
     ) -> dict[str, FetchTask]:
         """对所有（或指定）数据源并行采集。
 
-        使用按 source_type 分类的信号量限制并发数。
+        并发控制由 _fetch_one 内的 _get_semaphore(name) 完成：按源 DB 文件路径
+        加 asyncio.Lock，同 DB 内串行（防止 SQLITE_BUSY），不同 DB 间并行。
 
         Args:
             source_names: 要采集的数据源名称列表，None 表示全部
@@ -409,32 +497,27 @@ class CattleGlobalDomainService:
         logger.info("Starting fetch_all for %d sources: %s", len(source_names), source_names)
 
         async def _fetch_one(name: str) -> FetchTask:
-            """信号量包裹的单个数据源采集。
+            """单数据源采集（锁内执行）。
 
-            两级并发控制：
-            1. 按 source_type 的信号量（API=2, CSV/XLSX=5）
-            2. 按源 DB 文件路径的 asyncio.Lock（同 DB 内串行，防止 SQLITE_BUSY）
+            并发控制：_get_semaphore(name) 已按源 DB 文件路径返回 asyncio.Lock
+            （同 DB 内串行，防止 SQLITE_BUSY），这里只需一层锁。
+            不能在内层再取同一把 DB 锁 —— 那会造成同一把锁的重复获取（死锁）。
             """
             async with self._get_semaphore(name):
-                # 获取源 DB 路径锁，防止同一 DB 文件的并发写入冲突
-                db_path = self._query_repo.get_db_path(name)
-                if db_path not in self._db_locks:
-                    self._db_locks[db_path] = asyncio.Lock()
-                async with self._db_locks[db_path]:
-                    if progress_callback:
-                        try:
-                            progress_callback(name, "running", f"Starting {name}")
-                        except Exception:
-                            logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
-                    task = await self.fetch_source(name, full_refresh=full_refresh)
                 if progress_callback:
-                    status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
-                    msg = task.error_message or f"OK: {task.rows_fetched} rows"
                     try:
-                        progress_callback(name, status, msg)
+                        progress_callback(name, "running", f"Starting {name}")
                     except Exception:
-                        logger.warning("Progress callback (status) failed for %s", name, exc_info=True)
-                return task
+                        logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
+                task = await self.fetch_source(name, full_refresh=full_refresh)
+            if progress_callback:
+                status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
+                msg = task.error_message or f"OK: {task.rows_fetched} rows"
+                try:
+                    progress_callback(name, status, msg)
+                except Exception:
+                    logger.warning("Progress callback (status) failed for %s", name, exc_info=True)
+            return task
 
         # 并行执行，但不使用 asyncio.gather 直接 await（允许部分失败）
         tasks_map: dict[str, asyncio.Task[FetchTask]] = {}
@@ -461,6 +544,14 @@ class CattleGlobalDomainService:
                 )
                 failed_task.start()
                 failed_task.fail(str(exc))
+                await self._write_crawl_log(
+                    name,
+                    CrawlStatus.FAILED,
+                    rows_inserted=0,
+                    error_message=str(exc),
+                    started_at=failed_task.started_at,
+                    completed_at=failed_task.completed_at,
+                )
                 results[name] = failed_task
 
         succeeded = sum(1 for t in results.values() if t.status == FetchStatus.COMPLETED)

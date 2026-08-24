@@ -33,22 +33,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/trade", tags=["Cattle Global 通用贸易"])
 
 # 表名 → 数据库文件映射
-DB_PATHS: dict[str, str] = {
-    "japan_imports": "cattle_japan.db",
-    "korea_imports": "cattle_korea.db",
-    "mexico_exports": "cattle_mexico.db",
-    "paraguay_exports": "cattle_paraguay.db",
-    "south_africa_exports": "cattle_south_africa.db",
-}
+# 2026-08-24 数据治理：japan_imports / korea_imports / mexico_exports / paraguay_exports /
+# south_africa_exports 5 张表为 UN Comtrade 单年快照（与 cattle_comtrade.db 全量重复，
+# 且日期口径有歧义），已删除并停用。贸易数据统一从 cattle_comtrade.db 获取。
+DB_PATHS: dict[str, str] = {}
 
 # 每个表对应的实际 SQLite 表名
-TABLE_NAMES: dict[str, str] = {
-    "japan_imports": "japan_imports",
-    "korea_imports": "korea_imports",
-    "mexico_exports": "mexico_exports",
-    "paraguay_exports": "paraguay_exports",
-    "south_africa_exports": "south_africa_exports",
-}
+TABLE_NAMES: dict[str, str] = {}
 
 
 def _build_alias_mapping(sqlite_table: str) -> str:

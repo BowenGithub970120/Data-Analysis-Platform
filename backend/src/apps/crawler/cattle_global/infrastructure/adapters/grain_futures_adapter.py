@@ -17,7 +17,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import sqlite3
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -58,6 +60,12 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     """
     import yfinance as yf
 
+    # yfinance cookie jar 非线程安全，所有 yfinance 调用必须经全局互斥锁串行化，
+    # 避免 fetch-all 并行时与其他源（b3_beef_stocks）并发读写 cookies.db 导致 cookie/crumb 失配。
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.yfinance_guard import (
+        yf_call,
+    )
+
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
@@ -83,14 +91,26 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     conn.commit()
 
     # 确保 fetch_state 表
+    # 统一为 7 列形态（含 last_data_date），与下方 INSERT 的 7 值显式列清单对齐——
+    # 否则独立库/先于此 adapter 建表时，DDL 6 列 + INSERT 7 列会在运行时报
+    # "table fetch_state has 7 columns but 6 values were supplied"（#3 修复）。
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
+    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
+        if "last_data_date" not in cols:
+            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
+            conn.commit()
+            logger.info("Grain futures: migrated fetch_state to add last_data_date column")
+    except sqlite3.OperationalError:
+        pass
 
     for symbol, name in FUTURES_SYMBOLS.items():
         try:
@@ -106,8 +126,12 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
             # yfinance 的 start 参数是 inclusive 的，如果 last_date 已存在，
             # 从 last_date 开始会重新获取那天数据（UPSERT 覆盖，没问题）
 
-            ticker = yf.Ticker(symbol)
-            df = ticker.history(start=start_date, auto_adjust=False)
+            # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
+            # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
+            ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
+            df = await asyncio.to_thread(
+                yf_call, ticker.history, start=start_date, auto_adjust=False
+            )
 
             if df.empty:
                 logger.warning("Grain futures %s: no data returned", symbol)

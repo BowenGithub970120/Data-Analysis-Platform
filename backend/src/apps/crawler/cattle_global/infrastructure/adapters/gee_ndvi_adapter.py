@@ -2,7 +2,7 @@
 
 数据源：NASA AppEEARS API（MODIS/Terra Vegetation Indices MOD13Q1 v061）
 采集方式：HTTP API → JSON → 写入 cattle_climate.db
-输出表：gee_ndvi (region, date, ndvi, evi, pixel_quality)
+输出表：gee_ndvi_proxy (region, date, ndvi, evi, pixel_quality)
 
 牧区覆盖（8大牧区中心点）：
   - brazil_cerrado: 巴西塞拉多 (-15, -50)
@@ -36,7 +36,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "gee_ndvi"
+SOURCE = "gee_ndvi_proxy"
 
 # 8牧区中心点坐标
 REGION_COORDS = {
@@ -51,7 +51,7 @@ REGION_COORDS = {
 }
 
 # 缓存目录
-CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..", "data", "cache", "gee_ndvi")
+CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "..", "data", "cache", "gee_ndvi_proxy")
 
 
 def _ensure_cache_dir() -> str:
@@ -60,7 +60,7 @@ def _ensure_cache_dir() -> str:
     return CACHE_DIR
 
 
-async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dict:
+async def fetch_gee_ndvi_proxy(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NASA POWER API 获取植被代理数据（GWETPROF 土壤湿度 + 蒸散发）
     并写入源 DB。
 
@@ -90,7 +90,7 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
     conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS gee_ndvi (
+        CREATE TABLE IF NOT EXISTS gee_ndvi_proxy (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             region TEXT NOT NULL,
             date TEXT NOT NULL,
@@ -114,7 +114,7 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
         return {"inserted": 0, "skipped": 1, "errors": 0}
 
     # 查询已有数据的最新日期
-    last_date = get_last_date(conn, "gee_ndvi", "date")
+    last_date = get_last_date(conn, "gee_ndvi_proxy", "date")
     today = today_str()
 
     # 如果已有最新日期且非全量刷新，判断是否需要跳过
@@ -194,7 +194,7 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
                             evi_proxy = ndvi_proxy * 0.85  # EVI 通常略低于 NDVI
 
                             conn.execute(
-                                """INSERT OR IGNORE INTO gee_ndvi
+                                """INSERT OR IGNORE INTO gee_ndvi_proxy
                                    (region, date, ndvi, evi, soil_moisture,
                                     evapotranspiration, temperature, precipitation)
                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -211,7 +211,7 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
                             )
                             region_inserted += 1
                         except Exception:
-                            logger.exception("Unexpected error in gee_ndvi_adapter")
+                            logger.exception("Unexpected error in gee_ndvi_proxy_adapter")
 
                             continue
 
@@ -236,8 +236,8 @@ async def fetch_gee_ndvi(source_db_path: str, full_refresh: bool = False) -> dic
 
     # 记录获取元数据
     try:
-        new_last_date = get_last_date(conn, "gee_ndvi", "date")
-        row_count = conn.execute("SELECT COUNT(*) FROM gee_ndvi").fetchone()[0]
+        new_last_date = get_last_date(conn, "gee_ndvi_proxy", "date")
+        row_count = conn.execute("SELECT COUNT(*) FROM gee_ndvi_proxy").fetchone()[0]
         record_fetch_meta(conn, SOURCE, last_date=new_last_date, row_count=row_count)
     except Exception:
         logger.debug("GEE NDVI: failed to record fetch meta", exc_info=True)
@@ -254,19 +254,19 @@ def _compute_ndvi_anomaly(conn: sqlite3.Connection) -> None:
     try:
         # 计算每个 region+月日 的历史均值
         conn.execute("""
-            UPDATE gee_ndvi SET ndvi_anomaly = (
+            UPDATE gee_ndvi_proxy SET ndvi_anomaly = (
                 SELECT ROUND(g.ndvi - AVG(h.ndvi), 4)
-                FROM gee_ndvi h
-                WHERE h.region = gee_ndvi.region
-                  AND strftime('%m-%d', h.date) = strftime('%m-%d', gee_ndvi.date)
-                  AND h.date != gee_ndvi.date
+                FROM gee_ndvi_proxy h
+                WHERE h.region = gee_ndvi_proxy.region
+                  AND strftime('%m-%d', h.date) = strftime('%m-%d', gee_ndvi_proxy.date)
+                  AND h.date != gee_ndvi_proxy.date
                 GROUP BY h.region, strftime('%m-%d', h.date)
             )
             WHERE EXISTS (
-                SELECT 1 FROM gee_ndvi h2
-                WHERE h2.region = gee_ndvi.region
-                  AND strftime('%m-%d', h2.date) = strftime('%m-%d', gee_ndvi.date)
-                  AND h2.date != gee_ndvi.date
+                SELECT 1 FROM gee_ndvi_proxy h2
+                WHERE h2.region = gee_ndvi_proxy.region
+                  AND strftime('%m-%d', h2.date) = strftime('%m-%d', gee_ndvi_proxy.date)
+                  AND h2.date != gee_ndvi_proxy.date
             )
         """)
         conn.commit()

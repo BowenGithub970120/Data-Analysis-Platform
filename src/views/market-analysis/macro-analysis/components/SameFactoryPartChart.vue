@@ -9,7 +9,7 @@
 
     <!-- 筛选区 -->
     <div class="chart-filters" style="flex-wrap: wrap; gap: 12px">
-      <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+      <!-- 数据来源已固定为牧集数据/必孚数据，隐藏筛选项 -->
       <!-- <div class="filter-item">
         <span class="filter-label">数据来源</span>
         <ElSelect

@@ -19,17 +19,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-import time
-from typing import Optional
+import os
 
 import requests
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,6 @@ BEEF_STOCK_SYMBOLS = {
 }
 
 # ── Alpha Vantage fallback 配置 ──
-ALPHA_VANTAGE_API_KEY = "O4LTVW7D3XGQV9U9"
 ALPHA_VANTAGE_URL = "https://www.alphavantage.co/query"
 # yfinance symbol → Alpha Vantage symbol 映射（.SA → .SAO）
 ALPHA_VANTAGE_SYMBOL_MAP: dict[str, str] = {
@@ -54,7 +53,16 @@ ALPHA_VANTAGE_SYMBOL_MAP: dict[str, str] = {
 ALPHA_VANTAGE_SLEEP_SECONDS = 12
 
 
-def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
+def _get_alpha_vantage_api_key() -> str:
+    """读取 Alpha Vantage API key（运行时读取，兼容 .env 延迟加载）。
+
+    不再硬编码明文 key；未配置时返回空串，调用方跳过 fallback 路径，
+    不阻塞主流程。
+    """
+    return os.environ.get("ALPHA_VANTAGE_API_KEY", "").strip()
+
+
+async def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
     """从 Alpha Vantage 获取日度行情数据（compact 模式，最近 100 天）。
 
     Alpha Vantage 免费版 outputsize=compact 只返回最近 100 个交易日数据，
@@ -68,14 +76,25 @@ def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
         行情数据列表，按日期升序排列，每个元素包含：
         date, open, high, low, close, volume
     """
+    api_key = _get_alpha_vantage_api_key()
+    if not api_key:
+        logger.warning(
+            "Alpha Vantage %s: ALPHA_VANTAGE_API_KEY not set, skipping fallback",
+            av_symbol,
+        )
+        return []
+
     params = {
         "function": "TIME_SERIES_DAILY",
         "symbol": av_symbol,
         "outputsize": "compact",
-        "apikey": ALPHA_VANTAGE_API_KEY,
+        "apikey": api_key,
     }
     try:
-        resp = requests.get(ALPHA_VANTAGE_URL, params=params, timeout=30)
+        # 同步 requests 调用放到线程池，避免阻塞 asyncio 事件循环
+        resp = await asyncio.to_thread(
+            requests.get, ALPHA_VANTAGE_URL, params=params, timeout=30
+        )
         resp.raise_for_status()
         data = resp.json()
     except Exception as exc:
@@ -114,7 +133,7 @@ def _upsert_stock_rows(
     rows: list[dict],
     symbol: str,
     name: str,
-    market_cap: Optional[float],
+    market_cap: float | None,
 ) -> int:
     """将行情数据行 UPSERT 到 b3_beef_stocks 表。
 
@@ -179,6 +198,12 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     """
     import yfinance as yf
 
+    # yfinance cookie jar 非线程安全，所有 yfinance 调用必须经全局互斥锁串行化，
+    # 避免 fetch-all 并行时与其他源（grain_futures）并发读写 cookies.db 导致 cookie/crumb 失配。
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.yfinance_guard import (
+        yf_call,
+    )
+
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
@@ -207,16 +232,28 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     conn.commit()
 
     # 确保 fetch_state 表
+    # 统一为 7 列形态（含 last_data_date），与下方 INSERT 的 7 值显式列清单对齐——
+    # 否则独立库/先于此 adapter 建表时，DDL 6 列 + INSERT 7 列会在运行时报
+    # "table fetch_state has 7 columns but 6 values were supplied"。
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """
     )
+    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
+        if "last_data_date" not in cols:
+            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
+            conn.commit()
+            logger.info("B3 beef stocks: migrated fetch_state to add last_data_date column")
+    except Exception:
+        pass
 
     for symbol, name in BEEF_STOCK_SYMBOLS.items():
         try:
@@ -233,16 +270,21 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                 start_date = last_date or "2020-01-01"
 
             # ── 主数据源：yfinance ──
-            ticker = yf.Ticker(symbol)
-            df = ticker.history(start=start_date, auto_adjust=False)
+            # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
+            # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
+            ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
+            df = await asyncio.to_thread(
+                yf_call, ticker.history, start=start_date, auto_adjust=False
+            )
 
             stock_rows: list[dict] = []
-            market_cap: Optional[float] = None
+            market_cap: float | None = None
 
             if not df.empty:
-                # yfinance 有数据，获取市值信息
+                # yfinance 有数据，获取市值信息（ticker.info 内部有网络请求）
                 try:
-                    market_cap = ticker.info.get("marketCap", None)
+                    ticker_info = await asyncio.to_thread(yf_call, lambda: ticker.info)
+                    market_cap = ticker_info.get("marketCap", None)
                 except Exception:
                     market_cap = None
 
@@ -269,11 +311,18 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                 )
                 av_symbol = ALPHA_VANTAGE_SYMBOL_MAP.get(symbol)
                 if av_symbol:
-                    stock_rows = _fetch_from_alpha_vantage(av_symbol)
-                    # Alpha Vantage 不支持指定开始日期，compact 模式只返回最近 100 天
-                    # 增量采集时直接获取全部 100 天然后 UPSERT 即可
-                    # 避免限流：每次 Alpha Vantage 请求后等待
-                    time.sleep(ALPHA_VANTAGE_SLEEP_SECONDS)
+                    if not _get_alpha_vantage_api_key():
+                        logger.warning(
+                            "B3 beef stocks %s: ALPHA_VANTAGE_API_KEY not set, "
+                            "skipping Alpha Vantage fallback",
+                            symbol,
+                        )
+                    else:
+                        stock_rows = await _fetch_from_alpha_vantage(av_symbol)
+                        # Alpha Vantage 不支持指定开始日期，compact 模式只返回最近 100 天
+                        # 增量采集时直接获取全部 100 天然后 UPSERT 即可
+                        # 避免限流：每次 Alpha Vantage 请求后等待（异步，不阻塞事件循环）
+                        await asyncio.sleep(ALPHA_VANTAGE_SLEEP_SECONDS)
                 else:
                     logger.warning(
                         "B3 beef stocks %s: no Alpha Vantage symbol mapping", symbol
@@ -288,7 +337,9 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             count = _upsert_stock_rows(conn, stock_rows, symbol, name, market_cap)
 
             conn.execute(
-                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                "INSERT OR REPLACE INTO fetch_state "
+                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                "VALUES (?, ?, ?, 1, ?, datetime('now'), NULL)",
                 (SOURCE, f"b3_beef_stocks_{symbol}", "latest", count),
             )
             conn.commit()

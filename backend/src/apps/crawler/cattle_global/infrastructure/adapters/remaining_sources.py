@@ -111,10 +111,19 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
+    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
+        if "last_data_date" not in cols:
+            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
+            conn.commit()
+            logger.info("FAO: migrated fetch_state to add last_data_date column")
+    except Exception:
+        pass
     conn.commit()
 
     timeout = aiohttp.ClientTimeout(total=FAO_HTTP_TIMEOUT)
@@ -153,7 +162,9 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
                     _ensure_table_dynamic(conn, table_name, rows[0])
                     count = _insert_rows(conn, table_name, rows)
                     conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'))",
+                        "INSERT OR REPLACE INTO fetch_state "
+                        "(source, dataset, slice_key, completed, row_count, updated_at) "
+                        "VALUES(?,?,?,1,?,datetime('now'))",
                         (SOURCE, domain_code, "latest", count),
                     )
                     conn.commit()

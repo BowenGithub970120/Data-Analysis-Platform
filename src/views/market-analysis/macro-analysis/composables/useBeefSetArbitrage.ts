@@ -5,6 +5,7 @@ import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
 import { type MarketPriceRecord } from '@/api/market/market-price'
 import { normalizePartName, extractOptions } from './usePartNameMap'
 import { extractDate } from './beef/merged-record'
+import { BEEF_ALLOWED_DATA_SOURCES } from './beef/data-sources'
 
 export interface SetPartConfig {
   part: string
@@ -92,8 +93,8 @@ export function useBeefSetArbitrage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   const allRecords = shallowRef<any[]>([])
 
-  // 数据来源已固定为必孚数据、牧集数据、阿巴圭
-  const dataSources = ref<string[]>(['必孚数据', '牧集数据', '阿巴圭'])
+  // 数据来源已固定为牧集数据、必孚数据
+  const dataSources = ref<string[]>([...BEEF_ALLOWED_DATA_SOURCES])
 
   const savedOrigins = localStorage.getItem('beefSetArbitrageOrigins')
   const origins = ref<string[]>(savedOrigins ? JSON.parse(savedOrigins) : [])
@@ -166,7 +167,9 @@ export function useBeefSetArbitrage() {
       allRecords.value = records
 
       // 提取可选项 — 仅基于已过滤的牛产品 records
-      allDataSources.value = extractOptions(records, 'dataSource')
+      allDataSources.value = extractOptions(records, 'dataSource').filter((s) =>
+        BEEF_ALLOWED_DATA_SOURCES.includes(s)
+      )
       allOrigins.value = extractOptions(records, 'origin')
       allFactoryCodes.value = extractOptions(records, 'factoryCode')
       allParts.value = extractOptions(records, 'part')

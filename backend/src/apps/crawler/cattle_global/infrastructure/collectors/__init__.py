@@ -31,7 +31,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futu
     GrainFuturesCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.imf_weo_collector import IMFWEOCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_collector import JapanCollector
+
+# 2026-08-24 数据治理：JapanCollector（japan_maff → UN Comtrade 单年快照）已停用，
+# 日本数据统一由 JapanEstatCollector（e-Stat）负责。源码保留以便恢复。
+# from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_collector import JapanCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.japan_estat_collector import (
     JapanEstatCollector,
 )
@@ -98,7 +101,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "mexico": MexicoCollector,
     "grain_futures": GrainFuturesCollector,
     "imf_weo": IMFWEOCollector,
-    "japan": JapanCollector,
+    # "japan": JapanCollector,  # 2026-08-24 已停用，由 japan_estat 负责
     "japan_estat": JapanEstatCollector,
     "korea": KoreaCollector,
     "pasture_weather": PastureWeatherCollector,
@@ -144,7 +147,7 @@ __all__ = [
     "FASPSDCollector",
     "GrainFuturesCollector",
     "IMFWEOCollector",
-    "JapanCollector",
+    # "JapanCollector",  # 2026-08-24 已停用（japan_maff → Comtrade 快照），由 japan_estat 负责
     "JapanEstatCollector",
     "KoreaCollector",
     "MexicoCollector",

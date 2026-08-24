@@ -87,12 +87,6 @@ from backend.src.apps.crawler.cattle_global.api.ers_livestock_outlook import (
 from backend.src.apps.crawler.cattle_global.api.fao_router import (
     router as fao_router,
 )
-from backend.src.apps.crawler.cattle_global.api.gee_ndvi import (
-    router as gee_ndvi_router,
-)
-from backend.src.apps.crawler.cattle_global.api.grace import (
-    router as grace_router,
-)
 from backend.src.apps.crawler.cattle_global.api.mars_market import (
     router as mars_market_router,
 )
@@ -214,10 +208,12 @@ router.include_router(us_drought_router, prefix="/us-drought")
 router.include_router(oecd_meat_router, prefix="/oecd")
 # WASDE 月度供需报告
 router.include_router(wasde_router)
-# GEE NDVI 植被指数
-router.include_router(gee_ndvi_router)
-# GRACE 地下水储量
-router.include_router(grace_router)
+# GEE NDVI 植被指数 —— 2026-08-24 数据治理：表已改名 gee_ndvi_proxy（NASA POWER 土壤湿度代理，
+# 非 MODIS 实测），API 暂停挂载，待接入真实 NDVI 数据源后恢复
+# router.include_router(gee_ndvi_router)
+# GRACE 地下水储量 —— 2026-08-24 数据治理：真表 grace_tws 已清空（原数据为 SPEI 模拟，隔离至
+# grace_tws_simulated），API 暂停挂载，待接入 GRACE JPL 实测 CSV 后恢复
+# router.include_router(grace_router)
 # SECEX 巴西月度贸易数据
 router.include_router(secex_router)
 # FAO 供需平衡数据

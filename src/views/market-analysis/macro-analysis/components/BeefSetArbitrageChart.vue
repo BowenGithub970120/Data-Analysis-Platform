@@ -228,7 +228,7 @@
         <div class="config-section">
           <div class="config-section-title">共用筛选 (数据源/产地)</div>
           <div class="kline-filters">
-            <!-- 数据来源已固定为必孚数据/牧集数据/阿巴圭，隐藏筛选项 -->
+            <!-- 数据来源已固定为牧集数据/必孚数据，隐藏筛选项 -->
             <!-- <div class="kline-filter-item">
               <span class="kline-filter-label">数据来源</span>
               <ElSelect

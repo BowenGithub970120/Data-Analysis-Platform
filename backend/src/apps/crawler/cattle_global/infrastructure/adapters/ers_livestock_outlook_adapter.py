@@ -581,9 +581,16 @@ def _parse_csv_and_insert(
         # 尝试提取数值
         value = None
         metric_label = ""
+        # 2026-08-24 数据治理修复：month_id/timeperiod_id/quarter_id 等维度 id 列
+        # 必须排除——它们的值是 1~17 的序号而非指标值（曾导致整表存错位序号数据，
+        # 见 ers_livestock_outlook 清空记录）。以 month/timeperiod/quarter/year 开头
+        # 的列一律视为维度键，不参与指标提取。
         for col_name, col_value in row.items():
             col_lower = col_name.lower().strip()
-            if col_lower in ("year", "year_id", "period", "commodity", "commodity_desc", "unit", "source"):
+            if (
+                col_lower in ("year", "year_id", "period", "commodity", "commodity_desc", "unit", "source")
+                or col_lower.startswith(("month", "timeperiod", "quarter", "year"))
+            ):
                 continue
             val = _safe_float(col_value)
             if val is not None and abs(val) > 0.001 and abs(val) < 100000:

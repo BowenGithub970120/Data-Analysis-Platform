@@ -15,9 +15,8 @@ from __future__ import annotations
 
 import io
 import logging
-import re
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
@@ -219,6 +218,23 @@ PANEL_TABLE_MAP: dict[str, str] = {
 }
 
 
+async def _click_panel(page: Any, tab_selector: str, timeout_ms: int = 60000) -> bool:
+    """点击面板标签：先等待 selector 出现，再点击；失败重试一次。
+
+    INAC 面板（EXPO/FAENA）点击偶发超时（Page.click: Timeout 30000ms）。
+    将超时从 30s 提到 60s，并加 1 次重试；两次均失败返回 False，
+    由调用方计入 skipped（周度数据下次还能补），而非 errors。
+    """
+    for attempt in (1, 2):
+        try:
+            await page.wait_for_selector(tab_selector, timeout=timeout_ms)
+            await page.click(tab_selector, timeout=timeout_ms)
+            return True
+        except Exception:
+            logger.warning("INAC: click %s attempt %d failed", tab_selector, attempt)
+    return False
+
+
 async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 INAC 爬取乌拉圭牛数据并写入源 DB。
 
@@ -245,16 +261,29 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     conn.execute("PRAGMA foreign_keys=ON")
 
     # 确保元数据表
+    # 统一为 7 列形态（含 last_data_date），与 grain_futures/argentina_ipcva 等
+    # adapter 的 fetch_state 对齐——否则同库先被 7 列 DDL 建表后，6 值 INSERT 会报
+    # "table fetch_state has 7 columns but 6 values were supplied"（#2 修复）。
     conn.execute("""
         CREATE TABLE IF NOT EXISTS fetch_state (
             source TEXT, dataset TEXT, slice_key TEXT,
             completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT,
+            updated_at TEXT, last_data_date TEXT DEFAULT '',
             PRIMARY KEY (source, dataset, slice_key)
         )
     """)
+    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
+    try:
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
+        if "last_data_date" not in cols:
+            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
+            conn.commit()
+            logger.info("INAC: migrated fetch_state to add last_data_date column")
+    except sqlite3.OperationalError:
+        pass
 
     total_inserted = 0
+    total_skipped = 0
     total_errors = 0
 
     try:
@@ -269,7 +298,7 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
             page = await context.new_page()
 
             # ── 爬取 EXPO 面板 (P1~P6) ──
-            await page.goto(URL_EXPO, wait_until="networkidle", timeout=30000)
+            await page.goto(URL_EXPO, wait_until="networkidle", timeout=60000)
             logger.info("INAC: loaded EXPO page")
 
             for panel_id in range(1, 7):
@@ -283,9 +312,12 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
-                    # 点击面板标签
+                    # 点击面板标签（带重试；失败计 skipped，不抛错）
                     tab_selector = f"#tabs-expo-{panel_id}" if panel_id > 1 else "#tabs-expo-1"
-                    await page.click(tab_selector)
+                    if not await _click_panel(page, tab_selector):
+                        logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
+                        total_skipped += 1
+                        continue
                     await page.wait_for_timeout(2000)
 
                     # 下载 XLSX 数据
@@ -300,7 +332,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                         # completed 固定写为 0：仅作“上次成功抓取”的观测标记，
                         # 不再作为跳过后续抓取的条件。
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state "
+                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
                             (SOURCE, panel_key, "latest", count),
                         )
                         conn.commit()
@@ -312,7 +346,7 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                     total_errors += 1
 
             # ── 爬取 FAENA 面板 (P1~P7) ──
-            await page.goto(URL_FAENA, wait_until="networkidle", timeout=30000)
+            await page.goto(URL_FAENA, wait_until="networkidle", timeout=60000)
             logger.info("INAC: loaded FAENA page")
 
             for panel_id in range(1, 8):
@@ -324,8 +358,12 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
 
                 logger.info("INAC: scraping %s", panel_key)
                 try:
+                    # 点击面板标签（带重试；失败计 skipped，不抛错）
                     tab_selector = f"#tabs-faena-{panel_id}" if panel_id > 1 else "#tabs-faena-1"
-                    await page.click(tab_selector)
+                    if not await _click_panel(page, tab_selector):
+                        logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
+                        total_skipped += 1
+                        continue
                     await page.wait_for_timeout(2000)
 
                     cookies = {c["name"]: c["value"] for c in await context.cookies()}
@@ -338,7 +376,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
                         count = _insert_rows(conn, table_name, rows)
                         # completed 固定写为 0：仅作观测标记，不再作为跳过条件。
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
+                            "INSERT OR REPLACE INTO fetch_state "
+                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
                             (SOURCE, panel_key, "latest", count),
                         )
                         conn.commit()
@@ -375,8 +415,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
             )
         conn.close()
 
-    logger.info("INAC fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
-    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+    logger.info("INAC fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -672,7 +712,9 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                 count = _insert_rows_raw(conn, table_name, rows)
 
                 conn.execute(
-                    "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'))",
+                    "INSERT OR REPLACE INTO fetch_state "
+                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
                     (SOURCE, table_name, sheet_name.lower().replace(" ", "_"), count),
                 )
                 conn.commit()
