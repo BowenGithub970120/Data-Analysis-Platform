@@ -203,7 +203,11 @@ HTTP_RETRIES = 3
 HTTP_DELAY = 2
 
 
-async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -> dict:
+async def fetch_argentina_mag(
+    source_db_path: str,
+    full_refresh: bool = False,
+    target_date: str | None = None,
+) -> dict:
     """从 MAG 网站解析 HTML 表格数据并写入源 DB。
 
     逐端点下载 HTML → 用 BeautifulSoup 解析表格 → 写入 SQLite。
@@ -246,8 +250,11 @@ async def fetch_argentina_mag(source_db_path: str, full_refresh: bool = False) -
 
     timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
 
-    # 默认采集日期：今天
-    today_str = datetime.now().strftime("%d/%m/%Y")
+    # 默认采集日期：今天；支持回溯补抓指定日期（DD/MM/YYYY）
+    if target_date:
+        today_str = target_date
+    else:
+        today_str = datetime.now().strftime("%d/%m/%Y")
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
@@ -933,28 +940,63 @@ def _normalize_date(date_str: str) -> str:
 
 
 def _ensure_table_dynamic(conn, table_name: str, sample: dict) -> None:
-    """基于样本数据动态建表。"""
+    """基于样本数据动态建表；表已存在时补齐缺失列（schema 漂移容错）。
+
+    源站 HTML 表头会随版本微变（如父表头 "P r e c i o s" 逐字母空格被
+    _clean_col_name 转为 p_r_e_c_i_o_s_máximo），旧表缺少新列会导致 INSERT
+    报 "no column" 静默失败。此处对表已存在的情况执行 ALTER TABLE ADD COLUMN，
+    保证动态 schema 漂移时历史表能自动补齐列、不丢数据。
+    """
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
         (table_name,),
     )
-    if cursor.fetchone():
+    row = cursor.fetchone()
+
+    if row is None:
+        # 首次建表
+        col_defs = []
+        for key, val in sample.items():
+            col_name = _clean_col_name(key)
+            if col_name in ("index", "level_0"):
+                continue
+            if isinstance(val, (int, float)):
+                col_defs.append(f'"{col_name}" REAL')
+            else:
+                col_defs.append(f'"{col_name}" TEXT')
+        col_defs.append('"row_hash" TEXT PRIMARY KEY')
+        create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+        conn.execute(create_sql)
+        conn.commit()
         return
 
-    col_defs = []
+    # 表已存在：补齐 sample 中出现、但表中缺失的列（schema 漂移容错）
+    existing = {r[1] for r in conn.execute(f'PRAGMA table_info("{table_name}")')}
+    # 兼容历史存量表：若缺 row_hash 列则补列 + 唯一索引（_insert_rows 幂等依赖，
+    # 参照 uruguay _ensure_panel_table 做法；2026-08-25 全库核查：当前 mag_* 表均已有
+    # row_hash 主键，此项为防御性兜底，防止旧表在 INSERT OR IGNORE 时报 no column）。
+    if "row_hash" not in existing:
+        conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN row_hash TEXT')
+        conn.execute(
+            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_row_hash" '
+            f'ON "{table_name}" ("row_hash")'
+        )
+        existing.add("row_hash")
+        logger.info("MAG %s: added row_hash column + unique index for legacy table", table_name)
+    added = []
     for key, val in sample.items():
         col_name = _clean_col_name(key)
-        if col_name in ("index", "level_0"):
+        if col_name in ("index", "level_0", "row_hash") or col_name in existing:
             continue
-        if isinstance(val, (int, float)):
-            col_defs.append(f'"{col_name}" REAL')
-        else:
-            col_defs.append(f'"{col_name}" TEXT')
-
-    # 添加 row_hash 主键
-    col_defs.append('"row_hash" TEXT PRIMARY KEY')
-    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
-    conn.execute(create_sql)
+        col_type = "REAL" if isinstance(val, (int, float)) else "TEXT"
+        try:
+            conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN "{col_name}" {col_type}')
+            added.append(col_name)
+            existing.add(col_name)
+        except Exception as exc:  # 极端情况（列名非法等）跳过，避免阻塞整批
+            logger.warning("MAG %s: cannot ADD COLUMN %s: %s", table_name, col_name, exc)
+    if added:
+        logger.info("MAG %s: schema drift handled, added columns %s", table_name, added)
     conn.commit()
 
 
@@ -978,7 +1020,14 @@ def _insert_rows(conn, table: str, rows: list[dict]) -> int:
             )
             count += 1
         except Exception as exc:
-            logger.debug("MAG insert error: %s", exc)
+            # 提升为 warning：之前用 debug 导致 "no column" 等 INSERT 失败被完全静默吞掉，
+            # 表现为 parsed N 行却 done 0 行，难以发现。现在显式暴露失败的表与列。
+            logger.warning(
+                "MAG insert failed on %s (cols=%s): %s",
+                table,
+                cols,
+                exc,
+            )
 
     conn.commit()
     return count

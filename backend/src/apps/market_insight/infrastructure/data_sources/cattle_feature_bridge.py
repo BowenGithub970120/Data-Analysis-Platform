@@ -6,7 +6,7 @@
 数据源：
 - cattle_brazil.db:  SECEX 对华/总出口(月) + IBGE 屠宰(季→月均)
 - cattle_argentina.db: MAGyP 屠宰/产量(月)
-- cattle_uruguay.db:   INAC 屠宰(月) + 对华出口额(月, 百万美元)
+- cattle_uruguay.db:   INAC 屠宰(月) + 对华出口额(月, 千美元)
 - cattle_mla.db:       MLA 对华牛肉出口(月, kg)
 - cattle_new_zealand.db: NZ 周度屠宰(周→月 sum)
 - cattle_usa.db:       USDA 牛肉商业产量(月, 百万磅)
@@ -134,11 +134,11 @@ _CATTLE_FEATURE_DEFS: list[dict[str, Any]] = [
         "value_col": "value",
         "col_key": "cattle_uruguay_inac_export_to_china_usd_mil",
         "country": "uruguay",
-        "label": "乌拉圭｜INAC对华出口额(百万美元)",
+        "label": "乌拉圭｜INAC对华出口额(千美元)",
         "freq": "monthly",
         "agg": "sum",
         "date_mode": "year_month_cols",
-        "unit_note": "百万美元, 非重量",
+        "unit_note": "千美元, 非重量",
     },
     # ══════════════ 澳大利亚 ══════════════
     {

@@ -682,26 +682,34 @@ async def fetch_japan_estat(
                         ("0202", "Beef Frozen"),
                     ]:
                         for year in trade_years:
-                            try:
-                                ins, skp, err = await _fetch_comtrade_import(
-                                    session,
-                                    "JPN",
-                                    supplier,
-                                    hs_code,
-                                    hs_desc,
-                                    conn,
-                                    "japan_estat_trade",
-                                    proxy_url,
-                                    period=year,
-                                )
-                                total_inserted += ins
-                                total_skipped += skp
-                                total_errors += err
-                            except Exception as exc:
-                                logger.debug("Japan e-Stat Comtrade %s→JPN %s: %s", supplier, year, exc)
-                                total_errors += 1
-                            # Comtrade preview 限流 ~5 req/min
-                            await asyncio.sleep(13)
+                            for flow in ("M", "X"):
+                                # 2026-08-25 优化：细粒度增量跳过。已有该 (date,flow,partner,product)
+                                # 行则跳过请求和限流 sleep，避免补采后 fetch-all 重跑 220 个 Comtrade
+                                # 请求（~48min 限流 sleep）导致 _fetch_timeout(600s) 超时。
+                                if _trade_row_exists(conn, year, flow, supplier, hs_desc):
+                                    total_skipped += 1
+                                    continue
+                                try:
+                                    ins, skp, err = await _fetch_comtrade_import(
+                                        session,
+                                        "JPN",
+                                        supplier,
+                                        hs_code,
+                                        hs_desc,
+                                        conn,
+                                        "japan_estat_trade",
+                                        proxy_url,
+                                        period=year,
+                                        flow=flow,
+                                    )
+                                    total_inserted += ins
+                                    total_skipped += skp
+                                    total_errors += err
+                                except Exception as exc:
+                                    logger.debug("Japan Comtrade %s %s→JPN %s: %s", flow, supplier, year, exc)
+                                    total_errors += 1
+                                # Comtrade preview 限流 ~5 req/min（仅实际发请求时 sleep）
+                                await asyncio.sleep(13)
 
         # ── 记录获取元数据 ──
         try:
@@ -1459,6 +1467,19 @@ def _format_estat_time(time_code: str) -> str:
 # ── Comtrade 降级（共享逻辑）──────────────────────────────────────────
 
 
+def _trade_row_exists(conn: sqlite3.Connection, year: str, flow: str, supplier: str, hs_desc: str) -> bool:
+    """japan_estat_trade 是否已有该 (year, flow, supplier, product) 行。
+
+    供 Phase C 细粒度增量跳过：已有则无需再调 Comtrade 预览接口（省请求 + 省限流 sleep）。
+    """
+    flow_text = "import" if flow == "M" else "export"
+    cur = conn.execute(
+        "SELECT 1 FROM japan_estat_trade WHERE date=? AND flow=? AND partner=? AND product=? LIMIT 1",
+        (f"{year}-01-01", flow_text, supplier, hs_desc),
+    )
+    return cur.fetchone() is not None
+
+
 async def _fetch_comtrade_import(
     session: aiohttp.ClientSession,
     reporter: str,
@@ -1469,11 +1490,13 @@ async def _fetch_comtrade_import(
     table: str,
     proxy_url: str | None = None,
     period: str = "2024",
+    flow: str = "M",
 ) -> tuple[int, int, int]:
-    """从 UN Comtrade 获取进口数据（降级数据源）.
+    """从 UN Comtrade 获取进出口数据（降级数据源）.
 
     Args:
         period: 查询年份（如 "2024"）
+        flow: 贸易流向 "M"=进口, "X"=出口
     """
     reporter_m49 = _ISO2_TO_M49.get(reporter)
     partner_m49 = _ISO2_TO_M49.get(partner)
@@ -1485,7 +1508,7 @@ async def _fetch_comtrade_import(
         "reporterCode": str(reporter_m49),
         "partnerCode": str(partner_m49),
         "cmdCode": hs_code,
-        "flowCode": "M",
+        "flowCode": flow,
         "period": period,
     }
 
@@ -1504,13 +1527,15 @@ async def _fetch_comtrade_import(
         if not year:
             continue
         try:
+            flow_text = "import" if flow == "M" else "export"
             conn.execute(
                 f"INSERT INTO {table} (date, flow, partner, product, quantity_kg, value_jpy) "
-                "VALUES (?, 'import', ?, ?, ?, ?) "
+                "VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(date, flow, partner, product) DO UPDATE SET "
                 "quantity_kg=excluded.quantity_kg, value_jpy=excluded.value_jpy",
                 (
                     f"{year}-01-01",
+                    flow_text,
                     partner,
                     hs_desc,
                     _sfloat(record.get("netWgt")),

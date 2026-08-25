@@ -29,6 +29,10 @@ class JapanEstatCollector(BaseCollector):
     source_name: str = "japan_estat"
     source_type: DataSourceType = DataSourceType.API
     _update_frequency: str = "monthly:15"
+    # 2026-08-25 超时预算评估：Phase C Comtrade 全量（5 供应商 × 2 HS × 11 年 × 2 流向=220
+    # 请求 × 13s 限流 sleep ≈ 48min）超过全局默认 600s，冷启动/补采会被 _fetch_timeout 掐断。
+    # 已加细粒度增量跳过（已存在行不再请求），暖跑远低于 1h；此处把预算上调到 3600s 给冷跑留余量。
+    _fetch_timeout: int = 3600
     _TABLES: list[str] = [
         "japan_estat_slaughter",
         "japan_estat_production",

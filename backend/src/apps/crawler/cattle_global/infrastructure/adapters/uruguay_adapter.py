@@ -1,26 +1,31 @@
 """乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
 
 数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链。
-技术方式：周度 xlsx 直链（aiohttp，无需 Playwright）+ 面板抓取（Playwright best-effort）。
+技术方式：全 aiohttp 纯 HTTP 通道，无需 Playwright：
+  - 周度 xlsx 直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）
+  - 面板 xlsx 下载（DIAEUtils?cmdaction=<CMD>&format=xlsx，POST 查询 → GET 下载）
 数据面板：EXPO_P1~P6 (6个出口面板) + FAENA_P1~P7 (7个屠宰面板)。
 时间范围：2011-2026。
 
 注意：
-- 周度 xlsx 直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）
-  无需 Playwright，是当前唯一稳定可用的数据通道，始终优先执行。
-- INAC 2026 改版后旧版面板 UI（#tabs-expo-* / #tabs-faena-*）已不存在，
-  面板抓取会检测到改版并自动跳过（计 skipped），不会拖垮整体超时预算。
+- INAC 2026 改版后旧版面板 UI（#tabs-expo-* / #tabs-faena-*）已删除，Playwright
+  面板点击路径失效（且走代理 17891 抖动）。新版 DIAEUtils 直接暴露 cmdaction +
+  format=xlsx 下载端点，纯 HTTP 即可拿到与面板一致的 xlsx，稳定且快（12 表 <90s）。
+- 周度 xlsx 直链是当前最稳定通道，始终优先执行。
 
 迁移自 cattle_global/src/scrape/scrape_inac.py (1,259 行)。
 """
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import sqlite3
 from datetime import datetime
 from typing import Any
+
+import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -36,8 +41,6 @@ SOURCE = "uruguay"
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 API_URL = "https://www.inac.uy/inac/DIAEUtils"
-URL_EXPO = "https://www.inac.uy/inac/diae/expo.html"
-URL_FAENA = "https://www.inac.uy/inac/diae/faena.html"
 DEFAULT_YEARS = range(2011, 2027)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
@@ -221,44 +224,12 @@ PANEL_TABLE_MAP: dict[str, str] = {
 }
 
 
-async def _click_panel(page: Any, tab_selector: str, timeout_ms: int = 30000) -> bool:
-    """点击面板标签：先等待 selector 出现，再点击；失败重试一次。
-
-    INAC 面板（EXPO/FAENA）点击偶发超时（Page.click: Timeout 30000ms）。
-    保持 30s 超时 + 1 次重试；两次均失败返回 False，
-    由调用方计入 skipped（周度数据下次还能补），而非 errors。
-    """
-    for attempt in (1, 2):
-        try:
-            await page.wait_for_selector(tab_selector, timeout=timeout_ms)
-            await page.click(tab_selector, timeout=timeout_ms)
-            return True
-        except Exception:
-            logger.warning("INAC: click %s attempt %d failed", tab_selector, attempt)
-    return False
-
-
-async def _has_legacy_panel_ui(page: Any, first_tab_selector: str) -> bool:
-    """检测旧版面板 UI 是否仍存在（INAC 2026 改版防护）。
-
-    2026-08 实测 INAC expo.html / faena.html 已改版：旧版 jQuery UI 面板
-    （#tabs-expo-* / #tabs-faena-*）已不存在，页面改为 queryform-panel 结构，
-    且 DIAEUtils 的 cmdaction 命名也变了（如 exportacion-resumen 取代 expo_1）。
-    在开始逐面板点击前先探测首个 tab selector，不存在则直接跳过整组面板，
-    避免 13 个失效 selector × 每次 60s 超时累加把 fetch-all 的 600s 预算耗尽。
-    """
-    try:
-        return await page.locator(first_tab_selector).count() > 0
-    except Exception:
-        return False
-
-
 async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 INAC 爬取乌拉圭牛数据并写入源 DB。
 
     执行顺序：
-    1. 周度 xlsx 直链抓取（无需 Playwright，始终执行，是最可靠的数据通道）
-    2. 面板抓取（需要 Playwright，best-effort；INAC 改版后自动跳过）
+    1. 周度 xlsx 直链抓取（aiohttp 直连，始终执行，是最可靠的数据通道）
+    2. 面板抓取（纯 HTTP：POST 查询 → GET format=xlsx，见 _fetch_panel_http）
 
     Args:
         source_db_path: 源 DB 路径（cattle_uruguay.db）
@@ -266,19 +237,6 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    # 检查 Playwright 可用性（不可用时跳过面板抓取，但仍可抓取周度直链）
-    try:
-        from playwright.async_api import async_playwright  # noqa: F401
-
-        playwright_available = True
-    except ImportError:
-        playwright_available = False
-        logger.warning(
-            "INAC fetch: Playwright not installed. Panel scrape will be skipped, "
-            "but weekly xlsx direct links still work. "
-            "Install with: pip install playwright && playwright install chromium"
-        )
-
     conn = sqlite3.connect(source_db_path)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
@@ -310,12 +268,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     total_skipped = 0
     total_errors = 0
 
-    # ── 周度 xlsx 直链抓取（无需 Playwright）先行 ──
-    # INAC 2026 改版后旧版面板 selector 已失效（#tabs-expo-* / #tabs-faena-* 已不存在），
-    # Playwright 面板路径实际不可用，且 13 个面板逐个超时会耗尽 fetch-all 的 600s 预算，
-    # 导致整体 "External fetch timed out after 600 seconds"，连可用的周度直链也无法执行。
+    # ── 周度 xlsx 直链抓取（aiohttp 直连）先行 ──
     # 周度直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）是
-    # 当前唯一稳定可用的数据通道，必须先执行，保证周度表始终能更新。
+    # 最稳定可用的数据通道，必须先执行，保证周度表始终能更新。
     try:
         weekly_count = await _fetch_weekly_xlsx(conn)
         total_inserted += weekly_count
@@ -324,147 +279,23 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         logger.error("INAC weekly fetch: %s", exc)
         total_errors += 1
 
-    # ── Playwright 面板抓取（best-effort；带改版检测 + 连续失败快速放弃）──
-    if playwright_available:
-        try:
-            from playwright.async_api import async_playwright
-
-            async with async_playwright() as p:
-                browser = await p.chromium.launch(headless=True)
-                context = await browser.new_context(
-                    user_agent=UA,
-                    viewport={"width": 1280, "height": 800},
-                )
-                page = await context.new_page()
-
-                # ── 爬取 EXPO 面板 (P1~P6) ──
-                await page.goto(URL_EXPO, wait_until="networkidle", timeout=60000)
-                if await _has_legacy_panel_ui(page, "#tabs-expo-1"):
-                    logger.info("INAC: loaded EXPO page (legacy panel UI detected)")
-                    _consecutive_skip = 0
-                    for panel_id in range(1, 7):
-                        panel_key = f"EXPO_P{panel_id}"
-                        table_name = PANEL_TABLE_MAP.get(panel_key, f"expo_p{panel_id}")
-
-                        # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
-                        # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
-                        # 因此不再需要 completed 作为“永久不再抓取”的阻塞开关。
-                        # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
-
-                        logger.info("INAC: scraping %s", panel_key)
-                        try:
-                            # 点击面板标签（带重试；失败计 skipped，不抛错）
-                            tab_selector = f"#tabs-expo-{panel_id}" if panel_id > 1 else "#tabs-expo-1"
-                            if not await _click_panel(page, tab_selector):
-                                logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
-                                total_skipped += 1
-                                _consecutive_skip += 1
-                                # 连续失败说明面板组整体不可用，提前放弃整组，避免耗尽超时预算
-                                if _consecutive_skip >= 2:
-                                    logger.warning(
-                                        "INAC: %d consecutive EXPO panel failures, aborting EXPO group",
-                                        _consecutive_skip,
-                                    )
-                                    break
-                                continue
-                            _consecutive_skip = 0
-                            await page.wait_for_timeout(2000)
-
-                            # 下载 XLSX 数据
-                            cookies = {c["name"]: c["value"] for c in await context.cookies()}
-                            cmdaction = f"expo_{panel_id}"
-                            data = await _download_xlsx(cookies, cmdaction)
-
-                            if data:
-                                rows = _parse_xlsx(data, table_name)
-                                _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
-                                count = _insert_rows(conn, table_name, rows)
-                                # completed 固定写为 0：仅作“上次成功抓取”的观测标记，
-                                # 不再作为跳过后续抓取的条件。
-                                conn.execute(
-                                    "INSERT OR REPLACE INTO fetch_state "
-                                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                                    (SOURCE, panel_key, "latest", count),
-                                )
-                                conn.commit()
-                                total_inserted += count
-                                logger.info("INAC %s: done, %d rows", panel_key, count)
-
-                        except Exception as exc:
-                            logger.error("INAC %s: %s", panel_key, exc)
-                            total_errors += 1
-                else:
-                    logger.warning(
-                        "INAC: legacy EXPO tab UI (#tabs-expo-1) not found — site redesigned, "
-                        "skipping EXPO panel scrape"
-                    )
-                    total_skipped += 6
-
-                # ── 爬取 FAENA 面板 (P1~P7) ──
-                await page.goto(URL_FAENA, wait_until="networkidle", timeout=60000)
-                if await _has_legacy_panel_ui(page, "#tabs-faena-1"):
-                    logger.info("INAC: loaded FAENA page (legacy panel UI detected)")
-                    _consecutive_skip = 0
-                    for panel_id in range(1, 8):
-                        panel_key = f"FAENA_P{panel_id}"
-                        table_name = PANEL_TABLE_MAP.get(panel_key, f"faena_p{panel_id}")
-
-                        # 已取消 completed=1 跳过逻辑（同 EXPO 面板，见上文说明）。
-                        # 数据应始终可重新抓取；幂等由 row_hash 主键保证。
-
-                        logger.info("INAC: scraping %s", panel_key)
-                        try:
-                            # 点击面板标签（带重试；失败计 skipped，不抛错）
-                            tab_selector = f"#tabs-faena-{panel_id}" if panel_id > 1 else "#tabs-faena-1"
-                            if not await _click_panel(page, tab_selector):
-                                logger.warning("INAC %s: panel click failed, marking skipped", panel_key)
-                                total_skipped += 1
-                                _consecutive_skip += 1
-                                if _consecutive_skip >= 2:
-                                    logger.warning(
-                                        "INAC: %d consecutive FAENA panel failures, aborting FAENA group",
-                                        _consecutive_skip,
-                                    )
-                                    break
-                                continue
-                            _consecutive_skip = 0
-                            await page.wait_for_timeout(2000)
-
-                            cookies = {c["name"]: c["value"] for c in await context.cookies()}
-                            cmdaction = f"faena_{panel_id}"
-                            data = await _download_xlsx(cookies, cmdaction)
-
-                            if data:
-                                rows = _parse_xlsx(data, table_name)
-                                _ensure_table_dynamic(conn, table_name, rows[0] if rows else {"dummy": 0})
-                                count = _insert_rows(conn, table_name, rows)
-                                # completed 固定写为 0：仅作观测标记，不再作为跳过条件。
-                                conn.execute(
-                                    "INSERT OR REPLACE INTO fetch_state "
-                                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                                    (SOURCE, panel_key, "latest", count),
-                                )
-                                conn.commit()
-                                total_inserted += count
-                                logger.info("INAC %s: done, %d rows", panel_key, count)
-
-                        except Exception as exc:
-                            logger.error("INAC %s: %s", panel_key, exc)
-                            total_errors += 1
-                else:
-                    logger.warning(
-                        "INAC: legacy FAENA tab UI (#tabs-faena-1) not found — site redesigned, "
-                        "skipping FAENA panel scrape"
-                    )
-                    total_skipped += 7
-
-                await browser.close()
-
-        except Exception as exc:
-            logger.error("INAC panel scrape: %s", exc)
-            total_errors += 1
+    # ── 面板抓取（纯 HTTP，替代 Playwright）──
+    # INAC 2026 改版后旧版面板 selector（#tabs-expo-* / #tabs-faena-*）已删除，
+    # Playwright 点击路径失效。改版后 DIAEUtils 暴露 cmdaction + format=xlsx 下载
+    # 端点，纯 HTTP 即可拿到面板数据（见 _fetch_panel_http）。单表失败计 skipped/error，
+    # 不中断整体；12 表整体耗时 <90s，远低于 fetch-all 的 600s 超时预算。
+    try:
+        panel_inserted, panel_skipped, panel_errors = await _fetch_panel_http(conn)
+        total_inserted += panel_inserted
+        total_skipped += panel_skipped
+        total_errors += panel_errors
+        logger.info(
+            "INAC panel: %d rows inserted, %d skipped, %d errors",
+            panel_inserted, panel_skipped, panel_errors,
+        )
+    except Exception as exc:
+        logger.error("INAC panel http fetch: %s", exc)
+        total_errors += 1
 
     # 收尾：记录元数据并关闭连接（正常路径）。
     # 注：不再用 try/finally 包裹整段——周度与面板各有独立 try/except，
@@ -485,25 +316,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 下载 & 解析
+# 解析
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-async def _download_xlsx(cookies: dict, cmdaction: str) -> bytes | None:
-    """使用浏览器 cookies 下载 INAC XLSX 数据。"""
-    import aiohttp
-
-    async with aiohttp.ClientSession(headers={"User-Agent": UA}) as session:
-        url = f"{API_URL}?cmdaction={cmdaction}&format=xlsx"
-        try:
-            async with session.get(url, cookies=cookies, timeout=aiohttp.ClientTimeout(total=60)) as resp:
-                if resp.status != 200:
-                    logger.warning("INAC download %s: HTTP %d", cmdaction, resp.status)
-                    return None
-                return await resp.read()
-        except Exception as exc:
-            logger.warning("INAC download %s: %s", cmdaction, exc)
-            return None
 
 
 def _parse_xlsx(data: bytes, table_name: str) -> list[dict[str, Any]]:
@@ -613,9 +427,20 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dic
     conn.commit()
 
 
-def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
+def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict], replace: bool = False) -> int:
+    """幂等写入面板行；返回真实插入/替换行数（非尝试行数）。
+
+    默认 INSERT OR IGNORE（重复 row_hash / UNIQUE 冲突 → 静默跳过，不计数）；
+    当表以业务键（如 inac_exportacion_evolucion 的 UNIQUE(ano, mes)）为快照语义、
+    且旧行需被新值覆盖时，传 replace=True → INSERT OR REPLACE（冲突行被替换，rowcount=1）。
+
+    count 通过 cursor.rowcount 统计真实落库行数：
+    - OR IGNORE 命中 UNIQUE/row_hash 重复或 NOT NULL 违规 → rowcount=0（不再虚增）；
+    - 真正插入/替换 → rowcount=1。
+    """
     import hashlib
 
+    mode = "OR REPLACE" if replace else "OR IGNORE"
     count = 0
     for row in rows:
         stable = str(sorted(row.items()))
@@ -628,15 +453,14 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
         values = tuple(row.get(c) for c in cols)
 
         try:
-            conn.execute(
-                f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
+            cur = conn.execute(
+                f'INSERT {mode} INTO "{table}" ({quoted}) VALUES ({placeholders})',
                 values,
             )
-            count += 1
+            if cur.rowcount and cur.rowcount > 0:
+                count += 1
         except Exception:
             logger.exception("Unexpected error in uruguay_adapter")
-
-            pass
 
     conn.commit()
     return count
@@ -790,3 +614,770 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                 logger.error("INAC weekly %s: %s", table_name, exc)
 
     return total
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC 新版纯 HTTP 面板通道（替代 Playwright，2026-08 改版后实测）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC 2026 改版后旧版面板 UI（#tabs-expo-* / #tabs-faena-*）已删除，Playwright
+# 点击路径失效（且走代理 17891 抖动）。改版后的 DIAEUtils 直接暴露
+#   GET  https://www.inac.uy/inac/DIAEUtils?cmdaction=<CMD>&format=xlsx
+# 下载端点，无需浏览器即可拿到与面板一致的 xlsx。
+#
+# 通道细节（2026-08 实跑验证）：
+# - 部分 cmdaction 直接 GET 带参数即可（如 exportacion-resumen / faena-especie），
+#   但多数 cmdaction 直接 GET 会返回 0B 或 26B 空体（"$('#reportplace').html('')"）。
+# - 稳定做法：先 POST 查询（服务端记住查询参数并下发 ipsessiondefault 会话 cookie），
+#   再 GET ?cmdaction=<CMD>&format=xlsx 下载，与前端 faena.js/expo.js 行为一致。
+# - 会话 cookie 由 aiohttp ClientSession 默认 CookieJar 自动维护，无需手动处理。
+# - 不设代理（代理 17891 对 inac.uy 抖动）；aiohttp 直连稳定。
+# - 单表失败只计 skipped/error，不中断整组；12 表整体耗时 <90s，
+#   远低于 fetch-all 的 600s 超时预算。
+
+# 最新数据月份兜底（datosiniciales 失败时使用；正常会动态获取 maxAno/maxMes）
+_DEFAULT_PANEL_YEAR = 2026
+_DEFAULT_PANEL_MONTH = 7
+
+# cmdaction 实际可用性（2026-08 实测，POST 查询 → GET format=xlsx）：
+#   EXPO_P1 exportacion-resumen              → 仅返回 Producto（产品）维度，无国家/目的地维度；
+#          inac_exportacion_destino 为「国家」维度（历史 2011-2026 均为国家名）→ 语义不匹配，
+#          写入会污染国家表（产品名混入 pais 列）→ 本版标记 unavailable，跳过并告警
+#   EXPO_P2 exportaciones-query4/exportacion-producto → inac_exportacion_producto ✓ 130KB
+#   EXPO_P3 exportacion-exportador           → inac_exportacion_exportador     ✓ 122KB
+#   EXPO_P4 exportacion-mercados             → inac_exportacion_mercados       ✗ 需先 getmercados
+#         逐市场查询（复杂度高），无参返回 26B 空体 → 本版保持 skipped + 注释说明
+#   EXPO_P5 exportacion-evolucion            → inac_exportacion_evolucion      ✓ 116KB（replace=True）
+#   FAENA_P1 faena-especie (4× categoria)    → inac_faena_bovinos_mensual      ✓ 需 4 次分类查询后合并
+#   FAENA_P2 faena-especie (fromyear/especie) → inac_faena_especie             ✓ 126KB
+#         另含品类细分：faena-especie + categoria=Novillos/Vacas/Terneros/Toros
+#         （源 xlsx 支持 categoria 参数 → 补写品类行，与旧数据对齐）
+#   FAENA_P3 faena-establecimiento-categoria → inac_faena_establecimiento      ✓ 117KB
+#   FAENA_P4 faena-establecimiento-mes       → inac_faena_establecimiento_mes  ✓ 128KB
+#   FAENA_P5 peso-promedio-categoria         → inac_faena_peso_categoria       ✓ 145KB
+#   FAENA_P6 peso-promedio-especie           → inac_faena_peso_especie         ✓ 146KB
+#   FAENA_P7 faena-edad-novillos             → inac_faena_edad                 ✓ 117KB
+#         （faena-edad-vacas 同为 inac_faena_edad 但列不同（Vaquillona/Vaca 6d/8d），
+#          现有表 schema 仅含 Novillo 列，故仅拉 novillos，vacas 变体跳过并注释）
+_PANEL_HTTP_TABLES: list[dict[str, Any]] = [
+    {
+        "panel_key": "EXPO_P1",
+        "table": "inac_exportacion_destino",
+        "query_cmd": "exportacion-resumen",
+        "query_params": {},
+        "download_cmd": "exportacion-resumen",
+        "parser": "expo_p1",
+        # exportacion-resumen 仅提供 Producto 维度，与 inac_exportacion_destino（国家维度）语义不匹配；
+        # 无简单国家级端点（exportacion-destino / exportacion-pais / getdestinos 均 0B 空体）→ 跳过并告警。
+        "unavailable": True,
+        "unavailable_reason": (
+            "exportacion-resumen 仅返回 Producto 维度，inac_exportacion_destino 为「国家」维度，"
+            "语义不匹配（写入会污染国家表）；无简单国家级端点"
+        ),
+    },
+    {
+        "panel_key": "EXPO_P2",
+        "table": "inac_exportacion_producto",
+        "query_cmd": "exportaciones-query4",
+        "query_params": {
+            "fromyear": "{year}", "frommonth": "{month}",
+            "n1": "", "n2": "", "n3": "", "n4": "",
+        },
+        "download_cmd": "exportacion-producto",
+        "parser": "expo_p2",
+    },
+    {
+        "panel_key": "EXPO_P3",
+        "table": "inac_exportacion_exportador",
+        "query_cmd": "exportacion-exportador",
+        "query_params": {},
+        "download_cmd": "exportacion-exportador",
+        "parser": "expo_p3",
+    },
+    {
+        "panel_key": "EXPO_P5",
+        "table": "inac_exportacion_evolucion",
+        "query_cmd": "exportacion-evolucion",
+        "query_params": {},
+        "download_cmd": "exportacion-evolucion",
+        "parser": "expo_p5",
+        # 该表 UNIQUE(ano, mes) 为快照语义（当前+上年 12 月），旧行需被新值覆盖；
+        # 用 OR REPLACE 而非 OR IGNORE，否则旧行永远挡住新行（EXPO_P5 静默失败根因）。
+        "replace": True,
+    },
+    {
+        "panel_key": "EXPO_P4",
+        "table": "inac_exportacion_mercados",
+        "query_cmd": "exportacion-mercados",
+        "query_params": {"fromyear": "{year}", "frommonth": "{month}"},
+        "download_cmd": "exportacion-mercados",
+        # 需先 getmercados 填充市场列表（返回 26B 空体），无参/带参均无市场行（仅 Total=0）
+        # → 保持显式 skipped + fetch_state 记录，不静默缺（避免误导"数据最新"）。
+        "unavailable": True,
+        "unavailable_reason": (
+            "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），"
+            "直接下载仅有 Total=0 无市场行"
+        ),
+    },
+    {
+        "panel_key": "FAENA_P1",
+        "table": "inac_faena_bovinos_mensual",
+        "query_cmd": "faena-especie",
+        "query_params": {"fromyear": "{year}", "especie": "Bovinos"},
+        "download_cmd": "faena-especie",
+        "parser": "faena_p2",
+        "kind": "faena_p1",
+        # FAENA_P1 = 月度分品类屠宰（Novillos/Vacas/Terneros/Toros 合并成一行/月）。
+        # faena-especie 支持 categoria 参数，需 4 次查询后按 month 合并；
+        # 表 UNIQUE(year, month) → replace=True（OR REPLACE）覆盖整年。
+        "categories": ["Novillos", "Vacas", "Terneros", "Toros"],
+        "replace": True,
+    },
+    {
+        "panel_key": "FAENA_P2",
+        "table": "inac_faena_especie",
+        "query_cmd": "faena-especie",
+        "query_params": {"fromyear": "{year}", "especie": "Bovinos"},
+        "download_cmd": "faena-especie",
+        "parser": "faena_p2",
+        "entity": "Bovinos",
+        # 品类细分：faena-especie 支持 categoria 参数（Novillos/Vacas/Terneros/Toros），
+        # 源 xlsx 含品类行 → 补写，恢复旧数据（品类细分）与新增汇总行并存。
+        "categories": ["Novillos", "Vacas", "Terneros", "Toros"],
+    },
+    {
+        "panel_key": "FAENA_P3",
+        "table": "inac_faena_establecimiento",
+        "query_cmd": "faena-establecimiento-categoria",
+        # ⚠️ 口径警告（2026-08-25 修复后补充）：
+        # faena-establecimiento-categoria 在 frommonth=1..tomonth=N 时返回「累计 YTD」值
+        # （源文件头部实测 'Faena de Bovinos entre 1/2026 y N/2026'，行值是 1..N 月累计），
+        # 而 inac_faena_establecimiento 表语义/历史（2011..2026-05）是「月度」值
+        # （== inac_faena_establecimiento_mes 逐场月合计）。
+        # 2026-07 旧抓取曾把累计值写入月度表 → 与 2026-01..05（月度）口径混用、6 月缺失，
+        # 导致前端 extractSlaughterByEstablishment 在 7 月出现 122.7 万头假尖峰。
+        # 2026-08-25 已用 INAC 快照（tmp_inac/test_estcat_bov.xlsx，1-6 月累计）重建
+        # 2026-06/07 月度行（逐场逐品类，30/30 与 faena-establecimiento-mes 校验一致）。
+        # 下次抓取请改用单月区间（frommonth=N, tomonth=N）取月度值，或写入后按累计差分转月度；
+        # 切勿再把累计值直接写入本表。
+        "query_params": {
+            "fromyear": "{year}", "frommonth": "1",
+            "toyear": "{year}", "tomonth": "{month}", "especie": "Bovinos",
+        },
+        "download_cmd": "faena-establecimiento-categoria",
+        "parser": "faena_p3",
+    },
+    {
+        "panel_key": "FAENA_P4",
+        "table": "inac_faena_establecimiento_mes",
+        "query_cmd": "faena-establecimiento-mes",
+        # 关键：不能传 categoria=Novillos！faena-establecimiento-mes 带 categoria 只返回该品类
+        # （Novillos-only），而历史 inac_faena_establecimiento_mes 是全品类口径（月合计 ==
+        # FAENA_P2 'Bovinos'）。不带 categoria 时返回「Bovinos 全品类」月屠宰分布，
+        # 2026-08 实测月合计与 FAENA_P2 'Bovinos' 完全一致（6月=193620 / 7月=197336）。
+        # 之前传 Novillos 导致前端看到 5月171,679 → 6月98,575 的假腰斩（2026-08-24 修复）。
+        "query_params": {"fromyear": "{year}", "especie": "Bovinos"},
+        "download_cmd": "faena-establecimiento-mes",
+        "parser": "faena_p4",
+    },
+    {
+        "panel_key": "FAENA_P5",
+        "table": "inac_faena_peso_categoria",
+        "query_cmd": "peso-promedio-categoria",
+        "query_params": {"fromyear": "{year}", "categoria": "Novillos"},
+        "download_cmd": "peso-promedio-categoria",
+        "parser": "faena_peso",
+        "entity": "Novillos",
+        "entity_col": "categoria",
+    },
+    {
+        "panel_key": "FAENA_P6",
+        "table": "inac_faena_peso_especie",
+        "query_cmd": "peso-promedio-especie",
+        "query_params": {"fromyear": "{year}", "especie": "Bovinos"},
+        "download_cmd": "peso-promedio-especie",
+        "parser": "faena_peso",
+        "entity": "Bovinos",
+        "entity_col": "especie",
+    },
+    {
+        "panel_key": "FAENA_P7",
+        "table": "inac_faena_edad",
+        "query_cmd": "faena-edad-novillos",
+        "query_params": {"fromyear": "{year}", "especie": "Bovinos", "categoria": "Novillos"},
+        "download_cmd": "faena-edad-novillos",
+        "parser": "faena_p7",
+        "entity": "Novillos",
+    },
+]
+
+# 写库时补齐的元数据列（与旧面板数据一致）
+_PANEL_META_EXPO = {"datasource": "INAC_Uruguay", "dataset": "inac_expo"}
+_PANEL_META_FAENA = {"datasource": "INAC_Uruguay", "dataset": "inac_faena"}
+
+
+def _s(row: tuple, i: int) -> str:
+    """取单元格字符串（越界/None → ""）。"""
+    if i < len(row) and row[i] is not None:
+        return str(row[i]).strip()
+    return ""
+
+
+def _cell(row: tuple, i: int) -> Any:
+    """取单元格原始值（越界 → None）。"""
+    return row[i] if i < len(row) else None
+
+
+def _num(v: Any) -> float | None:
+    """解析 INAC 报表中的数字（西班牙语区格式：点=千分位、逗号=小数点）。
+
+    处理矩阵（2026-08 实测 xlsx 单元格值）：
+      仅逗号：'3,93%' → 3.93、'538,5' → 538.5、'54,69' → 54.69、'-11,65%' → -11.65
+      逗号+点：'1.585,5' → 1585.5、'1.538,5' → 1538.5（点=千分位、逗号=小数点）
+      仅点（无逗号）：'182.967' → 182967.0、'15.478' → 15478.0、'1.585.518' → 1585518.0、
+                      '256.868' → 256868.0、'31.711' → 31711.0、'34.000' → 34000.0
+      纯整数：'894' → 894.0、'0' → 0.0、'728' → 728.0
+      空/占位：''、'-'、'.'、'…'、'-/.' → None
+    """
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = str(v).strip()
+    if s in ("", "-", ".", "…"):
+        return None
+    s = s.replace("%", "").replace(" ", "")
+    if "," in s:
+        # 逗号=小数点；若同时有点则点=千分位，先剥离再换逗号
+        s = s.replace(".", "").replace(",", ".")
+    else:
+        # 无逗号：西语区小数必用逗号，故所有点都只能是千分位，直接剥离
+        s = s.replace(".", "")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _month_num(name: str) -> int | None:
+    """西班牙语月份名 → 1-12；识别失败返回 None。"""
+    key = name.strip().lower()
+    if not key:
+        return None
+    return MES_MAP.get(key)
+
+
+def _p_expo_p1(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """exportacion-resumen：Exportaciones acumuladas por producto（Enero/Julio 双年）。"""
+    year, month = meta["year"], meta["month"]
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        name = _s(r, 1)
+        if not name or name == "Total":
+            continue
+        v_now = _num(_cell(r, 8))
+        v_prev = _num(_cell(r, 11))
+        if v_now is not None:
+            out.append({**_PANEL_META_EXPO, "year": year, "month": month, "pais": name, "value": v_now})
+        if v_prev is not None:
+            out.append({**_PANEL_META_EXPO, "year": year - 1, "month": month, "pais": name, "value": v_prev})
+    return out
+
+
+def _p_expo_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """exportacion-producto：Exportaciones por producto（层级 n1→n2→n3→n4 + Monto/Peso）。"""
+    year, month = meta["year"], meta["month"]
+    out: list[dict[str, Any]] = []
+    cur = {"n1": "", "n2": "", "n3": "", "n4": ""}
+    for r in rows:
+        c1, c5, c6, c8 = _s(r, 1), _s(r, 5), _s(r, 6), _s(r, 8)
+        m = _num(_cell(r, 17))
+        peso = _num(_cell(r, 22))
+        if c1 == "Producto" or c1 == "TOTAL GENERAL":
+            continue
+        if c1:
+            cur = {"n1": c1, "n2": c5, "n3": c6, "n4": c8}
+        elif c5:
+            cur.update({"n2": c5, "n3": c6, "n4": c8})
+        elif c6:
+            cur.update({"n3": c6, "n4": c8})
+        elif c8:
+            cur["n4"] = c8
+        if m is not None or peso is not None:
+            out.append({
+                **_PANEL_META_EXPO, "year": year, "month": month,
+                **cur, "usd_mil": m, "peso_ton": peso,
+            })
+    return out
+
+
+def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """exportacion-exportador：Exportaciones por exportador（Mes / Enero-Julio 双年）。"""
+    year, month = meta["year"], meta["month"]
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        name = _s(r, 1)
+        if not name or name == "Total":
+            continue
+        v26m = _num(_cell(r, 7))
+        v26a = _num(_cell(r, 12))
+        v25m = _num(_cell(r, 20))
+        v25a = _num(_cell(r, 23))
+        if v26m is not None or v26a is not None:
+            out.append({
+                **_PANEL_META_EXPO, "year": year, "month": month, "exporter": name,
+                "usd_mensual": v26m, "usd_acumulado": v26a,
+            })
+        if v25m is not None or v25a is not None:
+            out.append({
+                **_PANEL_META_EXPO, "year": year - 1, "month": month, "exporter": name,
+                "usd_mensual": v25m, "usd_acumulado": v25a,
+            })
+    return out
+
+
+def _p_expo_p5(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """exportacion-evolucion：Evolución mensual（2026/2025 双年按月）。
+
+    注意：inac_exportacion_evolucion 表有 `scraped_at TEXT NOT NULL` 且
+    `UNIQUE(ano, mes)`。旧实现不产出 scraped_at → INSERT OR IGNORE 静默丢弃全部行
+    （NOT NULL 违规不抛异常），导致 EXPO_P5 报 24 行但表内 0 新增。
+    这里补上 scraped_at，并在配置侧用 replace=True（OR REPLACE）覆盖旧行。
+    """
+    year = meta["year"]
+    out: list[dict[str, Any]] = []
+    keys = ("bovinos_usd_mil", "ovinos_usd_mil", "otros_usd_mil", "total_usd_mil")
+    scraped_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for r in rows:
+        mnum = _month_num(_s(r, 1))
+        if not mnum:
+            continue
+        row26 = {
+            **_PANEL_META_EXPO, "ano": year, "mes": mnum, "scraped_at": scraped_at,
+            "bovinos_usd_mil": _num(_cell(r, 6)), "ovinos_usd_mil": _num(_cell(r, 9)),
+            "otros_usd_mil": _num(_cell(r, 11)), "total_usd_mil": _num(_cell(r, 15)),
+        }
+        row25 = {
+            **_PANEL_META_EXPO, "ano": year - 1, "mes": mnum, "scraped_at": scraped_at,
+            "bovinos_usd_mil": _num(_cell(r, 22)), "ovinos_usd_mil": _num(_cell(r, 26)),
+            "otros_usd_mil": _num(_cell(r, 30)), "total_usd_mil": _num(_cell(r, 35)),
+        }
+        if any(row26[k] is not None for k in keys):
+            out.append(row26)
+        if any(row25[k] is not None for k in keys):
+            out.append(row25)
+    return out
+
+
+def _p_faena_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """faena-especie：Faena por especie（按月，当年/上年 Cabezas）。"""
+    year = meta["year"]
+    especie = meta.get("entity") or "Bovinos"
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        mnum = _month_num(_s(r, 1))
+        if not mnum:
+            continue
+        c_now = _num(_cell(r, 7))
+        c_prev = _num(_cell(r, 12))
+        if c_now is not None or c_prev is not None:
+            out.append({
+                **_PANEL_META_FAENA, "year": year, "month": mnum, "categoria": especie,
+                "cabezas": c_now, "cabezas_py": c_prev,
+            })
+    return out
+
+
+def _p_faena_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """faena-establecimiento-categoria：Faena por establecimiento（期间累计，截至 month 月）。"""
+    year, month = meta["year"], meta["month"]
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        name = _s(r, 1)
+        if not name or name == "Total":
+            continue
+        out.append({
+            **_PANEL_META_FAENA, "year": year, "month": month, "establecimiento": name,
+            "novillos": _num(_cell(r, 9)), "vacas": _num(_cell(r, 12)),
+            "terneros": _num(_cell(r, 15)), "toros": _num(_cell(r, 19)),
+            "total": _num(_cell(r, 24)),
+        })
+    return out
+
+
+# faena-establecimiento-mes：月列头（报表透视布局）→ 该月数值所在列索引（0-based）。
+# 2026-08 实测 INAC 报表生成器布局，列位稳定。
+_FAENA_P4_VALUE_COLS: dict[int, int] = {
+    1: 7, 2: 10, 3: 12, 4: 14, 5: 19, 6: 22,
+    7: 27, 8: 31, 9: 34, 10: 37, 11: 42, 12: 46,
+}
+
+
+def _p_faena_p4(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """faena-establecimiento-mes：Faena por establecimiento por mes（透视 → 长表）。"""
+    year = meta["year"]
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        name = _s(r, 1)
+        if not name or name == "Total":
+            continue
+        for mnum in range(1, 13):
+            vcol = _FAENA_P4_VALUE_COLS.get(mnum)
+            if vcol is None:
+                continue
+            v = _num(_cell(r, vcol))
+            if v is None:
+                continue
+            out.append({
+                **_PANEL_META_FAENA, "year": year, "month": mnum,
+                "establecimiento": name, "cabezas": v,
+            })
+    return out
+
+
+def _p_faena_peso(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """peso-promedio-*：Peso promedio（按月，当年/上年；entity_col=categoria|especie）。"""
+    year = meta["year"]
+    entity_col = meta.get("entity_col") or "categoria"
+    entity = meta.get("entity") or ""
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        mnum = _month_num(_s(r, 1))
+        if not mnum:
+            continue
+        out.append({
+            **_PANEL_META_FAENA, "year": year, "month": mnum, entity_col: entity,
+            "kg_pie": _num(_cell(r, 5)), "kg_4ta": _num(_cell(r, 11)),
+            "rendimiento": _num(_cell(r, 14)),
+            "kg_pie_py": _num(_cell(r, 20)), "kg_4ta_py": _num(_cell(r, 26)),
+            "rendimiento_py": _num(_cell(r, 29)),
+        })
+    return out
+
+
+def _p_faena_p7(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
+    """faena-edad-novillos：Faena por edad（Novillo dl / 2 4d / 6d / 8d / Subtotal）。"""
+    year = meta["year"]
+    categoria = meta.get("entity") or "Novillos"
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        mnum = _month_num(_s(r, 10))
+        if not mnum:
+            continue
+        out.append({
+            **_PANEL_META_FAENA, "year": year, "month": mnum, "categoria": categoria,
+            "novillo_dl": _num(_cell(r, 13)), "novillo_2_4d": _num(_cell(r, 16)),
+            "novillo_6d": _num(_cell(r, 20)), "novillo_8d": _num(_cell(r, 24)),
+            "subtotal": _num(_cell(r, 27)),
+        })
+    return out
+
+
+_PANEL_PARSERS: dict[str, Any] = {
+    "expo_p1": _p_expo_p1,
+    "expo_p2": _p_expo_p2,
+    "expo_p3": _p_expo_p3,
+    "expo_p5": _p_expo_p5,
+    "faena_p2": _p_faena_p2,
+    "faena_p3": _p_faena_p3,
+    "faena_p4": _p_faena_p4,
+    "faena_peso": _p_faena_peso,
+    "faena_p7": _p_faena_p7,
+}
+
+
+def _parse_panel_xlsx(data: bytes, parser: str, meta: dict) -> list[dict[str, Any]]:
+    """解析新版面板 xlsx（报表/透视布局）为与现有表 schema 对齐的长表行。"""
+    fn = _PANEL_PARSERS.get(parser)
+    if fn is None:
+        return []
+    try:
+        import openpyxl
+
+        wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True)
+    except Exception as exc:
+        logger.warning("INAC: openpyxl failed for parser %s: %s", parser, exc)
+        return []
+    ws = wb[wb.sheetnames[0]]
+    rows = list(ws.iter_rows(values_only=True))
+    return fn(rows, meta)
+
+
+def _ensure_panel_table(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:
+    """确保面板表存在且带 row_hash 列（_insert_rows 幂等依赖）。
+
+    旧面板表由历史导入脚本创建（无 row_hash），直接 _insert_rows 会报
+    "no column named row_hash"；这里为旧表补列 + 唯一索引，保证 INSERT OR IGNORE
+    幂等去重，重复抓取不产生重复行。
+    """
+    cursor = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        (table_name,),
+    )
+    if not cursor.fetchone():
+        _ensure_table_dynamic(conn, table_name, sample)
+        return
+    cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()]
+    if "row_hash" not in cols:
+        conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN row_hash TEXT')
+        conn.execute(
+            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_row_hash" '
+            f'ON "{table_name}" ("row_hash")'
+        )
+        conn.commit()
+        logger.info("INAC: added row_hash column to %s for idempotent panel writes", table_name)
+
+
+async def _panel_datos_iniciales(session: Any) -> tuple[int, int]:
+    """获取 INAC 最新数据月份（maxAno/maxMes），失败回退默认值。"""
+    try:
+        async with session.post(
+            API_URL,
+            data={"cmdaction": "datosiniciales", "app": "faena"},
+            timeout=aiohttp.ClientTimeout(total=30),
+        ) as resp:
+            text = await resp.text()
+        import json
+
+        data = json.loads(text)
+        year = int(data.get("maxAno") or _DEFAULT_PANEL_YEAR)
+        month = int(data.get("maxMes") or _DEFAULT_PANEL_MONTH)
+        logger.info("INAC: datosiniciales -> maxAno=%d maxMes=%d", year, month)
+        return year, month
+    except Exception as exc:
+        logger.warning(
+            "INAC: datosiniciales failed (%s), using defaults %d/%d",
+            exc, _DEFAULT_PANEL_YEAR, _DEFAULT_PANEL_MONTH,
+        )
+        return _DEFAULT_PANEL_YEAR, _DEFAULT_PANEL_MONTH
+
+
+async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> bytes | None:
+    """POST 查询（服务端记参）→ GET format=xlsx 下载；空响应/异常自动重试。
+
+    返回 xlsx bytes；3 次仍失败返回 None（调用方计 skipped/error）。
+    """
+    query_params = {
+        k: str(v).format(year=year, month=month)
+        for k, v in cfg["query_params"].items()
+    }
+    for attempt in range(1, 4):
+        try:
+            # 1) POST 查询：让服务端记住查询参数（下发 ipsessiondefault cookie）
+            async with session.post(
+                API_URL,
+                data={"cmdaction": cfg["query_cmd"], **query_params, "width": "800"},
+                timeout=aiohttp.ClientTimeout(total=60),
+            ) as resp:
+                await resp.read()
+            # 2) GET 下载 xlsx（复用同一 session 的 cookie）
+            async with session.get(
+                f"{API_URL}?cmdaction={cfg['download_cmd']}&format=xlsx",
+                timeout=aiohttp.ClientTimeout(total=60),
+            ) as resp:
+                if resp.status != 200:
+                    logger.warning(
+                        "INAC %s: download HTTP %d (attempt %d)",
+                        cfg["panel_key"], resp.status, attempt,
+                    )
+                    await asyncio.sleep(2 * attempt)
+                    continue
+                body = await resp.read()
+            if len(body) > 500:
+                return body
+            logger.warning(
+                "INAC %s: download empty (%dB) attempt %d, retrying",
+                cfg["panel_key"], len(body), attempt,
+            )
+            await asyncio.sleep(2 * attempt)
+        except Exception as exc:
+            logger.warning(
+                "INAC %s: download attempt %d failed: %s",
+                cfg["panel_key"], attempt, exc,
+            )
+            await asyncio.sleep(2 * attempt)
+    return None
+
+
+async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """新版纯 HTTP 面板抓取：逐表 POST 查询 → GET xlsx → 解析 → _insert_rows → fetch_state。
+
+    返回 (inserted, skipped, errors)。单表失败不中断整体。
+
+    2026-08-24 修复：
+    - unavailable 面板（EXPO_P1 语义不匹配 / EXPO_P4 需 getmercados）→ 写 fetch_state
+      row_count=0 的 skipped 记录 + 日志告警，不再假装成功。
+    - FAENA_P2 品类细分：faena-especie 支持 categoria 参数 → 追加 Novillos/Vacas/Terneros/Toros。
+    - FAENA_P1：faena-especie × 4 品类查询后按 month 合并 → inac_faena_bovinos_mensual。
+    - replace=True 的面板用 OR REPLACE（EXPO_P5 快照、FAENA_P1 整年覆盖）。
+    - _insert_rows 已改为按 cursor.rowcount 统计真实落库行数。
+    """
+    import aiohttp
+
+    inserted = 0
+    skipped = 0
+    errors = 0
+
+    try:
+        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+            year, month = await _panel_datos_iniciales(session)
+            for cfg in _PANEL_HTTP_TABLES:
+                panel_key = cfg["panel_key"]
+                table_name = cfg["table"]
+                try:
+                    # ── 语义不可用面板：显式 skipped + fetch_state 记录 + 告警 ──
+                    if cfg.get("unavailable"):
+                        logger.warning("INAC %s: unavailable (%s)", panel_key, cfg.get("unavailable_reason", "no reason"))
+                        conn.execute(
+                            "INSERT OR REPLACE INTO fetch_state "
+                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                            "VALUES (?, ?, ?, 0, 0, datetime('now'), NULL)",
+                            (SOURCE, panel_key, "latest"),
+                        )
+                        conn.commit()
+                        skipped += 1
+                        continue
+
+                    # ── FAENA_P1：faena-especie × 4 品类 → 按 month 合并 ──
+                    if cfg.get("kind") == "faena_p1":
+                        merged = await _fetch_faena_p1_merged(conn, session, cfg, year, month)
+                        if not merged:
+                            logger.warning("INAC %s: 0 rows merged, skipping", panel_key)
+                            skipped += 1
+                            continue
+                        _ensure_panel_table(conn, table_name, merged[0])
+                        count = _insert_rows(conn, table_name, merged, replace=cfg.get("replace", False))
+                        conn.execute(
+                            "INSERT OR REPLACE INTO fetch_state "
+                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                            (SOURCE, panel_key, "latest", count),
+                        )
+                        conn.commit()
+                        inserted += count
+                        logger.info("INAC %s (%s): %d rows -> %s", panel_key, cfg["query_cmd"], count, table_name)
+                        await asyncio.sleep(0.5)
+                        continue
+
+                    body = await _panel_download(session, cfg, year, month)
+                    if not body:
+                        logger.warning("INAC %s: download failed after retries, skipping", panel_key)
+                        skipped += 1
+                        continue
+
+                    rows = _parse_panel_xlsx(
+                        body, cfg["parser"],
+                        {
+                            "year": year,
+                            "month": month,
+                            "entity": cfg.get("entity", ""),
+                            "entity_col": cfg.get("entity_col", ""),
+                        },
+                    )
+
+                    # ── FAENA_P2 品类细分：同 cmdaction + categoria 参数，追加品类行 ──
+                    for cat in cfg.get("categories", []):
+                        cat_cfg = {
+                            **cfg,
+                            "query_params": {**cfg["query_params"], "categoria": cat},
+                            "entity": cat,
+                        }
+                        cat_body = await _panel_download(session, cat_cfg, year, month)
+                        if not cat_body:
+                            logger.warning("INAC %s: categoria=%s download failed", panel_key, cat)
+                            continue
+                        cat_rows = _parse_panel_xlsx(
+                            cat_body, cfg["parser"],
+                            {"year": year, "month": month, "entity": cat, "entity_col": cfg.get("entity_col", "")},
+                        )
+                        rows.extend(cat_rows)
+
+                    if not rows:
+                        logger.warning(
+                            "INAC %s: 0 rows parsed from %d bytes, skipping",
+                            panel_key, len(body),
+                        )
+                        skipped += 1
+                        continue
+
+                    _ensure_panel_table(conn, table_name, rows[0])
+                    count = _insert_rows(conn, table_name, rows, replace=cfg.get("replace", False))
+                    conn.execute(
+                        "INSERT OR REPLACE INTO fetch_state "
+                        "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                        "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                        (SOURCE, panel_key, "latest", count),
+                    )
+                    conn.commit()
+                    inserted += count
+                    logger.info(
+                        "INAC %s (%s): %d rows -> %s",
+                        panel_key, cfg["query_cmd"], count, table_name,
+                    )
+                except Exception as exc:
+                    logger.error("INAC %s: %s", panel_key, exc)
+                    errors += 1
+                # 对 INAC 保持礼貌的请求间隔，避免抖动；仍远快于 Playwright 路径
+                await asyncio.sleep(0.5)
+    except Exception as exc:
+        logger.error("INAC panel http fetch: %s", exc)
+        errors += 1
+
+    return inserted, skipped, errors
+
+
+def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int) -> list[dict[str, Any]]:
+    """FAENA_P1：把各品类解析行（{year, month, categoria, cabezas, cabezas_py}）合并为月度行。
+
+    inac_faena_bovinos_mensual 表形态：一行/月，列为 novillos/vacas/terneros/toros/total(+_py)。
+    total = novillos+vacas+terneros+toros（当年）；total_py 同上一年。
+    """
+    by_month: dict[int, dict[str, Any]] = {}
+    for cat, rows in rows_by_cat.items():
+        key = cat.lower()
+        for r in rows:
+            m = r["month"]
+            rec = by_month.setdefault(m, {"year": year, "month": m})
+            rec[key] = r.get("cabezas")
+            rec[key + "_py"] = r.get("cabezas_py")
+    out: list[dict[str, Any]] = []
+    for m in sorted(by_month):
+        rec = by_month[m]
+        nov = rec.get("novillos") or 0
+        vac = rec.get("vacas") or 0
+        ter = rec.get("terneros") or 0
+        tor = rec.get("toros") or 0
+        nov_py = rec.get("novillos_py") or 0
+        vac_py = rec.get("vacas_py") or 0
+        ter_py = rec.get("terneros_py") or 0
+        tor_py = rec.get("toros_py") or 0
+        out.append({
+            **_PANEL_META_FAENA,
+            "year": year, "month": m,
+            "novillos": nov, "vacas": vac, "terneros": ter, "toros": tor,
+            "total": nov + vac + ter + tor,
+            "novillos_py": nov_py, "vacas_py": vac_py, "terneros_py": ter_py, "toros_py": tor_py,
+            "total_py": nov_py + vac_py + ter_py + tor_py,
+        })
+    return out
+
+
+async def _fetch_faena_p1_merged(conn: sqlite3.Connection, session: Any, cfg: dict, year: int, month: int) -> list[dict[str, Any]]:
+    """FAENA_P1：faena-especie 按 categoria（Novillos/Vacas/Terneros/Toros）查询并合并为月度行。"""
+    cats = cfg.get("categories") or ["Novillos", "Vacas", "Terneros", "Toros"]
+    rows_by_cat: dict[str, list[dict[str, Any]]] = {}
+    for cat in cats:
+        cat_cfg = {
+            **cfg,
+            "query_params": {**cfg["query_params"], "categoria": cat},
+            "entity": cat,
+        }
+        body = await _panel_download(session, cat_cfg, year, month)
+        if not body:
+            logger.warning("INAC FAENA_P1: categoria=%s download failed", cat)
+            continue
+        cat_rows = _parse_panel_xlsx(
+            body, cfg["parser"],
+            {"year": year, "month": month, "entity": cat, "entity_col": cfg.get("entity_col", "")},
+        )
+        rows_by_cat[cat] = cat_rows
+    return _merge_faena_p1_rows(rows_by_cat, year)

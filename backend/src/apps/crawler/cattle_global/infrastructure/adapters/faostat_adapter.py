@@ -450,11 +450,22 @@ def needs_faostat_sync(conn: sqlite3.Connection, country_key: str) -> bool:
 #
 # 架构注记（对决策文档的细化）：
 #   决策文档原拟按国家建 <country>_trade 表；为满足「覆盖全部国家」且避免 16+ 张表爆炸，
-#   采用统一表 faostat_trade（country_code 为主键维度，M49 编码），落在 cattle_comtrade.db
-#   （贸易域聚合库），与 comtrade_trade 同库不同表，source='FAOSTAT' 隔离。
+#   采用统一表 faostat_trade（country_code 为主键维度，M49 编码）。落库位置原拟 cattle_comtrade.db
+#   （贸易域聚合库），2026-08-24 按数据归属规范修订为 cattle_fao.db（联合国 FAO 数据单独归类，
+#   见下方 2026-08-24 归属规范修订注释；comtrade_trade 仍留在 cattle_comtrade.db）。
 # ═══════════════════════════════════════════════════════════════════════════════
 
-FAOSTAT_TRADE_URL: str = "https://bulks-faostat.fao.org/production/Trade_Crops_Livestock_E_All_Data.zip"
+# ═══════════════════════════════════════════════════════════════════════════════
+# 2026-08-24 归属规范修订：
+#   - 落库位置改为 cattle_fao.db（联合国 FAO 数据单独归类，见 data-ownership 规范）
+#   - 下载 URL 更新为官方批量下载索引（datasets_E.json）中的 TCL 数据集地址
+#     Trade_CropsLivestock_E_All_Data_(Normalized).zip（旧路径 Trade_Crops_Livestock_...
+#     已返回 403）；267MB / 1714 万行 / 2026-07-24 更新
+# ═══════════════════════════════════════════════════════════════════════════════
+
+FAOSTAT_TRADE_URL: str = (
+    "https://bulks-faostat.fao.org/production/Trade_CropsLivestock_E_All_Data_(Normalized).zip"
+)
 TRADE_ZIP_NAME: str = "trade.zip"
 ELEM_IMPORT_QTY: str = "Import Quantity"
 ELEM_EXPORT_QTY: str = "Export Quantity"
@@ -522,37 +533,43 @@ def parse_faostat_trade(
     M49 取官方「Area Code (M49)」列；缺失列时回退 _area_m49()。
     """
     zip_path = Path(zip_path)
-    with zipfile.ZipFile(zip_path) as z:
-        csv_name = _trade_csv_name(z)
-        text = z.read(csv_name).decode("utf-8", errors="replace")
-
     y_min, y_max = years or (_YEAR_MIN, _YEAR_MAX)
     result: dict[str, dict] = {}
 
-    reader = csv.DictReader(io.StringIO(text))
-    for r in reader:
-        if (r.get("Item") or "") != ITEM_BEEF:
-            continue
-        elem = (r.get("Element") or "").strip()
-        if elem not in (ELEM_IMPORT_QTY, ELEM_EXPORT_QTY):
-            continue
-        area = r.get("Area") or ""
-        if not area:
-            continue
-        code_raw = (r.get("Area Code (M49)") or "").strip()
-        code = int(code_raw) if code_raw.isdigit() else 0
-        entry = result.setdefault(area, {"code": code, "years": {}})
-        if entry["code"] == 0 and code:
-            entry["code"] = code
-        for y in range(y_min, y_max + 1):
-            val = _read_year_value(r, "Value", y)
-            if val is None or val == 0:
-                continue
-            d = entry["years"].setdefault(y, {"import_tonnes": 0.0, "export_tonnes": 0.0})
-            if elem == ELEM_IMPORT_QTY:
-                d["import_tonnes"] += val
-            else:
-                d["export_tonnes"] += val
+    # 流式读取：全量 CSV 解压后约 2.4GB（1714 万行），不可一次性 z.read() 进内存。
+    with zipfile.ZipFile(zip_path) as z:
+        csv_name = _trade_csv_name(z)
+        with z.open(csv_name) as f:
+            reader = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8", errors="replace"))
+            for r in reader:
+                if (r.get("Item") or "") != ITEM_BEEF:
+                    continue
+                # FAOSTAT Trade 数据集 Element 实际为小写（"Import quantity"/"Export quantity"），
+                # 归一化小写比较，避免字面量大小写不匹配导致全量被过滤（2026-08-24 修复：曾因
+                # "Import Quantity" 大写 Q 与源 "Import quantity" 不匹配，落地 0 行）。
+                elem = (r.get("Element") or "").strip().lower()
+                if elem not in (ELEM_IMPORT_QTY.lower(), ELEM_EXPORT_QTY.lower()):
+                    continue
+                area = r.get("Area") or ""
+                if not area:
+                    continue
+                # M49 源值形如 "'004"（前导撇号，防 Excel 转数字），剥离后再判数字；
+                # 否则 .isdigit() 恒 False → code 全为 0 → 仅手工映射的少数国家可落库（2026-08-25 修复）。
+                code_raw = (r.get("Area Code (M49)") or "").strip().lstrip("'").strip()
+                code = int(code_raw) if code_raw.isdigit() else 0
+                entry = result.setdefault(area, {"code": code, "years": {}})
+                if entry["code"] == 0 and code:
+                    entry["code"] = code
+                for y in range(y_min, y_max + 1):
+                    val = _read_year_value(r, "Value", y)
+                    if val is None or val == 0:
+                        continue
+                    d = entry["years"].setdefault(y, {"import_tonnes": 0.0, "export_tonnes": 0.0})
+                    if elem == ELEM_IMPORT_QTY.lower():
+                        d["import_tonnes"] += val
+                    else:
+                        d["export_tonnes"] += val
+
     # 兜底：CSV 无 M49 列时回退映射表
     for area, entry in result.items():
         if entry["code"] == 0:
@@ -636,7 +653,7 @@ def run_faostat_trade_sync(
     countries: list[int] | None = None,
     years: tuple[int, int] | None = None,
 ) -> dict[str, int]:
-    """独立入口：对 cattle_comtrade.db 执行一次 FAOSTAT Trade 全国家覆盖（用于采集/校验）。"""
+    """独立入口：对 cattle_fao.db 执行一次 FAOSTAT Trade 全国家覆盖（用于采集/校验）。"""
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
 
     _load_env()
