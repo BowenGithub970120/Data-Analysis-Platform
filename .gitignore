@@ -191,6 +191,10 @@ test/
 # QA/type-check one-off outputs (2026-08-05)
 /_qa_r2_results.json
 /_qa_soi/
+/_qa_cg/
+/_cg_sources.json
+/_tmp_*.xlsx
+/_tmp_*.xls
 /tsc_macro_check.txt
 /vitest_out.txt
 
