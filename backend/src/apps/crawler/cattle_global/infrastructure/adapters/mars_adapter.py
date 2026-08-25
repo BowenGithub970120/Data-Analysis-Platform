@@ -87,22 +87,10 @@ MARS_SLUGS: list[dict[str, str]] = [
         "desc": "Weekly Slaughter (周度屠宰)",
     },
     {
-        "slug": "ams_2495",
-        "name": "direct_slaughter",
-        "table": "mars_direct_slaughter",
-        "desc": "National Weekly Direct Slaughter Cattle (直接屠宰牛交易)",
-    },
-    {
         "slug": "ams_2494",
         "name": "feedlot_cost",
         "table": "mars_feedlot_cost",
         "desc": "Feedlot Cost (育肥成本)",
-    },
-    {
-        "slug": "ams_2460",
-        "name": "daily_summary",
-        "table": "mars_daily_summary",
-        "desc": "National Daily Cattle & Beef Summary (每日活牛交易汇总)",
     },
 ]
 
@@ -195,50 +183,6 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
 )
 """
 
-# v2.1 新增表: Direct Slaughter (直接屠宰牛交易)
-_MARS_DIRECT_SLAUGHTER_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_direct_slaughter (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT 'ams_2495',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    category TEXT NOT NULL DEFAULT '',
-    price_type TEXT NOT NULL DEFAULT '',
-    price_dollars_per_cwt REAL,
-    head_count INTEGER DEFAULT 0,
-    avg_weight_lbs REAL,
-    change_prev_week REAL,
-    change_prev_year REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, category, price_type)
-)
-"""
-
-# v2.1 新增表: Daily Summary (每日活牛交易汇总)
-_MARS_DAILY_SUMMARY_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_daily_summary (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT 'ams_2460',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    category TEXT NOT NULL DEFAULT '',
-    state TEXT NOT NULL DEFAULT '',
-    head_count INTEGER DEFAULT 0,
-    avg_price_dollars_per_cwt REAL,
-    avg_weight_lbs REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, category, state)
-)
-"""
-
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -281,8 +225,6 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
             "mars_feeder_cattle",
             "mars_weekly_slaughter",
             "mars_feedlot_cost",
-            "mars_direct_slaughter",
-            "mars_daily_summary",
         )
         for tbl in _MARS_TABLES:
             conn.execute(f"DELETE FROM {tbl}")  # nosec: tbl from hardcoded whitelist
@@ -295,8 +237,6 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         conn.execute(_MARS_FEEDER_CATTLE_DDL)
         conn.execute(_MARS_WEEKLY_SLAUGHTER_DDL)
         conn.execute(_MARS_FEEDLOT_COST_DDL)
-        conn.execute(_MARS_DIRECT_SLAUGHTER_DDL)
-        conn.execute(_MARS_DAILY_SUMMARY_DDL)
         conn.commit()
 
         # 增量：时间窗口检查（避免短时间内重复调用）
@@ -642,10 +582,6 @@ def _insert_by_table(
         _insert_weekly_slaughter(conn, item, slug_id, slug_name)
     elif table == "mars_feedlot_cost":
         _insert_feedlot_cost(conn, item, slug_id, slug_name)
-    elif table == "mars_direct_slaughter":
-        _insert_direct_slaughter(conn, item, slug_id, slug_name)
-    elif table == "mars_daily_summary":
-        _insert_daily_summary(conn, item, slug_id, slug_name)
     else:
         logger.warning("MARS: unknown table %s, skipping insert", table)
 

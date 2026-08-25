@@ -658,20 +658,10 @@ async def fetch_japan_estat(
                 total_errors += err
 
             # ── Phase C: Comtrade 降级 —— 日本进口数据（多年份）──
-            # 增量: 查询 japan_estat_trade 的 MAX(date)，已有目标年份数据则跳过
+            # 顶层整体 skip 已移除：原逻辑"存在2025年行即跳过全部贸易重抓"会误判
+            # 部分数据为已完成（上次中断遗留2025行导致永久跳过）。细粒度行级增量
+            # 由下方 _trade_row_exists 按 (年,流向,伙伴,品类) 兜底，更安全。
             _trade_skip = False
-            try:
-                _trade_last_date = get_last_date(conn, "japan_estat_trade", "date")
-                if _trade_last_date:
-                    _trade_last_year = int(_trade_last_date[:4])
-                    if _trade_last_year >= 2025:
-                        logger.info(
-                            "Japan e-Stat Comtrade: trade data already up to %d, skipping",
-                            _trade_last_year,
-                        )
-                        _trade_skip = True
-            except (ValueError, TypeError, sqlite3.Error) as exc:
-                logger.debug("Japan e-Stat Comtrade: incremental check failed, fallback to full fetch: %s", exc)
 
             if not _trade_skip:
                 # 查询 2015-2025 共 11 年数据

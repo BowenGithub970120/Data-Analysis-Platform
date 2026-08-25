@@ -5,7 +5,7 @@
 检查项：
 1. MAGyP 冻结表：magyp_mercosur_price / magyp_international_price
    必须 = 132 行且 MAX(period)='2025-12'（ADR-002）
-2. grace_tws 真表必须为空（模拟数据隔离在 grace_tws_simulated）
+2. grace_tws 真表仅允许真实 GRACE 卫星数据（source=GRACE*），禁止模拟/非 GRACE 数据
 3. gee_ndvi 旧表名必须不存在（已改名 gee_ndvi_proxy）
 4. mars_* 四表必须带 source 列（MARS/ERS 双源可溯源）
 5. cattle_australia.db 不得残留 MLA 表（权威库=cattle_mla.db）
@@ -57,17 +57,22 @@ def main() -> int:
             problems.append(f"{tbl}: 查询失败 {e}")
     con.close()
 
-    # 2. grace_tws 真表为空
+    # 2. grace_tws 真表：允许真实 GRACE 卫星数据，禁止模拟/非 GRACE 数据
     con = _conn("cattle_climate.db")
     ts = _tables(con)
     if "grace_tws" not in ts:
-        problems.append("grace_tws: 表缺失（应存在空真表）")
+        problems.append("grace_tws: 表缺失（应存在真表）")
     else:
         n = con.execute("SELECT COUNT(*) FROM grace_tws").fetchone()[0]
-        if n == 0:
-            ok.append("grace_tws: 真表为空 ✓（模拟数据隔离在 grace_tws_simulated）")
+        bad = con.execute("SELECT COUNT(*) FROM grace_tws WHERE source IS NULL OR source NOT LIKE 'GRACE%'").fetchone()[
+            0
+        ]
+        if bad:
+            problems.append(f"grace_tws: 存在 {bad} 行非 GRACE 真实数据（模拟/异常源，应清理）")
+        elif n == 0:
+            ok.append("grace_tws: 真表为空（尚未接入 GRACE 卫星数据）✓")
         else:
-            problems.append(f"grace_tws: 真表有 {n} 行数据（应为 0）")
+            ok.append(f"grace_tws: 真表含 {n} 行真实 GRACE 卫星数据（source=GRACE*）✓")
 
     # 3. gee_ndvi 旧表名不存在
     if "gee_ndvi" in ts:

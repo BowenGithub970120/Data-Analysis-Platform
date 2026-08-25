@@ -925,12 +925,12 @@ def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         if v26m is not None or v26a is not None:
             out.append({
                 **_PANEL_META_EXPO, "year": year, "month": month, "exporter": name,
-                "usd_mensual": v26m, "usd_acumulado": v26a,
+                "usd_mensual": v26m, "usd_acumulado": (v26a if v26a not in (0, 0.0) else None),
             })
         if v25m is not None or v25a is not None:
             out.append({
                 **_PANEL_META_EXPO, "year": year - 1, "month": month, "exporter": name,
-                "usd_mensual": v25m, "usd_acumulado": v25a,
+                "usd_mensual": v25m, "usd_acumulado": (v25a if v25a not in (0, 0.0) else None),
             })
     return out
 
