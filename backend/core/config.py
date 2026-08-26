@@ -461,7 +461,6 @@ class _Settings(BaseSettings):
             # Phase 3: 6 个新国家独立 DB
             "mexico": self.DB_PATH_MEXICO,
             "paraguay": self.DB_PATH_PARAGUAY,
-            "japan": self.DB_PATH_JAPAN,
             "japan_estat": self.DB_PATH_JAPAN,
             "korea": self.DB_PATH_KOREA,
             "south_africa": self.DB_PATH_SOUTH_AFRICA,
