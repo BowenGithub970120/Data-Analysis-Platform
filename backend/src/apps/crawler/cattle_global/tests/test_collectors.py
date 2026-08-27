@@ -59,7 +59,6 @@ class TestBaseCollector:
             "ers_livestock_outlook",
             "nass_cattle_inventory",
             "us_drought",
-            "oecd",
         }
         registered = set(COLLECTOR_REGISTRY.keys())
         assert expected.issubset(registered), f"Missing collectors: {expected - registered}"

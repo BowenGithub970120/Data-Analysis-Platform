@@ -133,7 +133,6 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     "ers_livestock_outlook": {"real_upstream": "USDA ERS 畜牧展望 CSV", "parent": "usa"},
     "nass_cattle_inventory": {"real_upstream": "USDA NASS 牛存栏 CSV", "parent": "usa"},
     "us_drought": {"real_upstream": "US Drought Monitor CSV", "parent": "usa"},
-    "oecd": {"real_upstream": "OECD SDMX 肉类消费 API（真实；2026-08-27 起无 fallback 写库）"},
     "wasde": {"real_upstream": "USDA WASDE 报告 CSV", "parent": "usa"},
     "wb_pink_sheet": {"real_upstream": "世界银行 Pink Sheet 商品价格 CSV"},
     "gee_ndvi": {

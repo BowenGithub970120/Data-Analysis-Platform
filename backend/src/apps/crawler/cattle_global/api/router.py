@@ -93,9 +93,6 @@ from backend.src.apps.crawler.cattle_global.api.mars_market import (
 from backend.src.apps.crawler.cattle_global.api.nass_cattle_inventory import (
     router as nass_cattle_inventory_router,
 )
-from backend.src.apps.crawler.cattle_global.api.oecd_meat import (
-    router as oecd_meat_router,
-)
 from backend.src.apps.crawler.cattle_global.api.pagination_config import MAX_PAGE
 from backend.src.apps.crawler.cattle_global.api.sample_data import (
     australia_router as sample_australia_mla_router,
@@ -202,8 +199,6 @@ router.include_router(ers_feed_grains_router, prefix="/ers-feed-grains")
 router.include_router(ers_livestock_outlook_router, prefix="/ers-livestock-outlook")
 router.include_router(nass_cattle_inventory_router, prefix="/nass-cattle-inventory")
 router.include_router(us_drought_router, prefix="/us-drought")
-# OECD MEAT_CONSUMP 牛肉人均消费量
-router.include_router(oecd_meat_router, prefix="/oecd")
 # WASDE 月度供需报告
 router.include_router(wasde_router)
 # GEE NDVI 植被指数 —— 2026-08-24 数据治理：表已改名 gee_ndvi_proxy（NASA POWER 土壤湿度代理，

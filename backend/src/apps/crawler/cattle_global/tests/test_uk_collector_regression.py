@@ -205,7 +205,6 @@ class TestUKRegressionOtherSources:
         "ers_livestock_outlook",
         "nass_cattle_inventory",
         "us_drought",
-        "oecd",
         "wasde",
         "wb_pink_sheet",
         "gee_ndvi",

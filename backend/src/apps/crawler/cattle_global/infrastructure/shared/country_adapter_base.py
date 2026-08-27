@@ -166,18 +166,28 @@ class BaseCountryAdapter:
                     )
                     err += 1
 
-                # ━━ 出口数据 (UN Comtrade 真实贸易源，从权威库投影) ━━
-                # 延迟导入 backend.core.config 与 comtrade_exports，避免循环依赖。
+                # ━━ 出口数据：直连 UN Comtrade（由本国适配器触发抓取，非读过期快照投影）━━
+                # 延迟导入 backend.core.config / comtrade_adapter / comtrade_exports，避免循环依赖。
                 if self._COMTRADE_SNAPSHOT_ENABLED:
                     try:
                         from backend.core.config import settings
+                        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
+                            fetch_comtrade_by_partner,
+                        )
                         from backend.src.apps.crawler.cattle_global.infrastructure.shared.comtrade_exports import (
-                            project_country_exports_from_comtrade,
+                            materialize_country_exports_from_comtrade,
                         )
 
                         comtrade_db = settings.DB_PATHS.get("comtrade")
                         if comtrade_db:
-                            p_ins, p_skp, p_err = project_country_exports_from_comtrade(
+                            # 直连 UN Comtrade：fetch_comtrade_by_partner 是规范、带重试/代理的
+                            # 客户端，由本国适配器触发，写入权威库 cattle_comtrade.db 后物化进 exports 表。
+                            await fetch_comtrade_by_partner(
+                                str(comtrade_db),
+                                year=None,
+                                countries=[self.config.reporter_m49],
+                            )
+                            p_ins, p_skp, p_err = materialize_country_exports_from_comtrade(
                                 reporter_m49=self.config.reporter_m49,
                                 country_conn=conn,
                                 comtrade_db_path=str(comtrade_db),
@@ -188,10 +198,10 @@ class BaseCountryAdapter:
                             skp += p_skp
                             err += p_err
                         else:
-                            self.logger.warning("%s: 未找到 comtrade DB 路径，跳过出口投影", self.config.country_name)
+                            self.logger.warning("%s: 未找到 comtrade DB 路径，跳过出口抓取", self.config.country_name)
                             err += 1
                     except Exception as exc:  # noqa: BLE001
-                        self.logger.debug("%s Comtrade 投影失败: %s", self.config.country_name, exc)
+                        self.logger.debug("%s Comtrade 直连抓取失败: %s", self.config.country_name, exc)
                         err += 1
 
             # ── 记录获取元数据 ──

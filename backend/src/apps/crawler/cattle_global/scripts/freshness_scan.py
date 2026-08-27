@@ -65,7 +65,6 @@ WHITELIST: dict[str, str] = {
 # frequency 取值对应 THRESHOLDS 键；表名以各源 DB 实际表为准（2026-08-27 盘点）。
 CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     "imf_weo": [("imf_weo", "semiannual")],
-    "oecd": [("oecd_meat_consumption", "annual")],
     "argentina": [
         ("mag_analitico_precios", "daily"),
         ("mag_precios_categoria", "daily"),

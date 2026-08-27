@@ -60,7 +60,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pastu
     NASSPastureCropCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.oecd_collector import OecdCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.paraguay_collector import ParaguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
@@ -123,7 +122,6 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "ers_livestock_outlook": ERSLivestockOutlookCollector,
     "nass_cattle_inventory": NASSCattleInventoryCollector,
     "us_drought": USDroughtCollector,
-    "oecd": OecdCollector,
     "wasde": WasdeCollector,
     "wb_pink_sheet": WBPinkSheetCollector,
     "gee_ndvi": GeeNdviCollector,  # GEE/MODIS 源可用(非死源)；采集通道待重建，fetch-all 经 get_all() 跳过
@@ -163,7 +161,6 @@ __all__ = [
     "NASSPastureConditionCollector",
     "NASSPastureCropCollector",
     "NewZealandCollector",
-    "OecdCollector",
     "ParaguayCollector",
     "PastureNDVICollector",
     "PasturePDSCollector",

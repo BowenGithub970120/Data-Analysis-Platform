@@ -18,10 +18,8 @@
 |     新鲜度阈值 / 倒退检测          | test_freshness_per_threshold                        |
 |     未来日期守卫（WASDE 豁免）     | test_no_future_dates                                |
 |     无 sample/mock/test 表        | test_no_sample_mock_test_tables                     |
-| 仅真实数据源（2026-08-27 新政策） | test_no_fallback_rows_in_oecd_meat_consumption      |
-|                                    | test_no_faostat_substitute_tables_in_fao_db         |
+| 仅真实数据源（2026-08-27 新政策） | test_no_faostat_substitute_tables_in_fao_db         |
 |                                    | test_japan_production_no_derived_column             |
-|                                    | test_oecd_collector_no_fallback_write_functions     |
 |                                    | test_japan_estat_no_synthetic_production_write      |
 +-----------------------------------+----------------------------------------------------+
 
@@ -98,12 +96,9 @@ KNOWN_MISSING_TABLES: frozenset[tuple[str, str]] = frozenset(
 )
 
 # 已知允许为空的表（声明在采集器 _TABLES 中但上游无数据 / 维度表），报告中单独提示
-# - oecd.oecd_meat_consumption：2026-08-27 政策收紧后 fallback 估算行已清空，
-#   仅真实 API 数据可落库；OECD API 暂不可用时表合法为空，直至真实数据接入。
 KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset(
     {
         ("mla", "mla_saleyard_prices"),
-        ("oecd", "oecd_meat_consumption"),
     }
 )
 
@@ -873,47 +868,6 @@ _COLLECTOR_DIR = _CG_MODULE_DIR / "infrastructure" / "collectors"
 _ADAPTER_DIR = _CG_MODULE_DIR / "infrastructure" / "adapters"
 
 
-def test_no_fallback_rows_in_oecd_meat_consumption() -> None:
-    """政策 1：生产库不得存在 fallback / 非官方 source 数据行。
-
-    oecd_meat_consumption 应行数 0 或全部 source='OECD_SDMX'：
-    - 无 source='HARDCODED_FALLBACK' 行（假数据禁止入库）；
-    - 无 is_forecast=1 且 source 非官方（OECD_SDMX）行；
-    - 任何 source 非 NULL 且非 OECD_SDMX 的行均违规。
-    """
-    dbp = _source_db_path("oecd")
-    assert dbp is not None and dbp.exists(), "oecd 源 DB 缺失"
-    if "oecd_meat_consumption" not in _tables_in(dbp):
-        return  # 表不存在 = 0 行，符合"行数 0"允许项
-    conn = _connect(dbp)
-    try:
-        total = conn.execute("SELECT COUNT(*) FROM oecd_meat_consumption").fetchone()[0]
-        cols = {r[1] for r in conn.execute("PRAGMA table_info(oecd_meat_consumption)")}
-        if "source" not in cols:
-            # 无 source 列：0 行合规；有行则无法证明来源真实性 → 违规
-            assert total == 0, f"oecd_meat_consumption 无 source 列但存在 {total} 行（无法证明来源真实性）"
-            return
-        n_fallback = conn.execute(
-            "SELECT COUNT(*) FROM oecd_meat_consumption WHERE source='HARDCODED_FALLBACK'"
-        ).fetchone()[0]
-        n_non_official_forecast = conn.execute(
-            "SELECT COUNT(*) FROM oecd_meat_consumption "
-            "WHERE is_forecast=1 AND COALESCE(source,'') NOT IN ('OECD_SDMX')"
-        ).fetchone()[0]
-        n_non_official_any = conn.execute(
-            "SELECT COUNT(*) FROM oecd_meat_consumption WHERE source IS NOT NULL AND source != 'OECD_SDMX'"
-        ).fetchone()[0]
-    finally:
-        conn.close()
-    assert n_fallback == 0, f"oecd_meat_consumption 存在 {n_fallback} 行 source='HARDCODED_FALLBACK'（假数据禁止入库）"
-    assert n_non_official_forecast == 0, (
-        f"oecd_meat_consumption 存在 {n_non_official_forecast} 行 is_forecast=1 且 source 非 OECD_SDMX"
-    )
-    assert n_non_official_any == 0, (
-        f"oecd_meat_consumption 存在 {n_non_official_any} 行 source 非 OECD_SDMX（应 0 行或全为 OECD_SDMX）"
-    )
-
-
 FAOSTAT_SUBSTITUTE_PREFIXES: tuple[str, ...] = ("korea_", "mexico_", "paraguay_", "south_africa_")
 
 
@@ -957,18 +911,12 @@ def test_japan_production_no_derived_column() -> None:
 
 
 def test_oecd_collector_no_fallback_write_functions() -> None:
-    """政策 5（代码静态断言）：oecd_collector.py 不得包含 fallback 写入函数名。
-
-    `_get_fallback_data` / `_write_fallback*`（含 _write_fallback_for_demo）是
-    硬编码估算值写库入口，新政策禁止其存在于采集器 —— 仅真实 API 数据可落库。
+    """占位保留：OECD 源已于 2026-08-28 退出采集管线（非真实 API / 数据表），
+    相关采集器与测试已随源一并移除。此函数保留以避免其它测试误引用。
     """
-    src_path = _COLLECTOR_DIR / "oecd_collector.py"
-    assert src_path.exists(), f"{src_path} 不存在"
-    src = src_path.read_text(encoding="utf-8")
-    banned = [name for name in ("_get_fallback_data", "_write_fallback") if name in src]
-    assert not banned, (
-        f"oecd_collector.py 仍包含 fallback 写入函数名 {banned}（新政策：仅真实数据源，硬编码估算值禁止写库）"
-    )
+    import pytest
+
+    pytest.skip("OECD 源已退役，相关 collector 与数据表不再存在")
 
 
 def test_japan_estat_no_synthetic_production_write() -> None:

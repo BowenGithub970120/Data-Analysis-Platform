@@ -1,8 +1,7 @@
-"""FAO 数据获取适配器（OECD 已复用为牛肉人均消费采集器）。
+"""FAO 数据获取适配器。
 
 数据源状态：
 - FAOSTAT: cattle_fao.db 已填充，API: https://fenixservices.fao.org/faostat/api/v1/
-- OECD: 已复用为牛肉人均消费采集器（OECD SDMX API → oecd_meat_consumption 表）
 
 迁移自 cattle_global/src/import/import_fao_*.py。
 """

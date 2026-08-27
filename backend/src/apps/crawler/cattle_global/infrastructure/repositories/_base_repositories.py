@@ -392,13 +392,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "data_class": "raw",
         "tables": ["mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter"],
     },
-    "oecd": {
-        "country": "Global",
-        "source_type": DataSourceType.API,
-        "source_dir": "oecd",
-        "data_class": "raw",
-        "tables": ["oecd_meat_consumption"],
-    },
     "cftc_cot": {
         "country": "United States",
         "source_type": DataSourceType.CSV_DOWNLOAD,

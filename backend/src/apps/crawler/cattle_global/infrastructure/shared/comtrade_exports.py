@@ -1,15 +1,15 @@
-"""从权威库 cattle_comtrade.db 的 comtrade_trade_by_partner 表，将某国的
-牛肉出口（HS 0201/0202, flow=X）投影到该国的 *_exports 表。
+"""将 UN Comtrade 真实按伙伴贸易数据物化（materialize）到某国的 *_exports 表。
 
-设计依据（2026-08-27 修复说明）：
-- 三个国家适配器原本各自 inline 调用 UN Comtrade preview API，存在两个缺陷：
-  1) 硬编码 period=当年(2026)，而 Comtrade 年度数据尚未发布 → 0 行；
-  2) 内联 HTTP 客户端无重试/代理文本解析，遇 429/HTML 直接报错。
-- 实际上 cattle_comtrade.db 已由规范的 comtrade_adapter.fetch_comtrade_by_partner
-  拉取并保存了真实、完整的按伙伴贸易数据（含真实 qty_kg / value_usd）。
-- 因此改为"投影"模式：直接从权威库读取，避免重复打 Comtrade API、避免
-  当前 API 返回 netWgt=0 / partnerISO=null 导致数据降级。
-- 若权威库缺少该国数据，调用方应先行运行 comtrade_collector 补齐。
+数据流（2026-08-28 改为直连 UN Comtrade，去除"二手投影"）：
+- 三国适配器在 fetch() 中直接 await comtrade_adapter.fetch_comtrade_by_partner(reporter)
+  （规范的、带重试/代理的 Comtrade 客户端），由本国适配器触发抓取，而非读
+  别人 resync 出来的过期权威库快照；
+- 抓取写入规范权威库 cattle_comtrade.db（comtrade_trade_by_partner），同时服务
+  fas_gats 等下游；
+- 本模块负责把该表按 (reporter, HS 0201/0202, flow=X) 物化进本国 *_exports 表
+  （M49→ISO3 目的地映射、年度粒度 YYYY-01-01、HS 描述、幂等 upsert）。
+- 三国 exports 来源链：UN Comtrade API → fetch_comtrade_by_partner（由三国适配器
+  触发）→ cattle_comtrade.db → 物化进 *_exports，单一真实来源、无二手快照。
 """
 
 from __future__ import annotations
@@ -199,7 +199,7 @@ _HS_DESC: dict[str, str] = {
 }
 
 
-# 投影目标表 / 价值列白名单（#7 纵深防御：表名与列名以 f-string 拼入 SQL，
+# 物化目标表 / 价值列白名单（#7 纵深防御：表名与列名以 f-string 拼入 SQL，
 # 尽管当前调用点均为硬编码常量，仍强制白名单避免未来误用注入）。
 _ALLOWED_TABLES: frozenset[str] = frozenset({"mexico_exports", "paraguay_exports", "south_africa_exports"})
 _ALLOWED_VALUE_COLS: frozenset[str] = frozenset({"value_usd"})
@@ -219,26 +219,26 @@ def _resolve_dest(pcode: int, pname: str | None) -> str:
     if pname and pname.strip():
         return pname  # 特殊区/无 ISO3 伙伴，保留英文描述（既有约定）
     logger.warning(
-        "Comtrade 投影: M49=%s 无 ISO3 映射且无英文名，destination 回退为数字串",
+        "Comtrade 物化: M49=%s 无 ISO3 映射且无英文名，destination 回退为数字串",
         pcode,
     )
     return str(pcode)
 
 
-def project_country_exports_from_comtrade(
+def materialize_country_exports_from_comtrade(
     reporter_m49: int,
     country_conn: sqlite3.Connection,
     comtrade_db_path: str,
     table: str,
     value_column: str = "value_usd",
 ) -> tuple[int, int, int]:
-    """将权威库 comtrade_trade_by_partner 中指定 reporter 的牛肉出口投影到
-    本国 *_exports 表。
+    """将规范权威库 comtrade_trade_by_partner 中指定 reporter 的牛肉出口物化到
+    本国 *_exports 表（由调用方在 fetch 前已通过 fetch_comtrade_by_partner 直连抓取）。
 
     Args:
         reporter_m49: 报告国 M49 代码 (墨西哥=484 / 巴拉圭=600 / 南非=710)
         country_conn: 本国 DB 连接（已建表）
-        comtrade_db_path: cattle_comtrade.db 路径
+        comtrade_db_path: cattle_comtrade.db 路径（已由 fetch_comtrade_by_partner 填充）
         table: 目标表名 (mexico_exports / paraguay_exports / south_africa_exports)
         value_column: 价值列名 (value_usd；南非统一为 value_usd)
 
@@ -247,14 +247,14 @@ def project_country_exports_from_comtrade(
     """
     # #7 输入白名单：表名/列名以 f-string 拼入 SQL，必须受控
     if table not in _ALLOWED_TABLES or value_column not in _ALLOWED_VALUE_COLS:
-        logger.error("Comtrade 投影拒绝执行: 非法 table=%r / value_column=%r", table, value_column)
+        logger.error("Comtrade 物化拒绝执行: 非法 table=%r / value_column=%r", table, value_column)
         return 0, 0, 1
 
     # #2 缺失权威库不得静默建空库 → 0 行 → success=True。
     # 显式校验存在：缺失即报错(errors=1)，不连接、不清空现有数据。
     if not os.path.exists(comtrade_db_path):
         logger.error(
-            "Comtrade 投影: 权威库不存在 %s，跳过（未执行投影，未清空现有数据）",
+            "Comtrade 物化: 权威库不存在 %s，跳过（未执行投影，未清空现有数据）",
             comtrade_db_path,
         )
         return 0, 0, 1
@@ -269,13 +269,13 @@ def project_country_exports_from_comtrade(
             (reporter_m49,),
         ).fetchall()
     except sqlite3.Error as exc:
-        logger.warning("Comtrade 投影读取失败 (reporter=%s): %s", reporter_m49, exc)
+        logger.warning("Comtrade 物化读取失败 (reporter=%s): %s", reporter_m49, exc)
         return 0, 0, 1
     finally:
         cdb.close()
 
     if not rows:
-        logger.info("Comtrade 投影: 权威库无 reporter=%s 的牛肉出口数据，跳过", reporter_m49)
+        logger.info("Comtrade 物化: 权威库无 reporter=%s 的牛肉出口数据，跳过", reporter_m49)
         return 0, 0, 0
 
     # #5 聚合：同一 (date, destination, product) 可能因 Comtrade 对同伙伴在
@@ -320,12 +320,12 @@ def project_country_exports_from_comtrade(
         except sqlite3.IntegrityError:
             skipped += 1
         except Exception as exc:  # noqa: BLE001
-            logger.debug("Comtrade 投影写入 %s 失败: %s", table, exc)
+            logger.debug("Comtrade 物化写入 %s 失败: %s", table, exc)
             errors += 1
 
     country_conn.commit()
     logger.info(
-        "Comtrade 投影完成 (reporter=%s → %s): inserted=%d, skipped=%d, errors=%d",
+        "Comtrade 物化完成 (reporter=%s → %s): inserted=%d, skipped=%d, errors=%d",
         reporter_m49,
         table,
         inserted,
