@@ -255,22 +255,14 @@
         :data="data"
         :loading="loading"
         :columns="visibleColumns as any"
+        :show-table-header="false"
         table-layout="auto"
+        :pagination="tablePagination"
+        :pagination-options="{ pageSizes: [10, 20, 50, 100] }"
         @selection-change="handleSelectionChange"
+        @pagination:current-change="handleCurrentChange"
+        @pagination:size-change="handleSizeChange"
         @sort-change="handleSortChange"
-      />
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination-container">
-      <ElPagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
-        :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="loadData"
-        @current-change="loadData"
       />
     </div>
   </ElCard>
@@ -290,7 +282,6 @@
     ElOption,
     ElDatePicker,
     ElInput,
-    ElPagination,
     ElCard,
     ElMessage
   } from 'element-plus'
@@ -343,6 +334,24 @@
   const onBatchDelete = () => {
     handleBatchDelete(selectedIds.value)
   }
+
+  const handleSizeChange = (size: number) => {
+    pagination.pageSize = size
+    pagination.page = 1
+    loadData()
+  }
+
+  const handleCurrentChange = (page: number) => {
+    pagination.page = page
+    loadData()
+  }
+
+  // ArtTable 内部分页期望 { current, size, total } 结构，映射自 composable 分页状态
+  const tablePagination = computed(() => ({
+    current: pagination.page,
+    size: pagination.pageSize,
+    total: total.value
+  }))
 
   // ---- 导出功能 ----
   const exportMapper = (row: MacroDataRecord) => ({
@@ -588,13 +597,6 @@
     :deep(.art-table) {
       height: 100%;
     }
-  }
-
-  .pagination-container {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 16px;
-    border-top: 1px solid var(--el-border-color-lighter);
   }
 
   html.dark & {

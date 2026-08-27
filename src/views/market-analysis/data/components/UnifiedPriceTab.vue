@@ -405,22 +405,14 @@
         :data="data"
         :loading="loading"
         :columns="visibleColumns as any"
+        :show-table-header="false"
         table-layout="auto"
+        :pagination="tablePagination"
+        :pagination-options="{ pageSizes: [20, 50, 100, 200] }"
         @selection-change="handleSelectionChange"
+        @pagination:current-change="handleCurrentChange"
+        @pagination:size-change="handleSizeChange"
         @sort-change="handleSortChange"
-      />
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination-container">
-      <ElPagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
-        :total="total"
-        :page-sizes="[20, 50, 100, 200]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
       />
     </div>
   </ElCard>
@@ -500,6 +492,13 @@
     pagination.page = page
     loadData()
   }
+
+  // ArtTable 内部分页期望 { current, size, total } 结构，映射自 composable 分页状态
+  const tablePagination = computed(() => ({
+    current: pagination.page,
+    size: pagination.pageSize,
+    total: total.value
+  }))
 
   const onBatchDelete = () => {
     handleBatchDelete(selectedIds.value)
@@ -855,13 +854,6 @@
     :deep(.art-table) {
       height: 100%;
     }
-  }
-
-  .pagination-container {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 16px;
-    border-top: 1px solid var(--el-border-color-lighter);
   }
 
   html.dark & {
