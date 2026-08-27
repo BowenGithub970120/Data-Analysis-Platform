@@ -1,4 +1,5 @@
 """扫描 cattle_global 所有数据库，找出数据过期的表"""
+
 import os
 import sqlite3
 from datetime import datetime, timedelta
@@ -10,9 +11,25 @@ NOW = datetime.now()
 ONE_YEAR_AGO = NOW - timedelta(days=365)
 TWO_YEARS_AGO = NOW - timedelta(days=730)
 
-DATE_COLS = ['date', 'period', 'periodo', 'fecha', 'year', 'año', 'year_month',
-             'month', 'mes', 'ano', 'updated_at', 'crawled_at', 'timestamp',
-             'data_date', 'report_date', 'week_ending', 'date_iso']
+DATE_COLS = [
+    "date",
+    "period",
+    "periodo",
+    "fecha",
+    "year",
+    "año",
+    "year_month",
+    "month",
+    "mes",
+    "ano",
+    "updated_at",
+    "crawled_at",
+    "timestamp",
+    "data_date",
+    "report_date",
+    "week_ending",
+    "date_iso",
+]
 
 
 def find_date_col(cursor, table):
@@ -39,16 +56,24 @@ def parse_date(val):
         if 1900 <= n <= 2100:
             return datetime(n, 1, 1)
         return None
-    for fmt in ['%Y-%m-%d', '%Y-%m', '%Y/%m/%d', '%Y/%m',
-                '%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S',
-                '%d/%m/%Y', '%m/%d/%Y', '%Y%m%d']:
+    for fmt in [
+        "%Y-%m-%d",
+        "%Y-%m",
+        "%Y/%m/%d",
+        "%Y/%m",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S",
+        "%d/%m/%Y",
+        "%m/%d/%Y",
+        "%Y%m%d",
+    ]:
         try:
             return datetime.strptime(s, fmt)
         except ValueError:
             continue
-    if len(s) >= 7 and s[4] == '-':
+    if len(s) >= 7 and s[4] == "-":
         try:
-            return datetime.strptime(s[:7], '%Y-%m')
+            return datetime.strptime(s[:7], "%Y-%m")
         except ValueError:
             pass
     return None
@@ -61,9 +86,15 @@ def scan_db(db_path):
         cursor = conn.cursor()
         cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
         tables = [row[0] for row in cursor.fetchall()]
-        meta_tables = {'_meta_crawl', '_meta_table_info', '_meta_translation',
-                       'fetch_state', 'import_log', '_downloaded_files'}
-        data_tables = [t for t in tables if t not in meta_tables and not t.startswith('sqlite_')]
+        meta_tables = {
+            "_meta_crawl",
+            "_meta_table_info",
+            "_meta_translation",
+            "fetch_state",
+            "import_log",
+            "_downloaded_files",
+        }
+        data_tables = [t for t in tables if t not in meta_tables and not t.startswith("sqlite_")]
 
         for table in data_tables:
             date_col = find_date_col(cursor, table)
@@ -79,16 +110,16 @@ def scan_db(db_path):
                 if row and row[0]:
                     latest_date = parse_date(row[0])
                     if latest_date:
-                        row_count = cursor.execute(
-                            f'SELECT COUNT(*) FROM "{table}"'
-                        ).fetchone()[0]
-                        results.append({
-                            'table': table,
-                            'date_col': date_col,
-                            'latest': latest_date,
-                            'row_count': row_count,
-                            'age_days': (NOW - latest_date).days,
-                        })
+                        row_count = cursor.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                        results.append(
+                            {
+                                "table": table,
+                                "date_col": date_col,
+                                "latest": latest_date,
+                                "row_count": row_count,
+                                "age_days": (NOW - latest_date).days,
+                            }
+                        )
             except Exception:
                 pass
         conn.close()
@@ -98,7 +129,7 @@ def scan_db(db_path):
 
 
 def main():
-    dbs = sorted([f for f in os.listdir(DB_DIR) if f.endswith('.db')])
+    dbs = sorted([f for f in os.listdir(DB_DIR) if f.endswith(".db")])
 
     all_results = {}
     stale_tables = []
@@ -107,7 +138,7 @@ def main():
 
     for db_file in dbs:
         db_path = os.path.join(DB_DIR, db_file)
-        db_name = db_file.replace('.db', '')
+        db_name = db_file.replace(".db", "")
         print(f"Scanning {db_name}...")
 
         conn = sqlite3.connect(db_path)
@@ -120,15 +151,21 @@ def main():
         all_results[db_name] = results
 
         for r in results:
-            if r['age_days'] > 730:
+            if r["age_days"] > 730:
                 very_stale_tables.append((db_name, r))
-            elif r['age_days'] > 365:
+            elif r["age_days"] > 365:
                 stale_tables.append((db_name, r))
 
-        meta_tables = {'_meta_crawl', '_meta_table_info', '_meta_translation',
-                       'fetch_state', 'import_log', '_downloaded_files'}
-        data_tables = [t for t in all_tables_list if t not in meta_tables and not t.startswith('sqlite_')]
-        tables_with_dates = {r['table'] for r in results}
+        meta_tables = {
+            "_meta_crawl",
+            "_meta_table_info",
+            "_meta_translation",
+            "fetch_state",
+            "import_log",
+            "_downloaded_files",
+        }
+        data_tables = [t for t in all_tables_list if t not in meta_tables and not t.startswith("sqlite_")]
+        tables_with_dates = {r["table"] for r in results}
         no_date = [t for t in data_tables if t not in tables_with_dates]
         if no_date:
             no_date_tables[db_name] = no_date
@@ -148,14 +185,16 @@ def main():
         results = all_results[db_name]
         if not results:
             continue
-        for r in sorted(results, key=lambda x: x['age_days'], reverse=True):
-            if r['age_days'] > 730:
+        for r in sorted(results, key=lambda x: x["age_days"], reverse=True):
+            if r["age_days"] > 730:
                 status = "超期(>2年)"
-            elif r['age_days'] > 365:
+            elif r["age_days"] > 365:
                 status = "过期(>1年)"
             else:
                 status = "正常"
-            print(f"{db_name:<22} {r['latest'].strftime('%Y-%m-%d'):<12} {r['table']:<32} {r['row_count']:>8}  {r['age_days']:>5}d  {status}")
+            print(
+                f"{db_name:<22} {r['latest'].strftime('%Y-%m-%d'):<12} {r['table']:<32} {r['row_count']:>8}  {r['age_days']:>5}d  {status}"
+            )
 
     # === SUMMARY ===
     print()
@@ -166,12 +205,16 @@ def main():
     if very_stale_tables:
         print(f"\n  超期 (>2年): {len(very_stale_tables)} 张表")
         for db_name, r in very_stale_tables:
-            print(f"    {db_name}.{r['table']:<35} 最新: {r['latest'].strftime('%Y-%m-%d'):<12} 距今: {r['age_days']}天  ({r['row_count']}行)")
+            print(
+                f"    {db_name}.{r['table']:<35} 最新: {r['latest'].strftime('%Y-%m-%d'):<12} 距今: {r['age_days']}天  ({r['row_count']}行)"
+            )
 
     if stale_tables:
         print(f"\n  过期 (1-2年): {len(stale_tables)} 张表")
         for db_name, r in stale_tables:
-            print(f"    {db_name}.{r['table']:<35} 最新: {r['latest'].strftime('%Y-%m-%d'):<12} 距今: {r['age_days']}天  ({r['row_count']}行)")
+            print(
+                f"    {db_name}.{r['table']:<35} 最新: {r['latest'].strftime('%Y-%m-%d'):<12} 距今: {r['age_days']}天  ({r['row_count']}行)"
+            )
 
     if no_date_tables:
         print(f"\n  无法识别日期列: {sum(len(v) for v in no_date_tables.values())} 张表")
@@ -187,5 +230,5 @@ def main():
     print("=" * 90)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

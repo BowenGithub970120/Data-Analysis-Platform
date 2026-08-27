@@ -36,6 +36,7 @@ from typing import Any
 import aiohttp
 import requests
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,
@@ -104,6 +105,7 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
 
     # full_refresh: 清空表，强制重新写入
     if full_refresh:
+        backup_db(str(db_path), "ers_feed_grains_full_refresh")
         conn.execute("DELETE FROM ers_feed_grains")
         conn.commit()
         logger.info("ERS Feed Grains: full_refresh enabled, cleared table")

@@ -60,7 +60,7 @@ class TestFetchStatus:
     def test_iterates_all_members(self) -> None:
         """确保可以遍历所有成员。"""
         members = list(FetchStatus)
-        assert len(members) == 4
+        assert len(members) == 5
 
     def test_is_str_enum(self) -> None:
         """确保是字符串枚举。"""

@@ -1,4 +1,5 @@
 """抓取 2026 年巴西 SECEX 数据 — 使用项目 Python 调用 adapter。"""
+
 import asyncio
 import logging
 import os
@@ -26,7 +27,10 @@ async def main():
         start_year=2026,
         end_year=2026,
     )
-    print(f"[2026 SECEX] 完成: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}", flush=True)
+    print(
+        f"[2026 SECEX] 完成: inserted={result['inserted']}, skipped={result['skipped']}, errors={result['errors']}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

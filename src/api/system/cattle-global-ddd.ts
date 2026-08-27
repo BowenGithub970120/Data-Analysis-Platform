@@ -123,11 +123,15 @@ export async function startCGDDDFetch(
  * 后端立即返回 { status, jobId, totalSources, message }，
  * 不再阻塞等待全部完成。前端应通过 WebSocket 或轮询
  * getFetchAllStatus(jobId) 跟踪进度。
+ *
+ * 契约落地（审计 #12）：sourceNames 非空时只采集指定子集，空数组=全部。
  */
-export async function startCGDDDFetchAll(sourceNames?: string[]): Promise<FetchAllStartResponse> {
+export async function startCGDDDFetchAll(
+  sourceNames: string[] = []
+): Promise<FetchAllStartResponse> {
   return fetchCGDDDJSON<FetchAllStartResponse>('/fetch-all', {
     method: 'POST',
-    body: JSON.stringify({ sourceNames: sourceNames ?? [] })
+    body: JSON.stringify({ sourceNames })
   })
 }
 

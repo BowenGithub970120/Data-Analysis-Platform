@@ -11,6 +11,7 @@ import logging
 import sqlite3
 from datetime import date
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -93,7 +94,8 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
         weekly_inserted = _insert_weekly(conn, rows)
         result["inserted_weekly"] = weekly_inserted
 
-        # 6. 月度聚合
+        # 6. 月度聚合（DELETE+重建月度表，破坏性写入前备份）
+        backup_db(source_db_path, "canada_monthly_reaggregate")
         monthly_inserted = _aggregate_monthly(conn)
         result["inserted_monthly"] = monthly_inserted
 

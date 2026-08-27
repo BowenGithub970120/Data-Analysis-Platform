@@ -52,10 +52,4 @@ class PastureWeather125Collector(BaseCollector):
             )
         except Exception as exc:
             logger.exception("PastureWeather125Collector: %s", exc)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="pasture_weather_125",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(exc, table_name="pasture_weather_125")

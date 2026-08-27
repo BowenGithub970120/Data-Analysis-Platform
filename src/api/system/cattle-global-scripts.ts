@@ -826,15 +826,17 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
   },
   {
     key: 'japan',
-    displayName: '🇯🇵 日本 (Comtrade)',
-    scriptName: 'japan_maff.py',
+    // 2026-08-27 审计 #16：japan 旧 key（Comtrade 快照）已停用，实际路由到 e-Stat
+    // 采集器（japan_estat.py）。更新卡元信息避免误导（"日本 (Comtrade)/japan_maff.py"）。
+    displayName: '🇯🇵 日本 (e-Stat)',
+    scriptName: 'japan_estat.py',
     targetDb: 'cattle_japan.db',
-    estimatedDuration: '2-5min',
+    estimatedDuration: '3-8min',
     group: 'core',
     disabled: false,
-    badges: ['UN Comtrade'],
+    badges: ['e-Stat API', '需API Key'],
     order: 53,
-    updateFrequency: '每月20-25号（滞后2-3月）'
+    updateFrequency: '每月15号后（e-Stat 官方发布）'
   },
   {
     key: 'japan_estat',

@@ -50,9 +50,7 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 # ── 数据库路径 ──────────────────────────────────
-_DEFAULT_DB_PATH: str = os.path.join(
-    _PROJECT_ROOT, "data", "crawler", "beef_cattle_articles.db"
-)
+_DEFAULT_DB_PATH: str = os.path.join(_PROJECT_ROOT, "data", "crawler", "beef_cattle_articles.db")
 
 # ── 日志配置 ────────────────────────────────────
 logging.basicConfig(
@@ -74,9 +72,7 @@ def ensure_is_junk_column(db_path: str) -> None:
         columns = {row[1] for row in cursor.fetchall()}
         if "is_junk" not in columns:
             logger.info("articles 表缺少 is_junk 列，正在添加...")
-            conn.execute(
-                "ALTER TABLE articles ADD COLUMN is_junk INTEGER DEFAULT 0"
-            )
+            conn.execute("ALTER TABLE articles ADD COLUMN is_junk INTEGER DEFAULT 0")
             conn.commit()
             logger.info("is_junk 列添加成功")
         else:
@@ -120,9 +116,7 @@ def query_pending_articles(
     if not process_all:
         # 默认只处理最近 N 天（通过 created_at 字段）
         n_days = days if days is not None else 1
-        since = (datetime.now() - timedelta(days=n_days)).strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        since = (datetime.now() - timedelta(days=n_days)).strftime("%Y-%m-%d %H:%M:%S")
         conditions.append("created_at >= ?")
         params.append(since)
 
@@ -175,18 +169,14 @@ def run_filter(
         from beef_crawler.llm_classifier import classify_article
     except ImportError as e:
         logger.error("无法导入 llm_classifier 模块: %s", e)
-        logger.error(
-            "请确认 backend/beef_crawler/llm_classifier.py 存在且路径正确"
-        )
+        logger.error("请确认 backend/beef_crawler/llm_classifier.py 存在且路径正确")
         return {"total": 0, "relevant": 0, "junk": 0, "errors": 0, "marked": 0}
 
     # 确保 is_junk 列存在
     ensure_is_junk_column(db_path)
 
     conn = get_connection(db_path)
-    articles = query_pending_articles(
-        conn, days=days, limit=limit, process_all=process_all
-    )
+    articles = query_pending_articles(conn, days=days, limit=limit, process_all=process_all)
     total = len(articles)
 
     if total == 0:
@@ -320,9 +310,7 @@ def main() -> None:
     try:
         import requests  # noqa: F401
     except ImportError:
-        logger.error(
-            "requests 库未安装。请执行: pip install requests"
-        )
+        logger.error("requests 库未安装。请执行: pip install requests")
         sys.exit(1)
 
     logger.info("=" * 60)

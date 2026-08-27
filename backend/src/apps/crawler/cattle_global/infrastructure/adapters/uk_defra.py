@@ -25,6 +25,7 @@ import httpx
 import openpyxl
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 # check_remote_file_changed 在新版 httpx 中 proxy 参数不兼容，UK adapter 自行实现轻量检测
 
 logger = logging.getLogger(__name__)
@@ -131,6 +132,10 @@ async def fetch_uk_data(source_db_path: str, full_refresh: bool = False) -> dict
     """
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
+
+    # 三个子写入均使用 INSERT OR REPLACE（upsert 覆盖），全量刷新前先备份（铁律）
+    if full_refresh:
+        backup_db(source_db_path, "uk_full_refresh")
 
     # ensure cache table
     conn.execute(
@@ -409,6 +414,17 @@ async def _fetch_defra_slaughter(
         if date_str is None:
             continue
 
+        # 未来日期守卫（审计 #18 复发防护）：上游不可能发布未来月份。
+        # 2026-08 实测 Defra CSV 月份只到 Jul-26；若出现 date > today 的行，跳过并告警。
+        if date_str > datetime.now(timezone.utc).strftime("%Y-%m-%d"):
+            logger.warning(
+                "Defra slaughter: skipping future-dated row %s (category=%s) — "
+                "likely upstream/parse misalignment",
+                date_str,
+                category_raw,
+            )
+            continue
+
         key = (date_str, category_raw)
         if key in existing:
             continue
@@ -419,8 +435,26 @@ async def _fetch_defra_slaughter(
 
         row_hash = _make_row_hash("defra_sl", date_str, category_raw, country_raw)
 
-        # 根据 unit 判断是 head_count 还是 production_kt
-        is_tonnes = "tonne" in unit_raw.lower() or "kt" in unit_raw.lower()
+        # 根据 unit 判断是 head_count / production_kt / 胴体重（量纲修复 2026-08-27）：
+        #   - "thousand head" → head_count = 实际头数 = val × 1000（Defra 机器可读 CSV 为千头）
+        #   - "thousand tonnes"/"kt" → production_kt = val / 1000
+        #   - "kg/head"（dressed_carcasse_weight）→ 每头胴体重，不是头数，head_count 置 NULL
+        #   - 其它未知单位 → 保守保持原值（不盲改）
+        unit_l = unit_raw.lower()
+        is_tonnes = "tonne" in unit_l or "kt" in unit_l
+        is_kg_head = "kg/head" in unit_l or "kg head" in unit_l or unit_l == "kg"
+        if is_tonnes:
+            head_count = None
+            production_kt = val / 1000
+        elif is_kg_head:
+            head_count = None
+            production_kt = None
+        elif "head" in unit_l:
+            head_count = int(round(val * 1000))
+            production_kt = None
+        else:
+            head_count = int(val) if val == int(val) else val
+            production_kt = None
 
         conn.execute(
             """INSERT OR REPLACE INTO uk_slaughterings
@@ -432,8 +466,8 @@ async def _fetch_defra_slaughter(
                 category_raw,
                 country_raw,
                 data_type_raw,
-                None if is_tonnes else int(val) if val == int(val) else val,
-                val / 1000 if is_tonnes else None,
+                head_count,
+                production_kt,
                 now_iso,
             ),
         )

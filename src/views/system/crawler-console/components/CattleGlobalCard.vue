@@ -310,16 +310,23 @@
         // 走 admin 端点,无需 isDDDMode 判断
         await triggerUsdaPsdPull('crawler-console', null)
       } else if (props.isDDDMode) {
-        // 传递 fullRefresh=true 强制采集，跳过智能调度窗口检查
-        await startCGDDDFetch(props.config.key, true)
+        // 审计 #27：不再硬编码 fullRefresh=true。默认 false 让后端按更新窗口判断
+        // （japan_estat monthly:15 等非更新窗口源会 SKIPPED，而不是每次强制全量刷新）。
+        // 仅当用户显式选择"强制全量"时才传 true（当前 UI 无此选项，保持简单）。
+        await startCGDDDFetch(props.config.key, false)
       } else {
         await startCattleGlobalScript(props.config.key)
       }
       emit('start', props.config.key)
     } catch (error: unknown) {
       // 错误由父级轮询状态感知，同时提示用户
-      const err = error as { message?: string } | undefined
-      ElMessage.error('启动采集失败: ' + (err?.message || '未知错误'))
+      const err = error as { status?: number; message?: string } | undefined
+      if (err?.status === 409) {
+        // 审计 #11：fetch-all 运行中时单源请求返回 409
+        ElMessage.warning('已有采集任务在运行，请等待完成后再试')
+      } else {
+        ElMessage.error('启动采集失败: ' + (err?.message || '未知错误'))
+      }
     } finally {
       loading.value = false
     }

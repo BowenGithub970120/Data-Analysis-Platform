@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from backend.src.apps.crawler.cattle_global.domain.services import _SOURCE_NAME_ALIAS
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import ALL_SOURCES
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
     CrawlLogRepository,
@@ -103,10 +104,12 @@ class CrawlHealthHandler:
         Raises:
             ValueError: 数据源名称不在已知列表中
         """
-        stats = await self._repo.get_health_stats(source_name)
+        # 审计 #16：别名（japan→japan_estat）解析后再查日志，保证前后端路径对齐
+        resolved = _SOURCE_NAME_ALIAS.get(source_name, source_name)
+        stats = await self._repo.get_health_stats(resolved)
 
         # 附加最近的采集日志
-        recent_logs = await self._repo.get_recent_logs(source_name, limit=10)
+        recent_logs = await self._repo.get_recent_logs(resolved, limit=10)
         stats["recent_logs"] = [
             {
                 "id": log.id,
@@ -126,31 +129,38 @@ class CrawlHealthHandler:
         """获取指定数据源的最近采集日志。
 
         Args:
-            source_name: 数据源名称
+            source_name: 数据源名称（别名如 japan 会解析到 japan_estat）
             limit: 返回条数上限(默认 200)
 
         Returns:
             CrawlLogORM 记录列表
         """
-        return await self._repo.get_recent_logs(source_name, limit=limit)
+        resolved = _SOURCE_NAME_ALIAS.get(source_name, source_name)
+        return await self._repo.get_recent_logs(resolved, limit=limit)
 
     async def clear_crawl_logs(self, source_name: str) -> int:
         """清空指定数据源的全部采集日志。
 
         Args:
-            source_name: 数据源名称
+            source_name: 数据源名称（别名如 japan 会解析到 japan_estat）
 
         Returns:
             已删除的记录数
         """
-        return await self._repo.delete_logs(source_name)
+        resolved = _SOURCE_NAME_ALIAS.get(source_name, source_name)
+        return await self._repo.delete_logs(resolved)
 
     @staticmethod
     def is_known_source(source_name: str) -> bool:
-        """检查数据源名称是否在已知列表中。"""
-        return source_name in ALL_SOURCES
+        """检查数据源名称是否在已知列表中。
+
+        审计 #16：先做别名解析（services._SOURCE_NAME_ALIAS，如 'japan'→'japan_estat'），
+        再校验 COLLECTOR_REGISTRY —— 否则前端读 logs/japan、/sources/japan/health 会 404。
+        """
+        resolved = _SOURCE_NAME_ALIAS.get(source_name, source_name)
+        return resolved in ALL_SOURCES
 
     @staticmethod
     def get_all_source_names() -> list[str]:
-        """返回所有已知数据源名称列表。"""
-        return list(ALL_SOURCES)
+        """返回所有已知数据源名称列表（含前端别名 key，便于错误提示）。"""
+        return sorted(set(ALL_SOURCES) | set(_SOURCE_NAME_ALIAS.keys()))

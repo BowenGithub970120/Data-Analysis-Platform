@@ -52,13 +52,13 @@ row 67890 missing from index idx_psd_raw_country
 
 ### 1.2 常见损坏症状
 
-| 症状 | 可能原因 | 诊断方法 |
-|------|---------|---------|
-| 查询返回 `database disk image is malformed` | 磁盘故障/写入中断 | `PRAGMA integrity_check` |
-| 写入报 `SQLITE_CORRUPT` | 文件系统损坏 | `PRAGMA integrity_check` |
-| 特定表查询极慢 | 索引损坏 | `REINDEX` 后重新测试 |
-| WAL 文件过大 (> 100MB) | 长时间未 checkpoint | `PRAGMA wal_checkpoint` |
-| `SQLITE_BUSY` 持续出现 | 锁残留/WAL 文件异常 | 检查 WAL 和 SHM 文件 |
+| 症状                                        | 可能原因            | 诊断方法                 |
+| ------------------------------------------- | ------------------- | ------------------------ |
+| 查询返回 `database disk image is malformed` | 磁盘故障/写入中断   | `PRAGMA integrity_check` |
+| 写入报 `SQLITE_CORRUPT`                     | 文件系统损坏        | `PRAGMA integrity_check` |
+| 特定表查询极慢                              | 索引损坏            | `REINDEX` 后重新测试     |
+| WAL 文件过大 (> 100MB)                      | 长时间未 checkpoint | `PRAGMA wal_checkpoint`  |
+| `SQLITE_BUSY` 持续出现                      | 锁残留/WAL 文件异常 | 检查 WAL 和 SHM 文件     |
 
 ### 1.3 快速修复尝试（轻度损坏）
 
@@ -89,13 +89,24 @@ row 67890 missing from index idx_psd_raw_country
 
 ### 2.1 备份位置
 
-| 备份类型 | 默认路径 | 说明 |
-|---------|---------|------|
-| 每日备份 | `data/backups/cattle_global/daily/` | 保留最近 7 天 |
-| 每周备份 | `data/backups/cattle_global/weekly/` | 保留最近 4 周 |
-| 采集后快照 | `data/backups/cattle_global/post-fetch/` | 每次成功采集后生成 |
+> 审计 R10：此前 runbook 引用的备份目录实测不存在，恢复能力形同虚设。已校正为真实存在的备份位置。
 
-> ⚠️ 如果备份目录不存在或为空，说明备份策略尚未部署。请参考 §3 无备份恢复流程，并尽快建立备份机制。
+| 备份类型 | 路径 | 说明 / 生成方式 |
+| --- | --- | --- |
+| 每日备份 | `data/backups/cattle_global/daily/` | 由 `scripts/backup_cattle_global.sh` 生成，保留最近 7 天 |
+| 采集后快照 | `data/backups/cattle_global/post-fetch/` | 由 `backup_guard.backup_db()` 在破坏性写入（DELETE/DROP/REPLACE）前自动生成 |
+| 一次性/审计备份 | `data/cattle_global/_backups_*/` | 历史恢复源（见下），**请勿删除** |
+| 损坏现场 | `data/backups/cattle_global/damaged/<ts>/` | 恢复前保留的损坏 DB 现场 |
+
+**一次性/审计备份中可用的恢复源（2026-08-27 复核）**：
+
+| 恢复目标 | 备份文件 | 内容 |
+| --- | --- | --- |
+| `cattle_global.db::imf_weo` | `data/cattle_global/_backups_fake_residual_2026-08-17/cattle_global.db` | imf_weo 480 行 |
+| korea/mexico/paraguay/south_africa 月度表 | `data/cattle_global/_backups_faostat/cattle_{korea,mexico,paraguay,south_africa}_20260817_1419*.db` | 8 张月度表（96/103/105 行，2018-01 ~ 2025-12） |
+| 4 国独立库 | `data/cattle_global/_backups_trade_cleanup_2026-08-17/cattle_{country}.db` | 含月度表 + checkpoint |
+
+> ⚠️ 如果 `daily/` 或 `post-fetch/` 目录为空，说明备份机制尚未运行。请立即执行 `scripts/backup_cattle_global.sh` 并确认 §2.2 恢复步骤可用。
 
 ### 2.2 恢复步骤
 
@@ -293,6 +304,7 @@ row 67890 missing from index idx_psd_raw_country
   ```
 
   期望响应：
+
   ```json
   {
     "source": "usa",
@@ -377,6 +389,7 @@ SQLite WAL 模式下，写入操作先写入 WAL 文件，checkpoint 时合并�
   ```
 
   输出示例：
+
   ```
   0|1234|5678    ← (busy=0, log=1234, checkpointed=5678)
   ```
@@ -492,58 +505,50 @@ CEPEA/CME 活牛价格 DB，数据通过 Excel 上传或手动触发获取。
 
 ### 国别 DB（19 个）
 
-| DB 文件 | 路径 |
-|---------|------|
-| `cattle_argentina.db` | `data/cattle_global/` |
-| `cattle_australia.db` | `data/cattle_global/` |
-| `cattle_brazil.db` | `data/cattle_global/` |
-| `cattle_canada.db` | `data/cattle_global/` |
-| `cattle_china.db` | `data/cattle_global/` |
-| `cattle_climate.db` | `data/cattle_global/` |
-| `cattle_comtrade.db` | `data/cattle_global/` |
-| `cattle_europe.db` | `data/cattle_global/` |
-| `cattle_fao.db` | `data/cattle_global/` |
-| `cattle_global.db` | `data/cattle_global/` |
-| `cattle_japan.db` | `data/cattle_global/` |
-| `cattle_korea.db` | `data/cattle_global/` |
-| `cattle_mexico.db` | `data/cattle_global/` |
-| `cattle_mla.db` | `data/cattle_global/` |
-| `cattle_new_zealand.db` | `data/cattle_global/` |
-| `cattle_paraguay.db` | `data/cattle_global/` |
-| `cattle_russia.db` | `data/cattle_global/` |
+| DB 文件                  | 路径                  |
+| ------------------------ | --------------------- |
+| `cattle_argentina.db`    | `data/cattle_global/` |
+| `cattle_australia.db`    | `data/cattle_global/` |
+| `cattle_brazil.db`       | `data/cattle_global/` |
+| `cattle_canada.db`       | `data/cattle_global/` |
+| `cattle_china.db`        | `data/cattle_global/` |
+| `cattle_climate.db`      | `data/cattle_global/` |
+| `cattle_comtrade.db`     | `data/cattle_global/` |
+| `cattle_europe.db`       | `data/cattle_global/` |
+| `cattle_fao.db`          | `data/cattle_global/` |
+| `cattle_global.db`       | `data/cattle_global/` |
+| `cattle_japan.db`        | `data/cattle_global/` |
+| `cattle_korea.db`        | `data/cattle_global/` |
+| `cattle_mexico.db`       | `data/cattle_global/` |
+| `cattle_mla.db`          | `data/cattle_global/` |
+| `cattle_new_zealand.db`  | `data/cattle_global/` |
+| `cattle_paraguay.db`     | `data/cattle_global/` |
+| `cattle_russia.db`       | `data/cattle_global/` |
 | `cattle_south_africa.db` | `data/cattle_global/` |
-| `cattle_uk.db` | `data/cattle_global/` |
-| `cattle_uruguay.db` | `data/cattle_global/` |
-| `cattle_usa.db` | `data/cattle_global/` |
+| `cattle_uk.db`           | `data/cattle_global/` |
+| `cattle_uruguay.db`      | `data/cattle_global/` |
+| `cattle_usa.db`          | `data/cattle_global/` |
 
 ### 特殊 DB（4 个）
 
-| DB 文件 | 路径 | 用途 |
-|---------|------|------|
-| `global_psd.db` | `data/app/` | USDA FAS PS&D 供需平衡表 |
-| `overseas_live_cattle.db` | `data/app/` | CEPEA/CME 活牛价格 |
-| `cattle_global_jobs.db` | `data/` | 采集任务状态 |
-| `cattle_global.db` | `data/` | 采集 checkpoint + 日志 (SQLAlchemy) |
+| DB 文件                   | 路径        | 用途                                |
+| ------------------------- | ----------- | ----------------------------------- |
+| `global_psd.db`           | `data/app/` | USDA FAS PS&D 供需平衡表            |
+| `overseas_live_cattle.db` | `data/app/` | CEPEA/CME 活牛价格                  |
+| `cattle_global_jobs.db`   | `data/`     | 采集任务状态                        |
+| `cattle_global.db`        | `data/`     | 采集 checkpoint + 日志 (SQLAlchemy) |
 
-## 附录 B: 备份策略建议
+## 附录 B: 每日备份脚本
 
-如果备份尚未建立，建议尽快部署：
+已落地为 `scripts/backup_cattle_global.sh`（项目根），用法：
 
 ```bash
-#!/bin/bash
-# 每日备份脚本示例: backup_cattle_global.sh
-BACKUP_DIR="data/backups/cattle_global/daily"
-DATE=$(date +%Y%m%d)
-mkdir -p "$BACKUP_DIR/$DATE"
+# 手动执行一次
+bash scripts/backup_cattle_global.sh
 
-for db in data/cattle_global/*.db data/app/global_psd.db data/app/overseas_live_cattle.db; do
-  if [ -f "$db" ]; then
-    name=$(basename "$db" .db)
-    sqlite3 "$db" "VACUUM INTO '$BACKUP_DIR/$DATE/${name}_${DATE}.db';"
-    echo "Backed up: $db → $BACKUP_DIR/$DATE/${name}_${DATE}.db"
-  fi
-done
-
-# 清理 7 天前的备份
-find "$BACKUP_DIR" -type d -mtime +7 -exec rm -rf {} \;
+# 配置 cron 每日执行（建议 02:00，避开采集高峰）
+crontab -e
+# 0 2 * * * cd /path/to/project && bash scripts/backup_cattle_global.sh >> logs/backup_cattle_global.log 2>&1
 ```
+
+脚本行为：备份 `data/cattle_global/*.db`（全部 `*.db`，含 `data/app/global_psd.db`）到 `data/backups/cattle_global/daily/<YYYY-MM-DD>/`，保留最近 7 天轮转。

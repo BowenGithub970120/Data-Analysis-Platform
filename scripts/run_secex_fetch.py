@@ -41,7 +41,7 @@ async def run_fetch(start_year: int = 2018, end_year: int | None = None, test_mo
     print(f"  新插入: {result['inserted']:,d}")
     print(f"  跳过:   {result['skipped']:,d}")
     print(f"  错误:   {result['errors']}")
-    print(f"  耗时:   {elapsed/60:.1f} 分钟")
+    print(f"  耗时:   {elapsed / 60:.1f} 分钟")
 
 
 async def _test_single(db_path: str, ncm: str, year: int, month: int, flow: str) -> dict:

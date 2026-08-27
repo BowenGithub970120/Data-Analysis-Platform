@@ -13,7 +13,7 @@ from pathlib import Path
 import aiohttp
 
 # 强制无缓冲输出
-sys.stdout.reconfigure(line_buffering=True) if hasattr(sys.stdout, 'reconfigure') else None
+sys.stdout.reconfigure(line_buffering=True) if hasattr(sys.stdout, "reconfigure") else None
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = str(PROJECT_ROOT / "data" / "cattle_global" / "cattle_europe.db")
@@ -37,6 +37,7 @@ def clean_price(raw: str) -> float | None:
     s = raw.replace("€", "").strip()
     # 逗号后正好 2 位数字 → 小数点
     import re
+
     if re.search(r",\d{2}$", s):
         s = s.replace(".", "").replace(",", ".")
     else:
@@ -64,7 +65,7 @@ async def fetch_year(session: aiohttp.ClientSession, endpoint: str, year: int) -
             async with session.get(url, params=params, timeout=aiohttp.ClientTimeout(total=180)) as resp:
                 if resp.status == 429:
                     wait = 60 * (attempt + 1)
-                    print(f"  [{year}] 429, waiting {wait}s (attempt {attempt+1}/3)...")
+                    print(f"  [{year}] 429, waiting {wait}s (attempt {attempt + 1}/3)...")
                     await asyncio.sleep(wait)
                     continue
                 if resp.status != 200:
@@ -78,7 +79,7 @@ async def fetch_year(session: aiohttp.ClientSession, endpoint: str, year: int) -
                 print(f"  [{year}] {len(data)} rows")
                 return data
         except asyncio.TimeoutError:
-            print(f"  [{year}] timeout (attempt {attempt+1}/3)")
+            print(f"  [{year}] timeout (attempt {attempt + 1}/3)")
         except Exception as e:
             print(f"  [{year}] error: {type(e).__name__}: {e}")
 
@@ -104,8 +105,8 @@ def insert_beef(conn: sqlite3.Connection, rows: list[dict]) -> int:
             UNIQUE(member_state_code, begin_date, product_category, product_name)
         )
     """)
-    conn.execute('CREATE INDEX IF NOT EXISTS idx_beef_date ON agridata_beef_prices(begin_date)')
-    conn.execute('CREATE INDEX IF NOT EXISTS idx_beef_country ON agridata_beef_prices(member_state_code)')
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_beef_date ON agridata_beef_prices(begin_date)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_beef_country ON agridata_beef_prices(member_state_code)")
 
     count = 0
     for r in rows:
@@ -157,8 +158,8 @@ def insert_cereal(conn: sqlite3.Connection, rows: list[dict]) -> int:
             UNIQUE(member_state_code, begin_date, product_name, market_name, stage_name)
         )
     """)
-    conn.execute('CREATE INDEX IF NOT EXISTS idx_cereal_date ON agridata_cereal_prices(begin_date)')
-    conn.execute('CREATE INDEX IF NOT EXISTS idx_cereal_country ON agridata_cereal_prices(member_state_code)')
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_cereal_date ON agridata_cereal_prices(begin_date)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_cereal_country ON agridata_cereal_prices(member_state_code)")
 
     count = 0
     for r in rows:
@@ -229,11 +230,11 @@ async def main():
     conn.close()
 
     elapsed = time.time() - t0
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"DONE in {elapsed:.0f}s")
     print(f"Beef: {total_beef} rows")
     print(f"Cereal: {total_cereal} rows")
-    print(f"{'='*50}")
+    print(f"{'=' * 50}")
 
 
 if __name__ == "__main__":

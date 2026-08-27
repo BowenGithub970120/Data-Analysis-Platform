@@ -37,12 +37,12 @@ class FAOCollector(BaseCollector):
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从外部数据源拉取数据并写入源 DB。
 
-        2026-08-24 数据归属规范：FAOSTAT 为联合国全球数据源（无国别区分），
-        统一写入 cattle_fao.db。原散落在各国库的 FAOSTAT QCL 存栏/屠宰表
-        （korea/mexico/paraguay/south_africa 各 inventory/slaughter）已迁移至此，
-        本采集器承担全部 FAOSTAT 数据（价格 + 4 国 QCL）。
+        2026-08-27 政策收紧（数据真实性红线）：
+        FAOSTAT 4 国 QCL 替代表同步（korea/mexico/paraguay/south_africa 的
+        korea_hanwoo/mexico_slaughter 等 8 张表）已整体移除 —— 4 国数据只应来自
+        各自真实源（KREI/SENASICA/SENACSA/DAFF），禁止用 FAOSTAT 数据替代。
+        本采集器仅保留 FAOSTAT 独立源：fao_prices / faostat_trade。
         """
-        from backend.src.apps.crawler.cattle_global.infrastructure.adapters.faostat_adapter import run_faostat_sync
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.remaining_sources import fetch_fao
 
         total_inserted = 0
@@ -57,18 +57,6 @@ class FAOCollector(BaseCollector):
         except Exception as e:
             logger.exception("Fetch failed: %s", e)
             total_errors += 1
-
-        # 4 国 FAOSTAT QCL（存栏/屠宰）—— 联合国数据统一落 cattle_fao.db
-        for country in ("korea", "mexico", "paraguay", "south_africa"):
-            try:
-                r = run_faostat_sync(str(self._source_db_path), country)
-                total_inserted += r.get("inserted", 0)
-                total_skipped += r.get("skipped", 0)
-                total_errors += r.get("errors", 0)
-                logger.info("FAOSTAT QCL sync %s: %s", country, r)
-            except Exception as e:  # noqa: BLE001
-                logger.warning("FAOSTAT QCL sync %s failed (non-fatal): %s", country, e)
-                total_errors += 1
 
         return FetchResult(
             source_name=self.source_name,

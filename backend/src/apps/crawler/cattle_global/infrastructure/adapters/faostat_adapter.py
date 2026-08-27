@@ -1,24 +1,17 @@
-"""FAOSTAT QCL 批量数据源适配器。
+"""FAOSTAT 批量数据源适配器。
 
-从联合国粮农组织 FAOSTAT 批量 CSV（Production_Crops_Livestock_E_All_Data）
-提取 4 国（墨西哥 / 巴拉圭 / 南非 / 韩国）牛屠宰、牛肉产量、牛存栏的**真实年度数据**，
-用于覆盖原 seed 脚本（random.Random(42)）生成的合成数据。
+本适配器保留 **FAOSTAT Trade 独立源**（faostat_trade：全部国家牛肉进出口吨数），
+以及 fao_prices（由 remaining_sources.fetch_fao 承载，独立于本文件）。
 
-数据口径（实测确认）：
-- 屠宰头数 : Item='Beef and Buffalo Meat, primary' × Element='Producing Animals/Slaughtered' (An)
-- 牛肉产量 : Item='Beef and Buffalo Meat, primary' × Element='Production'               (t)
-- 牛存栏头数: Item='Cattle'                          × Element='Stocks'                   (An)
-
-数据流向：
-  fetch_<country>(full_refresh=True)
-    → run_faostat_sync() / sync_faostat_cattle()
-    → 写入 cattle_<country>.db 的 <country>_slaughter / <country>_inventory 表（全量覆盖，幂等）
-
-约定（重要）：
-  slaughter 表的 carcass_weight_kg 列在本适配器中承载「牛肉产量(吨) × 1000」，
-  以复用前端 extractSlaughterProduction 中 `carcass_weight_kg / 1000 → 吨` 的既有口径，
-  这样无需改动前端即可让 production 折线显示真实吨数。
-  存栏数据写入独立的 <country>_inventory 表（date, head_count），避免再把屠宰数当存栏数。
+2026-08-27 政策收紧（数据真实性红线）：
+FAOSTAT 4 国 QCL 替代表同步（korea/mexico/paraguay/south_africa 的
+korea_hanwoo/korea_inventory/mexico_slaughter/mexico_inventory/
+paraguay_slaughter/paraguay_inventory/south_africa_slaughter/
+south_africa_inventory 共 8 张表）已**整体删除**：
+- `run_faostat_sync` / `sync_faostat_cattle` / `parse_qcl_cattle` 等 QCL 写入机制
+  全部移除，任何国家都不再从 FAOSTAT 同步替代数据；
+- 4 国数据只应来自各自真实源（KREI/SENASICA/SENACSA/DAFF）；
+- 存量 8 张替代表已由数据清理删除，代码不再创建/写入。
 
 注意：改动前遵循项目铁律做在线备份（conn.backup）。
 """
@@ -26,7 +19,6 @@
 from __future__ import annotations
 
 import csv
-import importlib
 import io
 import logging
 import sqlite3
@@ -41,57 +33,10 @@ logger = logging.getLogger(__name__)
 
 # ━━━ 常量 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-FAOSTAT_BULK_URL: str = "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data.zip"
-QCL_CSV_NAME: str = "Production_Crops_Livestock_E_All_Data.csv"
-
-# 目标国 → FAOSTAT Area 名称（按名称匹配，规避 M49 返回带单引号前缀的问题）
-COUNTRY_FAO_AREA: dict[str, str] = {
-    "mexico": "Mexico",
-    "paraguay": "Paraguay",
-    "south_africa": "South Africa",
-    "korea": "Republic of Korea",
-}
-
-# FAOSTAT 标签（实测精确名称）
+# FAOSTAT 标签（实测精确名称；ITEM_BEEF 同时被 Trade 域使用）
 ITEM_BEEF: str = "Beef and Buffalo Meat, primary"
-ELEM_SLAUGHTER: str = "Producing Animals/Slaughtered"
-ELEM_PRODUCTION: str = "Production"
-ITEM_CATTLE: str = "Cattle"
-ELEM_STOCKS: str = "Stocks"
 
-# 各适配器模块中声明的 slaughter 表 DDL（延迟 import，避免环形依赖）
-_SLAUGHTER_DDL_REF: dict[str, tuple[str, str]] = {
-    "mexico": ("mexico_senasica", "_MEXICO_SLAUGHTER_DDL"),
-    "paraguay": ("paraguay_senacsa", "_PARAGUAY_SLAUGHTER_DDL"),
-    "south_africa": ("south_africa_daff", "_SA_SLAUGHTER_DDL"),
-    "korea": ("korea_krei", "_KOREA_HANWOO_DDL"),
-}
-
-# 各表写入规格：表名 + slaughter 列默认值（其余列 INSERT 时留默认）
-WRITE_SPECS: dict[str, dict[str, Any]] = {
-    "mexico": {
-        "slaughter_table": "mexico_slaughter",
-        "inventory_table": "mexico_inventory",
-        "slaughter_defaults": {"state": "National", "species": "Cattle", "category": "All", "unit": "HEAD"},
-    },
-    "paraguay": {
-        "slaughter_table": "paraguay_slaughter",
-        "inventory_table": "paraguay_inventory",
-        "slaughter_defaults": {"species": "Cattle", "category": "All"},
-    },
-    "south_africa": {
-        "slaughter_table": "south_africa_slaughter",
-        "inventory_table": "south_africa_inventory",
-        "slaughter_defaults": {"province": "National", "species": "Cattle", "category": "All"},
-    },
-    "korea": {
-        "slaughter_table": "korea_hanwoo",
-        "inventory_table": "korea_inventory",
-        "slaughter_defaults": {"category": "All", "grade": ""},
-    },
-}
-
-# 覆盖的年份范围（FAOSTAT QCL 当前含 1961..2024）
+# 覆盖的年份范围（FAOSTAT Trade 当前含 1961..2024）
 _YEAR_MIN: int = 1961
 _YEAR_MAX: int = 2024
 
@@ -106,106 +51,7 @@ def default_cache_dir() -> Path:
     return base / "data" / "cattle_global" / "_faostat_cache"
 
 
-async def ensure_qcl_zip(
-    cache_dir: Path | None = None,
-    proxy_url: str | None = None,
-    force: bool = False,
-) -> Path:
-    """确保 QCL zip 存在；缺失或 force 时经代理下载（约 25MB）。"""
-    cache_dir = Path(cache_dir) if cache_dir else default_cache_dir()
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = cache_dir / "qcl.zip"
-    if zip_path.exists() and not force:
-        return zip_path
-
-    logger.info("FAOSTAT: downloading QCL bulk CSV via proxy=%s", bool(proxy_url))
-    timeout = aiohttp.ClientTimeout(total=300)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.get(FAOSTAT_BULK_URL, proxy=proxy_url) as resp:
-            resp.raise_for_status()
-            data = await resp.read()
-    zip_path.write_bytes(data)
-    logger.info("FAOSTAT: QCL zip saved %s (%d bytes)", zip_path, len(data))
-    return zip_path
-
-
-# ━━━ 解析 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-def parse_qcl_cattle(
-    zip_path: str | Path,
-) -> dict[str, dict[str, list[tuple[int, float]]]]:
-    """解析 QCL CSV，返回 4 国的年度序列。
-
-    返回结构：
-      { country_key: {
-            "slaughter":  [(year, heads), ...],   # 屠宰头数
-            "production": [(year, tonnes), ...],  # 牛肉产量(吨)
-            "stocks":     [(year, heads), ...],   # 存栏头数
-        } }
-    """
-    zip_path = Path(zip_path)
-    with zipfile.ZipFile(zip_path) as z:
-        text = z.read(QCL_CSV_NAME).decode("utf-8", errors="replace")
-
-    area_to_key = {v: k for k, v in COUNTRY_FAO_AREA.items()}
-    result: dict[str, dict[str, list[tuple[int, float]]]] = {
-        k: {"slaughter": [], "production": [], "stocks": []} for k in COUNTRY_FAO_AREA
-    }
-
-    reader = csv.DictReader(io.StringIO(text))
-    for r in reader:
-        area = r.get("Area") or ""
-        if area not in area_to_key:
-            continue
-        key = area_to_key[area]
-        item = r.get("Item") or ""
-        elem = r.get("Element") or ""
-
-        if item == ITEM_BEEF and elem == ELEM_SLAUGHTER:
-            series = "slaughter"
-        elif item == ITEM_BEEF and elem == ELEM_PRODUCTION:
-            series = "production"
-        elif item == ITEM_CATTLE and elem == ELEM_STOCKS:
-            series = "stocks"
-        else:
-            continue
-
-        for y in range(_YEAR_MIN, _YEAR_MAX + 1):
-            raw = r.get(f"Y{y}")
-            if not raw:
-                continue
-            try:
-                v = float(raw)
-            except ValueError:
-                # FAOSTAT 缺失旗标（如 'M'）无法转 float → 跳过
-                continue
-            if v == 0:
-                # FAOSTAT 以 0 表示无产量/无存栏，跳过避免污染
-                continue
-            result[key][series].append((y, v))
-
-    # 按年份排序，保证时序稳定
-    for k in result:
-        for s in result[k]:
-            result[k][s].sort(key=lambda t: t[0])
-    return result
-
-
-# ━━━ 备份 / 写入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-def _inventory_ddl(table: str) -> str:
-    return f"""
-    CREATE TABLE IF NOT EXISTS {table} (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        date TEXT NOT NULL,
-        head_count INTEGER DEFAULT 0,
-        source TEXT NOT NULL DEFAULT 'FAOSTAT',
-        inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(date, source)
-    )
-    """
+# ━━━ 备份 / schema 迁移（Trade 域共用）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 def _has_source_unique(conn: sqlite3.Connection, table: str) -> bool:
@@ -243,12 +89,12 @@ def _ensure_source_schema(conn: sqlite3.Connection, table: str, ddl: str | None)
         # 拿不到新 DDL：无法保证重建「含 source 的复合 UNIQUE」。
         # 静默降级为「仅补列」会让隔离铁律形同虚设（表有 source 列却无 UNIQUE 约束）。
         # 改为 fail-fast，强制调用方传入含 source 复合 UNIQUE 的正确 DDL
-        # （见 sync_faostat_cattle 的 slaughter_ddl 参数；所有已知调用方均已传入）。
+        # （见 sync_faostat_trade 的 ddl 参数；所有已知调用方均已传入）。
         raise RuntimeError(
             f"FAOSTAT: table {table!r} needs migration (source col: {has_source}, "
             f"source-inclusive UNIQUE: {unique_ok}) but no DDL was supplied; "
             f"cannot rebuild the source-inclusive composite UNIQUE. "
-            f"Pass the correct slaughter_ddl when calling sync_faostat_cattle()."
+            f"Pass the correct DDL when calling sync_faostat_trade()."
         )
 
     tmp = f"_mig_{table}"
@@ -287,158 +133,6 @@ def backup_db(conn: sqlite3.Connection, db_path: str) -> str | None:
     except Exception as exc:  # noqa: BLE001
         logger.warning("FAOSTAT: backup failed for %s: %s", db_path, exc)
         return None
-
-
-def _is_seed_like(conn: sqlite3.Connection, table: str) -> bool:
-    """判断 slaughter 表是否仍是 seed 假数据（月度 YYYY-MM-01）。
-
-    真实 FAOSTAT 数据为年度（YYYY-01-01）。若表为空或首行月份≠01，视为需覆盖。
-    """
-    try:
-        row = conn.execute(f"SELECT date FROM {table} ORDER BY date LIMIT 1").fetchone()
-    except sqlite3.Error:
-        return True
-    if not row or not row[0]:
-        return True
-    d = str(row[0])
-    return len(d) < 7 or d[5:7] != "01"
-
-
-def sync_faostat_cattle(
-    conn: sqlite3.Connection,
-    db_path: str,
-    country_key: str,
-    zip_path: str | Path,
-    slaughter_ddl: str | None = None,
-) -> dict[str, int]:
-    """将 FAOSTAT 真实年度数据写入指定国家的 slaughter / inventory 表。
-
-    覆盖式写入（先按 source 作用域 DELETE 再 INSERT OR REPLACE），幂等。
-
-    满足「单一数据源隔离」铁律：DELETE 仅清除 source='FAOSTAT' 的行，绝不触碰
-    同一张表中其他数据源（如未来 KREI 写入 korea_hanwoo 的价格行）的数据；
-    每行都带不可变 source='FAOSTAT' 标记。
-    """
-    if country_key not in WRITE_SPECS:
-        raise ValueError(f"FAOSTAT: unsupported country_key={country_key}")
-    spec = WRITE_SPECS[country_key]
-    data = parse_qcl_cattle(zip_path)
-    ann = data[country_key]
-
-    slaughter_table = spec["slaughter_table"]
-    inventory_table = spec["inventory_table"]
-
-    if slaughter_ddl:
-        conn.execute(slaughter_ddl)
-    conn.execute(_inventory_ddl(inventory_table))
-    # 迁移：确保 slaughter 与 inventory 表均带 source 列 + 含 source 的复合 UNIQUE（铁律前置条件）。
-    # inventory 表同样需要迁移——历史库可能存在「ALTER 补了 source 列但 UNIQUE 仍是 (date)」的形态。
-    _ensure_source_schema(conn, slaughter_table, slaughter_ddl)
-    _ensure_source_schema(conn, inventory_table, _inventory_ddl(inventory_table))
-
-    # 改动前备份
-    backup_db(conn, db_path)
-
-    # ── slaughter 表：仅清除 FAOSTAT 自有行（保留其他数据源行），写入真实年度屠宰 + 产量 ──
-    conn.execute(f"DELETE FROM {slaughter_table} WHERE source = 'FAOSTAT'")
-    defs = spec["slaughter_defaults"]
-    cols = ["date"] + list(defs.keys()) + ["head_count", "carcass_weight_kg", "source"]
-    placeholders = ",".join("?" * len(cols))
-    sql = f"INSERT OR REPLACE INTO {slaughter_table} ({','.join(cols)}) VALUES ({placeholders})"
-    prod_by_year = {y: v for (y, v) in ann["production"]}
-    s_count = 0
-    for year, heads in ann["slaughter"]:
-        prod_t = prod_by_year.get(year)
-        # carcass_weight_kg 承载「产量(吨) × 1000」，复用前端 /1000 口径
-        cw = int(round((prod_t or 0) * 1000))
-        params = [f"{year}-01-01"] + list(defs.values()) + [int(round(heads)), cw, "FAOSTAT"]
-        conn.execute(sql, params)
-        s_count += 1
-
-    # ── inventory 表：仅清除 FAOSTAT 自有行，写入真实年度存栏 ──
-    conn.execute(f"DELETE FROM {inventory_table} WHERE source = 'FAOSTAT'")
-    i_count = 0
-    for year, heads in ann["stocks"]:
-        conn.execute(
-            f"INSERT OR REPLACE INTO {inventory_table} (date, head_count, source) VALUES (?, ?, ?)",
-            (f"{year}-01-01", int(round(heads)), "FAOSTAT"),
-        )
-        i_count += 1
-
-    conn.commit()
-    logger.info(
-        "FAOSTAT: %s synced — slaughter=%d rows, inventory=%d rows",
-        country_key,
-        s_count,
-        i_count,
-    )
-    return {"slaughter": s_count, "inventory": i_count}
-
-
-# ━━━ 对外便捷入口 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-def _load_slaughter_ddl(country_key: str) -> str | None:
-    mod_name, attr = _SLAUGHTER_DDL_REF[country_key]
-    try:
-        mod = importlib.import_module(f"backend.src.apps.crawler.cattle_global.infrastructure.adapters.{mod_name}")
-        return getattr(mod, attr, None)
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("FAOSTAT: failed to load DDL for %s: %s", country_key, exc)
-        return None
-
-
-def run_faostat_sync(
-    db_path: str,
-    country_key: str,
-    proxy_url: str | None = None,
-    cache_dir: str | Path | None = None,
-    force_download: bool = False,
-) -> dict[str, int]:
-    """独立入口：对某国 DB 执行一次 FAOSTAT 真实数据覆盖（用于采集/校验）。
-
-    自行打开连接、确保缓存 zip（缺失则经代理下载）、备份、写入。
-    """
-    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
-
-    _load_env()
-    if proxy_url is None:
-        proxy_url = __import__("os").environ.get("PROXY_HTTP") or __import__("os").environ.get("HTTP_PROXY") or None
-
-    zip_path = None
-    if not force_download:
-        cand = (Path(cache_dir) if cache_dir else default_cache_dir()) / "qcl.zip"
-        if cand.exists():
-            zip_path = cand
-    if zip_path is None:
-        # 同步等待下载（在事件循环外调用时也能工作）
-        import asyncio
-
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            loop = None
-        if loop:
-            zip_path = loop.run_until_complete(ensure_qcl_zip(cache_dir, proxy_url, force=force_download))
-        else:
-            zip_path = asyncio.run(ensure_qcl_zip(cache_dir, proxy_url, force=force_download))
-
-    db_p = Path(db_path)
-    db_p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_p))
-    try:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=OFF")
-        ddl = _load_slaughter_ddl(country_key)
-        return sync_faostat_cattle(conn, str(db_p), country_key, zip_path, slaughter_ddl=ddl)
-    finally:
-        conn.close()
-
-
-def needs_faostat_sync(conn: sqlite3.Connection, country_key: str) -> bool:
-    """判断是否需要执行 FAOSTAT 覆盖（表为空或仍是月度 seed 假数据）。"""
-    spec = WRITE_SPECS[country_key]
-    return _is_seed_like(conn, spec["slaughter_table"])
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

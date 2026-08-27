@@ -8,6 +8,7 @@ Emits a JSON array of row dicts (one object per table row) to stdout.
 Only stdlib (sqlite3 / json) is used, so it runs with the bundled python
 interpreter regardless of node_modules state.
 """
+
 import json
 import sqlite3
 import sys

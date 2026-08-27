@@ -49,10 +49,4 @@ class IMFWEOCollector(BaseCollector):
             )
         except Exception as e:
             logger.exception("IMF WEO fetch failed: %s", e)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="imf_weo",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(e, table_name="imf_weo")

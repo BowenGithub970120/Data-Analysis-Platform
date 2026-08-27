@@ -37,18 +37,23 @@ async def run_adapter(source: str, db_path: str) -> dict[str, int]:
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.cicfi_adapter import (
                 fetch_cicfi,
             )
+
             return await fetch_cicfi(db_path)
         case "scfi":
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.scfi_adapter import fetch_scfi
+
             return await fetch_scfi(db_path)
         case "ccfi":
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.ccfi_adapter import fetch_ccfi
+
             return await fetch_ccfi(db_path)
         case "bdi":
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.bdi_adapter import fetch_bdi
+
             return await fetch_bdi(db_path)
         case "bdti":
             from backend.src.apps.crawler.cattle_global.shipping.infrastructure.adapters.bdti_adapter import fetch_bdti
+
             return await fetch_bdti(db_path)
         case _:
             raise ValueError(f"未知数据源: {source}")
@@ -73,7 +78,10 @@ async def main(targets: list[str]) -> None:
             summary[source] = result
             logger.info(
                 "[%d/%d] %s 完成 (%.1fs): 新增=%d, 跳过=%d, 错误=%d",
-                i, len(targets), source.upper(), elapsed,
+                i,
+                len(targets),
+                source.upper(),
+                elapsed,
                 result.get("inserted", 0),
                 result.get("skipped", 0),
                 result.get("errors", 0),
@@ -105,9 +113,11 @@ async def main(targets: list[str]) -> None:
 
 if __name__ == "__main__":
     import argparse
+
     parser = argparse.ArgumentParser(description="一次性初始化航运运价数据")
     parser.add_argument(
-        "--source", "-s",
+        "--source",
+        "-s",
         choices=["all"] + SOURCES,
         default="all",
         help="指定数据源 (默认 all)",

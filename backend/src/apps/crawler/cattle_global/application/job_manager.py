@@ -57,11 +57,15 @@ class JobState:
     total: int
     succeeded: int = 0
     failed: int = 0
+    skipped: int = 0
     completed: int = 0
     started_at: str = ""
     completed_at: str = ""
     sources: dict[str, SourceProgress] = field(default_factory=dict)
     background_task: asyncio.Task | None = None
+    # 作业类型："fetch_all" | "fetch_single"。用于互斥判定：
+    # fetch-all 运行中时，单源 fetch 返回 409（审计 #11 全局互斥）。
+    kind: str = "fetch_all"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -158,6 +162,8 @@ class JobManager:
                     completed_at=row["completed_at"] or "",
                     sources=sources,
                 )
+                # skipped 未单独持久化列，从 sources 各源状态推导（SKIPPED 独立状态）
+                job.skipped = sum(1 for s in sources.values() if s.status == "skipped")
                 self._jobs[job_id] = job
             # 将 interrupted job 的状态写回 SQLite
             if interrupted_job_ids:
@@ -215,15 +221,12 @@ class JobManager:
 
     # ── 公共 API ────────────────────────────────────────────────────────────
 
-    async def create_job(self, total: int) -> JobState:
+    async def create_job(self, total: int, kind: str = "fetch_all") -> JobState:
         """创建新 job 并返回 JobState。
-
-        调用方负责：
-        - 将 asyncio.Task 赋值给 job.background_task
-        - 在任务中调用 update_source / mark_completed 更新进度
 
         Args:
             total: 计划采集的数据源总数
+            kind: 作业类型（"fetch_all" | "fetch_single"），用于互斥判定
 
         Returns:
             新创建的 JobState 实例
@@ -236,6 +239,7 @@ class JobManager:
                 status="running",
                 total=total,
                 started_at=now,
+                kind=kind,
             )
             self._jobs[job_id] = job
             await self._save_job(job)
@@ -256,12 +260,13 @@ class JobManager:
     async def update_source(self, job_id: str, source_name: str, status: str, message: str = "") -> None:
         """更新单个 source 的采集进度。
 
-        status 为 "completed" 或 "failed" 时自动累加计数。
+        status 为 "completed" / "failed" / "skipped" 时自动累加计数
+        （skipped 为独立状态：计入 completed 进度但不计入 succeeded/failed）。
 
         Args:
             job_id: job 的唯一标识
             source_name: 数据源名称
-            status: "running" | "completed" | "failed"
+            status: "running" | "completed" | "failed" | "skipped"
             message: 可选的附加信息（如错误原因）
         """
         async with self._lock:
@@ -281,16 +286,20 @@ class JobManager:
             elif status == "failed":
                 job.failed += 1
                 job.completed += 1
+            elif status == "skipped":
+                job.skipped += 1
+                job.completed += 1
             # 持久化也在锁内执行，防止 json.dumps 遍历时被其他协程修改
             await self._save_job(job)
 
-    async def mark_completed(self, job_id: str, succeeded: int, failed: int) -> None:
+    async def mark_completed(self, job_id: str, succeeded: int, failed: int, skipped: int = 0) -> None:
         """标记 job 为已完成。
 
         Args:
             job_id: job 的唯一标识
             succeeded: 最终成功数（来自 fetch_all 汇总）
             failed: 最终失败数（来自 fetch_all 汇总）
+            skipped: 最终跳过数（SKIPPED 独立状态，不污染成功/失败数）
         """
         async with self._lock:
             job = self._jobs.get(job_id)
@@ -299,20 +308,25 @@ class JobManager:
             job.status = "completed"
             job.succeeded = succeeded
             job.failed = failed
-            job.completed = succeeded + failed
+            job.skipped = skipped
+            job.completed = succeeded + failed + skipped
             job.completed_at = datetime.now(timezone.utc).isoformat()
             # 持久化在锁内执行，防止竞态
             await self._save_job(job)
 
-    async def is_any_running(self) -> tuple[bool, str | None]:
+    async def is_any_running(self, kind: str | None = None) -> tuple[bool, str | None]:
         """检查是否有正在运行的 job。
+
+        Args:
+            kind: 可选作业类型过滤（如 "fetch_all" / "fetch_single"）。
+                  None 表示任意类型。
 
         Returns:
             (是否运行中, 运行中 job 的 job_id 或 None)
         """
         async with self._lock:
             for jid, job in self._jobs.items():
-                if job.status == "running":
+                if job.status == "running" and (kind is None or job.kind == kind):
                     return True, jid
             return False, None
 

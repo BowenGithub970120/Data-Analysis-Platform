@@ -31,6 +31,7 @@ from datetime import datetime
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -40,6 +41,24 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 logger = logging.getLogger(__name__)
 
 SOURCE = "agridata"
+
+# ━━━ SQL 标识符净化（审计 #21 列名白名单）━━━
+
+
+def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
+    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+
+    与 base_collector._safe_identifier 等价实现：动态建表/插入路径必须走白名单，
+    禁止把上游列名直接拼进 CREATE TABLE / INSERT。
+    """
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    if cleaned[0].isalpha() or cleaned[0] == "_":
+        if all(c.isalnum() or c == "_" for c in cleaned):
+            return cleaned
+    return fallback
 
 AGRI_DATA_BASE_URL = "https://api.tech.ec.europa.eu/agrifood"
 
@@ -242,8 +261,9 @@ class AgridataAdapter:
         try:
             self._ensure_table(conn, table_name)
 
-            # 全量刷新时清空表
+            # 全量刷新时清空表（铁律：破坏性写入前先备份）
             if full_refresh:
+                backup_db(db_path, "agridata_full_refresh")
                 conn.execute(f'DELETE FROM "{table_name}"')
                 conn.commit()
                 logger.info("Agridata: full refresh — cleared table '%s'", table_name)
@@ -810,8 +830,8 @@ class AgridataAdapter:
         # 动态发现 UNIQUE 约束列（用于 ON CONFLICT 目标）
         conflict_cols = _get_conflict_columns(conn, table_name)
 
-        # 收集所有列名（以第一行的 keys 为准）
-        columns: list[str] = list(rows[0].keys())
+        # 收集所有列名（以第一行的 keys 为准）—— 审计 #21：白名单净化后再拼 SQL
+        columns: list[str] = [_safe_identifier(c) for c in rows[0].keys()]
         col_names: str = ", ".join(f'"{c}"' for c in columns)
         placeholders: str = ", ".join("?" for _ in columns)
 

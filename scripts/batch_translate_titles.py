@@ -32,9 +32,7 @@ def main():
     cur = conn.cursor()
 
     # 查询所有外文标题（不含中文字符的）
-    cur.execute(
-        "SELECT id, title FROM articles WHERE title NOT GLOB '*[一-龥]*' ORDER BY id"
-    )
+    cur.execute("SELECT id, title FROM articles WHERE title NOT GLOB '*[一-龥]*' ORDER BY id")
     rows = cur.fetchall()
 
     total = len(rows)

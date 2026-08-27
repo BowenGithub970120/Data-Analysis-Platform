@@ -1,4 +1,5 @@
 """Explore INAC weekly PDF: dump text + tables per page to understand structure."""
+
 import pdfplumber
 
 PDF = "C:/Users/Scarcity/Desktop/Data-analysis/tmp_inac/weekly.pdf"
@@ -8,7 +9,7 @@ with open(OUT, "w", encoding="utf-8") as fout:
     with pdfplumber.open(PDF) as pdf:
         fout.write(f"PAGES: {len(pdf.pages)}\n\n")
         for i, page in enumerate(pdf.pages):
-            fout.write(f"========== PAGE {i+1} ==========\n")
+            fout.write(f"========== PAGE {i + 1} ==========\n")
             text = page.extract_text() or ""
             fout.write("--- TEXT ---\n")
             fout.write(text)

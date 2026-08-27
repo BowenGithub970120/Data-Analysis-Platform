@@ -7,6 +7,7 @@
 - 无 logger → 添加 logging import + logger 定义，然后替换
 - 保留 [OK]/[WARN]/[ERROR] 等前缀语义映射到正确的日志级别
 """
+
 import re
 import shutil
 from datetime import datetime
@@ -35,7 +36,6 @@ TARGET_FILES = {
     "src/apps/crawler/infrastructure/wechat_price_crawler.py",
     "src/apps/macro_analysis/infrastructure/cpi_engine/evaluator.py",
     "easyxt_core/worldquant_operators.py",
-
     # Category B: has logger but uses print
     "crawlers/mooket_login.py",
     "crawlers/niuxiaohao/crawler.py",
@@ -64,7 +64,7 @@ stats = {"files_modified": 0, "fixes_applied": 0, "errors": []}
 
 
 def has_logger(content: str) -> bool:
-    return bool(re.search(r'^\s*logger\s*=\s*logging\.getLogger', content, re.MULTILINE))
+    return bool(re.search(r"^\s*logger\s*=\s*logging\.getLogger", content, re.MULTILINE))
 
 
 def add_logger_if_missing(lines: list[str]) -> list[str]:
@@ -74,7 +74,7 @@ def add_logger_if_missing(lines: list[str]) -> list[str]:
 
     last_import_idx = -1
     for i, line in enumerate(lines):
-        if re.match(r'^(import |from )', line):
+        if re.match(r"^(import |from )", line):
             last_import_idx = i
 
     if last_import_idx >= 0:
@@ -119,7 +119,7 @@ def fix_print_in_file(content: str, filepath: Path) -> tuple[str, int]:
     new_lines = []
 
     # Pattern to match print(...) calls
-    print_pattern = re.compile(r'^(\s*)print\((.*)\)\s*$')
+    print_pattern = re.compile(r"^(\s*)print\((.*)\)\s*$")
 
     for line in lines:
         match = print_pattern.match(line)
@@ -128,13 +128,13 @@ def fix_print_in_file(content: str, filepath: Path) -> tuple[str, int]:
             inner = match.group(2)
 
             # Skip docstrings and strings
-            if '"""' in inner or "'''" in inner or '"' in inner.split('#')[0].strip().startswith('"'):
+            if '"""' in inner or "'''" in inner or '"' in inner.split("#")[0].strip().startswith('"'):
                 new_lines.append(line)
                 continue
 
             # Determine log level
             level, _ = map_print_to_logger(inner)
-            new_lines.append(f'{indent}logger.{level}({inner})\n')
+            new_lines.append(f"{indent}logger.{level}({inner})\n")
             fixes += 1
         else:
             new_lines.append(line)
@@ -148,7 +148,7 @@ def process_file(filepath: Path):
             content = f.read()
 
         # Check if file has print statements (skip docstring prints)
-        if not re.search(r'^\s*print\(', content, re.MULTILINE):
+        if not re.search(r"^\s*print\(", content, re.MULTILINE):
             return
 
         new_content, fixes = fix_print_in_file(content, filepath)

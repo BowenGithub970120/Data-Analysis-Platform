@@ -1,6 +1,7 @@
 """Sync fetch script for Canada (124) UN Comtrade data.
 Uses urllib to avoid async buffer issues.
 """
+
 import json
 import sqlite3
 import sys
@@ -8,16 +9,23 @@ import time
 import urllib.request
 from pathlib import Path
 
-sys.stdout.reconfigure(encoding='utf-8')
-sys.stderr.reconfigure(encoding='utf-8')
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
 
 COMT_URL = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "cattle_global" / "cattle_comtrade.db"
 
 HS_CODES = {
-    "0202": "冻牛肉", "0201": "鲜冷牛肉", "0102": "活牛",
-    "0206": "牛杂碎", "4101": "生牛皮", "160250": "加工牛肉",
-    "0401": "鲜奶&奶油", "0402": "浓缩乳", "0405": "黄油", "0406": "奶酪",
+    "0202": "冻牛肉",
+    "0201": "鲜冷牛肉",
+    "0102": "活牛",
+    "0206": "牛杂碎",
+    "4101": "生牛皮",
+    "160250": "加工牛肉",
+    "0401": "鲜奶&奶油",
+    "0402": "浓缩乳",
+    "0405": "黄油",
+    "0406": "奶酪",
 }
 
 REPORTER_CODE = 124
@@ -32,10 +40,7 @@ INITIAL_COOLDOWN = 15  # seconds
 
 def fetch_one(year: int, hs_code: str, flow: str) -> list:
     """Fetch one slice from UN Comtrade, return list of items."""
-    params = (
-        f"reporterCode={REPORTER_CODE}&period={year}"
-        f"&cmdCode={hs_code}&flowCode={flow}&partnerCode=0"
-    )
+    params = f"reporterCode={REPORTER_CODE}&period={year}&cmdCode={hs_code}&flowCode={flow}&partnerCode=0"
     url = f"{COMT_URL}?{params}"
 
     for attempt in range(3):
@@ -68,7 +73,10 @@ def fetch_one(year: int, hs_code: str, flow: str) -> list:
 
 def main():
     print("Starting Canada comtrade fetch (sync)...", flush=True)
-    print(f"Target: {len(YEARS)} years x {len(HS_CODES)} HS codes x {len(FLOWS)} flows = {len(YEARS)*len(HS_CODES)*len(FLOWS)} slices", flush=True)
+    print(
+        f"Target: {len(YEARS)} years x {len(HS_CODES)} HS codes x {len(FLOWS)} flows = {len(YEARS) * len(HS_CODES) * len(FLOWS)} slices",
+        flush=True,
+    )
     print(f"Initial cooldown: {INITIAL_COOLDOWN}s to let rate limit reset...", flush=True)
     time.sleep(INITIAL_COOLDOWN)
 
@@ -110,8 +118,16 @@ def main():
                         """INSERT OR REPLACE INTO comtrade_trade
                            (reporter_code,reporter_name,year,hs_code,hs_name,flow,qty_kg,value_usd)
                            VALUES(?,?,?,?,?,?,?,?)""",
-                        (REPORTER_CODE, REPORTER_NAME, year, hs_code, hs_name, flow,
-                         item.get("netWgt") or 0, item.get("primaryValue") or 0),
+                        (
+                            REPORTER_CODE,
+                            REPORTER_NAME,
+                            year,
+                            hs_code,
+                            hs_name,
+                            flow,
+                            item.get("netWgt") or 0,
+                            item.get("primaryValue") or 0,
+                        ),
                     )
                     inserted += 1
 
@@ -125,7 +141,10 @@ def main():
                 conn.commit()
 
                 status = "OK" if items else "EMPTY"
-                print(f"  [{done}/{total}] {status} {year} {hs_code}({hs_name}) {flow}: {len(items)} items  (total inserted:{inserted})", flush=True)
+                print(
+                    f"  [{done}/{total}] {status} {year} {hs_code}({hs_name}) {flow}: {len(items)} items  (total inserted:{inserted})",
+                    flush=True,
+                )
 
                 time.sleep(DELAY)
 

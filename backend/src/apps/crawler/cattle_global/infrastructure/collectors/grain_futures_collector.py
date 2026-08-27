@@ -45,10 +45,4 @@ class GrainFuturesCollector(BaseCollector):
             )
         except Exception as exc:
             logger.exception("GrainFuturesCollector: %s", exc)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="grain_futures",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(exc, table_name="grain_futures")

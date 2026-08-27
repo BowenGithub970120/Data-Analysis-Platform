@@ -11,10 +11,29 @@
 本清单覆盖 Cattle Global 板块的完整部署流程，包括部署前准备、部署中验证、部署后冒烟测试和回滚步骤。
 
 Cattle Global 系统涉及：
+
 - **后端**: FastAPI + 44 个采集器 + 23 个 SQLite DB
 - **前端**: Vue 3 + Pinia Store + WebSocket
 - **数据库**: 23 个 SQLite 文件（`data/cattle_global/` + `data/app/`）
 - **外部依赖**: 22 个 adapter 连接的外部 API（部分需 VPN）
+
+---
+
+## 0. Go/No-Go 门禁卡（强制）
+
+> 部署前必须显式逐项通过，**任一不满足即中止部署**。门禁卡由 SRE/发布负责人确认。（审计 R10：连续勾选清单无法发现"备份目录空转 / 数据被清空"类事件，故改为阻断式门禁。）
+
+| # | 阻断项 | 检查命令 / 判定 | 通过 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| G1 | 备份目录存在且非空 | `test -d data/backups/cattle_global/daily && test -n "$(ls -A data/backups/cattle_global/daily 2>/dev/null)"`（至少一个非空每日备份） | ☐ |
+| G2 | integrity_check 全 ok | `for db in data/cattle_global/*.db data/app/global_psd.db; do r=$(sqlite3 "$db" "PRAGMA integrity_check;"); [ "$r" != "ok" ] && echo "CORRUPT: $db"; done`（无 CORRUPT 输出即通过） | ☐ |
+| G3 | 无 running job | `sqlite3 data/cattle_global_jobs.db "SELECT count(*) FROM jobs WHERE status='running';"`（应返回 0） | ☐ |
+| G4 | 无未备份破坏性变更 | 审查本次 diff 中 `DELETE / DROP / TRUNCATE / REPLACE / RENAME` 类改动，确认对应表已有备份或明确重采路径：`git diff origin/main...HEAD --stat` + `git diff origin/main...HEAD | grep -E "DELETE FROM | DROP TABLE | TRUNCATE | REPLACE INTO | RENAME TO"` | ☐ |
+| G5 | 新鲜度基线已记录 | `test -s data/cattle_global/_freshness_baseline.json`（由 `freshness_scan.py` 首次运行生成；缺失则先跑一次） | ☐ |
+
+**门禁结论**：□ **GO**　□ **NO-GO**
+
+> 若任一 ☐ 未勾选 → **NO-GO，禁止部署**。先解决阻断项（补齐备份、清理 running job、为破坏性变更加备份/回灌路径、建立新鲜度基线），再重新执行门禁。
 
 ---
 
@@ -118,13 +137,7 @@ Cattle Global 系统涉及：
   grep -E "STATS_NZ_API_KEY|STATCAN_PROXY|FORECAST_START_YEAR|VITE_CATTLE_GLOBAL_USE_DDD_MODE" .env .env.local 2>/dev/null
   ```
 
-  必需的环境变量：
-  | 变量 | 用途 | 必需 |
-  |------|------|------|
-  | `STATS_NZ_API_KEY` | 新西兰 Stats NZ API 密钥 | ✅ |
-  | `STATCAN_PROXY` | 加拿大 StatCan VPN 代理 | 仅加拿大源 |
-  | `FORECAST_START_YEAR` | USDA PS&D 预测起始年 | 否（默认 2025） |
-  | `VITE_CATTLE_GLOBAL_USE_DDD_MODE` | 前端 DDD 模式开关 | ✅（应为 `true`） |
+  必需的环境变量：| 变量 | 用途 | 必需 | |------|------|------| | `STATS_NZ_API_KEY` | 新西兰 Stats NZ API 密钥 | ✅ | | `STATCAN_PROXY` | 加拿大 StatCan VPN 代理 | 仅加拿大源 | | `FORECAST_START_YEAR` | USDA PS&D 预测起始年 | 否（默认 2025） | | `VITE_CATTLE_GLOBAL_USE_DDD_MODE` | 前端 DDD 模式开关 | ✅（应为 `true`） |
 
 - [ ] **确认 Feature Flag 指向 DDD 模式**
 
@@ -339,6 +352,33 @@ Cattle Global 系统涉及：
   diff /tmp/pre_deploy_counts.txt /tmp/post_deploy_counts.txt
   ```
 
+- [ ] **部署后新鲜度 diff（防"数据被清空/降级"）**
+
+  > 审计 R10：仅比行数发现不了 imf_weo 被清空这类事件，必须比对每源 `MAX(date)`。
+
+  ```bash
+  # 部署前：记录每源 MAX(date)（freshness_scan 首次运行生成基线）
+  # 部署后：再次扫描并比对
+  python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan > /tmp/freshness_post.json
+
+  # 人工核对 /tmp/freshness_post.json 中每源 max_date 不得低于部署前基线
+  # 任一核心源倒退/停滞超阈值 → 判定为 No-Go 或按 §4.1 触发回滚
+  python - <<'PY'
+  import json
+  base = json.load(open("data/cattle_global/_freshness_baseline.json"))
+  post = json.load(open("/tmp/freshness_post.json"))
+  regress = []
+  for r in post["tables"]:
+      key = f"{r['source']}.{r['table']}"
+      b = base.get(key, {}).get("max_date")
+      if b and r.get("max_date") and r["max_date"] < b:
+          regress.append((key, b, r["max_date"], r.get("reason")))
+  print("regressed:", regress if regress else "none")
+  if regress:
+      raise SystemExit("FRESHNESS REGRESSION DETECTED — abort/rollback")
+  PY
+  ```
+
 - [ ] **检查采集日志无异常**
 
   ```bash
@@ -402,13 +442,23 @@ Cattle Global 系统涉及：
 
 ## 4. 回滚步骤
 
-### 4.1 触发条件
+### 4.1 触发条件（数值化）
 
-在以下情况考虑回滚：
-- 采集器大面积失败（> 20% 数据源不可用）
+> 审计 R10：回滚触发条件必须可量化，禁止模糊判定（如"大面积失败"）。
+
+出现以下任一情况**立即触发回滚**：
+
+| 指标 | 阈值 | 判定来源 |
+| --- | --- | --- |
+| 采集成功率 | 最近 7 天 `crawl_log` 成功率 < **80%** | `sources/health` 的 `recent_success_rate` |
+| 数据新鲜度 | 任一核心源 `MAX(date)` **倒退**（对比部署前新鲜度基线 `_freshness_baseline.json`） | `freshness_scan.py` 的 regression 守卫 |
+| 行数 | 任一核心表行数降幅 > **20%**（对比部署前行数快照） | `diff pre_deploy_counts post_deploy_counts` |
+| 服务健康 | `/db/health`（或 `/health`）**非 200** | `curl -sf -o /dev/null -w "%{http_code}" http://localhost:8000/db/health` |
+
+其余触发情形（沿用原清单）：
+
 - Dashboard 核心功能不可用（平衡表/中国板块）
 - WebSocket 连接全部失败
-- 数据库写入错误持续出现
 - API 响应时间显著劣化（> 2x 基线）
 
 ### 4.2 回滚操作
@@ -523,7 +573,7 @@ sudo systemctl start cattle-global-api
 ## 附录 B: 关键文件路径
 
 | 路径 | 说明 |
-|------|------|
+| --- | --- |
 | `backend/main.py` | FastAPI 入口 |
 | `backend/src/apps/crawler/cattle_global/api/router.py` | 主路由（739 行） |
 | `backend/src/apps/crawler/cattle_global/application/job_manager.py` | JobManager 单例 |

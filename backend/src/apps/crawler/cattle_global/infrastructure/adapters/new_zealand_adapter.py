@@ -17,6 +17,7 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -194,7 +195,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     col_order = [_DIM_COL_MAP.get(d, d.lower().replace("-", "_")[:30]) for d in dim_order] + ["value"]
 
                     # 确保表存在（full_refresh 时先删旧表，处理 schema 变更）
-                    _ensure_table(conn, tname, col_order, full_refresh=full_refresh)
+                    _ensure_table(conn, tname, col_order, full_refresh=full_refresh, source_db_path=source_db_path)
 
                     # 解析观测值
                     ds = data.get("dataSets", [{}])[0]
@@ -262,9 +263,11 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 
 
-def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False) -> None:
-    """确保表存在，列 schema 正确。full_refresh 时先删旧表重建。"""
+def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False, source_db_path: str | None = None) -> None:
+    """确保表存在，列 schema 正确。full_refresh 时先删旧表重建（破坏性写前备份）。"""
     if full_refresh:
+        if source_db_path:
+            backup_db(source_db_path, "nz_ensure_table_drop")
         conn.execute(f'DROP TABLE IF EXISTS "{table_name}"')
         conn.commit()
 

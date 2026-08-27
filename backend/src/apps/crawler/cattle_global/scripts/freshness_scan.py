@@ -1,0 +1,524 @@
+"""Cattle Global 新鲜度监控脚本（审计 ⚙️ 章节 / P1，只读）。
+
+扫描全部 DB_PATHS 下各源核心表，计算 MAX(date)/row_count，实现四类守卫：
+  1. 倒退检测    —— 对比上次运行基线（_freshness_baseline.json），MAX(date) 回退 → CRIT
+  2. 未来日期守卫 —— MAX(date) > today+7 天 → CRIT
+  3. 空表检测    —— row_count=0 → CRIT
+  4. 表缺失检测  —— crawl_checkpoint 有记录但源表不存在 → CRIT
+并按更新频率阈值输出 WARN/CRIT（见 THRESHOLDS）。
+
+输出：JSON 到 stdout + 保存基线到 data/cattle_global/_freshness_baseline.json。
+退出码：任一 CRIT → 非 0（便于 cron/CI 判断）。
+
+用法（项目根目录）：
+  python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan
+  # 可选 --baseline PATH / --no-baseline（只扫描不写基线）
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sqlite3
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+logger = logging.getLogger("freshness_scan")
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _SCRIPT_DIR.parent.parent.parent.parent.parent.parent
+DATA_DIR = _PROJECT_ROOT / "data" / "cattle_global"
+DEFAULT_BASELINE = DATA_DIR / "_freshness_baseline.json"
+
+FUTURE_GRACE_DAYS = 7
+
+# 更新频率阈值：staleness_days = today - MAX(date)
+THRESHOLDS: dict[str, dict[str, int]] = {
+    "daily": {"warn": 4, "crit": 10},
+    "weekly": {"warn": 10, "crit": 18},
+    "monthly": {"warn": 45, "crit": 75},
+    "16days": {"warn": 20, "crit": 35},
+    "semiannual": {"warn": 200, "crit": 215},
+    "annual": {"warn": 380, "crit": 400},
+    # 4 国专属硬阈值（审计：≥180 天即 CRIT）
+    "country4": {"warn": 45, "crit": 180},
+}
+
+# 白名单（数据收尾 #5）：已知上游限制 / 待接真实源的源。
+# 扫描仍统计并写入基线（倒退检测仍然有效），但其 CRIT 降级为 WHITELISTED，不计入失败退出码。
+# 原因须可追溯，源恢复后从本清单移除即可重新参与 CRIT。
+WHITELIST: dict[str, str] = {
+    "korea": "本土源（KREI）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
+    "mexico": "本土源（SENASICA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
+    "paraguay": "本土源（SENACSA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
+    "south_africa": "本土源（DAFF）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
+    "japan_estat": "e-Stat 月度管道待接；production_kg 仅存官方真实值（无官方生产量则 NULL，待官方数据接入）",
+    "mla": "MLA 源活跃，库内真实数据最新 2026-05（部分表到 2025-12），非停发；更新节奏慢于周度预期，非源失效（2026-08-27 用户指正原'停发'误标）",
+    "gee_ndvi": "GEE/MODIS NDVI 源可用，pasture_ndvi 真实数据到 2025（NDVI 年度产品滞后，最新完整年 2025），非源失效；采集通道 GEE API 待重建",
+    "imf_weo": "IMF WEO 缺 2026 版(2026-04 期)，上游存活，待网络重采（fetch_imf_weo 手动触发）",
+}
+
+# 核心表清单：source → [(table, frequency), ...]
+# frequency 取值对应 THRESHOLDS 键；表名以各源 DB 实际表为准（2026-08-27 盘点）。
+CORE_TABLES: dict[str, list[tuple[str, str]]] = {
+    "imf_weo": [("imf_weo", "semiannual")],
+    "oecd": [("oecd_meat_consumption", "annual")],
+    "argentina": [
+        ("mag_analitico_precios", "daily"),
+        ("mag_precios_categoria", "daily"),
+        ("mag_movimientos", "weekly"),
+        ("magyp_cattle_price", "monthly"),
+        ("magyp_cattle_slaughter", "monthly"),
+        ("ipcva_consumer_prices", "monthly"),
+        ("ipcva_precios_gancho", "weekly"),
+    ],
+    "brazil": [
+        ("b3_bgi_futures", "daily"),
+        ("cepea_precos", "daily"),
+        ("secex_trade", "monthly"),
+        ("ibge_slaughter_monthly", "monthly"),
+    ],
+    "usa": [
+        ("ams_lmr_cattle_prices", "daily"),
+        ("ams_lmr_boxed_beef", "daily"),
+        ("nass_cattle_inventory", "monthly"),
+        ("nass_cold_storage", "monthly"),
+        ("cftc_cot", "weekly"),
+        ("ers_feed_grains", "weekly"),
+        ("ers_livestock_outlook", "monthly"),
+        ("nass_pasture_condition", "weekly"),
+        ("fas_gats_beef_trade", "annual"),
+        ("us_drought_monitor", "weekly"),
+        ("exchange_rate", "daily"),
+    ],
+    "australia": [
+        ("aus_slaughter_v2", "weekly"),
+        ("aus_meat_prod_v2", "weekly"),
+        ("aus_export_price_idx", "weekly"),
+    ],
+    "canada": [
+        ("canada_federal_slaughter_monthly", "monthly"),
+        ("canada_federal_slaughter_weekly", "weekly"),
+        ("statcan_cattle_inventory", "annual"),
+    ],
+    "europe": [
+        ("agridata_beef_prices", "daily"),
+        ("euro_milk_price", "monthly"),
+        ("euro_meat_prod", "annual"),
+        ("comext_beef_trade", "monthly"),
+        ("euro_slaughter", "monthly"),
+    ],
+    "new_zealand": [
+        ("nz_livestock", "annual"),
+        ("nz_weekly_slaughter", "weekly"),
+    ],
+    "uruguay": [
+        ("inac_faena_bovinos_mensual", "monthly"),
+        ("inac_exportacion_destino", "monthly"),
+        ("inac_exportacion_exportador", "monthly"),
+        ("inac_precios", "monthly"),
+        ("inac_weekly_slaughter_bovinos", "weekly"),
+    ],
+    "climate": [
+        ("grain_futures", "daily"),
+        ("pasture_weather_daily", "daily"),
+        ("pasture_weather_125", "daily"),
+        ("oni", "monthly"),
+        ("soi", "monthly"),
+        ("grace_tws", "monthly"),
+        ("wasde_data", "monthly"),
+        ("wb_pink_sheet", "monthly"),
+        ("pasture_spei", "weekly"),
+        ("pasture_ndvi", "16days"),
+    ],
+    "comtrade": [("comtrade_trade", "annual")],
+    "fao": [
+        ("fao_prices", "annual"),
+        ("faostat_trade", "annual"),
+    ],
+    "mla": [
+        ("mla_report10_nlrs_slaughter", "weekly"),
+        ("mla_report3_slaughter_prod", "weekly"),
+        ("mla_report5_indicators_by_indicator", "weekly"),
+    ],
+    "korea": [
+        # 2026-08-27 政策收紧：FAOSTAT QCL 替代表 korea_hanwoo 已删除，4 国数据只来自本土源，
+        # 不再监控该表；korea_imports（存量月度表）继续监控。
+        ("korea_imports", "country4"),
+    ],
+    "mexico": [
+        ("mexico_slaughter", "country4"),
+        ("mexico_exports", "country4"),
+    ],
+    "paraguay": [
+        ("paraguay_slaughter", "country4"),
+        ("paraguay_exports", "country4"),
+    ],
+    "south_africa": [
+        ("south_africa_slaughter", "country4"),
+        ("south_africa_exports", "country4"),
+    ],
+    "japan_estat": [
+        ("japan_estat_production", "monthly"),
+        ("japan_estat_slaughter", "monthly"),
+        ("japan_estat_trade", "monthly"),
+        ("japan_estat_inventory", "monthly"),
+        ("japan_estat_price", "monthly"),
+    ],
+    "uk": [
+        ("uk_slaughterings", "monthly"),
+        ("uk_retail_prices", "weekly"),
+        ("uk_deadweight_prices", "weekly"),
+    ],
+    "fas_psd": [("psd_raw", "monthly")],
+}
+
+# 候选日期列（优先顺序；含西语/英语常见列名，匹配时大小写不敏感）
+# 注意：crawled_at/fetched_at/created_at 为采集时间，不代表数据日期，不参与新鲜度。
+DATE_COLUMNS = (
+    "period_norm",
+    "date",
+    "fecha",
+    "period",
+    "periodo",
+    "período",
+    "end_date",
+    "ref_date",
+    "refdate",
+    "data",
+    "calendar_date",
+    "time",
+    "week_ending",
+    "week_end_date",
+    "week_start",
+    "week_end",
+    "report_date",
+    "reference_date",
+    "result_date",
+    "survey_date",
+)
+YEAR_COLUMNS = ("year", "año", "ano", "market_year")
+
+
+def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | None, bool]:
+    """返回 (日期列名或 None, 是否为年基)。优先完整日期列，其次年份列。"""
+    cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+    col_lower = {c.lower(): c for c in cols}
+    for c in DATE_COLUMNS:
+        if c.lower() in col_lower:
+            return col_lower[c.lower()], False
+    for c in YEAR_COLUMNS:
+        if c.lower() in col_lower:
+            return col_lower[c.lower()], True
+    return None, False
+
+
+def _parse_single_date(s: str) -> str | None:
+    """将单个日期字符串归一为 YYYY-MM-DD；无法识别返回 None。"""
+    s = str(s).strip()
+    if not s:
+        return None
+    # 纯 4 位年份 → YYYY-12-31
+    if s.isdigit() and len(s) == 4:
+        return f"{s}-12-31"
+    # 常见格式
+    for fmt in ("%Y-%m-%d", "%Y-%m", "%Y/%m/%d", "%Y/%m", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(s[:10].strip(), fmt).date().isoformat()
+        except ValueError:
+            continue
+    # MMM-YY / MMM-YYYY / DD-MMM-YY（如 Jun-26、Jun-2026、31-oct-23）
+    import re as _re
+
+    month_map = {
+        "jan": "01",
+        "feb": "02",
+        "mar": "03",
+        "apr": "04",
+        "may": "05",
+        "jun": "06",
+        "jul": "07",
+        "aug": "08",
+        "sep": "09",
+        "oct": "10",
+        "nov": "11",
+        "dec": "12",
+    }
+    m = _re.match(r"([A-Za-z]{3})-(\d{2}|\d{4})", s)
+    if m:
+        mmm = m.group(1).lower()
+        yy = m.group(2)
+        if mmm in month_map:
+            year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
+            return f"{year}-{month_map[mmm]}-01"
+    m2 = _re.match(r"(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})", s)
+    if m2:
+        day = m2.group(1).zfill(2)
+        mmm = m2.group(2).lower()
+        yy = m2.group(3)
+        if mmm in month_map:
+            year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
+            return f"{year}-{month_map[mmm]}-{day}"
+    return None
+
+
+def _parse_max_date(conn: sqlite3.Connection, table: str, col: str, is_year: bool) -> str | None:
+    """取日期列的最大值并归一为 YYYY-MM-DD 字符串。
+
+    对于非年基列：拉取 DISTINCT 值逐一解析后取最大值，规避 MMM-YY 字符串排序陷阱
+    （如 "Sep-99" 字符串排在 "Sep-24" 之前）。
+    """
+    try:
+        rows = conn.execute(f'SELECT DISTINCT "{col}" FROM "{table}"').fetchall()
+    except sqlite3.Error:
+        return None
+    if not rows:
+        return None
+
+    best: str | None = None
+    if is_year:
+        # 年基：数字取最大年份；若同时有 month 列，取该年份最大月份
+        years = []
+        for (v,) in rows:
+            if v is None:
+                continue
+            sv = str(v).strip()
+            if sv.replace(".", "", 1).isdigit():
+                years.append(int(float(sv)))
+        if not years:
+            return None
+        year = max(years)
+        month = 12
+        month_cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if "month" in month_cols:
+            mrow = conn.execute(f'SELECT MAX(month) FROM "{table}" WHERE "{col}" = ?', (str(year),)).fetchone()
+            if mrow and mrow[0] is not None:
+                try:
+                    month = int(mrow[0])
+                except (ValueError, TypeError):
+                    month = 12
+        return f"{year:04d}-{month:02d}-01"
+
+    for (v,) in rows:
+        if v is None:
+            continue
+        d = _parse_single_date(str(v))
+        if d and (best is None or d > best):
+            best = d
+    return best
+
+
+def _staleness_days(max_date_str: str, today: date) -> int:
+    try:
+        d = datetime.strptime(max_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return 0
+    return (today - d).days
+
+
+def _load_baseline(path: Path) -> dict:
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            logger.warning("baseline parse failed, treating as empty: %s", path)
+    return {}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Cattle Global freshness scan (read-only)")
+    parser.add_argument("--baseline", default=str(DEFAULT_BASELINE), help="baseline JSON path")
+    parser.add_argument("--no-baseline", action="store_true", help="不保存基线")
+    parser.add_argument("--today", default=None, help="指定扫描日期 YYYY-MM-DD（测试用）")
+    args = parser.parse_args()
+
+    today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
+    baseline_path = Path(args.baseline)
+    baseline = _load_baseline(baseline_path)
+
+    # 加载 DB_PATHS
+    from backend.core.config import settings
+
+    db_paths = {k: str(v) for k, v in settings.DB_PATHS.items()}
+
+    # 加载 crawl_checkpoint（真实表记录，用于表缺失守卫）
+    checkpoint_tables: set[str] = set()
+    cp_db = _PROJECT_ROOT / "data" / "app" / "unified.db"
+    if cp_db.exists():
+        try:
+            conn = sqlite3.connect(str(cp_db))
+            for (t,) in conn.execute("SELECT DISTINCT table_name FROM crawl_checkpoint").fetchall():
+                if t and not t.startswith("_"):
+                    checkpoint_tables.add(t)
+            conn.close()
+        except Exception:  # noqa: BLE001
+            logger.warning("failed to read crawl_checkpoint for table-missing guard")
+
+    results: list[dict] = []
+    crit_found = False
+
+    for source, table_list in CORE_TABLES.items():
+        db_path = db_paths.get(source)
+        if db_path is None or not Path(db_path).exists():
+            for table, freq in table_list:
+                results.append(
+                    {
+                        "source": source,
+                        "table": table,
+                        "status": "CRIT",
+                        "reason": "db_missing",
+                        "max_date": None,
+                        "staleness_days": None,
+                        "row_count": None,
+                        "frequency": freq,
+                    }
+                )
+                crit_found = True
+            continue
+
+        conn = sqlite3.connect(db_path)
+        try:
+            for table, freq in table_list:
+                thresholds = THRESHOLDS.get(freq, THRESHOLDS["monthly"])
+                # 表存在？
+                exists = (
+                    conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+                    is not None
+                )
+                if not exists:
+                    results.append(
+                        {
+                            "source": source,
+                            "table": table,
+                            "status": "CRIT",
+                            "reason": "table_missing",
+                            "max_date": None,
+                            "staleness_days": None,
+                            "row_count": None,
+                            "frequency": freq,
+                        }
+                    )
+                    crit_found = True
+                    continue
+
+                row_count = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                date_col, is_year = _detect_date_column(conn, table)
+                max_date = _parse_max_date(conn, table, date_col, is_year) if date_col else None
+
+                record = {
+                    "source": source,
+                    "table": table,
+                    "frequency": freq,
+                    "max_date": max_date,
+                    "row_count": row_count,
+                }
+
+                # ── 守卫 1：空表 ──
+                if row_count == 0:
+                    record.update(status="CRIT", reason="empty_table", staleness_days=None)
+                    results.append(record)
+                    crit_found = True
+                    continue
+
+                # ── 守卫 2：表缺失（checkpoint 有记录但表不存在）已在 exists 分支处理 ──
+
+                # ── 守卫 3：未来日期 ──
+                if max_date:
+                    # 年基表：仅当 year > today.year+1（2 年+ 未来）才判未来，避免当前年数据误报
+                    # 日基表：REF_DATE 等列可能存纯年份（如 "2026"→2026-12-31），年份 ≤ today.year+1
+                    #       且为年末标记时视为年度标签，不判未来
+                    year_end_marker = max_date.endswith("-12-31") and int(max_date[:4]) <= today.year + 1
+                    future_limit = (
+                        f"{today.year + 1}-12-31"
+                        if (is_year or year_end_marker)
+                        else (today + timedelta(days=FUTURE_GRACE_DAYS)).isoformat()
+                    )
+                    if max_date > future_limit:
+                        record.update(
+                            status="CRIT",
+                            reason="future_date",
+                            staleness_days=_staleness_days(max_date, today),
+                        )
+                        results.append(record)
+                        crit_found = True
+                        continue
+
+                # ── 守卫 4：倒退检测（对比基线）──
+                prev = baseline.get(f"{source}.{table}")
+                if prev and prev.get("max_date") and max_date:
+                    if max_date < prev["max_date"]:
+                        record.update(
+                            status="CRIT",
+                            reason="regression",
+                            staleness_days=_staleness_days(max_date, today),
+                            prev_max_date=prev["max_date"],
+                        )
+                        results.append(record)
+                        crit_found = True
+                        continue
+
+                # ── 新鲜度阈值 ──
+                if max_date:
+                    stale = _staleness_days(max_date, today)
+                    record["staleness_days"] = stale
+                    if stale >= thresholds["crit"]:
+                        record.update(status="CRIT", reason="stale")
+                        crit_found = True
+                    elif stale >= thresholds["warn"]:
+                        record.update(status="WARN", reason="stale")
+                    else:
+                        record.update(status="OK", reason="fresh")
+                else:
+                    record.update(status="WARN", reason="no_date_column", staleness_days=None)
+
+                results.append(record)
+        finally:
+            conn.close()
+
+    # 白名单降级：已知上游限制 / 待接真实源的源，其 CRIT 不计入失败（但状态仍可见）
+    for r in results:
+        if r["status"] == "CRIT" and r["source"] in WHITELIST:
+            r["status"] = "WHITELISTED"
+            r["whitelist_reason"] = WHITELIST[r["source"]]
+
+    crit_found = any(r["status"] == "CRIT" for r in results)
+
+    # 排序 + 汇总
+    _rank = {"CRIT": 0, "WARN": 1, "WHITELISTED": 2, "OK": 3}
+    results.sort(key=lambda r: (_rank.get(r.get("status"), 9), r["source"], r["table"]))
+
+    summary = {
+        "scanned_at": datetime.now().isoformat(),
+        "scan_date": today.isoformat(),
+        "total": len(results),
+        "crit": sum(1 for r in results if r["status"] == "CRIT"),
+        "whitelisted": sum(1 for r in results if r["status"] == "WHITELISTED"),
+        "warn": sum(1 for r in results if r["status"] == "WARN"),
+        "ok": sum(1 for r in results if r["status"] == "OK"),
+        "whitelist": WHITELIST,
+        "tables": results,
+    }
+
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+    # 保存基线（不更新 CRIT future/missing 表的 max_date，保留真实可比较值）
+    if not args.no_baseline:
+        new_baseline = dict(baseline)
+        for r in results:
+            if r.get("max_date"):
+                new_baseline[f"{r['source']}.{r['table']}"] = {
+                    "max_date": r["max_date"],
+                    "row_count": r["row_count"],
+                }
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        baseline_path.write_text(json.dumps(new_baseline, ensure_ascii=False, indent=2), encoding="utf-8")
+        logger.info("baseline saved: %s", baseline_path)
+
+    sys.exit(1 if crit_found else 0)
+
+
+if __name__ == "__main__":
+    main()

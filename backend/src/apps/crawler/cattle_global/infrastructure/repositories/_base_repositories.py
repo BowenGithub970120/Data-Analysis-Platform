@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re as _re
 import sqlite3
 from datetime import datetime
 from typing import Any
@@ -41,226 +42,507 @@ logger = logging.getLogger(__name__)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 43 数据源元数据（硬编码映射，不依赖数据库表）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# data_class 字段（ADR-003 原始/派生数据政策，最小落地，仅标注、不强制迁移）：
+#   raw        —— 采集器直接落库的源数据（各国采集表等）
+#   normalized —— 经清洗/标准化后落库（usda/nass/statcan/euro 等）
+#   proxy      —— 代理/替代指标（如 gee_ndvi_proxy，非实测但非派生）
+#   derived    —— 派生/推算数据（balance_sheet/china_beef/cost_benefit 等，
+#                 不落源库则不在此标注）
+# 用途：数据血缘审计与新鲜度/健康监控可按 data_class 分级校验；
+#       derived/proxy 不得冒充 raw（审计 #15）。
 
 _SOURCE_META: dict[str, dict[str, Any]] = {
     "argentina": {
         "country": "Argentina",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "argentina",
+        "data_class": "raw",
+        "tables": [
+            "ipcva_avg_weights",
+            "ipcva_consumer_prices",
+            "ipcva_precios_gancho",
+            "ipcva_precios_pie",
+            "ipcva_production",
+            "ipcva_consumption",
+            "magyp_industry_indicators",
+            "magyp_cattle_price",
+            "magyp_cattle_slaughter",
+            "magyp_monthly_summary",
+            "magyp_mercosur_price",
+            "magyp_international_price",
+            "mag_precios_categoria",
+            "mag_precios_ruca",
+            "mag_movimientos",
+            "mag_totales_cabezas",
+            "mag_igmag",
+            "mag_arrendamientos",
+            "mag_entrada_provincia",
+            "mag_entrada_consignatario",
+            "mag_analitico_precios",
+            "mag_resumen_precios",
+            "mag_novillitos_401",
+        ],
     },
     "brazil": {
         "country": "Brazil",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "brazil",
+        "data_class": "raw",
+        "tables": [
+            "b3_bgi_futures",
+            "cepea_precos",
+            "ibge_slaughter_monthly",
+            "ibge_slaughter_state",
+            "ipea_abate12_abpebo12",
+            "ipea_abate12_abpebv12",
+            "ipea_abate12_abpeno12",
+            "ipea_abate12_abpeva12",
+            "ipea_abate12_abqubo12",
+            "ipea_abate12_abqubv12",
+            "ipea_abate12_abquno12",
+            "ipea_abate12_abquva12",
+            "ipea_deral12_prbgo12",
+            "ipea_ifs12_beefb12",
+            "secex_trade",
+            "b3_beef_stocks",
+        ],
     },
     "usa": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "usa",
+        "data_class": "normalized",
+        "tables": [
+            "nass_cattle_data",
+            "usda_cattle_all_inventory",
+            "usda_cattle_calf_crop",
+            "usda_cattle_cows",
+            "usda_cattle_feeding",
+            "usda_cattle_heifers",
+            "usda_cattle_inshipments",
+            "usda_cattle_inventory",
+            "usda_cattle_marketings",
+            "usda_cattle_operations",
+            "usda_cattle_steers",
+            "usda_dairy_annual",
+            "usda_dairy_cows_state",
+            "usda_dairy_milk_prod",
+            "usda_dairy_milk_supply",
+            "usda_dairy_product_supply",
+            "usda_dairy_situation",
+            "usda_feeder_supply",
+            "usda_heifers_herd",
+            "usda_livestock_prices",
+            "usda_livestock_slaughter",
+            "usda_meat_stats",
+            "usda_meat_supply",
+            "usda_slaughter_avg_dressed_weight",
+            "usda_slaughter_avg_live_weight",
+            "usda_slaughter_calves_commercial",
+            "usda_slaughter_cattle_commercial",
+            "usda_slaughter_cattle_fi",
+            "usda_slaughter_hogs_fi",
+            "usda_slaughter_pct_change",
+            "usda_slaughter_red_meat_comm",
+            "usda_slaughter_red_meat_prod",
+            "usda_slaughter_red_meat_prod_state",
+            "usda_slaughter_sheep_fi",
+            "usda_weekly_meat_production",
+            "usda_wholesale_prices",
+            "exchange_rate",
+        ],
     },
     "australia": {
         "country": "Australia",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "australia",
+        "data_class": "raw",
+        "tables": ["aus_export_price_idx", "aus_meat_prod_v2", "aus_slaughter_v2"],
     },
     "canada": {
         "country": "Canada",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "canada",
+        "data_class": "normalized",
+        "tables": [
+            "statcan_cattle_inventory",
+            "statcan_cattle_supply_disp",
+            "statcan_crop_acreage",
+            "statcan_farm_product_prices",
+            "statcan_hog_carcass_grades",
+            "statcan_hog_stats",
+            "statcan_livestock_value_per_head",
+            "statcan_seed_crush",
+            "statcan_sheep_supply_disp",
+            "canada_federal_slaughter_weekly",
+            "canada_federal_slaughter_monthly",
+        ],
     },
     "europe": {
         "country": "Europe",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "europe",
+        "data_class": "normalized",
+        "tables": [
+            "euro_meat_prod",
+            "euro_milk",
+            "euro_slaughter",
+            "euro_price_idx",
+            "euro_crop_price",
+            "euro_meat_balance",
+            "euro_fatprot",
+            "euro_milk_price",
+            "euro_cattle_herds_v2",
+            "comext_beef_trade",
+        ],
     },
     "new_zealand": {
         "country": "New Zealand",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "new_zealand",
+        "data_class": "raw",
+        "tables": ["nz_livestock", "nz_weekly_slaughter"],
     },
     "uruguay": {
         "country": "Uruguay",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "uruguay",
+        "data_class": "raw",
+        "tables": [
+            "inac_annual_slaughter_faenaxdpto_1991_al_2000",
+            "inac_annual_slaughter_faenaxdpto_2001",
+            "inac_annual_slaughter_faenaxdpto_2002_en_adelante",
+            "inac_annual_slaughter_tabla_din_mica_1",
+            "inac_exportacion_destino",
+            "inac_exportacion_evolucion",
+            "inac_exportacion_exportador",
+            "inac_exportacion_mercados",
+            "inac_exportacion_producto",
+            "inac_faena_bovinos_mensual",
+            "inac_faena_edad",
+            "inac_faena_especie",
+            "inac_faena_establecimiento",
+            "inac_faena_establecimiento_mes",
+            "inac_faena_peso_categoria",
+            "inac_faena_peso_especie",
+            "inac_monthly_slaughter_serie_faena",
+            "inac_monthly_weights_bovinos",
+            "inac_precios",
+            "inac_weekly_dressing_dcp3_bdd",
+            "inac_weekly_dressing_grafico",
+            "inac_weekly_slaughter_bovinos",
+            "inac_weekly_slaughter_ovinos",
+        ],
     },
     "climate": {
         "country": "Global",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "climate",
+        "data_class": "raw",
+        "tables": [
+            "ao_aao",
+            "mei",
+            "mjo_vp200",
+            "nao",
+            "nasa_gistemp",
+            "nino_sst",
+            "nino_weekly",
+            "olr",
+            "oni",
+            "pdo",
+            "qbo",
+            "soi",
+            "teleconn",
+            "tna_tsa",
+            "tni",
+            "whwp",
+            "amo",
+            "romi_daily",
+            "nino34_bom",
+            "atl_sst",
+            "ea_wr",
+            "iod",
+            "iod_weekly",
+            "pac_warmpool",
+            "roni",
+            "precip_psl",
+            "tmin_psl",
+            "tmax_psl",
+            "wind_u_psl",
+            "wind_v_psl",
+            "sst_psl",
+        ],
     },
     "comtrade": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "comtrade",
+        "data_class": "raw",
+        "tables": ["comtrade_trade", "comtrade_trade_by_partner"],
     },
     "fao": {
         "country": "Global",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "fao",
+        "data_class": "raw",
+        "tables": [
+            "fao_prices",
+            "fao_production_crops_livestock_e_areacodes",
+            "fao_production_crops_livestock_e_elements",
+            "fao_production_crops_livestock_e_flags",
+            "fao_production_crops_livestock_e_itemcodes",
+        ],
     },
     "mla": {
         "country": "Australia",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mla",
+        "data_class": "raw",
+        "tables": [
+            "mla_indicators",
+            "mla_report10_nlrs_slaughter",
+            "mla_report1_exports",
+            "mla_report3_slaughter_prod",
+            "mla_report4_yardings",
+            "mla_report5_indicators_by_indicator",
+            "mla_report6_indicators_by_saleyard",
+            "mla_report7_global_cattle",
+            "mla_report8_us_domestic",
+            "mla_report9_us_import",
+            "mla_reports_index",
+            "mla_saleyards",
+            "mla_saleyard_prices",
+        ],
     },
     "grain_futures": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "grain_futures",
+        "data_class": "raw",
+        "tables": ["grain_futures"],
     },
     "pasture_weather": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "pasture_weather",
+        "data_class": "raw",
+        "tables": ["pasture_weather_daily", "pasture_weather_monthly", "pasture_drought_index"],
     },
     "pasture_pdsi": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "pasture_pdsi",
+        "data_class": "raw",
+        "tables": ["us_pdsi_state"],
     },
     "pasture_spei": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "pasture_spei",
+        "data_class": "raw",
+        "tables": ["pasture_spei"],
     },
     "pasture_ndvi": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "pasture_ndvi",
+        "data_class": "raw",
+        "tables": ["pasture_ndvi"],
     },
     "cold_storage": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "cold_storage",
+        "data_class": "raw",
+        "tables": ["nass_cold_storage"],
     },
     "ers_feed_grains": {
         "country": "United States",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "ers_feed_grains",
+        "data_class": "normalized",
+        "tables": ["ers_feed_grains"],
     },
     "ers_livestock_outlook": {
         "country": "United States",
         "source_type": DataSourceType.PDF_DOWNLOAD,
         "source_dir": "ers_livestock_outlook",
+        "data_class": "normalized",
+        "tables": ["ers_livestock_outlook"],
     },
     "nass_cattle_inventory": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "nass_cattle_inventory",
+        "data_class": "normalized",
+        "tables": ["nass_cattle_inventory", "nass_cattle_on_feed"],
     },
     "us_drought": {
         "country": "United States",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "us_drought",
+        "data_class": "raw",
+        "tables": ["us_drought_monitor"],
     },
     "mars": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "mars",
+        "data_class": "raw",
+        "tables": ["mars_boxed_beef", "mars_feeder_cattle", "mars_weekly_slaughter"],
     },
     "oecd": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "oecd",
+        "data_class": "raw",
+        "tables": ["oecd_meat_consumption"],
     },
     "cftc_cot": {
         "country": "United States",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "cftc_cot",
+        "data_class": "raw",
+        "tables": ["cftc_cot"],
     },
     "nass_pasture_crop": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "nass_pasture_crop",
+        "data_class": "normalized",
+        "tables": ["nass_crop_progress"],
     },
     "agridata": {
         "country": "Europe",
         "source_type": DataSourceType.API,
         "source_dir": "agridata",
+        "data_class": "normalized",
+        "tables": ["agridata_beef_prices", "agridata_cereal_prices", "agridata_pigmeat_prices"],
     },
     # ━━━ Phase 1: 新增核心宏观/价格数据源 ━━━
     "ams_lmr": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "usa",
+        "data_class": "normalized",
+        "tables": ["ams_lmr_cattle_prices", "ams_lmr_boxed_beef", "usda_lmprs_prices"],
     },
     "wb_pink_sheet": {
         "country": "Global",
         "source_type": DataSourceType.XLSX_DOWNLOAD,
         "source_dir": "wb_pink_sheet",
+        "data_class": "raw",
+        "tables": ["wb_pink_sheet"],
     },
     "imf_weo": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "imf_weo",
+        "data_class": "raw",
+        "tables": ["imf_weo"],
     },
     # ━━━ Phase 2: 贸易 + PSD + 增强 ━━━
     "fas_gats": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "fas_gats",
+        "data_class": "normalized",
+        "tables": ["fas_gats_beef_trade"],
     },
     "fas_psd": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "fas_psd",
+        "data_class": "normalized",
+        "tables": ["psd_data", "psd_pull_log"],
     },
     # ━━━ Phase 3: 6 个新国家 ━━━
     "mexico": {
         "country": "Mexico",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "mexico",
+        "data_class": "raw",
+        "tables": ["mexico_slaughter", "mexico_exports"],
     },
     "paraguay": {
         "country": "Paraguay",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "paraguay",
+        "data_class": "raw",
+        "tables": ["paraguay_slaughter", "paraguay_exports"],
     },
     "japan_estat": {
         "country": "Japan",
         "source_type": DataSourceType.API,
         "source_dir": "japan",
+        "data_class": "raw",
+        "tables": [
+            "japan_estat_slaughter",
+            "japan_estat_production",
+            "japan_estat_price",
+            "japan_estat_inventory",
+            "japan_estat_trade",
+        ],
     },
     "korea": {
         "country": "South Korea",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "korea",
+        "data_class": "raw",
+        "tables": ["korea_hanwoo", "korea_imports"],
     },
     "south_africa": {
         "country": "South Africa",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "south_africa",
+        "data_class": "raw",
+        "tables": ["south_africa_slaughter", "south_africa_exports"],
     },
     "uk": {
         "country": "United Kingdom",
         "source_type": DataSourceType.CSV_DOWNLOAD,
         "source_dir": "uk",
+        "data_class": "raw",
+        "tables": ["uk_deadweight_prices", "uk_slaughterings", "uk_retail_prices"],
     },
     # ━━━ 之前遗漏的采集器（COLLECTOR_REGISTRY 中存在但 _SOURCE_META 缺失）━━━
     "wasde": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "wasde",
+        "data_class": "raw",
+        "tables": ["wasde_data"],
     },
     "nass_pasture_condition": {
         "country": "United States",
         "source_type": DataSourceType.API,
         "source_dir": "nass_pasture_condition",
+        "data_class": "normalized",
+        "tables": ["nass_pasture_condition"],
     },
     "pasture_weather_125": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "pasture_weather_125",
+        "data_class": "raw",
+        "tables": ["pasture_weather_125"],
     },
     "gee_ndvi": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "gee_ndvi",
+        # 表已改名 gee_ndvi_proxy：NASA POWER 土壤湿度代理，非 MODIS 实测
+        "data_class": "proxy",
+        "tables": ["gee_ndvi"],
+        "enabled": False,  # ADR-003: 死源下线（真实 MODIS/GEE 接入前禁用）
     },
     "grace": {
         "country": "Global",
         "source_type": DataSourceType.API,
         "source_dir": "grace",
+        "data_class": "raw",
+        "tables": ["grace_tws"],
     },
 }
 
@@ -319,7 +601,9 @@ class SqlDataSourceRepository(DataSourceRepository):
             name=name,
             country=meta["country"],
             source_type=meta["source_type"],
-            enabled=True,
+            # 2026-08-27：enabled 由 _SOURCE_META 配置驱动（默认 True），
+            # 不再硬编码 True —— 使死源下线（如 gee_ndvi）真正生效。
+            enabled=bool(meta.get("enabled", True)),
             last_fetched=last_fetched,
             table_count=table_count,
         )
@@ -368,7 +652,8 @@ class SqlDataSourceRepository(DataSourceRepository):
                     name=name,
                     country=meta["country"],
                     source_type=meta["source_type"],
-                    enabled=True,
+                    # 2026-08-27：enabled 由 _SOURCE_META 配置驱动（默认 True）。
+                    enabled=bool(meta.get("enabled", True)),
                     last_fetched=last_fetched,
                     table_count=table_count,
                 )
@@ -453,30 +738,60 @@ class SqlFetchTaskRepository(FetchTaskRepository):
         通过 session.merge() 实现原子 INSERT-or-UPDATE。
         merge() 在 Session 事务内执行 SELECT → INSERT/UPDATE，
         消除了原 SELECT → if-None-add → UPDATE 三步间的竞态窗口。
+
+        数据治理（2026-08-27 R1）：task_id 格式为 "{source}:{uuid.hex[:12]}"，
+        其 table_name 段通常是 UUID 垃圾值。旧实现直接把该段写入
+        crawl_checkpoint，导致 93.5% 的 checkpoint 行是 UUID 表名。修复：
+        - 首选真实表清单 `_SOURCE_META['tables']` **逐表** upsert；
+        - 兼容：若 task_id 的 table 段是真实表名（非 UUID 形如纯 hex、非 "error"），
+          也写入 checkpoint（既有调用方/测试传真实表名时仍生效）；
+        - 无任何真实表清单时不为空转源写 checkpoint（跳过），杜绝 UUID 垃圾行。
+        存量垃圾行清理由数据 worker 另行处理，本方法只改写入逻辑。
         """
-        parts = task.task_id.split(":", 1)
-        table_name = parts[1] if len(parts) == 2 else task.source_name
+        tables = list(_SOURCE_META.get(task.source_name, {}).get("tables") or [])
 
-        # 查询已有记录的 PK（用于 merge 身份匹配）
-        existing_pk = (
-            self._session.query(CrawlCheckpointORM.id)
-            .filter_by(source_name=task.source_name, table_name=table_name)
-            .first()
-        )
+        # 兼容真实表名形式的 task_id 段（如 "argentina:senasa_cattle_inventory"）
+        _parts = task.task_id.split(":", 1)
+        if len(_parts) == 2:
+            _candidate = _parts[1]
+            if (
+                _candidate
+                and _candidate != "error"
+                and not _re.fullmatch(r"[0-9a-f]{8,32}", _candidate)
+                and _candidate not in tables
+            ):
+                tables.append(_candidate)
 
-        # 构造 transient ORM 实例，携带完整状态
-        orm = CrawlCheckpointORM(
-            source_name=task.source_name,
-            table_name=table_name,
-            total_rows=task.rows_fetched,
-            last_fetched=task.completed_at,
-        )
-        if existing_pk is not None:
-            orm.id = existing_pk[0]
-        if task.error_message:
-            orm.extra_state = json.dumps({"error": task.error_message}, ensure_ascii=False)
+        if not tables:
+            logger.debug(
+                "SqlFetchTaskRepository.save: no real table list for source '%s', "
+                "skipping checkpoint write (avoid UUID junk rows)",
+                task.source_name,
+            )
+            return
 
-        self._session.merge(orm)
+        for table_name in tables:
+            # 查询已有记录的 PK（用于 merge 身份匹配）
+            existing_pk = (
+                self._session.query(CrawlCheckpointORM.id)
+                .filter_by(source_name=task.source_name, table_name=table_name)
+                .first()
+            )
+
+            # 构造 transient ORM 实例，携带完整状态
+            orm = CrawlCheckpointORM(
+                source_name=task.source_name,
+                table_name=table_name,
+                total_rows=task.rows_fetched,
+                last_fetched=task.completed_at,
+            )
+            if existing_pk is not None:
+                orm.id = existing_pk[0]
+            if task.error_message:
+                orm.extra_state = json.dumps({"error": task.error_message}, ensure_ascii=False)
+
+            self._session.merge(orm)
+
         self._session.commit()
 
 

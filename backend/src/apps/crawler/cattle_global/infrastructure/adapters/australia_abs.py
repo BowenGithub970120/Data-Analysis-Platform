@@ -16,6 +16,7 @@ import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -83,6 +84,7 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
     # full_refresh: 清除增量状态和目标表数据，强制重新拉取
     if full_refresh:
+        backup_db(source_db_path, "australia_abs_full_refresh")
         conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
         for _, tname, _ in CATTLE_FLOWS:
             conn.execute(f'DELETE FROM "{tname}"')

@@ -220,6 +220,48 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             success=True,
         )
 
+    def _error_result(
+        self,
+        e: Exception,
+        url: str | None = None,
+        status: int | None = None,
+        **kw: object,
+    ) -> FetchResult:
+        """构造结构化失败结果（R2：采集失败详情结构化）。
+
+        所有采集器/适配器的 ``except Exception`` 返回 ``success=False`` 的路径
+        应统一调用此方法，确保：
+
+        1. ``error_message`` 永不 None —— 格式 ``f"{type(e).__name__}: {e}"``，
+           与日志中的异常类型对齐，入库后可检索/告警；
+        2. 附带结构化字段 ``exception_type`` / ``http_status_code`` / ``upstream_url``，
+           供 crawl_log / 健康检查 / 前端展示真实失败原因；
+        3. 不再出现"只设 success=False 却不填 error_message"的空洞失败。
+
+        找不到 URL / HTTP 状态时可省略对应参数（保持 None）。
+
+        Args:
+            e: 捕获的异常
+            url: 上游请求 URL（可选）
+            status: 上游 HTTP 状态码（可选）
+            **kw: 其他 FetchResult 字段覆盖（如 table_name）
+
+        Returns:
+            FetchResult(success=False, error_message=..., exception_type=..., ...)
+        """
+        return FetchResult(
+            source_name=self.source_name,
+            table_name=kw.pop("table_name", "all"),
+            rows_inserted=0,
+            rows_errors=1,
+            success=False,
+            error_message=f"{type(e).__name__}: {e}",
+            exception_type=type(e).__name__,
+            http_status_code=status,
+            upstream_url=url,
+            **kw,  # type: ignore[arg-type]
+        )
+
     # ━━━ 采集入口（默认实现，子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     async def collect(self, **kwargs: object) -> FetchResult:
@@ -242,6 +284,42 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         table_name = str(kwargs.get("table_name", "all"))
         full_refresh = bool(kwargs.get("full_refresh", False))
         stop_event = kwargs.get("stop_event")  # asyncio.Event | None
+
+        # ━━ SKIPPED 源前置跳过（2026-08-27 治理）━━
+        # 用户决策主动跳过的源（如韩国 KOSIS）不在 source_catalog 标 PENDING，
+        # 而是 SKIPPED；此处识别后直接返回 success=True 的跳过结果，
+        # 避免 KoreaCollector 仍尝试采集并无数据诚实失败、污染健康检查。
+        # 方法内 import 规避与 source_catalog→collectors→base_collector 的循环依赖。
+        # 方法内 import 规避循环依赖；导入失败（如 _SUPPLEMENT 写错）不应
+        # 拖垮全部 43 个 collect() —— 兜底跳过 SKIPPED 判定，按正常路径继续。
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.source_catalog import (
+                SourceStatus,
+                get_source_spec,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning(
+                "Collector [%s]: source_catalog import failed, skipping SKIPPED pre-check",
+                self.source_name,
+                exc_info=True,
+            )
+            get_source_spec = None
+            SourceStatus = None
+
+        if get_source_spec is not None and SourceStatus is not None:
+            _spec = get_source_spec(self.source_name)
+            if _spec is not None and _spec.status == SourceStatus.SKIPPED:
+                logger.info(
+                    "Collector [%s]: source marked SKIPPED in source_catalog, skipping collect",
+                    self.source_name,
+                )
+                return FetchResult(
+                    source_name=self.source_name,
+                    table_name="all",
+                    rows_inserted=0,
+                    success=True,
+                    error_message="SKIPPED by source_catalog (user-decision, no collection attempted)",
+                )
 
         _start_time = _time.time()
         logger.info(
@@ -313,6 +391,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         total = FetchResult(source_name=self.source_name, table_name="all", success=True)
         total.rows_inserted += external_result.rows_inserted
+        total.rows_updated += external_result.rows_updated
         total.rows_skipped += external_result.rows_skipped
         total.rows_errors += external_result.rows_errors
         total.duration_seconds += external_result.duration_seconds
@@ -326,14 +405,16 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 break
             r = await self._collect_table(tbl, full_refresh=full_refresh, stop_event=stop_event)
             total.rows_inserted += r.rows_inserted
+            total.rows_updated += r.rows_updated
             total.rows_skipped += r.rows_skipped
             total.rows_errors += r.rows_errors
             total.duration_seconds += r.duration_seconds
             logger.debug(
-                "Collector [%s]: table '%s' — inserted=%d, skipped=%d, errors=%d",
+                "Collector [%s]: table '%s' — inserted=%d, updated=%d, skipped=%d, errors=%d",
                 self.source_name,
                 tbl,
                 r.rows_inserted,
+                r.rows_updated,
                 r.rows_skipped,
                 r.rows_errors,
             )
@@ -342,9 +423,10 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         _elapsed = _time.time() - _start_time
         logger.info(
-            "Collector [%s]: collect all done — total inserted=%d, skipped=%d, errors=%d (%.2fs)",
+            "Collector [%s]: collect all done — total inserted=%d, updated=%d, skipped=%d, errors=%d (%.2fs)",
             self.source_name,
             total.rows_inserted,
+            total.rows_updated,
             total.rows_skipped,
             total.rows_errors,
             _elapsed,
@@ -390,6 +472,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 table_name=table_name,
                 rows_inserted=0,
                 success=False,
+                error_message=f"Source DB not found at {src_db}",
             )
 
         # 读取 checkpoint
@@ -547,6 +630,40 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 except Exception:
                     logger.warning(
                         "STALENESS check failed for %s.%s — monitoring signal lost (non-fatal)",
+                        self.source_name,
+                        table_name,
+                        exc_info=True,
+                    )
+
+                # ── 未来日期守卫（2026-08-27 数据真实性红线）──
+                # 对明显未来值（> today+30 天）记 warning，不做破坏性删除
+                # （存量数据修复由数据 worker 负责）。含 is_forecast 列的年度
+                # 预测表（如 OECD 消费预测）视为合法场景，跳过告警。
+                try:
+                    from datetime import timedelta as _timedelta
+
+                    _now_dt = datetime.now()
+                    _future_threshold = (_now_dt + _timedelta(days=30)).date().isoformat()
+                    _has_forecast_col = any(
+                        r[1] == "is_forecast" for r in src_conn.execute(f'PRAGMA table_info("{safe_table}")')
+                    )
+                    if not _has_forecast_col:
+                        _future_row = src_conn.execute(
+                            f'SELECT MAX("{safe_inc_col}") FROM "{safe_table}" WHERE "{safe_inc_col}" > ?',
+                            (_future_threshold,),
+                        ).fetchone()
+                        if _future_row and _future_row[0] is not None:
+                            logger.warning(
+                                "FUTURE DATE: %s.%s has date %s > today+30d (%s). "
+                                "Data may be mislabeled or unit-converted incorrectly.",
+                                self.source_name,
+                                table_name,
+                                str(_future_row[0])[:10],
+                                _future_threshold,
+                            )
+                except Exception:
+                    logger.debug(
+                        "FUTURE DATE check failed for %s.%s (non-fatal)",
                         self.source_name,
                         table_name,
                         exc_info=True,

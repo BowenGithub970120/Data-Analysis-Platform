@@ -44,7 +44,7 @@ SOURCES = {
             "ipea_ifs12_beefb12": "IPEA 牛肉批发价指数（日度）",
             "ibge_slaughter_monthly": "IBGE 全国屠宰量（季度）",
             "ibge_slaughter_state": "IBGE 各州屠宰量（季度）",
-        }
+        },
     },
     "argentina": {
         "label": "阿根廷 Argentina",
@@ -70,7 +70,7 @@ SOURCES = {
             "ipcva_precios_pie": "IPCVA 活体价格（日度）",
             "ipcva_production": "IPCVA 产量（月度）",
             "international_price": "国际价格（月度）",
-        }
+        },
     },
     "uruguay": {
         "label": "乌拉圭 Uruguay",
@@ -104,7 +104,7 @@ SOURCES = {
             "inac_annual_slaughter_faenaxdpto_2002_en_adelante": "INAC 年屠宰按州 2002+（年度）",
             "inac_annual_slaughter_tabla_din_mica_1": "INAC 年动态表1（年度）",
             "inac_annual_slaughter_tabla_din_mica_2": "INAC 年动态表2（年度）",
-        }
+        },
     },
     "usa": {
         "label": "美国 USA",
@@ -146,7 +146,7 @@ SOURCES = {
             "usda_slaughter_sheep_fi": "USDA 羊 FI 屠宰（年度）",
             "usda_weekly_meat_production": "USDA 周度肉产量（年度）",
             "usda_wholesale_prices": "USDA 批发价（年度）",
-        }
+        },
     },
     "australia": {
         "label": "澳大利亚 Australia",
@@ -155,7 +155,7 @@ SOURCES = {
             "aus_export_price_idx": "ABS 出口价格指数（季度）",
             "aus_slaughter_v2": "ABS 屠宰量（季度）",
             "aus_meat_prod_v2": "ABS 肉产量（季度）",
-        }
+        },
     },
     "canada": {
         "label": "加拿大 Canada",
@@ -168,8 +168,9 @@ SOURCES = {
             "statcan_crop_acreage": "StatCan 作物面积（年度）",
             "statcan_hog_carcass_grades": "StatCan 猪胴体等级（年度）",
             "statcan_hog_stats": "StatCan 猪统计（年度）",
-            "statcan_seed_crush": "StatCan 种子加工（年度）",            "statcan_sheep_supply_disp": "StatCan 羊供需（年度）",
-        }
+            "statcan_seed_crush": "StatCan 种子加工（年度）",
+            "statcan_sheep_supply_disp": "StatCan 羊供需（年度）",
+        },
     },
     "new_zealand": {
         "label": "新西兰 New Zealand",
@@ -177,7 +178,7 @@ SOURCES = {
         "tables": {
             "nz_livestock": "NZ 牲畜存栏（年度，June 30 快照）",
             "nz_weekly_slaughter": "NZ 周度屠宰（季节内按周）",
-        }
+        },
     },
     "europe": {
         "label": "欧盟 Europe",
@@ -186,7 +187,7 @@ SOURCES = {
             "euro_meat_prod": "Eurostat 牛肉产量（月度）",
             "euro_slaughter": "Eurostat 屠宰量（半年段）",
             "euro_milk": "Eurostat 牛奶产量（年度）",
-        }
+        },
     },
     "climate": {
         "label": "气候 Climate",
@@ -212,21 +213,21 @@ SOURCES = {
             "tna_tsa": "TNA/TSA 北大/南大西洋（年度）",
             "tni": "TNI 跨尼诺指数（年度）",
             "whwp": "WHWP 西半球暖池（年度）",
-        }
+        },
     },
     "comtrade": {
         "label": "全球贸易 UN Comtrade",
         "type": "global",
         "tables": {
             "comtrade_trade": "UN Comtrade 进出口（年度，按 reporter 过滤）",
-        }
+        },
     },
     "fao": {
         "label": "FAO 农产品价格",
         "type": "global",
         "tables": {
             "fao_prices": "FAO Producer Price Index（年度）",
-        }
+        },
     },
 }
 
@@ -234,13 +235,13 @@ SOURCES = {
 # ── 时间粒度判定器 ─────────────────────────────────────────────────────────
 def parse_date_value(v, field_name=""):
     """返回 (granularity, parsed_value) 之一：
-       ('day', '2020-01-15')
-       ('month', '2020-01')
-       ('year', 2020)
-       ('week', date)  # 周度
-       ('halfyear', '2020-01-01' or '2020-07-01')
-       ('season', 'DJF' or '2025-2026')
-       (None, original)
+    ('day', '2020-01-15')
+    ('month', '2020-01')
+    ('year', 2020)
+    ('week', date)  # 周度
+    ('halfyear', '2020-01-01' or '2020-07-01')
+    ('season', 'DJF' or '2025-2026')
+    (None, original)
     """
     if v is None:
         return (None, None)
@@ -282,7 +283,7 @@ def parse_date_value(v, field_name=""):
         return ("year", int(m.group(1)))
 
     # ONI season label: "DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"
-    if s.upper() in ("DJF","JFM","FMA","MAM","AMJ","MJJ","JJA","JAS","ASO","SON","OND","NDJ"):
+    if s.upper() in ("DJF", "JFM", "FMA", "MAM", "AMJ", "MJJ", "JJA", "JAS", "ASO", "SON", "OND", "NDJ"):
         return ("season_label", s.upper())
 
     # Eurostat half-year period: "May-June" / "Sep-Oct"
@@ -328,6 +329,7 @@ def build_senasa_horizontal_bar(records, table_label, source_label, granularity,
             break
     if not rubro_field or not val_field:
         return None
+
     # 排序取前 15
     def safe_num(r):
         v = r.get(val_field)
@@ -335,26 +337,31 @@ def build_senasa_horizontal_bar(records, table_label, source_label, granularity,
             return float(v) if v not in (None, "", "-", "—") else 0
         except (TypeError, ValueError):
             return 0
+
     sorted_recs = sorted(records, key=safe_num, reverse=True)[:15]
     fig = go.Figure()
-    fig.add_trace(go.Bar(
-        y=[r.get(rubro_field) for r in sorted_recs],
-        x=[safe_num(r) for r in sorted_recs],
-        orientation='h',
-        text=[f"{safe_num(r):.1f}" for r in sorted_recs],
-        textposition='outside',
-        marker=dict(color='#5B8DEF')
-    ))
+    fig.add_trace(
+        go.Bar(
+            y=[r.get(rubro_field) for r in sorted_recs],
+            x=[safe_num(r) for r in sorted_recs],
+            orientation="h",
+            text=[f"{safe_num(r):.1f}" for r in sorted_recs],
+            textposition="outside",
+            marker=dict(color="#5B8DEF"),
+        )
+    )
     fig.update_layout(
         title=dict(
             text=f"<b>{source_label} · {table_label}</b><br><span style='font-size:11px;color:#888'>（{granularity} · Top 15 by {val_field}）</span>",
-            x=0.5, xanchor="center"
+            x=0.5,
+            xanchor="center",
         ),
         xaxis_title=val_field,
         yaxis_title="",
-        height=400, margin=dict(t=70, b=40, l=180, r=20),
+        height=400,
+        margin=dict(t=70, b=40, l=180, r=20),
         template="plotly_white",
-        yaxis=dict(autorange="reversed")
+        yaxis=dict(autorange="reversed"),
     )
     return fig
 
@@ -375,51 +382,127 @@ def build_usda_kvtable(records, table_label, source_label, granularity):
     # 简化：直接显示 value 列的 numeric 派生
     # 实际上这种表已转成 usda_cattle_all_inventory 等宽表，不画
     fig = go.Figure()
-    fig.add_trace(go.Bar(
-        x=list(range(len(data_rows))),
-        y=[1]*len(data_rows),
-        text=[str(r.get("value", ""))[:40] for r in data_rows],
-        textposition='outside',
-        marker=dict(color='#5B8DEF')
-    ))
+    fig.add_trace(
+        go.Bar(
+            x=list(range(len(data_rows))),
+            y=[1] * len(data_rows),
+            text=[str(r.get("value", ""))[:40] for r in data_rows],
+            textposition="outside",
+            marker=dict(color="#5B8DEF"),
+        )
+    )
     fig.update_layout(
         title=dict(
             text=f"<b>{source_label} · {table_label}</b><br><span style='font-size:11px;color:#888'>（USDA 原始表格，{granularity}）</span>",
-            x=0.5, xanchor="center"
+            x=0.5,
+            xanchor="center",
         ),
         xaxis_title="行号",
         yaxis_title="",
-        height=400, margin=dict(t=70, b=40, l=50, r=20),
-        template="plotly_white"
+        height=400,
+        margin=dict(t=70, b=40, l=50, r=20),
+        template="plotly_white",
     )
     return fig
 
 
 # ── 找主"时间"列和"值"列 ───────────────────────────────────────────────
 TIME_FIELD_PATTERNS = [
-    "refdate", "date", "period", "year", "year_id", "month_period",
-    "ref_date", "season", "month_id", "timeperiod_desc"
+    "refdate",
+    "date",
+    "period",
+    "year",
+    "year_id",
+    "month_period",
+    "ref_date",
+    "season",
+    "month_id",
+    "timeperiod_desc",
 ]
-VALUE_FIELD_KEYWORDS = ["value", "amount", "qty", "value_usd", "anom", "brl_arroba",
-                         "open", "high", "low", "close", "settlement_price",
-                         "production", "faena", "importe", "exporte", "consumo",
-                         "toneladas", "tonel", "kilos", "kg", "head", "cabezas",
-                         "stock", "stocks", "inventario", "soi",
-                         "lastperiod", "thisperiod", "lastcumulative", "thiscumulative",
-                         "cumulativechange", "periodchange",
-                         "valor", "animales", "peso", "faenados", "cabezas",
-                         "faena_total", "produc", "miles", "porcentaje",
-                         "temperature", "anomaly", "annual_jd", "annual_dn",
-                         "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-                         "soi_3m", "variacion", "pct", "acum_pct",
-                         "net_export", "exportValue", "importValue"]
+VALUE_FIELD_KEYWORDS = [
+    "value",
+    "amount",
+    "qty",
+    "value_usd",
+    "anom",
+    "brl_arroba",
+    "open",
+    "high",
+    "low",
+    "close",
+    "settlement_price",
+    "production",
+    "faena",
+    "importe",
+    "exporte",
+    "consumo",
+    "toneladas",
+    "tonel",
+    "kilos",
+    "kg",
+    "head",
+    "cabezas",
+    "stock",
+    "stocks",
+    "inventario",
+    "soi",
+    "lastperiod",
+    "thisperiod",
+    "lastcumulative",
+    "thiscumulative",
+    "cumulativechange",
+    "periodchange",
+    "valor",
+    "animales",
+    "peso",
+    "faenados",
+    "cabezas",
+    "faena_total",
+    "produc",
+    "miles",
+    "porcentaje",
+    "temperature",
+    "anomaly",
+    "annual_jd",
+    "annual_dn",
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+    "soi_3m",
+    "variacion",
+    "pct",
+    "acum_pct",
+    "net_export",
+    "exportValue",
+    "importValue",
+]
 
 
 # 优先顺序: refdate > ref_date > date > data > period > season > year/month
 TIME_FIELD_PRIORITY = [
-    "refdate", "ref_date", "data", "date", "period", "month_period",
-    "trimestre", "season", "year_id", "year", "month_id", "timeperiod_desc",
-    "ano", "mes"
+    "refdate",
+    "ref_date",
+    "data",
+    "date",
+    "period",
+    "month_period",
+    "trimestre",
+    "season",
+    "year_id",
+    "year",
+    "month_id",
+    "timeperiod_desc",
+    "ano",
+    "mes",
 ]
 
 
@@ -501,11 +584,7 @@ def build_chart(records, time_field, value_fields, source_label, table_label, gr
         pairs = sorted(zip(xs, ys, strict=False), key=lambda x: str(x[0]))
         xs = [p[0] for p in pairs]
         ys = [p[1] for p in pairs]
-        fig.add_trace(go.Scatter(
-            x=xs, y=ys, mode="lines+markers",
-            name=vf, marker=dict(size=3),
-            line=dict(width=1.2)
-        ))
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", name=vf, marker=dict(size=3), line=dict(width=1.2)))
         has_data = True
 
     if not has_data:
@@ -526,14 +605,16 @@ def build_chart(records, time_field, value_fields, source_label, table_label, gr
     fig.update_layout(
         title=dict(
             text=f"<b>{source_label} · {table_label}</b><br><span style='font-size:11px;color:#888'>{title_suffix}</span>",
-            x=0.5, xanchor="center"
+            x=0.5,
+            xanchor="center",
         ),
         xaxis_title="时间",
         yaxis_title="数值",
-        height=320, margin=dict(t=70, b=40, l=50, r=20),
+        height=320,
+        margin=dict(t=70, b=40, l=50, r=20),
         template="plotly_white",
         legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
-        hovermode="x unified"
+        hovermode="x unified",
     )
     return fig
 
@@ -541,10 +622,10 @@ def build_chart(records, time_field, value_fields, source_label, table_label, gr
 # ── 主流程：分组到 4 个颗粒度 Tab ────────────────────────────────────────
 def main():
     granularity_buckets = {
-        "Daily": [],       # day
-        "Weekly": [],      # week / season_label
-        "Monthly": [],     # month / halfyear / quarter_label
-        "Annual": [],      # year
+        "Daily": [],  # day
+        "Weekly": [],  # week / season_label
+        "Monthly": [],  # month / halfyear / quarter_label
+        "Annual": [],  # year
     }
 
     # 周度特殊处理：nz_weekly_slaughter 单独
@@ -574,29 +655,115 @@ def main():
                     continue
                 continue
             # 排除非数值列
-            EXCLUDE_KEYWORDS = ["id", "row_hash", "crawled_at", "scraped_at", "imported_at",
-                                "code", "name", "unit", "category", "type", "area",
-                                "indicator", "indicador", "herd_type", "inspection_type",
-                                "variable", "territory", "uf", "variavel", "trimestre",
-                                "tipo_rebanho", "tipo_inspecao", "referencia_temporal",
-                                "unidade", "datasource", "dataset", "source_file",
-                                "item", "element", "item_code", "element_code",
-                                "flag", "description", "year", "month", "week", "day",
-                                "data", "period", "season", "month_period", "year_id",
-                                "month_id", "REF_DATE", "GEO", "Livestock", "Supply_and_disposition_of_cattle",
-                                "DGUID", "UOM", "UOM_ID", "SCALAR_FACTOR", "SCALAR_ID",
-                                "STATUS", "SYMBOL", "TERMINATED", "DECIMALS", "Survey_date", "Farm_type",
-                                "lstock_slaught", "state", "tsest", "freq", "commodity_desc",
-                                "geography_desc", "attribute_desc", "unit_desc", "month_desc", "timeperiod_id", "timeperiod_desc",
-                                "meat_es", "meat_zh", "geo_es", "geo_zh",
-                                "animals_es", "animals_zh",
-                                "milkitem_es", "dairyprod_es", "dairyprod_zh",
-                                "index", "index_desc", "measure", "mes_es", "mes_zh",
-                                "reporter_code", "reporter_name", "hs_code", "hs_name", "flow",
-                                "area_code", "m49_code", "area", "cpc_code",
-                                "orden", "rubro", "carnes", "menuden", "cueros", "harinas",
-                                "leches", "otros", "quesos", "cortes", "grasas", "dem_s",
-                                "cuota", "otros_as", "row_id"]
+            EXCLUDE_KEYWORDS = [
+                "id",
+                "row_hash",
+                "crawled_at",
+                "scraped_at",
+                "imported_at",
+                "code",
+                "name",
+                "unit",
+                "category",
+                "type",
+                "area",
+                "indicator",
+                "indicador",
+                "herd_type",
+                "inspection_type",
+                "variable",
+                "territory",
+                "uf",
+                "variavel",
+                "trimestre",
+                "tipo_rebanho",
+                "tipo_inspecao",
+                "referencia_temporal",
+                "unidade",
+                "datasource",
+                "dataset",
+                "source_file",
+                "item",
+                "element",
+                "item_code",
+                "element_code",
+                "flag",
+                "description",
+                "year",
+                "month",
+                "week",
+                "day",
+                "data",
+                "period",
+                "season",
+                "month_period",
+                "year_id",
+                "month_id",
+                "REF_DATE",
+                "GEO",
+                "Livestock",
+                "Supply_and_disposition_of_cattle",
+                "DGUID",
+                "UOM",
+                "UOM_ID",
+                "SCALAR_FACTOR",
+                "SCALAR_ID",
+                "STATUS",
+                "SYMBOL",
+                "TERMINATED",
+                "DECIMALS",
+                "Survey_date",
+                "Farm_type",
+                "lstock_slaught",
+                "state",
+                "tsest",
+                "freq",
+                "commodity_desc",
+                "geography_desc",
+                "attribute_desc",
+                "unit_desc",
+                "month_desc",
+                "timeperiod_id",
+                "timeperiod_desc",
+                "meat_es",
+                "meat_zh",
+                "geo_es",
+                "geo_zh",
+                "animals_es",
+                "animals_zh",
+                "milkitem_es",
+                "dairyprod_es",
+                "dairyprod_zh",
+                "index",
+                "index_desc",
+                "measure",
+                "mes_es",
+                "mes_zh",
+                "reporter_code",
+                "reporter_name",
+                "hs_code",
+                "hs_name",
+                "flow",
+                "area_code",
+                "m49_code",
+                "area",
+                "cpc_code",
+                "orden",
+                "rubro",
+                "carnes",
+                "menuden",
+                "cueros",
+                "harinas",
+                "leches",
+                "otros",
+                "quesos",
+                "cortes",
+                "grasas",
+                "dem_s",
+                "cuota",
+                "otros_as",
+                "row_id",
+            ]
 
             def is_numeric_col(c):
                 """启发式：列名是数字结尾（如 expor_480），或含 VALUE_FIELD_KEYWORDS"""
@@ -610,13 +777,16 @@ def main():
                     return True
                 return False
 
-            value_fields = [c for c in cols
-                            if c not in EXCLUDE_KEYWORDS
-                            and time_field not in c
-                            and not c.startswith("_")
-                            and c.lower() != "id"
-                            and c not in ("row_hash", "crawled_at", "scraped_at", "imported_at")
-                            and is_numeric_col(c)]
+            value_fields = [
+                c
+                for c in cols
+                if c not in EXCLUDE_KEYWORDS
+                and time_field not in c
+                and not c.startswith("_")
+                and c.lower() != "id"
+                and c not in ("row_hash", "crawled_at", "scraped_at", "imported_at")
+                and is_numeric_col(c)
+            ]
             if not value_fields:
                 continue
             # 太多 series 时过滤：取头 5 个非 ID 数值列
@@ -664,22 +834,29 @@ def main():
                 fig = go.Figure()
                 for vf, pts in series_by_field.items():
                     pts.sort(key=lambda p: p[0])
-                    fig.add_trace(go.Scatter(
-                        x=[p[0] for p in pts], y=[p[1] for p in pts],
-                        mode="lines+markers", name=vf, marker=dict(size=3),
-                        line=dict(width=1.2)
-                    ))
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[p[0] for p in pts],
+                            y=[p[1] for p in pts],
+                            mode="lines+markers",
+                            name=vf,
+                            marker=dict(size=3),
+                            line=dict(width=1.2),
+                        )
+                    )
                 fig.update_layout(
                     title=dict(
                         text=f"<b>{info['label']} · {table_label}</b><br><span style='font-size:11px;color:#888'>（周度：周起始日）</span>",
-                        x=0.5, xanchor="center"
+                        x=0.5,
+                        xanchor="center",
                     ),
                     xaxis_title="周起始日",
                     yaxis_title="数值",
-                    height=320, margin=dict(t=70, b=40, l=50, r=20),
+                    height=320,
+                    margin=dict(t=70, b=40, l=50, r=20),
                     template="plotly_white",
                     legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
-                    hovermode="x unified"
+                    hovermode="x unified",
                 )
                 granularity_buckets["Weekly"].append(fig)
                 week_special_handled.add((src, table))
@@ -689,9 +866,18 @@ def main():
             if g == "season_label" and src == "climate" and table == "oni":
                 # 用 NOAA 季节中月映射
                 SEASON_TO_MID = {
-                    "DJF": (1, 2), "JFM": (0, 2), "FMA": (0, 3), "MAM": (0, 4),
-                    "AMJ": (0, 5), "MJJ": (0, 6), "JJA": (0, 7), "JAS": (0, 8),
-                    "ASO": (0, 9), "SON": (0, 10), "OND": (0, 11), "NDJ": (1, 1)
+                    "DJF": (1, 2),
+                    "JFM": (0, 2),
+                    "FMA": (0, 3),
+                    "MAM": (0, 4),
+                    "AMJ": (0, 5),
+                    "MJJ": (0, 6),
+                    "JJA": (0, 7),
+                    "JAS": (0, 8),
+                    "ASO": (0, 9),
+                    "SON": (0, 10),
+                    "OND": (0, 11),
+                    "NDJ": (1, 1),
                 }
                 rows = []
                 for r in records:
@@ -715,22 +901,29 @@ def main():
                 fig = go.Figure()
                 for vf, pts in series_by_field.items():
                     pts.sort(key=lambda p: p[0])
-                    fig.add_trace(go.Scatter(
-                        x=[p[0] for p in pts], y=[p[1] for p in pts],
-                        mode="lines+markers", name=vf, marker=dict(size=3),
-                        line=dict(width=1.2)
-                    ))
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[p[0] for p in pts],
+                            y=[p[1] for p in pts],
+                            mode="lines+markers",
+                            name=vf,
+                            marker=dict(size=3),
+                            line=dict(width=1.2),
+                        )
+                    )
                 fig.update_layout(
                     title=dict(
                         text=f"<b>{info['label']} · {table_label}</b><br><span style='font-size:11px;color:#888'>（ONI 3月滑动 → 映射为月度）</span>",
-                        x=0.5, xanchor="center"
+                        x=0.5,
+                        xanchor="center",
                     ),
                     xaxis_title="时间",
                     yaxis_title="SST 距平 (°C)",
-                    height=320, margin=dict(t=70, b=40, l=50, r=20),
+                    height=320,
+                    margin=dict(t=70, b=40, l=50, r=20),
                     template="plotly_white",
                     legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
-                    hovermode="x unified"
+                    hovermode="x unified",
                 )
                 # ONI 是 3 月滑动（不是真正的月度）但中月映射后是月度
                 # 归到 Monthly Tab 但加注释
@@ -762,22 +955,25 @@ def main():
                 fig = go.Figure()
                 for vf, pts in series_by_field.items():
                     pts.sort(key=lambda p: p[0])
-                    fig.add_trace(go.Scatter(
-                        x=[p[0] for p in pts], y=[p[1] for p in pts],
-                        mode="lines+markers", name=vf, marker=dict(size=3),
-                        line=dict(width=1.2)
-                    ))
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[p[0] for p in pts],
+                            y=[p[1] for p in pts],
+                            mode="lines+markers",
+                            name=vf,
+                            marker=dict(size=3),
+                            line=dict(width=1.2),
+                        )
+                    )
                 fig.update_layout(
-                    title=dict(
-                        text=f"<b>{info['label']} · {table_label}</b>",
-                        x=0.5, xanchor="center"
-                    ),
+                    title=dict(text=f"<b>{info['label']} · {table_label}</b>", x=0.5, xanchor="center"),
                     xaxis_title="时间",
                     yaxis_title="SOI 指数",
-                    height=320, margin=dict(t=70, b=40, l=50, r=20),
+                    height=320,
+                    margin=dict(t=70, b=40, l=50, r=20),
                     template="plotly_white",
                     legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
-                    hovermode="x unified"
+                    hovermode="x unified",
                 )
                 granularity_buckets["Monthly"].append(fig)
                 continue
@@ -878,7 +1074,7 @@ function openTab(evt, tabId) {
         figs = granularity_buckets[name]
         active = "active" if i == 0 else ""
         html_parts.append(f'<div class="tab-content {active}" id="tab-{i}">')
-        html_parts.append(f'<h2>{name} 粒度图表（{len(figs)} 张）</h2>')
+        html_parts.append(f"<h2>{name} 粒度图表（{len(figs)} 张）</h2>")
         html_parts.append('<div class="chart-grid">')
         for f in figs:
             title_text = f.layout.title.text if f.layout.title else ""
@@ -894,6 +1090,7 @@ function openTab(evt, tabId) {
     # 合并 plotly.js 一次（CDN）
     plotly_html = pio.to_html(go.Figure(), include_plotlyjs="cdn", full_html=False)
     import re as _re
+
     js_match = _re.search(r'<script[^>]*src="([^"]+plotly[^"]+)"', plotly_html)
     if js_match:
         cdn = js_match.group(1)

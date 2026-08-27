@@ -67,9 +67,7 @@ def _date_range(start: date, end: date):
         current += timedelta(days=1)
 
 
-async def _fetch_page(
-    session: aiohttp.ClientSession, url: str, params: dict, key: str
-) -> str | None:
+async def _fetch_page(session: aiohttp.ClientSession, url: str, params: dict, key: str) -> str | None:
     """HTTP GET 获取 HTML 页面，带重试。返回 None 表示获取失败。"""
     for attempt in range(HTTP_RETRIES):
         try:
@@ -147,9 +145,7 @@ def _clear_bad_data(conn) -> None:
     for t in tables_to_clean:
         try:
             # 检查表是否存在
-            cur = conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (t,)
-            )
+            cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (t,))
             if not cur.fetchone():
                 continue
 
@@ -159,9 +155,7 @@ def _clear_bad_data(conn) -> None:
 
             # 删除 fecha 列不是有效日期格式的行
             # 有效日期: YYYY-MM-DD
-            conn.execute(
-                f'DELETE FROM "{t}" WHERE fecha NOT LIKE "____-__-__" OR fecha GLOB "*[^0-9\\-]*"'
-            )
+            conn.execute(f'DELETE FROM "{t}" WHERE fecha NOT LIKE "____-__-__" OR fecha GLOB "*[^0-9\\-]*"')
             after = conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
             if before != after:
                 logger.info("清理 %s: %d → %d 行 (删除 %d 行无效数据)", t, before, after, before - after)
@@ -236,8 +230,7 @@ async def collect_all(dry_run: bool = False, resume: bool = True):
         logger.info("已跳过 %d 个完成表: %s", len(completed_tables), ", ".join(sorted(completed_tables)))
 
     pending_sources = [s for s in DATA_SOURCES if s["key"] not in completed_tables]
-    logger.info("待采集: %d 个数据源: %s", len(pending_sources),
-                ", ".join(s["key"] for s in pending_sources))
+    logger.info("待采集: %d 个数据源: %s", len(pending_sources), ", ".join(s["key"] for s in pending_sources))
 
     # 加载每个端点的已完成日期（断点续传）
     completed_dates_map: dict[str, set[str]] = {}
@@ -259,8 +252,9 @@ async def collect_all(dry_run: bool = False, resume: bool = True):
 
     dates = list(_date_range(START_DATE, END_DATE))
     total_dates = len(dates)
-    logger.info("MAG 全量回填 v3: %s ~ %s, 共 %d 个工作日, %d 个数据源",
-                START_DATE, END_DATE, total_dates, len(pending_sources))
+    logger.info(
+        "MAG 全量回填 v3: %s ~ %s, 共 %d 个工作日, %d 个数据源", START_DATE, END_DATE, total_dates, len(pending_sources)
+    )
     if dry_run:
         logger.info("*** DRY RUN 模式 — 不写入数据库 ***")
 
@@ -330,14 +324,28 @@ async def collect_all(dry_run: bool = False, resume: bool = True):
             if date_has_data:
                 if (idx + 1) % CHECKPOINT_INTERVAL == 0:
                     progress = (idx + 1) / total_dates * 100
-                    logger.info("[%d/%d %.1f%%] %s: has data ✅, total_inserted=%d, errors=%d",
-                                idx + 1, total_dates, progress, d, total_inserted, total_errors)
+                    logger.info(
+                        "[%d/%d %.1f%%] %s: has data ✅, total_inserted=%d, errors=%d",
+                        idx + 1,
+                        total_dates,
+                        progress,
+                        d,
+                        total_inserted,
+                        total_errors,
+                    )
             else:
                 total_empty += 1
                 if (idx + 1) % CHECKPOINT_INTERVAL == 0:
                     progress = (idx + 1) / total_dates * 100
-                    logger.info("[%d/%d %.1f%%] %s: no data, total_inserted=%d, errors=%d",
-                                idx + 1, total_dates, progress, d, total_inserted, total_errors)
+                    logger.info(
+                        "[%d/%d %.1f%%] %s: no data, total_inserted=%d, errors=%d",
+                        idx + 1,
+                        total_dates,
+                        progress,
+                        d,
+                        total_inserted,
+                        total_errors,
+                    )
 
             await asyncio.sleep(DELAY_BETWEEN_DATES)
 
@@ -398,8 +406,14 @@ async def collect_all(dry_run: bool = False, resume: bool = True):
             logger.info("  ❌ %s: 表不存在或无法读取", key)
 
     logger.info("MAGYP 表（需 argentina_magyp.py 重新采集）:")
-    for t in ["magyp_cattle_price", "magyp_cattle_slaughter", "magyp_industry_indicators",
-              "magyp_international_price", "magyp_mercosur_price", "magyp_monthly_summary"]:
+    for t in [
+        "magyp_cattle_price",
+        "magyp_cattle_slaughter",
+        "magyp_industry_indicators",
+        "magyp_international_price",
+        "magyp_mercosur_price",
+        "magyp_monthly_summary",
+    ]:
         try:
             conn2 = connect(DB_PATH)
             cur = conn2.execute(f'SELECT COUNT(*) FROM "{t}"')

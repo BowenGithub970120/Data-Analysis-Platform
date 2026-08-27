@@ -10,8 +10,35 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+# ── 解析错误计数（2026-08-27 数据真实性红线）──
+# 清洗层禁止把解析失败静默记为 0.0 假零（假零与真实 0 无法区分，会污染
+# 聚合/均值/同比计算）。解析失败应保留原值或置 None，并调用
+# _record_parse_error() 记录错误（计数器 + warning 日志）。
+parse_error_count: int = 0
+
+
+def _record_parse_error(column: str, raw_value: object) -> None:
+    """记录一次数值解析失败（计数器 + warning 日志），不抛异常。
+
+    Args:
+        column: 出错的列名
+        raw_value: 原始值（可能无法安全打印，仅用于日志）
+    """
+    global parse_error_count
+    parse_error_count += 1
+    logger.warning(
+        "data_cleaner parse error #%d: column=%r raw_value=%r — value set to NULL",
+        parse_error_count,
+        column,
+        raw_value,
+    )
+
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 规则 #1: USDA 屠宰表 — 跳过列名被标题行污染的行
@@ -43,9 +70,10 @@ def cast_nz_slaughter_values(rows: list[dict]) -> list[dict]:
         for col in _NZ_SLAUGHTER_NUMERIC_COLS:
             if col in row:
                 try:
-                    row[col] = float(row[col]) if row[col] is not None else 0.0
+                    row[col] = float(row[col]) if row[col] is not None else None
                 except (ValueError, TypeError):
-                    row[col] = 0.0
+                    _record_parse_error(col, row[col])
+                    row[col] = None
     return rows
 
 
@@ -59,9 +87,10 @@ def cast_fao_price_value(rows: list[dict]) -> list[dict]:
     for row in rows:
         if "value" in row:
             try:
-                row["value"] = float(row["value"]) if row["value"] is not None else 0.0
+                row["value"] = float(row["value"]) if row["value"] is not None else None
             except (ValueError, TypeError):
-                row["value"] = 0.0
+                _record_parse_error("value", row["value"])
+                row["value"] = None
     return rows
 
 
@@ -79,9 +108,10 @@ def fix_euro_cattle_herds(rows: list[dict]) -> list[dict]:
         if row.get("value") is None:
             continue
         try:
-            row["value"] = float(row["value"]) if row["value"] is not None else 0.0
+            row["value"] = float(row["value"]) if row["value"] is not None else None
         except (ValueError, TypeError):
-            row["value"] = 0.0
+            _record_parse_error("value", row["value"])
+            row["value"] = None
         result.append(row)
     return result
 
@@ -117,7 +147,8 @@ def cast_arg_slaughter_values(rows: list[dict]) -> list[dict]:
                 try:
                     row[key] = float(str(val).replace(",", ""))
                 except (ValueError, TypeError):
-                    row[key] = 0.0
+                    _record_parse_error(key, val)
+                    row[key] = None
     return rows
 
 
@@ -285,7 +316,8 @@ def clean_usda_dairy_cows_state(rows: list[dict]) -> list[dict]:
             try:
                 row["value"] = float(str(row["value"]).replace(",", ""))
             except (ValueError, TypeError):
-                row["value"] = 0.0
+                _record_parse_error("value", row["value"])
+                row["value"] = None
         if isinstance(row.get("year"), str):
             row["year"] = row["year"].strip()
         if not row.get("date") and row.get("year"):
@@ -306,7 +338,8 @@ def clean_usda_dairy_situation(rows: list[dict]) -> list[dict]:
                 try:
                     row[key] = float(str(row[key]).replace(",", ""))
                 except (ValueError, TypeError):
-                    row[key] = 0.0
+                    _record_parse_error(key, row[key])
+                    row[key] = None
         if isinstance(row.get("timeperiod_id"), str):
             row["timeperiod_id"] = row["timeperiod_id"].strip()
         if not row.get("date") and row.get("year_id"):
@@ -334,7 +367,8 @@ def cast_usda_text_number(rows: list[dict]) -> list[dict]:
                 try:
                     row[key] = float(str(row[key]).replace(",", ""))
                 except (ValueError, TypeError):
-                    row[key] = 0.0
+                    _record_parse_error(key, row[key])
+                    row[key] = None
         if not row.get("date"):
             year = str(row.get("year_id", "")).strip()
             if year:
@@ -368,9 +402,10 @@ def clean_inac_precios(rows: list[dict]) -> list[dict]:
             if key in row and isinstance(row[key], str):
                 s = row[key].replace("%", "").replace(" ", "").replace(",", ".")
                 try:
-                    row[key] = float(s) if s else 0.0
+                    row[key] = float(s) if s else None
                 except ValueError:
-                    row[key] = 0.0
+                    _record_parse_error(key, row[key])
+                    row[key] = None
         for key in _INAC_PRECIOS_NUMERIC_COLS:
             if key in row and isinstance(row[key], str):
                 try:
@@ -478,11 +513,12 @@ def clean_nass_value(rows: list[dict]) -> list[dict]:
         if isinstance(row.get("Value"), str):
             stripped = row["Value"].replace(",", "").strip()
             try:
-                row["Value"] = float(stripped) if stripped else 0.0
+                row["Value"] = float(stripped) if stripped else None
             except ValueError:
-                row["Value"] = 0.0
+                _record_parse_error("Value", row["Value"])
+                row["Value"] = None
         elif row.get("Value") is None:
-            row["Value"] = 0.0
+            row["Value"] = None
 
         if not row.get("date"):
             year = str(row.get("year", "")).strip()
@@ -531,7 +567,8 @@ def clean_fao_element(rows: list[dict]) -> list[dict]:
             try:
                 row["value"] = float(row["value"])
             except ValueError:
-                row["value"] = 0.0
+                _record_parse_error("value", row["value"])
+                row["value"] = None
     return rows
 
 
@@ -640,7 +677,8 @@ def clean_arg_magyp_columns(rows: list[dict]) -> list[dict]:
                         try:
                             row[f"normalized_{en_name}"] = float(str(val).replace(",", ""))
                         except (ValueError, TypeError):
-                            row[f"normalized_{en_name}"] = 0.0
+                            _record_parse_error(f"normalized_{en_name}", val)
+                            row[f"normalized_{en_name}"] = None
     return rows
 
 

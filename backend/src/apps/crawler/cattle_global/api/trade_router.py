@@ -62,7 +62,7 @@ def _build_alias_mapping(sqlite_table: str) -> str:
         "korea_imports": "value_usd",
         "mexico_exports": "value_usd",
         "paraguay_exports": "value_usd",
-        "south_africa_exports": "value_zar",
+        "south_africa_exports": "value_usd",
     }
     partner_col = partner_cols.get(sqlite_table, "destination")
     value_col = value_cols.get(sqlite_table, "value_usd")

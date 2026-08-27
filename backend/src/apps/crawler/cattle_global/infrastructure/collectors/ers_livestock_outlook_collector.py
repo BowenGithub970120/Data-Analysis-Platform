@@ -55,10 +55,4 @@ class ERSLivestockOutlookCollector(BaseCollector):
             )
         except Exception as e:
             logger.exception("ERS Livestock Outlook fetch failed: %s", e)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="external",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(e, table_name="external")

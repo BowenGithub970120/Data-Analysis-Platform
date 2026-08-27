@@ -18,9 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend", "src
 
 
 async def main(source: str) -> None:
-    db_path = os.path.join(
-        os.path.dirname(__file__), "..", "data", "cattle_global", "cattle_climate.db"
-    )
+    db_path = os.path.join(os.path.dirname(__file__), "..", "data", "cattle_global", "cattle_climate.db")
     db_path = os.path.abspath(db_path)
     print(f"目标数据库: {db_path}")
 
@@ -31,6 +29,7 @@ async def main(source: str) -> None:
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.gee_ndvi_adapter import (
             fetch_gee_ndvi,
         )
+
         result = await fetch_gee_ndvi(db_path)
         print(f"  GEE NDVI 结果: inserted={result['inserted']}, errors={result['errors']}")
 
@@ -41,6 +40,7 @@ async def main(source: str) -> None:
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.grace_adapter import (
             fetch_grace_tws,
         )
+
         result = await fetch_grace_tws(db_path)
         print(f"  GRACE 结果: inserted={result['inserted']}, errors={result['errors']}")
 
@@ -51,6 +51,7 @@ async def main(source: str) -> None:
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.pasture_weather_125_adapter import (
             fetch_pasture_weather_125,
         )
+
         result = await fetch_pasture_weather_125(db_path)
         print(f"  Pasture Weather 125 结果: inserted={result['inserted']}, errors={result['errors']}")
 
@@ -60,6 +61,7 @@ async def main(source: str) -> None:
 
     # 验证数据
     import sqlite3
+
     conn = sqlite3.connect(db_path)
     for table in ["gee_ndvi", "grace_tws", "pasture_weather_125"]:
         cur = conn.execute(f"SELECT COUNT(*) FROM {table}")

@@ -38,6 +38,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -220,6 +221,7 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
 
     # full_refresh: 清空所有 MARS 表，强制重新写入
     if full_refresh:
+        backup_db(str(db_path), "mars_full_refresh")
         _MARS_TABLES = (
             "mars_boxed_beef",
             "mars_feeder_cattle",

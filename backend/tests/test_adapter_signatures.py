@@ -379,7 +379,10 @@ class TestAdapterSignatureExceptions:
         assert params["start_year"].default == 2018, f"start_year 默认值应为 2018，实际: {params['start_year'].default}"
 
     def test_comtrade_by_partner_has_year_param(self) -> None:
-        """comtrade_by_partner 用 year 代替 full_refresh，记录此差异。"""
+        """comtrade_by_partner 用 year 代替 full_refresh，记录此差异。
+
+        year 默认 None（函数内部转换为当前年），不再固定 2024（历史遗留断言）。
+        """
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
             fetch_comtrade_by_partner,
         )
@@ -389,7 +392,9 @@ class TestAdapterSignatureExceptions:
 
         assert "source_db_path" in params, "缺少 source_db_path 参数"
         assert "year" in params, "缺少 year 参数（已知例外，替代 full_refresh）"
-        assert params["year"].default == 2024, f"year 默认值应为 2024，实际: {params['year'].default}"
+        assert params["year"].default is None, (
+            f"year 默认值应为 None（函数内部转为当前年），实际: {params['year'].default}"
+        )
 
     def test_brazil_b3_futures_has_full_refresh(self) -> None:
         """brazil_b3_futures 应有 full_refresh 参数（不存在则标记需修复）。"""

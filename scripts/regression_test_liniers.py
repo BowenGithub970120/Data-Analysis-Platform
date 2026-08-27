@@ -85,14 +85,10 @@ async def main():
     print(f"  Row count: {count}")
 
     if count > 0:
-        last5 = conn.execute(
-            "SELECT period FROM ipcva_precios_liniers ORDER BY period DESC LIMIT 5"
-        ).fetchall()
+        last5 = conn.execute("SELECT period FROM ipcva_precios_liniers ORDER BY period DESC LIMIT 5").fetchall()
         print(f"  Last 5 periods: {[r['period'] for r in last5]}")
 
-        first5 = conn.execute(
-            "SELECT period FROM ipcva_precios_liniers ORDER BY period LIMIT 5"
-        ).fetchall()
+        first5 = conn.execute("SELECT period FROM ipcva_precios_liniers ORDER BY period LIMIT 5").fetchall()
         print(f"  First 5 periods: {[r['period'] for r in first5]}")
 
         col_info = conn.execute("PRAGMA table_info(ipcva_precios_liniers)").fetchall()

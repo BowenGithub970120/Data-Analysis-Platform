@@ -34,6 +34,7 @@ from urllib.parse import urljoin
 import aiohttp
 from bs4 import BeautifulSoup
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,
@@ -110,6 +111,7 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
 
     # full_refresh: 清空表，强制重新写入
     if full_refresh:
+        backup_db(str(db_path), "ers_livestock_outlook_full_refresh")
         conn.execute("DELETE FROM ers_livestock_outlook")
         conn.commit()
         logger.info("ERS Livestock Outlook: full_refresh enabled, cleared table")

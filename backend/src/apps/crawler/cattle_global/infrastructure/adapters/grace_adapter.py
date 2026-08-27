@@ -9,7 +9,8 @@
 
 1. 如果本地有预先转换的网格 CSV（data/grace/GSFC.glb.200204_202603_RL06v2.0_OBP-ICE6GD.csv，
    由 _convert_mascon_nc_to_grid_csv.py 从官方 netCDF 抽取 8 牧区 ±3° 网格点生成），则解析并写入 DB
-2. 模拟数据模式（_simulate_grace）自 2026-08-24 数据治理起**已禁用**，禁止任何加工/合成数据落库
+2. 模拟数据模式（_simulate_grace）自 2026-08-24 数据治理起**已禁用**，禁止任何加工/合成数据落库；
+   2026-08-27 政策收紧：_simulate_grace 代码已整体删除，只保留真实 GSFC 解析路径
 
 GRACE TWS (Terrestrial Water Storage) 异常值单位：cm 等效水柱高。
 正数 = 水量多于常年，负数 = 水量少于常年（干旱）。
@@ -134,10 +135,8 @@ async def fetch_grace_tws(
             logger.info("GRACE: skipped — within 7-day minimum interval")
             conn.close()
             return {"inserted": 0, "skipped": 1, "errors": 0}
-        # 真表 + 模拟表均视为"已采集"（模拟表也有 last_date 语义），避免 30 天内重复执行
-        last_date = get_last_date(conn, "grace_tws", "date") or get_last_date(
-            conn, "grace_tws_simulated", "date"
-        )
+        # 真表均视为"已采集"（有 last_date 语义），避免 30 天内重复执行
+        last_date = get_last_date(conn, "grace_tws", "date")
         if last_date:
             # 如果最新数据距今 < 30天，跳过
             if today_str() <= date_offset(last_date, 30):
@@ -182,9 +181,7 @@ async def fetch_grace_tws(
 
     # 记录获取元数据
     try:
-        last_date = get_last_date(conn, "grace_tws", "date") or get_last_date(
-            conn, "grace_tws_simulated", "date"
-        )
+        last_date = get_last_date(conn, "grace_tws", "date")
         cur = conn.execute("SELECT COUNT(*) FROM grace_tws")
         row_count = cur.fetchone()[0]
         record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
@@ -266,25 +263,6 @@ def _parse_grace_csv(conn: sqlite3.Connection, csv_path: str) -> dict:
         errors += 1
 
     return {"inserted": inserted, "skipped": 0, "errors": errors}
-
-
-def _simulate_grace(conn: sqlite3.Connection) -> dict:
-    """模拟 GRACE 数据模式（基于 SPEI 干旱指数反推）。
-
-    实际环境中 GRACE CSV 数据较大，首次采集时使用简化的模拟模式。
-    模拟逻辑：从 pasture_spei 表读取 SPEI 指数，反推 TWS 异常。
-    TWS ≈ -SPEI * 3.0（SPEI 负值 = 干旱 = TWS 负值）
-
-    ⚠️ 数据治理（2026-08-24）：**禁止写入任何模拟数据**。
-    数据库只保留从数据源获得的原始数据，不得加工——SPEI 反推 TWS 属于
-    合成加工数据，一律不落库。本函数保持签名兼容，直接返回跳过。
-    真表 grace_tws 仅接受 GRACE JPL Mascon CSV 解析数据（source='GRACE_JPL'）。
-    """
-    logger.warning(
-        "GRACE: 模拟模式已禁用（2026-08-24 数据治理：禁止加工/合成数据落库）。"
-        "grace_tws 只接受 GRACE JPL 实测 CSV；数据源未接入前保持空表。"
-    )
-    return {"inserted": 0, "skipped": 1, "errors": 0}
 
 
 def _extract_csv_end_date(csv_path: str) -> str | None:

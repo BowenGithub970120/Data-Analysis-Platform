@@ -56,6 +56,11 @@ class CrawlLogORM(Base):
     trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True, comment="请求追踪 ID")
     duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="采集耗时（毫秒）")
     http_status_code: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="外部 API HTTP 状态码")
+    # R2/R6: 失败详情结构化字段（异常类型 / 上游 URL）
+    exception_type: Mapped[str | None] = mapped_column(
+        Text, nullable=True, comment="异常类型（如 HTTPStatusError/TimeoutException）"
+    )
+    upstream_url: Mapped[str | None] = mapped_column(Text, nullable=True, comment="上游请求 URL（失败时便于定位）")
 
     def __repr__(self) -> str:
         return (

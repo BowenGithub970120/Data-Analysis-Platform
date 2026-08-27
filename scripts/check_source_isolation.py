@@ -30,19 +30,12 @@ import sqlite3
 import sys
 from pathlib import Path
 
-# ── 多源表清单：由 FAOSTAT 适配器（sync_faostat_cattle）承载写入的表 ──
-# 这些表必须满足三卡口（source 列 / UNIQUE 含 source / 无 NULL）。
-# 与 backend/tests/test_source_isolation_guard.py 的 MULTI_SOURCE_TABLES 保持同步。
-MULTI_SOURCE_TABLES: set[str] = {
-    "korea_hanwoo",
-    "korea_inventory",
-    "mexico_slaughter",
-    "mexico_inventory",
-    "paraguay_slaughter",
-    "paraguay_inventory",
-    "south_africa_slaughter",
-    "south_africa_inventory",
-}
+# ── 多源表清单：2026-08-27 政策收紧，FAOSTAT 4 国 QCL 替代表（korea_hanwoo /
+# korea_inventory / mexico_slaughter / mexico_inventory / paraguay_slaughter /
+# paraguay_inventory / south_africa_slaughter / south_africa_inventory）已整体删除，
+# sync_faostat_cattle 等 QCL 写入机制全部移除，当前无 FAOSTAT 承载的多源表。
+# 若未来引入新的多源表，在此登记并满足三卡口（source 列 / UNIQUE 含 source / 无 NULL）。
+MULTI_SOURCE_TABLES: set[str] = set()
 
 # 运维元数据表（不计入铁律）：_meta/_fetch_state/sqlite_ 系统表 + *_reports_index（多源报告索引）
 META_TABLE_PREFIXES: tuple[str, ...] = ("_meta", "fetch_state", "sqlite_", "alembic")
@@ -60,9 +53,7 @@ def _is_backup_db(path: Path) -> bool:
 
 
 def _table_names(conn: sqlite3.Connection) -> list[str]:
-    rows = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-    ).fetchall()
+    rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
     return [r[0] for r in rows]
 
 
@@ -81,11 +72,7 @@ def _unique_columns(conn: sqlite3.Connection, table: str) -> list[list[str]]:
         is_unique = bool(idx[2])
         if not is_unique:
             continue
-        cols = [
-            r[2]
-            for r in conn.execute(f'PRAGMA index_info("{idx_name}")').fetchall()
-            if r[2] is not None
-        ]
+        cols = [r[2] for r in conn.execute(f'PRAGMA index_info("{idx_name}")').fetchall() if r[2] is not None]
         result.append(cols)
     return result
 
@@ -135,17 +122,15 @@ def check_db(
                     issues += 1
 
             # ── 卡口 C：存量干净 ──
-            nulls = conn.execute(
-                f'SELECT COUNT(*) FROM "{table}" WHERE "{col}" IS NULL OR "{col}" = \'\''
-            ).fetchone()[0]
+            nulls = conn.execute(f'SELECT COUNT(*) FROM "{table}" WHERE "{col}" IS NULL OR "{col}" = \'\'').fetchone()[
+                0
+            ]
             if nulls > 0:
                 row["issues"].append(f"C:{col} NULL/空 {nulls} 行")
                 if is_multi or strict:
                     issues += 1
 
-            distinct_sources = conn.execute(
-                f'SELECT COUNT(DISTINCT "{col}") FROM "{table}"'
-            ).fetchone()[0]
+            distinct_sources = conn.execute(f'SELECT COUNT(DISTINCT "{col}") FROM "{table}"').fetchone()[0]
             if distinct_sources > 1:
                 row["distinct_sources"] = distinct_sources
                 if post_deploy and is_multi:
@@ -166,8 +151,12 @@ def check_db(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="数据源隔离合规抽检（ADR-021）")
-    parser.add_argument("--data-dirs", nargs="*", default=["data/app", "backend/data"],
-                        help="扫描的 .db 目录（默认 data/app backend/data）")
+    parser.add_argument(
+        "--data-dirs",
+        nargs="*",
+        default=["data/app", "backend/data"],
+        help="扫描的 .db 目录（默认 data/app backend/data）",
+    )
     parser.add_argument("--col", default=None, help="source 列名（默认自动探测 source/data_source）")
     parser.add_argument("--strict", action="store_true", help="严格模式：所有含 source 列的表硬校验")
     parser.add_argument("--post-deploy", action="store_true", help="部署后模式：多源表多源混合即阻断")
@@ -208,9 +197,7 @@ def main() -> int:
                 line += " | " + "; ".join(r["issues"])
             print(line)
 
-    print(
-        f"\n=== 汇总: {len(dbs)} db / {checked_tables} 表 / 违规 {total_issues} 项 ==="
-    )
+    print(f"\n=== 汇总: {len(dbs)} db / {checked_tables} 表 / 违规 {total_issues} 项 ===")
     return 1 if total_issues > 0 else 0
 
 

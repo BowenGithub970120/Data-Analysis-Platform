@@ -13,6 +13,7 @@ import json
 import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -616,6 +617,7 @@ async def fetch_comtrade(
 
     # full_refresh: 清空 fetch_state 和 comtrade_trade，强制重新拉取全量数据
     if full_refresh:
+        backup_db(source_db_path, "comtrade_full_refresh")
         conn.execute("DELETE FROM comtrade_trade")
         conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
         conn.commit()

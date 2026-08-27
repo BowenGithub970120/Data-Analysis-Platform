@@ -283,6 +283,7 @@ async def main():
     from backend.src.apps.crawler.cattle_global.infrastructure.collectors.argentina_collector import (
         _clean_ghost_fetch_state,
     )
+
     deleted = _clean_ghost_fetch_state(db_path)
     logger.info("Cleaned %d ghost fetch_state records", deleted)
 
@@ -302,20 +303,14 @@ async def main():
     if tables:
         logger.info("✅ ipcva_precios_liniers table exists")
 
-        count = conn.execute(
-            "SELECT COUNT(*) as cnt FROM ipcva_precios_liniers"
-        ).fetchone()["cnt"]
+        count = conn.execute("SELECT COUNT(*) as cnt FROM ipcva_precios_liniers").fetchone()["cnt"]
         logger.info("   Row count: %d", count)
 
         if count > 0:
-            first5 = conn.execute(
-                "SELECT period FROM ipcva_precios_liniers ORDER BY period LIMIT 5"
-            ).fetchall()
+            first5 = conn.execute("SELECT period FROM ipcva_precios_liniers ORDER BY period LIMIT 5").fetchall()
             logger.info("   First 5 periods: %s", [r["period"] for r in first5])
 
-            last5 = conn.execute(
-                "SELECT period FROM ipcva_precios_liniers ORDER BY period DESC LIMIT 5"
-            ).fetchall()
+            last5 = conn.execute("SELECT period FROM ipcva_precios_liniers ORDER BY period DESC LIMIT 5").fetchall()
             logger.info("   Last 5 periods: %s", [r["period"] for r in last5])
 
             col_info = conn.execute("PRAGMA table_info(ipcva_precios_liniers)").fetchall()
@@ -324,9 +319,7 @@ async def main():
                 logger.info("     %s (%s)", ci["name"], ci["type"])
 
             # 显示几条样本数据
-            sample = conn.execute(
-                "SELECT * FROM ipcva_precios_liniers LIMIT 3"
-            ).fetchall()
+            sample = conn.execute("SELECT * FROM ipcva_precios_liniers LIMIT 3").fetchall()
             logger.info("   Sample data:")
             for s in sample:
                 logger.info("     %s", dict(s))

@@ -15,6 +15,7 @@ POST/PUT/DELETE/PATCH 端点，验证是否挂载 @require_perm / @require_perm_
   - GET 路由                              →  不强制
   - 文件名包含 _public.py / _health.py    →  跳过
 """
+
 from __future__ import annotations
 
 import argparse
@@ -122,9 +123,7 @@ def lint_file(path: Path) -> list[str]:
             continue
         lineno = func.lineno
         rel = path.relative_to(path.parents[3]) if len(path.parents) >= 3 else path
-        issues.append(
-            f"{rel}:{lineno}  {method}  {func.name}  → 缺少 @require_perm / @require_perm_async 装饰器"
-        )
+        issues.append(f"{rel}:{lineno}  {method}  {func.name}  → 缺少 @require_perm / @require_perm_async 装饰器")
     return issues
 
 

@@ -154,9 +154,11 @@ def main() -> int:
             ok.append(f"ers_livestock_outlook: {n_outlook} 行，未发现错位序号 ✓")
     con.close()
 
-    # 10. FAOSTAT 归属规范（2026-08-24）：联合国数据源只落 cattle_fao.db，
-    #     国家库不得存 FAOSTAT 表；fao 库应含 4 国 QCL 表（korea/mexico/paraguay/south_africa）
-    fao_tables = [
+    # 10. FAOSTAT 4 国 QCL 替代表已整体废弃（2026-08-27 政策收紧）：
+    #     korea/mexico/paraguay/south_africa 数据只来自各自真实源（KREI/SENASICA/
+    #     SENACSA/DAFF），禁止用 FAOSTAT 数据替代；8 张替代表在任一库中均不得存在
+    #     （含 cattle_fao.db——FAOSTAT 独立源仅 fao_prices/faostat_trade）。
+    obsolete_fao_tables = [
         "korea_hanwoo",
         "korea_inventory",
         "mexico_slaughter",
@@ -167,25 +169,25 @@ def main() -> int:
         "south_africa_inventory",
     ]
     country_dbs = {
-        "cattle_korea.db": fao_tables[:2],
-        "cattle_mexico.db": fao_tables[2:4],
-        "cattle_paraguay.db": fao_tables[4:6],
-        "cattle_south_africa.db": fao_tables[6:8],
+        "cattle_korea.db": obsolete_fao_tables[:2],
+        "cattle_mexico.db": obsolete_fao_tables[2:4],
+        "cattle_paraguay.db": obsolete_fao_tables[4:6],
+        "cattle_south_africa.db": obsolete_fao_tables[6:8],
     }
     for db, tbls in country_dbs.items():
         con = _conn(db)
         leak = [t for t in tbls if t in _tables(con)]
         if leak:
-            problems.append(f"{db}: 残留 FAOSTAT 表 {leak}（应归属 cattle_fao.db）")
+            problems.append(f"{db}: 残留已废弃 FAOSTAT 替代表 {leak}（应删除，4 国数据只来自本土源）")
         else:
-            ok.append(f"{db}: 无 FAOSTAT 表（归属规范 ✓）")
+            ok.append(f"{db}: 无 FAOSTAT 替代表（本土源专责 ✓）")
         con.close()
     con = _conn("cattle_fao.db")
-    missing = [t for t in fao_tables if t not in _tables(con)]
-    if missing:
-        problems.append(f"cattle_fao.db: 缺失 FAOSTAT QCL 表 {missing}")
+    fao_leak = [t for t in obsolete_fao_tables if t in _tables(con)]
+    if fao_leak:
+        problems.append(f"cattle_fao.db: 残留已废弃 FAOSTAT QCL 替代表 {fao_leak}（应删除）")
     else:
-        ok.append("cattle_fao.db: 含全部 4 国 FAOSTAT QCL 表 ✓")
+        ok.append("cattle_fao.db: 无 4 国 FAOSTAT QCL 替代表（仅 fao_prices/faostat_trade 独立源）✓")
     con.close()
 
     # 11. 禁止加工/合成数据落库（2026-08-24 规范："数据库只保留数据源原始数据"）

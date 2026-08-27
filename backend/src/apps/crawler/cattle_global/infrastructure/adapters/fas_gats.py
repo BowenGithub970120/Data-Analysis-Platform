@@ -34,6 +34,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_ada
     TARGETS,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -227,6 +228,7 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
 
         if full_refresh:
             # 全量重采前清空旧表（v1 遗留的 ISO2 编码数据与新 M49+名称体系不兼容）
+            backup_db(str(db_path), "fas_gats_full_refresh")
             conn.execute("DELETE FROM fas_gats_beef_trade")
             conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
             conn.commit()

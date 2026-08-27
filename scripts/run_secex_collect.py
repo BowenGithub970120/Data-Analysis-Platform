@@ -161,7 +161,10 @@ async def main():
                                         rate_limited_count += 1
                                         logger.warning(
                                             "429 Rate Limited! slice=%s (attempt %d/%d), cooling %ds...",
-                                            slice_key, attempt, MAX_RETRIES, RATE_LIMIT_COOLDOWN,
+                                            slice_key,
+                                            attempt,
+                                            MAX_RETRIES,
+                                            RATE_LIMIT_COOLDOWN,
                                         )
                                         await asyncio.sleep(RATE_LIMIT_COOLDOWN)
                                         continue  # retry
@@ -169,7 +172,10 @@ async def main():
                                     if resp.status != 200:
                                         logger.warning(
                                             "HTTP %d on slice=%s (attempt %d/%d)",
-                                            resp.status, slice_key, attempt, MAX_RETRIES,
+                                            resp.status,
+                                            slice_key,
+                                            attempt,
+                                            MAX_RETRIES,
                                         )
                                         await asyncio.sleep(60)
                                         continue
@@ -182,7 +188,9 @@ async def main():
                                 logger.warning("Timeout on slice=%s (attempt %d/%d)", slice_key, attempt, MAX_RETRIES)
                                 await asyncio.sleep(60)
                             except Exception as e:
-                                logger.warning("Error on slice=%s (attempt %d/%d): %s", slice_key, attempt, MAX_RETRIES, e)
+                                logger.warning(
+                                    "Error on slice=%s (attempt %d/%d): %s", slice_key, attempt, MAX_RETRIES, e
+                                )
                                 await asyncio.sleep(60)
                         else:
                             # 所有重试耗尽
@@ -258,9 +266,12 @@ async def main():
                             eta = (total_slices - completed - done) / rate if rate > 0 else 0
                             logger.info(
                                 "进度: %d/%d (%.1f%%) | 新增=%d 跳过=%d 错误=%d | 429=%d | ETA=%.1fh",
-                                done + completed, total_slices,
+                                done + completed,
+                                total_slices,
                                 (done + completed) / total_slices * 100,
-                                total_inserted, total_skipped, total_errors,
+                                total_inserted,
+                                total_skipped,
+                                total_errors,
                                 rate_limited_count,
                                 eta / 3600,
                             )
@@ -274,7 +285,7 @@ async def main():
     conn.close()
     logger.info("=" * 60)
     logger.info("采集完成!")
-    logger.info(f"总耗时: {elapsed/3600:.1f} 小时")
+    logger.info(f"总耗时: {elapsed / 3600:.1f} 小时")
     logger.info(f"新增行数: {total_inserted}")
     logger.info(f"跳过切片: {total_skipped}")
     logger.info(f"失败切片: {total_errors}")
@@ -284,9 +295,11 @@ async def main():
     # 最终 DB 统计
     final_conn = sqlite3.connect(SOURCE_DB)
     total_rows = final_conn.execute("SELECT COUNT(*) FROM secex_trade").fetchone()[0]
-    years = final_conn.execute(
-        "SELECT DISTINCT strftime('%Y', date) as y FROM secex_trade ORDER BY y"
-    ).fetchall() if total_rows > 0 else []
+    years = (
+        final_conn.execute("SELECT DISTINCT strftime('%Y', date) as y FROM secex_trade ORDER BY y").fetchall()
+        if total_rows > 0
+        else []
+    )
     logger.info(f"数据库总行数: {total_rows}")
     for y in years:
         yr_cnt = final_conn.execute(

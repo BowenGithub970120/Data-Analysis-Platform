@@ -52,6 +52,13 @@ _SOURCE_NAME_ALIAS: dict[str, str] = {
     "japan": "japan_estat",
 }
 
+# 进程级共享的 per-DB asyncio.Lock。
+# ⚠️ 必须模块级共享（而不是每个 service 实例一份）：build_service() 每次 HTTP 请求都会
+# 新建一个 CattleGlobalDomainService 实例，若锁挂在 self._db_locks 上，多实例并发写同一源 DB
+# 时互不知晓（单源 fetch 与 fetch-all 后台任务各持一把锁），会重新引入 SQLITE_BUSY /
+# 并发写坏同一库的问题（审计 #11）。模块级字典保证同一进程内所有 service 实例共享同一把锁。
+_DB_LOCKS: dict[str, asyncio.Lock] = {}
+
 
 def _resolve_source_name(raw_name: str) -> str:
     """将前端 key 解析为实际的 COLLECTOR_REGISTRY 数据源名称。"""
@@ -108,8 +115,8 @@ class CattleGlobalDomainService:
         self._query_repo = query_repo
         # 采集进度回调（WebSocket 推送用）
         self._progress_callbacks: list[callable] = []
-        # 并发控制：按 source_db_path 分组，同 DB 内串行（防止 SQLITE_BUSY），不同 DB 间并行
-        self._db_locks: dict[str, asyncio.Lock] = {}
+        # 并发控制：按 source_db_path 分组，同 DB 内串行（防止 SQLITE_BUSY），不同 DB 间并行。
+        # 锁存放在模块级 _DB_LOCKS（进程内共享），避免多 service 实例各持一把锁并发写同一库。
         # 停止信号：{source_name: asyncio.Event}
         self._stop_events: dict[str, asyncio.Event] = {}
 
@@ -146,10 +153,10 @@ class CattleGlobalDomainService:
         """
         db_path = str(settings.DB_PATHS.get(source_name, "unknown"))
 
-        if db_path not in self._db_locks:
-            self._db_locks[db_path] = asyncio.Lock()
+        if db_path not in _DB_LOCKS:
+            _DB_LOCKS[db_path] = asyncio.Lock()
 
-        return self._db_locks[db_path]
+        return _DB_LOCKS[db_path]
 
     async def _write_crawl_log(
         self,
@@ -357,7 +364,10 @@ class CattleGlobalDomainService:
         should_run, reason = collector.should_collect()
         if not should_run and not full_refresh:
             logger.info("fetch_source %s: skipped — %s", source_name, reason)
-            task.complete(rows_fetched=0)
+            # SKIPPED 是独立状态：不算成功也不算失败（审计 A1/#7）。
+            # 旧实现 task.complete(rows_fetched=0) 会把 SKIPPED 计为 COMPLETED，
+            # 导致 japan_estat monthly:15 非更新窗口源污染"成功数"。
+            task.skip(reason)
             await self._task_repo.save(task)
             self._notify_progress(source_name, "skipped", f"{source_name}: {reason}")
             await self._write_crawl_log(
@@ -466,6 +476,24 @@ class CattleGlobalDomainService:
 
         return task
 
+    async def fetch_source_guarded(
+        self,
+        source_name: str,
+        *,
+        full_refresh: bool = False,
+    ) -> FetchTask:
+        """单源采集（带 per-DB 锁）——供 POST /fetch/{source} 单源路径使用。
+
+        审计 #11：单源 fetch 之前不取 DB 锁，可能与 fetch-all 后台任务并发写同一源 DB。
+        这里复用 _get_semaphore(source_name) 按源 DB 路径加锁（进程内共享），
+        与 fetch_all 的 _fetch_one 锁一致，保证同 DB 内串行、不同 DB 间并行。
+
+        注意：fetch_all 的 _fetch_one 内部已取锁，不能在 fetch_source 里再取
+        （否则 _fetch_one 会重复获取同一把锁而死锁），故单独提供本方法。
+        """
+        async with self._get_semaphore(source_name):
+            return await self.fetch_source(source_name, full_refresh=full_refresh)
+
     async def fetch_all(
         self,
         source_names: list[str] | None = None,
@@ -556,7 +584,13 @@ class CattleGlobalDomainService:
 
         succeeded = sum(1 for t in results.values() if t.status == FetchStatus.COMPLETED)
         failed = sum(1 for t in results.values() if t.status == FetchStatus.FAILED)
-        logger.info("fetch_all done: %d succeeded, %d failed", succeeded, failed)
+        skipped = sum(1 for t in results.values() if t.status == FetchStatus.SKIPPED)
+        logger.info(
+            "fetch_all done: %d succeeded, %d failed, %d skipped",
+            succeeded,
+            failed,
+            skipped,
+        )
 
         return results
 

@@ -21,6 +21,7 @@ batch_apply_perm.py — 批量补 @require_perm / @require_perm_async 装饰器
   python scripts/batch_apply_perm.py --apply    /tmp/perm_lint_initial.txt  # 真改
   python scripts/batch_apply_perm.py --apply --domain iam trading            # 仅限域
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,25 +35,66 @@ BACKEND_ROOT = PROJECT_ROOT / "backend" / "src" / "apps"
 
 # 动词 → action 标准化
 ACTION_MAP = {
-    "create": "add", "add": "add", "new": "add", "register": "add", "register_": "add",
-    "update": "edit", "edit": "edit", "modify": "edit", "patch": "edit", "set": "edit",
-    "delete": "delete", "remove": "delete", "clear": "delete", "destroy": "delete",
-    "publish": "publish", "archive": "archive", "enable": "enable", "disable": "disable",
-    "run": "run", "start": "start", "stop": "stop", "cancel": "cancel", "pause": "pause",
-    "activate": "activate", "deactivate": "deactivate", "promote": "promote",
-    "save": "save", "submit": "save", "upsert": "save", "update_config": "edit",
-    "sync": "sync", "import_": "import", "export": "export", "download": "download",
-    "upload": "upload", "build": "build", "preview": "preview", "execute": "execute",
-    "force_logout": "forceLogout", "reset_password": "resetPassword",
-    "assign_role": "assignRole", "assign_permission_to_role": "assignPermissionToRole",
+    "create": "add",
+    "add": "add",
+    "new": "add",
+    "register": "add",
+    "register_": "add",
+    "update": "edit",
+    "edit": "edit",
+    "modify": "edit",
+    "patch": "edit",
+    "set": "edit",
+    "delete": "delete",
+    "remove": "delete",
+    "clear": "delete",
+    "destroy": "delete",
+    "publish": "publish",
+    "archive": "archive",
+    "enable": "enable",
+    "disable": "disable",
+    "run": "run",
+    "start": "start",
+    "stop": "stop",
+    "cancel": "cancel",
+    "pause": "pause",
+    "activate": "activate",
+    "deactivate": "deactivate",
+    "promote": "promote",
+    "save": "save",
+    "submit": "save",
+    "upsert": "save",
+    "update_config": "edit",
+    "sync": "sync",
+    "import_": "import",
+    "export": "export",
+    "download": "download",
+    "upload": "upload",
+    "build": "build",
+    "preview": "preview",
+    "execute": "execute",
+    "force_logout": "forceLogout",
+    "reset_password": "resetPassword",
+    "assign_role": "assignRole",
+    "assign_permission_to_role": "assignPermissionToRole",
     "batch_save_field_perms": "batchSave",
-    "assign_users": "assignUser", "assign_users_to_role": "assignUser",
-    "create_field_perm": "add", "update_field_perm": "edit", "delete_field_perm": "delete",
-    "batch_delete_articles": "batchDelete", "batch_delete": "batchDelete",
-    "open_mooket_browser": "openBrowser", "capture_after_scan": "capture",
-    "create_table": "add", "sync_fields": "syncFields", "execute_ddl": "executeDDL",
-    "save_config": "save", "delete_config": "delete", "preview_code": "preview",
-    "build_code": "build", "cancel_order": "cancel",
+    "assign_users": "assignUser",
+    "assign_users_to_role": "assignUser",
+    "create_field_perm": "add",
+    "update_field_perm": "edit",
+    "delete_field_perm": "delete",
+    "batch_delete_articles": "batchDelete",
+    "batch_delete": "batchDelete",
+    "open_mooket_browser": "openBrowser",
+    "capture_after_scan": "capture",
+    "create_table": "add",
+    "sync_fields": "syncFields",
+    "execute_ddl": "executeDDL",
+    "save_config": "save",
+    "delete_config": "delete",
+    "preview_code": "preview",
+    "build_code": "build",
+    "cancel_order": "cancel",
 }
 
 # 资源名 → perm 的 resource 段
@@ -155,9 +197,7 @@ def build_decorator_line(perm_key: str, is_async: bool, indent: str = "    ") ->
     return f"{indent}{deco}('{perm_key}')\n"
 
 
-def insert_decorator(
-    file_path: Path, func_name: str, perm_key: str, is_async: bool
-) -> bool:
+def insert_decorator(file_path: Path, func_name: str, perm_key: str, is_async: bool) -> bool:
     """
     在 controllers.py 中找到 func_name 对应的 async def / def，在其上方插入装饰器行。
     幂等：若该函数上已挂同 perm_key 装饰器，跳过。
@@ -178,10 +218,7 @@ def insert_decorator(
     # 找到目标函数
     target: ast.AST | None = None
     for node in ast.walk(tree):
-        if (
-            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and node.name == func_name
-        ):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == func_name:
             target = node
             break
     if target is None:
@@ -239,10 +276,7 @@ def is_async_function(file_path: Path, func_name: str) -> bool:
     except SyntaxError:
         return True
     for node in ast.walk(tree):
-        if (
-            isinstance(node, (ast.AsyncFunctionDef, ast.FunctionDef))
-            and node.name == func_name
-        ):
+        if isinstance(node, (ast.AsyncFunctionDef, ast.FunctionDef)) and node.name == func_name:
             return isinstance(node, ast.AsyncFunctionDef)
     return True
 

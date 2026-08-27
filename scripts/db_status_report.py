@@ -2,12 +2,14 @@
 数据库统一状态报告脚本。
 分析所有 .db 文件，检查引用一致性。
 """
+
 import re
 from collections import defaultdict
 from pathlib import Path
 
 PROJECT_ROOT = Path(r"C:\Users\Scarcity\Desktop\Data-analysis")
 BACKEND_ROOT = PROJECT_ROOT / "backend"
+
 
 def find_all_dbs():
     """Find all .db files in project (excluding backup dirs)."""
@@ -19,6 +21,7 @@ def find_all_dbs():
             continue
         dbs.append((rel, p.stat().st_size))
     return sorted(dbs, key=lambda x: str(x[0]))
+
 
 def find_db_refs_in_code():
     """Find all .db file references in Python code."""
@@ -38,6 +41,7 @@ def find_db_refs_in_code():
             refs[dbname].add(str(rel))
     return refs
 
+
 def main():
     print("=" * 60)
     print("数据库文件状态报告")
@@ -53,14 +57,14 @@ def main():
         by_dir[d].append((rel.name, size))
 
     print(f"\n总数据库文件数: {len(dbs)}")
-    print(f"总大小: {sum(s for _, s in dbs) / (1024*1024):.1f} MB\n")
+    print(f"总大小: {sum(s for _, s in dbs) / (1024 * 1024):.1f} MB\n")
 
     for d in sorted(by_dir):
         files = by_dir[d]
         total = sum(s for _, s in files)
-        print(f"\n📁 {d}/ ({total/(1024*1024):.1f} MB)")
+        print(f"\n📁 {d}/ ({total / (1024 * 1024):.1f} MB)")
         for name, size in files:
-            size_mb = size / (1024*1024)
+            size_mb = size / (1024 * 1024)
             ref_count = len(refs.get(name, set()))
             status = "✅" if ref_count > 0 else "⚠️ (未引用)"
             print(f"  {status} {name} ({size_mb:.1f} MB) - {ref_count} 处引用")
@@ -84,6 +88,7 @@ def main():
             print(f"  {name}: {dirs}")
 
     print("\n" + "=" * 60)
+
 
 if __name__ == "__main__":
     main()

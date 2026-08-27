@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import re as _re
 import sqlite3
 from datetime import datetime
 from typing import Any
@@ -35,6 +36,37 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 logger = logging.getLogger(__name__)
 
 SOURCE = "uruguay"
+
+# SQL 标识符白名单（审计 #21 列名净化）：
+# 拒绝引号/分号/反引号/空白/连字符等注入字符；允许 ASCII 与 unicode 单词字符。
+_IDENTIFIER_RE = _re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
+    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+
+    与 base_collector._safe_identifier 等价实现（审计 #21）：
+    动态建表/插入路径必须走白名单，禁止把上游表头/键名直接拼进 SQL。
+    """
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    if cleaned[0].isalpha() or cleaned[0] == "_":
+        if all(c.isalnum() or c == "_" for c in cleaned):
+            return cleaned
+    return fallback
+
+
+def _safe_table_name(name: Any) -> str:
+    """净化表名并做白名单校验，非法直接抛错（表名多来自固定映射，不应存在非法值）。"""
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(
+        c.isalnum() or c == "_" for c in cleaned
+    ):
+        return cleaned
+    raise ValueError(f"Invalid table name: {name!r}")
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # INAC 配置
@@ -407,22 +439,25 @@ def _parse_xlsx(data: bytes, table_name: str) -> list[dict[str, Any]]:
 
 
 def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:
+    safe_table = _safe_table_name(table_name)
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-        (table_name,),
+        (safe_table,),
     )
     if cursor.fetchone():
         return
 
     col_defs = []
     for key, val in sample.items():
+        # 审计 #21：动态建表列名必须白名单净化，禁止把上游表头直接拼进 CREATE TABLE
+        safe_key = _safe_identifier(key)
         if isinstance(val, (int, float)):
-            col_defs.append(f'"{key}" REAL')
+            col_defs.append(f'"{safe_key}" REAL')
         else:
-            col_defs.append(f'"{key}" TEXT')
+            col_defs.append(f'"{safe_key}" TEXT')
 
     col_defs.append('"row_hash" TEXT PRIMARY KEY')
-    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{safe_table}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
     conn.commit()
 
@@ -441,20 +476,22 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict], replace
     import hashlib
 
     mode = "OR REPLACE" if replace else "OR IGNORE"
+    safe_table = _safe_table_name(table)
     count = 0
     for row in rows:
         stable = str(sorted(row.items()))
         rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
         row["row_hash"] = rh
 
-        cols = list(row.keys())
+        # 审计 #21：插入列名走白名单净化（与 _ensure_table_dynamic 一致）
+        cols = [_safe_identifier(c) for c in row.keys()]
         quoted = ", ".join(f'"{c}"' for c in cols)
         placeholders = ", ".join("?" for _ in cols)
         values = tuple(row.get(c) for c in cols)
 
         try:
             cur = conn.execute(
-                f'INSERT {mode} INTO "{table}" ({quoted}) VALUES ({placeholders})',
+                f'INSERT {mode} INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
                 values,
             )
             if cur.rowcount and cur.rowcount > 0:
@@ -534,15 +571,17 @@ def _parse_weekly_xlsx(data_bytes: bytes, sheet_name: str, table_name: str) -> l
 
 def _insert_rows_raw(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]) -> int:
     """批量 INSERT（不移除 row_hash 去重），用于全量覆盖场景。"""
+    safe_table = _safe_table_name(table)
     count = 0
     for row in rows:
-        cols = list(row.keys())
+        # 审计 #21：插入列名走白名单净化
+        cols = [_safe_identifier(c) for c in row.keys()]
         quoted = ", ".join(f'"{c}"' for c in cols)
         placeholders = ", ".join("?" for _ in cols)
         values = tuple(row.get(c) for c in cols)
         try:
             conn.execute(
-                f'INSERT INTO "{table}" ({quoted}) VALUES ({placeholders})',
+                f'INSERT INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
                 values,
             )
             count += 1
@@ -597,7 +636,8 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
 
                 # 全量覆盖策略：xlsx 是 INAC 完整历史快照（无增量接口），
                 # 每次抓取先清空再全量 INSERT，避免 row_hash/PK 去重复杂性问题。
-                conn.execute(f'DELETE FROM "{table_name}"')
+                safe_table = _safe_table_name(table_name)
+                conn.execute(f'DELETE FROM "{safe_table}"')
                 count = _insert_rows_raw(conn, table_name, rows)
 
                 conn.execute(
@@ -866,9 +906,48 @@ def _month_num(name: str) -> int | None:
     return MES_MAP.get(key)
 
 
+def _year_month_from_filename(filename: str) -> tuple[int, int] | None:
+    """从 INAC 源文件名提取 (year, month)。
+
+    例如 'expo_destino_2026_06.xls' → (2026, 6)。
+    审计 #29：inac_exportacion_destino 年份 -1 偏移的根因是解析年份依赖报表内
+    列位推断而非源文件为锚；修正为优先从 source_file 提取正确年份。
+    """
+    if not filename:
+        return None
+    m = _re.search(r"(19|20)\d{2}[_\-]\d{1,2}", filename)
+    if not m:
+        return None
+    ym = m.group(0).replace("_", "-").split("-")
+    try:
+        year, month = int(ym[0]), int(ym[1])
+    except (ValueError, IndexError):
+        return None
+    if not (1 <= month <= 12):
+        return None
+    return year, month
+
+
+def _content_disposition_filename(header: str) -> str:
+    """从 HTTP Content-Disposition 响应头提取文件名（如 expo_destino_2026_06.xls）。"""
+    if not header:
+        return ""
+    m = _re.search(r'filename\*?=(?:UTF-8\'\')?"?([^";]+)"?', header, _re.IGNORECASE)
+    if not m:
+        return ""
+    return m.group(1).strip()
+
+
 def _p_expo_p1(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
     """exportacion-resumen：Exportaciones acumuladas por producto（Enero/Julio 双年）。"""
     year, month = meta["year"], meta["month"]
+    # 审计 #29：优先以源文件为锚提取年份（如 expo_destino_2026_06.xls → 2026/06），
+    # 修正 inac_exportacion_destino 年份 -1 偏移（源文件 2026_06 与 year/mes 错位）。
+    source_file = meta.get("source_file") or ""
+    file_ym = _year_month_from_filename(source_file)
+    if file_ym:
+        year, month = file_ym
+        logger.info("INAC EXPO_P1: anchored year/month from source_file %s -> %d/%d", source_file, year, month)
     out: list[dict[str, Any]] = []
     for r in rows:
         name = _s(r, 1)
@@ -1006,23 +1085,72 @@ def _p_faena_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
 
 # faena-establecimiento-mes：月列头（报表透视布局）→ 该月数值所在列索引（0-based）。
 # 2026-08 实测 INAC 报表生成器布局，列位稳定。
+# ⚠️ 审计 #26：仅在表头无法动态识别月份列时作为回退；正常路径按表头动态映射。
 _FAENA_P4_VALUE_COLS: dict[int, int] = {
     1: 7, 2: 10, 3: 12, 4: 14, 5: 19, 6: 22,
     7: 27, 8: 31, 9: 34, 10: 37, 11: 42, 12: 46,
 }
 
 
+def _find_faena_p4_header(rows: list[tuple]) -> tuple[int, dict[int, int]]:
+    """在报表前几行中定位包含西班牙语月份名的表头行。
+
+    Returns:
+        (header_idx, month→列索引映射)；找不到月份表头时返回 (-1, {})。
+    """
+    best_idx = -1
+    best_map: dict[int, int] = {}
+    for idx in range(min(5, len(rows))):
+        col_map: dict[int, int] = {}
+        for j in range(len(rows[idx])):
+            mnum = _month_num(_s(rows[idx], j))
+            if mnum:
+                col_map[mnum] = j
+        if len(col_map) > len(best_map):
+            best_idx, best_map = idx, col_map
+    return best_idx, best_map
+
+
 def _p_faena_p4(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
-    """faena-establecimiento-mes：Faena por establecimiento por mes（透视 → 长表）。"""
+    """faena-establecimiento-mes：Faena por establecimiento por mes（透视 → 长表）。
+
+    审计 #26：不再硬编码列位。先扫描表头按月份名动态映射数值列（源表头存在才取），
+    并做列位漂移检测：期望的 12 个月列缺失时记 error 日志而非静默错位；
+    表头完全无法识别时回退到 _FAENA_P4_VALUE_COLS（兼容旧版/测试桩）。
+    """
     year = meta["year"]
     out: list[dict[str, Any]] = []
-    for r in rows:
+    if not rows:
+        return out
+
+    header_idx, col_by_month = _find_faena_p4_header(rows)
+    if col_by_month:
+        # 表头动态映射命中：做列位漂移检测
+        missing_months = [m for m in range(1, 13) if m not in col_by_month]
+        if missing_months:
+            logger.error(
+                "INAC FAENA_P4 column drift: months %s not found in header row %d (header=%s)",
+                missing_months,
+                header_idx,
+                rows[header_idx],
+            )
+        data_rows = rows[header_idx + 1 :]
+    else:
+        # 表头无法识别 → 回退硬编码映射，并记 error（宁可显式告警，不静默错位）
+        logger.error(
+            "INAC FAENA_P4: cannot detect month header in first 5 rows, "
+            "falling back to hardcoded column map (potential layout drift)"
+        )
+        col_by_month = dict(_FAENA_P4_VALUE_COLS)
+        data_rows = rows
+
+    for r in data_rows:
         name = _s(r, 1)
         if not name or name == "Total":
             continue
         for mnum in range(1, 13):
-            vcol = _FAENA_P4_VALUE_COLS.get(mnum)
-            if vcol is None:
+            vcol = col_by_month.get(mnum)
+            if vcol is None or vcol >= len(r):
                 continue
             v = _num(_cell(r, vcol))
             if v is None:
@@ -1116,12 +1244,13 @@ def _ensure_panel_table(conn: sqlite3.Connection, table_name: str, sample: dict)
     if not cursor.fetchone():
         _ensure_table_dynamic(conn, table_name, sample)
         return
-    cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()]
+    safe_table = _safe_table_name(table_name)
+    cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{safe_table}")').fetchall()]
     if "row_hash" not in cols:
-        conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN row_hash TEXT')
+        conn.execute(f'ALTER TABLE "{safe_table}" ADD COLUMN row_hash TEXT')
         conn.execute(
-            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_row_hash" '
-            f'ON "{table_name}" ("row_hash")'
+            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{safe_table}_row_hash" '
+            f'ON "{safe_table}" ("row_hash")'
         )
         conn.commit()
         logger.info("INAC: added row_hash column to %s for idempotent panel writes", table_name)
@@ -1151,10 +1280,13 @@ async def _panel_datos_iniciales(session: Any) -> tuple[int, int]:
         return _DEFAULT_PANEL_YEAR, _DEFAULT_PANEL_MONTH
 
 
-async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> bytes | None:
+async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> tuple[bytes | None, str]:
     """POST 查询（服务端记参）→ GET format=xlsx 下载；空响应/异常自动重试。
 
-    返回 xlsx bytes；3 次仍失败返回 None（调用方计 skipped/error）。
+    审计 #29：返回 (body, source_file)——source_file 为响应头 Content-Disposition
+    中的源文件名（如 expo_destino_2026_06.xls），供解析器以源文件为锚提取正确年份。
+
+    返回 (None, "") 表示 3 次仍失败（调用方计 skipped/error）。
     """
     query_params = {
         k: str(v).format(year=year, month=month)
@@ -1170,6 +1302,7 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> byt
             ) as resp:
                 await resp.read()
             # 2) GET 下载 xlsx（复用同一 session 的 cookie）
+            source_file = ""
             async with session.get(
                 f"{API_URL}?cmdaction={cfg['download_cmd']}&format=xlsx",
                 timeout=aiohttp.ClientTimeout(total=60),
@@ -1182,8 +1315,9 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> byt
                     await asyncio.sleep(2 * attempt)
                     continue
                 body = await resp.read()
+                source_file = _content_disposition_filename(resp.headers.get("Content-Disposition", ""))
             if len(body) > 500:
-                return body
+                return body, source_file
             logger.warning(
                 "INAC %s: download empty (%dB) attempt %d, retrying",
                 cfg["panel_key"], len(body), attempt,
@@ -1195,7 +1329,7 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> byt
                 cfg["panel_key"], attempt, exc,
             )
             await asyncio.sleep(2 * attempt)
-    return None
+    return None, ""
 
 
 async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
@@ -1258,7 +1392,7 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                         await asyncio.sleep(0.5)
                         continue
 
-                    body = await _panel_download(session, cfg, year, month)
+                    body, source_file = await _panel_download(session, cfg, year, month)
                     if not body:
                         logger.warning("INAC %s: download failed after retries, skipping", panel_key)
                         skipped += 1
@@ -1271,6 +1405,7 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                             "month": month,
                             "entity": cfg.get("entity", ""),
                             "entity_col": cfg.get("entity_col", ""),
+                            "source_file": source_file,
                         },
                     )
 
@@ -1281,13 +1416,19 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                             "query_params": {**cfg["query_params"], "categoria": cat},
                             "entity": cat,
                         }
-                        cat_body = await _panel_download(session, cat_cfg, year, month)
+                        cat_body, cat_source_file = await _panel_download(session, cat_cfg, year, month)
                         if not cat_body:
                             logger.warning("INAC %s: categoria=%s download failed", panel_key, cat)
                             continue
                         cat_rows = _parse_panel_xlsx(
                             cat_body, cfg["parser"],
-                            {"year": year, "month": month, "entity": cat, "entity_col": cfg.get("entity_col", "")},
+                            {
+                                "year": year,
+                                "month": month,
+                                "entity": cat,
+                                "entity_col": cfg.get("entity_col", ""),
+                                "source_file": cat_source_file,
+                            },
                         )
                         rows.extend(cat_rows)
 
@@ -1330,7 +1471,12 @@ def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int
 
     inac_faena_bovinos_mensual 表形态：一行/月，列为 novillos/vacas/terneros/toros/total(+_py)。
     total = novillos+vacas+terneros+toros（当年）；total_py 同上一年。
+
+    审计 #25：缺失品类不再用 `or 0` 补齐 —— 缺失就是缺失，置 None 并记 warning 日志；
+    禁止隐式 0 补齐掩盖真实缺失（会造成前端把缺失当 0 展示）。
     """
+    _CATEGORY_KEYS = ("novillos", "vacas", "terneros", "toros")
+
     by_month: dict[int, dict[str, Any]] = {}
     for cat, rows in rows_by_cat.items():
         key = cat.lower()
@@ -1342,23 +1488,42 @@ def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int
     out: list[dict[str, Any]] = []
     for m in sorted(by_month):
         rec = by_month[m]
-        nov = rec.get("novillos") or 0
-        vac = rec.get("vacas") or 0
-        ter = rec.get("terneros") or 0
-        tor = rec.get("toros") or 0
-        nov_py = rec.get("novillos_py") or 0
-        vac_py = rec.get("vacas_py") or 0
-        ter_py = rec.get("terneros_py") or 0
-        tor_py = rec.get("toros_py") or 0
+        # 缺失品类 → None（不补 0）；当年/上年各自统计缺失并告警
+        missing = [k for k in _CATEGORY_KEYS if rec.get(k) is None]
+        if missing:
+            logger.warning(
+                "INAC FAENA_P1 %d-%02d: missing categories %s (kept NULL, total may be understated)",
+                year,
+                m,
+                missing,
+            )
+        missing_py = [k for k in _CATEGORY_KEYS if rec.get(k + "_py") is None]
+        if missing_py:
+            logger.warning(
+                "INAC FAENA_P1 %d-%02d: missing prior-year categories %s (kept NULL)",
+                year,
+                m,
+                missing_py,
+            )
+        nov, vac, ter, tor = (rec.get(k) for k in _CATEGORY_KEYS)
+        nov_py, vac_py, ter_py, tor_py = (rec.get(k + "_py") for k in _CATEGORY_KEYS)
         out.append({
             **_PANEL_META_FAENA,
             "year": year, "month": m,
             "novillos": nov, "vacas": vac, "terneros": ter, "toros": tor,
-            "total": nov + vac + ter + tor,
+            "total": _sum_not_none(nov, vac, ter, tor),
             "novillos_py": nov_py, "vacas_py": vac_py, "terneros_py": ter_py, "toros_py": tor_py,
-            "total_py": nov_py + vac_py + ter_py + tor_py,
+            "total_py": _sum_not_none(nov_py, vac_py, ter_py, tor_py),
         })
     return out
+
+
+def _sum_not_none(*values: Any) -> float | None:
+    """对非 None 数值求和；全部为 None 时返回 None（避免把缺失品类当 0 求和）。"""
+    present = [v for v in values if v is not None]
+    if not present:
+        return None
+    return sum(present)
 
 
 async def _fetch_faena_p1_merged(conn: sqlite3.Connection, session: Any, cfg: dict, year: int, month: int) -> list[dict[str, Any]]:
@@ -1371,7 +1536,7 @@ async def _fetch_faena_p1_merged(conn: sqlite3.Connection, session: Any, cfg: di
             "query_params": {**cfg["query_params"], "categoria": cat},
             "entity": cat,
         }
-        body = await _panel_download(session, cat_cfg, year, month)
+        body, _source_file = await _panel_download(session, cat_cfg, year, month)
         if not body:
             logger.warning("INAC FAENA_P1: categoria=%s download failed", cat)
             continue

@@ -400,8 +400,36 @@
    *
    * 这些是后端 _SOURCE_META 中实际存在的独立数据源，
    * 但都共享 climate 相关 collector，前端合并为一张卡片。
+   * 2026-08-27 审计 #22：补全 pasture_* 系列（pasture_weather / pasture_pdsi /
+   * pasture_spei / pasture_ndvi / pasture_weather_125），保证聚合卡触发全部子源。
    */
-  const CLIMATE_SOURCES = new Set(['climate', 'grain_futures', 'gee_ndvi', 'grace', 'us_drought'])
+  const CLIMATE_SOURCES = new Set([
+    'climate',
+    'grain_futures',
+    'gee_ndvi',
+    'grace',
+    'us_drought',
+    'pasture_weather',
+    'pasture_pdsi',
+    'pasture_spei',
+    'pasture_ndvi',
+    'pasture_weather_125'
+  ])
+
+  /**
+   * 气候聚合卡的子源清单（DDD 模式）。审计 #22：
+   * 点击聚合"气候"卡时一次触发全部子源（走 startCGDDDFetchAll(sourceNames)）。
+   * gee_ndvi 已由后端下线（死源，ADR-003），跳过不触发。
+   */
+  const climateSubSources = computed(() => {
+    const names: string[] = []
+    for (const src of Object.values(dddStatusMap.value)) {
+      if (getDDDGroup(src.source) === 'climate' && src.enabled && src.source !== 'gee_ndvi') {
+        names.push(src.source)
+      }
+    }
+    return names
+  })
 
   /** 贸易/报告类数据源名称集合（DDD 模式分组用）。 */
   const TRADE_SOURCES = new Set([
@@ -808,8 +836,31 @@
   }
 
   // ── 事件处理 ──
-  function onStart(_key: string) {
-    // 立即刷新状态
+  async function onStart(key: string) {
+    // 审计 #22：DDD 气候聚合卡（key='climate'）点击"运行" → 一次触发全部气候子源
+    // （优先传 sourceNames 数组，配合后端 sourceNames 子集采集契约，#12）。
+    if (isDDDMode.value && key === 'climate') {
+      const subSources = climateSubSources.value
+      if (subSources.length > 0) {
+        try {
+          const result = await startCGDDDFetchAll(subSources)
+          ElMessage.success(`已触发 ${subSources.length} 个气候数据源采集 (jobId=${result.jobId})`)
+        } catch (error: unknown) {
+          const err = error as { status?: number; message?: string }
+          if (err?.status === 409) {
+            ElMessage.warning('已有采集任务在运行，请等待完成后再试')
+          } else {
+            ElMessage.error('触发气候数据源采集失败: ' + (err?.message || '未知错误'))
+          }
+        }
+      } else {
+        ElMessage.info('暂无可触发的气候数据源')
+      }
+      fetchDDDStatus()
+      return
+    }
+
+    // 普通卡片：立即刷新状态
     if (isDDDMode.value) {
       fetchDDDStatus()
     } else {

@@ -52,6 +52,8 @@ class CrawlLogRepository:
         trace_id: str | None = None,
         duration_ms: int | None = None,
         http_status_code: int | None = None,
+        exception_type: str | None = None,
+        upstream_url: str | None = None,
     ) -> CrawlLogORM:
         """保存一条采集日志记录。
 
@@ -67,6 +69,8 @@ class CrawlLogRepository:
             trace_id: 请求追踪 ID，用于关联上下游调用链
             duration_ms: 采集耗时（毫秒）
             http_status_code: 外部 API HTTP 状态码
+            exception_type: 异常类型（失败时填写，如 HTTPStatusError/TimeoutException）
+            upstream_url: 上游请求 URL（失败时便于定位）
 
         Returns:
             保存后的 CrawlLogORM 实例
@@ -85,6 +89,8 @@ class CrawlLogRepository:
             trace_id=trace_id,
             duration_ms=duration_ms,
             http_status_code=http_status_code,
+            exception_type=exception_type,
+            upstream_url=upstream_url,
         )
         self._session.add(log_entry)
         self._session.commit()

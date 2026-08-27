@@ -22,6 +22,19 @@ class KoreaCollector(BaseCollector):
 
         try:
             result = await fetch_korea(self._source_db_path, full_refresh=full_refresh)
+            # 数据真实性红线（2026-08-27）：本土源空转（无数据表可写）必须如实报失败，
+            # 不再假成功（0 行却返回 success=True 会掩盖"未采集"）。
+            if result.get("success") is False:
+                return FetchResult(
+                    source_name=self.source_name,
+                    table_name="external",
+                    rows_inserted=0,
+                    rows_skipped=result.get("skipped", 0),
+                    rows_errors=0,
+                    success=False,
+                    error_message=result.get("error_message")
+                    or "本土源无数据抽取路径（_COMTRADE_SNAPSHOT_ENABLED=False），0 行",
+                )
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",
@@ -32,6 +45,4 @@ class KoreaCollector(BaseCollector):
             )
         except Exception as e:
             logger.exception("Korea fetch failed: %s", e)
-            return FetchResult(
-                source_name=self.source_name, table_name="external", rows_inserted=0, rows_errors=1, success=False
-            )
+            return self._error_result(e, table_name="external")

@@ -12,6 +12,7 @@ sync_perm_registry.py — 权限注册表同步工具
   python scripts/sync_perm_registry.py --write-sql PATH     # 把 SQL 写到指定文件
   python scripts/sync_perm_registry.py --apps iam trading    # 只扫指定域
 """
+
 from __future__ import annotations
 
 import argparse

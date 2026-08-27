@@ -27,6 +27,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -608,6 +609,8 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
             )
         try:
             # 每次气候采集后重建 MJO 合并表 (OMI 权威历史 + ROMI 近实时扩展)
+            # 合并函数内部 DROP+CREATE mjo_rmm，破坏性写入前备份
+            backup_db(source_db_path, "climate_mjo_merge")
             _merge_mjo_rmm(conn)
         except Exception:
             logger.exception("MJO merge (mjo_rmm) failed")

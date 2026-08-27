@@ -31,13 +31,30 @@ class GeeNdviCollector(BaseCollector):
         return "date"
 
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
-        """从 NASA POWER 拉取植被代理数据并写入源 DB。"""
+        """从 NASA POWER 拉取植被代理数据并写入源 DB。
+
+        数据治理（2026-08-27）：gee_ndvi 已下线（ADR-003 —— 真实 MODIS/GEE
+        数据接入前禁止加工/合成数据落库）。适配器 fetch_gee_ndvi_proxy 仅返回
+        停用标记，本采集器必须如实报失败，禁止空转假成功。
+        """
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.gee_ndvi_adapter import (
-            fetch_gee_ndvi,
+            fetch_gee_ndvi_proxy,
         )
 
         try:
-            result = await fetch_gee_ndvi(self._source_db_path, full_refresh=full_refresh)
+            result = await fetch_gee_ndvi_proxy(self._source_db_path, full_refresh=full_refresh)
+
+            # 适配器停用标记（inserted=0, skipped=1, errors=0）→ 如实报失败
+            if result.get("inserted", 0) == 0:
+                return FetchResult(
+                    source_name=self.source_name,
+                    table_name="gee_ndvi",
+                    rows_inserted=0,
+                    rows_skipped=result.get("skipped", 0),
+                    rows_errors=result.get("errors", 0),
+                    success=False,
+                    error_message="gee_ndvi 数据源已下线（ADR-003：真实 MODIS/GEE 数据接入前禁止合成数据落库）",
+                )
 
             return FetchResult(
                 source_name=self.source_name,
@@ -49,10 +66,4 @@ class GeeNdviCollector(BaseCollector):
             )
         except Exception as exc:
             logger.exception("GeeNdviCollector: %s", exc)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="gee_ndvi",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(exc, table_name="gee_ndvi")

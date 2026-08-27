@@ -112,6 +112,22 @@ async def fetch_korea(source_db_path: str, full_refresh: bool = False) -> dict[s
         conn.execute(_KOREA_IMPORTS_DDL)
         conn.commit()
 
+        # ── 数据治理（2026-08-27 数据真实性红线）──
+        # 本土源无可写数据路径：_COMTRADE_SNAPSHOT_ENABLED=False 时仅做可达性
+        # GET，不产生任何数据行。必须如实报失败，禁止空转假成功
+        # （0 行却返回 success=True 会让采集"成功"掩盖"未采集"）。
+        if not _COMTRADE_SNAPSHOT_ENABLED:
+            logger.warning(
+                "Korea KREI: 本土源无数据抽取路径（_COMTRADE_SNAPSHOT_ENABLED=False），0 行"
+            )
+            return {
+                "inserted": 0,
+                "skipped": 0,
+                "errors": 0,
+                "success": False,
+                "error_message": "本土源无数据抽取路径（_COMTRADE_SNAPSHOT_ENABLED=False），0 行",
+            }
+
         # ── FAOSTAT QCL 同步已移除（2026-08-24 数据归属规范）──
         # FAOSTAT 为联合国全球数据源，按"国家-本土数据源-表"规范统一由
         # FAOCollector 写入 cattle_fao.db（korea_hanwoo/korea_inventory 已迁移）。

@@ -23,6 +23,7 @@ from typing import Any
 import aiohttp
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -38,6 +39,37 @@ SOURCE = "australia_mla"
 BASE_URL = "https://api-mlastatistics.mla.com.au"
 DELAY = 1.5  # 请求间隔（避免限流）
 MAX_RETRIES = 3
+
+
+def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
+    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+
+    与 base_collector._safe_identifier 等价实现（审计 #21）：动态建表/插入路径
+    必须走白名单，禁止把上游列名直接拼进 CREATE TABLE / INSERT。
+    """
+    import re as _re
+
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    if cleaned[0].isalpha() or cleaned[0] == "_":
+        if all(c.isalnum() or c == "_" for c in cleaned):
+            return cleaned
+    return fallback
+
+
+def _safe_table_name(name: Any) -> str:
+    """净化表名并做白名单校验，非法直接抛错。"""
+    import re as _re
+
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(
+        c.isalnum() or c == "_" for c in cleaned
+    ):
+        return cleaned
+    raise ValueError(f"Invalid table name: {name!r}")
 START_DATE = "2015-01-01"
 
 # 澳大利亚州列表
@@ -158,7 +190,7 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session:
             # 先拉取元数据（indicators、saleyards、reports_index）
-            await _fetch_metadata(session, conn)
+            await _fetch_metadata(session, conn, source_db_path)
 
             for report in REPORTS_V2:
                 report_id = report["id"]
@@ -578,12 +610,14 @@ async def _fetch_report_pages(
 async def _fetch_metadata(
     session: aiohttp.ClientSession,
     conn: sqlite3.Connection,
+    source_db_path: str,
 ) -> None:
     """拉取辅助元数据端点：indicators、saleyards、reports_index。
 
     Args:
         session: aiohttp 会话
         conn: SQLite 连接
+        source_db_path: 源 DB 路径（cattle_mla.db），用于破坏性写入前备份
     """
     metadata_endpoints = [
         ("/indicator", "indicators"),
@@ -616,6 +650,7 @@ async def _fetch_metadata(
                         cols = list(sample.keys())
                         _ensure_table_dynamic(conn, table, cols, sample)
                         # 使用 BEGIN IMMEDIATE 事务包裹 DELETE + INSERT，防止并发锁冲突
+                        backup_db(source_db_path, "mla_metadata_delete_insert")
                         conn.execute("BEGIN IMMEDIATE")
                         try:
                             conn.execute(f"DELETE FROM \"{table}\"")  # nosec: table from hardcoded endpoint map
@@ -729,15 +764,18 @@ def _ensure_table_dynamic(
     if cursor.fetchone():
         return
 
+    # 审计 #21：动态建表列名白名单净化（与 _batch_insert 一致）
+    safe_table = _safe_table_name(table_name)
+    safe_cols = [_safe_identifier(c) for c in cols]
     col_defs = []
-    for c in cols:
-        val = sample.get(c)
+    for c, raw in zip(safe_cols, cols):
+        val = sample.get(raw) if raw in sample else sample.get(c)
         if isinstance(val, (int, float)):
             col_defs.append(f'"{c}" REAL')
         else:
             col_defs.append(f'"{c}" TEXT')
 
-    create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
+    create_sql = f'CREATE TABLE IF NOT EXISTS "{safe_table}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
     conn.commit()
 
@@ -756,10 +794,13 @@ def _batch_insert(
         cols: 列名列表
         rows: 值元组列表
     """
-    quoted = ", ".join(f'"{c}"' for c in cols)
-    placeholders = ", ".join("?" for _ in cols)
+    # 审计 #21：插入列名白名单净化（与 _ensure_table_dynamic 一致）
+    safe_cols = [_safe_identifier(c) for c in cols]
+    placeholders = ", ".join("?" for _ in safe_cols)
+    safe_table = _safe_table_name(table)
+    quoted = ", ".join(f'"{c}"' for c in safe_cols)
     conn.executemany(
-        f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
+        f'INSERT OR IGNORE INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
         rows,
     )
 

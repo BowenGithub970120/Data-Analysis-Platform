@@ -28,6 +28,7 @@ import aiohttp
 from bs4 import BeautifulSoup
 
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -36,6 +37,22 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 logger = logging.getLogger(__name__)
 
 SOURCE = "argentina_ipcva"
+
+
+def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
+    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+
+    与 base_collector._safe_identifier 等价实现（审计 #21）：_insert_rows 动态拼列名
+    前必须白名单校验，禁止把未清洗的上游键名直接拼进 INSERT。
+    """
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    if cleaned[0].isalpha() or cleaned[0] == "_":
+        if all(c.isalnum() or c == "_" for c in cleaned):
+            return cleaned
+    return fallback
 
 # IPCVA Agrositio 基础 URL
 IPCVA_BASE_URL = "https://ipcva.agrositio.com"
@@ -136,8 +153,9 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
                         total_skipped += 1
                         continue
 
-                    # 确保表存在（full_refresh 时先删再建）
+                    # 确保表存在（full_refresh 时先删再建；破坏性写入前备份）
                     if full_refresh:
+                        backup_db(source_db_path, "ipcva_drop_table")
                         conn.execute(f'DROP TABLE IF EXISTS "{table_name}"')
                         conn.commit()
 
@@ -806,7 +824,7 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
         rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
         row["row_hash"] = rh
 
-        cols = [c for c in row.keys() if c not in ("index", "level_0")]
+        cols = [_safe_identifier(c) for c in row.keys() if c not in ("index", "level_0")]
         quoted = ", ".join(f'"{c}"' for c in cols)
         placeholders = ", ".join("?" for _ in cols)
         values = tuple(row.get(c) for c in cols)

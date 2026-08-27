@@ -23,6 +23,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -158,7 +159,7 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
         conn.commit()
 
     # 确保数据表存在
-    _ensure_comext_table(conn)
+    _ensure_comext_table(conn, source_db_path)
 
     # 部分数据集响应体大（ext_lt_intratrd ~61K cells），Eurostat 计算 + 跨国传输
     # 可能超过默认 600s。提升至 900s 提高成功率。
@@ -249,8 +250,8 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
         conn.close()
 
 
-def _ensure_comext_table(conn: sqlite3.Connection) -> None:
-    """确保 comext_beef_trade 表存在（统一列结构）。"""
+def _ensure_comext_table(conn: sqlite3.Connection, source_db_path: str | None = None) -> None:
+    """确保 comext_beef_trade 表存在（统一列结构）。schema 不匹配删除重建前先备份。"""
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='comext_beef_trade'"
     )
@@ -263,6 +264,8 @@ def _ensure_comext_table(conn: sqlite3.Connection) -> None:
             return
         # 列不匹配，删除重建
         logger.warning("comext_beef_trade schema mismatch, dropping and recreating")
+        if source_db_path:
+            backup_db(source_db_path, "comext_schema_drop")
         conn.execute("DROP TABLE IF EXISTS comext_beef_trade")
 
     col_defs = [f'"{c}" TEXT' for c in _TABLE_COLUMNS[:-1]] + [

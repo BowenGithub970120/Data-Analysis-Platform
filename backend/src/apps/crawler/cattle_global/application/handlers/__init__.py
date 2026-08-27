@@ -31,7 +31,10 @@ from backend.src.apps.crawler.cattle_global.application.queries import (
     QueryDataQuery,
 )
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchTask
-from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
+from backend.src.apps.crawler.cattle_global.domain.services import (
+    CattleGlobalDomainService,
+    _resolve_source_name,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
     SqlCrawlCheckpointRepository,
     SqlDataQueryRepository,
@@ -208,10 +211,13 @@ class FetchAllHandler:
             tasks_list: list[dict[str, Any]] = []
             succeeded = 0
             failed = 0
+            skipped = 0
             for name, task in results.items():
-                is_ok = task.status.value == "completed"
-                if is_ok:
+                if task.status.value == "completed":
                     succeeded += 1
+                elif task.status.value == "skipped":
+                    # SKIPPED 独立状态：既不算成功也不算失败（审计 A1/#7）
+                    skipped += 1
                 else:
                     failed += 1
                 tasks_list.append(
@@ -228,6 +234,7 @@ class FetchAllHandler:
                 "total": len(results),
                 "succeeded": succeeded,
                 "failed": failed,
+                "skipped": skipped,
                 "tasks": tasks_list,
             }
         except ValueError as exc:
@@ -237,6 +244,7 @@ class FetchAllHandler:
                 "total": 0,
                 "succeeded": 0,
                 "failed": 0,
+                "skipped": 0,
                 "tasks": [],
                 "error": str(exc),
             }
@@ -247,6 +255,7 @@ class FetchAllHandler:
                 "total": 0,
                 "succeeded": 0,
                 "failed": 0,
+                "skipped": 0,
                 "tasks": [],
                 "error": str(exc),
             }
@@ -256,6 +265,7 @@ class FetchAllHandler:
         *,
         ws_broadcast_fn: callable | None = None,
         full_refresh: bool = False,
+        source_names: list[str] | None = None,
     ) -> tuple[str, int]:
         """Fire-and-forget 模式：创建 job，启动后台任务，立即返回 (job_id, 0)。
 
@@ -268,6 +278,9 @@ class FetchAllHandler:
         Args:
             ws_broadcast_fn: WebSocket 广播回调，用于推送 all_completed 消息
             full_refresh: 是否全量刷新（忽略 checkpoint / fetch_state）
+            source_names: 指定采集的子集数据源列表；None/空 表示全量。
+                          落地 FetchAllRequest.sourceNames 契约（审计 #12）：
+                          前端传非空数组时只采集这些源。
 
         Returns:
             (job_id, 0) — total 在后台任务中异步更新，返回 0 占位
@@ -290,7 +303,7 @@ class FetchAllHandler:
             )
 
         # 创建 job（total=0 占位，后台任务中异步更新真实值）
-        job = await jm.create_job(total=0)
+        job = await jm.create_job(total=0, kind="fetch_all")
         job_id = job.job_id
 
         # 进度回调：将每个 source 的进度写入 JobManager
@@ -311,9 +324,12 @@ class FetchAllHandler:
                 # Step 1: 构建独立的 domain service
                 bg_service = build_service(bg_session)
 
-                # Step 2: 获取启用的数据源列表
+                # Step 2: 获取启用的数据源列表，并按 source_names 过滤（契约落地）
                 sources = await bg_service._source_repo.get_all()  # noqa: SLF001
                 enabled_names = [s.name for s in sources if s.enabled]
+                if source_names:
+                    requested = {_resolve_source_name(n) for n in source_names}
+                    enabled_names = [n for n in enabled_names if n in requested]
                 total = len(enabled_names)
 
                 # Step 3: 更新 job.total 为实际数量
@@ -321,7 +337,7 @@ class FetchAllHandler:
                     job.total = total
 
                 if total == 0:
-                    await jm.mark_completed(job_id, 0, 0)
+                    await jm.mark_completed(job_id, 0, 0, 0)
                     if ws_broadcast_fn:
                         _fire_and_forget(
                             ws_broadcast_fn(
@@ -330,6 +346,7 @@ class FetchAllHandler:
                                     "jobId": job_id,
                                     "succeeded": 0,
                                     "failed": 0,
+                                    "skipped": 0,
                                     "total": 0,
                                     "timestamp": datetime.now(timezone.utc).isoformat(),
                                 }
@@ -346,7 +363,8 @@ class FetchAllHandler:
                 )
                 succeeded = sum(1 for t in result.values() if t.status.value == "completed")
                 failed = sum(1 for t in result.values() if t.status.value == "failed")
-                await jm.mark_completed(job_id, succeeded, failed)
+                skipped = sum(1 for t in result.values() if t.status.value == "skipped")
+                await jm.mark_completed(job_id, succeeded, failed, skipped)
 
                 # Step 5: WebSocket 推送 all_completed
                 if ws_broadcast_fn:
@@ -358,6 +376,7 @@ class FetchAllHandler:
                                     "jobId": job_id,
                                     "succeeded": succeeded,
                                     "failed": failed,
+                                    "skipped": skipped,
                                     "total": total,
                                     "timestamp": datetime.now(timezone.utc).isoformat(),
                                 }
@@ -368,7 +387,7 @@ class FetchAllHandler:
                         logger.exception("Failed to broadcast all_completed")
             except Exception as exc:
                 logger.exception("Background fetch_all failed")
-                await jm.mark_completed(job_id, 0, job.total)
+                await jm.mark_completed(job_id, 0, job.total, 0)
                 if ws_broadcast_fn:
                     try:
                         _fire_and_forget(
@@ -378,6 +397,7 @@ class FetchAllHandler:
                                     "jobId": job_id,
                                     "succeeded": 0,
                                     "failed": job.total,
+                                    "skipped": 0,
                                     "total": job.total,
                                     "timestamp": datetime.now(timezone.utc).isoformat(),
                                     "error": str(exc),

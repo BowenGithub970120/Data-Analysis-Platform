@@ -8,6 +8,7 @@ tests/test_futures_discount_smoke.py — 期货折价模块冒烟测试
 
 执行：pytest tests/test_futures_discount_smoke.py -v --tb=short
 """
+
 from __future__ import annotations
 
 import sys
@@ -29,6 +30,7 @@ for _p in (str(_PROJECT_ROOT), str(_BACKEND), str(_SRC)):
 def client():
     """构建 TestClient，mock 掉 get_current_user 认证依赖。"""
     import os
+
     os.environ["APP_ENV"] = "testing"
 
     from backend.core.auth import get_current_user
@@ -75,9 +77,7 @@ def test_filter_options_returns_non_500(client):
 
     url = f"{ROUTER_PREFIX}/futures-discount/filter-options"
     r = client.get(url, params={"supply_type": "期货"})
-    assert r.status_code != 500, (
-        f"GET {url}?supply_type=期货 不应 500，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code != 500, f"GET {url}?supply_type=期货 不应 500，实际 {r.status_code}，body={r.text[:200]}"
 
 
 def test_calculate_empty_body_returns_422(client):
@@ -86,6 +86,4 @@ def test_calculate_empty_body_returns_422(client):
 
     url = f"{ROUTER_PREFIX}/futures-discount/calculate"
     r = client.post(url, json={})
-    assert r.status_code == 422, (
-        f"POST {url} 空 body 应 422，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code == 422, f"POST {url} 空 body 应 422，实际 {r.status_code}，body={r.text[:200]}"

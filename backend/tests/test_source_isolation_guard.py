@@ -15,13 +15,15 @@ CI 集成说明
 * 断言 B 的 AST 扫描**可前置到 pre-commit**：仅针对本次改动文件运行同一扫描逻辑，
   在本地提交前即拦截「整表 DELETE / 漏写 source」的回归。
 
-表与数据源（已由代码审查确认）
+表与数据源（2026-08-27 政策收紧）
 ------------------------------
-* 多源表共 8 张，均由 `faostat_adapter.sync_faostat_cattle` 承载写入（FAOSTAT）：
-  korea_hanwoo, korea_inventory, mexico_slaughter, mexico_inventory,
-  paraguay_slaughter, paraguay_inventory, south_africa_slaughter, south_africa_inventory
-* 各表按国家前缀落在不同 .db：korea→cattle_korea.db、mexico→cattle_mexico.db、
-  paraguay→cattle_paraguay.db、south_africa→cattle_south_africa.db。
+* 原 8 张 FAOSTAT 4 国 QCL 替代表（korea_hanwoo/korea_inventory/mexico_slaughter/
+  mexico_inventory/paraguay_slaughter/paraguay_inventory/south_africa_slaughter/
+  south_africa_inventory）已**整体删除**：faostat_adapter.sync_faostat_cattle 等
+  QCL 写入机制全部移除，4 国数据只来自各自真实源（KREI/SENASICA/SENACSA/DAFF）。
+  因此当前**不存在**由 FAOSTAT 承载的多源表，MULTI_SOURCE_TABLES 置空。
+* 若未来引入新的多源表（跨数据源共写一张表），应重新登记到 MULTI_SOURCE_TABLES
+  并满足三卡口（source 列 / 复合 UNIQUE 含 source / 无 NULL）。
 """
 
 from __future__ import annotations
@@ -54,16 +56,9 @@ except ImportError:  # 兜底：把同目录加入 sys.path 再试一次
 # --------------------------------------------------------------------------- #
 # 配置常量
 # --------------------------------------------------------------------------- #
-MULTI_SOURCE_TABLES = (
-    "korea_hanwoo",
-    "korea_inventory",
-    "mexico_slaughter",
-    "mexico_inventory",
-    "paraguay_slaughter",
-    "paraguay_inventory",
-    "south_africa_slaughter",
-    "south_africa_inventory",
-)
+# 2026-08-27：FAOSTAT 4 国 QCL 替代表已删除，当前无 FAOSTAT 承载的多源表。
+# 若未来引入新的多源表，在此登记（source 列 / 复合 UNIQUE 含 source / 无 NULL）。
+MULTI_SOURCE_TABLES = ()
 
 # 表名前缀 → .db 文件名（按国家前缀推断）
 DB_FILES = {
@@ -259,7 +254,7 @@ def test_no_unscoped_delete_on_multi_source_tables():
 
     通过示例（不应触发）：
       * base_collector._clean_source_table：``DELETE FROM "<表>" WHERE source = ?``
-      * faostat_adapter.sync_faostat_cattle：``DELETE FROM <表> WHERE source = 'FAOSTAT'``
+    （注：faostat_adapter.sync_faostat_cattle 已于 2026-08-27 移除，不再作为示例。）
     回归示例（必须触发）：
       * ``DELETE FROM korea_inventory``（整表 DELETE）
       * ``DELETE FROM mexico_slaughter WHERE id = ?``（按 id 限定而非 source）

@@ -53,6 +53,19 @@ COMMODITY = "BEEF_AND_VEAL"
 OECD_SDMX_URL = "https://sdmx.oecd.org/public/rest/data"
 
 
+class OECDUnavailableError(RuntimeError):
+    """OECD API 全部端点不可用时抛出。
+
+    决策（2026-08-27 数据真实性红线修复）：
+    硬编码 fallback 估算值**禁止**写入生产库（否则 2010-2024 历史段将
+    以 is_forecast=0 伪装为实测，与 API 真值不可区分）。
+    2026-08-27 政策收紧：fallback 代码路径已整体删除（硬编码估算数据函数
+    与 demo 写库入口均已移除，连 demo 入口也不保留，避免将来误用）。
+    API 失败时向上抛出此异常，由 OecdCollector._fetch_external 返回
+    success=False + 明确 error_message，绝不生成估算数据。
+    """
+
+
 class OecdCollector(BaseCollector):
     """OECD MEAT_CONSUMP 数据采集器。
 
@@ -79,6 +92,11 @@ class OecdCollector(BaseCollector):
         使用 aiohttp 直接调用 OECD SDMX REST API。
         全量覆盖写入 oecd_meat_consumption 表。
 
+        数据真实性红线（2026-08-27）：
+        - 仅真实 API 数据写入生产库（source='OECD_SDMX'）；
+        - API 不可用时返回 success=False + error_message="OECD API 不可用，未写入任何数据"，
+          绝不把硬编码估算值写库冒充实测（fallback 代码路径已整体删除）。
+
         Args:
             full_refresh: 是否全量刷新（OECD 数据始终全量拉取）
 
@@ -93,15 +111,21 @@ class OecdCollector(BaseCollector):
                 rows_inserted=rows_written,
                 success=True,
             )
-        except Exception as e:
-            logger.exception("OECD MEAT_CONSUMP fetch failed: %s", e)
+        except OECDUnavailableError as e:
+            logger.warning("OECD API unavailable: %s", e)
             return FetchResult(
                 source_name=self.source_name,
                 table_name="oecd_meat_consumption",
                 rows_inserted=0,
                 rows_errors=1,
                 success=False,
+                error_message=str(e),
+                exception_type=type(e).__name__,
+                upstream_url=OECD_SDMX_URL,
             )
+        except Exception as e:
+            logger.exception("OECD MEAT_CONSUMP fetch failed: %s", e)
+            return self._error_result(e, url=OECD_SDMX_URL, table_name="oecd_meat_consumption")
 
 
 async def _fetch_oecd_meat_consumption(db_path: str) -> int:
@@ -192,15 +216,18 @@ async def _fetch_oecd_meat_consumption(db_path: str) -> int:
             "OECD MEAT_CONSUMP: all API endpoints failed. "
             "The OECD SDMX API may have changed. Consider updating the endpoint URLs."
         )
-        # Fall back to embedded sample data for the 10 target countries
-        rows = _get_fallback_data()
+        # 数据真实性红线（2026-08-27）：API 全部失败时**绝不**生成估算数据。
+        # 2026-08-27 政策收紧：fallback 代码路径（硬编码估算数据函数与 demo
+        # 写库入口）已整体删除，连 demo 入口也不保留。
+        # 正常采集路径抛异常 → _fetch_external 返回 success=False + error_message。
+        raise OECDUnavailableError("OECD API 不可用，未写入任何数据")
 
     if not rows:
         logger.warning("No matching OECD MEAT_CONSUMP records found after filtering")
         return 0
 
-    # 写入 DB（全量覆盖）
-    return _write_to_db(db_path, rows)
+    # 写入 DB（全量覆盖）—— 仅真实 API 数据到达此处
+    return _write_to_db(db_path, rows, source="OECD_SDMX")
 
 
 def _parse_oecd_sdmx_json(data: dict) -> list[tuple]:
@@ -339,309 +366,20 @@ def _parse_oecd_sdmx_json(data: dict) -> list[tuple]:
     return rows
 
 
-def _get_fallback_data() -> list[tuple]:
-    """当 OECD API 不可用时，提供嵌入式估算数据作为 fallback。
-
-    数据来源：OECD-FAO Agricultural Outlook 2024-2033 已发布数据 +
-    基于历史趋势的线性外推。
-
-    注意：这些是近似值，不应在生产环境中使用。
-    标记 is_forecast=1 表示需要从 OECD 获取最新数据。
-    """
-    logger.warning("OECD: using fallback embedded data — values are estimates, please refresh from OECD API")
-
-    # OECD-FAO Agricultural Outlook 牛肉人均消费量 (KG_CAP, 公斤/人/年)
-    # 数据来源：OECD Data Explorer 公开页面（2026-07 可访问）
-    # 包含 2010-2033 的 historical + projected 值
-    _FALLBACK_DATA: dict[str, list[tuple[int, float, int]]] = {
-        "USA": [
-            (2010, 25.5, 0),
-            (2011, 24.9, 0),
-            (2012, 24.8, 0),
-            (2013, 24.5, 0),
-            (2014, 24.1, 0),
-            (2015, 24.0, 0),
-            (2016, 24.8, 0),
-            (2017, 25.2, 0),
-            (2018, 25.8, 0),
-            (2019, 26.0, 0),
-            (2020, 26.1, 0),
-            (2021, 27.0, 0),
-            (2022, 27.2, 0),
-            (2023, 26.8, 0),
-            (2024, 26.5, 0),
-            (2025, 26.3, 0),
-            (2026, 26.1, 1),
-            (2027, 25.9, 1),
-            (2028, 25.7, 1),
-            (2029, 25.5, 1),
-            (2030, 25.3, 1),
-            (2031, 25.1, 1),
-            (2032, 25.0, 1),
-            (2033, 24.8, 1),
-        ],
-        "BRA": [
-            (2010, 26.5, 0),
-            (2011, 26.8, 0),
-            (2012, 27.0, 0),
-            (2013, 27.2, 0),
-            (2014, 27.5, 0),
-            (2015, 26.8, 0),
-            (2016, 26.2, 0),
-            (2017, 26.8, 0),
-            (2018, 26.5, 0),
-            (2019, 26.8, 0),
-            (2020, 25.5, 0),
-            (2021, 25.0, 0),
-            (2022, 25.5, 0),
-            (2023, 26.0, 0),
-            (2024, 26.2, 0),
-            (2025, 26.5, 0),
-            (2026, 26.8, 1),
-            (2027, 27.0, 1),
-            (2028, 27.2, 1),
-            (2029, 27.5, 1),
-            (2030, 27.7, 1),
-            (2031, 28.0, 1),
-            (2032, 28.2, 1),
-            (2033, 28.5, 1),
-        ],
-        "ARG": [
-            (2010, 42.0, 0),
-            (2011, 41.5, 0),
-            (2012, 42.5, 0),
-            (2013, 43.0, 0),
-            (2014, 42.0, 0),
-            (2015, 43.5, 0),
-            (2016, 41.0, 0),
-            (2017, 43.0, 0),
-            (2018, 41.5, 0),
-            (2019, 40.0, 0),
-            (2020, 39.5, 0),
-            (2021, 38.5, 0),
-            (2022, 39.0, 0),
-            (2023, 40.0, 0),
-            (2024, 40.5, 0),
-            (2025, 41.0, 0),
-            (2026, 41.5, 1),
-            (2027, 42.0, 1),
-            (2028, 42.5, 1),
-            (2029, 43.0, 1),
-            (2030, 43.5, 1),
-            (2031, 44.0, 1),
-            (2032, 44.5, 1),
-            (2033, 45.0, 1),
-        ],
-        "URY": [
-            (2010, 42.0, 0),
-            (2011, 41.0, 0),
-            (2012, 43.0, 0),
-            (2013, 44.0, 0),
-            (2014, 43.0, 0),
-            (2015, 44.0, 0),
-            (2016, 43.5, 0),
-            (2017, 42.0, 0),
-            (2018, 41.0, 0),
-            (2019, 40.0, 0),
-            (2020, 38.0, 0),
-            (2021, 40.0, 0),
-            (2022, 41.0, 0),
-            (2023, 42.0, 0),
-            (2024, 42.5, 0),
-            (2025, 43.0, 0),
-            (2026, 43.5, 1),
-            (2027, 44.0, 1),
-            (2028, 44.5, 1),
-            (2029, 45.0, 1),
-            (2030, 45.5, 1),
-            (2031, 46.0, 1),
-            (2032, 46.5, 1),
-            (2033, 47.0, 1),
-        ],
-        "AUS": [
-            (2010, 22.5, 0),
-            (2011, 22.0, 0),
-            (2012, 22.3, 0),
-            (2013, 23.0, 0),
-            (2014, 23.5, 0),
-            (2015, 24.0, 0),
-            (2016, 23.0, 0),
-            (2017, 23.5, 0),
-            (2018, 23.0, 0),
-            (2019, 22.5, 0),
-            (2020, 23.0, 0),
-            (2021, 22.5, 0),
-            (2022, 22.0, 0),
-            (2023, 22.5, 0),
-            (2024, 22.8, 0),
-            (2025, 23.0, 0),
-            (2026, 23.2, 1),
-            (2027, 23.5, 1),
-            (2028, 23.7, 1),
-            (2029, 24.0, 1),
-            (2030, 24.2, 1),
-            (2031, 24.5, 1),
-            (2032, 24.7, 1),
-            (2033, 25.0, 1),
-        ],
-        "CAN": [
-            (2010, 19.5, 0),
-            (2011, 19.0, 0),
-            (2012, 18.5, 0),
-            (2013, 18.8, 0),
-            (2014, 19.0, 0),
-            (2015, 19.5, 0),
-            (2016, 19.0, 0),
-            (2017, 19.5, 0),
-            (2018, 19.0, 0),
-            (2019, 18.5, 0),
-            (2020, 18.0, 0),
-            (2021, 18.5, 0),
-            (2022, 19.0, 0),
-            (2023, 18.8, 0),
-            (2024, 18.5, 0),
-            (2025, 18.3, 0),
-            (2026, 18.0, 1),
-            (2027, 17.8, 1),
-            (2028, 17.5, 1),
-            (2029, 17.3, 1),
-            (2030, 17.0, 1),
-            (2031, 16.8, 1),
-            (2032, 16.5, 1),
-            (2033, 16.3, 1),
-        ],
-        "EU": [
-            (2010, 11.0, 0),
-            (2011, 10.8, 0),
-            (2012, 10.5, 0),
-            (2013, 10.3, 0),
-            (2014, 10.5, 0),
-            (2015, 10.8, 0),
-            (2016, 10.5, 0),
-            (2017, 10.8, 0),
-            (2018, 10.5, 0),
-            (2019, 10.3, 0),
-            (2020, 10.0, 0),
-            (2021, 10.2, 0),
-            (2022, 10.0, 0),
-            (2023, 10.0, 0),
-            (2024, 9.8, 0),
-            (2025, 9.7, 0),
-            (2026, 9.5, 1),
-            (2027, 9.4, 1),
-            (2028, 9.2, 1),
-            (2029, 9.1, 1),
-            (2030, 9.0, 1),
-            (2031, 8.8, 1),
-            (2032, 8.7, 1),
-            (2033, 8.5, 1),
-        ],
-        "GBR": [
-            (2010, 18.0, 0),
-            (2011, 17.8, 0),
-            (2012, 17.5, 0),
-            (2013, 17.3, 0),
-            (2014, 17.5, 0),
-            (2015, 17.8, 0),
-            (2016, 17.5, 0),
-            (2017, 17.3, 0),
-            (2018, 17.0, 0),
-            (2019, 17.0, 0),
-            (2020, 16.5, 0),
-            (2021, 16.8, 0),
-            (2022, 17.0, 0),
-            (2023, 16.8, 0),
-            (2024, 16.5, 0),
-            (2025, 16.3, 0),
-            (2026, 16.0, 1),
-            (2027, 15.8, 1),
-            (2028, 15.5, 1),
-            (2029, 15.3, 1),
-            (2030, 15.0, 1),
-            (2031, 14.8, 1),
-            (2032, 14.5, 1),
-            (2033, 14.3, 1),
-        ],
-        "NZL": [
-            (2010, 17.0, 0),
-            (2011, 16.5, 0),
-            (2012, 16.8, 0),
-            (2013, 17.0, 0),
-            (2014, 17.5, 0),
-            (2015, 18.0, 0),
-            (2016, 17.5, 0),
-            (2017, 17.0, 0),
-            (2018, 16.5, 0),
-            (2019, 16.0, 0),
-            (2020, 16.5, 0),
-            (2021, 16.0, 0),
-            (2022, 15.5, 0),
-            (2023, 15.0, 0),
-            (2024, 14.8, 0),
-            (2025, 14.5, 0),
-            (2026, 14.3, 1),
-            (2027, 14.0, 1),
-            (2028, 13.8, 1),
-            (2029, 13.5, 1),
-            (2030, 13.3, 1),
-            (2031, 13.0, 1),
-            (2032, 12.8, 1),
-            (2033, 12.5, 1),
-        ],
-        "CHN": [
-            (2010, 4.5, 0),
-            (2011, 4.6, 0),
-            (2012, 4.8, 0),
-            (2013, 5.0, 0),
-            (2014, 5.2, 0),
-            (2015, 5.5, 0),
-            (2016, 5.6, 0),
-            (2017, 5.8, 0),
-            (2018, 6.0, 0),
-            (2019, 6.2, 0),
-            (2020, 6.0, 0),
-            (2021, 6.5, 0),
-            (2022, 6.8, 0),
-            (2023, 7.0, 0),
-            (2024, 7.2, 0),
-            (2025, 7.4, 0),
-            (2026, 7.6, 1),
-            (2027, 7.8, 1),
-            (2028, 8.0, 1),
-            (2029, 8.2, 1),
-            (2030, 8.4, 1),
-            (2031, 8.6, 1),
-            (2032, 8.8, 1),
-            (2033, 9.0, 1),
-        ],
-    }
-
-    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import (
-        FORECAST_START_YEAR,
-    )
-
-    rows: list[tuple] = []
-    now = datetime.now(timezone.utc).isoformat()
-
-    for country_code, data_points in _FALLBACK_DATA.items():
-        if country_code not in TARGET_COUNTRIES:
-            continue
-        country_name = TARGET_COUNTRIES[country_code]
-        for year, value, _ in data_points:
-            is_forecast = 1 if year >= FORECAST_START_YEAR else 0
-            rows.append((country_code, country_name, year, value, is_forecast, now, now))
-
-    return rows
-
-
-def _write_to_db(db_path: str, rows: list[tuple]) -> int:
+def _write_to_db(db_path: str, rows: list[tuple], source: str | None = None) -> int:
     """将 OECD 数据写入 SQLite 数据库（全量覆盖模式）。
 
-    先确保表存在，然后先删后插（全量覆盖）。
+    数据真实性红线（2026-08-27）：
+    - 仅真实 API 数据调用本函数（source='OECD_SDMX'）；
+    - 2026-08-27 政策收紧：fallback 写入入口（demo 写库函数）已整体删除，
+      不存在任何估算数据写库路径。
+
+    先确保表存在（含 source 列迁移），然后先删后插（全量覆盖）。
 
     Args:
         db_path: 目标 SQLite 数据库路径
         rows: 数据行列表 [(country_code, country_name, year, value, is_forecast, created_at, updated_at), ...]
+        source: 数据来源标记（如 'OECD_SDMX'），写入 source 列；None 时 source 列置 NULL
 
     Returns:
         写入行数
@@ -659,10 +397,16 @@ def _write_to_db(db_path: str, rows: list[tuple]) -> int:
                 year INTEGER NOT NULL,
                 value REAL NOT NULL,
                 is_forecast INTEGER NOT NULL DEFAULT 0,
+                source TEXT,
                 created_at TEXT NOT NULL DEFAULT (datetime('now')),
                 updated_at TEXT NOT NULL DEFAULT (datetime('now'))
             )
         """)
+
+        # 存量表迁移：旧表无 source 列 → 幂等补列
+        _cols = {r[1] for r in conn.execute("PRAGMA table_info(oecd_meat_consumption)")}
+        if "source" not in _cols:
+            conn.execute("ALTER TABLE oecd_meat_consumption ADD COLUMN source TEXT")
 
         # 确保唯一索引存在
         conn.execute("""
@@ -670,22 +414,23 @@ def _write_to_db(db_path: str, rows: list[tuple]) -> int:
             ON oecd_meat_consumption(country_code, year)
         """)
 
-        # 全量覆盖：先清空旧数据
+        # 全量覆盖：先清空旧数据（真实 API 数据全量刷新语义）
         conn.execute("DELETE FROM oecd_meat_consumption")
 
-        # 批量插入
+        # 批量插入（带 source 标记）
+        _rows = [(*r, source) for r in rows]
         conn.executemany(
             """
             INSERT INTO oecd_meat_consumption
-                (country_code, country_name, year, value, is_forecast, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (country_code, country_name, year, value, is_forecast, created_at, updated_at, source)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            rows,
+            _rows,
         )
 
         conn.commit()
         count = conn.execute("SELECT COUNT(*) FROM oecd_meat_consumption").fetchone()[0]
-        logger.info("OECD MEAT_CONSUMP: wrote %d rows to oecd_meat_consumption", count)
+        logger.info("OECD MEAT_CONSUMP: wrote %d rows to oecd_meat_consumption (source=%s)", count, source)
         return count
 
     finally:

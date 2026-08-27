@@ -6,6 +6,7 @@
 1. `except Exception:` → `except Exception as e:` + 在 except 块首行插入 `logger.exception("...")`
 2. 如果文件已有 logger 导入，使用已有 logger；否则添加 `import logging; logger = logging.getLogger(__name__)`
 """
+
 import re
 import shutil
 from datetime import datetime
@@ -25,7 +26,7 @@ LOGGER_DEF = "logger = logging.getLogger(__name__)"
 
 def has_logger(content: str) -> bool:
     """Check if file already has a logger defined."""
-    return bool(re.search(r'^\s*logger\s*=\s*logging\.getLogger', content, re.MULTILINE))
+    return bool(re.search(r"^\s*logger\s*=\s*logging\.getLogger", content, re.MULTILINE))
 
 
 def add_logger_if_missing(lines: list[str]) -> list[str]:
@@ -38,7 +39,7 @@ def add_logger_if_missing(lines: list[str]) -> list[str]:
     last_import_idx = -1
     for i, line in enumerate(lines):
         stripped = line.strip()
-        if re.match(r'^(import |from )', stripped) and not stripped.endswith('('):
+        if re.match(r"^(import |from )", stripped) and not stripped.endswith("("):
             last_import_idx = i
 
     if last_import_idx >= 0:
@@ -57,7 +58,7 @@ def fix_except_no_as(content: str, filepath: Path) -> tuple[str, int]:
 
     # Pattern: `except Exception:` (NOT followed by 'as' or 'Exception as')
     # Must handle indentation
-    pattern = re.compile(r'^(\s*)except\s+Exception\s*:\s*(#.*)?$', re.MULTILINE)
+    pattern = re.compile(r"^(\s*)except\s+Exception\s*:\s*(#.*)?$", re.MULTILINE)
 
     def replacer(match):
         nonlocal fixes
@@ -65,7 +66,7 @@ def fix_except_no_as(content: str, filepath: Path) -> tuple[str, int]:
         comment = match.group(2) or ""
 
         # Build replacement
-        replacement = f'{indent}except Exception as e:{comment}\n'
+        replacement = f"{indent}except Exception as e:{comment}\n"
         # Add logger.exception with context from surrounding code
         replacement += f'{indent}    logger.exception("Unexpected error in {filepath.stem}")\n'
         fixes += 1
@@ -87,7 +88,7 @@ def process_file(filepath: Path):
             content = f.read()
 
         # Check if file has bare except Exception:
-        if not re.search(r'^(\s*)except\s+Exception\s*:', content, re.MULTILINE):
+        if not re.search(r"^(\s*)except\s+Exception\s*:", content, re.MULTILINE):
             return  # No bare except Exception found
 
         # Fix bare except Exception:

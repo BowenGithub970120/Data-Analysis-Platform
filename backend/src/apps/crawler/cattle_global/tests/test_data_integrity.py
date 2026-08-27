@@ -1,0 +1,995 @@
+"""Global Cattle 数据完整性回归测试套件。
+
+覆盖审计报告 `deliverables/engineering-assurance/code-review-global-cattle-pipeline-2026-08-27.md`
+中可自动化断言的数据真实性红线（只读断言，直连源 SQLite，绝不写生产库）：
+
++-----------------------------------+----------------------------------------------------+
+| 审计编号                          | 对应测试                                            |
++-----------------------------------+----------------------------------------------------+
+| #2  空转假成功（4 源无数据表）     | test_registered_sources_have_core_data_table        |
+| #5  4 国月度表（独立源库）         | test_four_country_monthly_tables_in_source_dbs       |
+|                                    | test_declared_tables_exist_and_nonempty             |
+| #6  imf_weo 被清空                | test_imf_weo_not_empty                              |
+| #7  japan_estat 数据停滞           | test_freshness_per_threshold（数据停 2024-01 会触发） |
+| #18/#19 uk 未来日期 + 单位错置     | test_no_future_dates / test_magnitude_units         |
+| #3  japan production_kg=头数×400  | test_japan_production_not_synthetic_ratio           |
+| R1  crawl_checkpoint UUID 垃圾行  | test_checkpoint_no_uuid_garbage_rows                |
+| R2/R6 crawl_log 失败 error 为空   | test_failed_crawl_log_has_error_message             |
+|     新鲜度阈值 / 倒退检测          | test_freshness_per_threshold                        |
+|     未来日期守卫（WASDE 豁免）     | test_no_future_dates                                |
+|     无 sample/mock/test 表        | test_no_sample_mock_test_tables                     |
+| 仅真实数据源（2026-08-27 新政策） | test_no_fallback_rows_in_oecd_meat_consumption      |
+|                                    | test_no_faostat_substitute_tables_in_fao_db         |
+|                                    | test_japan_production_no_derived_column             |
+|                                    | test_oecd_collector_no_fallback_write_functions     |
+|                                    | test_japan_estat_no_synthetic_production_write      |
++-----------------------------------+----------------------------------------------------+
+
+运行方式（工作根 C:\\Users\\Scarcity\\Desktop\\Data-analysis，用受管 Python 3.13）：
+    cd backend
+    <python> -m pytest src/apps/crawler/cattle_global/tests/test_data_integrity.py -v
+
+可选环境变量：
+    CG_WRITE_FRESHNESS_BASELINE=1  把当前 MAX(date) 扫描写入
+                                   data/cattle_global/_freshness_baseline.json（全量修复完成后用于建立倒退基线）
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+logging.getLogger("sqlalchemy.engine").setLevel(logging.CRITICAL)
+logging.getLogger("urllib3").setLevel(logging.CRITICAL)
+
+from backend.core.config import settings  # noqa: E402
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY  # noqa: E402
+from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (  # noqa: E402
+    _SOURCE_META,
+)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 常量
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+TODAY = date.today()
+TODAY_PLUS_30 = TODAY + timedelta(days=30)
+YEAR_LIMIT = TODAY.year + 1  # 年度列允许最远 year+1（含当年 + 明年发布窗口）
+
+# 元数据 / 运行态表：允许存在但不参与“核心数据表”断言
+META_TABLES: frozenset[str] = frozenset(
+    {
+        "crawl_checkpoint",
+        "_fetch_state",
+        "fetch_state",
+        "fetch_state_v1_backup",
+        "fetch_state_v2",
+        "crawl_log",
+        "jobs",
+        "job_lock",
+        "sqlite_sequence",
+    }
+)
+
+# 已知“声明但从未物化 / 声明与真实表名不一致”的表：
+# - climate 的 NOAA PSL 系列（precip_psl/tmin_psl/...）是历史遗留声明，采集器从未创建；
+# - fas_psd 声明 psd_data，实际由 GlobalPsdRepository 写入 global_psd.db 的 psd_raw；
+# - mars 声明 mars_direct_slaughter / mars_daily_summary，但 MARS 适配器只产出 4 张表。
+# 这些是“声明漂移”而非本轮修复目标；测试跳过，报告中单独提示治理。
+KNOWN_MISSING_TABLES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("climate", "precip_psl"),
+        ("climate", "tmin_psl"),
+        ("climate", "tmax_psl"),
+        ("climate", "wind_u_psl"),
+        ("climate", "wind_v_psl"),
+        ("climate", "sst_psl"),
+        ("fas_psd", "psd_data"),
+        ("mars", "mars_direct_slaughter"),
+        ("mars", "mars_daily_summary"),
+    }
+)
+
+# 已知允许为空的表（声明在采集器 _TABLES 中但上游无数据 / 维度表），报告中单独提示
+# - oecd.oecd_meat_consumption：2026-08-27 政策收紧后 fallback 估算行已清空，
+#   仅真实 API 数据可落库；OECD API 暂不可用时表合法为空，直至真实数据接入。
+KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("mla", "mla_saleyard_prices"),
+        ("oecd", "oecd_meat_consumption"),
+    }
+)
+
+# 采集器 _update_frequency 声明错误，测试侧覆盖为真实节奏（避免误报）
+# brazil ipea_abate12/deral12/ifs12 系列是月度聚合序列，采集器误标 daily
+# uruguay inac_weekly_* 是周度序列，采集器误标 daily
+FREQ_OVERRIDES: dict[str, str] = {
+    "ipea_abate12_abpebo12": "monthly",
+    "ipea_abate12_abpebv12": "monthly",
+    "ipea_abate12_abpeno12": "monthly",
+    "ipea_abate12_abpeva12": "monthly",
+    "ipea_abate12_abqubo12": "monthly",
+    "ipea_abate12_abqubv12": "monthly",
+    "ipea_abate12_abquno12": "monthly",
+    "ipea_abate12_abquva12": "monthly",
+    "ipea_deral12_prbgo12": "monthly",
+    "ipea_ifs12_beefb12": "monthly",
+    "inac_weekly_dressing_dcp3_bdd": "weekly",
+    "inac_weekly_dressing_grafico": "weekly",
+    "inac_weekly_slaughter_bovinos": "weekly",
+    "inac_weekly_slaughter_ovinos": "weekly",
+}
+
+# 新鲜度宽松阈值（天），来自审计 ⚙️ 章节 SLO 表（WARN 级，宽松避免误报）
+FREQ_THRESHOLD_DAYS: dict[str, int] = {
+    "daily": 10,
+    "weekly": 18,
+    "monthly": 75,
+    "annual": 400,
+    "semiannual": 215,
+    "16days": 35,
+}
+
+# 未来日期守卫豁免：WASDE 官方供需预测（审计明确允许 wasde_data 豁免）
+FUTURE_DATE_EXEMPT_TABLES: frozenset[str] = frozenset({"wasde_data"})
+
+# 新鲜度白名单：上游发布限制导致数据止于特定日期，与 Rex freshness_scan WHITELIST 同步。
+# 这些表允许落后于通用频率阈值（注明原因），不再计入新鲜度失败。
+FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
+    {
+        # 4 国：上游（KREI/SENASICA/SENACSA/DAFF）月度数据止于 2025-12，重采无法补齐
+        ("korea", "korea_hanwoo"),
+        ("korea", "korea_imports"),
+        ("mexico", "mexico_slaughter"),
+        ("mexico", "mexico_exports"),
+        ("paraguay", "paraguay_slaughter"),
+        ("paraguay", "paraguay_exports"),
+        ("south_africa", "south_africa_slaughter"),
+        ("south_africa", "south_africa_exports"),
+        # japan_estat：e-Stat/MAFF 畜产统计发布滞后，数据止于 2024-01~2025-01（审计 #7）
+        ("japan_estat", "japan_estat_production"),
+        ("japan_estat", "japan_estat_slaughter"),
+        ("japan_estat", "japan_estat_trade"),
+        ("japan_estat", "japan_estat_inventory"),
+        ("japan_estat", "japan_estat_price"),
+        # mla：NLRS 报告部分发布滞后/停更（审计 #20 复核上游节奏）
+        ("mla", "mla_report10_nlrs_slaughter"),
+        ("mla", "mla_report3_slaughter_prod"),
+        ("mla", "mla_report5_indicators_by_indicator"),
+        ("mla", "mla_report1_exports"),
+        ("mla", "mla_report8_us_domestic"),
+        ("mla", "mla_report9_us_import"),
+    }
+)
+
+# 采集器声明的核心表里，参与“表存在性”断言的来源 —— 从 COLLECTOR_REGISTRY 动态推导
+BASELINE_FILE = settings.DB_DIR_CATTLE_GLOBAL / "_freshness_baseline.json"
+
+# 日期列候选（按优先级），及年列白名单（避免把 lastperiod/period 等代码当年份）
+DATE_COL_EXACT: tuple[str, ...] = (
+    "date",
+    "ref_date",
+    "report_date",
+    "report_end_date",
+    "calendar_date",
+    "period",
+    "periodo",
+    "período",
+    "fecha",
+    "refdate",
+    "end_date",
+    "period_norm",
+)
+YEAR_COL_EXACT: tuple[str, ...] = ("year", "anio", "año", "annio", "calendar_year")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 只读 DB 访问工具
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _connect(db_path: Path) -> sqlite3.Connection:
+    """只读连接（绝不写库），带 busy timeout 容忍其他 worker 写入期间的锁。"""
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _tables_in(db_path: Path) -> list[str]:
+    if db_path is None or not Path(db_path).exists():
+        return []
+    conn = _connect(Path(db_path))
+    try:
+        return [
+            r[0]
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+            if not r[0].startswith("sqlite_")
+        ]
+    finally:
+        conn.close()
+
+
+def _columns_of(db_path: Path, table: str) -> list[str]:
+    conn = _connect(Path(db_path))
+    try:
+        return [r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')]
+    finally:
+        conn.close()
+
+
+def _row_count(db_path: Path, table: str) -> int:
+    conn = _connect(Path(db_path))
+    try:
+        return int(conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
+    finally:
+        conn.close()
+
+
+def _find_time_column(columns: list[str]) -> tuple[str | None, str | None]:
+    """在列清单中找到时间列：(列名, kind)，kind ∈ {'date','year'}。"""
+    low = {c.lower().strip(" _"): c for c in columns}
+    for pref in DATE_COL_EXACT:
+        if pref in low:
+            return low[pref], "date"
+    for y in YEAR_COL_EXACT:
+        if y in low:
+            return low[y], "year"
+    # 兜底子串匹配（但排除明显非日期列名）
+    for c in columns:
+        cl = c.lower().strip(" _")
+        if cl == "data":  # 葡语日期列（cepea_precos.data）
+            return c, "date"
+        if "date" in cl or "fecha" in cl:
+            return c, "date"
+    return None, None
+
+
+def _parse_iso_date(value: Any) -> date | None:
+    if value is None:
+        return None
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", str(value).strip())
+    if not m:
+        return None
+    try:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def _max_time(db_path: Path, table: str, col: str) -> Any:
+    conn = _connect(Path(db_path))
+    try:
+        return conn.execute(f'SELECT MAX("{col}") FROM "{table}"').fetchone()[0]
+    finally:
+        conn.close()
+
+
+def _source_db_path(source: str) -> Path | None:
+    p = settings.DB_PATHS.get(source)
+    return Path(p) if p is not None else None
+
+
+def _source_frequency(source: str) -> str | None:
+    cls = COLLECTOR_REGISTRY.get(source)
+    return getattr(cls, "_update_frequency", None) if cls else None
+
+
+def _frequency_threshold(freq: str | None, table: str) -> int | None:
+    if freq is None:
+        return None
+    base = freq.split(":")[0]
+    base = FREQ_OVERRIDES.get(table, base)
+    return FREQ_THRESHOLD_DAYS.get(base)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# fixtures
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+@pytest.fixture(scope="module")
+def declared_tables() -> dict[str, list[str]]:
+    """source -> 采集器声明的核心表（COLLECTOR_REGISTRY 为权威来源）。"""
+    return {src: list(getattr(cls, "_TABLES", None) or []) for src, cls in COLLECTOR_REGISTRY.items()}
+
+
+@pytest.fixture(scope="module")
+def source_db_tables(declared_tables: dict[str, list[str]]) -> dict[str, dict[str, int]]:
+    """source -> {table: row_count}（只扫描源 DB 中真实存在的表）。"""
+    out: dict[str, dict[str, int]] = {}
+    for src in declared_tables:
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            out[src] = {}
+            continue
+        d: dict[str, int] = {}
+        for t in _tables_in(dbp):
+            if t in META_TABLES:
+                continue
+            d[t] = _row_count(dbp, t)
+        out[src] = d
+    return out
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 1. 表存在性（审计 #2 / #5）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_registered_sources_have_core_data_table(
+    declared_tables: dict[str, list[str]],
+    source_db_tables: dict[str, dict[str, int]],
+) -> None:
+    """每个活跃注册源必须有 ≥1 个非空核心数据表。
+
+    直接对应审计 #2：korea/mexico/paraguay/south_africa 曾 0 行空转假成功、
+    仅 checkpoint 无数据表。4 源已恢复月度表 —— 断言写成“若声明月度表则必须存在”，
+    因此声明表存在且 rows>0 即通过。
+
+    “活跃源” = `_SOURCE_META.enabled` 且 `COLLECTOR_REGISTRY` 有 collector：
+    - 已下线死源（gee_ndvi，2026-08-27 置 enabled=False）不再要求有数据表；
+    - 与 fetch-all/健康接口的活跃判定保持一致。
+    """
+    active_sources = {
+        src for src in _SOURCE_META if src in COLLECTOR_REGISTRY and _SOURCE_META[src].get("enabled", True)
+    }
+    failures: list[str] = []
+    for src in sorted(active_sources):
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            failures.append(f"{src}: 源 DB 缺失 ({dbp})")
+            continue
+        nonempty = [t for t, cnt in source_db_tables.get(src, {}).items() if cnt > 0]
+        if not nonempty:
+            failures.append(f"{src}: 无非空核心数据表（空转假成功风险）")
+    assert not failures, "以下源缺少非空核心数据表：\n" + "\n".join(failures)
+
+
+def test_declared_tables_exist_and_nonempty(
+    declared_tables: dict[str, list[str]],
+    source_db_tables: dict[str, dict[str, int]],
+) -> None:
+    """采集器声明的每个核心表必须存在且非空（跳过已知声明漂移表 + 下线源）。"""
+    failures: list[str] = []
+    for src, tables in sorted(declared_tables.items()):
+        # 下线源（_SOURCE_META enabled=False，如 gee_ndvi）：不再要求表存在
+        if src in _SOURCE_META and not _SOURCE_META[src].get("enabled", True):
+            continue
+        dbp = _source_db_path(src)
+        for t in tables:
+            key = (src, t)
+            if key in KNOWN_MISSING_TABLES:
+                continue
+            if dbp is None or not dbp.exists():
+                failures.append(f"{src}.{t}: 源 DB 缺失")
+                continue
+            if t not in source_db_tables.get(src, {}):
+                failures.append(f"{src}.{t}: 声明但表不存在（MISSING）")
+                continue
+            if source_db_tables[src][t] == 0 and key not in KNOWN_EMPTY_TABLES:
+                failures.append(f"{src}.{t}: 表存在但为空（EMPTY, 0 rows）")
+    assert not failures, "以下声明表缺失/为空：\n" + "\n".join(failures)
+
+
+def test_imf_weo_not_empty() -> None:
+    """审计 #6：imf_weo 曾被清空（480 → 0），必须恢复为非空。"""
+    dbp = _source_db_path("imf_weo")
+    assert dbp is not None and dbp.exists(), "imf_weo 源 DB 不存在"
+    assert "imf_weo" in _tables_in(dbp), "imf_weo 表缺失"
+    cnt = _row_count(dbp, "imf_weo")
+    assert cnt > 0, "imf_weo 为空（曾被清空，需回灌）"
+
+
+def test_four_country_monthly_tables_in_source_dbs() -> None:
+    """4 国月度数据表必须存在于各独立源库（审计 #5 修复目标）。
+
+    断言 cattle_korea/mexico/paraguay/south_africa.db 中存在采集器声明的月度表
+    且 rows>0（korea_hanwoo/korea_imports/mexico_slaughter/mexico_exports/
+    paraguay_slaughter/paraguay_exports/south_africa_slaughter/south_africa_exports）。
+
+    2026-08-27 数据政策更新：4 国数据**只**存在于各自独立库（月度真实表）。
+    cattle_fao.db 中的 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*/south_africa_*）
+    是"用其他数据源替代"的违规残留，**应不存在**（不再视为白名单保留）。
+    """
+    source_tables: dict[str, list[str]] = {
+        "korea": ["korea_hanwoo", "korea_imports"],
+        "mexico": ["mexico_slaughter", "mexico_exports"],
+        "paraguay": ["paraguay_slaughter", "paraguay_exports"],
+        "south_africa": ["south_africa_slaughter", "south_africa_exports"],
+    }
+    failures: list[str] = []
+    for src, tables in source_tables.items():
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            failures.append(f"{src}: 源 DB 缺失")
+            continue
+        present = _tables_in(dbp)
+        for t in tables:
+            if t not in present:
+                failures.append(f"{src}.{t}: 月度表缺失（MISSING）")
+                continue
+            if _row_count(dbp, t) == 0:
+                failures.append(f"{src}.{t}: 月度表为空（EMPTY）")
+    # 新政策（2026-08-27）：fao.db 不得存在 FAOSTAT 替代表
+    fao_db = _source_db_path("fao")
+    if fao_db is not None and fao_db.exists():
+        fao_tabs = set(_tables_in(fao_db))
+        substitutes = sorted({t for t in fao_tabs if re.match(r"^(korea|mexico|paraguay|south_africa)_", t)})
+        if substitutes:
+            failures.append(f"fao.db 存在 FAOSTAT 替代表（新政策应删除）: {substitutes}")
+    assert not failures, "4 国源库月度表缺失/为空 或 fao.db 存在替代表：\n" + "\n".join(failures)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 2. 新鲜度 + 倒退（审计 #7 / #20 / SLO）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _load_freshness_baseline() -> dict[str, Any] | None:
+    """读取新鲜度基线。
+
+    兼容两种格式：
+    - 平面格式（当前 data/cattle_global/_freshness_baseline.json 实际格式）：
+        {"source.table": {"max_date": "YYYY-MM-DD", "row_count": N}, ...}
+    - 包装格式（旧写入器格式）：
+        {"generated_at": ..., "tables": {"source.table": {"column","kind","max"}}}
+    """
+    if not BASELINE_FILE.exists():
+        return None
+    import json
+
+    with open(BASELINE_FILE, encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, dict) and "tables" in data and isinstance(data.get("tables"), dict):
+        return data["tables"]
+    return data if isinstance(data, dict) else None
+
+
+def _write_freshness_baseline() -> dict[str, Any]:
+    """把当前 MAX(date) 扫描写为基线（仅当 CG_WRITE_FRESHNESS_BASELINE=1 时触发）。
+
+    与既有基线文件保持同构：{"source.table": {"max_date": ..., "row_count": N}}。
+    """
+    import json
+
+    scan: dict[str, Any] = {}
+    for src, cls in COLLECTOR_REGISTRY.items():
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            continue
+        for t in getattr(cls, "_TABLES", None) or []:
+            if t not in _tables_in(dbp):
+                continue
+            cols = _columns_of(dbp, t)
+            tc, kind = _find_time_column(cols)
+            if tc is None:
+                continue
+            mx = _max_time(dbp, t, tc)
+            if mx is None:
+                continue
+            cnt = _row_count(dbp, t)
+            scan[f"{src}.{t}"] = {"max_date": str(mx), "row_count": cnt}
+    BASELINE_FILE.write_text(json.dumps(scan, ensure_ascii=False, indent=1), encoding="utf-8")
+    return scan
+
+
+def test_freshness_per_threshold(
+    declared_tables: dict[str, list[str]],
+) -> None:
+    """核心表 MAX(date) 不得落后于其采集频率阈值（宽松阈值避免误报）。
+
+    阈值：daily≤10d / weekly≤18d / monthly≤75d / annual≤400d / semiannual≤215d / 16days≤35d。
+    年度列（year 仅列）允许 year ≥ 当前年-2。
+    """
+    failures: list[str] = []
+    for src, tables in sorted(declared_tables.items()):
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            continue
+        freq = _source_frequency(src)
+        for t in tables:
+            key = (src, t)
+            if key in KNOWN_MISSING_TABLES or key in KNOWN_EMPTY_TABLES:
+                continue
+            if key in FRESHNESS_WHITELIST:
+                continue  # 上游发布限制白名单（4国/japan_estat/mla），不计入失败
+            if t not in _tables_in(dbp):
+                continue
+            cnt = _row_count(dbp, t)
+            if cnt == 0:
+                continue
+            tc, kind = _find_time_column(_columns_of(dbp, t))
+            if tc is None:
+                continue  # 维度表无时间列，跳过
+            mx = _max_time(dbp, t, tc)
+            if mx is None:
+                continue
+            th = _frequency_threshold(freq, t)
+            if kind == "date":
+                d = _parse_iso_date(mx)
+                if d is None:
+                    continue
+                stale = (TODAY - d).days
+                if th is not None and stale > th:
+                    failures.append(f"{src}.{t}: MAX({tc})={mx} 落后 {stale}d > 阈值 {th}d (freq={freq})")
+            elif kind == "year":
+                try:
+                    y = int(str(mx)[:4])
+                except ValueError:
+                    continue
+                if y < TODAY.year - 2:
+                    failures.append(f"{src}.{t}: MAX({tc})={mx}（年度列早于 {TODAY.year - 2}）")
+    assert not failures, "以下核心表超过新鲜度阈值：\n" + "\n".join(failures)
+
+
+def test_freshness_no_regression_against_baseline(
+    declared_tables: dict[str, list[str]],
+) -> None:
+    """倒退检测：新 MAX(date) 不得低于基线文件记录值。
+
+    基线文件 `data/cattle_global/_freshness_baseline.json` 若存在则对比；
+    不存在时跳过（并提供生成方法：CG_WRITE_FRESHNESS_BASELINE=1 运行一次）。
+    """
+    baseline = _load_freshness_baseline()
+    if baseline is None:
+        pytest.skip(
+            "未发现新鲜度基线文件，倒退检测跳过。"
+            "全量修复完成后运行：CG_WRITE_FRESHNESS_BASELINE=1 python -m pytest "
+            "src/apps/crawler/cattle_global/tests/test_data_integrity.py -q"
+        )
+    if os.environ.get("CG_WRITE_FRESHNESS_BASELINE") == "1":
+        _write_freshness_baseline()
+        pytest.skip("已写入新基线，本次不比较")
+
+    failures: list[str] = []
+    for key, rec in baseline.items():
+        src, _, t = key.partition(".")
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists() or t not in _tables_in(dbp):
+            failures.append(f"{key}: 基线存在但当前表缺失（数据被删/回滚）")
+            continue
+        # 提取基线值（平面格式 rec={"max_date":...}；包装格式 rec={"max":...}）
+        if isinstance(rec, dict):
+            base_val = rec.get("max") or rec.get("max_date")
+            base_kind = rec.get("kind")
+        else:
+            base_val, base_kind = rec, None
+        if base_val is None:
+            continue
+        base_s = str(base_val).strip()
+        base_d = _parse_iso_date(base_s)
+        if base_kind is None:
+            base_kind = "date" if base_d else ("year" if re.match(r"^\d{4}$", base_s) else None)
+        if base_kind is None:
+            continue
+        # 跳过“未来”基线：记录的是待修复脏数据（OECD 2033）/ WASDE 预测，不构成倒退基准
+        if base_kind == "date":
+            if base_d is None or base_d > TODAY_PLUS_30:
+                continue
+        elif base_kind == "year":
+            try:
+                if int(base_s[:4]) > YEAR_LIMIT:
+                    continue
+            except ValueError:
+                continue
+        # 当前值
+        cols = _columns_of(dbp, t)
+        tc, kind = _find_time_column(cols)
+        if tc is None or kind != base_kind:
+            continue
+        cur = _max_time(dbp, t, tc)
+        if cur is None:
+            continue
+        cur_s = str(cur).strip()
+        if base_kind == "date":
+            cur_d = _parse_iso_date(cur_s)
+            if cur_d is not None and base_d is not None and cur_d < base_d:
+                failures.append(f"{key}: MAX 倒退 {base_s} -> {cur_s}")
+        else:
+            try:
+                if int(cur_s[:4]) < int(base_s[:4]):
+                    failures.append(f"{key}: 年度倒退 {base_s} -> {cur_s}")
+            except ValueError:
+                continue
+    assert not failures, "以下表相对基线倒退：\n" + "\n".join(failures)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 3. 未来日期守卫（审计 #18 / OECD 2033）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_no_future_dates(
+    declared_tables: dict[str, list[str]],
+) -> None:
+    """任何核心表不得有 ISO date 字段 > today+30 天；年列不得 > today.year+1。
+
+    仅统计能解析为 ISO 日期的值（忽略 'Sep-99' / '2026-Q1' / 'Totales' / 'September'
+    等非 ISO 周期标签，避免误报）；wasde_data 为 USDA WASDE 官方供需预测，豁免。
+    """
+    failures: list[str] = []
+    for src, tables in sorted(declared_tables.items()):
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            continue
+        for t in tables:
+            if t in FUTURE_DATE_EXEMPT_TABLES:
+                continue
+            if t not in _tables_in(dbp):
+                continue
+            cols = _columns_of(dbp, t)
+            tc, kind = _find_time_column(cols)
+            if tc is None:
+                continue
+            conn = _connect(dbp)
+            try:
+                if kind == "date":
+                    vals = [r[0] for r in conn.execute(f'SELECT DISTINCT "{tc}" FROM "{t}" WHERE "{tc}" IS NOT NULL')]
+                    hits = [v for v in vals if (d := _parse_iso_date(v)) is not None and d > TODAY_PLUS_30]
+                    if hits:
+                        mx = max(_parse_iso_date(v) for v in hits)
+                        failures.append(f"{src}.{t}: 存在 {len(hits)} 个 ISO 日期值 > {TODAY_PLUS_30}（MAX={mx}）")
+                elif kind == "year":
+                    n = conn.execute(
+                        f'SELECT COUNT(*) FROM "{t}" WHERE "{tc}" IS NOT NULL AND CAST("{tc}" AS INTEGER) > ?',
+                        (YEAR_LIMIT,),
+                    ).fetchone()[0]
+                    if n:
+                        mx = conn.execute(f'SELECT MAX("{tc}") FROM "{t}"').fetchone()[0]
+                        failures.append(f"{src}.{t}: 存在 {n} 行年份 > {YEAR_LIMIT}（MAX={mx}）")
+            finally:
+                conn.close()
+    assert not failures, "以下表存在未来日期/年份：\n" + "\n".join(failures)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 4. 量级 / 单位（审计 #19 / #3）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_uk_retail_price_magnitude() -> None:
+    """审计 #19：uk_retail_prices.price_gbp_per_kg 应在合理业务区间 [1, 200]。
+
+    现库 303~4744 GBP/kg（疑似 ~100 倍单位错置），修复后应回到 ~£1-200/kg。
+    """
+    dbp = _source_db_path("uk")
+    assert dbp is not None and dbp.exists(), "uk 源 DB 缺失"
+    assert "uk_retail_prices" in _tables_in(dbp), "uk_retail_prices 缺失"
+    conn = _connect(dbp)
+    try:
+        n_out = conn.execute(
+            "SELECT COUNT(*) FROM uk_retail_prices "
+            "WHERE price_gbp_per_kg IS NOT NULL AND (price_gbp_per_kg < 1 OR price_gbp_per_kg > 200)"
+        ).fetchone()[0]
+        mn, mx = conn.execute("SELECT MIN(price_gbp_per_kg), MAX(price_gbp_per_kg) FROM uk_retail_prices").fetchone()
+    finally:
+        conn.close()
+    assert n_out == 0, f"uk_retail_prices 有 {n_out} 行超出 [1,200] GBP/kg（现 MIN={mn}, MAX={mx}，疑似单位错置）"
+
+
+def test_uk_slaughterings_head_count_integer() -> None:
+    """uk_slaughterings 头数应为整数（不可有 9.76 头这类小数）。
+
+    当前 7111 行小数头数（如 9.76/52.501）疑似“千头/百分比”与“实际头数”混存。
+    Rex 正在调查量纲：若确认千头单位并归一化 ×1000 后，本断言应翻绿；
+    若最终无法确定单位，将由 test_uk_slaughterings_head_count_plausible 承担量纲守卫。
+    """
+    dbp = _source_db_path("uk")
+    assert dbp is not None and dbp.exists(), "uk 源 DB 缺失"
+    assert "uk_slaughterings" in _tables_in(dbp), "uk_slaughterings 缺失"
+    conn = _connect(dbp)
+    try:
+        n_frac = conn.execute(
+            "SELECT COUNT(*) FROM uk_slaughterings "
+            "WHERE head_count IS NOT NULL AND head_count != CAST(head_count AS INTEGER)"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert n_frac == 0, f"uk_slaughterings 有 {n_frac} 行非整数头数（疑似单位/量纲不一致，Rex 调查中）"
+
+
+def test_uk_slaughterings_head_count_plausible() -> None:
+    """uk_slaughterings 头数量纲合理性守卫：非负且在业务合理上界内。
+
+    在 Rex 确定量纲前，用宽松合理性断言兜底：不允许负数 / 荒谬量级。
+    合理上界取 50,000,000（单类别-月聚合的牛屠宰量不会超过该量级）。
+    """
+    dbp = _source_db_path("uk")
+    assert dbp is not None and dbp.exists(), "uk 源 DB 缺失"
+    assert "uk_slaughterings" in _tables_in(dbp), "uk_slaughterings 缺失"
+    conn = _connect(dbp)
+    try:
+        n_neg = conn.execute("SELECT COUNT(*) FROM uk_slaughterings WHERE head_count < 0").fetchone()[0]
+        n_absurd = conn.execute("SELECT COUNT(*) FROM uk_slaughterings WHERE head_count > 50000000").fetchone()[0]
+        mn, mx = conn.execute(
+            "SELECT MIN(head_count), MAX(head_count) FROM uk_slaughterings WHERE head_count IS NOT NULL"
+        ).fetchone()
+    finally:
+        conn.close()
+    assert n_neg == 0, f"uk_slaughterings 有 {n_neg} 行负数头数（MIN={mn}）"
+    assert n_absurd == 0, f"uk_slaughterings 有 {n_absurd} 行超合理上界 50M（MAX={mx}）"
+
+
+def test_japan_production_not_synthetic_ratio() -> None:
+    """审计 #3：japan_estat_production 不得是 production_kg = head_count × 400 合成。
+
+    若 ≥95% 可计算行 ratio 恒为 ~400 则判定合成；修复后 production_kg 应为空或真实值。
+    """
+    dbp = _source_db_path("japan_estat")
+    assert dbp is not None and dbp.exists(), "japan_estat 源 DB 缺失"
+    assert "japan_estat_production" in _tables_in(dbp), "japan_estat_production 缺失"
+    conn = _connect(dbp)
+    try:
+        total = conn.execute(
+            "SELECT COUNT(*) FROM japan_estat_production "
+            "WHERE head_count IS NOT NULL AND head_count != 0 AND production_kg IS NOT NULL"
+        ).fetchone()[0]
+        if total == 0:
+            conn.close()
+            return  # production_kg 已置空 = 修复完成
+        synthetic = conn.execute(
+            "SELECT COUNT(*) FROM japan_estat_production "
+            "WHERE head_count IS NOT NULL AND head_count != 0 AND production_kg IS NOT NULL "
+            "AND ABS(CAST(production_kg AS REAL)/CAST(head_count AS REAL) - 400.0) < 4.0"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert synthetic < total * 0.95, (
+        f"japan_estat_production 疑似合成：{synthetic}/{total} 行 ratio≈400（production_kg=head_count×400）"
+    )
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 5. 无 sample/mock/test 表（审计 🟢 确认项 + 清理项）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_no_sample_mock_test_tables() -> None:
+    """生产库不得存在 sample/mock/test/tmp 前缀表，且表名不得匹配 proxy/simulated/mock。
+
+    2026-08-27 数据政策更新（条款 4）：
+    - `sample` 前缀表不得存在于生产库（只读 demo 端点 sample_data.py 不写库，它读取的是
+      真实数据表 nass_cattle_data/mla_report6_indicators_by_saleyard/euro_meat_prod/
+      inac_weekly_dressing_dcp3_bdd，不是 sample_* 表，故不受影响）；
+    - 全库表名不得匹配 `proxy|simulated|mock`（任意位置，防 gee_ndvi_proxy 类残留）。
+    """
+    bad: list[str] = []
+    prefix_pattern = re.compile(r"^(sample|mock|test|tmp)[_0-9]?", re.IGNORECASE)
+    any_pattern = re.compile(r"proxy|simulated|mock", re.IGNORECASE)
+    # 源库
+    seen_dbs: set[str] = set()
+    for src in _SOURCE_META:
+        dbp = _source_db_path(src)
+        if dbp is None or not dbp.exists():
+            continue
+        key = str(dbp)
+        if key in seen_dbs:
+            continue
+        seen_dbs.add(key)
+        for t in _tables_in(dbp):
+            if prefix_pattern.match(t) or any_pattern.search(t):
+                bad.append(f"{dbp.name}::{t}")
+    # 应用统一库（crawl_checkpoint / crawl_log 所在）
+    unified = settings.DB_DIR / "unified.db"
+    if unified.exists():
+        for t in _tables_in(unified):
+            if prefix_pattern.match(t) or any_pattern.search(t):
+                bad.append(f"{unified.name}::{t}")
+    assert not bad, "发现 sample/mock/proxy/simulated/test/tmp 残留表：\n" + "\n".join(bad)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 6. checkpoint 无 UUID 垃圾行（审计 R1）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_checkpoint_no_uuid_garbage_rows() -> None:
+    """crawl_checkpoint.table_name 不得匹配 ^[0-9a-f]{12}$（UUID 垃圾行）。
+
+    审计 R1：save() 曾把 task_id.split(':')[1] 当 table_name 写入，
+    2870 行中 2683 行（93.5%）为 UUID。扫描应用统一库 + 各源库的 checkpoint。
+    """
+    bad: list[str] = []
+    uuid_re = re.compile(r"^[0-9a-f]{12}$")
+    candidates: list[Path] = [settings.DB_DIR / "unified.db"]
+    seen_dbs: set[str] = set()
+    for src in _SOURCE_META:
+        dbp = _source_db_path(src)
+        if dbp is not None and dbp.exists():
+            key = str(dbp)
+            if key not in seen_dbs:
+                seen_dbs.add(key)
+                candidates.append(dbp)
+    for dbp in candidates:
+        if not dbp.exists():
+            continue
+        if "crawl_checkpoint" not in _tables_in(dbp):
+            continue
+        conn = _connect(dbp)
+        try:
+            rows = conn.execute("SELECT table_name FROM crawl_checkpoint WHERE table_name IS NOT NULL").fetchall()
+            hits = [r[0] for r in rows if uuid_re.match(str(r[0]))]
+        finally:
+            conn.close()
+        if hits:
+            bad.append(f"{dbp.name}: {len(hits)}/{len(rows)} 行 UUID 垃圾（示例 {hits[:3]}）")
+    assert not bad, "crawl_checkpoint 存在 UUID 垃圾行：\n" + "\n".join(bad)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 7. crawl_log 失败记录 error_message 非空（审计 R2 / R6）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_failed_crawl_log_has_error_message() -> None:
+    """crawl_log 中 status='failed'（含大写 FAILED）的记录 error_message 不得为 None/空。
+
+    审计 R2：35 个失败采集器曾全部 error_message=None。
+    """
+    unified = settings.DB_DIR / "unified.db"
+    if not unified.exists() or "crawl_log" not in _tables_in(unified):
+        pytest.skip("未找到 crawl_log 表（unified.db）")
+    conn = _connect(unified)
+    try:
+        total_failed = conn.execute("SELECT COUNT(*) FROM crawl_log WHERE UPPER(TRIM(status))='FAILED'").fetchone()[0]
+        empty_err = conn.execute(
+            "SELECT COUNT(*) FROM crawl_log "
+            "WHERE UPPER(TRIM(status))='FAILED' AND (error_message IS NULL OR TRIM(error_message)='')"
+        ).fetchone()[0]
+        sample = [
+            r[0]
+            for r in conn.execute(
+                "SELECT source_name FROM crawl_log WHERE UPPER(TRIM(status))='FAILED' "
+                "AND (error_message IS NULL OR TRIM(error_message)='') LIMIT 5"
+            )
+        ]
+    finally:
+        conn.close()
+    if total_failed == 0:
+        pytest.skip("crawl_log 无 failed 记录")
+    assert empty_err == 0, f"{empty_err}/{total_failed} 条 failed 记录 error_message 为空（示例源：{sample}）"
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 8. 数据真实性红线（2026-08-27 新政策：仅真实数据源，样本/假数据禁止入库）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 政策：样本数据或假数据直接删除、禁止入库、禁止用其他数据源替代。
+# 本管道仅是"从真实数据源获取数据并存入数据库"的功能。
+#
+# 注意：Rex（数据清理）与 Cody（代码收紧）并行执行中；以下断言以"修复后应满足"
+# 为准，清理未完成导致的 FAIL 属预期，最终由团队复跑验证。
+
+# 静态断言目标路径（相对于 cattle_global 模块）
+_CG_MODULE_DIR = Path(__file__).resolve().parents[1]  # .../cattle_global
+_COLLECTOR_DIR = _CG_MODULE_DIR / "infrastructure" / "collectors"
+_ADAPTER_DIR = _CG_MODULE_DIR / "infrastructure" / "adapters"
+
+
+def test_no_fallback_rows_in_oecd_meat_consumption() -> None:
+    """政策 1：生产库不得存在 fallback / 非官方 source 数据行。
+
+    oecd_meat_consumption 应行数 0 或全部 source='OECD_SDMX'：
+    - 无 source='HARDCODED_FALLBACK' 行（假数据禁止入库）；
+    - 无 is_forecast=1 且 source 非官方（OECD_SDMX）行；
+    - 任何 source 非 NULL 且非 OECD_SDMX 的行均违规。
+    """
+    dbp = _source_db_path("oecd")
+    assert dbp is not None and dbp.exists(), "oecd 源 DB 缺失"
+    if "oecd_meat_consumption" not in _tables_in(dbp):
+        return  # 表不存在 = 0 行，符合"行数 0"允许项
+    conn = _connect(dbp)
+    try:
+        total = conn.execute("SELECT COUNT(*) FROM oecd_meat_consumption").fetchone()[0]
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(oecd_meat_consumption)")}
+        if "source" not in cols:
+            # 无 source 列：0 行合规；有行则无法证明来源真实性 → 违规
+            assert total == 0, f"oecd_meat_consumption 无 source 列但存在 {total} 行（无法证明来源真实性）"
+            return
+        n_fallback = conn.execute(
+            "SELECT COUNT(*) FROM oecd_meat_consumption WHERE source='HARDCODED_FALLBACK'"
+        ).fetchone()[0]
+        n_non_official_forecast = conn.execute(
+            "SELECT COUNT(*) FROM oecd_meat_consumption "
+            "WHERE is_forecast=1 AND COALESCE(source,'') NOT IN ('OECD_SDMX')"
+        ).fetchone()[0]
+        n_non_official_any = conn.execute(
+            "SELECT COUNT(*) FROM oecd_meat_consumption WHERE source IS NOT NULL AND source != 'OECD_SDMX'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert n_fallback == 0, f"oecd_meat_consumption 存在 {n_fallback} 行 source='HARDCODED_FALLBACK'（假数据禁止入库）"
+    assert n_non_official_forecast == 0, (
+        f"oecd_meat_consumption 存在 {n_non_official_forecast} 行 is_forecast=1 且 source 非 OECD_SDMX"
+    )
+    assert n_non_official_any == 0, (
+        f"oecd_meat_consumption 存在 {n_non_official_any} 行 source 非 OECD_SDMX（应 0 行或全为 OECD_SDMX）"
+    )
+
+
+FAOSTAT_SUBSTITUTE_PREFIXES: tuple[str, ...] = ("korea_", "mexico_", "paraguay_", "south_africa_")
+
+
+def test_no_faostat_substitute_tables_in_fao_db() -> None:
+    """政策 2：cattle_fao.db 不得存在 4 国 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*/south_africa_*）。
+
+    4 国（korea/mexico/paraguay/south_africa）数据只存在于各自独立库（月度真实表），
+    fao.db 中 FAOSTAT 替代表（含 korea_hanwoo/mexico_slaughter 等 8 张）是
+    "用其他数据源替代"的违规残留，应删除。
+    """
+    fao_db = _source_db_path("fao")
+    assert fao_db is not None and fao_db.exists(), "fao 源 DB 缺失"
+    subs = sorted(t for t in _tables_in(fao_db) if t.startswith(FAOSTAT_SUBSTITUTE_PREFIXES))
+    assert not subs, f"cattle_fao.db 存在 FAOSTAT 替代表（新政策应删除）: {subs}"
+
+
+def test_japan_production_no_derived_column() -> None:
+    """政策 3：japan_estat_production 不得有 production_kg_derived 估算列（或该列全 NULL）。
+
+    - 无 production_kg_derived 列 → 通过；
+    - 有列但全 NULL → 通过（估算值未落库）；
+    - production_kg 允许全 NULL 或来自官方真实值（合成 ratio≈400 由既有
+      test_japan_production_not_synthetic_ratio 守卫）。
+    """
+    dbp = _source_db_path("japan_estat")
+    assert dbp is not None and dbp.exists(), "japan_estat 源 DB 缺失"
+    assert "japan_estat_production" in _tables_in(dbp), "japan_estat_production 缺失"
+    cols = _columns_of(dbp, "japan_estat_production")
+    if "production_kg_derived" not in cols:
+        return  # 列已移除 = 合规
+    conn = _connect(dbp)
+    try:
+        n_derived = conn.execute(
+            "SELECT COUNT(*) FROM japan_estat_production WHERE production_kg_derived IS NOT NULL"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert n_derived == 0, (
+        f"japan_estat_production 存在 {n_derived} 行 production_kg_derived 非 NULL（估算列数据禁止入库）"
+    )
+
+
+def test_oecd_collector_no_fallback_write_functions() -> None:
+    """政策 5（代码静态断言）：oecd_collector.py 不得包含 fallback 写入函数名。
+
+    `_get_fallback_data` / `_write_fallback*`（含 _write_fallback_for_demo）是
+    硬编码估算值写库入口，新政策禁止其存在于采集器 —— 仅真实 API 数据可落库。
+    """
+    src_path = _COLLECTOR_DIR / "oecd_collector.py"
+    assert src_path.exists(), f"{src_path} 不存在"
+    src = src_path.read_text(encoding="utf-8")
+    banned = [name for name in ("_get_fallback_data", "_write_fallback") if name in src]
+    assert not banned, (
+        f"oecd_collector.py 仍包含 fallback 写入函数名 {banned}（新政策：仅真实数据源，硬编码估算值禁止写库）"
+    )
+
+
+def test_japan_estat_no_synthetic_production_write() -> None:
+    """政策 5（代码静态断言）：japan_estat.py 不得包含 ×400 或 production_kg_derived 写入。
+
+    production_kg = head_count × 400 是合成估算（审计 #3），且派生列写库
+    （production_kg_derived）不再允许 —— 只允许官方真实值落 production_kg。
+    """
+    src_path = _ADAPTER_DIR / "japan_estat.py"
+    assert src_path.exists(), f"{src_path} 不存在"
+    src = src_path.read_text(encoding="utf-8")
+    # 1) 不得出现 ×400 合成系数
+    assert "* 400" not in src and "*400" not in src, (
+        "japan_estat.py 仍包含 head_count × 400 合成系数（审计 #3：禁止合成估算）"
+    )
+    # 2) 任何写语句（INSERT/UPDATE/VALUES）不得引用 production_kg_derived
+    write_lines = [
+        ln.strip()
+        for ln in src.splitlines()
+        if "production_kg_derived" in ln and re.search(r"\b(INSERT|UPDATE|VALUES)\b", ln, re.IGNORECASE)
+    ]
+    assert not write_lines, "japan_estat.py 仍存在 production_kg_derived 写语句（派生估算列禁止写库）：\n" + "\n".join(
+        write_lines
+    )

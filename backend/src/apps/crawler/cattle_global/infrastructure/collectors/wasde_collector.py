@@ -22,6 +22,7 @@ import sqlite3
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -173,6 +174,8 @@ class WasdeCollector(BaseCollector):
         columns = [row[1] for row in cur.fetchall()]
         if "region" not in columns:
             logger.info("WASDE: migrating wasde_data table to v2.1 (adding region column)")
+            # 迁移含 RENAME+DROP 破坏性操作，先备份（铁律）
+            backup_db(self._source_db_path, "wasde_v2_migration")
             try:
                 conn.execute("ALTER TABLE wasde_data ADD COLUMN region TEXT NOT NULL DEFAULT 'World'")
                 # 重建唯一约束：需要重建表

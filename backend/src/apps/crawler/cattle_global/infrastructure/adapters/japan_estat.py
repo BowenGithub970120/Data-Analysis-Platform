@@ -495,6 +495,9 @@ CREATE TABLE IF NOT EXISTS japan_estat_production (
     date TEXT NOT NULL,
     area TEXT NOT NULL DEFAULT '全国',
     category TEXT NOT NULL DEFAULT '',
+    -- 数据真实性红线（2026-08-27）：production_kg 仅存官方真实值；
+    -- 源文件无官方生产量时置 NULL（不再写入 head_count×400 的派生推算值，
+    -- production_kg_derived 列已整体移除，避免加工数据冒充原始）。
     production_kg REAL,
     head_count INTEGER DEFAULT 0,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -535,11 +538,36 @@ CREATE TABLE IF NOT EXISTS japan_estat_trade (
     partner TEXT NOT NULL DEFAULT '',
     product TEXT NOT NULL DEFAULT 'Beef',
     quantity_kg REAL,
-    value_jpy REAL,
+    -- 货币语义修正（2026-08-27）：Comtrade primaryValue 单位为 USD，
+    -- 列名由 value_jpy 更正为 value_usd，避免货币单位错置。
+    value_usd REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(date, flow, partner, product)
 )
 """
+
+
+def _ensure_estat_schema(conn: sqlite3.Connection) -> None:
+    """幂等迁移 e-Stat 表结构（2026-08-27 数据真实性红线）。
+
+    - japan_estat_trade 将 `value_jpy` 更名为 `value_usd`（Comtrade primaryValue
+      单位为 USD，旧列名货币语义错置）；若已存在 value_usd 则跳过。
+    对存量表 CREATE TABLE IF NOT EXISTS 不会生效，必须显式 ALTER。
+
+    2026-08-27 政策收紧：production_kg_derived 派生列已整体移除（不再创建、
+    不再引用）。存量表中若仍有该列，由数据清理（Rex）负责删除，本代码不再触碰。
+    """
+    # value_jpy → value_usd
+    try:
+        trade_cols = {r[1] for r in conn.execute("PRAGMA table_info(japan_estat_trade)")}
+        if "value_usd" not in trade_cols and "value_jpy" in trade_cols:
+            conn.execute("ALTER TABLE japan_estat_trade RENAME COLUMN value_jpy TO value_usd")
+            logger.warning("japan_estat_trade: renamed value_jpy -> value_usd (currency semantics)")
+        elif "value_usd" in trade_cols:
+            logger.debug("japan_estat_trade: value_usd already present")
+    except sqlite3.Error as exc:
+        logger.warning("japan_estat_trade schema migration failed: %s", exc)
+
 
 # ── ISO2 → UN M49（用于 Comtrade 降级）───────────────────────────────
 
@@ -613,6 +641,8 @@ async def fetch_japan_estat(
         conn.execute(_ESTAT_PRICE_DDL)
         conn.execute(_ESTAT_INVENTORY_DDL)
         conn.execute(_ESTAT_TRADE_DDL)
+        # 存量表结构迁移（新增派生列 / 列名货币语义更正）
+        _ensure_estat_schema(conn)
         conn.commit()
 
         # ── 增量检查：12 小时内已获取则整体跳过 ──
@@ -1109,8 +1139,10 @@ def _upsert_estat_row(
         val = float(value_str)
     except (ValueError, TypeError):
         return False
-    if val == 0:
-        return False  # 跳过 0 值
+    # 数据真实性红线（2026-08-27）：不再跳过真实 0 值行 —— 0 值是合法观测
+    # （如无屠宰发生的月份），跳过会造成时间序列断点。仅缺失标记在上方跳过。
+    # if val == 0:
+    #     return False  # 旧行为：跳过 0 值（已废除）
 
     # ── dim_type = time_area_cat01: と畜長期累年（1985-2017） ──
     if dim_type == "time_area_cat01":
@@ -1144,12 +1176,16 @@ def _upsert_estat_row(
         elif category == "production":
             if unit == "場":
                 return False
+            # 数据真实性红线（2026-08-27）：源文件无官方生产量，production_kg 置 NULL；
+            # 不再写入 head_count×400 派生推算值（production_kg_derived 列已移除），
+            # 避免用加工值冒充原始数据。
             conn.execute(
                 f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
                     VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(date, area, category) DO UPDATE SET
-                    production_kg=excluded.production_kg, head_count=excluded.head_count""",
-                (date, area, cat_name, val * 400, int(val)),
+                    production_kg=excluded.production_kg,
+                    head_count=excluded.head_count""",
+                (date, area, cat_name, None, int(val)),
             )
             return True
 
@@ -1264,12 +1300,15 @@ def _upsert_estat_row(
         elif category == "production":
             if unit == "場":
                 return False
+            # 数据真实性红线（2026-08-27）：production_kg 置 NULL，不再写入
+            # production_kg_derived（head_count×400 人工系数已移除，待官方数据替换）。
             conn.execute(
                 f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
                     VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(date, area, category) DO UPDATE SET
-                    production_kg=excluded.production_kg, head_count=excluded.head_count""",
-                (date, "全国", cat02_name, val * 400, int(val)),
+                    production_kg=excluded.production_kg,
+                    head_count=excluded.head_count""",
+                (date, "全国", cat02_name, None, int(val)),
             )
             return True
 
@@ -1518,11 +1557,13 @@ async def _fetch_comtrade_import(
             continue
         try:
             flow_text = "import" if flow == "M" else "export"
+            # 货币语义修正（2026-08-27）：Comtrade primaryValue 单位为 USD，
+            # 写入 value_usd 列（列名由 value_jpy 更正）。
             conn.execute(
-                f"INSERT INTO {table} (date, flow, partner, product, quantity_kg, value_jpy) "
+                f"INSERT INTO {table} (date, flow, partner, product, quantity_kg, value_usd) "
                 "VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(date, flow, partner, product) DO UPDATE SET "
-                "quantity_kg=excluded.quantity_kg, value_jpy=excluded.value_jpy",
+                "quantity_kg=excluded.quantity_kg, value_usd=excluded.value_usd",
                 (
                     f"{year}-01-01",
                     flow_text,

@@ -11,6 +11,7 @@ tests/test_ollama_smoke.py — Ollama AI 模块冒烟测试
 
 执行：pytest tests/test_ollama_smoke.py -v --tb=short
 """
+
 from __future__ import annotations
 
 import sys
@@ -32,6 +33,7 @@ for _p in (str(_PROJECT_ROOT), str(_BACKEND), str(_SRC)):
 def client():
     """构建 TestClient，ollama 模块无认证依赖，无需 override。"""
     import os
+
     os.environ["APP_ENV"] = "testing"
 
     from backend.main import app
@@ -69,9 +71,7 @@ def test_list_models_returns_non_500(client):
 
     url = f"{ROUTER_PREFIX}/ollama/models"
     r = client.get(url)
-    assert r.status_code != 500, (
-        f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code != 500, f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
 
 
 def test_chat_empty_body_returns_422(client):
@@ -86,6 +86,4 @@ def test_chat_empty_body_returns_422(client):
     r = client.post(url, json={})
     # 空 body 应先被 Pydantic 拦截 → 422
     # 若权限检查先触发则可能是 401/403，也接受
-    assert r.status_code != 500, (
-        f"POST {url} 空 body 不应 500，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code != 500, f"POST {url} 空 body 不应 500，实际 {r.status_code}，body={r.text[:200]}"

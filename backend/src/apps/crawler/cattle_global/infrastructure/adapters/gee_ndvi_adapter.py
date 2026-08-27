@@ -73,29 +73,3 @@ async def fetch_gee_ndvi_proxy(source_db_path: str, full_refresh: bool = False) 
         "真实 NDVI 数据源（MODIS/GEE）接入前不写入任何数据。"
     )
     return {"inserted": 0, "skipped": 1, "errors": 0}
-def _compute_ndvi_anomaly(conn: sqlite3.Connection) -> None:
-    """计算 NDVI 距平值（当前值 - 同日期历史均值）。
-
-    距平 > 0 = 植被好于常年，< 0 = 植被差于常年。
-    """
-    try:
-        # 计算每个 region+月日 的历史均值
-        conn.execute("""
-            UPDATE gee_ndvi_proxy SET ndvi_anomaly = (
-                SELECT ROUND(g.ndvi - AVG(h.ndvi), 4)
-                FROM gee_ndvi_proxy h
-                WHERE h.region = gee_ndvi_proxy.region
-                  AND strftime('%m-%d', h.date) = strftime('%m-%d', gee_ndvi_proxy.date)
-                  AND h.date != gee_ndvi_proxy.date
-                GROUP BY h.region, strftime('%m-%d', h.date)
-            )
-            WHERE EXISTS (
-                SELECT 1 FROM gee_ndvi_proxy h2
-                WHERE h2.region = gee_ndvi_proxy.region
-                  AND strftime('%m-%d', h2.date) = strftime('%m-%d', gee_ndvi_proxy.date)
-                  AND h2.date != gee_ndvi_proxy.date
-            )
-        """)
-        conn.commit()
-    except Exception as exc:
-        logger.warning("GEE NDVI: anomaly computation failed: %s", exc)

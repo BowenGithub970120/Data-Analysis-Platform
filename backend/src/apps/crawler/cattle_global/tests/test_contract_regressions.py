@@ -458,10 +458,13 @@ class TestG3FetchAllConcurrencyLock:
 
     def test_lock_keys_are_real_db_paths_not_unknown(self) -> None:
         """锁 key 必须是真实 DB 路径，不得退化为 "unknown"（事故回归点）。"""
+        from backend.src.apps.crawler.cattle_global.domain.services import _DB_LOCKS
+
         service = _make_service()
         for name in ("usa", "mars", "argentina", "brazil", "uruguay", "climate", "grain_futures"):
             service._get_semaphore(name)
-        keys = set(service._db_locks.keys())
+        # 锁已提升为模块级 _DB_LOCKS（进程内共享，审计 #11 多实例并发修复）
+        keys = set(_DB_LOCKS.keys())
         assert "unknown" not in keys, f"仍有源退化为 'unknown' 锁: {keys}"
         assert len(keys) >= 2, f"锁未按 DB 分组，仅 {len(keys)} 个 key: {keys}"
         for k in keys:

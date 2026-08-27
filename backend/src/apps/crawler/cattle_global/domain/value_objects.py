@@ -34,9 +34,12 @@ class FetchStatus(str, Enum):
         RUNNING: 执行中
         COMPLETED: 已完成
         FAILED: 执行失败
+        SKIPPED: 未达更新窗口而跳过（独立状态，既不算成功也不算失败；
+                 避免 japan_estat monthly:15 等非更新窗口源污染"成功数"）
     """
 
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    SKIPPED = "skipped"

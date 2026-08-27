@@ -8,6 +8,7 @@ tests/test_macro_analysis_smoke.py — 宏观分析模块冒烟测试
 
 执行：pytest tests/test_macro_analysis_smoke.py -v --tb=short
 """
+
 from __future__ import annotations
 
 import sys
@@ -29,6 +30,7 @@ for _p in (str(_PROJECT_ROOT), str(_BACKEND), str(_SRC)):
 def client():
     """构建 TestClient，mock 掉 get_current_user 认证依赖。"""
     import os
+
     os.environ["APP_ENV"] = "testing"
 
     from backend.core.auth import get_current_user
@@ -75,9 +77,7 @@ def test_data_status_returns_200(client):
 
     url = f"{ROUTER_PREFIX}/macro-analysis/data-status"
     r = client.get(url)
-    assert r.status_code != 500, (
-        f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code != 500, f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
 
 
 def test_download_template_returns_200_with_xlsx(client):
@@ -86,10 +86,6 @@ def test_download_template_returns_200_with_xlsx(client):
 
     url = f"{ROUTER_PREFIX}/macro-analysis/download-template"
     r = client.get(url)
-    assert r.status_code != 500, (
-        f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
-    )
+    assert r.status_code != 500, f"GET {url} 不应 500，实际 {r.status_code}，body={r.text[:200]}"
     content_type = r.headers.get("content-type", "")
-    assert "openxmlformats" in content_type, (
-        f"download-template Content-Type 应含 openxmlformats，实际={content_type}"
-    )
+    assert "openxmlformats" in content_type, f"download-template Content-Type 应含 openxmlformats，实际={content_type}"

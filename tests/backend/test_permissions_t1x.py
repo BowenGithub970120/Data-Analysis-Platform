@@ -21,6 +21,7 @@ T1.x 阶段权限系统回归测试（QA：Edward）。
   - trigger 测试用真实 SQLite tmp_path 临时库
   - 中文测试名 + 中文断言消息
 """
+
 from __future__ import annotations
 
 import os
@@ -74,6 +75,7 @@ class TestDecoratorBehavior:
           - 用 dependency_overrides 模拟不同用户
         """
         import os
+
         os.environ["AUTH_SKIP_AUTH_IN_DEV"] = "1"
         os.environ["APP_ENV"] = "testing"
 
@@ -99,16 +101,16 @@ class TestDecoratorBehavior:
 
         def _u():
             return user_payload
+
         app.dependency_overrides[get_current_user] = _u
 
     @staticmethod
     def _clear_override(app):
         from backend.core.auth import get_current_user
+
         app.dependency_overrides.pop(get_current_user, None)
 
-    def test_场景A_未注册perm_key加普通用户_应放行加warn(
-        self, client, caplog
-    ):
+    def test_场景A_未注册perm_key加普通用户_应放行加warn(self, client, caplog):
         """场景 A：未注册 perm_key + 普通用户 → 200 + warn 日志。
 
         选 iam:user:create（未注册到 PERM_REGISTRY）打 POST。
@@ -126,22 +128,15 @@ class TestDecoratorBehavior:
             with caplog.at_level("WARNING", logger="backend.core.permissions"):
                 # 直接调核心函数验证 warn 路径。
                 # user dict 形状必须含 role_code（_extract_role_code 才取得到）
-                perm_mod.check_perm_or_raise(
-                    {"role_code": "r_user"},
-                    "this:is:not:registered_in_perm_registry"
-                )
-            warn_msgs = [r.message for r in caplog.records
-                         if "UNREGISTERED" in r.message]
+                perm_mod.check_perm_or_raise({"role_code": "r_user"}, "this:is:not:registered_in_perm_registry")
+            warn_msgs = [r.message for r in caplog.records if "UNREGISTERED" in r.message]
             assert len(warn_msgs) >= 1, (
-                f"未注册 perm_key 必须产生 warn 日志，实际记录："
-                f"{[r.message for r in caplog.records]}"
+                f"未注册 perm_key 必须产生 warn 日志，实际记录：{[r.message for r in caplog.records]}"
             )
         finally:
             perm_mod.DEFAULT_ALLOW_UNREGISTERED = original_allow
 
-    def test_场景B_关闭默认放行加未注册perm_应403(
-        self, client, caplog
-    ):
+    def test_场景B_关闭默认放行加未注册perm_应403(self, client, caplog):
         """场景 B：关闭 DEFAULT_ALLOW_UNREGISTERED + 未注册 perm_key → 403。
 
         设计：直接调 check_perm_or_raise，临时把开关关掉，未注册 perm_key
@@ -162,12 +157,10 @@ class TestDecoratorBehavior:
         try:
             with pytest.raises(HTTPException) as exc_info:
                 perm_mod.check_perm_or_raise(
-                    {"role": "r_user", "app_metadata": {}},
-                    "this:is:not:registered_in_perm_registry"
+                    {"role": "r_user", "app_metadata": {}}, "this:is:not:registered_in_perm_registry"
                 )
             assert exc_info.value.status_code == 403, (
-                f"关掉默认放行后未注册 perm_key 应 403，"
-                f"实际 {exc_info.value.status_code}"
+                f"关掉默认放行后未注册 perm_key 应 403，实际 {exc_info.value.status_code}"
             )
         finally:
             perm_mod.DEFAULT_ALLOW_UNREGISTERED = original_allow
@@ -182,26 +175,24 @@ class TestDecoratorBehavior:
         from backend.core import permissions as perm_mod
         from backend.main import app
 
-        self._override_user(app, {
-            "sub": "test-super",
-            "email": "super@example.com",
-            "role": "r_super",
-            "app_metadata": {"role": "r_super"},
-        })
+        self._override_user(
+            app,
+            {
+                "sub": "test-super",
+                "email": "super@example.com",
+                "role": "r_super",
+                "app_metadata": {"role": "r_super"},
+            },
+        )
         perm_mod.clear_cache()
 
         try:
             r = client.post("/api/v1/iam/auth/refresh-perms")
             # 超管应通过：要么 200（refresh 成功），要么 401/422（无 token 鉴权）
             # 由于我们 override 了 get_current_user，鉴权被旁路，但要看权限装饰器放行
-            assert r.status_code == 200, (
-                f"超管调用 refresh-perms 应 200，实际 {r.status_code}，"
-                f"body={r.text[:200]}"
-            )
+            assert r.status_code == 200, f"超管调用 refresh-perms 应 200，实际 {r.status_code}，body={r.text[:200]}"
             body = r.json()
-            assert body.get("data", {}).get("refreshed") is True, (
-                f"超管应成功刷新缓存，实际 body={body}"
-            )
+            assert body.get("data", {}).get("refreshed") is True, f"超管应成功刷新缓存，实际 body={body}"
         finally:
             self._clear_override(app)
 
@@ -214,12 +205,15 @@ class TestDecoratorBehavior:
         from backend.core import permissions as perm_mod
         from backend.main import app
 
-        self._override_user(app, {
-            "sub": "test-user",
-            "email": "u@example.com",
-            "role": "r_user",
-            "app_metadata": {"role": "r_user"},
-        })
+        self._override_user(
+            app,
+            {
+                "sub": "test-user",
+                "email": "u@example.com",
+                "role": "r_user",
+                "app_metadata": {"role": "r_user"},
+            },
+        )
         perm_mod.clear_cache()
 
         # mock Supabase 客户端返回命中
@@ -229,18 +223,15 @@ class TestDecoratorBehavior:
             data={"id": "fake-role-id"}
         )
         # sys_role_button_permissions 查询返回该 perm
-        fake_client.from_("sys_role_button_permissions").select("button_key").eq("role_id", "fake-role-id").execute.return_value = MagicMock(
-            data=[{"button_key": "iam:auth:refreshPerms"}]
-        )
+        fake_client.from_("sys_role_button_permissions").select("button_key").eq(
+            "role_id", "fake-role-id"
+        ).execute.return_value = MagicMock(data=[{"button_key": "iam:auth:refreshPerms"}])
         perm_mod.set_supabase_client(fake_client)
         perm_mod.clear_cache()
 
         try:
             r = client.post("/api/v1/iam/auth/refresh-perms")
-            assert r.status_code == 200, (
-                f"注册表内 perm 命中用户应 200，实际 {r.status_code}，"
-                f"body={r.text[:200]}"
-            )
+            assert r.status_code == 200, f"注册表内 perm 命中用户应 200，实际 {r.status_code}，body={r.text[:200]}"
         finally:
             perm_mod.set_supabase_client(None)
             perm_mod.clear_cache()
@@ -255,19 +246,24 @@ class TestDecoratorBehavior:
         from backend.core import permissions as perm_mod
         from backend.main import app
 
-        self._override_user(app, {
-            "sub": "test-viewer",
-            "email": "v@example.com",
-            "role": "r_viewer",
-            "app_metadata": {"role": "r_viewer"},
-        })
+        self._override_user(
+            app,
+            {
+                "sub": "test-viewer",
+                "email": "v@example.com",
+                "role": "r_viewer",
+                "app_metadata": {"role": "r_viewer"},
+            },
+        )
         perm_mod.clear_cache()
 
         fake_client = MagicMock()
         fake_client.from_("roles").select("id").eq("role_code", "r_viewer").single().execute.return_value = MagicMock(
             data={"id": "fake-role-id-2"}
         )
-        fake_client.from_("sys_role_button_permissions").select("button_key").eq("role_id", "fake-role-id-2").execute.return_value = MagicMock(
+        fake_client.from_("sys_role_button_permissions").select("button_key").eq(
+            "role_id", "fake-role-id-2"
+        ).execute.return_value = MagicMock(
             data=[]  # 没有 perm
         )
         perm_mod.set_supabase_client(fake_client)
@@ -275,16 +271,11 @@ class TestDecoratorBehavior:
 
         try:
             r = client.post("/api/v1/iam/auth/refresh-perms")
-            assert r.status_code == 403, (
-                f"注册表内 perm + 无权限用户应 403，实际 {r.status_code}，"
-                f"body={r.text[:200]}"
-            )
+            assert r.status_code == 403, f"注册表内 perm + 无权限用户应 403，实际 {r.status_code}，body={r.text[:200]}"
             # 验证响应 body 含权限码（detail 或 message 字段，取决于全局异常处理）
             body = r.json()
             blob = (body.get("detail") or "") + (body.get("message") or "")
-            assert "iam:auth:refreshPerms" in blob, (
-                f"403 响应 body 应包含权限码，实际 body={body}"
-            )
+            assert "iam:auth:refreshPerms" in blob, f"403 响应 body 应包含权限码，实际 body={body}"
         finally:
             perm_mod.set_supabase_client(None)
             perm_mod.clear_cache()
@@ -303,6 +294,7 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         try:
+
             @perm_mod.require_perm("totally:unregistered:perm_key_2")
             def fake_view(user=None):
                 return {"ok": True}
@@ -311,11 +303,9 @@ class TestDecoratorBehavior:
                 # 显式传 user kwarg（装饰器从 kwargs.get('user') 取）
                 result = fake_view(user={"role_code": "r_user"})
             assert result == {"ok": True}, f"装饰器应放行并调用函数，实际 {result}"
-            warn_msgs = [r.message for r in caplog.records
-                         if "UNREGISTERED" in r.message]
+            warn_msgs = [r.message for r in caplog.records if "UNREGISTERED" in r.message]
             assert len(warn_msgs) >= 1, (
-                f"装饰器路径必须产生 UNREGISTERED warn，实际记录："
-                f"{[r.message for r in caplog.records]}"
+                f"装饰器路径必须产生 UNREGISTERED warn，实际记录：{[r.message for r in caplog.records]}"
             )
         finally:
             perm_mod.DEFAULT_ALLOW_UNREGISTERED = original_allow
@@ -333,19 +323,25 @@ class TestDecoratorBehavior:
         from backend.core import permissions as perm_mod
         from backend.main import app
 
-        self._override_user(app, {
-            "sub": "super",
-            "email": "s@x",
-            "role": "r_super",
-            "app_metadata": {"role": "r_super"},
-        })
+        self._override_user(
+            app,
+            {
+                "sub": "super",
+                "email": "s@x",
+                "role": "r_super",
+                "app_metadata": {"role": "r_super"},
+            },
+        )
         perm_mod.clear_cache()
 
         endpoints = [
             ("/api/v1/iam/auth/refresh-perms", {}),
             ("/api/v1/iam/users/create", {"username": "x", "email": "x@x"}),
             ("/api/v1/iam/roles/create", {"role_code": "r_x", "role_name": "X"}),
-            ("/api/v1/iam/permissions/create", {"code": "test:perm:add", "domain": "test", "resource": "perm", "action": "add"}),
+            (
+                "/api/v1/iam/permissions/create",
+                {"code": "test:perm:add", "domain": "test", "resource": "perm", "action": "add"},
+            ),
             ("/api/v1/iam/field-perms/create", {"table_name": "t", "field_name": "f"}),
         ]
         try:
@@ -353,8 +349,7 @@ class TestDecoratorBehavior:
                 r = client.post(path, json=payload)
                 # 超管应通过装饰器；可能因业务校验 4xx，但绝不应 403
                 assert r.status_code != 403, (
-                    f"超管调用 {path} 不应被权限装饰器 403，"
-                    f"实际 {r.status_code}，body={r.text[:200]}"
+                    f"超管调用 {path} 不应被权限装饰器 403，实际 {r.status_code}，body={r.text[:200]}"
                 )
         finally:
             self._clear_override(app)
@@ -383,9 +378,7 @@ class TestCIGate:
         )
         # on.pull_request
         on_obj = data.get(True) or data.get("on") or {}
-        assert "pull_request" in on_obj, (
-            f"必须 on: pull_request 触发，实际 {list(on_obj.keys())}"
-        )
+        assert "pull_request" in on_obj, f"必须 on: pull_request 触发，实际 {list(on_obj.keys())}"
         # jobs
         jobs = data.get("jobs", {})
         assert "perm-lint" in jobs, f"必须包含 perm-lint job，实际 {list(jobs.keys())}"
@@ -417,9 +410,7 @@ class TestCIGate:
             f"stdout: {result.stdout[-500:]}\n"
             f"stderr: {result.stderr[-500:]}"
         )
-        assert "0 errors" in result.stdout, (
-            f"perm_lint 输出应含 '0 errors'，实际：{result.stdout[-200:]}"
-        )
+        assert "0 errors" in result.stdout, f"perm_lint 输出应含 '0 errors'，实际：{result.stdout[-200:]}"
 
     def test_perm_lint脚本_至少扫描24个controllers文件(self):
         result = subprocess.run(
@@ -584,60 +575,44 @@ class TestTriggers:
 
         # 验证：自动生成了 2 条快照
         rows = sqlite_db.execute(
-            "SELECT user_id, button_key, source FROM sys_user_button_permissions "
-            "WHERE user_id='u1' ORDER BY button_key"
+            "SELECT user_id, button_key, source FROM sys_user_button_permissions WHERE user_id='u1' ORDER BY button_key"
         ).fetchall()
         assert len(rows) == 2, f"应自动生成 2 条快照，实际 {len(rows)}：{rows}"
         assert rows[0] == ("u1", "btn:create", "role_inherit"), f"快照内容错：{rows[0]}"
         assert rows[1] == ("u1", "btn:list", "role_inherit"), f"快照内容错：{rows[1]}"
 
-    def test_插入role_button_permissions_刷新该role所有用户快照(
-        self, sqlite_db: sqlite3.Connection
-    ):
+    def test_插入role_button_permissions_刷新该role所有用户快照(self, sqlite_db: sqlite3.Connection):
         """AI sys_role_button_permissions：新增权限 → 该 role 下所有用户快照自动刷新。"""
         # 准备：1 个 role + 1 个 button + 2 个 user
         sqlite_db.execute("INSERT INTO roles VALUES ('r1', 'role_a')")
-        sqlite_db.execute(
-            "INSERT INTO sys_role_button_permissions VALUES (1, 'r1', 'btn:list')"
-        )
+        sqlite_db.execute("INSERT INTO sys_role_button_permissions VALUES (1, 'r1', 'btn:list')")
         sqlite_db.execute("INSERT INTO app_users VALUES ('u1', 'alice', 'r1')")
         sqlite_db.execute("INSERT INTO app_users VALUES ('u2', 'bob', 'r1')")
         sqlite_db.commit()
 
         # 初始：u1/u2 各有 1 条
-        cnt_before = sqlite_db.execute(
-            "SELECT COUNT(*) FROM sys_user_button_permissions"
-        ).fetchone()[0]
+        cnt_before = sqlite_db.execute("SELECT COUNT(*) FROM sys_user_button_permissions").fetchone()[0]
         assert cnt_before == 2, f"插入前应有 2 条快照，实际 {cnt_before}"
 
         # 新增一个 button 权限
-        sqlite_db.execute(
-            "INSERT INTO sys_role_button_permissions (role_id, button_key) "
-            "VALUES ('r1', 'btn:create')"
-        )
+        sqlite_db.execute("INSERT INTO sys_role_button_permissions (role_id, button_key) VALUES ('r1', 'btn:create')")
         sqlite_db.commit()
 
         # 验证：u1/u2 都自动加上 btn:create
         for uid in ("u1", "u2"):
             keys = [
-                r[0] for r in sqlite_db.execute(
-                    "SELECT button_key FROM sys_user_button_permissions "
-                    "WHERE user_id=? ORDER BY button_key",
-                    (uid,)
+                r[0]
+                for r in sqlite_db.execute(
+                    "SELECT button_key FROM sys_user_button_permissions WHERE user_id=? ORDER BY button_key", (uid,)
                 ).fetchall()
             ]
-            assert keys == ["btn:create", "btn:list"], (
-                f"用户 {uid} 快照应含 2 个 btn，实际 {keys}"
-            )
+            assert keys == ["btn:create", "btn:list"], f"用户 {uid} 快照应含 2 个 btn，实际 {keys}"
 
     def test_manual记录不被trigger覆盖(self, sqlite_db: sqlite3.Connection):
         """验证：source='manual' 行不被 trigger 覆盖。"""
         # 准备：role + btn
         sqlite_db.execute("INSERT INTO roles VALUES ('r1', 'role_a')")
-        sqlite_db.execute(
-            "INSERT INTO sys_role_button_permissions (role_id, button_key) "
-            "VALUES ('r1', 'btn:list')"
-        )
+        sqlite_db.execute("INSERT INTO sys_role_button_permissions (role_id, button_key) VALUES ('r1', 'btn:list')")
         sqlite_db.execute("INSERT INTO app_users VALUES ('u1', 'alice', 'r1')")
         sqlite_db.commit()
 
@@ -649,46 +624,35 @@ class TestTriggers:
         sqlite_db.commit()
 
         # 触发：新增 role btn
-        sqlite_db.execute(
-            "INSERT INTO sys_role_button_permissions (role_id, button_key) "
-            "VALUES ('r1', 'btn:create')"
-        )
+        sqlite_db.execute("INSERT INTO sys_role_button_permissions (role_id, button_key) VALUES ('r1', 'btn:create')")
         sqlite_db.commit()
 
         # 验证：manual 行还在
         manual = sqlite_db.execute(
-            "SELECT button_key, source FROM sys_user_button_permissions "
-            "WHERE user_id='u1' AND source='manual'"
+            "SELECT button_key, source FROM sys_user_button_permissions WHERE user_id='u1' AND source='manual'"
         ).fetchall()
         assert len(manual) == 1, f"manual 记录应保留，实际 {manual}"
-        assert manual[0] == ("btn:manual_only", "manual"), (
-            f"manual 内容错：{manual[0]}"
-        )
+        assert manual[0] == ("btn:manual_only", "manual"), f"manual 内容错：{manual[0]}"
 
         # 验证：role_inherit 增加了 btn:create
         inherited = [
-            r[0] for r in sqlite_db.execute(
+            r[0]
+            for r in sqlite_db.execute(
                 "SELECT button_key FROM sys_user_button_permissions "
                 "WHERE user_id='u1' AND source='role_inherit' ORDER BY button_key"
             ).fetchall()
         ]
-        assert "btn:create" in inherited, (
-            f"应自动加入 btn:create，实际 {inherited}"
-        )
+        assert "btn:create" in inherited, f"应自动加入 btn:create，实际 {inherited}"
 
     def test_删除app_users_快照级联(self, sqlite_db: sqlite3.Connection):
         """DELETE app_users：用户级快照应被清理（外键 CASCADE 模拟）。"""
         # 准备
         sqlite_db.execute("INSERT INTO roles VALUES ('r1', 'role_a')")
-        sqlite_db.execute(
-            "INSERT INTO sys_role_button_permissions VALUES (1, 'r1', 'btn:list')"
-        )
+        sqlite_db.execute("INSERT INTO sys_role_button_permissions VALUES (1, 'r1', 'btn:list')")
         sqlite_db.execute("INSERT INTO app_users VALUES ('u1', 'alice', 'r1')")
         sqlite_db.commit()
         # 确认有 1 条
-        cnt = sqlite_db.execute(
-            "SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'"
-        ).fetchone()[0]
+        cnt = sqlite_db.execute("SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'").fetchone()[0]
         assert cnt == 1, f"应 1 条，实际 {cnt}"
 
         # 删用户
@@ -698,9 +662,7 @@ class TestTriggers:
         sqlite_db.commit()
 
         # 验证：u1 快照清空
-        cnt = sqlite_db.execute(
-            "SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'"
-        ).fetchone()[0]
+        cnt = sqlite_db.execute("SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'").fetchone()[0]
         assert cnt == 0, f"删用户后快照应清空，实际 {cnt}"
 
     def test_删除role_button_快照级联(self, sqlite_db: sqlite3.Connection):
@@ -715,23 +677,18 @@ class TestTriggers:
         sqlite_db.commit()
 
         # 初始：u1 有 2 条
-        cnt = sqlite_db.execute(
-            "SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'"
-        ).fetchone()[0]
+        cnt = sqlite_db.execute("SELECT COUNT(*) FROM sys_user_button_permissions WHERE user_id='u1'").fetchone()[0]
         assert cnt == 2, f"应 2 条，实际 {cnt}"
 
         # 删除 btn:create
-        sqlite_db.execute(
-            "DELETE FROM sys_role_button_permissions "
-            "WHERE role_id='r1' AND button_key='btn:create'"
-        )
+        sqlite_db.execute("DELETE FROM sys_role_button_permissions WHERE role_id='r1' AND button_key='btn:create'")
         sqlite_db.commit()
 
         # 验证：u1 只剩 btn:list
         keys = [
-            r[0] for r in sqlite_db.execute(
-                "SELECT button_key FROM sys_user_button_permissions "
-                "WHERE user_id='u1' ORDER BY button_key"
+            r[0]
+            for r in sqlite_db.execute(
+                "SELECT button_key FROM sys_user_button_permissions WHERE user_id='u1' ORDER BY button_key"
             ).fetchall()
         ]
         assert keys == ["btn:list"], f"删 btn:create 后应只剩 btn:list，实际 {keys}"
@@ -743,9 +700,7 @@ class TestTriggers:
         text = sql_path.read_text(encoding="utf-8")
         # 至少包含 4 段 trigger（updated_at + ai/au app_users + ai/ad/au sys_role_btn）
         trigger_count = len(re.findall(r"CREATE\s+TRIGGER", text, re.IGNORECASE))
-        assert trigger_count >= 4, (
-            f"perm_migration.sql 应含至少 4 段 CREATE TRIGGER，实际 {trigger_count}"
-        )
+        assert trigger_count >= 4, f"perm_migration.sql 应含至少 4 段 CREATE TRIGGER，实际 {trigger_count}"
         # 关键 trigger 名
         for name in [
             "ai_app_users_role_id",
@@ -778,15 +733,15 @@ class TestCacheInvalidationChain:
 
         # 覆盖 get_current_user
         app.dependency_overrides[get_current_user] = lambda: {
-            "sub": "u", "email": "u@x", "role": "r_super",
+            "sub": "u",
+            "email": "u@x",
+            "role": "r_super",
             "app_metadata": {"role": "r_super"},
         }
         try:
             client = TestClient(app)
             r = client.post("/api/v1/iam/auth/refresh-perms")
-            assert r.status_code == 200, (
-                f"超管 refresh-perms 应 200，实际 {r.status_code}：{r.text[:200]}"
-            )
+            assert r.status_code == 200, f"超管 refresh-perms 应 200，实际 {r.status_code}：{r.text[:200]}"
             # 验证缓存被清空
             assert perm_mod._cache_get("test_role") is None, (
                 f"refresh-perms 后缓存应清空，实际 {perm_mod._cache_get('test_role')}"
@@ -807,18 +762,14 @@ class TestCacheInvalidationChain:
             "refreshUserButtonPermissions 必须调 /api/v1/iam/auth/refresh-perms"
         )
         # 必须用 Bearer token
-        assert "Authorization" in text and "Bearer" in text, (
-            "refreshUserButtonPermissions 必须带 Bearer Authorization"
-        )
+        assert "Authorization" in text and "Bearer" in text, "refreshUserButtonPermissions 必须带 Bearer Authorization"
 
     def test_前端userStore_含buttonPermissions(self):
         """前端 user store（单数）必须含 buttonPermissions 字段。"""
         user_store = _SRC / "store" / "modules" / "user.ts"
         assert user_store.exists(), f"user store 缺失：{user_store}"
         text = user_store.read_text(encoding="utf-8")
-        assert "buttonPermissions" in text, (
-            "user store 必须含 buttonPermissions 字段"
-        )
+        assert "buttonPermissions" in text, "user store 必须含 buttonPermissions 字段"
 
     def test_后端refresh_perms依赖装饰器(self):
         """验证 POST /api/v1/iam/auth/refresh-perms 在源码中挂了装饰器。"""
@@ -828,18 +779,14 @@ class TestCacheInvalidationChain:
         # 允许多行：装饰器可能在 router.post 下面一行
         m = re.search(
             r'@auth_router\.post\(\s*"/refresh-perms"[^)]*\)[^\n]*\n'
-            r'@require_perm[^\n]*\n'
-            r'def\s+refresh_perms\b',
+            r"@require_perm[^\n]*\n"
+            r"def\s+refresh_perms\b",
             text,
         )
-        assert m, (
-            "未找到 /refresh-perms 路由块（应包含 @auth_router.post + @require_perm + def refresh_perms）"
-        )
+        assert m, "未找到 /refresh-perms 路由块（应包含 @auth_router.post + @require_perm + def refresh_perms）"
         # 检查 perm 码
         block = m.group(0)
-        assert "iam:auth:refreshPerms" in block, (
-            f"/refresh-perms 装饰器 perm 必须为 iam:auth:refreshPerms：\n{block}"
-        )
+        assert "iam:auth:refreshPerms" in block, f"/refresh-perms 装饰器 perm 必须为 iam:auth:refreshPerms：\n{block}"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -856,16 +803,10 @@ class TestFrontendRegression:
         assert f.exists(), f"AuthButton.vue 缺失：{f}"
         text = f.read_text(encoding="utf-8")
         # 必须用 v-if（不是 v-show）→ DOM 完全移除
-        assert "v-if=\"hasPermission\"" in text, (
-            "AuthButton 必须用 v-if=\"hasPermission\" 完全移除 DOM"
-        )
-        assert "v-show" not in text, (
-            "AuthButton 不应使用 v-show（应完全移除 DOM，不是隐藏）"
-        )
+        assert 'v-if="hasPermission"' in text, 'AuthButton 必须用 v-if="hasPermission" 完全移除 DOM'
+        assert "v-show" not in text, "AuthButton 不应使用 v-show（应完全移除 DOM，不是隐藏）"
         # perm 属性必填校验
-        assert "perm" in text and "anyPerm" in text, (
-            "AuthButton 必须支持 perm / anyPerm 属性"
-        )
+        assert "perm" in text and "anyPerm" in text, "AuthButton 必须支持 perm / anyPerm 属性"
 
     def test_角色管理3个dialog存在(self):
         """角色管理 3 个核心 dialog：edit / button-permission / assign-users。"""
@@ -887,24 +828,14 @@ class TestFrontendRegression:
             "role-assign-users-dialog.vue",
         ]:
             text = (mods / name).read_text(encoding="utf-8")
-            has_visible = (
-                "visible" in text or
-                "dialogVisible" in text or
-                "v-model" in text
-            )
-            assert has_visible, (
-                f"{name} 必须含 visible / dialogVisible / v-model 控制显隐"
-            )
+            has_visible = "visible" in text or "dialogVisible" in text or "v-model" in text
+            assert has_visible, f"{name} 必须含 visible / dialogVisible / v-model 控制显隐"
 
     def test_AuthButton在3个dialog中被引用(self):
         """3 个 dialog 至少有一处使用 AuthButton 或 v-auth。"""
-        index_text = (_SRC / "views" / "system" / "role" / "index.vue").read_text(
-            encoding="utf-8"
-        )
+        index_text = (_SRC / "views" / "system" / "role" / "index.vue").read_text(encoding="utf-8")
         # 主列表页 index.vue 必须用 AuthButton
-        assert "AuthButton" in index_text, (
-            "role/index.vue 应使用 AuthButton 组件"
-        )
+        assert "AuthButton" in index_text, "role/index.vue 应使用 AuthButton 组件"
 
     def test_vue_tsc_无新增TS错误(self):
         """跑 vue-tsc --noEmit：无新增 TS 错误（允许已有错误不增）。
@@ -957,24 +888,24 @@ class TestFrontendRegression:
             else:
                 cmd = [str(vue_tsc_bin), "-p", str(cfg_path)]
             r = subprocess.run(
-                cmd, cwd=str(_PROJECT_ROOT),
-                capture_output=True, text=True, timeout=120,
-                encoding="utf-8", errors="ignore",
+                cmd,
+                cwd=str(_PROJECT_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=120,
+                encoding="utf-8",
+                errors="ignore",
             )
             stdout = r.stdout or ""
             stderr = r.stderr or ""
             if r.returncode != 0:
                 # 过滤：仅当错误涉及我们的文件才 fail
                 bad_lines = [
-                    ln for ln in (stdout + "\n" + stderr).splitlines()
-                    if any(
-                        f in ln
-                        for f in ("AuthButton.vue", "system-manage-permissions.ts")
-                    ) and "error TS" in ln
+                    ln
+                    for ln in (stdout + "\n" + stderr).splitlines()
+                    if any(f in ln for f in ("AuthButton.vue", "system-manage-permissions.ts")) and "error TS" in ln
                 ]
-                assert not bad_lines, (
-                    "vue-tsc 报新增文件类型错误：\n" + "\n".join(bad_lines)
-                )
+                assert not bad_lines, "vue-tsc 报新增文件类型错误：\n" + "\n".join(bad_lines)
         finally:
             if cfg_path.exists():
                 cfg_path.unlink()
@@ -1003,13 +934,13 @@ class TestFrontendRegression:
         subprocess.run(
             [sys.executable, "scripts/sync_perm_registry.py"],
             cwd=str(_PROJECT_ROOT),
-            capture_output=True, text=True, timeout=60,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         # 提取 perm_migration.sql 中 iam_permissions 的所有 (code,...) —
         # SQL 可能有多个 INSERT ... VALUES 块，用全局扫描
-        sql_text = (_PROJECT_ROOT / "deliverables" / "perm_migration.sql").read_text(
-            encoding="utf-8"
-        )
+        sql_text = (_PROJECT_ROOT / "deliverables" / "perm_migration.sql").read_text(encoding="utf-8")
         codes_in_sql: set = set()
         # 匹配形如 ('article:article:archive', 'article', ...) 中的第一列
         for m in re.finditer(
@@ -1021,8 +952,7 @@ class TestFrontendRegression:
         # 装饰器引用的 perm 必须在 migration SQL 中存在
         missing_in_sql = perms_found - codes_in_sql
         assert not missing_in_sql, (
-            f"装饰器引用的 perm 在 migration SQL 中缺失（{len(missing_in_sql)} 个）："
-            f"{sorted(missing_in_sql)[:20]}"
+            f"装饰器引用的 perm 在 migration SQL 中缺失（{len(missing_in_sql)} 个）：{sorted(missing_in_sql)[:20]}"
         )
         # 至少有装饰器中存在的 perm 数
         assert len(perms_found) > 0, "未提取到任何 perm_key（装饰器未挂？）"

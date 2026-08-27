@@ -146,12 +146,10 @@ from backend.src.apps.crawler.cattle_global.api.wasde import (
     router as wasde_router,
 )
 from backend.src.apps.crawler.cattle_global.application.commands import (
-    FetchSourceCommand,
     StopSourceCommand,
 )
 from backend.src.apps.crawler.cattle_global.application.handlers import (
     FetchAllHandler,
-    FetchSourceHandler,
     GetAllStatusHandler,
     GetSourceStatusHandler,
     QueryDataHandler,
@@ -264,9 +262,27 @@ async def _fetch_single_background(
     jm = get_job_manager()
     try:
         await jm.update_source(job_id, source_name, "running", "")
-        handler = FetchSourceHandler(service)
-        result = await handler.handle(FetchSourceCommand(source_name=source_name, full_refresh=full_refresh))
-        if result.get("success"):
+        # 审计 #11：单源路径必须取 per-DB 锁（进程内共享），与 fetch-all 后台任务
+        # 并发写同一源 DB 时串行化，防止 SQLITE_BUSY / 写坏库。
+        # 使用 fetch_source_guarded（内部 _get_semaphore 加锁）而非裸 fetch_source。
+        task = await service.fetch_source_guarded(source_name, full_refresh=full_refresh)
+        result = {
+            "success": task.status.value == "completed",
+            "status": task.status.value,
+            "task_id": task.task_id,
+            "source_name": task.source_name,
+            "rows_fetched": task.rows_fetched,
+            "error": task.error_message,
+        }
+        if result["status"] == "skipped":
+            # SKIPPED 独立状态：不计成功也不计失败（审计 A1/#7）
+            await jm.update_source(
+                job_id,
+                source_name,
+                "skipped",
+                result.get("error") or "Skipped (update window not reached)",
+            )
+        elif result.get("success"):
             await jm.update_source(
                 job_id,
                 source_name,
@@ -286,7 +302,7 @@ async def _fetch_single_background(
     finally:
         job = await jm.get_job(job_id)
         if job:
-            await jm.mark_completed(job_id, succeeded=job.succeeded, failed=job.failed)
+            await jm.mark_completed(job_id, succeeded=job.succeeded, failed=job.failed, skipped=job.skipped)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -351,7 +367,17 @@ async def fetch_source(
 
     # 创建 job 用于状态跟踪
     jm = get_job_manager()
-    job = await jm.create_job(total=1)
+
+    # 审计 #11 全局互斥：fetch-all 运行中时，单源请求返回 409（避免与 fetch-all 后台
+    # 任务并发写同一批源 DB）。仅拦截 fetch_all 类型 job —— 单源之间仍可跨 DB 并行。
+    is_running, running_job_id = await jm.is_any_running(kind="fetch_all")
+    if is_running:
+        raise HTTPException(
+            status_code=409,
+            detail=f"已有全量采集任务正在运行 (job_id={running_job_id})，请等待完成后再试",
+        )
+
+    job = await jm.create_job(total=1, kind="fetch_single")
 
     # fire-and-forget: 后台执行采集（使用 _fire_and_forget 保存 task 引用 + 异常回调）
     _fire_and_forget(
@@ -383,10 +409,13 @@ async def fetch_all(
     service = _build_service(db)
     handler = FetchAllHandler(service)
     full_refresh = request.fullRefresh if request else False
+    # 契约落地（审计 #12）：读取 sourceNames，非空时只采集指定子集
+    source_names = request.sourceNames if request and request.sourceNames else None
     try:
         job_id, total = await handler.handle_async(
             ws_broadcast_fn=_broadcast_ws,
             full_refresh=full_refresh,
+            source_names=source_names,
         )
         return FetchAllStartResponse(
             status="started",

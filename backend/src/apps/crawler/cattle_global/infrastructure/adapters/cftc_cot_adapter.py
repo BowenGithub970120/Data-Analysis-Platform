@@ -34,6 +34,7 @@ import zipfile
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -80,6 +81,7 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
 
     # full_refresh: 清空表，强制重新写入
     if full_refresh:
+        backup_db(source_db_path, "cftc_cot_full_refresh")
         conn.execute("DELETE FROM cftc_cot")
         conn.commit()
         logger.info("CFTC COT: full_refresh enabled, cleared table")

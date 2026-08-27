@@ -25,6 +25,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -133,6 +134,7 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
         columns = [row[1] for row in cursor.fetchall()]
         if columns and "period_type" not in columns:
             logger.info("NASS Cold Storage: old table schema detected, migrating...")
+            backup_db(str(db_path), "nass_cold_storage_migration")
             conn.execute(_NASS_COLD_STORAGE_MIGRATION)
             conn.commit()
 

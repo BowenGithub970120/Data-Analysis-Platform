@@ -84,6 +84,16 @@ class FetchTask:
         self.completed_at = datetime.now(timezone.utc)
         self.error_message = error_message
 
+    def skip(self, reason: str | None = None) -> None:
+        """标记任务为跳过（未达更新窗口）。
+
+        独立状态：不算成功也不算失败，避免 SKIPPED 污染成功/失败计数。
+        """
+        self.status = FetchStatus.SKIPPED
+        self.completed_at = datetime.now(timezone.utc)
+        if reason:
+            self.error_message = reason
+
 
 @dataclass
 class CrawlCheckpoint:
@@ -132,25 +142,34 @@ class FetchResult:
         source_name: 数据源名称
         table_name: 表名
         rows_inserted: 新插入的行数
+        rows_updated: 因幂等更新覆盖的行数（与 rows_inserted 分离计数，避免双重语义）
         rows_skipped: 因去重跳过的行数
         rows_errors: 解析/写入出错的行数
         duration_seconds: 耗时（秒）
         success: 是否成功
+        error_message: 失败原因（R2：所有 success=False 路径必须填充，永不 None）
+        http_status_code: 上游 HTTP 状态码（R2 结构化失败详情）
+        exception_type: 异常类型名（R2 结构化失败详情）
+        upstream_url: 上游请求 URL（R2 结构化失败详情）
     """
 
     source_name: str
     table_name: str
     rows_inserted: int = 0
+    rows_updated: int = 0
     rows_skipped: int = 0
     rows_errors: int = 0
     duration_seconds: float = 0.0
     success: bool = True
     error_message: str | None = None
+    http_status_code: int | None = None
+    exception_type: str | None = None
+    upstream_url: str | None = None
 
     @property
     def rows_total(self) -> int:
         """处理的总行数。"""
-        return self.rows_inserted + self.rows_skipped + self.rows_errors
+        return self.rows_inserted + self.rows_updated + self.rows_skipped + self.rows_errors
 
     def __bool__(self) -> bool:
         return self.success

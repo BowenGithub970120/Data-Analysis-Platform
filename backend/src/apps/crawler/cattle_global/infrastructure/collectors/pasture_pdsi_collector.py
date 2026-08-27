@@ -46,10 +46,4 @@ class PasturePDSCollector(BaseCollector):
             )
         except Exception as exc:
             logger.exception("PasturePDSCollector: %s", exc)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="us_pdsi_state",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(exc, table_name="us_pdsi_state")

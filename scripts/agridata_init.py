@@ -63,6 +63,7 @@ async def fetch_year(adapter: AgridataAdapter, db_path: str, year: int, endpoint
             if clean_rows:
                 # 直接写 DB
                 import sqlite3
+
                 conn = sqlite3.connect(db_path)
                 try:
                     adapter._ensure_table(conn, table)
@@ -71,7 +72,7 @@ async def fetch_year(adapter: AgridataAdapter, db_path: str, year: int, endpoint
                 finally:
                     conn.close()
 
-            print(f"  [{year}] page={page}: {len(clean_rows)} cleaned, {total} total ({(time.time()-start):.1f}s)")
+            print(f"  [{year}] page={page}: {len(clean_rows)} cleaned, {total} total ({(time.time() - start):.1f}s)")
 
             # 检查是否有下一页
             if len(data) < 1000:  # API 默认 page size 足够大，少于此数表示最后一页
@@ -90,6 +91,7 @@ async def main():
 
     # 清空表
     import sqlite3
+
     conn = sqlite3.connect(db_path)
     for tbl in ["agridata_beef_prices", "agridata_cereal_prices"]:
         adapter._ensure_table(conn, tbl)

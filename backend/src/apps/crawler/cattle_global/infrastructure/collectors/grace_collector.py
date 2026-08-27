@@ -49,10 +49,4 @@ class GraceCollector(BaseCollector):
             )
         except Exception as exc:
             logger.exception("GraceCollector: %s", exc)
-            return FetchResult(
-                source_name=self.source_name,
-                table_name="grace_tws",
-                rows_inserted=0,
-                rows_errors=1,
-                success=False,
-            )
+            return self._error_result(exc, table_name="grace_tws")
