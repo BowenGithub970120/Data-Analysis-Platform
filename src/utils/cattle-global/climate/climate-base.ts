@@ -952,7 +952,7 @@ export async function aggregateClimateData(
       grainFutures: extractGrainFutures(tbl(result, 'grain_futures')),
       qbo: extractQbo(tbl(result, 'qbo')),
       pastureDrought: extractPastureDrought(tbl(result, 'pasture_drought_index')),
-      pastureNdvi: extractPastureNdvi(tbl(result, 'pasture_ndvi')),
+      pastureNdvi: extractPastureNdvi(tbl(result, 'pasture_soil_moisture')),
       pastureSpei: extractPastureSpei(tbl(result, 'pasture_spei')),
       pastureWeatherDaily: extractPastureWeatherDaily(tbl(result, 'pasture_weather_daily')),
       pastureWeatherMonthly: extractPastureWeatherMonthly(tbl(result, 'pasture_weather_monthly')),

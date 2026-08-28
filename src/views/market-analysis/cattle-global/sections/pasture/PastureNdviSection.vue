@@ -1,5 +1,5 @@
 <!--
-  PastureNdviSection — 牧区植被/气象指数 Section
+  PastureNdviSection — 牧区土壤湿度/气象指数 Section
 
   展示全球8大牧区的土壤湿度（soilMoisture）、蒸散（evapotranspiration）、
   温度（temp）三个指标。

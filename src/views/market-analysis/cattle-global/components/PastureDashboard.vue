@@ -44,17 +44,13 @@
         />
       </template>
 
-      <!-- 土壤与蒸散（8牧区 NDVI + GEE 卫星 NDVI 植被指数） -->
+      <!-- 土壤与蒸散（8大牧区土壤湿度 / 气象） -->
       <template #section-ndvi="{ open, updateOpen }">
         <PastureNdviSection
           :data="data?.pastureNdvi ?? null"
           :open="open"
           @update:open="updateOpen"
-        >
-          <template #ndvi-gee>
-            <PastureNdviGeeSection />
-          </template>
-        </PastureNdviSection>
+        />
       </template>
 
       <!-- NASS 美国牧场状况评级 -->
@@ -83,7 +79,7 @@
    * PastureDashboard — 牧区分析仪表盘
    *
    * 数据源：复用 aggregateClimateData（包含 pasture_drought_index、
-   * pasture_ndvi、pasture_spei、pasture_weather_monthly、nass_pasture_condition）
+   * pasture_soil_moisture、pasture_spei、pasture_weather_monthly、nass_pasture_condition）
    */
   import type { ClimateData } from '@/types/cattle-global'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
@@ -91,7 +87,6 @@
   import { PASTURE_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import PastureDroughtSection from '../sections/pasture/PastureDroughtSection.vue'
   import PastureNdviSection from '../sections/pasture/PastureNdviSection.vue'
-  import PastureNdviGeeSection from '../sections/pasture/PastureNdviGeeSection.vue'
   import PastureGraceSection from '../sections/pasture/PastureGraceSection.vue'
   import PastureWeatherSection from '../sections/pasture/PastureWeatherSection.vue'
   import PastureNassSection from '../sections/pasture/PastureNassSection.vue'

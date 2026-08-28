@@ -43,7 +43,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   ers_livestock_outlook: 'ers_livestock_outlook',
   nass_cattle_inventory: 'nass_cattle_inventory',
   us_drought: 'us_drought',
-  gee_ndvi: 'gee_ndvi',
   grace: 'grace',
   wasde: 'wasde',
   uk: 'uk',
@@ -52,7 +51,7 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   nass_pasture_crop: 'nass_pasture_crop',
   pasture_weather: 'pasture_weather',
   pasture_weather_125: 'pasture_weather_125',
-  pasture_ndvi: 'pasture_ndvi',
+  pasture_soil_moisture: 'pasture_soil_moisture',
   pasture_pdsi: 'pasture_pdsi',
   pasture_spei: 'pasture_spei',
   agridata: 'agridata',
@@ -233,7 +232,6 @@ export type CattleGlobalScriptKey =
   | 'ers_feed_grains'
   | 'ers_livestock_outlook'
   | 'nass_cattle_inventory'
-  | 'gee_ndvi'
   | 'grace'
   | 'wasde'
   | 'uk'
@@ -242,7 +240,7 @@ export type CattleGlobalScriptKey =
   | 'nass_pasture_crop'
   | 'pasture_weather'
   | 'pasture_weather_125'
-  | 'pasture_ndvi'
+  | 'pasture_soil_moisture'
   | 'pasture_pdsi'
   | 'pasture_spei'
   | 'scfi'
@@ -296,12 +294,12 @@ export interface CattleGlobalCardConfig {
 // ── 脚本配置常量 ──
 
 /**
- * 前端展示的 51 张采集卡片 vs 后端 44 个采集器映射说明：
+ * 前端展示的 50 张采集卡片 vs 后端 44 个采集器映射说明：
  *
  * 前端卡片多于后端采集器的原因：
  * 1. 聚合卡（2 张）：run_all / acquire_all — 不映射到单一采集器，触发 fetch-all
  * 2. 气候子脚本：drought / spei / agro_climate / state_climate 已合并为 climate 单卡
- * 3. 牧区子脚本（5 张）：pasture_weather / pasture_weather_125 / pasture_ndvi /
+ * 3. 牧区子脚本（5 张）：pasture_weather / pasture_weather_125 / pasture_soil_moisture /
  *    pasture_pdsi / pasture_spei → 共享 climate 采集器（通过不同参数区分）
  * 4. 海运子脚本（5 张）：scfi / ccfi / cicfi / bdi / bdti → 共享 shipping 采集器
  *    （xsi_c / fbx / signal_ocean / compass_maritime / new_contex / harpex 已删除：无后端实现）
@@ -521,19 +519,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     order: 19,
     updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
   },
-  // GEE NDVI 卫星植被指数（牧区 Tab）
-  {
-    key: 'gee_ndvi',
-    displayName: '🛰️ GEE NDVI 卫星植被指数',
-    scriptName: 'gee_ndvi/fetch.py',
-    targetDb: 'cattle_climate.db',
-    estimatedDuration: '5-15min',
-    group: 'climate',
-    disabled: false,
-    badges: ['GEE API'],
-    order: 21,
-    updateFrequency: '每16天（MODIS卫星周期）'
-  },
   // GRACE 地下水储量异常（牧区 Tab）
   {
     key: 'grace',
@@ -610,7 +595,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     updateFrequency: '每周二（周一美东16:00发布）'
   },
   // ── 牧区数据（group: 'climate'）──
-  // 注：pasture_weather / pasture_weather_125 / pasture_ndvi / pasture_pdsi /
+  // 注：pasture_weather / pasture_weather_125 / pasture_soil_moisture / pasture_pdsi /
   //     pasture_spei 共享后端 climate 采集器
   {
     key: 'pasture_weather',
@@ -637,9 +622,9 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     updateFrequency: '每日，滞后0-1天'
   },
   {
-    key: 'pasture_ndvi',
-    displayName: '🛰️ 牧区 NDVI 植被指数',
-    scriptName: 'pasture_ndvi/fetch.py',
+    key: 'pasture_soil_moisture',
+    displayName: '🌱 牧区土壤湿度 / 旱情',
+    scriptName: 'pasture_soil_moisture/fetch.py',
     targetDb: 'cattle_climate.db',
     estimatedDuration: '5-15min',
     group: 'climate',

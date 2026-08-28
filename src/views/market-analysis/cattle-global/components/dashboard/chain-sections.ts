@@ -588,7 +588,7 @@ export const CLIMATE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
  *
  *   - pdsi: 水分与干旱（含 GRACE 地下水 + 美国 PDSI 干旱指数）
  *   - weather: 温度与热应激
- *   - ndvi: 土壤与蒸散（含 GEE 卫星 NDVI 植被指数）
+ *   - ndvi: 土壤与蒸散（牧区土壤湿度 / 气象）
  *   - nass: 美国牧场状况 (NASS)
  */
 export const PASTURE_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([

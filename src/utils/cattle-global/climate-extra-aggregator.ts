@@ -2,7 +2,7 @@
  * 气候扩展数据聚合（7 个 extractor）
  * ===================
  * 从 climate-aggregator.ts 拆分而来。
- * 处理 7 张新表：grain_futures / qbo / pasture_drought_index / pasture_ndvi /
+ * 处理 7 张新表：grain_futures / qbo / pasture_drought_index / pasture_soil_moisture /
  * pasture_spei / pasture_weather_daily / pasture_weather_monthly
  */
 
@@ -89,7 +89,7 @@ export function extractPastureDrought(rows: Record<string, unknown>[]): PastureD
 }
 
 /**
- * 从 pasture_ndvi 表构建 PastureNdviPoint[]
+ * 从 pasture_soil_moisture 表构建 PastureNdviPoint[]
  * 表字段: id, region, year, month, soil_moisture, evapotranspiration, temp
  */
 export function extractPastureNdvi(rows: Record<string, unknown>[]): PastureNdviPoint[] {

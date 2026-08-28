@@ -373,7 +373,7 @@
   //
   // 分组规则：
   //   - core:     国家数据源（按 country 识别）
-  //   - climate:  气候/环境类（climate, drought, pasture_*, grain_futures, gee_ndvi, grace, us_drought 等）
+  //   - climate:  气候/环境类（climate, drought, pasture_*, grain_futures, grace, us_drought 等）
   //   - trade:    贸易/报告类（comtrade, fao, wasde, fas_gats, fas_psd, wb_pink_sheet, imf_weo, ers_*）
   //   - shipping: 海运运价（shipping）
 
@@ -401,30 +401,28 @@
    * 这些是后端 _SOURCE_META 中实际存在的独立数据源，
    * 但都共享 climate 相关 collector，前端合并为一张卡片。
    * 2026-08-27 审计 #22：补全 pasture_* 系列（pasture_weather / pasture_pdsi /
-   * pasture_spei / pasture_ndvi / pasture_weather_125），保证聚合卡触发全部子源。
+   * pasture_spei / pasture_soil_moisture / pasture_weather_125），保证聚合卡触发全部子源。
    */
   const CLIMATE_SOURCES = new Set([
     'climate',
     'grain_futures',
-    'gee_ndvi',
     'grace',
     'us_drought',
     'pasture_weather',
     'pasture_pdsi',
     'pasture_spei',
-    'pasture_ndvi',
+    'pasture_soil_moisture',
     'pasture_weather_125'
   ])
 
   /**
    * 气候聚合卡的子源清单（DDD 模式）。审计 #22：
    * 点击聚合"气候"卡时一次触发全部子源（走 startCGDDDFetchAll(sourceNames)）。
-   * gee_ndvi 已由后端下线（死源，ADR-003），跳过不触发。
    */
   const climateSubSources = computed(() => {
     const names: string[] = []
     for (const src of Object.values(dddStatusMap.value)) {
-      if (getDDDGroup(src.source) === 'climate' && src.enabled && src.source !== 'gee_ndvi') {
+      if (getDDDGroup(src.source) === 'climate' && src.enabled) {
         names.push(src.source)
       }
     }

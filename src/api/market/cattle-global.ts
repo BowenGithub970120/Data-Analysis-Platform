@@ -51,9 +51,6 @@ const API = {
   WASDE_METRICS: (commodity: string) => `/wasde/metrics/${commodity}`,
   WASDE_DATA: '/wasde/data',
   WASDE_STOCK_TO_USE: (commodity: string) => `/wasde/stock-to-use/${commodity}`,
-  GEE_NDVI_REGIONS: '/gee-ndvi/regions',
-  GEE_NDVI_SERIES: '/gee-ndvi/series',
-  GEE_NDVI_SUMMARY: '/gee-ndvi/summary',
   GRACE_REGIONS: '/grace/regions',
   GRACE_SERIES: '/grace/series',
   GRACE_SUMMARY: '/grace/summary',
@@ -989,49 +986,6 @@ function _inferSourceType(source: string): string {
   if (orgSources.has(source)) return 'scraper'
   if (countrySources.has(source)) return 'api'
   return 'batch'
-}
-
-// ── GEE NDVI ─────────────────────────────────────────────────────────────────────
-
-/**
- * 获取 NDVI 牧区列表
- * GET /gee-ndvi/regions
- */
-export async function getNdviRegions(): Promise<string[]> {
-  const res = await api.get<{ success: boolean; data: { regions: string[] } }>(API.GEE_NDVI_REGIONS)
-  if (!res.success || !res.data) return []
-  return res.data.regions ?? []
-}
-
-/**
- * 查询 NDVI 时序数据
- * GET /gee-ndvi/series
- */
-export async function getNdviSeries(
-  params: {
-    region?: string
-    start_date?: string
-    end_date?: string
-  } = {}
-): Promise<Record<string, unknown>[]> {
-  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
-    API.GEE_NDVI_SERIES,
-    buildQuery(params as Record<string, unknown>)
-  )
-  if (!res.success || !res.data) return []
-  return res.data.data ?? []
-}
-
-/**
- * 获取 NDVI 汇总统计
- * GET /gee-ndvi/summary
- */
-export async function getNdviSummary(): Promise<Record<string, unknown>[]> {
-  const res = await api.get<{ success: boolean; data: { data: Record<string, unknown>[] } }>(
-    API.GEE_NDVI_SUMMARY
-  )
-  if (!res.success || !res.data) return []
-  return res.data.data ?? []
 }
 
 // ── GRACE ─────────────────────────────────────────────────────────────────────────

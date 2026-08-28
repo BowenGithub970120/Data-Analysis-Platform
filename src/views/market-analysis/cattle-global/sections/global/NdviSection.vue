@@ -1,15 +1,15 @@
 <!--
-  NdviSection — 牧区植被指数 Section (Phase 1)
+  NdviSection — 牧区土壤湿度 / 旱情 Section
 
-  展示全球8大牧区的 NDVI 相关指标（土壤湿度 GWETPROF / 蒸散 EVLAND / 温度 T2M）。
+  展示全球8大牧区的土壤湿度/旱情指标（土壤湿度 GWETPROF / 蒸散 EVLAND / 温度 T2M）。
   3 指标切换 + 区域选择器。
 
-  数据源：后端 /api/v1/cattle-global/climate/ndvi
+  数据源：后端 /api/v1/cattle-global/climate/soil-moisture（NASA POWER 真实土壤湿度，非 NDVI 植被指数）
 -->
 <template>
   <ChainSection
     chain="climate-index"
-    title="牧区植被指数"
+    title="牧区土壤湿度 / 旱情"
     :count="hasData ? activeIndicators.length : 0"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -27,7 +27,7 @@
 
       <!-- 空态 -->
       <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无牧区植被指数数据</span>
+        <span class="empty-text">暂无牧区土壤湿度数据</span>
       </div>
 
       <!-- 数据态 -->
