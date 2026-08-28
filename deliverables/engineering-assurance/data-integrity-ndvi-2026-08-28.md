@@ -6,25 +6,23 @@
 
 ---
 
-## 📌 TL;DR（执行摘要）
+## 📌 TL;DR（执行摘要 — 2026-08-28 收口）
 
-- 全局结论：系统**不存在真实卫星 NDVI**（MODIS/GEE）数据。所谓"NDVI"有两路，均为**冒名**：
-  1. `gee_ndvi` —— 土壤湿度 `sm/100` 冒充 NDVI，表已删、采集器报失败，仅剩死代码。
-  2. `pasture_ndvi` —— 真实 NASA POWER `GWETPROF` 土壤湿度，但被命名为/标注为 "NDVI"。
-- 真实可用源：`grace`（GRACE*GSFC TWS，2032 行）、`pasture_pdsi`（NCDC PDSI，仅美国）、`pasture_weather*\*`（NOAA/OpenWeather 真实天气）。
-- 严重度分布：🔴严重 2 项 / 🟠高 1 项 / 🟡中 2 项 / 🟢低（真实源保留）3 项
-- 阻塞：需用户确认 `pasture_ndvi`（改名保留真实数据 vs 删除）与 `pasture_spei`（派生指数保留 vs 删除）两项决策后方可执行改名/删除。
+- **全局结论（已执行完成）**：`gee_ndvi` 冒名死源已**全链路删除**；`pasture_ndvi` 已**改名 `pasture_soil_moisture`** 并更正全部冒名标注（保留真实 NASA POWER 土壤湿度）；`pasture_spei` 保留并更正标注为"由真实天气计算的派生干旱指数（非原始 API）"。三项 ADR-003 决策均已落地（**commit `2cbcd1ab`，develop**）。
+- 原审计严重度分布：🔴严重 2 项 / 🟠高 1 项 / 🟡中 2 项 / 🟢低 3 项 —— 现均已处置（删除/改名/更正）或确认保留真实源。
+- 阻塞：**无**（决策已确认并执行）。
+- 验证状态：治理脚本 `gee_ndvi` 表移除项 ✅ 通过；`test_data_integrity` **16 passed / 1 failed**（失败项为真实数据"新鲜度"滞后，与本任务无关，见下方待完善 #B）；快速回归测试 35 passed。
 
 ---
 
 ## 🎯 核心结论卡片
 
-| 项目       | 内容                                                       |
-| ---------- | ---------------------------------------------------------- |
-| 整体评级   | 🟡 有条件通过（冒名项待清理，真实源合规）                  |
-| 阻塞项数量 | 2（pasture_ndvi 处置、pasture_spei 处置）                  |
-| 关键行动项 | 4 条（见行动清单）                                         |
-| 建议下一步 | 用户确认两项决策 → 备份 → 执行删除/改名 → 跑治理脚本与测试 |
+| 项目       | 内容                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| 整体评级   | 🟢 通过（冒名项已清理，真实源合规，决策全部落地）                    |
+| 阻塞项数量 | 0                                                                    |
+| 关键行动项 | 2 条（跨仓前端 NDVI 标签、4 国 Comtrade/FAOSTAT 另立项）             |
+| 建议下一步 | 收口；4 国快照/替代表清理另立项；前端 art-supabase-pro NDVI 标签更正 |
 
 ---
 
@@ -54,16 +52,35 @@
 
 | # | 行动 | 负责角色 | 紧急度 | 预期完成 |
 | --- | --- | --- | --- | --- |
-| 1 | 删除 `gee_ndvi` 死代码与全部注册（adapter/collector/handler/api/router_registry/config/source_catalog/repositories/tests/scripts），执行前完整备份 | 督导 | P0 | 用户确认后 |
-| 2 | `pasture_ndvi` 改名 `pasture_soil_moisture` + 更正全部冒名标注（SOURCE、source_catalog.real_upstream、climate_extra 文案、频率映射、repositories/config、测试、脚本），DB 表重命名迁移 + 备份 | 督导 | P0 | 用户确认后 |
-| 3 | `pasture_spei` 处置：保留（更正标注）或 删除（严读 ADR-003） | 用户/督导 | P1 | 用户决策 |
-| 4 | `source_catalog` / `router_registry` 元数据与孤儿项清理 | 督导 | P1 | 随 #1/#2 |
+| 1 | ✅ 删除 `gee_ndvi` 死代码与全部注册（adapter/collector/handler/api/router_registry/config/source_catalog/repositories/tests/scripts），已备份 `_backups_ndvi_rename_2026-08-28/` | 督导 | P0 | 已完成 (commit 2cbcd1ab) |
+| 2 | ✅ `pasture_ndvi` 改名 `pasture_soil_moisture` + 更正全部冒名标注（DB 表 RENAME + `_fetch_state` 同步 + collector/adapter/API/source_catalog/repositories/config/测试/脚本） | 督导 | P0 | 已完成 (commit 2cbcd1ab) |
+| 3 | ✅ `pasture_spei` 保留并更正标注为"由真实天气计算的派生干旱指数（非原始 API）" | 督导 | P1 | 已完成 (commit 2cbcd1ab) |
+| 4 | ✅ `source_catalog` / `router_registry` 元数据与孤儿项（`gee_ndvi_router` 跳过项）清理 | 督导 | P1 | 已完成 (随 #1) |
 | 5 | 跨仓库核查：前端 `art-supabase-pro` 牧区图表 NDVI 标签（本仓无前端，需另仓处理） | 用户 | P2 | 后续 |
+| 6 | 4 国 Comtrade 快照表 / FAOSTAT 替代表清理（治理脚本 8 FAIL，另立项，见待完善 #A） | 督导 | P2 | 后续立项 |
+
+---
+
+## ✅ 执行与验证结果（2026-08-28 收口）
+
+**提交**：`2cbcd1ab` `refactor(cattle-global): 删除 gee_ndvi 假源，pasture_ndvi 改名真实土壤湿度`（develop，23 文件 +183/−516，husky 全链路钩子通过：lint-staged → ruff → prettier → eslint → check-new-any → commitlint）。
+
+**改动清单**：
+
+- `gee_ndvi` 全链路删除：`git rm` 4 文件（adapter/collector/handler/api）；`collectors/__init__.py` 去注册与 `__all__`；`core/config.py`、`core/router_registry.py`、`source_catalog.py`、`repositories/_base_repositories.py`、`scripts/check_cattle_governance.py`、`scripts/freshness_scan.py`、`tests/test_collectors.py` 同步清除；注册表 `COLLECTOR_REGISTRY` 42 → 41。
+- `pasture_ndvi → pasture_soil_moisture`：`git mv` + 改写 collector/adapter 类名与 `SOURCE`；`cattle_climate.db` 表 `ALTER RENAME` + `_fetch_state` 行 9 同步；`api/climate_extra.py` 路由 `GET /climate/ndvi` → `GET /climate/soil-moisture`；`source_catalog.real_upstream` 更正为 NASA POWER GWETPROF；回归测试 `test_uk_collector_regression.py` 计数下限 `>=41`、期望集合去 `gee_ndvi` 含 `pasture_soil_moisture`。
+- `pasture_spei` 标注更正：`source_catalog` 由"SPEI API"改为"由真实天气计算的派生干旱指数（非原始 API）"（保留真实数据，未删表）。
+
+**验证实测**：| 检查项 | 命令 | 结果 | | --- | --- | --- | | 数据真实性治理 | `scripts/check_cattle_governance.py` | 21 通过 / 8 失败（`gee_ndvi` 表移除项 ✅ 通过；8 FAIL = 4 国 Comtrade 快照 + 4 国 FAOSTAT 替代表，见 #A） | | 数据完整性回归 | `tests/test_data_integrity.py` | 16 passed / 1 failed（失败 = `test_freshness_per_threshold` 真实数据新鲜度滞后，见 #B；基线回归 `test_freshness_no_regression_against_baseline` 因 `_freshness_baseline.json` 重生成已转绿） | | 采集器/注册表快速回归 | `tests/test_collectors.py` + `test_uk_collector_regression.py` | 35 passed |
+
+**备份**：`data/cattle_global/_backups_ndvi_rename_2026-08-28/cattle_climate.db`（DB RENAME 前全量备份）。
 
 ---
 
 ## ⚠️ 待完善 / 已知局限
 
+- **#A 治理脚本 8 FAIL（超出本次 ADR-003 NDVI 任务范围，建议另立项）**：`cattle_korea.db.korea_imports`、`cattle_mexico.db.mexico_exports`、`cattle_paraguay.db.paraguay_exports`、`cattle_south_africa.db.south_africa_exports` 仍存在 Comtrade 快照表；`cattle_korea.db.korea_hanwoo`、`cattle_mexico.db.mexico_slaughter`、`cattle_paraguay.db.paraguay_slaughter`、`cattle_south_africa.db.south_africa_slaughter` 仍残留废弃 FAOSTAT 替代表。按既定架构（4 国数据只来自本土源）这些应停用/删除，属历史技术债，需单独清理排期。
+- **#B `test_freshness_per_threshold` 1 失败（环境性，非本任务回归）**：`brazil.ipea_*`、`grace.grace_tws`、`mars.*`、`uruguay.inac_weekly_dressing_*`、`wb_pink_sheet.*`、`agridata.*`、`brazil.cepea_precos` 等多个真实表 `MAX(refdate)` 落后超阈值（如 2026-03 落后 180d > 75d）。根因是采集器未近期运行导致数据新鲜度滞后，**非数据造假、非本次改动引入**。建议：跑 collectors 刷新，或单独评估阈值合理性；不要为过关而放宽阈值掩盖真实滞后。
 - `pasture_drought_index` 表来源未核实，建议后续单独审计（可能属派生复合指数）。
 - 前端（art-supabase-pro）牧区 Tab 的 NDVI 标签不在本仓，无法在此一并修正；若之前曾以 "NDVI" 呈现土壤湿度，须在该仓更正为"土壤湿度/旱情"。
 - `pasture_pdsi` 仅覆盖美国本土 15 州（docstring 已诚实说明），非全球牧区，使用时应标注范围。
