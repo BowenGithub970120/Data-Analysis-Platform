@@ -13,6 +13,7 @@ import { getBalanceSheetStatus } from '@/api/market/global-balance'
 import {
   startCGDDDFetchAll,
   startCGDDDFetch,
+  startShippingCrawl,
   stopCGDDDFetch,
   fetchCGDDDSources,
   fetchCGDDDJSON
@@ -71,17 +72,23 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   nass_pasture_condition: 'nass_pasture_condition',
   usa: 'usa',
   brazil: 'brazil',
-  uruguay: 'uruguay',
-  // ── 海运运价映射 (2026-07-22) ──
-  scfi: 'shipping',
-  ccfi: 'shipping',
-  cicfi: 'shipping',
-  bdi: 'shipping',
-  bdti: 'shipping'
+  uruguay: 'uruguay'
+  // 注：海运运价 scfi/ccfi/cicfi/bdi/bdti 不走 cattle-global /fetch 路由，
+  // 由下方 SHIPPING_SCRIPT_KEYS 标识，startCattleGlobalScript / 采集控制台
+  // 显式调用 startShippingCrawl → POST /shipping/crawl/{key}（独立模块）。
 })
 
 /** 聚合类脚本（run_all / acquire_all），调用 fetch-all 端点。 */
 export const AGGREGATE_SCRIPT_KEYS: ReadonlySet<string> = new Set(['run_all', 'acquire_all'])
+
+/** 海运运价脚本 key 集合：走独立 /shipping/crawl/{key} 路由，不经 cattle-global /fetch。 */
+export const SHIPPING_SCRIPT_KEYS: ReadonlySet<string> = new Set([
+  'scfi',
+  'ccfi',
+  'cicfi',
+  'bdi',
+  'bdti'
+])
 
 /** 老脚本 Key → DDD sourceName（返回 null 表示聚合类）。 */
 function mapScriptKeyToSource(scriptKey: string): string | null {
@@ -112,6 +119,11 @@ export async function startCattleGlobalScript(
       success: result.status !== 'failed',
       message: result.error_message || '已触发 USDA PS&D 拉取'
     }
+  }
+  // 海运 5 源走独立 shipping 模块路由（cattle-global /fetch 无对应 collector）
+  if (SHIPPING_SCRIPT_KEYS.has(scriptKey)) {
+    const r = await startShippingCrawl(scriptKey)
+    return { success: r.success, message: r.status || '已发起海运采集' }
   }
   if (AGGREGATE_SCRIPT_KEYS.has(scriptKey)) {
     const r = await startCGDDDFetchAll()

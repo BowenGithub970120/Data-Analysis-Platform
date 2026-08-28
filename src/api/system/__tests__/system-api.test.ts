@@ -864,7 +864,13 @@ describe('api/system 模块', () => {
     it('SCRIPT_KEY_TO_SOURCE 映射正确', () => {
       expect(cgScripts.SCRIPT_KEY_TO_SOURCE.europe).toBe('europe')
       expect(cgScripts.SCRIPT_KEY_TO_SOURCE.grain_futures).toBe('grain_futures')
-      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.scfi).toBe('shipping')
+      // scfi/ccfi/cicfi/bdi/bdti 不再映射为 'shipping'（改走独立 shipping 路由）
+      expect(cgScripts.SCRIPT_KEY_TO_SOURCE.scfi).toBeUndefined()
+      expect(cgScripts.SHIPPING_SCRIPT_KEYS.has('scfi')).toBe(true)
+      expect(cgScripts.SHIPPING_SCRIPT_KEYS.has('ccfi')).toBe(true)
+      expect(cgScripts.SHIPPING_SCRIPT_KEYS.has('cicfi')).toBe(true)
+      expect(cgScripts.SHIPPING_SCRIPT_KEYS.has('bdi')).toBe(true)
+      expect(cgScripts.SHIPPING_SCRIPT_KEYS.has('bdti')).toBe(true)
     })
   })
 

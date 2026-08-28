@@ -153,7 +153,9 @@
     getCattleGlobalLogs,
     clearCattleGlobalLogs,
     startCGDDDFetch,
+    startShippingCrawl,
     stopCGDDDFetch,
+    SHIPPING_SCRIPT_KEYS,
     type CattleGlobalCardConfig,
     type CattleGlobalStatus,
     type CGDDDSourceStatus
@@ -313,7 +315,12 @@
         // 审计 #27：不再硬编码 fullRefresh=true。默认 false 让后端按更新窗口判断
         // （japan_estat monthly:15 等非更新窗口源会 SKIPPED，而不是每次强制全量刷新）。
         // 仅当用户显式选择"强制全量"时才传 true（当前 UI 无此选项，保持简单）。
-        await startCGDDDFetch(props.config.key, false)
+        if (SHIPPING_SCRIPT_KEYS.has(props.config.key)) {
+          // 海运 5 源走独立 shipping 模块路由（cattle-global /fetch 无对应 collector）
+          await startShippingCrawl(props.config.key)
+        } else {
+          await startCGDDDFetch(props.config.key, false)
+        }
       } else {
         await startCattleGlobalScript(props.config.key)
       }
@@ -336,7 +343,12 @@
     loading.value = true
     try {
       if (props.isDDDMode) {
-        await stopCGDDDFetch(props.config.key)
+        if (SHIPPING_SCRIPT_KEYS.has(props.config.key)) {
+          // 海运采集为同步端点，无独立 stop 接口，无需停止
+          ElMessage.info('海运采集为同步任务，无需停止')
+        } else {
+          await stopCGDDDFetch(props.config.key)
+        }
       } else {
         await stopCattleGlobalScript(props.config.key)
       }

@@ -118,6 +118,28 @@ export async function startCGDDDFetch(
 }
 
 /**
+ * DDD: 采集单个海运数据源（独立 shipping 模块路由）。
+ *
+ * 海运采集由 cattle_global 的 shipping 子模块承担，挂载于
+ * `/api/v1/cattle-global/shipping/crawl/{source}`，与 cattle-global 的
+ * `/fetch/{source}` 是两条不同路由（cattle-global 的 COLLECTOR_REGISTRY
+ * 不含海运源）。采集控制台此前误将 5 个海运卡片映射到 'shipping' 中间源，
+ * 走 /fetch/shipping 必 500；现显式指向真实路由。
+ *
+ * @param sourceKey - 海运源 key（scfi / ccfi / cicfi / bdi / bdti）
+ * @param fullRefresh - 是否强制全量刷新（默认 false）
+ */
+export async function startShippingCrawl(
+  sourceKey: string,
+  fullRefresh = false
+): Promise<CGDDDFetchResult> {
+  return fetchCGDDDJSON<CGDDDFetchResult>(`/shipping/crawl/${encodeURIComponent(sourceKey)}`, {
+    method: 'POST',
+    body: JSON.stringify({ sourceKey, fullRefresh })
+  })
+}
+
+/**
  * DDD: 批量采集所有（或指定）数据源（Fire-and-forget 模式）。
  *
  * 后端立即返回 { status, jobId, totalSources, message }，
