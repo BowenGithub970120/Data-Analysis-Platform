@@ -301,6 +301,50 @@ async def get_crawl_logs(
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
+@router.get("/sources", response_model=ApiResponse)
+async def get_shipping_source_statuses(
+    db: AsyncSession = Depends(_get_shipping_db),
+) -> ApiResponse:
+    """获取海运各数据源状态（供采集控制台 DDD 模式状态面板合并展示）。
+
+    返回与 cattle-global /sources 兼容的简版状态结构：
+    - source 统一小写（scfi / ccfi / cicfi / bdi / bdti），与前端卡片 key 对齐；
+    - lastFetched 取自该源最近一次采集日志的 crawled_at（无则 null）；
+    - 仅暴露状态展示所需字段，不混入运价明细。
+    """
+    try:
+        repo = _build_repo(db)
+        stats = await repo.get_stats()
+        data: list[dict[str, object]] = []
+        for s in stats.get("sources", []):
+            src = (s.get("source") or "").lower()
+            if not src:
+                continue
+            price_count = s.get("price_count") or 0
+            data.append(
+                {
+                    "source": src,
+                    "country": "",
+                    "sourceType": "shipping-freight",
+                    "enabled": True,
+                    "lastFetched": s.get("last_crawl"),
+                    "tableCount": 1 if price_count > 0 else 0,
+                    "totalRows": price_count,
+                    "status": s.get("last_status") or "idle",
+                    "tables": [],
+                }
+            )
+        return ApiResponse(success=True, data=data)
+    except Exception as exc:
+        logger.exception("[Shipping] 获取源状态失败")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Section 查询端点
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
 @router.get("/prices/section", response_model=ApiResponse)
 async def get_section_prices(
     section: str = Query(..., description="Section key: global-dry-bulk/china-europe/china-us/other-routes"),

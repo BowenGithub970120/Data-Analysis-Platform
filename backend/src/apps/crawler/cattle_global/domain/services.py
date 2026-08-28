@@ -494,6 +494,41 @@ class CattleGlobalDomainService:
         async with self._get_semaphore(source_name):
             return await self.fetch_source(source_name, full_refresh=full_refresh)
 
+    async def _fetch_shipping_source(self, source_name: str, *, full_refresh: bool = False) -> FetchTask:
+        """采集单个海运数据源（独立 shipping 模块）。
+
+        海运 collector 构造无参，内部自行打开 shipping_freight.db，
+        因此不走 cattle-global 的 fetch_source（其依赖 cattle_global 源仓库与任务仓储）。
+
+        Returns:
+            采集任务实体（FetchTask），状态为 COMPLETED / FAILED。
+        """
+        from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import (
+            COLLECTOR_REGISTRY as _SHIPPING_REGISTRY,
+        )
+
+        task = FetchTask(
+            task_id=f"{source_name}:{uuid.uuid4().hex[:12]}",
+            source_name=source_name,
+            status=FetchStatus.PENDING,
+        )
+        task.start()
+        try:
+            if source_name not in _SHIPPING_REGISTRY:
+                raise ValueError(f"未注册的海运采集器: {source_name}")
+            collector = _SHIPPING_REGISTRY[source_name]()
+            result = await collector._fetch_external(full_refresh=full_refresh)
+            if result.success:
+                task.complete(rows_fetched=result.rows_inserted)
+                logger.info("shipping fetch %s done: %d rows", source_name, result.rows_inserted)
+            else:
+                task.fail(error_message=f"采集失败: {result.rows_errors} 条错误")
+                logger.warning("shipping fetch %s failed: %d errors", source_name, result.rows_errors)
+        except Exception as exc:
+            logger.exception("shipping fetch_source %s raised", source_name)
+            task.fail(str(exc))
+        return task
+
     async def fetch_all(
         self,
         source_names: list[str] | None = None,
@@ -518,6 +553,13 @@ class CattleGlobalDomainService:
         if source_names is None:
             sources = await self._source_repo.get_all()
             source_names = [s.name for s in sources if s.enabled]
+            # 海运源：独立 shipping 模块，cattle-global 源仓库不含。
+            # 全量采集时一并纳入（遗留问题修复：一键全量也抓海运）。
+            from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import (
+                COLLECTOR_REGISTRY as _SHIPPING_REGISTRY,
+            )
+
+            source_names = source_names + [s for s in _SHIPPING_REGISTRY if s not in source_names]
 
         if not source_names:
             raise ValueError("No enabled data sources to fetch")
@@ -537,7 +579,16 @@ class CattleGlobalDomainService:
                         progress_callback(name, "running", f"Starting {name}")
                     except Exception:
                         logger.warning("Progress callback (running) failed for %s", name, exc_info=True)
-                task = await self.fetch_source(name, full_refresh=full_refresh)
+                # 海运源：独立 shipping 模块，collector 自带 shipping_freight.db 连接，
+                # 不走 cattle-global fetch_source（其依赖 cattle_global 源仓库）。
+                from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import (
+                    COLLECTOR_REGISTRY as _SHIPPING_REGISTRY,
+                )
+
+                if name in _SHIPPING_REGISTRY:
+                    task = await self._fetch_shipping_source(name, full_refresh=full_refresh)
+                else:
+                    task = await self.fetch_source(name, full_refresh=full_refresh)
             if progress_callback:
                 status = "completed" if task.status == FetchStatus.COMPLETED else "failed"
                 msg = task.error_message or f"OK: {task.rows_fetched} rows"

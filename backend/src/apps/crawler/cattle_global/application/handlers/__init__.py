@@ -330,6 +330,17 @@ class FetchAllHandler:
                 if source_names:
                     requested = {_resolve_source_name(n) for n in source_names}
                     enabled_names = [n for n in enabled_names if n in requested]
+                # 海运源：独立 shipping 模块，cattle-global 源仓库不含。
+                # 全量（source_names 为空）时纳入全部海运源；指定子集时仅纳入属于海运的。
+                from backend.src.apps.crawler.cattle_global.shipping.infrastructure.collectors import (
+                    COLLECTOR_REGISTRY as _SHIPPING_REGISTRY,
+                )
+
+                if source_names:
+                    shipping_in_request = [s for s in _SHIPPING_REGISTRY if s in requested]
+                    enabled_names = enabled_names + shipping_in_request
+                else:
+                    enabled_names = enabled_names + [s for s in _SHIPPING_REGISTRY if s not in enabled_names]
                 total = len(enabled_names)
 
                 # Step 3: 更新 job.total 为实际数量

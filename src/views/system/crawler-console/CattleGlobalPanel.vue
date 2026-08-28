@@ -293,6 +293,7 @@
     isCGDDDMode,
     initCGDDDMode,
     fetchCGDDDSources,
+    fetchShippingSources,
     startCGDDDFetchAll,
     getFetchAllStatus,
     createCGProgressWS,
@@ -327,6 +328,18 @@
         const map: Record<string, CGDDDSourceStatus> = {}
         for (const src of result.data) {
           map[src.source] = src
+        }
+        // 合并海运源状态（独立 shipping 模块，cattle-global /sources 不含）。
+        // 合并后海运卡片不再显示空白「——」，而是真实的 lastFetched。
+        try {
+          const ship = await fetchShippingSources()
+          if (ship.success && ship.data) {
+            for (const s of ship.data) {
+              map[s.source] = s as CGDDDSourceStatus
+            }
+          }
+        } catch {
+          // 海运模块不可达时静默，保留 cattle-global 状态
         }
         dddStatusMap.value = map
       }

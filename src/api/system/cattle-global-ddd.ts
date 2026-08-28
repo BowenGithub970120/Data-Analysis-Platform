@@ -97,6 +97,11 @@ export async function fetchCGDDDSources(): Promise<CGDDDAllStatus> {
   return fetchCGDDDJSON<CGDDDAllStatus>('/sources')
 }
 
+/** DDD: 获取海运各数据源状态（独立 shipping 模块，合并进 DDD 状态面板）。 */
+export async function fetchShippingSources(): Promise<CGDDDAllStatus> {
+  return fetchCGDDDJSON<CGDDDAllStatus>('/shipping/sources')
+}
+
 /** DDD: 获取单个数据源状态 */
 export async function fetchCGDDDSourceStatus(sourceName: string): Promise<CGDDDSourceStatus> {
   return fetchCGDDDJSON<CGDDDSourceStatus>(`/sources/${encodeURIComponent(sourceName)}`)
