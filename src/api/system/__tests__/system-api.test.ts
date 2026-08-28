@@ -992,20 +992,20 @@ describe('api/system 模块', () => {
   describe('system-manage-permissions', () => {
     it('fetchAllPermissions 在 Supabase 为空时回退到后端 IAM API', async () => {
       // Supabase attempts return empty (responseHandle mock returns { data: [] })
-      // Falls through to iamReq
-      mockClient.req.mockResolvedValueOnce({
-        data: [
-          {
-            code: 'iam:role:add',
-            name: 'Add Role',
-            domain: 'iam',
-            resource: 'role',
-            action: 'add',
-            method: 'POST',
-            path: '/roles'
-          }
-        ]
-      })
+      // Falls through to iamReq. NOTE: system-manage-permissions uses createApi
+      // ('/api/v1/iam'), whose req() auto-unwraps result.data via parseResponse —
+      // so at runtime iamReq returns the array itself, NOT { data: [...] }.
+      mockClient.req.mockResolvedValueOnce([
+        {
+          code: 'iam:role:add',
+          name: 'Add Role',
+          domain: 'iam',
+          resource: 'role',
+          action: 'add',
+          method: 'POST',
+          path: '/roles'
+        }
+      ])
       const result = await fetchAllPermissions()
       expect(mockClient.req).toHaveBeenCalledWith('/permissions/list')
       expect(result.data).toHaveLength(1)
