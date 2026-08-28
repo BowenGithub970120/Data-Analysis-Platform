@@ -114,21 +114,35 @@ def main() -> int:
         ok.append("cattle_mla.db: 命名统一（mla_ 前缀）✓")
     con.close()
 
-    # 7. Comtrade 单年快照表不得存在（2026-08-24 已停用）
-    snapshot_tables = [
-        ("cattle_japan.db", "japan_imports"),
+    # 7. 4 国贸易真实落地表（2026-08-28 适配器重构后）：
+    #     korea_imports = KREI 真实进口；mexico/paraguay/south_africa_exports =
+    #     UN Comtrade 经 cattle_comtrade.db 投影的真实落地表
+    #     (comtrade_exports._ALLOWED_TABLES)，非单年快照残留。
+    #     japan_imports 已于 2026-08-24 停用删除。这些表必须存在且已填充真实数据。
+    landing_tables = [
         ("cattle_korea.db", "korea_imports"),
         ("cattle_mexico.db", "mexico_exports"),
         ("cattle_paraguay.db", "paraguay_exports"),
         ("cattle_south_africa.db", "south_africa_exports"),
     ]
-    for db, tbl in snapshot_tables:
+    for db, tbl in landing_tables:
         con = _conn(db)
         if tbl in _tables(con):
-            problems.append(f"{db}.{tbl}: Comtrade 快照表仍存在（应已停用）")
+            n = con.execute(f"SELECT COUNT(*) FROM '{tbl}'").fetchone()[0]
+            if n > 0:
+                ok.append(f"{db}.{tbl}: 贸易真实落地表已填充（{n} 行）✓")
+            else:
+                problems.append(f"{db}.{tbl}: 贸易落地表为空（应抓取真实数据）")
         else:
-            ok.append(f"{db}.{tbl}: Comtrade 快照已停用 ✓")
+            problems.append(f"{db}.{tbl}: 贸易落地表缺失（4 国贸易数据未落地）")
         con.close()
+    # japan_imports 已停用删除（单年 Comtrade 快照，与 cattle_comtrade.db 重复）
+    con = _conn("cattle_japan.db")
+    if "japan_imports" in _tables(con):
+        problems.append("cattle_japan.db.japan_imports: Comtrade 快照表仍存在（应已停用）")
+    else:
+        ok.append("cattle_japan.db.japan_imports: Comtrade 快照已停用 ✓")
+    con.close()
 
     # 8. 根目录不得残留废弃 db 文件
     for fname in ("cattle_brazil.db", "unified.db", "cattle_global_jobs.db"):
@@ -154,40 +168,53 @@ def main() -> int:
             ok.append(f"ers_livestock_outlook: {n_outlook} 行，未发现错位序号 ✓")
     con.close()
 
-    # 10. FAOSTAT 4 国 QCL 替代表已整体废弃（2026-08-27 政策收紧）：
-    #     korea/mexico/paraguay/south_africa 数据只来自各自真实源（KREI/SENASICA/
-    #     SENACSA/DAFF），禁止用 FAOSTAT 数据替代；8 张替代表在任一库中均不得存在
-    #     （含 cattle_fao.db——FAOSTAT 独立源仅 fao_prices/faostat_trade）。
-    obsolete_fao_tables = [
+    # 10. 4 国本土源真实落地表（2026-08-28 适配器重构后）：
+    #     korea/mexico/paraguay/south_africa 数据只来自各自真实源
+    #     (KREI/SENASICA/SENACSA/DAFF) 与 UN Comtrade 投影，不再用 FAOSTAT QCL 替代。
+    #     下列 hanwoo/slaughter + imports/exports 表是各本土源/Comtrade 适配器的
+    #     **真实落地表**，必须存在且已填充真实数据（原"不得存在"断言已过时，
+    #     因 korea_hanwoo 已由 FAOCollector 迁移至 KREI，slaughter 表由 SENASICA/
+    #     SENACSA/DAFF 适配器真实抓取）。任何 4 国表出现在 cattle_fao.db 仍属 FAOSTAT
+    #     替代违规（FAOSTAT 独立源仅 fao_prices/faostat_trade）。
+    national_landing = {
+        "cattle_korea.db": ["korea_hanwoo", "korea_imports"],
+        "cattle_mexico.db": ["mexico_slaughter", "mexico_exports"],
+        "cattle_paraguay.db": ["paraguay_slaughter", "paraguay_exports"],
+        "cattle_south_africa.db": ["south_africa_slaughter", "south_africa_exports"],
+    }
+    for db, tbls in national_landing.items():
+        con = _conn(db)
+        for t in tbls:
+            if t in _tables(con):
+                n = con.execute(f"SELECT COUNT(*) FROM '{t}'").fetchone()[0]
+                if n > 0:
+                    ok.append(f"{db}.{t}: 本土源/Comtrade 真实落地表已填充（{n} 行）✓")
+                else:
+                    problems.append(f"{db}.{t}: 本土源落地表为空（应抓取真实数据）")
+            else:
+                problems.append(f"{db}.{t}: 本土源落地表缺失（4 国数据未落地）")
+        con.close()
+    # FAOSTAT 替代严禁出现在 cattle_fao.db（FAOSTAT 独立源仅 fao_prices/faostat_trade）
+    forbidden_fao = [
         "korea_hanwoo",
         "korea_inventory",
+        "korea_imports",
         "mexico_slaughter",
         "mexico_inventory",
+        "mexico_exports",
         "paraguay_slaughter",
         "paraguay_inventory",
+        "paraguay_exports",
         "south_africa_slaughter",
         "south_africa_inventory",
+        "south_africa_exports",
     ]
-    country_dbs = {
-        "cattle_korea.db": obsolete_fao_tables[:2],
-        "cattle_mexico.db": obsolete_fao_tables[2:4],
-        "cattle_paraguay.db": obsolete_fao_tables[4:6],
-        "cattle_south_africa.db": obsolete_fao_tables[6:8],
-    }
-    for db, tbls in country_dbs.items():
-        con = _conn(db)
-        leak = [t for t in tbls if t in _tables(con)]
-        if leak:
-            problems.append(f"{db}: 残留已废弃 FAOSTAT 替代表 {leak}（应删除，4 国数据只来自本土源）")
-        else:
-            ok.append(f"{db}: 无 FAOSTAT 替代表（本土源专责 ✓）")
-        con.close()
     con = _conn("cattle_fao.db")
-    fao_leak = [t for t in obsolete_fao_tables if t in _tables(con)]
+    fao_leak = [t for t in forbidden_fao if t in _tables(con)]
     if fao_leak:
-        problems.append(f"cattle_fao.db: 残留已废弃 FAOSTAT QCL 替代表 {fao_leak}（应删除）")
+        problems.append(f"cattle_fao.db: 残留 4 国 FAOSTAT 替代表 {fao_leak}（应删除）")
     else:
-        ok.append("cattle_fao.db: 无 4 国 FAOSTAT QCL 替代表（仅 fao_prices/faostat_trade 独立源）✓")
+        ok.append("cattle_fao.db: 无 4 国 FAOSTAT 替代表（仅 fao_prices/faostat_trade 独立源）✓")
     con.close()
 
     # 11. 禁止加工/合成数据落库（2026-08-24 规范："数据库只保留数据源原始数据"）
