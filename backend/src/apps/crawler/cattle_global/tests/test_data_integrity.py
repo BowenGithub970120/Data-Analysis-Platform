@@ -910,15 +910,6 @@ def test_japan_production_no_derived_column() -> None:
     )
 
 
-def test_oecd_collector_no_fallback_write_functions() -> None:
-    """占位保留：OECD 源已于 2026-08-28 退出采集管线（非真实 API / 数据表），
-    相关采集器与测试已随源一并移除。此函数保留以避免其它测试误引用。
-    """
-    import pytest
-
-    pytest.skip("OECD 源已退役，相关 collector 与数据表不再存在")
-
-
 def test_japan_estat_no_synthetic_production_write() -> None:
     """政策 5（代码静态断言）：japan_estat.py 不得包含 ×400 或 production_kg_derived 写入。
 

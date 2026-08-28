@@ -5,8 +5,6 @@
  *   - wb_pink_sheet    世界银行大宗商品价格
  *   - imf_weo          IMF 世界经济展望
  *   - fas_gats_beef_trade  FAS 牛肉贸易流
- *
- * oecd_meat_consumption 已由 OecdMeatConsumptionChart.vue 独立渲染，不在此聚合。
  */
 
 // ── WB Pink Sheet 大宗商品价格 ──

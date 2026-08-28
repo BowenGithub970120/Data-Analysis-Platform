@@ -43,7 +43,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   ers_livestock_outlook: 'ers_livestock_outlook',
   nass_cattle_inventory: 'nass_cattle_inventory',
   us_drought: 'us_drought',
-  oecd: 'oecd',
   gee_ndvi: 'gee_ndvi',
   grace: 'grace',
   wasde: 'wasde',
@@ -234,7 +233,6 @@ export type CattleGlobalScriptKey =
   | 'ers_feed_grains'
   | 'ers_livestock_outlook'
   | 'nass_cattle_inventory'
-  | 'oecd'
   | 'gee_ndvi'
   | 'grace'
   | 'wasde'
@@ -522,18 +520,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     badges: ['需API Key', '极低频'],
     order: 19,
     updateFrequency: '1月 & 7月（USDA NASS 存栏报告）'
-  },
-  {
-    key: 'oecd',
-    displayName: '🥩 OECD 牛肉人均消费',
-    scriptName: 'oecd/fetch.py',
-    targetDb: 'cattle_global.db',
-    estimatedDuration: '1-2min',
-    group: 'import',
-    disabled: false,
-    badges: ['OECD API'],
-    order: 20,
-    updateFrequency: '每年3月（OECD 农业统计）'
   },
   // GEE NDVI 卫星植被指数（牧区 Tab）
   {

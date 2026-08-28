@@ -435,8 +435,6 @@ class _Settings(BaseSettings):
             "cftc_cot": self.DB_PATH_USA,
             "nass_pasture_crop": self.DB_PATH_USA,
             "nass_pasture_condition": self.DB_PATH_USA,
-            # OECD MEAT_CONSUMP → cattle_global.db
-            "oecd": self.DB_PATH_CATTLE_GLOBAL,
             # WASDE 月度供需报告 → cattle_climate.db
             "wasde": self.DB_PATH_CLIMATE,
             # GEE NDVI → cattle_climate.db

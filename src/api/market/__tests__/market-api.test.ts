@@ -139,24 +139,6 @@ describe('api/market 模块', () => {
       )
     })
 
-    it('getOecdMeatConsumption 调用 /oecd/meat-consumption', async () => {
-      const payload = { data: [] }
-      mockClient.get.mockResolvedValueOnce(payload)
-      const res = await cattleGlobal.getOecdMeatConsumption()
-      expect(mockClient.get).toHaveBeenCalledWith('/oecd/meat-consumption')
-      expect(res).toBe(payload)
-    })
-
-    it('fetchOecdData 走 POST /oecd/fetch', async () => {
-      mockClient.post.mockResolvedValueOnce({
-        success: true,
-        rows_inserted: 10
-      })
-      const res = await cattleGlobal.fetchOecdData()
-      expect(mockClient.post).toHaveBeenCalledWith('/oecd/fetch', {})
-      expect(res.rows_inserted).toBe(10)
-    })
-
     it('getFaoSupplyDemand success=false 时返回空数组', async () => {
       mockClient.get.mockResolvedValueOnce({ success: false, data: null })
       const res = await cattleGlobal.getFaoSupplyDemand({ start_year: 2020 })

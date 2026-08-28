@@ -10,7 +10,6 @@
 import { computed, ref } from 'vue'
 import type { CountrySectionProps } from '@/views/market-analysis/cattle-global/components/sections/country-section-types'
 import type { PriceSeries } from '@/types/cattle-global'
-import type { EChartsCoreOption } from 'echarts/core'
 import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
 import { buildCandlestickChart } from '@/utils/cattle-global/echarts'
 import { makeTooltipFormatter } from '@/utils/cattle-global/date-format'
@@ -391,29 +390,6 @@ export function useCountryDownstreamCharts(
     )
   })
 
-  const oecdConsumptionOption = computed(() => {
-    const items = data().extended?.oecdMeatConsumption
-    if (!items?.length) return null
-    return {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      xAxis: { type: 'category', data: items.map((d: any) => d.year + (d.is_forecast ? 'E' : '')) },
-      yAxis: { type: 'value', name: '千克/人' },
-      series: [
-        {
-          type: 'line',
-          name: '人均消费量',
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-          data: items.map((d: any) => d.value),
-          smooth: true,
-          areaStyle: { opacity: 0.2 },
-          itemStyle: { color: '#fc8452' }
-        }
-      ],
-      tooltip: { trigger: 'axis' },
-      grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true }
-    } as EChartsCoreOption
-  })
-
   // ── EU 专属：Agridata 牛肉胴体价格（按成员国多折线）──
   const agridataCarcassOption = computed(() => {
     const series = data().extended?.agridataCarcassPrices as PriceSeries[] | undefined
@@ -475,7 +451,6 @@ export function useCountryDownstreamCharts(
     }
     if (usaDairyOptionMap.value.size > 0) n++
     if (data().extended?.stateMeatProd?.length) n++
-    if (oecdConsumptionOption.value) n++
     if (agridataCarcassOption.value) n++
     if ((data().extended?.countryPrices?.length ?? 0) > 0) n++
     if (countryId() === 'japan' && (data().extended?.japanEstatPricePoints?.length ?? 0) > 0) n++
@@ -500,7 +475,6 @@ export function useCountryDownstreamCharts(
     usaDairySelectOptions,
     currentDairyEntry,
     usaStateMeatProdOption,
-    oecdConsumptionOption,
     agridataCarcassOption,
     hasPricePrices,
     pricePricesOption,

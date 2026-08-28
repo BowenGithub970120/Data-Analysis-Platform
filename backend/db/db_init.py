@@ -61,7 +61,6 @@ _KNOWN_DATABASES: list[tuple[str, str, bool]] = [
     ("comtrade", "DB_PATH_COMTRADE", False),
     ("fao", "DB_PATH_FAO", False),
     ("mla", "DB_PATH_MLA", False),
-    ("oecd", "DB_PATH_OECD", False),
     ("owid", "DB_PATH_OWID", False),
     # ━━━ 海运运价模块 ━━━━
     ("shipping_freight", "DB_PATH_SHIPPING_FREIGHT", False),

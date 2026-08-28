@@ -9,7 +9,6 @@
    * 所有数据获取在 chain-sections loader 阶段完成,本文件无 fetch 逻辑。
    *
    * 包含的 section (v3: 中国优先 + 10 国平衡表):
-   *   - OecdMeatConsumptionChart  独立渲染在 BaseDashboard 之前，不属于 chain-sections 体系
    *   - china                       → ChinaBeefSection (中国 4 段公式表, 排首位)
    *   - country-{10 国 ISO}         → BalanceSheetSection × 10 (单国平衡表, CH 跳过)
    */
@@ -19,7 +18,6 @@
   import BalanceSheetSection from './global/BalanceSheetSection.vue'
   import ChinaBeefSection from './global/ChinaBeefSection.vue'
   import MacroSection from '../sections/global/MacroSection.vue'
-  import OecdMeatConsumptionChart from './global/OecdMeatConsumptionChart.vue'
   import { GLOBAL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import {
     TARGET_COUNTRIES_PSD,
@@ -99,9 +97,6 @@
       </span>
       <span class="health-hint">部分图表可能为空或使用降级数据</span>
     </div>
-
-    <!-- OECD-FAO 牛肉人均消费量图表（自带数据加载） -->
-    <OecdMeatConsumptionChart />
 
     <ChainNavBar :sections="GLOBAL_CHAIN_SECTIONS" />
 

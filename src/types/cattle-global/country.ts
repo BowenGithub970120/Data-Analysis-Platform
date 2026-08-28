@@ -487,8 +487,6 @@ export interface CountryAggregatedData {
     // ── EU Tab 补全：后端有但前端没做图 ──
     /** USDA PSD 供需平衡表（仅 europe 有值） */
     usdaPsdBalanceSheet?: UsdaPsdBalanceSheetData
-    /** OECD 肉类消费量（仅 europe 有值） */
-    oecdMeatConsumption?: Array<{ year: number; value: number; is_forecast: boolean }>
     /** Eurostat Comext HS6 牛肉贸易明细（仅 europe 有值） */
     comextTrade?: ComextTradeItem[]
     /** Eurostat 屠宰按年龄/性别细分（仅 europe 有值） */

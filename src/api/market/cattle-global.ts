@@ -45,8 +45,6 @@ const API = {
   ERS_FEED_GRAINS: '/ers-feed-grains/',
   ERS_LIVESTOCK_OUTLOOK: '/ers-livestock-outlook/',
   NASS_CATTLE_INVENTORY: '/nass-cattle-inventory/',
-  OECD_MEAT: '/oecd/meat-consumption',
-  OECD_FETCH: '/oecd/fetch',
   /** FAO 供需平衡数据 */
   FAO_SUPPLY_DEMAND: '/fao/supply-demand',
   WASDE_COMMODITIES: '/wasde/commodities',
@@ -530,30 +528,6 @@ export async function getNassCattleInventory(
     API.NASS_CATTLE_INVENTORY,
     buildQuery(params as Record<string, unknown>)
   )
-}
-
-// ── OECD 牛肉人均消费量 API ──
-
-import type { OecdMeatConsumptionResponse } from '@/types/cattle-global'
-
-/**
- * 获取 OECD-FAO 牛肉人均消费量数据（含历史+预测）
- * GET /api/v1/cattle-global/oecd/meat-consumption
- */
-export async function getOecdMeatConsumption(): Promise<OecdMeatConsumptionResponse> {
-  return api.get<OecdMeatConsumptionResponse>(API.OECD_MEAT)
-}
-
-/**
- * 触发 OECD MEAT_CONSUMP 数据采集
- * POST /api/v1/cattle-global/oecd/fetch
- */
-export async function fetchOecdData(): Promise<{
-  success: boolean
-  rows_inserted: number
-  error?: string
-}> {
-  return api.post<{ success: boolean; rows_inserted: number; error?: string }>(API.OECD_FETCH, {})
 }
 
 // ── FAO 供需平衡 API ──────────────────────────────────────────────────────────

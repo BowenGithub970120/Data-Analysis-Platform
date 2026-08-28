@@ -374,7 +374,7 @@
   // 分组规则：
   //   - core:     国家数据源（按 country 识别）
   //   - climate:  气候/环境类（climate, drought, pasture_*, grain_futures, gee_ndvi, grace, us_drought 等）
-  //   - trade:    贸易/报告类（comtrade, fao, wasde, oecd, fas_gats, fas_psd, wb_pink_sheet, imf_weo, ers_*）
+  //   - trade:    贸易/报告类（comtrade, fao, wasde, fas_gats, fas_psd, wb_pink_sheet, imf_weo, ers_*）
   //   - shipping: 海运运价（shipping）
 
   /** 国家名称到国旗 emoji 的映射。 */
@@ -436,7 +436,6 @@
     'comtrade',
     'fao',
     'wasde',
-    'oecd',
     'fas_gats',
     'fas_psd',
     'wb_pink_sheet',

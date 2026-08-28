@@ -27,7 +27,7 @@ export type CountryId = (typeof COUNTRY_IDS)[number]
 export const CLIMATE_SOURCES = ['climate'] as const
 
 /** 组织型数据源（跨国机构） */
-export const ORG_SOURCES = ['comtrade', 'fao', 'mla', 'oecd'] as const
+export const ORG_SOURCES = ['comtrade', 'fao', 'mla'] as const
 
 /**
  * 扩展国家数据源：非 CountryId 但后端 COLLECTOR_REGISTRY 中作为数据源存在的国家/地区。

@@ -108,7 +108,6 @@ import {
 
 // ── EU Tab 补全：外部 API ──
 import { getCountryBalanceSheet } from '@/api/market/global-balance'
-import { getOecdMeatConsumption } from '@/api/market/cattle-global'
 import type { UsdaPsdBalanceSheetData } from '@/types/cattle-global/country'
 
 // ── GAP2：日本产量提取 ──
@@ -209,26 +208,6 @@ export async function aggregateCountryData(
       }
     } catch {
       // USDA PSD 失败不阻塞
-    }
-  }
-
-  // ── EU Tab 补全：OECD EU-27 人均牛肉消费量 ──
-  let oecdMeatConsumption: Array<{ year: number; value: number; is_forecast: boolean }> | undefined
-  if (countryId === 'europe') {
-    try {
-      const oecdRes = await getOecdMeatConsumption()
-      if (oecdRes?.data?.records?.length) {
-        oecdMeatConsumption = oecdRes.data.records
-          .filter((d) => d.country_code === 'EU27' || d.country_code === 'EU')
-          .map((d) => ({
-            year: d.year,
-            value: d.value,
-            is_forecast: d.is_forecast
-          }))
-          .sort((a, b) => a.year - b.year)
-      }
-    } catch {
-      // OECD 失败不阻塞
     }
   }
 
@@ -435,7 +414,6 @@ export async function aggregateCountryData(
 
       // ── EU Tab 补全 ──
       usdaPsdBalanceSheet,
-      oecdMeatConsumption,
       comextTrade: extractComextTrade(countryId, allTables),
       nassCattleOnFeed: extractNassCattleOnFeed(countryId, allTables),
       euroSlaughterByAge: extractEuroSlaughterByAge(countryId, allTables),

@@ -6,7 +6,6 @@
  *   - imf_weo (cattle_global.db)         → IMF GDP 柱状图
  *   - fas_gats_beef_trade (cattle_usa.db) → FAS 牛肉贸易流表格
  *
- * 注意: oecd_meat_consumption 已由 OecdMeatConsumptionChart.vue 独立处理。
  * MacroSection.vue 直接调用 extractFasGatsBeefTrade，不经过 aggregateMacroData。
  */
 

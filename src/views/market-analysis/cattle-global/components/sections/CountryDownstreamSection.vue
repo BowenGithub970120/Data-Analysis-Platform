@@ -159,20 +159,6 @@
       :loading="loading"
       height="400px"
     />
-    <!-- EU 专属：OECD EU-27 人均消费量 -->
-    <ChartTableCard
-      v-if="countryId === 'europe' && oecdConsumptionOption"
-      title="EU-27 人均牛肉消费量"
-      :option="oecdConsumptionOption"
-      :meta="{
-        frequency: '年度',
-        source: 'OECD-FAO Agricultural Outlook',
-        unit: 'KG/人',
-        updateFrequency: '每月15号左右'
-      }"
-      :loading="loading"
-      height="400px"
-    />
   </div>
   <ChainSection
     v-else
@@ -347,20 +333,6 @@
         :loading="loading"
         height="400px"
       />
-      <!-- EU 专属：OECD EU-27 人均消费量 -->
-      <ChartTableCard
-        v-if="countryId === 'europe' && oecdConsumptionOption"
-        title="EU-27 人均牛肉消费量"
-        :option="oecdConsumptionOption"
-        :meta="{
-          frequency: '年度',
-          source: 'OECD-FAO Agricultural Outlook',
-          unit: 'KG/人',
-          updateFrequency: '每月15号左右'
-        }"
-        :loading="loading"
-        height="400px"
-      />
     </div>
   </ChainSection>
 </template>
@@ -420,7 +392,6 @@
     usaDairySelectOptions,
     currentDairyEntry,
     usaStateMeatProdOption,
-    oecdConsumptionOption,
     agridataCarcassOption,
     hasPricePrices,
     pricePricesOption,
