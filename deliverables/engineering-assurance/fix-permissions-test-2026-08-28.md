@@ -10,18 +10,18 @@
 - **根因**：`system-manage-permissions.ts` 用 `createApi('/api/v1/iam')`，其 `req()` 经 `parseResponse` **自动解锁 `result.data`**，运行时返回数组本身；测试却把 mock 写成返回包装态 `{ data: [...] }`，导致实现里 `Array.isArray(fallback)` 判 false → 当作空数组 → `result.data` 长度 0。
 - **严重度分布**：🔴严重 0 项 / 🟠高 0 项 / 🟡中 1 项（测试断言与运行时契约不符）/ 🟢低 0 项
 - **阻塞 / 非阻塞**：非阻塞（仅测试失败，不影响运行功能）
-- **验证结果**：vitest `system-api.test.ts` 由 102 passed / 1 failed → **103 passed（全绿）**；eslint 0 错。
+- **验证结果**：vitest `system-api.test.ts` 由 102 passed / 1 failed → **104 passed（全绿）**；eslint 0 错；vue-tsc 0 类型错误。
 
 ---
 
 ## 🎯 核心结论卡片
 
-| 项目       | 内容                                                       |
-| ---------- | ---------------------------------------------------------- |
-| 整体评级   | 🟢 通过（实现无 bug，测试已对齐契约）                      |
-| 阻塞项数量 | 0                                                          |
-| 关键行动项 | 2 条（修复 mock + 收口）                                   |
-| 建议下一步 | 视需补「Supabase 有值不回退 IAM」边界用例（见行动清单 P2） |
+| 项目       | 内容                                        |
+| ---------- | ------------------------------------------- |
+| 整体评级   | 🟢 通过（实现无 bug，测试已对齐契约）       |
+| 阻塞项数量 | 0                                           |
+| 关键行动项 | 2 条（修复 mock + 收口）                    |
+| 建议下一步 | 边界用例已补，全测试 104 绿，无需进一步动作 |
 
 ---
 
@@ -30,7 +30,7 @@
 | # | 严重度 | 类别 | 文件:行 | 问题描述 | 建议修复 | 来源 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 🟡中 | 测试正确性 | system-api.test.ts:996 | `mockClient.req` 返回包装态 `{ data: [...] }`，与 `createApi.req` 运行时解锁行为不符，导致回退分支数据被当空数组 | mock 改为直接返回数组 `[...]` | Cody + Tessa |
-| 2 | 🟢低 | 测试覆盖 | system-api.test.ts:993 | 缺「Supabase `iam_permissions` 有值时不应回退 IAM」的边界断言 | 增补用例（建议，非阻塞） | Tessa |
+| 2 | 🟢低 | 测试覆盖 | system-api.test.ts:1042 | 已增补「Supabase `iam_permissions` 有值时不应回退 IAM」正向边界用例（本次闭环） | 已增补，断言 `not.toHaveBeenCalledWith('/permissions/list')` 固化数据源优先级契约 | Tessa |
 
 ## 🏗️ 架构 / 契约影响评估
 
@@ -42,9 +42,10 @@
 ## 🧪 测试覆盖评估
 
 - 修正后：`fetchAllPermissions 在 Supabase 为空时回退到后端 IAM API`（993）3 个断言（调用路径 / 长度 / code）全过。
+- 新增：`fetchAllPermissions 在 Supabase iam_permissions 有值时直接返回，不回退 IAM`（1042），断言 `result.data` 长度 1 且 `mockClient.req` **未被调用** `/permissions/list`，固化数据源优先级契约。
 - 相邻用例 `fetchAllPermissions 所有数据源为空时返回空数组`（1015，rejected 路径）相互独立，不受影响。
-- 全文件回归：`103 passed / 103`（此前 102 passed / 1 failed）。
-- eslint：`system-api.test.ts` 0 错。
+- 全文件回归：`104 passed / 104`（此前 102 passed / 1 failed → 103 → 104）。
+- eslint：`system-api.test.ts` 0 错；vue-tsc 0 类型错误。
 
 ---
 
@@ -54,13 +55,13 @@
 | --- | --- | --- | --- | --- |
 | 1 | 修正 `fetchAllPermissions` IAM 回退用例的 mock 形状（`{ data:[...] }` → `[...]`） | Tessa | P0 | 已完成 |
 | 2 | 提交测试修复，使 develop 全测试套件绿 | 主理人 | P0 | 本次 |
-| 3 | （建议）增补「Supabase `iam_permissions` 有值时跳过 IAM 回退」边界用例，固化数据源优先级契约 | Tessa | P2 | 后续排期 |
+| 3 | 增补「Supabase `iam_permissions` 有值时跳过 IAM 回退」边界用例，固化数据源优先级契约 | Tessa | P2 | 已完成（1042 行） |
 
 ---
 
 ## ⚠️ 待完善 / 已知局限
 
-- 未增补「Supabase 有值不回退」正向边界用例（Tessa 建议，列为 P2 待办，不阻塞本次收口）。
+- ✅ 已闭环：Tessa 建议的「Supabase 有值不回退」正向边界用例（P2）现已增补（1042 行），`system-api.test.ts` 由 103 → 104 passed。
 - 本次仅修复前端单测，未触碰后端；后端 `/api/v1/iam/permissions/list` 行为此前已确认符合 `{ data: [...] }` 契约。
 
 ---

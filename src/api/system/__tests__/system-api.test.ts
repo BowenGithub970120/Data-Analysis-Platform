@@ -17,21 +17,29 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── 共享 mock（必须用 vi.hoisted 提升）──
-const { mockClient, mockAuthFetch, mockLogsGet, mockLogsRequest, mockGetBalanceSheetStatus } =
-  vi.hoisted(() => ({
-    mockClient: {
-      get: vi.fn(),
-      post: vi.fn(),
-      put: vi.fn(),
-      del: vi.fn(),
-      delete: vi.fn(), // llm-settings 使用 api.delete（非 api.del）
-      req: vi.fn()
-    },
-    mockAuthFetch: vi.fn(),
-    mockLogsGet: vi.fn(),
-    mockLogsRequest: vi.fn(),
-    mockGetBalanceSheetStatus: vi.fn()
-  }))
+const {
+  mockClient,
+  mockAuthFetch,
+  mockLogsGet,
+  mockLogsRequest,
+  mockGetBalanceSheetStatus,
+  mockResponseHandle
+} = vi.hoisted(() => ({
+  mockClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    del: vi.fn(),
+    delete: vi.fn(), // llm-settings 使用 api.delete（非 api.del）
+    req: vi.fn()
+  },
+  mockAuthFetch: vi.fn(),
+  mockLogsGet: vi.fn(),
+  mockLogsRequest: vi.fn(),
+  mockGetBalanceSheetStatus: vi.fn(),
+  // Supabase useSupabase().responseHandle 的共享 mock（默认返回空，单测可覆盖）
+  mockResponseHandle: vi.fn(async () => ({ data: [], error: null, total: 0 }))
+}))
 
 vi.mock('@/utils/http/api-base', () => ({
   createApi: vi.fn(() => mockClient),
@@ -98,7 +106,7 @@ vi.mock('@/hooks', () => {
     useSupabase: () => ({
       supabase,
       keysToSnakeDeep: vi.fn((obj: unknown) => obj),
-      responseHandle: vi.fn(async () => ({ data: [], error: null, total: 0 }))
+      responseHandle: mockResponseHandle
     })
   }
 })
@@ -146,7 +154,11 @@ import * as common from '../common'
 import * as cgDdd from '../cattle-global-ddd'
 import * as cgScripts from '../cattle-global-scripts'
 import * as monitor from '../monitor'
-import { fetchAllPermissions, fetchPermissionsByMenu } from '../system-manage-permissions'
+import {
+  fetchAllPermissions,
+  fetchPermissionsByMenu,
+  type PermissionItem
+} from '../system-manage-permissions'
 import { deleteUser } from '../system-manage-users'
 import { deleteMenu, getRoleButtonPermissions } from '../system-manage-menus'
 
@@ -1016,6 +1028,30 @@ describe('api/system 模块', () => {
       mockClient.req.mockRejectedValueOnce(new Error('network'))
       const result = await fetchAllPermissions()
       expect(result.data).toEqual([])
+    })
+
+    it('fetchAllPermissions 在 Supabase iam_permissions 有值时直接返回，不回退 IAM', async () => {
+      // Supabase 返回一条权限 → 数据源优先级 1 命中，应直接返回，
+      // 且不应调用后端 IAM（/api/v1/iam/permissions/list）。
+      const row: PermissionItem = {
+        code: 'iam:role:add',
+        name: 'Add Role',
+        domain: 'iam',
+        resource: 'role',
+        action: 'add',
+        method: 'POST',
+        path: '/roles'
+      }
+      mockResponseHandle.mockResolvedValueOnce({
+        data: [row],
+        error: null,
+        total: 1
+      } as unknown as Awaited<ReturnType<typeof mockResponseHandle>>)
+      const result = await fetchAllPermissions()
+      expect(result.data).toHaveLength(1)
+      expect(result.data[0].code).toBe('iam:role:add')
+      // 关键断言：Supabase 有值时不回退到后端 IAM
+      expect(mockClient.req).not.toHaveBeenCalledWith('/permissions/list')
     })
 
     it('fetchPermissionsByMenu 调用 Supabase like 查询', async () => {
