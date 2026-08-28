@@ -697,6 +697,7 @@ async def fetch_comtrade(
 async def fetch_comtrade_by_partner(
     source_db_path: str,
     year: int | None = None,
+    years: list[int] | None = None,
     countries: list[int] | None = None,
 ) -> dict:
     """Fetch UN Comtrade by-partner data for target countries.
@@ -707,17 +708,18 @@ async def fetch_comtrade_by_partner(
 
     Args:
         source_db_path: path to cattle_comtrade.db
-        year: target year (default: current year)
+        year: 单一年份（与 years 互斥；指定时只抓该年）
+        years: 显式年份列表（增量窗口）；均未指定时默认抓 [当年, 当年-1, 当年-2]，
+            以覆盖年度数据延迟发布与近 2 年修订；已完成切片(_slice_done)会被跳过，
+            不重复打 API。
         countries: 仅抓取指定 reporter M49 列表（None=全部 TARGETS，用于增量补国）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
-    if year is None:
-        from datetime import datetime as _dt
-
-        year = _dt.now().year
     import sqlite3
+
+    year_list = _resolve_comtrade_years(year, years)
 
     client = HttpClient(delay=1.5, max_retries=5, timeout=60)
     conn = sqlite3.connect(source_db_path)
@@ -772,64 +774,65 @@ async def fetch_comtrade_by_partner(
     for code, name in targets:
         for hs_code, hs_name in HS_CODES.items():
             for flow in ("X", "M"):
-                sid = f"{code}_{hs_code}_{flow}_{year}_partner"
+                for yr in year_list:
+                    sid = f"{code}_{hs_code}_{flow}_{yr}_partner"
 
-                if _slice_done(conn, SOURCE, sid, "v1"):
-                    total_skipped += 1
-                    continue
+                    if _slice_done(conn, SOURCE, sid, "v1"):
+                        total_skipped += 1
+                        continue
 
-                try:
-                    text = await client.get_text(
-                        COMT_URL,
-                        params={
-                            "reporterCode": code,
-                            "period": str(year),
-                            "cmdCode": hs_code,
-                            "flowCode": flow,
-                            # NO partnerCode=0 — each row carries partner info
-                        },
-                    )
-                    data = json.loads(text)
-                    items = data.get("data", [])
-                    inserted = 0
-                    for item in items:
-                        pcode = item.get("partnerCode", 0)
-                        if pcode == 0:  # skip World aggregate
-                            continue
-                        pen = PARTNER_CODE_TO_EN.get(pcode, f"Partner-{pcode}")
-                        pcn = PARTNER_CN.get(pen, pen)
-                        conn.execute(
-                            """INSERT OR REPLACE INTO comtrade_trade_by_partner
-                               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                            (
-                                code,
-                                name,
-                                year,
-                                hs_code,
-                                hs_name,
-                                flow,
-                                pcode,
-                                item.get("partnerISO"),
-                                item.get("partnerDesc"),
-                                pen,
-                                pcn,
-                                item.get("netWgt") or 0,
-                                item.get("primaryValue") or 0,
-                                f"{code}_{year}_{hs_code}_{flow}_{pcode}",
-                            ),
+                    try:
+                        text = await client.get_text(
+                            COMT_URL,
+                            params={
+                                "reporterCode": code,
+                                "period": str(yr),
+                                "cmdCode": hs_code,
+                                "flowCode": flow,
+                                # NO partnerCode=0 — each row carries partner info
+                            },
                         )
-                        inserted += 1
-                    total_inserted += inserted
+                        data = json.loads(text)
+                        items = data.get("data", [])
+                        inserted = 0
+                        for item in items:
+                            pcode = item.get("partnerCode", 0)
+                            if pcode == 0:  # skip World aggregate
+                                continue
+                            pen = PARTNER_CODE_TO_EN.get(pcode, f"Partner-{pcode}")
+                            pcn = PARTNER_CN.get(pen, pen)
+                            conn.execute(
+                                """INSERT OR REPLACE INTO comtrade_trade_by_partner
+                                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                (
+                                    code,
+                                    name,
+                                    yr,
+                                    hs_code,
+                                    hs_name,
+                                    flow,
+                                    pcode,
+                                    item.get("partnerISO"),
+                                    item.get("partnerDesc"),
+                                    pen,
+                                    pcn,
+                                    item.get("netWgt") or 0,
+                                    item.get("primaryValue") or 0,
+                                    f"{code}_{yr}_{hs_code}_{flow}_{pcode}",
+                                ),
+                            )
+                            inserted += 1
+                        total_inserted += inserted
 
-                    _mark_slice(conn, SOURCE, sid, "v1", len(items))
-                    logger.debug("comtrade_by_partner %s %d %s(%s): %d", name, year, hs_code, flow, len(items))
+                        _mark_slice(conn, SOURCE, sid, "v1", len(items))
+                        logger.debug("comtrade_by_partner %s %d %s(%s): %d", name, yr, hs_code, flow, len(items))
 
-                    await asyncio.sleep(1.5)
+                        await asyncio.sleep(1.5)
 
-                except Exception as e:
-                    logger.warning("comtrade_by_partner %s %d %s(%s) failed: %s", name, year, hs_code, flow, e)
-                    total_errors += 1
-                    await asyncio.sleep(3)
+                    except Exception as e:
+                        logger.warning("comtrade_by_partner %s %d %s(%s) failed: %s", name, yr, hs_code, flow, e)
+                        total_errors += 1
+                        await asyncio.sleep(3)
 
     try:
         _last = get_last_date(conn, "comtrade_trade_by_partner", "year")
@@ -855,14 +858,47 @@ def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
     return bool(cur and cur[0])
 
 
+def _resolve_comtrade_years(year: int | None, years: list[int] | None) -> list[int]:
+    """解析增量年份窗口。
+
+    - years 显式指定 → 去重升序
+    - year 单年指定 → [year]
+    - 均未指定 → [当年, 当年-1, 当年-2]（覆盖年度数据延迟发布 + 近 2 年修订）
+    """
+    if years is not None:
+        return sorted({int(y) for y in years})
+    if year is not None:
+        return [int(year)]
+    from datetime import datetime as _dt
+
+    y = _dt.now().year
+    return [y, y - 1, y - 2]
+
+
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
-    conn.execute(
-        "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,1,?,datetime('now')) "
-        "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-        "completed=1, row_count=?, updated_at=datetime('now')",
-        (source, dataset, slice_key, row_count, row_count),
-    )
+    """标记某切片为已完成。
+
+    关键修复（数据准确性）：row_count==0（如当年数据尚未发布）时**不**标记
+    completed=1，使其保持 pending，下次调度重试即可自动补数；仅在确有数据时
+    落库为完成态。避免「当年未出数却被标记完成 → 永远补不上」的永久缺口。
+    """
+    if row_count > 0:
+        conn.execute(
+            "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
+            "VALUES(?,?,?,1,?,datetime('now')) "
+            "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
+            "completed=1, row_count=?, updated_at=datetime('now')",
+            (source, dataset, slice_key, row_count, row_count),
+        )
+    else:
+        # 0 行：数据尚未发布（如当前年未出数），不标记完成，留待下次重试。
+        conn.execute(
+            "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
+            "VALUES(?,?,?,0,0,datetime('now')) "
+            "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
+            "completed=0, row_count=0, updated_at=datetime('now')",
+            (source, dataset, slice_key),
+        )
     conn.commit()
 
 

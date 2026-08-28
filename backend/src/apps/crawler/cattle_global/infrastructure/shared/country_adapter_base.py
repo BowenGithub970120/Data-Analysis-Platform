@@ -204,12 +204,17 @@ class BaseCountryAdapter:
                         self.logger.debug("%s Comtrade 直连抓取失败: %s", self.config.country_name, exc)
                         err += 1
 
-            # ── 记录获取元数据 ──
+            # ── 记录获取元数据（出口 + 本土屠宰，避免监控盲区）──
             try:
                 last = get_last_date(conn, self.config.exports_table, "date")
                 record_fetch_meta(conn, self.config.module_name, last_date=last)
             except Exception as exc:
                 self.logger.debug("%s: record_fetch_meta failed: %s", self.config.log_module_prefix, exc)
+            try:
+                last_s = get_last_date(conn, self.config.slaughter_table, "date")
+                record_fetch_meta(conn, f"{self.config.module_name}_slaughter", last_date=last_s)
+            except Exception as exc:
+                self.logger.debug("%s: record_fetch_meta(slaughter) failed: %s", self.config.log_module_prefix, exc)
 
         finally:
             conn.close()
@@ -221,7 +226,9 @@ class BaseCountryAdapter:
             skp,
             err,
         )
-        success = (ins > 0) and (err == 0)
+        # 成功判定：本次 fetch 未抛异常即为成功（增量场景下 0 新增=数据无变化，属正常，
+        # 不应误报 False）。仅当真实异常（本土源/Comtrade 直连/物化）发生才判失败。
+        success = err == 0
         msg = self.config.fallback_message if (not success and ins == 0) else None
         return {
             "inserted": ins,
