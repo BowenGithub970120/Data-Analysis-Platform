@@ -204,9 +204,8 @@ router.include_router(nass_cattle_inventory_router, prefix="/nass-cattle-invento
 router.include_router(us_drought_router, prefix="/us-drought")
 # WASDE 月度供需报告
 router.include_router(wasde_router)
-# GEE NDVI 植被指数 —— 2026-08-24 数据治理后确认无真实 NDVI 数据源（原 gee_ndvi_proxy
-# 为 NASA POWER 土壤湿度冒充，已删除），本源永久停用，不再挂载。
-# router.include_router(gee_ndvi_router)
+# GEE NDVI 植被指数 —— 2026-08-28 数据治理：gee_ndvi 源整体删除（adapter/collector/handler/api
+# 及全部注册已移除），确认系统无真实卫星 NDVI 数据，永不挂载。
 # GRACE 地下水储量 —— 真表 grace_tws 已装入 GRACE_GSFC 实测数据（2032 行，非 SPEI 模拟），
 # 2026-08-24 治理时曾暂停挂载，现恢复（仅暴露真实数据）。
 router.include_router(grace_router)

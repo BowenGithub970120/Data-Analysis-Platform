@@ -360,7 +360,7 @@ row 67890 missing from index idx_psd_raw_country
 - [ ] **验证 Dashboard 数据加载** — 打开 Cattle Global Dashboard (`/cattle-global`)，确认：
   - [ ] 11 国供需平衡表正常展示
   - [ ] 中国板块数据正常
-  - [ ] 气候指数（PDSI/SPEI/NDVI）有数据
+  - [ ] 气候指数（PDSI/SPEI/牧区土壤湿度）有数据
   - [ ] Comtrade 贸易流向图正常
   - [ ] CEPEA/CME 活牛价格图表正常
 

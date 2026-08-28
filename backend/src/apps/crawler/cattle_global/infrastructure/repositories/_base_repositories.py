@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 # data_class 字段（ADR-003 原始/派生数据政策，最小落地，仅标注、不强制迁移）：
 #   raw        —— 采集器直接落库的源数据（各国采集表等）
 #   normalized —— 经清洗/标准化后落库（usda/nass/statcan/euro 等）
-#   proxy      —— 代理/替代指标（如 gee_ndvi_proxy，非实测但非派生）
+#   proxy      —— 代理/替代指标（历史示例：gee_ndvi_proxy，非实测但非派生）
 #   derived    —— 派生/推算数据（balance_sheet/china_beef/cost_benefit 等，
 #                 不落源库则不在此标注）
 # 用途：数据血缘审计与新鲜度/健康监控可按 data_class 分级校验；
@@ -343,12 +343,12 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "data_class": "raw",
         "tables": ["pasture_spei"],
     },
-    "pasture_ndvi": {
+    "pasture_soil_moisture": {
         "country": "Global",
         "source_type": DataSourceType.API,
-        "source_dir": "pasture_ndvi",
+        "source_dir": "pasture_soil_moisture",
         "data_class": "raw",
-        "tables": ["pasture_ndvi"],
+        "tables": ["pasture_soil_moisture"],
     },
     "cold_storage": {
         "country": "United States",
@@ -521,15 +521,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "data_class": "raw",
         "tables": ["pasture_weather_125"],
     },
-    "gee_ndvi": {
-        "country": "Global",
-        "source_type": DataSourceType.API,
-        "source_dir": "gee_ndvi",
-        # 表已改名 gee_ndvi_proxy：NASA POWER 土壤湿度代理，非 MODIS 实测
-        "data_class": "proxy",
-        "tables": ["gee_ndvi"],
-        "enabled": False,  # ADR-003: 死源下线（真实 MODIS/GEE 接入前禁用）
-    },
     "grace": {
         "country": "Global",
         "source_type": DataSourceType.API,
@@ -595,7 +586,7 @@ class SqlDataSourceRepository(DataSourceRepository):
             country=meta["country"],
             source_type=meta["source_type"],
             # 2026-08-27：enabled 由 _SOURCE_META 配置驱动（默认 True），
-            # 不再硬编码 True —— 使死源下线（如 gee_ndvi）真正生效。
+            # 不再硬编码 True —— 使死源下线真正生效。
             enabled=bool(meta.get("enabled", True)),
             last_fetched=last_fetched,
             table_count=table_count,

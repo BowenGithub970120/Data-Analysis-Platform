@@ -286,7 +286,6 @@ _SKIP_ROUTERS: set[tuple[str, str]] = {
     ("backend.src.apps.crawler.cattle_global.api.router", "sample_uruguay_dressing_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "usa_inventory_clean_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "fao_router"),
-    ("backend.src.apps.crawler.cattle_global.api.router", "gee_ndvi_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "grace_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "secex_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "agridata_extra_router"),

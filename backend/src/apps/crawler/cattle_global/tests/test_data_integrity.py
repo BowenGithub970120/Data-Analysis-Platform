@@ -329,7 +329,7 @@ def test_registered_sources_have_core_data_table(
     因此声明表存在且 rows>0 即通过。
 
     “活跃源” = `_SOURCE_META.enabled` 且 `COLLECTOR_REGISTRY` 有 collector：
-    - 已下线死源（gee_ndvi，2026-08-27 置 enabled=False）不再要求有数据表；
+    - 已下线/已删除死源不再要求有数据表；
     - 与 fetch-all/健康接口的活跃判定保持一致。
     """
     active_sources = {
@@ -354,7 +354,7 @@ def test_declared_tables_exist_and_nonempty(
     """采集器声明的每个核心表必须存在且非空（跳过已知声明漂移表 + 下线源）。"""
     failures: list[str] = []
     for src, tables in sorted(declared_tables.items()):
-        # 下线源（_SOURCE_META enabled=False，如 gee_ndvi）：不再要求表存在
+        # 下线源（_SOURCE_META enabled=False）：不再要求表存在
         if src in _SOURCE_META and not _SOURCE_META[src].get("enabled", True):
             continue
         dbp = _source_db_path(src)

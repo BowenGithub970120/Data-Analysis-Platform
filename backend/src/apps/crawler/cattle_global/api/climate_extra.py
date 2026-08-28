@@ -1,20 +1,20 @@
 """Phase 1 气候额外数据 API 路由
 
-为前端 Section 提供已有数据源（CFTC/NASS/PDSI/SPEI/NDVI）的查询端点。
+为前端 Section 提供已有数据源（CFTC/NASS/PDSI/SPEI/土壤湿度）的查询端点。
 
 数据源：
   - cattle_usa.db / cftc_cot            → CFTC COT 持仓报告
   - cattle_usa.db / nass_crop_progress  → NASS 作物进度
   - cattle_climate.db / us_pdsi_state    → PDSI 干旱指数
   - cattle_climate.db / pasture_spei     → SPEI 标准化降水蒸散指数
-  - cattle_climate.db / pasture_ndvi     → NDVI 牧区植被指数
+  - cattle_climate.db / pasture_soil_moisture     → 牧区土壤湿度/旱情 (NASA POWER GWETPROF, 真实)
 
 端点（父 router 前缀 /api/v1/cattle-global）：
   GET /climate/cftc-cot       → CFTC COT 持仓数据
   GET /climate/nass-crop      → NASS 作物进度
   GET /climate/pdsi           → PDSI 干旱指数
   GET /climate/spei           → SPEI 数据
-  GET /climate/ndvi           → NDVI 数据
+  GET /climate/soil-moisture   → 牧区土壤湿度/旱情 (NASA POWER GWETPROF)
 """
 
 from __future__ import annotations
@@ -114,8 +114,8 @@ _TABLE_DEFS: dict[str, str] = {
             UNIQUE(region, year, month)
         )
     """,
-    "pasture_ndvi": """
-        CREATE TABLE IF NOT EXISTS pasture_ndvi (
+    "pasture_soil_moisture": """
+        CREATE TABLE IF NOT EXISTS pasture_soil_moisture (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             region TEXT NOT NULL,
             year INTEGER NOT NULL,
@@ -432,17 +432,17 @@ async def get_spei(
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# NDVI 牧区植被指数
+# 牧区土壤湿度/旱情 (pasture_soil_moisture)
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-@router.get("/ndvi")
-async def get_ndvi(
+@router.get("/soil-moisture")
+async def get_pasture_soil_moisture(
     regions: str | None = Query(None, description="牧区名，逗号分隔"),
     start: str | None = Query(None, description="起始年份"),
     end: str | None = Query(None, description="结束年份"),
 ) -> ApiResponse[list[dict[str, Any]]]:
-    """获取 NDVI 牧区植被指数数据。
+    """获取牧区土壤湿度/旱情数据（NASA POWER GWETPROF 真实土壤湿度）。
 
     Returns:
         {
@@ -473,7 +473,7 @@ async def get_ndvi(
                evapotranspiration AS evland,
                temp AS t2m,
                (year || '-' || substr('0' || month, -2) || '-01') AS date
-        FROM pasture_ndvi
+        FROM pasture_soil_moisture
         WHERE {" AND ".join(where)}
         ORDER BY year ASC, month ASC
     """

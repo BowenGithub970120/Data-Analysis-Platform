@@ -57,7 +57,6 @@ WHITELIST: dict[str, str] = {
     "south_africa": "本土源（DAFF）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
     "japan_estat": "e-Stat 月度管道待接；production_kg 仅存官方真实值（无官方生产量则 NULL，待官方数据接入）",
     "mla": "MLA 源活跃，库内真实数据最新 2026-05（部分表到 2025-12），非停发；更新节奏慢于周度预期，非源失效（2026-08-27 用户指正原'停发'误标）",
-    "gee_ndvi": "GEE/MODIS NDVI 源可用，pasture_ndvi 真实数据到 2025（NDVI 年度产品滞后，最新完整年 2025），非源失效；采集通道 GEE API 待重建",
     "imf_weo": "IMF WEO 缺 2026 版(2026-04 期)，上游存活，待网络重采（fetch_imf_weo 手动触发）",
 }
 
@@ -131,7 +130,7 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("wasde_data", "monthly"),
         ("wb_pink_sheet", "monthly"),
         ("pasture_spei", "weekly"),
-        ("pasture_ndvi", "16days"),
+        ("pasture_soil_moisture", "16days"),
     ],
     "comtrade": [("comtrade_trade", "annual")],
     "fao": [

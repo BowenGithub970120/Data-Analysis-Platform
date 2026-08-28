@@ -340,7 +340,7 @@ FREQUENCY_MAP: dict[str, str] = {
     "nasa_gistemp": "monthly_slow",
     # Pasture/Weather monthly — skip if same month and day < 5
     "pasture_spei": "monthly_early",
-    "pasture_ndvi": "monthly_early",
+    "pasture_soil_moisture": "monthly_early",
     "pasture_weather_monthly": "monthly_early",
     "us_pdsi_state": "monthly_slow",
     "pasture_drought": "monthly_early",
@@ -605,7 +605,8 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         try:
             # 每次气候采集后重建 MJO 合并表 (OMI 权威历史 + ROMI 近实时扩展)

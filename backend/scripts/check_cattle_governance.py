@@ -6,7 +6,7 @@
 1. MAGyP 冻结表：magyp_mercosur_price / magyp_international_price
    必须 = 132 行且 MAX(period)='2025-12'（ADR-002）
 2. grace_tws 真表仅允许真实 GRACE 卫星数据（source=GRACE*），禁止模拟/非 GRACE 数据
-3. gee_ndvi 旧表名必须不存在（已改名 gee_ndvi_proxy）
+3. gee_ndvi 源已整体删除（2026-08-28）：gee_ndvi / gee_ndvi_proxy 表均不得存在
 4. mars_* 四表必须带 source 列（MARS/ERS 双源可溯源）
 5. cattle_australia.db 不得残留 MLA 表（权威库=cattle_mla.db）
 6. cattle_mla.db 不得残留无前缀旧表（mla_ 前缀为唯一命名）
@@ -74,11 +74,11 @@ def main() -> int:
         else:
             ok.append(f"grace_tws: 真表含 {n} 行真实 GRACE 卫星数据（source=GRACE*）✓")
 
-    # 3. gee_ndvi 旧表名不存在
-    if "gee_ndvi" in ts:
-        problems.append("gee_ndvi: 旧表名仍存在（应已改名 gee_ndvi_proxy）")
+    # 3. gee_ndvi / gee_ndvi_proxy 表均不存在（2026-08-28 数据治理：源已整体删除）
+    if "gee_ndvi" in ts or "gee_ndvi_proxy" in ts:
+        problems.append("gee_ndvi: 表仍存在（源已整体删除，禁止任何 gee_ndvi/gee_ndvi_proxy 表）")
     else:
-        ok.append("gee_ndvi: 旧表名已移除，代理数据在 gee_ndvi_proxy ✓")
+        ok.append("gee_ndvi: 表已整体移除 ✓")
     con.close()
 
     # 4. mars_* 四表 source 列

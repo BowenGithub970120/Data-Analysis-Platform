@@ -423,7 +423,7 @@ class _Settings(BaseSettings):
             "pasture_weather": self.DB_PATH_CLIMATE,
             "pasture_pdsi": self.DB_PATH_CLIMATE,
             "pasture_spei": self.DB_PATH_CLIMATE,
-            "pasture_ndvi": self.DB_PATH_CLIMATE,
+            "pasture_soil_moisture": self.DB_PATH_CLIMATE,
             # T04 Phase 4A: P2 新数据源 (ERS + NASS + Drought) → cattle_usa.db
             "ers_feed_grains": self.DB_PATH_USA,
             "ers_livestock_outlook": self.DB_PATH_USA,
@@ -437,8 +437,6 @@ class _Settings(BaseSettings):
             "nass_pasture_condition": self.DB_PATH_USA,
             # WASDE 月度供需报告 → cattle_climate.db
             "wasde": self.DB_PATH_CLIMATE,
-            # GEE NDVI → cattle_climate.db
-            "gee_ndvi": self.DB_PATH_CLIMATE,
             # GRACE 地下水 → cattle_climate.db
             "grace": self.DB_PATH_CLIMATE,
             # 牧场气象125点 → cattle_climate.db

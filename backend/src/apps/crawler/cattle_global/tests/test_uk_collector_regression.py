@@ -4,7 +4,7 @@
 - UKCollector 正确注册到 COLLECTOR_REGISTRY / ALL_SOURCES
 - fetch 解析链路（_resolve_source_name -> _SOURCE_META -> COLLECTOR_REGISTRY）可命中 uk
 - collect() 能跑通（无需外部在线抓取，数据已在 cattle_uk.db）
-- 不破坏其他 43 个已注册源
+- 不破坏其余已注册源（gee_ndvi 于 2026-08-28 数据治理整体删除后为 41 个）
 - router 的 POST /fetch/{source_name} 端点无额外白名单阻断 uk
 
 本文件为回归守护：任何将上述注册回退或遗漏的改动都会让这里 FAIL。
@@ -58,20 +58,22 @@ class TestUKCollectorRegistration:
         """'uk' 在 ALL_SOURCES 中。"""
         assert "uk" in ALL_SOURCES
 
-    def test_registry_and_all_sources_count_is_43(self) -> None:
-        """注册表条目数应与真实规模一致（当前 43，含 uk 与 japan_estat）。
+    def test_registry_and_all_sources_count_is_41(self) -> None:
+        """注册表条目数应与真实规模一致（当前 41，含 uk 与 japan_estat）。
 
         动态抗漂移策略：
         - COLLECTOR_REGISTRY 与 ALL_SOURCES 必须保持同步（防止注册遗漏）；
-        - 以 COLLECTOR_REGISTRY 为权威，下限 43 保留"不应意外缩水"的回归保护，
+        - 以 COLLECTOR_REGISTRY 为权威，下限 41 保留"不应意外缩水"的回归保护，
           未来新增数据源时不会误报。
+        - 注：2026-08-28 数据治理整体删除 gee_ndvi（无真实 GEE/MODIS NDVI 源，
+          原表为 NASA POWER 土壤湿度冒名），故下限由 42 降至 41。
         """
         # 以 COLLECTOR_REGISTRY 为权威，ALL_SOURCES 必须与其同步
         assert len(COLLECTOR_REGISTRY) == len(ALL_SOURCES), (
             f"COLLECTOR_REGISTRY({len(COLLECTOR_REGISTRY)}) 与 ALL_SOURCES({len(ALL_SOURCES)}) 条目数不一致"
         )
-        # 下限保留回归保护：不应意外缩水到已知最小值 43 以下
-        assert len(COLLECTOR_REGISTRY) >= 43, f"活跃注册表缩水到已知最小值 43 以下: {len(COLLECTOR_REGISTRY)}"
+        # 下限保留回归保护：不应意外缩水到已知最小值 41 以下
+        assert len(COLLECTOR_REGISTRY) >= 41, f"活跃注册表缩水到已知最小值 41 以下: {len(COLLECTOR_REGISTRY)}"
 
     def test_ukcollector_source_name_and_tables(self) -> None:
         """UKCollector.source_name == 'uk'，_TABLES 含 3 张表且顺序正确。"""
@@ -165,12 +167,12 @@ class TestUKCollectFlow:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# D. 回归：不破坏其他 43 个源
+# D. 回归：不破坏其余已注册源（gee_ndvi 删除后为 41 个）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 class TestUKRegressionOtherSources:
-    """D 组：原有 43 个源无遗漏、无重复。"""
+    """D 组：其余已注册源无遗漏、无重复（gee_ndvi 删除后为 41 个）。"""
 
     EXPECTED_ORIGINAL = {
         "agridata",
@@ -194,7 +196,7 @@ class TestUKRegressionOtherSources:
         "pasture_weather",
         "pasture_pdsi",
         "pasture_spei",
-        "pasture_ndvi",
+        "pasture_soil_moisture",
         "paraguay",
         "south_africa",
         "cftc_cot",
@@ -207,7 +209,6 @@ class TestUKRegressionOtherSources:
         "us_drought",
         "wasde",
         "wb_pink_sheet",
-        "gee_ndvi",
         "grace",
         "pasture_weather_125",
         "europe",
@@ -217,7 +218,7 @@ class TestUKRegressionOtherSources:
     }
 
     def test_all_original_sources_present(self) -> None:
-        """全部 43 个原有源仍在 ALL_SOURCES 中，且无意外重复/多余。"""
+        """全部原有源（共 41 个，含 uk 与 japan_estat）仍在 ALL_SOURCES 中，且无意外重复/多余。"""
         present = set(ALL_SOURCES)
         missing = self.EXPECTED_ORIGINAL - present
         extra = present - self.EXPECTED_ORIGINAL - {"uk"}

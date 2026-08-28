@@ -50,7 +50,7 @@ class TestBaseCollector:
             "pasture_weather",
             "pasture_pdsi",
             "pasture_spei",
-            "pasture_ndvi",
+            "pasture_soil_moisture",
             "cftc_cot",
             "nass_pasture_crop",
             "nass_pasture_condition",

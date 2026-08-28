@@ -18,7 +18,7 @@ class ClimateCollector(BaseCollector):
     """全球气候数据采集器。
 
     采集 NOAA/NWS 温度、降水、干旱指数（SPEI/SPI）、
-    ENSO 指标、牧场植被指数（NDVI）等气候数据。
+    ENSO 指标、牧场土壤湿度（NASA POWER GWETPROF）等气候数据。
     """
 
     source_name: str = "climate"

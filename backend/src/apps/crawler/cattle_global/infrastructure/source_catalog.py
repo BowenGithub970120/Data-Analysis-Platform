@@ -112,8 +112,14 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     },
     "pasture_weather": {"real_upstream": "NOAA / OpenWeather 牧场天气 API", "parent": "climate"},
     "pasture_pdsi": {"real_upstream": "NOAA PDSI 干旱指数 API", "parent": "climate"},
-    "pasture_spei": {"real_upstream": "SPEI 干旱指数 API", "parent": "climate"},
-    "pasture_ndvi": {"real_upstream": "MODIS / NASA NDVI API", "parent": "climate"},
+    "pasture_spei": {
+        "real_upstream": "由 pasture_weather_monthly 真实天气经 Thornthwaite 计算的 SPEI-01 派生干旱指数 (非原始 API)",
+        "parent": "climate",
+    },
+    "pasture_soil_moisture": {
+        "real_upstream": "NASA POWER GWETPROF 剖面土壤湿度 (牧区, 真实, 非 NDVI)",
+        "parent": "climate",
+    },
     "pasture_weather_125": {"real_upstream": "NOAA 牧场天气 1.25° 网格 API", "parent": "climate"},
     "paraguay": {
         "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→paraguay_exports；paraguay_slaughter 为占位/种子数据, 待 SENACSA 真实抓取(非真实源)",
@@ -135,11 +141,6 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     "us_drought": {"real_upstream": "US Drought Monitor CSV", "parent": "usa"},
     "wasde": {"real_upstream": "USDA WASDE 报告 CSV", "parent": "usa"},
     "wb_pink_sheet": {"real_upstream": "世界银行 Pink Sheet 商品价格 CSV"},
-    "gee_ndvi": {
-        "real_upstream": "Google Earth Engine / MODIS NDVI — 源可用，pasture_ndvi 库内真实数据到 2025（2026-08-27 用户指正：原 DISCONTINUED 误判，非死源；采集通道 GEE API 待重建）",
-        "status": SourceStatus.ACTIVE,
-        "parent": "climate",
-    },
     "grace": {
         "real_upstream": "GRACE 卫星 TWS（月度）— 陈旧：GRACE 月解(JPL/GFZ RL06)官方发布滞后 2-3 月，库最新 2026-03，超阈值非源失效",
         "status": SourceStatus.STALE,
@@ -157,7 +158,7 @@ def _build_catalog() -> dict[str, SourceSpec]:
         tables = [t for (t, _f) in core]
         freq = core[0][1] if core else "monthly"
         thr = THRESHOLDS.get(freq, THRESHOLDS["monthly"])
-        # 状态以补编显式声明为准（4 国=待接本土源 / mla+gee_ndvi=停发 / grace=陈旧）。
+        # 状态以补编显式声明为准（4 国=待接本土源 / grace=陈旧）。
         # 注意：freshness_scan.WHITELIST 仅用于新鲜度降级，不直接决定治理状态，
         # 例如 japan_estat 在白名单（production_kg 缺口）但源本身已接入、状态为 ACTIVE。
         status = supp.get("status")

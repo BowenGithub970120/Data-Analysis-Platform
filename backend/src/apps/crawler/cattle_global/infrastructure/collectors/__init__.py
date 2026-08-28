@@ -25,12 +25,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.europe_col
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fao_collector import FAOCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fas_gats_collector import FASGATSCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.fas_psd_collector import FASPSDCollector
-
-# 2026-08-27 数据治理：gee_ndvi 采集通道（GEE API）此前因 proxy 合成数据风险被禁用；
-# 但 GEE/MODIS 源本身可用、pasture_ndvi 库内有真实数据（到 2025）。2026-08-27 用户指正：
-# 非死源，仅采集通道待重建。当前 fetch-all 经 get_all() 跳过该源（enabled=False），
-# 待重建真实 GEE 抓取后再启用。
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.gee_ndvi_collector import GeeNdviCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grace_collector import GraceCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.grain_futures_collector import (
     GrainFuturesCollector,
@@ -61,8 +55,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.nass_pastu
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.new_zealand_collector import NewZealandCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.paraguay_collector import ParaguayCollector
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_ndvi_collector import PastureNDVICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_pdsi_collector import PasturePDSCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_soil_moisture_collector import (
+    PastureSoilMoistureCollector,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_spei_collector import PastureSPEICollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_125_collector import (
     PastureWeather125Collector,
@@ -111,7 +107,7 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "pasture_weather": PastureWeatherCollector,
     "pasture_pdsi": PasturePDSCollector,
     "pasture_spei": PastureSPEICollector,
-    "pasture_ndvi": PastureNDVICollector,
+    "pasture_soil_moisture": PastureSoilMoistureCollector,
     "paraguay": ParaguayCollector,
     "south_africa": SouthAfricaCollector,
     "cftc_cot": CFTCCOTCollector,
@@ -124,7 +120,6 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "us_drought": USDroughtCollector,
     "wasde": WasdeCollector,
     "wb_pink_sheet": WBPinkSheetCollector,
-    "gee_ndvi": GeeNdviCollector,  # GEE/MODIS 源可用(非死源)；采集通道待重建，fetch-all 经 get_all() 跳过
     "grace": GraceCollector,
     "pasture_weather_125": PastureWeather125Collector,
 }
@@ -162,7 +157,7 @@ __all__ = [
     "NASSPastureCropCollector",
     "NewZealandCollector",
     "ParaguayCollector",
-    "PastureNDVICollector",
+    "PastureSoilMoistureCollector",
     "PasturePDSCollector",
     "PastureSPEICollector",
     "PastureWeatherCollector",
@@ -173,7 +168,7 @@ __all__ = [
     "USACollector",
     "WasdeCollector",
     "WBPinkSheetCollector",
-    "GeeNdviCollector",  # GEE/MODIS 源可用(非死源)；采集通道待重建
+    # GeeNdviCollector 于 2026-08-28 整体删除（无真实 GEE/MODIS NDVI 源，原表为 NASA POWER 土壤湿度冒名）
     "GraceCollector",
     "PastureWeather125Collector",
     "COLLECTOR_REGISTRY",

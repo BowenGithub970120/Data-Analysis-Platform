@@ -1,26 +1,20 @@
-"""NASA POWER NDVI 牧区植被指数采集适配器。
+"""NASA POWER 牧区土壤湿度采集适配器。
 
 数据来源：NASA POWER API (Prediction Of Worldwide Energy Resources)
 API：https://power.larc.nasa.gov/api/temporal/monthly/point
 采集方式：HTTP API → JSON → 写入 cattle_climate.db
 
-NASA POWER提供以下植被相关参数：
-  ALLSKY_SFC_SW_DWN  : 全天空短波下行辐射 (W/m²)
-  T2M                : 2米气温 (℃)
-  PRECTOTCORR        : 降水修正 (mm/day)
-  NDVI               : 归一化植被指数 (需要确认API是否支持)
+实际采集参数（均为 NASA POWER 真实字段，非 NDVI）：
+  GWETPROF : 剖面土壤湿度 Profile Soil Moisture (0-1, 比例)  → soil_moisture
+  EVLAND   : 陆地蒸散 Evapotranspiration (mm/month)          → evapotranspiration
+  T2M      : 2米气温 (℃)                                      → temp
 
-注意：NASA POWER的NDVI数据可能不直接提供。替代方案：
-  使用EVL（Evapotranspiration）+ 降水偏离度作为植被代理指标
-  或使用Open-Meteo的土壤湿度数据
+8个牧区中心点坐标（与 pasture_weather 相同）
+输出表：cattle_climate.db / pasture_soil_moisture
+  region, year, month, soil_moisture, evapotranspiration, temp
 
-实际方案：使用NASA POWER的GWETPROF（剖面土壤湿度）作为植被代理指标
-  GWETPROF: Profile Soil Moisture (0-100, 比例)
-  值高=土壤湿润=牧草生长条件好
-
-8个牧区中心点坐标（与pasture_weather相同）
-输出表：cattle_climate.db / pasture_ndvi
-  region, year, month, ndvi(或soil_moisture), evapotranspiration
+注意：本表为真实土壤湿度/气象数据，命名 pasture_soil_moisture 以杜绝 NDVI 冒名
+（ADR-003：数据库只保留从数据源获得的原始数据）。
 """
 
 from __future__ import annotations
@@ -38,7 +32,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
 
 logger = logging.getLogger(__name__)
 
-SOURCE = "pasture_ndvi"
+SOURCE = "pasture_soil_moisture"
 TIMEOUT = 120
 
 PASTURE_REGIONS = [
@@ -59,7 +53,7 @@ API_URL = "https://power.larc.nasa.gov/api/temporal/monthly/point"
 PARAMETERS = "GWETPROF,EVLAND,T2M"
 
 
-async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) -> dict:
+async def fetch_pasture_soil_moisture(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 NASA POWER 下载牧区植被代理数据并写入源 DB。
 
     Args:
@@ -78,7 +72,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
     conn.execute("PRAGMA foreign_keys=ON")
 
     conn.execute("""
-        CREATE TABLE IF NOT EXISTS pasture_ndvi (
+        CREATE TABLE IF NOT EXISTS pasture_soil_moisture (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             region TEXT NOT NULL,
             year INTEGER NOT NULL,
@@ -103,21 +97,22 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
         if "last_data_date" not in cols:
             conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
             conn.commit()
-            logger.info("NDVI: migrated fetch_state to add last_data_date column")
+            logger.info("SOIL_MOISTURE: migrated fetch_state to add last_data_date column")
     except Exception:
         pass
     conn.commit()
 
     # 增量检查：最小间隔内已调用则跳过（full_refresh 时跳过此检查）
     if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
-        logger.info("NDVI: skipped (recently fetched within 6h)")
+        logger.info("SOIL_MOISTURE: skipped (recently fetched within 6h)")
         try:
-            row_count = conn.execute("SELECT COUNT(*) FROM pasture_ndvi").fetchone()[0]
+            row_count = conn.execute("SELECT COUNT(*) FROM pasture_soil_moisture").fetchone()[0]
             record_fetch_meta(conn, SOURCE, row_count=row_count)
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
@@ -134,7 +129,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
                     start_year = 1981
                 else:
                     cur = conn.execute(
-                        "SELECT MAX(year), MAX(month) FROM pasture_ndvi WHERE region=?",
+                        "SELECT MAX(year), MAX(month) FROM pasture_soil_moisture WHERE region=?",
                         (region_name,),
                     )
                     last = cur.fetchone()
@@ -144,7 +139,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
 
                 try:
                     logger.info(
-                        "NDVI: fetching %s (%s,%s) from %d",
+                        "SOIL_MOISTURE: fetching %s (%s,%s) from %d",
                         region_name,
                         region["lat"],
                         region["lon"],
@@ -171,7 +166,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
                             fallback_end = end_year - 1
                             if fallback_end >= start_year:
                                 logger.info(
-                                    "NDVI %s: HTTP 422, retrying with end=%d",
+                                    "SOIL_MOISTURE %s: HTTP 422, retrying with end=%d",
                                     region_name,
                                     fallback_end,
                                 )
@@ -179,13 +174,13 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
                                 resp = await session.get(API_URL, params=params)
                             else:
                                 logger.warning(
-                                    "NDVI %s: HTTP 422, no valid end_year (start=%d, end=%d)",
+                                    "SOIL_MOISTURE %s: HTTP 422, no valid end_year (start=%d, end=%d)",
                                     region_name,
                                     start_year,
                                     end_year,
                                 )
                         if resp.status != 200:
-                            logger.warning("NDVI %s: HTTP %d", region_name, resp.status)
+                            logger.warning("SOIL_MOISTURE %s: HTTP %d", region_name, resp.status)
                             total_errors += 1
                             continue
 
@@ -199,7 +194,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
                     t2m = props.get("T2M", {})
 
                     if not gwetprof:
-                        logger.warning("NDVI %s: no GWETPROF data", region_name)
+                        logger.warning("SOIL_MOISTURE %s: no GWETPROF data", region_name)
                         total_skipped += 1
                         continue
 
@@ -225,7 +220,7 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
 
                             conn.execute(
                                 """
-                                INSERT INTO pasture_ndvi
+                                INSERT INTO pasture_soil_moisture
                                 (region, year, month, soil_moisture, evapotranspiration, temp)
                                 VALUES (?, ?, ?, ?, ?, ?)
                                 ON CONFLICT(region, year, month) DO UPDATE SET
@@ -239,28 +234,26 @@ async def fetch_pasture_ndvi(source_db_path: str, full_refresh: bool = False) ->
 
                     conn.commit()
                     total_inserted += count
-                    logger.info("NDVI %s: %d rows", region_name, count)
+                    logger.info("SOIL_MOISTURE %s: %d rows", region_name, count)
 
                 except Exception as exc:
-                    logger.error("NDVI %s: %s", region_name, exc)
+                    logger.error("SOIL_MOISTURE %s: %s", region_name, exc)
                     total_errors += 1
 
     finally:
         # 记录获取元数据
         try:
-            cur = conn.execute(
-                "SELECT year, month FROM pasture_ndvi ORDER BY year DESC, month DESC LIMIT 1"
-            )
+            cur = conn.execute("SELECT year, month FROM pasture_soil_moisture ORDER BY year DESC, month DESC LIMIT 1")
             row = cur.fetchone()
             last_date_str = f"{row[0]}-{row[1]:02d}" if row else None
-            row_count = conn.execute("SELECT COUNT(*) FROM pasture_ndvi").fetchone()[0]
+            row_count = conn.execute("SELECT COUNT(*) FROM pasture_soil_moisture").fetchone()[0]
             record_fetch_meta(conn, SOURCE, last_date=last_date_str, row_count=row_count)
         except Exception:
-            logger.debug("NDVI: failed to record fetch meta", exc_info=True)
+            logger.debug("SOIL_MOISTURE: failed to record fetch meta", exc_info=True)
         conn.close()
 
     logger.info(
-        "NDVI fetch complete: inserted=%d, skipped=%d, errors=%d",
+        "SOIL_MOISTURE fetch complete: inserted=%d, skipped=%d, errors=%d",
         total_inserted,
         total_skipped,
         total_errors,
