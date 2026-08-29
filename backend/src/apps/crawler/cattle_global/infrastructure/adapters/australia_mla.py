@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 from collections.abc import AsyncIterator
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -71,6 +72,28 @@ def _safe_table_name(name: Any) -> str:
         return cleaned
     raise ValueError(f"Invalid table name: {name!r}")
 START_DATE = "2015-01-01"
+
+# MLA API 对 toDate 有边界校验（审计 #23 实测）：
+#   - report 5 / 6：toDate 必须 < today，否则 500
+#     "Please provide date range before today!"
+#   - report 10：toDate 必须 <= today-7，否则 500
+#     "Please provide date range 7 days before today!"
+# 统一把窗口末端回退 8 天以满足最严格约束；窗口随日期推进，滞后天数会被后续增量补齐。
+TO_DATE_LAG_DAYS = 8
+
+# 各 report 表的业务唯一键：建表时附加 UNIQUE，写入时作为 UPSERT 冲突目标。
+# 审计 #29：mla_report6_indicators_by_saleyard 建表时无唯一约束，_batch_insert
+# 的 INSERT OR IGNORE 因此完全失效（无冲突可忽略），重复写入累计 826 万行——
+# 全列 DISTINCT 后仅 1,313,730 行，膨胀 6.3x，是 cattle_mla.db 涨到 848MB
+# 的主因，也是本次全量采集写满磁盘的重要推手。
+REPORT_UNIQUE_KEYS: dict[str, tuple[str, ...]] = {
+    "mla_report6_indicators_by_saleyard": (
+        "calendar_date",
+        "species_id",
+        "saleyard_id",
+        "indicator_id",
+    ),
+}
 
 # 澳大利亚州列表
 STATES = ["NSW", "SA", "VIC", "QLD", "WA", "TAS"]
@@ -183,8 +206,9 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
 
     _migrate_fetch_state(conn)
     _ensure_mla_tables(conn)
+    _migrate_report_unique_keys(conn, source_db_path)
 
-    today_str = date.today().isoformat()
+    today_str = (date.today() - timedelta(days=TO_DATE_LAG_DAYS)).isoformat()
     timeout = aiohttp.ClientTimeout(total=120)
 
     try:
@@ -712,9 +736,18 @@ def _insert_report_data(conn: sqlite3.Connection, table: str, rows: list[dict]) 
 
 def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
     """确保 MLA 元数据表存在。"""
+    # 审计 #21：如果 reports_index 结构陈旧（缺少 parameter 列），则重建。
+    # 审计 #29：探测方式由 `SELECT parameter ...` + except Exception 改为
+    # PRAGMA table_info——后者对不存在的表返回空而不抛异常，且不会被
+    # 磁盘 I/O 错误、database is locked 等非 schema 故障误触发 DROP。
+    existing_cols = [row[1] for row in conn.execute("PRAGMA table_info(reports_index)")]
+    if existing_cols and "parameter" not in existing_cols:
+        logger.info("reports_index schema outdated %s, dropping to rebuild", existing_cols)
+        conn.execute("DROP TABLE IF EXISTS reports_index")
+
     conn.executescript("""
         CREATE TABLE IF NOT EXISTS reports_index (
-            name TEXT, endpoint TEXT, source TEXT, parameters_json TEXT
+            name TEXT, endpoint TEXT, source TEXT, parameter TEXT
         );
         CREATE TABLE IF NOT EXISTS saleyards (
             saleyard_id TEXT PRIMARY KEY, saleyard_desc TEXT,
@@ -741,6 +774,82 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
             UNIQUE(date, saleyard_id, category, indicator_desc)
         );
     """)
+
+
+def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -> None:
+    """为已存在的 report 表补齐业务唯一键，并顺带去重清理历史重复行。
+
+    审计 #29：report6 建表时没有 UNIQUE，存量库里已累积 826 万行重复数据；
+    而 _ensure_table_dynamic 对已存在的表直接 return、不会补约束，
+    因此存量库必须一次性迁移：
+
+        备份 → 建带 UNIQUE 的新表 → INSERT OR IGNORE 回填（靠约束自动去重）
+        → DROP 旧表 → RENAME 新表 → 重建索引
+
+    Args:
+        conn: SQLite 连接
+        source_db_path: 数据库路径（迁移前备份用）
+    """
+    for table, keys in REPORT_UNIQUE_KEYS.items():
+        safe_table = _safe_table_name(table)
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+            (safe_table,),
+        ).fetchone()
+        if row is None:
+            continue  # 表尚不存在，建表时自然带上 UNIQUE
+        if "UNIQUE(" in (row[0] or "").upper().replace(" ", ""):
+            continue  # 已有唯一约束
+
+        info = list(conn.execute(f'PRAGMA table_info("{safe_table}")'))
+        cols = [r[1] for r in info]
+        missing = [k for k in keys if k not in cols]
+        if missing:
+            logger.warning("MLA migrate %s: 缺唯一键列 %s，跳过", safe_table, missing)
+            continue
+
+        indexes = list(
+            conn.execute(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type='index' AND tbl_name=? AND sql IS NOT NULL",
+                (safe_table,),
+            )
+        )
+
+        before = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
+        logger.info("MLA migrate %s: 补齐唯一键 %s，迁移前 %d 行", safe_table, keys, before)
+        # 铁律：破坏性写入前必须备份成功。backup_db 失败时返回 None
+        #（磁盘满等场景），此时必须中止而不是继续 DROP。
+        backup_dest = backup_db(source_db_path, f"mla_{safe_table}_unique_migration")
+        if backup_dest is None:
+            logger.error("MLA migrate %s: 备份失败，中止迁移", safe_table)
+            continue
+
+        safe_tmp = _safe_table_name(f"{safe_table}__uniq_new")
+        conn.execute(f'DROP TABLE IF EXISTS "{safe_tmp}"')
+
+        col_defs = [f'"{_safe_identifier(r[1])}" {r[2] or "TEXT"}' for r in info]
+        safe_keys = [_safe_identifier(k) for k in keys]
+        col_defs.append(f"UNIQUE({', '.join(safe_keys)})")
+        col_defs_sql = ", ".join(col_defs)
+        conn.execute(f'CREATE TABLE "{safe_tmp}" ({col_defs_sql})')
+
+        col_list = ", ".join(f'"{_safe_identifier(c)}"' for c in cols)
+        conn.execute(
+            f'INSERT OR IGNORE INTO "{safe_tmp}" ({col_list}) '
+            f'SELECT {col_list} FROM "{safe_table}"'
+        )
+        conn.execute(f'DROP TABLE "{safe_table}"')
+        conn.execute(f'ALTER TABLE "{safe_tmp}" RENAME TO "{safe_table}"')
+        for (idx_sql,) in indexes:
+            conn.execute(idx_sql)  # RENAME 后表名已恢复，原索引 SQL 可直接执行
+        conn.commit()
+
+        after = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
+        logger.info(
+            "MLA migrate %s: 完成 %d → %d 行（去重 %d 行）",
+            safe_table, before, after, before - after,
+        )
 
 
 def _ensure_table_dynamic(
@@ -775,6 +884,14 @@ def _ensure_table_dynamic(
         else:
             col_defs.append(f'"{c}" TEXT')
 
+    # 审计 #29：命中 REPORT_UNIQUE_KEYS 的表附加业务唯一键。
+    # 没有它，_batch_insert 的 OR IGNORE / ON CONFLICT 就无从判断冲突，
+    # 每次采集都会整批重复插入（report6 已因此累积 826 万行）。
+    unique_keys = REPORT_UNIQUE_KEYS.get(table_name)
+    if unique_keys:
+        safe_keys = [_safe_identifier(k) for k in unique_keys]
+        col_defs.append(f"UNIQUE({', '.join(safe_keys)})")
+
     create_sql = f'CREATE TABLE IF NOT EXISTS "{safe_table}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
     conn.commit()
@@ -799,10 +916,24 @@ def _batch_insert(
     placeholders = ", ".join("?" for _ in safe_cols)
     safe_table = _safe_table_name(table)
     quoted = ", ".join(f'"{c}"' for c in safe_cols)
-    conn.executemany(
-        f'INSERT OR IGNORE INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
-        rows,
-    )
+
+    sql = f'INSERT OR IGNORE INTO "{safe_table}" ({quoted}) VALUES ({placeholders})'
+    unique_keys = REPORT_UNIQUE_KEYS.get(table)
+    if unique_keys:
+        safe_keys = [_safe_identifier(k) for k in unique_keys]
+        updates = ", ".join(
+            f'"{c}"=excluded."{c}"' for c in safe_cols if c not in safe_keys
+        )
+        if updates:
+            # 审计 #29：有业务唯一键的表走 UPSERT——上游修订历史值时应覆盖旧值，
+            # 而不是像 OR IGNORE 那样把修订后的新数据静默丢掉。
+            conflict_target = ", ".join(safe_keys)
+            sql = (
+                f'INSERT INTO "{safe_table}" ({quoted}) VALUES ({placeholders}) '
+                f"ON CONFLICT({conflict_target}) DO UPDATE SET {updates}"
+            )
+
+    conn.executemany(sql, rows)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

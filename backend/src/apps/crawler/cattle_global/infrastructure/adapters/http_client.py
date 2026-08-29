@@ -17,9 +17,21 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
+# 429 专用退避基数（秒）：配额型限流需分钟级冷却，与 5xx 的秒级退避区分
+RATE_LIMIT_BACKOFF_FACTOR: float = 30.0
+
 
 class TransientError(Exception):
     """可重试的临时错误（429/5xx）。"""
+
+
+class RateLimitError(TransientError, RuntimeError):
+    """429 限流错误。
+
+    与 5xx 不同，429 通常是**配额型**限流（如 UN Comtrade 匿名端点按小时配额），
+    秒级退避只会持续撞墙，需要分钟级冷却；重试耗尽后调用方应中止本轮扫描，
+    而不是继续遍历剩余切片。继承 RuntimeError 以兼容既有 except RuntimeError 分支。
+    """
 
 
 class HttpClient:
@@ -152,7 +164,11 @@ class HttpClient:
                 last_err = e
                 attempt += 1
                 # P1-8: 指数退避重试 — delay = backoff_factor * (2 ** (attempt-1)), capped at 120s
-                wait = min(self._backoff_factor * (2 ** (attempt - 1)), 120)
+                if isinstance(e, RateLimitError):
+                    # 429 为配额型限流：秒级退避无效，改用分钟级冷却（30/60/120…s）
+                    wait = min(RATE_LIMIT_BACKOFF_FACTOR * (2 ** (attempt - 1)), 300)
+                else:
+                    wait = min(self._backoff_factor * (2 ** (attempt - 1)), 120)
                 logger.warning(
                     "HTTP %s %s attempt %d/%d failed: %s; retry in %.1fs (backoff=%.1fs)",
                     method,
@@ -168,6 +184,10 @@ class HttpClient:
                     await self.close()
                 await asyncio.sleep(wait)
 
+        if isinstance(last_err, RateLimitError):
+            raise RateLimitError(
+                f"Rate limited after {self.max_retries} retries: {url}; last={last_err}"
+            )
         raise RuntimeError(f"Failed after {self.max_retries} retries: {url}; last={last_err}")
 
     @staticmethod
@@ -190,8 +210,8 @@ class HttpClient:
         if r.status in (500, 502, 503, 504):
             raise TransientError(f"HTTP {r.status} for {url}")
         if r.status == 429:
-            # Rate limited — raise with hint to wait longer
-            raise TransientError(f"HTTP 429 (rate limited) for {url}")
+            # Rate limited — 配额型限流，走 RateLimitError 的分钟级退避
+            raise RateLimitError(f"HTTP 429 (rate limited) for {url}")
         if r.status >= 400:
             # 4xx (except 429) — 不可恢复的永久错误，不重试
             # 抛出 ValueError 而非 ClientResponseError，避免被重试逻辑捕获

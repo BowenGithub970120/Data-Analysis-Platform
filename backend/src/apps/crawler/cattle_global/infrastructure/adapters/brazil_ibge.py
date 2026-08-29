@@ -240,7 +240,9 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
             logger.info("Incremental mode: no existing data, fetching all")
         period_param = "/p/last 4"
 
-    async with httpx.AsyncClient(timeout=120.0) as client:
+    # 审计 #23：州级按年分片后单请求实测 80~105s（约 13MB JSON），120s 余量不足，
+    # 曾出现 RemoteProtocolError（响应未收完连接就被关闭）。放宽到 180s。
+    async with httpx.AsyncClient(timeout=180.0) as client:
         # --- 表 1092：牛屠宰 - 全国级 ---
         try:
             ins, skip = await _fetch_table_1092_national(client, conn, period_param)
@@ -371,20 +373,41 @@ async def _fetch_table_1092_state(
 ) -> tuple[int, int]:
     """拉取表 1092 州级牛屠宰数据，写入 ibge_slaughter_state。
 
-    维度顺序: D1=Unidade da Federação, D2=Variável, D3=Trimestre,
-              D4=Tipo de rebanho, D5=Referência temporal, D6=Tipo de inspeção
+    审计 #22：SIDRA API 单次请求上限 50,000 个值。
+    对于州级维度 (n3/all)，/p/all 极易超限导致 400 错误。
+    此处检测到 /p/all 时，自动拆分为按年分片拉取。
     """
+    if period_param == "/p/all":
+        current_year = datetime.now().year
+        total_ins, total_skip = 0, 0
+        for year in range(1997, current_year + 1):
+            year_param = f"/p/{year}01,{year}02,{year}03,{year}04"
+            ins, skip = await _fetch_table_1092_state_batch(client, conn, year_param)
+            total_ins += ins
+            total_skip += skip
+            await asyncio.sleep(_REQUEST_DELAY)
+        return total_ins, total_skip
+
+    return await _fetch_table_1092_state_batch(client, conn, period_param)
+
+
+async def _fetch_table_1092_state_batch(
+    client: httpx.AsyncClient, conn, period_param: str
+) -> tuple[int, int]:
+    """底层拉取单批次州级数据。"""
     url = (
         f"{SIDRA_BASE}/t/1092/n3/all/v/284,285,151"
         f"{period_param}/c18/all/c12716/all/c12529/all"
     )
-    logger.debug("Fetching table 1092 state: %s", url)
+    logger.debug("Fetching table 1092 state batch: %s", url)
     response = await client.get(url)
+    if response.status_code == 400:
+        logger.warning("SIDRA 400 for url: %s", url)
+        return 0, 0
     response.raise_for_status()
     data = response.json()
 
     if not data or len(data) < 2:
-        logger.warning("Table 1092 state: empty or header-only response")
         return 0, 0
 
     rows = data[1:]
@@ -447,7 +470,6 @@ async def _fetch_table_1092_state(
             )
             inserted += 1
         except Exception:
-            logger.debug("Skipping duplicate row for table 1092 state", exc_info=True)
             skipped += 1
 
     conn.commit()

@@ -184,6 +184,12 @@ def _iter_rows_xlsx(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
         Path(tmp).unlink(missing_ok=True)
 
 
+def _looks_like_html(data: bytes) -> bool:
+    """判断响应体是否为 HTML 页面（官方统计索引页），而非 CSV/XLSX 数据文件。"""
+    head = data[:512].lstrip().lower()
+    return head.startswith(b"<!doctype html") or head.startswith(b"<html")
+
+
 async def fetch_local_slaughter(
     *,
     session: Any,
@@ -211,6 +217,13 @@ async def fetch_local_slaughter(
         if ctype.endswith(".xlsx") or ctype.endswith(".xls"):
             headers, rows = _iter_rows_xlsx(data)
         else:
+            if _looks_like_html(data):
+                # 审计 #23：候选 URL 多为官方统计**索引页**（HTML），旧的 CSV 兜底
+                # 会把它逐行当 CSV 解析，产出 800+ 行垃圾并以 "<!DOCTYPE html>"
+                # 作表头，最终报“无法识别日期/头数列”，掩盖真实原因。
+                # HTML 不是数据文件，直接跳过（不臆造数据）。
+                logger.info("%s: %s 返回 HTML 页面（非 CSV/XLSX 数据文件），跳过", source_label, url)
+                continue
             # 默认按 CSV 处理（含 .csv / .zip 解压后的 csv）
             if ctype.endswith(".zip"):
                 data = _try_unzip_csv(data)

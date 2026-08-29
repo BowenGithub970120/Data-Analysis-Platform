@@ -25,7 +25,6 @@ import sqlite3
 import zipfile
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import aiohttp
 
@@ -164,6 +163,16 @@ TRADE_ZIP_NAME: str = "trade.zip"
 ELEM_IMPORT_QTY: str = "Import Quantity"
 ELEM_EXPORT_QTY: str = "Export Quantity"
 
+# FAOSTAT Trade 数据集中的非国家聚合实体（M49 码），审计 #30 打标用。
+# 来源：cattle_fao.db 的 FAOSTAT 官方 areacodes 参考表（area_code >= 5000 的分组实体），
+# 2026-08-29 推导；34 个覆盖 World / 各大洲及其子区域 / 经济联盟（EU27、LDCs、LLDCs、
+# SIDS、LIFDCs、NFIDCs）。它们是 FAOSTAT 的合法 area（真实数据，不可删），但混在国家
+# 维度会污染「国家排名」类查询——写入时打 is_aggregate=1，查询侧 WHERE is_aggregate=0 取纯国家。
+AGGREGATE_M49: frozenset[int] = frozenset({
+    1, 2, 5, 9, 11, 13, 14, 15, 17, 18, 19, 21, 29, 30, 34, 35, 39,
+    53, 54, 57, 61, 97, 142, 143, 145, 150, 151, 154, 155, 199, 432, 722, 901, 902,
+})
+
 
 def _trade_csv_name(z: zipfile.ZipFile) -> str:
     """定位 Trade zip 内的数据 CSV（容忍文件名后缀差异，如 (Normalized)/NOFLAG）。"""
@@ -281,10 +290,51 @@ def _faostat_trade_ddl() -> str:
         import_tonnes REAL DEFAULT 0,
         export_tonnes REAL DEFAULT 0,
         source TEXT NOT NULL DEFAULT 'FAOSTAT',
+        is_aggregate INTEGER DEFAULT 0,
         inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
         UNIQUE(country_code, date, source)
     )
     """
+
+
+def _ensure_is_aggregate_col(conn: sqlite3.Connection) -> None:
+    """faostat_trade 幂等迁移：加 is_aggregate 列并按现有数据回填聚合标记。
+
+    审计 #30：FAOSTAT Trade 数据集把 World/大洲/欧盟等聚合实体作为合法 area
+    收录（真实数据不可删），此前混在国家维度里会污染「国家排名」类查询。
+    备份由 sync_faostat_trade 在检测到需要迁移时统一执行
+    （_needs_faostat_trade_migration），本函数不再重复备份。
+
+    幂等：列已存在则跳过 ALTER；UPDATE 回填重复执行无害。
+    """
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(faostat_trade)")]
+    if "is_aggregate" not in cols:
+        conn.execute(
+            "ALTER TABLE faostat_trade ADD COLUMN is_aggregate INTEGER DEFAULT 0"
+        )
+        conn.commit()
+        logger.info("FAOSTAT: faostat_trade 增加 is_aggregate 列")
+
+    # 回填（重灌前先按现有 country_code 打标；重灌后 INSERT OR REPLACE 会按新值覆盖）
+    placeholders = ",".join("?" for _ in AGGREGATE_M49)
+    conn.execute(
+        f"UPDATE faostat_trade SET is_aggregate=1 "
+        f"WHERE country_code IN ({placeholders})",
+        tuple(AGGREGATE_M49),
+    )
+    conn.commit()
+
+
+def _needs_faostat_trade_migration(conn: sqlite3.Connection, table: str) -> bool:
+    """faostat_trade 是否需要 schema 迁移（决定是否先做全库备份）。
+
+    满足「source 列 + 含 source 的复合 UNIQUE + is_aggregate 列」则无需迁移，
+    后续纯幂等 upsert 不备份；任一缺失则有 DROP 重建 / ALTER 风险，需先备份。
+    """
+    cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+    if not {"source", "is_aggregate"} <= cols:
+        return True
+    return not _has_source_unique(conn, table)
 
 
 def sync_faostat_trade(
@@ -299,14 +349,20 @@ def sync_faostat_trade(
     upsert 式写入：按 UNIQUE(country_code, date, source) 做 INSERT OR REPLACE，
     仅覆盖 FAOSTAT 自有行、保留其他源行（隔离铁律不变）；
     不再先 DELETE source='FAOSTAT' 行，解析失败/灌数失败时旧数据原样保留。
-    幂等；改动前在线备份（铁律）。
+    幂等；仅当检测到 schema 迁移需要时才全库备份（见 _needs_faostat_trade_migration）。
     countries=None 时覆盖全部国家（满足「全部国家」需求）。
+    聚合实体（AGGREGATE_M49）写入时打 is_aggregate=1（审计 #30）。
     """
     table = "faostat_trade"
     conn.execute(_faostat_trade_ddl())
+    # 铁律：破坏性写入前备份。幂等 upsert（INSERT OR REPLACE）不破坏数据，
+    # 仅当表结构需要迁移（缺 source 复合 UNIQUE / 缺 is_aggregate 列）时才有
+    # DROP 重建 / ALTER 风险，此时才做全库备份——避免每次更新都生成 565MB
+    # 备份撑爆磁盘（审计 #30 补充，2026-08-29 实测每次 sync 都生成一份）。
+    if _needs_faostat_trade_migration(conn, table):
+        backup_db(conn, db_path)
     _ensure_source_schema(conn, table, _faostat_trade_ddl())
-
-    backup_db(conn, db_path)
+    _ensure_is_aggregate_col(conn)
 
     data = parse_faostat_trade(zip_path, years=years)
 
@@ -315,8 +371,9 @@ def sync_faostat_trade(
     # 且解析失败/灌数失败时旧数据原样保留。
     sql = (
         f"INSERT OR REPLACE INTO {table} "
-        f"(country_code, country_name, date, import_tonnes, export_tonnes, source) "
-        f"VALUES (?, ?, ?, ?, ?, 'FAOSTAT')"
+        f"(country_code, country_name, date, import_tonnes, export_tonnes, "
+        f"source, is_aggregate) "
+        f"VALUES (?, ?, ?, ?, ?, 'FAOSTAT', ?)"
     )
     cnt = 0
     skipped_code0 = 0
@@ -327,10 +384,11 @@ def sync_faostat_trade(
         if code == 0:
             skipped_code0 += 1  # M49 缺失的国家不写，避免 country_code=0 脏数据
             continue
+        is_agg = 1 if code in AGGREGATE_M49 else 0
         for year, v in entry["years"].items():
             conn.execute(
                 sql,
-                (code, area, f"{year}-01-01", v["import_tonnes"], v["export_tonnes"]),
+                (code, area, f"{year}-01-01", v["import_tonnes"], v["export_tonnes"], is_agg),
             )
             cnt += 1
     conn.commit()

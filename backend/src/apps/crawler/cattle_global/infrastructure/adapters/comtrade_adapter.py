@@ -12,7 +12,10 @@ import asyncio
 import json
 import logging
 
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    HttpClient,
+    RateLimitError,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -627,11 +630,24 @@ async def fetch_comtrade(
     from datetime import datetime as _dt
 
     _max_year = _dt.now().year
+    # 审计 #23：UN Comtrade 匿名 preview 端点按小时配额限流。全量扫描切片数为
+    # 16 国 × 27 年 × 11 HS × 2 流向 = 9504；一旦 429 且重试耗尽，继续遍历剩余
+    # 切片只会持续打爆配额，故置位后中止本轮（已完成切片由 fetch_state 记录，
+    # 下轮增量续跑）。
+    rate_limited = False
     targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
     for code, name in targets:
+        if rate_limited:
+            break
         for year in range(2000, _max_year + 1):
+            if rate_limited:
+                break
             for hs_code, hs_name in HS_CODES.items():
+                if rate_limited:
+                    break
                 for flow in ("X", "M"):
+                    if rate_limited:
+                        break
                     sid = f"{code}_{hs_code}_{flow}_{year}"
 
                     if _slice_done(conn, SOURCE, sid, "v1"):
@@ -676,6 +692,14 @@ async def fetch_comtrade(
 
                         await asyncio.sleep(1.5)
 
+                    except RateLimitError as e:
+                        rate_limited = True
+                        logger.error(
+                            "comtrade %s %d %s(%s): 429 限流且重试耗尽，中止本轮扫描"
+                            "（已完成切片已入库，下轮增量续跑）: %s",
+                            name, year, hs_code, flow, e,
+                        )
+                        total_errors += 1
                     except Exception as e:
                         logger.warning("comtrade %s %d %s(%s) failed: %s", name, year, hs_code, flow, e)
                         total_errors += 1

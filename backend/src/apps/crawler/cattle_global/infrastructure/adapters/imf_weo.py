@@ -135,8 +135,11 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
         timeout = aiohttp.ClientTimeout(total=60)
+        # 审计 #23：IMF WEO 网关按 User-Agent 过滤——实测自定义短 UA
+        # (cattle-global/1.0)、浏览器 UA、空 UA 一律 403 Access Denied；
+        # HTTP 客户端默认 UA（Python/x aiohttp/x、curl/x）稳定 200。
+        # 故不覆盖 UA，沿用 aiohttp 默认。
         headers: dict[str, str] = {
-            "User-Agent": "cattle-global/1.0",
             "Accept": "application/json",
         }
 
