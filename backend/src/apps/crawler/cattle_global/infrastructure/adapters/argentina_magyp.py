@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import os
 import re
 import sqlite3
 import tempfile
@@ -26,11 +25,11 @@ from typing import Any
 import aiohttp
 import pandas as pd
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -254,6 +253,22 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                     # 确保表存在
                     _ensure_table_dynamic(conn, table_name, rows[0])
 
+                    # 幂等护栏：无 UNIQUE 约束时 INSERT OR IGNORE 不去重
+                    # （2026-08-28 MLA 事故教训）。行业指标表按月唯一即可幂等；
+                    # 存量表已有重复行时建索引会失败 → 记 warning 人工去重，不阻断本轮。
+                    if table_name == "magyp_industry_indicators":
+                        try:
+                            conn.execute(
+                                "CREATE UNIQUE INDEX IF NOT EXISTS uq_magyp_industry_ym "
+                                "ON magyp_industry_indicators(year, month)"
+                            )
+                        except sqlite3.IntegrityError as _idx_exc:
+                            logger.warning(
+                                "MAGyP %s: 存在重复 (year,month) 行，跳过唯一索引：%s",
+                                key,
+                                _idx_exc,
+                            )
+
                     # 写入数据
                     success, errors = _insert_rows(conn, table_name, rows)
                     conn.execute(
@@ -385,8 +400,32 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     data = data.dropna(how="all")  # 删除全空行
     data = data.dropna(axis=1, how="all")  # 删除全空列
 
-    # 清理列名
-    data.columns = [_clean_col_name(str(c)) for c in data.columns]
+    # ── 列名 = 契约列名（位置映射）────────────────────────────────────────────
+    # 2026-08-29 修复：上游文件表头自某次改版起拆成两行（分组行 + 子项行），
+    # 而下游契约（live 表列名 / data_cleaner._ARG_MAGYP_COLUMN_MAP / 前端序列名）
+    # 是合并后的完整名（如 "TRANSFORMACIÓN / Faena Total País (Cabezas)"）。
+    # 旧 _clean_col_name 把子项行清洗成下划线名 → 与契约全错位 →
+    # 再叠加行键缺 year/month，_insert_rows 把整份文件 440 行全部拒掉 →
+    # crawl_log 每波恒定 "440 rows error"，magyp_industry_indicators 自 2026-05 冻结。
+    # 现改为按"文件列位置 → 契约列名"显式映射（列序/列数与契约同源硬编码，
+    # 若上游增删列 → 数量断言失败会大声报错，不再静默漂移）。
+    # 注意：dropna(axis=1) 已剔除全空的第 0 列，剩余列对应文件位置 1..16，
+    # 故用 i+1 对齐 _MAGYP_CONTRACT_COLUMNS。
+    data.columns = [
+        _MAGYP_CONTRACT_COLUMNS.get(i + 1, f"col_{i + 1}")
+        for i in range(len(data.columns))
+    ]
+    if len(data.columns) != len(_MAGYP_CONTRACT_COLUMNS) or any(
+        str(c).startswith("col_") for c in data.columns
+    ):
+        logger.warning(
+            "MAGyP %s: 表头列数/列名与契约不符（实际 %d 列）——上游改版需更新 "
+            "_MAGYP_CONTRACT_COLUMNS。前 5 列: %s",
+            source_key,
+            len(data.columns),
+            [str(c) for c in data.columns[:5]],
+        )
+        return []
 
     # 识别时间列
     time_cols = _detect_time_columns(data)
@@ -415,13 +454,91 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
                 r[col] = str(val)
 
         if r:
-            # 添加时间列翻译
-            for tc in time_cols:
-                if tc in data.columns:
-                    r[f"_{tc}_zh"] = _translate_time_value(str(row_data[tc]))
             rows.append(r)
 
+    # ── 规范化时间列 → year/month/period ────────────────────────────────────
+    # 2026-08-29 修复（第二处）：行键从不含 year/month，_insert_rows 的必填校验
+    # REQUIRED_FIELDS={"year","month"} 会把整份文件全拒 → 恒 440 errors。
+    for r in rows:
+        tv = next((r[tc] for tc in time_cols if tc in r and not str(tc).startswith("_")), None)
+        ym = _normalize_time_value(tv) if tv is not None else None
+        if ym and ym[1]:
+            r["year"] = int(ym[0])
+            r["month"] = int(ym[1])
+            r["period"] = f"{int(ym[0]):04d}-{int(ym[1]):02d}"
+
     return rows
+
+
+# ── MAGyP 行业指标表：文件列位置 → 契约列名 ──────────────────────────────────
+# 与 data_cleaner._ARG_MAGYP_COLUMN_MAP / live 表列名同源（2026-08 实测上游文件）。
+# 位置即契约：上游若改版（增/删/换列），_parse_excel 的数量断言会失败并大声报错。
+_MAGYP_CONTRACT_COLUMNS: dict[int, str] = {
+    1: "Mes/Año",
+    2: "TRANSFORMACIÓN / Faena Total País (Cabezas)",
+    3: "TRANSFORMACIÓN / % Hembras",
+    4: "TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)",
+    5: "TRANSFORMACIÓN / Peso promedio Res",
+    6: "TERNERO 160-180 / Precio (KgVivo en Pesos)",
+    7: "LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)",
+    8: "NOVILLOS / Precio (KgVivo en Pesos)",
+    9: "NOVILLOS / Precio (Kg Vivo en Dólares)",
+    10: "MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]",
+    11: "MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)",
+    12: "MERCADO INTERNO / Consumo per Capita (Kg./Hab.)",
+    13: "MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL\n[kg./hab./año]",
+    14: "EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)",
+    15: "EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)",
+    16: "EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)",
+}
+
+
+def _safe_quote_ident(name: Any, *, fallback: str = "col") -> str:
+    """SQL 标识符安全引用：黑名单剔除注入字符 + 双引号包裹。
+
+    审计 #21 的 _safe_identifier 白名单会拒绝带空格/斜杠/百分号的西语契约列名
+    （如 "TRANSFORMACIÓN / Faena Total País (Cabezas)"）→ 全部回退 "col" → 插 0 行。
+    这里改用黑名单（剔除 " ; ' ` 与空名），配合参数化 VALUES，注入安全性等价，
+    且能保留契约列名原样。仅用于本模块动态 INSERT/建表，勿外扩。
+    """
+    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
+    cleaned = cleaned.strip()
+    if not cleaned:
+        return fallback
+    return cleaned
+
+
+def _normalize_time_value(val: Any) -> tuple[int, int] | None:
+    """把 MAGyP 时间列值规范化为 (year, month)。
+
+    支持常见形态：datetime/Timestamp（"2026-05-01 00:00:00"）、"2026-05"、"05/2026"、
+    "May-2026"、纯年份数字。解析失败返回 None（该行保持无 year/month，由必填校验拦截）。
+    """
+    import datetime as _dt
+
+    if val is None or (isinstance(val, float) and pd.isna(val)):
+        return None
+    if isinstance(val, _dt.datetime):
+        return val.year, val.month
+    if isinstance(val, _dt.date):
+        return val.year, val.month
+    if isinstance(val, (int, float)):
+        y = int(val)
+        return (y, None) if 1900 <= y <= 2100 else None
+    s = str(val).strip()
+    m = re.match(r"^(\d{4})[-/.](\d{1,2})(?:[-/.]\d{1,2})?$", s)  # 2026-05 / 2026-05-01
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    m = re.match(r"^(\d{1,2})[-/.](\d{4})$", s)  # 05/2026
+    if m:
+        return int(m.group(2)), int(m.group(1))
+    try:
+        dt = pd.to_datetime(s, errors="coerce")  # May-2026 / 1-may-2026 / 2026-05
+        if dt is not pd.NaT:
+            return dt.year, dt.month
+    except Exception:
+        pass
+    return None
 
 
 def _detect_header_row(raw: pd.DataFrame, max_scan: int = 15) -> int | None:
@@ -558,7 +675,7 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dic
 
     col_defs = []
     for key, val in sample.items():
-        col_name = _clean_col_name(key)
+        col_name = _safe_quote_ident(key)
         if col_name in ("index", "level_0"):
             continue
         if isinstance(val, (int, float)):
@@ -631,7 +748,7 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> tupl
             rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
             row["row_hash"] = rh
 
-            cols = [_safe_identifier(c) for c in row.keys() if c not in ("index", "level_0")]
+            cols = [_safe_quote_ident(c) for c in row.keys() if c not in ("index", "level_0")]
             quoted = ", ".join(f'"{c}"' for c in cols)
             placeholders = ", ".join("?" for _ in cols)
             values = tuple(row.get(c) for c in cols)
