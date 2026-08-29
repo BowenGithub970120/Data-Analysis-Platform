@@ -93,6 +93,19 @@ BEEF_HS_CODES: dict[str, str] = {
     "4101": "Raw Hides (生牛皮)",
 }
 
+# ── ERS 降级源的 HS 口径 ──────────────────────────────────────────────────────
+# ERS 数据集只有 "Beef and veal" 一个聚合项，它同时覆盖鲜冷牛肉(0201)与
+# 冷冻牛肉(0202)，原始数据不含可拆分两者的维度。
+#
+# 因此**不能**把它塞进 0201 或 0202 中的任意一个：那会让桑基图/口径统计
+# 误以为这是单一品类的真实数据（数据真实性红线）。这里用显式的聚合标记
+# "0201,0202" + hs_desc 写明是聚合，保留溯源诚实性。
+#
+# 注意：此常量刻意**不加入** BEEF_HS_CODES —— 后者会被当作真实 commodityCode
+# 逐项请求 FAS API，把聚合标记塞进去会产生一批必然空返的无效请求。
+_ERS_HS_CODE: str = "0201,0202"
+_ERS_HS_DESC: str = "Beef and veal (ERS aggregate of HS 0201+0202)"
+
 # 全量采集起始年份（Comtrade preview API 历史数据自 2000 年起完整）
 _MIN_YEAR: int = 2000
 
@@ -235,26 +248,52 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
             backup_db(str(db_path), "fas_gats_full_refresh")
             conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
             conn.commit()
-            logger.info("FAS GATS: full_refresh — reset fetch_state, upsert overwrite years=%d..%d", _MIN_YEAR, current_year)
+            logger.info(
+                "FAS GATS: full_refresh — reset fetch_state, upsert overwrite years=%d..%d", _MIN_YEAR, current_year
+            )
 
         api_key = _os.environ.get("USDA_FAS_API_KEY")
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
+        # ── 是否降级到 USDA ERS 公开源 ──
+        # 2026-08-29 修复（事故第二层根因 #2）：此前仅 `not api_key` 才降级；
+        # key 存在但已失效（实测 403）时走 `:255` 直接返回
+        # `{"inserted":0,"skipped":1,"errors":0}` —— 一行不写却报成功，
+        # 正是"静默掉数据"的形态。现 key 探测失败（401/403/网络异常）一律降级 ERS。
+        # API 正常时仍走 FAS API 全量路径，降级只作保底。
+        ers_reason: str | None = None
         if not api_key:
-            # 单一数据源：无 FAS API key → 尝试 USDA ERS 公开 CSV（无需 Key）填充 US 牛肉进出口流向
-            # （export=US→伙伴；import=伙伴→US，方向真实）。Comtrade 数据仍由 cattle_comtrade.db 承载。
-            logger.info("FAS GATS: USDA_FAS_API_KEY not set — attempting USDA ERS public source (no key)")
+            ers_reason = "USDA_FAS_API_KEY not set"
+        else:
+            api_ok, api_reason = await _test_fas_api_key(api_key, proxy_url)
+            if not api_ok:
+                ers_reason = f"FAS API key probe failed: {api_reason}"
+
+        if ers_reason is not None:
+            logger.warning(
+                "FAS GATS: %s — degrading to USDA ERS public source (source='FAS' unchanged)",
+                ers_reason,
+            )
             try:
-                inserted, errors = await _fetch_fas_public_ers(conn, source_db_path)
-                logger.info("FAS GATS: ERS public fallback inserted=%d errors=%d", inserted, errors)
+                # 单一数据源：ERS 公开 CSV（无需 Key）填充 US 牛肉进出口流向
+                # （export=US→伙伴；import=伙伴→US，方向真实）。
+                # Comtrade 数据仍由 cattle_comtrade.db 承载。
+                inserted, errors = await _fetch_fas_public_ers(
+                    str(db_path),
+                    source_detail=f"{_ERS_SOURCE_DETAIL} | degraded from FAS API: {ers_reason}",
+                )
+                logger.info("FAS GATS: ERS degraded-fallback inserted=%d errors=%d", inserted, errors)
                 return {"inserted": inserted, "skipped": 0, "errors": errors}
             except Exception as exc:
-                logger.warning("FAS GATS: ERS public fetch failed (%s) — keeping placeholder, no data", exc)
-                return {"inserted": 0, "skipped": 1, "errors": 0}
-
-        if not await _test_fas_api_key(api_key, proxy_url):
-            logger.warning("FAS GATS: API key invalid (403) — skipping FAS fetch (no Comtrade fallback)")
-            return {"inserted": 0, "skipped": 1, "errors": 0}
+                # ADR-002：禁止裸 except 吞噬异常。降级路径自身失败必须如实上报，
+                # 否则又是一次"前端 SUCCESS、实际 0 行"的静默掉数据。
+                logger.error(
+                    "FAS GATS: ERS degraded fallback failed (%s: %s) — reporting as error; existing rows untouched",
+                    type(exc).__name__,
+                    exc,
+                    exc_info=True,
+                )
+                return {"inserted": 0, "skipped": 0, "errors": 1}
 
         client = HttpClient(delay=_REQUEST_DELAY_SEC, max_retries=5, timeout=60)
 
@@ -415,14 +454,25 @@ def _ers_parse_annual(zip_path: Path, parsed_path: Path) -> dict:
     return result
 
 
-def _ers_write_to_db(conn: sqlite3.Connection, agg: dict) -> tuple[int, int]:
+def _ers_write_to_db(
+    conn: sqlite3.Connection,
+    agg: dict,
+    source_detail: str = _ERS_SOURCE_DETAIL,
+) -> tuple[int, int]:
+    """把 ERS 年度聚合写入 fas_gats_beef_trade。返回 (inserted, errors)。
+
+    2026-08-29 修复：原 SQL 把字面量 ``''`` 落在了 ``hs_code``、把
+    ``'Beef and veal'`` 落在了 ``hs_desc``（字段顺序与占位符错位），导致
+    UNIQUE(date, reporter_code, partner_code, hs_code, flow) 中的 hs_code
+    恒为空串。现改为参数化传入 ``_ERS_HS_CODE`` / ``_ERS_HS_DESC``。
+    """
     inserted: int = 0
     errors: int = 0
     sql = """
         INSERT INTO fas_gats_beef_trade
             (date, reporter_code, reporter_name, partner_code, partner_name_en, partner_name_cn,
              hs_code, hs_desc, flow, value_usd, quantity_kg, source, source_detail)
-        VALUES (?, ?, ?, ?, ?, '', '', 'Beef and veal', ?, NULL, ?, 'FAS', ?)
+        VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, NULL, ?, 'FAS', ?)
         ON CONFLICT(date, reporter_code, partner_code, hs_code, flow) DO NOTHING
     """
     for flow, years in agg.items():
@@ -446,9 +496,11 @@ def _ers_write_to_db(conn: sqlite3.Connection, agg: dict) -> tuple[int, int]:
                             reporter_name,
                             partner_code,
                             partner_name,
+                            _ERS_HS_CODE,
+                            _ERS_HS_DESC,
                             flow,
                             kg,
-                            _ERS_SOURCE_DETAIL,
+                            source_detail,
                         ),
                     )
                     inserted += 1
@@ -459,11 +511,20 @@ def _ers_write_to_db(conn: sqlite3.Connection, agg: dict) -> tuple[int, int]:
     return inserted, errors
 
 
-def _fetch_fas_public_ers_sync(conn: sqlite3.Connection, db_path: str) -> tuple[int, int]:
+def _fetch_fas_public_ers_sync(
+    db_path: str,
+    source_detail: str = _ERS_SOURCE_DETAIL,
+) -> tuple[int, int]:
     """无 Key 公开源（USDA ERS）填充 US 牛肉进出口流向。返回 (inserted, errors)。
 
     方向真实性：export 行 reporter=US/partner=伙伴（US→伙伴）；import 行 reporter=伙伴/partner=US
     （伙伴→US，真实方向）。设计：仅补位（DO NOTHING），绝不覆盖已存在的 API-key 路径数据。
+
+    线程亲和（2026-08-29 修复）：sqlite3 连接默认禁止跨线程使用 —— 把主线程
+    创建的连接传进 ``asyncio.to_thread`` 会抛 ``ProgrammingError: SQLite objects
+    created in a thread can only be used in that same thread``，该异常又被上层
+    except 吞掉，导致降级分支即使触发也必返 0 行。
+    故本函数在 **worker 线程内部自行创建并关闭连接**，不再接收 conn。
     """
     dbp = Path(db_path)
     cache_dir = dbp.parent / _ERS_CACHE_DIR
@@ -473,20 +534,41 @@ def _fetch_fas_public_ers_sync(conn: sqlite3.Connection, db_path: str) -> tuple[
 
     _ers_download_zip(zip_path)
     agg = _ers_parse_annual(zip_path, parsed_path)
-    inserted, errors = _ers_write_to_db(conn, agg)
+
+    # 连接必须在本线程内创建（见上方线程亲和说明）
+    conn = sqlite3.connect(str(dbp), timeout=30)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=OFF")
+        inserted, errors = _ers_write_to_db(conn, agg, source_detail)
+    finally:
+        conn.close()
+
     logger.info("FAS ERS: wrote %d rows (%d errors) across %d complete years", inserted, errors, len(agg))
     return inserted, errors
 
 
-async def _fetch_fas_public_ers(conn: sqlite3.Connection, db_path: str) -> tuple[int, int]:
-    """异步包装：在 worker 线程执行 ERS 公开源抓取（避免阻塞事件循环）。"""
-    return await asyncio.to_thread(_fetch_fas_public_ers_sync, conn, db_path)
+async def _fetch_fas_public_ers(
+    db_path: str,
+    source_detail: str = _ERS_SOURCE_DETAIL,
+) -> tuple[int, int]:
+    """异步包装：在 worker 线程执行 ERS 公开源抓取（避免阻塞事件循环）。
+
+    只传路径与溯源文案，不传 sqlite 连接 —— 连接由线程函数内部创建。
+    """
+    return await asyncio.to_thread(_fetch_fas_public_ers_sync, db_path, source_detail)
 
 
-async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> bool:
-    """验证 USDA FAS API Key 是否有效。
+async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> tuple[bool, str]:
+    """验证 USDA FAS API Key 是否可用。返回 ``(ok, reason)``。
 
-    4xx（401/403）→ Key 无效；网络错误 → 保守返回 True 让正式请求重试。
+    2026-08-29：改为返回 ``(ok, reason)``。此前只返回 bool，调用方无法区分
+    401/403 与网络异常，也就无法在告警与 ``source_detail`` 中写明降级原因。
+
+    - 4xx（401/403）→ Key 无效/失效
+    - 网络错误 → 同样判为不可用，交由调用方降级到 ERS。理由：继续打 API 只会在
+      16 国 × 6 HS × N 年 的切片上逐个重试，白白烧掉配额与时间；降级到 ERS
+      至少能拿到真实数据，且失败会被如实上报（不再吞异常）。
     """
     url = f"{FAS_API_BASE}/gats/exports"
     params = {
@@ -498,14 +580,13 @@ async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> bool:
     client = HttpClient(timeout=15, extra_headers={"X-API-Key": api_key}, proxy=proxy_url)
     try:
         await client.get_text(url, params=params)
-        return True
+        return True, "ok"
     except ValueError as e:
-        logger.warning("FAS API key test failed: %s", e)
-        return False
+        logger.warning("FAS API key test failed (auth/4xx): %s", e)
+        return False, f"{type(e).__name__}: {e}"
     except Exception as e:
-        logger.warning("FAS API key test error: %s", e)
-        # 网络错误时保守返回 True，让正式请求重试
-        return True
+        logger.warning("FAS API key test error (network/transient): %s", e)
+        return False, f"{type(e).__name__}: {e}"
 
 
 # ━━━ FAS GATS API 单 reporter 拉取（需要 API Key）━━━━━━━━━━━━━━━━━━━━━━━━━

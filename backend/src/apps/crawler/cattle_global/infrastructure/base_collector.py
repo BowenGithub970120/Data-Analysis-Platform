@@ -49,6 +49,92 @@ _global_rate_semaphore = asyncio.Semaphore(_RATE_LIMIT)
 logger.info("Global rate limiter initialized: max_concurrent=%d", _RATE_LIMIT)
 
 
+# ━━━ success 判定共享 helper（2026-08-29「静默掉数据」事故修复）━━━━━━━━━━━━━━━━━━
+#
+# 事故复盘：各 collector 普遍用 `success=(result["errors"] == 0)` 判定成功，
+# 于是「adapter 一行没写、errors 也是 0」的降级/空返回被判为 SUCCESS，
+# crawl_log 出现 status='SUCCESS'、rows_inserted=0，前端一片绿而数据已经丢了
+# （当日 FAS GATS id=383 即为此形态）。
+#
+# 本 helper 是 48 个采集器统一的成功判定口径（cattle_global 42 个 + shipping 6 个），
+# 另加 country_adapter_base 这一共享国别适配器基类，取代散落各处的 `errors == 0`。
+
+# skipped 显著异常阈值：skipped 达到该绝对值且多于实际写入行数时记告警。
+_SKIPPED_ANOMALY_MIN: int = 50
+
+
+def evaluate_fetch_success(
+    *,
+    inserted: int,
+    skipped: int = 0,
+    errors: int = 0,
+    updated: int = 0,
+    full_refresh: bool = False,
+    is_first_fetch: bool = False,
+    source_name: str = "",
+) -> tuple[bool, str | None]:
+    """统一判定一次采集是否成功，返回 ``(success, error_message)``。
+
+    判定语义（严格按 2026-08-29 事故复盘结论）：
+
+    1. ``errors > 0`` → FAILED（与历史行为一致）。
+    2. ``errors == 0`` 且 **全量(fullRefresh) 或 首次抓取** 且 **一行未写**
+       → **FAILED**。这是"静默掉数据"的核心形态：全量重采本应产出数据，
+       0 行 + 0 错误只可能是上游/降级路径静默返回了空，不能报绿。
+    3. ``errors == 0`` 且 **增量采集** 且 一行未写 → **SUCCESS**。
+       上游无新数据属正常。此语义由 2026-08-28 三国 Comtrade 适配器
+       （commit d23983c4）确立，此处必须保持一致，不得误报。
+    4. ``skipped`` 显著异常（达到 ``_SKIPPED_ANOMALY_MIN`` 且多于实际写入）
+       → 仍判 SUCCESS，但写入 error_message 告警（success=True 时携带
+       error_message 是本仓库既有惯例，见 collect() 的 SKIPPED 分支）。
+
+    Args:
+        inserted: adapter 报告的新插入行数
+        skipped: 因去重/断点跳过而未写入的行数
+        errors: adapter 报告的错误行数
+        updated: 因幂等 upsert 覆盖的行数（与 inserted 合计为"实际写入"）
+        full_refresh: 本次是否为全量重采
+        is_first_fetch: 本次是否为首次抓取（源表原本为空）
+        source_name: 数据源名，仅用于日志/错误文案定位
+
+    Returns:
+        ``(success, error_message)`` —— error_message 为 None 表示无异常可报。
+    """
+    prefix = f"[{source_name}]" if source_name else ""
+    written = inserted + updated
+
+    # 1. 有错误行 → 失败（沿用历史语义，但补上可读的 error_message）
+    if errors > 0:
+        return False, (
+            f"{source_name}: {errors} row error(s) during fetch "
+            f"(inserted={inserted}, updated={updated}, skipped={skipped})"
+        )
+
+    # 2. 全量/首次抓取 0 写入 0 错误 → 判失败（静默掉数据守卫）
+    if written == 0 and (full_refresh or is_first_fetch):
+        mode = "fullRefresh" if full_refresh else "first fetch"
+        msg = (
+            f"SILENT-ZERO-GUARD: {source_name} {mode} wrote 0 rows with 0 errors "
+            f"(skipped={skipped}). A full/first fetch that writes nothing is treated as "
+            f"FAILURE — upstream most likely returned no data silently."
+        )
+        logger.error("%s %s", prefix, msg)
+        return False, msg
+
+    # 3. 增量 0 写入 → 正常（上游无新数据），落到这里即 SUCCESS
+    # 4. skipped 异常偏多 → 仍成功，但写 error_message + 日志告警
+    if skipped >= _SKIPPED_ANOMALY_MIN and skipped > written:
+        msg = (
+            f"HIGH-SKIP-RATIO: {source_name} skipped={skipped} vs written={written}. "
+            f"Upstream may be returning unchanged or duplicate data — verify the source "
+            f"is still live and the incremental window is correct."
+        )
+        logger.warning("%s %s", prefix, msg)
+        return True, msg
+
+    return True, None
+
+
 class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可选覆盖
     """数据采集器基类。
 
@@ -195,6 +281,55 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         self._session = db_session
 
     # ━━━ 外部数据获取钩子（子类可覆盖）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    def _is_first_fetch(self) -> bool:
+        """判断本次是否为「首次抓取」——源 DB 不存在，或 ``_TABLES`` 全部为空。
+
+        供 :func:`evaluate_fetch_success` 的「静默掉数据」守卫使用：首次抓取本应
+        产出数据，0 行 0 错误只可能是上游/降级路径静默返回了空，不能报绿。
+
+        实现要点（刻意保持轻量，不引入注册表/抽象层）：
+
+        - 只读本地 sqlite，逐表 ``SELECT EXISTS(... LIMIT 1)``，命中非空表立即
+          短路返回，正常路径只需 1 次查询；
+        - 在 ``_fetch_external`` 之后调用也成立：若本次真的写入了行，
+          ``inserted > 0`` 守卫本就不触发；若仍未写入，表依旧为空 → 判首次；
+        - 任何异常（DB 缺失 / 表不存在 / 路径未配置）一律按「首次抓取」返回，
+          既不打断采集流程，也让守卫在拿不到证据时偏向严格侧（宁可报警）。
+
+        Returns:
+            True 表示应视为首次抓取。
+        """
+        try:
+            src_db = self._source_db_path
+        except Exception:
+            logger.debug("%s: _source_db_path unresolved, treating as first fetch", self.source_name)
+            return True
+
+        if not _os.path.exists(src_db):
+            return True
+        if not self._TABLES:
+            return False
+
+        conn: sqlite3.Connection | None = None
+        try:
+            conn = sqlite3.connect(f"file:{src_db}?mode=ro", uri=True, timeout=5)
+            for tbl in self._TABLES:
+                safe = self._safe_table_name(tbl)
+                row = conn.execute(f'SELECT EXISTS(SELECT 1 FROM "{safe}" LIMIT 1)').fetchone()
+                if row and row[0]:
+                    return False  # 已有数据 → 非首次
+            return True
+        except Exception:
+            logger.debug(
+                "%s: _is_first_fetch probe failed, treating as first fetch",
+                self.source_name,
+                exc_info=True,
+            )
+            return True
+        finally:
+            if conn is not None:
+                conn.close()
 
     async def _fetch_external(self, full_refresh: bool = False, stop_event: asyncio.Event | None = None) -> FetchResult:
         """从外部 API/链接拉取最新数据并写入源 DB。

@@ -21,7 +21,10 @@ import sqlite3
 
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
-from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+    BaseCollector,
+    evaluate_fetch_success,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -152,13 +155,22 @@ class WasdeCollector(BaseCollector):
 
         conn.close()
 
+        _success, _success_msg = evaluate_fetch_success(
+            inserted=total_inserted,
+            skipped=0,
+            errors=total_errors,
+            full_refresh=full_refresh,
+            is_first_fetch=self._is_first_fetch(),
+            source_name=self.source_name,
+        )
         return FetchResult(
             source_name=self.source_name,
             table_name="wasde_data",
             rows_inserted=total_inserted,
             rows_skipped=0,
             rows_errors=total_errors,
-            success=(total_errors == 0),
+            success=_success,
+            error_message=_success_msg,
         )
 
     def _ensure_schema(self, conn: sqlite3.Connection) -> None:

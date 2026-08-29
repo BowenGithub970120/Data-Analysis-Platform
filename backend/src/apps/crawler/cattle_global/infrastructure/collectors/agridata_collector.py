@@ -20,7 +20,10 @@ import os
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
-from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector
+from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+    BaseCollector,
+    evaluate_fetch_success,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
 
 logger = logging.getLogger(__name__)
@@ -184,11 +187,20 @@ class AgridataCollector(BaseCollector):
         finally:
             await client.close()
 
+        _success, _success_msg = evaluate_fetch_success(
+            inserted=total_inserted,
+            skipped=total_skipped,
+            errors=total_errors,
+            full_refresh=full_refresh,
+            is_first_fetch=self._is_first_fetch(),
+            source_name=self.source_name,
+        )
         return FetchResult(
             source_name=self.source_name,
             table_name="external",
             rows_inserted=total_inserted,
             rows_skipped=total_skipped,
             rows_errors=total_errors,
-            success=(total_errors == 0),
+            success=_success,
+            error_message=_success_msg,
         )

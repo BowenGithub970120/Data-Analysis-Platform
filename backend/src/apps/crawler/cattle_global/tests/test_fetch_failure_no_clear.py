@@ -243,21 +243,30 @@ class TestFasGatsFailureProtection:
 
     @pytest.mark.asyncio
     async def test_fas_gats_no_api_key_ers_failure_keeps_rows(self, monkeypatch, tmp_path):
-        """无 API key → ERS 公开源失败（full_refresh=False）→ 行数不变。"""
+        """无 API key → ERS 公开源失败（full_refresh=False）→ 行数不变，且**如实报错**。
+
+        2026-08-29 语义变更（事故第二层根因 #3）：ERS 兜底失败不再被吞掉。
+        修复前此路径 ``except Exception`` 后返回 ``{"inserted":0,"skipped":1,"errors":0}``
+        —— 一行没写却报 SUCCESS，正是 crawl_log 出现
+        ``status='SUCCESS', rows_inserted=0`` 的成因。现必须 errors>=1。
+        """
         db_path = str(tmp_path / "usa.db")
         _seed_fas_gats(db_path, _FAS_SEED_ROWS)
 
         monkeypatch.setattr(shared_config, "_load_env", lambda: None)
         monkeypatch.delenv("USDA_FAS_API_KEY", raising=False)
 
-        async def _ers_fail(conn, db_path):
+        async def _ers_fail(db_path, source_detail=fas_gats_mod._ERS_SOURCE_DETAIL):
             raise RuntimeError("ERS download failed")
 
         monkeypatch.setattr(fas_gats_mod, "_fetch_fas_public_ers", _ers_fail)
 
         result = await fetch_fas_gats(db_path, full_refresh=False)
 
-        assert result["errors"] == 0  # ERS 失败被吞掉，返回 placeholder
+        # 核心：降级失败不得再伪装成成功
+        assert result["errors"] >= 1, "ERS 降级失败仍被吞掉（errors=0）"
+        assert result["inserted"] == 0
+        # 旧数据必须原样保留
         assert _count_rows(db_path, self.TABLE) == len(_FAS_SEED_ROWS)
 
     @pytest.mark.asyncio
@@ -274,7 +283,7 @@ class TestFasGatsFailureProtection:
         monkeypatch.setattr(shared_config, "_load_env", lambda: None)
         monkeypatch.delenv("USDA_FAS_API_KEY", raising=False)
 
-        async def _ers_fail(conn, db_path):
+        async def _ers_fail(db_path, source_detail=fas_gats_mod._ERS_SOURCE_DETAIL):
             raise RuntimeError("ERS download failed")
 
         monkeypatch.setattr(fas_gats_mod, "_fetch_fas_public_ers", _ers_fail)
@@ -285,8 +294,13 @@ class TestFasGatsFailureProtection:
         assert _count_rows(db_path, self.TABLE) == len(_FAS_SEED_ROWS)
 
     @pytest.mark.asyncio
-    async def test_fas_gats_invalid_api_key_keeps_rows(self, monkeypatch, tmp_path):
-        """API key 无效（403）→ 跳过抓取 → 行数不变。"""
+    async def test_fas_gats_invalid_api_key_degrades_to_ers(self, monkeypatch, tmp_path):
+        """【2026-08-29 新语义】API key 失效（403）→ **降级到 ERS**，不再跳过抓取。
+
+        修复前：key 存在但探测失败 → 直接 ``return {"inserted":0,"skipped":1,"errors":0}``
+        （注释写着 "no Comtrade fallback"），一行不写却报成功 = 静默掉数据。
+        修复后：必须走 ERS 降级并写入数据。ERS 在此被打桩，避免依赖网络。
+        """
         db_path = str(tmp_path / "usa.db")
         _seed_fas_gats(db_path, _FAS_SEED_ROWS)
 
@@ -294,13 +308,28 @@ class TestFasGatsFailureProtection:
         monkeypatch.setenv("USDA_FAS_API_KEY", "dummy-key")
 
         async def _key_fail(api_key, proxy_url=None):
-            return False
+            return False, "ValueError: HTTP 403 for https://apps.fas.usda.gov/OpenData/api/gats/exports"
+
+        calls: dict = {}
+
+        async def _ers_ok(db_path, source_detail=fas_gats_mod._ERS_SOURCE_DETAIL):
+            calls["db_path"] = db_path
+            calls["source_detail"] = source_detail
+            return 42, 0
 
         monkeypatch.setattr(fas_gats_mod, "_test_fas_api_key", _key_fail)
+        monkeypatch.setattr(fas_gats_mod, "_fetch_fas_public_ers", _ers_ok)
 
         result = await fetch_fas_gats(db_path, full_refresh=False)
 
+        # 核心：必须真正降级到 ERS，而不是静默返回 0 行
+        assert result["inserted"] == 42, "key 失效未降级到 ERS（仍是静默掉数据）"
         assert result["errors"] == 0
+        assert calls.get("db_path") == db_path, "ERS 未收到 db_path"
+        # source_detail 必须写明是 ERS 降级及原因（可追溯性）
+        assert "degraded from FAS API" in (calls.get("source_detail") or "")
+        assert "403" in (calls.get("source_detail") or "")
+        # 旧数据原样保留
         assert _count_rows(db_path, self.TABLE) == len(_FAS_SEED_ROWS)
 
     def test_fas_gats_ers_write_is_idempotent(self, tmp_path):

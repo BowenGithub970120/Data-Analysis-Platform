@@ -94,11 +94,30 @@ class BaseCountryAdapter:
         ins: int = 0
         skp: int = 0
         err: int = 0
+        # 首次抓取标记：由下方「写入前采样」赋值。默认 False（保守），
+        # 保证即便采样因异常未执行，success 判定也不会误伤增量场景。
+        is_first_fetch: bool = False
 
         try:
             conn.execute(self.config.slaughter_ddl)
             conn.execute(self.config.exports_ddl)
             conn.commit()
+
+            # 写入前采样：两张业务表此刻都为空 → 本次属首次抓取。
+            # 供 evaluate_fetch_success 的「静默掉数据」守卫使用（必须在写入前采样，
+            # 否则写入成功后表非空，就永远判不出首次）。
+            try:
+                is_first_fetch = not (
+                    conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.slaughter_table} LIMIT 1)").fetchone()[0]
+                    or conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.exports_table} LIMIT 1)").fetchone()[0]
+                )
+            except Exception as exc:
+                self.logger.debug(
+                    "%s: first-fetch probe failed, assuming not-first: %s",
+                    self.config.log_module_prefix,
+                    exc,
+                )
+                is_first_fetch = False
 
             # 子类钩子：SA 在此完成 value_zar→value_usd 迁移；其余国 no-op。
             # 时机：DDL commit 之后、24h 增量跳过检查之前（与原适配器一致）。
@@ -226,10 +245,27 @@ class BaseCountryAdapter:
             skp,
             err,
         )
-        # 成功判定：本次 fetch 未抛异常即为成功（增量场景下 0 新增=数据无变化，属正常，
-        # 不应误报 False）。仅当真实异常（本土源/Comtrade 直连/物化）发生才判失败。
-        success = err == 0
-        msg = self.config.fallback_message if (not success and ins == 0) else None
+        # 成功判定（2026-08-29 统一走共享 helper，取代 `err == 0`）：
+        # - errors > 0 → 失败；
+        # - 增量场景下 0 新增 = 上游无新数据，属正常，仍判成功（不应误报，
+        #   此语义由 2026-08-28 三国适配器确立）；
+        # - fullRefresh / 首次抓取 0 写入 → 失败（静默掉数据守卫）。
+        # 返回 dict 的 key 与语义保持不变，仅 success/error_message 的计算口径统一。
+        # 延迟导入避免与 base_collector 的循环依赖（同 _load_env 的写法）。
+        from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
+            evaluate_fetch_success,
+        )
+
+        success, helper_msg = evaluate_fetch_success(
+            inserted=ins,
+            skipped=skp,
+            errors=err,
+            full_refresh=full_refresh,
+            is_first_fetch=is_first_fetch,
+            source_name=self.config.module_name,
+        )
+        # 失败且一行未写时保留既有的 fallback_message 文案（公开契约不变）
+        msg = self.config.fallback_message if (not success and ins == 0) else helper_msg
         return {
             "inserted": ins,
             "skipped": skp,
