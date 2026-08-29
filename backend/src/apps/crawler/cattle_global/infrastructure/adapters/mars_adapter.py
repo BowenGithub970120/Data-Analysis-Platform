@@ -219,19 +219,11 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
     conn.execute("PRAGMA foreign_keys=ON")
     conn.row_factory = sqlite3.Row
 
-    # full_refresh: 清空所有 MARS 表，强制重新写入
+    # full_refresh: 强制重新写入。数据表不清空——写入路径按各表 UNIQUE 约束做
+    # INSERT OR IGNORE（幂等 upsert），避免清表后灌数失败丢数据。
     if full_refresh:
         backup_db(str(db_path), "mars_full_refresh")
-        _MARS_TABLES = (
-            "mars_boxed_beef",
-            "mars_feeder_cattle",
-            "mars_weekly_slaughter",
-            "mars_feedlot_cost",
-        )
-        for tbl in _MARS_TABLES:
-            conn.execute(f"DELETE FROM {tbl}")  # nosec: tbl from hardcoded whitelist
-        conn.commit()
-        logger.info("MARS: full_refresh enabled, cleared all tables")
+        logger.info("MARS: full_refresh enabled, upsert overwrite")
 
     try:
         # 确保全部表存在（含 v2.1 新增表）

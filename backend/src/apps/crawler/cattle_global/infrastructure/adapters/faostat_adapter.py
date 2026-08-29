@@ -296,7 +296,10 @@ def sync_faostat_trade(
 ) -> dict[str, int]:
     """将 FAOSTAT Trade 全部国家（或指定 countries，M49 列表）牛肉进出口写入 faostat_trade 表。
 
-    覆盖式写入（仅清 source='FAOSTAT' 行），幂等；改动前在线备份（铁律）。
+    upsert 式写入：按 UNIQUE(country_code, date, source) 做 INSERT OR REPLACE，
+    仅覆盖 FAOSTAT 自有行、保留其他源行（隔离铁律不变）；
+    不再先 DELETE source='FAOSTAT' 行，解析失败/灌数失败时旧数据原样保留。
+    幂等；改动前在线备份（铁律）。
     countries=None 时覆盖全部国家（满足「全部国家」需求）。
     """
     table = "faostat_trade"
@@ -307,9 +310,9 @@ def sync_faostat_trade(
 
     data = parse_faostat_trade(zip_path, years=years)
 
-    # 仅清 source='FAOSTAT' 自有行（隔离铁律），再全量覆盖
-    conn.execute(f"DELETE FROM {table} WHERE source = 'FAOSTAT'")
-
+    # 不再先清 source='FAOSTAT' 自有行：写入路径按 UNIQUE(country_code, date, source)
+    # 做 INSERT OR REPLACE，仅覆盖 FAOSTAT 自有行、保留其他源行（隔离语义不变），
+    # 且解析失败/灌数失败时旧数据原样保留。
     sql = (
         f"INSERT OR REPLACE INTO {table} "
         f"(country_code, country_name, date, import_tonnes, export_tonnes, source) "

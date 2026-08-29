@@ -109,12 +109,12 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
     conn.execute("PRAGMA synchronous=OFF")
     conn.row_factory = sqlite3.Row
 
-    # full_refresh: 清空表，强制重新写入
+    # full_refresh: 强制重新下载写入。数据表不清空——写入路径按
+    # UNIQUE(category, metric, year, quarter) 做 INSERT OR IGNORE（幂等 upsert），
+    # 避免清表后灌数失败丢数据。
     if full_refresh:
         backup_db(str(db_path), "ers_livestock_outlook_full_refresh")
-        conn.execute("DELETE FROM ers_livestock_outlook")
-        conn.commit()
-        logger.info("ERS Livestock Outlook: full_refresh enabled, cleared table")
+        logger.info("ERS Livestock Outlook: full_refresh enabled, upsert overwrite")
 
     try:
         conn.execute(_ERS_LIVESTOCK_OUTLOOK_DDL)

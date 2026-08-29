@@ -194,7 +194,11 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     dim_order = [d["id"] for d in obs_dims]
                     col_order = [_DIM_COL_MAP.get(d, d.lower().replace("-", "_")[:30]) for d in dim_order] + ["value"]
 
-                    # 确保表存在（full_refresh 时先删旧表，处理 schema 变更）
+                    # 确保表存在（full_refresh 时 DROP 旧表重建 schema）。
+                    # full_refresh 的 DROP 与后续 INSERT 必须在同一事务内原子提交：
+                    # 先 BEGIN IMMEDIATE，失败整体回滚 → 旧数据原样保留（铁律）。
+                    if full_refresh:
+                        conn.execute("BEGIN IMMEDIATE")
                     _ensure_table(conn, tname, col_order, full_refresh=full_refresh, source_db_path=source_db_path)
 
                     # 解析观测值
@@ -241,6 +245,12 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     logger.info("Stats NZ %s: done, %d rows", tname, count)
 
                 except Exception as exc:
+                    # full_refresh 已开启 BEGIN IMMEDIATE：回滚撤销 DROP，保留旧数据
+                    if full_refresh:
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            pass
                     logger.error("Stats NZ %s: %s", df_id, exc)
                     total_errors += 1
 
@@ -264,12 +274,17 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
 
 def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False, source_db_path: str | None = None) -> None:
-    """确保表存在，列 schema 正确。full_refresh 时先删旧表重建（破坏性写前备份）。"""
+    """确保表存在，列 schema 正确。
+
+    full_refresh 时 DROP 旧表重建（破坏性写前备份）。DROP 不在本函数内提交：
+    必须与后续 INSERT 在同一事务内原子提交（由调用方 BEGIN IMMEDIATE + COMMIT/ROLLBACK），
+    保证「清表后灌数失败」时旧数据原样保留。
+    """
     if full_refresh:
         if source_db_path:
             backup_db(source_db_path, "nz_ensure_table_drop")
         conn.execute(f'DROP TABLE IF EXISTS "{table_name}"')
-        conn.commit()
+        # 不在此提交 —— DROP 与后续 INSERT 同事务，失败整体回滚
 
     cursor = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -281,7 +296,9 @@ def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str],
     col_defs = [f'"{c}" TEXT' for c in columns[:-1]] + [f'"{columns[-1]}" REAL']
     create_sql = f'CREATE TABLE IF NOT EXISTS "{table_name}" ({", ".join(col_defs)})'
     conn.execute(create_sql)
-    conn.commit()
+    # 非 full_refresh 的新建表需要立即提交；full_refresh 时由调用方统一提交
+    if not full_refresh:
+        conn.commit()
 
 
 def _batch_insert(conn: sqlite3.Connection, table: str, cols: list[str], rows: list[tuple]) -> None:

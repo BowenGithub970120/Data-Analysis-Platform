@@ -103,12 +103,12 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
     conn.execute("PRAGMA synchronous=OFF")
     conn.row_factory = sqlite3.Row
 
-    # full_refresh: 清空表，强制重新写入
+    # full_refresh: 强制重新下载写入。数据表不清空——写入路径按
+    # UNIQUE(commodity, metric, year) 做 INSERT OR IGNORE（幂等 upsert），
+    # 避免清表后灌数失败丢数据。
     if full_refresh:
         backup_db(str(db_path), "ers_feed_grains_full_refresh")
-        conn.execute("DELETE FROM ers_feed_grains")
-        conn.commit()
-        logger.info("ERS Feed Grains: full_refresh enabled, cleared table")
+        logger.info("ERS Feed Grains: full_refresh enabled, upsert overwrite")
 
     try:
         conn.execute(_ERS_FEED_GRAINS_DDL)

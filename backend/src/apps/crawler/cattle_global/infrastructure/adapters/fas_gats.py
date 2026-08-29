@@ -227,12 +227,15 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
             request_years = list(range(max(last_year_val, _MIN_YEAR), current_year + 1))
 
         if full_refresh:
-            # 全量重采前清空旧表（v1 遗留的 ISO2 编码数据与新 M49+名称体系不兼容）
+            # 全量重采：备份 + 清 fetch_state 断点（爬取状态元数据）。
+            # 数据表 fas_gats_beef_trade 不清空 —— 写入路径已按
+            # UNIQUE(date, reporter_code, partner_code, hs_code, flow) 做
+            # ON CONFLICT DO UPDATE / DO NOTHING（幂等 upsert），
+            # 避免灌数失败时 5348 行 ERS/FAS 数据被清空。
             backup_db(str(db_path), "fas_gats_full_refresh")
-            conn.execute("DELETE FROM fas_gats_beef_trade")
             conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
             conn.commit()
-            logger.info("FAS GATS: full_refresh — cleared table, years=%d..%d", _MIN_YEAR, current_year)
+            logger.info("FAS GATS: full_refresh — reset fetch_state, upsert overwrite years=%d..%d", _MIN_YEAR, current_year)
 
         api_key = _os.environ.get("USDA_FAS_API_KEY")
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None

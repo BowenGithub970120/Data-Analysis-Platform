@@ -82,14 +82,14 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     total_inserted = 0
     total_skipped = 0
 
-    # full_refresh: 清除增量状态和目标表数据，强制重新拉取
+    # full_refresh: 清除增量状态，强制重新拉取。目标数据表不清空——
+    # 写入路径按 row_hash 做 INSERT OR IGNORE（幂等 upsert），
+    # 避免清表后灌数失败丢数据。
     if full_refresh:
         backup_db(source_db_path, "australia_abs_full_refresh")
         conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
-        for _, tname, _ in CATTLE_FLOWS:
-            conn.execute(f'DELETE FROM "{tname}"')
         conn.commit()
-        logger.info("ABS: full_refresh enabled, cleared fetch_state and target tables")
+        logger.info("ABS: full_refresh enabled, cleared fetch_state (upsert overwrite)")
 
     for df_id, tname, desc in CATTLE_FLOWS:
         # 检查是否已完成（full_refresh 时跳过）

@@ -79,12 +79,12 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # full_refresh: 清空表，强制重新写入
+    # full_refresh: 强制重新下载写入。数据表不清空——写入路径按
+    # UNIQUE(report_date, commodity_code, report_type, source_report) 做
+    # ON CONFLICT DO UPDATE（幂等 upsert），避免清表后灌数失败丢数据。
     if full_refresh:
         backup_db(source_db_path, "cftc_cot_full_refresh")
-        conn.execute("DELETE FROM cftc_cot")
-        conn.commit()
-        logger.info("CFTC COT: full_refresh enabled, cleared table")
+        logger.info("CFTC COT: full_refresh enabled, upsert overwrite")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS cftc_cot (

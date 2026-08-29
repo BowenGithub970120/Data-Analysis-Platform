@@ -740,6 +740,62 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             return identifier
         return fallback
 
+    @staticmethod
+    def _detect_conflict_columns(
+        conn: sqlite3.Connection,
+        table_name: str,
+        available_cols: list[str],
+    ) -> list[str] | None:
+        """探测可用于 ON CONFLICT 的唯一键列（清洗 upsert 用）。
+
+        优先级：
+        1. row_hash 唯一索引（业务自然键，最稳）
+        2. 其他唯一索引（排除 id，且列都在待写入列中）
+        3. id INTEGER PRIMARY KEY（rowid 别名，index_list 不列出，需查 table_info）
+
+        Args:
+            conn: SQLite 连接
+            table_name: 目标表名
+            available_cols: 待写入行的列名列表（清洗后行 keys）
+
+        Returns:
+            冲突键列名列表；无可用唯一键时返回 None
+        """
+        unique_indexes: list[list[str]] = []
+        try:
+            cur = conn.execute(f'PRAGMA index_list("{table_name}")')
+            for row in cur.fetchall():
+                if not row[2]:  # 非唯一索引
+                    continue
+                idx_name = row[1]
+                cur2 = conn.execute(f'PRAGMA index_info("{idx_name}")')
+                cols = [r[2] for r in cur2.fetchall()]
+                if cols:
+                    unique_indexes.append(cols)
+        except Exception:
+            unique_indexes = []
+
+        # 1. row_hash 唯一索引
+        for cols in unique_indexes:
+            if cols == ["row_hash"]:
+                return cols
+
+        # 2. 业务唯一键（不含 id，且列都出现在待写入行中）
+        for cols in unique_indexes:
+            if "id" not in cols and all(c in available_cols for c in cols):
+                return cols
+
+        # 3. id INTEGER PRIMARY KEY（rowid 别名）
+        try:
+            tinfo = conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
+            for r in tinfo:
+                if r[5] and r[1] == "id" and str(r[2]).upper().startswith("INTEGER"):
+                    return ["id"]
+        except Exception:
+            pass
+
+        return None
+
     # ━━━ 数据清洗（P1-5：从前端 data-cleaner.ts 迁移）━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     def _clean_source_table(self, src_conn: sqlite3.Connection, table_name: str) -> int:
@@ -749,9 +805,13 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         如果 (source_name, table_name) 没有匹配的规则，此方法为空操作。
 
         清洗流程：
-        1. 读取表中所有行
+        1. 读取表中所有行（多源表仅读 self.source_name 所属行）
         2. 应用 apply_cleaning()
-        3. 如果有变更，删除旧行并重新写入
+        3. 如果有变更，按唯一键做 upsert 覆盖写回 —— 绝不先 DELETE
+
+        安全语义（2026-08-29 数据清空事故后强化）：
+        本方法为纯增量 upsert，任何情况下都不删除既有行。清洗结果缺行
+        （上游返回不完整）或清洗结果为空（规则误伤）时，旧数据原样保留。
 
         注意：调用者负责管理事务。此方法不自行 COMMIT/ROLLBACK，
         由 _collect_table 统一控制清洗 + checkpoint 更新的原子性。
@@ -761,7 +821,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             table_name: 表名
 
         Returns:
-            清洗的行数（0 表示无清洗规则或无变更）
+            清洗（upsert）的行数；0 表示无清洗规则、无变更，
+            或清洗结果为空而触发的防丢数据保护（此时不写库）
         """
         # 先检查是否有适用的清洗规则（快速路径：不读取数据）
         from backend.src.apps.crawler.cattle_global.infrastructure.shared.data_cleaner import (
@@ -777,7 +838,8 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             return 0
 
         # 探测表是否含 source 列：区分「多源表」与「遗留单源表」。
-        # 多源表必须只清洗 self.source_name 所属行，绝不能整表清空（铁律：scoped delete）。
+        # 多源表只能读取并 upsert self.source_name 所属行，绝不触碰其他数据源的行
+        # （铁律：scoped 读写；本方法无 DELETE，其他源的行不会被删除）。
         _tinfo = src_conn.execute(f'PRAGMA table_info("{table_name}")').fetchall()
         _has_source_col = any(r[1] == "source" for r in _tinfo)
 
@@ -813,51 +875,75 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         if not changed:
             return 0
 
-        # 有变更：先收集列名（以清洗后第一行的 keys 为准）
+        # 有变更：清洗规则确实改变了数据。改为「纯 upsert、无 DELETE」——
+        # 铁律：任何写入路径不得先清空目标数据表；清洗失败/规则误伤时旧数据必须原样保留。
         if not cleaned:
-            # 所有行都被过滤掉了 —— 安全检查：原始行数超过阈值，或 cleaned 为空，跳过清空
-            if len(rows_raw) > 100:
-                logger.error(
-                    "%s: _clean_source_table would delete all %d rows from '%s' — "
-                    "skipping to prevent data loss. This may indicate a cleaning rule bug.",
-                    self.source_name,
-                    len(rows_raw),
-                    table_name,
-                )
-                return 0
-            # cleaned 为空但有变更标记（行数变化），表示所有行都被清洗规则过滤掉了。
-            # 在 <=100 行的场景下，这是预期行为（如过滤空行）。
-            # 事务由调用者管理，此处直接执行 DELETE（多源表仅删本源行）。
-            if _has_source_col:
-                src_conn.execute(f'DELETE FROM "{table_name}" WHERE source = ?', (self.source_name,))
-            else:
-                src_conn.execute(f'DELETE FROM "{table_name}"')
+            # 所有行都被过滤掉了 —— 不得清空表（防止清洗规则 bug 导致全表丢失）。
+            # 记 warning 并返回 0，由调用方正常提交 checkpoint，旧数据保留。
             logger.warning(
-                "%s: cleaned all %d rows from '%s' (<=100 rows, treated as intentional)",
+                "%s: _clean_source_table cleaned all %d rows from '%s' — "
+                "skipping write to prevent data loss. This may indicate a cleaning rule bug.",
                 self.source_name,
                 len(rows_raw),
                 table_name,
             )
-            return len(rows_raw)
+            return 0
 
-        columns = list(cleaned[0].keys())
-        col_names = ", ".join(f'"{c}"' for c in columns)
-        placeholders = ", ".join("?" for _ in columns)
+        # 探测可用于 ON CONFLICT 的唯一键：优先 row_hash，其次业务唯一键，最后 id 主键。
+        conflict_cols = self._detect_conflict_columns(src_conn, table_name, list(cleaned[0].keys()))
 
-        # 在调用者管理的事务中替换（多源表仅删本源行，保留其他数据源写入的行）
-        if _has_source_col:
-            src_conn.execute(f'DELETE FROM "{table_name}" WHERE source = ?', (self.source_name,))
+        if conflict_cols:
+            if conflict_cols == ["id"]:
+                # 仅 id 主键：行内更新（清洗值覆盖原行，id 不变）
+                insert_cols = list(cleaned[0].keys())
+                set_cols = [c for c in insert_cols if c != "id"]
+            else:
+                # row_hash / 业务唯一键：新行插入、旧行按唯一键覆盖清洗后字段
+                insert_cols = [c for c in list(cleaned[0].keys()) if c != "id"]
+                set_cols = [c for c in insert_cols if c not in conflict_cols]
+            if set_cols:
+                set_clause = ", ".join(f'"{c}" = excluded."{c}"' for c in set_cols)
+                conflict_target = ", ".join(f'"{c}"' for c in conflict_cols)
+                col_names = ", ".join(f'"{c}"' for c in insert_cols)
+                placeholders = ", ".join("?" for _ in insert_cols)
+                sql = (
+                    f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders}) '
+                    f"ON CONFLICT({conflict_target}) DO UPDATE SET {set_clause}"
+                )
+            else:
+                # 所有列都是冲突键，退化为 INSERT OR IGNORE
+                col_names = ", ".join(f'"{c}"' for c in insert_cols)
+                placeholders = ", ".join("?" for _ in insert_cols)
+                sql = f'INSERT OR IGNORE INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
         else:
-            src_conn.execute(f'DELETE FROM "{table_name}"')
-        for row in cleaned:
-            values = [row.get(c) for c in columns]
-            src_conn.execute(
-                f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})',
-                values,
+            # 无唯一键：保守 INSERT（不清空，避免数据丢失；重复清洗可能追加重复行）
+            insert_cols = [c for c in list(cleaned[0].keys()) if c != "id"]
+            col_names = ", ".join(f'"{c}"' for c in insert_cols)
+            placeholders = ", ".join("?" for _ in insert_cols)
+            sql = f'INSERT INTO "{table_name}" ({col_names}) VALUES ({placeholders})'
+            logger.warning(
+                "%s: table '%s' has no unique key — cleaning uses append-only INSERT "
+                "(no DELETE). Re-cleaning may add duplicate rows; consider adding row_hash.",
+                self.source_name,
+                table_name,
             )
 
+        if not insert_cols:
+            # 清洗结果只剩冲突键列（无任何可写字段）→ 跳过写入，
+            # 否则会拼出非法 SQL "INSERT INTO t () VALUES ()"。旧数据保留。
+            logger.warning(
+                "%s: _clean_source_table has no writable columns for '%s' — skipping write (old data kept)",
+                self.source_name,
+                table_name,
+            )
+            return 0
+
+        for row in cleaned:
+            values = [row.get(c) for c in insert_cols]
+            src_conn.execute(sql, values)
+
         logger.info(
-            "%s: cleaned %d rows in table '%s'",
+            "%s: cleaned %d rows in table '%s' (upsert, no delete)",
             self.source_name,
             len(cleaned),
             table_name,

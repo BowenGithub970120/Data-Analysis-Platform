@@ -142,11 +142,11 @@ async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> d
     conn.execute("PRAGMA synchronous=OFF")
     conn.row_factory = sqlite3.Row
 
-    # full_refresh: 清空表，强制重新写入
+    # full_refresh: 强制重新写入。数据表不清空——写入路径按
+    # UNIQUE(week_start, drought_level) 做 INSERT OR IGNORE（幂等 upsert），
+    # 避免清表后灌数失败丢数据。
     if full_refresh:
-        conn.execute("DELETE FROM us_drought_monitor")
-        conn.commit()
-        logger.info("US Drought: full_refresh enabled, cleared table")
+        logger.info("US Drought: full_refresh enabled, upsert overwrite")
 
     try:
         conn.execute(_US_DROUGHT_MONITOR_DDL)

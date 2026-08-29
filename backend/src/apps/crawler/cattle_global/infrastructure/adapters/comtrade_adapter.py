@@ -615,13 +615,14 @@ async def fetch_comtrade(
     total_skipped = 0
     total_errors = 0
 
-    # full_refresh: 清空 fetch_state 和 comtrade_trade，强制重新拉取全量数据
+    # full_refresh: 清空 fetch_state 强制重新拉取全量；数据表不清空——
+    # 写入路径按 row_hash/PK 做 INSERT OR IGNORE（幂等 upsert），
+    # 避免清表后灌数失败导致 comtrade_trade 数据丢失。
     if full_refresh:
         backup_db(source_db_path, "comtrade_full_refresh")
-        conn.execute("DELETE FROM comtrade_trade")
         conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
         conn.commit()
-        logger.info("Comtrade: full_refresh enabled, cleared tables")
+        logger.info("Comtrade: full_refresh enabled, reset fetch_state (upsert overwrite)")
 
     from datetime import datetime as _dt
 

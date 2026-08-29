@@ -570,7 +570,11 @@ def _parse_weekly_xlsx(data_bytes: bytes, sheet_name: str, table_name: str) -> l
 
 
 def _insert_rows_raw(conn: sqlite3.Connection, table: str, rows: list[dict[str, Any]]) -> int:
-    """批量 INSERT（不移除 row_hash 去重），用于全量覆盖场景。"""
+    """批量 INSERT（不移除 row_hash 去重），用于全量覆盖场景。
+
+    注意：不自行 COMMIT、不吞异常——由调用方在同一事务内原子提交；
+    任一行写入失败即抛出，调用方整体回滚，保证「清空后灌数失败」时不丢旧数据。
+    """
     safe_table = _safe_table_name(table)
     count = 0
     for row in rows:
@@ -579,15 +583,11 @@ def _insert_rows_raw(conn: sqlite3.Connection, table: str, rows: list[dict[str, 
         quoted = ", ".join(f'"{c}"' for c in cols)
         placeholders = ", ".join("?" for _ in cols)
         values = tuple(row.get(c) for c in cols)
-        try:
-            conn.execute(
-                f'INSERT INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
-                values,
-            )
-            count += 1
-        except Exception:
-            logger.exception("_insert_rows_raw error on table %s", table)
-    conn.commit()
+        conn.execute(
+            f'INSERT INTO "{safe_table}" ({quoted}) VALUES ({placeholders})',
+            values,
+        )
+        count += 1
     return count
 
 
@@ -634,11 +634,22 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                     if "dataset" not in r and table_name not in ("inac_weekly_dressing_dcp3_bdd",):
                         r["dataset"] = "inac"
 
-                # 全量覆盖策略：xlsx 是 INAC 完整历史快照（无增量接口），
-                # 每次抓取先清空再全量 INSERT，避免 row_hash/PK 去重复杂性问题。
+                # 全量覆盖策略：xlsx 是 INAC 完整历史快照（无增量接口）。
+                # 改为「事务原子替换」：DELETE + INSERT 同一事务，任何写入失败
+                # 整体回滚 → 旧数据原样保留（铁律：不得清空后灌数失败留空表）。
                 safe_table = _safe_table_name(table_name)
-                conn.execute(f'DELETE FROM "{safe_table}"')
-                count = _insert_rows_raw(conn, table_name, rows)
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    conn.execute(f'DELETE FROM "{safe_table}"')
+                    count = _insert_rows_raw(conn, table_name, rows)
+                    conn.commit()
+                except Exception:
+                    conn.rollback()
+                    logger.exception(
+                        "INAC weekly %s: atomic replace failed, rolled back (old data kept)",
+                        table_name,
+                    )
+                    continue
 
                 conn.execute(
                     "INSERT OR REPLACE INTO fetch_state "

@@ -261,12 +261,12 @@ class AgridataAdapter:
         try:
             self._ensure_table(conn, table_name)
 
-            # 全量刷新时清空表（铁律：破坏性写入前先备份）
+            # 全量刷新：备份后以幂等 upsert 覆盖（铁律：不得先清表再灌数，
+            # 避免上游报错/灌数失败时把存量数据清空。_upsert_rows 按 UNIQUE 键
+            # ON CONFLICT DO UPDATE，旧数据原样保留。）
             if full_refresh:
                 backup_db(db_path, "agridata_full_refresh")
-                conn.execute(f'DELETE FROM "{table_name}"')
-                conn.commit()
-                logger.info("Agridata: full refresh — cleared table '%s'", table_name)
+                logger.info("Agridata: full refresh — upsert overwrite (table='%s')", table_name)
 
             # 增量检查：12h 间隔跳过
             if not full_refresh:
