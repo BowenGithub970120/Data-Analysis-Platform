@@ -184,6 +184,52 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
 )
 """
 
+# 2026-08-29 修复：mars_direct_slaughter / mars_daily_summary 只有 INSERT
+# （_insert_direct_slaughter / _insert_daily_summary / _fill_from_lmr_data），
+# 从未有建表 DDL → "no such table" 被吞 → 这两张表恒 0 行。补齐 DDL，
+# 列结构按 INSERT 语句定义，UNIQUE 保证 INSERT OR IGNORE 幂等。
+_MARS_DIRECT_SLAUGHTER_DDL: str = """
+CREATE TABLE IF NOT EXISTS mars_direct_slaughter (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_date TEXT NOT NULL,
+    slug_id TEXT NOT NULL DEFAULT '',
+    slug_name TEXT NOT NULL DEFAULT '',
+    report_title TEXT,
+    published_at TEXT,
+    report_begin_date TEXT,
+    report_end_date TEXT,
+    category TEXT NOT NULL DEFAULT '',
+    price_type TEXT NOT NULL DEFAULT '',
+    price_dollars_per_cwt REAL,
+    head_count INTEGER,
+    avg_weight_lbs REAL,
+    change_prev_week REAL,
+    change_prev_year REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(report_date, slug_id, category, price_type)
+)
+"""
+
+_MARS_DAILY_SUMMARY_DDL: str = """
+CREATE TABLE IF NOT EXISTS mars_daily_summary (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_date TEXT NOT NULL,
+    slug_id TEXT NOT NULL DEFAULT '',
+    slug_name TEXT NOT NULL DEFAULT '',
+    report_title TEXT,
+    published_at TEXT,
+    report_begin_date TEXT,
+    report_end_date TEXT,
+    category TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT '',
+    head_count INTEGER,
+    avg_price_dollars_per_cwt REAL,
+    avg_weight_lbs REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(report_date, slug_id, category, state)
+)
+"""
+
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -231,6 +277,8 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         conn.execute(_MARS_FEEDER_CATTLE_DDL)
         conn.execute(_MARS_WEEKLY_SLAUGHTER_DDL)
         conn.execute(_MARS_FEEDLOT_COST_DDL)
+        conn.execute(_MARS_DIRECT_SLAUGHTER_DDL)
+        conn.execute(_MARS_DAILY_SUMMARY_DDL)
         conn.commit()
 
         # 增量：时间窗口检查（避免短时间内重复调用）

@@ -312,7 +312,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
             "mla_report9_us_import",
             "mla_reports_index",
             "mla_saleyards",
-            "mla_saleyard_prices",
         ],
     },
     "grain_futures": {

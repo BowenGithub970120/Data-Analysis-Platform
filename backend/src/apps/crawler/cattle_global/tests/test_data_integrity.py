@@ -96,11 +96,8 @@ KNOWN_MISSING_TABLES: frozenset[tuple[str, str]] = frozenset(
 )
 
 # 已知允许为空的表（声明在采集器 _TABLES 中但上游无数据 / 维度表），报告中单独提示
-KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("mla", "mla_saleyard_prices"),
-    }
-)
+# 2026-08-29: mla_saleyard_prices 废弃移除（从未有写路径，report6 承载同类数据）
+KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset({})
 
 # 采集器 _update_frequency 声明错误，测试侧覆盖为真实节奏（避免误报）
 # brazil ipea_abate12/deral12/ifs12 系列是月度聚合序列，采集器误标 daily

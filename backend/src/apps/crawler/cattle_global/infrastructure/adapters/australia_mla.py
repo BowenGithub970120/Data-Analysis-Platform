@@ -66,11 +66,11 @@ def _safe_table_name(name: Any) -> str:
 
     cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
     cleaned = cleaned.strip()
-    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(
-        c.isalnum() or c == "_" for c in cleaned
-    ):
+    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(c.isalnum() or c == "_" for c in cleaned):
         return cleaned
     raise ValueError(f"Invalid table name: {name!r}")
+
+
 START_DATE = "2015-01-01"
 
 # MLA API 对 toDate 有边界校验（审计 #23 实测）：
@@ -230,14 +230,22 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
                 if from_date > to_date:
                     logger.info(
                         "MLA v2 report %d: no new data (from=%s > to=%s), skip",
-                        report_id, from_date, to_date,
+                        report_id,
+                        from_date,
+                        to_date,
                     )
                     continue
 
                 agg_last_date: str | None = None
                 async for params, label in _iter_report_params(report, conn, from_date, to_date, session):
                     result = await _fetch_report_pages(
-                        session, conn, report_id, report_name, params, label, date_field,
+                        session,
+                        conn,
+                        report_id,
+                        report_name,
+                        params,
+                        label,
+                        date_field,
                     )
                     total_inserted += result["inserted"]
                     total_errors += result["errors"]
@@ -248,8 +256,13 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
 
                 # 所有 param 组合完成后，写入一条聚合 fetch_state（用于 _resolve_date_window 增量边界）
                 _write_fetch_state_aggregated(
-                    conn, report_id, from_date, to_date,
-                    total_inserted, total_errors, agg_last_date,
+                    conn,
+                    report_id,
+                    from_date,
+                    to_date,
+                    total_inserted,
+                    total_errors,
+                    agg_last_date,
                 )
 
     finally:
@@ -259,7 +272,8 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -279,17 +293,13 @@ def _migrate_fetch_state(conn: sqlite3.Connection) -> None:
         conn: SQLite 连接
     """
     # 检查 v2 表是否已存在
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v2'"
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state_v2'")
     if cur.fetchone():
         logger.info("fetch_state_v2 already exists, skip migration")
         return
 
     # 检查旧表是否存在，存在则重命名
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state'"
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='fetch_state'")
     if cur.fetchone():
         logger.info("Renaming fetch_state to fetch_state_v1_backup")
         conn.execute("ALTER TABLE fetch_state RENAME TO fetch_state_v1_backup")
@@ -365,7 +375,9 @@ def _resolve_date_window(
 
     logger.info(
         "MLA v2 report %d: incremental fetch from %s to %s",
-        report_id, from_date, today_str,
+        report_id,
+        from_date,
+        today_str,
     )
     return (from_date, today_str)
 
@@ -555,27 +567,41 @@ async def _fetch_report_pages(
                         break
                     elif resp.status in (502, 503, 504):
                         if retry_attempt < MAX_RETRIES:
-                            wait = 2 ** retry_attempt
+                            wait = 2**retry_attempt
                             logger.warning(
                                 "MLA v2 r%d %s page=%d: HTTP %d, retry %d/%d in %ds",
-                                report_id, label, page, resp.status,
-                                retry_attempt + 1, MAX_RETRIES, wait,
+                                report_id,
+                                label,
+                                page,
+                                resp.status,
+                                retry_attempt + 1,
+                                MAX_RETRIES,
+                                wait,
                             )
                             await asyncio.sleep(wait)
                             continue
                     # 非临时错误或重试耗尽
                     logger.warning(
                         "MLA v2 r%d %s page=%d: HTTP %d",
-                        report_id, label, page, resp.status,
+                        report_id,
+                        label,
+                        page,
+                        resp.status,
                     )
                     errors += 1
                     break
             except aiohttp.ClientError as exc:
                 if retry_attempt < MAX_RETRIES:
-                    wait = 2 ** retry_attempt
+                    wait = 2**retry_attempt
                     logger.warning(
                         "MLA v2 r%d %s page=%d: network error, retry %d/%d in %ds: %s",
-                        report_id, label, page, retry_attempt + 1, MAX_RETRIES, wait, exc,
+                        report_id,
+                        label,
+                        page,
+                        retry_attempt + 1,
+                        MAX_RETRIES,
+                        wait,
+                        exc,
                     )
                     await asyncio.sleep(wait)
                     continue
@@ -603,7 +629,11 @@ async def _fetch_report_pages(
 
         logger.debug(
             "MLA v2 r%d %s page=%d: %d rows (total_rows=%d)",
-            report_id, label, page, len(data), total_rows,
+            report_id,
+            label,
+            page,
+            len(data),
+            total_rows,
         )
 
         # 判断是否拉完
@@ -666,6 +696,7 @@ async def _fetch_metadata(
                         # 对于 reports_index，把嵌套的 parameter 序列化为 JSON 字符串
                         if table == "reports_index":
                             import json as _json
+
                             for rec in records:
                                 if "parameter" in rec and rec["parameter"] is not None:
                                     rec["parameter"] = _json.dumps(rec["parameter"])
@@ -677,7 +708,7 @@ async def _fetch_metadata(
                         backup_db(source_db_path, "mla_metadata_delete_insert")
                         conn.execute("BEGIN IMMEDIATE")
                         try:
-                            conn.execute(f"DELETE FROM \"{table}\"")  # nosec: table from hardcoded endpoint map
+                            conn.execute(f'DELETE FROM "{table}"')  # nosec: table from hardcoded endpoint map
                             _insert_report_data(conn, table, records)
                             conn.commit()
                         except Exception:
@@ -757,22 +788,9 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
             indicator_id INTEGER PRIMARY KEY, indicator_desc TEXT,
             species_id TEXT, indicator_units TEXT
         );
-        -- v2.2: 拍卖市场价格明细
-        CREATE TABLE IF NOT EXISTS mla_saleyard_prices (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            date TEXT NOT NULL,
-            saleyard_id TEXT,
-            saleyard_name TEXT,
-            category TEXT,
-            species TEXT,
-            indicator_desc TEXT,
-            price_cents_per_kg REAL,
-            price_dollars_per_head REAL,
-            head_count INTEGER,
-            avg_weight_kg REAL,
-            inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-            UNIQUE(date, saleyard_id, category, indicator_desc)
-        );
+        -- v2.2 曾规划 mla_saleyard_prices（拍卖市场价格明细），但从未有任何写路径
+        -- 接入（2026-08-29 确认全仓仅此 DDL + collector/repository 登记，0 消费方；
+        -- 同类数据已由 mla_report6_indicators_by_saleyard 承载）→ 废弃移除。
     """)
 
 
@@ -810,8 +828,7 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
 
         indexes = list(
             conn.execute(
-                "SELECT sql FROM sqlite_master "
-                "WHERE type='index' AND tbl_name=? AND sql IS NOT NULL",
+                "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL",
                 (safe_table,),
             )
         )
@@ -819,7 +836,7 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
         before = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
         logger.info("MLA migrate %s: 补齐唯一键 %s，迁移前 %d 行", safe_table, keys, before)
         # 铁律：破坏性写入前必须备份成功。backup_db 失败时返回 None
-        #（磁盘满等场景），此时必须中止而不是继续 DROP。
+        # （磁盘满等场景），此时必须中止而不是继续 DROP。
         backup_dest = backup_db(source_db_path, f"mla_{safe_table}_unique_migration")
         if backup_dest is None:
             logger.error("MLA migrate %s: 备份失败，中止迁移", safe_table)
@@ -835,10 +852,7 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
         conn.execute(f'CREATE TABLE "{safe_tmp}" ({col_defs_sql})')
 
         col_list = ", ".join(f'"{_safe_identifier(c)}"' for c in cols)
-        conn.execute(
-            f'INSERT OR IGNORE INTO "{safe_tmp}" ({col_list}) '
-            f'SELECT {col_list} FROM "{safe_table}"'
-        )
+        conn.execute(f'INSERT OR IGNORE INTO "{safe_tmp}" ({col_list}) SELECT {col_list} FROM "{safe_table}"')
         conn.execute(f'DROP TABLE "{safe_table}"')
         conn.execute(f'ALTER TABLE "{safe_tmp}" RENAME TO "{safe_table}"')
         for (idx_sql,) in indexes:
@@ -848,7 +862,10 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
         after = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
         logger.info(
             "MLA migrate %s: 完成 %d → %d 行（去重 %d 行）",
-            safe_table, before, after, before - after,
+            safe_table,
+            before,
+            after,
+            before - after,
         )
 
 
@@ -921,9 +938,7 @@ def _batch_insert(
     unique_keys = REPORT_UNIQUE_KEYS.get(table)
     if unique_keys:
         safe_keys = [_safe_identifier(k) for k in unique_keys]
-        updates = ", ".join(
-            f'"{c}"=excluded."{c}"' for c in safe_cols if c not in safe_keys
-        )
+        updates = ", ".join(f'"{c}"=excluded."{c}"' for c in safe_cols if c not in safe_keys)
         if updates:
             # 审计 #29：有业务唯一键的表走 UPSERT——上游修订历史值时应覆盖旧值，
             # 而不是像 OR IGNORE 那样把修订后的新数据静默丢掉。

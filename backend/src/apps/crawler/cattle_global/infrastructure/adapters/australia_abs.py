@@ -15,12 +15,12 @@ from __future__ import annotations
 import logging
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -121,19 +121,32 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
             data_section = data["data"]
             struct = data_section["structures"][0]
+            # ── SDMX-JSON 2.1：维度拆成 series 维度 + observation 维度（TIME_PERIOD），
+            #    观测按 series 分组（dataSets[0].series），无顶层 observations。
+            #    2026-08-29 修复：旧代码只读 observation 维度 + 顶层 observations
+            #    （SDMX v1 扁平结构）→ ABS 返回 2.1 结构时恒解析出 0 行 →
+            #    aus_slaughter_v2 / aus_meat_prod_v2 从未入库（fetch_state 假 completed=1 已另修）。
+            series_dims = struct["dimensions"].get("series") or []
             obs_dims = struct["dimensions"]["observation"]
-            dim_order = [d["id"] for d in obs_dims]
+            all_dims = series_dims + obs_dims
+            dim_order = [d["id"] for d in all_dims]
             col_order = [d.lower().replace("-", "_")[:30] for d in dim_order]
+            # TIME_PERIOD → period（既有契约列名；get_last_date 也查 period 列）
+            col_order = ["period" if c == "time_period" else c for c in col_order]
 
             # 解析维度元数据
             dim_meta = {}
-            for d in obs_dims:
+            for d in all_dims:
                 did = d["id"]
                 vals = [v.get("name", str(v["id"])) for v in d.get("values", [])]
                 dim_meta[did] = vals
 
             ds = data_section["dataSets"][0]
-            observations = ds.get("observations", {})
+            # 展平 v2.1 series 分组观测 → {"seriesIdx:obsIdx": [value]}
+            observations: dict[str, list] = {}
+            for s_key, s_val in (ds.get("series") or {}).items():
+                for o_key, o_val in (s_val.get("observations") or {}).items():
+                    observations[f"{s_key}:{o_key}"] = o_val
 
             n = 0
             for key, val in observations.items():
@@ -152,7 +165,7 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
 
                 # ── period_norm: 将 YYYY-QN 规范化为 YYYY-MM（季度末月）用于日期比较 ──
                 freq_val = record.get("freq", "")
-                period_val = record.get("period", "")
+                period_val = record.get("period") or record.get("time_period", "")
                 if freq_val == "Quarterly" and period_val and "-Q" in str(period_val):
                     try:
                         q = int(str(period_val).split("-Q")[1])
@@ -179,7 +192,8 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
@@ -199,12 +213,17 @@ def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
 
 
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
+    # 2026-08-29 修复：此前无条件 completed=1（注释却声称"空数据不标记"），
+    # 解析/上游异常导致 0 行时会把切片永久标记完成 → 后续调度永远 skip →
+    # aus_slaughter_v2 / aus_meat_prod_v2 恒 0 行。现与 comtrade 08-28 修复对齐：
+    # 仅 row_count > 0 才标记完成；0 行保持 pending，下轮自动重试。
+    completed = 1 if row_count > 0 else 0
     conn.execute(
         "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,1,?,datetime('now')) "
+        "VALUES(?,?,?,?,?,datetime('now')) "
         "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-        "completed=1, row_count=?, updated_at=datetime('now')",
-        (source, dataset, slice_key, row_count, row_count),
+        "completed=excluded.completed, row_count=excluded.row_count, updated_at=datetime('now')",
+        (source, dataset, slice_key, completed, row_count),
     )
     conn.commit()
 
