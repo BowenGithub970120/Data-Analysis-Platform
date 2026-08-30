@@ -1,29 +1,30 @@
-# INAC Power BI 通道探测 → 接入 → 数据接续
+# INAC Power BI 通道：探测 → 接入 → 数据接续
 
-**日期**：2026-08-30 **范围**：`inac_precios` / `inac_exportacion_destino` 两张 CRIT 表 **结果**：两枚 CRIT 已消除（CRIT → WARN），数据从 2026-05 接续到 2026-07，历史数据零改动
+**日期**：2026-08-30 **范围**：`inac_precios` / `inac_exportacion_destino` / 周度屠宰两张表 **结果**：两枚 CRIT 已消除（CRIT → WARN）；周度屠宰 WARN → OK；CRIT 总数 21 → 19
 
 ---
 
 ## 一句话结论
 
-两张表的原 xlsx 通道随 INAC 2026 改版失效，数据迁进了 Power BI 嵌入看板。新通道**免鉴权纯 HTTP**，口径已与历史数据逐行核对一致，现已在 `uruguay_adapter.py` 中替换死通道，纳入一键更新流程。
+INAC 2026 改版后，三处数据的原 xlsx / 直链通道失效，数据迁进了 Power BI 嵌入看板。新通道**免鉴权纯 HTTP**，口径已与历史数据逐行核对一致，现已在 `uruguay_adapter.py` 中替换死通道，纳入一键更新流程。
 
 ---
 
 ## 1. 背景
 
-INAC 2026 改版把「价格」与「出口目的国」两块数据从 DIAEUtils xlsx 报表迁进了 Power BI 嵌入看板：
+| 表 | 原通道症状 | 库内数据 |
+| --- | --- | --- |
+| `inac_exportacion_destino` | 国家维度报表消失，8 个变体命令全返 0 字节 | 6603 行，停 2026-05 |
+| `inac_precios` | `precios` 命令返 119KB 空壳 xlsx（仅标题行） | 2371 行，停 2026-05 |
+| `inac_weekly_slaughter_bovinos` / `_ovinos` | 周度 xlsx 直链 404（file id 11998 下线） | 各 1128 行，停 2026-08-15 |
 
-| 表                         | 原通道症状                                   | 库内数据            |
-| -------------------------- | -------------------------------------------- | ------------------- |
-| `inac_exportacion_destino` | 国家维度报表消失，8 个变体命令全返 0 字节    | 6603 行，停 2026-05 |
-| `inac_precios`             | `precios` 命令返 119KB 空壳 xlsx（仅标题行） | 2371 行，停 2026-05 |
+顺带查清了 INAC 的**全部 10 个 Power BI 报告**（见 §7），不止这两个。
 
 ---
 
 ## 2. 接口结构
 
-INAC 用的是 Power BI **publish-to-web（匿名嵌入）**，页面上是 `<iframe src="https://app.powerbi.com/view?r=<base64>">`。
+INAC 用的是 Power BI **publish-to-web（匿名嵌入）**，页面上是 `<iframe src="https://app.powerbi.com/view?r=<base64>">`，`r` 解 base64 得 `{k: reportId, t: tenantId, c: clusterNum}`。
 
 ### 真后端不是 app.powerbi.com
 
@@ -52,12 +53,13 @@ INAC 用的是 Power BI **publish-to-web（匿名嵌入）**，页面上是 `<if
 | POST | `/public/reports/conceptualschema` | 全模型字段清单，body 须为 `{"ModelIds":[<modelId>]}` |
 | POST | `/public/reports/querydata?synchronous=true` | 执行 SemanticQuery 取数 |
 
-### 两个报告的坐标
+### 已接入报告的坐标
 
-| 报告          | reportId                               | modelId    |
-| ------------- | -------------------------------------- | ---------- |
-| Precios       | `22e6775c-0f85-42aa-b844-a3f9bf74a444` | `11897909` |
-| Exportaciones | `38a6ef3b-292e-49ed-9269-28fbe48270e5` | `13034085` |
+| 报告             | reportId                               | modelId    |
+| ---------------- | -------------------------------------- | ---------- |
+| Precios          | `22e6775c-0f85-42aa-b844-a3f9bf74a444` | `11897909` |
+| Exportaciones    | `38a6ef3b-292e-49ed-9269-28fbe48270e5` | `13034085` |
+| Informe de Faena | `96710096-e272-42a9-a033-99e713d71135` | `12204277` |
 
 ---
 
@@ -86,8 +88,6 @@ INAC 用的是 Power BI **publish-to-web（匿名嵌入）**，页面上是 `<if
 
 逐组 1871 组：`<1%` 占 **95.2%**，中位误差 **0.03%**。
 
-2025 年 TOP10 目的国比值：ESTADOS UNIDOS 1.0028、CHINA 1.0009、PAÍSES BAJOS 1.0003、ITALIA 1.0002、ISRAEL 1.0000……
-
 唯一系统差异是 FRANCIA（旧 27,060 / 新 9,137）—— 新通道把 MAYOTTE（19,294）单列了，属口径细化不是错误。
 
 ### 3.2 `inac_precios`：周度 → 月内均值
@@ -106,13 +106,34 @@ PBI 是**周度**序列，库内是**月度**。测试三种聚合方式与历�
 
 库中另有 4 个组合（`Cuero/USD/Kg`、`Equinos/En pie`、`Novillo Media Res`、`Vaca Media Res`）新通道不提供，历史数据原样保留。
 
+### 3.3 周度屠宰：只取牛/羊
+
+`Informe de Faena` 报告覆盖**全物种**（牛/羊/猪/禽/马）。第一次按周总量对比，中位误差 0.9175 —— 新值大 20 倍，原因是混进了禽类（乌拉圭周屠宰禽类几十万头）。
+
+加 `Especie ∈ {Bovinos, Ovinos}` 过滤后：
+
+| 对比口径      | 重叠    | <1%   | <5%   | 中位误差   |
+| ------------- | ------- | ----- | ----- | ---------- |
+| 按 (周, 品类) | 1876 组 | 88.3% | 94.3% | **0.0000** |
+| 按周总头数    | 188 周  | 89.4% | 97.3% | **0.0000** |
+
+周定义与库内一致：周日起、周六止。品类映射一一对应：
+
+```
+Bovinos: Novillo→novillos  Vaca→vacas  Vaquillona→vaquillonas  Terneros→terneros  Toros→toros
+Ovinos:  Borregos→borregos  Capones→capones  Carneros→carneros  Corderos→corderos  Ovejas→ovejas
+```
+
+新通道只覆盖 **2023-01 起**（190 周），库内从 2005 起，历史周原样保留。
+
 ---
 
 ## 4. 实现
 
 ### 4.1 移除死通道
 
-从 `_PANEL_HTTP_TABLES` 中删除 `EXPO_P1` 与 `PRECIOS` 两项（xlsx 端点已死，只保留可用通道）。
+- 从 `_PANEL_HTTP_TABLES` 删除 `EXPO_P1` 与 `PRECIOS` 两项
+- 从 `_WEEKLY_XLSX_TABLES` 删除周度屠宰两条（只保留仍可用的 dressing 直链）
 
 ### 4.2 新增 Power BI 通道
 
@@ -122,11 +143,12 @@ PBI 是**周度**序列，库内是**月度**。测试三种聚合方式与历�
 - `_pbi_querydata()` —— aiohttp 执行查询
 - `_fetch_powerbi_precios()` —— 周度 → 月内均值聚合
 - `_fetch_powerbi_expo_destino()` —— 牛肉口径国别月度金额
+- `_fetch_powerbi_weekly_slaughter()` —— 周度屠宰头数（牛/羊各 5 品类）
 - `_fetch_powerbi()` —— 总入口，`fetch_uruguay` 中第三步调用
 
-Collector 无需改动：`UruguayCollector._TABLES` 已包含这两张表，`fetch_uruguay` 内部接线后自动生效。
+Collector 无需改动：`UruguayCollector._TABLES` 已包含这些表，`fetch_uruguay` 内部接线后自动生效。
 
-### 4.3 两个必须注意的坑
+### 4.3 六个必须注意的坑
 
 **① dsr 是增量编码，不解会读到残缺数据**
 
@@ -140,18 +162,50 @@ Collector 无需改动：`UruguayCollector._TABLES` 已包含这两张表，`fet
 Select: [{"DateSpan": {...}}]  →  CannotProcessSelectExpression
 ```
 
-必须 join `Fechas` 维表，用它的 `Año` / `Mes Numero` 整数列做分组。
+必须 join 日期维表（`Fechas` / `Calendario`），用它的 `Año`/`Mes Numero` 或 `SemanaFchIni`/`SemanaFchFin` 列。
 
-### 4.4 当月数据不写入
+**③ 度量必须用 `Measure` 引用，不能用 `Column`**
+
+`Medidas.Cabezas` 是度量不是列：
+
+```python
+{"Measure": {"Expression": {"SourceRef": {"Source": "m"}}, "Property": "Cabezas"}}
+```
+
+用 `Column` 会报 `CouldNotResolveSemanticQueryDefinition`。
+
+**④ 响应前几行是层级小计，周维度为 None，必须丢弃**
+
+否则会得到一堆 `(None, None, especie, categoria, valor)` 的垃圾行。
+
+**⑤ 时间戳必须按 UTC 转换**
+
+```python
+datetime.fromtimestamp(v / 1000, tz=timezone.utc)
+```
+
+用本地时区会偏移 8 小时。库内历史行是 UTC 午夜（`2026-08-09 00:00:00`），偏移后已存在的周会被当成新周**重复插入**（实测多插了 189 周）。
+
+**⑥ 空 dict 是 falsy**
+
+```python
+if not bucket or not col:   # ❌ bucket={} 时恒为真，第一条数据永远填不进去
+if bucket is None or not col:   # ✅
+```
+
+### 4.4 当月数据不写入（precios / expo_destino）
 
 INAC 当月数据未结算完整。实测 2026-08 只有 160,914 kUSD，而 07 是 257,267 —— 少 37%，明显是月中期快照。
 
 **规则：只写入严格早于当前月的月份**，次月再补。否则前端会看到假下跌。
 
+周度屠宰不需要这个规则 —— 上游没出数据的周（如 2026-08-23 那周只有禽类）根本不会返回牛羊行，自然跳过。
+
 ### 4.5 采集红线
 
 - 纯增量 `INSERT OR IGNORE`，**绝不 DELETE 整表**
-- 两张表都有业务 UNIQUE 约束（`UNIQUE(year,month,pais)` / `UNIQUE(categoria,tipo_precio,year,month)`），重复行自动跳过
+- 三张表都有业务键：出口 `UNIQUE(year,month,pais)`、价格 `UNIQUE(categoria,tipo_precio,year,month)`
+- 周度屠宰表**没有 UNIQUE 约束**，只靠 `row_hash` 去重 → 额外加了 `(start_date, end_date)` 预检，避免上游修订同一周数值时插入重复行
 - `_insert_rows` 已修：预建业务表（如 `inac_precios`）**没有 `row_hash` 列**，原来会整批以 `no column named row_hash` 全灭。现在用 `PRAGMA table_info` 探测，无该列则不加
 
 ### 4.6 成功判定
@@ -169,22 +223,25 @@ else:                inserted += count
 
 ## 5. 数据接续结果
 
-生产库执行 `fetch_uruguay(full_refresh=False)`，耗时 58.1s，`errors=0`。
+生产库执行 `fetch_uruguay(full_refresh=False)`，耗时 62.5s，`errors=0`。
 
 ### 新增
 
-| 表                         | 新增行  | 数据范围                                                 |
-| -------------------------- | ------- | -------------------------------------------------------- |
-| `inac_precios`             | 20      | 2026-06、2026-07 各 10 个组合                            |
-| `inac_exportacion_destino` | 188     | 2026-06（40 国）、2026-07（39 国）+ 历史月份补位的新小国 |
-| 合计                       | **208** |                                                          |
+| 表 | 新增 | 数据范围 |
+| --- | --- | --- |
+| `inac_precios` | 20 行 | 2026-06、2026-07 各 10 个组合 |
+| `inac_exportacion_destino` | 188 行 | 2026-06（40 国）、2026-07（39 国）+ 历史月份补位的新小国 |
+| `inac_weekly_slaughter_bovinos` | 1 周 | 2026-08-16 ~ 2026-08-22（36,972 头） |
+| `inac_weekly_slaughter_ovinos` | 1 周 | 2026-08-16 ~ 2026-08-22（1,106 头） |
 
 ### 完整性（与执行前备份逐行比对）
 
 ```
-全部 inac_* 表：丢失 = 0
-inac_precios          历史改值 = 0  新增 = 20
-inac_exportacion_destino  历史改值 = 0  新增 = 188
+全部 inac_* 表：                     丢失 = 0
+inac_precios                历史改值 = 0  新增 = 20
+inac_exportacion_destino    历史改值 = 0  新增 = 188
+inac_weekly_slaughter_bovinos  历史改值 = 0  新增 = 1 周
+inac_weekly_slaughter_ovinos   历史改值 = 0  新增 = 1 周
 ```
 
 （`inac_exportacion_evolucion` 显示"24 丢 24 增"是 `replace=True` 快照覆盖导致的 row_hash 变化，`(ano, mes)` 集合完全一致，非数据丢失。）
@@ -205,60 +262,70 @@ precios  2026-06 起 20 组：  不符 0 组
 
 ### 新鲜度
 
-| 表                         | 执行前              | 执行后              |
-| -------------------------- | ------------------- | ------------------- |
-| `inac_exportacion_destino` | **CRIT** 2026-05-01 | **WARN** 2026-07-01 |
-| `inac_precios`             | **CRIT** 2026-05-01 | **WARN** 2026-07-01 |
+| 表                              | 执行前              | 执行后              |
+| ------------------------------- | ------------------- | ------------------- |
+| `inac_exportacion_destino`      | **CRIT** 2026-05-01 | **WARN** 2026-07-01 |
+| `inac_precios`                  | **CRIT** 2026-05-01 | **WARN** 2026-07-01 |
+| `inac_weekly_slaughter_bovinos` | **WARN** 2026-08-15 | **OK** 2026-08-22   |
 
-总 CRIT 数 21 → 19。
+CRIT 21 → 19，OK 23 → 24。
 
-WARN 是月度源表的可达最佳状态：月度阈值 `warn=45 / crit=75`，而月度数据日期落在月初、INAC 次月中下旬才发布，60 天属自然下限。同频率的 `inac_exportacion_exportador`（xlsx 通道一直正常）同样是 WARN 2026-07-01 / 60 天 —— **新通道产出与正常通道完全同步**。
+月度表的 WARN 是可达最佳状态：月度阈值 `warn=45 / crit=75`，而月度数据日期落在月初、INAC 次月中下旬才发布，60 天属自然下限。同频率的 `inac_exportacion_exportador`（xlsx 通道一直正常）同样是 WARN 2026-07-01 / 60 天 —— **新通道产出与正常通道完全同步**。
 
 ---
 
 ## 6. 测试
 
-`test_uruguay_adapter_fix.py` 53 passed（新增 5 个用例）：
+`test_uruguay_adapter_fix.py` 54 passed（新增 6 个用例）：
 
 - `test_migrated_tables_left_xlsx_channel` —— 两表必须不在 `_PANEL_HTTP_TABLES`
-- `test_powerbi_channel_configured` —— reportId/modelId/类别映射契约
+- `test_weekly_xlsx_channel_only_alive` —— 周度屠宰必须不在 `_WEEKLY_XLSX_TABLES`
+- `test_powerbi_channel_configured` —— 三个 reportId/modelId + 价格与屠宰的类别映射契约
 - `test_pbi_decode_dsr_incremental` —— dsr 增量编码解码（R/Ø 位图 + ValueDicts）
 - `test_pbi_decode_dsr_empty` —— 空响应防御
 - `test_insert_rows_skips_row_hash_when_column_absent` —— 无 row_hash 列时仍能插入
 
 ---
 
-## 7. 遗留问题：周度屠宰直链 404
+## 7. INAC 全部 Power BI 报告清单
 
-**新发现，非本次改动引入。**
+排查周度屠宰时用 Playwright 全站爬了一遍，拿到 10 个报告（页面在 `/innovaportal/v/XXXXX/37/innova.bs/` 下，与旧的 `/innovaportal/v/11787/3/innova.front/` 是两套 URL —— 这是最初误判"屠宰没迁 Power BI"的原因）。
 
-```
-https://www.inac.uy/innovaportal/file/11998/1/evolucion-semanal-de-faena.xlsx  → 404
-https://www.inac.uy/innovaportal/file/14989/1/serie-semanal-de-dressing.xlsx    → 200 (3.4MB)
-```
+| 页面 | reportId | 状态 |
+| --- | --- | --- |
+| `precios-de-hacienda-bovinos-y-ovinos` | `22e6775c-0f85-42aa-b844-a3f9bf74a444` | ✅ 已接入（`inac_precios`） |
+| `exportaciones` | `38a6ef3b-292e-49ed-9269-28fbe48270e5` | ✅ 已接入（`inac_exportacion_destino`） |
+| `informe-de-faena` | `96710096-e272-42a9-a033-99e713d71135` | ✅ 已接入（周度屠宰） |
+| `precios-al-publico` | `45b62431-d50e-41ff-8dd7-b48828488d3f` | 未接入 |
+| `precios-de-hacienda-equinos` | `61cf5dd9-f435-4083-9e45-47a03a8c0d38` | 未接入 |
+| `relacion-hacienda_exportacion---rhe-bovinos` | `c3c73364-23df-44a0-a0e7-9121aaacd9fe` | 未接入 |
+| `relacion-hacienda_exportacion---rhe-ovinos` | `1bf61f0f-e7b8-410d-b9f3-19b78dcc8b19` | 未接入 |
+| `precios-de-carne-bovina-y-ovina-al-minorista` | `79ee10ed-f6ec-4f41-9065-527dd607fec1` | 未接入 |
+| `precio-del-cuero-fresco` | `48223998-50d3-4989-9238-31f1f273468b` | 未接入 |
+| `exportacion-de-ganado-en-pie` | `6f1d40c2-76fd-4168-89de-13519d0821d1` | 未接入 |
 
-影响 `inac_weekly_slaughter_bovinos` / `inac_weekly_slaughter_ovinos` 两张表（各 1128 行，最新 2026-08-15）。
+tenantId 统一为 `77122d3b-161a-40da-93a5-fe87229d6ee0`，cluster 4。
 
-当前状态 **WARN 不是 CRIT**（落后 15 天，阈值 `crit=18`），但直链已死，会持续恶化。
+未接入的 7 个报告目前没有对应表，且历史通道都还活着，暂不需要。
 
-已排查：INAC 首页与 `series-faena` 页面均无 Power BI 引用（屠宰未随本批迁移），页面为 SPA 无静态 xlsx 链接，需 Playwright 渲染才能定位新地址。
-
-**未处理** —— 超出本次范围，等确认后再动。
+**死通道排查过程**：周度屠宰直链 404 后，依次试过 sitemap（404）、robots（404）、Wayback（无快照）、DIAEUtils 12 个周度命令变体（全返 0 字节）、Playwright 渲染 `series-faena` 页面（需登录，只有"忘记密码"链接），最后靠全站爬取才找到 `informe-de-faena` 报告。
 
 ---
 
 ## 8. 归档位置
 
-探测脚本、原始证据、一致性校验脚本已归档至：
-
 ```
 C:\Users\Scarcity\Desktop\Data-analysis-archive\pbi-probe-2026-08-30\
+├── （32 个探测脚本与原始证据，两表部分）
+└── weekly-faena\          （14 个周度屠宰排查脚本）
 ```
 
 数据库备份：
 
 ```
-C:\Users\Scarcity\Desktop\Data-analysis-archive\db-backups\cattle_uruguay.db.bak-20260830-100812-before-pbi-channel
+C:\Users\Scarcity\Desktop\Data-analysis-archive\db-backups\
+├── cattle_uruguay.db.bak-20260830-100812-before-pbi-channel
+└── cattle_uruguay.db.bak-20260830-105935-before-weekly-pbi
 ```
 
 项目内只保留本报告与巡检快照。

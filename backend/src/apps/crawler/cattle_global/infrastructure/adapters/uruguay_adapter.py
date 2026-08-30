@@ -29,7 +29,7 @@ import json
 import logging
 import re as _re
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import aiohttp
@@ -83,11 +83,19 @@ DEFAULT_YEARS = range(2011, 2027)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 # INAC 周度 xlsx 文件（直链，INAC 持续更新文件内容）：
-# - evolucion-semanal-de-faena.xlsx: Bovinos/Ovinos 周度屠宰头数（从 2005-01-02 起）
-# - serie-semanal-de-dressing.xlsx:   Dressing/出肉率/体重（从 2013-09-22 起）
-# 来源：INAC → Información y mercados → Publicaciones → Series → Faena
-WEEKLY_FAENA_XLSX = "https://www.inac.uy/innovaportal/file/11998/1/evolucion-semanal-de-faena.xlsx"
+# - serie-semanal-de-dressing.xlsx: Dressing/出肉率/体重（从 2013-09-22 起）✓ 仍可用
+# 来源：INAC → Información y mercados → Publicaciones → Series
 WEEKLY_DRESSING_XLSX = "https://www.inac.uy/innovaportal/file/14989/1/serie-semanal-de-dressing.xlsx"
+
+# ⚠️ 已失效（2026-08-30 实测 404，非暂时性）：
+#   https://www.inac.uy/innovaportal/file/11998/1/evolucion-semanal-de-faena.xlsx
+# 原本提供 Bovinos/Ovinos 周度屠宰头数（2005-01-02 起）。
+# INAC 改版后该文件下线，且 DIAEUtils 无周度屠宰命令（12 个变体均返 0 字节），
+# 页面（series-faena）为需登录的 SPA、静态抓不到新链接。
+# 该数据已迁移至「Informe de Faena」Power BI 报告
+# （页面 /innovaportal/v/18785/37/innova.bs/informe-de-faena），
+# 现由 _fetch_powerbi_weekly_slaughter 采集。
+# 保留此常量仅供溯源，勿再接入抓取流程。
 
 # 西班牙语月份映射
 MES_MAP: dict[str, int] = {
@@ -546,9 +554,11 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict], replace
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # (xlsx_url, sheet_name, table_name) → 一张表一份配置
+#
+# 2026-08-30：WEEKLY_FAENA_XLSX（evolucion-semanal-de-faena.xlsx，file id 11998）
+# 已随 INAC 改版 404 下线，周度屠宰（bovinos/ovinos）改由 Power BI 通道采集，
+# 见 _fetch_powerbi_weekly_slaughter。此处只保留仍可用的 dressing 直链。
 _WEEKLY_XLSX_TABLES: list[tuple[str, str, str]] = [
-    (WEEKLY_FAENA_XLSX, "Bovinos", "inac_weekly_slaughter_bovinos"),
-    (WEEKLY_FAENA_XLSX, "Ovinos", "inac_weekly_slaughter_ovinos"),
     (WEEKLY_DRESSING_XLSX, "DCP3 BDD", "inac_weekly_dressing_dcp3_bdd"),
     (WEEKLY_DRESSING_XLSX, "Grafico", "inac_weekly_dressing_grafico"),
 ]
@@ -1534,6 +1544,26 @@ _PBI_PRECIOS_REPORT = "22e6775c-0f85-42aa-b844-a3f9bf74a444"
 _PBI_PRECIOS_MODEL = 11897909
 _PBI_EXPO_REPORT = "38a6ef3b-292e-49ed-9269-28fbe48270e5"
 _PBI_EXPO_MODEL = 13034085
+# Informe de Faena（周度屠宰），页面 /innovaportal/v/18785/37/innova.bs/informe-de-faena
+_PBI_FAENA_REPORT = "96710096-e272-42a9-a033-99e713d71135"
+_PBI_FAENA_MODEL = 12204277
+
+# 周度屠宰：Power BI Categoría → 库内列名
+# 与 inac_weekly_slaughter_bovinos / _ovinos 的品类列一一对应（2026-08-30 核对）。
+_PBI_FAENA_BOV_CAT: dict[str, str] = {
+    "Novillo": "novillos",
+    "Vaca": "vacas",
+    "Vaquillona": "vaquillonas",
+    "Terneros": "terneros",
+    "Toros": "toros",
+}
+_PBI_FAENA_OV_CAT: dict[str, str] = {
+    "Borregos": "borregos",
+    "Capones": "capones",
+    "Carneros": "carneros",
+    "Corderos": "corderos",
+    "Ovejas": "ovejas",
+}
 
 # Power BI 价格类别 → 库内 (categoria, tipo_precio)
 # 2026-08-30 核对：这 10 个类别与库内 inac_precios 现有 14 个 (categoria, tipo_precio)
@@ -1896,8 +1926,122 @@ async def _fetch_powerbi_expo_destino(conn: sqlite3.Connection, session: Any) ->
     return len(rows), count
 
 
+async def _fetch_powerbi_weekly_slaughter(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取周度屠宰头数（inac_weekly_slaughter_bovinos / _ovinos）。
+
+    替代已 404 的周度屠宰 xlsx 直链（evolucion-semanal-de-faena.xlsx）。
+
+    口径（2026-08-30 核对，重叠 188 周）：
+      - 只取 Especie ∈ {Bovinos, Ovinos}（报告还含 Aves/Suinos/Equinos，
+        不过滤会让周总量虚高 20 倍）
+      - 按 (周起始, 周结束, Categoría) 聚合 Medidas.Cabezas
+      - 周定义与库内一致：周日起、周六止
+      - 按周总头数 <1% 占 89.4%、<5% 占 97.3%、中位误差 0.0000
+
+    返回 (候选行数, 新插入行数)。
+    """
+    m = {"SourceRef": {"Source": "m"}}
+    c = {"SourceRef": {"Source": "c"}}
+    k = {"SourceRef": {"Source": "k"}}
+    query = {
+        "Version": 2,
+        "From": [
+            {"Name": "m", "Entity": "Medidas", "Type": 0},
+            {"Name": "c", "Entity": "Calendario", "Type": 0},
+            {"Name": "k", "Entity": "Clasificacion", "Type": 0},
+        ],
+        "Select": [
+            {"Column": {"Expression": c, "Property": "SemanaFchIni"}, "Name": "sem_ini"},
+            {"Column": {"Expression": c, "Property": "SemanaFchFin"}, "Name": "sem_fin"},
+            {"Column": {"Expression": k, "Property": "Especie"}, "Name": "especie"},
+            {"Column": {"Expression": k, "Property": "Categoría"}, "Name": "categoria"},
+            # Cabezas 是**度量**不是列，必须用 Measure 引用（用 Column 会报
+            # CouldNotResolveSemanticQueryDefinition）
+            {"Measure": {"Expression": m, "Property": "Cabezas"}, "Name": "cabezas"},
+        ],
+    }
+    raw = await _pbi_querydata(
+        session, _PBI_FAENA_REPORT, _PBI_FAENA_MODEL, query, 5, "faena-semanal"
+    )
+    if not raw:
+        return 0, 0
+
+    def to_date(v: Any) -> str:
+        # 必须用 UTC：库内历史行是 UTC 午夜（'2026-08-09 00:00:00'），
+        # 用本地时区会偏移 8 小时，导致已存在的周被当成新周重复插入。
+        if not isinstance(v, (int, float)) or v <= 0:
+            return ""
+        return datetime.fromtimestamp(v / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    # (start, end) → {列名: 头数}
+    bov: dict[tuple[str, str], dict[str, float]] = {}
+    ov: dict[tuple[str, str], dict[str, float]] = {}
+    for r in raw:
+        ini, fin, esp, cat, cab = (r + [None] * 5)[:5]
+        start, end = to_date(ini), to_date(fin)
+        # 前若干行是 Power BI 的层级小计（周维度为 None），必须丢弃
+        if not start or not end:
+            continue
+        especie = str(esp).strip() if esp else ""
+        categoria = str(cat).strip() if cat else ""
+        val = _pbi_num(cab)
+        if val is None:
+            continue
+        bucket: dict[tuple[str, str], dict[str, float]] | None = None
+        col = ""
+        if especie == "Bovinos":
+            bucket, col = bov, _PBI_FAENA_BOV_CAT.get(categoria, "")
+        elif especie == "Ovinos":
+            bucket, col = ov, _PBI_FAENA_OV_CAT.get(categoria, "")
+        # 注意：bucket 初始是空 dict，`not bucket` 恒为真 —— 必须用 `is None` 判空，
+        # 否则第一条数据永远填不进去（实测表现为"无牛羊数据"）。
+        if bucket is None or not col:
+            continue
+        bucket.setdefault((start, end), {}).setdefault(col, 0.0)
+        bucket[(start, end)][col] += val
+
+    if not bov and not ov:
+        logger.warning("INAC PBI faena-semanal: 无牛羊数据")
+        return 0, 0
+
+    inserted = 0
+    candidate = 0
+    for table, bucket, cats in (
+        ("inac_weekly_slaughter_bovinos", bov, _PBI_FAENA_BOV_CAT),
+        ("inac_weekly_slaughter_ovinos", ov, _PBI_FAENA_OV_CAT),
+    ):
+        rows: list[dict[str, Any]] = []
+        for (start, end), vals in sorted(bucket.items()):
+            # 表无 UNIQUE 约束，仅靠 row_hash 去重 → 已存在的周直接跳过，
+            # 避免上游修订同一周数值时插入重复行。
+            exists = conn.execute(
+                f'SELECT 1 FROM "{table}" WHERE start_date=? AND end_date=? LIMIT 1',
+                (start, end),
+            ).fetchone()
+            if exists:
+                continue
+            row: dict[str, Any] = {"start_date": start, "end_date": end}
+            total = 0.0
+            for col in cats.values():
+                v = vals.get(col)
+                row[col] = str(v) if v is not None else None  # 库内该列为 TEXT
+                if v:
+                    total += v
+            row["total"] = str(total) if total else None
+            row["datasource"] = "INAC_Uruguay"
+            row["dataset"] = "inac"
+            rows.append(row)
+        if not rows:
+            continue
+        candidate += len(rows)
+        inserted += _insert_rows(conn, table, rows, replace=False)
+        logger.info("INAC PBI %s: %d 候选周 → 新插入 %d 周", table, len(rows), inserted)
+
+    return candidate, inserted
+
+
 async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
-    """Power BI 通道总入口：采集两张已迁出 xlsx 通道的表。
+    """Power BI 通道总入口：采集已迁出 xlsx 通道的表。
 
     返回 (inserted, skipped, errors)。单表失败不中断整体。
     采集红线：纯增量 upsert（INSERT OR IGNORE），绝不清表。
@@ -1913,6 +2057,7 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
             for label, coro_factory in (
                 ("PRECIOS_PBI", _fetch_powerbi_precios),
                 ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
+                ("FAENA_SEMANAL_PBI", _fetch_powerbi_weekly_slaughter),
             ):
                 try:
                     candidate, count = await coro_factory(conn, session)

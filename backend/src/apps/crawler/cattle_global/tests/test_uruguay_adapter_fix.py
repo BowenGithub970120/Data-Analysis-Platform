@@ -364,19 +364,49 @@ def test_migrated_tables_left_xlsx_channel():
     assert "inac_precios" not in tables
 
 
+def test_weekly_xlsx_channel_only_alive():
+    """周度屠宰 xlsx 直链已 404（2026-08-30），必须从 _WEEKLY_XLSX_TABLES 移除，
+    只保留仍可用的 dressing 直链；两张周度屠宰表改由 Power BI 通道采集。"""
+    urls = {u for u, _s, _t in ua._WEEKLY_XLSX_TABLES}
+    tables = {t for _u, _s, t in ua._WEEKLY_XLSX_TABLES}
+    assert ua.WEEKLY_DRESSING_XLSX in urls
+    assert "inac_weekly_dressing_dcp3_bdd" in tables
+    assert "inac_weekly_dressing_grafico" in tables
+    # 已死的屠宰直链与两张周度屠宰表都不该还在 xlsx 通道里
+    assert "inac_weekly_slaughter_bovinos" not in tables
+    assert "inac_weekly_slaughter_ovinos" not in tables
+
+
 def test_powerbi_channel_configured():
-    """Power BI 通道配置契约：两个 reportId/modelId 与类别映射表。"""
+    """Power BI 通道配置契约：reportId/modelId 与类别映射表。"""
     assert ua._PBI_HOST == "https://wabi-south-central-us-api.analysis.windows.net"
     assert ua._PBI_PRECIOS_REPORT == "22e6775c-0f85-42aa-b844-a3f9bf74a444"
     assert ua._PBI_PRECIOS_MODEL == 11897909
     assert ua._PBI_EXPO_REPORT == "38a6ef3b-292e-49ed-9269-28fbe48270e5"
     assert ua._PBI_EXPO_MODEL == 13034085
-    # 10 个 PBI 类别映射，值必须是 (categoria, tipo_precio) 二元组
+    assert ua._PBI_FAENA_REPORT == "96710096-e272-42a9-a033-99e713d71135"
+    assert ua._PBI_FAENA_MODEL == 12204277
+    # 10 个 PBI 价格类别映射，值必须是 (categoria, tipo_precio) 二元组
     assert len(ua._PBI_PRECIO_CAT_MAP) == 10
     for k, v in ua._PBI_PRECIO_CAT_MAP.items():
         assert isinstance(k, str) and k
         assert isinstance(v, tuple) and len(v) == 2
         assert v[1] in ua._PBI_PRECIO_VALUE_COL
+    # 周度屠宰：牛/羊各 5 个品类 → 库内列名
+    assert ua._PBI_FAENA_BOV_CAT == {
+        "Novillo": "novillos",
+        "Vaca": "vacas",
+        "Vaquillona": "vaquillonas",
+        "Terneros": "terneros",
+        "Toros": "toros",
+    }
+    assert ua._PBI_FAENA_OV_CAT == {
+        "Borregos": "borregos",
+        "Capones": "capones",
+        "Carneros": "carneros",
+        "Corderos": "corderos",
+        "Ovejas": "ovejas",
+    }
 
 
 def test_pbi_decode_dsr_incremental():
