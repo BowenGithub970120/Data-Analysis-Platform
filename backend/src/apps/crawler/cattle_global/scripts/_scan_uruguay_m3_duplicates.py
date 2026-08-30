@@ -47,11 +47,6 @@ TABLES: dict[str, tuple[list[str], list[str]]] = {
         ["especie"],
         ["kg_pie", "kg_4ta", "rendimiento", "kg_pie_py", "kg_4ta_py", "rendimiento_py"],
     ),
-    "inac_monthly_slaughter_serie_faena": (
-        ["establishment"],
-        ["novillos", "vaquillona", "vacas", "terneros", "toros", "total"],
-    ),
-    "inac_monthly_weights_bovinos": (["category"], ["live_weight_kg", "hook_weight_kg", "yield_pct"]),
     "inac_precios": (["categoria", "tipo_precio"], ["value", "prev_year_value", "variacion_pct"]),
 }
 

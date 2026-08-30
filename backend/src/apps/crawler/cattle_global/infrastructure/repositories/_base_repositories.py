@@ -226,8 +226,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
             "inac_faena_establecimiento_mes",
             "inac_faena_peso_categoria",
             "inac_faena_peso_especie",
-            "inac_monthly_slaughter_serie_faena",
-            "inac_monthly_weights_bovinos",
             "inac_precios",
             "inac_weekly_dressing_dcp3_bdd",
             "inac_weekly_dressing_grafico",

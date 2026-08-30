@@ -282,14 +282,14 @@ export interface PesoEspecieItem {
   yield: number
 }
 
-/** 乌拉圭屠宰序列（inac_monthly_slaughter_serie_faena — 月度×屠宰场）*/
+/** 乌拉圭屠宰序列（inac_faena_establecimiento_mes — 月度×屠宰场头数）*/
 export interface SlaughterSerieFaenaItem {
   date: string
   establishment: string
   total: number
 }
 
-/** 乌拉圭月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
+/** 乌拉圭月度体重（inac_faena_peso_categoria — 月度×类别 kg_pie/kg_4ta/rendimiento）*/
 export interface MonthlyWeightsBovinosItem {
   date: string
   category: string
@@ -498,9 +498,9 @@ export interface CountryAggregatedData {
     slaughterByEstablecimientoMes: SlaughterByEstablecimientoMesItem[]
     /** URU 屠宰按物种×重量/出肉率（inac_faena_peso_especie）*/
     pesoEspecie: PesoEspecieItem[]
-    /** URU 屠宰序列（inac_monthly_slaughter_serie_faena）*/
+    /** URU 屠宰序列（inac_faena_establecimiento_mes）*/
     slaughterSerieFaena: SlaughterSerieFaenaItem[]
-    /** URU 月度体重（inac_monthly_weights_bovinos）*/
+    /** URU 月度体重（inac_faena_peso_categoria）*/
     monthlyWeightsBovinos: MonthlyWeightsBovinosItem[]
     /** URU 周度屠宰（inac_weekly_slaughter_bovinos）*/
     weeklySlaughterBovinos: WeeklySlaughterBovinoItem[]

@@ -180,18 +180,6 @@ COLUMN_MAPPINGS: dict[str, list[str]] = {
         "dentition",
         "head_count",
     ],
-    # 月度屠宰按月按屠宰场 —— 表头: Año, Mes, Establecimiento, Novillos, Vaquillona, Vacas, Terneros, Toros, Total
-    "inac_monthly_slaughter_serie_faena": [
-        "year",
-        "month",
-        "establishment",
-        "novillos",
-        "vaquillona",
-        "vacas",
-        "terneros",
-        "toros",
-        "total",
-    ],
     # 周度屠宰体重和dressing —— 表头: Ini, Fin, Semana, Año, Trimestre, Mes, Categoria, Establecimiento, Cabezas, Peso en pie, Peso en 3ra, Peso en 4ta, Rendimiento 3ra, Rendimiento 4ta, Dressing
     "inac_weekly_dressing_dcp3_bdd": [
         "start_date",
@@ -209,15 +197,6 @@ COLUMN_MAPPINGS: dict[str, list[str]] = {
         "yield_3rd",
         "yield_4th",
         "datasource_info",  # 原 xlsx 最后一列为 Dressing，DB 实际列名为 datasource_info
-    ],
-    # 月度体重 —— 表头: Año, Mes, Categoría, Kg en pie, Kg en gancho, Rendimiento %
-    "inac_monthly_weights_bovinos": [
-        "year",
-        "month",
-        "category",
-        "live_weight_kg",
-        "hook_weight_kg",
-        "yield_pct",
     ],
     # 周度屠宰牛 —— 表头: (empty), (empty), Novillos, Vacas, Vaquillonas, Terneros, Toros, Total
     # 实际前两列是 Ini/Fin 日期
@@ -399,7 +378,7 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     # 若被外层 asyncio.wait_for 取消（CancelledError），跳过元数据记录反而更合理
     # （不把未完成的抓取记成“成功”）；sqlite 连接会随 GC 释放。
     try:
-        _last = get_last_date(conn, "inac_monthly_slaughter_serie_faena", "year")
+        _last = get_last_date(conn, "inac_faena_bovinos_mensual", "year")
         record_fetch_meta(conn, "uruguay", last_date=str(_last) if _last else None, row_count=total_inserted)
     except Exception as _e:
         logger.warning(
@@ -1386,6 +1365,30 @@ def _parse_panel_xlsx(data: bytes, parser: str, meta: dict) -> list[dict[str, An
     return fn(rows, meta)
 
 
+def _is_future_period(year: Any, month: Any) -> bool:
+    """True 若 (year, month) 严格晚于当前年月（占位未来月）。
+
+    INAC 面板 xlsx 模板全年 12 行预填，未来月份当前年值全 NULL（仅 *_py 上年对比为真实值）。
+    若不拦截，未来月占位行会被写入库，导致新鲜度扫描误报 future_date（CRIT）+ 图表未来平线。
+    仅按日历判定（不依赖"值是否全 NULL"），因为 *_py 列是非 NULL 真实值，值判会漏掉它们。
+    """
+    try:
+        y = int(float(year))
+        m = int(float(month))
+    except (TypeError, ValueError):
+        return False
+    now = datetime.now()
+    return (y, m) > (now.year, now.month)
+
+
+def _filter_future_periods(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """剔除未来月份占位行（year/month 严格大于当前年月）。
+
+    适用于所有面板解析器产出（faena_*/expo_*）；周度 xlsx 走 end_date 不参与此过滤。
+    """
+    return [r for r in rows if not _is_future_period(r.get("year"), r.get("month"))]
+
+
 def _ensure_panel_table(conn: sqlite3.Connection, table_name: str, sample: dict) -> None:
     """确保面板表存在且带 row_hash 列（_insert_rows 幂等依赖）。
 
@@ -1538,6 +1541,8 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                             logger.warning("INAC %s: 0 rows merged, skipping", panel_key)
                             skipped += 1
                             continue
+                        # 拦截未来月份占位行（INAC xlsx 全年预填）
+                        merged = _filter_future_periods(merged)
                         _ensure_panel_table(conn, table_name, merged[0])
                         count = _insert_rows(conn, table_name, merged, replace=cfg.get("replace", False))
                         conn.execute(
@@ -1593,6 +1598,9 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                             },
                         )
                         rows.extend(cat_rows)
+
+                    # 拦截未来月份占位行（INAC xlsx 全年预填）：faena_*/expo_* 通用
+                    rows = _filter_future_periods(rows)
 
                     if not rows:
                         logger.warning(

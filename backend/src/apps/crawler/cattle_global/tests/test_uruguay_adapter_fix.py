@@ -343,6 +343,36 @@ def test_faena_p2_parser_uses_entity_as_categoria():
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 7. 未来月份占位行拦截（INAC xlsx 模板全年 12 行预填，未来月当前年值全 NULL）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def test_filter_future_periods_drops_future_months():
+    rows = [
+        {"year": 2024, "month": 12, "novillos": 1},  # 过去年 → 保留
+        {"year": 2026, "month": 7, "novillos": 2},  # 当前年已过月 → 保留
+        {"year": 2026, "month": 8, "novillos": 3},  # 当前月(≈2026-08) → 保留
+        {"year": 2026, "month": 9, "novillos": None},  # 未来月 → 拦截（即使 *_py 非 NULL）
+        {"year": 2026, "month": 12, "novillos": None},  # 未来月 → 拦截
+        {"year": 2099, "month": 1, "novillos": 5},  # 远未来年 → 拦截
+    ]
+    kept = ua._filter_future_periods(rows)
+    kept_months = {(r["year"], r["month"]) for r in kept}
+    assert (2024, 12) in kept_months
+    assert (2026, 7) in kept_months
+    assert (2026, 8) in kept_months
+    assert (2026, 9) not in kept_months
+    assert (2026, 12) not in kept_months
+    assert (2099, 1) not in kept_months
+
+
+def test_filter_future_periods_keeps_rows_without_year_month():
+    # 无 year/month 的行（如 export evolucion 用 ano/mes）不应被误删
+    rows = [{"ano": 2026, "mes": 12, "bovinos_usd_mil": 10}]
+    assert ua._filter_future_periods(rows) == rows
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 6. 通道归属：EXPO_P4 仍 unavailable；EXPO_P1 / PRECIOS 已迁 Power BI
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

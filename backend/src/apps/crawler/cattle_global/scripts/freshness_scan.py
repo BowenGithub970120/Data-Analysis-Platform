@@ -60,6 +60,15 @@ WHITELIST: dict[str, str] = {
     "imf_weo": "IMF WEO 缺 2026 版(2026-04 期)，上游存活，待网络重采（fetch_imf_weo 手动触发）",
 }
 
+# 表级白名单（2026-08-30 扩展）：已知不可用 / 上游滞后的具体表，CRIT 降级为 WHITELISTED，
+# 不计入失败退出码，但状态仍可见、倒退检测仍生效（源恢复后从此清单移除即可重新参与 CRIT）。
+WHITELIST_TABLES: dict[str, str] = {
+    "uruguay.inac_exportacion_mercados": (
+        "配置 unavailable=True：上游 getmercados 返回空体，无分市场行可采，"
+        "为设计性空源（非故障），2026-06 起 0 行为正常"
+    ),
+}
+
 # 核心表清单：source → [(table, frequency), ...]
 # frequency 取值对应 THRESHOLDS 键；表名以各源 DB 实际表为准（2026-08-27 盘点）。
 CORE_TABLES: dict[str, list[tuple[str, str]]] = {
@@ -114,11 +123,37 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("nz_weekly_slaughter", "weekly"),
     ],
     "uruguay": [
+        # ── 月度活跃表（INAC 面板 + Power BI 通道，应随上游月更）──
         ("inac_faena_bovinos_mensual", "monthly"),
+        ("inac_faena_especie", "monthly"),
+        ("inac_faena_establecimiento", "monthly"),
+        ("inac_faena_establecimiento_mes", "monthly"),
+        ("inac_faena_peso_categoria", "monthly"),
+        ("inac_faena_peso_especie", "monthly"),
+        ("inac_faena_edad", "monthly"),
         ("inac_exportacion_destino", "monthly"),
         ("inac_exportacion_exportador", "monthly"),
+        ("inac_exportacion_producto", "monthly"),
+        ("inac_exportacion_evolucion", "monthly"),
         ("inac_precios", "monthly"),
+        # Power BI 新接入表（2026-08-30）
+        ("inac_rhe_bovinos", "monthly"),
+        ("inac_rhe_ovinos", "monthly"),
+        ("inac_precios_equinos", "monthly"),
+        ("inac_precios_minorista", "monthly"),
+        ("inac_precios_cuero", "monthly"),
+        ("inac_exportacion_ganado_en_pie", "monthly"),
+        # ── 周度活跃表 ──
         ("inac_weekly_slaughter_bovinos", "weekly"),
+        ("inac_weekly_slaughter_ovinos", "weekly"),
+        # inac_weekly_dressing_dcp3_bdd：INAC 上游发布节奏约滞后 4 周
+        # （最新周 ending 2026-08-01，抓取正常 2026-08-30），按 monthly 阈值容差监控
+        ("inac_weekly_dressing_dcp3_bdd", "monthly"),
+        # ── 设计性空源（仍纳入监控，CRIT 由 WHITELIST_TABLES 降级）──
+        # inac_exportacion_mercados：配置 unavailable=True（上游 getmercados 返空体），不采集
+        ("inac_exportacion_mercados", "monthly"),
+        # ── 故意不监控（2026-08-30 盘点）：年度/字典/元数据表不参与新鲜度 ──
+        # inac_annual_* / inac_weekly_dressing_grafico / inac_precios_meta / faena legacy
     ],
     "climate": [
         ("grain_futures", "daily"),
@@ -478,9 +513,13 @@ def main() -> None:
 
     # 白名单降级：已知上游限制 / 待接真实源的源，其 CRIT 不计入失败（但状态仍可见）
     for r in results:
+        key = f"{r['source']}.{r['table']}"
         if r["status"] == "CRIT" and r["source"] in WHITELIST:
             r["status"] = "WHITELISTED"
             r["whitelist_reason"] = WHITELIST[r["source"]]
+        elif r["status"] == "CRIT" and key in WHITELIST_TABLES:
+            r["status"] = "WHITELISTED"
+            r["whitelist_reason"] = WHITELIST_TABLES[key]
 
     crit_found = any(r["status"] == "CRIT" for r in results)
 

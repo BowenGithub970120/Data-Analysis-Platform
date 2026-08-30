@@ -71,8 +71,8 @@ import type {
 /** 16. 屠宰按牛只类型（乌拉圭: Novillos/Vacas/Terneros/Toros/Vaquillonas · 澳大利亚: Cattle/Calves/Bulls/Cows/Heifers）
  *
  * 修复（2026-07-30）：原版用 inac_faena_edad 表，但该表 categoria 列只有 "Novillos"（实际是 Novillos 按牙龄细分）。
- * 改用 inac_monthly_slaughter_serie_faena 表，该表有 novillos/vaquillona/vacas/terneros/toros 5列，
- * 按月聚合所有屠宰场得到全国月度5类牛屠宰量。
+ * 改用 inac_faena_bovinos_mensual 表（FAENA_P1，活跃），该表一行/月、列为 novillos/vacas/terneros/toros/total。
+ * 注：该源表无 Vaquillonas 单列（并入 Vacas）；原 inac_monthly_slaughter_serie_faena 已废弃（库内 100% 脏数据、后端无采集）。
  */
 export function extractSlaughterByAge(
   countryId: CountryId,
@@ -80,26 +80,23 @@ export function extractSlaughterByAge(
 ): SlaughterByAgeItem[] {
   const out: SlaughterByAgeItem[] = []
   if (countryId === 'uruguay') {
-    // inac_monthly_slaughter_serie_faena: 按屠宰场×月，含5列牛种
-    // 按月聚合所有屠宰场得到全国月度5类牛屠宰量
-    const t = tblR(tables, 'inac_monthly_slaughter_serie_faena')
-    const byMonth: Record<string, Record<string, number>> = {}
+    // 改读 inac_faena_bovinos_mensual（FAENA_P1，活跃、数据正确）：一行/月，列为 novillos/vacas/terneros/toros/total
+    // 原 inac_monthly_slaughter_serie_faena 已废弃（库内 100% 脏数据、后端无采集），故重指向此表。
+    // 注：该源表无 Vaquillonas 单列，Vaquillonas 并入 Vacas。
+    const t = tblR(tables, 'inac_faena_bovinos_mensual')
     for (const r of t) {
-      const yr = String(r.year || '').replace('.0', '')
-      const mo = String(r.month || '').replace('.0', '')
-      if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/)) continue
-      const dk = normDate(`${yr}-${mo.padStart(2, '0')}`)
-      if (!byMonth[dk]) byMonth[dk] = {}
-      byMonth[dk]['Novillos'] = (byMonth[dk]['Novillos'] || 0) + num(r.novillos)
-      byMonth[dk]['Vacas'] = (byMonth[dk]['Vacas'] || 0) + num(r.vacas)
-      byMonth[dk]['Vaquillonas'] = (byMonth[dk]['Vaquillonas'] || 0) + num(r.vaquillona)
-      byMonth[dk]['Terneros'] = (byMonth[dk]['Terneros'] || 0) + num(r.terneros)
-      byMonth[dk]['Toros'] = (byMonth[dk]['Toros'] || 0) + num(r.toros)
-    }
-    for (const [date, cats] of Object.entries(byMonth)) {
-      for (const [category, head] of Object.entries(cats)) {
-        if (head > 0) out.push({ date, category, head })
-      }
+      const yr = Number(r.year)
+      const mo = Number(r.month)
+      if (!yr || !mo) continue
+      const date = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
+      const novillos = num(r.novillos)
+      const vacas = num(r.vacas)
+      const terneros = num(r.terneros)
+      const toros = num(r.toros)
+      if (novillos > 0) out.push({ date, category: 'Novillos', head: novillos })
+      if (vacas > 0) out.push({ date, category: 'Vacas', head: vacas })
+      if (terneros > 0) out.push({ date, category: 'Terneros', head: terneros })
+      if (toros > 0) out.push({ date, category: 'Toros', head: toros })
     }
   } else if (countryId === 'australia') {
     // aus_slaughter_v2 4 牛类 × state='Australia'（不要猪/羊/鸡）
@@ -815,21 +812,21 @@ export function extractPesoEspecie(
   return sortByDate(out)
 }
 
-/** 40. URU 屠宰序列月度×屠宰场 top 10（inac_monthly_slaughter_serie_faena）*/
+/** 40. URU 屠宰序列月度×屠宰场 top 10（inac_faena_establecimiento_mes）*/
 export function extractSlaughterSerieFaena(
   countryId: CountryId,
   tables: Record<string, unknown[]>
 ): SlaughterSerieFaenaItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tblR(tables, 'inac_monthly_slaughter_serie_faena')
-  // 字段是字符串（来自 Excel），需解析
+  const t = tblR(tables, 'inac_faena_establecimiento_mes')
+  // 活跃表（year/month 整数，establecimiento/cabezas），直接解析
   const byEst: Record<string, number> = {}
   const byEstDate: Record<string, Record<string, number>> = {}
   for (const r of t) {
     const yr = String(r.year || '').replace('.0', '')
     const mo = String(r.month || '').replace('.0', '')
-    const est = String(r.establishment || '').trim()
-    const tot = Number(String(r.total || '').replace(/[^0-9.-]/g, ''))
+    const est = String(r.establecimiento || '').trim()
+    const tot = Number(String(r.cabezas || '').replace(/[^0-9.-]/g, ''))
     if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/) || !est || !tot) continue
     byEst[est] = (byEst[est] || 0) + tot
     const dk = `${yr}-${mo.padStart(2, '0')}`
@@ -851,25 +848,25 @@ export function extractSlaughterSerieFaena(
   return out
 }
 
-/** 41. URU 月度体重（inac_monthly_weights_bovinos — 月度×类别 kg_pie/gancho/rendimiento）*/
+/** 41. URU 月度体重（inac_faena_peso_categoria — 月度×类别 kg_pie/kg_4ta/rendimiento）*/
 export function extractMonthlyWeightsBovinos(
   countryId: CountryId,
   tables: Record<string, unknown[]>
 ): MonthlyWeightsBovinosItem[] {
   if (countryId !== 'uruguay') return []
-  const t = tblR(tables, 'inac_monthly_weights_bovinos')
+  const t = tblR(tables, 'inac_faena_peso_categoria')
   const out: MonthlyWeightsBovinosItem[] = []
   for (const r of t) {
     const yr = String(r.year || '').replace('.0', '')
     const mo = String(r.month || '').replace('.0', '')
-    const cat = String(r.category || '').trim()
+    const cat = String(r.categoria || '').trim()
     if (!yr.match(/^\d{4}$/) || !mo.match(/^\d{1,2}$/) || !cat) continue
     out.push({
       date: normDate(`${yr}-${mo.padStart(2, '0')}`),
       category: cat,
-      liveWeight: Number(String(r.live_weight_kg || '').replace(/[^0-9.-]/g, '')) || 0,
-      hookWeight: Number(String(r.hook_weight_kg || '').replace(/[^0-9.-]/g, '')) || 0,
-      yieldPct: Number(String(r.yield_pct || '').replace(/[^0-9.-]/g, '')) || 0
+      liveWeight: Number(String(r.kg_pie || '').replace(/[^0-9.-]/g, '')) || 0,
+      hookWeight: Number(String(r.kg_4ta || '').replace(/[^0-9.-]/g, '')) || 0,
+      yieldPct: Number(String(r.rendimiento || '').replace(/[^0-9.-]/g, '')) || 0
     })
   }
   return sortByDate(out)

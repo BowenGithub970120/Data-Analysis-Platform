@@ -97,7 +97,13 @@ KNOWN_MISSING_TABLES: frozenset[tuple[str, str]] = frozenset(
 
 # 已知允许为空的表（声明在采集器 _TABLES 中但上游无数据 / 维度表），报告中单独提示
 # 2026-08-29: mla_saleyard_prices 废弃移除（从未有写路径，report6 承载同类数据）
-KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset({})
+# 2026-08-30: argentina.ipcva_precios_pie 上游 IPCVA 活牛价格自 2023-10 停更（上游改版），
+#             表存在但 0 行；非本仓库故障，按"上游无数据"豁免
+KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("argentina", "ipcva_precios_pie"),
+    }
+)
 
 # 采集器 _update_frequency 声明错误，测试侧覆盖为真实节奏（避免误报）
 # brazil ipea_abate12/deral12/ifs12 系列是月度聚合序列，采集器误标 daily
@@ -158,6 +164,9 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         ("mla", "mla_report1_exports"),
         ("mla", "mla_report8_us_domestic"),
         ("mla", "mla_report9_us_import"),
+        # uruguay：INAC 周度 dressing 报告上游发布滞后约 4 周（最新 ending 2026-08-01，抓取健康），
+        # 属上游发布节奏非故障；与 freshness_scan 对 dressing 的月度容差口径一致
+        ("uruguay", "inac_weekly_dressing_dcp3_bdd"),
     }
 )
 
