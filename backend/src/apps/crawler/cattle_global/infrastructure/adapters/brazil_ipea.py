@@ -122,6 +122,25 @@ async def fetch_brazil_ipea(source_db_path: str, full_refresh: bool = False) -> 
                 total_inserted += inserted
                 total_skipped += skipped
 
+                # 新鲜度可观测性（2026-08-30 新增）：若上游最新值距今过旧，显式告警，
+                # 区分"正常增量"与"上游滞后/疑似停更"，避免静默陈旧。
+                if values:
+                    fetched_max = max(
+                        (v.get("VALDATA", "")[:10] for v in values if v.get("VALDATA")),
+                        default="",
+                    )
+                    if fetched_max:
+                        try:
+                            gap = (date.today() - date.fromisoformat(fetched_max)).days
+                            if gap > 120:
+                                logger.warning(
+                                    "IPEA %s (%s): upstream data STALE/LAGGING — latest available %s is %d days old "
+                                    "(DB last=%s). IPEA 区域序列常有数月发布滞后；若持续超半年疑似停更需要注销序列。",
+                                    table_name, sercodigo, fetched_max, gap, last_refdate,
+                                )
+                        except ValueError:
+                            pass
+
                 logger.info(
                     "IPEA %s (%s): %d inserted, %d skipped",
                     table_name, sercodigo, inserted, skipped,

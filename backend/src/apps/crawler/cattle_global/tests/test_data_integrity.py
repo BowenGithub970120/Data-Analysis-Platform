@@ -180,12 +180,8 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         ("brazil", "ipea_abate12_abquno12"),
         ("brazil", "ipea_abate12_abquva12"),
         ("brazil", "ipea_ifs12_beefb12"),
-        # brazil CEPEA：本应日更（boi gordo 每日发布），但数据止于 2026-07-31、08-29 抓取 row_count=0
-        # 无报错 → 采集在跑但 agrobr/CEPEA 返回数据停滞。属疑似采集/上游异常，非简单滞后。
-        # ⚠️ 开放待查项：需联网诊断 agrobr CEPEA 端点（疑似上游改版或库缓存陈旧），不在本提交"修复"。
-        ("brazil", "cepea_precos"),
         # grace TWS：依赖本地 CSV（下载未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，
-        # 无法自动刷新。恢复需配置 GRACE_CSV_URL 自动下载。
+        # 无法自动刷新。2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新。
         ("grace", "grace_tws"),
         # agridata 原奶价格：周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO。
         ("agridata", "agridata_raw_milk_prices"),

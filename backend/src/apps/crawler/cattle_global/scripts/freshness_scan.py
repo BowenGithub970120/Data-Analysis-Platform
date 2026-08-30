@@ -77,13 +77,9 @@ WHITELIST_TABLES: dict[str, str] = {
     "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列）",
     "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列）",
     "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12 月频序列，MAX=2026-06，超 monthly 75d SLO（IPEA 发布滞后），非采集故障",
-    "brazil.cepea_precos": (
-        "CEPEA 本应日更，但数据止于 2026-07-31、抓取 row_count=0 无报错 → agrobr/CEPEA 返回停滞；"
-        "疑似采集/上游异常（非简单滞后）。开放待查：需联网诊断 agrobr CEPEA 端点"
-    ),
     "grace.grace_tws": (
         "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
-        "恢复需配置 GRACE_CSV_URL 自动下载"
+        "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV（此前本地文件存在即短路、永不下载）"
     ),
     "agridata.agridata_raw_milk_prices": "Agridata 原奶价格周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO",
 }

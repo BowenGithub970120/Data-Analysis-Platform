@@ -31,6 +31,7 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from datetime import datetime
 
 import aiohttp
@@ -286,24 +287,51 @@ def _extract_csv_end_date(csv_path: str) -> str | None:
         return None
 
 
-async def _download_grace_csv(proxy_url: str | None = None, force: bool = False) -> str | None:
-    """尝试从 JPL/PO.DAAC 下载最新 GRACE Tellus Mascon CSV 到 data/grace/。
+def _file_older_than(path: str, days: int) -> bool:
+    """返回 True 若文件修改时间早于 days 天前（或文件不存在）。"""
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return True
+    return (time.time() - mtime) > days * 86400
 
-    返回本地路径；下载失败（网络不可达 / 未配置 URL）返回 None，由调用方
-    回退到本地已放置的 CSV。真实下载端点由环境变量 GRACE_CSV_URL 提供，
-    避免硬编码易失效 URL（PO.DAAC 直链常变更）。沙箱/内网不可达时静默返回 None。
+
+async def _download_grace_csv(proxy_url: str | None = None, force: bool = False) -> str | None:
+    """尝试从 GRACE 端点下载最新 CSV 到 data/grace/（自动刷新用）。
+
+    返回本地路径；下载失败（网络不可达 / 未配置 URL）时回退到本地已放置的 CSV
+    （若存在），符合 2026-08-24 数据治理：真实数据需人工接入、禁止合成兜底。
+
+    下载策略（2026-08-30 修复此前短路 bug）：
+    - 未配置 GRACE_CSV_URL：直接复用本地 CSV（无则不下载）。
+    - 已配置 URL：仅当本地缺失 / 超过 90 天新鲜度窗口 / force=True 时下载；
+      否则复用本地（避免每次运行重下 530MB+ 文件）。
+    - 下载失败时回退本地 CSV（若存在），保证优雅降级。
+
+    真实下载端点由环境变量 GRACE_CSV_URL 提供，避免硬编码易失效 URL
+    （PO.DAAC / GSFC 直链常变更）。沙箱/内网不可达时静默回退本地。
     """
     target_dir = os.path.abspath(os.path.dirname(_GRACE_CSV))
     os.makedirs(target_dir, exist_ok=True)
     # 统一落盘文件名与 _GRACE_CSV 完全一致，否则下载成功也会因文件名不匹配找不到文件
     # （2026-08-25 修复：曾写 GRCTellus.JPL.GLOBAL... 无时间范围，与 _GRACE_CSV 不一致）。
     dest = os.path.abspath(_GRACE_CSV)
-    if os.path.exists(dest) and not force:
-        return dest
     url = os.environ.get("GRACE_CSV_URL") or GRACE_DOWNLOAD_URL
+
+    # 未配置下载端点：直接回退本地已放置的 CSV（数据治理要求真实数据人工接入）
     if not url:
-        logger.debug("GRACE: GRACE_CSV_URL not configured, skip auto-download")
+        if os.path.exists(dest):
+            logger.debug("GRACE: GRACE_CSV_URL not configured, using local CSV %s", dest)
+            return dest
+        logger.debug("GRACE: GRACE_CSV_URL not configured, no local CSV at %s", dest)
         return None
+
+    # 已配置端点：仅在本地缺失 / 超过新鲜度窗口 / 强制时下载，否则复用本地（避免重复拉大文件）
+    fresh_enough = (not force) and os.path.exists(dest) and not _file_older_than(dest, days=90)
+    if fresh_enough:
+        logger.debug("GRACE: local CSV fresh (<90d), skip download: %s", dest)
+        return dest
+
     try:
         timeout = aiohttp.ClientTimeout(total=600)
         async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -315,8 +343,8 @@ async def _download_grace_csv(proxy_url: str | None = None, force: bool = False)
         logger.info("GRACE: downloaded CSV -> %s (%d bytes)", dest, len(data))
         return dest
     except Exception as exc:  # noqa: BLE001
-        logger.warning("GRACE: download failed: %s", exc)
-        return None
+        logger.warning("GRACE: download failed: %s; falling back to local CSV if present", exc)
+        return dest if os.path.exists(dest) else None
 
 
 def _months_since(date_str: str) -> int:
