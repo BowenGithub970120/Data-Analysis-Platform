@@ -634,20 +634,16 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                     if "dataset" not in r and table_name not in ("inac_weekly_dressing_dcp3_bdd",):
                         r["dataset"] = "inac"
 
-                # 全量覆盖策略：xlsx 是 INAC 完整历史快照（无增量接口）。
-                # 改为「事务原子替换」：DELETE + INSERT 同一事务，任何写入失败
-                # 整体回滚 → 旧数据原样保留（铁律：不得清空后灌数失败留空表）。
-                safe_table = _safe_table_name(table_name)
+                # 增量 upsert（红线 2026-08-29：禁止先 DELETE 整表再抓取）。
+                # xlsx 虽为 INAC 完整快照，但改用 _insert_rows 的
+                # INSERT OR IGNORE（row_hash 主键幂等）写入：任一行解析/写入
+                # 失败仅跳过该行，旧数据原样保留，绝不整表清空；重跑同内容
+                # 行 → row_hash 命中主键 → 静默跳过（无重复膨胀，失败保存量）。
                 try:
-                    conn.execute("BEGIN IMMEDIATE")
-                    conn.execute(f'DELETE FROM "{safe_table}"')
-                    count = _insert_rows_raw(conn, table_name, rows)
-                    conn.commit()
+                    count = _insert_rows(conn, table_name, rows, replace=False)
                 except Exception:
-                    conn.rollback()
                     logger.exception(
-                        "INAC weekly %s: atomic replace failed, rolled back (old data kept)",
-                        table_name,
+                        "INAC weekly %s: upsert failed (old data kept)", table_name
                     )
                     continue
 
@@ -690,9 +686,11 @@ _DEFAULT_PANEL_YEAR = 2026
 _DEFAULT_PANEL_MONTH = 7
 
 # cmdaction 实际可用性（2026-08 实测，POST 查询 → GET format=xlsx）：
-#   EXPO_P1 exportacion-resumen              → 仅返回 Producto（产品）维度，无国家/目的地维度；
-#          inac_exportacion_destino 为「国家」维度（历史 2011-2026 均为国家名）→ 语义不匹配，
-#          写入会污染国家表（产品名混入 pais 列）→ 本版标记 unavailable，跳过并告警
+#   EXPO_P1 exportacion-resumen              → 仅返回 Producto（产品）维度；inac_exportacion_destino
+#          为国家（目的地）维度，但 DIAEUtils 已无任何国家维度报表（exportacion-destino 及 8 个
+#          变体均 0B 空体，数据已迁 Power BI）→ 标记 unavailable，跳过并告警
+#   PRECIOS precios                          → 返回 119KB 空壳 xlsx（仅标题行无数据，categoria 0/-1），
+#          价格数据已迁 Power BI → 标记 unavailable，跳过并告警
 #   EXPO_P2 exportaciones-query4/exportacion-producto → inac_exportacion_producto ✓ 130KB
 #   EXPO_P3 exportacion-exportador           → inac_exportacion_exportador     ✓ 122KB
 #   EXPO_P4 exportacion-mercados             → inac_exportacion_mercados       ✗ 需先 getmercados
@@ -717,12 +715,14 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "query_params": {},
         "download_cmd": "exportacion-resumen",
         "parser": "expo_p1",
-        # exportacion-resumen 仅提供 Producto 维度，与 inac_exportacion_destino（国家维度）语义不匹配；
-        # 无简单国家级端点（exportacion-destino / exportacion-pais / getdestinos 均 0B 空体）→ 跳过并告警。
+        # inac_exportacion_destino 是国家（目的地）维度。实测 INAC DIAEUtils 已无任何国家维度报表：
+        # exportacion-destino 及 8 个变体（exportaciones-destino / destino-pais / exportacion-pais /
+        # exportacion-paises / getexportaciones / exportacion-destino-pais / destinos）POST→GET 均 0B 空体。
+        # 该数据已迁移至 Power BI（exportaciones 页面的 app.powerbi.com 嵌入看板）→ 跳过并告警。
         "unavailable": True,
         "unavailable_reason": (
-            "exportacion-resumen 仅返回 Producto 维度，inac_exportacion_destino 为「国家」维度，"
-            "语义不匹配（写入会污染国家表）；无简单国家级端点"
+            "INAC 已将出口目的地（国家）数据迁移至 Power BI 嵌入看板；DIAEUtils 无任何国家维度报表"
+            "（exportacion-destino 及 8 个变体均 0B 空体），无法经 xlsx 通道获取"
         ),
     },
     {
@@ -767,6 +767,22 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "unavailable_reason": (
             "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），"
             "直接下载仅有 Total=0 无市场行"
+        ),
+    },
+    {
+        # inac_precios（活牛/牛肉价格）历史由旧导入脚本填充，当前 fetch 流程从未覆盖。
+        # INAC 已将价格数据迁移至 Power BI 嵌入看板（precios-de-hacienda-bovinos-y-ovinos 页面）。
+        # 实测 DIAEUtils `precios` 命令虽返回 119KB xlsx，但无论传何种参数（categoria/tipoprecio/
+        # 数值 ID 等 14+ 组合）均只有标题行、无数据行（"Precios de Otras en categoria no definida - 0/-1"）
+        # → 实为死端点。显式标记 unavailable，让管线如实记录该缺口（不静默缺失、不假装成功）。
+        "panel_key": "PRECIOS",
+        "table": "inac_precios",
+        "query_cmd": "precios",
+        "download_cmd": "precios",
+        "unavailable": True,
+        "unavailable_reason": (
+            "INAC 已将价格数据迁移至 Power BI 嵌入看板；DIAEUtils `precios` 命令返回空壳 xlsx（无数据行），"
+            "无法经 xlsx 通道获取"
         ),
     },
     {

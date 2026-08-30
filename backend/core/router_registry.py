@@ -171,7 +171,6 @@ _LEGACY_ROUTER_MODULES: list[str] = [
 # ── DDD 路由模块 ──────────────────────────────────────────────────────────────
 
 _DDD_ROUTER_MODULES: list[str] = [
-    "backend.src.apps.article.api.controllers",
     "backend.src.apps.backtest.api.controllers",
     "backend.src.apps.business.api.controllers",
     "backend.src.apps.code_generator.api.controllers",
@@ -247,7 +246,7 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
         "domain": "Quant",
     },
     # ── DDD 应用的 domain 声明已全部迁移到各控制器的 __router_meta__ ──
-    # (article, code_generator, iam, market_data 等 4 个域共 12 个 router)
+    # (code_generator, iam, market_data 等 3 个域共 12 个 router)
     # ADR-007: business break_even_router 已移除
 }
 
@@ -304,7 +303,6 @@ _DOMAIN_FROM_PATH: dict[str, str] = {
     "quant": "Quant",
     "sktime": "Sktime",
     "system": "System",
-    "article": "Article",
     "backtest": "Quant",
     "business": "Business",
     "code_generator": "CodeGen",
@@ -359,6 +357,11 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
     """
     try:
         module = importlib.import_module(module_name)
+    except ModuleNotFoundError:
+        # 显式声明的模块已不存在（应用被移除后残留配置）：降级为 WARNING，
+        # 避免每次启动刷 ERROR 堆栈；其余 import 异常仍按 ERROR 处理。
+        logger.warning("[RouterRegistry] Module not found (stale registration?): %s", module_name)
+        return []
     except Exception as exc:
         logger.error("[RouterRegistry] Failed to import %s: %s", module_name, exc, exc_info=True)
         return []

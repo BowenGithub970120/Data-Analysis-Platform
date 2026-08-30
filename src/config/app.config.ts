@@ -108,8 +108,6 @@ export const API_PREFIX = {
   MARKET_DATA: '/api/v1/market-data',
   /** 利润分析 */
   PROFIT: '/api/v1/business/profit',
-  /** 文章管理 */
-  ARTICLES: '/api/v1/articles',
   /** 系统监控 */
   MONITOR: '/api/v1/monitor',
   /** 实时行情 */
