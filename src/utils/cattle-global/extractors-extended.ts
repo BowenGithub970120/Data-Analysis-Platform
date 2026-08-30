@@ -53,7 +53,14 @@ import type {
   ComextTradeItem,
   NassCattleOnFeedItem,
   PriceIndexItem,
-  SlaughterByAgeItem
+  SlaughterByAgeItem,
+  UyPublicIpcItem,
+  UyEquinosPriceItem,
+  UyRheBovinoItem,
+  UyRheOvinoItem,
+  UyCueroPriceItem,
+  UyGanadoEnPieItem,
+  UyMinoristaPriceItem
 } from '@/types/cattle-global/country'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1683,4 +1690,176 @@ export function extractCanSlaughterByCategory(
     })
   }
   return items
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 乌拉圭 INAC Power BI 扩展（7 张新表可视化）
+// inac_precios_publico / inac_precios_equinos / inac_rhe_bovinos /
+// inac_rhe_ovinos / inac_precios_cuero / inac_exportacion_ganado_en_pie /
+// inac_precios_minorista
+// 严格原则：每张图严格用本国本地表，无则返回 []
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 乌拉圭公开通胀指数（inac_precios_publico，IPC/IPCa/IPCb/IPCp 月度多线）*/
+export function extractPublicPriceIndex(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyPublicIpcItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_precios_publico')
+  const out: UyPublicIpcItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const ind = num(r.indice)
+    if (!ind) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      variable: String(r.variable || '').trim(),
+      indice: ind
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 乌拉圭马匹价格（inac_precios_equinos，USD/kg en pie，单线）*/
+export function extractEquinosPrice(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyEquinosPriceItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_precios_equinos')
+  const out: UyEquinosPriceItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const p = num(r.kg_price_usd)
+    if (!p) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      kgPriceUsd: p
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 乌拉圭活牛价殖比周度（inac_rhe_bovinos，Novillo/Vacas 含历史基线，多线）*/
+export function extractRheBovinos(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyRheBovinoItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_rhe_bovinos')
+  const out: UyRheBovinoItem[] = []
+  for (const r of t) {
+    const date = normDate(String(r.date || ''))
+    if (!date) continue
+    const nov = num(r.rhe_novillo)
+    const novH = num(r.rhe_novillo_hist)
+    const vac = num(r.rhe_vaca)
+    const vacH = num(r.rhe_vaca_hist)
+    if (nov) out.push({ date, series: 'Novillo', value: nov })
+    if (novH) out.push({ date, series: 'Novillo (hist)', value: novH })
+    if (vac) out.push({ date, series: 'Vaca', value: vac })
+    if (vacH) out.push({ date, series: 'Vaca (hist)', value: vacH })
+  }
+  return out
+}
+
+/** 乌拉圭羊/牛价殖比月度（inac_rhe_ovinos，Cordero/Oveja gancho + Novillo/Vaca/Vaquillona 4ta，多线）*/
+export function extractRheOvinos(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyRheOvinoItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_rhe_ovinos')
+  const out: UyRheOvinoItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const dk = normDate(`${yr}-${String(mo).padStart(2, '0')}`)
+    const map: [string, number][] = [
+      ['Cordero gancho', num(r.cordero_gancho_usd_kg)],
+      ['Oveja gancho', num(r.oveja_gancho_usd_kg)],
+      ['Novillo 4ta', num(r.novillo_4ta_usd_kg)],
+      ['Vaca 4ta', num(r.vaca_4ta_usd_kg)],
+      ['Vaquillona 4ta', num(r.vaquillona_4ta_usd_kg)]
+    ]
+    for (const [name, v] of map) if (v) out.push({ date: dk, series: name, value: v })
+  }
+  return out
+}
+
+/** 乌拉圭鲜皮价格（inac_precios_cuero，USD/kg，单线）*/
+export function extractCueroPrice(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyCueroPriceItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_precios_cuero')
+  const out: UyCueroPriceItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const p = num(r.usd_kg)
+    if (!p) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      usdKg: p
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 乌拉圭活畜出口（inac_exportacion_ganado_en_pie，按品类，多线）*/
+export function extractGanadoEnPieExport(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyGanadoEnPieItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_exportacion_ganado_en_pie')
+  const out: UyGanadoEnPieItem[] = []
+  for (const r of t) {
+    const cat = String(r.categoria || '').trim()
+    if (!cat || cat === '0') continue // 跳过伪合计行
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      category: `${String(r.especie || '').trim()} ${cat}`.trim(),
+      heads: num(r.cantidad),
+      usdKg: num(r.usd_kg)
+    })
+  }
+  return sortByDate(out)
+}
+
+/** 乌拉圭零售肉价（inac_precios_minorista，按 品类×币种，多线）*/
+export function extractMinoristaPrice(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyMinoristaPriceItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'inac_precios_minorista')
+  const out: UyMinoristaPriceItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const cat = String(r.categoria || '').trim()
+    const mon = String(r.moneda || '').trim()
+    const p = num(r.precio)
+    if (!p) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      series: `${cat} ${mon}`.trim(),
+      precio: p
+    })
+  }
+  return sortByDate(out)
 }

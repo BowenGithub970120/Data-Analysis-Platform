@@ -91,7 +91,14 @@ import {
   extractEuroFatprot,
   extractEuroMilkPrice,
   extractEuroCropPrice,
-  extractCanSlaughterByCategory
+  extractCanSlaughterByCategory,
+  extractPublicPriceIndex,
+  extractEquinosPrice,
+  extractRheBovinos,
+  extractRheOvinos,
+  extractCueroPrice,
+  extractGanadoEnPieExport,
+  extractMinoristaPrice
 } from './extractors-extended'
 import {
   extractSlaughterDetail,
@@ -431,6 +438,14 @@ export async function aggregateCountryData(
       gradePrices: extractGradePrices(countryId, allTables),
       regionalBreakdown: extractRegionalBreakdown(countryId, allTables),
       categoryBreakdown: extractCategoryBreakdown(countryId, allTables),
+      // ── 乌拉圭 INAC Power BI 扩展（7 张新表）──
+      publicPriceIndex: extractPublicPriceIndex(countryId, allTables),
+      equinosPrice: extractEquinosPrice(countryId, allTables),
+      rheBovinos: extractRheBovinos(countryId, allTables),
+      rheOvinos: extractRheOvinos(countryId, allTables),
+      cueroPrice: extractCueroPrice(countryId, allTables),
+      ganadoEnPieExport: extractGanadoEnPieExport(countryId, allTables),
+      minoristaPrice: extractMinoristaPrice(countryId, allTables),
       canadaSlaughterByCategory: extractCanSlaughterByCategory(countryId, allTables)
     }
   }

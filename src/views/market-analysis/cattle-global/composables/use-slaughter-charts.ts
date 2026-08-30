@@ -342,6 +342,143 @@ export function useSlaughterCards(
       )
     })
 
+    // u13: 乌拉圭公开通胀指数（IPC/IPCa/IPCb/IPCp 月度多线）
+    o.push({
+      k: 'u13',
+      has: c('publicPriceIndex'),
+      t: '乌拉圭公开通胀指数（INAC）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.publicPriceIndex,
+          (r) => r.variable,
+          (r) => ({ date: r.date, value: r.indice })
+        )
+        const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [cat, dd] of m) s.push({ name: cat, data: dd, unit: '指数' })
+        return buildMultiLineChart(s, '乌拉圭公开通胀指数（IPC 系列）')
+      })
+    })
+
+    // u14: 乌拉圭马匹价格（USD/kg en pie，单线）
+    o.push({
+      k: 'u14',
+      has: c('equinosPrice'),
+      t: '乌拉圭马匹价格（INAC）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          [
+            {
+              name: '马匹价格',
+              data: d.extended.equinosPrice.map((r) => ({ date: r.date, value: r.kgPriceUsd })),
+              unit: 'USD/kg'
+            }
+          ],
+          '乌拉圭马匹价格（en pie）'
+        )
+      )
+    })
+
+    // u15: 乌拉圭活牛价殖比周度（Novillo/Vacas 含历史基线，多线）
+    o.push({
+      k: 'u15',
+      has: c('rheBovinos'),
+      t: '乌拉圭活牛价殖比（周度）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.rheBovinos,
+          (r) => r.series,
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [cat, dd] of m) s.push({ name: t(cat), data: dd, unit: '价殖比' })
+        return buildMultiLineChart(s, '乌拉圭活牛价殖比（周度）')
+      })
+    })
+
+    // u16: 乌拉圭羊/牛价殖比月度（Cordero/Oveja gancho + Novillo/Vaca/Vaquillona 4ta，多线）
+    o.push({
+      k: 'u16',
+      has: c('rheOvinos'),
+      t: '乌拉圭羊/牛价殖比（月度）',
+      m: M.UYW,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.rheOvinos,
+          (r) => r.series,
+          (r) => ({ date: r.date, value: r.value })
+        )
+        const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [cat, dd] of m) s.push({ name: t(cat), data: dd, unit: 'USD/kg' })
+        return buildMultiLineChart(s, '乌拉圭羊/牛价殖比（月度）')
+      })
+    })
+
+    // u17: 乌拉圭鲜皮价格（USD/kg，单线）
+    o.push({
+      k: 'u17',
+      has: c('cueroPrice'),
+      t: '乌拉圭鲜皮价格（INAC）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          [
+            {
+              name: '鲜皮价格',
+              data: d.extended.cueroPrice.map((r) => ({ date: r.date, value: r.usdKg })),
+              unit: 'USD/kg'
+            }
+          ],
+          '乌拉圭鲜皮价格'
+        )
+      )
+    })
+
+    // u18: 乌拉圭活畜出口（按品类，多线）
+    o.push({
+      k: 'u18',
+      has: c('ganadoEnPieExport'),
+      t: '乌拉圭活畜出口（按品类）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.ganadoEnPieExport,
+          (r) => r.category,
+          (r) => ({ date: r.date, value: r.heads })
+        )
+        const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [cat, dd] of m) s.push({ name: t(cat), data: dd, unit: '头' })
+        return buildMultiLineChart(s, '乌拉圭活畜出口（按品类）')
+      })
+    })
+
+    // u19: 乌拉圭零售肉价（按 品类×币种，多线）
+    o.push({
+      k: 'u19',
+      has: c('minoristaPrice'),
+      t: '乌拉圭零售肉价（INAC）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const m = groupBy(
+          d.extended.minoristaPrice,
+          (r) => r.series,
+          (r) => ({ date: r.date, value: r.precio })
+        )
+        const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
+        for (const [cat, dd] of m) s.push({ name: t(cat), data: dd, unit: '' })
+        return buildMultiLineChart(s, '乌拉圭零售肉价')
+      })
+    })
+
     // a8: USA 屠宰按年
     o.push({
       k: 'a8',

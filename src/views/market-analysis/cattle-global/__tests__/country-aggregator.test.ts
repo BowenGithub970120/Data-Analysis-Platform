@@ -124,6 +124,13 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractEuroFatprot: vi.fn(() => []),
   extractEuroMilkPrice: vi.fn(() => []),
   extractEuroCropPrice: vi.fn(() => []),
+  extractPublicPriceIndex: vi.fn(() => []),
+  extractEquinosPrice: vi.fn(() => []),
+  extractRheBovinos: vi.fn(() => []),
+  extractRheOvinos: vi.fn(() => []),
+  extractCueroPrice: vi.fn(() => []),
+  extractGanadoEnPieExport: vi.fn(() => []),
+  extractMinoristaPrice: vi.fn(() => []),
   extractCanSlaughterByCategory: vi.fn(() => [])
 }))
 

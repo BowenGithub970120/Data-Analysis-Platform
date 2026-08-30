@@ -80,6 +80,55 @@ export interface ExportEvolucionItem {
   total: number
 }
 
+// ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（7 个新 PBI 报告表）图表数据类型 ──
+/** 乌拉圭公开通胀指数（inac_precios_publico）—— 多线（IPC/IPCa/IPCb/IPCp 月度）*/
+export interface UyPublicIpcItem {
+  date: string
+  variable: string
+  indice: number
+}
+
+/** 乌拉圭马匹价格（inac_precios_equinos）—— 单线（USD/kg en pie, ParametroPeso≥380）*/
+export interface UyEquinosPriceItem {
+  date: string
+  kgPriceUsd: number
+}
+
+/** 乌拉圭活牛价殖比周度（inac_rhe_bovinos）—— 多线（Novillo/Vacas 含历史基线）*/
+export interface UyRheBovinoItem {
+  date: string
+  series: string
+  value: number
+}
+
+/** 乌拉圭羊/牛价殖比月度（inac_rhe_ovinos）—— 多线（Cordero/Oveja gancho + Novillo/Vaca/Vaquillona 4ta）*/
+export interface UyRheOvinoItem {
+  date: string
+  series: string
+  value: number
+}
+
+/** 乌拉圭鲜皮价格（inac_precios_cuero）—— 单线（USD/kg）*/
+export interface UyCueroPriceItem {
+  date: string
+  usdKg: number
+}
+
+/** 乌拉圭活畜出口（inac_exportacion_ganado_en_pie）—— 多线（按品类，头）*/
+export interface UyGanadoEnPieItem {
+  date: string
+  category: string
+  heads: number
+  usdKg: number
+}
+
+/** 乌拉圭零售肉价（inac_precios_minorista）—— 多线（按 品类×币种）*/
+export interface UyMinoristaPriceItem {
+  date: string
+  series: string
+  precio: number
+}
+
 /** 农场产品价格（加拿大）—— 多线（按 Farm_products）*/
 export interface FarmPriceSeries {
   name: string
@@ -540,6 +589,21 @@ export interface CountryAggregatedData {
     ukSlaughterByRegion?: PriceSeries[]
     /** 加拿大联邦屠宰按品类拆分（仅 Cattle，不含 Calves） */
     canadaSlaughterByCategory?: CategoryBreakdownItem[]
+    // ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（7 个新 PBI 报告表）──
+    /** 乌拉圭公开通胀指数（inac_precios_publico，IPC/IPCa/IPCb/IPCp 月度）*/
+    publicPriceIndex: UyPublicIpcItem[]
+    /** 乌拉圭马匹价格（inac_precios_equinos，USD/kg en pie）*/
+    equinosPrice: UyEquinosPriceItem[]
+    /** 乌拉圭活牛价殖比周度（inac_rhe_bovinos）*/
+    rheBovinos: UyRheBovinoItem[]
+    /** 乌拉圭羊/牛价殖比月度（inac_rhe_ovinos）*/
+    rheOvinos: UyRheOvinoItem[]
+    /** 乌拉圭鲜皮价格（inac_precios_cuero，USD/kg）*/
+    cueroPrice: UyCueroPriceItem[]
+    /** 乌拉圭活畜出口（inac_exportacion_ganado_en_pie，按品类）*/
+    ganadoEnPieExport: UyGanadoEnPieItem[]
+    /** 乌拉圭零售肉价（inac_precios_minorista，按品类×币种）*/
+    minoristaPrice: UyMinoristaPriceItem[]
   }
 }
 
