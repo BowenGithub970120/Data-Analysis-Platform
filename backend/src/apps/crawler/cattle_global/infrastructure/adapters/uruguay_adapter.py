@@ -68,11 +68,10 @@ def _safe_table_name(name: Any) -> str:
     """净化表名并做白名单校验，非法直接抛错（表名多来自固定映射，不应存在非法值）。"""
     cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
     cleaned = cleaned.strip()
-    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(
-        c.isalnum() or c == "_" for c in cleaned
-    ):
+    if cleaned and (cleaned[0].isalpha() or cleaned[0] == "_") and all(c.isalnum() or c == "_" for c in cleaned):
         return cleaned
     raise ValueError(f"Invalid table name: {name!r}")
+
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # INAC 配置
@@ -338,7 +337,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         total_errors += panel_errors
         logger.info(
             "INAC panel: %d rows inserted, %d skipped, %d errors",
-            panel_inserted, panel_skipped, panel_errors,
+            panel_inserted,
+            panel_skipped,
+            panel_errors,
         )
     except Exception as exc:
         logger.error("INAC panel http fetch: %s", exc)
@@ -355,7 +356,9 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         total_errors += pbi_errors
         logger.info(
             "INAC powerbi: %d rows inserted, %d skipped, %d errors",
-            pbi_inserted, pbi_skipped, pbi_errors,
+            pbi_inserted,
+            pbi_skipped,
+            pbi_errors,
         )
     except Exception as exc:
         logger.error("INAC powerbi fetch: %s", exc)
@@ -371,7 +374,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
     conn.close()
 
@@ -483,7 +487,11 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dic
     for key, val in sample.items():
         # 审计 #21：动态建表列名必须白名单净化，禁止把上游表头直接拼进 CREATE TABLE
         safe_key = _safe_identifier(key)
-        if isinstance(val, (int, float)):
+        # int → INTEGER（year/month/week 与既有 inac 表口径一致），float → REAL，
+        # 其余 → TEXT。bool 是 int 子类，归入 int（INTEGER）即可，本模块样本不含 bool。
+        if isinstance(val, (bool, int)):
+            col_defs.append(f'"{safe_key}" INTEGER')
+        elif isinstance(val, float):
             col_defs.append(f'"{safe_key}" REAL')
         else:
             col_defs.append(f'"{safe_key}" TEXT')
@@ -565,10 +573,10 @@ _WEEKLY_XLSX_TABLES: list[tuple[str, str, str]] = [
 
 # 各 table 的数据起始行（1-indexed，跳过元数据/标题行）
 _WEEKLY_DATA_START: dict[str, int] = {
-    "inac_weekly_slaughter_bovinos": 9,   # Row 1-2 空, Row 3-7 元数据, Row 8 列标题
+    "inac_weekly_slaughter_bovinos": 9,  # Row 1-2 空, Row 3-7 元数据, Row 8 列标题
     "inac_weekly_slaughter_ovinos": 9,
-    "inac_weekly_dressing_dcp3_bdd": 8,   # Row 1-6 元数据, Row 7 列标题
-    "inac_weekly_dressing_grafico": 9,    # Row 1-7 元数据/筛选条件, Row 8 列标题
+    "inac_weekly_dressing_dcp3_bdd": 8,  # Row 1-6 元数据, Row 7 列标题
+    "inac_weekly_dressing_grafico": 9,  # Row 1-7 元数据/筛选条件, Row 8 列标题
 }
 
 
@@ -652,9 +660,7 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
         for xlsx_url, sheet_name, table_name in _WEEKLY_XLSX_TABLES:
             try:
                 if xlsx_url not in downloaded:
-                    async with session.get(
-                        xlsx_url, timeout=aiohttp.ClientTimeout(total=120)
-                    ) as resp:
+                    async with session.get(xlsx_url, timeout=aiohttp.ClientTimeout(total=120)) as resp:
                         if resp.status != 200:
                             logger.warning("INAC weekly %s: HTTP %d", table_name, resp.status)
                             continue
@@ -690,9 +696,7 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                 try:
                     count = _insert_rows(conn, table_name, rows, replace=False)
                 except Exception:
-                    logger.exception(
-                        "INAC weekly %s: upsert failed (old data kept)", table_name
-                    )
+                    logger.exception("INAC weekly %s: upsert failed (old data kept)", table_name)
                     continue
 
                 conn.execute(
@@ -765,8 +769,12 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "table": "inac_exportacion_producto",
         "query_cmd": "exportaciones-query4",
         "query_params": {
-            "fromyear": "{year}", "frommonth": "{month}",
-            "n1": "", "n2": "", "n3": "", "n4": "",
+            "fromyear": "{year}",
+            "frommonth": "{month}",
+            "n1": "",
+            "n2": "",
+            "n3": "",
+            "n4": "",
         },
         "download_cmd": "exportacion-producto",
         "parser": "expo_p2",
@@ -800,8 +808,7 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         # → 保持显式 skipped + fetch_state 记录，不静默缺（避免误导"数据最新"）。
         "unavailable": True,
         "unavailable_reason": (
-            "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），"
-            "直接下载仅有 Total=0 无市场行"
+            "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），直接下载仅有 Total=0 无市场行"
         ),
     },
     {
@@ -846,8 +853,11 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         # 下次抓取请改用单月区间（frommonth=N, tomonth=N）取月度值，或写入后按累计差分转月度；
         # 切勿再把累计值直接写入本表。
         "query_params": {
-            "fromyear": "{year}", "frommonth": "1",
-            "toyear": "{year}", "tomonth": "{month}", "especie": "Bovinos",
+            "fromyear": "{year}",
+            "frommonth": "1",
+            "toyear": "{year}",
+            "tomonth": "{month}",
+            "especie": "Bovinos",
         },
         "download_cmd": "faena-establecimiento-categoria",
         "parser": "faena_p3",
@@ -1028,10 +1038,16 @@ def _p_expo_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         elif c8:
             cur["n4"] = c8
         if m is not None or peso is not None:
-            out.append({
-                **_PANEL_META_EXPO, "year": year, "month": month,
-                **cur, "usd_mil": m, "peso_ton": peso,
-            })
+            out.append(
+                {
+                    **_PANEL_META_EXPO,
+                    "year": year,
+                    "month": month,
+                    **cur,
+                    "usd_mil": m,
+                    "peso_ton": peso,
+                }
+            )
     return out
 
 
@@ -1048,15 +1064,27 @@ def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         v25m = _num(_cell(r, 20))
         v25a = _num(_cell(r, 23))
         if v26m is not None or v26a is not None:
-            out.append({
-                **_PANEL_META_EXPO, "year": year, "month": month, "exporter": name,
-                "usd_mensual": v26m, "usd_acumulado": (v26a if v26a not in (0, 0.0) else None),
-            })
+            out.append(
+                {
+                    **_PANEL_META_EXPO,
+                    "year": year,
+                    "month": month,
+                    "exporter": name,
+                    "usd_mensual": v26m,
+                    "usd_acumulado": (v26a if v26a not in (0, 0.0) else None),
+                }
+            )
         if v25m is not None or v25a is not None:
-            out.append({
-                **_PANEL_META_EXPO, "year": year - 1, "month": month, "exporter": name,
-                "usd_mensual": v25m, "usd_acumulado": (v25a if v25a not in (0, 0.0) else None),
-            })
+            out.append(
+                {
+                    **_PANEL_META_EXPO,
+                    "year": year - 1,
+                    "month": month,
+                    "exporter": name,
+                    "usd_mensual": v25m,
+                    "usd_acumulado": (v25a if v25a not in (0, 0.0) else None),
+                }
+            )
     return out
 
 
@@ -1077,14 +1105,24 @@ def _p_expo_p5(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         if not mnum:
             continue
         row26 = {
-            **_PANEL_META_EXPO, "ano": year, "mes": mnum, "scraped_at": scraped_at,
-            "bovinos_usd_mil": _num(_cell(r, 6)), "ovinos_usd_mil": _num(_cell(r, 9)),
-            "otros_usd_mil": _num(_cell(r, 11)), "total_usd_mil": _num(_cell(r, 15)),
+            **_PANEL_META_EXPO,
+            "ano": year,
+            "mes": mnum,
+            "scraped_at": scraped_at,
+            "bovinos_usd_mil": _num(_cell(r, 6)),
+            "ovinos_usd_mil": _num(_cell(r, 9)),
+            "otros_usd_mil": _num(_cell(r, 11)),
+            "total_usd_mil": _num(_cell(r, 15)),
         }
         row25 = {
-            **_PANEL_META_EXPO, "ano": year - 1, "mes": mnum, "scraped_at": scraped_at,
-            "bovinos_usd_mil": _num(_cell(r, 22)), "ovinos_usd_mil": _num(_cell(r, 26)),
-            "otros_usd_mil": _num(_cell(r, 30)), "total_usd_mil": _num(_cell(r, 35)),
+            **_PANEL_META_EXPO,
+            "ano": year - 1,
+            "mes": mnum,
+            "scraped_at": scraped_at,
+            "bovinos_usd_mil": _num(_cell(r, 22)),
+            "ovinos_usd_mil": _num(_cell(r, 26)),
+            "otros_usd_mil": _num(_cell(r, 30)),
+            "total_usd_mil": _num(_cell(r, 35)),
         }
         if any(row26[k] is not None for k in keys):
             out.append(row26)
@@ -1105,10 +1143,16 @@ def _p_faena_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         c_now = _num(_cell(r, 7))
         c_prev = _num(_cell(r, 12))
         if c_now is not None or c_prev is not None:
-            out.append({
-                **_PANEL_META_FAENA, "year": year, "month": mnum, "categoria": especie,
-                "cabezas": c_now, "cabezas_py": c_prev,
-            })
+            out.append(
+                {
+                    **_PANEL_META_FAENA,
+                    "year": year,
+                    "month": mnum,
+                    "categoria": especie,
+                    "cabezas": c_now,
+                    "cabezas_py": c_prev,
+                }
+            )
     return out
 
 
@@ -1120,12 +1164,19 @@ def _p_faena_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         name = _s(r, 1)
         if not name or name == "Total":
             continue
-        out.append({
-            **_PANEL_META_FAENA, "year": year, "month": month, "establecimiento": name,
-            "novillos": _num(_cell(r, 9)), "vacas": _num(_cell(r, 12)),
-            "terneros": _num(_cell(r, 15)), "toros": _num(_cell(r, 19)),
-            "total": _num(_cell(r, 24)),
-        })
+        out.append(
+            {
+                **_PANEL_META_FAENA,
+                "year": year,
+                "month": month,
+                "establecimiento": name,
+                "novillos": _num(_cell(r, 9)),
+                "vacas": _num(_cell(r, 12)),
+                "terneros": _num(_cell(r, 15)),
+                "toros": _num(_cell(r, 19)),
+                "total": _num(_cell(r, 24)),
+            }
+        )
     return out
 
 
@@ -1133,8 +1184,18 @@ def _p_faena_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
 # 2026-08 实测 INAC 报表生成器布局，列位稳定。
 # ⚠️ 审计 #26：仅在表头无法动态识别月份列时作为回退；正常路径按表头动态映射。
 _FAENA_P4_VALUE_COLS: dict[int, int] = {
-    1: 7, 2: 10, 3: 12, 4: 14, 5: 19, 6: 22,
-    7: 27, 8: 31, 9: 34, 10: 37, 11: 42, 12: 46,
+    1: 7,
+    2: 10,
+    3: 12,
+    4: 14,
+    5: 19,
+    6: 22,
+    7: 27,
+    8: 31,
+    9: 34,
+    10: 37,
+    11: 42,
+    12: 46,
 }
 
 
@@ -1201,10 +1262,15 @@ def _p_faena_p4(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
             v = _num(_cell(r, vcol))
             if v is None:
                 continue
-            out.append({
-                **_PANEL_META_FAENA, "year": year, "month": mnum,
-                "establecimiento": name, "cabezas": v,
-            })
+            out.append(
+                {
+                    **_PANEL_META_FAENA,
+                    "year": year,
+                    "month": mnum,
+                    "establecimiento": name,
+                    "cabezas": v,
+                }
+            )
     return out
 
 
@@ -1218,13 +1284,20 @@ def _p_faena_peso(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         mnum = _month_num(_s(r, 1))
         if not mnum:
             continue
-        out.append({
-            **_PANEL_META_FAENA, "year": year, "month": mnum, entity_col: entity,
-            "kg_pie": _num(_cell(r, 5)), "kg_4ta": _num(_cell(r, 11)),
-            "rendimiento": _num(_cell(r, 14)),
-            "kg_pie_py": _num(_cell(r, 20)), "kg_4ta_py": _num(_cell(r, 26)),
-            "rendimiento_py": _num(_cell(r, 29)),
-        })
+        out.append(
+            {
+                **_PANEL_META_FAENA,
+                "year": year,
+                "month": mnum,
+                entity_col: entity,
+                "kg_pie": _num(_cell(r, 5)),
+                "kg_4ta": _num(_cell(r, 11)),
+                "rendimiento": _num(_cell(r, 14)),
+                "kg_pie_py": _num(_cell(r, 20)),
+                "kg_4ta_py": _num(_cell(r, 26)),
+                "rendimiento_py": _num(_cell(r, 29)),
+            }
+        )
     return out
 
 
@@ -1237,12 +1310,19 @@ def _p_faena_p7(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
         mnum = _month_num(_s(r, 10))
         if not mnum:
             continue
-        out.append({
-            **_PANEL_META_FAENA, "year": year, "month": mnum, "categoria": categoria,
-            "novillo_dl": _num(_cell(r, 13)), "novillo_2_4d": _num(_cell(r, 16)),
-            "novillo_6d": _num(_cell(r, 20)), "novillo_8d": _num(_cell(r, 24)),
-            "subtotal": _num(_cell(r, 27)),
-        })
+        out.append(
+            {
+                **_PANEL_META_FAENA,
+                "year": year,
+                "month": mnum,
+                "categoria": categoria,
+                "novillo_dl": _num(_cell(r, 13)),
+                "novillo_2_4d": _num(_cell(r, 16)),
+                "novillo_6d": _num(_cell(r, 20)),
+                "novillo_8d": _num(_cell(r, 24)),
+                "subtotal": _num(_cell(r, 27)),
+            }
+        )
     return out
 
 
@@ -1294,10 +1374,7 @@ def _ensure_panel_table(conn: sqlite3.Connection, table_name: str, sample: dict)
     cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{safe_table}")').fetchall()]
     if "row_hash" not in cols:
         conn.execute(f'ALTER TABLE "{safe_table}" ADD COLUMN row_hash TEXT')
-        conn.execute(
-            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{safe_table}_row_hash" '
-            f'ON "{safe_table}" ("row_hash")'
-        )
+        conn.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{safe_table}_row_hash" ON "{safe_table}" ("row_hash")')
         conn.commit()
         logger.info("INAC: added row_hash column to %s for idempotent panel writes", table_name)
 
@@ -1321,7 +1398,9 @@ async def _panel_datos_iniciales(session: Any) -> tuple[int, int]:
     except Exception as exc:
         logger.warning(
             "INAC: datosiniciales failed (%s), using defaults %d/%d",
-            exc, _DEFAULT_PANEL_YEAR, _DEFAULT_PANEL_MONTH,
+            exc,
+            _DEFAULT_PANEL_YEAR,
+            _DEFAULT_PANEL_MONTH,
         )
         return _DEFAULT_PANEL_YEAR, _DEFAULT_PANEL_MONTH
 
@@ -1334,10 +1413,7 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> tup
 
     返回 (None, "") 表示 3 次仍失败（调用方计 skipped/error）。
     """
-    query_params = {
-        k: str(v).format(year=year, month=month)
-        for k, v in cfg["query_params"].items()
-    }
+    query_params = {k: str(v).format(year=year, month=month) for k, v in cfg["query_params"].items()}
     for attempt in range(1, 4):
         try:
             # 1) POST 查询：让服务端记住查询参数（下发 ipsessiondefault cookie）
@@ -1356,7 +1432,9 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> tup
                 if resp.status != 200:
                     logger.warning(
                         "INAC %s: download HTTP %d (attempt %d)",
-                        cfg["panel_key"], resp.status, attempt,
+                        cfg["panel_key"],
+                        resp.status,
+                        attempt,
                     )
                     await asyncio.sleep(2 * attempt)
                     continue
@@ -1366,13 +1444,17 @@ async def _panel_download(session: Any, cfg: dict, year: int, month: int) -> tup
                 return body, source_file
             logger.warning(
                 "INAC %s: download empty (%dB) attempt %d, retrying",
-                cfg["panel_key"], len(body), attempt,
+                cfg["panel_key"],
+                len(body),
+                attempt,
             )
             await asyncio.sleep(2 * attempt)
         except Exception as exc:
             logger.warning(
                 "INAC %s: download attempt %d failed: %s",
-                cfg["panel_key"], attempt, exc,
+                cfg["panel_key"],
+                attempt,
+                exc,
             )
             await asyncio.sleep(2 * attempt)
     return None, ""
@@ -1406,7 +1488,9 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                 try:
                     # ── 语义不可用面板：显式 skipped + fetch_state 记录 + 告警 ──
                     if cfg.get("unavailable"):
-                        logger.warning("INAC %s: unavailable (%s)", panel_key, cfg.get("unavailable_reason", "no reason"))
+                        logger.warning(
+                            "INAC %s: unavailable (%s)", panel_key, cfg.get("unavailable_reason", "no reason")
+                        )
                         conn.execute(
                             "INSERT OR REPLACE INTO fetch_state "
                             "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
@@ -1445,7 +1529,8 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                         continue
 
                     rows = _parse_panel_xlsx(
-                        body, cfg["parser"],
+                        body,
+                        cfg["parser"],
                         {
                             "year": year,
                             "month": month,
@@ -1467,7 +1552,8 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                             logger.warning("INAC %s: categoria=%s download failed", panel_key, cat)
                             continue
                         cat_rows = _parse_panel_xlsx(
-                            cat_body, cfg["parser"],
+                            cat_body,
+                            cfg["parser"],
                             {
                                 "year": year,
                                 "month": month,
@@ -1481,7 +1567,8 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                     if not rows:
                         logger.warning(
                             "INAC %s: 0 rows parsed from %d bytes, skipping",
-                            panel_key, len(body),
+                            panel_key,
+                            len(body),
                         )
                         skipped += 1
                         continue
@@ -1498,7 +1585,10 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                     inserted += count
                     logger.info(
                         "INAC %s (%s): %d rows -> %s",
-                        panel_key, cfg["query_cmd"], count, table_name,
+                        panel_key,
+                        cfg["query_cmd"],
+                        count,
+                        table_name,
                     )
                 except Exception as exc:
                     logger.error("INAC %s: %s", panel_key, exc)
@@ -1547,6 +1637,26 @@ _PBI_EXPO_MODEL = 13034085
 # Informe de Faena（周度屠宰），页面 /innovaportal/v/18785/37/innova.bs/informe-de-faena
 _PBI_FAENA_REPORT = "96710096-e272-42a9-a033-99e713d71135"
 _PBI_FAENA_MODEL = 12204277
+
+# ── 扩展覆盖：其余 6 个 INAC Power BI 报告（2026-08-30 接入）──
+# 注意：Calendario 日期「层级」列（Año/Mes）在 dsr 中多返回 None（子total 行），
+# 故统一改用 report 自带的 epoch Date 度量（或 Fecha 原始列）派生 year/month/week，
+# 不在解析里依赖层级 Año/Mes 列。cuero_fresco 的 CUERO 实体度量返回 0 行，暂未接入。
+_PBI_PUBLICO_REPORT = "45b62431-d50e-41ff-8dd7-b48828488d3f"
+_PBI_PUBLICO_MODEL = 2776531
+_PBI_EQUINOS_REPORT = "61cf5dd9-f435-4083-9e45-47a03a8c0d38"
+_PBI_EQUINOS_MODEL = 12229107
+_PBI_RHE_BOV_REPORT = "c3c73364-23df-44a0-a0e7-9121aaacd9fe"
+_PBI_RHE_BOV_MODEL = 12355998
+_PBI_RHE_OV_REPORT = "1bf61f0f-e7b8-410d-b9f3-19b78dcc8b19"
+_PBI_RHE_OV_MODEL = 12454384
+_PBI_MINORISTA_REPORT = "79ee10ed-f6ec-4f41-9065-527dd607fec1"
+_PBI_MINORISTA_MODEL = 12228993
+_PBI_GANADO_REPORT = "6f1d40c2-76fd-4168-89de-13519d0821d1"
+_PBI_GANADO_MODEL = 12284169
+# precio-del-cuero-fresco（新鲜皮革价格），模型实体 Datos / CUERO
+_PBI_CUERO_REPORT = "48223998-50d3-4989-9238-31f1f273468b"
+_PBI_CUERO_MODEL = 815278
 
 # 周度屠宰：Power BI Categoría → 库内列名
 # 与 inac_weekly_slaughter_bovinos / _ovinos 的品类列一一对应（2026-08-30 核对）。
@@ -1648,9 +1758,20 @@ def _pbi_decode_dsr(ds: dict) -> list[list[Any]]:
 
 
 def _pbi_num(v: Any) -> float | None:
-    """Power BI 数值列常以字符串返回（decimal 保真），统一转 float。"""
+    """Power BI 数值列常以字符串返回（decimal 保真），统一转 float。
+
+    INAC 西语数据源的十进制用逗号（'3,863' = 3.863），须先剥离逗号再转 float，
+    否则会抛 ValueError 被判成 None 丢失数据。
+    """
     if v is None:
         return None
+    if isinstance(v, str):
+        # INAC 西语数据源以逗号作十进制（'3,863' = 3.863），必须替换成点；
+        # 若直接删逗号会变成 3863（1000× 膨胀），实测 rhe_ov 的 4ta balanza 价因此错成 5685。
+        s = v.strip().replace(",", ".")
+        if not s:
+            return None
+        v = s
     try:
         return float(v)
     except (TypeError, ValueError):
@@ -1748,18 +1869,14 @@ async def _fetch_powerbi_precios(conn: sqlite3.Connection, session: Any) -> tupl
             {"Column": {"Expression": src, "Property": "Categoría."}, "Name": "categoria"},
             {
                 "Aggregation": {
-                    "Expression": {
-                        "Column": {"Expression": src, "Property": "precios en 4ta bza USD/Kg."}
-                    },
+                    "Expression": {"Column": {"Expression": src, "Property": "precios en 4ta bza USD/Kg."}},
                     "Function": 1,
                 },
                 "Name": "p4ta",
             },
             {
                 "Aggregation": {
-                    "Expression": {
-                        "Column": {"Expression": src, "Property": "precios en pie USD/Kg."}
-                    },
+                    "Expression": {"Column": {"Expression": src, "Property": "precios en pie USD/Kg."}},
                     "Function": 1,
                 },
                 "Name": "ppie",
@@ -1833,7 +1950,9 @@ async def _fetch_powerbi_precios(conn: sqlite3.Connection, session: Any) -> tupl
     count = _insert_rows(conn, "inac_precios", rows, replace=False)
     logger.info(
         "INAC PBI precios: %d 候选行 → 新插入 %d 行（跳过当月及后续 %s）",
-        len(rows), count, sorted(skipped_months),
+        len(rows),
+        count,
+        sorted(skipped_months),
     )
     return len(rows), count
 
@@ -1960,9 +2079,7 @@ async def _fetch_powerbi_weekly_slaughter(conn: sqlite3.Connection, session: Any
             {"Measure": {"Expression": m, "Property": "Cabezas"}, "Name": "cabezas"},
         ],
     }
-    raw = await _pbi_querydata(
-        session, _PBI_FAENA_REPORT, _PBI_FAENA_MODEL, query, 5, "faena-semanal"
-    )
+    raw = await _pbi_querydata(session, _PBI_FAENA_REPORT, _PBI_FAENA_MODEL, query, 5, "faena-semanal")
     if not raw:
         return 0, 0
 
@@ -2040,6 +2157,558 @@ async def _fetch_powerbi_weekly_slaughter(conn: sqlite3.Connection, session: Any
     return candidate, inserted
 
 
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 扩展覆盖：其余 6 个 INAC Power BI 报告（2026-08-30 接入）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 西语月份名 → 数字（含全称 / 3 字母缩写 / 小写，覆盖 INAC 各报告返回格式）。
+_PBI_MONTH_MAP: dict[str, int] = {
+    "enero": 1,
+    "ene": 1,
+    "febrero": 2,
+    "feb": 2,
+    "marzo": 3,
+    "mar": 3,
+    "abril": 4,
+    "abr": 4,
+    "mayo": 5,
+    "may": 5,
+    "junio": 6,
+    "jun": 6,
+    "julio": 7,
+    "jul": 7,
+    "agosto": 8,
+    "ago": 8,
+    "septiembre": 9,
+    "sep": 9,
+    "sept": 9,
+    "octubre": 10,
+    "oct": 10,
+    "noviembre": 11,
+    "nov": 11,
+    "diciembre": 12,
+    "dic": 12,
+}
+
+
+def _pbi_epoch_to_ym(v: Any) -> tuple[int, int] | None:
+    """Power BI epoch（毫秒）转 (year, month)，失败返回 None。
+
+    与周度屠宰一致用 UTC，避免本地时区偏移导致月份/周归属错位。
+    """
+    if not isinstance(v, (int, float)) or v <= 0:
+        return None
+    try:
+        dt = datetime.fromtimestamp(v / 1000, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
+    return dt.year, dt.month
+
+
+def _pbi_month_from_name(m: Any) -> int | None:
+    """西语月份名/缩写 → 数字，已是数字直接返回，其余 None。"""
+    if m is None:
+        return None
+    if isinstance(m, (int, float)):
+        iv = int(m)
+        return iv if 1 <= iv <= 12 else None
+    s = str(m).strip().lower()
+    return _PBI_MONTH_MAP.get(s)
+
+
+async def _fetch_powerbi_publico(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_precios_publico（面向公众的物价指数 IPC/IPCa/IPCb/IPCp）。
+
+    实体 preciospbi：año/mes/variable(4 个 IPC 变体)/Índice。
+    """
+    q = {"SourceRef": {"Source": "p"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "p", "Entity": "preciospbi", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": q, "Property": "año"}, "Name": "anio"},
+            {"Column": {"Expression": q, "Property": "mes"}, "Name": "mes"},
+            {"Column": {"Expression": q, "Property": "variable"}, "Name": "variable"},
+            {
+                "Aggregation": {"Expression": {"Column": {"Expression": q, "Property": "Índice"}}, "Function": 1},
+                "Name": "indice",
+            },
+        ],
+        "Where": [
+            {
+                "Condition": {
+                    "In": {
+                        "Expressions": [{"Column": {"Expression": q, "Property": "variable"}}],
+                        "Values": [
+                            [{"Literal": {"Value": "'IPC'"}}],
+                            [{"Literal": {"Value": "'IPCa'"}}],
+                            [{"Literal": {"Value": "'IPCb'"}}],
+                            [{"Literal": {"Value": "'IPCp'"}}],
+                        ],
+                    }
+                }
+            }
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_PUBLICO_REPORT, _PBI_PUBLICO_MODEL, query, 4, "publico")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows: list[dict[str, Any]] = []
+    for r in raw:
+        year, month, variable, indice = (r + [None] * 4)[:4]
+        y = _pbi_num(year)
+        m = _pbi_num(month)
+        ind = _pbi_num(indice)
+        if y is None or m is None or not variable:
+            continue
+        if (int(y), int(m)) >= cutoff:
+            continue
+        rows.append(
+            {
+                "year": int(y),
+                "month": int(m),
+                "variable": str(variable).strip(),
+                "indice": round(ind, 6) if ind is not None else None,
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn,
+        "inac_precios_publico",
+        {"year": 0, "month": 0, "variable": "", "indice": 0.0, "datasource": "", "dataset": ""},
+    )
+    inserted = _insert_rows(conn, "inac_precios_publico", rows)
+    logger.info("INAC PBI publico: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_equinos(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_precios_equinos（马匹价格 $/Kg en pie，月度）。
+
+    实体 SIMFaenaCV（按 ParametroPeso '>=380' 过滤）+ 度量 Medidas.$/Kg en pie。
+    Año/Mes 在 dsr 增量编码里多返回 None（层级小计行），丢弃后由真实行携带；
+    Mes 返回西语名 → 映射数字。
+    """
+    s = {"SourceRef": {"Source": "s"}}
+    m = {"SourceRef": {"Source": "m"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "s", "Entity": "SIMFaenaCV", "Type": 0}, {"Name": "m", "Entity": "Medidas", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": s, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": s, "Property": "Mes"}, "Name": "mes"},
+            {"Measure": {"Expression": m, "Property": "$/Kg en pie"}, "Name": "kg_price"},
+        ],
+        "Where": [
+            {
+                "Condition": {
+                    "In": {
+                        "Expressions": [{"Column": {"Expression": s, "Property": "ParametroPeso"}}],
+                        "Values": [[{"Literal": {"Value": "'>=380'"}}]],
+                    }
+                }
+            }
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_EQUINOS_REPORT, _PBI_EQUINOS_MODEL, query, 3, "equinos")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows = []
+    for r in raw:
+        year, month, kg = (r + [None] * 3)[:3]
+        y = _pbi_num(year)
+        mnum = _pbi_month_from_name(month)
+        val = _pbi_num(kg)
+        # Año 为 None 的层级小计行直接丢弃
+        if y is None or mnum is None or val is None:
+            continue
+        if (int(y), mnum) >= cutoff:
+            continue
+        rows.append(
+            {
+                "year": int(y),
+                "month": mnum,
+                "kg_price_usd": round(val, 6),
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn, "inac_precios_equinos", {"year": 0, "month": 0, "kg_price_usd": 0.0, "datasource": "", "dataset": ""}
+    )
+    inserted = _insert_rows(conn, "inac_precios_equinos", rows)
+    logger.info("INAC PBI equinos: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_rhe_bovinos(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_rhe_bovinos（活牛参考价 RHE 周度指标，2005 起）。
+
+    实体 Hoja1：Fecha Hasta(epoch)/Año/Semana/RHE Novillo(+Hist)/RHE Vaca(+Hist)。
+    周度：仅写入严格早于今日的完整周（当前周未结算完整，跳过）。
+    """
+    h = {"SourceRef": {"Source": "h"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "h", "Entity": "Hoja1", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": h, "Property": "Fecha Hasta"}, "Name": "fecha_hasta"},
+            {"Column": {"Expression": h, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": h, "Property": "Semana"}, "Name": "semana"},
+            {"Column": {"Expression": h, "Property": "RHE Novillo"}, "Name": "rhe_novillo"},
+            {"Column": {"Expression": h, "Property": "RHE Novillo Hist"}, "Name": "rhe_novillo_hist"},
+            {"Column": {"Expression": h, "Property": "RHE Vaca"}, "Name": "rhe_vaca"},
+            {"Column": {"Expression": h, "Property": "RHE Vaca Hist"}, "Name": "rhe_vaca_hist"},
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_RHE_BOV_REPORT, _PBI_RHE_BOV_MODEL, query, 7, "rhe-bov")
+    if not raw:
+        return 0, 0
+    now_utc = datetime.now(tz=timezone.utc)
+    rows = []
+    for r in raw:
+        ini, anio, semana, *rest = (r + [None] * 7)[:7]
+        rhe_n, rhe_nh, rhe_v, rhe_vh = rest
+        ym = _pbi_epoch_to_ym(ini)
+        if ym is None:
+            continue  # 层级小计行（无日期）
+        dt = datetime.fromtimestamp(ini / 1000, tz=timezone.utc)
+        if dt >= now_utc:
+            continue  # 当前/未来周未结算完整
+        rows.append(
+            {
+                "date": dt.strftime("%Y-%m-%d %H:%M:%S"),
+                "year": ym[0],
+                "week": int(_pbi_num(semana) or 0),
+                "rhe_novillo": round(_pbi_num(rhe_n), 6) if _pbi_num(rhe_n) is not None else None,
+                "rhe_novillo_hist": round(_pbi_num(rhe_nh), 6) if _pbi_num(rhe_nh) is not None else None,
+                "rhe_vaca": round(_pbi_num(rhe_v), 6) if _pbi_num(rhe_v) is not None else None,
+                "rhe_vaca_hist": round(_pbi_num(rhe_vh), 6) if _pbi_num(rhe_vh) is not None else None,
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn,
+        "inac_rhe_bovinos",
+        {
+            "date": "",
+            "year": 0,
+            "week": 0,
+            "rhe_novillo": 0.0,
+            "rhe_novillo_hist": 0.0,
+            "rhe_vaca": 0.0,
+            "rhe_vaca_hist": 0.0,
+            "datasource": "",
+            "dataset": "",
+        },
+    )
+    inserted = _insert_rows(conn, "inac_rhe_bovinos", rows)
+    logger.info("INAC PBI rhe-bov: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_rhe_ovinos(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_rhe_ovinos（绵羊/活牛参考价月度指标）。
+
+    实体 BDD mensual：Año/Mes/Fecha(epoch)/Cordero·Oveja USD/kg en gancho/
+    Novillo·Vaca·Vaquillona USD/Kg 4ta balanza。
+    """
+    b = {"SourceRef": {"Source": "b"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "b", "Entity": "BDD mensual", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": b, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": b, "Property": "Mes"}, "Name": "mes"},
+            {"Column": {"Expression": b, "Property": "Fecha"}, "Name": "fecha"},
+            {"Column": {"Expression": b, "Property": "Cordero USD/kg en gancho"}, "Name": "cordero"},
+            {"Column": {"Expression": b, "Property": "Oveja USD/kg en gancho"}, "Name": "oveja"},
+            {"Column": {"Expression": b, "Property": "Novillo gordo USD/Kg 4ta balanza"}, "Name": "novillo"},
+            {"Column": {"Expression": b, "Property": "Vaca USD/Kg 4ta balanza"}, "Name": "vaca"},
+            {"Column": {"Expression": b, "Property": "Vaquillona USD/Kg 4ta balanza"}, "Name": "vaquillona"},
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_RHE_OV_REPORT, _PBI_RHE_OV_MODEL, query, 8, "rhe-ov")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows = []
+    for r in raw:
+        anio, mes, fecha, cor, ov, nov, vac, vaq = (r + [None] * 8)[:8]
+        ym = _pbi_epoch_to_ym(fecha)
+        y = _pbi_num(anio)
+        mnum = _pbi_month_from_name(mes)
+        # Fecha 为 None 的层级小计行丢弃；同时用 año/mes 兜底年/月
+        if ym is None and (y is None or mnum is None):
+            continue
+        year = ym[0] if ym else int(y)
+        month = ym[1] if ym else mnum
+        if (year, month) >= cutoff:
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "cordero_gancho_usd_kg": round(_pbi_num(cor), 6) if _pbi_num(cor) is not None else None,
+                "oveja_gancho_usd_kg": round(_pbi_num(ov), 6) if _pbi_num(ov) is not None else None,
+                "novillo_4ta_usd_kg": round(_pbi_num(nov), 6) if _pbi_num(nov) is not None else None,
+                "vaca_4ta_usd_kg": round(_pbi_num(vac), 6) if _pbi_num(vac) is not None else None,
+                "vaquillona_4ta_usd_kg": round(_pbi_num(vaq), 6) if _pbi_num(vaq) is not None else None,
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn,
+        "inac_rhe_ovinos",
+        {
+            "year": 0,
+            "month": 0,
+            "cordero_gancho_usd_kg": 0.0,
+            "oveja_gancho_usd_kg": 0.0,
+            "novillo_4ta_usd_kg": 0.0,
+            "vaca_4ta_usd_kg": 0.0,
+            "vaquillona_4ta_usd_kg": 0.0,
+            "datasource": "",
+            "dataset": "",
+        },
+    )
+    inserted = _insert_rows(conn, "inac_rhe_ovinos", rows)
+    logger.info("INAC PBI rhe-ov: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_cuero(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_precios_cuero（新鲜皮革价格 USD/Kg，月度）。"""
+    d = {"SourceRef": {"Source": "d"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "d", "Entity": "Datos", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": d, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": d, "Property": "Mes"}, "Name": "mes"},
+            {"Column": {"Expression": d, "Property": "Fecha"}, "Name": "fecha"},
+            {"Column": {"Expression": d, "Property": "USD/Kg"}, "Name": "usd_kg"},
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_CUERO_REPORT, _PBI_CUERO_MODEL, query, 4, "cuero")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows = []
+    for r in raw:
+        anio, mes, fecha, usd = (r + [None] * 4)[:4]
+        ym = _pbi_epoch_to_ym(fecha)
+        y = _pbi_num(anio)
+        mnum = _pbi_month_from_name(mes)
+        if ym is None and (y is None or mnum is None):
+            continue
+        year = ym[0] if ym else int(y)
+        month = ym[1] if ym else mnum
+        val = _pbi_num(usd)
+        if val is None or (year, month) >= cutoff:
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "usd_kg": round(val, 6),
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn, "inac_precios_cuero", {"year": 0, "month": 0, "usd_kg": 0.0, "datasource": "", "dataset": ""}
+    )
+    inserted = _insert_rows(conn, "inac_precios_cuero", rows)
+    logger.info("INAC PBI cuero: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_ganado(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_exportacion_ganado_en_pie（活畜出口，海关 Aduana，月度按品类）。
+
+    实体 Aduana：5 - Fecha embarque TD(epoch)/6 - Especie/7 - Categoría/
+    Sum(1 - Cantidad)/Sum(2 - FOB)/Sum(3 - Peso Neto)。
+    Where Especie='BOVINOS' 限定活牛出口主口径；usd_kg 由 fob/peso 推算。
+    """
+    a = {"SourceRef": {"Source": "a"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "a", "Entity": "Aduana", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": a, "Property": "5 - Fecha embarque TD"}, "Name": "fecha_emb"},
+            {"Column": {"Expression": a, "Property": "6 - Especie"}, "Name": "especie"},
+            {"Column": {"Expression": a, "Property": "7 - Categoría"}, "Name": "categoria"},
+            {
+                "Aggregation": {"Expression": {"Column": {"Expression": a, "Property": "1 - Cantidad"}}, "Function": 0},
+                "Name": "cantidad",
+            },
+            {
+                "Aggregation": {"Expression": {"Column": {"Expression": a, "Property": "2 - FOB"}}, "Function": 0},
+                "Name": "fob",
+            },
+            {
+                "Aggregation": {
+                    "Expression": {"Column": {"Expression": a, "Property": "3 - Peso Neto (volumen)"}},
+                    "Function": 0,
+                },
+                "Name": "peso",
+            },
+        ],
+        "Where": [
+            {
+                "Condition": {
+                    "In": {
+                        "Expressions": [{"Column": {"Expression": a, "Property": "6 - Especie"}}],
+                        "Values": [[{"Literal": {"Value": "'BOVINOS'"}}]],
+                    }
+                }
+            }
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_GANADO_REPORT, _PBI_GANADO_MODEL, query, 6, "ganado")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    # (year, month, categoria) → 累加
+    agg: dict[tuple[int, int, str], dict[str, float]] = {}
+    for r in raw:
+        fecha_emb, especie, categoria, cantidad, fob, peso = (r + [None] * 6)[:6]
+        ym = _pbi_epoch_to_ym(fecha_emb)
+        if ym is None:
+            continue  # 层级小计行
+        year, month = ym
+        if (year, month) >= cutoff:
+            continue
+        cat = str(categoria).strip() if categoria else "DESCONOCIDO"
+        key = (year, month, cat)
+        bucket = agg.setdefault(key, {"cantidad": 0.0, "fob": 0.0, "peso": 0.0})
+        c = _pbi_num(cantidad) or 0.0
+        f = _pbi_num(fob) or 0.0
+        p = _pbi_num(peso) or 0.0
+        bucket["cantidad"] += c
+        bucket["fob"] += f
+        bucket["peso"] += p
+    if not agg:
+        return 0, 0
+    rows = []
+    for (year, month, cat), v in sorted(agg.items()):
+        usd_kg = round(v["fob"] / v["peso"], 6) if v["peso"] else None
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "especie": "BOVINOS",
+                "categoria": cat,
+                "cantidad": round(v["cantidad"], 4),
+                "fob": round(v["fob"], 4),
+                "peso_kg": round(v["peso"], 4),
+                "usd_kg": usd_kg,
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    _ensure_panel_table(
+        conn,
+        "inac_exportacion_ganado_en_pie",
+        {
+            "year": 0,
+            "month": 0,
+            "especie": "",
+            "categoria": "",
+            "cantidad": 0.0,
+            "fob": 0.0,
+            "peso_kg": 0.0,
+            "usd_kg": 0.0,
+            "datasource": "",
+            "dataset": "",
+        },
+    )
+    inserted = _insert_rows(conn, "inac_exportacion_ganado_en_pie", rows)
+    logger.info("INAC PBI ganado: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
+async def _fetch_powerbi_minorista(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_precios_minorista（零售肉价 DJUA，月度按品类/币种）。"""
+    d = {"SourceRef": {"Source": "d"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "d", "Entity": "DJUA Mensual", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": d, "Property": "Fecha"}, "Name": "fecha"},
+            {"Column": {"Expression": d, "Property": "Categoría"}, "Name": "categoria"},
+            {"Column": {"Expression": d, "Property": "Precio promedio"}, "Name": "precio"},
+            {"Column": {"Expression": d, "Property": "Moneda"}, "Name": "moneda"},
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_MINORISTA_REPORT, _PBI_MINORISTA_MODEL, query, 4, "minorista")
+    if not raw:
+        return 0, 0
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows = []
+    for r in raw:
+        fecha, categoria, precio, moneda = (r + [None] * 4)[:4]
+        ym = _pbi_epoch_to_ym(fecha)
+        if ym is None or not categoria or not moneda:
+            continue
+        year, month = ym
+        if (year, month) >= cutoff:
+            continue
+        p = _pbi_num(precio)
+        if p is None:
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "categoria": str(categoria).strip(),
+                "moneda": str(moneda).strip(),
+                "precio": round(p, 6),
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+    if not rows:
+        return 0, 0
+    _ensure_panel_table(
+        conn,
+        "inac_precios_minorista",
+        {
+            "year": 0,
+            "month": 0,
+            "categoria": "",
+            "moneda": "",
+            "precio": 0.0,
+            "datasource": "",
+            "dataset": "",
+        },
+    )
+    inserted = _insert_rows(conn, "inac_precios_minorista", rows)
+    logger.info("INAC PBI minorista: %d 候选 → 新插入 %d", len(rows), inserted)
+    return len(rows), inserted
+
+
 async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
     """Power BI 通道总入口：采集已迁出 xlsx 通道的表。
 
@@ -2058,6 +2727,13 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
                 ("PRECIOS_PBI", _fetch_powerbi_precios),
                 ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
                 ("FAENA_SEMANAL_PBI", _fetch_powerbi_weekly_slaughter),
+                ("PUBLICO_PBI", _fetch_powerbi_publico),
+                ("EQUINOS_PBI", _fetch_powerbi_equinos),
+                ("RHE_BOV_PBI", _fetch_powerbi_rhe_bovinos),
+                ("RHE_OV_PBI", _fetch_powerbi_rhe_ovinos),
+                ("CUERO_PBI", _fetch_powerbi_cuero),
+                ("GANADO_PBI", _fetch_powerbi_ganado),
+                ("MINORISTA_PBI", _fetch_powerbi_minorista),
             ):
                 try:
                     candidate, count = await coro_factory(conn, session)
@@ -2129,14 +2805,23 @@ def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int
             )
         nov, vac, ter, tor = (rec.get(k) for k in _CATEGORY_KEYS)
         nov_py, vac_py, ter_py, tor_py = (rec.get(k + "_py") for k in _CATEGORY_KEYS)
-        out.append({
-            **_PANEL_META_FAENA,
-            "year": year, "month": m,
-            "novillos": nov, "vacas": vac, "terneros": ter, "toros": tor,
-            "total": _sum_not_none(nov, vac, ter, tor),
-            "novillos_py": nov_py, "vacas_py": vac_py, "terneros_py": ter_py, "toros_py": tor_py,
-            "total_py": _sum_not_none(nov_py, vac_py, ter_py, tor_py),
-        })
+        out.append(
+            {
+                **_PANEL_META_FAENA,
+                "year": year,
+                "month": m,
+                "novillos": nov,
+                "vacas": vac,
+                "terneros": ter,
+                "toros": tor,
+                "total": _sum_not_none(nov, vac, ter, tor),
+                "novillos_py": nov_py,
+                "vacas_py": vac_py,
+                "terneros_py": ter_py,
+                "toros_py": tor_py,
+                "total_py": _sum_not_none(nov_py, vac_py, ter_py, tor_py),
+            }
+        )
     return out
 
 
@@ -2148,7 +2833,9 @@ def _sum_not_none(*values: Any) -> float | None:
     return sum(present)
 
 
-async def _fetch_faena_p1_merged(conn: sqlite3.Connection, session: Any, cfg: dict, year: int, month: int) -> list[dict[str, Any]]:
+async def _fetch_faena_p1_merged(
+    conn: sqlite3.Connection, session: Any, cfg: dict, year: int, month: int
+) -> list[dict[str, Any]]:
     """FAENA_P1：faena-especie 按 categoria（Novillos/Vacas/Terneros/Toros）查询并合并为月度行。"""
     cats = cfg.get("categories") or ["Novillos", "Vacas", "Terneros", "Toros"]
     rows_by_cat: dict[str, list[dict[str, Any]]] = {}
@@ -2163,7 +2850,8 @@ async def _fetch_faena_p1_merged(conn: sqlite3.Connection, session: Any, cfg: di
             logger.warning("INAC FAENA_P1: categoria=%s download failed", cat)
             continue
         cat_rows = _parse_panel_xlsx(
-            body, cfg["parser"],
+            body,
+            cfg["parser"],
             {"year": year, "month": month, "entity": cat, "entity_col": cfg.get("entity_col", "")},
         )
         rows_by_cat[cat] = cat_rows
