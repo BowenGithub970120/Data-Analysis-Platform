@@ -2219,6 +2219,12 @@ async def _fetch_powerbi_publico(conn: sqlite3.Connection, session: Any) -> tupl
     """Power BI 通道拉取 inac_precios_publico（面向公众的物价指数 IPC/IPCa/IPCb/IPCp）。
 
     实体 preciospbi：año/mes/variable(4 个 IPC 变体)/Índice。
+
+    上游停更（2026-08-30 实拉上游确认，非适配器 bug）：preciospbi 实体仅到 2024-12，
+    返回 479 行 = 2016-2024 每年恰好 48 行（12 月 × 4 变量），零 2025+ 记录，与本地库一致。
+    该函数只按「跳过当前月」裁剪、无任何年份上限，故缺口来自上游而非代码——
+    勿在此处"修 bug"。该序列是 INAC 转载的乌拉圭 IPC；IPC 本体由 INE 持续发布，
+    INAC 侧已停止维护。若需当前通胀数据，须另接 INE 数据源。
     """
     q = {"SourceRef": {"Source": "p"}}
     query = {

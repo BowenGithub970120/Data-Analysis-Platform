@@ -343,6 +343,8 @@ export function useSlaughterCards(
     })
 
     // u13: 乌拉圭公开通胀指数（IPC/IPCa/IPCb/IPCp 月度多线）
+    // 上游 INAC 的 preciospbi 实体停更于 2024-12（已实拉上游确认，非适配器 bug）。
+    // 此处按「数据末点落后 >365 天」动态标注截止月份，上游恢复发布后提示会自动消失。
     o.push({
       k: 'u13',
       has: c('publicPriceIndex'),
@@ -350,14 +352,18 @@ export function useSlaughterCards(
       m: M.UY,
       h: '360px',
       o: computed(() => {
+        const rows = d.extended.publicPriceIndex
         const m = groupBy(
-          d.extended.publicPriceIndex,
+          rows,
           (r) => r.variable,
           (r) => ({ date: r.date, value: r.indice })
         )
         const s: { name: string; data: { date: string; value: number }[]; unit: string }[] = []
         for (const [cat, dd] of m) s.push({ name: cat, data: dd, unit: '指数' })
-        return buildMultiLineChart(s, '乌拉圭公开通胀指数（IPC 系列）')
+        const latest = rows.length ? rows[rows.length - 1].date : ''
+        const lagDays = latest ? (Date.now() - new Date(latest).getTime()) / 86400000 : 0
+        const note = lagDays > 365 ? `（上游 INAC 停更，数据截至 ${latest.slice(0, 7)}）` : ''
+        return buildMultiLineChart(s, `乌拉圭公开通胀指数（IPC 系列）${note}`)
       })
     })
 
