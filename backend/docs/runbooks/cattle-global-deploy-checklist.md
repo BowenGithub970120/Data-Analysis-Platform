@@ -1,7 +1,7 @@
 # Cattle Global — 部署检查清单
 
 **适用版本**: Cattle Global DDD 模式 (v1.x)  
-**最后更新**: 2026-08-01  
+**最后更新**: 2026-08-30  
 **作者**: 多库 (Docu) · 技术文档师
 
 ---
@@ -377,6 +377,16 @@ Cattle Global 系统涉及：
   if regress:
       raise SystemExit("FRESHNESS REGRESSION DETECTED — abort/rollback")
   PY
+  ```
+
+- [ ] **（受限源）巴西 IPEA 序列停更复核** — 本采集环境 `ipeadata.gov.br` 整站不可达（2026-08-30 复测：bash 代理隧道后上游超时、WebFetch fetch failed；gov.br/IBGE/SIDRA/PyPI 可达），无法在线确认 `ABATE12_*`/`IFS12_BEEFB12` 系列是否真停更；当前按"区域序列 4-8 月发布滞后"保留 + 白名单 + >120 天告警，**不注销**。在可访问 IPEA 的机器上执行以下命令复核：ABATE12/IFS12 返回空/404 → 确认停更、应从采集器注销系列；PAN12 对照也失败 → 仍是网络问题、暂缓。
+
+  ```bash
+  # 1) 巴西 IPEA 屠宰/肉牛序列是否仍在更新（取最新一条）
+  curl -s "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='ABATE12_ABPEBO12')?\$top=1&\$orderby=VALDATA%20desc"
+  curl -s "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='IFS12_BEEFB12')?\$top=1&\$orderby=VALDATA%20desc"
+  # 2) 活跃对照序列，确认非整站故障：
+  curl -s "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='PAN12_PIBBR')?\$top=1&\$orderby=VALDATA%20desc"
   ```
 
 - [ ] **检查采集日志无异常**
