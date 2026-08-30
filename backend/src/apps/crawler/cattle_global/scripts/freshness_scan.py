@@ -68,15 +68,21 @@ WHITELIST_TABLES: dict[str, str] = {
         "为设计性空源（非故障），2026-06 起 0 行为正常"
     ),
     # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛，与 test_data_integrity 同步）──
-    "brazil.ipea_abate12_abpebo12": "IPEA ABATE12 月频序列；适配器全量拉取无日期过滤，MAX=2026-03 即 API 实际返回（IPEA 发布滞后/疑似序列停更），非采集故障",
-    "brazil.ipea_abate12_abpebv12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abpeno12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abpeva12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abqubo12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abqubv12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列）",
-    "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列）",
-    "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12 月频序列，MAX=2026-06，超 monthly 75d SLO（IPEA 发布滞后），非采集故障",
+    # IPEA 验证状态（2026-08-30 复测）：ipeadata.gov.br 从本采集环境整站不可达
+    # （bash 出口代理隧道建立后上游超时、WebFetch 亦 fetch failed；而 gov.br/IBGE/SIDRA/PyPI 均可达），
+    # 故无法在线确认 ABATE12/IFS12 是否停更。DB 内 MAX(2026-03 abate12 / 2026-06 ifs12) 系
+    # 适配器全量拉取无日期过滤下 IPEA 最后一次真实返回；区域/衍生序列常见 4-8 月发布滞后。
+    # 决定：按"滞后非停更"保留序列+白名单；brazil_ipea 已加 >120 天显式告警。
+    # 待 IPEA 可达时复核：若确认废止则从采集器注销（而非长期白名单）。
+    "brazil.ipea_abate12_abpebo12": "IPEA ABATE12 系列；整站不可达无法在线确认，DB MAX=2026-03 为最后真实返回，按发布滞后保留（非采集故障）",
+    "brazil.ipea_abate12_abpebv12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abpeno12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abpeva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abqubo12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abqubv12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
+    "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；整站不可达无法在线确认，DB MAX=2026-06 为最后真实返回，按发布滞后保留（非采集故障）",
     "grace.grace_tws": (
         "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
         "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV（此前本地文件存在即短路、永不下载）"

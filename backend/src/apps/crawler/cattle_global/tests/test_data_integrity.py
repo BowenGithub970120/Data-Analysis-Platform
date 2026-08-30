@@ -168,9 +168,10 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         # 属上游发布节奏非故障；与 freshness_scan 对 dressing 的月度容差口径一致
         ("uruguay", "inac_weekly_dressing_dcp3_bdd"),
         # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛）──
-        # brazil IPEA ABATE12/IFS12：月频序列，适配器全量拉取无日期过滤，MAX 即 API 实际返回。
-        #   数据滞后至 2026-03（abate12）/ 2026-06（ifs12_beefb12），超 monthly 75d SLO（IPEA 发布节奏/
-        #   疑似序列停更），非采集故障。deral12_prbgo12 仍新鲜故不列入。
+        # brazil IPEA ABATE12/IFS12：月频序列，适配器全量拉取无日期过滤，MAX 即最后一次真实 API 返回。
+        #   2026-08-30 复测确认 ipeadata.gov.br 从本采集环境整站不可达（gov.br/IBGE/SIDRA/PyPI 均可达），
+        #   无法在线确认是否停更；按"区域序列常见 4-8 月发布滞后"视为滞后而非停更，保留序列+白名单，
+        #   不注销（避免误删真实数据）。brazil_ipea 已加 >120 天显式告警。
         ("brazil", "ipea_abate12_abpebo12"),
         ("brazil", "ipea_abate12_abpebv12"),
         ("brazil", "ipea_abate12_abpeno12"),
