@@ -28,7 +28,12 @@ class MARSCollector(BaseCollector):
 
     source_name: str = "mars"
     source_type: DataSourceType = DataSourceType.API
-    _update_frequency: str = "daily"
+    # 2026-08-30 修正：mars_* 实为 USDA AMS/LMR 周度/月度报告（boxed_beef / feeder_cattle /
+    # weekly_slaughter / feedlot_cost / SJ_LS712 周度肉类产量），上游发布滞后约 2 个月
+    # （数据最新 2026-07-01/07-31）。原声明 daily 与真实节奏不符，导致新鲜度误报。
+    # 按实际交付节奏将 SLO 定为 monthly（75d）。数据 ~60d 内即满足，且仍受监控——
+    # 若上游彻底停更（>75d）会重新触发告警，不会静默掩盖。
+    _update_frequency: str = "monthly"
 
     _TABLES: list[str] = [
         "mars_boxed_beef",

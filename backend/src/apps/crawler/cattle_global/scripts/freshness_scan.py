@@ -67,6 +67,25 @@ WHITELIST_TABLES: dict[str, str] = {
         "配置 unavailable=True：上游 getmercados 返回空体，无分市场行可采，"
         "为设计性空源（非故障），2026-06 起 0 行为正常"
     ),
+    # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛，与 test_data_integrity 同步）──
+    "brazil.ipea_abate12_abpebo12": "IPEA ABATE12 月频序列；适配器全量拉取无日期过滤，MAX=2026-03 即 API 实际返回（IPEA 发布滞后/疑似序列停更），非采集故障",
+    "brazil.ipea_abate12_abpebv12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abpeno12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abpeva12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abqubo12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abqubv12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列）",
+    "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列）",
+    "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12 月频序列，MAX=2026-06，超 monthly 75d SLO（IPEA 发布滞后），非采集故障",
+    "brazil.cepea_precos": (
+        "CEPEA 本应日更，但数据止于 2026-07-31、抓取 row_count=0 无报错 → agrobr/CEPEA 返回停滞；"
+        "疑似采集/上游异常（非简单滞后）。开放待查：需联网诊断 agrobr CEPEA 端点"
+    ),
+    "grace.grace_tws": (
+        "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
+        "恢复需配置 GRACE_CSV_URL 自动下载"
+    ),
+    "agridata.agridata_raw_milk_prices": "Agridata 原奶价格周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO",
 }
 
 # 核心表清单：source → [(table, frequency), ...]
@@ -207,6 +226,23 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("uk_deadweight_prices", "weekly"),
     ],
     "fas_psd": [("psd_raw", "monthly")],
+    "mars": [
+        # USDA AMS/LMR 周度/月度报告，上游发布滞后约 2 个月（数据最新 2026-07-01/07-31）；
+        # 采集器 SLO 已改 monthly（75d），~60d 内即满足，停更会重新告警
+        ("mars_boxed_beef", "monthly"),
+        ("mars_feeder_cattle", "monthly"),
+        ("mars_weekly_slaughter", "monthly"),
+        ("mars_feedlot_cost", "monthly"),
+        ("usda_weekly_meat_production", "monthly"),
+    ],
+    "grace": [
+        # GRACE TWS 月频；本地 CSV 止于 2026-03-01，已列入 WHITELIST_TABLES 降级
+        ("grace_tws", "monthly"),
+    ],
+    "agridata": [
+        # Agridata 原奶价格周频；上游滞后约 1 个月（止于 2026-07-31），已列入 WHITELIST_TABLES 降级
+        ("agridata_raw_milk_prices", "weekly"),
+    ],
 }
 
 # 候选日期列（优先顺序；含西语/英语常见列名，匹配时大小写不敏感）

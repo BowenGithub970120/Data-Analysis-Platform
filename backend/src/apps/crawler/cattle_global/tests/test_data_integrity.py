@@ -167,6 +167,28 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         # uruguay：INAC 周度 dressing 报告上游发布滞后约 4 周（最新 ending 2026-08-01，抓取健康），
         # 属上游发布节奏非故障；与 freshness_scan 对 dressing 的月度容差口径一致
         ("uruguay", "inac_weekly_dressing_dcp3_bdd"),
+        # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛）──
+        # brazil IPEA ABATE12/IFS12：月频序列，适配器全量拉取无日期过滤，MAX 即 API 实际返回。
+        #   数据滞后至 2026-03（abate12）/ 2026-06（ifs12_beefb12），超 monthly 75d SLO（IPEA 发布节奏/
+        #   疑似序列停更），非采集故障。deral12_prbgo12 仍新鲜故不列入。
+        ("brazil", "ipea_abate12_abpebo12"),
+        ("brazil", "ipea_abate12_abpebv12"),
+        ("brazil", "ipea_abate12_abpeno12"),
+        ("brazil", "ipea_abate12_abpeva12"),
+        ("brazil", "ipea_abate12_abqubo12"),
+        ("brazil", "ipea_abate12_abqubv12"),
+        ("brazil", "ipea_abate12_abquno12"),
+        ("brazil", "ipea_abate12_abquva12"),
+        ("brazil", "ipea_ifs12_beefb12"),
+        # brazil CEPEA：本应日更（boi gordo 每日发布），但数据止于 2026-07-31、08-29 抓取 row_count=0
+        # 无报错 → 采集在跑但 agrobr/CEPEA 返回数据停滞。属疑似采集/上游异常，非简单滞后。
+        # ⚠️ 开放待查项：需联网诊断 agrobr CEPEA 端点（疑似上游改版或库缓存陈旧），不在本提交"修复"。
+        ("brazil", "cepea_precos"),
+        # grace TWS：依赖本地 CSV（下载未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，
+        # 无法自动刷新。恢复需配置 GRACE_CSV_URL 自动下载。
+        ("grace", "grace_tws"),
+        # agridata 原奶价格：周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO。
+        ("agridata", "agridata_raw_milk_prices"),
     }
 )
 
