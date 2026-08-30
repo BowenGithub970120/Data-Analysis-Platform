@@ -38,10 +38,6 @@ def _past_y_m() -> tuple[int, int]:
 
 # label → 解码后的 dsr 行（位置与 fetcher 的 Select 对齐）
 LABEL_ROWS = {
-    "publico": [
-        [2024, 12, "IPC", 175.679786],  # 历史，保留
-        [NOW_Y, NOW_M, "IPC", 200.0],  # 当月，跳过
-    ],
     "equinos": [
         [None, "Agosto", "50.148088476618469"],  # 层级小计，丢弃
         [2025, "Enero", "53.858132659483253"],  # 真实
@@ -86,8 +82,6 @@ async def _run_one(label: str, fn):
 
 def test_pbi_constants_present():
     for c in [
-        "_PBI_PUBLICO_REPORT",
-        "_PBI_PUBLICO_MODEL",
         "_PBI_EQUINOS_REPORT",
         "_PBI_EQUINOS_MODEL",
         "_PBI_RHE_BOV_REPORT",
@@ -134,13 +128,6 @@ def test_pbi_epoch_to_ym():
 @pytest.mark.parametrize(
     "label,fn,table,expect_rows,sample_assert",
     [
-        (
-            "publico",
-            ua._fetch_powerbi_publico,
-            "inac_precios_publico",
-            1,
-            lambda r: r["year"] == 2024 and r["month"] == 12 and abs(r["indice"] - 175.679786) < 1e-6,
-        ),
         (
             "equinos",
             ua._fetch_powerbi_equinos,
@@ -210,7 +197,6 @@ def test_wired_into_fetch_powerbi():
 
     src = inspect.getsource(ua._fetch_powerbi)
     for fn_name in [
-        "_fetch_powerbi_publico",
         "_fetch_powerbi_equinos",
         "_fetch_powerbi_rhe_bovinos",
         "_fetch_powerbi_rhe_ovinos",

@@ -92,7 +92,6 @@ import {
   extractEuroMilkPrice,
   extractEuroCropPrice,
   extractCanSlaughterByCategory,
-  extractPublicPriceIndex,
   extractIneIpc,
   extractEquinosPrice,
   extractRheBovinos,
@@ -439,9 +438,8 @@ export async function aggregateCountryData(
       gradePrices: extractGradePrices(countryId, allTables),
       regionalBreakdown: extractRegionalBreakdown(countryId, allTables),
       categoryBreakdown: extractCategoryBreakdown(countryId, allTables),
-      // ── 乌拉圭 INAC Power BI 扩展（7 张新表）──
-      publicPriceIndex: extractPublicPriceIndex(countryId, allTables),
-      // INE 官方 IPC（INAC 停更后接棒的通胀序列，基期不同，禁止与上面拼接）
+      // ── 乌拉圭 INAC Power BI 扩展（6 张新表）──
+      // INE 官方 IPC（乌拉圭 CPI 唯一来源，Base Oct 2022=100）
       ineIpc: extractIneIpc(countryId, allTables),
       equinosPrice: extractEquinosPrice(countryId, allTables),
       rheBovinos: extractRheBovinos(countryId, allTables),

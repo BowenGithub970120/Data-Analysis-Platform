@@ -369,7 +369,7 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     # ── INE 官方 IPC（独立于 INAC 的数据源）──
     # INAC Power BI 的 preciospbi 实体停更于 2024-12（已实拉上游确认），而乌拉圭官方
     # 消费物价指数由 INE 持续发布。此处直连 INE 官方 xlsx 补齐 2025 起的通胀序列。
-    # 注意：INE 与 INAC 转载序列基期不同，分表存放（ine_ipc），禁止拼接。
+    # 注意：ine_ipc 为乌拉圭 CPI 唯一官方来源（INE，Base Oct 2022=100）。
     try:
         ine_inserted, ine_skipped, ine_errors = await _fetch_ine_ipc(conn)
         total_inserted += ine_inserted
@@ -1672,8 +1672,6 @@ _PBI_FAENA_MODEL = 12204277
 # 注意：Calendario 日期「层级」列（Año/Mes）在 dsr 中多返回 None（子total 行），
 # 故统一改用 report 自带的 epoch Date 度量（或 Fecha 原始列）派生 year/month/week，
 # 不在解析里依赖层级 Año/Mes 列。cuero_fresco 的 CUERO 实体度量返回 0 行，暂未接入。
-_PBI_PUBLICO_REPORT = "45b62431-d50e-41ff-8dd7-b48828488d3f"
-_PBI_PUBLICO_MODEL = 2776531
 _PBI_EQUINOS_REPORT = "61cf5dd9-f435-4083-9e45-47a03a8c0d38"
 _PBI_EQUINOS_MODEL = 12229107
 _PBI_RHE_BOV_REPORT = "c3c73364-23df-44a0-a0e7-9121aaacd9fe"
@@ -2245,83 +2243,6 @@ def _pbi_month_from_name(m: Any) -> int | None:
     return _PBI_MONTH_MAP.get(s)
 
 
-async def _fetch_powerbi_publico(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
-    """Power BI 通道拉取 inac_precios_publico（面向公众的物价指数 IPC/IPCa/IPCb/IPCp）。
-
-    实体 preciospbi：año/mes/variable(4 个 IPC 变体)/Índice。
-
-    上游停更（2026-08-30 实拉上游确认，非适配器 bug）：preciospbi 实体仅到 2024-12，
-    返回 479 行 = 2016-2024 每年恰好 48 行（12 月 × 4 变量），零 2025+ 记录，与本地库一致。
-    该函数只按「跳过当前月」裁剪、无任何年份上限，故缺口来自上游而非代码——
-    勿在此处"修 bug"。该序列是 INAC 转载的乌拉圭 IPC；IPC 本体由 INE 持续发布，
-    INAC 侧已停止维护。若需当前通胀数据，须另接 INE 数据源。
-    """
-    q = {"SourceRef": {"Source": "p"}}
-    query = {
-        "Version": 2,
-        "From": [{"Name": "p", "Entity": "preciospbi", "Type": 0}],
-        "Select": [
-            {"Column": {"Expression": q, "Property": "año"}, "Name": "anio"},
-            {"Column": {"Expression": q, "Property": "mes"}, "Name": "mes"},
-            {"Column": {"Expression": q, "Property": "variable"}, "Name": "variable"},
-            {
-                "Aggregation": {"Expression": {"Column": {"Expression": q, "Property": "Índice"}}, "Function": 1},
-                "Name": "indice",
-            },
-        ],
-        "Where": [
-            {
-                "Condition": {
-                    "In": {
-                        "Expressions": [{"Column": {"Expression": q, "Property": "variable"}}],
-                        "Values": [
-                            [{"Literal": {"Value": "'IPC'"}}],
-                            [{"Literal": {"Value": "'IPCa'"}}],
-                            [{"Literal": {"Value": "'IPCb'"}}],
-                            [{"Literal": {"Value": "'IPCp'"}}],
-                        ],
-                    }
-                }
-            }
-        ],
-    }
-    raw = await _pbi_querydata(session, _PBI_PUBLICO_REPORT, _PBI_PUBLICO_MODEL, query, 4, "publico")
-    if not raw:
-        return 0, 0
-    now = datetime.now()
-    cutoff = (now.year, now.month)
-    rows: list[dict[str, Any]] = []
-    for r in raw:
-        year, month, variable, indice = (r + [None] * 4)[:4]
-        y = _pbi_num(year)
-        m = _pbi_num(month)
-        ind = _pbi_num(indice)
-        if y is None or m is None or not variable:
-            continue
-        if (int(y), int(m)) >= cutoff:
-            continue
-        rows.append(
-            {
-                "year": int(y),
-                "month": int(m),
-                "variable": str(variable).strip(),
-                "indice": round(ind, 6) if ind is not None else None,
-                "datasource": "INAC_Uruguay",
-                "dataset": "inac",
-            }
-        )
-    if not rows:
-        return 0, 0
-    _ensure_panel_table(
-        conn,
-        "inac_precios_publico",
-        {"year": 0, "month": 0, "variable": "", "indice": 0.0, "datasource": "", "dataset": ""},
-    )
-    inserted = _insert_rows(conn, "inac_precios_publico", rows)
-    logger.info("INAC PBI publico: %d 候选 → 新插入 %d", len(rows), inserted)
-    return len(rows), inserted
-
-
 async def _fetch_powerbi_equinos(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
     """Power BI 通道拉取 inac_precios_equinos（马匹价格 $/Kg en pie，月度）。
 
@@ -2763,7 +2684,6 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
                 ("PRECIOS_PBI", _fetch_powerbi_precios),
                 ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
                 ("FAENA_SEMANAL_PBI", _fetch_powerbi_weekly_slaughter),
-                ("PUBLICO_PBI", _fetch_powerbi_publico),
                 ("EQUINOS_PBI", _fetch_powerbi_equinos),
                 ("RHE_BOV_PBI", _fetch_powerbi_rhe_bovinos),
                 ("RHE_OV_PBI", _fetch_powerbi_rhe_ovinos),
@@ -2809,14 +2729,14 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
 #   https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/
 #       Base Octubre 2022=100/IPC gral y variaciones_base 2022.xlsx
 #
-# 口径红线：INE 序列与 INAC 转载序列**基期不同**（INE 2024-12≈114.32；
-# inac_precios_publico 2024-12=175.68），禁止拼接/合并/互相校准，须分表分图展示。
+# 口径：INE 官方 IPC，基期 Base Octubre 2022=100（2024-12≈114.32）。
+# 乌拉圭 CPI 唯一权威来源（INAC 转载序列 preciospbi 已于 2024-12 停更并退役）。
 _INE_IPC_URL = (
     "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/"
     "SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/"
     "IPC%20gral%20y%20variaciones_base%202022.xlsx"
 )
-# 仅取 2016 年起：与 inac_precios_publico 的覆盖起点对齐，便于同窗口对比。
+# 仅取 2016 年起（与 INE 报表历史起点一致）；更早值会摧毁图表纵轴，不入。
 # 1937 起的早期值（1937-07≈1.59e-07）会摧毁前端图表纵轴刻度，故不入库。
 _INE_IPC_START_YEAR = 2016
 

@@ -37,7 +37,6 @@ const ORIGINAL_ORDER = [
   'u9',
   'u11',
   'u12',
-  'u13',
   'u14',
   'u15',
   'u16',

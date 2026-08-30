@@ -80,19 +80,13 @@ export interface ExportEvolucionItem {
   total: number
 }
 
-// ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（7 个新 PBI 报告表）图表数据类型 ──
-/** 乌拉圭公开通胀指数（inac_precios_publico）—— 多线（IPC/IPCa/IPCb/IPCp 月度）*/
-export interface UyPublicIpcItem {
-  date: string
-  variable: string
-  indice: number
-}
+// ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（6 个新 PBI 报告表）图表数据类型 ──
 
 /**
  * 乌拉圭官方 IPC（ine_ipc，INE 国家统计所直采）—— 月度单序列。
  *
- * 与 inac_precios_publico **基期不同**（INE 用 Base Octubre 2022=100；
- * INAC 转载序列 2024-12=175.68），二者禁止拼接，须分图展示。
+ * INE 官方 IPC，基期 Base Octubre 2022=100（2024-12≈114.32）。
+ * 乌拉圭 CPI 唯一权威来源。
  * var12m 为官方「Acum. 12 meses」同比变动（%）。
  */
 export interface UyIneIpcItem {
@@ -603,12 +597,9 @@ export interface CountryAggregatedData {
     ukSlaughterByRegion?: PriceSeries[]
     /** 加拿大联邦屠宰按品类拆分（仅 Cattle，不含 Calves） */
     canadaSlaughterByCategory?: CategoryBreakdownItem[]
-    // ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（7 个新 PBI 报告表）──
-    /** 乌拉圭公开通胀指数（inac_precios_publico，IPC/IPCa/IPCb/IPCp 月度）*/
-    publicPriceIndex: UyPublicIpcItem[]
+    // ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（6 个新 PBI 报告表）──
     /**
-     * 乌拉圭官方 IPC（ine_ipc，INE 直采，2025 起延续 INAC 停更的通胀序列）。
-     * 与 publicPriceIndex 基期不同，禁止拼接。
+     * 乌拉圭官方 IPC（ine_ipc，INE 直采）。乌拉圭 CPI 唯一来源（INAC 转载序列已退役）。
      */
     ineIpc: UyIneIpcItem[]
     /** 乌拉圭马匹价格（inac_precios_equinos，USD/kg en pie）*/

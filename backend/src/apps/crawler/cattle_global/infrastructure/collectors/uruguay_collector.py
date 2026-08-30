@@ -55,8 +55,7 @@ class UruguayCollector(BaseCollector):
         "inac_weekly_dressing_grafico",
         "inac_weekly_slaughter_bovinos",
         "inac_weekly_slaughter_ovinos",
-        # 2026-08-30 扩展覆盖：其余 6 个 INAC Power BI 报告（publico/equinos/rhe_bov/rhe_ov/cuero/ganado/minorista）
-        "inac_precios_publico",
+        # 2026-08-30 扩展覆盖：其余 6 个 INAC Power BI 报告（equinos/rhe_bov/rhe_ov/cuero/ganado/minorista）
         "inac_precios_equinos",
         "inac_rhe_bovinos",
         "inac_rhe_ovinos",

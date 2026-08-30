@@ -105,7 +105,7 @@ def test_official_url_contract():
     assert "IPC" in ua._INE_IPC_URL
     assert "Base%20Octubre%202022=100" in ua._INE_IPC_URL
     assert ua._INE_IPC_URL.endswith(".xlsx")
-    assert ua._INE_IPC_START_YEAR == 2016  # 与 inac_precios_publico 起点对齐
+    assert ua._INE_IPC_START_YEAR == 2016  # INE 报表历史起点
 
 
 def test_parse_extracts_columns_and_filters():

@@ -54,7 +54,6 @@ import type {
   NassCattleOnFeedItem,
   PriceIndexItem,
   SlaughterByAgeItem,
-  UyPublicIpcItem,
   UyIneIpcItem,
   UyEquinosPriceItem,
   UyRheBovinoItem,
@@ -1695,41 +1694,17 @@ export function extractCanSlaughterByCategory(
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 乌拉圭 INAC Power BI 扩展（7 张新表可视化）
-// inac_precios_publico / inac_precios_equinos / inac_rhe_bovinos /
+// inac_precios_equinos / inac_rhe_bovinos /
 // inac_rhe_ovinos / inac_precios_cuero / inac_exportacion_ganado_en_pie /
 // inac_precios_minorista
 // 严格原则：每张图严格用本国本地表，无则返回 []
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** 乌拉圭公开通胀指数（inac_precios_publico，IPC/IPCa/IPCb/IPCp 月度多线）*/
-export function extractPublicPriceIndex(
-  countryId: CountryId,
-  tables: Record<string, unknown[]>
-): UyPublicIpcItem[] {
-  if (countryId !== 'uruguay') return []
-  const t = tblR(tables, 'inac_precios_publico')
-  const out: UyPublicIpcItem[] = []
-  for (const r of t) {
-    const yr = num(r.year)
-    const mo = num(r.month)
-    if (!yr || !mo) continue
-    const ind = num(r.indice)
-    if (!ind) continue
-    out.push({
-      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
-      variable: String(r.variable || '').trim(),
-      indice: ind
-    })
-  }
-  return sortByDate(out)
-}
-
 /**
  * 乌拉圭官方 IPC（ine_ipc，INE 国家统计所直采）—— 月度单序列。
  *
- * INAC 的 Power BI 实体 preciospbi 停更于 2024-12，官方通胀序列改由 INE 提供。
- * 与 inac_precios_publico **基期不同**（本序列 Base Octubre 2022=100），
- * 二者禁止拼接，须分图展示。
+ * INE 官方 IPC（乌拉圭 CPI 唯一来源，Base Octubre 2022=100）。
+ * INAC 的 Power BI 实体 preciospbi 已停更于 2024-12 并退役。
  */
 export function extractIneIpc(
   countryId: CountryId,
