@@ -93,6 +93,7 @@ import {
   extractEuroCropPrice,
   extractCanSlaughterByCategory,
   extractPublicPriceIndex,
+  extractIneIpc,
   extractEquinosPrice,
   extractRheBovinos,
   extractRheOvinos,
@@ -440,6 +441,8 @@ export async function aggregateCountryData(
       categoryBreakdown: extractCategoryBreakdown(countryId, allTables),
       // ── 乌拉圭 INAC Power BI 扩展（7 张新表）──
       publicPriceIndex: extractPublicPriceIndex(countryId, allTables),
+      // INE 官方 IPC（INAC 停更后接棒的通胀序列，基期不同，禁止与上面拼接）
+      ineIpc: extractIneIpc(countryId, allTables),
       equinosPrice: extractEquinosPrice(countryId, allTables),
       rheBovinos: extractRheBovinos(countryId, allTables),
       rheOvinos: extractRheOvinos(countryId, allTables),

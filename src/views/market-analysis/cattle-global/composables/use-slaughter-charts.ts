@@ -485,6 +485,53 @@ export function useSlaughterCards(
       })
     })
 
+    // u20: 乌拉圭官方 IPC 指数（INE 直采，Base Octubre 2022=100）
+    // INAC 的 preciospbi 实体停更于 2024-12，官方通胀序列改由 INE 提供。
+    // 与 u13（inac_precios_publico）**基期不同**，禁止拼接，故独立成图。
+    o.push({
+      k: 'u20',
+      has: c('ineIpc'),
+      t: '乌拉圭官方 IPC 指数（INE）',
+      m: M.UY_INE,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          [
+            {
+              name: 'IPC 指数',
+              data: d.extended.ineIpc.map((r) => ({ date: r.date, value: r.indice })),
+              unit: '指数'
+            }
+          ],
+          '乌拉圭官方 IPC 指数（INE，Base Octubre 2022=100）'
+        )
+      )
+    })
+
+    // u21: 乌拉圭官方 IPC 同比（INE，Acum. 12 meses，%）
+    // 与 u20 量级差异大（~118 vs ~4），同轴会压平变动率，故独立成图。
+    o.push({
+      k: 'u21',
+      has: c('ineIpc'),
+      t: '乌拉圭官方 IPC 同比（INE）',
+      m: M.UY_INE_PCT,
+      h: '360px',
+      o: computed(() =>
+        buildMultiLineChart(
+          [
+            {
+              name: '同比（12 个月）',
+              data: d.extended.ineIpc
+                .filter((r) => r.var12m !== null)
+                .map((r) => ({ date: r.date, value: r.var12m as number })),
+              unit: '%'
+            }
+          ],
+          '乌拉圭官方 IPC 同比（INE，Acum. 12 meses）'
+        )
+      )
+    })
+
     // a8: USA 屠宰按年
     o.push({
       k: 'a8',

@@ -44,6 +44,8 @@ const ORIGINAL_ORDER = [
   'u17',
   'u18',
   'u19',
+  'u20',
+  'u21',
   'a3',
   'a4',
   'a5',

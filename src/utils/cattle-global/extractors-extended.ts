@@ -55,6 +55,7 @@ import type {
   PriceIndexItem,
   SlaughterByAgeItem,
   UyPublicIpcItem,
+  UyIneIpcItem,
   UyEquinosPriceItem,
   UyRheBovinoItem,
   UyRheOvinoItem,
@@ -1718,6 +1719,37 @@ export function extractPublicPriceIndex(
       date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
       variable: String(r.variable || '').trim(),
       indice: ind
+    })
+  }
+  return sortByDate(out)
+}
+
+/**
+ * 乌拉圭官方 IPC（ine_ipc，INE 国家统计所直采）—— 月度单序列。
+ *
+ * INAC 的 Power BI 实体 preciospbi 停更于 2024-12，官方通胀序列改由 INE 提供。
+ * 与 inac_precios_publico **基期不同**（本序列 Base Octubre 2022=100），
+ * 二者禁止拼接，须分图展示。
+ */
+export function extractIneIpc(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): UyIneIpcItem[] {
+  if (countryId !== 'uruguay') return []
+  const t = tblR(tables, 'ine_ipc')
+  const out: UyIneIpcItem[] = []
+  for (const r of t) {
+    const yr = num(r.year)
+    const mo = num(r.month)
+    if (!yr || !mo) continue
+    const ind = num(r.indice)
+    if (!ind) continue
+    out.push({
+      date: normDate(`${yr}-${String(mo).padStart(2, '0')}`),
+      indice: ind,
+      // 变动率可能为 NULL（序列首月无环比基准）：缺失就是缺失，不补 0。
+      varMensual: r.var_mensual === null || r.var_mensual === undefined ? null : num(r.var_mensual),
+      var12m: r.var_12m === null || r.var_12m === undefined ? null : num(r.var_12m)
     })
   }
   return sortByDate(out)

@@ -88,6 +88,20 @@ export interface UyPublicIpcItem {
   indice: number
 }
 
+/**
+ * 乌拉圭官方 IPC（ine_ipc，INE 国家统计所直采）—— 月度单序列。
+ *
+ * 与 inac_precios_publico **基期不同**（INE 用 Base Octubre 2022=100；
+ * INAC 转载序列 2024-12=175.68），二者禁止拼接，须分图展示。
+ * var12m 为官方「Acum. 12 meses」同比变动（%）。
+ */
+export interface UyIneIpcItem {
+  date: string
+  indice: number
+  varMensual: number | null
+  var12m: number | null
+}
+
 /** 乌拉圭马匹价格（inac_precios_equinos）—— 单线（USD/kg en pie, ParametroPeso≥380）*/
 export interface UyEquinosPriceItem {
   date: string
@@ -592,6 +606,11 @@ export interface CountryAggregatedData {
     // ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（7 个新 PBI 报告表）──
     /** 乌拉圭公开通胀指数（inac_precios_publico，IPC/IPCa/IPCb/IPCp 月度）*/
     publicPriceIndex: UyPublicIpcItem[]
+    /**
+     * 乌拉圭官方 IPC（ine_ipc，INE 直采，2025 起延续 INAC 停更的通胀序列）。
+     * 与 publicPriceIndex 基期不同，禁止拼接。
+     */
+    ineIpc: UyIneIpcItem[]
     /** 乌拉圭马匹价格（inac_precios_equinos，USD/kg en pie）*/
     equinosPrice: UyEquinosPriceItem[]
     /** 乌拉圭活牛价殖比周度（inac_rhe_bovinos）*/

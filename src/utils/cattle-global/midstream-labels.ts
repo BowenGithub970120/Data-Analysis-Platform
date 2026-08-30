@@ -511,6 +511,9 @@ export const MIDSTREAM_META = {
   UY_ANNUAL: { frequency: '年度', source: 'INAC', unit: '头' },
   UY_OVINO: { frequency: '周度', source: 'INAC', unit: '头' },
   UYW: { frequency: '月度', source: 'INAC', unit: 'kg/%' },
+  // 乌拉圭官方 IPC —— INE（国家统计所）直采；与 INAC 转载序列基期不同，来源须标明 INE
+  UY_INE: { frequency: '月度', source: 'INE', unit: '指数（Base Oct 2022=100）' },
+  UY_INE_PCT: { frequency: '月度', source: 'INE', unit: '%' },
   USAW: { frequency: '月度', source: 'USDA', unit: 'USD/cwt' },
   USAM: { frequency: '月度', source: 'USDA', unit: '百万磅' },
   USAF: { frequency: '年度', source: 'USDA', unit: '美元' },

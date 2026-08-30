@@ -276,6 +276,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     1. 周度 xlsx 直链抓取（aiohttp 直连，始终执行，是最可靠的数据通道）
     2. 面板抓取（纯 HTTP：POST 查询 → GET format=xlsx，见 _fetch_panel_http）
     3. Power BI 面板抓取（inac_precios / inac_exportacion_destino，见 _fetch_powerbi）
+    4. INE 官方 IPC 抓取（ine_ipc，见 _fetch_ine_ipc）——INAC 的 preciospbi
+       实体停更于 2024-12，官方通胀序列改由 INE 直连补上
 
     Args:
         source_db_path: 源 DB 路径（cattle_uruguay.db）
@@ -362,6 +364,34 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         )
     except Exception as exc:
         logger.error("INAC powerbi fetch: %s", exc)
+        total_errors += 1
+
+    # ── INE 官方 IPC（独立于 INAC 的数据源）──
+    # INAC Power BI 的 preciospbi 实体停更于 2024-12（已实拉上游确认），而乌拉圭官方
+    # 消费物价指数由 INE 持续发布。此处直连 INE 官方 xlsx 补齐 2025 起的通胀序列。
+    # 注意：INE 与 INAC 转载序列基期不同，分表存放（ine_ipc），禁止拼接。
+    try:
+        ine_inserted, ine_skipped, ine_errors = await _fetch_ine_ipc(conn)
+        total_inserted += ine_inserted
+        total_skipped += ine_skipped
+        total_errors += ine_errors
+        logger.info(
+            "INE ipc: %d rows inserted, %d skipped, %d errors",
+            ine_inserted,
+            ine_skipped,
+            ine_errors,
+        )
+        # 元数据写入放编排层（与 _fetch_powerbi 一致）——采集函数本身不依赖 fetch_state，
+        # 便于单测直接对内存/临时库调用。
+        conn.execute(
+            "INSERT OR REPLACE INTO fetch_state "
+            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+            (SOURCE, "INE_IPC", "latest", ine_inserted),
+        )
+        conn.commit()
+    except Exception as exc:
+        logger.error("INE ipc fetch: %s", exc)
         total_errors += 1
 
     # 收尾：记录元数据并关闭连接（正常路径）。
@@ -2768,6 +2798,131 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
         errors += 1
 
     return inserted, skipped, errors
+
+
+# ── INE 官方 IPC（独立于 INAC 的新数据源，2026-08-30 新增）──
+# INAC 的 Power BI 实体 preciospbi 停更于 2024-12（已实拉上游确认，非适配 bug），
+# 而乌拉圭官方消费物价指数由 INE（Instituto Nacional de Estadística）持续发布。
+# 此处接官方 xlsx 直链，补齐 2025 起的通胀序列。
+#
+# 官方直链（Base Octubre 2022=100，月频，滞后约 1 个月）：
+#   https://www5.ine.gub.uy/documents/Estadísticaseconómicas/SERIES Y OTROS/IPC/
+#       Base Octubre 2022=100/IPC gral y variaciones_base 2022.xlsx
+#
+# 口径红线：INE 序列与 INAC 转载序列**基期不同**（INE 2024-12≈114.32；
+# inac_precios_publico 2024-12=175.68），禁止拼接/合并/互相校准，须分表分图展示。
+_INE_IPC_URL = (
+    "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/"
+    "SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/"
+    "IPC%20gral%20y%20variaciones_base%202022.xlsx"
+)
+# 仅取 2016 年起：与 inac_precios_publico 的覆盖起点对齐，便于同窗口对比。
+# 1937 起的早期值（1937-07≈1.59e-07）会摧毁前端图表纵轴刻度，故不入库。
+_INE_IPC_START_YEAR = 2016
+
+
+def _ensure_ine_ipc_table(conn: sqlite3.Connection) -> None:
+    """建 ine_ipc 表：业务键 UNIQUE(year, month)，保证重复抓取幂等。
+
+    与 inac_precios 同款（业务键 UNIQUE 而非 row_hash）——即便 INE 后续修订某月数值，
+    INSERT OR IGNORE 也不会产生重复行。
+    """
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ine_ipc (
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            indice REAL,
+            var_mensual REAL,
+            var_12m REAL,
+            datasource TEXT,
+            dataset TEXT,
+            UNIQUE(year, month)
+        )
+    """)
+    conn.commit()
+
+
+def _parse_ine_ipc_xlsx(data: bytes) -> list[dict[str, Any]]:
+    """解析 INE IPC xlsx → 月度行（纯 CPU，供 asyncio.to_thread 调用，勿传 conn）。
+
+    工作表 'IPC_Cua 2.0'：前 8 行为标题/表头，数据自第 9 行起。
+    A=Mes y año(datetime) B=Número Índice C=Variación mensual%
+    D=Acum. año% E=Acum. 12 meses% F=Trimestre G=Cuatrimestre H=Semestre。
+    """
+    import datetime as _dt
+
+    import openpyxl
+
+    wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True)
+    ws = wb["IPC_Cua 2.0"]
+    rows: list[dict[str, Any]] = []
+    for row in ws.iter_rows(min_row=9, values_only=True):
+        d = row[0]
+        if not isinstance(d, _dt.datetime) or d.year < _INE_IPC_START_YEAR:
+            continue
+        idx, mensual, acum12 = row[1], row[2], row[4]
+        if idx is None:
+            continue
+        rows.append(
+            {
+                "year": d.year,
+                "month": d.month,
+                "indice": round(float(idx), 6),
+                "var_mensual": round(float(mensual), 6) if mensual is not None else None,
+                "var_12m": round(float(acum12), 6) if acum12 is not None else None,
+                "datasource": "INE_Uruguay",
+                "dataset": "ine_ipc",
+            }
+        )
+    return rows
+
+
+async def _fetch_ine_ipc(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """拉取 INE 官方 IPC 月度序列写入 ine_ipc 表。
+
+    返回 (inserted, skipped, errors)。调用方判定成功须看 inserted+skipped，
+    不能只判 errors==0 —— 「有候选但 0 新增」通常是数据已最新，而
+    「0 候选」才是上游缺口，两者都不能笼统记成成功（本项目既有判定缺陷）。
+
+    采集红线：纯增量 upsert（INSERT OR IGNORE），绝不清表。
+    """
+    import aiohttp
+
+    try:
+        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+            async with session.get(_INE_IPC_URL, timeout=aiohttp.ClientTimeout(total=120)) as resp:
+                if resp.status != 200:
+                    logger.warning("INE IPC: HTTP %d", resp.status)
+                    return 0, 0, 1
+                data = await resp.read()
+    except Exception as exc:
+        logger.warning("INE IPC: 下载失败: %s", exc)
+        return 0, 0, 1
+
+    # 解析是 CPU 密集且可能抛异常；conn 绝不能进线程（sqlite 主线程连接会报
+    # ProgrammingError），故线程内只做 bytes → list[dict] 的纯计算。
+    try:
+        rows = await asyncio.to_thread(_parse_ine_ipc_xlsx, data)
+    except Exception as exc:
+        logger.warning("INE IPC: 解析失败: %s", exc)
+        return 0, 0, 1
+    if not rows:
+        logger.warning("INE IPC: 解析到 0 行，拒绝落库（防静默丢数据）")
+        return 0, 0, 1
+
+    # 当月不写：INE 在次月初才发布当月数据，提前写入会拿到不完整/占位值。
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    rows = [r for r in rows if (r["year"], r["month"]) < cutoff]
+    if not rows:
+        logger.warning("INE IPC: 过滤当月后无可用行")
+        return 0, 0, 1
+
+    _ensure_ine_ipc_table(conn)
+    inserted = _insert_rows(conn, "ine_ipc", rows)
+    skipped = len(rows) - inserted
+    logger.info("INE IPC: %d 候选 → 新插入 %d，已存在 %d", len(rows), inserted, skipped)
+    return inserted, skipped, 0
 
 
 def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int) -> list[dict[str, Any]]:
