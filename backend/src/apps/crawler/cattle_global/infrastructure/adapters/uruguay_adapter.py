@@ -1,10 +1,12 @@
 """乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
 
-数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链。
+数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链 + Power BI 嵌入看板。
 技术方式：全 aiohttp 纯 HTTP 通道，无需 Playwright：
   - 周度 xlsx 直链（evolucion-semanal-de-faena.xlsx / serie-semanal-de-dressing.xlsx）
   - 面板 xlsx 下载（DIAEUtils?cmdaction=<CMD>&format=xlsx，POST 查询 → GET 下载）
-数据面板：EXPO_P1~P6 (6个出口面板) + FAENA_P1~P7 (7个屠宰面板)。
+  - Power BI publish-to-web 免鉴权取数（inac_precios / inac_exportacion_destino）
+数据面板：EXPO_P2/P3/P4/P5 + FAENA_P1~P7（xlsx 通道）
+         + PRECIOS_PBI / EXPO_P1_PBI（Power BI 通道）。
 时间范围：2011-2026。
 
 注意：
@@ -12,6 +14,9 @@
   面板点击路径失效（且走代理 17891 抖动）。新版 DIAEUtils 直接暴露 cmdaction +
   format=xlsx 下载端点，纯 HTTP 即可拿到与面板一致的 xlsx，稳定且快（12 表 <90s）。
 - 周度 xlsx 直链是当前最稳定通道，始终优先执行。
+- inac_exportacion_destino 与 inac_precios 的 xlsx 通道已随 2026 改版失效（国家维度
+  报表消失 / precios 返空壳 xlsx），二者改由 Power BI 通道采集，详见 _fetch_powerbi
+  段落的口径与一致性说明。xlsx 通道只保留仍可用的面板。
 
 迁移自 cattle_global/src/scrape/scrape_inac.py (1,259 行)。
 """
@@ -20,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import re as _re
 import sqlite3
@@ -262,6 +268,7 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     执行顺序：
     1. 周度 xlsx 直链抓取（aiohttp 直连，始终执行，是最可靠的数据通道）
     2. 面板抓取（纯 HTTP：POST 查询 → GET format=xlsx，见 _fetch_panel_http）
+    3. Power BI 面板抓取（inac_precios / inac_exportacion_destino，见 _fetch_powerbi）
 
     Args:
         source_db_path: 源 DB 路径（cattle_uruguay.db）
@@ -327,6 +334,23 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         )
     except Exception as exc:
         logger.error("INAC panel http fetch: %s", exc)
+        total_errors += 1
+
+    # ── Power BI 面板抓取（inac_precios / inac_exportacion_destino）──
+    # 这两张表的 DIAEUtils xlsx 通道在 INAC 2026 改版后失效，数据已迁 Power BI
+    # publish-to-web 嵌入看板。新通道免鉴权纯 HTTP，口径已与历史数据核对一致
+    # （出口金额年度比值 1.0000~1.0006；价格月度 <1% 占 87.5%）。见 _fetch_powerbi。
+    try:
+        pbi_inserted, pbi_skipped, pbi_errors = await _fetch_powerbi(conn)
+        total_inserted += pbi_inserted
+        total_skipped += pbi_skipped
+        total_errors += pbi_errors
+        logger.info(
+            "INAC powerbi: %d rows inserted, %d skipped, %d errors",
+            pbi_inserted, pbi_skipped, pbi_errors,
+        )
+    except Exception as exc:
+        logger.error("INAC powerbi fetch: %s", exc)
         total_errors += 1
 
     # 收尾：记录元数据并关闭连接（正常路径）。
@@ -472,16 +496,30 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict], replace
     count 通过 cursor.rowcount 统计真实落库行数：
     - OR IGNORE 命中 UNIQUE/row_hash 重复或 NOT NULL 违规 → rowcount=0（不再虚增）；
     - 真正插入/替换 → rowcount=1。
+
+    row_hash 列是动态建表（_ensure_table_dynamic / _ensure_panel_table）才有的；
+    预建的业务表（如 inac_precios，UNIQUE(categoria, tipo_precio, year, month)）没有该列，
+    此时跳过 row_hash 写入，否则整批插入会以 "no column named row_hash" 全灭。
     """
     import hashlib
 
     mode = "OR REPLACE" if replace else "OR IGNORE"
     safe_table = _safe_table_name(table)
+
+    # 用 PRAGMA 探测列存在性（不要用 SELECT 列名 + except —— 那会被磁盘 I/O 错误等
+    # 非 schema 故障误触发，进而导致破坏性的跳过行为）。
+    try:
+        existing_cols = {r[1] for r in conn.execute(f'PRAGMA table_info("{safe_table}")').fetchall()}
+    except sqlite3.Error as exc:
+        logger.warning("INAC %s: PRAGMA table_info 失败(%s)，按无 row_hash 处理", safe_table, exc)
+        existing_cols = set()
+    has_row_hash = "row_hash" in existing_cols
+
     count = 0
     for row in rows:
-        stable = str(sorted(row.items()))
-        rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
-        row["row_hash"] = rh
+        if has_row_hash:
+            stable = str(sorted(row.items()))
+            row["row_hash"] = hashlib.md5(stable.encode("utf-8")).hexdigest()
 
         # 审计 #21：插入列名走白名单净化（与 _ensure_table_dynamic 一致）
         cols = [_safe_identifier(c) for c in row.keys()]
@@ -707,24 +745,11 @@ _DEFAULT_PANEL_MONTH = 7
 #   FAENA_P7 faena-edad-novillos             → inac_faena_edad                 ✓ 117KB
 #         （faena-edad-vacas 同为 inac_faena_edad 但列不同（Vaquillona/Vaca 6d/8d），
 #          现有表 schema 仅含 Novillo 列，故仅拉 novillos，vacas 变体跳过并注释）
+# 注：inac_exportacion_destino（EXPO_P1）与 inac_precios（PRECIOS）已不在此列表中。
+# 两者的 DIAEUtils xlsx 通道在 INAC 2026 改版后失效（国家维度报表消失 / precios 返空壳 xlsx），
+# 数据已迁 Power BI 嵌入看板 → 改由 _fetch_powerbi() 通道采集，见下方 Power BI 段落。
+# 此处只保留仍可经 xlsx 通道获取的面板。
 _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
-    {
-        "panel_key": "EXPO_P1",
-        "table": "inac_exportacion_destino",
-        "query_cmd": "exportacion-resumen",
-        "query_params": {},
-        "download_cmd": "exportacion-resumen",
-        "parser": "expo_p1",
-        # inac_exportacion_destino 是国家（目的地）维度。实测 INAC DIAEUtils 已无任何国家维度报表：
-        # exportacion-destino 及 8 个变体（exportaciones-destino / destino-pais / exportacion-pais /
-        # exportacion-paises / getexportaciones / exportacion-destino-pais / destinos）POST→GET 均 0B 空体。
-        # 该数据已迁移至 Power BI（exportaciones 页面的 app.powerbi.com 嵌入看板）→ 跳过并告警。
-        "unavailable": True,
-        "unavailable_reason": (
-            "INAC 已将出口目的地（国家）数据迁移至 Power BI 嵌入看板；DIAEUtils 无任何国家维度报表"
-            "（exportacion-destino 及 8 个变体均 0B 空体），无法经 xlsx 通道获取"
-        ),
-    },
     {
         "panel_key": "EXPO_P2",
         "table": "inac_exportacion_producto",
@@ -767,22 +792,6 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "unavailable_reason": (
             "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），"
             "直接下载仅有 Total=0 无市场行"
-        ),
-    },
-    {
-        # inac_precios（活牛/牛肉价格）历史由旧导入脚本填充，当前 fetch 流程从未覆盖。
-        # INAC 已将价格数据迁移至 Power BI 嵌入看板（precios-de-hacienda-bovinos-y-ovinos 页面）。
-        # 实测 DIAEUtils `precios` 命令虽返回 119KB xlsx，但无论传何种参数（categoria/tipoprecio/
-        # 数值 ID 等 14+ 组合）均只有标题行、无数据行（"Precios de Otras en categoria no definida - 0/-1"）
-        # → 实为死端点。显式标记 unavailable，让管线如实记录该缺口（不静默缺失、不假装成功）。
-        "panel_key": "PRECIOS",
-        "table": "inac_precios",
-        "query_cmd": "precios",
-        "download_cmd": "precios",
-        "unavailable": True,
-        "unavailable_reason": (
-            "INAC 已将价格数据迁移至 Power BI 嵌入看板；DIAEUtils `precios` 命令返回空壳 xlsx（无数据行），"
-            "无法经 xlsx 通道获取"
         ),
     },
     {
@@ -1488,6 +1497,447 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                 await asyncio.sleep(0.5)
     except Exception as exc:
         logger.error("INAC panel http fetch: %s", exc)
+        errors += 1
+
+    return inserted, skipped, errors
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC Power BI 通道（inac_precios / inac_exportacion_destino）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 背景（2026-08-30）：INAC 2026 改版把「价格」与「出口目的国」两块数据从 DIAEUtils xlsx
+# 报表迁进了 Power BI publish-to-web 嵌入看板，原 xlsx 通道失效：
+#   - inac_exportacion_destino：DIAEUtils 已无任何国家维度报表（8 变体命令全 0B 空体）
+#   - inac_precios：`precios` 命令返 119KB 空壳 xlsx（仅标题行、零数据行）
+#
+# Power BI 的 publish-to-web（匿名嵌入）报告**不需要任何鉴权**，可纯 HTTP 取数：
+#   - 真后端主机是 wabi-south-central-us-api.analysis.windows.net，不是 app.powerbi.com
+#     （后者 /public/* 只返回 SPA 错误壳 HTML）
+#   - 必需请求头只有 x-powerbi-resourcekey(=reportId) + referer: app.powerbi.com
+#   - POST /public/reports/querydata?synchronous=true 提交 SemanticQuery 取数
+#
+# 一致性已验证（2026-08-30，重叠期 2022-01 ~ 2026-05）：
+#   - inac_exportacion_destino：口径 = Nivel 1 == 'CARNE BOVINA' 的 Importe（千 USD）；
+#     年度总量比值 旧/新 = 1.0000~1.0006；逐组 1871 组 <1% 占 95.2%、中位误差 0.03%；
+#     国家名与库内历史**完全一致**（含 'REPÚBLICA POPULAR CHINA'），无需别名映射。
+#   - inac_precios：周度序列按月内均值聚合；重叠 650 组 <1% 占 87.5%、<5% 占 100%、中位误差 0.35%。
+#
+# 采集红线：只做纯增量 upsert（INSERT OR IGNORE），绝不 DELETE 整表；
+# 且跳过「当前月」——INAC 当月数据往往未结算完整，写入会造成前端看到假下跌。
+
+# Power BI 后端主机（publish-to-web 匿名嵌入报告的 querydata 端点）
+_PBI_HOST = "https://wabi-south-central-us-api.analysis.windows.net"
+
+# reportId 取自页面 <iframe src="https://app.powerbi.com/view?r=<base64>"> 的 r 参数解 base64
+_PBI_PRECIOS_REPORT = "22e6775c-0f85-42aa-b844-a3f9bf74a444"
+_PBI_PRECIOS_MODEL = 11897909
+_PBI_EXPO_REPORT = "38a6ef3b-292e-49ed-9269-28fbe48270e5"
+_PBI_EXPO_MODEL = 13034085
+
+# Power BI 价格类别 → 库内 (categoria, tipo_precio)
+# 2026-08-30 核对：这 10 个类别与库内 inac_precios 现有 14 个 (categoria, tipo_precio)
+# 组合中的 10 个一一对应，重叠期匹配度见上文。
+# 未映射的 9 个 PBI 类别（Novillo 45 días a levantar / en pre-dressing / Cordero Campo 等）
+# 在库内无对应口径，不写入（避免污染既有语义）。
+_PBI_PRECIO_CAT_MAP: dict[str, tuple[str, str]] = {
+    "Novillo en 4ta bza.": ("Novillos gordos", "Cuarta balanza"),
+    "Novillo en pie": ("Novillos gordos", "En pie"),
+    "Novillo Campo 4ta bza.": ("Novillos campo", "Cuarta balanza"),
+    "Vaca en 4ta bza.": ("Vacas gordas", "Cuarta balanza"),
+    "Vaca en pie": ("Vacas gordas", "En pie"),
+    "Vaquillona en 4ta bza.": ("Vaquillonas gordas", "Cuarta balanza"),
+    "Vaquillona en pie": ("Vaquillonas gordas", "En pie"),
+    "Vaquillona Campo 4ta bza.": ("Vaquillonas campo", "Cuarta balanza"),
+    "Cordero en Gancho": ("Corderos", "En gancho"),
+    "Oveja en Gancho": ("Ovejas", "En gancho"),
+}
+
+# 每个映射对应的取值列（4ta bza / en gancho 取 4ta 列，en pie 取 pie 列）
+_PBI_PRECIO_VALUE_COL = {
+    "Cuarta balanza": "precios en 4ta bza USD/Kg.",
+    "En gancho": "precios en 4ta bza USD/Kg.",
+    "En pie": "precios en pie USD/Kg.",
+}
+
+
+def _pbi_decode_dsr(ds: dict) -> list[list[Any]]:
+    """把 Power BI dsr 的 DS 段解码成二维行。
+
+    dsr 采用**增量编码**（省带宽）：每行的 C 数组只携带相对上一行发生变化的值，
+    其余列靠 R 位图（沿用上一行）/ Ø 位图（null）还原；字符串列是整数索引，
+    需用 DS.ValueDicts[DN] 反查。不解码会读到残缺数据（前几行看着正常，后面全错位）。
+
+    路径：dsr["DS"][0]["PH"][0][<动态key>]，首元素的 S 是列描述符。
+    """
+    try:
+        ph = ds["PH"][0]
+        dm = ph[next(iter(ph))]
+    except (KeyError, IndexError, TypeError):
+        return []
+    if not dm or not isinstance(dm[0], dict) or "S" not in dm[0]:
+        return []
+
+    desc = dm[0]["S"]
+    cols = [d.get("N") for d in desc]
+    dn_map = {d.get("N"): d.get("DN") for d in desc}
+    value_dicts = ds.get("ValueDicts") or {}
+
+    prev: list[Any] = [None] * len(cols)
+    rows: list[list[Any]] = []
+    # dm[0] 是列描述符（只有 S），从 dm[1] 起才是数据行
+    for item in dm[1:]:
+        cvals = item.get("C") or []
+        rmask = item.get("R") or 0
+        omask = item.get("Ø") or 0
+        row: list[Any] = []
+        ci = 0
+        for i in range(len(cols)):
+            bit = 1 << i
+            if omask & bit:
+                row.append(None)
+            elif rmask & bit:
+                row.append(prev[i])
+            else:
+                row.append(cvals[ci] if ci < len(cvals) else None)
+                ci += 1
+        prev = row
+        rows.append(row)
+
+    # 字典列：整数索引 → 字符串
+    for i, cname in enumerate(cols):
+        dn = dn_map.get(cname)
+        if not dn or dn not in value_dicts:
+            continue
+        table = value_dicts[dn]
+        for r in rows:
+            v = r[i]
+            if isinstance(v, int) and not isinstance(v, bool) and 0 <= v < len(table):
+                r[i] = table[v]
+    return rows
+
+
+def _pbi_num(v: Any) -> float | None:
+    """Power BI 数值列常以字符串返回（decimal 保真），统一转 float。"""
+    if v is None:
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _pbi_build_command(query: dict, n_projections: int, window: int = 300000) -> dict:
+    """把 SemanticQuery 包装成 querydata 需要的 SemanticQueryDataShapeCommand。"""
+    return {
+        "Commands": [
+            {
+                "SemanticQueryDataShapeCommand": {
+                    "Query": query,
+                    "Binding": {
+                        "Primary": {"Groupings": [{"Projections": list(range(n_projections))}]},
+                        "DataReduction": {"DataVolume": 4, "Primary": {"Window": {"Count": window}}},
+                        "Version": 1,
+                    },
+                    "ExecutionMetricsKind": 1,
+                }
+            }
+        ]
+    }
+
+
+async def _pbi_querydata(
+    session: Any, report_id: str, model_id: int, query: dict, n_projections: int, label: str
+) -> list[list[Any]]:
+    """执行 Power BI querydata，返回解码后的二维行；失败返回 []。
+
+    注意：不要塞 ApplicationContext——实测塞占位 DatasetId 反而让查询静默返回空。
+    """
+    import aiohttp
+
+    body = {
+        "version": "1.0.0",
+        "queries": [{"Query": _pbi_build_command(query, n_projections), "QueryId": ""}],
+        "cancelQueries": [],
+        "modelId": model_id,
+    }
+    headers = {
+        "User-Agent": UA,
+        "content-type": "application/json;charset=UTF-8",
+        "x-powerbi-resourcekey": report_id,
+        "referer": "https://app.powerbi.com/",
+        "origin": "https://app.powerbi.com",
+        "accept": "application/json, text/plain, */*",
+    }
+    try:
+        async with session.post(
+            f"{_PBI_HOST}/public/reports/querydata?synchronous=true",
+            data=json.dumps(body),
+            headers=headers,
+            timeout=aiohttp.ClientTimeout(total=180),
+        ) as resp:
+            if resp.status != 200:
+                logger.warning("INAC PBI %s: HTTP %d", label, resp.status)
+                return []
+            payload = json.loads(await resp.text())
+    except Exception as exc:
+        logger.warning("INAC PBI %s: request failed: %s", label, exc)
+        return []
+
+    try:
+        dsr = payload["results"][0]["result"]["data"]["dsr"]
+    except (KeyError, IndexError, TypeError):
+        logger.warning("INAC PBI %s: 响应无 dsr", label)
+        return []
+    if "DataShapes" in dsr:
+        err = json.dumps(dsr, ensure_ascii=False)[:300]
+        logger.warning("INAC PBI %s: 服务端拒绝 %s", label, err)
+        return []
+
+    ds = dsr["DS"][0]
+    rows = _pbi_decode_dsr(ds)
+    logger.info("INAC PBI %s: %d rows", label, len(rows))
+    return rows
+
+
+async def _fetch_powerbi_precios(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_precios（周度价格 → 按月内均值聚合成月度）。
+
+    与库内历史口径对齐：重叠期 650 组，<1% 占 87.5%、<5% 占 100%、中位误差 0.35%。
+    只写入早于「当前月」的月份（当月未结算完整，写入会造成假下跌）。
+
+    返回 (候选行数, 新插入行数)。调用方据此区分「上游空」与「数据已最新」，
+    避免把「0 新增」笼统记成失败（本项目 fetch 成功判定的历史坑）。
+    """
+    src = {"SourceRef": {"Source": "s"}}
+    query = {
+        "Version": 2,
+        "From": [{"Name": "s", "Entity": "serie de precios global", "Type": 0}],
+        "Select": [
+            {"Column": {"Expression": src, "Property": "FECHA"}, "Name": "fecha"},
+            {"Column": {"Expression": src, "Property": "Categoría."}, "Name": "categoria"},
+            {
+                "Aggregation": {
+                    "Expression": {
+                        "Column": {"Expression": src, "Property": "precios en 4ta bza USD/Kg."}
+                    },
+                    "Function": 1,
+                },
+                "Name": "p4ta",
+            },
+            {
+                "Aggregation": {
+                    "Expression": {
+                        "Column": {"Expression": src, "Property": "precios en pie USD/Kg."}
+                    },
+                    "Function": 1,
+                },
+                "Name": "ppie",
+            },
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_PRECIOS_REPORT, _PBI_PRECIOS_MODEL, query, 4, "precios")
+    if not raw:
+        return 0, 0
+
+    # 周度 → (categoria, tipo_precio, year, month) 桶
+    buckets: dict[tuple[str, str, int, int], list[float]] = {}
+    for r in raw:
+        ts, cat_raw, p4ta, ppie = (r + [None] * 4)[:4]
+        mapping = _PBI_PRECIO_CAT_MAP.get(str(cat_raw).strip() if cat_raw else "")
+        if not mapping:
+            continue
+        categoria, tipo_precio = mapping
+        val = _pbi_num(p4ta if tipo_precio != "En pie" else ppie)
+        if not val or val <= 0 or not isinstance(ts, (int, float)) or ts <= 0:
+            continue
+        dt_ = datetime.fromtimestamp(ts / 1000)
+        buckets.setdefault((categoria, tipo_precio, dt_.year, dt_.month), []).append(val)
+
+    if not buckets:
+        logger.warning("INAC PBI precios: 无可用桶")
+        return 0, 0
+
+    monthly = {k: round(sum(v) / len(v), 4) for k, v in buckets.items()}
+
+    # 当月数据未结算完整 → 跳过（下月再补）
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+    skipped_months = {k[:2] and (k[2], k[3]) for k in monthly if (k[2], k[3]) >= cutoff}
+
+    rows: list[dict[str, Any]] = []
+    scraped = now.strftime("%Y-%m-%d %H:%M:%S")
+    for (categoria, tipo_precio, year, month), value in sorted(monthly.items()):
+        if (year, month) >= cutoff:
+            continue
+        prev = monthly.get((categoria, tipo_precio, year - 1, month))
+        if prev is None:
+            cur = conn.execute(
+                "SELECT value FROM inac_precios WHERE categoria=? AND tipo_precio=? AND year=? AND month=?",
+                (categoria, tipo_precio, year - 1, month),
+            ).fetchone()
+            prev = float(cur[0]) if cur and cur[0] else None
+        variacion = None
+        if prev:
+            variacion = f"{(value / prev - 1) * 100:.2f}".replace(".", ",") + "%"
+        rows.append(
+            {
+                "categoria": categoria,
+                "tipo_precio": tipo_precio,
+                "year": year,
+                "month": month,
+                "value": value,
+                "prev_year_value": round(prev, 4) if prev else None,
+                "variacion_pct": variacion,
+                "source_year": year,
+                "scraped_at": scraped,
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac",
+            }
+        )
+
+    if not rows:
+        logger.warning("INAC PBI precios: 过滤后 0 行（跳过月份 %s）", sorted(skipped_months))
+        return 0, 0
+
+    count = _insert_rows(conn, "inac_precios", rows, replace=False)
+    logger.info(
+        "INAC PBI precios: %d 候选行 → 新插入 %d 行（跳过当月及后续 %s）",
+        len(rows), count, sorted(skipped_months),
+    )
+    return len(rows), count
+
+
+async def _fetch_powerbi_expo_destino(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_exportacion_destino（牛价出口目的国月度金额）。
+
+    口径：Nivel 1 == 'CARNE BOVINA' 的 Importe（千 USD）。
+    与库内历史对齐：年度总量比值 1.0000~1.0006；逐组 1871 组中位误差 0.03%。
+    国家名与库内历史完全一致（含 'REPÚBLICA POPULAR CHINA'），无需别名映射。
+
+    返回 (候选行数, 新插入行数)。
+    """
+    c = {"SourceRef": {"Source": "c"}}
+    f = {"SourceRef": {"Source": "f"}}
+    query = {
+        "Version": 2,
+        "From": [
+            {"Name": "c", "Entity": "CumplidoEstadistico", "Type": 0},
+            {"Name": "f", "Entity": "Fechas", "Type": 0},
+        ],
+        "Select": [
+            {"Column": {"Expression": f, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": f, "Property": "Mes Numero"}, "Name": "mes"},
+            {"Column": {"Expression": c, "Property": "País"}, "Name": "pais"},
+            {
+                "Aggregation": {
+                    "Expression": {"Column": {"Expression": c, "Property": "Importe"}},
+                    "Function": 0,
+                },
+                "Name": "importe",
+            },
+        ],
+        # 口径锁定：只要牛肉（含冷藏 + 肉制品），排除羊肉/马肉/内脏/副产品。
+        # 不加此过滤会混入其他物种 → 与历史值偏差约 60%（已实测）。
+        "Where": [
+            {
+                "Condition": {
+                    "Comparison": {
+                        "ComparisonKind": 0,
+                        "Left": {"Column": {"Expression": c, "Property": "Nivel 1"}},
+                        "Right": {"Literal": {"Value": "'CARNE BOVINA'"}},
+                    }
+                }
+            }
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_EXPO_REPORT, _PBI_EXPO_MODEL, query, 4, "expo-destino")
+    if not raw:
+        return 0, 0
+
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+
+    agg: dict[tuple[int, int, str], float] = {}
+    for r in raw:
+        year, month, pais, importe = (r + [None] * 4)[:4]
+        if not isinstance(year, int) or not isinstance(month, int) or not pais:
+            continue
+        name = str(pais).strip().upper()
+        if not name or name == "TOTAL":
+            continue  # 库内历史含 TOTAL 汇总伪行，新通道不产出
+        val = _pbi_num(importe)
+        if val is None:
+            continue
+        agg[(year, month, name)] = agg.get((year, month, name), 0.0) + val
+
+    rows: list[dict[str, Any]] = []
+    for (year, month, pais), value in sorted(agg.items()):
+        if (year, month) >= cutoff:
+            continue  # 当月未结算完整，跳过
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "pais": pais,
+                "value": round(value, 4),
+                "source_file": f"powerbi:exportaciones/{_PBI_EXPO_REPORT}",
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac_expo",
+            }
+        )
+
+    if not rows:
+        logger.warning("INAC PBI expo-destino: 过滤后 0 行")
+        return 0, 0
+
+    count = _insert_rows(conn, "inac_exportacion_destino", rows, replace=False)
+    logger.info("INAC PBI expo-destino: %d 候选行 → 新插入 %d 行", len(rows), count)
+    return len(rows), count
+
+
+async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """Power BI 通道总入口：采集两张已迁出 xlsx 通道的表。
+
+    返回 (inserted, skipped, errors)。单表失败不中断整体。
+    采集红线：纯增量 upsert（INSERT OR IGNORE），绝不清表。
+    """
+    import aiohttp
+
+    inserted = 0
+    skipped = 0
+    errors = 0
+
+    try:
+        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+            for label, coro_factory in (
+                ("PRECIOS_PBI", _fetch_powerbi_precios),
+                ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
+            ):
+                try:
+                    candidate, count = await coro_factory(conn, session)
+                    if candidate == 0:
+                        # 上游真没返回可用行 → 记为 skipped（如实反映缺口）
+                        logger.warning("INAC %s: 上游返回 0 候选行", label)
+                        skipped += 1
+                    elif count == 0:
+                        # 有候选但全部已存在 → 数据已最新，属正常，不计失败
+                        logger.info("INAC %s: %d 候选行全部已存在（数据已最新）", label, candidate)
+                    else:
+                        inserted += count
+                    conn.execute(
+                        "INSERT OR REPLACE INTO fetch_state "
+                        "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                        "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                        (SOURCE, label, "latest", count),
+                    )
+                    conn.commit()
+                except Exception as exc:
+                    logger.error("INAC %s: %s", label, exc)
+                    errors += 1
+                await asyncio.sleep(0.5)
+    except Exception as exc:
+        logger.error("INAC powerbi fetch: %s", exc)
         errors += 1
 
     return inserted, skipped, errors

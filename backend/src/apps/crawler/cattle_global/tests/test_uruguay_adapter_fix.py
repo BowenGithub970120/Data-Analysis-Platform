@@ -343,17 +343,88 @@ def test_faena_p2_parser_uses_entity_as_categoria():
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 6. unavailable 面板显式配置（EXPO_P1 / EXPO_P4）
+# 6. 通道归属：EXPO_P4 仍 unavailable；EXPO_P1 / PRECIOS 已迁 Power BI
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
 def test_unavailable_panels_marked():
-    p1 = next(c for c in ua._PANEL_HTTP_TABLES if c["panel_key"] == "EXPO_P1")
     p4 = next(c for c in ua._PANEL_HTTP_TABLES if c["panel_key"] == "EXPO_P4")
-    assert p1.get("unavailable") is True
     assert p4.get("unavailable") is True
-    assert p1.get("unavailable_reason")
     assert p4.get("unavailable_reason")
+
+
+def test_migrated_tables_left_xlsx_channel():
+    """inac_exportacion_destino / inac_precios 的 xlsx 通道已失效（INAC 2026 改版），
+    二者必须**不在** _PANEL_HTTP_TABLES 中，改由 Power BI 通道采集。"""
+    keys = {c["panel_key"] for c in ua._PANEL_HTTP_TABLES}
+    tables = {c["table"] for c in ua._PANEL_HTTP_TABLES}
+    assert "EXPO_P1" not in keys
+    assert "PRECIOS" not in keys
+    assert "inac_exportacion_destino" not in tables
+    assert "inac_precios" not in tables
+
+
+def test_powerbi_channel_configured():
+    """Power BI 通道配置契约：两个 reportId/modelId 与类别映射表。"""
+    assert ua._PBI_HOST == "https://wabi-south-central-us-api.analysis.windows.net"
+    assert ua._PBI_PRECIOS_REPORT == "22e6775c-0f85-42aa-b844-a3f9bf74a444"
+    assert ua._PBI_PRECIOS_MODEL == 11897909
+    assert ua._PBI_EXPO_REPORT == "38a6ef3b-292e-49ed-9269-28fbe48270e5"
+    assert ua._PBI_EXPO_MODEL == 13034085
+    # 10 个 PBI 类别映射，值必须是 (categoria, tipo_precio) 二元组
+    assert len(ua._PBI_PRECIO_CAT_MAP) == 10
+    for k, v in ua._PBI_PRECIO_CAT_MAP.items():
+        assert isinstance(k, str) and k
+        assert isinstance(v, tuple) and len(v) == 2
+        assert v[1] in ua._PBI_PRECIO_VALUE_COL
+
+
+def test_pbi_decode_dsr_incremental():
+    """dsr 增量编码解码：R 位图沿用上一行、Ø 位图置 null、ValueDicts 反查字符串。"""
+    ds = {
+        "PH": [
+            {
+                "DM0": [
+                    {"S": [{"N": "G0", "T": 1, "DN": "D0"}, {"N": "M0", "T": 3}]},
+                    # 首行：全量
+                    {"C": [0, 10.5]},
+                    # 第二行：R=0b01 → G0 沿用上一行，M0 取新值
+                    {"R": 0b01, "C": [20.5]},
+                    # 第三行：Ø=0b10 → M0 为 null，G0 取新值
+                    {"Ø": 0b10, "C": [1]},
+                ]
+            }
+        ],
+        "ValueDicts": {"D0": ["CHINA", "BRASIL"]},
+    }
+    rows = ua._pbi_decode_dsr(ds)
+    assert rows == [["CHINA", 10.5], ["CHINA", 20.5], ["BRASIL", None]]
+
+
+def test_pbi_decode_dsr_empty():
+    assert ua._pbi_decode_dsr({}) == []
+    assert ua._pbi_decode_dsr({"PH": [{"DM0": []}]}) == []
+
+
+def test_insert_rows_skips_row_hash_when_column_absent():
+    """预建业务表（无 row_hash 列）不应因 row_hash 导致整批插入失败。"""
+    conn = _mk_conn()
+    conn.execute(
+        """CREATE TABLE t_nohash (
+            year INTEGER, month INTEGER, pais TEXT, value REAL,
+            UNIQUE(year, month, pais)
+        )"""
+    )
+    conn.commit()
+    rows = [
+        {"year": 2026, "month": 6, "pais": "CHINA", "value": 1.0},
+        {"year": 2026, "month": 6, "pais": "CHINA", "value": 1.0},  # 重复 → 被 IGNORE
+        {"year": 2026, "month": 7, "pais": "BRASIL", "value": 2.0},
+    ]
+    count = ua._insert_rows(conn, "t_nohash", rows, replace=False)
+    assert count == 2
+    assert conn.execute("SELECT COUNT(*) FROM t_nohash").fetchone()[0] == 2
+    conn.close()
 
 
 def test_expo_p5_replace_flag():
