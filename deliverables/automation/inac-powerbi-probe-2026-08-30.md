@@ -296,17 +296,17 @@ CRIT 21 → 19，OK 23 → 24。
 | `precios-de-hacienda-bovinos-y-ovinos` | `22e6775c-0f85-42aa-b844-a3f9bf74a444` | ✅ 已接入（`inac_precios`） |
 | `exportaciones` | `38a6ef3b-292e-49ed-9269-28fbe48270e5` | ✅ 已接入（`inac_exportacion_destino`） |
 | `informe-de-faena` | `96710096-e272-42a9-a033-99e713d71135` | ✅ 已接入（周度屠宰） |
-| `precios-al-publico` | `45b62431-d50e-41ff-8dd7-b48828488d3f` | 未接入 |
-| `precios-de-hacienda-equinos` | `61cf5dd9-f435-4083-9e45-47a03a8c0d38` | 未接入 |
-| `relacion-hacienda_exportacion---rhe-bovinos` | `c3c73364-23df-44a0-a0e7-9121aaacd9fe` | 未接入 |
-| `relacion-hacienda_exportacion---rhe-ovinos` | `1bf61f0f-e7b8-410d-b9f3-19b78dcc8b19` | 未接入 |
-| `precios-de-carne-bovina-y-ovina-al-minorista` | `79ee10ed-f6ec-4f41-9065-527dd607fec1` | 未接入 |
-| `precio-del-cuero-fresco` | `48223998-50d3-4989-9238-31f1f273468b` | 未接入 |
-| `exportacion-de-ganado-en-pie` | `6f1d40c2-76fd-4168-89de-13519d0821d1` | 未接入 |
+| `precios-al-publico` | `45b62431-d50e-41ff-8dd7-b48828488d3f` | ✅ 已接入（`inac_precios_publico`） |
+| `precios-de-hacienda-equinos` | `61cf5dd9-f435-4083-9e45-47a03a8c0d38` | ✅ 已接入（`inac_precios_equinos`） |
+| `relacion-hacienda_exportacion---rhe-bovinos` | `c3c73364-23df-44a0-a0e7-9121aaacd9fe` | ✅ 已接入（`inac_rhe_bovinos`） |
+| `relacion-hacienda_exportacion---rhe-ovinos` | `1bf61f0f-e7b8-410d-b9f3-19b78dcc8b19` | ✅ 已接入（`inac_rhe_ovinos`） |
+| `precios-de-carne-bovina-y-ovina-al-minorista` | `79ee10ed-f6ec-4f41-9065-527dd607fec1` | ✅ 已接入（`inac_precios_minorista`） |
+| `precio-del-cuero-fresco` | `48223998-50d3-4989-9238-31f1f273468b` | ✅ 已接入（`inac_precios_cuero`） |
+| `exportacion-de-ganado-en-pie` | `6f1d40c2-76fd-4168-89de-13519d0821d1` | ✅ 已接入（`inac_exportacion_ganado_en_pie`） |
 
 tenantId 统一为 `77122d3b-161a-40da-93a5-fe87229d6ee0`，cluster 4。
 
-未接入的 7 个报告目前没有对应表，且历史通道都还活着，暂不需要。
+**10 个 INAC Power BI 报告现已全部接入**（2026-08-30，commit `655da1c5`）。最后 7 个原本无对应表，本次新建 7 张表并接入 `_fetch_powerbi` 循环 + `uruguay_collector._TABLES` 注册，属覆盖扩展。
 
 **死通道排查过程**：周度屠宰直链 404 后，依次试过 sitemap（404）、robots（404）、Wayback（无快照）、DIAEUtils 12 个周度命令变体（全返 0 字节）、Playwright 渲染 `series-faena` 页面（需登录，只有"忘记密码"链接），最后靠全站爬取才找到 `informe-de-faena` 报告。
 
@@ -329,3 +329,46 @@ C:\Users\Scarcity\Desktop\Data-analysis-archive\db-backups\
 ```
 
 项目内只保留本报告与巡检快照。
+
+---
+
+## 9. 扩展覆盖：剩余 7 个 PBI 报告接入（2026-08-30 晚）
+
+用户选定「扩展 INAC 覆盖」——新建 7 张表 + 前端接线（覆盖扩展，非修复）。
+
+### 9.1 新表 ↔ 报告映射（reportId / modelId）
+
+| 新表 | reportId | modelId | 实体 / 口径 |
+| --- | --- | --- | --- |
+| `inac_precios_publico` | `45b62431-d50e-41ff-8dd7-b48828488d3f` | 2776531 | `preciospbi`：IPC/IPCa/IPCb/IPCp 月度指数 |
+| `inac_precios_equinos` | `61cf5dd9-f435-4083-9e45-47a03a8c0d38` | 12229107 | `SIMFaenaCV` + 度量 `$/Kg en pie`（ParametroPeso≥380） |
+| `inac_rhe_bovinos` | `c3c73364-23df-44a0-a0e7-9121aaacd9fe` | 12355998 | `Hoja1`：活牛 RHE 周度（Fecha Hasta epoch，2005 起） |
+| `inac_rhe_ovinos` | `1bf61f0f-e7b8-410d-b9f3-19b78dcc8b19` | 12454384 | `BDD mensual`：羊/牛 RHE 月度（USD/kg） |
+| `inac_precios_cuero` | `48223998-50d3-4989-9238-31f1f273468b` | 815278 | `Datos`：鲜皮 USD/Kg 月度 |
+| `inac_exportacion_ganado_en_pie` | `6f1d40c2-76fd-4168-89de-13519d0821d1` | 12284169 | `Aduana`：活畜出口（海关，按品类聚合，Especie=BOVINOS） |
+| `inac_precios_minorista` | `79ee10ed-f6ec-4f41-9065-527dd607fec1` | 12228993 | `DJUA Mensual`：零售肉价（按品类/币种） |
+
+### 9.2 顺带修复的两个适配器 bug（与 7 表同源，已一并修）
+
+1. **西语逗号 = 十进制**（非千分位）。`_pbi_num` 原 `replace(",","")` 把 `'5,685'` 当千分位 → 值膨胀 1000×（rhe_ov novillo 实测 5685 应为 5.685）。改为 `replace(",",".")`。
+2. **动态建表列类型**。`_ensure_table_dynamic` 原把所有数值列建为 `REAL`，导致 `year`/`month`/`week` 与既有 `inac_*` 表（`INTEGER`）口径不符。改为 `int→INTEGER`、`float→REAL`。
+
+### 9.3 幂等约定
+
+新表 row_dict **故意不含 `scraped_at`**，使 `row_hash = md5(sorted(row.items()))` 稳定，`INSERT OR IGNORE` 跨轮幂等（既有 `inac_precios`/`inac_exportacion_destino` 因历史原因使用业务键）。当月/当周数据按采集红线跳过（INAC 未结算完整）。
+
+### 9.4 验证
+
+- 生产库应用 `inserted=3206`：publico 432 / equinos 18 / rhe_bov 1128 / rhe_ov 186 / cuero 318 / ganado 308 / minorista 816。列名正确（`year INTEGER` 等，无数字列名）。
+- 新增离线测试 `test_uruguay_adapter_expand_pbi.py`（12 用例，mock `_pbi_querydata` 不触网）：初 7 失败 → 根因在测试自身（PRAGMA `d[0]`=cid 误当列名、`rhe-bov` 容差 1e-9 严于 6 位舍入、mock「小计/当周」行的 drop 条件与 adapter 实际逻辑不符），修测试后 12 passed。ruff(check+format)+check-new-any 全绿后提交 `655da1c5`。
+- 回归：`test_uruguay_adapter_fix.py` 54 + `test_collectors.py` 9 全过。
+
+### 9.5 前端
+
+- **数据层自动可见**：后端 `SELECT name FROM sqlite_master` 动态枚举 + 前端 `SKIP_TABLES` 黑名单不含这 7 表 → 自动出现在 `/sources/uruguay` 且可被拉取。
+- **图表不会自动渲染**：`extractors-core.ts` 按表名硬编码引用（如 `tblR(tables,'inac_precios')`），需逐表补 extractor 才会出图。是否做 7 张图属后续覆盖扩展，非必需。
+
+### 9.6 备份与归档
+
+- DB 备份：`db-backups/cattle_uruguay.db.bak-20260830-123946-before-pbi-expand`
+- 扩展探测脚本：`Data-analysis-archive/pbi-probe-expand-2026-08-30/`（校验后从项目删）
