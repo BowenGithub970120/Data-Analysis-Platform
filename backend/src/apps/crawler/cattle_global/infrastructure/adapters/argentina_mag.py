@@ -23,7 +23,7 @@ import asyncio
 import hashlib
 import logging
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -40,6 +40,121 @@ logger = logging.getLogger(__name__)
 SOURCE = "argentina_mag"
 
 MAG_BASE_URL = "https://www.mercadoagroganadero.com.ar"
+
+# 冷启动回溯起点：一键更新时若库内无游标（空库/首次跑），从此日期逐日抓到今天。
+# 实测 MAG 可服务至不早于 2015 的逐日报告（01/01/2015 有真实响应），故以此为"上游最早可用"边界。
+# 需要更早历史时下调此常量即可（配合游标续跑，超长回溯会自动分多轮完成）。
+MAG_HISTORY_FLOOR = date(2015, 1, 1)
+
+
+def _parse_ddmmyyyy(day: str) -> date:
+    """'DD/MM/YYYY' → date（回溯游标与日志用）。"""
+    return datetime.strptime(day, "%d/%m/%Y").date()
+
+
+def _get_backfill_cursor(conn) -> date | None:
+    """读取回溯游标：上一次一键更新已处理到的日期。
+
+    Returns:
+        date 或 None（无游标＝冷启动/空库）
+    """
+    try:
+        row = conn.execute("SELECT value FROM mag_meta WHERE key='backfill_cursor'").fetchone()
+    except Exception:  # 表尚未建立时安全降级为冷启动
+        return None
+    if not row or not row[0]:
+        return None
+    try:
+        return date.fromisoformat(row[0])
+    except Exception:
+        return None
+
+
+def _set_backfill_cursor(conn, day: date) -> None:
+    """持久化回溯游标（每抓完一天调用一次）。
+
+    游标独立于"库内最新数据日期"：即使某天上游无数据（无行写入），
+    游标也前进，避免冷启动回溯在空数据日期上反复重抓、原地打转。
+    撞 600s 超时时已提交的游标保证下轮从断点续跑。
+    """
+    # 自给自足：表不存在时先建（便于被 fetch 之外的地方/测试直接调用）
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS mag_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    """)
+    conn.execute(
+        "INSERT OR REPLACE INTO mag_meta(key, value) VALUES('backfill_cursor', ?)",
+        (day.isoformat(),),
+    )
+    conn.commit()
+
+
+def _mag_latest_data_date(conn) -> date | None:
+    """查询库内已有 MAG 数据的最新日期。
+
+    用于首次引入游标时的基线：遍历所有 MAG 表，取 fecha/date 列的 MAX。
+    表或列不存在时跳过（建表是动态的，冷启动初期可能尚无这些表）。
+    """
+    latest: date | None = None
+    for src in DATA_SOURCES:
+        table = _safe_identifier(src["table"], fallback="")
+        if not table:
+            continue
+        try:
+            cols = {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+        except Exception:
+            continue
+        for col in ("fecha", "date"):
+            if col not in cols:
+                continue
+            try:
+                row = conn.execute(f'SELECT MAX("{col}") FROM "{table}"').fetchone()
+            except Exception:
+                continue
+            raw = row[0] if row else None
+            if not raw:
+                continue
+            try:
+                parsed = date.fromisoformat(str(raw)[:10])
+            except Exception:
+                continue
+            if latest is None or parsed > latest:
+                latest = parsed
+            break
+    return latest
+
+
+def _compute_backfill_dates(conn) -> list[str]:
+    """计算一键更新需补抓的日期列表（DD/MM/YYYY 字符串）。
+
+    缺口自愈逻辑（backfill 与一键更新合一，同走这一条路径）：
+    - 有游标 → 从 游标+1天 到 今天：补中间缺口（如阿根廷 8-21 后断档）。
+    - 无游标 + 库内已有数据 → 从 数据最新日+1天 到 今天（首次引入游标时的基线，
+      避免把"已有数据的库"误判成冷启动而从头回溯整段历史）。
+    - 无游标 + 库内无数据 → 从 MAG_HISTORY_FLOOR 到 今天：冷启动回溯到上游最早可用。
+    若数据库已是最新，则列表仅含今天，等价于原来的增量抓取。
+    """
+    cursor = _get_backfill_cursor(conn)
+    if cursor is not None:
+        start = cursor + timedelta(days=1)
+    else:
+        latest_data = _mag_latest_data_date(conn)
+        start = (latest_data + timedelta(days=1)) if latest_data else MAG_HISTORY_FLOOR
+    end = date.today()
+
+    # 始终保留"今天"：游标已到今天时区间为空，但每日更新仍需重抓今天，
+    # 以捕获当日盘中更新（INSERT OR IGNORE + row_hash 幂等，重复抓取不产生重复行）。
+    if start > end:
+        start = end
+
+    days: list[str] = []
+    cur = start
+    while cur <= end:
+        days.append(cur.strftime("%d/%m/%Y"))
+        cur += timedelta(days=1)
+    return days
 
 
 def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
@@ -254,6 +369,15 @@ async def fetch_argentina_mag(
     """)
     conn.commit()
 
+    # 回溯游标表（缺口自愈用）：记录已处理到的日期，支持跨轮续跑
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS mag_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    """)
+    conn.commit()
+
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -266,70 +390,83 @@ async def fetch_argentina_mag(
 
     timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
 
-    # 默认采集日期：今天；支持回溯补抓指定日期（DD/MM/YYYY）
+    # 日期范围：
+    # - target_date 显式传入 → 只抓该日（手动回溯/测试，行为不变）
+    # - 不传（一键更新路径）→ 按游标计算缺失日期列表：补中间缺口 + 冷启动回溯
     if target_date:
-        today_str = target_date
+        date_list = [target_date]
     else:
-        today_str = datetime.now().strftime("%d/%m/%Y")
+        date_list = _compute_backfill_dates(conn)
+        if len(date_list) > 1:
+            logger.info(
+                "MAG 缺口自愈：需补抓 %d 天（%s ~ %s），逐日抓取中",
+                len(date_list),
+                date_list[0],
+                date_list[-1],
+            )
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-            for src in DATA_SOURCES:
-                key = src["key"]
-                table_name = src["table"]
+            for today_str in date_list:
+                for src in DATA_SOURCES:
+                    key = src["key"]
+                    table_name = src["table"]
 
-                # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
-                # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
-                # 因此不再需要 completed 作为"永久不再抓取"的阻塞开关。
-                # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
+                    # 已取消 completed=1 跳过逻辑（ADR：数据应始终可重新抓取）。
+                    # INSERT OR IGNORE + row_hash 主键保证幂等，重复抓取不产生重复行，
+                    # 因此不再需要 completed 作为"永久不再抓取"的阻塞开关。
+                    # full_refresh 参数保留以备将来按需强制全量，但不作为跳过条件。
 
-                logger.info("MAG: fetching %s (%s)", key, src["cn_name"])
+                    logger.info("MAG: fetching %s (%s)", key, src["cn_name"])
 
-                try:
-                    # 端点8（按委托商入场）需按 LisConsignatario 循环采集
-                    if key == "mag_entrada_consignatario":
-                        rows = await _collect_consignatario(session, src, today_str)
-                    else:
-                        # 构建 URL 和查询参数
-                        url, params = _build_url_params(src, today_str)
+                    try:
+                        # 端点8（按委托商入场）需按 LisConsignatario 循环采集
+                        if key == "mag_entrada_consignatario":
+                            rows = await _collect_consignatario(session, src, today_str)
+                        else:
+                            # 构建 URL 和查询参数
+                            url, params = _build_url_params(src, today_str)
 
-                        # 下载 HTML
-                        html_text = await _fetch_page(session, url, params, key)
+                            # 下载 HTML
+                            html_text = await _fetch_page(session, url, params, key)
 
-                        # 解析表格
-                        rows = _parse_mag_html(html_text, key, today_str)
+                            # 解析表格
+                            rows = _parse_mag_html(html_text, key, today_str)
 
-                    if not rows:
-                        logger.warning("MAG %s: no data rows parsed (source may not have updated yet)", key)
-                        # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
+                        if not rows:
+                            logger.warning("MAG %s: no data rows parsed (source may not have updated yet)", key)
+                            # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
+                            conn.execute(
+                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,0,datetime('now'),'')",
+                                (SOURCE, key, "latest"),
+                            )
+                            conn.commit()
+                            total_skipped += 1
+                            continue
+
+                        # 确保表存在（样本取所有行的列键并集，避免首行缺列导致 ALTER 漏补）
+                        _ensure_table_dynamic(conn, table_name, _union_sample(rows))
+
+                        # 写入数据
+                        count = _insert_rows(conn, table_name, rows)
+
+                        # 记录采集状态（不标记 completed=1，下次增量始终重试）
+                        # INSERT OR IGNORE + row_hash 保证幂等，重复抓取安全
+                        last_date = _extract_last_date(rows)
                         conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,0,datetime('now'),'')",
-                            (SOURCE, key, "latest"),
+                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'),?)",
+                            (SOURCE, key, "latest", count, last_date or ""),
                         )
                         conn.commit()
-                        total_skipped += 1
-                        continue
+                        total_inserted += count
+                        logger.info("MAG %s: done, %d rows", key, count)
 
-                    # 确保表存在（样本取所有行的列键并集，避免首行缺列导致 ALTER 漏补）
-                    _ensure_table_dynamic(conn, table_name, _union_sample(rows))
+                    except Exception as exc:
+                        logger.warning("MAG %s: %s", key, exc)
+                        total_errors += 1
 
-                    # 写入数据
-                    count = _insert_rows(conn, table_name, rows)
-
-                    # 记录采集状态（不标记 completed=1，下次增量始终重试）
-                    # INSERT OR IGNORE + row_hash 保证幂等，重复抓取安全
-                    last_date = _extract_last_date(rows)
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'),?)",
-                        (SOURCE, key, "latest", count, last_date or ""),
-                    )
-                    conn.commit()
-                    total_inserted += count
-                    logger.info("MAG %s: done, %d rows", key, count)
-
-                except Exception as exc:
-                    logger.warning("MAG %s: %s", key, exc)
-                    total_errors += 1
+                # 抓完一天后持久化回溯游标：撞 600s 单源超时时，下轮从断点续跑而非从头重来
+                _set_backfill_cursor(conn, _parse_ddmmyyyy(today_str))
 
     finally:
         try:
