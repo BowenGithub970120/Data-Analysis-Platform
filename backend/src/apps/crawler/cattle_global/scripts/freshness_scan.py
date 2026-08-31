@@ -90,6 +90,13 @@ WHITELIST_TABLES: dict[str, str] = {
     "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
     "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；整站不可达无法在线确认，DB MAX=2026-06 为最后真实返回，按发布滞后保留（非采集故障）",
     "brazil.ipea_deral12_prbgo12": "IPEA DERAL12_PRBGO12；与 ABATE12/IFS12 同源，ipeadata.gov.br 整站不可达无法刷新，DB MAX=2026-07 为最后真实返回，按发布滞后保留（非采集故障）",
+    # ── 阿根廷 IPCVA（2026-08-31 修复日期归一化守卫后暴露）──
+    # ipcva_precios_gancho / ipcva_precios_pie 的 date 列真实最新为 31-oct-23，
+    # 即 IPCVA 价格自 2023-10 起停更（上游改版，待修，见 ADR-002 冻结 mercosur/international_price），
+    # 非采集故障。此前 period_norm 列（值 2026-03）压制 date 列，掩盖了真实停更时点。
+    # 修复 _detect_date_column 后 date 列优先，现正确显示 ~3 年陈旧；置白名单降级为 WHITELISTED。
+    "argentina.ipcva_precios_gancho": "IPCVA 价格自 2023-10 起停更（上游改版），date 列真实最新 31-oct-23，非采集故障，待上游修复后注销本条目",
+    "argentina.ipcva_precios_pie": "IPCVA 饼图价格，与 ipcva_precios_gancho 同源同期停更（2023-10），非采集故障",
     # IBGE 州级屠宰量为季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表 ibge_slaughter_monthly
     # 同源同发布节奏（最新 Q1 2026，已核实），其时间列 trimestre 为文本'Nº trimestre AAAA'无法被自动解析，
     # 故置于白名单：纳入扫描可见、CRIT 降级为 WHITELISTED，不因 no_date_column 误报。
@@ -109,8 +116,10 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("mag_analitico_precios", "daily"),
         ("mag_precios_categoria", "daily"),
         ("mag_movimientos", "weekly"),
-        ("magyp_cattle_price", "monthly"),
-        ("magyp_cattle_slaughter", "monthly"),
+        # MAGyP 行业指标为月度序列，阿根廷官方月度发布天然滞后约 2-3 个月
+        # （Comex/SIyC 节奏），用比标准 monthly 更宽的阈值避免把正常滞后误报为 CRIT
+        ("magyp_cattle_price", "monthly_slow"),
+        ("magyp_cattle_slaughter", "monthly_slow"),
         ("ipcva_consumer_prices", "monthly"),
         ("ipcva_precios_gancho", "weekly"),
     ],
@@ -269,38 +278,51 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     ],
 }
 
-# 候选日期列（优先顺序；含西语/英语常见列名，匹配时大小写不敏感）
+# 候选日期列分三层（优先顺序；含西语/英语常见列名，匹配时大小写不敏感）：
+# 1) 日级精确列（date/fecha/data/...）：优先，精确到日，不被月初归一化放大滞后
+# 2) period_norm（月级归一化列）：兜底，仅当无日级列时使用
+#    —— 关键守卫：period_norm 值为 "YYYY-MM"，解析为月初，若排在日级列之前会压制
+#       真实的日级列（如 IPCVA 的 date=31-oct-23），把"真停更 3 年"误显为"滞后到 2026-03"。
+#       故 period_norm 必须让位于日级列。
+# 3) 纯文本周期列（period/periodo/período，如 'Nº trimestre AAAA'）：最后兜底，通常无法自动解析
 # 注意：crawled_at/fetched_at/created_at 为采集时间，不代表数据日期，不参与新鲜度。
-DATE_COLUMNS = (
-    "period_norm",
+DAY_COLUMNS = (
     "date",
     "fecha",
-    "period",
-    "periodo",
-    "período",
+    "data",
     "end_date",
     "ref_date",
     "refdate",
-    "data",
     "calendar_date",
-    "time",
-    "week_ending",
-    "week_end_date",
-    "week_start",
-    "week_end",
     "report_date",
     "reference_date",
     "result_date",
     "survey_date",
+    "week_ending",
+    "week_end_date",
+    "week_start",
+    "week_end",
+    "time",
 )
+PERIOD_NORM_COLUMN = "period_norm"
+TEXT_PERIOD_COLUMNS = ("period", "periodo", "período")
 YEAR_COLUMNS = ("year", "año", "ano", "market_year")
 
 
 def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | None, bool]:
-    """返回 (日期列名或 None, 是否为年基)。优先完整日期列，其次年份列。"""
+    """返回 (日期列名或 None, 是否为年基)。
+
+    优先级：日级精确列 > period_norm(月级兜底) > 文本周期列 > 年份列。
+    日级列优先于 period_norm 可避免月级归一化列压制真实日级列（日期归一化守卫修复）。
+    """
     cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     col_lower = {c.lower(): c for c in cols}
-    for c in DATE_COLUMNS:
+    for c in DAY_COLUMNS:
+        if c.lower() in col_lower:
+            return col_lower[c.lower()], False
+    if PERIOD_NORM_COLUMN.lower() in col_lower:
+        return col_lower[PERIOD_NORM_COLUMN.lower()], False
+    for c in TEXT_PERIOD_COLUMNS:
         if c.lower() in col_lower:
             return col_lower[c.lower()], False
     for c in YEAR_COLUMNS:

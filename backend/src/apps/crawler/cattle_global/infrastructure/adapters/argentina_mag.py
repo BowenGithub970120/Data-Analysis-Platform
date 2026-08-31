@@ -310,8 +310,8 @@ async def fetch_argentina_mag(
                         total_skipped += 1
                         continue
 
-                    # 确保表存在
-                    _ensure_table_dynamic(conn, table_name, rows[0])
+                    # 确保表存在（样本取所有行的列键并集，避免首行缺列导致 ALTER 漏补）
+                    _ensure_table_dynamic(conn, table_name, _union_sample(rows))
 
                     # 写入数据
                     count = _insert_rows(conn, table_name, rows)
@@ -953,6 +953,20 @@ def _normalize_date(date_str: str) -> str:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据库操作
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _union_sample(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """合并所有数据行的列键（取首个非 None 值作为类型代表），供 _ensure_table_dynamic 建表/补列。
+
+    必须用并集而非 rows[0]：源表某些列（如 mag_movimientos 的 'total'）仅出现在
+    后续行，若只取首行样本会导致 ALTER 补列漏掉该列，后续行 INSERT 报 no column。
+    """
+    union: dict[str, Any] = {}
+    for r in rows:
+        for k, v in r.items():
+            if k not in union or union[k] is None:
+                union[k] = v
+    return union
 
 
 def _ensure_table_dynamic(conn, table_name: str, sample: dict) -> None:
