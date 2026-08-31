@@ -123,6 +123,10 @@ FREQ_OVERRIDES: dict[str, str] = {
     "inac_weekly_dressing_grafico": "weekly",
     "inac_weekly_slaughter_bovinos": "weekly",
     "inac_weekly_slaughter_ovinos": "weekly",
+    # ine_ipc：INE 官方 CPI（year+month 月频表）。collector 的 _TABLES 不含它——
+    # base_collector._collect_table 假设存在 "date" 增量列，ine_ipc 仅有 year/month，
+    # 加入 _TABLES 会使 collect() 阶段 2 对缺列抛异常并中断全表采集；故此处仅作测试层频率覆盖。
+    "ine_ipc": "monthly",
 }
 
 # 新鲜度宽松阈值（天），来自审计 ⚙️ 章节 SLO 表（WARN 级，宽松避免误报）
@@ -314,10 +318,26 @@ def _frequency_threshold(freq: str | None, table: str) -> int | None:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
+# 测试层补充声明表（2026-08-31）：不被采集器 _TABLES 覆盖、但需纳入新鲜度 CI 守卫的表。
+# 例：ine_ipc（INE 官方 CPI）为 year+month 月频表，因 base_collector._collect_table 假设
+# 存在 "date" 增量列（ine_ipc 无），加入 collector._TABLES 会使 collect() 阶段 2 对缺列异常并
+# 中断全表采集，故仅在测试层显式补充，使 test_freshness_per_threshold 等守卫覆盖它。
+_EXTRA_DECLARED_TABLES: dict[str, list[str]] = {
+    "uruguay": ["ine_ipc"],
+}
+
+
 @pytest.fixture(scope="module")
 def declared_tables() -> dict[str, list[str]]:
-    """source -> 采集器声明的核心表（COLLECTOR_REGISTRY 为权威来源）。"""
-    return {src: list(getattr(cls, "_TABLES", None) or []) for src, cls in COLLECTOR_REGISTRY.items()}
+    """source -> 采集器声明的核心表（COLLECTOR_REGISTRY 为权威来源，叠加 _EXTRA_DECLARED_TABLES 补充）。"""
+    base = {src: list(getattr(cls, "_TABLES", None) or []) for src, cls in COLLECTOR_REGISTRY.items()}
+    for src, extras in _EXTRA_DECLARED_TABLES.items():
+        seen = set(base.get(src, []))
+        for t in extras:
+            if t not in seen:
+                base.setdefault(src, []).append(t)
+                seen.add(t)
+    return base
 
 
 @pytest.fixture(scope="module")

@@ -157,6 +157,9 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("inac_exportacion_producto", "monthly"),
         ("inac_exportacion_evolucion", "monthly"),
         ("inac_precios", "monthly"),
+        # ine_ipc：INE 官方 CPI（Base Oct 2022=100），2026-08-30 接入替代退役的 precios_publico 单源；
+        # 月频直连 xlsx，由 fetch_uruguay 第 4 步驱动。纳入监控以闭环原 5 表监控盲区（避免未来停更无感知）。
+        ("ine_ipc", "monthly"),
         # Power BI 新接入表（2026-08-30）
         ("inac_rhe_bovinos", "monthly"),
         ("inac_rhe_ovinos", "monthly"),
