@@ -203,6 +203,9 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         ("grace", "grace_tws"),
         # agridata 原奶价格：周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO。
         ("agridata", "agridata_raw_milk_prices"),
+        # europe.euro_milk_price：Eurostat agr_r_milkpr 上游确认停更至 2024（curl 探测无 2025/2026），
+        # 非采集故障；与 freshness_scan WHITELIST_TABLES 条目 europe.euro_milk_price 同步（2026-08-31 修复）。
+        ("europe", "euro_milk_price"),
     }
 )
 

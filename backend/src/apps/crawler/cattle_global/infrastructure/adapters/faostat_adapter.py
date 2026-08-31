@@ -35,9 +35,10 @@ logger = logging.getLogger(__name__)
 # FAOSTAT 标签（实测精确名称；ITEM_BEEF 同时被 Trade 域使用）
 ITEM_BEEF: str = "Beef and Buffalo Meat, primary"
 
-# 覆盖的年份范围（FAOSTAT Trade 当前含 1961..2024）
+# 覆盖的年份范围（FAOSTAT Trade 含 1961..当年；此前硬编码 2024 导致解析静默截断——
+# 上游批量 ZIP 已更新至 2026-07，但 parse_faostat_trade 只读 ≤2024 的年，见 2026-08-31 修复）
 _YEAR_MIN: int = 1961
-_YEAR_MAX: int = 2024
+_YEAR_MAX: int = datetime.now().year
 
 
 # ━━━ 路径 / 下载 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -156,9 +157,7 @@ def backup_db(conn: sqlite3.Connection, db_path: str) -> str | None:
 #     已返回 403）；267MB / 1714 万行 / 2026-07-24 更新
 # ═══════════════════════════════════════════════════════════════════════════════
 
-FAOSTAT_TRADE_URL: str = (
-    "https://bulks-faostat.fao.org/production/Trade_CropsLivestock_E_All_Data_(Normalized).zip"
-)
+FAOSTAT_TRADE_URL: str = "https://bulks-faostat.fao.org/production/Trade_CropsLivestock_E_All_Data_(Normalized).zip"
 TRADE_ZIP_NAME: str = "trade.zip"
 ELEM_IMPORT_QTY: str = "Import Quantity"
 ELEM_EXPORT_QTY: str = "Export Quantity"
@@ -168,10 +167,44 @@ ELEM_EXPORT_QTY: str = "Export Quantity"
 # 2026-08-29 推导；34 个覆盖 World / 各大洲及其子区域 / 经济联盟（EU27、LDCs、LLDCs、
 # SIDS、LIFDCs、NFIDCs）。它们是 FAOSTAT 的合法 area（真实数据，不可删），但混在国家
 # 维度会污染「国家排名」类查询——写入时打 is_aggregate=1，查询侧 WHERE is_aggregate=0 取纯国家。
-AGGREGATE_M49: frozenset[int] = frozenset({
-    1, 2, 5, 9, 11, 13, 14, 15, 17, 18, 19, 21, 29, 30, 34, 35, 39,
-    53, 54, 57, 61, 97, 142, 143, 145, 150, 151, 154, 155, 199, 432, 722, 901, 902,
-})
+AGGREGATE_M49: frozenset[int] = frozenset(
+    {
+        1,
+        2,
+        5,
+        9,
+        11,
+        13,
+        14,
+        15,
+        17,
+        18,
+        19,
+        21,
+        29,
+        30,
+        34,
+        35,
+        39,
+        53,
+        54,
+        57,
+        61,
+        97,
+        142,
+        143,
+        145,
+        150,
+        151,
+        154,
+        155,
+        199,
+        432,
+        722,
+        901,
+        902,
+    }
+)
 
 
 def _trade_csv_name(z: zipfile.ZipFile) -> str:
@@ -309,17 +342,14 @@ def _ensure_is_aggregate_col(conn: sqlite3.Connection) -> None:
     """
     cols = [r[1] for r in conn.execute("PRAGMA table_info(faostat_trade)")]
     if "is_aggregate" not in cols:
-        conn.execute(
-            "ALTER TABLE faostat_trade ADD COLUMN is_aggregate INTEGER DEFAULT 0"
-        )
+        conn.execute("ALTER TABLE faostat_trade ADD COLUMN is_aggregate INTEGER DEFAULT 0")
         conn.commit()
         logger.info("FAOSTAT: faostat_trade 增加 is_aggregate 列")
 
     # 回填（重灌前先按现有 country_code 打标；重灌后 INSERT OR REPLACE 会按新值覆盖）
     placeholders = ",".join("?" for _ in AGGREGATE_M49)
     conn.execute(
-        f"UPDATE faostat_trade SET is_aggregate=1 "
-        f"WHERE country_code IN ({placeholders})",
+        f"UPDATE faostat_trade SET is_aggregate=1 WHERE country_code IN ({placeholders})",
         tuple(AGGREGATE_M49),
     )
     conn.commit()

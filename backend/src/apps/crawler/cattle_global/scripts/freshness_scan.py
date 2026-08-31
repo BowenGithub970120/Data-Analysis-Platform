@@ -113,6 +113,9 @@ WHITELIST_TABLES: dict[str, str] = {
         "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV（此前本地文件存在即短路、永不下载）"
     ),
     "agridata.agridata_raw_milk_prices": "Agridata 原奶价格周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO",
+    # ── 欧洲 Eurostat 序列停更（2026-08-31）：agr_r_milkpr 上游确认最新期=2024（无 2025/2026），
+    #    非采集故障；消除 CRIT 误报，保留可见性与倒退检测，待上游恢复后移除此条目。
+    "europe.euro_milk_price": "Eurostat agr_r_milkpr 序列自 2024 起停更（上游 API 确认最新期=2024，无 2025/2026），非采集故障；待上游恢复后移除此条目",
 }
 
 # 核心表清单：source → [(table, frequency), ...]

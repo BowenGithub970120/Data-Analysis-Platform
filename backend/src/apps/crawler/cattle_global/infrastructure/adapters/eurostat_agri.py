@@ -9,6 +9,7 @@ API: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
@@ -198,9 +199,7 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
             data = None
             for _ltp_attempt in range(_max_ltp_retries):
                 try:
-                    data = await client.get_json(
-                        f"{EUROSTAT_API}/{ds}?format=JSON&lang=en&lastTimePeriod={_ltp}"
-                    )
+                    data = await client.get_json(f"{EUROSTAT_API}/{ds}?format=JSON&lang=en&lastTimePeriod={_ltp}")
                     break
                 except (_asyncio.TimeoutError, RuntimeError):
                     # HttpClient 内部捕获 TimeoutError 并重试，耗尽后抛 RuntimeError；
@@ -209,7 +208,9 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
                         _ltp = max(1, _ltp // 2)
                         logger.warning(
                             "eurostat %s: timeout with ltp=%d, retrying with ltp=%d",
-                            ds, ltp if _ltp_attempt == 0 else _ltp * 2, _ltp,
+                            ds,
+                            ltp if _ltp_attempt == 0 else _ltp * 2,
+                            _ltp,
                         )
                         # 重建 client 以避免共享 session 状态残留
                         await client.close()
@@ -419,24 +420,36 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
 
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
 
 
-def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
-    """检查切片是否已完成。
+def _slice_done(conn, source: str, dataset: str, slice_key: str, ttl_days: int = 30) -> bool:
+    """检查切片是否已完成且仍在新鲜度 TTL 内。
 
-    空数据不标记 completed，只有成功写入数据后才标记，因此 completed=1 意味着
-    该切片已有数据，无需重复拉取。若数据源发布新数据，下一次增量会自动获取。
+    仅当 completed=1 且 updated_at 距今 < ttl_days 才视为「已完成」而跳过；
+    超过 TTL 视为过期，允许重新抓取——以捕获上游迟到修订/恢复（遵循项目
+    ADR「数据应始终可重新抓取」，对应 argentina_mag 已取消 completed 永久阻塞开关）。
+    空数据不标记 completed，故 cur[0]=0 时永远返回 False（允许重试）。
     """
     cur = conn.execute(
-        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
+        "SELECT completed, updated_at FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
         (source, dataset, slice_key),
     ).fetchone()
-    return bool(cur and cur[0])
+    if not cur or not cur[0]:
+        return False
+    updated = cur[1]
+    if not updated:
+        return False
+    try:
+        updated_dt = datetime.strptime(updated, "%Y-%m-%d %H:%M:%S")
+    except (ValueError, TypeError):
+        return False
+    return (datetime.now() - updated_dt).days < ttl_days
 
 
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
@@ -456,9 +469,7 @@ def _ensure_eurostat_table(conn, table: str, sample_row: dict) -> None:
     所有列按类型推断：year/month → INTEGER，value → REAL，其余 → TEXT。
     额外添加 row_hash TEXT UNIQUE 列用于去重。
     """
-    cur = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,)
-    )
+    cur = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table,))
     if cur.fetchone():
         return
 
