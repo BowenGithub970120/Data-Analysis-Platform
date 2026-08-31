@@ -480,6 +480,28 @@ def test_four_country_monthly_tables_in_source_dbs() -> None:
     assert not failures, "4 国源库月度表缺失/为空 或 fao.db 存在替代表：\n" + "\n".join(failures)
 
 
+def test_brazil_ibge_slaughter_monthly_period_norm_not_null() -> None:
+    """ibge_slaughter_monthly 的 period_norm 不得为 NULL（建库逻辑守卫）。
+
+    该表建有 period_norm（YYYY-MM，由 SIDRA 季度码映射）作为权威时间列。
+    2026-08-31 修复：猪(suínos)写入路径曾漏掉该列（12,576/12,768 行 NULL），
+    违背建库逻辑；已补写并回填历史 NULL。此测试防止回归。
+    """
+    dbp = _source_db_path("brazil")
+    assert dbp is not None and Path(dbp).exists(), "brazil 源 DB 缺失"
+    conn = _connect(Path(dbp))
+    try:
+        assert "ibge_slaughter_monthly" in _tables_in(Path(dbp)), "ibge_slaughter_monthly 表缺失"
+        null_rows = conn.execute("SELECT COUNT(*) FROM ibge_slaughter_monthly WHERE period_norm IS NULL").fetchone()[0]
+        total = conn.execute("SELECT COUNT(*) FROM ibge_slaughter_monthly").fetchone()[0]
+        assert null_rows == 0, (
+            f"ibge_slaughter_monthly 存在 {null_rows}/{total} 行 period_norm 为 NULL，"
+            f"违背建库逻辑（suínos 写入路径必须填充 period_norm）"
+        )
+    finally:
+        conn.close()
+
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 2. 新鲜度 + 倒退（审计 #7 / #20 / SLO）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -178,9 +178,7 @@ def _compute_row_hash(*fields: str) -> str:
 def _ensure_species_column(conn) -> None:
     """确保 ibge_slaughter_monthly 表有 species 列。"""
     try:
-        conn.execute(
-            "ALTER TABLE ibge_slaughter_monthly ADD COLUMN species TEXT DEFAULT 'bovinos'"
-        )
+        conn.execute("ALTER TABLE ibge_slaughter_monthly ADD COLUMN species TEXT DEFAULT 'bovinos'")
         logger.info("Added species column to ibge_slaughter_monthly")
     except Exception:
         # 列已存在，忽略
@@ -188,11 +186,14 @@ def _ensure_species_column(conn) -> None:
 
 
 def _get_latest_bovinos_period(conn) -> str | None:
-    """获取 ibge_slaughter_monthly 中 species='bovinos' 的最新 period。"""
+    """获取 ibge_slaughter_monthly 中 species='bovinos' 的最新 period。
+
+    注意：必须用真实时间列 period_norm（YYYY-MM，由 SIDRA 季度码映射），
+    不能用展示文本列 period（"Nº trimestre YYYY"）。后者按字典序 MAX 会把
+    "4º trimestre 2025" 误判为大于 "1º trimestre 2026"。
+    """
     try:
-        row = conn.execute(
-            "SELECT MAX(period) FROM ibge_slaughter_monthly WHERE species='bovinos'"
-        ).fetchone()
+        row = conn.execute("SELECT MAX(period_norm) FROM ibge_slaughter_monthly WHERE species='bovinos'").fetchone()
         return row[0] if row and row[0] else None
     except Exception:
         return None
@@ -286,18 +287,13 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
 # ---------------------------------------------------------------------------
 
 
-async def _fetch_table_1092_national(
-    client: httpx.AsyncClient, conn, period_param: str
-) -> tuple[int, int]:
+async def _fetch_table_1092_national(client: httpx.AsyncClient, conn, period_param: str) -> tuple[int, int]:
     """拉取表 1092 全国级牛屠宰数据，写入 ibge_slaughter_monthly。
 
     维度顺序: D1=Brasil, D2=Variável, D3=Trimestre, D4=Tipo de rebanho,
               D5=Referência temporal, D6=Tipo de inspeção
     """
-    url = (
-        f"{SIDRA_BASE}/t/1092/n1/all/v/284,285,151"
-        f"{period_param}/c18/all/c12716/all/c12529/all"
-    )
+    url = f"{SIDRA_BASE}/t/1092/n1/all/v/284,285,151{period_param}/c18/all/c12716/all/c12529/all"
     logger.debug("Fetching table 1092 national: %s", url)
     response = await client.get(url)
     response.raise_for_status()
@@ -327,14 +323,17 @@ async def _fetch_table_1092_national(
         var_name, unit = VARIABLE_MAP.get(variable_code, (row.get("D2N", variable_code), ""))
         herd_type = HERD_TYPE_MAP.get(herd_type_code, row.get("D4N", herd_type_code))
         inspection_type = INSPECTION_TYPE_MAP.get(inspection_code, row.get("D5N", inspection_code))
-        inspection_category = INSPECTION_CATEGORY_MAP.get(
-            inspection_cat_code, row.get("D6N", inspection_cat_code)
-        )
+        inspection_category = INSPECTION_CATEGORY_MAP.get(inspection_cat_code, row.get("D6N", inspection_cat_code))
         value = _safe_float(raw_value)
 
         row_hash = _compute_row_hash(
-            "Brasil", period_display, var_name, herd_type, inspection_type,
-            inspection_category, "bovinos",
+            "Brasil",
+            period_display,
+            var_name,
+            herd_type,
+            inspection_type,
+            inspection_category,
+            "bovinos",
         )
 
         period_norm = sidra_period_to_period_norm(period_code)
@@ -368,9 +367,7 @@ async def _fetch_table_1092_national(
     return inserted, skipped
 
 
-async def _fetch_table_1092_state(
-    client: httpx.AsyncClient, conn, period_param: str
-) -> tuple[int, int]:
+async def _fetch_table_1092_state(client: httpx.AsyncClient, conn, period_param: str) -> tuple[int, int]:
     """拉取表 1092 州级牛屠宰数据，写入 ibge_slaughter_state。
 
     审计 #22：SIDRA API 单次请求上限 50,000 个值。
@@ -391,14 +388,9 @@ async def _fetch_table_1092_state(
     return await _fetch_table_1092_state_batch(client, conn, period_param)
 
 
-async def _fetch_table_1092_state_batch(
-    client: httpx.AsyncClient, conn, period_param: str
-) -> tuple[int, int]:
+async def _fetch_table_1092_state_batch(client: httpx.AsyncClient, conn, period_param: str) -> tuple[int, int]:
     """底层拉取单批次州级数据。"""
-    url = (
-        f"{SIDRA_BASE}/t/1092/n3/all/v/284,285,151"
-        f"{period_param}/c18/all/c12716/all/c12529/all"
-    )
+    url = f"{SIDRA_BASE}/t/1092/n3/all/v/284,285,151{period_param}/c18/all/c12716/all/c12529/all"
     logger.debug("Fetching table 1092 state batch: %s", url)
     response = await client.get(url)
     if response.status_code == 400:
@@ -439,14 +431,16 @@ async def _fetch_table_1092_state_batch(
         var_name, unit = VARIABLE_MAP.get(variable_code, (row.get("D2N", variable_code), ""))
         herd_type = HERD_TYPE_MAP.get(herd_type_code, row.get("D4N", herd_type_code))
         inspection_type = INSPECTION_TYPE_MAP.get(inspection_code, row.get("D5N", inspection_code))
-        inspection_category = INSPECTION_CATEGORY_MAP.get(
-            inspection_cat_code, row.get("D6N", inspection_cat_code)
-        )
+        inspection_category = INSPECTION_CATEGORY_MAP.get(inspection_cat_code, row.get("D6N", inspection_cat_code))
         value = _safe_float(raw_value)
 
         row_hash = _compute_row_hash(
-            uf, var_name, trimestre, herd_type,
-            f"{inspection_type} - {inspection_category}", inspection_type,
+            uf,
+            var_name,
+            trimestre,
+            herd_type,
+            f"{inspection_type} - {inspection_category}",
+            inspection_type,
         )
 
         try:
@@ -481,18 +475,13 @@ async def _fetch_table_1092_state_batch(
 # ---------------------------------------------------------------------------
 
 
-async def _fetch_table_1093_national(
-    client: httpx.AsyncClient, conn, period_param: str
-) -> tuple[int, int]:
+async def _fetch_table_1093_national(client: httpx.AsyncClient, conn, period_param: str) -> tuple[int, int]:
     """拉取表 1093 全国级猪屠宰数据，写入 ibge_slaughter_monthly。
 
     注意：表 1093 没有 C18 维度（无 herd_type），维度顺序为:
       D1=Brasil, D2=Variável, D3=Trimestre, D4=Referência temporal, D5=Tipo de inspeção
     """
-    url = (
-        f"{SIDRA_BASE}/t/1093/n1/all/v/284,285,151"
-        f"{period_param}/c12716/all/c12529/all"
-    )
+    url = f"{SIDRA_BASE}/t/1093/n1/all/v/284,285,151{period_param}/c12716/all/c12529/all"
     logger.debug("Fetching table 1093 national: %s", url)
     response = await client.get(url)
     response.raise_for_status()
@@ -519,28 +508,33 @@ async def _fetch_table_1093_national(
         period_display = row.get("D3N", sidra_period_to_display(period_code))
         var_name, unit = VARIABLE_MAP.get(variable_code, (row.get("D2N", variable_code), ""))
         inspection_type = INSPECTION_TYPE_MAP.get(inspection_code, row.get("D4N", inspection_code))
-        inspection_category = INSPECTION_CATEGORY_MAP.get(
-            inspection_cat_code, row.get("D5N", inspection_cat_code)
-        )
+        inspection_category = INSPECTION_CATEGORY_MAP.get(inspection_cat_code, row.get("D5N", inspection_cat_code))
         value = _safe_float(raw_value)
+        period_norm = sidra_period_to_period_norm(period_code)
 
         # 猪数据没有 herd_type
         row_hash = _compute_row_hash(
-            "Brasil", period_display, var_name, "", inspection_type,
-            inspection_category, "suínos",
+            "Brasil",
+            period_display,
+            var_name,
+            "",
+            inspection_type,
+            inspection_category,
+            "suínos",
         )
 
         try:
             conn.execute(
                 """INSERT OR REPLACE INTO ibge_slaughter_monthly
-                   (crawled_at, row_hash, territory, period, variable, herd_type,
+                   (crawled_at, row_hash, territory, period, period_norm, variable, herd_type,
                     inspection_type, value, unit, species)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     datetime.now(timezone.utc).isoformat(),
                     row_hash,
                     "Brasil",
                     period_display,
+                    period_norm,
                     var_name,
                     "",
                     f"{inspection_type} - {inspection_category}",
