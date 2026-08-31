@@ -131,10 +131,13 @@ class TestHttpErrorHandling:
     async def test_timeout_returns_failure_result(self):
         """G3-1: 超时应返回 FetchResult(success=False) 而非抛异常。"""
         collector = _TestCollector()
+        # 用极短超时替代生产默认 600s，避免单测空等 ~10 分钟；
+        # 仅验证 collect() 的「超时→失败」路径，不影响生产超时配置。
+        collector._fetch_timeout = 2
 
-        # 模拟超时
+        # 模拟超时：sleep 远大于 2s 超时，但远小于生产 600s
         async def _slow_fetch(full_refresh=False):
-            await asyncio.sleep(999)  # 远超 600s 超时
+            await asyncio.sleep(30)
             return FetchResult(source_name="test", table_name="ext", success=True)
 
         collector._fetch_external = _slow_fetch
@@ -284,7 +287,16 @@ class TestErrorPropagation:
     @pytest.mark.asyncio
     async def test_rows_errors_reflects_adapter_failures(self, tmp_path: Path):
         """G5-1: _fetch_external 返回的 rows_errors 应反映实际错误数。"""
-        collector = _TestCollector()
+        # 提供临时源 DB（含 _TABLES 中的 test_table），避免 _source_db_path 因
+        # "test_source" 不在 settings.DB_PATHS 而抛 ValueError（预存测试缺陷）。
+        db_path = str(tmp_path / "test.db")
+        conn = sqlite3.connect(db_path)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE test_table (date TEXT, value REAL)")
+        conn.commit()
+        conn.close()
+
+        collector = _TestCollector(db_path=db_path)
 
         async def _fetch_with_errors(full_refresh=False):
             return FetchResult(
@@ -330,7 +342,7 @@ class TestErrorPropagation:
         conn.commit()
         conn.close()
 
-        collector = _TestCollector(db_path=db_path, _TABLES=["nonexistent_table"])
+        collector = _TestCollector(db_path=db_path)
         collector._TABLES = ["nonexistent_table"]  # 覆盖类属性
 
         # 默认 _fetch_external 返回 success=True
