@@ -35,6 +35,13 @@ DEFAULT_BASELINE = DATA_DIR / "_freshness_baseline.json"
 
 FUTURE_GRACE_DAYS = 7
 
+# 前瞻性数据表：上游会发布未来营销年度的预测值，未来日期是正常业务数据而非脏数据。
+# 例：WASDE 月度报告同时给出当前/下一营销年度预测，日期可超出今天数月。
+# 处理：这类表豁免"未来日期守卫"（否则误判 CRIT），且新鲜度按"最晚已观测日期"计算。
+PROJECTION_TABLES: set[str] = {
+    "climate.wasde_data",
+}
+
 # 更新频率阈值：staleness_days = today - MAX(date)
 THRESHOLDS: dict[str, dict[str, int]] = {
     "daily": {"warn": 4, "crit": 10},
@@ -136,6 +143,20 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # IBGE 州级屠宰量季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表同源同节奏
         # （最新 Q1 2026）；时间列无法自动解析，置于 CORE_TABLES 使其可见、不隐于盲区
         ("ibge_slaughter_state", "quarterly"),
+        # ── IPEA 序列（2026-08-31 闭合监控盲区 #52）──
+        # ipeadata.gov.br 整站不可达，DB 内为最后真实返回（abate12=2026-03 / ifs12=2026-06 / deral12=2026-07），
+        # 已列入 WHITELIST_TABLES（无日期列→no_date_column_whitelisted）。此前不在 CORE_TABLES，
+        # 既不扫描也不显形=盲区；现纳入使其可见，待 IPEA 可达时复核是否需注销。
+        ("ipea_abate12_abpebo12", "monthly"),
+        ("ipea_abate12_abpebv12", "monthly"),
+        ("ipea_abate12_abpeno12", "monthly"),
+        ("ipea_abate12_abpeva12", "monthly"),
+        ("ipea_abate12_abqubo12", "monthly"),
+        ("ipea_abate12_abqubv12", "monthly"),
+        ("ipea_abate12_abquno12", "monthly"),
+        ("ipea_abate12_abquva12", "monthly"),
+        ("ipea_ifs12_beefb12", "monthly"),
+        ("ipea_deral12_prbgo12", "monthly"),
     ],
     "usa": [
         ("ams_lmr_cattle_prices", "daily"),
@@ -151,9 +172,10 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("exchange_rate", "daily"),
     ],
     "australia": [
-        ("aus_slaughter_v2", "weekly"),
-        ("aus_meat_prod_v2", "weekly"),
-        ("aus_export_price_idx", "weekly"),
+        # 澳统计局(ABS)序列为月粒度（period_norm 最新 2026-06）；此前误标 weekly 放大滞后
+        ("aus_slaughter_v2", "monthly"),
+        ("aus_meat_prod_v2", "monthly"),
+        ("aus_export_price_idx", "monthly"),
     ],
     "canada": [
         ("canada_federal_slaughter_monthly", "monthly"),
@@ -162,10 +184,12 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     ],
     "europe": [
         ("agridata_beef_prices", "daily"),
-        ("euro_milk_price", "monthly"),
+        # 以下三表实际为年粒度（time/period/year 列仅含年份：euro_milk_price 2024、euro_slaughter 2025、
+        # comext_beef_trade 2025）；采集器虽声明 monthly:15，但上游发布为年度，误标月度会虚增滞后 → 改 annual
+        ("euro_milk_price", "annual"),
         ("euro_meat_prod", "annual"),
-        ("comext_beef_trade", "monthly"),
-        ("euro_slaughter", "monthly"),
+        ("comext_beef_trade", "annual"),
+        ("euro_slaughter", "annual"),
     ],
     "new_zealand": [
         ("nz_livestock", "annual"),
@@ -213,10 +237,12 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("pasture_weather_125", "daily"),
         ("oni", "monthly"),
         ("soi", "monthly"),
-        ("grace_tws", "monthly"),
+        # grace_tws 不在此重复监控：已在下方独立的 "grace" 源中监控并白名单降级
+        # （避免 climate.grace_tws 匹配不到 WHITELIST_TABLES 的 "grace.grace_tws" 键而误报 CRIT）
         ("wasde_data", "monthly"),
         ("wb_pink_sheet", "monthly"),
-        ("pasture_spei", "weekly"),
+        # pasture_spei 为月频产品（最新 2026-08，约 1 个月发布滞后）；此前误标 weekly 虚增滞后
+        ("pasture_spei", "monthly"),
         ("pasture_soil_moisture", "16days"),
     ],
     "comtrade": [("comtrade_trade", "annual")],
@@ -380,11 +406,22 @@ def _parse_single_date(s: str) -> str | None:
     return None
 
 
-def _parse_max_date(conn: sqlite3.Connection, table: str, col: str, is_year: bool) -> str | None:
+def _parse_max_date(
+    conn: sqlite3.Connection,
+    table: str,
+    col: str,
+    is_year: bool,
+    not_after: str | None = None,
+) -> str | None:
     """取日期列的最大值并归一为 YYYY-MM-DD 字符串。
 
     对于非年基列：拉取 DISTINCT 值逐一解析后取最大值，规避 MMM-YY 字符串排序陷阱
     （如 "Sep-99" 字符串排在 "Sep-24" 之前）。
+
+    Args:
+        not_after: 可选上界（YYYY-MM-DD）。传入时只统计 <= 该日期的值，
+            用于取"最晚已观测日期"——前瞻性表（如 WASDE）含未来预测值，
+            不应把预测日期当成已观测数据来算新鲜度。
     """
     try:
         rows = conn.execute(f'SELECT DISTINCT "{col}" FROM "{table}"').fetchall()
@@ -415,13 +452,20 @@ def _parse_max_date(conn: sqlite3.Connection, table: str, col: str, is_year: boo
                     month = int(mrow[0])
                 except (ValueError, TypeError):
                     month = 12
-        return f"{year:04d}-{month:02d}-01"
+        result = f"{year:04d}-{month:02d}-01"
+        if not_after and result > not_after:
+            return None
+        return result
 
     for (v,) in rows:
         if v is None:
             continue
         d = _parse_single_date(str(v))
-        if d and (best is None or d > best):
+        if not d:
+            continue
+        if not_after and d > not_after:
+            continue
+        if best is None or d > best:
             best = d
     return best
 
@@ -521,7 +565,13 @@ def main() -> None:
 
                 row_count = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
                 date_col, is_year = _detect_date_column(conn, table)
-                max_date = _parse_max_date(conn, table, date_col, is_year) if date_col else None
+                # 原始 MAX（含未来日期）：喂给"未来日期守卫"，用于抓解析器把日期写坏
+                max_date_all = _parse_max_date(conn, table, date_col, is_year) if date_col else None
+                # 观测口径 MAX（排除未来）：用于新鲜度——预测值不是已观测数据，不该算新鲜
+                max_date = (
+                    _parse_max_date(conn, table, date_col, is_year, not_after=today.isoformat()) if date_col else None
+                )
+                is_projection = f"{source}.{table}" in PROJECTION_TABLES
 
                 record = {
                     "source": source,
@@ -530,6 +580,10 @@ def main() -> None:
                     "max_date": max_date,
                     "row_count": row_count,
                 }
+                if max_date_all and max_date_all != max_date:
+                    record["max_date_incl_future"] = max_date_all
+                if is_projection:
+                    record["projection_table"] = True
 
                 # ── 守卫 1：空表 ──
                 if row_count == 0:
@@ -540,22 +594,22 @@ def main() -> None:
 
                 # ── 守卫 2：表缺失（checkpoint 有记录但表不存在）已在 exists 分支处理 ──
 
-                # ── 守卫 3：未来日期 ──
-                if max_date:
+                # ── 守卫 3：未来日期（前瞻性表豁免：其未来日期是上游正常发布的预测值）──
+                if max_date_all and not is_projection:
                     # 年基表：仅当 year > today.year+1（2 年+ 未来）才判未来，避免当前年数据误报
                     # 日基表：REF_DATE 等列可能存纯年份（如 "2026"→2026-12-31），年份 ≤ today.year+1
                     #       且为年末标记时视为年度标签，不判未来
-                    year_end_marker = max_date.endswith("-12-31") and int(max_date[:4]) <= today.year + 1
+                    year_end_marker = max_date_all.endswith("-12-31") and int(max_date_all[:4]) <= today.year + 1
                     future_limit = (
                         f"{today.year + 1}-12-31"
                         if (is_year or year_end_marker)
                         else (today + timedelta(days=FUTURE_GRACE_DAYS)).isoformat()
                     )
-                    if max_date > future_limit:
+                    if max_date_all > future_limit:
                         record.update(
                             status="CRIT",
                             reason="future_date",
-                            staleness_days=_staleness_days(max_date, today),
+                            staleness_days=_staleness_days(max_date_all, today),
                         )
                         results.append(record)
                         crit_found = True
