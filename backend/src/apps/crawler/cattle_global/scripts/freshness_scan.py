@@ -45,6 +45,12 @@ THRESHOLDS: dict[str, dict[str, int]] = {
     "annual": {"warn": 380, "crit": 400},
     # 4 国专属硬阈值（审计：≥180 天即 CRIT）
     "country4": {"warn": 45, "crit": 180},
+    # 巴西 IBGE 屠宰量为季度序列（SIDRA D3=Trimestre，period_norm 取季度末月），
+    # 上游发布滞后约 2 个月；按季度口径放宽，避免被误判为月度陈旧。
+    "quarterly": {"warn": 120, "crit": 200},
+    # SECEX 外贸月频序列天然滞后约 2 个月（Comex Stat 发布节奏），
+    # 用比标准 monthly 更宽的阈值，避免把正常滞后误报为 CRIT。
+    "monthly_slow": {"warn": 95, "crit": 130},
 }
 
 # 白名单（数据收尾 #5）：已知上游限制 / 待接真实源的源。
@@ -83,6 +89,11 @@ WHITELIST_TABLES: dict[str, str] = {
     "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
     "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
     "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；整站不可达无法在线确认，DB MAX=2026-06 为最后真实返回，按发布滞后保留（非采集故障）",
+    "brazil.ipea_deral12_prbgo12": "IPEA DERAL12_PRBGO12；与 ABATE12/IFS12 同源，ipeadata.gov.br 整站不可达无法刷新，DB MAX=2026-07 为最后真实返回，按发布滞后保留（非采集故障）",
+    # IBGE 州级屠宰量为季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表 ibge_slaughter_monthly
+    # 同源同发布节奏（最新 Q1 2026，已核实），其时间列 trimestre 为文本'Nº trimestre AAAA'无法被自动解析，
+    # 故置于白名单：纳入扫描可见、CRIT 降级为 WHITELISTED，不因 no_date_column 误报。
+    "brazil.ibge_slaughter_state": "IBGE 州级屠宰量季度序列，时间戳为文本 trimestre 列无法自动解析；已核实其最新为 Q1 2026（与全国表同源），非采集故障，按滞后保留",
     "grace.grace_tws": (
         "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
         "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV（此前本地文件存在即短路、永不下载）"
@@ -106,8 +117,16 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     "brazil": [
         ("b3_bgi_futures", "daily"),
         ("cepea_precos", "daily"),
-        ("secex_trade", "monthly"),
-        ("ibge_slaughter_monthly", "monthly"),
+        # SECEX 外贸月频，天然滞后 ~2 个月 → monthly_slow 避免误报 CRIT
+        ("secex_trade", "monthly_slow"),
+        # IBGE 屠宰量为季度序列（SIDRA 维度 D3=Trimestre，period_norm=季度末月），
+        # 上游发布滞后约 2 个月 → quarterly 口径（2026-08-31 核查：SIDRA 表 1092 最新仅发布到 Q1 2026=2026-03，库内一致，非采集故障）
+        ("ibge_slaughter_monthly", "quarterly"),
+        # B3 牛肉股票 EOD，上游滞后约 1 周 → weekly 避免日频误报
+        ("b3_beef_stocks", "weekly"),
+        # IBGE 州级屠宰量季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表同源同节奏
+        # （最新 Q1 2026）；时间列无法自动解析，置于 CORE_TABLES 使其可见、不隐于盲区
+        ("ibge_slaughter_state", "quarterly"),
     ],
     "usa": [
         ("ams_lmr_cattle_prices", "daily"),
@@ -546,7 +565,17 @@ def main() -> None:
                     else:
                         record.update(status="OK", reason="fresh")
                 else:
-                    record.update(status="WARN", reason="no_date_column", staleness_days=None)
+                    # 无可用时间列：若已在 WHITELIST_TABLES（如 IBGE 州级 trimestre 文本列无法解析），
+                    # 直接降级为 WHITELISTED（已知例外），否则 WARN 提示需补时间列
+                    if f"{source}.{table}" in WHITELIST_TABLES:
+                        record.update(
+                            status="WHITELISTED",
+                            reason="no_date_column_whitelisted",
+                            staleness_days=None,
+                            whitelist_reason=WHITELIST_TABLES[f"{source}.{table}"],
+                        )
+                    else:
+                        record.update(status="WARN", reason="no_date_column", staleness_days=None)
 
                 results.append(record)
         finally:

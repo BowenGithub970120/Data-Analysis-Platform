@@ -127,6 +127,13 @@ FREQ_OVERRIDES: dict[str, str] = {
     # base_collector._collect_table 假设存在 "date" 增量列，ine_ipc 仅有 year/month，
     # 加入 _TABLES 会使 collect() 阶段 2 对缺列抛异常并中断全表采集；故此处仅作测试层频率覆盖。
     "ine_ipc": "monthly",
+    # 巴西（与 freshness_scan CORE_TABLES / WHITELIST_TABLES 同步，2026-08-31）：
+    # IBGE 屠宰量全国+州级为季度序列（SIDRA D3=Trimestre），月频误判已修正为 quarterly；
+    # SECEX 外贸月频天然滞后 ~2 月，用 monthly_slow 避免误报；b3_beef_stocks 上游滞后 ~1 周用 weekly。
+    "ibge_slaughter_monthly": "quarterly",
+    "ibge_slaughter_state": "quarterly",
+    "secex_trade": "monthly_slow",
+    "b3_beef_stocks": "weekly",
 }
 
 # 新鲜度宽松阈值（天），来自审计 ⚙️ 章节 SLO 表（WARN 级，宽松避免误报）
@@ -137,6 +144,9 @@ FREQ_THRESHOLD_DAYS: dict[str, int] = {
     "annual": 400,
     "semiannual": 215,
     "16days": 35,
+    # 与 freshness_scan THRESHOLDS 同步（巴西 IBGE 季度序列 / SECEX 外贸慢月频）
+    "quarterly": 200,
+    "monthly_slow": 130,
 }
 
 # 未来日期守卫豁免：WASDE 官方供需预测（审计明确允许 wasde_data 豁免）
@@ -185,6 +195,9 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         ("brazil", "ipea_abate12_abquno12"),
         ("brazil", "ipea_abate12_abquva12"),
         ("brazil", "ipea_ifs12_beefb12"),
+        ("brazil", "ipea_deral12_prbgo12"),
+        # ibge_slaughter_state 时间戳为文本 trimestre 列，测试层无法解析；已核实最新 Q1 2026（与全国表同源），非采集故障
+        ("brazil", "ibge_slaughter_state"),
         # grace TWS：依赖本地 CSV（下载未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，
         # 无法自动刷新。2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新。
         ("grace", "grace_tws"),
