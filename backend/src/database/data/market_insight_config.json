@@ -1,9 +1,5 @@
 {
-  "data_source_mode": "custom",
   "excel_path": "C:\\Users\\Scarcity\\Desktop\\Data-analysis\\backend\\src\\database\\data\\market_insight_uploads\\market_insight_source.xlsx",
-  "target_col": "total_import",
-  "target_label": "总计",
-  "selected_feature_columns": [],
   "runtime_config": {
     "min_train_size": 24,
     "seasonal_period": 12,
@@ -13,24 +9,9 @@
     "version_list_limit": 10,
     "bias_preview_limit": 6,
     "default_backcast_count": 2,
-    "available_horizons": [
-      1,
-      2,
-      3,
-      6,
-      12
-    ],
-    "available_history_windows": [
-      12,
-      18,
-      24,
-      36
-    ],
-    "available_seasonal_periods": [
-      3,
-      6,
-      12
-    ],
+    "available_horizons": [1, 2, 3, 6, 12],
+    "available_history_windows": [12, 18, 24, 36],
+    "available_seasonal_periods": [3, 6, 12],
     "chart_focus": "total",
     "chart_metric_mode": "level",
     "chart_show_fitted_lines": 1,
@@ -47,24 +28,9 @@
     },
     "scenario_optimistic_pct": 0.05,
     "scenario_pessimistic_pct": -0.05,
-    "feature_lag_options": [
-      1,
-      2,
-      3,
-      6,
-      12
-    ],
-    "selected_feature_lags": [
-      1,
-      2,
-      3,
-      6,
-      12
-    ],
-    "feature_rolling_windows": [
-      3,
-      6
-    ],
+    "feature_lag_options": [1, 2, 3, 6, 12],
+    "selected_feature_lags": [1, 2, 3, 6, 12],
+    "feature_rolling_windows": [3, 6],
     "feature_calendar_enabled": 1,
     "feature_include_arrive": 1,
     "feature_include_shipment": 1,
@@ -77,10 +43,7 @@
     "history_window": 18,
     "mape_decay_enabled": 1,
     "mape_decay_rate": 0.85,
-    "mape_segment_windows": [
-      3,
-      6
-    ],
+    "mape_segment_windows": [3, 6],
     "mape_show_trend_signal": 1
   }
 }

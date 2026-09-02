@@ -63,7 +63,7 @@
   <ChainSection
     v-else
     chain="feed"
-    title="S1 饲料"
+    :title="title || 'S1 饲料'"
     :count="chartCount"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -130,6 +130,8 @@
     data: any
     /** 国家ID，用于显示标签 */
     countryId?: string
+    /** 段标题覆盖（欧盟内嵌英国段时显示「S1 饲料（英国）」） */
+    title?: string
     /** 段折叠状态 */
     open: boolean
     /** 嵌入模式：不包裹 ChainSection */
@@ -149,7 +151,8 @@
     canada: '加拿大',
     australia: '澳大利亚',
     new_zealand: '新西兰',
-    europe: '欧盟'
+    europe: '欧盟',
+    uk: '英国'
   }
   const countryLabel = computed(() => COUNTRY_LABELS[props.countryId || ''] || '')
 
@@ -254,6 +257,9 @@
     if (euCerealOption.value) n++
     return n
   })
+
+  // 供欧盟 Tab 合并 composite 通过 ref 读取图表数量
+  defineExpose({ chartCount })
 </script>
 
 <style scoped lang="scss">

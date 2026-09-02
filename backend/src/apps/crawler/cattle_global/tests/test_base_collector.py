@@ -20,6 +20,7 @@ from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
     BaseCollector,
+    evaluate_fetch_success,
 )
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -371,3 +372,119 @@ class TestErrorPropagation:
 
         # 应返回成功（优雅中断，非失败）
         assert result.success is True
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# G6: evaluate_fetch_success —— 「静默掉数据」守卫回归测试
+#
+# 2026-08-29 事故复盘：各 collector 原用 `success=(errors == 0)` 判定，
+# 导致「一行未写、0 错误」的静默空返回被判 SUCCESS，前端一片绿而数据已丢。
+# 此守卫是 48 个采集器统一的成功判定口径，必须用测试锁死，防止退化回
+# `errors == 0` 的脆弱语义。
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+class TestEvaluateFetchSuccessSilentZeroGuard:
+    """锁定 evaluate_fetch_success 的成功判定语义，防止「静默掉数据」退化。"""
+
+    def test_full_refresh_zero_write_is_failure(self):
+        """全量重采 0 写入 0 错误 → FAILED（核心守卫，绝不能回归成 SUCCESS）。"""
+        success, msg = evaluate_fetch_success(
+            inserted=0,
+            skipped=0,
+            errors=0,
+            full_refresh=True,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is False
+        assert msg is not None and "SILENT-ZERO-GUARD" in msg
+
+    def test_first_fetch_zero_write_is_failure(self):
+        """首次抓取 0 写入 0 错误 → FAILED（首次本应产出数据）。"""
+        success, msg = evaluate_fetch_success(
+            inserted=0,
+            skipped=0,
+            errors=0,
+            full_refresh=False,
+            is_first_fetch=True,
+            source_name="x",
+        )
+        assert success is False
+        assert msg is not None and "SILENT-ZERO-GUARD" in msg
+
+    def test_first_fetch_zero_write_but_skipped_is_failure(self):
+        """首次抓取 0 写入但 skipped>0 → 仍 FAILED（written==0 守卫优先）。"""
+        success, msg = evaluate_fetch_success(
+            inserted=0,
+            skipped=42,
+            errors=0,
+            full_refresh=False,
+            is_first_fetch=True,
+            source_name="x",
+        )
+        assert success is False
+
+    def test_incremental_zero_write_is_success(self):
+        """增量采集 0 写入 0 错误 → SUCCESS（上游无新数据属正常，不当误报）。"""
+        success, _ = evaluate_fetch_success(
+            inserted=0,
+            skipped=0,
+            errors=0,
+            full_refresh=False,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is True
+
+    def test_any_error_is_failure(self):
+        """有错误行 → FAILED（沿用历史语义）。"""
+        success, msg = evaluate_fetch_success(
+            inserted=5,
+            skipped=0,
+            errors=1,
+            full_refresh=False,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is False
+        assert msg is not None
+
+    def test_normal_write_is_success(self):
+        """正常写入 → SUCCESS，无 error_message。"""
+        success, msg = evaluate_fetch_success(
+            inserted=10,
+            skipped=2,
+            errors=0,
+            full_refresh=False,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is True
+        assert msg is None
+
+    def test_updated_counts_as_written(self):
+        """幂等 upsert 的 updated 行与 inserted 合计为实际写入，写入>0 即 SUCCESS。"""
+        success, _ = evaluate_fetch_success(
+            inserted=0,
+            updated=7,
+            skipped=0,
+            errors=0,
+            full_refresh=True,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is True
+
+    def test_high_skip_ratio_success_with_warning(self):
+        """skipped 显著异常偏多 → SUCCESS 但携带 error_message 告警。"""
+        success, msg = evaluate_fetch_success(
+            inserted=1,
+            skipped=200,
+            errors=0,
+            full_refresh=False,
+            is_first_fetch=False,
+            source_name="x",
+        )
+        assert success is True
+        assert msg is not None and "HIGH-SKIP-RATIO" in msg

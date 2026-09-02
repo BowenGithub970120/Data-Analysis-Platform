@@ -88,7 +88,6 @@ describe('dashboard-loaders registry', () => {
         'paraguay',
         'pasture',
         'shipping',
-        'south_africa',
         'uk',
         'uruguay',
         'usa'
@@ -154,7 +153,6 @@ describe('dashboard-loaders registry', () => {
         'paraguay',
         'japan',
         'korea',
-        'south_africa',
         'uk',
         'climate',
         'global',
@@ -208,7 +206,6 @@ describe('dashboard-loaders registry', () => {
         'paraguay',
         'japan',
         'korea',
-        'south_africa',
         'uk'
       ]) {
         const loader = getLoader(tab)
@@ -279,7 +276,6 @@ describe('dashboard-loaders registry', () => {
         'paraguay',
         'japan',
         'korea',
-        'south_africa',
         'uk',
         'climate',
         'global',

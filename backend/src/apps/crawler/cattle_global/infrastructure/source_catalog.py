@@ -126,11 +126,6 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
         "status": SourceStatus.ACTIVE,
         "owned_tables": ["paraguay_slaughter", "paraguay_exports"],
     },
-    "south_africa": {
-        "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→south_africa_exports；south_africa_slaughter 为占位/种子数据, 待 DAFF 真实抓取(非真实源)",
-        "status": SourceStatus.ACTIVE,
-        "owned_tables": ["south_africa_slaughter", "south_africa_exports"],
-    },
     "cftc_cot": {"real_upstream": "US CFTC Commitment of Traders CSV", "parent": "usa"},
     "nass_pasture_crop": {"real_upstream": "USDA NASS 牧场/作物进度 CSV", "parent": "usa"},
     "nass_pasture_condition": {"real_upstream": "USDA NASS 牧场状况 CSV", "parent": "usa"},

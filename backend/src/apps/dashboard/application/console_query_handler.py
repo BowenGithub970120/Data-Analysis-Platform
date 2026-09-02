@@ -36,7 +36,6 @@ _COUNTRY_COORDS: dict[str, tuple[float, float]] = {
     "india": (21.0, 78.0),
     "japan": (36.0, 138.0),
     "korea": (36.5, 127.8),
-    "south_africa": (-30.0, 24.0),
     "uk": (54.0, -2.0),
 }
 
@@ -55,7 +54,6 @@ _COUNTRY_INFO: dict[str, dict[str, str]] = {
     "india": {"en": "India", "cn": "印度", "iso": "IND", "psd": "IN"},
     "japan": {"en": "Japan", "cn": "日本", "iso": "JPN", "psd": "JP"},
     "korea": {"en": "South Korea", "cn": "韩国", "iso": "KOR", "psd": "KS"},
-    "south_africa": {"en": "South Africa", "cn": "南非", "iso": "ZAF", "psd": "SF"},
     "uk": {"en": "United Kingdom", "cn": "英国", "iso": "GBR", "psd": "UK"},
 }
 
@@ -313,7 +311,6 @@ def _build_map_data() -> list[dict[str, Any]]:
         "uk": 0.9,
         "japan": 0.5,
         "korea": 0.3,
-        "south_africa": 1.1,
     }
 
     map_data = []

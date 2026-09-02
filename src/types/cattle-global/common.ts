@@ -14,7 +14,6 @@ export const COUNTRY_IDS = [
   'paraguay',
   'japan',
   'korea',
-  'south_africa',
   'uk'
 ] as const
 

@@ -186,6 +186,17 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
             logger.exception("abs %s failed: %s", df_id, e)
             # 不标记 completed，允许下次重试
 
+    # ── ABS 出口价指数 (ITPI_EXP)：填补 aus_export_price_idx 长期采集缺口 ──
+    # 该表此前仅在 _TABLES 声明、CATTLE_FLOWS 未包含 → 从未抓取（持续误报 CRIT）。
+    # ITPI_EXP 含多 measure（Index Number / 百分比变化等），通用 SDMX 解析器取
+    # val[0] 会得到错误 measure，故用专用解析器按 MEASURE=='Index Number' 提取。
+    try:
+        n_itpi = await _fetch_itpi_export_price_index(conn, client)
+        total_inserted += n_itpi
+        logger.info("ABS ITPI_EXP: %d rows -> aus_export_price_idx", n_itpi)
+    except Exception as e:
+        logger.exception("ABS ITPI_EXP fetch failed: %s", e)
+
     try:
         _last = get_last_date(conn, "aus_slaughter_v2", "period")
         record_fetch_meta(conn, "australia_abs", last_date=_last, row_count=total_inserted)
@@ -197,6 +208,140 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
         )
     conn.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
+
+
+async def _fetch_itpi_export_price_index(conn, client: "HttpClient") -> int:
+    """ABS ITPI_EXP (Export Price Index) → aus_export_price_idx。
+
+    专用解析器（非通用 SDMX 路径）：
+    - ITPI_EXP 的观测值为「按 measure 打包的数组」(Index Number / 百分比变化 / 贡献点)，
+      通用解析器取 val[0] 会得到错误的 measure，故此处显式按 MEASURE=='Index Number' 提取。
+    - 仅保留肉/活动物类出口价指数（对齐前端 ABS_PRICE_IDX_LABELS），写入既有表契约列：
+      measure / index / freq / period / value / unit / index_desc / period_norm (+ row_hash)。
+    - 幂等：_upsert_row 用 row_hash 做 INSERT OR IGNORE；多 series 产生相同记录时自动去重。
+    """
+    SOURCE = "australia_abs"
+    DF_ID = "ITPI_EXP"
+    TNAME = "aus_export_price_idx"
+
+    data = None
+    for ver in ["1.0.0", "2.0.0", "1.0", "2.0", "latest"]:
+        try:
+            data = await client.get_json(f"{ABS_BASE}/data/ABS,{DF_ID},{ver}/all?format=jsondata")
+            break
+        except Exception:
+            logger.debug("itpi %s ver %s failed", DF_ID, ver)
+            continue
+    if data is None:
+        logger.warning("itpi %s: all versions failed", DF_ID)
+        return 0
+    if data.get("errors"):
+        logger.warning("itpi %s: API error %s", DF_ID, data["errors"])
+        return 0
+
+    struct = data["data"]["structures"][0]
+    series_dims = struct["dimensions"].get("series") or []
+    obs_dims = struct["dimensions"]["observation"]
+    all_dims = series_dims + obs_dims
+    dim_by_id = {d["id"]: d for d in all_dims}
+
+    # MEASURE 维度：定位 'Index Number' 在观测数组中的下标
+    measure_dim = dim_by_id.get("MEASURE")
+    index_number_pos: int | None = None
+    if measure_dim:
+        for i, v in enumerate(measure_dim.get("values", [])):
+            if (v.get("name") or "") == "Index Number":
+                index_number_pos = i
+                break
+    if index_number_pos is None:
+        logger.warning("itpi %s: 未找到 Index Number measure，跳过", DF_ID)
+        return 0
+
+    index_dim = dim_by_id.get("INDEX")
+    freq_dim = dim_by_id.get("FREQ")
+    tp_dim = dim_by_id.get("TIME_PERIOD")
+    if index_dim is None or tp_dim is None:
+        logger.warning("itpi %s: 缺少 INDEX/TIME_PERIOD 维度，跳过", DF_ID)
+        return 0
+    tp_vals = [v["id"] for v in tp_dim.get("values", [])]
+    ser_order = [d["id"] for d in series_dims]
+
+    ds = data["data"]["dataSets"][0]
+    n = 0
+    for s_key, s_val in (ds.get("series") or {}).items():
+        parts = str(s_key).split(":")
+        if len(parts) != len(series_dims):
+            continue
+        try:
+            pos_map = {ser_order[i]: int(parts[i]) for i in range(len(parts))}
+        except (ValueError, IndexError):
+            continue
+        index_idx = pos_map.get("INDEX")
+        freq_idx = pos_map.get("FREQ")
+        if index_idx is None or index_dim is None:
+            continue
+        index_name = (index_dim["values"][index_idx].get("name") or "") if index_idx < len(index_dim["values"]) else ""
+        if not index_name:
+            continue
+        # 仅保留肉/活动物类（对齐前端 ABS_PRICE_IDX_LABELS）
+        low = index_name.lower()
+        if "meat" not in low and "live animal" not in low:
+            continue
+        # 仅处理 MEASURE 维度下标 == Index Number 的 series：
+        # ITPI_EXP 把 MEASURE 作为「序列维度」，每条 series 仅在其自身 measure 位置有值
+        # （如 MEASURE[0] 系列数组位 2=Index Number 为 None），故必须锁定 Index Number 系列，
+        # 否则 o_val[index_number_pos] 恒为 None → 0 行。
+        if pos_map.get("MEASURE") != index_number_pos:
+            continue
+        freq_name = ""
+        if freq_dim is not None and freq_idx is not None and freq_idx < len(freq_dim["values"]):
+            freq_name = freq_dim["values"][freq_idx].get("name") or ""
+
+        # ITPI_EXP 多 measure 打包进 obs 数组，数组下标 = int(MEASURE 值 id) - 1
+        # （与 MEASURE 维度值列表顺序无关；如 id='1' Index Number → 数组位 0，
+        #  实测 Index Number 系列值落在位 0 而非列表下标位）。必须用 measure id 推导。
+        _mlidx = pos_map.get("MEASURE")
+        _mid = (
+            str(measure_dim["values"][_mlidx].get("id", ""))
+            if measure_dim and _mlidx is not None and 0 <= _mlidx < len(measure_dim["values"])
+            else ""
+        )
+        if not _mid.isdigit():
+            continue
+        _arr_pos = int(_mid) - 1
+
+        for o_key, o_val in (s_val.get("observations") or {}).items():
+            if not isinstance(o_val, list) or len(o_val) <= _arr_pos:
+                continue
+            v = _sfloat(o_val[_arr_pos])
+            if v is None:
+                continue
+            period_val = tp_vals[int(o_key)] if str(o_key).isdigit() and int(o_key) < len(tp_vals) else str(o_key)
+            # period_norm: YYYY-QN → YYYY-MM（季度末月）
+            if freq_name and "quarter" in freq_name.lower() and period_val and "-Q" in str(period_val):
+                try:
+                    q = int(str(period_val).split("-Q")[1])
+                    period_norm = f"{period_val[:4]}-{q * 3:02d}"
+                except (ValueError, IndexError):
+                    period_norm = period_val
+            else:
+                period_norm = period_val
+            record = {
+                "measure": "Index Number",
+                "index": index_name,
+                "freq": freq_name,
+                "period": period_val,
+                "value": v,
+                "unit": "",
+                "index_desc": index_name,
+                "period_norm": period_norm,
+            }
+            _upsert_row(conn, TNAME, record)
+            n += 1
+
+    _mark_slice(conn, SOURCE, DF_ID, "v1", n)
+    logger.info("itpi %s: %d rows -> %s", DF_ID, n, TNAME)
+    return n
 
 
 def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:

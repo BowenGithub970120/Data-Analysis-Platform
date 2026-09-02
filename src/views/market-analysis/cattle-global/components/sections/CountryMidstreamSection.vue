@@ -283,7 +283,6 @@
     if (props.countryId === 'paraguay') return '巴拉圭屠宰品类分布'
     if (props.countryId === 'japan') return '日本和牛品类分布'
     if (props.countryId === 'korea') return '韩国韩牛品类分布'
-    if (props.countryId === 'south_africa') return '南非屠宰品类分布'
     return '屠宰品类分布'
   })
   const categoryBreakdownOption = computed<EChartsCoreOption | null>(() => {
@@ -321,9 +320,7 @@
               ? 'MAFF'
               : props.countryId === 'korea'
                 ? 'KREI'
-                : props.countryId === 'south_africa'
-                  ? 'DAFF'
-                  : '本国统计',
+                : '本国统计',
       unit: '千头'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     } as any)
@@ -476,6 +473,9 @@
   )
 
   const chartCount = computed(() => allCards.value.filter((c) => c.has).length)
+
+  // 供欧盟 Tab 合并 composite 通过 ref 读取图表数量
+  defineExpose({ chartCount })
 </script>
 
 <style scoped lang="scss">

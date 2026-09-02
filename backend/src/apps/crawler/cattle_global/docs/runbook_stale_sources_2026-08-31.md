@@ -32,17 +32,50 @@ print(result)  # {'rows': N, 'skipped_no_m49': M}
 
 **接线现状（orphaned）**：当前无任何调度调用 `run_faostat_trade_sync`（仅定义于 `faostat_adapter.py`，无 call site）。上游恢复后须**手动触发**本命令，或在 `fetch_all` / `FAOCollector` 中接入该入口纳入定时采集。
 
-## 2. euro_milk_price 恢复后移除白名单
+## 2. euro_milk_price 等 STALE_RECOVERABLE 表白名单自动过期
 
-Eurostat `agr_r_milkpr` 上游出新数据（期 > 2024）后：
+> ⚠️ **原"手动编辑 `freshness_scan.py` 删除 `WHITELIST_TABLES` 条目"步骤已废弃（Deprecated）。** 自 ADR-004 落地，`euro_milk_price` 等"上游停更/滞后可恢复"型表已改为扫描期**自动过期**，无需任何人工删行。
 
-1. 编辑 `scripts/freshness_scan.py` 的 `WHITELIST_TABLES`，删除 `europe.euro_milk_price` 条目（含第 116–118 行注释与键）。
-2. 重跑扫描确认其回到 `CRIT` 巡检：
+Eurostat `agr_r_milkpr` 上游出新数据（期 > 2024）后，扫描会**自动**将其从白名单摘除、回归 CRIT 监控。
+
+### 机制如何工作
+
+`WHITELIST_TABLES` 现支持结构化条目 `WhitelistEntry(kind, stagnation_ceiling, date_cols, ...)`（旧纯字符串值经 `_as_entry()` coerce 为 `kind=STATIC`，向后兼容）。当某条目 `kind=STALE_RECOVERABLE` 时，每次扫描观测本地库最新日期：若 `observed > stagnation_ceiling`，则**自动从生效白名单摘除、回归 CRIT 监控**（退出码 1，CI 告警），并把该次过期记录**写入账本文件**（不回改写 `.py` 源码，保持 git 跟踪与 code-review 审计链路）。
+
+> 观测前提：采集管线会在上游恢复后把新数据拉进本地库（受 `eurostat_agri.py` 的 `_slice_done` 30 天 TTL 约束，采集与扫描周期差 ≤30 天）。扫描仅读本地库，**零网络调用**，不引入上游 API 故障面。fail-safe：观测失败（`max_date is None`/库不可读）、或 `observed <= stagnation_ceiling`、或账本解析异常——一律**保守保留**白名单，绝不误判为"已恢复"。
+
+### 当前标记为 STALE_RECOVERABLE 的表与 ceiling
+
+| 表 | stagnation_ceiling | 观测列 | 说明 |
+| --- | --- | --- | --- |
+| `europe.euro_milk_price` | `2024-12-31` | `year` / `month` | `period='2024M12'` 通用解析不到，按 year/month 双列补算观测日 |
+| `agridata.agridata_raw_milk_prices` | `2026-07-31` | `end_date` | 正常解析 |
+| `grace.grace_tws` | `2026-03-01` | `date` | 正常解析 |
+
+### 如何验证已自动解除
+
+满足以下任一，即视为该表已自动过期、回归监控：
+
+1. **查账本**：`data/cattle_global/_whitelist_auto_expired.json` 的 `auto_expired` 数组中出现该 key（含 `kind` / `original_reason` / `stagnation_ceiling` / `observed_max_date` / `expired_at` / `scan_date`，可审计）。
+2. **看扫描 summary**：stdout JSON 的 `auto_expired_whitelist` 字段列出本运行自动过期的 key。
+3. **下次扫描回到 CRIT**：重跑扫描，该表状态由 `WHITELISTED` 变回 `CRIT`/`WARN`/`OK`。
 
 ```bash
 python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan
-# 期望 europe.euro_milk_price 状态由 WHITELISTED 变回 CRIT
+# 期望 europe.euro_milk_price 状态由 WHITELISTED 变回 CRIT（上游已出 2025+ 数据）
+# summary 中 "auto_expired_whitelist": ["europe.euro_milk_price"]
 ```
+
+### 误过期回滚（--restore-whitelist）
+
+若观测信号误判（如本地库脏数据导致 `observed > ceiling`），从账本移除指定表、恢复白名单：
+
+```bash
+python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan --restore-whitelist europe.euro_milk_price
+# 输出 restored whitelist entry (re-added to WHITELISTED): europe.euro_milk_price
+```
+
+回滚后该表重新回到 `WHITELISTED`，下次扫描不再自动过期（除非再次观测到 `observed > ceiling`）。
 
 ## 3. eurostat_agri `_slice_done` 30 天 TTL 机制
 
@@ -56,3 +89,9 @@ python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan
 
 - **faostat_trade**：FAO 上游宕机期间 `freshness` 仍标 `CRIT`（数据待上游恢复 + 本 SOP 重跑），非采集故障。
 - **australia / uk / pasture_soil_moisture**：上游发布滞后（自然补齐），随上游发布自动收敛，**无需人工动作**。
+- **下列白名单条目仍需人工移除（kind ∈ STATIC / DESIGN_EMPTY / UNREACHABLE，不会自动过期）**：自动过期机制仅作用于 `STALE_RECOVERABLE`，以下条目若需解除，**仍须手动编辑 `freshness_scan.py` 的 `WHITELIST_TABLES` 删除对应行**：
+  - `uruguay.inac_exportacion_mercados`（`design_empty`，`unavailable=True`）
+  - `brazil.ipea_*`（上游整站不可达，需可达环境复核后再决定注销或保留）
+  - `brazil.ibge_slaughter_state`（州级 `trimestre` 文本列无法解析）
+  - `argentina.ipcva_precios_gancho` / `ipcva_precios_pie`（见下）
+- **ipcva 暂未纳入自动过期**：`ipcva_precios_gancho` / `ipcva_precios_pie` 的 date 列真实最新为 `2023-10`，但混入 2026 行，观测信号不可靠；为保守起见保持人工处理（STATIC），待上游修复/数据清洗后再评估是否转 `STALE_RECOVERABLE`。

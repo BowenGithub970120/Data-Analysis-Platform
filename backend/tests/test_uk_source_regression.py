@@ -219,7 +219,6 @@ class TestOtherCountriesUnaffected:
         "paraguay",
         "japan",
         "korea",
-        "south_africa",
     ]
 
     @pytest.mark.parametrize("country", EXISTING_COUNTRIES)
@@ -253,7 +252,6 @@ class TestOtherCountriesUnaffected:
             "paraguay",
             "japan",
             "korea",
-            "south_africa",
             "climate",
             "comtrade",
             "fao",
@@ -298,7 +296,6 @@ class TestFrontendConsistency:
         "paraguay": "paraguay",
         "japan": "japan",
         "korea": "korea",
-        "south_africa": "south_africa",
         "uk": "uk",
     }
 

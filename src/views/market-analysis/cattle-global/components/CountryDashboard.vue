@@ -1,5 +1,5 @@
 <!--
-  CountryDashboard — 11 国（URU/CAN/AUS/NZL/EUR/MEX/PAR/IND/JPN/KOR/ZAF）通用产业仪表盘（v3 重构 · 链段式产业链）
+  CountryDashboard — 多国通用产业仪表盘（v3 重构 · 链段式产业链）
 
   使用 BaseDashboard + 按国家动态选择的 CHAIN_SECTIONS 配置。
   USA 已独立为 USADashboard。
@@ -41,9 +41,7 @@
     MEXICO_CHAIN_SECTIONS,
     PARAGUAY_CHAIN_SECTIONS,
     JAPAN_CHAIN_SECTIONS,
-    KOREA_CHAIN_SECTIONS,
-    SOUTH_AFRICA_CHAIN_SECTIONS,
-    UK_CHAIN_SECTIONS
+    KOREA_CHAIN_SECTIONS
   } from './dashboard/chain-sections'
   import type { ChainSectionConfig } from './dashboard/chain-sections'
   import type { CountryAggregatedData } from '@/types/cattle-global'
@@ -72,9 +70,7 @@
       mexico: MEXICO_CHAIN_SECTIONS,
       paraguay: PARAGUAY_CHAIN_SECTIONS,
       japan: JAPAN_CHAIN_SECTIONS,
-      korea: KOREA_CHAIN_SECTIONS,
-      south_africa: SOUTH_AFRICA_CHAIN_SECTIONS,
-      uk: UK_CHAIN_SECTIONS
+      korea: KOREA_CHAIN_SECTIONS
     }
     return map[props.countryId] || URUGUAY_CHAIN_SECTIONS
   })
@@ -90,9 +86,7 @@
       mexico: '墨西哥暂无数据',
       paraguay: '巴拉圭暂无数据',
       japan: '日本暂无数据',
-      korea: '韩国暂无数据',
-      south_africa: '南非暂无数据',
-      uk: '英国暂无数据'
+      korea: '韩国暂无数据'
     }
     return map[props.countryId] || '暂无数据'
   })

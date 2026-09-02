@@ -180,7 +180,7 @@ class CrawlerScheduler:
                 db_path=ROUJIAOSUO_DB,
                 use_proxy=proxy_cfg.get("enabled", False),
                 proxy_address=proxy_cfg.get("address", ""),
-                max_pages=cfg.get("max_pages", 50),
+                max_pages=cfg.get("max_pages", 2000),
                 concurrent=cfg.get("concurrent", False),
                 workers=cfg.get("workers", 5),
                 timeout=cfg.get("timeout", 30),

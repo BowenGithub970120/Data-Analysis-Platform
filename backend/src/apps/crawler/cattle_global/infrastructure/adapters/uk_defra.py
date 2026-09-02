@@ -185,12 +185,36 @@ async def fetch_uk_data(source_db_path: str, full_refresh: bool = False) -> dict
 # ── AHDB Deadweight Prices ──────────────────────────────────────────────
 
 
+# AHDB 新格式 regional series 表中的 breed / region 用全称，库内用缩写
+_AHDB_BREED_MAP = {
+    "Steers": "STEER",
+    "Heifers": "HEIFER",
+    "Young bulls": "YOUNG_BULL",
+    "Cows": "COW",
+}
+_AHDB_REGION_MAP = {
+    "Southern": "STH",
+    "Central": "CTL",
+    "Northern": "NTH",
+    "Scotland": "SCT",
+    "England and Wales": "EW",
+    "Great Britain": "GB",
+}
+
+
 async def _fetch_ahdb_deadweight(
     conn: Any, client: httpx.AsyncClient, full_refresh: bool
 ) -> tuple[int, int, int]:
-    """下载 AHDB 周度/月度 deadweight cattle prices Excel 文件并写入。"""
+    """下载 AHDB 周度 deadweight cattle prices Excel 并写入。
 
-    # 文件变更检测
+    兼容性说明（2026-08 改版）：
+      旧格式：第一个 sheet 即时间序列，date 在首列。
+      新格式：第一个 sheet 为 'Latest week' 摘要（无时间序列）；真实周度序列在
+      'Steers/Heifers/Young bulls/Cows regional series' 四个 sheet 中，
+      结构 = 行1-6 元数据、行7 表头（Week ending / Category / Region /
+      Overall price / Overall number / 各 Europ 等级列）、行8+ 数据，date 在 B 列。
+    本函数按新格式解析，并保留增量 upsert 以兼容历史数据。
+    """
     changed = await _file_changed(client, AHDB_DEADWEIGHT_WEEKLY, conn, "uk_deadweight")
     if not changed and not full_refresh:
         logger.info("AHDB deadweight: file unchanged, skipping")
@@ -199,7 +223,7 @@ async def _fetch_ahdb_deadweight(
     inserted = 0
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    # 获取已有数据的唯一键
+    # 获取已有数据的唯一键（增量去重）
     existing: set[tuple[str, str, str, str]] = set()
     if not full_refresh:
         cur = conn.execute(
@@ -214,41 +238,89 @@ async def _fetch_ahdb_deadweight(
 
     wb = openpyxl.load_workbook(io.BytesIO(resp.content), data_only=True)
 
-    # 尝试读取第一个 sheet（名称可能变化）
-    ws = wb[wb.sheetnames[0]]
+    series_sheets = [s for s in wb.sheetnames if "regional series" in s]
+    if not series_sheets:
+        # 兼容回退：若没有 regional series sheet，退化为旧格式（首 sheet 首列 date）
+        series_sheets = [wb.sheetnames[0]]
 
-    # AHDB Excel 格式：第一行是表头，后续行是数据
-    # 典型列：Date, Breed, Grade, Region, Price (p/kg), Head Count
-    rows_iter = ws.iter_rows(min_row=2, values_only=True)  # 跳过表头
-    for row in rows_iter:
-        if not row or all(c is None for c in row):
+    for sn in series_sheets:
+        ws = wb[sn]
+        # 解析表头（行7）：定位关键列与各 Europ 等级列
+        hdr = [ws.cell(row=7, column=j + 1).value for j in range(ws.max_column)]
+        date_col = breed_col = region_col = overall_price_col = overall_num_col = None
+        grade_cols: list[tuple[int, str]] = []
+        for j, h in enumerate(hdr):
+            if h is None:
+                continue
+            hs = str(h).strip().lower()
+            if hs == "week ending":
+                date_col = j
+            elif hs == "category":
+                breed_col = j
+            elif hs == "region":
+                region_col = j
+            elif "overall" in hs and "price" in hs:
+                overall_price_col = j
+            elif "overall" in hs and "number" in hs:
+                overall_num_col = j
+            elif date_col is not None and breed_col is not None and region_col is not None:
+                # 其余非保留列视为 Europ 等级列（如 -U3 / R4L / O+4H）
+                grade_cols.append((j, str(h).strip()))
+
+        if date_col is None or breed_col is None or region_col is None:
+            logger.warning("AHDB deadweight sheet %s: missing key columns, skip", sn)
             continue
 
-        # 尝试解析列（AHDB 格式可能有变化，做灵活匹配）
-        date_str = _parse_date_cell(row[0]) if len(row) > 0 else None
-        if date_str is None:
-            continue
+        for r in range(8, ws.max_row + 1):
+            dv = ws.cell(row=r, column=date_col + 1).value
+            if not isinstance(dv, datetime):
+                continue
+            date_str = dv.strftime("%Y-%m-%d")
+            breed_raw = ws.cell(row=r, column=breed_col + 1).value
+            region_raw = ws.cell(row=r, column=region_col + 1).value
+            if not breed_raw or not region_raw:
+                continue
+            breed = _AHDB_BREED_MAP.get(str(breed_raw).strip(), str(breed_raw).strip().upper())
+            region = _AHDB_REGION_MAP.get(str(region_raw).strip(), str(region_raw).strip().upper())
 
-        breed = str(row[1]).strip() if len(row) > 1 and row[1] else "ALL"
-        grade = str(row[2]).strip() if len(row) > 2 and row[2] else "ALL"
-        region = str(row[3]).strip() if len(row) > 3 and row[3] else "UK"
-        price = _safe_float(row[4]) if len(row) > 4 else None
-        head_count = _safe_int(row[5]) if len(row) > 5 else None
+            # Overall 行（europ_grade = ALL）
+            op = (
+                _safe_float(ws.cell(row=r, column=overall_price_col + 1).value)
+                if overall_price_col is not None
+                else None
+            )
+            on = (
+                _safe_int(ws.cell(row=r, column=overall_num_col + 1).value)
+                if overall_num_col is not None
+                else None
+            )
+            if op is not None:
+                key = (date_str, breed, "ALL", region)
+                if key not in existing:
+                    conn.execute(
+                        """INSERT OR REPLACE INTO uk_deadweight_prices
+                           (date, breed, europ_grade, region, freq, price_p_per_kg, head_count,
+                            source_file, created_at)
+                           VALUES (?, ?, ?, ?, 'weekly', ?, ?, 'weekly_deadweight', ?)""",
+                        (date_str, breed, "ALL", region, op, on, now_iso),
+                    )
+                    inserted += 1
 
-        key = (date_str, breed, grade, region)
-        if key in existing:
-            continue
-
-        row_hash = _make_row_hash("ahdb_dw", date_str, breed, grade, region)
-
-        conn.execute(
-            """INSERT OR REPLACE INTO uk_deadweight_prices
-               (date, breed, europ_grade, region, freq, price_p_per_kg, head_count,
-                source_file, created_at)
-               VALUES (?, ?, ?, ?, 'weekly', ?, ?, 'weekly_deadweight', ?)""",
-            (date_str, breed, grade, region, price, head_count, now_iso),
-        )
-        inserted += 1
+            # 各 Europ 等级列
+            for gj, gcode in grade_cols:
+                gv = _safe_float(ws.cell(row=r, column=gj + 1).value)
+                if gv is None:
+                    continue
+                key = (date_str, breed, gcode, region)
+                if key not in existing:
+                    conn.execute(
+                        """INSERT OR REPLACE INTO uk_deadweight_prices
+                           (date, breed, europ_grade, region, freq, price_p_per_kg, head_count,
+                            source_file, created_at)
+                           VALUES (?, ?, ?, ?, 'weekly', ?, NULL, 'weekly_deadweight', ?)""",
+                        (date_str, breed, gcode, region, gv, now_iso),
+                    )
+                    inserted += 1
 
     conn.commit()
     logger.info("AHDB deadweight: inserted=%d", inserted)
@@ -261,8 +333,13 @@ async def _fetch_ahdb_deadweight(
 async def _fetch_ahdb_retail(
     conn: Any, client: httpx.AsyncClient, full_refresh: bool
 ) -> tuple[int, int, int]:
-    """下载 AHDB 超市零售价格 Excel 文件并写入。"""
+    """下载 AHDB 超市零售价格 Excel 并写入。
 
+    新格式：'Beef cuts' / 'Lamb cuts' / 'Pork cuts' 三个 sheet，
+    结构 = 行1-6 元数据、行7 表头（Week ending + 各切块名）、行8 空、行9+ 数据，
+    date 在 B 列，各切块价格（AHDB 声明单位 = Pence per kilo）在后续列。
+    库列 price_gbp_per_kg 语义为 £/kg，故将源值除以 100 转换。
+    """
     changed = await _file_changed(client, AHDB_RETAIL_WEEKLY, conn, "uk_retail")
     if not changed and not full_refresh:
         logger.info("AHDB retail: file unchanged, skipping")
@@ -281,33 +358,51 @@ async def _fetch_ahdb_retail(
     resp.raise_for_status()
 
     wb = openpyxl.load_workbook(io.BytesIO(resp.content), data_only=True)
-    ws = wb[wb.sheetnames[0]]
 
-    rows_iter = ws.iter_rows(min_row=2, values_only=True)
-    for row in rows_iter:
-        if not row or all(c is None for c in row):
+    cut_sheets = [s for s in wb.sheetnames if "cuts" in s]
+    if not cut_sheets:
+        cut_sheets = [wb.sheetnames[0]]
+
+    for sn in cut_sheets:
+        ws = wb[sn]
+        hdr = [ws.cell(row=7, column=j + 1).value for j in range(ws.max_column)]
+        date_col = None
+        cut_cols: list[tuple[int, str]] = []
+        for j, h in enumerate(hdr):
+            if h is None:
+                continue
+            hs = str(h).strip().lower()
+            if hs == "week ending":
+                date_col = j
+            else:
+                cut_cols.append((j, re.sub(r"\s+", " ", str(h).strip())))
+        if date_col is None:
+            logger.warning("AHDB retail sheet %s: no 'Week ending' col, skip", sn)
             continue
 
-        date_str = _parse_date_cell(row[0]) if len(row) > 0 else None
-        if date_str is None:
-            continue
-
-        cut_name = str(row[1]).strip() if len(row) > 1 and row[1] else "Unknown"
-        price = _safe_float(row[2]) if len(row) > 2 else None
-
-        key = (date_str, cut_name)
-        if key in existing:
-            continue
-
-        row_hash = _make_row_hash("ahdb_retail", date_str, cut_name)
-
-        conn.execute(
-            """INSERT OR REPLACE INTO uk_retail_prices
-               (date, cut_name, freq, price_gbp_per_kg, source_file, created_at)
-               VALUES (?, ?, 'weekly', ?, 'supermarket_prices', ?)""",
-            (date_str, cut_name, price, now_iso),
-        )
-        inserted += 1
+        for r in range(8, ws.max_row + 1):
+            dv = ws.cell(row=r, column=date_col + 1).value
+            if not isinstance(dv, datetime):
+                continue
+            date_str = dv.strftime("%Y-%m-%d")
+            for cj, cut_name in cut_cols:
+                price_p = _safe_float(ws.cell(row=r, column=cj + 1).value)
+                # 源表格对未报价的周填 0（实测 Lamb shanks 74 周 / Pork ribs 25 周在
+                # 2019-2023 期间为 0）：0 不是真实价格而是"无数据"占位，写入会污染量级
+                # （test_uk_retail_price_magnitude 守卫 [1,200] £/kg）且与"禁止合成/兜底值"
+                # 的数据治理原则冲突 → 跳过非正值。
+                if price_p is None or price_p <= 0:
+                    continue
+                key = (date_str, cut_name)
+                if key in existing:
+                    continue
+                conn.execute(
+                    """INSERT OR REPLACE INTO uk_retail_prices
+                       (date, cut_name, freq, price_gbp_per_kg, source_file, created_at)
+                       VALUES (?, ?, 'weekly', ?, 'supermarket_prices', ?)""",
+                    (date_str, cut_name, price_p / 100.0, now_iso),
+                )
+                inserted += 1
 
     conn.commit()
     logger.info("AHDB retail: inserted=%d", inserted)

@@ -17,10 +17,9 @@ CI 集成说明
 
 表与数据源（2026-08-27 政策收紧）
 ------------------------------
-* 原 8 张 FAOSTAT 4 国 QCL 替代表（korea_hanwoo/korea_inventory/mexico_slaughter/
-  mexico_inventory/paraguay_slaughter/paraguay_inventory/south_africa_slaughter/
-  south_africa_inventory）已**整体删除**：faostat_adapter.sync_faostat_cattle 等
-  QCL 写入机制全部移除，4 国数据只来自各自真实源（KREI/SENASICA/SENACSA/DAFF）。
+* 原 FAOSTAT 3 国 QCL 替代表（korea_*/mexico_*/paraguay_*，原含 south_africa 现已整体下线）
+  已**整体删除**：faostat_adapter.sync_faostat_cattle 等 QCL 写入机制全部移除，
+  3 国数据只来自各自真实源（KREI/SENASICA/SENACSA）。
   因此当前**不存在**由 FAOSTAT 承载的多源表，MULTI_SOURCE_TABLES 置空。
 * 若未来引入新的多源表（跨数据源共写一张表），应重新登记到 MULTI_SOURCE_TABLES
   并满足三卡口（source 列 / 复合 UNIQUE 含 source / 无 NULL）。
@@ -65,7 +64,6 @@ DB_FILES = {
     "korea": "cattle_korea.db",
     "mexico": "cattle_mexico.db",
     "paraguay": "cattle_paraguay.db",
-    "south_africa": "cattle_south_africa.db",
 }
 
 # 环境变量名：可用于覆盖 data 根目录（绝对路径或相对仓库根的路径）

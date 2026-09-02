@@ -59,21 +59,22 @@ class TestUKCollectorRegistration:
         assert "uk" in ALL_SOURCES
 
     def test_registry_and_all_sources_count_is_41(self) -> None:
-        """注册表条目数应与真实规模一致（当前 41，含 uk 与 japan_estat）。
+        """注册表条目数应与真实规模一致（当前 40，含 uk 与 japan_estat）。
 
         动态抗漂移策略：
         - COLLECTOR_REGISTRY 与 ALL_SOURCES 必须保持同步（防止注册遗漏）；
-        - 以 COLLECTOR_REGISTRY 为权威，下限 41 保留"不应意外缩水"的回归保护，
-          未来新增数据源时不会误报。
+        - 以 COLLECTOR_REGISTRY 为权威，下限保留"不应意外缩水"的回归保护，
+          未来新增数据源时不会误报（函数名中的 41 是历史快照，不随下限变化改名）。
         - 注：2026-08-28 数据治理整体删除 gee_ndvi（无真实 GEE/MODIS NDVI 源，
-          原表为 NASA POWER 土壤湿度冒名），故下限由 42 降至 41。
+          原表为 NASA POWER 土壤湿度冒名），下限 42 → 41；
+          2026-09-01 南非(South Africa) tab 与数据源整体下线，下限 41 → 40。
         """
         # 以 COLLECTOR_REGISTRY 为权威，ALL_SOURCES 必须与其同步
         assert len(COLLECTOR_REGISTRY) == len(ALL_SOURCES), (
             f"COLLECTOR_REGISTRY({len(COLLECTOR_REGISTRY)}) 与 ALL_SOURCES({len(ALL_SOURCES)}) 条目数不一致"
         )
-        # 下限保留回归保护：不应意外缩水到已知最小值 41 以下
-        assert len(COLLECTOR_REGISTRY) >= 41, f"活跃注册表缩水到已知最小值 41 以下: {len(COLLECTOR_REGISTRY)}"
+        # 下限保留回归保护：不应意外缩水到已知最小值 40 以下
+        assert len(COLLECTOR_REGISTRY) >= 40, f"活跃注册表缩水到已知最小值 40 以下: {len(COLLECTOR_REGISTRY)}"
 
     def test_ukcollector_source_name_and_tables(self) -> None:
         """UKCollector.source_name == 'uk'，_TABLES 含 3 张表且顺序正确。"""
@@ -198,7 +199,6 @@ class TestUKRegressionOtherSources:
         "pasture_spei",
         "pasture_soil_moisture",
         "paraguay",
-        "south_africa",
         "cftc_cot",
         "nass_pasture_crop",
         "nass_pasture_condition",

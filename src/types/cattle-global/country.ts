@@ -445,6 +445,8 @@ export interface CountryAggregatedData {
   usaExtended?: USAExtendedData | null
   /** 澳大利亚 MLA 专属数据（仅 Australia Tab，其他国 null） */
   mlaData?: Record<string, unknown> | null
+  /** 英国专属数据（仅 Europe Tab 内嵌展示养殖/屠宰/消费三段，其他国 null） */
+  ukData?: CountryAggregatedData | null
   /** CP5 T08.1: 6 国 tab 补全字段 — 所有字段本国 DB 缺则 []/null，绝不混用跨源兜底 */
   extended: {
     /** 屠宰按年龄（乌拉圭 inac_faena_edad）*/

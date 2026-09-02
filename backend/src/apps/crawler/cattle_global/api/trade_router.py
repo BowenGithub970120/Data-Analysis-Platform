@@ -7,7 +7,6 @@
   - korea_imports → DB: cattle_korea.db
   - mexico_exports → DB: cattle_mexico.db
   - paraguay_exports → DB: cattle_paraguay.db
-  - south_africa_exports → DB: cattle_south_africa.db
 
 端点（父 router 前缀 /api/v1/cattle-global）：
   GET /trade/data?table={table_name}
@@ -33,8 +32,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/trade", tags=["Cattle Global 通用贸易"])
 
 # 表名 → 数据库文件映射
-# 2026-08-24 数据治理：japan_imports / korea_imports / mexico_exports / paraguay_exports /
-# south_africa_exports 5 张表为 UN Comtrade 单年快照（与 cattle_comtrade.db 全量重复，
+# 2026-08-24 数据治理：japan_imports / korea_imports / mexico_exports / paraguay_exports
+# 4 张表为 UN Comtrade 单年快照（与 cattle_comtrade.db 全量重复，
 # 且日期口径有歧义），已删除并停用。贸易数据统一从 cattle_comtrade.db 获取。
 DB_PATHS: dict[str, str] = {}
 
@@ -55,14 +54,12 @@ def _build_alias_mapping(sqlite_table: str) -> str:
         "korea_imports": "origin",
         "mexico_exports": "destination",
         "paraguay_exports": "destination",
-        "south_africa_exports": "destination",
     }
     value_cols = {
         "japan_imports": "value_jpy",
         "korea_imports": "value_usd",
         "mexico_exports": "value_usd",
         "paraguay_exports": "value_usd",
-        "south_africa_exports": "value_usd",
     }
     partner_col = partner_cols.get(sqlite_table, "destination")
     value_col = value_cols.get(sqlite_table, "value_usd")
@@ -102,7 +99,7 @@ def _resolve_db_path(table_name: str) -> str:
 async def get_trade_data(
     table: str = Query(
         ...,
-        description="表名: japan_imports | korea_imports | mexico_exports | paraguay_exports | south_africa_exports",
+        description="表名: japan_imports | korea_imports | mexico_exports | paraguay_exports",
     ),
     start: str | None = Query(None, description="起始日期 YYYY-MM-DD"),
     end: str | None = Query(None, description="结束日期 YYYY-MM-DD"),

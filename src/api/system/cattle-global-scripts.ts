@@ -67,7 +67,6 @@ export const SCRIPT_KEY_TO_SOURCE: Readonly<Record<string, string>> = Object.fre
   japan: 'japan',
   japan_estat: 'japan_estat',
   korea: 'korea',
-  south_africa: 'south_africa',
   mla: 'mla',
   nass_pasture_condition: 'nass_pasture_condition',
   usa: 'usa',
@@ -272,7 +271,6 @@ export type CattleGlobalScriptKey =
   | 'japan'
   | 'japan_estat'
   | 'korea'
-  | 'south_africa'
   | 'mla'
   | 'nass_pasture_condition'
   | 'usa'
@@ -842,18 +840,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     disabled: false,
     badges: ['UN Comtrade'],
     order: 54,
-    updateFrequency: '每月20-25号（滞后2-3月）'
-  },
-  {
-    key: 'south_africa',
-    displayName: '🇿🇦 南非 (Comtrade)',
-    scriptName: 'south_africa_daff.py',
-    targetDb: 'cattle_south_africa.db',
-    estimatedDuration: '2-5min',
-    group: 'core',
-    disabled: false,
-    badges: ['UN Comtrade'],
-    order: 55,
     updateFrequency: '每月20-25号（滞后2-3月）'
   },
   // 全球数据 — 新增宏观经济/贸易数据源

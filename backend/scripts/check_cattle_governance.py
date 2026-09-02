@@ -114,8 +114,8 @@ def main() -> int:
         ok.append("cattle_mla.db: 命名统一（mla_ 前缀）✓")
     con.close()
 
-    # 7. 4 国贸易真实落地表（2026-08-28 适配器重构后）：
-    #     korea_imports = KREI 真实进口；mexico/paraguay/south_africa_exports =
+    # 7. 3 国贸易真实落地表（2026-08-28 适配器重构后）：
+    #     korea_imports = KREI 真实进口；mexico/paraguay_exports =
     #     UN Comtrade 经 cattle_comtrade.db 投影的真实落地表
     #     (comtrade_exports._ALLOWED_TABLES)，非单年快照残留。
     #     japan_imports 已于 2026-08-24 停用删除。这些表必须存在且已填充真实数据。
@@ -123,7 +123,6 @@ def main() -> int:
         ("cattle_korea.db", "korea_imports"),
         ("cattle_mexico.db", "mexico_exports"),
         ("cattle_paraguay.db", "paraguay_exports"),
-        ("cattle_south_africa.db", "south_africa_exports"),
     ]
     for db, tbl in landing_tables:
         con = _conn(db)
@@ -168,9 +167,9 @@ def main() -> int:
             ok.append(f"ers_livestock_outlook: {n_outlook} 行，未发现错位序号 ✓")
     con.close()
 
-    # 10. 4 国本土源真实落地表（2026-08-28 适配器重构后）：
-    #     korea/mexico/paraguay/south_africa 数据只来自各自真实源
-    #     (KREI/SENASICA/SENACSA/DAFF) 与 UN Comtrade 投影，不再用 FAOSTAT QCL 替代。
+    # 10. 3 国本土源真实落地表（2026-08-28 适配器重构后）：
+    #     korea/mexico/paraguay 数据只来自各自真实源
+    #     (KREI/SENASICA/SENACSA) 与 UN Comtrade 投影，不再用 FAOSTAT QCL 替代。
     #     下列 hanwoo/slaughter + imports/exports 表是各本土源/Comtrade 适配器的
     #     **真实落地表**，必须存在且已填充真实数据（原"不得存在"断言已过时，
     #     因 korea_hanwoo 已由 FAOCollector 迁移至 KREI，slaughter 表由 SENASICA/
@@ -180,7 +179,6 @@ def main() -> int:
         "cattle_korea.db": ["korea_hanwoo", "korea_imports"],
         "cattle_mexico.db": ["mexico_slaughter", "mexico_exports"],
         "cattle_paraguay.db": ["paraguay_slaughter", "paraguay_exports"],
-        "cattle_south_africa.db": ["south_africa_slaughter", "south_africa_exports"],
     }
     for db, tbls in national_landing.items():
         con = _conn(db)
@@ -205,9 +203,6 @@ def main() -> int:
         "paraguay_slaughter",
         "paraguay_inventory",
         "paraguay_exports",
-        "south_africa_slaughter",
-        "south_africa_inventory",
-        "south_africa_exports",
     ]
     con = _conn("cattle_fao.db")
     fao_leak = [t for t in forbidden_fao if t in _tables(con)]

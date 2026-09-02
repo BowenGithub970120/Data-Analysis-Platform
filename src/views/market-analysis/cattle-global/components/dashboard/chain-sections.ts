@@ -114,10 +114,17 @@ const AustraliaExportComposite = defineAsyncComponent(
   () => import('../australia/AustraliaExportComposite.vue')
 )
 
-// ── UK 专属 section 组件（lazy-load）──
-const UKLiveCattleSection = defineAsyncComponent(() => import('../uk/UKLiveCattleSection.vue'))
-const UKSlaughterSection = defineAsyncComponent(() => import('../uk/UKSlaughterSection.vue'))
-const UKBeefPriceSection = defineAsyncComponent(() => import('../uk/UKBeefPriceSection.vue'))
+// ── 欧盟合并 composite 组件（lazy-load）：S1-S4 将 EU 与 UK 图表合并进同一段 ──
+const EuropeFeedComposite = defineAsyncComponent(() => import('../europe/EuropeFeedComposite.vue'))
+const EuropeLiveCattleComposite = defineAsyncComponent(
+  () => import('../europe/EuropeLiveCattleComposite.vue')
+)
+const EuropeSlaughterComposite = defineAsyncComponent(
+  () => import('../europe/EuropeSlaughterComposite.vue')
+)
+const EuropeBeefPriceComposite = defineAsyncComponent(
+  () => import('../europe/EuropeBeefPriceComposite.vue')
+)
 
 /** 7 国 PS&D deep dive 国家清单(与后端 usda_psd.TARGET_COUNTRIES 保持一致) */
 import { TARGET_COUNTRIES_PSD } from '@/utils/cattle-global/global-target-countries'
@@ -440,11 +447,32 @@ export const NEW_ZEALAND_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCou
 )
 
 /**
- * Europe 5 段（v3 重组：S1饲料 → S2养殖 → S3屠宰 → S4消费 → S5出口）
+ * Europe 5 段（v3 重组 + 2026-09-01 合并）：
+ *   - S1 饲料 / S2 养殖 / S3 屠宰 / S4 消费：使用欧盟合并 composite，
+ *     段内同时展示 EU 与 UK 图表（UK 数据取自 data.ukData）。
+ *   - S5 出口：仅欧盟出口（CountryTradeSection, europe）。
+ * 英国 S1-S4 及 S5 出口均不再作为单独 section 存在（2026-09-01：用户要求英国
+ * S1-S4 并入欧盟对应段；同日进一步要求删除「出口（英国）」段）。英国 Tab 此前已移除导航入口。
  */
-export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
-  TAB_KEYS.EUROPE
-)
+export const EUROPE_CHAIN_SECTIONS: ChainSectionConfig[] = (() => {
+  const base = createGenericCountrySections(TAB_KEYS.EUROPE)
+  const merged = base.map((s) => {
+    if (s.key === SECTION_KEYS.FEED) {
+      return { ...s, component: EuropeFeedComposite, props: { countryId: TAB_KEYS.EUROPE } }
+    }
+    if (s.key === SECTION_KEYS.LIVE_CATTLE) {
+      return { ...s, component: EuropeLiveCattleComposite, props: { countryId: TAB_KEYS.EUROPE } }
+    }
+    if (s.key === SECTION_KEYS.SLAUGHTER) {
+      return { ...s, component: EuropeSlaughterComposite, props: { countryId: TAB_KEYS.EUROPE } }
+    }
+    if (s.key === SECTION_KEYS.BEEF_PRICE) {
+      return { ...s, component: EuropeBeefPriceComposite, props: { countryId: TAB_KEYS.EUROPE } }
+    }
+    return s
+  })
+  return markRaw([...merged])
+})()
 
 /**
  * Mexico 5 段（v3 升级：从 trade-only → 完整 5 段，本国表数据填充 S2-S4）
@@ -473,56 +501,6 @@ export const JAPAN_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySe
 export const KOREA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
   TAB_KEYS.KOREA
 )
-
-/**
- * South Africa 5 段（v3 升级：从 trade-only → 完整 5 段）
- */
-export const SOUTH_AFRICA_CHAIN_SECTIONS: ChainSectionConfig[] = createGenericCountrySections(
-  TAB_KEYS.SOUTH_AFRICA
-)
-
-/**
- * UK 5 段（v3 新增：cattle_uk.db 3 张表 — 使用 UK 专属 Section 组件）
- */
-export const UK_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
-  {
-    key: SECTION_KEYS.FEED,
-    chain: CHAIN_TYPES.FEED,
-    title: 'S1 饲料',
-    defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: TAB_KEYS.UK }
-  },
-  {
-    key: SECTION_KEYS.LIVE_CATTLE,
-    chain: CHAIN_TYPES.LIVE_CATTLE,
-    title: 'S2 养殖',
-    defaultOpen: true,
-    component: UKLiveCattleSection
-  },
-  {
-    key: SECTION_KEYS.SLAUGHTER,
-    chain: CHAIN_TYPES.SLAUGHTER,
-    title: 'S3 屠宰',
-    defaultOpen: true,
-    component: UKSlaughterSection
-  },
-  {
-    key: SECTION_KEYS.BEEF_PRICE,
-    chain: CHAIN_TYPES.BEEF_PRICE,
-    title: 'S4 消费',
-    defaultOpen: false,
-    component: UKBeefPriceSection
-  },
-  {
-    key: SECTION_KEYS.EXPORT,
-    chain: CHAIN_TYPES.EXPORT,
-    title: 'S5 出口',
-    defaultOpen: true,
-    component: CountryTradeSection,
-    props: { countryId: TAB_KEYS.UK, chainTitle: 'S5 出口' }
-  }
-])
 
 /**
  * 气候 6 段（v2.0 重组：概览 → 热带信号 → 年代际背景 → 遥相关 → 高频监测 → 历史类比）

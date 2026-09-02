@@ -475,8 +475,8 @@ export async function aggregateCountryData(
     }
   }
 
-  // ── GAP3：六国贸易维度（mexico/paraguay/korea/japan/south_africa） ──
-  const GAP3_COUNTRIES: CountryId[] = ['mexico', 'paraguay', 'korea', 'japan', 'south_africa']
+  // ── GAP3：五国贸易维度（mexico/paraguay/korea/japan） ──
+  const GAP3_COUNTRIES: CountryId[] = ['mexico', 'paraguay', 'korea', 'japan']
   if (GAP3_COUNTRIES.includes(countryId)) {
     result.extended = {
       ...result.extended,

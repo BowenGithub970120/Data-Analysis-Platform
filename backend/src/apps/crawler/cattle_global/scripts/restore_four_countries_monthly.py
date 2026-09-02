@@ -1,20 +1,19 @@
 """4 国月度表恢复脚本（审计 #5 / P0）。
 
-背景：korea/mexico/paraguay/south_africa 4 个独立源的真实月度数据表被删除
-（独立库仅剩 _fetch_state + crawl_checkpoint，无任何数据表），其 8 张月度表
+背景：korea/mexico/paraguay 3 个独立源的真实月度数据表被删除
+（独立库仅剩 _fetch_state + crawl_checkpoint，无任何数据表），其 6 张月度表
 在 cattle_fao.db 中被 FAOSTAT 年度数据同名校名占据（source='FAOSTAT'）。
 
 证据：
-- 生产库 crawl_checkpoint 记录 8 张月度表（korea_hanwoo/korea_imports、
-  mexico_slaughter/mexico_exports、paraguay_slaughter/paraguay_exports、
-  south_africa_slaughter/south_africa_exports），last_key=2025-12-01。
+- 生产库 crawl_checkpoint 记录 6 张月度表（korea_hanwoo/korea_imports、
+  mexico_slaughter/mexico_exports、paraguay_slaughter/paraguay_exports），last_key=2025-12-01。
 - `_backups_faostat/cattle_{country}_20260817_1419*.db`（8/17 14:19 备份）含
-  上述 8 张表的完整月度数据（96/105/103 行，2018-01-01 ~ 2025-12-01）。
+  上述 6 张表的完整月度数据（96/105/103 行，2018-01-01 ~ 2025-12-01）。
 - `*_inventory` 表在 14:19 备份中为 0 行（月度数据不存在），仅 FAOSTAT 年度
   数据存在于 cattle_fao.db。
 
 恢复策略（选"不丢数据"方案）：
-- 目标库 = 各独立库（cattle_{country}.db，DB_PATHS 中 korea/mexico/paraguay/south_africa
+- 目标库 = 各独立库（cattle_{country}.db，DB_PATHS 中 korea/mexico/paraguay
   的天然归属），月度表恢复到独立库，与 cattle_fao.db 中 FAOSTAT 年度表**不冲突**（不同库）。
 - cattle_fao.db 中 FAOSTAT 年度表**不动**（保留年度数据）。
 - *_inventory 月度数据在备份中不存在 → 不臆造，保留 cattle_fao.db 年度数据并明确报告。
@@ -43,18 +42,16 @@ SOURCE_BACKUPS = {
     "korea": DATA_DIR / "_backups_faostat" / "cattle_korea_20260817_141931.db",
     "mexico": DATA_DIR / "_backups_faostat" / "cattle_mexico_20260817_141924.db",
     "paraguay": DATA_DIR / "_backups_faostat" / "cattle_paraguay_20260817_141926.db",
-    "south_africa": DATA_DIR / "_backups_faostat" / "cattle_south_africa_20260817_141929.db",
 }
 TARGET_DBS = {
     "korea": DATA_DIR / "cattle_korea.db",
     "mexico": DATA_DIR / "cattle_mexico.db",
     "paraguay": DATA_DIR / "cattle_paraguay.db",
-    "south_africa": DATA_DIR / "cattle_south_africa.db",
 }
 
 # 月度表清单（含备份行数与期望行数；与生产 checkpoint 对齐）
 # korea_hanwoo=96, korea_imports=105, mexico_slaughter=96, mexico_exports=103,
-# paraguay_slaughter=96, paraguay_exports=103, south_africa_slaughter=96, south_africa_exports=105
+# paraguay_slaughter=96, paraguay_exports=103
 TABLES_PER_COUNTRY = {
     "korea": [
         ("korea_hanwoo", 96),
@@ -68,15 +65,11 @@ TABLES_PER_COUNTRY = {
         ("paraguay_slaughter", 96),
         ("paraguay_exports", 103),
     ],
-    "south_africa": [
-        ("south_africa_slaughter", 96),
-        ("south_africa_exports", 105),
-    ],
 }
 
 # *_inventory 月度数据确认缺失（仅用于报告，不参与恢复）
 INVENTORY_GAP_NOTE = (
-    "korea_inventory/mexico_inventory/paraguay_inventory/south_africa_inventory "
+    "korea_inventory/mexico_inventory/paraguay_inventory "
     "在 14:19 备份中为 0 行（月度数据不存在），FAOSTAT 年度数据保留在 cattle_fao.db；"
     "未在独立库臆造月度表。"
 )

@@ -38,7 +38,6 @@ const countryIds = [
   TAB_KEYS.PARAGUAY,
   TAB_KEYS.JAPAN,
   TAB_KEYS.KOREA,
-  TAB_KEYS.SOUTH_AFRICA,
   TAB_KEYS.UK
 ] as const
 
@@ -70,6 +69,19 @@ for (const cid of countryIds) {
       const data = countryData as CountryAggregatedData
       if (mlaData) {
         data.mlaData = mlaData as unknown as Record<string, unknown>
+      }
+      return data
+    })
+  } else if (cid === TAB_KEYS.EUROPE) {
+    // Europe: 通用聚合 + 内嵌英国养殖/屠宰/消费三段（数据挂到 ukData，供 EU tab 的 UK section 取用）
+    registerDashboardLoader(cid, async (s, e) => {
+      const [countryData, ukData] = await Promise.all([
+        aggregateCountryData(cid, s, e),
+        aggregateCountryData(TAB_KEYS.UK, s, e).catch(() => null)
+      ])
+      const data = countryData as CountryAggregatedData
+      if (ukData) {
+        data.ukData = ukData as CountryAggregatedData
       }
       return data
     })
@@ -139,7 +151,6 @@ export function getRegisteredLoaders(): OuterTabName[] {
     TAB_KEYS.PARAGUAY,
     TAB_KEYS.JAPAN,
     TAB_KEYS.KOREA,
-    TAB_KEYS.SOUTH_AFRICA,
     TAB_KEYS.UK,
     TAB_KEYS.CLIMATE,
     TAB_KEYS.GLOBAL,

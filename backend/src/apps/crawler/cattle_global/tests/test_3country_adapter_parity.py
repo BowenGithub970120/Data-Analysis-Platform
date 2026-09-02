@@ -14,11 +14,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.country_adapte
 THREE_COUNTRIES = [
     ("mexico", "backend.src.apps.crawler.cattle_global.infrastructure.adapters.mexico_senasica", "fetch_mexico"),
     ("paraguay", "backend.src.apps.crawler.cattle_global.infrastructure.adapters.paraguay_senacsa", "fetch_paraguay"),
-    (
-        "south_africa",
-        "backend.src.apps.crawler.cattle_global.infrastructure.adapters.south_africa_daff",
-        "fetch_south_africa",
-    ),
 ]
 REQUIRED_KEYS = {"inserted", "skipped", "errors", "success", "error_message"}
 
@@ -32,7 +27,6 @@ def isolated_settings(monkeypatch, tmp_path):
         "comtrade": str(comtrade_db),
         "mexico": str(tmp_path / "m.db"),
         "paraguay": str(tmp_path / "p.db"),
-        "south_africa": str(tmp_path / "sa.db"),
     }
     monkeypatch.setattr(type(settings), "DB_PATHS", property(lambda self: paths))
     return tmp_path

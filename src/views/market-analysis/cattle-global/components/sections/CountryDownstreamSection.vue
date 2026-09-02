@@ -476,6 +476,9 @@
     unit: 'JPY/kg',
     updateFrequency: '每月15号左右'
   }
+
+  // 供欧盟 Tab 合并 composite 通过 ref 读取图表数量
+  defineExpose({ chartCount })
 </script>
 
 <style scoped lang="scss">

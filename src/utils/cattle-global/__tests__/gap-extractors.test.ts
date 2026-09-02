@@ -114,8 +114,7 @@ const GAP3_COUNTRIES: { country: string; db: string }[] = [
   { country: 'mexico', db: 'cattle_mexico.db' },
   { country: 'paraguay', db: 'cattle_paraguay.db' },
   { country: 'korea', db: 'cattle_korea.db' },
-  { country: 'japan', db: 'cattle_japan.db' },
-  { country: 'south_africa', db: 'cattle_south_africa.db' }
+  { country: 'japan', db: 'cattle_japan.db' }
 ]
 
 describe.each(GAP3_COUNTRIES)(

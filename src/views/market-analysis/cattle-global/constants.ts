@@ -1,7 +1,7 @@
 import { COUNTRY_IDS } from '@/types/cattle-global'
 
 // Tab keys — 从 COUNTRY_IDS 推导（单一真相来源），外加非国家 Tab
-// 注：COUNTRY_IDS 顺序 = ['brazil','argentina','uruguay','usa','canada','australia','new_zealand','europe','mexico','paraguay','japan','korea','south_africa','uk']
+// 注：COUNTRY_IDS 顺序 = ['brazil','argentina','uruguay','usa','canada','australia','new_zealand','europe','mexico','paraguay','japan','korea','uk']
 export const TAB_KEYS = {
   BRAZIL: COUNTRY_IDS[0],
   ARGENTINA: COUNTRY_IDS[1],
@@ -15,8 +15,7 @@ export const TAB_KEYS = {
   PARAGUAY: COUNTRY_IDS[9],
   JAPAN: COUNTRY_IDS[10],
   KOREA: COUNTRY_IDS[11],
-  SOUTH_AFRICA: COUNTRY_IDS[12],
-  UK: COUNTRY_IDS[13],
+  UK: COUNTRY_IDS[12],
   CLIMATE: 'climate' as const,
   GLOBAL: 'global' as const,
   PASTURE: 'pasture' as const,

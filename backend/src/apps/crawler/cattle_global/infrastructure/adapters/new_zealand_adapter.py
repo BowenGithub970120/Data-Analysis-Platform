@@ -1,14 +1,21 @@
-"""新西兰 Stats NZ SDMX API 数据获取适配器。
+"""新西兰数据获取适配器（两个独立数据源）。
 
-数据来源：Stats NZ (New Zealand Statistics)。
-API 方式：SDMX REST API，需要 API Key (Ocp-Apim-Subscription-Key)。
-数据集：AGR_AGR_003 (新西兰牲畜统计) + 自动发现的牛相关数据流。
+1. Stats NZ (New Zealand Statistics) —— 存栏量 nz_livestock
+   API 方式：SDMX REST API，需要 API Key (Ocp-Apim-Subscription-Key)。
+   数据集：AGR_AGR_003 (新西兰牲畜统计) + 自动发现的牛相关数据流。
+   迁移自 cattle_global/src/new_zealand/fetch_all_cattle.py + fetch_nz.py。
 
-迁移自 cattle_global/src/new_zealand/fetch_all_cattle.py + fetch_nz.py。
+2. New Zealand Meat Board —— 周度出口屠宰 nz_weekly_slaughter
+   来源：https://www.nzmeatboard.org/the-industry/production-data
+   每统计周一个 period id，提供 CSV 下载端点 /production-data/csv/{period_id}；
+   上游声明"处理周数据发布后 21 天在本页公布"，故天然滞后约 3-4 周。
 """
 
 from __future__ import annotations
 
+import asyncio
+import csv
+import io
 import logging
 import re
 import sqlite3
@@ -271,6 +278,212 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
         total_errors,
     )
     return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
+
+
+# ━━━ New Zealand Meat Board 周度出口屠宰 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+NZMB_BASE = "https://www.nzmeatboard.org/the-industry/production-data"
+NZMB_TABLE = "nz_weekly_slaughter"
+# CSV 表头 → 库表列（库表列名为历史小写形式，保持兼容不重命名）
+_NZMB_COL_MAP: dict[str, str] = {
+    "Season": "season",
+    "Week": "week",
+    "Category": "category",
+    "Type": "type",
+    "Area": "area",
+    "LastPeriod": "lastperiod",
+    "ThisPeriod": "thisperiod",
+    "PeriodChange": "periodchange",
+    "LastCumulative": "lastcumulative",
+    "ThisCumulative": "thiscumulative",
+    "CumulativeChange": "cumulativechange",
+}
+_NZMB_COLUMNS: tuple[str, ...] = tuple(_NZMB_COL_MAP.values())
+# 业务唯一键：一个统计周内 (类别, 畜种, 地区) 唯一
+_NZMB_UNIQUE_COLS: tuple[str, ...] = ("season", "week", "category", "type", "area")
+# 上游 period id 存在空洞（部分 id 返回 HTTP 500，如 409/411-415），
+# 故不能按 week 线性推算 id，必须递减遍历探测；连续这么多个空洞后判定已到序列尾部。
+_NZMB_MAX_CONSECUTIVE_GAPS = 12
+# 单次回溯上限（周），防止首次冷启动无限回溯；一个屠宰季约 52 周。
+_NZMB_MAX_BACKFILL = 60
+
+
+async def _nzmb_fetch_csv(
+    session: aiohttp.ClientSession, period_id: int
+) -> list[dict[str, str]] | None:
+    """抓取指定 period id 的 CSV 并解析为行字典列表。
+
+    Returns:
+        解析出的行列表；该 period id 不存在（HTTP 500/404）返回 None。
+    """
+    url = f"{NZMB_BASE}/csv/{period_id}"
+    try:
+        async with session.get(url) as resp:
+            if resp.status != 200:
+                logger.debug("NZMB csv/%d: HTTP %d", period_id, resp.status)
+                return None
+            raw = await resp.read()
+    except (aiohttp.ClientError, TimeoutError, asyncio.TimeoutError) as exc:
+        logger.warning("NZMB csv/%d: %s", period_id, exc)
+        return None
+
+    text = raw.decode("utf-8-sig", errors="replace")
+    reader = csv.DictReader(io.StringIO(text))
+    rows: list[dict[str, str]] = []
+    for raw_row in reader:
+        mapped: dict[str, str] = {}
+        for src, dst in _NZMB_COL_MAP.items():
+            val = raw_row.get(src)
+            mapped[dst] = "" if val is None else str(val).strip()
+        # season/week 是唯一键核心，缺失则该行无法定位到统计周，丢弃（不写占位值）
+        if not mapped["season"] or not mapped["week"]:
+            continue
+        rows.append(mapped)
+    return rows
+
+
+async def _nzmb_discover_latest_period(session: aiohttp.ClientSession) -> int | None:
+    """从 production-data 主页解析当前最新 period id（Download CSV 链接）。"""
+    try:
+        async with session.get(NZMB_BASE) as resp:
+            if resp.status != 200:
+                logger.error("NZMB production-data page: HTTP %d", resp.status)
+                return None
+            html = await resp.text()
+    except (aiohttp.ClientError, TimeoutError, asyncio.TimeoutError) as exc:
+        logger.error("NZMB production-data page: %s", exc)
+        return None
+
+    ids = [int(m) for m in re.findall(r"/production-data/csv/(\d+)", html)]
+    if ids:
+        return max(ids)
+    # 兜底：主页含 "Previous period" 链接 /production-data/period/{id}，最新 = 该 id + 1
+    prev_ids = [int(m) for m in re.findall(r"/production-data/period/(\d+)", html)]
+    if prev_ids:
+        return max(prev_ids) + 1
+    logger.error("NZMB: cannot discover latest period id from page")
+    return None
+
+
+def _nzmb_ensure_table(conn: sqlite3.Connection) -> None:
+    """确保 nz_weekly_slaughter 表存在且具备业务唯一索引。
+
+    历史表无 UNIQUE 约束 → INSERT OR IGNORE 完全失效会导致整批重复写入，
+    故必须先建唯一索引。建索引前清理无业务含义的全空占位行（season 为空），
+    否则重复的全空键会让 CREATE UNIQUE INDEX 失败。
+    """
+    conn.execute(
+        f'CREATE TABLE IF NOT EXISTS "{NZMB_TABLE}" ('
+        + ", ".join(f'"{c}" TEXT' for c in _NZMB_COLUMNS)
+        + ")"
+    )
+    existing = {r[1] for r in conn.execute(f'PRAGMA table_info("{NZMB_TABLE}")').fetchall()}
+    for col in _NZMB_COLUMNS:
+        if col not in existing:
+            conn.execute(f'ALTER TABLE "{NZMB_TABLE}" ADD COLUMN "{col}" TEXT')
+
+    idx_name = f"idx_{NZMB_TABLE}_unique"
+    has_idx = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (idx_name,)
+    ).fetchone()
+    if has_idx:
+        return
+
+    deleted = conn.execute(
+        f'DELETE FROM "{NZMB_TABLE}" WHERE season IS NULL OR TRIM(season) = \'\''
+    ).rowcount
+    if deleted:
+        logger.info("NZMB: removed %d blank placeholder rows before unique index", deleted)
+    cols = ", ".join(f'"{c}"' for c in _NZMB_UNIQUE_COLS)
+    conn.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "{idx_name}" ON "{NZMB_TABLE}" ({cols})')
+    conn.commit()
+
+
+async def fetch_nz_weekly_slaughter(
+    source_db_path: str, full_refresh: bool = False
+) -> dict[str, int]:
+    """从 New Zealand Meat Board 拉取周度出口屠宰数据。
+
+    策略：从主页发现最新 period id，向下递减遍历抓 CSV，命中库内已有统计周即停
+    （full_refresh 时不早停，回溯至 _NZMB_MAX_BACKFILL 周）。
+    period id 存在空洞（HTTP 500），连续 _NZMB_MAX_CONSECUTIVE_GAPS 个空洞判定到尾部。
+
+    纯增量 upsert（INSERT OR IGNORE + 唯一索引），不做任何 DELETE / 整表刷新。
+
+    Returns:
+        {"inserted": int, "skipped": int, "errors": int}
+    """
+    conn = sqlite3.connect(source_db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    inserted = skipped = errors = 0
+
+    try:
+        _nzmb_ensure_table(conn)
+        have_weeks: set[tuple[str, str]] = {
+            (str(s), str(w))
+            for s, w in conn.execute(f'SELECT DISTINCT season, week FROM "{NZMB_TABLE}"').fetchall()
+        }
+        logger.info("NZMB: %d statistical weeks already in DB", len(have_weeks))
+
+        timeout = aiohttp.ClientTimeout(total=90)
+        headers = {"User-Agent": _BROWSER_UA, "Accept": "text/csv,text/html,*/*"}
+        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            latest = await _nzmb_discover_latest_period(session)
+            if latest is None:
+                return {"inserted": 0, "skipped": 0, "errors": 1}
+            logger.info("NZMB: latest period id = %d", latest)
+
+            gaps = 0
+            fetched_weeks = 0
+            pid = latest
+            while pid > 0 and fetched_weeks < _NZMB_MAX_BACKFILL:
+                rows = await _nzmb_fetch_csv(session, pid)
+                if rows is None:
+                    gaps += 1
+                    if gaps >= _NZMB_MAX_CONSECUTIVE_GAPS:
+                        logger.info("NZMB: %d consecutive gaps at pid=%d, stop", gaps, pid)
+                        break
+                    pid -= 1
+                    continue
+                gaps = 0
+                fetched_weeks += 1
+
+                key = (rows[0]["season"], rows[0]["week"])
+                if key in have_weeks and not full_refresh:
+                    logger.info("NZMB: reached existing week %s w%s, stop", key[0], key[1])
+                    break
+
+                placeholders = ", ".join("?" for _ in _NZMB_COLUMNS)
+                quoted = ", ".join(f'"{c}"' for c in _NZMB_COLUMNS)
+                sql = f'INSERT OR IGNORE INTO "{NZMB_TABLE}" ({quoted}) VALUES ({placeholders})'
+                before = conn.total_changes
+                conn.executemany(sql, [tuple(r[c] for c in _NZMB_COLUMNS) for r in rows])
+                conn.commit()
+                got = conn.total_changes - before
+                inserted += got
+                skipped += len(rows) - got
+                logger.info(
+                    "NZMB pid=%d %s w%s: inserted=%d skipped=%d",
+                    pid, key[0], key[1], got, len(rows) - got,
+                )
+                have_weeks.add(key)
+                pid -= 1
+
+        try:
+            record_fetch_meta(conn, SOURCE, last_date=None, row_count=inserted)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("NZMB record_fetch_meta failed (non-fatal): %s", exc, exc_info=True)
+    except sqlite3.Error as exc:
+        logger.exception("NZMB fetch DB error: %s", exc)
+        errors += 1
+    finally:
+        conn.close()
+
+    logger.info(
+        "NZMB weekly slaughter complete: inserted=%d, skipped=%d, errors=%d",
+        inserted, skipped, errors,
+    )
+    return {"inserted": inserted, "skipped": skipped, "errors": errors}
 
 
 def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False, source_db_path: str | None = None) -> None:

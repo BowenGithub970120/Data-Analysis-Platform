@@ -66,7 +66,6 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_we
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.pasture_weather_collector import (
     PastureWeatherCollector,
 )
-from backend.src.apps.crawler.cattle_global.infrastructure.collectors.south_africa_collector import SouthAfricaCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uk_collector import UKCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.uruguay_collector import UruguayCollector
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors.us_drought_collector import (
@@ -109,7 +108,6 @@ COLLECTOR_REGISTRY: dict[str, type] = {
     "pasture_spei": PastureSPEICollector,
     "pasture_soil_moisture": PastureSoilMoistureCollector,
     "paraguay": ParaguayCollector,
-    "south_africa": SouthAfricaCollector,
     "cftc_cot": CFTCCOTCollector,
     "nass_pasture_crop": NASSPastureCropCollector,
     "nass_pasture_condition": NASSPastureConditionCollector,

@@ -218,7 +218,6 @@
     paraguay: '巴拉圭',
     japan: '日本',
     korea: '韩国',
-    south_africa: '南非',
     uk: '英国'
   }
   const countryZh = (id: string): string => COUNTRY_ZH[id] ?? id
@@ -636,7 +635,6 @@
   )
   const regionalBreakdownTitle = computed(() => {
     if (props.countryId === 'mexico') return '墨西哥各州屠宰量'
-    if (props.countryId === 'south_africa') return '南非各省屠宰量'
     return '地区分解'
   })
   const regionalBreakdownOption = computed<ReturnType<typeof buildTreemapChart>>(() => {
@@ -653,12 +651,7 @@
   })
   const regionalBreakdownMeta = computed(() => ({
     frequency: '累计',
-    source:
-      props.countryId === 'mexico'
-        ? 'SENASICA'
-        : props.countryId === 'south_africa'
-          ? 'DAFF'
-          : '本国统计',
+    source: props.countryId === 'mexico' ? 'SENASICA' : '本国统计',
     unit: '千头',
     updateFrequency: '一次性（累计快照）'
   }))

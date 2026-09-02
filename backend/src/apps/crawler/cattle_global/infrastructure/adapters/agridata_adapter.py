@@ -60,11 +60,28 @@ def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
             return cleaned
     return fallback
 
+
+def _to_int_or_none(value: Any) -> int | None:
+    """周次/序号字段清洗：上游可能为 int、"34"、"34.0" 或 None，统一转 int（失败返回 None）。
+
+    仅用于有 INTEGER 列的表（beef/cereal 的 week_number），避免把脏值写进 INTEGER 列。
+    """
+    if value is None or value == "":
+        return None
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError):
+            logger.debug("Agridata: unparseable integer value: %r", value)
+            return None
+
+
 AGRI_DATA_BASE_URL = "https://api.tech.ec.europa.eu/agrifood"
 
 # 默认请求间隔（秒），避免触发限流
 DEFAULT_DELAY = 2.0
-
 # 429 限流最大重试次数（10 轮，配合 5min 降级等待覆盖更长恢复窗口）
 MAX_RATE_LIMIT_RETRIES = 10
 
@@ -521,6 +538,9 @@ class AgridataAdapter:
             return None
 
         # 构建清洗后行
+        # 注意：week_number 仅 agridata_beef_prices / agridata_cereal_prices 两张表
+        # 建有该列（pigmeat/sheep/dairy/raw_milk 建表无此列），故不能无差别填充，
+        # 否则 INSERT 会报 "table has no column named week_number"（见下方分支）。
         cleaned: dict[str, Any] = {
             "member_state_code": str(row.get("memberStateCode", row.get("member_state_code", ""))),
             "member_state_name": str(row.get("memberStateName", row.get("member_state_name", "")) or ""),
@@ -537,13 +557,17 @@ class AgridataAdapter:
             cleaned["product_name"] = str(
                 row.get("productName", row.get("product", row.get("product_name", "")))
             )
+            # 2026-09-02 修复：weekNumber 此前只在 cereal 分支提取，
+            # 导致 beef 表 week_number 列 133955 行全为 NULL。
+            if table_name == "agridata_beef_prices":
+                cleaned["week_number"] = _to_int_or_none(row.get("weekNumber", row.get("week_number")))
         elif table_name == "agridata_cereal_prices":
             cleaned["product_name"] = str(
                 row.get("productName", row.get("product", row.get("product_name", "")))
             )
             cleaned["market_name"] = str(row.get("marketName") or row.get("market") or row.get("market_name") or "")
             cleaned["stage_name"] = str(row.get("stageName") or row.get("stage") or row.get("stage_name") or "")
-            cleaned["week_number"] = row.get("weekNumber", row.get("week_number"))
+            cleaned["week_number"] = _to_int_or_none(row.get("weekNumber", row.get("week_number")))
         elif table_name in ("agridata_dairy_prices", "agridata_raw_milk_prices"):
             cleaned["product_name"] = str(
                 row.get("productName", row.get("product", row.get("product_name", "")))

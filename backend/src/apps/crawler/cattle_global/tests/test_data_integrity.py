@@ -134,6 +134,16 @@ FREQ_OVERRIDES: dict[str, str] = {
     "ibge_slaughter_state": "quarterly",
     "secex_trade": "monthly_slow",
     "b3_beef_stocks": "weekly",
+    # inac_rhe_bovinos：INAC RHE 牛只存栏为**周度**序列（表含 week 列，date 间隔实测 7 天：
+    # 08-22/08-15/08-08/08-01/07-25…）。uruguay collector _update_frequency 声明 daily，
+    # 按 daily(10d) 判定会把正常周频滞后（11d）误判为失败（2026-09-02 触发）→ 覆盖 weekly(18d)。
+    # 与 freshness_scan CORE_TABLES 同步。注意 inac_rhe_ovinos 仅有 year/month 列（月频），
+    # 不可一并改 weekly。
+    "inac_rhe_bovinos": "weekly",
+    # nz_weekly_slaughter：NZ Meat Board 周度序列，season+week 列天然滞后约 28 天；
+    # 本 per-threshold 测试对无 date 列的表跳过（见 _find_time_column），实际新鲜度由
+    # freshness_scan CORE_TABLES weekly_lag 守卫；此处保留覆盖以便词汇一致、未来可接 season+week 检测。
+    "nz_weekly_slaughter": "weekly_lag",
 }
 
 # 新鲜度宽松阈值（天），来自审计 ⚙️ 章节 SLO 表（WARN 级，宽松避免误报）
@@ -147,6 +157,9 @@ FREQ_THRESHOLD_DAYS: dict[str, int] = {
     # 与 freshness_scan THRESHOLDS 同步（巴西 IBGE 季度序列 / SECEX 外贸慢月频）
     "quarterly": 200,
     "monthly_slow": 130,
+    # 与 freshness_scan THRESHOLDS 同步（nz_weekly_slaughter season+week 天然滞后 ~28 天，
+    # 标准 weekly=18 会误报；取 crit=55 作为 WARN 级守卫，超过即视为真实停滞）。
+    "weekly_lag": 55,
 }
 
 # 未来日期守卫豁免：WASDE 官方供需预测（审计明确允许 wasde_data 豁免）
@@ -156,15 +169,13 @@ FUTURE_DATE_EXEMPT_TABLES: frozenset[str] = frozenset({"wasde_data"})
 # 这些表允许落后于通用频率阈值（注明原因），不再计入新鲜度失败。
 FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
     {
-        # 4 国：上游（KREI/SENASICA/SENACSA/DAFF）月度数据止于 2025-12，重采无法补齐
+        # 3 国：上游（KREI/SENASICA/SENACSA）月度数据止于 2025-12，重采无法补齐
         ("korea", "korea_hanwoo"),
         ("korea", "korea_imports"),
         ("mexico", "mexico_slaughter"),
         ("mexico", "mexico_exports"),
         ("paraguay", "paraguay_slaughter"),
         ("paraguay", "paraguay_exports"),
-        ("south_africa", "south_africa_slaughter"),
-        ("south_africa", "south_africa_exports"),
         # japan_estat：e-Stat/MAFF 畜产统计发布滞后，数据止于 2024-01~2025-01（审计 #7）
         ("japan_estat", "japan_estat_production"),
         ("japan_estat", "japan_estat_slaughter"),
@@ -444,21 +455,20 @@ def test_imf_weo_not_empty() -> None:
 
 
 def test_four_country_monthly_tables_in_source_dbs() -> None:
-    """4 国月度数据表必须存在于各独立源库（审计 #5 修复目标）。
+    """3 国月度数据表必须存在于各独立源库（审计 #5 修复目标）。
 
-    断言 cattle_korea/mexico/paraguay/south_africa.db 中存在采集器声明的月度表
+    断言 cattle_korea/mexico/paraguay.db 中存在采集器声明的月度表
     且 rows>0（korea_hanwoo/korea_imports/mexico_slaughter/mexico_exports/
-    paraguay_slaughter/paraguay_exports/south_africa_slaughter/south_africa_exports）。
+    paraguay_slaughter/paraguay_exports）。
 
-    2026-08-27 数据政策更新：4 国数据**只**存在于各自独立库（月度真实表）。
-    cattle_fao.db 中的 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*/south_africa_*）
+    2026-08-27 数据政策更新：3 国数据**只**存在于各自独立库（月度真实表）。
+    cattle_fao.db 中的 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*）
     是"用其他数据源替代"的违规残留，**应不存在**（不再视为白名单保留）。
     """
     source_tables: dict[str, list[str]] = {
         "korea": ["korea_hanwoo", "korea_imports"],
         "mexico": ["mexico_slaughter", "mexico_exports"],
         "paraguay": ["paraguay_slaughter", "paraguay_exports"],
-        "south_africa": ["south_africa_slaughter", "south_africa_exports"],
     }
     failures: list[str] = []
     for src, tables in source_tables.items():
@@ -477,7 +487,7 @@ def test_four_country_monthly_tables_in_source_dbs() -> None:
     fao_db = _source_db_path("fao")
     if fao_db is not None and fao_db.exists():
         fao_tabs = set(_tables_in(fao_db))
-        substitutes = sorted({t for t in fao_tabs if re.match(r"^(korea|mexico|paraguay|south_africa)_", t)})
+        substitutes = sorted({t for t in fao_tabs if re.match(r"^(korea|mexico|paraguay)_", t)})
         if substitutes:
             failures.append(f"fao.db 存在 FAOSTAT 替代表（新政策应删除）: {substitutes}")
     assert not failures, "4 国源库月度表缺失/为空 或 fao.db 存在替代表：\n" + "\n".join(failures)
@@ -951,13 +961,13 @@ _COLLECTOR_DIR = _CG_MODULE_DIR / "infrastructure" / "collectors"
 _ADAPTER_DIR = _CG_MODULE_DIR / "infrastructure" / "adapters"
 
 
-FAOSTAT_SUBSTITUTE_PREFIXES: tuple[str, ...] = ("korea_", "mexico_", "paraguay_", "south_africa_")
+FAOSTAT_SUBSTITUTE_PREFIXES: tuple[str, ...] = ("korea_", "mexico_", "paraguay_")
 
 
 def test_no_faostat_substitute_tables_in_fao_db() -> None:
-    """政策 2：cattle_fao.db 不得存在 4 国 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*/south_africa_*）。
+    """政策 2：cattle_fao.db 不得存在 3 国 FAOSTAT 替代表（korea_*/mexico_*/paraguay_*）。
 
-    4 国（korea/mexico/paraguay/south_africa）数据只存在于各自独立库（月度真实表），
+    3 国（korea/mexico/paraguay）数据只存在于各自独立库（月度真实表），
     fao.db 中 FAOSTAT 替代表（含 korea_hanwoo/mexico_slaughter 等 8 张）是
     "用其他数据源替代"的违规残留，应删除。
     """

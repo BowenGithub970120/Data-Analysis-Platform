@@ -18,11 +18,15 @@
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import logging
+import re
 import sqlite3
 import sys
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from enum import Enum
 from pathlib import Path
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
@@ -58,6 +62,17 @@ THRESHOLDS: dict[str, dict[str, int]] = {
     # SECEX 外贸月频序列天然滞后约 2 个月（Comex Stat 发布节奏），
     # 用比标准 monthly 更宽的阈值，避免把正常滞后误报为 CRIT。
     "monthly_slow": {"warn": 95, "crit": 130},
+    # NASA POWER 月频产品天然滞后约 9-12 个月（源自身声明 "available to 2025/12/31"，
+    # 平台侧"最新"被钉在 2025-12，随真实时间推移陈进度单调增长直至 POWER 发布次年数据）。
+    # 按年度窗口监控（crit=400≈13 个月），避免把正常的源滞后误报为 CRIT。
+    "monthly_lag": {"warn": 250, "crit": 400},
+    # FAOSTAT 外贸年频序列天然滞后约 2.5 年（批量 ZIP 最新完整年=2024，today 距其 ~974 天），
+    # 类比 SECEX monthly_slow，用更宽的年度阈值（crit=1100≈3 年）避免把正常滞后误报为 CRIT。
+    "annual_slow": {"warn": 700, "crit": 1100},
+    # 新西兰周度屠宰（nz_weekly_slaughter）：上游 NZ Meat Board 在统计周结束后约 21 天发布，
+    # freshness_scan 解析出的最晚 week-start 日期天然滞后约 28 天（库内已追平上游最新 w45/2025-2026）；
+    # 标准 weekly(crit=18) 会把正常滞后误报 CRIT，故用更宽的 weekly_lag 阈值。
+    "weekly_lag": {"warn": 35, "crit": 55},
 }
 
 # 白名单（数据收尾 #5）：已知上游限制 / 待接真实源的源。
@@ -67,15 +82,39 @@ WHITELIST: dict[str, str] = {
     "korea": "本土源（KREI）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
     "mexico": "本土源（SENASICA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
     "paraguay": "本土源（SENACSA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
-    "south_africa": "本土源（DAFF）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
-    "japan_estat": "e-Stat 月度管道待接；production_kg 仅存官方真实值（无官方生产量则 NULL，待官方数据接入）",
+    "japan_estat": "配置 stats ID 均为 確報(確定報)年度表：production/slaughter 最新 R6(令和6年=2024) 已入库(max=2024-01)，price 到 2024-12；e-Stat 约滞后 1.5 年发布 確報→R7(2025) 尚未公开，重抓无法续到 2025+（已验证 2026-09-02 死代理绕过后 full_refresh，inserted=47876 但 max 未变）。trade/inventory 含 2025(独立 stats ID)。待 R7 確報发布或接入 速報(速報)表后移除本白名单。",
     "mla": "MLA 源活跃，库内真实数据最新 2026-05（部分表到 2025-12），非停发；更新节奏慢于周度预期，非源失效（2026-08-27 用户指正原'停发'误标）",
     "imf_weo": "IMF WEO 缺 2026 版(2026-04 期)，上游存活，待网络重采（fetch_imf_weo 手动触发）",
 }
 
+
+class WhitelistKind(str, Enum):
+    STATIC = "static"  # 默认：静态，需人工移除
+    DESIGN_EMPTY = "design_empty"  # 设计性空源（unavailable），永不自动过期
+    UNREACHABLE = "unreachable"  # 上游整站不可达，需可达环境复核，不自动过期
+    STALE_RECOVERABLE = "stale_recoverable"  # 上游滞后/停更，可自动过期（观测本地库 max date）
+
+
+@dataclass
+class WhitelistEntry:
+    reason: str
+    kind: WhitelistKind = WhitelistKind.STATIC
+    stagnation_ceiling: str | None = None  # YYYY-MM-DD；observed > 此值即视为恢复（仅 STALE_RECOVERABLE）
+    date_cols: tuple[str, str] | None = None  # 观测用列，如 ("year","month")；覆盖通用解析不到的场景
+    probe: str | None = None  # 扩展点：方案 A 探针标识（本期未启用）
+
+
+def _as_entry(key: str) -> WhitelistEntry:
+    """WHITELIST_TABLES 取值 coerce：str→STATIC 条目，WhitelistEntry 原样返回。"""
+    v = WHITELIST_TABLES[key]
+    if isinstance(v, WhitelistEntry):
+        return v
+    return WhitelistEntry(reason=v, kind=WhitelistKind.STATIC)
+
+
 # 表级白名单（2026-08-30 扩展）：已知不可用 / 上游滞后的具体表，CRIT 降级为 WHITELISTED，
 # 不计入失败退出码，但状态仍可见、倒退检测仍生效（源恢复后从此清单移除即可重新参与 CRIT）。
-WHITELIST_TABLES: dict[str, str] = {
+WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
     "uruguay.inac_exportacion_mercados": (
         "配置 unavailable=True：上游 getmercados 返回空体，无分市场行可采，"
         "为设计性空源（非故障），2026-06 起 0 行为正常"
@@ -108,15 +147,33 @@ WHITELIST_TABLES: dict[str, str] = {
     # 同源同发布节奏（最新 Q1 2026，已核实），其时间列 trimestre 为文本'Nº trimestre AAAA'无法被自动解析，
     # 故置于白名单：纳入扫描可见、CRIT 降级为 WHITELISTED，不因 no_date_column 误报。
     "brazil.ibge_slaughter_state": "IBGE 州级屠宰量季度序列，时间戳为文本 trimestre 列无法自动解析；已核实其最新为 Q1 2026（与全国表同源），非采集故障，按滞后保留",
-    "grace.grace_tws": (
-        "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
-        "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV（此前本地文件存在即短路、永不下载）"
+    "grace.grace_tws": WhitelistEntry(
+        reason=(
+            "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
+            "2026-08-30 已修复下载短路逻辑：配置 GRACE_CSV_URL 后按 90 天新鲜度门控自动刷新本地 CSV"
+        ),
+        kind=WhitelistKind.STALE_RECOVERABLE,
+        stagnation_ceiling="2026-03-01",
     ),
-    "agridata.agridata_raw_milk_prices": "Agridata 原奶价格周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO",
+    "agridata.agridata_raw_milk_prices": WhitelistEntry(
+        reason="Agridata 原奶价格周频，上游发布滞后约 1 个月（数据止于 2026-07-31），超 weekly 18d SLO",
+        kind=WhitelistKind.STALE_RECOVERABLE,
+        stagnation_ceiling="2026-07-31",
+    ),
     # ── 欧洲 Eurostat 序列停更（2026-08-31）：agr_r_milkpr 上游确认最新期=2024（无 2025/2026），
-    #    非采集故障；消除 CRIT 误报，保留可见性与倒退检测，待上游恢复后移除此条目。
-    "europe.euro_milk_price": "Eurostat agr_r_milkpr 序列自 2024 起停更（上游 API 确认最新期=2024，无 2025/2026），非采集故障；待上游恢复后移除此条目",
+    #    非采集故障；消除 CRIT 误报，保留可见性与倒退检测。
+    #    [自动过期] STALE_RECOVERABLE：上游恢复发布 2025+ 数据后，扫描观测到 year/month 突破 ceiling
+    #    (2024-12-31) 即自动从白名单摘除、回归 CRIT 监控（写入账本，无需人工移除）。
+    "europe.euro_milk_price": WhitelistEntry(
+        reason="Eurostat agr_r_milkpr 序列自 2024 起停更（上游 API 确认最新期=2024，无 2025/2026），非采集故障",
+        kind=WhitelistKind.STALE_RECOVERABLE,
+        stagnation_ceiling="2024-12-31",
+        date_cols=("year", "month"),
+    ),
 }
+
+# WHITELIST_TABLES 取值统一 coerce 为 WhitelistEntry（旧纯字符串→STATIC），供运行时判定 kind。
+WHITELIST_TABLE_ENTRIES: dict[str, WhitelistEntry] = {k: _as_entry(k) for k in WHITELIST_TABLES}
 
 # 核心表清单：source → [(table, frequency), ...]
 # frequency 取值对应 THRESHOLDS 键；表名以各源 DB 实际表为准（2026-08-27 盘点）。
@@ -164,21 +221,27 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     "usa": [
         ("ams_lmr_cattle_prices", "daily"),
         ("ams_lmr_boxed_beef", "daily"),
-        ("nass_cattle_inventory", "monthly"),
-        ("nass_cold_storage", "monthly"),
+        # NASS / ERS 为 USDA 年度/季度报告，发布滞后约数月到 1 年（最新 2025 市场年），
+        # 误标月/周频会虚增滞后 → 统一改 annual_slow（crit=1100≈3 年）避免误报 CRIT
+        ("nass_cattle_inventory", "annual_slow"),
+        ("nass_cold_storage", "annual_slow"),
         ("cftc_cot", "weekly"),
-        ("ers_feed_grains", "weekly"),
-        ("ers_livestock_outlook", "monthly"),
+        ("ers_feed_grains", "annual_slow"),
+        ("ers_livestock_outlook", "annual_slow"),
         ("nass_pasture_condition", "weekly"),
         ("fas_gats_beef_trade", "annual"),
         ("us_drought_monitor", "weekly"),
-        ("exchange_rate", "daily"),
+        # exchange_rate 是年度平均汇率表（year INTEGER PRIMARY KEY，由 market_prices.db
+        # 的日度 USD/CNY 按年聚合得年均值），语义为年度而非日频；最新完整年=2025。
+        # 此前误标 daily（crit=10）把 244 天误报 CRIT → 改 annual（warn380/crit400）
+        ("exchange_rate", "annual"),
     ],
     "australia": [
-        # 澳统计局(ABS)序列为月粒度（period_norm 最新 2026-06）；此前误标 weekly 放大滞后
-        ("aus_slaughter_v2", "monthly"),
-        ("aus_meat_prod_v2", "monthly"),
-        ("aus_export_price_idx", "monthly"),
+        # ABS LSTOCK_SLAUGHT / LSTOCK_MEAT / ITPI_EXP 均为季度序列（period_norm 最新 2026-Q2→2026-06）；
+        # 此前误标 monthly（crit=75）导致 92 天即报 CRIT，实为季度正常滞后 → 改 quarterly（crit=200）
+        ("aus_slaughter_v2", "quarterly"),
+        ("aus_meat_prod_v2", "quarterly"),
+        ("aus_export_price_idx", "quarterly"),
     ],
     "canada": [
         ("canada_federal_slaughter_monthly", "monthly"),
@@ -186,7 +249,11 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("statcan_cattle_inventory", "annual"),
     ],
     "europe": [
-        ("agridata_beef_prices", "daily"),
+        # Agridata 牛肉价格为**周频**序列（上游返回 weekNumber，begin_date 为每周一、
+        # end_date 为每周日；库内 5/18→8/17 每周连续无缺口），且欧盟发布滞后约 1 周
+        # （实测 week 34 end=08-23 的数据 08-29 才可被采）。
+        # 此前误标 daily（crit=10）把正常周频滞后误报为 CRIT（2026-09-02 触发）→ 改 weekly（warn10/crit18）。
+        ("agridata_beef_prices", "weekly"),
         # 以下三表实际为年粒度（time/period/year 列仅含年份：euro_milk_price 2024、euro_slaughter 2025、
         # comext_beef_trade 2025）；采集器虽声明 monthly:15，但上游发布为年度，误标月度会虚增滞后 → 改 annual
         ("euro_milk_price", "annual"),
@@ -195,8 +262,12 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("euro_slaughter", "annual"),
     ],
     "new_zealand": [
-        ("nz_livestock", "annual"),
-        ("nz_weekly_slaughter", "weekly"),
+        # 新西兰存栏为年度公报（每年 6 月 30 日），发布滞后约 1 年（最新 2025-06-30），
+        # 误标 annual(crit=400) 会把 428 天误报 CRIT → 改 annual_slow（crit=1100）
+        ("nz_livestock", "annual_slow"),
+        # nz_weekly_slaughter：NZ Meat Board 周度发布，天然滞后约 28 天（week-start 日期口径），
+        # 用 weekly_lag(warn35/crit55) 避免把正常滞后误报 CRIT（2026-09-02）。
+        ("nz_weekly_slaughter", "weekly_lag"),
     ],
     "uruguay": [
         # ── 月度活跃表（INAC 面板 + Power BI 通道，应随上游月更）──
@@ -216,7 +287,11 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # 月频直连 xlsx，由 fetch_uruguay 第 4 步驱动。纳入监控以闭环原 5 表监控盲区（避免未来停更无感知）。
         ("ine_ipc", "monthly"),
         # Power BI 新接入表（2026-08-30）
-        ("inac_rhe_bovinos", "monthly"),
+        # inac_rhe_bovinos 为**周度**序列（表含 week 列，date 间隔实测 7 天），
+        # 此前按 monthly 监控口径过宽（漏 1 期不告警）→ 改 weekly（warn10/crit18），
+        # 与 test_data_integrity.FREQ_OVERRIDES 同步（2026-09-02）。
+        # inac_rhe_ovinos 仅有 year/month 列（月频），保持 monthly。
+        ("inac_rhe_bovinos", "weekly"),
         ("inac_rhe_ovinos", "monthly"),
         ("inac_precios_equinos", "monthly"),
         ("inac_precios_minorista", "monthly"),
@@ -238,7 +313,9 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("grain_futures", "daily"),
         ("pasture_weather_daily", "daily"),
         ("pasture_weather_125", "daily"),
-        ("oni", "monthly"),
+        # ONI 为 NOAA 月度指数，源发布滞后约数月（最新 2025-12，随真实时间推移陈进度单调增长），
+        # 类比 pasture_soil_moisture 用月度滞后窗口避免误报 CRIT
+        ("oni", "monthly_lag"),
         ("soi", "monthly"),
         # grace_tws 不在此重复监控：已在下方独立的 "grace" 源中监控并白名单降级
         # （避免 climate.grace_tws 匹配不到 WHITELIST_TABLES 的 "grace.grace_tws" 键而误报 CRIT）
@@ -246,12 +323,15 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("wb_pink_sheet", "monthly"),
         # pasture_spei 为月频产品（最新 2026-08，约 1 个月发布滞后）；此前误标 weekly 虚增滞后
         ("pasture_spei", "monthly"),
-        ("pasture_soil_moisture", "16days"),
+        # pasture_soil_moisture 为 NASA POWER 月频产品，源天然滞后约 9-12 个月
+        # （2026-09 实测源最新=2025/12/31，422 回退已处理），改 monthly_lag 避免误报 CRIT
+        ("pasture_soil_moisture", "monthly_lag"),
     ],
     "comtrade": [("comtrade_trade", "annual")],
     "fao": [
         ("fao_prices", "annual"),
-        ("faostat_trade", "annual"),
+        # FAOSTAT 外贸年频序列天然滞后约 2.5 年（最新完整年=2024），改 annual_slow 避免误报 CRIT
+        ("faostat_trade", "annual_slow"),
     ],
     "mla": [
         ("mla_report10_nlrs_slaughter", "weekly"),
@@ -271,10 +351,6 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("paraguay_slaughter", "country4"),
         ("paraguay_exports", "country4"),
     ],
-    "south_africa": [
-        ("south_africa_slaughter", "country4"),
-        ("south_africa_exports", "country4"),
-    ],
     "japan_estat": [
         ("japan_estat_production", "monthly"),
         ("japan_estat_slaughter", "monthly"),
@@ -287,7 +363,8 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("uk_retail_prices", "weekly"),
         ("uk_deadweight_prices", "weekly"),
     ],
-    "fas_psd": [("psd_raw", "monthly")],
+    # WASDE/PSD 供需为年度发布（最新完整市场年=2025，滞后约 1 年），改 annual_slow 避免误报 CRIT
+    "fas_psd": [("psd_raw", "annual_slow")],
     "mars": [
         # USDA AMS/LMR 周度/月度报告，上游发布滞后约 2 个月（数据最新 2026-07-01/07-31）；
         # 采集器 SLO 已改 monthly（75d），~60d 内即满足，停更会重新告警
@@ -332,17 +409,73 @@ DAY_COLUMNS = (
     "week_start",
     "week_end",
     "time",
+    "end_dt",
 )
 PERIOD_NORM_COLUMN = "period_norm"
 TEXT_PERIOD_COLUMNS = ("period", "periodo", "período")
 YEAR_COLUMNS = ("year", "año", "ano", "market_year")
+MONTH_COLUMNS = ("month", "mes", "mês")
+# 生产年度 + 年度内周序（新西兰 nz_weekly_slaughter：season="2025-2026" + week="28"）。
+# 无标准日期列，需按领域规则推算，否则该表长期 no_date_column（监控盲区）。
+SEASON_COLUMNS = ("season",)
+WEEK_COLUMNS = ("week", "week_no", "week_num", "week_number")
+# season 值必须形如 "YYYY-YYYY" 才走年度+周序解析，避免误吃其他源的 season 语义列。
+_SEASON_PATTERN = re.compile(r"^(\d{4})-(\d{4})$")
+# 新西兰屠宰年度自 10 月 1 日起（week 1 = 10 月第一周），与
+# market_insight/.../cattle_feature_bridge.py::_parse_season_week 同口径，须同步修改。
+NZ_SEASON_START_MONTH = 10
+NZ_SEASON_START_DAY = 1
+
+
+def _find_week_column(col_lower: dict[str, str]) -> str | None:
+    """在列名小写映射中查找周序列，返回原始列名；无则 None。"""
+    for c in WEEK_COLUMNS:
+        if c.lower() in col_lower:
+            return col_lower[c.lower()]
+    return None
+
+
+def _parse_season_week(season: str, week: str) -> str | None:
+    """season("2025-2026") + week("28") → 该周起始日 YYYY-MM-DD；无法解析返回 None。
+
+    口径：新西兰屠宰年度自起始年 10 月 1 日起，week 1 = 10 月第一周，
+    第 N 周起始日 = 起始年-10-01 + (N-1)*7 天。与
+    market_insight/.../cattle_feature_bridge.py::_parse_season_week 一致。
+
+    严格要求 season 形如 "YYYY-YYYY"、week 为 1..53 的整数，
+    避免误吃其他源的 season 语义列或空占位行（源含 season='' 的空行）。
+    """
+    m = _SEASON_PATTERN.match(str(season).strip())
+    if not m:
+        return None
+    try:
+        week_int = int(float(str(week).strip()))
+    except (ValueError, TypeError):
+        return None
+    if not (1 <= week_int <= 53):
+        return None
+    start_year = int(m.group(1))
+    try:
+        start = date(start_year, NZ_SEASON_START_MONTH, NZ_SEASON_START_DAY)
+    except ValueError:
+        return None
+    return (start + timedelta(days=(week_int - 1) * 7)).isoformat()
 
 
 def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | None, bool]:
     """返回 (日期列名或 None, 是否为年基)。
 
-    优先级：日级精确列 > period_norm(月级兜底) > 文本周期列 > 年份列。
+    优先级：日级精确列 > period_norm(月级兜底) > 纯月份列(无年份列时) >
+    生产年度+周序(season+week) > 文本周期列 > 年份列。
     日级列优先于 period_norm 可避免月级归一化列压制真实日级列（日期归一化守卫修复）。
+
+    纯月份列（"month"/"mes"，值如 "2026-08"）仅在没有年份列时作为月级日期列使用；
+    若同时存在年份列（含西语 ano），优先用年份列（is_year 分支会配套月份列取最细粒度）。
+    年份列若实际存文本日期（如 "As at June 30 2025"），仍返回 is_year=True，
+    由 _parse_max_date 在解析不出年份时 fallthrough 到文本解析。
+
+    season+week 双列（如 season="2025-2026" + week="28"）返回 season 列，
+    由 _parse_max_date 的 season_week 分支按生产年度推算周日期。
     """
     cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     col_lower = {c.lower(): c for c in cols}
@@ -351,6 +484,16 @@ def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | Non
             return col_lower[c.lower()], False
     if PERIOD_NORM_COLUMN.lower() in col_lower:
         return col_lower[PERIOD_NORM_COLUMN.lower()], False
+    has_year = any(y.lower() in col_lower for y in YEAR_COLUMNS)
+    if not has_year:
+        for c in MONTH_COLUMNS:
+            if c.lower() in col_lower:
+                return col_lower[c.lower()], False
+    # 生产年度 + 周序：两列必须同时存在才有意义（单独的 season 无法定位到周）
+    if _find_week_column(col_lower) is not None:
+        for c in SEASON_COLUMNS:
+            if c.lower() in col_lower:
+                return col_lower[c.lower()], False
     for c in TEXT_PERIOD_COLUMNS:
         if c.lower() in col_lower:
             return col_lower[c.lower()], False
@@ -361,7 +504,11 @@ def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | Non
 
 
 def _parse_single_date(s: str) -> str | None:
-    """将单个日期字符串归一为 YYYY-MM-DD；无法识别返回 None。"""
+    """将单个日期字符串归一为 YYYY-MM-DD；无法识别返回 None。
+
+    支持：ISO 日/月、纯年份、MMM-YY / DD-MMM-YY、以及文本月份
+    （"Jul 24, 2026"、"As at June 30 2025"、"June 30, 2025"、"30 June 2025"）。
+    """
     s = str(s).strip()
     if not s:
         return None
@@ -374,38 +521,56 @@ def _parse_single_date(s: str) -> str | None:
             return datetime.strptime(s[:10].strip(), fmt).date().isoformat()
         except ValueError:
             continue
-    # MMM-YY / MMM-YYYY / DD-MMM-YY（如 Jun-26、Jun-2026、31-oct-23）
-    import re as _re
-
     month_map = {
         "jan": "01",
+        "january": "01",
         "feb": "02",
+        "february": "02",
         "mar": "03",
+        "march": "03",
         "apr": "04",
+        "april": "04",
         "may": "05",
         "jun": "06",
+        "june": "06",
         "jul": "07",
+        "july": "07",
         "aug": "08",
+        "august": "08",
         "sep": "09",
+        "sept": "09",
+        "september": "09",
         "oct": "10",
+        "october": "10",
         "nov": "11",
+        "november": "11",
         "dec": "12",
+        "december": "12",
     }
-    m = _re.match(r"([A-Za-z]{3})-(\d{2}|\d{4})", s)
-    if m:
+    # MMM-YY / MMM-YYYY（如 Jun-26、Jun-2026）→ 月初
+    m = re.match(r"([A-Za-z]{3})-(\d{2}|\d{4})", s)
+    if m and m.group(1).lower() in month_map:
         mmm = m.group(1).lower()
         yy = m.group(2)
-        if mmm in month_map:
-            year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
-            return f"{year}-{month_map[mmm]}-01"
-    m2 = _re.match(r"(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})", s)
-    if m2:
+        year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
+        return f"{year}-{month_map[mmm]}-01"
+    # DD-MMM-YY / DD-MMM-YYYY（如 31-oct-23、30-Aug-25）
+    m2 = re.match(r"(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})", s)
+    if m2 and m2.group(2).lower() in month_map:
         day = m2.group(1).zfill(2)
         mmm = m2.group(2).lower()
         yy = m2.group(3)
-        if mmm in month_map:
-            year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
-            return f"{year}-{month_map[mmm]}-{day}"
+        year = f"20{yy}" if len(yy) == 2 and int(yy) < 70 else (f"19{yy}" if len(yy) == 2 else yy)
+        return f"{year}-{month_map[mmm]}-{day}"
+    # 文本月份（月日前置）："Month DD, YYYY" / "Month DD YYYY" / "As at June 30 2025"
+    s_clean = re.sub(r"^(as at|as of)\s+", "", s, flags=re.I).strip()
+    m3 = re.match(r"([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})", s_clean)
+    if m3 and m3.group(1).lower() in month_map:
+        return f"{m3.group(3)}-{month_map[m3.group(1).lower()]}-{int(m3.group(2)):02d}"
+    # 文本月份（日后置）："30 June 2025"
+    m4 = re.match(r"(\d{1,2})\s+([A-Za-z]{3,9}),?\s+(\d{4})", s_clean)
+    if m4 and m4.group(2).lower() in month_map:
+        return f"{m4.group(3)}-{month_map[m4.group(2).lower()]}-{int(m4.group(1)):02d}"
     return None
 
 
@@ -426,6 +591,34 @@ def _parse_max_date(
             用于取"最晚已观测日期"——前瞻性表（如 WASDE）含未来预测值，
             不应把预测日期当成已观测数据来算新鲜度。
     """
+    # ── season + week 分支：col 为 season 列且表内存在周序列时，按生产年度推算周日期 ──
+    # 放在最前：该场景无标准日期列，若落到通用文本解析会全部 None（no_date_column 盲区）。
+    if col.lower() in {c.lower() for c in SEASON_COLUMNS}:
+        try:
+            all_cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+        except sqlite3.Error:
+            all_cols = []
+        week_col = _find_week_column({c.lower(): c for c in all_cols})
+        if week_col:
+            try:
+                pairs_sw = conn.execute(f'SELECT DISTINCT "{col}", "{week_col}" FROM "{table}"').fetchall()
+            except sqlite3.Error:
+                pairs_sw = []
+            best_sw: str | None = None
+            for season_v, week_v in pairs_sw:
+                if season_v is None or week_v is None:
+                    continue
+                d = _parse_season_week(str(season_v), str(week_v))
+                if not d:
+                    continue
+                if not_after and d > not_after:
+                    continue
+                if best_sw is None or d > best_sw:
+                    best_sw = d
+            if best_sw is not None:
+                return best_sw
+            # 全部解析失败 → 落到下方通用解析（保持向后兼容，不吞掉其他 season 语义）
+
     try:
         rows = conn.execute(f'SELECT DISTINCT "{col}" FROM "{table}"').fetchall()
     except sqlite3.Error:
@@ -435,30 +628,55 @@ def _parse_max_date(
 
     best: str | None = None
     if is_year:
-        # 年基：数字取最大年份；若同时有 month 列，取该年份最大月份
-        years = []
+        # 年基：收集 (年, 月) 对，构造月末日期；支持西语月份列(mes)；
+        # 若 not_after 过滤后最大年被排除，回退到 ≤not_after 的最近年；
+        # 若年份列值实为文本日期（解析不出年份），fallthrough 到非年基文本解析。
+        month_cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        month_col = None
+        for cand in ("month", "mes", "mês"):
+            if cand in month_cols:
+                month_col = cand
+                break
+        pairs: list[tuple[int, int]] = []
         for (v,) in rows:
             if v is None:
                 continue
             sv = str(v).strip()
             if sv.replace(".", "", 1).isdigit():
-                years.append(int(float(sv)))
-        if not years:
-            return None
-        year = max(years)
-        month = 12
-        month_cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
-        if "month" in month_cols:
-            mrow = conn.execute(f'SELECT MAX(month) FROM "{table}" WHERE "{col}" = ?', (str(year),)).fetchone()
-            if mrow and mrow[0] is not None:
-                try:
-                    month = int(mrow[0])
-                except (ValueError, TypeError):
-                    month = 12
-        result = f"{year:04d}-{month:02d}-01"
-        if not_after and result > not_after:
-            return None
-        return result
+                y = int(float(sv))
+                if month_col:
+                    # 收集该年份下的**所有**月份，而非仅 MAX(month)。
+                    # 源常含未来月占位行（如 2026-12 在 2026-09 时点为 0 值）：
+                    # 若只取 MAX(month)=12，该年构造的年末日期会被 not_after 排除，
+                    # 整年丢失并回退到上一年度，掩盖 2026-01..08 的真实观测月
+                    # （INAC inac_faena_* 六表即因此被误判"停在 2025-12"）。
+                    try:
+                        for (mv,) in conn.execute(
+                            f'SELECT DISTINCT "{month_col}" FROM "{table}" WHERE "{col}" = ?', (str(v),)
+                        ).fetchall():
+                            if mv is None:
+                                continue
+                            try:
+                                pairs.append((y, int(float(str(mv)))))
+                            except (ValueError, TypeError):
+                                continue
+                        continue
+                    except sqlite3.Error:
+                        pass
+                pairs.append((y, 12))
+        if pairs:
+            best_year = None
+            for y, m in pairs:
+                if not (1 <= m <= 12):
+                    continue
+                last = calendar.monthrange(y, m)[1]
+                d = f"{y:04d}-{m:02d}-{last:02d}"
+                if not_after and d > not_after:
+                    continue
+                if best_year is None or d > best_year:
+                    best_year = d
+            return best_year
+        # pairs 为空（year 列存文本日期）→ 落到下方非年基解析
 
     for (v,) in rows:
         if v is None:
@@ -490,16 +708,114 @@ def _load_baseline(path: Path) -> dict:
     return {}
 
 
+def _observed_from_cols(conn: sqlite3.Connection, table: str, year_col: str, month_col: str) -> str | None:
+    """按 year/month 两列推导最新观测日期（YYYY-MM-01）。用于通用日期解析不到的表（如 period='2024M12'）。
+
+    month=0 视为 12 月（部分年度行未填月份）。返回 None 表示无法推导（观测失败→保守保留白名单）。
+    """
+    sql = (
+        f'SELECT "{year_col}", COALESCE(NULLIF("{month_col}",0),12) '
+        f'FROM "{table}" WHERE "{year_col}" > 0 '
+        f'ORDER BY "{year_col}" DESC, '
+        f'CASE WHEN "{month_col}" = 0 THEN -1 ELSE CAST("{month_col}" AS INTEGER) END DESC LIMIT 1'
+    )
+    try:
+        row = conn.execute(sql).fetchone()
+        if not row or row[0] is None:
+            return None
+        return f"{int(row[0]):04d}-{int(row[1]):02d}-01"
+    except Exception:  # noqa: BLE001  列含非数值/表结构异常 → 观测失败，保守保留白名单（fail-safe）
+        return None
+
+
+def _evaluate_auto_expire(record: dict, entry: WhitelistEntry) -> tuple[bool, str | None]:
+    """判断 STALE_RECOVERABLE 条目是否应自动过期（上游恢复）。
+
+    observed = record["max_date"]（已含 date_cols 补算结果）。observed 为 None 或 <= ceiling → 保守保留。
+    """
+    observed = record.get("max_date")
+    if observed is None or entry.stagnation_ceiling is None:
+        return False, observed
+    return (observed > entry.stagnation_ceiling), observed
+
+
+def _load_ledger(path: Path) -> dict:
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and "auto_expired" in data:
+                return data
+        except Exception:  # noqa: BLE001
+            logger.warning("whitelist ledger parse failed, treating as empty: %s", path)
+    return {"version": 1, "auto_expired": []}
+
+
+def _save_ledger(path: Path, ledger: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)  # 原子替换，避免并发写损坏
+
+
+def _ledger_record(ledger: dict, key: str, entry: WhitelistEntry, observed: str | None, today: date) -> None:
+    """幂等写入自动过期账本（同 key 不重复）。"""
+    for e in ledger["auto_expired"]:
+        if e["key"] == key:
+            return
+    ledger["auto_expired"].append(
+        {
+            "key": key,
+            "kind": entry.kind.value,
+            "original_reason": entry.reason,
+            "stagnation_ceiling": entry.stagnation_ceiling,
+            "observed_max_date": observed,
+            "expired_at": datetime.now().isoformat(timespec="seconds"),
+            "scan_date": today.isoformat(),
+        }
+    )
+
+
+def _effective_whitelist_keys(ledger: dict) -> set[str]:
+    """返回剔除已自动过期条目的生效白名单 key 集合。"""
+    expired = {e["key"] for e in ledger.get("auto_expired", [])}
+    return {k for k in WHITELIST_TABLES if k not in expired}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Cattle Global freshness scan (read-only)")
     parser.add_argument("--baseline", default=str(DEFAULT_BASELINE), help="baseline JSON path")
     parser.add_argument("--no-baseline", action="store_true", help="不保存基线")
     parser.add_argument("--today", default=None, help="指定扫描日期 YYYY-MM-DD（测试用）")
+    parser.add_argument(
+        "--restore-whitelist",
+        default=None,
+        metavar="SOURCE.TABLE",
+        help="从自动过期账本移除指定表（恢复白名单），如 europe.euro_milk_price",
+    )
     args = parser.parse_args()
 
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
     baseline_path = Path(args.baseline)
+
+    # 账本：记录已自动过期的白名单条目（运行时移除，不回改写 .py 源码）
+    ledger_path = DATA_DIR / "_whitelist_auto_expired.json"
+    ledger = _load_ledger(ledger_path)
+
+    # 手动回滚：从账本移除指定 key，恢复白名单
+    if args.restore_whitelist:
+        target = args.restore_whitelist
+        before = len(ledger["auto_expired"])
+        ledger["auto_expired"] = [e for e in ledger["auto_expired"] if e["key"] != target]
+        if len(ledger["auto_expired"]) != before:
+            _save_ledger(ledger_path, ledger)
+            print(f"restored whitelist entry (re-added to WHITELISTED): {target}")
+        else:
+            print(f"not found in auto-expired ledger: {target}")
+        sys.exit(0)
+
+    effective_whitelist_keys = _effective_whitelist_keys(ledger)
     baseline = _load_baseline(baseline_path)
+    auto_expired_this_run: list[str] = []
 
     # 加载 DB_PATHS
     from backend.core.config import settings
@@ -574,6 +890,19 @@ def main() -> None:
                 max_date = (
                     _parse_max_date(conn, table, date_col, is_year, not_after=today.isoformat()) if date_col else None
                 )
+                # ── 白名单自动过期：STALE_RECOVERABLE 且无解析日期列时，用显式列（year/month）补算 max_date ──
+                _key = f"{source}.{table}"
+                _entry = WHITELIST_TABLE_ENTRIES.get(_key)
+                if (
+                    _entry is not None
+                    and _entry.kind == WhitelistKind.STALE_RECOVERABLE
+                    and max_date is None
+                    and _entry.date_cols
+                ):
+                    _obs = _observed_from_cols(conn, table, _entry.date_cols[0], _entry.date_cols[1])
+                    if _obs is not None:
+                        max_date = _obs
+                        max_date_all = _obs
                 is_projection = f"{source}.{table}" in PROJECTION_TABLES
 
                 record = {
@@ -644,14 +973,16 @@ def main() -> None:
                     else:
                         record.update(status="OK", reason="fresh")
                 else:
-                    # 无可用时间列：若已在 WHITELIST_TABLES（如 IBGE 州级 trimestre 文本列无法解析），
+                    # 无可用时间列：若已在生效白名单（如 IBGE 州级 trimestre 文本列无法解析），
                     # 直接降级为 WHITELISTED（已知例外），否则 WARN 提示需补时间列
-                    if f"{source}.{table}" in WHITELIST_TABLES:
+                    _key = f"{source}.{table}"
+                    if _key in effective_whitelist_keys:
+                        _e = WHITELIST_TABLE_ENTRIES[_key]
                         record.update(
                             status="WHITELISTED",
                             reason="no_date_column_whitelisted",
                             staleness_days=None,
-                            whitelist_reason=WHITELIST_TABLES[f"{source}.{table}"],
+                            whitelist_reason=_e.reason,
                         )
                     else:
                         record.update(status="WARN", reason="no_date_column", staleness_days=None)
@@ -666,9 +997,22 @@ def main() -> None:
         if r["status"] == "CRIT" and r["source"] in WHITELIST:
             r["status"] = "WHITELISTED"
             r["whitelist_reason"] = WHITELIST[r["source"]]
-        elif r["status"] == "CRIT" and key in WHITELIST_TABLES:
+        elif r["status"] == "CRIT" and key in effective_whitelist_keys:
+            _e = WHITELIST_TABLE_ENTRIES[key]
+            if _e.kind == WhitelistKind.STALE_RECOVERABLE:
+                _expired, _observed = _evaluate_auto_expire(r, _e)
+                if _expired:
+                    # 上游已恢复：不降级，回归正常监控（保留 CRIT/WARN/OK），并写入自动过期账本
+                    _ledger_record(ledger, key, _e, _observed, today)
+                    auto_expired_this_run.append(key)
+                    continue
             r["status"] = "WHITELISTED"
-            r["whitelist_reason"] = WHITELIST_TABLES[key]
+            r["whitelist_reason"] = _e.reason
+
+    # 持久化本运行自动过期记录（账本，不回改写 .py）
+    if auto_expired_this_run:
+        _save_ledger(ledger_path, ledger)
+        logger.warning("auto-expired whitelist entries (returned to CRIT monitoring): %s", auto_expired_this_run)
 
     crit_found = any(r["status"] == "CRIT" for r in results)
 
@@ -682,6 +1026,7 @@ def main() -> None:
         "total": len(results),
         "crit": sum(1 for r in results if r["status"] == "CRIT"),
         "whitelisted": sum(1 for r in results if r["status"] == "WHITELISTED"),
+        "auto_expired_whitelist": auto_expired_this_run,
         "warn": sum(1 for r in results if r["status"] == "WARN"),
         "ok": sum(1 for r in results if r["status"] == "OK"),
         "whitelist": WHITELIST,

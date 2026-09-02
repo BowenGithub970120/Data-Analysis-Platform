@@ -20,13 +20,7 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from backend.crawlers.anti_crawl import RequestBudget
-
 logger = logging.getLogger(__name__)
-
-# 肉交所单次任务默认请求预算（与牛小号/酷快对齐：单任务 ≤ 150）
-# 9 分类 × 50 页默认 = 450 页，单任务 150 次上限约对应 16 页/分类
-ROU_JS_DEFAULT_BUDGET = 150
 
 
 class RoujiaosuoCrawler:
@@ -70,7 +64,7 @@ class RoujiaosuoCrawler:
         db_path: str,
         use_proxy: bool = False,
         proxy_address: str = "",
-        max_pages: int = 50,
+        max_pages: int = 2000,
         concurrent: bool = False,
         workers: int = 5,
         timeout: int = 30,
@@ -90,11 +84,6 @@ class RoujiaosuoCrawler:
         self.last_url = self.BASE_URL
         self.session = self._create_session()
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
-
-        # 任务级请求预算 — 若调用方（如 scheduler）已设置则不覆盖
-        # 单独跑时使用本爬虫默认预算 150
-        if RequestBudget.total() == 0:
-            RequestBudget.configure(total_budget=ROU_JS_DEFAULT_BUDGET)
 
     # ─── 日志 ───────────────────────────────────────────────
     def _log(self, msg: str):
@@ -237,10 +226,6 @@ class RoujiaosuoCrawler:
 
     # ─── 爬取 ───────────────────────────────────────────────
     def _scrape_page(self, page: int, catid: int = None) -> list[dict]:
-        # 任务级预算检查：若已耗尽直接返回空（防止后续重试继续消耗）
-        if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-            return []
-
         if catid:
             url = (
                 f"https://www.roujiaosuo.com/sell/search.php?catid={catid}&page={page}"
@@ -254,9 +239,6 @@ class RoujiaosuoCrawler:
 
         for attempt in range(3):
             try:
-                # 单次请求占 1 个预算额度（403/429/5xx 重试不重复占）
-                if not RequestBudget.try_acquire(1):
-                    return []
                 resp = self.session.get(url, headers=self._headers(), proxies=self._proxy(), timeout=30)
                 resp.raise_for_status()
                 if len(resp.text) < 500:
@@ -284,10 +266,6 @@ class RoujiaosuoCrawler:
         """
         self.stop_flag = False
 
-        # 任务级预算提示
-        if RequestBudget.total() > 0:
-            self._log(f"任务总预算: {RequestBudget.total()} 次请求")
-
         # 当 catid=None 时，按所有分类分别爬取，确保每条数据都有正确的产品分类
         if catid is None:
             self._log(f"肉交所爬虫启动（全部分类模式）| max_pages={self.max_pages} per category")
@@ -297,12 +275,8 @@ class RoujiaosuoCrawler:
             for cid in self.CATEGORIES:
                 if self.stop_flag:
                     break
-                # === 任务级预算检查 ===
-                if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止遍历分类")
-                    break
                 self._log(
-                    f"  → 爬取分类: {self.CATEGORIES[cid]} (catid={cid}) | 预算 {RequestBudget.used()}/{RequestBudget.total()}"
+                    f"  → 爬取分类: {self.CATEGORIES[cid]} (catid={cid})"
                 )
                 result = self._run_single_category(cid, self.max_pages)
                 total_saved += result.get("saved", 0)
@@ -310,7 +284,7 @@ class RoujiaosuoCrawler:
                 all_products.extend(result.get("products", []))
             self._log(
                 f"肉交所爬虫完成 | 全部分类合计: 获取 {len(all_products)} 条, "
-                f"保存 {total_saved} 条, 去重 {total_deduped} 条 | 预算 {RequestBudget.used()}/{RequestBudget.total()}"
+                f"保存 {total_saved} 条, 去重 {total_deduped} 条"
             )
             return {
                 "total_products": len(all_products),
@@ -338,10 +312,6 @@ class RoujiaosuoCrawler:
             batch_products: list[dict] = []
 
             while pending_pages and not self.stop_flag:
-                # === 任务级预算检查（批次前） ===
-                if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页")
-                    break
                 # 取一批页面
                 chunk = pending_pages[: self.workers]
                 pending_pages = pending_pages[self.workers :]
@@ -391,12 +361,7 @@ class RoujiaosuoCrawler:
                     self._log("爬虫已收到停止信号")
                     break
 
-                # === 任务级预算检查（每页前） ===
-                if RequestBudget.total() > 0 and RequestBudget.remaining() <= 0:
-                    self._log(f"[BUDGET] 请求预算已耗尽 ({RequestBudget.used()}/{RequestBudget.total()})，停止翻页")
-                    break
-
-                self._log(f"爬取第 {page}/{max_pages} 页... | 预算 {RequestBudget.used()}/{RequestBudget.total()}")
+                self._log(f"爬取第 {page}/{max_pages} 页...")
                 products = self._scrape_page(page, catid)
 
                 if not products:

@@ -118,7 +118,6 @@ export const COUNTRY_DB_MAP: Record<CountryId, string> = {
   paraguay: 'paraguay',
   japan: 'japan',
   korea: 'korea',
-  south_africa: 'south_africa',
   uk: 'uk'
 }
 
@@ -262,15 +261,6 @@ export const CROSS_SOURCE_FILTERS: Record<CountryId, CrossSourceFilter[]> = {
       value: '韩国'
     }
   ],
-  south_africa: [
-    { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '南非' },
-    {
-      sourceDb: 'comtrade',
-      tableName: 'comtrade_trade_by_partner',
-      column: 'reporter_name',
-      value: '南非'
-    }
-  ],
   uk: [
     { sourceDb: 'comtrade', tableName: 'comtrade_trade', column: 'reporter_name', value: '英国' },
     {
@@ -383,14 +373,6 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
     trade: { frequency: '月度', source: 'COMTRADE/e-Stat', unit: '吨' }
   },
   korea: {
-    price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
-    futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
-    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
-    trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
-  },
-  south_africa: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
     slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },

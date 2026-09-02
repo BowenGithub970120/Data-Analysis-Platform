@@ -201,7 +201,7 @@ _HS_DESC: dict[str, str] = {
 
 # 物化目标表 / 价值列白名单（#7 纵深防御：表名与列名以 f-string 拼入 SQL，
 # 尽管当前调用点均为硬编码常量，仍强制白名单避免未来误用注入）。
-_ALLOWED_TABLES: frozenset[str] = frozenset({"mexico_exports", "paraguay_exports", "south_africa_exports"})
+_ALLOWED_TABLES: frozenset[str] = frozenset({"mexico_exports", "paraguay_exports"})
 _ALLOWED_VALUE_COLS: frozenset[str] = frozenset({"value_usd"})
 
 
@@ -236,11 +236,11 @@ def materialize_country_exports_from_comtrade(
     本国 *_exports 表（由调用方在 fetch 前已通过 fetch_comtrade_by_partner 直连抓取）。
 
     Args:
-        reporter_m49: 报告国 M49 代码 (墨西哥=484 / 巴拉圭=600 / 南非=710)
+        reporter_m49: 报告国 M49 代码 (墨西哥=484 / 巴拉圭=600)
         country_conn: 本国 DB 连接（已建表）
         comtrade_db_path: cattle_comtrade.db 路径（已由 fetch_comtrade_by_partner 填充）
-        table: 目标表名 (mexico_exports / paraguay_exports / south_africa_exports)
-        value_column: 价值列名 (value_usd；南非统一为 value_usd)
+        table: 目标表名 (mexico_exports / paraguay_exports)
+        value_column: 价值列名 (value_usd)
 
     Returns:
         (inserted, skipped, errors)

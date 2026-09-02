@@ -584,7 +584,7 @@
   // ── GAP3：六国贸易维度切换（destination/origin/product） ──
   import { DIMENSION_LABELS } from '@/utils/cattle-global/trade-dimension-meta'
 
-  const GAP3_COUNTRIES = new Set<string>(['mexico', 'paraguay', 'korea', 'japan', 'south_africa'])
+  const GAP3_COUNTRIES = new Set<string>(['mexico', 'paraguay', 'korea', 'japan'])
 
   const DIM_LABEL_MAP: Record<string, string> = DIMENSION_LABELS as Record<string, string>
 

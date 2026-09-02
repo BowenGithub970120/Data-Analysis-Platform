@@ -36,7 +36,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "roujiaosuo": {
         "enabled": False,
         "schedule": ["09:00", "12:00", "15:00", "18:00"],
-        "max_pages": 50,
+        "max_pages": 2000,
         "catid": [],
         "proxy": {"enabled": False, "address": ""},
         "concurrent": False,

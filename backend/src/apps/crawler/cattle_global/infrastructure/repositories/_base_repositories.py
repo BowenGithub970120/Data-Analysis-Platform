@@ -482,13 +482,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "data_class": "raw",
         "tables": ["korea_hanwoo", "korea_imports"],
     },
-    "south_africa": {
-        "country": "South Africa",
-        "source_type": DataSourceType.CSV_DOWNLOAD,
-        "source_dir": "south_africa",
-        "data_class": "raw",
-        "tables": ["south_africa_slaughter", "south_africa_exports"],
-    },
     "uk": {
         "country": "United Kingdom",
         "source_type": DataSourceType.CSV_DOWNLOAD,

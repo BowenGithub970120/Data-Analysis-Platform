@@ -373,10 +373,6 @@ class _Settings(BaseSettings):
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_korea.db"
 
     @property
-    def DB_PATH_SOUTH_AFRICA(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_south_africa.db"
-
-    @property
     def DB_PATH_UK(self) -> Path:
         return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_uk.db"
 
@@ -459,7 +455,6 @@ class _Settings(BaseSettings):
             "paraguay": self.DB_PATH_PARAGUAY,
             "japan_estat": self.DB_PATH_JAPAN,
             "korea": self.DB_PATH_KOREA,
-            "south_africa": self.DB_PATH_SOUTH_AFRICA,
             "uk": self.DB_PATH_UK,
         }
 

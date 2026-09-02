@@ -74,13 +74,5 @@ export const PER_COUNTRY_TRADE_META: Partial<Record<CountryId, CountryTradeDimen
     unitLabel: 'JPY 百万',
     source: 'MAFF',
     fallbackTable: 'japan_imports'
-  },
-  south_africa: {
-    table: 'south_africa_exports',
-    flow: 'export',
-    dimensionColumns: { destination: 'destination', product: 'product' },
-    currency: 'ZAR',
-    unitLabel: 'ZAR 百万',
-    source: 'DAFF'
   }
 }

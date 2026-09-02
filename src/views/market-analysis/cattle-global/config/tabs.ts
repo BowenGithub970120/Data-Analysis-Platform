@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import type { CountryId, OuterTabConfig } from '@/types/cattle-global'
 import { TAB_KEYS } from '../constants'
 
-/** 全部外层 Tab 配置（8 个国家 + 气候 + 全球供需平衡表） */
+/** 全部外层 Tab 配置（12 个国家 + 气候 + 牧区 + 全球供需平衡表 + 海运） */
 export const outerTabs: OuterTabConfig[] = [
   {
     name: TAB_KEYS.BRAZIL,
@@ -96,20 +96,6 @@ export const outerTabs: OuterTabConfig[] = [
     hasSubTabs: true
   },
   {
-    name: TAB_KEYS.SOUTH_AFRICA,
-    label: '南非',
-    shortLabel: '南非',
-    countryId: TAB_KEYS.SOUTH_AFRICA,
-    hasSubTabs: true
-  },
-  {
-    name: TAB_KEYS.UK,
-    label: '英国',
-    shortLabel: '英国',
-    countryId: TAB_KEYS.UK,
-    hasSubTabs: true
-  },
-  {
     name: TAB_KEYS.CLIMATE,
     label: '气候分析',
     shortLabel: '气候',
@@ -146,7 +132,7 @@ export const countryTabs = computed(() => outerTabs.filter((t) => t.countryId !=
 export const specialTabs = computed(() => outerTabs.filter((t) => t.countryId === null))
 
 /** 国家 Tab 的国旗 emoji 映射 */
-export const countryFlagMap: Record<CountryId, string> = {
+export const countryFlagMap: Partial<Record<CountryId, string>> = {
   [TAB_KEYS.BRAZIL]: '🇧🇷',
   [TAB_KEYS.ARGENTINA]: '🇦🇷',
   [TAB_KEYS.URUGUAY]: '🇺🇾',
@@ -158,7 +144,5 @@ export const countryFlagMap: Record<CountryId, string> = {
   [TAB_KEYS.MEXICO]: '🇲🇽',
   [TAB_KEYS.PARAGUAY]: '🇵🇾',
   [TAB_KEYS.JAPAN]: '🇯🇵',
-  [TAB_KEYS.KOREA]: '🇰🇷',
-  [TAB_KEYS.SOUTH_AFRICA]: '🇿🇦',
-  [TAB_KEYS.UK]: '🇬🇧'
+  [TAB_KEYS.KOREA]: '🇰🇷'
 }

@@ -300,12 +300,11 @@ export function extractPriceTrend(
       // 欧盟无价格数据源（无 euro_prices 表）→ 接受 EmptyState
       break
     }
-    // ── 5 国 + UK: 无价格数据，返回空 ──
+    // ── 4 国 + UK: 无价格数据，返回空 ──
     case 'mexico':
     case 'paraguay':
     case 'japan':
     case 'korea':
-    case 'south_africa':
       break
     case 'uk': {
       // UK 胴体价格 (uk_deadweight_prices)，按 head_count 加权均价
@@ -596,7 +595,7 @@ export function extractSlaughterProduction(
       }))
       break
     }
-    // ── 5 国 (mexico/paraguay/japan/korea/south_africa) ──
+    // ── 4 国 (mexico/paraguay/japan/korea) ──
     // 每个国家有 2 张本国采集表（96 行/表），结构各异
     case 'mexico': {
       const t = tblR(tables, 'mexico_slaughter')
@@ -643,16 +642,6 @@ export function extractSlaughterProduction(
     }
     case 'korea': {
       const t = tblR(tables, 'korea_hanwoo')
-      raw = t.map((r) => ({
-        date: normDate(String((r.date as string) || '').slice(0, 7)),
-        slaughter: num(r.head_count),
-        production: num(r.carcass_weight_kg) / 1000,
-        inventory: 0
-      }))
-      break
-    }
-    case 'south_africa': {
-      const t = tblR(tables, 'south_africa_slaughter')
       raw = t.map((r) => ({
         date: normDate(String((r.date as string) || '').slice(0, 7)),
         slaughter: num(r.head_count),
@@ -894,23 +883,6 @@ export function extractInventory(
     }
     case 'korea': {
       const t = tblR(tables, 'korea_inventory')
-      const byYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String((r.date as string) || '').slice(0, 4)
-        if (!yr) continue
-        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-      }
-      return sortByDate(
-        Object.entries(byYear).map(([year, inv]) => ({
-          date: normDate(`${year}-01-01`),
-          slaughter: 0,
-          production: 0,
-          inventory: inv
-        }))
-      )
-    }
-    case 'south_africa': {
-      const t = tblR(tables, 'south_africa_inventory')
       const byYear: Record<string, number> = {}
       for (const r of t) {
         const yr = String((r.date as string) || '').slice(0, 4)
@@ -1503,8 +1475,6 @@ export function extractTradePartners(
       return _extractComtradePartnersForReporter(tables, '日本')
     case 'korea':
       return _extractComtradePartnersForReporter(tables, '韩国')
-    case 'south_africa':
-      return _extractComtradePartnersForReporter(tables, '南非')
     case 'uk':
       return _extractComtradePartnersForReporter(tables, '英国')
   }
@@ -1941,15 +1911,6 @@ export function extractRegionalBreakdown(
       }
       break
     }
-    case 'south_africa': {
-      const t = tblR(tables, 'south_africa_slaughter')
-      for (const r of t) {
-        const region = r.province as string
-        if (!region) continue
-        result.push({ date: normDate(r.date as string), region, head: num(r.head_count) })
-      }
-      break
-    }
   }
   return result
 }
@@ -1990,14 +1951,6 @@ export function extractCategoryBreakdown(
       const t = tblR(tables, 'korea_hanwoo')
       for (const r of t) {
         const cat = (r.category as string) || '韩牛'
-        result.push({ date: normDate(r.date as string), category: cat, head: num(r.head_count) })
-      }
-      break
-    }
-    case 'south_africa': {
-      const t = tblR(tables, 'south_africa_slaughter')
-      for (const r of t) {
-        const cat = (r.category as string) || (r.species as string) || '未分类'
         result.push({ date: normDate(r.date as string), category: cat, head: num(r.head_count) })
       }
       break
@@ -2181,7 +2134,7 @@ function normalizeCountryName(raw: string): string {
 }
 
 /**
- * 对六国（mexico/paraguay/korea/japan/south_africa）贸易明细表
+ * 对五国（mexico/paraguay/korea/japan）贸易明细表
  * 按指定维度聚合贸易额（本地币种百万）和贸易量（吨），
  * 输出按维度值分组的堆叠序列。
  *
