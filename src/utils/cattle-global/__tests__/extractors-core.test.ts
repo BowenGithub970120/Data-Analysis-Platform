@@ -384,9 +384,9 @@ describe('extractInventory', () => {
     expect(result[0].inventory).toBe(86662000)
   })
 
-  it('should extract Canada statcan inventory', () => {
+  it('should extract Canada cattle inventory', () => {
     const tables = makeTables({
-      statcan_cattle_inventory: [
+      cattle_inventory: [
         {
           GEO: 'Canada',
           Livestock: 'Total cattle',

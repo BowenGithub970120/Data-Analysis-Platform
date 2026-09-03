@@ -1,15 +1,17 @@
 <!--
-  FaoSection — FAO 供需平衡 Section (T05)
+  FaoSection — FAO 牛肉价格 Section (T05)
 
-  展示各国 FAO 牛肉存栏/产量对比分组柱状图。
-  每个国家一组柱子：production_tonnes（产量）+ domestic_supply_tonnes（国内供给）。
+  仅展示各国 FAO 牛肉生产者价格（USD/吨）分组柱状图。
+  数据源 fao_prices 仅含价格；后端 fao_router.py 将 Producer Price (USD/tonne)
+  填充进 production_tonnes 字段，global-aggregator 归一化为 price_usd_per_tonne。
+  本组件只读取 price_usd_per_tonne（真实价格），不渲染任何"产量/存栏"代理字段。
 
   数据源：后端 /api/v1/cattle-global/fao/supply-demand
 -->
 <template>
   <ChainSection
     chain="fao-supply"
-    title="供需平衡"
+    title="FAO 牛肉价格"
     :count="hasData ? 1 : 0"
     :open="open"
     @update:open="(v: boolean) => $emit('update:open', v)"
@@ -27,18 +29,19 @@
 
       <!-- 空态 -->
       <div v-else-if="!hasData" class="section-empty">
-        <span class="empty-text">暂无 FAO 供需平衡数据</span>
+        <span class="empty-text">暂无 FAO 牛肉价格数据</span>
       </div>
 
       <!-- 数据态 -->
       <template v-else>
         <ChartTableCard
-          title="各国存栏/产量对比"
+          title="各国牛肉生产者价格（USD/吨）"
           :meta="{
             frequency: '年度',
             source: 'FAO',
-            unit: '吨 / kg',
-            updateFrequency: '每年3月（FAOSTAT 年鉴）'
+            unit: 'USD/吨',
+            updateFrequency: '每年3月（FAOSTAT 年鉴）',
+            note: 'FAOSTAT 牛肉生产者价格（fao_prices），仅价格序列'
           }"
           :option="chartOption || {}"
           height="420px"
@@ -72,7 +75,7 @@
     return props.data && props.data.length > 0
   })
 
-  /** 构建分组柱状图：各国 production + domestic_supply 对比 */
+  /** 构建分组柱状图：各国牛肉生产者价格（USD/吨，仅真实价格序列） */
   const chartOption = computed<EChartsCoreOption | null>(() => {
     if (!props.data || props.data.length === 0) return null
 
@@ -91,24 +94,11 @@
       }
     }
 
-    const productionData = countries.map((c) => {
+    // 仅绘制真实价格序列：price_usd_per_tonne 由 global-aggregator 从 production_tonnes
+    // （后端以 Producer Price USD/tonne 填充）归一化而来；其余供需字段恒为 0，不绘制。
+    const priceData = countries.map((c) => {
       const p = countryMap.get(c)
-      return p ? Math.round(p.production_tonnes) : 0
-    })
-
-    const supplyData = countries.map((c) => {
-      const p = countryMap.get(c)
-      return p ? Math.round(p.domestic_supply_tonnes) : 0
-    })
-
-    const exportData = countries.map((c) => {
-      const p = countryMap.get(c)
-      return p ? Math.round(p.exports_tonnes) : 0
-    })
-
-    const importData = countries.map((c) => {
-      const p = countryMap.get(c)
-      return p ? Math.round(p.imports_tonnes) : 0
+      return p ? Math.round(p.price_usd_per_tonne ?? p.production_tonnes ?? 0) : 0
     })
 
     return {
@@ -120,12 +110,6 @@
         axisPointer: {
           type: 'shadow'
         }
-      },
-      legend: {
-        data: ['产量(吨)', '国内供给(吨)', '出口(吨)', '进口(吨)'],
-        top: 0,
-        textStyle: { color: 'var(--text-secondary, #666)', fontSize: 12 },
-        type: 'scroll'
       },
       grid: {
         left: '3%',
@@ -146,7 +130,7 @@
       },
       yAxis: {
         type: 'value',
-        name: '吨',
+        name: 'USD/吨',
         nameTextStyle: { color: 'var(--text-secondary, #666)', fontSize: 11 },
         axisLabel: {
           color: 'var(--text-secondary, #666)',
@@ -161,43 +145,13 @@
       },
       series: [
         {
-          name: '产量(吨)',
+          name: '牛肉生产者价格(USD/吨)',
           type: 'bar',
-          data: productionData,
+          data: priceData,
           itemStyle: { color: '#3b82f6' },
           barMaxWidth: 40,
           emphasis: {
             itemStyle: { color: '#2563eb' }
-          }
-        },
-        {
-          name: '国内供给(吨)',
-          type: 'bar',
-          data: supplyData,
-          itemStyle: { color: '#10b981' },
-          barMaxWidth: 40,
-          emphasis: {
-            itemStyle: { color: '#059669' }
-          }
-        },
-        {
-          name: '出口(吨)',
-          type: 'bar',
-          data: exportData,
-          itemStyle: { color: '#f59e0b' },
-          barMaxWidth: 40,
-          emphasis: {
-            itemStyle: { color: '#d97706' }
-          }
-        },
-        {
-          name: '进口(吨)',
-          type: 'bar',
-          data: importData,
-          itemStyle: { color: '#8b5cf6' },
-          barMaxWidth: 40,
-          emphasis: {
-            itemStyle: { color: '#7c3aed' }
           }
         }
       ]

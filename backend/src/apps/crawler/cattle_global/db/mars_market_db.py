@@ -381,7 +381,7 @@ class MarsMarketDB:
         end: str | None = None,
         category: str | None = None,
     ) -> list[dict[str, Any]]:
-        """查询直接屠宰牛交易数据（mars_direct_slaughter 表）。
+        """查询直接屠宰牛交易数据（ams_lmr_cattle_prices 表，日度 slug）。
 
         Args:
             start: 起始日期（YYYY-MM-DD）
@@ -430,11 +430,26 @@ class MarsMarketDB:
                     trade_type AS price_type,
                     price_dollars_per_cwt,
                     head_count,
-                    avg_weight_lbs,
+                    -- 日度 slug 的 avg_weight_lbs 为 NULL，重量区间在 weight_range 文本
+                    --（如 "838-935 (avg 918)"）。解析出平均重量，保持前端 avg_weight 图有效。
+                    COALESCE(
+                        avg_weight_lbs,
+                        CASE
+                            WHEN weight_range LIKE '%(avg %)%' THEN
+                                CAST(
+                                    SUBSTR(weight_range, INSTR(weight_range, '(avg ')+5,
+                                        INSTR(weight_range, ')')-INSTR(weight_range, '(avg ')-5)
+                                    AS REAL
+                                )
+                            ELSE NULL
+                        END
+                    ) AS avg_weight_lbs,
                     NULL AS change_prev_week,
                     NULL AS change_prev_year
                 FROM ams_lmr_cattle_prices
-                WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
+                WHERE report_slug IN ('2466', '2481', '2482')
+                  -- 日度 slug 包含大量无价格占位行（NULL/0），只返回真实交易行
+                  AND price_dollars_per_cwt IS NOT NULL AND price_dollars_per_cwt != 0
                   AND ({where_sql})
                 ORDER BY report_date, category, price_type
                 """,
@@ -477,10 +492,13 @@ class MarsMarketDB:
         end: str | None = None,
         state: str | None = None,
     ) -> list[dict[str, Any]]:
-        """查询每日活牛交易汇总数据（查询层聚合，来源 ams_lmr_cattle_prices 原始表）。
+        """查询每日活牛交易汇总数据（查询层聚合，来源 ams_lmr_cattle_prices 原始表，日度 slug）。
 
         2026-08-24 数据治理：数据库只保留数据源原始数据，聚合（SUM/AVG）仅在查询层执行，
         不再落库。state 参数保留兼容（ams_lmr_cattle_prices 无州维度，忽略）。
+        2026-09-02：查询条件从旧月度 slug（LM_CT100/154/155，止 2025-12）改为日度 slug
+        （2466/2481/2482，最新 2026-08-31），使数据真正每日最新。avg_weight 从
+        weight_range 文本解析（日度 slug 的 avg_weight_lbs 为 NULL）。
 
         Args:
             start: 起始日期（YYYY-MM-DD）
@@ -524,9 +542,25 @@ class MarsMarketDB:
                     '' AS state,
                     SUM(head_count) AS head_count,
                     AVG(price_dollars_per_cwt) AS avg_price_dollars_per_cwt,
-                    AVG(avg_weight_lbs) AS avg_weight_lbs
+                    AVG(
+                        COALESCE(
+                            avg_weight_lbs,
+                            CASE
+                                WHEN weight_range LIKE '%(avg %)%' THEN
+                                    CAST(
+                                        SUBSTR(weight_range, INSTR(weight_range, '(avg ')+5,
+                                            INSTR(weight_range, ')')-INSTR(weight_range, '(avg ')-5)
+                                        AS REAL
+                                    )
+                                ELSE NULL
+                            END
+                        )
+                    ) AS avg_weight_lbs
                 FROM ams_lmr_cattle_prices
-                WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
+                WHERE report_slug IN ('2466', '2481', '2482')
+                  -- 日度 slug 含大量无价格占位行，仅聚合真实交易行
+                  AND price_dollars_per_cwt IS NOT NULL AND price_dollars_per_cwt != 0
+                  AND category != ''
                   AND ({where_sql})
                 GROUP BY report_date, category
                 ORDER BY report_date, category

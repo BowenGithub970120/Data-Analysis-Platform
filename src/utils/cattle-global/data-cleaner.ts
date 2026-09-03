@@ -724,17 +724,17 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       { sourceDb: 'usa', tableName: 'usda_cattle_steers', cleaner: _cleanUsdaSlaughterHtmlResidue },
       {
         sourceDb: 'canada',
-        tableName: 'statcan_cattle_inventory',
+        tableName: 'cattle_inventory',
         cleaner: _cleanStatcanSurveyDate
       },
       {
         sourceDb: 'canada',
-        tableName: 'statcan_cattle_supply_disp',
+        tableName: 'cattle_supply_disp',
         cleaner: _cleanStatcanSurveyDate
       },
       {
         sourceDb: 'canada',
-        tableName: 'statcan_livestock_value_per_head',
+        tableName: 'livestock_value_head',
         cleaner: _cleanStatcanSurveyDate
       },
       {
@@ -750,7 +750,7 @@ export const CLEANING_RULES: CleaningRule[] = ENABLE_CLEANING
       { sourceDb: 'canada', tableName: 'statcan_hog_stats', cleaner: _cleanStatcanSurveyDate },
       {
         sourceDb: 'canada',
-        tableName: 'statcan_farm_product_prices',
+        tableName: 'farm_prices',
         cleaner: _cleanStatcanSurveyDate
       },
       { sourceDb: 'canada', tableName: 'statcan_crop_acreage', cleaner: _cleanStatcanSurveyDate },

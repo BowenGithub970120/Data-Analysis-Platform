@@ -463,7 +463,7 @@ export interface CountryAggregatedData {
     exportByExporter: ExportByExporterItem[]
     /** 出口月度演变（乌拉圭 inac_exportacion_evolucion）*/
     exportEvolucion: ExportEvolucionItem[]
-    /** 农场产品价格多线（加拿大 statcan_farm_product_prices）*/
+    /** 农场产品价格多线（加拿大 farm_prices，原 statcan_farm_product_prices）*/
     farmPrices: FarmPriceSeries[]
     /** 加拿大饲料作物种植面积多线（statcan_crop_acreage 玉米/大豆）*/
     canadaCropAcreage: PriceSeries[]
@@ -597,8 +597,13 @@ export interface CountryAggregatedData {
     ukSlaughterByCategory?: PriceSeries[]
     /** UK 屠宰按地区分组 */
     ukSlaughterByRegion?: PriceSeries[]
-    /** 加拿大联邦屠宰按品类拆分（仅 Cattle，不含 Calves） */
+    /** 加拿大联邦屠宰按品类拆分（仅 Cattle，不含 Calves，月度） */
     canadaSlaughterByCategory?: CategoryBreakdownItem[]
+    /**
+     * 加拿大联邦**周度**屠宰按品类拆分（AAFC canada_federal_slaughter_weekly）。
+     * 口径红线：上游周报 CSV 只有头数列、无产肉量列；只输出 head，不得臆造产量。
+     */
+    canadaWeeklySlaughter?: CategoryBreakdownItem[]
     // ── CP6 T09.1: 乌拉圭 INAC 扩展覆盖（6 个新 PBI 报告表）──
     /**
      * 乌拉圭官方 IPC（ine_ipc，INE 直采）。乌拉圭 CPI 唯一来源（INAC 转载序列已退役）。
@@ -984,6 +989,12 @@ export interface FaoSupplyDemandPoint {
   domestic_supply_tonnes: number
   stock_variation_tonnes: number
   per_capita_kg: number
+  /**
+   * 牛肉生产者价格（USD/吨）。
+   * 后端 fao_router.py 将 Producer Price (USD/tonne) 填充进 production_tonnes，
+   * global-aggregator 归一化为本字段，供 FaoSection 只画价格序列。
+   */
+  price_usd_per_tonne?: number
 }
 
 /** D4 全球贸易数据记录（6 国通用） */

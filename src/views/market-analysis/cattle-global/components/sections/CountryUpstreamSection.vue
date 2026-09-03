@@ -37,6 +37,7 @@
       <ChartTableCard
         v-if="countryId === 'europe' && hasEuroMilkPrice"
         title="EU 原料奶收购价格（按成员国）"
+        badge="源停更"
         :option="euroMilkPriceOption"
         :meta="euroMilkPriceMeta"
         :loading="loading"
@@ -199,7 +200,7 @@
     buildMultiLineChart,
     buildTreemapChart
   } from '@/utils/cattle-global/echarts-builder'
-  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
+  import { MIDSTREAM_LABELS, EURO_STALE_NOTE } from '@/utils/cattle-global/midstream-labels'
 
   /** 翻译 helper —— 6 国地区分解等本地图表标签 */
   const t = (s: string): string => MIDSTREAM_LABELS[s] || s
@@ -433,10 +434,12 @@
     buildMultiLineChart(props.data.extended?.euroMilkPrice ?? [], 'EU 原料奶收购价格（按成员国）')
   )
   const euroMilkPriceMeta = {
+    badge: '源停更',
     frequency: '年度',
     source: 'Eurostat agr_r_milkpr',
     unit: 'EUR/吨',
-    updateFrequency: '每月15号左右'
+    updateFrequency: '每月15号左右',
+    note: EURO_STALE_NOTE
   }
 
   // ── EU 补全：农作物价格指数（按成员国多线）──

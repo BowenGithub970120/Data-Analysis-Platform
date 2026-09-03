@@ -365,7 +365,7 @@ export const MIDSTREAM_LABELS: Record<string, string> = {
   // 加拿大中游
   'Total supply of cattle': '牛总供给',
   'Total disposition of cattle': '牛总处置量',
-  // 加拿大省份（statcan_cattle_inventory GEO 字段）
+  // 加拿大省份（cattle_inventory GEO 字段，原 statcan_cattle_inventory）
   Ontario: '安大略',
   Quebec: '魁北克',
   Alberta: '艾伯塔',
@@ -504,6 +504,9 @@ export const DAIRY_SUPPLY_LABELS: Record<string, string> = {
   Utilization: '利用',
   'Annual adjustments': '年度调整'
 }
+
+/** Eurostat 上游已停更标注（euro_fatprot / euro_milk_price 数据截至 2024） */
+export const EURO_STALE_NOTE = '上游 Eurostat 已停更，数据截至 2024'
 
 /** 元数据：频率/数据源/单位映射 */
 export const MIDSTREAM_META = {

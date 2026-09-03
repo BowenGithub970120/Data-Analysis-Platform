@@ -6,6 +6,7 @@
         :title="c.t"
         :option="c.o.value"
         :meta="c.m"
+        :badge="c.badge"
         :loading="loading"
         :height="c.h"
         class="cgv2-cs-midstream__card"
@@ -39,6 +40,7 @@
           :title="c.t"
           :option="c.o.value"
           :meta="c.m"
+          :badge="c.badge"
           :loading="loading"
           :height="c.h"
           class="cgv2-cs-midstream__card"
@@ -69,12 +71,13 @@
   defineOptions({ name: 'CountryMidstreamSection' })
   import { computed } from 'vue'
   import type { CountrySectionProps } from './country-section-types'
+  import type { MidstreamCard } from '../../composables/use-midstream-shared'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
   import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
-  import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
+  import { MIDSTREAM_LABELS, EURO_STALE_NOTE } from '@/utils/cattle-global/midstream-labels'
   import type { EChartsCoreOption } from 'echarts/core'
 
   /** 翻译 helper —— 6 国品类分解等本地图表标签 */
@@ -256,6 +259,80 @@
     if (hasCategoryBreakdown.value) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       result.push(categoryBreakdownCard.value as any)
+    }
+    // ── 韩国 FAOSTAT 官方源待补（决策 C：接受空态，S2/S3/S4 指标待补—韩国官方源接入中）──
+    // 韩国 CountryMetaSet 声明 slaughter/inventory/production=FAOSTAT，但 cattle_fao.db 无韩国产销/存栏平衡表（QCL/QI DROP），
+    // 且 KREI 零网络调用、无开放 API（Cody 实测）。按决策 C 显式空态，不伪造数据（ADR-001 数据红线）。
+    if (props.countryId === 'korea') {
+      const krFaostatPending = [
+        {
+          k: 'kr_faostat_slaughter_pending',
+          has: false,
+          t: '韩国牛屠宰量趋势',
+          m: {
+            frequency: '年度',
+            source: 'KREI / KOSIS（韩国官方源接入中）',
+            unit: '头',
+            updateFrequency: '待接入'
+          },
+          h: '360px',
+          o: computed(() => null),
+          e: {
+            v: 'db-missing',
+            m: {
+              frequency: '年度',
+              source: 'KREI / KOSIS（韩国官方源接入中）',
+              unit: '头',
+              updateFrequency: '待接入'
+            }
+          }
+        },
+        {
+          k: 'kr_faostat_inventory_pending',
+          has: false,
+          t: '韩国活牛存栏趋势',
+          m: {
+            frequency: '年度',
+            source: 'KREI / KOSIS（韩国官方源接入中）',
+            unit: '头',
+            updateFrequency: '待接入'
+          },
+          h: '360px',
+          o: computed(() => null),
+          e: {
+            v: 'db-missing',
+            m: {
+              frequency: '年度',
+              source: 'KREI / KOSIS（韩国官方源接入中）',
+              unit: '头',
+              updateFrequency: '待接入'
+            }
+          }
+        },
+        {
+          k: 'kr_faostat_production_pending',
+          has: false,
+          t: '韩国牛肉产量趋势',
+          m: {
+            frequency: '年度',
+            source: 'KREI / KOSIS（韩国官方源接入中）',
+            unit: '吨',
+            updateFrequency: '待接入'
+          },
+          h: '360px',
+          o: computed(() => null),
+          e: {
+            v: 'db-missing',
+            m: {
+              frequency: '年度',
+              source: 'KREI / KOSIS（韩国官方源接入中）',
+              unit: '吨',
+              updateFrequency: '待接入'
+            }
+          }
+        }
+      ]
+      result.push(...(krFaostatPending as MidstreamCard[]))
     }
     // GAP2：日本产量趋势卡片
     if (hasJapanProduction.value) {
@@ -456,12 +533,14 @@
   const euroFatprotCard = computed(() => ({
     k: 'euro_fatprot',
     has: hasEuroFatprot.value,
+    badge: '源停更',
     t: 'EU 乳脂肪/蛋白含量趋势',
     m: {
       frequency: '年度',
       source: 'Eurostat apro_mk_fatprot',
       unit: '%',
-      updateFrequency: '每月15号左右'
+      updateFrequency: '每月15号左右',
+      note: EURO_STALE_NOTE
     },
     o: euroFatprotOption,
     h: '360px'

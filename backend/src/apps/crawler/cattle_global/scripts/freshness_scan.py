@@ -143,6 +143,21 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
     # 修复 _detect_date_column 后 date 列优先，现正确显示 ~3 年陈旧；置白名单降级为 WHITELISTED。
     "argentina.ipcva_precios_gancho": "IPCVA 价格自 2023-10 起停更（上游改版），date 列真实最新 31-oct-23，非采集故障，待上游修复后注销本条目",
     "argentina.ipcva_precios_pie": "IPCVA 饼图价格，与 ipcva_precios_gancho 同源同期停更（2023-10），非采集故障",
+    # ── 前端引用表（2026-09-02 闭合监控盲区）──
+    # MAGyP 跨国对比价表：原始 Excel（Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx）
+    # 已 404/删除，采集器 update_comparison_tables 为 no-op（ADR-002：MAGyP 命名空间只承载阿根廷官方数据，
+    # 禁止跨源缝合），表冻结于 2025-12。非采集故障 → 白名单降级，恢复条件：上游恢复发布或解除冻结。
+    "argentina.magyp_international_price": "MAGyP 国际对比价表按 ADR-002 冻结于 2025-12（原始 Excel 404，采集器 no-op），非采集故障",
+    "argentina.magyp_mercosur_price": "MAGyP Mercosur 对比价表按 ADR-002 冻结于 2025-12（原始 Excel 404，采集器 no-op），非采集故障",
+    # IPCVA 产量/均重表：上游 Agrositio 改版停更（Periodo/Período 止于 Sep-24=2024-09），
+    # 与 ipcva_precios_gancho/pie 同源同停更；非采集故障 → 白名单降级
+    "argentina.ipcva_production": "IPCVA 产量表上游自 2024-09 停更（Agrositio 改版），非采集故障",
+    "argentina.ipcva_avg_weights": "IPCVA 均重表上游自 2024-09 停更（Agrositio 改版），与 ipcva_production 同源同期",
+    # euro_pig_herds：Eurostat 猪存栏调查表，month 列全 NULL、freq 列为调查代码，无可用时间列。
+    # 纳入扫描可见（防表缺失/清空），但无法做日期新鲜度 → no_date_column 降级。
+    "europe.euro_pig_herds": "Eurostat 猪存栏调查表：month 列全 NULL、无可用时间列，字典/调查表无法做新鲜度，纳入扫描可见",
+    # mla_saleyards：MLA saleyard 字典表（107 行），无时间列。纳入扫描可见（防表缺失），不做新鲜度。
+    "mla.mla_saleyards": "MLA saleyard 字典表：无时间列，纯参考数据，纳入扫描可见",
     # IBGE 州级屠宰量为季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表 ibge_slaughter_monthly
     # 同源同发布节奏（最新 Q1 2026，已核实），其时间列 trimestre 为文本'Nº trimestre AAAA'无法被自动解析，
     # 故置于白名单：纳入扫描可见、CRIT 降级为 WHITELISTED，不因 no_date_column 误报。
@@ -189,6 +204,21 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("magyp_cattle_slaughter", "monthly_slow"),
         ("ipcva_consumer_prices", "monthly"),
         ("ipcva_precios_gancho", "weekly"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # MAG 集市价格日频（fecha 列精确到日）
+        ("mag_precios_ruca", "daily"),
+        ("mag_resumen_precios", "daily"),
+        ("mag_entrada_consignatario", "daily"),
+        # MAGyP 行业/国际/Mercosur 对比价：月度序列，天然滞后 → monthly_slow 避免误报。
+        # 其中 magyp_international_price / magyp_mercosur_price 已按 ADR-002 冻结（原始 Excel 404，
+        # 采集器 update_comparison_tables 为 no-op，表冻结于 2025-12），CRIT 由 WHITELIST_TABLES 降级。
+        ("magyp_industry_indicators", "monthly_slow"),
+        ("magyp_international_price", "monthly"),
+        ("magyp_mercosur_price", "monthly"),
+        # IPCVA 产量/均重：上游 Agrositio 改版停更（生产/均重止于 2024-09），
+        # 非采集故障；置白名单降级，同时纳入扫描可见（与 ipcva_precios_gancho/pie 同源同停更）。
+        ("ipcva_production", "monthly"),
+        ("ipcva_avg_weights", "monthly"),
     ],
     "brazil": [
         ("b3_bgi_futures", "daily"),
@@ -235,6 +265,14 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # 的日度 USD/CNY 按年聚合得年均值），语义为年度而非日频；最新完整年=2025。
         # 此前误标 daily（crit=10）把 244 天误报 CRIT → 改 annual（warn380/crit400）
         ("exchange_rate", "annual"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # NASS 普查/普查参考序列（nass_cattle_data 42 万行 / nass_cattle_on_feed 32 行 /
+        # usda_dairy_annual 611 行）均为年基（year 列），发布滞后约数月到 1 年 → annual_slow。
+        ("nass_cattle_data", "annual_slow"),
+        ("nass_cattle_on_feed", "annual_slow"),
+        ("usda_dairy_annual", "annual_slow"),
+        # NASS 作物进展为周度（week_ending 列精确到周）→ weekly
+        ("nass_crop_progress", "weekly"),
     ],
     "australia": [
         # ABS LSTOCK_SLAUGHT / LSTOCK_MEAT / ITPI_EXP 均为季度序列（period_norm 最新 2026-Q2→2026-06）；
@@ -246,7 +284,10 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     "canada": [
         ("canada_federal_slaughter_monthly", "monthly"),
         ("canada_federal_slaughter_weekly", "weekly"),
-        ("statcan_cattle_inventory", "annual"),
+        ("cattle_inventory", "annual"),
+        ("cattle_supply_disp", "annual"),
+        ("livestock_value_head", "annual"),
+        ("farm_prices", "monthly"),
     ],
     "europe": [
         # Agridata 牛肉价格为**周频**序列（上游返回 weekNumber，begin_date 为每周一、
@@ -260,6 +301,16 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("euro_meat_prod", "annual"),
         ("comext_beef_trade", "annual"),
         ("euro_slaughter", "annual"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # Eurostat 年基序列：euro_fatprot/euro_crop_price 最新年=2024（上游年度发布滞后约 1-2 年）
+        # → annual_slow（crit=1100≈3 年）避免误报；euro_milk/euro_price_idx 最新年=2025 → annual。
+        ("euro_fatprot", "annual_slow"),
+        ("euro_milk", "annual"),
+        ("euro_crop_price", "annual_slow"),
+        ("euro_price_idx", "annual"),
+        # euro_pig_herds：无可用时间列（month 列全 NULL、freq 列是调查代码），字典/调查表；
+        # CRIT 由 WHITELIST_TABLES 降级（no_date_column），纳入扫描可见但不误报
+        ("euro_pig_herds", "monthly"),
     ],
     "new_zealand": [
         # 新西兰存栏为年度公报（每年 6 月 30 日），发布滞后约 1 年（最新 2025-06-30），
@@ -326,8 +377,24 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # pasture_soil_moisture 为 NASA POWER 月频产品，源天然滞后约 9-12 个月
         # （2026-09 实测源最新=2025/12/31，422 回退已处理），改 monthly_lag 避免误报 CRIT
         ("pasture_soil_moisture", "monthly_lag"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # NOAA/NASA 气候指数表（year/month/day 分列，月频为主；nino_weekly 周频、soi_daily 日频）。
+        # 均为月粒度存储（_detect_date_column 取 year+month 构造月末），用 monthly/weekly 阈值避免误报。
+        ("nino_sst", "monthly"),
+        ("nino_weekly", "weekly"),
+        ("pdo", "monthly"),
+        ("mei", "monthly"),
+        ("mjo_rmm", "monthly"),
+        ("mjo_vp200", "monthly"),
+        # nasa_gistemp 为年基（year 列 + 12 月列），年度发布 → annual
+        ("nasa_gistemp", "annual"),
+        ("soi_daily", "monthly"),
     ],
-    "comtrade": [("comtrade_trade", "annual")],
+    "comtrade": [
+        ("comtrade_trade", "annual"),
+        # 前端引用表：按 partner 维度贸易（74k 行，年基 year 列）→ annual，避免误报
+        ("comtrade_trade_by_partner", "annual"),
+    ],
     "fao": [
         ("fao_prices", "annual"),
         # FAOSTAT 外贸年频序列天然滞后约 2.5 年（最新完整年=2024），改 annual_slow 避免误报 CRIT
@@ -337,10 +404,17 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("mla_report10_nlrs_slaughter", "weekly"),
         ("mla_report3_slaughter_prod", "weekly"),
         ("mla_report5_indicators_by_indicator", "weekly"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # mla_report6（1.31M 行大表，calendar_date 列）为周度指标；MLA 源已在源级白名单
+        # （更新节奏慢于周度预期），CRIT 自动降级为 WHITELISTED，纳入扫描可见。
+        ("mla_report6_indicators_by_saleyard", "weekly"),
+        # mla_saleyards：saleyard 字典表（107 行，无时间列）→ 纳入扫描可见，CRIT 由 WHITELIST_TABLES 降级
+        ("mla_saleyards", "monthly"),
     ],
     "korea": [
-        # 2026-08-27 政策收紧：FAOSTAT QCL 替代表 korea_hanwoo 已删除，4 国数据只来自本土源，
-        # 不再监控该表；korea_imports（存量月度表）继续监控。
+        # 2026-08-27 政策收紧：fao.db 中 FAOSTAT QCL 替代表已删除，4 国数据只来自本土源。
+        # korea_hanwoo 已列入 A3「4 国滞留表清理」DROP（任务 #19），表已不存在，
+        # 故不加入 CORE_TABLES（避免 MISSING/CRIT 误报）；仅保留 korea_imports 监控。
         ("korea_imports", "country4"),
     ],
     "mexico": [
@@ -381,6 +455,11 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     "agridata": [
         # Agridata 原奶价格周频；上游滞后约 1 个月（止于 2026-07-31），已列入 WHITELIST_TABLES 降级
         ("agridata_raw_milk_prices", "weekly"),
+        # ── 前端引用表闭合监控盲区（2026-09-02）──
+        # Agridata 谷物/乳品价格周频（begin_date/end_date 列，end_date 为每周日，最新 2026-08-23）
+        # → weekly 阈值（warn10/crit18），与 agridata_beef_prices 同频
+        ("agridata_cereal_prices", "weekly"),
+        ("agridata_dairy_prices", "weekly"),
     ],
 }
 

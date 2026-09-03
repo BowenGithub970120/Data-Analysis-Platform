@@ -13,6 +13,8 @@ export interface MidstreamCard {
   k: string
   has: boolean
   t: string
+  /** 标题旁角标（如"源停更"），可选；ChartTableCard badge prop 展示 */
+  badge?: string
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   m: any
   h: string

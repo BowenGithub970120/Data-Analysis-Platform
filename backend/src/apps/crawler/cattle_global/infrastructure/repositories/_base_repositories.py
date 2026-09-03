@@ -166,13 +166,13 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
         "source_dir": "canada",
         "data_class": "normalized",
         "tables": [
-            "statcan_cattle_inventory",
-            "statcan_cattle_supply_disp",
+            "cattle_inventory",
+            "cattle_supply_disp",
             "statcan_crop_acreage",
-            "statcan_farm_product_prices",
+            "farm_prices",
             "statcan_hog_carcass_grades",
             "statcan_hog_stats",
-            "statcan_livestock_value_per_head",
+            "livestock_value_head",
             "statcan_seed_crush",
             "statcan_sheep_supply_disp",
             "canada_federal_slaughter_weekly",
@@ -910,12 +910,21 @@ class SqlDataQueryRepository(DataQueryRepository):
         """
         return self._get_source_db_path(source_name)
 
+    # 系统表名黑名单：这些表承载采集状态/元数据，不应通过通用数据端点对外暴露。
+    # 2026-09-02 端到端审计：/data/{source}/{table} 曾可查询 _fetch_state/crawl_checkpoint，
+    # 本黑名单拒绝所有 _ 前缀 + 已知系统表（_downloaded_files / _meta_* / _fetch_state /
+    # _uk_cache 等以 _ 开头；fetch_state / crawl_checkpoint / import_log / sqlite_sequence 为显式名）。
+    _SYSTEM_TABLE_PREFIXES: tuple[str, ...] = ("_", "sqlite_")
+    _SYSTEM_TABLE_NAMES: frozenset[str] = frozenset(
+        {"fetch_state", "crawl_checkpoint", "import_log", "sqlite_sequence"}
+    )
+
     @staticmethod
     def _safe_table_name(table_name: str) -> str:
         """返回安全的表名（直接返回，不带 source 前缀）。
 
         表名在源 DB 中不携带前缀，仅做基本注入清理。
-        通过正则白名单验证表名格式。
+        通过正则白名单验证表名格式，并拒绝系统表黑名单。
 
         Args:
             table_name: 原始表名
@@ -924,13 +933,18 @@ class SqlDataQueryRepository(DataQueryRepository):
             清理后的表名
 
         Raises:
-            ValueError: 表名不合法
+            ValueError: 表名不合法或命中系统表黑名单
         """
         cleaned = table_name.replace('"', "").replace(";", "").replace("'", "")
         import re as _re
 
         if not _re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", cleaned):
             raise ValueError(f"Invalid table name: {table_name!r}")
+        if (
+            cleaned.startswith(SqlDataQueryRepository._SYSTEM_TABLE_PREFIXES)
+            or cleaned in SqlDataQueryRepository._SYSTEM_TABLE_NAMES
+        ):
+            raise ValueError(f"System table access is not allowed: {table_name!r}")
         return cleaned
 
     @staticmethod

@@ -282,7 +282,7 @@ export function extractExportEvolucion(
 }
 
 /** 23. 加拿大农场产品价格（按 Farm_products 分组多线）
- *  statcan_farm_product_prices 没有 Canada 全国行，只有 10 省；按省平均 → 按 8 类产品
+ *  farm_prices（原 statcan_farm_product_prices）没有 Canada 全国行，只有 10 省；按省平均 → 按 8 类产品
  *  之前的实现：10 省 × 8 类数据混在一起，再 slice(0,8) — 8 条曲线全是跨省跨月跳点，无法阅读
  *  修复：每个产品线 = 全国 10 省当月的算术平均值，得到 1 条干净的全国月度曲线
  */
@@ -295,7 +295,7 @@ export function extractFarmPrices(
   // 关键修复：不同 UOM（Dollars per hundredweight vs Dollars per kilolitre）不能混在一张图
   //   牛奶 (Dollars per kilolitre) 单位是体积，与百公斤活重完全不同量纲
   //   按 (product, UOM) 组合分图
-  const t = tblR(tables, 'statcan_farm_product_prices')
+  const t = tblR(tables, 'farm_prices')
   const sumByKey = new Map<string, Map<string, { sum: number; cnt: number }>>()
   for (const r of t) {
     const product = r.Farm_products || 'Unknown'
@@ -1683,6 +1683,51 @@ export function extractCanSlaughterByCategory(
     items.push({
       date: normDate(date),
       category: CATEGORY_LABELS[String(row.category_en)] || String(row.category_en),
+      head: num(row.head_count)
+    })
+  }
+  return items
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 65b. CAN 联邦周度屠宰（AAFC canada_federal_slaughter_weekly）
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * extractCanWeeklySlaughter — 从 canada_federal_slaughter_weekly 提取加拿大联邦
+ * 周度屠宰，按品类（阉牛/小母牛/母牛/公牛）拆分，仅取 commodity_en='Cattle'（成年牛）。
+ *
+ * ⚠️ 口径红线（2026-09-03）：上游 AAFC 周报 CSV（WeeklyRedMeatSlaughter_...）
+ * **只有头数列 NumHd_NmbTetes，没有任何产肉量/重量列**；StatCan 全库 8267 个 cube
+ * 中亦不存在周度或月度的加拿大牛肉产量表（唯一产肉量表 PID 32100125 为年度）。
+ * 因此本函数**只输出 head（头），不得臆造 production / 产肉量系列**。
+ * 仅加拿大有值，其他国家返回 []。
+ */
+export function extractCanWeeklySlaughter(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): CategoryBreakdownItem[] {
+  if (countryId !== 'canada') return []
+  const items: CategoryBreakdownItem[] = []
+  const table = tables['canada_federal_slaughter_weekly'] as RawRow[]
+  if (!table || !table.length) return items
+
+  const CATEGORY_LABELS: Record<string, string> = {
+    Steers: '阉牛',
+    Heifers: '小母牛',
+    Cows: '母牛',
+    Bulls: '公牛'
+  }
+
+  for (const row of table) {
+    if (row.commodity_en !== 'Cattle') continue // 仅成年牛，排除 Calves
+    const cat = String(row.category_en)
+    if (!(cat in CATEGORY_LABELS)) continue
+    const date = String(row.end_dt ?? '')
+    if (!date) continue
+    items.push({
+      date: normDate(date),
+      category: CATEGORY_LABELS[cat],
       head: num(row.head_count)
     })
   }

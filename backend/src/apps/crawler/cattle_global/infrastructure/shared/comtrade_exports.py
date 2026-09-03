@@ -335,6 +335,115 @@ def materialize_country_exports_from_comtrade(
     return inserted, skipped, errors
 
 
+def materialize_country_imports_from_comtrade(
+    reporter_m49: int,
+    country_conn: sqlite3.Connection,
+    comtrade_db_path: str,
+    table: str,
+    value_column: str = "value_usd",
+) -> tuple[int, int, int]:
+    """将规范权威库 comtrade_trade_by_partner 中指定 reporter 的牛肉进口物化到
+    本国 *_imports 表（与 materialize_country_exports_from_comtrade 对称，flow='M'）。
+
+    韩国(korea_imports) 先前用手写 _fetch_comtrade_import，以 period=当年(2026)
+    单年直连 /preview 端点查询，而 Comtrade 对未完成年份返回空数据 → 表永远写不进数。
+    现统一走本规范路径：权威库由 fetch_comtrade_by_partner 直连抓取（年份窗口
+    [当年,当年-1,当年-2]），此处仅物化，单一真实来源、无二手投影。
+
+    Args:
+        reporter_m49: 报告国 M49 代码 (韩国=410)
+        country_conn: 本国 DB 连接（已建表）
+        comtrade_db_path: cattle_comtrade.db 路径（已由 fetch_comtrade_by_partner 填充）
+        table: 目标表名 (korea_imports)
+        value_column: 价值列名 (value_usd)
+
+    Returns:
+        (inserted, skipped, errors)
+    """
+    # #7 输入白名单：表名/列名以 f-string 拼入 SQL，必须受控
+    _ALLOWED_IMPORT_TABLES: frozenset[str] = frozenset({"korea_imports"})
+    _ALLOWED_IMPORT_VALUE_COLS: frozenset[str] = frozenset({"value_usd"})
+    if table not in _ALLOWED_IMPORT_TABLES or value_column not in _ALLOWED_IMPORT_VALUE_COLS:
+        logger.error("Comtrade 进口物化拒绝执行: 非法 table=%r / value_column=%r", table, value_column)
+        return 0, 0, 1
+
+    # #2 缺失权威库不得静默建空库 → 0 行 → success=True
+    if not os.path.exists(comtrade_db_path):
+        logger.error(
+            "Comtrade 进口物化: 权威库不存在 %s，跳过（未执行投影，未清空现有数据）",
+            comtrade_db_path,
+        )
+        return 0, 0, 1
+    cdb = sqlite3.connect(comtrade_db_path)
+    try:
+        rows = cdb.execute(
+            """
+            SELECT year, partner_code, partner_name_en, hs_code, qty_kg, value_usd
+            FROM comtrade_trade_by_partner
+            WHERE reporter_code = ? AND flow = 'M' AND hs_code IN ('0201', '0202')
+            """,
+            (reporter_m49,),
+        ).fetchall()
+    except sqlite3.Error as exc:
+        logger.warning("Comtrade 进口物化读取失败 (reporter=%s): %s", reporter_m49, exc)
+        return 0, 0, 1
+    finally:
+        cdb.close()
+
+    if not rows:
+        logger.info("Comtrade 进口物化: 权威库无 reporter=%s 的牛肉进口数据，跳过", reporter_m49)
+        return 0, 0, 0
+
+    agg: dict[tuple[str, str, str], list[float]] = {}
+    for year, pcode, pname, hs, qty, val in rows:
+        origin = _resolve_dest(pcode, pname)
+        date_str = f"{int(year)}-01-01"
+        prod = _HS_DESC.get(hs, hs)
+        key = (date_str, origin, prod)
+        q = _as_float(qty) or 0.0
+        v = _as_float(val) or 0.0
+        if key in agg:
+            agg[key][0] += q
+            agg[key][1] += v
+        else:
+            agg[key] = [q, v]
+
+    inserted = skipped = errors = 0
+    for (date_str, origin, prod), (qty, val) in agg.items():
+        try:
+            country_conn.execute(
+                f"""
+                INSERT INTO {table} (date, origin, product, {value_column}, quantity_kg)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(date, origin, product) DO UPDATE SET
+                    {value_column} = CASE
+                        WHEN excluded.{value_column} IS NULL OR excluded.{value_column} = 0
+                        THEN {value_column} ELSE excluded.{value_column} END,
+                    quantity_kg = CASE
+                        WHEN excluded.quantity_kg IS NULL OR excluded.quantity_kg = 0
+                        THEN quantity_kg ELSE excluded.quantity_kg END
+                """,
+                (date_str, origin, prod, _as_float(val), _as_float(qty)),
+            )
+            inserted += 1
+        except sqlite3.IntegrityError:
+            skipped += 1
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Comtrade 进口物化写入 %s 失败: %s", table, exc)
+            errors += 1
+
+    country_conn.commit()
+    logger.info(
+        "Comtrade 进口物化完成 (reporter=%s → %s): inserted=%d, skipped=%d, errors=%d",
+        reporter_m49,
+        table,
+        inserted,
+        skipped,
+        errors,
+    )
+    return inserted, skipped, errors
+
+
 def _as_float(val: Any) -> float | None:
     if val is None:
         return None

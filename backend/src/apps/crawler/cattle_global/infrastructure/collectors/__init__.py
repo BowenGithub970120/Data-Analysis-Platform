@@ -159,7 +159,6 @@ __all__ = [
     "PasturePDSCollector",
     "PastureSPEICollector",
     "PastureWeatherCollector",
-    "SouthAfricaCollector",
     "UruguayCollector",
     "UKCollector",
     "USDroughtCollector",

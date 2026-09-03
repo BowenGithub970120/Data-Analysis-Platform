@@ -750,13 +750,13 @@ CLEANING_RULES: list[tuple[str, str, callable]] = [
     ("brazil", "ibge_slaughter_monthly", clean_brazil_ibge_period),
     ("brazil", "ibge_slaughter_state", clean_brazil_ibge_period),
     # Canada
-    ("canada", "statcan_cattle_inventory", clean_statcan_survey_date),
-    ("canada", "statcan_cattle_supply_disp", clean_statcan_survey_date),
-    ("canada", "statcan_livestock_value_per_head", clean_statcan_survey_date),
+    ("canada", "cattle_inventory", clean_statcan_survey_date),
+    ("canada", "cattle_supply_disp", clean_statcan_survey_date),
+    ("canada", "livestock_value_head", clean_statcan_survey_date),
     ("canada", "statcan_hog_carcass_grades", clean_statcan_survey_date),
     ("canada", "statcan_sheep_supply_disp", clean_statcan_survey_date),
     ("canada", "statcan_hog_stats", clean_statcan_survey_date),
-    ("canada", "statcan_farm_product_prices", clean_statcan_survey_date),
+    ("canada", "farm_prices", clean_statcan_survey_date),
     ("canada", "statcan_crop_acreage", clean_statcan_survey_date),
     ("canada", "statcan_seed_crush", clean_statcan_survey_date),
     # Europe

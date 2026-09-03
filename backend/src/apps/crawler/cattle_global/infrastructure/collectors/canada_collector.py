@@ -29,18 +29,27 @@ class CanadaCollector(BaseCollector):
     _update_frequency: str = "monthly:15"
 
     _TABLES: list[str] = [
-        "statcan_cattle_inventory",
-        "statcan_cattle_supply_disp",
-        "statcan_crop_acreage",
-        "statcan_farm_product_prices",
-        "statcan_hog_carcass_grades",
-        "statcan_hog_stats",
-        "statcan_livestock_value_per_head",
-        "statcan_seed_crush",
-        "statcan_sheep_supply_disp",
+        # 新适配器 (canada_adapter.fetch_canada) 写入的 cattle_* 表
+        "cattle_inventory",
+        "cattle_supply_disp",
+        "cattle_farm_meat_prod",
+        "livestock_value_head",
+        "farm_prices",
+        "frozen_meat_stocks",
+        # NOTE: 2026-09-03 移除 "cattle_supply_balance" —— PID 32100020 实为
+        # 「农场经营者按农场类型×出生国」(2016 农业-人口链接普查, ARCHIVED, UOM=Farm operators 人数)，
+        # 与牛供需无关；牛供需由 cattle_supply_disp (PID 32100139) 覆盖。表已从 DB DROP。
+        "cattle_beef_trade",
+        # AAFC 联邦屠宰 (canada_slaughter_adapter.fetch_slaughter_csv)
         "canada_federal_slaughter_weekly",
         "canada_federal_slaughter_monthly",
     ]
+    # NOTE: 2026-09-02 合并——原 statcan_cattle_inventory / statcan_cattle_supply_disp /
+    # statcan_livestock_value_per_head / statcan_farm_product_prices 已由上面 cattle_* / farm_prices
+    # 严格超集取代并 DROP（见数据真实性红线审计）。
+    # statcan_crop_acreage / statcan_seed_crush / statcan_hog_carcass_grades /
+    # statcan_hog_stats / statcan_sheep_supply_disp 为无新等价表的遗留表，已无活跃采集器写入，
+    # 仅作为只读遗留数据保留（前端 crop/seed 图表仍消费前两者）。
     # NOTE: 2026-07-09 清理：删除 statcan_greenhouse_ops / statcan_greenhouse_plants
     # 原因：花卉/盆栽产业统计与肉牛产业链零关系，纯噪声数据
     # NOTE: Dropped stale/duplicate tables:

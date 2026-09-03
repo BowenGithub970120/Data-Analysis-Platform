@@ -15,9 +15,12 @@
   import { ref, computed } from 'vue'
   import BaseDashboard from './dashboard/BaseDashboard.vue'
   import ChainNavBar from './dashboard/ChainNavBar.vue'
+  import ChainSection from './charts/ChainSection.vue'
   import BalanceSheetSection from './global/BalanceSheetSection.vue'
   import ChinaBeefSection from './global/ChinaBeefSection.vue'
   import MacroSection from '../sections/global/MacroSection.vue'
+  import FaoSection from '../sections/global/FaoSection.vue'
+  import WasdeSection from '../sections/global/WasdeSection.vue'
   import { GLOBAL_CHAIN_SECTIONS } from './dashboard/chain-sections'
   import {
     TARGET_COUNTRIES_PSD,
@@ -146,6 +149,30 @@
           :open="open"
           @update:open="updateOpen"
         />
+      </template>
+
+      <!-- 2026-09-02 复活：FAO 牛肉价格（数据在 data.extended.faoSupplyDemand，仅画价格序列） -->
+      <template #section-fao="{ open, updateOpen }">
+        <FaoSection
+          :data="data?.extended?.faoSupplyDemand ?? null"
+          :loading="loading"
+          :error="error"
+          :open="open"
+          @update:open="updateOpen"
+        />
+      </template>
+
+      <!-- 2026-09-02 复活：WASDE 月度供需报告（多品种；组件不自包 ChainSection，此处包裹） -->
+      <template #section-wasde="{ open, updateOpen }">
+        <ChainSection
+          chain="balance-sheet"
+          title="WASDE 月度供需报告"
+          :count="2"
+          :open="open"
+          @update:open="updateOpen"
+        >
+          <WasdeSection />
+        </ChainSection>
       </template>
     </BaseDashboard>
   </div>

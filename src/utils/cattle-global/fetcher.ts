@@ -64,6 +64,14 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
 
   // ── Canada: 空表 ──
   'aafc_supply_glance', // 0 行
+  // ── Canada: 非牛类遗留 statcan_* 表（2026-09-03 lead 决策：保留数据但前端不拉取）──
+  // 这 5 张表无活跃采集器写入（只读遗留），且主体非牛类：作物面积 / 油籽压榨 /
+  // 生猪胴体分级 / 生猪统计 / 羊供需。加 SKIP 以省带宽并防止误接入牛类口径。
+  'statcan_crop_acreage',
+  'statcan_seed_crush',
+  'statcan_hog_carcass_grades',
+  'statcan_hog_stats',
+  'statcan_sheep_supply_disp',
 
   // ── Europe: 空表 / v1 遗留表（已被 v2 取代，v1 表已从数据库删除）──
   'euro_pig_herds', // v1: schema 损坏（同上），猪类非牛类
@@ -100,7 +108,12 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'inac_monthly_weights_tabla_din_mica', // col/col_1..col_3 标签
   'inac_weekly_dressing_grafico', // row_label/value_1..value_5 标签
   'inac_precios_meta', // 1 行元数据
-  'inac_weekly_slaughter_ovinos' // 羊类屠宰（非牛）
+  'inac_weekly_slaughter_ovinos', // 羊类屠宰（非牛）
+  // ── 系统表（后端 /data 端点已加黑名单拒绝，前端同步跳过避免无谓请求）──
+  '_fetch_state', // 采集状态系统表
+  '_uk_cache', // UK 采集器 HTTP 缓存表（仅适配器内部使用，非数据源）
+  'crawl_checkpoint', // 采集检查点系统表
+  'import_log' // 采集日志系统表
 ])
 
 // ── 国家到后端 source_name 的映射（不含 cattle_ 前缀）──

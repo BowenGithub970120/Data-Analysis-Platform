@@ -222,7 +222,12 @@ export async function aggregateGlobalData(
   let faoSupplyDemand: FaoSupplyDemandPoint[] | null = null
   try {
     const faoData = await getFaoSupplyDemand()
-    faoSupplyDemand = faoData.length > 0 ? faoData : null
+    // 后端 fao_router.py 将 Producer Price (USD/tonne) 填充进 production_tonnes（代理字段）。
+    // 此处归一化为 price_usd_per_tonne，供前端 FaoSection 只画真实价格序列（不画代理产量）。
+    faoSupplyDemand =
+      faoData.length > 0
+        ? faoData.map((d) => ({ ...d, price_usd_per_tonne: d.production_tonnes }))
+        : null
   } catch (e: unknown) {
     warnings.push(`FAO 供需平衡数据加载失败: ${e instanceof Error ? e.message : String(e)}`)
     // P1-3: 标记 FAO 降级

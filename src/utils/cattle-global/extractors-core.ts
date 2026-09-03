@@ -282,9 +282,9 @@ export function extractPriceTrend(
       raw = t
         .map((r) => ({ date: normDate(String(r.year) + '-01-01'), value: num(r.value) }))
         .filter((r) => r.value > 0)
-      // 兜底：FAO 拿不到时退回 statcan_livestock_value_per_head（年，仅2类）
+      // 兜底：FAO 拿不到时退回 livestock_value_head（年，已合并旧 statcan_livestock_value_per_head）
       if (raw.length === 0) {
-        const fallback = tblR(tables, 'statcan_livestock_value_per_head')
+        const fallback = tblR(tables, 'livestock_value_head')
           .filter((r) => r.GEO === 'Canada' && (r.Livestock as string)?.includes('Total cattle'))
           .map((r) => ({ date: normDate(r.REF_DATE as string), value: num(r.value) }))
           .filter((r) => r.value > 0)
@@ -334,7 +334,7 @@ export function extractPriceTrend(
   //   - uruguay：本地 inac_precios 表
   //   - usa：本地 usda_livestock_prices 表
   //   - australia：本地 aus_export_price_idx 表
-  //   - canada：本地 statcan_livestock_value_per_head 表
+  //   - canada：本地 livestock_value_head 表（已合并旧 statcan_livestock_value_per_head）
   //   - new_zealand：暂无本地表 → EmptyState
   //   - europe：暂无本地表 → EmptyState
   return sortByDate(raw.map((r) => ({ date: r.date as string, value: num(r.value) })))
@@ -490,8 +490,8 @@ export function extractSlaughterProduction(
         const key = (row.month as string) + '-01' // YYYY-MM → YYYY-MM-01
         monthlyMap.set(key, (monthlyMap.get(key) || 0) + num(row.head_count))
       }
-      // 存栏量：statcan_cattle_inventory 年度时点（Jan 1 / all operations），按月向前结转
-      const invTable = tblR(tables, 'statcan_cattle_inventory').filter(
+      // 存栏量：cattle_inventory（当前采集，~154k 行，已合并旧 statcan_cattle_inventory）
+      const invTable = tblR(tables, 'cattle_inventory').filter(
         (r) =>
           r.GEO === 'Canada' &&
           r.Livestock === 'Total cattle' &&
@@ -737,10 +737,11 @@ export function extractInventory(
       )
     }
     case 'canada': {
-      // statcan_cattle_inventory 每条 (年份, GEO, Livestock) 有多个 Survey_date（Jan 1 / Jul 1）
+      // cattle_inventory 每条 (年份, GEO, Livestock) 有多个 Survey_date（Jan 1 / Jul 1）
       // × 多个 Farm_type（all/dairy/beef/cow-calf/feeder/feeding），会导致同一年画 12 个跳点
       // 修复：固定 Survey_date='At January 1' + Farm_type='On all cattle operations' → 1点/年
-      const t = tblR(tables, 'statcan_cattle_inventory').filter(
+      // 优先用 cattle_inventory（当前采集，~154k 行，已合并旧 statcan_cattle_inventory）
+      const t = tblR(tables, 'cattle_inventory').filter(
         (r) =>
           r.GEO === 'Canada' &&
           r.Livestock === 'Total cattle' &&
@@ -808,42 +809,9 @@ export function extractInventory(
       // → 返回 [] 让 EmptyState 兜底（"存栏数据暂无"）
       return []
     }
-    // ── 墨西哥/巴拉圭/韩国/南非：真实存栏来自 FAOSTAT Stocks（<country>_inventory 表）──
-    // ── 日本：优先 e-Stat 真实存栏（见下方 case） ──
-    case 'mexico': {
-      const t = tblR(tables, 'mexico_inventory')
-      const byYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String((r.date as string) || '').slice(0, 4)
-        if (!yr) continue
-        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-      }
-      return sortByDate(
-        Object.entries(byYear).map(([year, inv]) => ({
-          date: normDate(`${year}-01-01`),
-          slaughter: 0,
-          production: 0,
-          inventory: inv
-        }))
-      )
-    }
-    case 'paraguay': {
-      const t = tblR(tables, 'paraguay_inventory')
-      const byYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String((r.date as string) || '').slice(0, 4)
-        if (!yr) continue
-        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-      }
-      return sortByDate(
-        Object.entries(byYear).map(([year, inv]) => ({
-          date: normDate(`${year}-01-01`),
-          slaughter: 0,
-          production: 0,
-          inventory: inv
-        }))
-      )
-    }
+    // ── 日本：优先 e-Stat 真实存栏（japan_estat_inventory）──
+    // 注：墨西哥/巴拉圭/韩国/南非的 <country>_inventory 表已从 cattle_* 库移除
+    // （上游 FAOSTAT Stocks 未落库），其库存图由 EmptyState 兜底，不再引用不存在的表。
     case 'japan': {
       // 优先使用 e-Stat 存栏数据
       const estatInv = tblR(tables, 'japan_estat_inventory')
@@ -864,39 +832,7 @@ export function extractInventory(
           }))
         )
       }
-      // 降级：MAFF 数据
-      const t = tblR(tables, 'japan_production')
-      const byYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String((r.date as string) || '').slice(0, 4)
-        if (!yr) continue
-        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-      }
-      return sortByDate(
-        Object.entries(byYear).map(([year, inv]) => ({
-          date: normDate(`${year}-01-01`),
-          slaughter: 0,
-          production: 0,
-          inventory: inv
-        }))
-      )
-    }
-    case 'korea': {
-      const t = tblR(tables, 'korea_inventory')
-      const byYear: Record<string, number> = {}
-      for (const r of t) {
-        const yr = String((r.date as string) || '').slice(0, 4)
-        if (!yr) continue
-        byYear[yr] = (byYear[yr] || 0) + num(r.head_count)
-      }
-      return sortByDate(
-        Object.entries(byYear).map(([year, inv]) => ({
-          date: normDate(`${year}-01-01`),
-          slaughter: 0,
-          production: 0,
-          inventory: inv
-        }))
-      )
+      return []
     }
     // ── UK: 无独立存栏表，用 uk_slaughterings head_count 年度聚合近似 ──
     case 'uk': {
@@ -1079,11 +1015,9 @@ export function extractMultiLinePrices(
           source: meta.source
         })
       }
-      // 兜底：FAO 拿不到时退回 statcan_livestock_value_per_head（仅 2 类）
+      // 兜底：FAO 拿不到时退回 livestock_value_head（已合并旧 statcan_livestock_value_per_head）
       if (series.length === 0) {
-        const t2 = tblR(tables, 'statcan_livestock_value_per_head').filter(
-          (r) => r.GEO === 'Canada'
-        )
+        const t2 = tblR(tables, 'livestock_value_head').filter((r) => r.GEO === 'Canada')
         const byGroup = new Map<string, { date: string; value: number }[]>()
         for (const r of t2) {
           const name = (r.Livestock as string) || 'Unknown'
@@ -1546,9 +1480,9 @@ export function extractInventoryByCategory(
       break
     }
     case 'canada': {
-      // statcan_cattle_inventory 按 Livestock 分组（5 类: Total/Bulls/Beef cows/Steers/Calves）
+      // 存栏分类：cattle_inventory（当前采集，~154k 行，11 类，已合并旧 statcan_cattle_inventory）
       // 修复：固定 Survey_date='At January 1' + Farm_type='On all cattle operations' → 1点/年/类
-      const t = tblR(tables, 'statcan_cattle_inventory').filter(
+      const t = tblR(tables, 'cattle_inventory').filter(
         (r) =>
           r.GEO === 'Canada' &&
           r.Survey_date === 'At January 1' &&
@@ -1668,8 +1602,8 @@ export function extractInventoryByCountry(
       break
     }
     case 'canada': {
-      // statcan_cattle_inventory 13 省
-      const t = tblR(tables, 'statcan_cattle_inventory').filter(
+      // 13 省存栏：cattle_inventory（当前采集，含全部省份，已合并旧 statcan_cattle_inventory）
+      const t = tblR(tables, 'cattle_inventory').filter(
         (r) => r.Livestock === 'Total cattle' && r.GEO !== 'Canada'
       )
       for (const r of t) {

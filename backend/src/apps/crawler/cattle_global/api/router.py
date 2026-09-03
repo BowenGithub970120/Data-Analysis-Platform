@@ -66,6 +66,9 @@ from backend.src.apps.crawler.cattle_global.api.balance_sheet import (
 from backend.src.apps.crawler.cattle_global.api.balance_sheet_admin import (
     router as balance_sheet_admin_router,
 )
+from backend.src.apps.crawler.cattle_global.api.canada_router import (
+    router as canada_router,
+)
 from backend.src.apps.crawler.cattle_global.api.china_beef import (
     router as china_beef_router,
 )
@@ -129,9 +132,6 @@ from backend.src.apps.crawler.cattle_global.api.schemas import (
 )
 from backend.src.apps.crawler.cattle_global.api.secex_router import (
     router as secex_router,
-)
-from backend.src.apps.crawler.cattle_global.api.trade_router import (
-    router as trade_router,
 )
 from backend.src.apps.crawler.cattle_global.api.us_drought import (
     router as us_drought_router,
@@ -211,12 +211,12 @@ router.include_router(wasde_router)
 router.include_router(grace_router)
 # SECEX 巴西月度贸易数据
 router.include_router(secex_router)
+# Canada 加拿大牛产业数据（8 个只读端点）
+router.include_router(canada_router)
 # FAO 供需平衡数据
 router.include_router(fao_router)
 # D2: Agridata 奶制品端点
 router.include_router(agridata_extra_router)
-# D4: 通用贸易端点
-router.include_router(trade_router)
 # T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
 from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
 from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router

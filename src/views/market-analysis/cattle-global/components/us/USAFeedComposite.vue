@@ -63,8 +63,14 @@
       :open="true"
     />
 
-    <!-- 7. 育肥成本（MARS API Key 未配置时占位） -->
-    <FeedlotCostChart :data="null" :loading="false" :error="null" :open="true" />
+    <!-- 7. 育肥成本（MARS /feedlot-cost 端点 → mars_feedlot_cost，已由 usa-extended-aggregator 聚合进 marketDepth.feedlotCost） -->
+    <FeedlotCostChart
+      v-if="data?.usaExtended?.marketDepth?.feedlotCost?.length"
+      :data="data.usaExtended.marketDepth.feedlotCost"
+      :loading="loading"
+      :error="error"
+      :open="true"
+    />
 
     <!-- 8. USDA WASDE 玉米供需预估 + 库存消费比（收尾展望） -->
     <CornWasdeSection />

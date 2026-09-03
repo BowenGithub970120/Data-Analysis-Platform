@@ -296,24 +296,44 @@ class TestSqlDataQueryRepository:
     def test_safe_table_name_strips_injection_chars(self, session: Session) -> None:
         """_safe_table_name() 应过滤 SQL 注入字符（双引号、分号等）。"""
         repo = SqlDataQueryRepository(session)
-        result = repo._safe_table_name('test"; DROP TABLE users;--')
-        # 注入字符应被移除
-        assert '"' not in result
-        assert ";" not in result
+        # 注入输入经清洗后仍含空格/横线，不满足表名白名单 → 应被拒绝（ValueError）
+        with pytest.raises(ValueError):
+            repo._safe_table_name('test"; DROP TABLE users;--')
 
     def test_safe_table_name_sql_injection_prevented(self, session: Session) -> None:
         """_safe_table_name() 应过滤 SQL 注入字符。"""
         repo = SqlDataQueryRepository(session)
-        result = repo._safe_table_name('test"; DROP TABLE users;--')
-        # 注入字符应被移除
-        assert '"' not in result
-        assert ";" not in result
+        # 注入输入同样应被拒绝（ValueError），不能返回可执行 SQL 的表名
+        with pytest.raises(ValueError):
+            repo._safe_table_name('test"; DROP TABLE users;--')
 
     def test_safe_table_name_single_quote_removed(self, session: Session) -> None:
         """_safe_table_name() 应移除单引号。"""
         repo = SqlDataQueryRepository(session)
         result = repo._safe_table_name("nass_cattle_on_feed'")
         assert "'" not in result
+
+    def test_safe_table_name_rejects_system_tables(self, session: Session) -> None:
+        """2026-09-02 审计：通用 /data 端点不得查询系统表（_fetch_state/crawl_checkpoint 等）。"""
+        repo = SqlDataQueryRepository(session)
+        for bad in (
+            "_fetch_state",
+            "crawl_checkpoint",
+            "fetch_state",
+            "import_log",
+            "sqlite_sequence",
+            "_meta_crawl",
+            "_downloaded_files",
+        ):
+            with pytest.raises(ValueError, match="System table access is not allowed"):
+                repo._safe_table_name(bad)
+
+    def test_safe_table_name_allows_normal_tables(self, session: Session) -> None:
+        """2026-09-02 审计：正常业务表名不受黑名单影响。"""
+        repo = SqlDataQueryRepository(session)
+        assert repo._safe_table_name("mexico_slaughter") == "mexico_slaughter"
+        assert repo._safe_table_name("korea_hanwoo") == "korea_hanwoo"
+        assert repo._safe_table_name("comtrade_trade") == "comtrade_trade"
 
     def test_safe_column_name_valid(self, session: Session) -> None:
         """_safe_column_name() 对合法列名不应抛异常。"""

@@ -91,6 +91,10 @@ import NdviSection from '../../sections/global/NdviSection.vue'
 // ── T05: 全球贸易流向 section 组件 ──
 import ComtradeSection from '../../sections/global/ComtradeSection.vue'
 
+// ── 全球供需补充 section 组件（2026-09-02 复活：原死代码未挂载）──
+import FaoSection from '../../sections/global/FaoSection.vue'
+import WasdeSection from '../../sections/global/WasdeSection.vue'
+
 // ── USA 5段 Composite 组件（lazy-load）──
 const USAFeedComposite = defineAsyncComponent(() => import('../us/USAFeedComposite.vue'))
 const USALiveCattleComposite = defineAsyncComponent(
@@ -665,6 +669,25 @@ export const GLOBAL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     navLabel: '贸易流向',
     defaultOpen: true,
     component: ComtradeSection
+  },
+  // 2026-09-02 复活：FAO 牛肉价格（原死代码 FaoSection 未挂载；数据由 GlobalDashboard #section-fao 插槽注入）
+  {
+    key: 'fao',
+    chain: 'fao-supply',
+    title: 'FAO 牛肉价格',
+    navLabel: 'FAO',
+    defaultOpen: false,
+    component: FaoSection
+  },
+  // 2026-09-02 复活：WASDE 月度供需报告（多品种；原死代码 WasdeSection 未挂载，
+  // 组件内部 useWasdeData 自拉数据，GlobalDashboard #section-wasde 插槽负责 ChainSection 包裹）
+  {
+    key: 'wasde',
+    chain: 'balance-sheet',
+    title: 'WASDE 月度供需报告',
+    navLabel: 'WASDE',
+    defaultOpen: false,
+    component: WasdeSection
   }
 ])
 

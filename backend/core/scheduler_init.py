@@ -193,3 +193,60 @@ def init_cattle_global_scheduler(scheduler) -> None:
         logger.info("[OK] Cattle Global 每日定时采集已注册 (每天 02:00)")
     except Exception:
         logger.exception("Cattle Global 定时调度注册失败")
+
+
+def init_cattle_global_freshness_scheduler(scheduler) -> None:
+    """注册 cattle_global 每日新鲜度监控到 APScheduler。
+
+    每天凌晨 3:00 触发 freshness_scan（错开 02:00 全量采集窗口）。
+    freshness_scan 是同步 CLI（全库扫描约 6s），用子进程执行避免阻塞
+    AsyncIOScheduler 事件循环；退出码 0=OK / 1=CRIT / 2=脚本错误。
+    命令行手动入口保留（与调度同一脚本）：
+        python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan
+
+    Args:
+        scheduler: APSchedulerEngine 实例
+    """
+    import asyncio
+    import sys
+    from pathlib import Path
+
+    from apscheduler.triggers.cron import CronTrigger
+
+    _project_root = Path(__file__).resolve().parent.parent.parent
+    _py = sys.executable or "python"
+
+    async def _run_freshness_scan_daily() -> None:
+        """每日新鲜度扫描（子进程执行，日志走 logger，不改采集主链路）。"""
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                _py,
+                "-m",
+                "backend.src.apps.crawler.cattle_global.scripts.freshness_scan",
+                cwd=str(_project_root),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _stdout, stderr = await proc.communicate()
+            if proc.returncode == 0:
+                logger.info("Cattle Global 每日新鲜度扫描完成 (exit=0)")
+            else:
+                logger.error(
+                    "Cattle Global 每日新鲜度扫描异常 exit=%s: %s",
+                    proc.returncode,
+                    (stderr or b"").decode(errors="replace")[:800],
+                )
+        except Exception:
+            logger.exception("Cattle Global 每日新鲜度扫描执行失败")
+
+    try:
+        scheduler._scheduler.add_job(  # noqa: SLF001
+            _run_freshness_scan_daily,
+            trigger=CronTrigger(hour=3, minute=0),
+            id="cattle_global_freshness_scan",
+            name="Cattle Global 每日新鲜度扫描",
+            replace_existing=True,
+        )
+        logger.info("[OK] Cattle Global 每日新鲜度扫描已注册 (每天 03:00)")
+    except Exception:
+        logger.exception("Cattle Global 新鲜度扫描调度注册失败")

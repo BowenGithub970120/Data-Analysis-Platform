@@ -133,9 +133,14 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
     logger.info("已注册旧版调度任务到 APScheduler")
 
     # 注册 Cattle Global 每日定时采集
-    from backend.core.scheduler_init import init_cattle_global_scheduler
+    from backend.core.scheduler_init import (
+        init_cattle_global_freshness_scheduler,
+        init_cattle_global_scheduler,
+    )
 
     init_cattle_global_scheduler(engine)
+    # 注册 Cattle Global 每日新鲜度监控（03:00，错开 02:00 采集窗口）
+    init_cattle_global_freshness_scheduler(engine)
 
 
 async def _crawler_scheduler_task() -> str:

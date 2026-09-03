@@ -92,6 +92,7 @@ import {
   extractEuroMilkPrice,
   extractEuroCropPrice,
   extractCanSlaughterByCategory,
+  extractCanWeeklySlaughter,
   extractIneIpc,
   extractEquinosPrice,
   extractRheBovinos,
@@ -447,7 +448,8 @@ export async function aggregateCountryData(
       cueroPrice: extractCueroPrice(countryId, allTables),
       ganadoEnPieExport: extractGanadoEnPieExport(countryId, allTables),
       minoristaPrice: extractMinoristaPrice(countryId, allTables),
-      canadaSlaughterByCategory: extractCanSlaughterByCategory(countryId, allTables)
+      canadaSlaughterByCategory: extractCanSlaughterByCategory(countryId, allTables),
+      canadaWeeklySlaughter: extractCanWeeklySlaughter(countryId, allTables)
     }
   }
 

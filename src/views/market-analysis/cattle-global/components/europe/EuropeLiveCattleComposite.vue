@@ -39,6 +39,7 @@
       <ChartTableCard
         v-if="hasEuroMilkPrice"
         title="EU 原料奶收购价格（按成员国）"
+        badge="源停更"
         :option="euroMilkPriceOption"
         :meta="euroMilkPriceMeta"
         :loading="loading"
@@ -134,6 +135,7 @@
   import ChartTableCard from '../../../_shared/ChartTableCard.vue'
   import UKLiveCattleSection from '../uk/UKLiveCattleSection.vue'
   import { buildMultiLineChart, buildAreaChart } from '@/utils/cattle-global/echarts-builder'
+  import { EURO_STALE_NOTE } from '@/utils/cattle-global/midstream-labels'
 
   const props = defineProps<{
     data?: any // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -243,10 +245,12 @@
     buildMultiLineChart(props.data?.extended?.euroMilkPrice ?? [], 'EU 原料奶收购价格（按成员国）')
   )
   const euroMilkPriceMeta = {
+    badge: '源停更',
     frequency: '年度',
     source: 'Eurostat agr_r_milkpr',
     unit: 'EUR/吨',
-    updateFrequency: '每月15号左右'
+    updateFrequency: '每月15号左右',
+    note: EURO_STALE_NOTE
   }
 
   // ── EU 专属：农作物价格指数（按成员国多线）──
@@ -274,7 +278,10 @@
   watch(
     dairySelectOptions,
     (opts) => {
-      if (opts.length > 0 && !opts.find((o) => o.value === currentDairyProduct.value)) {
+      if (
+        opts.length > 0 &&
+        !opts.find((o: { value: string }) => o.value === currentDairyProduct.value)
+      ) {
         currentDairyProduct.value = opts[0].value
       }
     },
@@ -311,7 +318,10 @@
   watch(
     rawMilkSelectOptions,
     (opts) => {
-      if (opts.length > 0 && !opts.find((o) => o.value === currentRawMilkProduct.value)) {
+      if (
+        opts.length > 0 &&
+        !opts.find((o: { value: string }) => o.value === currentRawMilkProduct.value)
+      ) {
         currentRawMilkProduct.value = opts[0].value
       }
     },

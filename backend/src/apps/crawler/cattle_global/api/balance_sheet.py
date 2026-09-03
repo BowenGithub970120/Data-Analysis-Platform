@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -94,6 +95,10 @@ async def list_balance_sheet_countries() -> ApiResponse[CountryListResponse]:
     summary="获取某国原始 PS&D 数据(无派生,前端实时计算)",
 )
 async def get_balance_sheet(country_code: str) -> ApiResponse[CountryBalanceSheet]:
+    # 2026-09-02 端到端审计：country_code 仅接受 2 位 ISO 代码，避免 catch-all
+    # 吞掉 /balance-sheet/admin/* 等其他前缀（admin 子路由已先注册，此处为纵深防御）。
+    if not re.fullmatch(r"[A-Za-z]{2}", country_code or ""):
+        raise HTTPException(status_code=422, detail=f"Invalid country_code: {country_code!r}")
     try:
         result = _balance_sheet_handler.handle_get_country(country_code)
     except ValueError as exc:

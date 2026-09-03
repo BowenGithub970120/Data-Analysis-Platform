@@ -220,35 +220,34 @@ export function useProductionCards(
       )
     })
 
-    // ca2: 周度产量（production.weekly）
+    // ca2: 加拿大联邦周度屠宰（按品类）
+    // 2026-09-03 重绑：原绑定美国 USDA MARS production.weekly —— 加拿大 DB 无该表
+    // （fetcher 按 COUNTRY_DB_MAP 只加载本国库），卡片在加拿大页长期静默缺失。
+    // 真实加拿大周度源为 AAFC canada_federal_slaughter_weekly；
+    // 口径红线：上游周报 CSV 只有头数列、无产肉量列，故本卡**只画头数**，
+    // 不再臆造「牛肉产量（百万磅）」系列。
     o.push({
       k: 'ca2',
-      has: d.production.weekly.length > 0,
-      t: '周度产量（屠宰/产肉/存栏）',
+      has: c('canadaWeeklySlaughter'),
+      t: '联邦周度屠宰（成年牛，按品类）',
       m: {
         frequency: '周度',
-        source: 'USDA AMS MARS (SJ_LS712)',
-        unit: '头 / 百万磅',
-        updateFrequency: '每周五'
+        source: 'AAFC 联邦屠宰周报（canada_federal_slaughter_weekly）',
+        unit: '头',
+        updateFrequency: '每周'
       },
       h: '360px',
-      o: computed(() =>
-        buildMultiLineChart(
-          [
-            {
-              name: '屠宰量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.slaughter })),
-              unit: '头'
-            },
-            {
-              name: '牛肉产量',
-              data: d.production.weekly.map((r) => ({ date: r.date, value: r.production })),
-              unit: '百万磅'
-            }
-          ].filter((s) => s.data.some((d) => d.value > 0)),
-          '周度产量'
-        )
-      )
+      o: computed(() => {
+        const byCat = new Map<string, { date: string; value: number }[]>()
+        for (const r of d.extended.canadaWeeklySlaughter ?? []) {
+          const arr = byCat.get(r.category)
+          const point = { date: r.date, value: r.head }
+          if (arr) arr.push(point)
+          else byCat.set(r.category, [point])
+        }
+        const series = [...byCat.entries()].map(([name, data]) => ({ name, data, unit: '头' }))
+        return buildMultiLineChart(series, '联邦周度屠宰（成年牛，按品类，头）')
+      })
     })
 
     // au1: 州肉品产量
