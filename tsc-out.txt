@@ -1,0 +1,8 @@
+src/utils/cattle-global/echarts-builder.ts(46,3): error TS2724: '"./echarts"' has no exported member named 'buildB3ContinuousDualChart'. Did you mean 'buildB3ContinuousChart'?
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(19,7): error TS2451: Cannot redeclare block-scoped variable 'SET_KEYWORD'.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(20,7): error TS2451: Cannot redeclare block-scoped variable 'SEVEN_ONLY_PART'.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(23,16): error TS2393: Duplicate function implementation.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(61,7): error TS2451: Cannot redeclare block-scoped variable 'SET_KEYWORD'.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(62,7): error TS2451: Cannot redeclare block-scoped variable 'SEVEN_ONLY_PART'.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(65,16): error TS2393: Duplicate function implementation.
+src/views/market-analysis/macro-analysis/composables/__tests__/useBeefSetArbitrageSingleton.test.ts(65,39): error TS2304: Cannot find name 'BeefSetArbitrageModule'.
