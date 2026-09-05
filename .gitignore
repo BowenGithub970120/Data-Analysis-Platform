@@ -98,6 +98,9 @@ _debug_bak.txt
 deliverables/broken_lines.txt
 deliverables/_load_cookies_gbk.txt
 deliverables/_load_cookies_raw.txt
+# Vendored third-party minified JS in deliverables reports (breaks prettier --write /
+# check-new-any hooks and bloats git). 本地文件保留在磁盘，仅不入库。
+deliverables/**/*.min.js
 insight_bottom_up_plan_review.md
 insight_bottom_up_plan_v2.md
 

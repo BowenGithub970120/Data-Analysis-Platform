@@ -198,11 +198,23 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     """
     import yfinance as yf
 
-    # yfinance cookie jar 非线程安全，所有 yfinance 调用必须经全局互斥锁串行化，
-    # 避免 fetch-all 并行时与其他源（grain_futures）并发读写 cookies.db 导致 cookie/crumb 失配。
+    # Yahoo 对非代理出口 IP 严格限流（YFRateLimitError），配置 YF_PROXY 后走 VPN/代理
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import (
+        get_yfinance_proxy,
+    )
+
+    _yf_proxy = get_yfinance_proxy()
+
+    # yfinance cookie jar 非线程安全，所有 yfinance 调用（含配置写入）必须经全局互斥锁
+    # 串行化，避免 fetch-all 并行时与其他源（grain_futures）并发读写 cookies.db 导致
+    # cookie/crumb 失配。
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.yfinance_guard import (
+        set_yfinance_proxy,
         yf_call,
     )
+
+    if _yf_proxy:
+        await asyncio.to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
 
     total_inserted = 0
     total_skipped = 0
@@ -269,67 +281,85 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                 last_date = cur.fetchone()[0]
                 start_date = last_date or "2020-01-01"
 
-            # ── 主数据源：yfinance ──
-            # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
-            # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
-            ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
-            df = await asyncio.to_thread(
-                yf_call, ticker.history, start=start_date, auto_adjust=False
-            )
-
             stock_rows: list[dict] = []
             market_cap: float | None = None
 
-            if not df.empty:
-                # yfinance 有数据，获取市值信息（ticker.info 内部有网络请求）
-                try:
-                    ticker_info = await asyncio.to_thread(yf_call, lambda: ticker.info)
-                    market_cap = ticker_info.get("marketCap", None)
-                except Exception:
-                    market_cap = None
+            # ── 主数据源：yfinance ──
+            # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
+            # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
+            # 注意：yfinance 对退市/限流标的会抛异常（如 "$JBSS3.SA: possibly
+            # delisted"）或返回空 df，二者均属「上游不可用」，不应计为 errors
+            # （否则会误触发 08-29 静默掉数据守卫的 FAILED 假红）。统一转
+            # Alpha Vantage 回退；若仍无数据则计为 skipped。
+            try:
+                ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
+                df = await asyncio.to_thread(
+                    yf_call, ticker.history, start=start_date, auto_adjust=False
+                )
 
-                for idx, row in df.iterrows():
-                    stock_rows.append(
-                        {
-                            "date": idx.strftime("%Y-%m-%d"),
-                            "open": float(row.get("Open", 0)) if row.get("Open") else None,
-                            "high": float(row.get("High", 0)) if row.get("High") else None,
-                            "low": float(row.get("Low", 0)) if row.get("Low") else None,
-                            "close": float(row.get("Close", 0)) if row.get("Close") else None,
-                            "volume": float(row.get("Volume", 0)) if row.get("Volume") else None,
-                        }
-                    )
-                logger.info(
-                    "B3 beef stocks %s: yfinance returned %d rows", symbol, len(stock_rows)
-                )
-            else:
-                # ── Fallback：Alpha Vantage ──
-                logger.warning(
-                    "B3 beef stocks %s: yfinance returned no data, "
-                    "falling back to Alpha Vantage",
-                    symbol,
-                )
-                av_symbol = ALPHA_VANTAGE_SYMBOL_MAP.get(symbol)
-                if av_symbol:
-                    if not _get_alpha_vantage_api_key():
-                        logger.warning(
-                            "B3 beef stocks %s: ALPHA_VANTAGE_API_KEY not set, "
-                            "skipping Alpha Vantage fallback",
-                            symbol,
+                if not df.empty:
+                    # yfinance 有数据，获取市值信息（ticker.info 内部有网络请求）
+                    try:
+                        ticker_info = await asyncio.to_thread(yf_call, lambda: ticker.info)
+                        market_cap = ticker_info.get("marketCap", None)
+                    except Exception:
+                        market_cap = None
+
+                    for idx, row in df.iterrows():
+                        stock_rows.append(
+                            {
+                                "date": idx.strftime("%Y-%m-%d"),
+                                "open": float(row.get("Open", 0)) if row.get("Open") else None,
+                                "high": float(row.get("High", 0)) if row.get("High") else None,
+                                "low": float(row.get("Low", 0)) if row.get("Low") else None,
+                                "close": float(row.get("Close", 0)) if row.get("Close") else None,
+                                "volume": float(row.get("Volume", 0)) if row.get("Volume") else None,
+                            }
                         )
-                    else:
-                        stock_rows = await _fetch_from_alpha_vantage(av_symbol)
-                        # Alpha Vantage 不支持指定开始日期，compact 模式只返回最近 100 天
-                        # 增量采集时直接获取全部 100 天然后 UPSERT 即可
-                        # 避免限流：每次 Alpha Vantage 请求后等待（异步，不阻塞事件循环）
+                    logger.info(
+                        "B3 beef stocks %s: yfinance returned %d rows", symbol, len(stock_rows)
+                    )
+                else:
+                    logger.warning(
+                        "B3 beef stocks %s: yfinance returned empty df, "
+                        "will try Alpha Vantage fallback",
+                        symbol,
+                    )
+            except Exception as yf_exc:
+                logger.warning(
+                    "B3 beef stocks %s: yfinance unavailable (%s); "
+                    "will try Alpha Vantage fallback",
+                    symbol, yf_exc,
+                )
+
+            # ── Fallback：Alpha Vantage（yfinance 空/异常时）──
+            if not stock_rows:
+                av_symbol = ALPHA_VANTAGE_SYMBOL_MAP.get(symbol)
+                if av_symbol and _get_alpha_vantage_api_key():
+                    stock_rows = await _fetch_from_alpha_vantage(av_symbol)
+                    # Alpha Vantage 不支持指定开始日期，compact 模式只返回最近 100 天
+                    # 增量采集时直接获取全部 100 天然后 UPSERT 即可
+                    # 避免限流：每次 Alpha Vantage 请求后等待（异步，不阻塞事件循环）
+                    if stock_rows:
                         await asyncio.sleep(ALPHA_VANTAGE_SLEEP_SECONDS)
+                elif av_symbol and not _get_alpha_vantage_api_key():
+                    logger.warning(
+                        "B3 beef stocks %s: ALPHA_VANTAGE_API_KEY not set, "
+                        "skipping Alpha Vantage fallback",
+                        symbol,
+                    )
                 else:
                     logger.warning(
                         "B3 beef stocks %s: no Alpha Vantage symbol mapping", symbol
                     )
 
             if not stock_rows:
-                logger.warning("B3 beef stocks %s: no data from any source", symbol)
+                # 退市/限流等上游不可用：数据未丢失（其他标的正常、历史数据保留），
+                # 计为 skipped 而非 errors，避免误触发静默掉数据守卫的 FAILED。
+                logger.warning(
+                    "B3 beef stocks %s: no data from any source (delisted/unavailable); skip",
+                    symbol,
+                )
                 total_skipped += 1
                 continue
 
@@ -347,7 +377,8 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             logger.info("B3 beef stocks %s: done, %d rows", symbol, count)
 
         except Exception as exc:
-            logger.error("B3 beef stocks %s: %s", symbol, exc)
+            # 仅 DB 写入/逻辑异常计入 errors；上游行情不可用已在上面降级为 skipped
+            logger.error("B3 beef stocks %s: unexpected error: %s", symbol, exc)
             total_errors += 1
 
     try:

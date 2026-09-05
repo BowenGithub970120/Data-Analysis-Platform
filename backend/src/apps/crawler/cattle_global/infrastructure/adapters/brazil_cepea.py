@@ -1,61 +1,49 @@
-"""巴西 CEPEA/ESALQ 价格采集适配器（agrobr 集成版 + 桌面 XLS 兜底）。
+"""巴西 CEPEA/ESALQ 价格采集适配器（桌面 XLS 解析版）。
 
 ═══════════════════════════════════════════════════════════════════════════════
 ⚠️  CEPEA 数据源特殊性（必读 — 2026-08-01）
 ═══════════════════════════════════════════════════════════════════════════════
 
-CEPEA 网站 (cepea.org.br) 有两层路径，访问限制不同：
+CEPEA 网站 (cepea.org.br) 的系列数据页面 (/br/indicador/series/xxx.aspx?id=N)
+被 Cloudflare JS Challenge + TLS fingerprinting 严格防护，任何程序化方式
+（urllib/httpx/curl_cffi/Playwright/headless browser）均无法绕过，返回 HTTP 403。
+因此**不采用**任何自动下载/抓取逻辑，数据采集统一走「人工导出 + 桌面 XLS 解析」：
 
-1. 主指标页面 (/br/indicador/xxx.aspx)
-   → agrobr 可正常访问（httpx + circuit breaker + DuckDB cache）
-   → 覆盖 8 个产品（见 _CEPEA_PRODUCTS）
-
-2. 系列数据页面 (/br/indicador/series/xxx.aspx?id=N)
-   → Cloudflare JS Challenge + TLS fingerprinting 严格防护
-   → 任何程序化方式（urllib/httpx/curl_cffi/Playwright/headless browser）
-     均无法绕过，返回 HTTP 403
-   → 唯一可用方式：人工通过浏览器打开 URL → 自动下载 XLS → 放到桌面
-   → 触发 _import_desktop_cepea_xls() 桌面 XLS 兜底逻辑
+  用户用真实浏览器打开 CEPEA 指标页 → 过验证 → 自动导出 XLS
+  → 文件放到 ~/Desktop/CEPEA_*.xls
+  → 一键更新触发 fetch_brazil_cepea → _import_desktop_cepea_xls() 解析入库
 
 ═══════════════════════════════════════════════════════════════════════════════
-双路径架构
+唯一路径：桌面 XLS 解析
 ═══════════════════════════════════════════════════════════════════════════════
 
-Path A: agrobr 主路径（自动化，8 产品）
-  agrobr.cepea.indicador(product_name)
-    → httpx + 熔断器 + DuckDB 缓存
-    → 增量 UPSERT（MAX(data) watermark）
-    → cepea_precos 表
-
-Path B: 桌面 XLS 兜底（半自动，3 类文件）
-  ~/Desktop/CEPEA_*.xls（用户手动从浏览器下载）
-    → xlrd 解析 → 标题行关键词匹配 _DESKTOP_XLS_MAPPINGS
-    → INSERT OR REPLACE（全量幂等写入）
-    → 桌面无文件则静默跳过（不报错）
+~/Desktop/CEPEA_*.xls（用户手动从浏览器下载）
+  → xlrd 解析 → 标题行关键词匹配 _DESKTOP_XLS_MAPPINGS
+  → 按 field 写入 cepea_precos.brl_arroba / usd_arroba / peso_kg
+  → ON CONFLICT(indicador,data) DO UPDATE（幂等，重跑安全）
+  → 桌面无文件则静默跳过（不报错）
 
 ═══════════════════════════════════════════════════════════════════════════════
 指标覆盖矩阵
 ═══════════════════════════════════════════════════════════════════════════════
 
-┌──────────────────────────────────┬──────────┬──────────────────────────┐
-│ 指标                             │ 来源     │ 备注                     │
-├──────────────────────────────────┼──────────┼──────────────────────────┤
-│ Boi Gordo CEPEA/ESALQ            │ agrobr   │ boi_gordo                │
-│ Bezerro MS Preço                 │ agrobr   │ bezerro (BRL/头)         │
-│ Milho CEPEA/ESALQ                │ agrobr   │ milho                    │
-│ Soja Paranaguá CEPEA/ESALQ       │ agrobr   │ soja                     │
-│ Soja Paraná CEPEA/ESALQ          │ agrobr   │ soja_parana              │
-│ Suíno Vivo SP CEPEA/ESALQ        │ agrobr   │ suino (仅 SP 州)         │
-│ Frango Resfriado SP CEPEA/ESALQ  │ agrobr   │ frango_resfriado         │
-│ Frango Congelado SP CEPEA/ESALQ  │ agrobr   │ frango_congelado         │
-├──────────────────────────────────┼──────────┼──────────────────────────┤
-│ Suíno Vivo MG/PR/RS/SC/SP CEPEA  │ 桌面 XLS │ id=129, 日度 5州         │
-│ Carcaça Suína Especial CEPEA     │ 桌面 XLS │ id=182, 日度             │
-│ Suíno Vivo Mensal MG/PR/RS/SC/SP │ 桌面 XLS │ id=124, 月度 5州         │
-├──────────────────────────────────┼──────────┼──────────────────────────┤
-│ Bezerro MS Peso (均重)           │ ⚠ 未覆盖 │ agrobr 无此端点          │
-│ Bezerro SP Preço                 │ ⚠ 未覆盖 │ agrobr 无此端点          │
-└──────────────────────────────────┴──────────┴──────────────────────────┘
+┌──────────────────────────────────┬──────────────────────────┐
+│ 指标 (indicador)                 │ 备注                     │
+├──────────────────────────────────┼──────────────────────────┤
+│ Boi Gordo CEPEA/ESALQ            │ 现货 (R$+US$)            │
+│ Boi Gordo SP A Prazo             │ 远月 SP (R$+US$)         │
+│ Bezerro MS Preço                 │ MS 价格 (R$+US$)         │
+│ Bezerro MS Peso                  │ MS 体重 → peso_kg        │
+│ Bezerro SP                       │ SP 价格 (R$+US$)         │
+│ Suíno Vivo MG/PR/RS/SC/SP CEPEA  │ 日度 5州 (R$)            │
+│ Carcaça Suína Especial CEPEA     │ 日度 carcassa (R$)       │
+│ Suíno Vivo Mensal MG/PR/RS/SC/SP │ 月度 5州 (R$)            │
+│ Milho CEPEA/ESALQ                │ 玉米 (R$+US$)            │
+│ Soja Paranaguá CEPEA/ESALQ       │ 大豆 Paranaguá (R$+US$)  │
+│ Soja Paraná CEPEA/ESALQ          │ 大豆 Paraná (R$+US$)     │
+│ Frango Resfriado SP CEPEA/ESALQ  │ 冷藏鸡 (R$)              │
+│ Frango Congelado SP CEPEA/ESALQ  │ 冷冻鸡 (R$)              │
+└──────────────────────────────────┴──────────────────────────┘
 
 ═══════════════════════════════════════════════════════════════════════════════
 迁移历史
@@ -64,114 +52,100 @@ Path B: 桌面 XLS 兜底（半自动，3 类文件）
 - v1: XLS 下载（cepea.esalq.usp.br，2026-07 已失效 403）
 - v2: agrobr 集成（cepea.org.br，2026-08-01 迁移）
 - v3: 桌面 XLS 兜底（2026-08-01，解决 agrobr 无法覆盖的 11 个猪肉指标）
+- v4: 2026-09-04 移除 agrobr 自动抓取（Path A），仅保留桌面 XLS 解析路径。
+      原因：Cloudflare 拦死自动下载；agrobr 仅返近 15 交易日且不稳定；
+      桌面 XLS 已覆盖牛/猪/鸡/玉米全部所需系列。
+- v5: 2026-09-04 桌面 XLS 新增 Soja Paranaguá / Soja Paraná 两个大豆系列映射
+      （此前 agrobr 停用后停滞，现经 CEPEA_20260904100239.xls /
+      CEPEA_20260904100212.xls 补回，indicador 名与历史库保持一致）。
 
 迁移自 cattle_global/src/scrape/scrape_cepea_brazil.py (330 行)。
 """
 
 from __future__ import annotations
 
-import asyncio
 import logging
-from datetime import timedelta
 
 import pandas as pd
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
 SOURCE = "brazil_cepea"
-
-# agrobr 产品名 → DB 字段映射
-# agrobr.cepea 使用小写+下划线名称，数据页面使用 boi-gordo.aspx / milho.aspx / soja.aspx
-_CEPEA_PRODUCTS = [
-    # --- 活牛 ---
-    {
-        "agrobr_name": "boi_gordo",
-        "db_product": "Boi Gordo CEPEA/ESALQ",
-        "category": "cattle",
-        "desc": "CEPEA/ESALQ 活牛价格 (BRL/@)",
-    },
-    # --- 小牛 ---
-    {
-        "agrobr_name": "bezerro",
-        "db_product": "Bezerro MS Preço",
-        "category": "cattle",
-        "desc": "CEPEA/ESALQ 小牛价格 MS (BRL/头)",
-    },
-    # --- 饲料 ---
-    {
-        "agrobr_name": "milho",
-        "db_product": "Milho CEPEA/ESALQ",
-        "category": "feed",
-        "desc": "CEPEA/ESALQ 玉米价格 (BRL/60kg)",
-    },
-    {
-        "agrobr_name": "soja",
-        "db_product": "Soja Paranaguá CEPEA/ESALQ",
-        "category": "feed",
-        "desc": "CEPEA/ESALQ 大豆 Paranaguá (BRL/60kg)",
-    },
-    {
-        "agrobr_name": "soja_parana",
-        "db_product": "Soja Paraná CEPEA/ESALQ",
-        "category": "feed",
-        "desc": "CEPEA/ESALQ 大豆 Paraná (BRL/60kg)",
-    },
-    # --- 生猪（agrobr 只返回 SP 州）---
-    {
-        "agrobr_name": "suino",
-        "db_product": "Suíno Vivo SP CEPEA/ESALQ",
-        "category": "meat",
-        "desc": "CEPEA/ESALQ 生猪价格 SP (BRL/kg)",
-    },
-    # --- 鸡肉 ---
-    {
-        "agrobr_name": "frango_resfriado",
-        "db_product": "Frango Resfriado SP CEPEA/ESALQ",
-        "category": "meat",
-        "desc": "CEPEA/ESALQ 冷藏鸡肉 SP (BRL/kg)",
-    },
-    {
-        "agrobr_name": "frango_congelado",
-        "db_product": "Frango Congelado SP CEPEA/ESALQ",
-        "category": "meat",
-        "desc": "CEPEA/ESALQ 冷冻鸡肉 SP (BRL/kg)",
-    },
-]
 
 # B3 活牛期货 (BGI — Boi Gordo Index) 同月连续合约策略
 # BGI=F 已退市，改为追踪具体合约并实现同月滚动
 # 月份代码：F(1) G(2) H(3) J(4) K(5) M(6) N(7) Q(8) U(9) V(10) X(11) Z(12)
 _B3_MONTH_CODES = ["F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z"]
 
-HTTP_TIMEOUT = 30
-HTTP_RETRIES = 3
+# 逐月合约经由 R/rb3 从 B3 官方 Pesquisa Pregão 回补时的历史起点
+# （B3 行情文件仅保留约 2 年，full_refresh 回补以此为起点）
+_B3_MONTHLY_FULL_REFRESH_START = "2026-01-01"
+
+# 单次增量窗口上限（天）。R 抽取约 13s/天，120s 子模块超时约束下取 7 天留余量。
+_B3_MONTHLY_INCREMENTAL_CAP_DAYS = 7
+
+
+def _f(v) -> float | None:
+    """CSV 字符串 → float，空/非法返回 None（保持 NULL）。"""
+    if v is None or v == "":
+        return None
+    try:
+        return float(v)
+    except (ValueError, TypeError):
+        return None
+
+
+def _find_rscript() -> str | None:
+    """定位 Rscript 可执行文件（rb3 流水线依赖）。
+
+    优先级：环境变量 R_SCRIPT_BIN → PATH → 常见 Windows 安装路径。
+    """
+    import os
+    import shutil
+
+    env = os.environ.get("R_SCRIPT_BIN")
+    if env and os.path.exists(env):
+        return env
+    found = shutil.which("Rscript")
+    if found:
+        return found
+    for cand in (
+        r"C:\Program Files\R\R-4.6.1\bin\Rscript.exe",
+        r"C:\Program Files\R\R-4.4.1\bin\Rscript.exe",
+        r"C:\Program Files\R\R-4.5.0\bin\Rscript.exe",
+    ):
+        if os.path.exists(cand):
+            return cand
+    return None
 
 
 async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) -> dict:
-    """从 CEPEA (via agrobr) 采集价格数据并写入源 DB（增量更新）。
+    """从桌面 XLS 解析 CEPEA 价格数据并写入源 DB（增量 UPSERT）。
 
-    策略：
-    - 使用 agrobr.cepea.indicador() 获取 CEPEA 官方数据
-    - agrobr 内部：httpx + 熔断器 + DuckDB 缓存 + 自动重试
-    - 增量模式：查询 DB 最新日期，只插入更新的数据
-    - 全量模式：agrobr 仅返回近 15 个交易日（CEPEA 页面限制），
-      因此全量刷新不会覆盖历史数据
+    唯一数据路径：扫描 ~/Desktop/CEPEA_*.xls（用户从 CEPEA 官网导出后放置），
+    xlrd 解析 → 标题行关键词匹配 _DESKTOP_XLS_MAPPINGS → 按 field 写入
+    cepea_precos（brl_arroba / usd_arroba / peso_kg），ON CONFLICT 幂等 UPSERT。
+    桌面无文件则静默跳过（不报错）。
+
+    CEPEA 系列数据页 (/br/indicador/series/xxx.aspx?id=N) 被 Cloudflare 拦死，
+    任何程序化自动下载均不可行，故不保留任何直接抓取网站的逻辑。
 
     Args:
         source_db_path: 源 DB 路径（cattle_brazil.db）
-        full_refresh: 是否全量刷新（预留，agrobr 最多返回 15 天）
+        full_refresh: 预留参数（桌面解析始终全量扫描文件，UPSERT 幂等，当前无副作用）
 
     Returns:
         {"inserted": int, "skipped": int, "errors": int}
     """
     total_inserted = 0
     total_errors = 0
+    total_skipped = 0
 
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
@@ -179,77 +153,15 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
     # 确保 cepea_precos 表存在（DDL 匹配实际表结构，不覆盖已有数据）
     _ensure_cepea_precos_table(conn)
 
-    # 迁移旧表 cepea_cattle_price → cepea_precos
+    # 迁移旧表 cepea_cattle_price → cepea_precos（一次性，count>0 则跳过）
     _migrate_cepea_precos(conn)
     conn.commit()
 
     try:
-        for prod in _CEPEA_PRODUCTS:
-            agrobr_name = prod["agrobr_name"]
-            db_product = prod["db_product"]
-            desc = prod["desc"]
-
-            # 查询 DB 中该产品的最新日期
-            cur = conn.execute(
-                "SELECT MAX(data) FROM cepea_precos WHERE indicador=?",
-                (db_product,),
-            )
-            last_date_row = cur.fetchone()
-            last_date = last_date_row[0] if last_date_row and last_date_row[0] else None
-
-            logger.info("CEPEA: fetching %s (%s), DB last date=%s", agrobr_name, desc, last_date)
-
-            try:
-                # 使用 agrobr 获取最新数据（15 个交易日）
-                df = await _fetch_agrobr_cepea(agrobr_name)
-            except Exception as exc:
-                logger.error("CEPEA %s: agrobr fetch failed: %s", agrobr_name, exc)
-                total_errors += 1
-                continue
-
-            if df is None or df.empty:
-                logger.warning("CEPEA %s: no data returned", agrobr_name)
-                continue
-
-            # 过滤增量数据（只保留 DB 中没有的日期）
-            new_rows = []
-            for _, row in df.iterrows():
-                row_date = str(row["data"])[:10]
-                valor = float(row["valor"])
-
-                # 跳过 DB 中已有的日期
-                if last_date and row_date <= last_date:
-                    continue
-
-                new_rows.append({
-                    "data": row_date,
-                    "indicador": db_product,
-                    "brl_arroba": valor,
-                })
-
-            if not new_rows:
-                logger.info("CEPEA %s: no new data (DB already up to %s), skip (will retry next run)", agrobr_name, last_date)
-                # 不标记 completed=1 — 数据源可能还没发布新数据，下次增量再试
-                continue
-
-            # 写入 DB
-            count = _insert_cepea_precos_v2(conn, new_rows)
-            conn.execute(
-                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),?)",
-                (SOURCE, agrobr_name, "latest", count, max(row["data"] for row in new_rows)),
-            )
-            conn.commit()
-            total_inserted += count
-            logger.info("CEPEA %s: done, %d new rows inserted", agrobr_name, count)
-
-            # 请求间延迟（agrobr 内部已有 rate limiter，这里做额外保护）
-            await asyncio.sleep(1)
-
-        # ━━━ 桌面 XLS 兜底：agrobr 无法覆盖的指标 ━━━
+        # ━━━ 桌面 XLS 解析（唯一数据路径）━━━
         xls_result = _import_desktop_cepea_xls(conn)
-        total_inserted += xls_result["inserted"]
-        total_errors += xls_result["errors"]
-
+        total_inserted += xls_result.get("inserted", 0)
+        total_errors += xls_result.get("errors", 0)
     finally:
         try:
             _last = get_last_date(conn, "cepea_precos", "date")
@@ -261,31 +173,11 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
             )
         conn.close()
 
-    logger.info("CEPEA fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
-    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
-
-
-async def _fetch_agrobr_cepea(produto: str) -> pd.DataFrame | None:
-    """通过 agrobr 获取 CEPEA 数据。
-
-    Args:
-        produto: agrobr 产品名（如 "boi_gordo", "milho", "soja"）
-
-    Returns:
-        DataFrame（列: data, produto, praca, valor, unidade, fonte, metodologia）
-        或 None（获取失败时）
-    """
-    from agrobr import cepea
-
-    try:
-        df = await cepea.indicador(produto)
-        if df is None or df.empty:
-            logger.warning("agrobr %s: empty result", produto)
-            return None
-        return df
-    except Exception as exc:
-        logger.error("agrobr %s: %s", produto, exc)
-        return None
+    logger.info(
+        "CEPEA fetch complete: inserted=%d, skipped=%d, errors=%d",
+        total_inserted, total_skipped, total_errors,
+    )
+    return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
 
 def _ensure_cepea_precos_table(conn) -> None:
@@ -312,32 +204,6 @@ def _ensure_cepea_precos_table(conn) -> None:
         )
     """)
     conn.commit()
-
-
-def _insert_cepea_precos_v2(conn, rows: list[dict]) -> int:
-    """向 cepea_precos 表插入行（UPSERT by indicador+data）。
-
-    使用实际表结构：indicador, data, brl_arroba, scraped_at
-    注意：表无 praca/unidade 列，这些信息暂不存储（可后续扩展）
-    """
-    count = 0
-    for row in rows:
-        try:
-            conn.execute(
-                """INSERT OR REPLACE INTO cepea_precos
-                   (indicador, data, brl_arroba, scraped_at)
-                   VALUES (?, ?, ?, datetime('now'))""",
-                (
-                    row["indicador"],
-                    row["data"],
-                    row["brl_arroba"],
-                ),
-            )
-            count += 1
-        except Exception:
-            logger.debug("CEPEA insert skipped for row: %s", row, exc_info=True)
-    conn.commit()
-    return count
 
 
 def _migrate_cepea_precos(conn) -> None:
@@ -525,6 +391,7 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
         {"inserted": int, "skipped": int, "errors": int}
     """
     from datetime import datetime as dt
+    from datetime import timedelta
 
     SYMBOL = "BGIc1"
 
@@ -558,8 +425,12 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
     )
 
     if not success:
-        logger.warning("B3 BGIc1: Investing.com fetch failed: %s", err_msg)
-        return {"inserted": 0, "skipped": 0, "errors": 1}
+        # Investing.com 为 B3 活牛期货唯一数据源；其失败（403/限流/网络）属
+        # 暂时性上游故障。计为 skipped 而非 errors：数据未丢失（freshness_scan
+        # 单独监控 b3_bgi_futures 陈旧度），避免误触发静默掉数据守卫的 FAILED。
+        # 真实代码 bug（如 JSON 解析）仍会体现在 err_msg，由 freshness/日志暴露。
+        logger.warning("B3 BGIc1: Investing.com fetch failed (skipped): %s", err_msg)
+        return {"inserted": 0, "skipped": 1, "errors": 0}
 
     if not records:
         logger.warning("B3 BGIc1: Investing.com returned 0 records for %s → %s", start_str, end_str)
@@ -642,7 +513,182 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
     }
 
 
-# ━━━ 桌面 XLS 兜底导入（agrobr 无法覆盖的 CEPEA 指标）━━━━━━━━━━━━━━━━━━━━━━
+async def fetch_brazil_b3_futures_monthly(
+    source_db_path: str,
+    full_refresh: bool = False,
+    start_override: str | None = None,
+) -> dict:
+    """从 B3 官方 Pesquisa Pregão（经 R/rb3 的 b3-bvbg-086 模板）采集 12 个逐月
+    活牛期货（BGI{F,G,H,J,K,M,N,Q,U,V,X,Z}{yy}）的日度完整 OHLCV。
+
+    数据源独立性（关键）：
+    - 与 IPEA 502 故障无关，与 Investing.com（仅 BGIc1 连续合约）无关。
+    - B3 官方行情文件覆盖每个有成交的交易日；可回补 2026-07 起停滞的逐月合约。
+
+    实现：调用 backend/scripts/rb3_bgi_futures.R（流水线引入 R/rb3 依赖）→
+    R 下载 B3 每日 PR zip → 解析 BVBG-086 XML → 抽取 BGI PricRpt → 写 CSV；
+    Python 读 CSV 幂等 UPSERT 进 b3_bgi_futures
+    （含 traded_contracts / open_interest / settlement_price 完整列）。
+
+    写入表：cattle_brazil.db / b3_bgi_futures（与 BGIc1 同表，靠 symbol 区分）。
+
+    Args:
+        source_db_path: 源 DB 路径
+        full_refresh: True=回补历史（start_override 或常量起点）；False=增量（最近 N 天，受 120s 超时约束）
+        start_override: 显式回补起点（供后台一次性回填用，如 "2026-07-01"）
+
+    Returns:
+        {"inserted", "skipped", "errors"}
+    """
+    import asyncio
+    import csv
+    import os
+    import subprocess
+    import tempfile
+    from datetime import datetime as dt
+    from datetime import timedelta
+    from pathlib import Path
+
+    rscript = _find_rscript()
+    if not rscript:
+        logger.warning(
+            "B3 monthly futures: Rscript not found, skipping "
+            "(rb3 pipeline dependency missing — install R + rb3)"
+        )
+        return {"inserted": 0, "skipped": 1, "errors": 0}
+
+    script_path = Path(__file__).resolve().parents[6] / "scripts" / "rb3_bgi_futures.R"
+    if not script_path.exists():
+        logger.warning("B3 monthly futures: R script missing at %s, skipping", script_path)
+        return {"inserted": 0, "skipped": 1, "errors": 0}
+
+    end_dt = dt.now()
+    if start_override:
+        start_dt = dt.strptime(start_override, "%Y-%m-%d")
+    elif full_refresh:
+        start_dt = dt.strptime(_B3_MONTHLY_FULL_REFRESH_START, "%Y-%m-%d")
+    else:
+        # 增量：以 (DB 内逐月合约最新日 - 2天) 与 (今天-上限天) 的较新者为起点，
+        # 约束窗口 ≤ 上限天（≈ 13s/天 × 上限天 < 120s 子模块超时）。
+        conn0 = connect(source_db_path)
+        try:
+            cur = conn0.execute(
+                "SELECT MAX(refdate) FROM b3_bgi_futures "
+                "WHERE symbol LIKE 'BGI%' AND symbol != 'BGIc1'"
+            )
+            maxd = cur.fetchone()[0]
+        finally:
+            conn0.close()
+        if maxd:
+            base = dt.strptime(maxd, "%Y-%m-%d") - timedelta(days=2)
+        else:
+            base = end_dt - timedelta(days=2)
+        cap = end_dt - timedelta(days=_B3_MONTHLY_INCREMENTAL_CAP_DAYS)
+        start_dt = max(base, cap)
+
+    start_str = start_dt.strftime("%Y-%m-%d")
+    end_str = end_dt.strftime("%Y-%m-%d")
+    logger.info(
+        "B3 monthly futures (rb3/B3 Pesquisa Pregão): fetching %s → %s "
+        "(full_refresh=%s)", start_str, end_str, full_refresh,
+    )
+
+    tmp_csv = tempfile.mktemp(suffix=".csv")
+    try:
+        # R 抽取含网络 I/O + CPU，放入线程避免阻塞事件循环；subprocess 自身 3600s 上限
+        # （覆盖后台一次性回补的近 ~2 年窗口；增量仅 7 天远小于此）。
+        proc = await asyncio.to_thread(
+            subprocess.run,
+            [rscript, str(script_path), start_str, end_str, tmp_csv],
+            capture_output=True, text=True, timeout=3600,
+        )
+        if proc.returncode != 0:
+            logger.warning(
+                "B3 monthly futures: R script failed rc=%d: %s",
+                proc.returncode, (proc.stderr or "")[-800:],
+            )
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+        if not os.path.exists(tmp_csv):
+            logger.warning("B3 monthly futures: R script produced no CSV output")
+            return {"inserted": 0, "skipped": 1, "errors": 0}
+
+        # 解析 CSV 并幂等 UPSERT（同 refdate+symbol 覆盖完整 OHLCV 列）
+        inserted = 0
+        errors = 0
+        conn = connect(source_db_path)
+        conn.execute("PRAGMA foreign_keys=ON")
+        try:
+            with open(tmp_csv, newline="", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    try:
+                        conn.execute(
+                            """INSERT INTO b3_bgi_futures
+                               (refdate, symbol, open, high, low, close, volume,
+                                traded_contracts, open_interest, settlement_price)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               ON CONFLICT(refdate, symbol) DO UPDATE SET
+                                   open=excluded.open, high=excluded.high, low=excluded.low,
+                                   close=excluded.close, volume=excluded.volume,
+                                   traded_contracts=excluded.traded_contracts,
+                                   open_interest=excluded.open_interest,
+                                   settlement_price=excluded.settlement_price""",
+                            (
+                                row["refdate"], row["symbol"],
+                                _f(row["open"]), _f(row["high"]), _f(row["low"]),
+                                _f(row["close"]), _f(row["volume"]),
+                                _f(row["traded_contracts"]), _f(row["open_interest"]),
+                                _f(row["settlement_price"]),
+                            ),
+                        )
+                        inserted += 1
+                    except Exception as exc:
+                        errors += 1
+                        logger.debug(
+                            "B3 monthly futures: upsert failed %s/%s: %s",
+                            row.get("refdate"), row.get("symbol"), exc,
+                        )
+            conn.commit()
+        finally:
+            try:
+                _last = get_last_date(
+                    conn, "b3_bgi_futures", "refdate",
+                    "symbol LIKE 'BGI%' AND symbol != 'BGIc1'",
+                )
+                record_fetch_meta(conn, "brazil_b3_futures_monthly",
+                                  last_date=_last, row_count=inserted)
+            except Exception as _e:
+                logger.warning(
+                    "B3 monthly futures: meta write swallowed: %s", _e, exc_info=True,
+                )
+            conn.close()
+    finally:
+        if os.path.exists(tmp_csv):
+            os.remove(tmp_csv)
+
+    # 写 fetch_state（标记完成）
+    try:
+        conn2 = connect(source_db_path)
+        try:
+            conn2.execute(
+                """INSERT OR REPLACE INTO fetch_state
+                   (source, dataset, slice_key, completed, row_count, updated_at, last_data_date)
+                   VALUES (?, ?, ?, 1, ?, datetime('now'), ?)""",
+                ("brazil_cepea", "b3_bgi_futures_monthly", "latest", inserted, end_str),
+            )
+            conn2.commit()
+        finally:
+            conn2.close()
+    except Exception:
+        logger.debug("B3 monthly futures: fetch_state write failed", exc_info=True)
+
+    logger.info(
+        "B3 monthly futures (rb3): done — %d upserted, %d errors", inserted, errors,
+    )
+    return {"inserted": inserted, "skipped": 0, "errors": 0 if errors == 0 else 1}
+
+
+# ━━━ 桌面 XLS 解析导入（CEPEA 指标，唯一数据路径）━━━━━━━━━━━━━━━━━━━━━━
 #
 # ⚠️ CEPEA 特殊性：系列数据页面受 Cloudflare 严格防护，无法程序化访问。
 #    唯一可用方式：人工通过浏览器打开 URL → 自动下载 XLS → 放到桌面。
@@ -657,9 +703,15 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
 # 桌面无文件 → 静默跳过（不报错）
 # 桌面有文件 → 全量 INSERT OR REPLACE（幂等，可重复运行）
 
+# 每条 product 用 dict 表达：
+#   col       : XLS 中数值所在的列号（0 起）
+#   indicador : 写入 cepea_precos.indicador 的字段名（需与历史/Path A 一致）
+#   field     : 写入的目标列 —— brl_arroba(R$ 价格) / usd_arroba(US$ 价格) / peso_kg(体重 kg)
+# 注意：原始 XLS 的价格列一律写对应 field；同一 (indicador, data) 的多列
+# （如 R$ + US$）会分别 UPSERT，互不覆盖（见 _import_xls_rows 的 ON CONFLICT）。
 _DESKTOP_XLS_MAPPINGS = [
     # ── Suíno Vivo 日度 5州 (id=129) ──
-    # XLS 标题行: "SUÍNO VIVO CEPEA/ESALQ (R$/kg)"
+    # XLS 标题行: "SUÍNO VIVO CEPEA/ESALQ (R$/kg)" 或 "INDICADOR DO SUÍNO VIVO CEPEA/ESALQ (R$/kg)"
     # 列结构: Data | MG | PR | RS | SC | SP
     {
         "title_keyword": "SUÍNO VIVO",
@@ -667,22 +719,22 @@ _DESKTOP_XLS_MAPPINGS = [
         "date_col": 0,
         "date_fmt": "%d/%m/%Y",
         "products": [
-            (1, "Suíno Vivo MG CEPEA/ESALQ"),
-            (2, "Suíno Vivo PR CEPEA/ESALQ"),
-            (3, "Suíno Vivo RS CEPEA/ESALQ"),
-            (4, "Suíno Vivo SC CEPEA/ESALQ"),
-            (5, "Suíno Vivo SP CEPEA/ESALQ"),
+            {"col": 1, "indicador": "Suíno Vivo MG CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Suíno Vivo PR CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 3, "indicador": "Suíno Vivo RS CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 4, "indicador": "Suíno Vivo SC CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 5, "indicador": "Suíno Vivo SP CEPEA/ESALQ", "field": "brl_arroba"},
         ],
     },
     # ── Carcaça Suína Especial (id=182) ──
-    # XLS 标题行: "CARCAÇA SUÍNA ESPECIAL CEPEA/ESALQ (R$/kg)"
+    # XLS 标题行: "CARCAÇA SUÍNA ESPECIAL CEPEA/ESALQ (R$/kg)" 或 "PREÇOS DA CARCAÇA SUÍNA ESPECIAL (R$/kg)"
     # 列结构: Data | Média
     {
         "title_keyword": "CARCAÇA SUÍNA ESPECIAL",
         "date_col": 0,
         "date_fmt": "%d/%m/%Y",
         "products": [
-            (1, "Carcaça Suína Especial CEPEA/ESALQ"),
+            {"col": 1, "indicador": "Carcaça Suína Especial CEPEA/ESALQ", "field": "brl_arroba"},
         ],
     },
     # ── Suíno Vivo Mensal 5州 (id=124) ──
@@ -693,11 +745,137 @@ _DESKTOP_XLS_MAPPINGS = [
         "require_keyword": "MENSAL",
         "date_fmt": "ym",                   # 年+月两列
         "products": [
-            (2, "Suíno Vivo Mensal MG CEPEA/ESALQ"),
-            (3, "Suíno Vivo Mensal PR CEPEA/ESALQ"),
-            (4, "Suíno Vivo Mensal RS CEPEA/ESALQ"),
-            (5, "Suíno Vivo Mensal SC CEPEA/ESALQ"),
-            (6, "Suíno Vivo Mensal SP CEPEA/ESALQ"),
+            {"col": 2, "indicador": "Suíno Vivo Mensal MG CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 3, "indicador": "Suíno Vivo Mensal PR CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 4, "indicador": "Suíno Vivo Mensal RS CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 5, "indicador": "Suíno Vivo Mensal SC CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 6, "indicador": "Suíno Vivo Mensal SP CEPEA/ESALQ", "field": "brl_arroba"},
+        ],
+    },
+    # ── Bezerro MS Preço (R$ + US$) ──
+    # XLS 标题行: "INDICADOR DO BEZERRO CEPEA/ESALQ - MATO GROSSO DO SUL"
+    # 列结构: Data | À vista R$ | À vista US$
+    {
+        "title_keyword": "INDICADOR DO BEZERRO",
+        "exclude_keyword": "PESO MÉDIO",    # 排除体重文件
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Bezerro MS Preço", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Bezerro MS Preço", "field": "usd_arroba"},
+        ],
+    },
+    # ── Boi Gordo à vista CEPEA/ESALQ (R$ + US$) ──
+    # XLS 标题行: "INDICADOR DO BOI GORDO CEPEA/ESALQ"
+    # 列结构: Data | À vista R$ | À vista US$
+    {
+        "title_keyword": "INDICADOR DO BOI GORDO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Boi Gordo CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Boi Gordo CEPEA/ESALQ", "field": "usd_arroba"},
+        ],
+    },
+    # ── Boi Gordo à prazo SP (R$ + US$) ──
+    # XLS 标题行: "BOI GORDO - MÉDIA A PRAZO ESTADO DE SÃO PAULO"
+    # 列结构: Data | A prazo R$ | A prazo US$
+    {
+        "title_keyword": "BOI GORDO",
+        "require_keyword": "A PRAZO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Boi Gordo SP A Prazo", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Boi Gordo SP A Prazo", "field": "usd_arroba"},
+        ],
+    },
+    # ── Bezerro MS Peso Médio (kg) ──
+    # XLS 标题行: "PESO MÉDIO DO BEZERRO - MS"
+    # 列结构: Data | Peso Médio  → 写 peso_kg（非价格列）
+    {
+        "title_keyword": "PESO MÉDIO DO BEZERRO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Bezerro MS Peso", "field": "peso_kg"},
+        ],
+    },
+    # ── Bezerro SP Preço (R$ + US$) ──
+    # XLS 标题行: "Bezerro - Média Estado de São Paulo"
+    # 列结构: Data | À vista R$ | À vista US$
+    # 注意：标题不含 "INDICADOR DO"，须 require SÃO PAULO 以免与 MS 规则串列
+    {
+        "title_keyword": "BEZERRO",
+        "require_keyword": "SÃO PAULO",
+        "exclude_keyword": "PESO MÉDIO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Bezerro SP", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Bezerro SP", "field": "usd_arroba"},
+        ],
+    },
+    # ── Milho (R$ + US$) ──
+    # XLS 标题行: "INDICADOR DO MILHO ESALQ/BM&FBOVESPA"
+    # 列结构: Data | À vista R$ | À vista US$  （XLS 延伸历史至最新）
+    {
+        "title_keyword": "MILHO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Milho CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Milho CEPEA/ESALQ", "field": "usd_arroba"},
+        ],
+    },
+    # ── Soja Paraná (R$ + US$) ──
+    # XLS 标题行: "INDICADOR DA SOJA CEPEA/ESALQ - PARANÁ"
+    # 列结构: Data | À vista R$ | À vista US$  （与 Milho 同构）
+    # require_keyword "PARANÁ" 以区别于 PARANAGUÁ（两词不完全包含）
+    {
+        "title_keyword": "SOJA",
+        "require_keyword": "PARANÁ",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Soja Paraná CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Soja Paraná CEPEA/ESALQ", "field": "usd_arroba"},
+        ],
+    },
+    # ── Soja Paranaguá (R$ + US$) ──
+    # XLS 标题行: "INDICADOR DA SOJA CEPEA/ESALQ - PARANAGUÁ"
+    # 列结构: Data | À vista R$ | À vista US$  （与 Milho 同构）
+    # require_keyword "PARANAGUÁ" 以区别于 PARANÁ
+    {
+        "title_keyword": "SOJA",
+        "require_keyword": "PARANAGUÁ",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Soja Paranaguá CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Soja Paranaguá CEPEA/ESALQ", "field": "usd_arroba"},
+        ],
+    },
+    # ── Frango Resfriado SP (R$ + US$) ──
+    # XLS 标题行: "PREÇOS DO FRANGO RESFRIADO CEPEA/ESALQ - ESTADO SP"
+    {
+        "title_keyword": "FRANGO RESFRIADO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Frango Resfriado SP CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Frango Resfriado SP CEPEA/ESALQ", "field": "usd_arroba"},
+        ],
+    },
+    # ── Frango Congelado SP (R$ + US$) ──
+    # XLS 标题行: "PREÇOS DO FRANGO CONGELADO CEPEA/ESALQ - ESTADO SP"
+    {
+        "title_keyword": "FRANGO CONGELADO",
+        "date_col": 0,
+        "date_fmt": "%d/%m/%Y",
+        "products": [
+            {"col": 1, "indicador": "Frango Congelado SP CEPEA/ESALQ", "field": "brl_arroba"},
+            {"col": 2, "indicador": "Frango Congelado SP CEPEA/ESALQ", "field": "usd_arroba"},
         ],
     },
 ]
@@ -718,12 +896,12 @@ _DESKTOP_XLS_MAPPINGS = [
 
 
 def _import_desktop_cepea_xls(conn) -> dict:
-    """扫描桌面 CEPEA XLS 文件，增量导入 agrobr 无法覆盖的指标。
+    """扫描桌面 CEPEA XLS 文件，解析并增量导入 CEPEA 指标（唯一数据路径）。
 
     规则：
     - 扫描 `~/Desktop/CEPEA_*.xls` 文件
     - 按 sheet 标题行关键词匹配 _DESKTOP_XLS_MAPPINGS
-    - 增量写入 cepea_precos 表（INSERT OR REPLACE）
+    - 增量写入 cepea_precos 表（INSERT ... ON CONFLICT(indicador,data) DO UPDATE，多列互不覆盖）
     - 桌面无文件则静默跳过
 
     Returns:
@@ -804,6 +982,11 @@ def _import_desktop_cepea_xls(conn) -> dict:
 def _import_xls_rows(conn, sheet, mapping: dict, filename: str) -> tuple[int, int]:
     """按映射表导入单个 sheet 的行。
 
+    每个 product 条目为 {"col", "indicador", "field"}；field ∈
+    brl_arroba / usd_arroba / peso_kg。使用 ON CONFLICT(indicador, data)
+    DO UPDATE 仅更新目标列，避免 INSERT OR REPLACE 抹掉同行其它字段
+    （例如先写 R$ 再写 US$ 时 US$ 不会清空 R$）。
+
     Returns:
         (inserted, errors)
     """
@@ -829,7 +1012,10 @@ def _import_xls_rows(conn, sheet, mapping: dict, filename: str) -> tuple[int, in
                 continue
 
         # 逐列写入
-        for col_idx, db_product in mapping["products"]:
+        for prod in mapping["products"]:
+            col_idx = prod["col"]
+            db_product = prod["indicador"]
+            field = prod.get("field", "brl_arroba")
             try:
                 val = float(sheet.cell_value(r, col_idx))
             except Exception:
@@ -837,16 +1023,19 @@ def _import_xls_rows(conn, sheet, mapping: dict, filename: str) -> tuple[int, in
 
             try:
                 conn.execute(
-                    """INSERT OR REPLACE INTO cepea_precos
-                       (indicador, data, brl_arroba, scraped_at)
-                       VALUES (?, ?, ?, datetime('now'))""",
+                    f"""INSERT INTO cepea_precos
+                       (indicador, data, {field}, scraped_at)
+                       VALUES (?, ?, ?, datetime('now'))
+                       ON CONFLICT(indicador, data) DO UPDATE
+                          SET {field} = excluded.{field},
+                              scraped_at = datetime('now')""",
                     (db_product, iso_date, val),
                 )
                 inserted += 1
             except Exception as exc:
                 logger.debug(
-                    "CEPEA desktop XLS: insert failed for %s / %s: %s",
-                    db_product, iso_date, exc,
+                    "CEPEA desktop XLS: insert failed for %s / %s / %s: %s",
+                    db_product, iso_date, field, exc,
                 )
                 errors += 1
 

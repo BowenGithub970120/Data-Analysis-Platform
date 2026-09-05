@@ -81,6 +81,10 @@ export interface BrazilAggregatedData {
   foragePriceUsd: PriceSeries[]
   /** FAO 饲料原料价格指数（PPI） */
   foragePricePpi: PriceSeries[]
+  /** CEPEA 饲料谷物价格（玉米/大豆，BRL/arroba，日度）— 巴西 S1 饲料段专用 */
+  cepeaFeedBrl: PriceSeries[]
+  /** CEPEA 饲料谷物价格（玉米/大豆，USD/arroba，日度）— 巴西 S1 饲料段专用 */
+  cepeaFeedUsd: PriceSeries[]
   // ── 中游：屠宰与生产 ──
   stateSlaughterQuantity: PriceSeries[]
   stateSlaughterQuantityShare: PriceSeries[]
@@ -108,6 +112,8 @@ export interface BrazilAggregatedData {
   cepeaMultiPriceBrl: PriceSeries[]
   cepeaMultiPriceUsd: PriceSeries[]
   cepeaBezerroPeso: PricePoint[]
+  /** CEPEA Boi Gordo 现货（育肥牛，BRL/arroba，日度）— 期现结构图叠加现货基准线 */
+  cepeaBoiGordo: PriceSeries[]
   beefCattleRatio: PriceSeries[]
   b3Futures: OHLCPoint[]
   b3ContractGroups: B3ContractGroup[]
@@ -118,4 +124,8 @@ export interface BrazilAggregatedData {
   nationalSlaughterQuantity: PriceSeries[]
   /** IBGE slaughter_monthly 全国胴体总重量（季度） */
   nationalSlaughterWeight: PriceSeries[]
+  /** IBGE 1088 牛生皮收购量（季度，用于鞣制，Unidades） */
+  cattleHides: PriceSeries[]
+  /** IBGE 1088 牛生皮收购量申报企业数（季度，Unidades） */
+  cattleHidesInformants: PriceSeries[]
 }

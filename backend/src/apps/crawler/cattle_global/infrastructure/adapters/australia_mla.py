@@ -87,12 +87,48 @@ TO_DATE_LAG_DAYS = 8
 # 全列 DISTINCT 后仅 1,313,730 行，膨胀 6.3x，是 cattle_mla.db 涨到 848MB
 # 的主因，也是本次全量采集写满磁盘的重要推手。
 REPORT_UNIQUE_KEYS: dict[str, tuple[str, ...]] = {
+    # 各 v1 表业务唯一键：建表时附加 UNIQUE，写入时作为 UPSERT 冲突目标。
+    # 审计 #29：mla_report6_indicators_by_saleyard 建表时无唯一约束，_batch_insert
+    # 的 INSERT OR IGNORE 因此完全失效（无冲突可忽略），重复写入累计 826 万行——
+    # 全列 DISTINCT 后仅 1,313,730 行，膨胀 6.3x，是 cattle_mla.db 涨到 848MB
+    # 的主因，也是本次全量采集写满磁盘的重要推手。
     "mla_report6_indicators_by_saleyard": (
         "calendar_date",
         "species_id",
         "saleyard_id",
         "indicator_id",
     ),
+    # 2026-09-03：适配器写回 v1 表后，其余 v1 表同样需要唯一键，
+    # 否则全量重采/窗口重叠会整批重复插入（v1 表此前无约束）。
+    "mla_report1_exports": ("result_date", "country_desc", "meat_type_group_desc"),
+    "mla_report3_slaughter_prod": ("report_date", "report_type", "category", "location_id"),
+    "mla_report4_yardings": ("report_date", "category_desc", "state_id", "saleyard_id", "tranx_type_id"),
+    "mla_report5_indicators_by_indicator": ("calendar_date", "species_id", "indicator_id"),
+    "mla_report7_global_cattle": ("indicator_date", "species_id", "country_code", "indicator_desc"),
+    "mla_report8_us_domestic": ("indicator_name", "indicator_date"),
+    "mla_report9_us_import": ("indicator_name", "indicator_date"),
+    "mla_report10_nlrs_slaughter": ("result_date", "contributor_state_id", "species_id"),
+}
+
+# v2 report 名 → v1 目标表名（mla_ 前缀）。
+# 采集器 _TABLES / 仓库 / 新鲜度扫描 / 前端均以 mla_ 前缀 v1 表为权威数据源，
+# 适配器必须写回 v1 表，否则 v1 表停更、前端展示滞后（2026-09-03 修复）。
+REPORT_V1_TABLE: dict[str, str] = {
+    "report1_exports": "mla_report1_exports",
+    "report3_slaughter_prod": "mla_report3_slaughter_prod",
+    "report4_saleyard_arrivals": "mla_report4_yardings",
+    "report5_indicator_prices": "mla_report5_indicators_by_indicator",
+    "report6_prices_by_market": "mla_report6_indicators_by_saleyard",
+    "report7_global_prices": "mla_report7_global_cattle",
+    "report8_us_domestic": "mla_report8_us_domestic",
+    "report9_us_import": "mla_report9_us_import",
+    "report10_nlrs_slaughter": "mla_report10_nlrs_slaughter",
+}
+
+# v2 API 返回列 → v1 表列名重映射（仅列名不一致的 report）。
+# report4：API 返回 result_date，v1 表 mla_report4_yardings 用 report_date。
+REPORT_COL_REMAP: dict[str, dict[str, str]] = {
+    "report4_saleyard_arrivals": {"result_date": "report_date"},
 }
 
 # 澳大利亚州列表
@@ -623,7 +659,12 @@ async def _fetch_report_pages(
         if not data:
             break
 
-        count = _insert_report_data(conn, report_name, data)
+        # 列名重映射（v2 API → v1 表），再写入 v1 目标表（前端/扫描权威表）
+        remap = REPORT_COL_REMAP.get(report_name, {})
+        if remap:
+            data = [{remap.get(k, k): v for k, v in row.items()} for row in data]
+        table = REPORT_V1_TABLE.get(report_name, report_name)
+        count = _insert_report_data(conn, table, data)
         total_inserted += count
         all_data.extend(data)
 
@@ -674,9 +715,9 @@ async def _fetch_metadata(
         source_db_path: 源 DB 路径（cattle_mla.db），用于破坏性写入前备份
     """
     metadata_endpoints = [
-        ("/indicator", "indicators"),
-        ("/saleyard", "saleyards"),
-        ("/report", "reports_index"),
+        ("/indicator", "mla_indicators"),
+        ("/saleyard", "mla_saleyards"),
+        ("/report", "mla_reports_index"),
     ]
 
     for endpoint, table in metadata_endpoints:
@@ -785,6 +826,19 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
             state_id TEXT, nrmr_desc TEXT
         );
         CREATE TABLE IF NOT EXISTS indicators (
+            indicator_id INTEGER PRIMARY KEY, indicator_desc TEXT,
+            species_id TEXT, indicator_units TEXT
+        );
+        -- v1 元数据表（mla_ 前缀）：采集器 _TABLES / 仓库 / 前端读取的权威表，
+        -- 与 v2 无前缀表并存，_fetch_metadata 现写入 v1 表。
+        CREATE TABLE IF NOT EXISTS mla_reports_index (
+            name TEXT, endpoint TEXT, source TEXT, parameter TEXT
+        );
+        CREATE TABLE IF NOT EXISTS mla_saleyards (
+            saleyard_id TEXT PRIMARY KEY, saleyard_desc TEXT,
+            state_id TEXT, nrmr_desc TEXT
+        );
+        CREATE TABLE IF NOT EXISTS mla_indicators (
             indicator_id INTEGER PRIMARY KEY, indicator_desc TEXT,
             species_id TEXT, indicator_units TEXT
         );

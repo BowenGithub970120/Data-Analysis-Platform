@@ -71,11 +71,12 @@ def yf_guard() -> dict:
 
 def _module_lock(mod) -> threading.Lock | None:
     """找出 yfinance_guard 的模块级锁（优先按约定命名，兜底扫描 Lock 实例）。"""
+    lock_type = type(threading.Lock())  # Python 3.10 中 threading.Lock 是工厂函数，非类型
     for name in ("_LOCK", "_YF_LOCK", "_yf_lock", "_lock", "yf_lock", "LOCK", "_GUARD", "_guard_lock"):
         cand = getattr(mod, name, None)
-        if isinstance(cand, threading.Lock):
+        if isinstance(cand, lock_type):
             return cand
-    locks = [v for v in vars(mod).values() if isinstance(v, threading.Lock)]
+    locks = [v for v in vars(mod).values() if isinstance(v, lock_type)]
     return locks[0] if locks else None
 
 
@@ -392,12 +393,25 @@ class _FakeTicker:
 
 
 def _install_fake_yfinance(monkeypatch: pytest.MonkeyPatch) -> type[_FakeTicker]:
-    """把 sys.modules['yfinance'] 换成假模块（adapter 内 `import yfinance as yf` 会命中）。"""
+    """把 sys.modules['yfinance'] 换成假模块（adapter 内 `import yfinance as yf` 会命中）。
+
+    set_yfinance_proxy 走 ``from yfinance.data import YfData``，故需同时提供
+    ``yfinance.data`` 假子模块（含可接受 proxy 参数的 YfData）。
+    """
+
+    class _FakeYfData:
+        def __init__(self, proxy=None):
+            self.proxy = proxy
+
+    class _FakeYfDataModule:
+        YfData = _FakeYfData
 
     class _FakeYfModule:
         Ticker = _FakeTicker
+        data = _FakeYfDataModule()
 
     monkeypatch.setitem(sys.modules, "yfinance", _FakeYfModule())
+    monkeypatch.setitem(sys.modules, "yfinance.data", _FakeYfDataModule())
     return _FakeTicker
 
 

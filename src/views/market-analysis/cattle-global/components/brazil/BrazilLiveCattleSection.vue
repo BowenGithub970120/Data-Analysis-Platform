@@ -157,6 +157,60 @@
       ></div>
       <el-empty v-else description="请选择两个不同月份的合约" :image-size="60" />
     </el-dialog>
+    <!-- D9：期现结构图 — 同日期、近月→连1→…连11 共 12 个合约按到期顺序连成曲线 + 现货基准线 -->
+    <ChartTableCard
+      v-if="b3TsOption"
+      title="期现结构"
+      :option="b3TsOption"
+      :meta="{
+        frequency: '日度（交易日快照）',
+        source: 'B3 + CEPEA Boi Gordo',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
+      height="420px"
+    >
+      <template #title-extra>
+        <div class="selector-inline">
+          <span class="selector-label">日期：</span>
+          <el-select v-model="b3TsDate" size="small" style="width: 150px" placeholder="选择交易日">
+            <el-option v-for="d in b3MatrixDates" :key="d" :label="d" :value="d" />
+          </el-select>
+        </div>
+      </template>
+    </ChartTableCard>
+    <!-- D10：价格季节性图 — 选定合约按日历月聚合均值 -->
+    <ChartTableCard
+      v-if="b3SeasonOption"
+      title="价格季节性"
+      :option="b3SeasonOption"
+      :meta="{
+        frequency: '日历月均价（多年聚合）',
+        source: 'B3',
+        unit: 'BRL/arroba',
+        updateFrequency: '每日（交易日），滞后1天'
+      }"
+      height="380px"
+    >
+      <template #title-extra>
+        <div class="selector-inline">
+          <span class="selector-label">合约：</span>
+          <el-select
+            v-model="b3SeasonContract"
+            size="small"
+            style="width: 130px"
+            placeholder="选择合约"
+          >
+            <el-option
+              v-for="m in b3SeasonOptions"
+              :key="m.monthCode"
+              :label="m.label"
+              :value="m.monthCode"
+            />
+          </el-select>
+        </div>
+      </template>
+    </ChartTableCard>
     <!-- D7：B3 牛肉上市企业股价 K 线图 -->
     <ChartTableCard
       v-if="beefStockKlineOption"
@@ -173,7 +227,12 @@
       <template #title-extra>
         <div class="selector-inline">
           <span class="selector-label">企业：</span>
-          <el-select v-model="selectedStockSymbol" size="small" style="width: 120px">
+          <el-select
+            v-model="selectedStockSymbol"
+            size="small"
+            style="width: 120px"
+            @change="onStockSymbolChange"
+          >
             <el-option
               v-for="sym in availableStockSymbols"
               :key="sym"
@@ -198,8 +257,11 @@
     buildMultiLineChart,
     buildCandlestickChart,
     buildB3ContinuousChart,
+    buildB3ContinuousDualChart,
     buildFuturesMatrixHeatmap,
     buildFuturesSpreadChart,
+    buildB3TermStructureChart,
+    buildSeasonalityChart,
     getFuturesMatrixDates
   } from '@/utils/cattle-global/echarts-builder'
   import { echarts } from '@/plugins/echarts'
@@ -227,7 +289,10 @@
   const beefStocksLoading = ref(false)
   const beefStocksError = ref<string | null>(null)
   const beefStocksData = ref<BeefStockRow[]>([])
-  const selectedStockSymbol = ref<string>('JBSS3.SA')
+  const selectedStockSymbol = ref<string>('')
+  // 用户是否手动选过企业；未选过时按“数据最新”自动选默认，
+  // 避免默认退市代码 JBSS3.SA（库内仅到 2025-08）导致图表显示陈旧数据
+  const userSelectedStock = ref<boolean>(false)
 
   async function fetchBeefStocks() {
     beefStocksLoading.value = true
@@ -248,11 +313,35 @@
         close: row[idx('close')],
         volume: row[idx('volume')]
       }))
+      // 首次加载（用户未手动选择）时，自动选中“数据最新”的企业代码，
+      // 避免默认 JBSS3.SA（已退市，库内仅到 2025-08）导致图表显示陈旧数据
+      if (!userSelectedStock.value && beefStocksData.value.length) {
+        const bySymMax = new Map<string, string>()
+        for (const r of beefStocksData.value) {
+          if (!r.date) continue
+          const cur = bySymMax.get(r.symbol)
+          if (!cur || r.date > cur) bySymMax.set(r.symbol, r.date)
+        }
+        let best = ''
+        let bestDate = ''
+        for (const [s, d] of bySymMax) {
+          if (d > bestDate) {
+            bestDate = d
+            best = s
+          }
+        }
+        if (best) selectedStockSymbol.value = best
+      }
     } catch (e: unknown) {
       beefStocksError.value = e instanceof Error ? e.message : '获取 B3 牛肉企业股价失败'
     } finally {
       beefStocksLoading.value = false
     }
+  }
+
+  function onStockSymbolChange(val: string) {
+    selectedStockSymbol.value = val
+    userSelectedStock.value = true
   }
 
   const availableStockSymbols = computed(() => {
@@ -381,11 +470,12 @@
   const b3SelectedMonth = ref<string>('')
   const cepeaUnit = ref<'BRL' | 'USD' | 'both'>('BRL')
 
-  // 月份下拉：仅标准月份合约（monthNum>0），排除 BGIc1/c2 等连续合约（无月份语义）
+  // 月份下拉：标准月份合约（monthNum>0）+ 连续合约 BGIc1（monthNum=0）。
+  // 连续合约作为独立「连续」可选项保留在列表中（2026-09-05 用户要求可在下拉框选中 BGIc1）。
   const b3MonthOptions = computed(() => {
     const d = props.data
     if (!d || !d.b3ContinuousByMonth?.length) return []
-    return d.b3ContinuousByMonth.filter((m) => m.monthNum > 0)
+    return d.b3ContinuousByMonth.filter((m) => m.monthNum >= 0)
   })
 
   const b3SelectedContinuous = computed(() => {
@@ -608,14 +698,48 @@
   const chart8Option = computed(() => {
     const d = props.data
     if (!d) return null
-    if (b3SelectedContinuous.value && b3SelectedContinuous.value.ohlc.length) {
+    const byMonth = d.b3ContinuousByMonth || []
+    const sel = b3SelectedContinuous.value
+    // 连续视图（选中 BGIc1 或 BGImc）：叠加两条连续线（BGIc1 + BGImc），
+    // 构成本节"活牛期货两条线"；两条都可用时优先双线对比，否则退回单 K 线。
+    if (sel && sel.monthNum === 0 && sel.ohlc.length) {
+      const bgic1 = byMonth.find((m) => m.monthCode === 'BGIc1')
+      const bgimc = byMonth.find((m) => m.monthCode === 'BGImc')
+      if (bgic1 && bgimc && bgic1.ohlc.length && bgimc.ohlc.length) {
+        return buildB3ContinuousDualChart(
+          bgic1,
+          bgimc,
+          {
+            frequency: '日度',
+            source: 'B3（BGIc1=Investing.com 连续 / BGImc=rb3 近月拼接）',
+            unit: 'BRL/arroba',
+            updateFrequency: '每日（交易日）'
+          },
+          'BRL/arroba'
+        )
+      }
+      // 仅一条连续合约可用 → 单 K 线
       return buildB3ContinuousChart(
-        b3SelectedContinuous.value,
+        sel,
         {
           frequency: '日度',
           source: 'B3',
           unit: 'BRL/arroba',
-          updateFrequency: '每日（交易日），滞后1天'
+          updateFrequency: '每日（交易日）'
+        },
+        'BRL/arroba',
+        '合约数'
+      )
+    }
+    if (sel && sel.ohlc.length) {
+      // 具体月份合约：单 K 线
+      return buildB3ContinuousChart(
+        sel,
+        {
+          frequency: '日度',
+          source: 'B3',
+          unit: 'BRL/arroba',
+          updateFrequency: '每日（交易日）'
         },
         'BRL/arroba',
         '合约数'
@@ -785,11 +909,161 @@
     spreadChartInstance = null
   })
 
+  // ── D9：期现结构图 ──
+  // 横轴固定 12 个连续交割月合约（近月→最远，按真实到期顺序）：09合约、10合约、11合约、12合约、01合约…
+  // 每个合约取 selectedDate 当日价；当日无成交则取 ≤date 最近交易日收盘价（仍无数据则 null）。
+  // 叠加 CEPEA Boi Gordo 现货基准线。切换 = 交易日（复用 b3MatrixDates）。
+  const b3TsDate = ref<string>('')
+  const b3TsOption = computed(() => {
+    const d = props.data
+    if (!d || !b3TsDate.value) return null
+    const date = b3TsDate.value
+    const MONTH_LETTERS = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z']
+    const groups = (d.b3ContractGroups || []).filter((g) =>
+      /^BGI[FGHJKMNQUVXZ]\d\d$/.test(g.monthCode)
+    )
+    if (!groups.length) return null
+    const matOf = (sym: string): number => {
+      const letter = sym.charAt(3)
+      const yy = parseInt(sym.slice(4, 6), 10)
+      const month = MONTH_LETTERS.indexOf(letter) + 1
+      return (2000 + yy) * 12 + month
+    }
+    // 近月 = 在 selectedDate 或之前有数据、且未到期（到期月 ≥ selectedDate 所在月）的合约中到期最早者
+    const dy = parseInt(date.slice(0, 4), 10)
+    const dm = parseInt(date.slice(5, 7), 10)
+    const dateMaturity = dy * 12 + dm
+    let near: number | null = null
+    for (const g of groups) {
+      if (!g.ohlc.some((o) => o.date <= date)) continue
+      const m = matOf(g.monthCode)
+      if (m < dateMaturity) continue // 跳过已到期（历史）合约
+      if (near === null || m < near) near = m
+    }
+    if (near === null) return null
+    const items: { label: string; close: number | null }[] = []
+    for (let i = 0; i < 12; i++) {
+      const mat = near + i
+      const m = mat % 12
+      const year = m === 0 ? Math.floor(mat / 12) - 1 : Math.floor(mat / 12)
+      const month = m === 0 ? 12 : m
+      const letter = MONTH_LETTERS[month - 1]
+      const yy = year - 2000
+      const sym = `BGI${letter}${String(yy).padStart(2, '0')}`
+      const g = groups.find((x) => x.monthCode === sym)
+      let close: number | null = null
+      if (g) {
+        const pts = g.ohlc
+          .filter((o) => o.date <= date)
+          .sort((a, b) => b.date.localeCompare(a.date))
+        if (pts.length && pts[0].close != null) close = pts[0].close
+      }
+      items.push({ label: `${String(month).padStart(2, '0')}合约`, close })
+    }
+    // 现货基准（CEPEA Boi Gordo，精确匹配或取 ≤date 最近）
+    let spot: number | null = null
+    const spotData = d.cepeaBoiGordo?.[0]?.data || []
+    const exact = spotData.find((p) => p.date === date)
+    if (exact) spot = exact.value
+    else {
+      const prev = spotData
+        .filter((p) => p.date <= date)
+        .sort((a, b) => b.date.localeCompare(a.date))[0]
+      if (prev) spot = prev.value
+    }
+    return buildB3TermStructureChart(items, spot, {
+      frequency: '日度（交易日快照）',
+      source: 'B3 + CEPEA Boi Gordo',
+      unit: 'BRL/arroba',
+      updateFrequency: '每日（交易日），滞后1天'
+    })
+  })
+  watch(
+    b3MatrixDates,
+    (dates) => {
+      if (b3TsDate.value || !dates || !dates.length) return
+      b3TsDate.value = dates[0]
+    },
+    { immediate: true }
+  )
+
+  // ── D10：价格季节性图 ──
+  // 仅取 12 个单月合约（monthNum>0，排除 BGImc/BGIc1）。选定「同月连续合约」（如 9月合约）的历史
+  // 逐日收盘价按自然年拆分成多条线，每条线 = 一个年份，X = 日历月 1…12月，叠加对比季节性。
+  const b3SeasonOptions = computed(() => {
+    const d = props.data
+    if (!d || !d.b3ContinuousByMonth?.length) return []
+    return d.b3ContinuousByMonth.filter((m) => m.monthNum > 0)
+  })
+  const b3SeasonContract = ref<string>('')
+  const b3SeasonOption = computed(() => {
+    const d = props.data
+    if (!d || !b3SeasonContract.value) return null
+    const grp = (d.b3ContinuousByMonth || []).find((m) => m.monthCode === b3SeasonContract.value)
+    if (!grp || !grp.ohlc.length) return null
+    // 按自然年分桶：year -> { month(1-12) -> {sum,n} }
+    const byYear = new Map<string, Record<number, { sum: number; n: number }>>()
+    for (const o of grp.ohlc) {
+      const yr = o.date.slice(0, 4)
+      const mm = Number(o.date.slice(5, 7))
+      if (!byYear.has(yr)) byYear.set(yr, {})
+      const cells = byYear.get(yr)!
+      if (!cells[mm]) cells[mm] = { sum: 0, n: 0 }
+      if (o.close != null) {
+        cells[mm].sum += o.close
+        cells[mm].n++
+      }
+    }
+    const years = [...byYear.keys()].sort() // 升序：旧→新，新线画在最上层
+    const series = years.map((yr) => {
+      const cells = byYear.get(yr)!
+      const data: (number | null)[] = []
+      for (let m = 1; m <= 12; m++) {
+        const c = cells[m]
+        data.push(c && c.n ? c.sum / c.n : null)
+      }
+      return { name: `${yr}年`, data }
+    })
+    if (!series.length) return null
+    return buildSeasonalityChart(series, {
+      frequency: '按自然年拆分（每根线=一个年份，X=日历月）',
+      source: 'B3',
+      unit: 'BRL/arroba',
+      updateFrequency: '每日（交易日），滞后1天'
+    })
+  })
+  watch(
+    () => props.data,
+    (d) => {
+      if (!d) return
+      if (!b3SeasonContract.value) {
+        const opts = (d.b3ContinuousByMonth || []).filter((m) => m.monthNum > 0)
+        if (opts.length) {
+          // 默认活跃月 = 最新数据日期最大者
+          let best = opts[0]
+          let bestDate = ''
+          for (const m of opts) {
+            for (const o of m.ohlc) {
+              if (o.date > bestDate) {
+                bestDate = o.date
+                best = m
+              }
+            }
+          }
+          b3SeasonContract.value = best.monthCode
+        }
+      }
+    },
+    { immediate: true }
+  )
+
   const chartCount = computed(() => {
     let n = 0
     if (chart6DualOption.value) n++
     if (cepeaPriceOption.value) n++
     if (chart8Option.value) n++
+    if (b3TsOption.value) n++
+    if (b3SeasonOption.value) n++
     if (beefStockKlineOption.value) n++
     return n
   })
@@ -797,17 +1071,27 @@
   defineExpose({
     initB3DefaultMonth(data: BrazilAggregatedData | null) {
       if (!data) return
-      // 仅标准月份合约参与默认月份选择（排除 BGIc1/c2 连续合约）
-      const months = data.b3ContinuousByMonth?.filter((m) => m.monthNum > 0) ?? []
+      const all = data.b3ContinuousByMonth ?? []
+      // 默认落地「连续视图」：优先 BGImc（近月拼接连续），其次 BGIc1（Investing.com 连续），
+      // 二者并存时主图显示两条连续线（活牛期货=两条线）；均无则退回「数据末端最新」的月份合约。
+      const bgimc = all.find((m) => m.monthCode === 'BGImc')
+      const bgic1 = all.find((m) => m.monthCode === 'BGIc1')
+      if (bgimc && bgimc.ohlc.length) {
+        b3SelectedMonth.value = 'BGImc'
+        return
+      }
+      if (bgic1 && bgic1.ohlc.length) {
+        b3SelectedMonth.value = 'BGIc1'
+        return
+      }
+      const months = all.filter((m) => m.monthNum > 0)
       if (months.length > 0) {
         let best = months[0]
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-        let bestVol = best.volume.reduce((sum: number, p: any) => sum + p.value, 0)
+        let bestLast = best.ohlc.length ? best.ohlc[best.ohlc.length - 1].date : ''
         for (const m of months) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-          const vol = m.volume.reduce((sum: number, p: any) => sum + p.value, 0)
-          if (vol > bestVol) {
-            bestVol = vol
+          const last = m.ohlc.length ? m.ohlc[m.ohlc.length - 1].date : ''
+          if (last > bestLast) {
+            bestLast = last
             best = m
           }
         }

@@ -238,6 +238,301 @@ export function buildB3ContinuousChart(
   }
 }
 
+// ── 2b. 双连续合约收盘价线（BGIc1 + BGImc 对比，构成本节"两条线"） ──
+
+export function buildB3ContinuousDualChart(
+  a: B3ContinuousByMonth,
+  b: B3ContinuousByMonth,
+  meta?: ChartMeta,
+  priceUnit?: string
+): EChartsCoreOption {
+  const aSorted = [...a.ohlc].sort((x, y) => x.date.localeCompare(y.date))
+  const bSorted = [...b.ohlc].sort((x, y) => x.date.localeCompare(y.date))
+  const dateSet = new Set<string>()
+  aSorted.forEach((d) => dateSet.add(d.date))
+  bSorted.forEach((d) => dateSet.add(d.date))
+  const dates = Array.from(dateSet).sort((x, y) => x.localeCompare(y))
+  const aClose = new Map(aSorted.map((d) => [d.date, d.close]))
+  const bClose = new Map(bSorted.map((d) => [d.date, d.close]))
+  const priceAxisName = priceUnit ? `价格（${priceUnit}）` : '价格'
+
+  return {
+    title: buildTitle(undefined, meta),
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+
+      // prettier-ignore
+      formatter: (params: any[]) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+        if (!Array.isArray(params) || !params.length) return ''
+        const date = params[0].axisValue ?? ''
+        const lines = [`<strong>${date}</strong>`]
+        for (const p of params) {
+          const v = p.value
+          lines.push(
+            `${p.marker} ${p.seriesName}: <strong>${
+              v != null ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '--'
+            }</strong>`
+          )
+        }
+        return lines.join('<br/>')
+      }
+    },
+    legend: { data: [a.label, b.label], bottom: 0, textStyle: { fontSize: 11 } },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      boundaryGap: false,
+      axisLabel: {
+        rotate: dates.length > 30 ? 45 : 0,
+        formatter: climateXAxisFormatter
+      }
+    },
+    yAxis: [
+      {
+        type: 'value',
+        name: priceAxisName,
+        scale: true,
+        alignTicks: true,
+        axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+      }
+    ],
+    dataZoom: createDataZoom(dates),
+    series: injectEmphasis([
+      {
+        name: a.label,
+        type: 'line',
+        yAxisIndex: 0,
+        data: dates.map((d) => aClose.get(d) ?? null),
+        connectNulls: false,
+        smooth: true,
+        symbol: 'none',
+        lineStyle: { width: 1.5, color: cssVar('--art-error', '#ef4444') }
+      },
+      {
+        name: b.label,
+        type: 'line',
+        yAxisIndex: 0,
+        data: dates.map((d) => bClose.get(d) ?? null),
+        connectNulls: false,
+        smooth: true,
+        symbol: 'none',
+        lineStyle: {
+          width: 1.5,
+          type: 'dashed',
+          color: cssVar('--art-info', '#3b82f6')
+        }
+      }
+    ]),
+    grid: { left: 60, right: 60, top: 20, bottom: 60, containLabel: true }
+  }
+}
+
+// ── 2b. 期现结构图（B3 活牛期货 — 同日期、按到期顺序连 12 个合约） ──
+// items 已按到期顺序排好（近月=连0、连1 … 连11），每点取该合约当日收盘价；
+// 可选 spot = CEPEA Boi Gordo 现货，作为水平基准线（期 vs 现）。
+
+export interface TermStructurePoint {
+  /** X 轴标签，如「09合约」「10合约」…真实交割月 */
+  label: string
+  /** 该合约在 selectedDate 当日（或之前最近交易日）的收盘价（BRL/arroba）；无数据则为 null */
+  close: number | null
+}
+
+export function buildB3TermStructureChart(
+  items: TermStructurePoint[],
+  spot?: number | null,
+  meta?: ChartMeta
+): EChartsCoreOption {
+  if (!items.length) {
+    return {
+      title: buildTitle('期现结构', meta),
+      xAxis: { type: 'category', data: [] },
+      yAxis: [{ type: 'value' }],
+      series: [],
+      graphic: [
+        {
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: { text: '该日期可交易的月份合约不足，无法生成期限结构', fill: '#999' }
+        }
+      ]
+    }
+  }
+  const labels = items.map((i) => i.label)
+  const closes = items.map((i) => i.close)
+
+  // prettier-ignore
+  const series: any[] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+    {
+      name: '期货期限结构',
+      type: 'line',
+      data: closes,
+      smooth: false,
+      symbol: 'circle',
+      symbolSize: 7,
+      connectNulls: true,
+      lineStyle: { width: 2.5, color: cssVar('--art-primary', '#185fa5') },
+      itemStyle: { color: cssVar('--art-primary', '#185fa5') },
+      label: {
+        show: true,
+        position: 'top',
+
+        // prettier-ignore
+        formatter: (p: any) => (p.value != null ? Number(p.value).toFixed(1) : ''), // eslint-disable-line @typescript-eslint/no-explicit-any
+        color: '#555',
+        fontSize: 10
+      }
+    }
+  ]
+  if (spot != null && !Number.isNaN(spot)) {
+    series[0].markLine = {
+      symbol: 'none',
+      lineStyle: { type: 'dashed', width: 1.5, color: cssVar('--art-warn', '#e0a000') },
+      label: {
+        formatter: `现货 ${Number(spot).toFixed(1)}`,
+        position: 'insideEndTop',
+        color: cssVar('--art-warn', '#e0a000'),
+        fontSize: 11
+      },
+      data: [{ yAxis: spot }]
+    }
+  }
+  return {
+    title: buildTitle('期现结构', meta),
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+
+      // prettier-ignore
+      formatter: (params: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+        if (!Array.isArray(params) || !params.length) return ''
+        const p = params[0]
+        const lines = [`<strong>${p.axisValue}</strong>`]
+        lines.push(
+          `${p.marker} 期货：${p.value != null ? Number(p.value).toFixed(2) : '--'} BRL/arroba`
+        )
+        if (spot != null && !Number.isNaN(spot)) {
+          lines.push(
+            `<span style="color:#e0a000">— 现货：${Number(spot).toFixed(2)} BRL/arroba</span>`
+          )
+        }
+        return lines.join('<br/>')
+      }
+    },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      axisLabel: { rotate: labels.length > 8 ? 30 : 0, fontSize: 11 }
+    },
+    yAxis: {
+      type: 'value',
+      name: 'BRL/arroba',
+      scale: true,
+      splitLine: { show: true },
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    },
+    series,
+    grid: { left: 60, right: 30, top: 40, bottom: 60, containLabel: true }
+  }
+}
+
+// ── 2c. 价格季节性图（B3 活牛期货 — 选定连续合约按自然年拆分叠加） ──
+// series[].data 长度须为 12，对应 1月…12月；每条 series = 一个自然年。
+// 语义：把「9月合约」这类同月连续合约的历史按年拆成多条线放在同一图中对比季节性
+//（如 22年/23年/24年/25年 各自的 1月…12月 收盘价轨迹叠加）。
+
+export function buildSeasonalityChart(
+  series: { name: string; data: (number | null)[]; color?: string }[],
+  meta?: ChartMeta
+): EChartsCoreOption {
+  const months = [
+    '1月',
+    '2月',
+    '3月',
+    '4月',
+    '5月',
+    '6月',
+    '7月',
+    '8月',
+    '9月',
+    '10月',
+    '11月',
+    '12月'
+  ]
+  if (!series.length || series.every((s) => s.data.length === 0)) {
+    return {
+      title: buildTitle('价格季节性', meta),
+      xAxis: { type: 'category', data: months },
+      yAxis: [{ type: 'value' }],
+      series: [],
+      graphic: [
+        {
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: { text: '该合约历史数据不足，无法计算季节性', fill: '#999' }
+        }
+      ]
+    }
+  }
+  const palette = [
+    '#185fa5',
+    '#e0a000',
+    '#2e8b57',
+    '#c0392b',
+    '#8e44ad',
+    '#16a085',
+    '#d35400',
+    '#2980b9',
+    '#27ae60',
+    '#7f8c8d',
+    '#c0399b',
+    '#34495e'
+  ]
+  return {
+    title: buildTitle('价格季节性', meta),
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'cross' },
+
+      // prettier-ignore
+      formatter: (params: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+        if (!Array.isArray(params) || !params.length) return ''
+        const lines = [`<strong>${params[0].axisValue}</strong>`]
+        for (const p of params) {
+          lines.push(
+            `${p.marker} ${p.seriesName}：${p.value != null ? Number(p.value).toFixed(2) : '--'} BRL/arroba`
+          )
+        }
+        return lines.join('<br/>')
+      }
+    },
+    legend: { top: 4, data: series.map((s) => s.name) },
+    xAxis: { type: 'category', data: months, axisLabel: { fontSize: 11 } },
+    yAxis: {
+      type: 'value',
+      name: 'BRL/arroba',
+      scale: true,
+      splitLine: { show: true },
+      axisLabel: { formatter: (v: number) => formatAxisValue(v) }
+    },
+    series: series.map((s, i) => ({
+      name: s.name,
+      type: 'line',
+      data: s.data,
+      smooth: false,
+      symbol: 'circle',
+      symbolSize: 6,
+      connectNulls: true,
+      lineStyle: { width: 2.5, color: s.color || palette[i % palette.length] },
+      itemStyle: { color: s.color || palette[i % palette.length] }
+    })),
+    grid: { left: 60, right: 30, top: 40, bottom: 50, containLabel: true }
+  }
+}
+
 // ── 3. Renko 砖型图（价格驱动，忽略时间轴） ──
 
 export interface RenkoBrick {

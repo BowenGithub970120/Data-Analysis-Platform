@@ -83,6 +83,20 @@
       }"
       height="360px"
     />
+
+    <!-- 图10：牛生皮收购量（IBGE 1088，季度，用于鞣制）+ 申报企业数（右轴） -->
+    <ChartTableCard
+      v-if="cattleHidesOption"
+      title="牛生皮收购量"
+      :option="cattleHidesOption"
+      :meta="{
+        frequency: '季度',
+        source: 'IBGE（Pesquisa Trimestral do Couro, 表 1088）',
+        unit: 'Unidades（左轴）+ 家（右轴）',
+        updateFrequency: '季度（滞后约 1 个季度）'
+      }"
+      height="360px"
+    />
   </ChainSection>
 </template>
 
@@ -118,6 +132,7 @@
     categoryMeta,
     categoryOption,
     cepeaBezerroPesoOption,
+    cattleHidesOption,
     chartCount
   } = useBrazilMidstreamCharts(() => props.data)
 </script>

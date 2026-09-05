@@ -180,6 +180,15 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         """
         return "date"
 
+    # 每表增量列覆盖：table_name → 列名。未配置的表回退到 _incremental_column。
+    # 用于同一数据源内不同表使用不同日期列的场景（如 canada：StatCan 表用 REF_DATE、
+    # AAFC 周度用 end_dt、AAFC 月度用 month）。
+    _incremental_columns: dict[str, str] = {}
+
+    def _resolve_incremental_column(self, table_name: str) -> str:
+        """解析指定表的增量列名（每表覆盖优先，回退到 _incremental_column）。"""
+        return self._incremental_columns.get(table_name, self._incremental_column)
+
     @property
     def _source_db_path(self) -> str:
         """源 SQLite 数据库路径。
@@ -612,9 +621,9 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
 
         # 读取 checkpoint
         checkpoint = await self.get_checkpoint(table_name)
-        inc_col: str = self._incremental_column
+        inc_col: str = self._resolve_incremental_column(table_name)
         if checkpoint is not None:
-            inc_col = checkpoint.incremental_column or self._incremental_column
+            inc_col = checkpoint.incremental_column or inc_col
             if not full_refresh:
                 # 增量模式：adapter 层根据 checkpoint.last_key 过滤源数据，
                 # collector 读取 adapter 已过滤后的输出。
@@ -705,104 +714,147 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                         inc_col,
                     )
 
-                row = src_conn.execute(
-                    f'SELECT "{safe_inc_col}" FROM "{safe_table}" ORDER BY "{safe_inc_col}" DESC LIMIT 1'
-                ).fetchone()
+                # 列存在性守卫：SQLite 会把查询中不存在的列名当字符串字面量返回
+                # （SELECT MAX("date") 在无 date 列的表上返回 'date'），导致 checkpoint
+                # last_key 被写成列名字符串、FUTURE DATE 误报。配置的增量列不存在时，
+                # 探测表中真实日期列；仍无则跳过 checkpoint/FUTURE DATE 逻辑。
+                _table_cols = {r[1] for r in src_conn.execute(f'PRAGMA table_info("{safe_table}")').fetchall()}
+                if safe_inc_col not in _table_cols:
+                    _detected = next(
+                        (
+                            c
+                            for c in (
+                                "REF_DATE",
+                                "ref_date",
+                                "end_dt",
+                                "date",
+                                "fecha",
+                                "period_norm",
+                                "calendar_date",
+                                "report_date",
+                                "week_ending",
+                                "time",
+                            )
+                            if c in _table_cols
+                        ),
+                        None,
+                    )
+                    if _detected:
+                        logger.debug(
+                            "%s: inc_col '%s' not in table '%s', using detected '%s'",
+                            self.source_name,
+                            safe_inc_col,
+                            table_name,
+                            _detected,
+                        )
+                        safe_inc_col = _detected
+                    else:
+                        logger.warning(
+                            "%s: no usable incremental column for table '%s', skipping checkpoint update",
+                            self.source_name,
+                            table_name,
+                        )
+                        safe_inc_col = None
 
-                if row is not None and row[0] is not None:
-                    new_key = str(row[0])
-                    # 获取总行数
-                    count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
-                    row_count = count_row[0] if count_row else 0
+                if safe_inc_col is not None:
+                    row = src_conn.execute(
+                        f'SELECT "{safe_inc_col}" FROM "{safe_table}" ORDER BY "{safe_inc_col}" DESC LIMIT 1'
+                    ).fetchone()
 
-                # ━━━ P1-12: Checkpoint 写入源 DB 事务内 ━━━
-                # 在清洗事务中原子写入 checkpoint，
-                # 确保清洗成功 ↔ checkpoint 更新 原子化。
-                if new_key is not None:
-                    self._upsert_checkpoint_in_src_db(src_conn, self.source_name, table_name, new_key, row_count)
+                    if row is not None and row[0] is not None:
+                        new_key = str(row[0])
+                        # 获取总行数
+                        count_row = src_conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
+                        row_count = count_row[0] if count_row else 0
+
+                    # ━━━ P1-12: Checkpoint 写入源 DB 事务内 ━━━
+                    # 在清洗事务中原子写入 checkpoint，
+                    # 确保清洗成功 ↔ checkpoint 更新 原子化。
+                    if new_key is not None:
+                        self._upsert_checkpoint_in_src_db(src_conn, self.source_name, table_name, new_key, row_count)
 
                 # ── 数据时效性检查 ──
                 # 采集完成后检查各表最新日期，滞后超过阈值时发出明确告警
                 # 用于区分"上游无新数据"vs"采集器失败"两种状态
                 _staleness_warned = False
-                try:
-                    max_date_row = src_conn.execute(
-                        f'SELECT MAX("{self._incremental_column}") FROM "{safe_table}"'
-                    ).fetchone()
-                    if max_date_row and max_date_row[0]:
-                        max_date_str = str(max_date_row[0])[:10]  # YYYY-MM-DD
-                        try:
-                            from datetime import datetime as _dt
+                if safe_inc_col is not None:
+                    try:
+                        max_date_row = src_conn.execute(f'SELECT MAX("{safe_inc_col}") FROM "{safe_table}"').fetchone()
+                        if max_date_row and max_date_row[0]:
+                            max_date_str = str(max_date_row[0])[:10]  # YYYY-MM-DD
+                            try:
+                                from datetime import datetime as _dt
 
-                            max_dt = _dt.strptime(max_date_str, "%Y-%m-%d")
-                            now = _dt.now()
-                            months_behind = (now.year - max_dt.year) * 12 + (now.month - max_dt.month)
-                            if months_behind >= 6:
-                                logger.warning(
-                                    "STALENESS: %s.%s — latest date %s (%d months behind). "
-                                    "This may indicate upstream data not yet published or collector failure.",
+                                max_dt = _dt.strptime(max_date_str, "%Y-%m-%d")
+                                now = _dt.now()
+                                months_behind = (now.year - max_dt.year) * 12 + (now.month - max_dt.month)
+                                if months_behind >= 6:
+                                    logger.warning(
+                                        "STALENESS: %s.%s — latest date %s (%d months behind). "
+                                        "This may indicate upstream data not yet published or collector failure.",
+                                        self.source_name,
+                                        table_name,
+                                        max_date_str,
+                                        months_behind,
+                                    )
+                                    _staleness_warned = True
+                                elif months_behind >= 3:
+                                    logger.info(
+                                        "STALENESS: %s.%s — latest date %s (%d months behind, monitoring)",
+                                        self.source_name,
+                                        table_name,
+                                        max_date_str,
+                                        months_behind,
+                                    )
+                            except (ValueError, TypeError):
+                                logger.debug(
+                                    "STALENESS date parse failed for %s.%s (non-fatal)",
                                     self.source_name,
                                     table_name,
-                                    max_date_str,
-                                    months_behind,
+                                    exc_info=True,
                                 )
-                                _staleness_warned = True
-                            elif months_behind >= 3:
-                                logger.info(
-                                    "STALENESS: %s.%s — latest date %s (%d months behind, monitoring)",
-                                    self.source_name,
-                                    table_name,
-                                    max_date_str,
-                                    months_behind,
-                                )
-                        except (ValueError, TypeError):
-                            logger.debug(
-                                "STALENESS date parse failed for %s.%s (non-fatal)",
-                                self.source_name,
-                                table_name,
-                                exc_info=True,
-                            )
-                except Exception:
-                    logger.warning(
-                        "STALENESS check failed for %s.%s — monitoring signal lost (non-fatal)",
-                        self.source_name,
-                        table_name,
-                        exc_info=True,
-                    )
+                    except Exception:
+                        logger.warning(
+                            "STALENESS check failed for %s.%s — monitoring signal lost (non-fatal)",
+                            self.source_name,
+                            table_name,
+                            exc_info=True,
+                        )
 
                 # ── 未来日期守卫（2026-08-27 数据真实性红线）──
                 # 对明显未来值（> today+30 天）记 warning，不做破坏性删除
                 # （存量数据修复由数据 worker 负责）。含 is_forecast 列的年度
                 # 预测表（如 OECD 消费预测）视为合法场景，跳过告警。
-                try:
-                    from datetime import timedelta as _timedelta
+                if safe_inc_col is not None:
+                    try:
+                        from datetime import timedelta as _timedelta
 
-                    _now_dt = datetime.now()
-                    _future_threshold = (_now_dt + _timedelta(days=30)).date().isoformat()
-                    _has_forecast_col = any(
-                        r[1] == "is_forecast" for r in src_conn.execute(f'PRAGMA table_info("{safe_table}")')
-                    )
-                    if not _has_forecast_col:
-                        _future_row = src_conn.execute(
-                            f'SELECT MAX("{safe_inc_col}") FROM "{safe_table}" WHERE "{safe_inc_col}" > ?',
-                            (_future_threshold,),
-                        ).fetchone()
-                        if _future_row and _future_row[0] is not None:
-                            logger.warning(
-                                "FUTURE DATE: %s.%s has date %s > today+30d (%s). "
-                                "Data may be mislabeled or unit-converted incorrectly.",
-                                self.source_name,
-                                table_name,
-                                str(_future_row[0])[:10],
-                                _future_threshold,
-                            )
-                except Exception:
-                    logger.debug(
-                        "FUTURE DATE check failed for %s.%s (non-fatal)",
-                        self.source_name,
-                        table_name,
-                        exc_info=True,
-                    )
+                        _now_dt = datetime.now()
+                        _future_threshold = (_now_dt + _timedelta(days=30)).date().isoformat()
+                        _has_forecast_col = any(
+                            r[1] == "is_forecast" for r in src_conn.execute(f'PRAGMA table_info("{safe_table}")')
+                        )
+                        if not _has_forecast_col:
+                            _future_row = src_conn.execute(
+                                f'SELECT MAX("{safe_inc_col}") FROM "{safe_table}" WHERE "{safe_inc_col}" > ?',
+                                (_future_threshold,),
+                            ).fetchone()
+                            if _future_row and _future_row[0] is not None:
+                                logger.warning(
+                                    "FUTURE DATE: %s.%s has date %s > today+30d (%s). "
+                                    "Data may be mislabeled or unit-converted incorrectly.",
+                                    self.source_name,
+                                    table_name,
+                                    str(_future_row[0])[:10],
+                                    _future_threshold,
+                                )
+                    except Exception:
+                        logger.debug(
+                            "FUTURE DATE check failed for %s.%s (non-fatal)",
+                            self.source_name,
+                            table_name,
+                            exc_info=True,
+                        )
 
                 # 清洗 + checkpoint 一起原子提交
                 src_conn.commit()
@@ -1153,7 +1205,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         orm.total_rows = total_rows  # 直接设置而非累加（反映源 DB 当前行数）
         if extra_state is not None:
             orm.extra_state = extra_state
-        orm.incremental_column = self._incremental_column
+        orm.incremental_column = self._resolve_incremental_column(table_name)
 
         self._session.commit()
         logger.debug(

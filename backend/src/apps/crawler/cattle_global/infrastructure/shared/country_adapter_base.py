@@ -73,6 +73,39 @@ class BaseCountryAdapter:
         """
         pass
 
+    async def _fetch_local_slaughter(
+        self,
+        session: Any,
+        conn: sqlite3.Connection,
+        proxy_url: str | None,
+    ) -> tuple[int, int, int]:
+        """本土源屠宰数据抽取钩子（模板方法）。
+
+        基类默认走共享 fetch_local_slaughter（CSV/XLSX 真实下载解析）；
+        ParaguayAdapter 覆写为 SENACSA Google Sheets 拉取。
+        """
+        from backend.src.apps.crawler.cattle_global.infrastructure.shared.local_slaughter import (
+            fetch_local_slaughter,
+        )
+
+        urls = [
+            u
+            for u in [
+                os.environ.get(self.config.env_url_var),
+                *self.config.candidate_urls,
+            ]
+            if u
+        ]
+        return await fetch_local_slaughter(
+            session=session,
+            conn=conn,
+            table=self.config.slaughter_table,
+            geo_column=self.config.geo_column,
+            candidate_urls=urls,
+            proxy_url=proxy_url,
+            source_label=self.config.source_label,
+        )
+
     async def fetch(self, source_db_path: str, full_refresh: bool = False) -> dict[str, Any]:
         """从各国公开数据源拉取牛产业数据（模板方法）。
 
@@ -149,29 +182,12 @@ class BaseCountryAdapter:
             }
 
             async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-                # ━━ 本土源真实抽取 ━━
-                # 延迟导入避免循环依赖（同原适配器写法）。
-                from backend.src.apps.crawler.cattle_global.infrastructure.shared.local_slaughter import (
-                    fetch_local_slaughter,
-                )
-
-                urls = [
-                    u
-                    for u in [
-                        os.environ.get(self.config.env_url_var),
-                        *self.config.candidate_urls,
-                    ]
-                    if u
-                ]
+                # ━━ 本土源真实抽取（模板方法钩子，Paraguay 覆写为 SENACSA Sheets）━━
                 try:
-                    l_ins, l_skp, l_err = await fetch_local_slaughter(
+                    l_ins, l_skp, l_err = await self._fetch_local_slaughter(
                         session=session,
                         conn=conn,
-                        table=self.config.slaughter_table,
-                        geo_column=self.config.geo_column,
-                        candidate_urls=urls,
                         proxy_url=proxy_url,
-                        source_label=self.config.source_label,
                     )
                     ins += l_ins
                     skp += l_skp

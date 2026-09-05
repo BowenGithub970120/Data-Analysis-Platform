@@ -617,6 +617,134 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     })
   })
 
+  // ── 图10：牛生皮收购量（IBGE 1088，季度，用于鞣制）+ 申报企业数（右轴） ──
+  const cattleHidesOption = computed(() => {
+    const d = data()
+    if (!d || !d.cattleHides?.length) return null
+    const series = d.cattleHides[0]
+    if (!series?.data?.length) return null
+
+    // 右轴：申报企业数（Número de informantes）。量级与收购量差异极大（~70 vs ~850 万），
+    // 必须双轴；无数据则只画收购量单线。
+    const informants = d.cattleHidesInformants?.[0]
+    const informantMap = new Map((informants?.data ?? []).map((p) => [p.date, p.value ?? null]))
+    const hasInformants = informantMap.size > 0
+
+    const allDates = Array.from(
+      new Set([...series.data.map((p) => p.date), ...(informants?.data ?? []).map((p) => p.date)])
+    ).sort()
+    const isMultiYear = allDates.length > 24
+
+    const hideMap = new Map(series.data.map((p) => [p.date, p.value ?? null]))
+    const hideData = allDates.map((dt) => hideMap.get(dt) ?? null)
+    const informantData = allDates.map((dt) => informantMap.get(dt) ?? null)
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+
+        // prettier-ignore
+        formatter: (params: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+          if (!Array.isArray(params) || !params.length) return ''
+          const date = formatTooltipDate(String(params[0].axisValue ?? ''), allDates)
+          const lines = [`<strong>${date}</strong>`]
+          for (const p of params) {
+            if (p.value == null || isNaN(Number(p.value))) continue
+            const v = Number(p.value)
+            const unit = p.seriesName === '申报企业数' ? '家' : 'Unidades'
+            lines.push(
+              `${p.marker} ${p.seriesName}: <strong>${v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</strong> ${unit}`
+            )
+          }
+          return lines.join('<br/>')
+        }
+      },
+      legend: {
+        data: hasInformants ? ['牛生皮收购量', '申报企业数'] : ['牛生皮收购量'],
+        bottom: 0,
+        textStyle: { fontSize: 11 }
+      },
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: {
+          rotate: allDates.length > 30 ? 45 : 0,
+          formatter: (value: string) => formatXAxisDate(value, allDates)
+        }
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'Unidades',
+          scale: true,
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+          }
+        },
+        {
+          type: 'value',
+          name: '家',
+          scale: true,
+          axisLabel: {
+            formatter: (v: number) => v.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+          }
+        }
+      ],
+      series: [
+        {
+          name: '牛生皮收购量',
+          type: 'line',
+          data: hideData,
+          smooth: true,
+          connectNulls: true,
+          symbol: 'none',
+          lineStyle: { width: 2, color: '#5B8FF9' },
+          itemStyle: { color: '#5B8FF9' },
+          areaStyle: { opacity: 0.08, color: '#5B8FF9' },
+          emphasis: { focus: 'series' }
+        },
+        ...(hasInformants
+          ? [
+              {
+                name: '申报企业数',
+                type: 'line',
+                yAxisIndex: 1,
+                data: informantData,
+                smooth: true,
+                connectNulls: true,
+                symbol: 'none',
+                lineStyle: { width: 2, color: '#F6903D' },
+                itemStyle: { color: '#F6903D' },
+                emphasis: { focus: 'series' }
+              }
+            ]
+          : [])
+      ],
+      grid: isMultiYear
+        ? { top: 40, right: 60, bottom: 80, left: 70, containLabel: true }
+        : { left: 70, right: 60, top: 40, bottom: 60, containLabel: true },
+      ...(isMultiYear
+        ? {
+            dataZoom: [
+              {
+                type: 'slider',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100,
+                bottom: 30,
+                height: 16
+              },
+              {
+                type: 'inside',
+                start: Math.max(0, Math.round(((allDates.length - 40) / allDates.length) * 100)),
+                end: 100
+              }
+            ]
+          }
+        : {})
+    }
+  })
+
   // ── 图表数量 ──
   const chartCount = computed(() => {
     let n = 0
@@ -624,6 +752,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     if (chart1UnitsOption.value) n++
     if (categoryOption.value) n++
     if (cepeaBezerroPesoOption.value) n++
+    if (cattleHidesOption.value) n++
     return n
   })
 
@@ -644,6 +773,7 @@ export function useBrazilMidstreamCharts(data: () => BrazilAggregatedData) {
     chart5NationalDualOption,
     chart6AvgWeightOption,
     cepeaBezerroPesoOption,
+    cattleHidesOption,
     chartCount
   }
 }

@@ -56,6 +56,7 @@ export {
 export {
   buildCandlestickChart,
   buildB3ContinuousChart,
+  buildB3ContinuousDualChart,
   buildRenkoChart,
   buildRenkoBricks,
   calcRenkoBrickSize,
@@ -63,6 +64,9 @@ export {
   buildFuturesSpreadChart,
   getFuturesMatrixDates,
   buildFuturesMatrixHeatmap,
+  buildB3TermStructureChart,
+  buildSeasonalityChart,
+  type TermStructurePoint,
   type RenkoBrick
 } from './candlestick'
 

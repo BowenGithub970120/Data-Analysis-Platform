@@ -88,7 +88,7 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     "fas_gats": {"real_upstream": "USDA FAS GATS / ERS 贸易 API/CSV", "parent": "usa"},
     "fas_psd": {"real_upstream": "USDA FAS PSD (生产/供应/分配) CSV"},
     "mla": {
-        "real_upstream": "AU MLA NLRS/yardings 报告 — 源活跃，库内真实数据最新 2026-05（2026-08-27 用户指正：原 DISCONTINUED 误判，数据未停发）",
+        "real_upstream": "AU MLA NLRS/yardings 报告 — 源活跃，2026-09-04 重采后 report5/6/10 已追平上游至 2026-08-26，report3(季度) 至 2026-06-01（2026-08-27 用户指正：原 DISCONTINUED 误判，数据未停发）",
         "status": SourceStatus.ACTIVE,
         "parent": "australia",
     },

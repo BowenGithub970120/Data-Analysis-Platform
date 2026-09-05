@@ -146,11 +146,32 @@ async def fetch_brazil_ipea(source_db_path: str, full_refresh: bool = False) -> 
                     table_name, sercodigo, inserted, skipped,
                 )
 
-            except Exception:
-                logger.warning(
-                    "IPEA series %s (%s) failed", table_name, sercodigo, exc_info=True,
-                )
-                total_errors += 1
+            except Exception as e:
+                # 区分「上游暂时性不可用」(5xx / 429 / 网络超时) 与真实代码 bug。
+                # 仅当【增量模式且库内已有该系列历史数据】时，将上游临时故障降级为 skipped：
+                # 已有数据保留，本次仅未刷新，不应阻断整个巴西 fetch（与 CEPEA / B3 降级逻辑一致，
+                # 避免 08-29 「静默掉数据」守卫误杀真实写入）。
+                # 首次抓取(无历史)失败仍计 errors，确保真实缺失不被静默掩盖。
+                is_transient_upstream = False
+                if isinstance(e, httpx.HTTPStatusError):
+                    status = e.response.status_code if e.response is not None else 0
+                    is_transient_upstream = status >= 500 or status == 429
+                elif isinstance(e, (httpx.TransportError, httpx.TimeoutException)):
+                    is_transient_upstream = True
+
+                if is_transient_upstream and last_refdate:
+                    logger.warning(
+                        "IPEA series %s (%s): transient upstream error (%s %s), "
+                        "kept existing data (last=%s), treated as skipped",
+                        table_name, sercodigo, type(e).__name__,
+                        getattr(e.response, "status_code", ""), last_refdate,
+                    )
+                    total_skipped += 1
+                else:
+                    logger.warning(
+                        "IPEA series %s (%s) failed", table_name, sercodigo, exc_info=True,
+                    )
+                    total_errors += 1
 
             # 限流：请求间隔 0.5s
             await asyncio.sleep(0.5)

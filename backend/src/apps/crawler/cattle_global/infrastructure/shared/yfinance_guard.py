@@ -62,3 +62,22 @@ def yf_call(fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     """
     with _YF_LOCK:
         return fn(*args, **kwargs)
+
+
+def set_yfinance_proxy(proxy: str | None) -> None:
+    """在锁内配置 yfinance 网络代理。
+
+    yfinance 1.5.x 的代理通过全局配置 ``YfConfig.network.proxy`` 设置
+    （见 yfinance/config.py 的 ConfigMgr）。``YfData._set_session`` 在创建会话时
+    读取该值并写入 ``session.proxies``，因此必须在创建 Ticker 之前设置。
+    旧版 ``YfData(proxy=...)`` 在 1.5.x 已移除（会抛 TypeError），勿再使用。
+    配置对象是进程内全局单例，写入必须与其它 yfinance 调用串行化，
+    避免 fetch-all 并行时配置写入与请求并发。调用方应通过
+    ``await asyncio.to_thread(yf_call, set_yfinance_proxy, proxy)`` 使用。
+
+    Args:
+        proxy: 代理 URL（如 ``http://127.0.0.1:17891``），None 表示直连。
+    """
+    from yfinance.config import YfConfig
+
+    YfConfig.network.proxy = proxy

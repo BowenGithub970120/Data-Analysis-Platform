@@ -15,15 +15,18 @@ $logDir = Join-Path $root "data\cattle_global"
 $logFile = Join-Path $logDir "freshness_scan_daily.log"
 $ts = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
+# 统一用 Add-Content -Encoding UTF8 写日志。不要用 *>>（Windows PowerShell 5.1 对重定向默认写 UTF-16LE，
+# 而 Add-Content 默认写 ANSI/GBK，会把同一日志写成混合编码、无法被标准工具解析）。
+$env:PYTHONIOENCODING = "utf-8"
 try {
-    $env:PYTHONIOENCODING = "utf-8"
-    & $py -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan *>> $logFile
+    $scanOut = (& $py -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan 2>&1 | Out-String).TrimEnd("`r", "`n")
     $code = $LASTEXITCODE
     if ($null -eq $code) { $code = 2 }
+    if ($scanOut) { Add-Content -Path $logFile -Value $scanOut -Encoding UTF8 }
 } catch {
     $code = 2
-    Add-Content -Path $logFile -Value "$ts [PS_ERROR] $_"
+    Add-Content -Path $logFile -Value "$ts [PS_ERROR] $($_.Exception.Message)" -Encoding UTF8
 }
 
-Add-Content -Path $logFile -Value "$ts [exit=$code]"
+Add-Content -Path $logFile -Value "$ts [exit=$code]" -Encoding UTF8
 exit $code

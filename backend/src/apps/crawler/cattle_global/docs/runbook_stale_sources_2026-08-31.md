@@ -91,7 +91,7 @@ python -m backend.src.apps.crawler.cattle_global.scripts.freshness_scan --restor
 - **australia / uk / pasture_soil_moisture**：上游发布滞后（自然补齐），随上游发布自动收敛，**无需人工动作**。
 - **下列白名单条目仍需人工移除（kind ∈ STATIC / DESIGN_EMPTY / UNREACHABLE，不会自动过期）**：自动过期机制仅作用于 `STALE_RECOVERABLE`，以下条目若需解除，**仍须手动编辑 `freshness_scan.py` 的 `WHITELIST_TABLES` 删除对应行**：
   - `uruguay.inac_exportacion_mercados`（`design_empty`，`unavailable=True`）
-  - `brazil.ipea_*`（上游整站不可达，需可达环境复核后再决定注销或保留）
+  - `brazil.ipea_*`（2026-08-31 记为上游整站不可达；2026-09-04 复核已恢复可达 HTTP 200，DB 数据等于上游最新，系区域序列发布滞后而非停更；保留序列，复核后决定保留）
   - `brazil.ibge_slaughter_state`（州级 `trimestre` 文本列无法解析）
   - `argentina.ipcva_precios_gancho` / `ipcva_precios_pie`（见下）
 - **ipcva 暂未纳入自动过期**：`ipcva_precios_gancho` / `ipcva_precios_pie` 的 date 列真实最新为 `2023-10`，但混入 2026 行，观测信号不可靠；为保守起见保持人工处理（STATIC），待上游修复/数据清洗后再评估是否转 `STALE_RECOVERABLE`。

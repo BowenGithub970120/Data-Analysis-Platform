@@ -283,7 +283,15 @@ async def fetch_brazil_secex(
 
                     except Exception as e:
                         logger.warning("secex %d-%02d %s %s failed: %s", yr, mo, ncm, flow, e)
-                        total_errors += 1
+                        # 区分「上游暂时性不可用」(429/5xx/超时/连接失败) 与真实代码 bug。
+                        # 暂时性故障降级为 skipped：SECEX 已完成 2711/2711 历史切片，
+                        # 增量仅补全新月份，失败切片保留至下次重试，已有数据不丢，
+                        # 不应因偶发限流阻断整个巴西 fetch（与 IPEA/CEPEA/B3 降级逻辑一致）。
+                        # 真实代码 bug 仍计 errors，保留 08-29 「静默掉数据」守卫。
+                        if _secex_is_transient(e):
+                            total_skipped += 1
+                        else:
+                            total_errors += 1
                         consecutive_failures += 1
                         if consecutive_failures >= 5:
                             logger.warning(
@@ -304,6 +312,30 @@ async def fetch_brazil_secex(
     conn.close()
     await client.close()
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+def _secex_is_transient(e: Exception) -> bool:
+    """判断 SECEX 切片失败是否为上游暂时性故障（限流/服务端错误/网络超时）。
+
+    仅暂时性故障应降级为 skipped（已有数据保留、失败切片下次增量重试）；
+    真实代码 bug（JSON 解析/字段缺失等）必须计 errors，保留 08-29 守卫。
+    """
+    resp = getattr(e, "response", None)
+    if resp is not None and hasattr(resp, "status_code"):
+        code = resp.status_code
+        if code >= 500 or code == 429:
+            return True
+    msg = str(e).lower()
+    return any(
+        k in msg
+        for k in (
+            "429", "502", "503", "504",
+            "rate limit", "ratelimit", "too many requests",
+            "timeout", "timed out", "connection", "remote disconnected",
+            "server error", "bad gateway", "service unavailable", "gateway timeout",
+            "name or service not known", "failed to resolve",
+        )
+    )
 
 
 def _upsert_row(conn, table: str, row: dict) -> None:

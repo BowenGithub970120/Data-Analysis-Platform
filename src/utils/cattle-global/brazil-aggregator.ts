@@ -199,6 +199,32 @@ function buildNationalSlaughterSeries(raw: any[], variable: string): PriceSeries
     : []
 }
 
+/** 从 IBGE 1088 牛生皮收购量行构建序列（period_norm 已是 YYYY-MM 季度末月） */
+
+// prettier-ignore
+function buildCattleHidesSeries(raw: any[], variablePortuguese: string): PriceSeries[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const filtered = raw.filter((r) => r.variable === variablePortuguese)
+  if (!filtered.length) return []
+  const data: PricePoint[] = []
+  for (const r of filtered) {
+    const date = normDate(r.period_norm)
+    if (!date) continue
+    data.push({ date, value: num(r.value) })
+  }
+  data.sort((a, b) => a.date.localeCompare(b.date))
+  return data.length
+    ? [
+        {
+          name: '巴西',
+          data,
+          unit: 'Unidades',
+          frequency: '季度',
+          source: 'IBGE'
+        }
+      ]
+    : []
+}
+
 /** 从 IBGE slaughter_state 行构建"按州按品类"序列 */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 function buildStateSlaughterSeries(raw: any[], variavel: string, share: boolean): PriceSeries[] {
@@ -378,6 +404,7 @@ function buildB3ContinuousByMonth(groups: B3ContractGroup[]): B3ContinuousByMont
     ohlc.sort((a, b) => a.date.localeCompare(b.date))
     volume.sort((a, b) => a.date.localeCompare(b.date))
     contractPoints.sort((a, b) => a.date.localeCompare(b.date))
+
     result.push({
       monthCode: monthChar,
       label: `${monthIdx + 1}月`,
@@ -403,6 +430,50 @@ function buildB3ContinuousByMonth(groups: B3ContractGroup[]): B3ContinuousByMont
     })
   }
   return result
+}
+
+/**
+ * B3 近月连续合约（BGImc）：由真实逐月合约（BGI{月码}{yy}）按"最近到期"原则
+ * 逐交易日选取主力合约，拼接为一条连续 K 线。
+ *
+ * 拼接策略：对每个有数据的交易日，选取到期月份最早（maturity 最小）且当日有 OHLC 的
+ * 逐月合约作为该日主力；合约换月时自然滚动到下个合约。全部使用真实逐月 OHLC，
+ * 不跨合约补值（满足"没有数据就没有"红线，与既往桥接 BGIc1 做法相反）。
+ *
+ * 该线为 rb3 从 B3 官方行情补回的 12 个逐月合约的近月滚动结果，与 BGIc1（Investing.com
+ * 连续合约）并列构成"活牛期货两条线"。
+ */
+function buildB3ContinuousMonthly(groups: B3ContractGroup[]): B3ContinuousByMonth | null {
+  const monthNames = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z']
+  const monthly = groups.filter(
+    (g) => g.monthCode.startsWith('BGI') && /^BGI[FGHJKMNQUVXZ]\d\d$/.test(g.monthCode)
+  )
+  if (!monthly.length) return null
+  // 合约到期月序（用于选最近到期主力）：year*12 + monthIdx
+  const matOf = (sym: string): number => {
+    const mc = sym.charAt(3)
+    const yi = parseInt(sym.slice(4), 10) || 0
+    return (2000 + yi) * 12 + monthNames.indexOf(mc)
+  }
+  // date -> { mat, o, sym }，保留到期最早且有数据的合约
+  const byDate = new Map<string, { mat: number; o: OHLCPoint; sym: string }>()
+  for (const g of monthly) {
+    const mat = matOf(g.monthCode)
+    for (const p of g.ohlc) {
+      const ex = byDate.get(p.date)
+      if (!ex || mat < ex.mat) byDate.set(p.date, { mat, o: p, sym: g.monthCode })
+    }
+  }
+  const ohlc = sortByDate(Array.from(byDate.values()).map((x) => x.o))
+  if (!ohlc.length) return null
+  return {
+    monthCode: 'BGImc',
+    label: '月度拼接连续(近月)',
+    monthNum: 0,
+    ohlc,
+    volume: [],
+    contractPoints: ohlc.map((p) => ({ date: p.date, symbol: byDate.get(p.date)?.sym || 'BGImc' }))
+  }
 }
 
 /**
@@ -1059,6 +1130,14 @@ export async function aggregateBrazilData(
     'Peso total das carcaças'
   )
 
+  // ── 5c. IBGE 1088 牛生皮收购量（全国，季度）──
+  const ibgeHidesRaw = tbl(allTables, 'ibge_cattle_hides') || []
+  const cattleHides = buildCattleHidesSeries(
+    ibgeHidesRaw,
+    'Quantidade de couro cru inteiro de bovino adquirido para curtimento'
+  )
+  const cattleHidesInformants = buildCattleHidesSeries(ibgeHidesRaw, 'Número de informantes')
+
   // ── 6. IPEA 分品类屠宰量 + 重量（4 类）──
   const quantitySuffixes: Record<string, string> = {
     abqubo12: '阉牛（Bois）',
@@ -1173,6 +1252,39 @@ export async function aggregateBrazilData(
       })
   }
 
+  // ── 7a. CEPEA 饲料谷物价格（玉米/大豆，巴西 S1 饲料段专用）──
+  // 仅取 Milho / Soja Paranaguá / Soja Paraná 三个饲料指标，单独成系列，
+  // 避免与 cepeaMultiPrice*（含牛/猪/鸡价格）混在同一张图。
+  const CEPEA_FEED_INDICATORS_ZH: Record<string, string> = {
+    'Milho CEPEA/ESALQ': '玉米（CEPEA/ESALQ）',
+    'Soja Paranaguá CEPEA/ESALQ': '大豆（巴拉那瓜港）',
+    'Soja Paraná CEPEA/ESALQ': '大豆（巴拉那州）'
+  }
+  const cepeaFeedBrl: PriceSeries[] = []
+  const cepeaFeedUsd: PriceSeries[] = []
+  for (const [name, data] of brlByInd) {
+    if (name in CEPEA_FEED_INDICATORS_ZH && data.length > 30) {
+      cepeaFeedBrl.push({
+        name: CEPEA_FEED_INDICATORS_ZH[name],
+        data: forwardFillZeros(sortByDate(data)),
+        unit: 'BRL/arroba',
+        frequency: '日度',
+        source: 'CEPEA'
+      })
+    }
+  }
+  for (const [name, data] of usdByInd) {
+    if (name in CEPEA_FEED_INDICATORS_ZH && data.length > 30) {
+      cepeaFeedUsd.push({
+        name: CEPEA_FEED_INDICATORS_ZH[name],
+        data: forwardFillZeros(sortByDate(data)),
+        unit: 'USD/arroba',
+        frequency: '日度',
+        source: 'CEPEA'
+      })
+    }
+  }
+
   // ── 8. IPEA 牛肉/活牛价比 ──
   const ratioData = ipeaMonthlySeries(allTables, 'ipea_deral12_prbgo12')
   const beefCattleRatio: PriceSeries[] = ratioData.length
@@ -1194,6 +1306,9 @@ export async function aggregateBrazilData(
   const b3Futures: OHLCPoint[] = b3ContractGroups[0]?.ohlc || []
   // 同月连续合约（按月份代码聚合同月所有年份合约，拼接为一条跨年 K 线）
   const b3ContinuousByMonth = buildB3ContinuousByMonth(b3ContractGroups)
+  // 近月连续合约 BGImc（由真实逐月合约近月滚动拼接；与 BGIc1 并列构成两条线）
+  const bgimc = buildB3ContinuousMonthly(b3ContractGroups)
+  if (bgimc) b3ContinuousByMonth.push(bgimc)
 
   // ── 10. SECEX 月度贸易数据 ──
   const secexPromise = aggregateSecexData(dateStart, dateEnd)
@@ -1230,6 +1345,14 @@ export async function aggregateBrazilData(
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
     foragePricePpi: foragePricePpi.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cepeaFeedBrl: cepeaFeedBrl.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cepeaFeedUsd: cepeaFeedUsd.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
@@ -1353,6 +1476,14 @@ export async function aggregateBrazilData(
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
     cepeaBezerroPeso: filterByDateRange(sortByDate(cepeaBezerroPeso), dateStart, dateEnd, 'date'),
+    cepeaBoiGordo: [
+      {
+        name: '育肥牛现货（CEPEA/ESALQ）',
+        data: filterByDateRange(sortByDate(cepeaBrlData), dateStart, dateEnd, 'date'),
+        unit: 'BRL/arroba',
+        frequency: '日度'
+      }
+    ],
     beefCattleRatio: beefCattleRatio.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
@@ -1381,6 +1512,14 @@ export async function aggregateBrazilData(
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     })),
     nationalSlaughterWeight: nationalSlaughterWeight.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cattleHides: cattleHides.map((s) => ({
+      ...s,
+      data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
+    })),
+    cattleHidesInformants: cattleHidesInformants.map((s) => ({
       ...s,
       data: filterByDateRange(s.data, dateStart, dateEnd, 'date')
     }))

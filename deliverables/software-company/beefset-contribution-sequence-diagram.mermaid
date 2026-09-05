@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant TAB as ImportedBeefTab
+    participant C1 as BeefSetArbitrageChart(现有)
+    participant C2 as BeefSetContributionChart(新增)
+    participant MOD as useBeefSetArbitrage 模块 _shared
+    participant STORE as market-prices store
+
+    U->>TAB: 切到「进口牛肉分析」tab
+    TAB->>C1: 挂载（懒加载）
+    TAB->>C2: 挂载（懒加载，插在套利图正下方）
+    C1->>MOD: useBeefSetArbitrage()（首次 → 惰性创建 _shared，注册持久化 watch）
+    C2->>MOD: useBeefSetArbitrage()（返回同一单例 refs/computed）
+    MOD->>STORE: fetchAllRecords(start,end)（_fetchPromise 去重）
+    STORE-->>MOD: allRecords（网络仅一次）
+    MOD->>MOD: 全量 filter/map 一次（_cachedStart/_cachedEnd 命中后跳过）
+    Note over MOD: 三级 computed 链：dailySeries → chartData(6字段) / contributionData
+    C1->>MOD: 读取 chartData（deep watch 渲染套利图，行为不变）
+    C2->>MOD: 读取 contributionData + setConfigs/activeSetId
+    C2->>MOD: viewMode='share' → 占比=partContribs/synthTotalRaw*100（不乘k）
+    Note over C2: 切换到绝对金额 → 每点 ×k_t 对齐，堆叠顶面=setPrice
+    U->>C1: 切件套规格（八→七）/ 配置弹窗保存权重
+    C1->>MOD: activeSetId.value / setConfigs.value 写共享 ref
+    MOD-->>C1: chartData 重算 → 套利图刷新
+    MOD-->>C2: contributionData 重算 → 构成图同步刷新（零代码联动）

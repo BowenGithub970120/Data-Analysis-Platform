@@ -132,6 +132,8 @@ FREQ_OVERRIDES: dict[str, str] = {
     # SECEX 外贸月频天然滞后 ~2 月，用 monthly_slow 避免误报；b3_beef_stocks 上游滞后 ~1 周用 weekly。
     "ibge_slaughter_monthly": "quarterly",
     "ibge_slaughter_state": "quarterly",
+    # ibge_cattle_hides：IBGE 1088 牛生皮收购量，与 1092/1093 同节奏的季度序列（period_norm=季度末月）
+    "ibge_cattle_hides": "quarterly",
     "secex_trade": "monthly_slow",
     "b3_beef_stocks": "weekly",
     # inac_rhe_bovinos：INAC RHE 牛只存栏为**周度**序列（表含 week 列，date 间隔实测 7 天：
@@ -144,6 +146,10 @@ FREQ_OVERRIDES: dict[str, str] = {
     # 本 per-threshold 测试对无 date 列的表跳过（见 _find_time_column），实际新鲜度由
     # freshness_scan CORE_TABLES weekly_lag 守卫；此处保留覆盖以便词汇一致、未来可接 season+week 检测。
     "nz_weekly_slaughter": "weekly_lag",
+    # mla_report3_slaughter_prod：库内日期为季度末（2026-06-01/2026-03-01…），上游 API 最新
+    # 即 2026-06-01，为季度节奏；采集器声明 monthly:15 会虚增滞后 → 覆盖为 quarterly。
+    # 与 freshness_scan CORE_TABLES 同步（2026-09-04）。
+    "mla_report3_slaughter_prod": "quarterly",
 }
 
 # 新鲜度宽松阈值（天），来自审计 ⚙️ 章节 SLO 表（WARN 级，宽松避免误报）
@@ -182,21 +188,20 @@ FRESHNESS_WHITELIST: frozenset[tuple[str, str]] = frozenset(
         ("japan_estat", "japan_estat_trade"),
         ("japan_estat", "japan_estat_inventory"),
         ("japan_estat", "japan_estat_price"),
-        # mla：NLRS 报告部分发布滞后/停更（审计 #20 复核上游节奏）
-        ("mla", "mla_report10_nlrs_slaughter"),
-        ("mla", "mla_report3_slaughter_prod"),
-        ("mla", "mla_report5_indicators_by_indicator"),
+        # mla：report1/8/9 上游发布滞后（report1 exports 最新 2026-06，report8/9 美国价格
+        # 系列节奏慢于月频），保留白名单；report3 已按 quarterly 覆盖、report5/6/10 已追平
+        # 上游（2026-08-26），不再白名单（2026-09-04 与 freshness_scan 同步）。
         ("mla", "mla_report1_exports"),
         ("mla", "mla_report8_us_domestic"),
         ("mla", "mla_report9_us_import"),
         # uruguay：INAC 周度 dressing 报告上游发布滞后约 4 周（最新 ending 2026-08-01，抓取健康），
         # 属上游发布节奏非故障；与 freshness_scan 对 dressing 的月度容差口径一致
         ("uruguay", "inac_weekly_dressing_dcp3_bdd"),
-        # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛）──
+        # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛；2026-09-04 复核更新）──
         # brazil IPEA ABATE12/IFS12：月频序列，适配器全量拉取无日期过滤，MAX 即最后一次真实 API 返回。
-        #   2026-08-30 复测确认 ipeadata.gov.br 从本采集环境整站不可达（gov.br/IBGE/SIDRA/PyPI 均可达），
-        #   无法在线确认是否停更；按"区域序列常见 4-8 月发布滞后"视为滞后而非停更，保留序列+白名单，
-        #   不注销（避免误删真实数据）。brazil_ipea 已加 >120 天显式告警。
+        #   2026-09-04 复核：ipeadata.gov.br 当前 HTTP 200 可达（此前 2026-08-30 曾整站不可达，现已恢复），
+        #   实测 DB 数据已等于上游最新（abate12=2026-03 / ifs12=2026-06 / deral12=2026-07），系区域序列
+        #   固有 4-8 月发布滞后而非停更；保留序列+白名单，不注销（避免误删真实数据）。brazil_ipea 已加 >120 天显式告警。
         ("brazil", "ipea_abate12_abpebo12"),
         ("brazil", "ipea_abate12_abpebv12"),
         ("brazil", "ipea_abate12_abpeno12"),

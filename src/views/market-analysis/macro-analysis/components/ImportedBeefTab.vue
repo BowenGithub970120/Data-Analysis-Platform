@@ -8,6 +8,10 @@
       <BeefSetArbitrageChart />
     </div>
 
+    <div class="imported-contribution-section">
+      <BeefSetContributionChart />
+    </div>
+
     <div class="imported-part-spread-section">
       <PartSpreadArbitrageChart />
     </div>
@@ -45,6 +49,9 @@
   defineOptions({ name: 'ImportedBeefTab' })
 
   const BeefSetArbitrageChart = defineAsyncComponent(() => import('./BeefSetArbitrageChart.vue'))
+  const BeefSetContributionChart = defineAsyncComponent(
+    () => import('./BeefSetContributionChart.vue')
+  )
   const PartSpreadArbitrageChart = defineAsyncComponent(
     () => import('./PartSpreadArbitrageChart.vue')
   )
@@ -197,6 +204,10 @@
     }
 
     .imported-arbitrage-section {
+      margin-top: 16px;
+    }
+
+    .imported-contribution-section {
       margin-top: 16px;
     }
 

@@ -30,6 +30,7 @@ const BrazilBeefPriceSection = defineAsyncComponent(
   () => import('../brazil/BrazilBeefPriceSection.vue')
 )
 const BrazilTradeSection = defineAsyncComponent(() => import('../brazil/BrazilTradeSection.vue'))
+const BrazilFeedSection = defineAsyncComponent(() => import('../brazil/BrazilFeedSection.vue'))
 const ForageSection = defineAsyncComponent(() => import('../forage/ForageSection.vue'))
 
 // ── Argentina 专属 section 组件（lazy-load）──
@@ -206,8 +207,7 @@ export const BRAZIL_CHAIN_SECTIONS: ChainSectionConfig[] = markRaw([
     chain: CHAIN_TYPES.FEED,
     title: 'S1 饲料',
     defaultOpen: true,
-    component: ForageSection,
-    props: { countryId: TAB_KEYS.BRAZIL }
+    component: BrazilFeedSection
   },
   {
     key: SECTION_KEYS.LIVE_CATTLE,

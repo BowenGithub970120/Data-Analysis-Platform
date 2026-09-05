@@ -26,7 +26,7 @@ _SUBMODULE_TIMEOUT_SECONDS = 120
 class BrazilCollector(BaseCollector):
     """巴西牛肉产业数据采集器。
 
-    采集 IBGE 屠宰量、存栏量、CEPEA 价格指数、
+    采集 IBGE 屠宰量、牛生皮收购量、CEPEA 价格指数、
     COMEX STAT 出口数据等。
     """
 
@@ -39,6 +39,7 @@ class BrazilCollector(BaseCollector):
         "cepea_precos",
         "ibge_slaughter_monthly",
         "ibge_slaughter_state",
+        "ibge_cattle_hides",
         "ipea_abate12_abpebo12",
         "ipea_abate12_abpebv12",
         "ipea_abate12_abpeno12",
@@ -61,6 +62,7 @@ class BrazilCollector(BaseCollector):
         """
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_cepea import (
             fetch_brazil_b3_futures,
+            fetch_brazil_b3_futures_monthly,
             fetch_brazil_cepea,
         )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_ibge import fetch_brazil_ibge
@@ -112,10 +114,19 @@ class BrazilCollector(BaseCollector):
         total_skipped += result["skipped"]
         total_errors += result["errors"]
 
-        # B3 活牛期货
+        # B3 活牛期货（BGIc1 连续合约，Investing.com）
         result = await _run_submodule(
             "B3 futures",
             fetch_brazil_b3_futures(self._source_db_path, full_refresh=full_refresh),
+        )
+        total_inserted += result["inserted"]
+        total_skipped += result["skipped"]
+        total_errors += result["errors"]
+
+        # B3 活牛期货（12 个逐月合约，R/rb3 从 B3 官方 Pesquisa Pregão 采集）
+        result = await _run_submodule(
+            "B3 futures monthly (rb3)",
+            fetch_brazil_b3_futures_monthly(self._source_db_path, full_refresh=full_refresh),
         )
         total_inserted += result["inserted"]
         total_skipped += result["skipped"]

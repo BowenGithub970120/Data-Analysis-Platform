@@ -4,10 +4,12 @@
 采集内容：
   - Table 1092: 牛屠宰量（全国 + 州级）
   - Table 1093: 猪屠宰量（仅全国）
+  - Table 1088: 牛生皮收购量（全国，季度，Pesquisa Trimestral do Couro）
 
 写入表：
   - ibge_slaughter_monthly（全国月度/季度数据，含 species 列区分牛羊猪）
   - ibge_slaughter_state（州级数据，仅牛）
+  - ibge_cattle_hides（全国牛生皮收购量，季度）
 
 迁移自 cattle_global/src/brazil/。
 """
@@ -49,6 +51,13 @@ HERD_TYPE_MAP: dict[str, str] = {
     "111734": "Novilhos",
     "111735": "Novilhas",
     "57": "Vitelos",
+}
+
+# 表 1088（牛生皮收购量）变量映射：SIDRA 变量编码 → (variable, unit)
+# 622 = 牛生皮收购量（用于鞣制），151 = 申报企业数；均排除 "- percentual" 变体。
+HIDES_VARIABLE_MAP: dict[str, tuple[str, str]] = {
+    "622": ("Quantidade de couro cru inteiro de bovino adquirido para curtimento", "Unidades"),
+    "151": ("Número de informantes", "Unidades"),
 }
 
 # C12716 维度 → referencia_temporal / inspection_type 标签
@@ -199,18 +208,46 @@ def _get_latest_bovinos_period(conn) -> str | None:
         return None
 
 
+def _ensure_hides_table(conn) -> None:
+    """确保 ibge_cattle_hides 表存在（幂等）。"""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS ibge_cattle_hides (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            crawled_at TEXT,
+            row_hash TEXT UNIQUE,
+            territory TEXT,
+            period TEXT,
+            period_norm TEXT,
+            variable TEXT,
+            value REAL,
+            unit TEXT
+        )"""
+    )
+    conn.commit()
+
+
+def _get_latest_hides_period(conn) -> str | None:
+    """获取 ibge_cattle_hides 的最新 period_norm（YYYY-MM）。"""
+    try:
+        row = conn.execute("SELECT MAX(period_norm) FROM ibge_cattle_hides").fetchone()
+        return row[0] if row and row[0] else None
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------------------
 # 主入口
 # ---------------------------------------------------------------------------
 
 
 async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> dict:
-    """从 IBGE SIDRA API 拉取屠宰数据并写入源 DB。
+    """从 IBGE SIDRA API 拉取屠宰 + 牛生皮数据并写入源 DB。
 
     采集范围:
       - 表 1092 (牛): 全国级 → ibge_slaughter_monthly (species='bovinos')
                      州级   → ibge_slaughter_state
       - 表 1093 (猪): 全国级 → ibge_slaughter_monthly (species='suínos')
+      - 表 1088 (牛生皮): 全国级 → ibge_cattle_hides（季度）
 
     Args:
         source_db_path: 源 DB 路径（如 cattle_brazil.db）
@@ -228,9 +265,11 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
 
     # 确保 species 列存在
     _ensure_species_column(conn)
+    # 确保牛生皮表存在
+    _ensure_hides_table(conn)
     conn.commit()
 
-    # 确定 period 参数
+    # 确定 period 参数（屠宰：沿用 bovinos 最新期滚动 last 4）
     if full_refresh:
         period_param = "/p/all"
     else:
@@ -240,6 +279,12 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
         else:
             logger.info("Incremental mode: no existing data, fetching all")
         period_param = "/p/last 4"
+
+    # 牛生皮 period：全量刷新或库内无数据时回填全部历史，否则滚动 last 4
+    if full_refresh or not _get_latest_hides_period(conn):
+        hides_period_param = "/p/all"
+    else:
+        hides_period_param = "/p/last 4"
 
     # 审计 #23：州级按年分片后单请求实测 80~105s（约 13MB JSON），120s 余量不足，
     # 曾出现 RemoteProtocolError（响应未收完连接就被关闭）。放宽到 180s。
@@ -276,6 +321,18 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
             logger.info("Table 1093 national: inserted=%d skipped=%d", ins, skip)
         except Exception:
             logger.exception("Table 1093 national fetch failed")
+            total_errors += 1
+
+        await asyncio.sleep(_REQUEST_DELAY)
+
+        # --- 表 1088：牛生皮收购量 - 全国级 ---
+        try:
+            ins, skip = await _fetch_table_1088_national(client, conn, hides_period_param)
+            total_inserted += ins
+            total_skipped += skip
+            logger.info("Table 1088 national: inserted=%d skipped=%d", ins, skip)
+        except Exception:
+            logger.exception("Table 1088 national fetch failed")
             total_errors += 1
 
     conn.close()
@@ -546,6 +603,76 @@ async def _fetch_table_1093_national(client: httpx.AsyncClient, conn, period_par
             inserted += 1
         except Exception:
             logger.debug("Skipping duplicate row for table 1093 national", exc_info=True)
+            skipped += 1
+
+    conn.commit()
+    return inserted, skipped
+
+
+# ---------------------------------------------------------------------------
+# 表 1088 - 牛生皮收购量（全国，季度）
+# ---------------------------------------------------------------------------
+
+
+async def _fetch_table_1088_national(client: httpx.AsyncClient, conn, period_param: str) -> tuple[int, int]:
+    """拉取表 1088 全国级牛生皮收购量，写入 ibge_cattle_hides。
+
+    维度顺序: D1=Brasil, D2=Variável, D3=Trimestre, D4=Procedência do couro,
+              D5=Referência temporal
+    仅采集 "Total" 级聚合（D4=119293 Total, D5=115236 Total do trimestre），
+    并排除 "- percentual do total geral" 变体（变量编码 1000xxx）。
+    """
+    url = f"{SIDRA_BASE}/t/1088/n1/all/v/622,151{period_param}"
+    logger.debug("Fetching table 1088 national: %s", url)
+    response = await client.get(url)
+    response.raise_for_status()
+    data = response.json()
+
+    if not data or len(data) < 2:
+        logger.warning("Table 1088 national: empty or header-only response")
+        return 0, 0
+
+    rows = data[1:]
+    inserted = 0
+    skipped = 0
+
+    for row in rows:
+        variable_code = row.get("D2C", "")
+        period_code = row.get("D3C", "")
+        raw_value = row.get("V", "")
+
+        # 跳过 percentual 变体（编码以 1000 开头）
+        if variable_code.startswith("1000"):
+            continue
+        if not period_code:
+            continue
+
+        period_display = row.get("D3N", sidra_period_to_display(period_code))
+        var_name, unit = HIDES_VARIABLE_MAP.get(variable_code, (row.get("D2N", variable_code), row.get("MN", "")))
+        value = _safe_float(raw_value)
+        period_norm = sidra_period_to_period_norm(period_code)
+
+        row_hash = _compute_row_hash("Brasil", period_display, var_name)
+
+        try:
+            conn.execute(
+                """INSERT OR REPLACE INTO ibge_cattle_hides
+                   (crawled_at, row_hash, territory, period, period_norm, variable, value, unit)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    datetime.now(timezone.utc).isoformat(),
+                    row_hash,
+                    "Brasil",
+                    period_display,
+                    period_norm,
+                    var_name,
+                    value,
+                    unit,
+                ),
+            )
+            inserted += 1
+        except Exception:
+            logger.debug("Skipping duplicate row for table 1088 national", exc_info=True)
             skipped += 1
 
     conn.commit()

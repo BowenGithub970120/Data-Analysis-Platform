@@ -28,6 +28,19 @@ class CanadaCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
     _update_frequency: str = "monthly:15"
 
+    # StatCan 表用 REF_DATE 作为日期列（非默认 "date"）。
+    # 修复：默认 "date" 在无 date 列的表上会被 SQLite 当字符串字面量返回，
+    # 导致 checkpoint last_key 写成 'date'、FUTURE DATE 误报。
+    @property
+    def _incremental_column(self) -> str:
+        return "REF_DATE"
+
+    # AAFC 屠宰表日期列不同：周度 end_dt / 月度 month
+    _incremental_columns: dict[str, str] = {
+        "canada_federal_slaughter_weekly": "end_dt",
+        "canada_federal_slaughter_monthly": "month",
+    }
+
     _TABLES: list[str] = [
         # 新适配器 (canada_adapter.fetch_canada) 写入的 cattle_* 表
         "cattle_inventory",

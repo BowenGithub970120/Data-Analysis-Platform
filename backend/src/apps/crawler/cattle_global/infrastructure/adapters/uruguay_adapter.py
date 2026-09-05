@@ -254,7 +254,8 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     执行顺序：
     1. 周度 xlsx 直链抓取（aiohttp 直连，始终执行，是最可靠的数据通道）
     2. 面板抓取（纯 HTTP：POST 查询 → GET format=xlsx，见 _fetch_panel_http）
-    3. Power BI 面板抓取（inac_precios / inac_exportacion_destino，见 _fetch_powerbi）
+    3. Power BI 面板抓取（inac_precios / inac_exportacion_destino /
+       inac_exportacion_mercados，见 _fetch_powerbi）
     4. INE 官方 IPC 抓取（ine_ipc，见 _fetch_ine_ipc）——INAC 的 preciospbi
        实体停更于 2024-12，官方通胀序列改由 INE 直连补上
 
@@ -813,11 +814,13 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "query_cmd": "exportacion-mercados",
         "query_params": {"fromyear": "{year}", "frommonth": "{month}"},
         "download_cmd": "exportacion-mercados",
-        # 需先 getmercados 填充市场列表（返回 26B 空体），无参/带参均无市场行（仅 Total=0）
-        # → 保持显式 skipped + fetch_state 记录，不静默缺（避免误导"数据最新"）。
+        # 需先 getmercados 逐市场查询（返回 26B 空体），面板 xlsx 通道无法下载分市场行（仅 Total=0）。
+        # 2026-09-04 起该表改由 Power BI 通道 _fetch_powerbi_expo_mercados 采集（YTD 累计口径），
+        # 故本面板条目保持 unavailable 跳过，避免面板通道重复空采造成 skipped 噪音。
         "unavailable": True,
         "unavailable_reason": (
-            "exportacion-mercados 需先 getmercados 逐市场查询（getmercados 返回空），直接下载仅有 Total=0 无市场行"
+            "exportacion-mercados 面板 xlsx 通道不可用（getmercados 返回空）；表已改由 "
+            "_fetch_powerbi_expo_mercados（Power BI 通道）采集，勿移除本面板跳过标记"
         ),
     },
     {
@@ -2081,6 +2084,141 @@ async def _fetch_powerbi_expo_destino(conn: sqlite3.Connection, session: Any) ->
     return len(rows), count
 
 
+async def _fetch_powerbi_expo_mercados(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
+    """Power BI 通道拉取 inac_exportacion_mercados（出口市场月度 YTD 累计）。
+
+    替代已停发的 exportacion-mercados xlsx 面板（getmercados 返 26B 空体，直接下载
+    仅有 Total=0 无市场行）。
+
+    口径（2026-09-04 实测核对，与库内历史重叠期 ratio 0.994~1.006 一致）：
+      - 只取 Nivel 1 == 'CARNE BOVINA'（排除羊肉/马肉/内脏/副产品）
+      - Importe（千 USD）与 Peso Canal（吨）按 Mercado 维度聚合
+      - 单月值累加为 YTD 累计值，与库内历史口径对齐
+      - Mercado 名与库内历史完全一致（AFRICA/ASIA/MERCOSUR/OCEANIA/
+        RESTO DE AMERICA/RESTO DE EUROPA/UNION EUROPEA/USMCA）
+
+    只写入早于「当前月」的月份（当月未结算完整，写入会造成假下跌）。
+    经 _insert_rows（OR IGNORE + UNIQUE(year,month,mercado,valor)）去重，补增量。
+
+    返回 (候选行数, 新插入行数)。
+    """
+    c = {"SourceRef": {"Source": "c"}}
+    f = {"SourceRef": {"Source": "f"}}
+    query = {
+        "Version": 2,
+        "From": [
+            {"Name": "c", "Entity": "CumplidoEstadistico", "Type": 0},
+            {"Name": "f", "Entity": "Fechas", "Type": 0},
+        ],
+        "Select": [
+            {"Column": {"Expression": f, "Property": "Año"}, "Name": "anio"},
+            {"Column": {"Expression": f, "Property": "Mes Numero"}, "Name": "mes"},
+            {"Column": {"Expression": c, "Property": "Mercado"}, "Name": "mercado"},
+            {
+                "Aggregation": {
+                    "Expression": {"Column": {"Expression": c, "Property": "Importe"}},
+                    "Function": 0,
+                },
+                "Name": "importe",
+            },
+            {
+                "Aggregation": {
+                    "Expression": {"Column": {"Expression": c, "Property": "Peso Canal"}},
+                    "Function": 0,
+                },
+                "Name": "peso",
+            },
+        ],
+        "Where": [
+            {
+                "Condition": {
+                    "Comparison": {
+                        "ComparisonKind": 0,
+                        "Left": {"Column": {"Expression": c, "Property": "Nivel 1"}},
+                        "Right": {"Literal": {"Value": "'CARNE BOVINA'"}},
+                    }
+                }
+            }
+        ],
+    }
+    raw = await _pbi_querydata(session, _PBI_EXPO_REPORT, _PBI_EXPO_MODEL, query, 5, "expo-mercados")
+    if not raw:
+        return 0, 0
+
+    # 单月聚合：同 (年, 月, 市场) 多行（如市场下细分）累加
+    monthly: dict[tuple[int, int, str], list[float]] = {}
+    for r in raw:
+        year, month, mercado, imp, peso = (r + [None] * 5)[:5]
+        if not isinstance(year, int) or not isinstance(month, int) or not mercado:
+            continue
+        name = str(mercado).strip().upper()
+        if not name:
+            continue
+        impv, pesov = _pbi_num(imp), _pbi_num(peso)
+        key = (year, month, name)
+        bucket = monthly.setdefault(key, [0.0, 0.0])
+        bucket[0] += impv or 0.0
+        bucket[1] += pesov or 0.0
+
+    if not monthly:
+        logger.warning("INAC PBI expo-mercados: 上游返回 0 个（年,月,市场）")
+        return 0, 0
+
+    # YTD 累计（2026-09-04 与库内历史 ratio 0.994~1.006 验证）：
+    # Power BI 返回的是单月值（含 Fechas 的 Año/Mes 后按 Importe/Peso sum），
+    # 库内历史是逐月 YTD 累计（如 2026-05 的 ASIA=387577 为 1..5 月累计）。
+    # 因此把 (y, m) 的当月值累加到所有 mm>=m 的月份，得到 (y, mm) 的 YTD 序列，
+    # 与验证脚本 _tmp_pbi_ytd 的口径完全一致。
+    now = datetime.now()
+    cutoff = (now.year, now.month)
+
+    ytd: dict[tuple[int, int, str], list[float]] = {}
+    for (year, month, name), (impv, pesov) in monthly.items():
+        for mm in range(month, 13):
+            key = (year, mm, name)
+            bucket = ytd.setdefault(key, [0.0, 0.0])
+            bucket[0] += impv
+            bucket[1] += pesov
+
+    rows: list[dict[str, Any]] = []
+    for (year, month, name), (imp_ytd, peso_ytd) in sorted(ytd.items()):
+        if (year, month) >= cutoff:
+            continue  # 当月及未来月份未结算完整，跳过（假下跌）
+        if not (imp_ytd or peso_ytd):
+            continue
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "mercado": name,
+                "valor": "dolares",
+                "value": round(imp_ytd, 2),
+                "source_file": f"powerbi:expo_mercados/{_PBI_EXPO_REPORT}",
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac_expo",
+            }
+        )
+        rows.append(
+            {
+                "year": year,
+                "month": month,
+                "mercado": name,
+                "valor": "pc",
+                "value": round(peso_ytd, 2),
+                "source_file": f"powerbi:expo_mercados/{_PBI_EXPO_REPORT}",
+                "datasource": "INAC_Uruguay",
+                "dataset": "inac_expo",
+            }
+        )
+
+    if not rows:
+        return 0, 0
+
+    count = _insert_rows(conn, "inac_exportacion_mercados", rows, replace=False)
+    logger.info("INAC PBI expo-mercados: %d 候选行 → 新插入 %d 行", len(rows), count)
+    return len(rows), count
+
+
 async def _fetch_powerbi_weekly_slaughter(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
     """Power BI 通道拉取周度屠宰头数（inac_weekly_slaughter_bovinos / _ovinos）。
 
@@ -2691,6 +2829,7 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
             for label, coro_factory in (
                 ("PRECIOS_PBI", _fetch_powerbi_precios),
                 ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
+                ("EXPO_MERCADOS_PBI", _fetch_powerbi_expo_mercados),
                 ("FAENA_SEMANAL_PBI", _fetch_powerbi_weekly_slaughter),
                 ("EQUINOS_PBI", _fetch_powerbi_equinos),
                 ("RHE_BOV_PBI", _fetch_powerbi_rhe_bovinos),

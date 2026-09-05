@@ -119,6 +119,24 @@ def get_statcan_proxy() -> str | None:
     return proxy or None
 
 
+def get_yfinance_proxy() -> str | None:
+    """获取 yfinance (Yahoo Finance) 代理地址。
+
+    Yahoo 对非代理出口 IP 有严格限流（实测 YFRateLimitError: Too Many Requests），
+    需经 VPN/代理访问。优先读取 ``YF_PROXY``，回退到通用 ``PROXY_HTTP``/``PROXY_HTTPS``
+    （.env.local 已配置为 http://127.0.0.1:17891）；均未配置时返回 None（直连，可能被限流）。
+
+    Returns:
+        代理 URL，或 None（未配置）。
+    """
+    _load_env()
+    for name in ("YF_PROXY", "PROXY_HTTP", "PROXY_HTTPS"):
+        proxy = os.environ.get(name, "").strip()
+        if proxy:
+            return proxy
+    return None
+
+
 def get_proxy_for_source(source: str) -> str | None:
     """根据数据源获取代理配置。
 

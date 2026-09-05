@@ -41,9 +41,12 @@ FUTURE_GRACE_DAYS = 7
 
 # 前瞻性数据表：上游会发布未来营销年度的预测值，未来日期是正常业务数据而非脏数据。
 # 例：WASDE 月度报告同时给出当前/下一营销年度预测，日期可超出今天数月。
+# 例：IMF WEO 每年 4/10 月发布，含未来 2-3 年预测（如 2026-09 时点 LP/NGDPD 预测至 2028），
+#     未来日期是正常预测而非脏数据。
 # 处理：这类表豁免"未来日期守卫"（否则误判 CRIT），且新鲜度按"最晚已观测日期"计算。
 PROJECTION_TABLES: set[str] = {
     "climate.wasde_data",
+    "imf_weo.imf_weo",
 }
 
 # 更新频率阈值：staleness_days = today - MAX(date)
@@ -80,11 +83,8 @@ THRESHOLDS: dict[str, dict[str, int]] = {
 # 原因须可追溯，源恢复后从本清单移除即可重新参与 CRIT。
 WHITELIST: dict[str, str] = {
     "korea": "本土源（KREI）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
-    "mexico": "本土源（SENASICA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
-    "paraguay": "本土源（SENACSA）未接入真实 API，存量月度表已恢复至 2025-12，待接月更",
+    "mexico": "本土源（SIAP/SENASICA）无程序化数据接口：SIAP nube（nube.agricultura.gob.mx）2026-09-04 探测无可下载数据文件（data_links=0）；权威源 INEGI『Sacrificio de Ganado en Rastros Municipales』需 BIE API token（免费但需注册）且无公开 CSV；SIACON NG 为 JS 查询系统。存量月度表已恢复至 2025-12，待接入 INEGI 后移除本白名单",
     "japan_estat": "配置 stats ID 均为 確報(確定報)年度表：production/slaughter 最新 R6(令和6年=2024) 已入库(max=2024-01)，price 到 2024-12；e-Stat 约滞后 1.5 年发布 確報→R7(2025) 尚未公开，重抓无法续到 2025+（已验证 2026-09-02 死代理绕过后 full_refresh，inserted=47876 但 max 未变）。trade/inventory 含 2025(独立 stats ID)。待 R7 確報发布或接入 速報(速報)表后移除本白名单。",
-    "mla": "MLA 源活跃，库内真实数据最新 2026-05（部分表到 2025-12），非停发；更新节奏慢于周度预期，非源失效（2026-08-27 用户指正原'停发'误标）",
-    "imf_weo": "IMF WEO 缺 2026 版(2026-04 期)，上游存活，待网络重采（fetch_imf_weo 手动触发）",
 }
 
 
@@ -115,27 +115,21 @@ def _as_entry(key: str) -> WhitelistEntry:
 # 表级白名单（2026-08-30 扩展）：已知不可用 / 上游滞后的具体表，CRIT 降级为 WHITELISTED，
 # 不计入失败退出码，但状态仍可见、倒退检测仍生效（源恢复后从此清单移除即可重新参与 CRIT）。
 WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
-    "uruguay.inac_exportacion_mercados": (
-        "配置 unavailable=True：上游 getmercados 返回空体，无分市场行可采，"
-        "为设计性空源（非故障），2026-06 起 0 行为正常"
-    ),
-    # ── 跨源上游滞后 / 待联网诊断（2026-08-30 跨源收敛，与 test_data_integrity 同步）──
-    # IPEA 验证状态（2026-08-30 复测）：ipeadata.gov.br 从本采集环境整站不可达
-    # （bash 出口代理隧道建立后上游超时、WebFetch 亦 fetch failed；而 gov.br/IBGE/SIDRA/PyPI 均可达），
-    # 故无法在线确认 ABATE12/IFS12 是否停更。DB 内 MAX(2026-03 abate12 / 2026-06 ifs12) 系
-    # 适配器全量拉取无日期过滤下 IPEA 最后一次真实返回；区域/衍生序列常见 4-8 月发布滞后。
-    # 决定：按"滞后非停更"保留序列+白名单；brazil_ipea 已加 >120 天显式告警。
-    # 待 IPEA 可达时复核：若确认废止则从采集器注销（而非长期白名单）。
-    "brazil.ipea_abate12_abpebo12": "IPEA ABATE12 系列；整站不可达无法在线确认，DB MAX=2026-03 为最后真实返回，按发布滞后保留（非采集故障）",
-    "brazil.ipea_abate12_abpebv12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abpeno12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abpeva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abqubo12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abqubv12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列，整站不可达，按滞后保留）",
-    "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；整站不可达无法在线确认，DB MAX=2026-06 为最后真实返回，按发布滞后保留（非采集故障）",
-    "brazil.ipea_deral12_prbgo12": "IPEA DERAL12_PRBGO12；与 ABATE12/IFS12 同源，ipeadata.gov.br 整站不可达无法刷新，DB MAX=2026-07 为最后真实返回，按发布滞后保留（非采集故障）",
+    # ── 跨源上游滞后（2026-08-30 复测 + 2026-09-04 复核）──
+    # IPEA OData API（http://www.ipeadata.gov.br/api/odata4）真实可达，所有 10 个系列
+    # 均返回 200；DB MAX（abate12=2026-03 / ifs12=2026-06 / deral12=2026-07）系上游
+    # 官方发布滞后（区域/衍生序列常见 4-8 月滞后），非采集故障、非整站不可达。
+    # 采集器已加 >120 天显式滞后告警；待上游下次发布自动续更后移除本白名单。
+    "brazil.ipea_abate12_abpebo12": "IPEA ABATE12 系列；OData API 可达，DB MAX=2026-03 为上游官方发布滞后（区域序列常见 4-8 月），非采集故障",
+    "brazil.ipea_abate12_abpebv12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abpeno12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abpeva12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abqubo12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abqubv12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abquno12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
+    "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；OData API 可达，DB MAX=2026-06 为上游官方发布滞后（非采集故障）",
+    "brazil.ipea_deral12_prbgo12": "IPEA DERAL12_PRBGO12；与 ABATE12/IFS12 同源（OData API 可达），DB MAX=2026-07 为上游官方发布滞后（非采集故障）",
     # ── 阿根廷 IPCVA（2026-08-31 修复日期归一化守卫后暴露）──
     # ipcva_precios_gancho / ipcva_precios_pie 的 date 列真实最新为 31-oct-23，
     # 即 IPCVA 价格自 2023-10 起停更（上游改版，待修，见 ADR-002 冻结 mercosur/international_price），
@@ -158,10 +152,6 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
     "europe.euro_pig_herds": "Eurostat 猪存栏调查表：month 列全 NULL、无可用时间列，字典/调查表无法做新鲜度，纳入扫描可见",
     # mla_saleyards：MLA saleyard 字典表（107 行），无时间列。纳入扫描可见（防表缺失），不做新鲜度。
     "mla.mla_saleyards": "MLA saleyard 字典表：无时间列，纯参考数据，纳入扫描可见",
-    # IBGE 州级屠宰量为季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表 ibge_slaughter_monthly
-    # 同源同发布节奏（最新 Q1 2026，已核实），其时间列 trimestre 为文本'Nº trimestre AAAA'无法被自动解析，
-    # 故置于白名单：纳入扫描可见、CRIT 降级为 WHITELISTED，不因 no_date_column 误报。
-    "brazil.ibge_slaughter_state": "IBGE 州级屠宰量季度序列，时间戳为文本 trimestre 列无法自动解析；已核实其最新为 Q1 2026（与全国表同源），非采集故障，按滞后保留",
     "grace.grace_tws": WhitelistEntry(
         reason=(
             "依赖本地 CSV（GRACE_CSV_URL 未配置），CSV 止于 2026-03-01；数据治理禁止合成/模拟兜底，无法自动刷新。"
@@ -175,6 +165,17 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
         kind=WhitelistKind.STALE_RECOVERABLE,
         stagnation_ceiling="2026-07-31",
     ),
+    # ── 加拿大 StatCan 农产品价格（2026-09-03 核实上游滞后）──
+    # StatCan 表 32-10-0077-01 (Farm product prices) 月度发布，发布滞后约 2 个月：
+    # June 2026 数据于 2026-08-10 发布，当前最新 REF_DATE=2026-06（全量重采已拉到全部可用数据），
+    # 超 monthly 75d SLO 属正常发布节奏，非采集故障。
+    # [自动过期] STALE_RECOVERABLE：StatCan 发布 2026-07+ 数据后，观测到 REF_DATE 突破
+    # ceiling (2026-06-01) 即自动摘除、回归 CRIT 监控。
+    "canada.farm_prices": WhitelistEntry(
+        reason="StatCan 32-10-0077-01 农产品价格月度发布滞后约 2 个月（2026-06 数据 2026-08-10 发布），全量重采已确认上游最新=2026-06，非采集故障",
+        kind=WhitelistKind.STALE_RECOVERABLE,
+        stagnation_ceiling="2026-06-01",
+    ),
     # ── 欧洲 Eurostat 序列停更（2026-08-31）：agr_r_milkpr 上游确认最新期=2024（无 2025/2026），
     #    非采集故障；消除 CRIT 误报，保留可见性与倒退检测。
     #    [自动过期] STALE_RECOVERABLE：上游恢复发布 2025+ 数据后，扫描观测到 year/month 突破 ceiling
@@ -185,6 +186,16 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
         stagnation_ceiling="2024-12-31",
         date_cols=("year", "month"),
     ),
+    # ── 巴拉圭出口（2026-09-04 SENACSA 接入后暴露）──
+    # paraguay_slaughter 已由 SENACSA Google Sheets 真实数据推进至 2026-04（移除源级白名单，
+    # 恢复 CRIT 监控）；paraguay_exports 为 UN Comtrade 年度数据（year 列 → date=YYYY-01-01），
+    # Comtrade 年度数据约滞后 1 年发布（2026 年数据预计 2027 年才公开），最新完整年=2025 属正常，
+    # 非采集故障。STALE_RECOVERABLE：Comtrade 发布 2026 年度数据后观测到 date 突破 ceiling 即自动摘除。
+    "paraguay.paraguay_exports": WhitelistEntry(
+        reason="paraguay_exports 为 UN Comtrade 年度数据（year→YYYY-01-01），Comtrade 年度发布滞后约 1 年，最新完整年=2025 属正常发布节奏，非采集故障",
+        kind=WhitelistKind.STALE_RECOVERABLE,
+        stagnation_ceiling="2025-01-01",
+    ),
 }
 
 # WHITELIST_TABLES 取值统一 coerce 为 WhitelistEntry（旧纯字符串→STATIC），供运行时判定 kind。
@@ -193,7 +204,10 @@ WHITELIST_TABLE_ENTRIES: dict[str, WhitelistEntry] = {k: _as_entry(k) for k in W
 # 核心表清单：source → [(table, frequency), ...]
 # frequency 取值对应 THRESHOLDS 键；表名以各源 DB 实际表为准（2026-08-27 盘点）。
 CORE_TABLES: dict[str, list[tuple[str, str]]] = {
-    "imf_weo": [("imf_weo", "semiannual")],
+    # imf_weo 为年度粒度（year 列），WEO 4/10 月发布含未来 2-3 年预测；最新非未来年恒为上年
+    # （2026-09 时点=2025，staleness≈277d 属正常结构），且已列入 PROJECTION_TABLES 豁免未来日期守卫。
+    # 用 annual（warn380/crit400）避免把正常年度结构误报 CRIT（此前 semiannual crit=215 全年近半时间误报）。
+    "imf_weo": [("imf_weo", "annual")],
     "argentina": [
         ("mag_analitico_precios", "daily"),
         ("mag_precios_categoria", "daily"),
@@ -233,10 +247,15 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # IBGE 州级屠宰量季度序列（trimestre 文本列，SIDRA 表 1092 州级），与全国表同源同节奏
         # （最新 Q1 2026）；时间列无法自动解析，置于 CORE_TABLES 使其可见、不隐于盲区
         ("ibge_slaughter_state", "quarterly"),
-        # ── IPEA 序列（2026-08-31 闭合监控盲区 #52）──
-        # ipeadata.gov.br 整站不可达，DB 内为最后真实返回（abate12=2026-03 / ifs12=2026-06 / deral12=2026-07），
+        # IBGE 1088 牛生皮收购量（Pesquisa Trimestral do Couro）：与 1092/1093 同源同节奏，
+        # 季度序列、period_norm=季度末月，最新 Q1 2026=2026-03（2026-09-05 首次回填 218 行）
+        ("ibge_cattle_hides", "quarterly"),
+        # ── IPEA 序列（2026-08-31 闭合监控盲区 #52，2026-09-04 复核口径）──
+        # IPEA OData v4 API（ipeadata.gov.br/api/odata4）实际可达（2026-09-04 复测 HTTP 200），
+        # 非「整站不可达」。DB MAX（abate12=2026-03 / ifs12=2026-06 / deral12=2026-07）系上游
+        # 官方发布滞后（区域/衍生序列常见 4-8 月滞后），采集器已加 >120 天显式滞后告警。
         # 已列入 WHITELIST_TABLES（无日期列→no_date_column_whitelisted）。此前不在 CORE_TABLES，
-        # 既不扫描也不显形=盲区；现纳入使其可见，待 IPEA 可达时复核是否需注销。
+        # 既不扫描也不显形=盲区；现纳入使其可见，待上游下次发布续更后从 WHITELIST_TABLES 注销即可。
         ("ipea_abate12_abpebo12", "monthly"),
         ("ipea_abate12_abpebv12", "monthly"),
         ("ipea_abate12_abpeno12", "monthly"),
@@ -354,8 +373,10 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # inac_weekly_dressing_dcp3_bdd：INAC 上游发布节奏约滞后 4 周
         # （最新周 ending 2026-08-01，抓取正常 2026-08-30），按 monthly 阈值容差监控
         ("inac_weekly_dressing_dcp3_bdd", "monthly"),
-        # ── 设计性空源（仍纳入监控，CRIT 由 WHITELIST_TABLES 降级）──
-        # inac_exportacion_mercados：配置 unavailable=True（上游 getmercados 返空体），不采集
+        # ── Power BI 新接入表 ──
+        # inac_exportacion_mercados：原 xlsx 面板（getmercados 返空体）停发，
+        # 2026-09-04 改由 Power BI 通道 _fetch_powerbi_expo_mercados 采集（YTD 累计口径），
+        # 移除 unavailable 配置与表级白名单后恢复正常参与新鲜度监控。
         ("inac_exportacion_mercados", "monthly"),
         # ── 故意不监控（2026-08-30 盘点）：年度/字典/元数据表不参与新鲜度 ──
         # inac_annual_* / inac_weekly_dressing_grafico / inac_precios_meta / faena legacy
@@ -402,11 +423,13 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
     ],
     "mla": [
         ("mla_report10_nlrs_slaughter", "weekly"),
-        ("mla_report3_slaughter_prod", "weekly"),
+        # mla_report3_slaughter_prod（屠宰与产量）：库内日期为季度末（2026-06-01/2026-03-01…），
+        # 上游 API 最新即 2026-06-01（2026-09-04 探测确认），为季度节奏；此前误标 weekly 虚增滞后。
+        # 改 quarterly（warn120/crit200）后 staleness=95 属正常发布节奏。
+        ("mla_report3_slaughter_prod", "quarterly"),
         ("mla_report5_indicators_by_indicator", "weekly"),
         # ── 前端引用表闭合监控盲区（2026-09-02）──
-        # mla_report6（1.31M 行大表，calendar_date 列）为周度指标；MLA 源已在源级白名单
-        # （更新节奏慢于周度预期），CRIT 自动降级为 WHITELISTED，纳入扫描可见。
+        # mla_report6（1.31M 行大表，calendar_date 列）为周度指标，纳入扫描可见。
         ("mla_report6_indicators_by_saleyard", "weekly"),
         # mla_saleyards：saleyard 字典表（107 行，无时间列）→ 纳入扫描可见，CRIT 由 WHITELIST_TABLES 降级
         ("mla_saleyards", "monthly"),
@@ -422,6 +445,9 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("mexico_exports", "country4"),
     ],
     "paraguay": [
+        # 2026-09-04 SENACSA Google Sheets 接入后：paraguay_slaughter 真实数据推进至 2026-04
+        # （SENACSA 上游最新发布期，staleness≈156d → WARN，属上游滞后非故障），已移除源级白名单。
+        # paraguay_exports 为 Comtrade 年度数据（最新完整年=2025），CRIT 由 WHITELIST_TABLES 降级。
         ("paraguay_slaughter", "country4"),
         ("paraguay_exports", "country4"),
     ],
@@ -492,6 +518,8 @@ DAY_COLUMNS = (
 )
 PERIOD_NORM_COLUMN = "period_norm"
 TEXT_PERIOD_COLUMNS = ("period", "periodo", "período")
+# 季度文本列（如 IBGE 州级屠宰的 trimestre="1º trimestre 2026"），可解析为季度末日期。
+TRIMESTRE_COLUMNS = ("trimestre",)
 YEAR_COLUMNS = ("year", "año", "ano", "market_year")
 MONTH_COLUMNS = ("month", "mes", "mês")
 # 生产年度 + 年度内周序（新西兰 nz_weekly_slaughter：season="2025-2026" + week="28"）。
@@ -500,6 +528,10 @@ SEASON_COLUMNS = ("season",)
 WEEK_COLUMNS = ("week", "week_no", "week_num", "week_number")
 # season 值必须形如 "YYYY-YYYY" 才走年度+周序解析，避免误吃其他源的 season 语义列。
 _SEASON_PATTERN = re.compile(r"^(\d{4})-(\d{4})$")
+# 季度文本（IBGE 州级屠宰 trimestre 列）："1º trimestre 2026" / "2° Trimestre 2025"。
+# 兼容 º(序数指示符)/°(度号)/o(字母) 三种季度后缀写法。
+_TRIMESTRE_PATTERN = re.compile(r"(\d{1,2})\s*[º°o]\s*trimestre\s+(\d{4})", re.IGNORECASE)
+_QUARTER_END: dict[int, str] = {1: "03-31", 2: "06-30", 3: "09-30", 4: "12-31"}
 # 新西兰屠宰年度自 10 月 1 日起（week 1 = 10 月第一周），与
 # market_insight/.../cattle_feature_bridge.py::_parse_season_week 同口径，须同步修改。
 NZ_SEASON_START_MONTH = 10
@@ -576,6 +608,9 @@ def _detect_date_column(conn: sqlite3.Connection, table: str) -> tuple[str | Non
     for c in TEXT_PERIOD_COLUMNS:
         if c.lower() in col_lower:
             return col_lower[c.lower()], False
+    for c in TRIMESTRE_COLUMNS:
+        if c.lower() in col_lower:
+            return col_lower[c.lower()], False
     for c in YEAR_COLUMNS:
         if c.lower() in col_lower:
             return col_lower[c.lower()], True
@@ -650,6 +685,12 @@ def _parse_single_date(s: str) -> str | None:
     m4 = re.match(r"(\d{1,2})\s+([A-Za-z]{3,9}),?\s+(\d{4})", s_clean)
     if m4 and m4.group(2).lower() in month_map:
         return f"{m4.group(3)}-{month_map[m4.group(2).lower()]}-{int(m4.group(1)):02d}"
+    # 季度文本："1º trimestre 2026" / "2° Trimestre 2025" → 季度末日期
+    mq = _TRIMESTRE_PATTERN.search(s)
+    if mq:
+        end = _QUARTER_END.get(int(mq.group(1)))
+        if end:
+            return f"{mq.group(2)}-{end}"
     return None
 
 

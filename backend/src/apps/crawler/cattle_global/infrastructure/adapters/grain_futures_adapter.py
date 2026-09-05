@@ -60,11 +60,23 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     """
     import yfinance as yf
 
-    # yfinance cookie jar 非线程安全，所有 yfinance 调用必须经全局互斥锁串行化，
-    # 避免 fetch-all 并行时与其他源（b3_beef_stocks）并发读写 cookies.db 导致 cookie/crumb 失配。
+    # Yahoo 对非代理出口 IP 严格限流（YFRateLimitError），配置 YF_PROXY 后走 VPN/代理
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import (
+        get_yfinance_proxy,
+    )
+
+    _yf_proxy = get_yfinance_proxy()
+
+    # yfinance cookie jar 非线程安全，所有 yfinance 调用（含配置写入）必须经全局互斥锁
+    # 串行化，避免 fetch-all 并行时与其他源（b3_beef_stocks）并发读写 cookies.db 导致
+    # cookie/crumb 失配。
     from backend.src.apps.crawler.cattle_global.infrastructure.shared.yfinance_guard import (
+        set_yfinance_proxy,
         yf_call,
     )
+
+    if _yf_proxy:
+        await asyncio.to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
 
     total_inserted = 0
     total_skipped = 0
