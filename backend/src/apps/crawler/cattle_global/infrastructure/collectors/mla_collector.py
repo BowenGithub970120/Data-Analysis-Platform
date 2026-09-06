@@ -25,7 +25,8 @@ class MLACollector(BaseCollector):
 
     source_name: str = "mla"
     source_type: DataSourceType = DataSourceType.CSV_DOWNLOAD
-    _update_frequency: str = "monthly:15"
+    # 2026-09-06 修复 B1：同 australia_collector，避免非 15 号手动更新被 SKIPPED。
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "mla_indicators",
@@ -63,9 +64,9 @@ class MLACollector(BaseCollector):
             return FetchResult(
                 source_name=self.source_name,
                 table_name="external",
-                rows_inserted=result["inserted"],
-                rows_skipped=result["skipped"],
-                rows_errors=result["errors"],
+                rows_inserted=result.get("inserted", 0),
+                rows_skipped=result.get("skipped", 0),
+                rows_errors=result.get("errors", 0),
                 success=_success,
                 error_message=_success_msg,
             )

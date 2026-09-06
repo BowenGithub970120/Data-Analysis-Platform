@@ -23,12 +23,11 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
-    get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +47,6 @@ def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
     与 base_collector._safe_identifier 等价实现（审计 #21）：动态建表/插入路径
     必须走白名单，禁止把上游列名直接拼进 CREATE TABLE / INSERT。
     """
-    import re as _re
 
     cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
     cleaned = cleaned.strip()
@@ -62,7 +60,6 @@ def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
 
 def _safe_table_name(name: Any) -> str:
     """净化表名并做白名单校验，非法直接抛错。"""
-    import re as _re
 
     cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
     cleaned = cleaned.strip()
@@ -229,7 +226,7 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
     按日期范围查询并分页获取，增量模式通过 fetch_state_v2 表跳过已完成窗口。
 
     Args:
-        source_db_path: 源 DB 路径（cattle_mla.db）
+        source_db_path: 源 DB 路径（cattle_australia.db，已并入）
 
     Returns:
         {"inserted": int, "errors": int}
@@ -303,7 +300,18 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
 
     finally:
         try:
-            _last = get_last_date(conn, "mla_report10_nlrs_slaughter", "date")
+            # australia_mla 整体新鲜度 = 各 report 切片 last_data_date 的最大值
+            # （来源 fetch_state_v2，由本适配器自身维护）。
+            # 历史写法：get_last_date(conn, "mla_report10_nlrs_slaughter", "date") —
+            # 但该表日期列名为 result_date，"date" 列缺失时被 SQLite 当作字符串
+            # 字面量，MAX("date") 直接返回字面量 'date'，污染 _fetch_state.last_date。
+            # 改为读取 v2 切片最大值（当前为 2026-08-29），自洽且对单表列名变更免疫。
+            cur = conn.execute(
+                "SELECT MAX(last_data_date) FROM fetch_state_v2 "
+                "WHERE source='australia_mla' AND completed=1 AND last_data_date IS NOT NULL"
+            )
+            row = cur.fetchone()
+            _last = row[0] if row and row[0] else None
             record_fetch_meta(conn, "australia_mla", last_date=_last, row_count=total_inserted)
         except Exception as _e:
             logger.warning(
@@ -314,7 +322,7 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
         conn.close()
 
     logger.info("MLA v2 fetch complete: inserted=%d, errors=%d", total_inserted, total_errors)
-    return {"inserted": total_inserted, "errors": total_errors}
+    return {"inserted": total_inserted, "skipped": 0, "errors": total_errors}
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -712,7 +720,7 @@ async def _fetch_metadata(
     Args:
         session: aiohttp 会话
         conn: SQLite 连接
-        source_db_path: 源 DB 路径（cattle_mla.db），用于破坏性写入前备份
+        source_db_path: 源 DB 路径（cattle_australia.db，已并入），用于破坏性写入前备份
     """
     metadata_endpoints = [
         ("/indicator", "mla_indicators"),
@@ -948,7 +956,7 @@ def _ensure_table_dynamic(
     safe_table = _safe_table_name(table_name)
     safe_cols = [_safe_identifier(c) for c in cols]
     col_defs = []
-    for c, raw in zip(safe_cols, cols):
+    for c, raw in zip(safe_cols, cols, strict=False):
         val = sample.get(raw) if raw in sample else sample.get(c)
         if isinstance(val, (int, float)):
             col_defs.append(f'"{c}" REAL')

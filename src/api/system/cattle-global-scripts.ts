@@ -907,7 +907,7 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
     key: 'mla',
     displayName: '🐂 MLA 澳大利亚活牛指标',
     scriptName: 'mla_collector.py',
-    targetDb: 'cattle_mla.db',
+    targetDb: 'cattle_australia.db',
     estimatedDuration: '2-5min',
     group: 'core',
     disabled: false,

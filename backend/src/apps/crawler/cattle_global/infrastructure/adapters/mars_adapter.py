@@ -15,7 +15,9 @@
 - ams_2460: National Daily Cattle & Beef Summary (每日活牛交易汇总)
 
 写入 cattle_usa.db 的 mars_boxed_beef / mars_feeder_cattle /
-mars_weekly_slaughter / mars_feedlot_cost + mars_direct_slaughter / mars_daily_summary。
+mars_weekly_slaughter / mars_feedlot_cost / usda_weekly_meat_production
+（LMR Direct Slaughter / Daily Summary 为 ams_lmr_cattle_prices 的查询层
+聚合产物，不落库）。
 
 环境变量（可选）：
 - MARS_API_KEY: MARS API v1.2 密钥（不设置则仅使用 public v3.1 + ERS fallback）
@@ -184,52 +186,6 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
 )
 """
 
-# 2026-08-29 修复：mars_direct_slaughter / mars_daily_summary 只有 INSERT
-# （_insert_direct_slaughter / _insert_daily_summary / _fill_from_lmr_data），
-# 从未有建表 DDL → "no such table" 被吞 → 这两张表恒 0 行。补齐 DDL，
-# 列结构按 INSERT 语句定义，UNIQUE 保证 INSERT OR IGNORE 幂等。
-_MARS_DIRECT_SLAUGHTER_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_direct_slaughter (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT '',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    category TEXT NOT NULL DEFAULT '',
-    price_type TEXT NOT NULL DEFAULT '',
-    price_dollars_per_cwt REAL,
-    head_count INTEGER,
-    avg_weight_lbs REAL,
-    change_prev_week REAL,
-    change_prev_year REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, slug_id, category, price_type)
-)
-"""
-
-_MARS_DAILY_SUMMARY_DDL: str = """
-CREATE TABLE IF NOT EXISTS mars_daily_summary (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    report_date TEXT NOT NULL,
-    slug_id TEXT NOT NULL DEFAULT '',
-    slug_name TEXT NOT NULL DEFAULT '',
-    report_title TEXT,
-    published_at TEXT,
-    report_begin_date TEXT,
-    report_end_date TEXT,
-    category TEXT NOT NULL DEFAULT '',
-    state TEXT NOT NULL DEFAULT '',
-    head_count INTEGER,
-    avg_price_dollars_per_cwt REAL,
-    avg_weight_lbs REAL,
-    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
-    UNIQUE(report_date, slug_id, category, state)
-)
-"""
-
 # ━━━ 主函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -277,8 +233,6 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         conn.execute(_MARS_FEEDER_CATTLE_DDL)
         conn.execute(_MARS_WEEKLY_SLAUGHTER_DDL)
         conn.execute(_MARS_FEEDLOT_COST_DDL)
-        conn.execute(_MARS_DIRECT_SLAUGHTER_DDL)
-        conn.execute(_MARS_DAILY_SUMMARY_DDL)
         conn.commit()
 
         # 增量：时间窗口检查（避免短时间内重复调用）
@@ -345,11 +299,11 @@ async def fetch_mars(source_db_path: str, full_refresh: bool = False) -> dict[st
         else:
             logger.info("MARS: All tables have data, skipping ERS fallback")
 
-        # ━━ 阶段 3: LMR 转换已停用（2026-08-24 数据治理）━━━
+        # ━━ 阶段 3: LMR 转换已彻底移除（2026-08-24 数据治理）━━━
         # 数据库只保留数据源原始数据，禁止加工。mars_direct_slaughter /
         # mars_daily_summary 为 ams_lmr_cattle_prices 的 SUM/AVG 聚合产物（加工数据），
-        # 已删除。前端改为直接查询原始表 ams_lmr_cattle_prices（查询层聚合）。
-        # 保留 _fill_from_lmr_data 定义以兼容引用，但不再调用。
+        # 已于 2026-09-06 彻底移除 DDL / 写入函数 / 调用（仅保留原始表
+        # ams_lmr_cattle_prices，前端走查询层聚合）。
 
         # ━━ 阶段 4: SJ_LS712 周度肉类产量报告 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
         # USDA AMS Market News 发布的 SJ_LS712 报告（Estimated Weekly Meat
@@ -842,109 +796,6 @@ def _insert_feedlot_cost(
     )
 
 
-# v2.1 新增: Direct Slaughter 插入
-def _insert_direct_slaughter(
-    conn: sqlite3.Connection,
-    item: dict[str, Any],
-    slug_id: str,
-    slug_name: str,
-) -> None:
-    """插入一条 Direct Slaughter Cattle 记录。"""
-    report_date: str = _safe_str(item.get("report_date", ""))
-    category: str = _safe_str(item.get("category", "") or item.get("class", ""))
-    price_type: str = _safe_str(item.get("price_type", "") or item.get("type", ""))
-    price: float | None = _safe_float(item.get("price_dollars_per_cwt") or item.get("price"))
-    head_count: int = _safe_int(item.get("head_count", 0))
-    avg_weight: float | None = _safe_float(item.get("avg_weight_lbs") or item.get("avg_weight"))
-    change_prev_week: float | None = _safe_float(item.get("change_prev_week"))
-    change_prev_year: float | None = _safe_float(item.get("change_prev_year"))
-
-    report_title: str = _safe_str(item.get("report_title", ""))
-    published_at: str = _safe_str(item.get("published_at", ""))
-    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
-
-    if not report_date or not category:
-        raise ValueError(f"Missing required fields: report_date={report_date}, category={category}")
-
-    conn.execute(
-        """
-        INSERT OR IGNORE INTO mars_direct_slaughter (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            category, price_type,
-            price_dollars_per_cwt, head_count, avg_weight_lbs,
-            change_prev_week, change_prev_year
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            category,
-            price_type,
-            price,
-            head_count,
-            avg_weight,
-            change_prev_week,
-            change_prev_year,
-        ),
-    )
-
-
-# v2.1 新增: Daily Summary 插入
-def _insert_daily_summary(
-    conn: sqlite3.Connection,
-    item: dict[str, Any],
-    slug_id: str,
-    slug_name: str,
-) -> None:
-    """插入一条 Daily Cattle & Beef Summary 记录。"""
-    report_date: str = _safe_str(item.get("report_date", ""))
-    category: str = _safe_str(item.get("category", "") or item.get("report_type", ""))
-    state: str = _safe_str(item.get("state", ""))
-    head_count: int = _safe_int(item.get("head_count", 0))
-    avg_price: float | None = _safe_float(item.get("avg_price_dollars_per_cwt") or item.get("avg_price"))
-    avg_weight: float | None = _safe_float(item.get("avg_weight_lbs") or item.get("avg_weight"))
-
-    report_title: str = _safe_str(item.get("report_title", ""))
-    published_at: str = _safe_str(item.get("published_at", ""))
-    report_begin_date: str = _safe_str(item.get("report_begin_date", ""))
-    report_end_date: str = _safe_str(item.get("report_end_date", ""))
-
-    if not report_date or not category:
-        raise ValueError(f"Missing required fields: report_date={report_date}, category={category}")
-
-    conn.execute(
-        """
-        INSERT OR IGNORE INTO mars_daily_summary (
-            report_date, slug_id, slug_name, report_title, published_at,
-            report_begin_date, report_end_date,
-            category, state,
-            head_count, avg_price_dollars_per_cwt, avg_weight_lbs
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            report_date,
-            slug_id,
-            slug_name,
-            report_title,
-            published_at,
-            report_begin_date,
-            report_end_date,
-            category,
-            state,
-            head_count,
-            avg_price,
-            avg_weight,
-        ),
-    )
-
-
 # ━━━ 辅助函数 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -987,93 +838,6 @@ def _safe_int(val: Any) -> int:
         return 0
 
 
-# ━━━ LMR Data Conversion ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-
-def _fill_from_lmr_data(conn: sqlite3.Connection) -> dict[str, int]:
-    """从 ams_lmr_cattle_prices 表转换数据填充 mars_direct_slaughter 和 mars_daily_summary。
-
-    ERS XLSX fallback 不覆盖这两张表，因此从已有的 LMR API 数据（免费获取）转换。
-    优先使用 LM_CT100（每日）和 LM_CT154（每周）的 report_slug。
-    """
-    inserted: int = 0
-    skipped: int = 0
-    errors: int = 0
-
-    # --- 1. mars_direct_slaughter: 逐行转换 ---
-    rows = conn.execute("""
-        SELECT report_date, published_at, report_end_date,
-               category, trade_type, price_type,
-               price_dollars_per_cwt, head_count, avg_weight_lbs
-        FROM ams_lmr_cattle_prices
-        WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
-          AND category IS NOT NULL AND category != ''
-          AND report_date IS NOT NULL AND report_date != ''
-    """).fetchall()
-
-    before: int = conn.total_changes
-    for row in rows:
-        item: dict[str, Any] = {
-            "report_date": row[0],
-            "published_at": row[1],
-            "report_end_date": row[2],
-            "category": row[3],
-            "price_type": row[4] or row[5] or "",
-            "price_dollars_per_cwt": row[6],
-            "head_count": row[7],
-            "avg_weight_lbs": row[8],
-            # 2026-08-24 数据治理：补充可读元数据（LMR 源无 report_title/begin_date，
-            # 用固定可读名，避免空字符串元数据）
-            "report_title": "Direct Slaughter (LMR)",
-            "report_begin_date": row[0],
-        }
-        try:
-            _insert_direct_slaughter(conn, item, "ams_2495", "LMR Direct Slaughter")
-        except sqlite3.IntegrityError:
-            skipped += 1
-        except Exception:
-            errors += 1
-    inserted += conn.total_changes - before
-
-    # --- 2. mars_daily_summary: 按 (report_date, category) 聚合 ---
-    agg_rows = conn.execute("""
-        SELECT report_date, published_at, report_end_date,
-               category,
-               SUM(head_count) AS total_head,
-               AVG(price_dollars_per_cwt) AS avg_price,
-               AVG(avg_weight_lbs) AS avg_weight
-        FROM ams_lmr_cattle_prices
-        WHERE report_slug IN ('LM_CT100', 'LM_CT154', 'LM_CT155')
-          AND category IS NOT NULL AND category != ''
-          AND report_date IS NOT NULL AND report_date != ''
-        GROUP BY report_date, category
-    """).fetchall()
-
-    before = conn.total_changes
-    for row in agg_rows:
-        item = {
-            "report_date": row[0],
-            "published_at": row[1],
-            "report_end_date": row[2],
-            "category": row[3],
-            "state": "",
-            "head_count": row[4],
-            "avg_price_dollars_per_cwt": row[5],
-            "avg_weight_lbs": row[6],
-            # 2026-08-24 数据治理：补充可读元数据
-            "report_title": "Daily Summary (LMR)",
-            "report_begin_date": row[0],
-        }
-        try:
-            _insert_daily_summary(conn, item, "ams_2460", "LMR Daily Summary")
-        except sqlite3.IntegrityError:
-            skipped += 1
-        except Exception:
-            errors += 1
-    inserted += conn.total_changes - before
-
-    conn.commit()
-    return {"inserted": inserted, "skipped": skipped, "errors": errors}
 
 
 # ━━━ SJ_LS712 Weekly Meat Production ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

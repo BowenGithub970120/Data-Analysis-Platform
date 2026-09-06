@@ -8,8 +8,8 @@
 2. grace_tws 真表仅允许真实 GRACE 卫星数据（source=GRACE*），禁止模拟/非 GRACE 数据
 3. gee_ndvi 源已整体删除（2026-08-28）：gee_ndvi / gee_ndvi_proxy 表均不得存在
 4. mars_* 四表必须带 source 列（MARS/ERS 双源可溯源）
-5. cattle_australia.db 不得残留 MLA 表（权威库=cattle_mla.db）
-6. cattle_mla.db 不得残留无前缀旧表（mla_ 前缀为唯一命名）
+5. cattle_australia.db 应同时含 ABS 三表与 MLA mla_* 表（2026-09-06 治理：MLA 已并入）
+6. cattle_mla.db 孤儿库应已删除（MLA 数据统一至 cattle_australia.db）
 
 用法：python backend/scripts/check_cattle_governance.py
 """
@@ -91,28 +91,27 @@ def main() -> int:
             problems.append(f"{tbl}: 缺 source 列（MARS/ERS 双源无法溯源）")
     con.close()
 
-    # 5/6. MLA 双库归一
+    # 5/6. MLA 双库归一（2026-09-06 治理：MLA 已并入 cattle_australia.db，原 cattle_mla.db 删除）
     con = _conn("cattle_australia.db")
     ts_aus = _tables(con)
-    mla_leak = {t for t in ts_aus if t.startswith(("report", "mla_", "saleyard", "indicators"))}
-    if mla_leak:
-        problems.append(f"cattle_australia.db 残留 MLA 表: {sorted(mla_leak)}")
+    aus_expected = {"aus_slaughter_v2", "aus_meat_prod_v2", "aus_export_price_idx"}
+    mla_expected = {"mla_report1_exports", "mla_report3_slaughter_prod"}
+    missing_aus = aus_expected - ts_aus
+    missing_mla = mla_expected - ts_aus
+    if missing_aus:
+        problems.append(f"cattle_australia.db 缺失 ABS 表: {sorted(missing_aus)}")
+    elif missing_mla:
+        problems.append(f"cattle_australia.db 缺失 MLA 表（未并入）: {sorted(missing_mla)}")
     else:
-        ok.append("cattle_australia.db: 仅含 ABS 表 ✓")
+        ok.append("cattle_australia.db: ABS + MLA 双源归一 ✓")
     con.close()
 
-    con = _conn("cattle_mla.db")
-    ts_mla = _tables(con)
-    legacy = {
-        t
-        for t in ts_mla
-        if not t.startswith("mla_") and t not in ("fetch_state_v2", "fetch_state_v1_backup", "_fetch_state")
-    }
-    if legacy:
-        problems.append(f"cattle_mla.db 残留无前缀旧表: {sorted(legacy)}")
+    # 孤儿库 cattle_mla.db 应已随合并删除
+    orphan = os.path.join(DATA_DIR, "cattle_mla.db")
+    if os.path.exists(orphan):
+        problems.append("cattle_mla.db: 孤儿库仍存在（应已并入 cattle_australia.db 并删除）")
     else:
-        ok.append("cattle_mla.db: 命名统一（mla_ 前缀）✓")
-    con.close()
+        ok.append("cattle_mla.db: 孤儿库已清理 ✓")
 
     # 7. 3 国贸易真实落地表（2026-08-28 适配器重构后）：
     #     korea_imports = KREI 真实进口；mexico/paraguay_exports =
@@ -176,10 +175,20 @@ def main() -> int:
     #     SENACSA/DAFF 适配器真实抓取）。任何 4 国表出现在 cattle_fao.db 仍属 FAOSTAT
     #     替代违规（FAOSTAT 独立源仅 fao_prices/faostat_trade）。
     national_landing = {
-        "cattle_korea.db": ["korea_hanwoo", "korea_imports"],
+        # korea_hanwoo 为已知空态（韩国本土源 KREI 未接入，2026-09-03 决策 C），
+        # 不强制填充，单独检查表结构占位（见下方）。
+        "cattle_korea.db": ["korea_imports"],
         "cattle_mexico.db": ["mexico_slaughter", "mexico_exports"],
         "cattle_paraguay.db": ["paraguay_slaughter", "paraguay_exports"],
     }
+    # 韩国 korea_hanwoo：有意空态（本土源 KREI 无开放 API，2026-09-03 决策 C）。
+    # 仅校验表存在（占位），不强制有数据，避免误报。
+    con = _conn("cattle_korea.db")
+    if "korea_hanwoo" in _tables(con):
+        ok.append("cattle_korea.db.korea_hanwoo: 已知空态(韩国本土源 KREI 未接入,决策 C)✓")
+    else:
+        problems.append("cattle_korea.db.korea_hanwoo: 空态表结构缺失(应有占位表)")
+    con.close()
     for db, tbls in national_landing.items():
         con = _conn(db)
         for t in tbls:

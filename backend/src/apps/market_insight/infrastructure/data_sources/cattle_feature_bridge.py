@@ -7,7 +7,7 @@
 - cattle_brazil.db:  SECEX 对华/总出口(月) + IBGE 屠宰(季→月均)
 - cattle_argentina.db: MAGyP 屠宰/产量(月)
 - cattle_uruguay.db:   INAC 屠宰(月) + 对华出口额(月, 千美元)
-- cattle_mla.db:       MLA 对华牛肉出口(月, kg)
+- cattle_australia.db: MLA 对华牛肉出口(月, kg)（2026-09-06 治理：MLA 已并入此库）
 - cattle_new_zealand.db: NZ 周度屠宰(周→月 sum)
 - cattle_usa.db:       USDA 牛肉商业产量(月, 百万磅)
 
@@ -141,8 +141,9 @@ _CATTLE_FEATURE_DEFS: list[dict[str, Any]] = [
         "unit_note": "千美元, 非重量",
     },
     # ══════════════ 澳大利亚 ══════════════
+    # 2026-09-06 治理：MLA 已并入 cattle_australia.db（原 cattle_mla.db 删除）
     {
-        "db": "cattle_mla.db",
+        "db": "cattle_australia.db",
         "table": "mla_report1_exports",
         "filters": {"country_desc": "China", "meat_type_group_desc": "Beef And Veal"},
         "value_col": "weight_amt",

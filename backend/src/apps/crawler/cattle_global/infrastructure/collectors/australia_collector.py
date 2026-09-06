@@ -1,8 +1,8 @@
 """Australia 数据采集器。
 
 数据来源：ABS 公开数据（SDMX API）。
-⚠️ 数据治理（2026-08-24）：MLA 数据统一由 MLACollector 写入 cattle_mla.db
-（权威库），本采集器不再拉取 MLA，避免同一数据源双库重复存储。
+⚠️ 数据治理（2026-09-06）：MLA 数据统一由 MLACollector 写入 cattle_australia.db
+（与 ABS 同源库，原 cattle_mla.db 已并入并删除），本采集器只拉取 ABS，避免双库重复存储。
 采集方式：ABS SDMX API → 源 DB → 增量同步到目标 DB。
 """
 
@@ -25,7 +25,9 @@ class AustraliaCollector(BaseCollector):
 
     source_name: str = "australia"
     source_type: DataSourceType = DataSourceType.API
-    _update_frequency: str = "monthly:15"
+    # 2026-09-06 修复 B1：原 monthly:15 导致非 15 号手动点击更新被 should_collect 判定 SKIPPED。
+    # 改为 daily：手动点击（及定时）均可触发；上游为季度发布，无新数据时由 SILENT-ZERO-GUARD 判定为空跑。
+    _update_frequency: str = "daily"
 
     _TABLES: list[str] = [
         "aus_export_price_idx",
@@ -41,7 +43,7 @@ class AustraliaCollector(BaseCollector):
         total_skipped = 0
         total_errors = 0
 
-        # ABS（MLA 已移除：权威库为 cattle_mla.db，见 MLACollector）
+        # ABS（MLA 由 MLACollector 写入同一 cattle_australia.db，见 MLACollector）
         try:
             result = await fetch_australia_abs(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]

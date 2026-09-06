@@ -296,6 +296,23 @@ async def _fetch_single_background(
     except Exception:
         logger.exception("Single fetch background task failed for %s", source_name)
         await jm.update_source(job_id, source_name, "failed", "Background task exception")
+    else:
+        # 父子级联：澳大利亚采集结束后，顺序采集 mla 子源。
+        # 2026-09-06 治理：MLA 已并入 cattle_australia.db，与 australia 落同一物理库，
+        # 必须串行（同协程内 await）以规避 SQLITE_BUSY（审计 #11 per-DB 锁的并发等价约束）。
+        if source_name == "australia":
+            try:
+                mla_task = await service.fetch_source_guarded("mla", full_refresh=full_refresh)
+                mla_status = mla_task.status.value
+                mla_msg = (
+                    f"Fetched {mla_task.rows_fetched} rows"
+                    if mla_status == "completed"
+                    else (mla_task.error_message or "Skipped (update window not reached)")
+                )
+                await jm.update_source(job_id, "mla", mla_status, mla_msg)
+            except Exception:
+                logger.exception("Chained mla fetch failed for australia job %s", job_id)
+                await jm.update_source(job_id, "mla", "failed", "Chained mla fetch exception")
     finally:
         job = await jm.get_job(job_id)
         if job:
@@ -374,7 +391,10 @@ async def fetch_source(
             detail=f"已有全量采集任务正在运行 (job_id={running_job_id})，请等待完成后再试",
         )
 
-    job = await jm.create_job(total=1, kind="fetch_single")
+    # 澳大利亚父子级联：mla 子源随父源一并采集（2026-09-06 治理：MLA 已并入
+    # cattle_australia.db）。级联在单后台任务内顺序执行，故 job total 计为 2。
+    total = 2 if source_name == "australia" else 1
+    job = await jm.create_job(total=total, kind="fetch_single")
 
     # fire-and-forget: 后台执行采集（使用 _fire_and_forget 保存 task 引用 + 异常回调）
     _fire_and_forget(

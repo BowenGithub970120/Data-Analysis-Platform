@@ -210,7 +210,7 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": 0}
 
 
-async def _fetch_itpi_export_price_index(conn, client: "HttpClient") -> int:
+async def _fetch_itpi_export_price_index(conn, client: HttpClient) -> int:
     """ABS ITPI_EXP (Export Price Index) → aus_export_price_idx。
 
     专用解析器（非通用 SDMX 路径）：
@@ -345,16 +345,15 @@ async def _fetch_itpi_export_price_index(conn, client: "HttpClient") -> int:
 
 
 def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
-    """检查切片是否已完成。
+    """切片是否已完成（增量跳过判定）。
 
-    空数据不标记 completed，只有成功写入数据后才标记，因此 completed=1 意味着
-    该切片已有数据，无需重复拉取。若数据源发布新数据，下一次增量会自动获取。
+    2026-09-06 修复 B4：原实现靠 fetch_state.completed=1 永久跳过切片，但没有任何机制
+    在上游发布新季度/新月份时把 completed 重置为 0 → 已完成切片永远不再抓取
+    （历史 bug：australia 主表拉到 2026-Q2 后增量更新恒为空跑，且新一期永不入库）。
+    ABS 写入按 row_hash 幂等 upsert（INSERT OR IGNORE），重复解析不会产生重复行，
+    故此处不再永久跳过，改为每次更新都重新拉取，由幂等 upsert 保证不重复。
     """
-    cur = conn.execute(
-        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-        (source, dataset, slice_key),
-    ).fetchone()
-    return bool(cur and cur[0])
+    return False
 
 
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:

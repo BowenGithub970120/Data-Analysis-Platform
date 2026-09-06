@@ -544,6 +544,7 @@ export async function fetchCountryTables(
   for (const table of tables) {
     try {
       if (
+        table.startsWith('mla_') ||
         table.startsWith('_meta') ||
         table === 'fetch_state' ||
         table === 'import_log' ||
@@ -577,13 +578,14 @@ export async function fetchCountryTables(
     }
   }
 
-  // ── P2: Australia 额外拉取 MLA 12 张表（cattle_mla.db）──
+  // ── P2: Australia 额外拉取 MLA 12 张表（已并入 cattle_australia.db）──
   if (countryId === 'australia') {
     try {
       const mlaTables = await getSourceTables('mla')
       for (const table of mlaTables) {
         try {
           if (
+            !table.startsWith('mla_') ||
             table.startsWith('_meta') ||
             table === 'fetch_state' ||
             table === 'import_log' ||

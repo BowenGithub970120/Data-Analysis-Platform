@@ -91,7 +91,8 @@ def get_last_date(
         where_params: WHERE 条件参数
 
     Returns:
-        最大日期字符串（如 "2024-06-01"），如果表为空或不存在则返回 None
+        最大日期字符串（如 "2024-06-01"）；若表为空、表不存在、指定的日期列
+        不存在或发生错误，则返回 None（绝不会返回列名字面量）。
     """
     if not _is_safe_identifier(table):
         logger.warning("get_last_date: unsafe table name %r", table)
@@ -106,6 +107,18 @@ def get_last_date(
             (table,),
         )
         if cur.fetchone() is None:
+            return None
+
+        # 校验日期列是否真实存在。若 date_col 在表中不存在，SQLite 会把
+        # "date_col" 当作字符串字面量处理，使 MAX("date_col") 返回列名本身
+        # （如 MAX("date") 返回 'date'），进而污染调用方。列缺失时直接返回 None。
+        columns = {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")').fetchall()}
+        if date_col not in columns:
+            logger.warning(
+                "get_last_date: column %r not found in table %r, returning None",
+                date_col,
+                table,
+            )
             return None
 
         sql = f'SELECT MAX("{date_col}") FROM "{table}"'

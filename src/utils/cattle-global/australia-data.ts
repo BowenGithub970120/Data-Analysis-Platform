@@ -432,7 +432,7 @@ export async function loadAustraliaDashboardData(
   dateEnd?: string | null
 ): Promise<AustraliaDashboardData> {
   // 1. 调用 fetchCountryTables('australia')，传 dateRange 给后端 SQL 过滤
-  //    这会自动加载 cattle_australia.db + cattle_mla.db（通过 mla__ 前缀机制）
+  //    这会自动加载 cattle_australia.db（含 mla__ 前缀的 MLA 表，已并入同库）
   const dateRange = dateStart && dateEnd ? { start: dateStart, end: dateEnd } : undefined
   const result = await fetchCountryTables('australia', dateRange)
   const data: Record<string, MlaTableRow[]> = result.data || {}

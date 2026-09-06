@@ -102,6 +102,8 @@ KNOWN_MISSING_TABLES: frozenset[tuple[str, str]] = frozenset(
 KNOWN_EMPTY_TABLES: frozenset[tuple[str, str]] = frozenset(
     {
         ("argentina", "ipcva_precios_pie"),
+        # 韩国 korea_hanwoo 为有意空态（本土源 KREI 未接入,2026-09-03 决策 C），豁免非空断言
+        ("korea", "korea_hanwoo"),
     }
 )
 
@@ -168,8 +170,8 @@ FREQ_THRESHOLD_DAYS: dict[str, int] = {
     "weekly_lag": 55,
 }
 
-# 未来日期守卫豁免：WASDE 官方供需预测（审计明确允许 wasde_data 豁免）
-FUTURE_DATE_EXEMPT_TABLES: frozenset[str] = frozenset({"wasde_data"})
+# 未来日期守卫豁免：官方供需预测源（WASDE / IMF WEO 含未来年，合法）——wasde_data、imf_weo
+FUTURE_DATE_EXEMPT_TABLES: frozenset[str] = frozenset({"wasde_data", "imf_weo"})
 
 # 新鲜度白名单：上游发布限制导致数据止于特定日期，与 Rex freshness_scan WHITELIST 同步。
 # 这些表允许落后于通用频率阈值（注明原因），不再计入新鲜度失败。
@@ -487,6 +489,9 @@ def test_four_country_monthly_tables_in_source_dbs() -> None:
                 failures.append(f"{src}.{t}: 月度表缺失（MISSING）")
                 continue
             if _row_count(dbp, t) == 0:
+                # 韩国 korea_hanwoo 为有意空态（本土源 KREI 未接入,2026-09-03 决策 C），豁免
+                if (src, t) == ("korea", "korea_hanwoo"):
+                    continue
                 failures.append(f"{src}.{t}: 月度表为空（EMPTY）")
     # 新政策（2026-08-27）：fao.db 不得存在 FAOSTAT 替代表
     fao_db = _source_db_path("fao")
@@ -705,7 +710,7 @@ def test_no_future_dates(
     """任何核心表不得有 ISO date 字段 > today+30 天；年列不得 > today.year+1。
 
     仅统计能解析为 ISO 日期的值（忽略 'Sep-99' / '2026-Q1' / 'Totales' / 'September'
-    等非 ISO 周期标签，避免误报）；wasde_data 为 USDA WASDE 官方供需预测，豁免。
+    等非 ISO 周期标签，避免误报）；wasde_data / imf_weo 为官方供需预测（WASDE / IMF WEO），含未来年合法，豁免。
     """
     failures: list[str] = []
     for src, tables in sorted(declared_tables.items()):

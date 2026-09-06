@@ -40,8 +40,6 @@ class MARSCollector(BaseCollector):
         "mars_feeder_cattle",
         "mars_weekly_slaughter",
         "mars_feedlot_cost",
-        "mars_direct_slaughter",
-        "mars_daily_summary",
         "usda_weekly_meat_production",  # SJ_LS712 周度肉类产量报告
     ]
 

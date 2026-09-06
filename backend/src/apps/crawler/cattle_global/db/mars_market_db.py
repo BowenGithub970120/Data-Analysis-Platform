@@ -479,7 +479,7 @@ class MarsMarketDB:
             return results
 
         except sqlite3.OperationalError as exc:
-            logger.warning("Failed to query mars_direct_slaughter: %s", exc)
+            logger.warning("Failed to query ams_lmr_cattle_prices (direct slaughter view): %s", exc)
             return []
         finally:
             conn.close()
@@ -585,7 +585,7 @@ class MarsMarketDB:
             return results
 
         except sqlite3.OperationalError as exc:
-            logger.warning("Failed to query mars_daily_summary: %s", exc)
+            logger.warning("Failed to query ams_lmr_cattle_prices (daily summary view): %s", exc)
             return []
         finally:
             conn.close()

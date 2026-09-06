@@ -390,7 +390,10 @@ class _Settings(BaseSettings):
 
     @property
     def DB_PATH_MLA(self) -> Path:
-        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_mla.db"
+        # 2026-09-06 数据治理：MLA 数据源并入澳大利亚主库 cattle_australia.db
+        # （与 ABS 同库；前端 Australia Tab 的 MLA 区块直接读此库）。
+        # 存量数据已物理搬运，见桌面备份 db_backup_2026-09-06/cattle_mla.db。
+        return self.CATTLE_GLOBAL_SOURCE_DIR / "cattle_australia.db"
 
     @property
     def DB_PATHS(self) -> dict[str, Path]:

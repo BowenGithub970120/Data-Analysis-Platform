@@ -220,7 +220,7 @@ classDiagram
 sequenceDiagram
     participant MC as MLACollector
     participant FA as fetch_australia_mla
-    participant DB as SQLite (cattle_mla.db)
+    participant DB as SQLite (cattle_australia.db)
     participant API as MLA API v2
 
     MC->>FA: fetch_australia_mla(source_db_path)
