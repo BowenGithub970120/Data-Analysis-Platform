@@ -28,7 +28,8 @@
         frequency: '年度',
         source: 'MAGyP',
         unit: 'ARS/kg',
-        updateFrequency: '每日（交易日），滞后1天'
+        updateFrequency: '每日（交易日），滞后1天',
+        note: '历史数据，截至 2026-06，MAGyP 已停更此序列（magyp_monthly_summary）'
       }"
       :option="b8bCattlePriceOption"
       height="380px"
@@ -42,7 +43,8 @@
         frequency: '月度',
         source: 'MAGyP',
         unit: 'ARS/kg',
-        updateFrequency: '每日（交易日），滞后1天'
+        updateFrequency: '每日（交易日），滞后1天',
+        note: '历史数据，截至 2026-05，MAGyP 已停更此序列（magyp_cattle_price）'
       }"
       :option="cattlePriceOption"
       height="380px"
@@ -70,7 +72,8 @@
         frequency: '日度',
         source: 'IPCVA',
         unit: 'ARS/kg (活重)',
-        updateFrequency: '每日（交易日），滞后1天'
+        updateFrequency: '每日（交易日），滞后1天',
+        note: '数据缺失 / 来源已停更（IPCVA 饼价表 ipcva_precios_pie 自 2023-10 上游停更，当前为空表）'
       }"
       :option="c3Option"
       height="380px"
@@ -200,7 +203,8 @@
       :meta="{
         frequency: '月度',
         source: 'MAGyP',
-        unit: '指数'
+        unit: '指数',
+        note: '历史数据，截至 2026-06，MAGyP 已停更此序列（magyp_monthly_summary）'
       }"
       :option="b8aIgmagOption"
       height="380px"

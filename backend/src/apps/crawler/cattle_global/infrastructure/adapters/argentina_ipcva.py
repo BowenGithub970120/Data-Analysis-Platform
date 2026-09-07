@@ -40,18 +40,28 @@ SOURCE = "argentina_ipcva"
 
 
 def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
-    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+    """净化 SQL 标识符（列名/表名）：白名单校验，非法回退 fallback。
 
     与 base_collector._safe_identifier 等价实现（审计 #21）：_insert_rows 动态拼列名
     前必须白名单校验，禁止把未清洗的上游键名直接拼进 INSERT。
+
+    修复（2026-09-07）：旧实现要求 cleaned[0].isalpha() or cleaned[0]=="_"，
+    导致以数字开头的合法列名（如 IPCVA pie 表的价格区间列 "390_430"）被错误
+    降级成 fallback "col"，INSERT 拼出 "col" 列名与库里真实列名 "390_430" 不匹配，
+    整表 1116 行写入 0 行（"has no column named col"）。现改为仅做白名单校验：
+    含 SQL 危险字符（" ' ; `）直接回退 fallback（防注入），否则要求全字符为
+    字母/数字/下划线（Unicode 字母如 é/ñ/CJK 的 isalnum() 也返回 True，合规），
+    空串回退 fallback。
     """
-    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
-    cleaned = cleaned.strip()
+    s = str(name)
+    # 含注入危险字符 → 直接拒绝（防注入），与白名单等价且更直观
+    if any(ch in s for ch in ('"', "'", ";", "`")):
+        return fallback
+    cleaned = s.strip()
     if not cleaned:
         return fallback
-    if cleaned[0].isalpha() or cleaned[0] == "_":
-        if all(c.isalnum() or c == "_" for c in cleaned):
-            return cleaned
+    if all(c.isalnum() or c == "_" for c in cleaned):
+        return cleaned
     return fallback
 
 # IPCVA Agrositio 基础 URL
@@ -120,18 +130,8 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             for table_name, url_path in IPCVA_PAGES.items():
-                # 检查增量（full_refresh 时跳过）
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed, last_data_date FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, table_name, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0] and row[1]:
-                        logger.debug("IPCVA %s: already fetched, skip", table_name)
-                        total_skipped += 1
-                        continue
-
+                # 对齐 MAG adapter（argentina_mag.py:415）：移除 completed=1 增量门，
+                # 每次增量均重抓；INSERT OR IGNORE + row_hash 主键保证幂等、不重复行。
                 url = f"{IPCVA_BASE_URL}{url_path}"
                 logger.info("IPCVA: fetching %s from %s", table_name, url)
 
@@ -775,12 +775,22 @@ def _try_parse_number(val: str) -> float | None:
         return None
 
 
+# 上游表头变音符号漂移修正（2026-09-06 实测定根因）：
+# Agrositio vista_precios.php?id=1 曾把 "Novillo de Exportación" 表头写成无变音
+# "Novillo de Exportacion"，解析键与既有 schema 列名（带 é）不一致，导致
+# _insert_rows 每行 INSERT 均抛 "no column named ..." 被静默吞掉、表恒空。
+# 显式别名：把去变音变体映射回既有 schema 规范列名（兼容上游两种写法）。
+_COL_NAME_ALIASES = {
+    "novillo_de_exportacion": "Novillo_de_Exportación",
+}
+
+
 def _clean_col_name(name: str) -> str:
-    """清理列名：去除特殊字符、空白。"""
+    """清理列名：去除特殊字符、空白；并校正已知变音符号漂移变体。"""
     name = name.strip()
     name = re.sub(r"[^\w\u4e00-\u9fff]+", "_", name)
-    name = name.strip("_")
-    return name or "col"
+    name = name.strip("_") or "col"
+    return _COL_NAME_ALIASES.get(name.lower(), name)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -817,8 +827,16 @@ def _ensure_table_dynamic(conn: sqlite3.Connection, table_name: str, sample: dic
 
 
 def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
-    """批量插入行（含 row_hash 去重）。"""
-    count = 0
+    """批量插入行（含 row_hash 去重）。
+
+    返回「真正新增」行数（INSERT OR IGNORE 的 rowcount：0 = 重复/被忽略）。
+    任一行的写入异常不再静默：累计 error 并 WARNING 首错；存在失败时 raise，
+    使外层按表记 total_errors 且不写 completed=1 —— 堵住“0 行入库仍标完成”的掩盖链
+    （2026-09-06 ipcva_precios_pie 空表根因之一）。
+    """
+    inserted = 0
+    errors = 0
+    first_err: Exception | None = None
     for row in rows:
         stable = str(sorted(row.items()))
         rh = hashlib.md5(stable.encode("utf-8")).hexdigest()
@@ -830,13 +848,26 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
         values = tuple(row.get(c) for c in cols)
 
         try:
-            conn.execute(
+            cur = conn.execute(
                 f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
                 values,
             )
-            count += 1
+            if cur.rowcount and cur.rowcount > 0:
+                inserted += 1
         except Exception as exc:
-            logger.debug("IPCVA insert error: %s", exc)
+            errors += 1
+            if first_err is None:
+                first_err = exc
+                logger.warning(
+                    "IPCVA %s: insert row failed (%d/%d): %s | cols=%s",
+                    table, errors, len(rows), exc, cols,
+                )
 
     conn.commit()
-    return count
+    if errors:
+        raise ValueError(
+            f"{table}: {errors}/{len(rows)} rows failed to insert; first error: {first_err}"
+        )
+    if inserted == 0 and rows:
+        logger.info("IPCVA %s: no new rows (up to date, %d rows re-checked)", table, len(rows))
+    return inserted

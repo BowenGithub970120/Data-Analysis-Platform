@@ -130,13 +130,14 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
     "brazil.ipea_abate12_abquva12": "同上（ABATE12 系列；上游发布滞后，非采集故障）",
     "brazil.ipea_ifs12_beefb12": "IPEA IFS12_BEEFB12；OData API 可达，DB MAX=2026-06 为上游官方发布滞后（非采集故障）",
     "brazil.ipea_deral12_prbgo12": "IPEA DERAL12_PRBGO12；与 ABATE12/IFS12 同源（OData API 可达），DB MAX=2026-07 为上游官方发布滞后（非采集故障）",
-    # ── 阿根廷 IPCVA（2026-08-31 修复日期归一化守卫后暴露）──
-    # ipcva_precios_gancho / ipcva_precios_pie 的 date 列真实最新为 31-oct-23，
-    # 即 IPCVA 价格自 2023-10 起停更（上游改版，待修，见 ADR-002 冻结 mercosur/international_price），
-    # 非采集故障。此前 period_norm 列（值 2026-03）压制 date 列，掩盖了真实停更时点。
-    # 修复 _detect_date_column 后 date 列优先，现正确显示 ~3 年陈旧；置白名单降级为 WHITELISTED。
-    "argentina.ipcva_precios_gancho": "IPCVA 价格自 2023-10 起停更（上游改版），date 列真实最新 31-oct-23，非采集故障，待上游修复后注销本条目",
-    "argentina.ipcva_precios_pie": "IPCVA 饼图价格，与 ipcva_precios_gancho 同源同期停更（2023-10），非采集故障",
+    # ── 阿根廷 IPCVA（2026-09-06 实测校准）──
+    # 真实采集验证（09-06 22:45 增量重抓）：Agrositio vista_precios.php?id=1/2 页面仍可解析
+    # 1116 行，但自 2026-03 起无新月份发布（非 URL 失效、非我方故障）。此前"真实最新 31-oct-23 /
+    # 2023-10 停更"判定失真（库内实有至 2026-03-10 的行）。09-06 已修复 pie 表头变音漂移
+    # （Novillo_de_Exportacion vs Exportación → _clean_col_name 显式别名），pie 不再恒空。
+    # 两者数据止于 2026-03，超 weekly 阈值 → 白名单降级（STATIC）；上游恢复发布需人工摘除。
+    "argentina.ipcva_precios_gancho": "IPCVA 钩价上游止于 2026-03（页面仍可解析 1116 行、无新月份，非我方故障）",
+    "argentina.ipcva_precios_pie": "IPCVA 活重饼价上游止于 2026-03（页面仍可解析、无新月份）；09-06 已修复表头变音漂移，可正常入库",
     # ── 前端引用表（2026-09-02 闭合监控盲区）──
     # MAGyP 跨国对比价表：原始 Excel（Precios_Mercosur_MENSUAL.xlsx / Precios_internacionales_MENSUAL.xlsx）
     # 已 404/删除，采集器 update_comparison_tables 为 no-op（ADR-002：MAGyP 命名空间只承载阿根廷官方数据，
@@ -147,6 +148,9 @@ WHITELIST_TABLES: dict[str, WhitelistEntry | str] = {
     # 与 ipcva_precios_gancho/pie 同源同停更；非采集故障 → 白名单降级
     "argentina.ipcva_production": "IPCVA 产量表上游自 2024-09 停更（Agrositio 改版），非采集故障",
     "argentina.ipcva_avg_weights": "IPCVA 均重表上游自 2024-09 停更（Agrositio 改版），与 ipcva_production 同源同期",
+    # ── 监控盲区闭合（2026-09-06）：无日期列表，纳入扫描可见、不做新鲜度 CRIT ──
+    "argentina.mag_entrada_provincia": "MAG 分省入场表：无 fecha 时间列（provincia/en_pie/muertos…），纯参考表，纳入扫描防缺失，不做新鲜度 CRIT",
+    "argentina.ipcva_consumption": "IPCVA 消费量宽表（Año + 12 月列），无长格式日期列，纳入扫描防缺失，不做新鲜度 CRIT",
     # euro_pig_herds：Eurostat 猪存栏调查表，month 列全 NULL、freq 列为调查代码，无可用时间列。
     # 纳入扫描可见（防表缺失/清空），但无法做日期新鲜度 → no_date_column 降级。
     "europe.euro_pig_herds": "Eurostat 猪存栏调查表：month 列全 NULL、无可用时间列，字典/调查表无法做新鲜度，纳入扫描可见",
@@ -218,6 +222,9 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("magyp_cattle_slaughter", "monthly_slow"),
         ("ipcva_consumer_prices", "monthly"),
         ("ipcva_precios_gancho", "weekly"),
+        # IPCVA 活重饼价（id=1）与 gancho 同源同停更时点；2026-09-06 修复表头变音漂移后可正常入库
+        # （此前 INSERT 静默失败致表恒空、且不在监控清单内 → 纳入扫描，防倒退）。
+        ("ipcva_precios_pie", "weekly"),
         # ── 前端引用表闭合监控盲区（2026-09-02）──
         # MAG 集市价格日频（fecha 列精确到日）
         ("mag_precios_ruca", "daily"),
@@ -233,6 +240,15 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # 非采集故障；置白名单降级，同时纳入扫描可见（与 ipcva_precios_gancho/pie 同源同停更）。
         ("ipcva_production", "monthly"),
         ("ipcva_avg_weights", "monthly"),
+        # ── 监控盲区闭合（2026-09-06）：前端引用但此前未纳入扫描的阿根廷表 ──
+        ("magyp_monthly_summary", "monthly_slow"),
+        ("mag_totales_cabezas", "daily"),
+        ("mag_igmag", "daily"),
+        ("mag_arrendamientos", "daily"),
+        ("mag_novillitos_401", "daily"),
+        # 以下两表无可用日期列 → 纳入扫描可见，CRIT 由 WHITELIST_TABLES 降级（no_date_column）
+        ("mag_entrada_provincia", "monthly"),
+        ("ipcva_consumption", "annual"),
     ],
     "brazil": [
         ("b3_bgi_futures", "daily"),

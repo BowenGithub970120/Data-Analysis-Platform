@@ -158,18 +158,26 @@ def _compute_backfill_dates(conn) -> list[str]:
 
 
 def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
-    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
+    """净化 SQL 标识符（列名/表名）：白名单校验，非法回退 fallback。
 
     与 base_collector._safe_identifier 等价实现（审计 #21）：_insert_rows 动态拼列名
     前必须白名单校验，禁止把未清洗的上游键名直接拼进 INSERT。
+
+    修复（2026-09-07）：旧实现要求 cleaned[0].isalpha() or cleaned[0]=="_"，
+    会拒掉以数字开头的合法列名（如价格区间列 "390_430"）→ 降级成 "col" →
+    INSERT 拼出错误列名。现改为仅做白名单校验：含 SQL 危险字符（" ' ; `）直接
+    回退 fallback（防注入），否则要求全字符为字母/数字/下划线（Unicode 字母
+    如 é/ñ 的 isalnum() 也返回 True），空串回退 fallback。
+    （与 argentina_ipcva._safe_identifier 同源修复，防止同一类缺陷在 MAG 复现。）
     """
-    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
-    cleaned = cleaned.strip()
+    s = str(name)
+    if any(ch in s for ch in ('"', "'", ";", "`")):
+        return fallback
+    cleaned = s.strip()
     if not cleaned:
         return fallback
-    if cleaned[0].isalpha() or cleaned[0] == "_":
-        if all(c.isalnum() or c == "_" for c in cleaned):
-            return cleaned
+    if all(c.isalnum() or c == "_" for c in cleaned):
+        return cleaned
     return fallback
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

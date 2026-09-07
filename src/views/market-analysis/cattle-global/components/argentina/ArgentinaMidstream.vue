@@ -367,7 +367,8 @@
     frequency: '月度',
     source: 'MAGyP',
     unit: slaughterMode.value === 'share' ? '%' : '头',
-    updateFrequency: '每月15号左右'
+    updateFrequency: '每月15号左右',
+    note: '历史数据，截至 2026-05，MAGyP 已停更此序列（magyp_cattle_slaughter）'
   }))
 
   const b2Option = computed(() => {

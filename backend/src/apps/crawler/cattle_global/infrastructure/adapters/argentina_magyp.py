@@ -36,21 +36,6 @@ logger = logging.getLogger(__name__)
 SOURCE = "argentina_magyp"
 
 
-def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
-    """净化 SQL 标识符（列名/表名）：剔除注入字符 + 白名单校验，非法回退 fallback。
-
-    与 base_collector._safe_identifier 等价实现（审计 #21）：_insert_rows 动态拼列名
-    前必须白名单校验，禁止把未清洗的上游键名直接拼进 INSERT。
-    """
-    cleaned = str(name).replace('"', "").replace(";", "").replace("'", "").replace("`", "")
-    cleaned = cleaned.strip()
-    if not cleaned:
-        return fallback
-    if cleaned[0].isalpha() or cleaned[0] == "_":
-        if all(c.isalnum() or c == "_" for c in cleaned):
-            return cleaned
-    return fallback
-
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 4 个 MAGyP Excel 数据源配置（URL 已更新至 MAGyP 最新路径）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -182,17 +167,8 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                 key = src["key"]
                 table_name = src["table"]
 
-                # 检查增量（full_refresh 时跳过）
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, key, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("MAGyP %s: already fetched, skip", key)
-                        continue
-
+                # 对齐 MAG adapter：移除 completed=1 增量门，每次增量均重抓
+                # （幂等：row_hash 主键 + INSERT OR IGNORE）。skip_auto_fetch / 空 URL 仍在此后跳过。
                 url = src["url"]
                 # 跳过标记为 skip_auto_fetch 的数据源（由 update_comparison_tables 单独处理）
                 if src.get("skip_auto_fetch"):
@@ -418,14 +394,14 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     if len(data.columns) != len(_MAGYP_CONTRACT_COLUMNS) or any(
         str(c).startswith("col_") for c in data.columns
     ):
-        logger.warning(
-            "MAGyP %s: 表头列数/列名与契约不符（实际 %d 列）——上游改版需更新 "
-            "_MAGYP_CONTRACT_COLUMNS。前 5 列: %s",
-            source_key,
-            len(data.columns),
-            [str(c) for c in data.columns[:5]],
+        # 上游改版（列数/列名漂移）属硬性契约破坏：显式抛出，使 fetch 循环记入 error、
+        # magyp_industry_indicators 停更可被 freshness_scan（已纳入 CORE_TABLES）及时 CRIT，
+        # 不再静默 return [] 导致 C1 Novillos 主图无声停更。
+        raise ValueError(
+            f"MAGyP {source_key}: 表头列数/列名与契约不符（实际 {len(data.columns)} 列，"
+            f"期望 {len(_MAGYP_CONTRACT_COLUMNS)}）——上游改版，需更新 _MAGYP_CONTRACT_COLUMNS。"
+            f"前 5 列: {[str(c) for c in data.columns[:5]]}"
         )
-        return []
 
     # 识别时间列
     time_cols = _detect_time_columns(data)
@@ -466,6 +442,21 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
             r["year"] = int(ym[0])
             r["month"] = int(ym[1])
             r["period"] = f"{int(ym[0]):04d}-{int(ym[1]):02d}"
+
+    # ── 过滤非周期汇总行（如 "Promedio"/"Total" 年度/总平均合计行）────────────
+    # 2026-09-07 修复：上游 Excel 末尾常带一行无具体年月的合计/平均汇总行，
+    # 进入 _insert_rows 后因缺 REQUIRED_FIELDS(year,month) 被记为 1 个 error，
+    # 但它是非数据行、本就不该入库。此处于解析阶段剔除，让 errors 指标真实
+    # （无数据丢失：真实月度行均已成功归一化出 year/month）。
+    # 实证：run2 解析 440 行 → 439 行连续月度 (1990-01~2026-07，无缺口) 入库 +
+    # 1 行合计行无年月 → 该 1 行即 errors=1 的来源。
+    n_before = len(rows)
+    rows = [r for r in rows if "year" in r and "month" in r]
+    if len(rows) != n_before:
+        logger.debug(
+            "MAGyP %s: dropped %d non-period summary row(s) lacking year/month",
+            source_key, n_before - len(rows),
+        )
 
     return rows
 

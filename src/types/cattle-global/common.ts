@@ -122,6 +122,8 @@ export interface ChartMeta {
   interpretation?: string
   /** 动态解读函数：接收最新值，返回当前状态解读 */
   interpretLatest?: (latest: number | null) => string
+  /** 停更/缺失警示标注：如"历史数据，截至 YYYY-MM，来源已停更" */
+  note?: string
 }
 
 export interface OHLCPoint {
