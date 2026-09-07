@@ -71,8 +71,8 @@ describe('extractKpis', () => {
       magyp_industry_indicators: [
         {
           period: '2024-06',
-          'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1200000',
-          'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': '250'
+          'transformacion / faena total pais (cabezas)': '1200000',
+          'transformacion / produccion    (en miles de toneladas res con hueso)': '250'
         }
       ]
     })
@@ -101,8 +101,8 @@ describe('extractKpis', () => {
       ],
       magyp_industry_indicators: Array.from({ length: 10 }, (_, i) => ({
         period: `2024-0${i + 1}`,
-        'TRANSFORMACIÓN / Faena Total País (Cabezas)': `${1000000 + i * 10000}`,
-        'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': `${200 + i * 5}`
+        'transformacion / faena total pais (cabezas)': `${1000000 + i * 10000}`,
+        'transformacion / produccion    (en miles de toneladas res con hueso)': `${200 + i * 5}`
       }))
     })
     const kpis = extractKpis('argentina', tables)
@@ -147,11 +147,11 @@ describe('extractKpiSparkline', () => {
       magyp_industry_indicators: [
         {
           period: '2024-01',
-          'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1100000'
+          'transformacion / faena total pais (cabezas)': '1100000'
         },
         {
           period: '2024-02',
-          'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1050000'
+          'transformacion / faena total pais (cabezas)': '1050000'
         }
       ]
     })
@@ -179,8 +179,8 @@ describe('extractPriceTrend', () => {
   it('should extract Argentina MAGYP price trend', () => {
     const tables = makeTables({
       magyp_cattle_price: [
-        { period: '2024-01', 'NOVILLOS / Precio (KgVivo en Pesos)': '1800' },
-        { period: '2024-02', 'NOVILLOS / Precio (KgVivo en Pesos)': '1850' }
+        { period: '2024-01', 'novillos / precio (kgvivo en pesos)': '1800' },
+        { period: '2024-02', 'novillos / precio (kgvivo en pesos)': '1850' }
       ]
     })
     const trend = extractPriceTrend('argentina', tables)
@@ -275,8 +275,8 @@ describe('extractSlaughterProduction', () => {
       magyp_cattle_slaughter: [
         {
           period: '2024-01',
-          'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1200000',
-          'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': '250'
+          'transformacion / faena total pais (cabezas)': '1200000',
+          'transformacion / produccion    (en miles de toneladas res con hueso)': '250'
         }
       ]
     })
@@ -470,7 +470,7 @@ describe('extractCalendarHeatmap', () => {
 
   it('should fall back to price trend for non-Brazil countries', () => {
     const tables = makeTables({
-      magyp_cattle_price: [{ period: '2024-01', 'NOVILLOS / Precio (KgVivo en Pesos)': '1800' }]
+      magyp_cattle_price: [{ period: '2024-01', 'novillos / precio (kgvivo en pesos)': '1800' }]
     })
     const result = extractCalendarHeatmap('argentina', tables)
     // Falls back to extractPriceTrend which converts -01 to -15
@@ -488,11 +488,11 @@ describe('extractStackedSlaughter', () => {
       magyp_cattle_slaughter: [
         {
           period: '2024-01',
-          'CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas': '200000',
-          'CLASIFICACIÓN POR SEXO Y EDAD / Vacas': '400000',
-          'CLASIFICACIÓN POR SEXO Y EDAD / Novillitos': '150000',
-          'CLASIFICACIÓN POR SEXO Y EDAD / Novillos': '350000',
-          'CLASIFICACIÓN POR SEXO Y EDAD / Toros': '50000'
+          'clasificacion por sexo y edad / vaquillonas': '200000',
+          'clasificacion por sexo y edad / vacas': '400000',
+          'clasificacion por sexo y edad / novillitos': '150000',
+          'clasificacion por sexo y edad / novillos': '350000',
+          'clasificacion por sexo y edad / toros': '50000'
         }
       ]
     })
@@ -614,8 +614,8 @@ describe('extractDualLine', () => {
       magyp_cattle_slaughter: [
         {
           period: '2024-01',
-          'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1200000',
-          'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': '250'
+          'transformacion / faena total pais (cabezas)': '1200000',
+          'transformacion / produccion    (en miles de toneladas res con hueso)': '250'
         }
       ]
     })

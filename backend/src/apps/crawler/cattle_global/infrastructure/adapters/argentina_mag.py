@@ -861,6 +861,62 @@ def _split_mixed_header_data(trs, header_start: int) -> int:
     return header_start
 
 
+def _collapse_doubled_prefix(cleaned: str) -> str:
+    """消除混合表头重复父级导致的列名翻倍（#novillitos_401 乱码根因之一）。
+
+    上游旧格式把 'Precios' 逐字符拆开成 'P r e c i o s'，若父表头被解析两次，
+    会生成 'p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom'。此函数折叠掉"由单字符 token 组成的重复前缀"，
+    得到稳定列名 'p_r_e_c_i_o_s_prom'。
+
+    仅当重复段由单字符 token（如 p/r/e/c/i/o/s）组成时才折叠，绝不误伤正常列名
+    （如 'total_cabezas'、'p_r_e_c_i_o_s_máximo' 都不会被折叠）。
+    """
+    parts = cleaned.split("_")
+    n = len(parts)
+    for length in range(1, n // 2 + 1):
+        seg = parts[:length]
+        if seg == parts[length : 2 * length] and all(len(tok) == 1 for tok in seg):
+            return "_".join(parts[length:])
+    return cleaned
+
+
+def _strip_cotas_prefix(cleaned: str) -> str:
+    """剥离 'cotas_' 前缀（#cotas 残留缺口，2026-09-07 后披露）。
+
+    上游曾把 'cotas_p_r_e_c_i_o_s_máximo' 这类带 'cotas_' 前缀的列名写入表头，
+    该前缀会阻断 _canonical_mag_price_header 对 'p_r_e_c_i_o_s*' 的规范映射，
+    导致列名无法收敛到库内稳定列。仅当剩余部分形如 'p_r_e_c_i_o_s*' 时剥离，
+    避免误伤其它 'cotas_' 普通列（如 'cotas_otra_col' 保持原样）。
+    """
+    if cleaned.startswith("cotas_p_r_e_c_i_o_s"):
+        return cleaned[len("cotas_"):]
+    return cleaned
+
+
+# 稳定化 novillitos_401 等"混合表头"价格列名：无论上游子表头写 Máx/Máximo/Max，
+# 统一映射为库内已有的干净列名，避免 schema 漂移把数据拆到新列
+# （#novillitos_401 乱码列根因之二：Máx/Máximo 措辞差异会 ALTER 出新列、割裂历史数据）。
+# 仅作用于以 'p_r_e_c_i_o_s' 开头的列（novillitos_401 等专属），不影响其它 MAG 表。
+_MAG_NOVILLITOS_CANONICAL: dict[str, str] = {
+    "prom": "p_r_e_c_i_o_s_prom",
+    "máx": "p_r_e_c_i_o_s_máximo",
+    "max": "p_r_e_c_i_o_s_máximo",
+    "mín": "p_r_e_c_i_o_s_mínimo",
+    "min": "p_r_e_c_i_o_s_mínimo",
+    "med": "p_r_e_c_i_o_s_med",
+}
+
+
+def _canonical_mag_price_header(cleaned: str) -> str:
+    """将 'p_r_e_c_i_o_s_*' 价格列名规范到库内稳定列名（幂等）。"""
+    if not cleaned.startswith("p_r_e_c_i_o_s"):
+        return cleaned
+    for needle, canonical in _MAG_NOVILLITOS_CANONICAL.items():
+        if needle in cleaned:
+            return canonical
+    return cleaned
+
+
 def _extract_mag_headers(trs, header_start: int) -> list[str]:
     """从 MAG 表格提取最终列名。
 
@@ -936,7 +992,14 @@ def _extract_mag_headers(trs, header_start: int) -> list[str]:
             elif parent:
                 final_headers[i] = parent
 
-    return [_clean_col_name(h) for h in final_headers]
+    # 硬化：折叠混合表头重复父级产生的翻倍列名（如 p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom），
+    # 再规范到库内稳定列名（如 p_r_e_c_i_o_s_prom / p_r_e_c_i_o_s_máximo）。
+    return [
+        _canonical_mag_price_header(
+            _collapse_doubled_prefix(_strip_cotas_prefix(_clean_col_name(h)))
+        )
+        for h in final_headers
+    ]
 
 
 def _inject_fecha(row: dict[str, Any], key: str, date_str: str = "") -> None:

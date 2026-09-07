@@ -73,7 +73,7 @@
         source: 'IPCVA',
         unit: 'ARS/kg (活重)',
         updateFrequency: '每日（交易日），滞后1天',
-        note: '数据缺失 / 来源已停更（IPCVA 饼价表 ipcva_precios_pie 自 2023-10 上游停更，当前为空表）'
+        note: 'IPCVA 活体饼价表 ipcva_precios_pie：DB 现有 1116 行（截至最新交易日），按重量/产地/国际参照三视图展示'
       }"
       :option="c3Option"
       height="380px"

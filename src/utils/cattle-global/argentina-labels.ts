@@ -4,17 +4,17 @@
  * 从 ArgentinaDashboard.vue 外提的列名中英文翻译映射。
  */
 
-/** 屠宰分类翻译 */
+/** 屠宰分类翻译（键与归一化后的 DB 列名逐字一致：小写+去重音） */
 export const SLAUGHTER_LABELS: Record<string, string> = {
-  Vaquillonas: '青年母牛',
-  Vacas: '母牛',
-  MEJ: '肉用幼牛',
-  Novillitos: '小阉公牛',
-  Novillos: '阉公牛',
-  Toros: '公牛',
-  Terneros: '犊牛(公)',
-  Terneras: '犊牛(母)',
-  Sin_Clasificar: '未分类'
+  vaquillonas: '青年母牛',
+  vacas: '母牛',
+  mej: '肉用幼牛',
+  novillitos: '小阉公牛',
+  novillos: '阉公牛',
+  toros: '公牛',
+  terneros: '犊牛(公)',
+  terneras: '犊牛(母)',
+  sin_clasificar: '未分类'
 }
 
 /** IPCVA 屠钩价格翻译 */
@@ -78,8 +78,8 @@ export const PIE_LABELS: Record<string, string> = {
   '431_460': '431-460kg',
   '461_490': '461-490kg',
   '491_520': '491-520kg',
-  '520_plus': '520kg以上',
-  novillo_de_exportación: '出口阉公牛',
+  '520': '520kg以上',
+  novillo_de_exportacion: '出口阉公牛',
   novillo_sp: '阉公牛(圣保罗)',
   novillo_rs: '阉公牛(阿雷格里港)',
   novillo_ms: '阉公牛(大坎普)',
@@ -140,7 +140,7 @@ export const PIE_LABELS: Record<string, string> = {
   eeuu: '美国'
 }
 
-/** IPCVA 零售部位翻译 */
+/** IPCVA 零售部位翻译（键与归一化后的 DB 列名逐字一致：小写+去重音，含 Bola_de_Lombo→bola_de_lomo 拼写修正） */
 export const CONSUMER_LABELS: Record<string, string> = {
   asado: '烤肋排',
   paleta: '肩肉',
@@ -152,7 +152,7 @@ export const CONSUMER_LABELS: Record<string, string> = {
   pollo_entero: '整鸡',
   bife_ancho: '宽牛排',
   bola_de_lomo: '腰圆肉',
-  carnaza_com_n: '普通碎肉',
+  carnaza_comun: '普通碎肉',
   cuadrada: '方肉',
   falda: '腹肉',
   hamburguesas_caseras: '自制汉堡肉',
@@ -161,46 +161,15 @@ export const CONSUMER_LABELS: Record<string, string> = {
   osobuco: '牛膝',
   peceto: '后腿肉',
   pechito_de_cerdo: '猪胸肉',
-  picada_com_n: '普通绞肉',
+  picada_comun: '普通绞肉',
   picada_especial: '特级绞肉',
   roast_beef: '烤牛肉',
   tapa_de_nalga: '臀肉盖',
-  vac_o: '母牛肉',
+  vacio: '母牛肉',
   colita_de_cuadril: '腰肉尾',
   matambre: '腹肉薄片',
   tapa_de_asado: '烤肋盖',
-  tortuguita: '小龟肉',
-  // ── 扩展 29 部位补全 ──
-  carnaza_comun: '普通碎肉',
-  carnaza: '碎肉',
-  aguja: '上脑',
-  centro_de_pierna: '腿心肉',
-  garrón: '牛腱',
-  lengua: '牛舌',
-  higado: '牛肝',
-  rinones: '牛腰子',
-  mondongo: '牛肚',
-  chinchulines: '牛小肠',
-  mollejas: '牛胸腺',
-  rabo: '牛尾',
-  sesos: '牛脑',
-  corazon: '牛心',
-  entra_a: '牛内脏',
-  bife_de_chorizo: '西冷牛排',
-  bife_de_costilla: '肋眼牛排',
-  bife_de_vac_o: '母牛牛排',
-  filet_merluza: '鳕鱼柳',
-  suprema: '鸡胸肉',
-  suprema_de_pollo: '鸡胸肉(去骨)',
-  milanesas_de_soja: '大豆素排',
-  milanesas_de_carne: '牛肉排',
-  salchichas_viena: '维也纳香肠',
-  salchichas_parrilleras: '烧烤香肠',
-  salchichas: '香肠',
-  chorizo: '西班牙香肠',
-  morcilla: '血肠',
-  bondiola: '猪颈肉',
-  costillita_de_cerdo: '猪小排'
+  tortuguita: '小龟肉'
 }
 
 /** MAG 6大品类翻译 */

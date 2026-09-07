@@ -426,14 +426,14 @@ describe('cleanFaoElement', () => {
 
 describe('cleanArgMagypColumns', () => {
   it('should normalize Spanish column names', () => {
-    const rows = [{ 'TRANSFORMACIÓN / Faena Total País (Cabezas)': '1,200,000', period: '2024-01' }]
+    const rows = [{ 'transformacion / faena total pais (cabezas)': '1,200,000', period: '2024-01' }]
     const result = cleanArgMagypColumns(rows)
     expect(result[0].normalized_faena_total_cabezas).toBe(1200000)
   })
 
   it('should keep period columns as-is', () => {
     // The map key is 'Periodo' (capital P), not 'period'
-    const rows = [{ 'Mes/Año': 'Enero 2024', Periodo: '2024-01' }]
+    const rows = [{ 'mes/ano': 'Enero 2024', periodo: '2024-01' }]
     const result = cleanArgMagypColumns(rows)
     expect(result[0].normalized_mes_anio).toBe('Enero 2024')
     expect(result[0].normalized_periodo).toBe('2024-01')
@@ -471,9 +471,9 @@ describe('applyCleaning', () => {
 describe('ARG_MAGYP_COLUMNS', () => {
   it('should export column map', () => {
     expect(ARG_MAGYP_COLUMNS).toBeDefined()
-    expect(ARG_MAGYP_COLUMNS['TRANSFORMACIÓN / Faena Total País (Cabezas)']).toBe(
+    expect(ARG_MAGYP_COLUMNS['transformacion / faena total pais (cabezas)']).toBe(
       'faena_total_cabezas'
     )
-    expect(ARG_MAGYP_COLUMNS['NOVILLOS / Precio (KgVivo en Pesos)']).toBe('novillos_precio_pesos')
+    expect(ARG_MAGYP_COLUMNS['novillos / precio (kgvivo en pesos)']).toBe('novillos_precio_pesos')
   })
 })

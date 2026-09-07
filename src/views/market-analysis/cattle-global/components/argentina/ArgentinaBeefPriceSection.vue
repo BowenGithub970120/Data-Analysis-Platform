@@ -129,6 +129,7 @@
   }>()
 
   // ── 响应式状态 ──
+  // 默认值与归一化后的 DB 列名（小写+去重音）一致，避免初始选中态错位
   const c4SelectedSeries = ref<string[]>([
     'asado',
     'lomo',
@@ -147,7 +148,10 @@
       const cd = d.ipcvaConsumerData
       c4AvailableSeries.value = Object.keys(cd).filter(
         (k) =>
-          k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+          k !== 'periodo' &&
+          !k.startsWith('id') &&
+          !k.startsWith('row_') &&
+          !k.startsWith('crawled')
       )
     },
     { immediate: true }
@@ -201,8 +205,8 @@
     // 列名实际是 'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)'
     // 和 'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'
     const consumo =
-      ind['MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)'] || []
-    const perCapita = ind['MERCADO INTERNO / Consumo per Capita (Kg./Hab.)'] || []
+      ind['mercado interno / consumo aparente (en miles de toneladas res  c/hueso)'] || []
+    const perCapita = ind['mercado interno / consumo per capita (kg./hab.)'] || []
 
     const validIdx = timeArr
       .map((_, i) => i)
@@ -243,7 +247,7 @@
     if (!d) return null
     const timeKey = 'period'
     const keys = Object.keys(d).filter((k) => k !== timeKey && k !== 'year' && k !== 'month')
-    const retailKey = keys.find((k) => k.includes('MINORISTA') && k.includes('INDEC'))
+    const retailKey = keys.find((k) => k.includes('minorista') && k.includes('indec'))
     if (!retailKey) return null
     const times = d[timeKey] || []
     const vals = d[retailKey] || []
@@ -264,7 +268,7 @@
     if (!d) return null
     const timeKey = 'period'
     const keys = Object.keys(d).filter((k) => k !== timeKey && k !== 'year' && k !== 'month')
-    const maKey = keys.find((k) => k.includes('PER CAPITA') && k.includes('PROMEDIO MOVIL'))
+    const maKey = keys.find((k) => k.includes('per capita') && k.includes('promedio movil'))
     if (!maKey) return null
     const times = d[timeKey] || []
     const vals = d[maKey] || []
@@ -284,14 +288,32 @@
     const d = props.data
     if (!d) return null
     const cd = d.ipcvaConsumerData
+    // 归一化键：去大小写 + 去重音 + 去非字母数字，用于对齐 DB 列名(含大小写/重音)与默认/标签键
+    const normKey = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9_]/g, '')
     const allKeys = Object.keys(cd).filter(
       (k) =>
-        k !== 'period' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
+        k !== 'periodo' && !k.startsWith('id') && !k.startsWith('row_') && !k.startsWith('crawled')
     )
-    const selected = c4SelectedSeries.value.filter((s) => allKeys.includes(s))
+    // 实际列名(含大小写/重音) → 列名
+    const ciMap = new Map<string, string>()
+    for (const k of allKeys) ciMap.set(normKey(k), k)
+    // 默认选中(小写/无重音) → 真实列名
+    const selected = c4SelectedSeries.value
+      .map((s) => ciMap.get(normKey(s)) || s)
+      .filter((s) => allKeys.includes(s))
     if (!selected.length) return null
 
-    const series = buildPriceSeries(cd, 'period', selected, CONSUMER_LABELS)
+    // 真实列名 → 中文标签（CONSUMER_LABELS 按归一化键匹配）
+    const labelMap: Record<string, string> = {}
+    for (const k of selected) {
+      labelMap[k] = CONSUMER_LABELS[k] || CONSUMER_LABELS[normKey(k)] || k
+    }
+    const series = buildPriceSeries(cd, 'periodo', selected, labelMap)
       .map((s) => ({
         ...s,
         data: s.data.filter((p) => p.date >= '2005')
@@ -311,13 +333,13 @@
     const d = props.data
     if (!d) return null
     const cons = d.ipcvaConsumptionData
-    const timeArrRaw: unknown[] = cons['Año'] || []
+    const timeArrRaw: unknown[] = cons['ano'] || []
     const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
     if (!timeArr.length) return null
 
     // 优先用 Promedio（年均值）
     let vals: number[] = []
-    const promedioKey = Object.keys(cons).find((k) => k === 'Promedio')
+    const promedioKey = Object.keys(cons).find((k) => k === 'promedio')
     if (promedioKey) {
       vals = cons[promedioKey] || []
     }

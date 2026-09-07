@@ -121,10 +121,10 @@
     const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
     if (!timeArr.length) return null
 
-    const exportPrecio = ind['NOVILLOS / Precio (Kg Vivo en Dólares)'] || []
+    const exportPrecio = ind['novillos / precio (kg vivo en dolares)'] || []
     const exportVol =
       ind[
-        'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)'
+        'exportacion de carne vacuna / volumen                 (en toneladas equivalentes  res con hueso)'
       ] || []
 
     const validIdx = timeArr

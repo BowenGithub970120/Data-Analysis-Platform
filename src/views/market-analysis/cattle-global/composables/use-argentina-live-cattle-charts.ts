@@ -11,12 +11,12 @@ import {
   buildWeightedDailyAvgSeries,
   buildDailyVolumeSeries
 } from '@/utils/cattle-global/argentina-data'
+import { buildResumenSeries } from '@/utils/cattle-global/argentina-resumen'
 import {
   GANCHO_LABELS,
   PIE_LABELS,
   MAG_CATEGORIA_LABELS,
   MAG_PROVINCIA_LABELS,
-  SLAUGHTER_LABELS,
   resolveConsignatarioLabel
 } from '@/utils/cattle-global/argentina-labels'
 import {
@@ -72,8 +72,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const timeArrRaw: any[] = ind['period'] || []
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const timeArr: string[] = timeArrRaw.map((t: any) => String(t || ''))
-    const ars = ind['NOVILLOS / Precio (KgVivo en Pesos)'] || []
-    const usd = ind['NOVILLOS / Precio (Kg Vivo en Dólares)'] || []
+    const ars = ind['novillos / precio (kgvivo en pesos)'] || []
+    const usd = ind['novillos / precio (kg vivo en dolares)'] || []
 
     const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(ars[i]) || !isNaN(usd[i]))
     if (!validIdx.length) return null
@@ -107,14 +107,14 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const d = data()
     if (!d) return null
     const ms = d.monthlySummaryData
-    const keys = ['Novillos', 'Novillitos', 'Vacas', 'Vaquillonas', 'Toros', 'MEJ']
+    const keys = ['novillos', 'novillitos', 'vacas', 'vaquillonas', 'toros', 'mej']
     const series = buildPriceSeries(ms, 'PeriodoMonth', keys, {
-      Novillos: '阉公牛',
-      Novillitos: '小阉公牛',
-      Vacas: '母牛',
-      Vaquillonas: '青年母牛',
-      Toros: '公牛',
-      MEJ: '肉用幼牛'
+      novillos: '阉公牛',
+      novillitos: '小阉公牛',
+      vacas: '母牛',
+      vaquillonas: '青年母牛',
+      toros: '公牛',
+      mej: '肉用幼牛'
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '分品类活牛价格', {
@@ -139,11 +139,11 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     if (!allKeys.length) return null
 
     const labelMap: Record<string, string> = {
-      'TERNERO / Precio (KgVivo en Pesos)': '犊牛 160-180kg',
-      'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)': '轻型牛 ≤390kg',
-      'NOVILLOS / Precio (KgVivo en Pesos)': '阉牛 ARS',
-      'NOVILLOS / Precio (Kg Vivo en Dólares)': '阉牛 USD',
-      'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]': '零售 4部位均价'
+      'ternero / precio (kgvivo en pesos)': '犊牛 160-180kg',
+      'liviano hasta 390 kg vivo / precio (kgvivo en pesos)': '轻型牛 ≤390kg',
+      'novillos / precio (kgvivo en pesos)': '阉牛 ARS',
+      'novillos / precio (kg vivo en dolares)': '阉牛 USD',
+      'minorista / precio integrado 4 cortes indec [$/kg]': '零售 4部位均价'
     }
 
     const series = buildPriceSeries(cp, timeKey, allKeys, labelMap)
@@ -324,8 +324,8 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const d = data()
     if (!d) return null
     const ms = d.monthlySummaryData
-    const keys = ['IGMAG']
-    const series = buildPriceSeries(ms, 'PeriodoMonth', keys, { IGMAG: 'MAG价格指数' })
+    const keys = ['igmag']
+    const series = buildPriceSeries(ms, 'PeriodoMonth', keys, { igmag: 'MAG价格指数' })
     if (!series.length) return null
     return buildMultiLineChart(series, '价格指数（IGMAG）', {
       frequency: '月度',
@@ -348,12 +348,12 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(mp, 'period', keys, {
-      Argentina: '阿根廷',
-      'Brasil - SP (San Pablo)': '巴西(圣保罗)',
-      'Brasil - MT (Rondonópolis)': '巴西(龙多诺波利斯)',
-      'Brasil - MS (Três Lagoas)': '巴西(特里斯拉瓜斯)',
-      Uruguay: '乌拉圭',
-      Paraguay: '巴拉圭'
+      argentina: '阿根廷',
+      'brasil - sp (san pablo)': '巴西(圣保罗)',
+      'brasil - mt (rondonopolis)': '巴西(龙多诺波利斯)',
+      'brasil - ms (tres lagoas)': '巴西(特里斯拉瓜斯)',
+      uruguay: '乌拉圭',
+      paraguay: '巴拉圭'
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '南共市牛价对比', {
@@ -377,12 +377,12 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
         !k.startsWith('normalized_')
     )
     const series = buildPriceSeries(ip, 'period', keys, {
-      'EE.UU / Novillo Choice': '美国阉公牛(Choice)',
-      'EE.UU / Vaquillona Choice': '美国青年母牛(Choice)',
-      'Canadá / Novillo': '加拿大阉公牛',
-      'Canadá / Vaquillona': '加拿大青年母牛',
-      'Australia / Novillo (1)': '澳大利亚阉公牛(1)',
-      'Australia / Novillo (2)': '澳大利亚阉公牛(2)'
+      'ee.uu / novillo choice': '美国阉公牛(Choice)',
+      'ee.uu / vaquillona choice': '美国青年母牛(Choice)',
+      'canada / novillo': '加拿大阉公牛',
+      'canada / vaquillona': '加拿大青年母牛',
+      'australia / novillo (1)': '澳大利亚阉公牛(1)',
+      'australia / novillo (2)': '澳大利亚阉公牛(2)'
     })
     if (!series.length) return null
     return buildMultiLineChart(series, '国际牛价对比', {
@@ -637,7 +637,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
     const labelArr = (md['col'] || []) as unknown as string[]
     const enPieArr = md['en_pie'] as number[] | undefined
     const _muertosArr = md['muertos'] as number[] | undefined
-    const _caidosArr = md['caídos'] as number[] | undefined
+    const _caidosArr = md['caidos'] as number[] | undefined
 
     if (!labelArr.length) return null
 
@@ -967,7 +967,7 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
     // 取租赁指数列（índice_arrendamiento），而非字母序第一个列（cab_ingresadas）
     const valKey =
-      allKeys.find((k) => k === 'índice_arrendamiento' || k.includes('arrendamiento')) ||
+      allKeys.find((k) => k === 'indice_arrendamiento' || k.includes('arrendamiento')) ||
       allKeys[allKeys.length - 1]
     const timeArr = (ad['fecha'] as unknown as string[]) || []
     const valArr = ad[valKey] as number[] | undefined
@@ -1016,42 +1016,16 @@ export function useArgentinaLiveCattleCharts(data: () => ArgentinaDashboardData)
 
   // ── 辅助函数 ──
 
-  // ── MAG-9: mag_precios_categoria 按 6 大品类分组的日度多线图（取平均价）──
+  // ── MAG-9: mag_resumen_precios 品类×品种×体重段 日度多线图 ──
   const resumenPreciosOption = computed(() => {
-    const rows = data()?.magCategoriaRows
+    // 孤儿数据接回：改用 magResumenPreciosRows（表 mag_resumen_precios），
+    // 不再读 magCategoriaRows（那是另一张卡片 magCategoriaOption 的数据源，保持不变）。
+    const rows = data()?.magResumenPreciosRows
     if (!rows?.length) return null
 
-    // mag_precios_categoria 原始行：categoría / precios_promedio / fecha
-    const mainCategories = ['NOVILLOS', 'NOVILLITOS', 'VAQUILLONAS', 'VACAS', 'TOROS', 'MEJ']
-    const categoryMap: Record<string, { date: string; value: number }[]> = {}
-    for (const r of rows) {
-      const rawCat = String(r['categoría'] || r['categoria'] || '')
-        .trim()
-        .toUpperCase()
-      const date = String(r['fecha'] || '')
-      const val = Number(r['precios_promedio'] ?? r['promedio'] ?? NaN)
-      if (!date || isNaN(val)) continue
-      const mc = mainCategories.find((m) => rawCat.startsWith(m))
-      if (!mc || rawCat.includes('---')) continue
-      if (!categoryMap[mc]) categoryMap[mc] = []
-      categoryMap[mc].push({ date, value: val })
-    }
-
-    // SLAUGHTER_LABELS 的 key 是 Title Case（如 Novillos），而数据中是 UPPERCASE（如 NOVILLOS）
-    // 构建大小写兼容的查找映射
-    const upperLabelMap: Record<string, string> = {}
-    for (const [key, label] of Object.entries(SLAUGHTER_LABELS)) {
-      upperLabelMap[key.toUpperCase()] = label
-    }
-
-    const series: PriceSeries[] = Object.keys(categoryMap).map((mc) => ({
-      name: upperLabelMap[mc] || mc,
-      data: categoryMap[mc].sort((a, b) => a.date.localeCompare(b.date)),
-      unit: 'ARS/kg'
-    }))
-
+    const series = buildResumenSeries(rows)
     if (series.length === 0) return null
-    return buildMultiLineChart(series, '日度品类价格汇总', {
+    return buildMultiLineChart(series, '日度品类价格汇总（品类×品种×体重段）', {
       frequency: '日度',
       source: 'MAG',
       unit: 'ARS/kg'

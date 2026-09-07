@@ -13,6 +13,7 @@ import json
 import logging
 import re as _re
 import sqlite3
+import unicodedata
 from datetime import datetime
 from typing import Any
 
@@ -38,6 +39,33 @@ from backend.src.apps.crawler.cattle_global.domain.value_objects import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def normalize_column_name(col: str) -> str:
+    """归一化列名（单一真相点）：去大小写 + 去重音组合标记，保留 _ / 空格 / 斜杠 / 括号 / %。
+
+    与架构师 ADR 规格一致，仅作用于输出层键名（query_table 行、get_table_schema 列名），
+    不改变 DB schema、采集器或 SQL 中引用的真实列名。
+    """
+    s = col.strip().lower()
+    return "".join(ch for ch in unicodedata.normalize("NFD", s) if unicodedata.category(ch) != "Mn")
+
+
+def normalize_columns(columns):
+    """带碰撞保护：同表内归一化重名则追加 _N 后缀并告警（当前阿根廷 30 表零冲突，此为未来防御）。"""
+    seen, out = {}, []
+    for c in columns:
+        n = normalize_column_name(c)
+        if n in seen:
+            seen[n] += 1
+            n = f"{n}_{seen[n]}"
+            # 用 logging 或 print 告警，不要抛异常
+            print(f"[WARN] COLUMN COLLISION: {c!r} -> {n!r}")
+        else:
+            seen[n] = 1
+        out.append(n)
+    return out
+
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 43 数据源元数据（硬编码映射，不依赖数据库表）
@@ -1080,9 +1108,14 @@ class SqlDataQueryRepository(DataQueryRepository):
 
             cursor = conn.execute(query, params)
             rows_raw = cursor.fetchall()
+            col_names = [d[0] for d in cursor.description] if cursor.description else []
+            # P3 根因修复（缺口1）：用带碰撞保护的 normalize_columns 一次性算出受保护列名，
+            # 再逐行 zip，避免逐键 normalize_column_name 在重名时静默覆盖丢列。
+            # 内部 SQL/WHERE/ORDER BY 仍使用原始 columns，不受影响。
+            norm_names = normalize_columns(col_names)
 
             return {
-                "rows": [dict(r) for r in rows_raw],
+                "rows": [{norm_names[i]: row[i] for i in range(len(norm_names))} for row in rows_raw],
                 "total": total,
                 "page": page,
                 "page_size": page_size,
@@ -1109,7 +1142,11 @@ class SqlDataQueryRepository(DataQueryRepository):
         try:
             # PRAGMA table_info 返回列信息
             cols_cursor = conn.execute(f'PRAGMA table_info("{safe_table}")')
-            columns = [{"name": r[1], "type": r[2]} for r in cols_cursor.fetchall()]
+            cols_rows = cols_cursor.fetchall()
+            # P3 根因修复（缺口1）：用带碰撞保护的 normalize_columns 算出受保护列名，
+            # 再组装 {"name": n, "type": r[2]}，避免逐键 normalize_column_name 重名时静默覆盖。
+            norm_names = normalize_columns([r[1] for r in cols_rows])
+            columns = [{"name": norm_names[i], "type": cols_rows[i][2]} for i in range(len(norm_names))]
 
             # 获取行数
             row_cursor = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"')

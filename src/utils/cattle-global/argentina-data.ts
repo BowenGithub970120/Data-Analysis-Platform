@@ -103,7 +103,8 @@ export function rowsToRecord(rows: TableRow[], timeKey: string): Record<string, 
     'crawled_at',
     'date',
     'crawled_time',
-    'Periodo',
+    'periodo',
+    'ano',
     'PeriodoMonth'
   ])
 
@@ -330,9 +331,13 @@ export async function loadArgentinaDataViaAggregator(
 
   const avgWeightRows = allTables['ipcva_avg_weights']
   if (avgWeightRows?.length) {
+    // 归一化列名：peso_promedio / periodo（后端已统一小写+去重音）
     data.avgWeightData = avgWeightRows
-      .filter((r: TableRow) => r.peso_promedio !== null && r.peso_promedio !== undefined)
-      .map((r: TableRow) => ({ date: String(r.period || ''), value: Number(r.peso_promedio) }))
+      .filter((r: TableRow) => r['peso_promedio'] !== null && r['peso_promedio'] !== undefined)
+      .map((r: TableRow) => ({
+        date: String(r['periodo'] || ''),
+        value: Number(r['peso_promedio'])
+      }))
   }
 
   const ganchoRows = allTables['ipcva_precios_gancho']
@@ -342,12 +347,12 @@ export async function loadArgentinaDataViaAggregator(
   if (pieRows?.length) data.ipcvaPieData = rowsToRecord(pieRows, 'date')
 
   const consumerRows = allTables['ipcva_consumer_prices']
-  if (consumerRows?.length) data.ipcvaConsumerData = rowsToRecord(consumerRows, 'period')
+  if (consumerRows?.length) data.ipcvaConsumerData = rowsToRecord(consumerRows, 'periodo')
 
   const productionRows = allTables['ipcva_production']
   if (productionRows?.length) {
-    data.ipcvaProductionData = rowsToRecord(productionRows, 'period')
-    data.ipcvaProductionFull = rowsToRecord(productionRows, 'period')
+    data.ipcvaProductionData = rowsToRecord(productionRows, 'periodo')
+    data.ipcvaProductionFull = rowsToRecord(productionRows, 'periodo')
   }
 
   // ── MAG 表映射 ──
@@ -410,7 +415,7 @@ export async function loadArgentinaDataViaAggregator(
 
   // P2: ipcva_consumption — 年度人均消费量
   const consumptionRows = allTables['ipcva_consumption']
-  if (consumptionRows?.length) data.ipcvaConsumptionData = rowsToRecord(consumptionRows, 'Año')
+  if (consumptionRows?.length) data.ipcvaConsumptionData = rowsToRecord(consumptionRows, 'ano')
 
   // ── 跨国表映射 ──
   // fetchCrossSourceData 的 key 格式：cattle_{sourceDb}__{tableName}
@@ -481,11 +486,13 @@ export async function loadArgentinaDataViaAggregator(
     'period'
   )
   data.slaughterData = filterRecordByDateRange(data.slaughterData, dateStart, dateEnd, 'period')
+  // 修正既有 bug：monthlySummaryData 的时间列是合成键 PeriodoMonth（非 'Periodo'），
+  // 原 'Periodo' 在归一化后已不存在，会导致日期过滤静默失效。
   data.monthlySummaryData = filterRecordByDateRange(
     data.monthlySummaryData,
     dateStart,
     dateEnd,
-    'Periodo'
+    'PeriodoMonth'
   )
   data.mercosurPriceData = filterRecordByDateRange(
     data.mercosurPriceData,
@@ -599,7 +606,7 @@ export async function loadArgentinaDataViaAggregator(
     data.ipcvaConsumptionData,
     dateStart,
     dateEnd,
-    'Año'
+    'ano'
   )
 
   return data

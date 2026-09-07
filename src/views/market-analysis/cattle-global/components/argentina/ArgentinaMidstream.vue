@@ -190,9 +190,9 @@
     const ind = d.industryIndicators
     const timeArrRaw: unknown[] = ind['period'] || []
     const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
-    const faena = ind['TRANSFORMACIÓN / Faena Total País (Cabezas)'] || []
-    const prod = ind['TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)'] || []
-    const peso = ind['TRANSFORMACIÓN / Peso promedio Res'] || []
+    const faena = ind['transformacion / faena total pais (cabezas)'] || []
+    const prod = ind['transformacion / produccion    (en miles de toneladas res con hueso)'] || []
+    const peso = ind['transformacion / peso promedio res'] || []
 
     const validIdx = timeArr
       .map((_, i) => i)
@@ -261,8 +261,8 @@
     if (!d) return null
     const timeKey = 'period'
     const keys = Object.keys(d).filter((k) => k !== timeKey && k !== 'year' && k !== 'month')
-    const terKey = keys.find((k) => k.includes('TERNERO'))
-    const livKey = keys.find((k) => k.includes('LIVIANO'))
+    const terKey = keys.find((k) => k.includes('ternero'))
+    const livKey = keys.find((k) => k.includes('liviano'))
     if (!terKey || !livKey) return null
     const series: PriceSeries[] = [
       { name: '犊牛 160-180kg', data: buildPoints(d, timeKey, terKey), unit: 'ARS/kg' },
@@ -282,13 +282,13 @@
     if (!d) return null
     const timeKey = 'period'
     const CATEGORIES = [
-      'Novillos',
-      'Novillitos',
-      'Vacas',
-      'Vaquillonas',
-      'Toros',
-      'Terneros',
-      'Terneras'
+      'novillos',
+      'novillitos',
+      'vacas',
+      'vaquillonas',
+      'toros',
+      'terneros',
+      'terneras'
     ]
     const series: PriceSeries[] = []
     for (const cat of CATEGORIES) {
@@ -314,7 +314,7 @@
     const d = props.data?.ipcvaProductionFull
     if (!d) return null
     const timeKey = 'period'
-    const prodKey = Object.keys(d).find((k) => k === 'Total_MensualTN_res_c_hueso')
+    const prodKey = Object.keys(d).find((k) => k === 'total_mensualtn_res_c_hueso')
     if (!prodKey) return null
     return buildSimpleLineChart(buildPoints(d, timeKey, prodKey), undefined, {
       frequency: '月度',
@@ -329,14 +329,14 @@
     if (!d) return null
     const timeKey = 'period'
     const CATEGORIES = [
-      'Novillos',
-      'Novillitos',
-      'Toros',
-      'Vacas',
-      'Vaquillonas',
-      'Terneros',
-      'Terneras',
-      'Sin_Clasificar'
+      'novillos',
+      'novillitos',
+      'toros',
+      'vacas',
+      'vaquillonas',
+      'terneros',
+      'terneras',
+      'sin_clasificar'
     ]
     const series: PriceSeries[] = []
     for (const cat of CATEGORIES) {
@@ -376,7 +376,7 @@
     if (!d) return null
     const sd = d.slaughterData
     const _timeArr = sd['period'] || []
-    const categories = ['Vaquillonas', 'Vacas', 'MEJ', 'Novillitos', 'Novillos', 'Toros']
+    const categories = ['vaquillonas', 'vacas', 'mej', 'novillitos', 'novillos', 'toros']
     const series = buildPriceSeries(sd, 'period', categories, SLAUGHTER_LABELS)
 
     if (!series.length) return null
@@ -410,11 +410,18 @@
     const d = props.data
     if (!d) return null
     const pd = d.ipcvaProductionData
-    const timeArrRaw: unknown[] = pd['period'] || []
+    const timeArrRaw: unknown[] = pd['periodo'] || []
     const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
     if (!timeArr.length) return null
 
-    const variacion = pd['variacion_produccion'] || []
+    // DB 无 variacion_produccion 列；由 total_mensualtn_res_c_hueso（月产量·去骨吨）派生环比变幅
+    const totalTons = (pd['total_mensualtn_res_c_hueso'] || []) as number[]
+    const variacion = timeArr.map((_, i) => {
+      const cur = Number(totalTons[i])
+      const prev = i > 0 ? Number(totalTons[i - 1]) : NaN
+      if (isNaN(cur) || isNaN(prev) || prev === 0) return NaN
+      return ((cur - prev) / prev) * 100
+    })
     const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(variacion[i]))
     if (!validIdx.length) return null
 
@@ -434,16 +441,16 @@
     })
   })
 
-  /** B4 指标卡：最新统计总头数 */
+  /** B4 指标卡：最新月产量（去骨，吨）— 注：ipcva_production 无"头数"列，原始 participacion_categoria_total 键已失效 */
   const b4Indicator = computed(() => {
     const d = props.data
     if (!d) return null
     const pd = d.ipcvaProductionData
-    const participacion = pd['participacion_categoria_total'] || []
+    const totalTons = (pd['Total_MensualTN_res_c_hueso'] || []) as number[]
     // 取最后一个非NaN值
-    for (let i = participacion.length - 1; i >= 0; i--) {
-      if (!isNaN(participacion[i])) {
-        return Number(participacion[i]).toLocaleString('zh-CN') + ' 头'
+    for (let i = totalTons.length - 1; i >= 0; i--) {
+      if (!isNaN(Number(totalTons[i]))) {
+        return Number(totalTons[i]).toLocaleString('zh-CN') + ' 吨'
       }
     }
     return null
@@ -459,7 +466,7 @@
     const timeArr: string[] = timeArrRaw.map((t: unknown) => String(t ?? ''))
     if (!timeArr.length) return null
 
-    const hembras = ind['TRANSFORMACIÓN / % Hembras'] || []
+    const hembras = ind['transformacion / % hembras'] || []
     const validIdx = timeArr.map((_, i) => i).filter((i) => !isNaN(hembras[i]))
     if (!validIdx.length) return null
 
@@ -484,15 +491,15 @@
 
   // B8: 牛各类别价格趋势
   const MONTHLY_CATEGORY_LABELS: Record<string, string> = {
-    IGMAG: '综合价格指数',
-    Novillos: '公牛',
-    Novillitos: '小公牛',
-    Vacas: '母牛',
-    Vaquillonas: '青年母牛',
-    Terneros: '犊牛',
-    Terneras: '母犊牛',
-    Toros: '种公牛',
-    MEJ: '其他'
+    igmag: '综合价格指数',
+    novillos: '公牛',
+    novillitos: '小公牛',
+    vacas: '母牛',
+    vaquillonas: '青年母牛',
+    terneros: '犊牛',
+    terneras: '母犊牛',
+    toros: '种公牛',
+    mej: '其他'
   }
 
   const b8MonthlySummaryOption = computed(() => {
@@ -549,7 +556,7 @@
     const timeArr = ms['PeriodoMonth'] || []
     if (!timeArr.length) return []
 
-    const categories = ['IGMAG', 'Novillos', 'Vacas', 'Novillitos', 'Vaquillonas', 'Toros']
+    const categories = ['igmag', 'novillos', 'vacas', 'novillitos', 'vaquillonas', 'toros']
     const result: MonthlyKpiChip[] = []
 
     for (const cat of categories) {

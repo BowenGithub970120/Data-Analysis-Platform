@@ -103,7 +103,7 @@ export function extractKpis(countryId: CountryId, tables: Record<string, unknown
         const latest = sorted[0]
         kpis.push({
           label: '屠宰量',
-          value: num(latest['TRANSFORMACIÓN / Faena Total País (Cabezas)']),
+          value: num(latest['transformacion / faena total pais (cabezas)']),
           unit: '头',
           yoy: null,
           yoyLabel: null,
@@ -112,7 +112,7 @@ export function extractKpis(countryId: CountryId, tables: Record<string, unknown
         kpis.push({
           label: '牛肉产量',
           value: num(
-            latest['TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)']
+            latest['transformacion / produccion    (en miles de toneladas res con hueso)']
           ),
           unit: '千吨',
           yoy: null,
@@ -202,13 +202,13 @@ export function extractKpiSparkline(
     }
     case 'argentina': {
       const t = tblR(tables, 'magyp_industry_indicators')
-        .filter((r) => r['TRANSFORMACIÓN / Faena Total País (Cabezas)'])
+        .filter((r) => r['transformacion / faena total pais (cabezas)'])
         .sort((a, b) => ((a.period as string) || '').localeCompare((b.period as string) || ''))
         .slice(-60)
       for (const r of t) {
         out.push({
           date: normDate(r.period as string),
-          value: num(r['TRANSFORMACIÓN / Faena Total País (Cabezas)'])
+          value: num(r['transformacion / faena total pais (cabezas)'])
         })
       }
       break
@@ -238,7 +238,7 @@ export function extractPriceTrend(
       const t = tblR(tables, 'magyp_cattle_price')
       raw = t.map((r) => ({
         date: normDate(r.period as string),
-        value: num(r['NOVILLOS / Precio (KgVivo en Pesos)'])
+        value: num(r['novillos / precio (kgvivo en pesos)'])
       }))
       break
     }
@@ -361,9 +361,9 @@ export function extractSlaughterProduction(
       const t = tblR(tables, 'magyp_cattle_slaughter')
       raw = t.map((r) => ({
         date: normDate(r.period as string),
-        slaughter: num(r['TRANSFORMACIÓN / Faena Total País (Cabezas)']),
+        slaughter: num(r['transformacion / faena total pais (cabezas)']),
         production:
-          num(r['TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)']) * 1000,
+          num(r['transformacion / produccion    (en miles de toneladas res con hueso)']) * 1000,
         inventory: 0
       }))
       break
@@ -892,9 +892,9 @@ export function extractMultiLinePrices(
     case 'argentina': {
       const t = tblR(tables, 'magyp_cattle_price')
       const cols = [
-        'TERNERO / Precio (KgVivo en Pesos)',
-        'NOVILLOS / Precio (KgVivo en Pesos)',
-        'NOVILLOS / Precio (Kg Vivo en Dólares)'
+        'ternero / precio (kgvivo en pesos)',
+        'novillos / precio (kgvivo en pesos)',
+        'novillos / precio (kg vivo en dolares)'
       ]
       for (const col of cols) {
         const data = t
@@ -904,7 +904,7 @@ export function extractMultiLinePrices(
           series.push({
             name: col.split('/')[0].trim(),
             data: sortByDate(data),
-            unit: col.includes('Dólares') ? 'USD/kg' : 'ARS/kg',
+            unit: col.includes('dolares') ? 'USD/kg' : 'ARS/kg',
             frequency: meta.frequency,
             source: meta.source
           })
@@ -1148,11 +1148,11 @@ export function extractStackedSlaughter(
       raw = t.map((r) => ({
         date: normDate(r.period as string),
         categories: {
-          Vaquillonas: num(r['CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas']),
-          Vacas: num(r['CLASIFICACIÓN POR SEXO Y EDAD / Vacas']),
-          Novillitos: num(r['CLASIFICACIÓN POR SEXO Y EDAD / Novillitos']),
-          Novillos: num(r['CLASIFICACIÓN POR SEXO Y EDAD / Novillos']),
-          Toros: num(r['CLASIFICACIÓN POR SEXO Y EDAD / Toros'])
+          Vaquillonas: num(r['clasificacion por sexo y edad / vaquillonas']),
+          Vacas: num(r['clasificacion por sexo y edad / vacas']),
+          Novillitos: num(r['clasificacion por sexo y edad / novillitos']),
+          Novillos: num(r['clasificacion por sexo y edad / novillos']),
+          Toros: num(r['clasificacion por sexo y edad / toros'])
         }
       }))
       break

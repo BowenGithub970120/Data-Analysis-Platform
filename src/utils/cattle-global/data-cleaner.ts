@@ -472,47 +472,47 @@ function _cleanInacExportacionEvolucion(rows: Record<string, any>[]): Record<str
   })
 }
 
+// P3 根因修复（缺口2）：键全部翻为后端 normalize_column_name 的产出（小写+去重音，保留 _/空格/斜杠/括号/%）。
+// 与 column_normalization_map.txt 权威映射逐字核对；注意 Mes/Año -> 'mes/ano'（o 非 i）。
 const _ARG_MAGYP_COLUMN_MAP: Record<string, string> = {
-  'TRANSFORMACIÓN / Faena Total País (Cabezas)': 'faena_total_cabezas',
-  'TRANSFORMACIÓN / % Hembras': 'pct_hembras',
-  'TRANSFORMACIÓN / Producción    (en miles de toneladas res con hueso)': 'produccion_miles_ton',
-  'TRANSFORMACIÓN / Producción (en miles de toneladas res con hueso)': 'produccion_miles_ton',
-  'TRANSFORMACIÓN / Peso promedio Res': 'peso_promedio_res',
-  'CLASIFICACIÓN POR SEXO Y EDAD / Vaquillonas': 'vaquillonas',
-  'CLASIFICACIÓN POR SEXO Y EDAD / Vacas': 'vacas',
-  'CLASIFICACIÓN POR SEXO Y EDAD / MEJ': 'mej',
-  'CLASIFICACIÓN POR SEXO Y EDAD / Novillitos': 'novillitos',
-  'CLASIFICACIÓN POR SEXO Y EDAD / Novillos': 'novillos',
-  'CLASIFICACIÓN POR SEXO Y EDAD / Toros': 'toros',
-  'TERNERO 160-180 / Precio (KgVivo en Pesos)': 'ternero_precio_pesos',
-  'TERNERO / Precio (KgVivo en Pesos)': 'ternero_precio_pesos',
-  'LIVIANO HASTA 390 Kg Vivo / Precio (KgVivo en Pesos)': 'liviano_precio_pesos',
-  'NOVILLOS / Precio (KgVivo en Pesos)': 'novillos_precio_pesos',
-  'NOVILLOS / Precio (Kg Vivo en Dólares)': 'novillos_precio_usd',
-  'MINORISTA / Precio integrado 4 cortes INDEC [$/Kg]': 'minorista_precio_indec',
-  'MERCADO INTERNO / Consumo Aparente (en miles de toneladas res  c/hueso)':
+  'transformacion / faena total pais (cabezas)': 'faena_total_cabezas',
+  'transformacion / % hembras': 'pct_hembras',
+  'transformacion / produccion    (en miles de toneladas res con hueso)': 'produccion_miles_ton',
+  'transformacion / produccion (en miles de toneladas res con hueso)': 'produccion_miles_ton',
+  'transformacion / peso promedio res': 'peso_promedio_res',
+  'clasificacion por sexo y edad / vaquillonas': 'vaquillonas',
+  'clasificacion por sexo y edad / vacas': 'vacas',
+  'clasificacion por sexo y edad / mej': 'mej',
+  'clasificacion por sexo y edad / novillitos': 'novillitos',
+  'clasificacion por sexo y edad / novillos': 'novillos',
+  'clasificacion por sexo y edad / toros': 'toros',
+  'ternero 160-180 / precio (kgvivo en pesos)': 'ternero_precio_pesos',
+  'ternero / precio (kgvivo en pesos)': 'ternero_precio_pesos',
+  'liviano hasta 390 kg vivo / precio (kgvivo en pesos)': 'liviano_precio_pesos',
+  'novillos / precio (kgvivo en pesos)': 'novillos_precio_pesos',
+  'novillos / precio (kg vivo en dolares)': 'novillos_precio_usd',
+  'minorista / precio integrado 4 cortes indec [$/kg]': 'minorista_precio_indec',
+  'mercado interno / consumo aparente (en miles de toneladas res  c/hueso)':
     'consumo_aparente_miles_ton',
-  'MERCADO INTERNO / Consumo per Capita (Kg./Hab.)': 'consumo_per_capita',
-  'MERCADO INTERNO / PER CAPITA - PROMEDIO MOVIL\n[kg./hab./año]': 'consumo_per_capita_movil',
-  'EXPORTACION DE CARNE VACUNA / Volumen                 (en toneladas equivalentes  res con hueso)':
+  'mercado interno / consumo per capita (kg./hab.)': 'consumo_per_capita',
+  'mercado interno / per capita - promedio movil\n[kg./hab./ano]': 'consumo_per_capita_movil',
+  'exportacion de carne vacuna / volumen                 (en toneladas equivalentes  res con hueso)':
     'export_volumen_ton',
-  'EXPORTACION DE CARNE VACUNA / Volumen (en toneladas equivalentes  res con hueso)':
-    'export_volumen_ton',
-  'EXPORTACION DE CARNE VACUNA / Valor                        (en Miles de USD)':
+  'exportacion de carne vacuna / valor                        (en miles de usd)':
     'export_valor_miles_usd',
-  'EXPORTACION DE CARNE VACUNA / Valor (en Miles de USD)': 'export_valor_miles_usd',
-  'EXPORTACION DE CARNE VACUNA / Precio (USD/toneladas res c/hueso)': 'export_precio_usd_ton',
-  'Mes/Año': 'mes_anio',
-  'Mes y año': 'mes_anio',
-  Periodo: 'periodo',
-  Periodo_2_es: 'periodo_es',
-  Argentina: 'argentina',
-  'Brasil - SP (San Pablo)': 'brasil_sp',
-  'Brasil - MT (Rondonópolis)': 'brasil_mt',
-  'Brasil - MS (Três Lagoas)': 'brasil_ms',
-  Uruguay: 'uruguay',
-  Paraguay: 'paraguay',
-  'EE.UU / Novillo Choice': 'usa_novillo_choice'
+  'exportacion de carne vacuna / valor (en miles de usd)': 'export_valor_miles_usd',
+  'exportacion de carne vacuna / precio (usd/toneladas res c/hueso)': 'export_precio_usd_ton',
+  'mes/ano': 'mes_anio',
+  'mes y ano': 'mes_anio',
+  periodo: 'periodo',
+  periodo_2_es: 'periodo_es',
+  argentina: 'argentina',
+  'brasil - sp (san pablo)': 'brasil_sp',
+  'brasil - mt (rondonopolis)': 'brasil_mt',
+  'brasil - ms (tres lagoas)': 'brasil_ms',
+  uruguay: 'uruguay',
+  paraguay: 'paraguay',
+  'ee.uu / novillo choice': 'usa_novillo_choice'
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
