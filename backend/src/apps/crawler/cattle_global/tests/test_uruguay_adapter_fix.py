@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 import pytest
 
@@ -348,22 +349,40 @@ def test_faena_p2_parser_uses_entity_as_categoria():
 
 
 def test_filter_future_periods_drops_future_months():
+    """用例相对\"今天\"构造，消除写死当前月导致的日历漂移（每月初误红）。
+
+    _is_future_period 判定 (year, month) 严格晚于真实当前年月；
+    用 date.today() 推导 past/current/next，使断言与运行时时钟一致。
+    """
+    today = date.today()
+    cur_y, cur_m = today.year, today.month
+    # 上个月（处理 1 月跨年）
+    if cur_m == 1:
+        prev_y, prev_m = cur_y - 1, 12
+    else:
+        prev_y, prev_m = cur_y, cur_m - 1
+    # 下个月（处理 12 月跨年）
+    if cur_m == 12:
+        next_y, next_m = cur_y + 1, 1
+    else:
+        next_y, next_m = cur_y, cur_m + 1
+
     rows = [
-        {"year": 2024, "month": 12, "novillos": 1},  # 过去年 → 保留
-        {"year": 2026, "month": 7, "novillos": 2},  # 当前年已过月 → 保留
-        {"year": 2026, "month": 8, "novillos": 3},  # 当前月(≈2026-08) → 保留
-        {"year": 2026, "month": 9, "novillos": None},  # 未来月 → 拦截（即使 *_py 非 NULL）
-        {"year": 2026, "month": 12, "novillos": None},  # 未来月 → 拦截
-        {"year": 2099, "month": 1, "novillos": 5},  # 远未来年 → 拦截
+        {"year": 2020, "month": 12, "novillos": 1},  # 固定远过去年 → 保留
+        {"year": prev_y, "month": prev_m, "novillos": 2},  # 上月 → 保留
+        {"year": cur_y, "month": cur_m, "novillos": 3},  # 当前月 → 保留
+        {"year": next_y, "month": next_m, "novillos": None},  # 下月(未来) → 拦截
+        {"year": cur_y + 50, "month": 1, "novillos": 5},  # 远未来年 → 拦截
     ]
     kept = ua._filter_future_periods(rows)
     kept_months = {(r["year"], r["month"]) for r in kept}
-    assert (2024, 12) in kept_months
-    assert (2026, 7) in kept_months
-    assert (2026, 8) in kept_months
-    assert (2026, 9) not in kept_months
-    assert (2026, 12) not in kept_months
-    assert (2099, 1) not in kept_months
+    assert (2020, 12) in kept_months
+    assert (prev_y, prev_m) in kept_months
+    assert (cur_y, cur_m) in kept_months
+    assert (next_y, next_m) not in kept_months
+    assert (cur_y + 50, 1) not in kept_months
+    # 恰好保留 3 行（2 个未来月被拦截）
+    assert len(kept) == 3
 
 
 def test_filter_future_periods_keeps_rows_without_year_month():
@@ -401,7 +420,7 @@ def test_weekly_xlsx_channel_only_alive():
     tables = {t for _u, _s, t in ua._WEEKLY_XLSX_TABLES}
     assert ua.WEEKLY_DRESSING_XLSX in urls
     assert "inac_weekly_dressing_dcp3_bdd" in tables
-    assert "inac_weekly_dressing_grafico" in tables
+    # grafico 死表已于 2026-09-08 整体退役（数据由 dcp3_bdd 覆盖），不在 xlsx 通道
     # 已死的屠宰直链与两张周度屠宰表都不该还在 xlsx 通道里
     assert "inac_weekly_slaughter_bovinos" not in tables
     assert "inac_weekly_slaughter_ovinos" not in tables

@@ -76,7 +76,12 @@
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import CountryEmptyState from '../empty/CountryEmptyState.vue'
   import { useMidstreamCards } from '../../composables/use-midstream-cards'
-  import { buildMultiLineChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
+  import {
+    buildMultiLineChart,
+    buildStackedBarChart,
+    buildBarChart,
+    buildAreaChart
+  } from '@/utils/cattle-global/echarts-builder'
   import { MIDSTREAM_LABELS, EURO_STALE_NOTE } from '@/utils/cattle-global/midstream-labels'
   import type { EChartsCoreOption } from 'echarts/core'
 
@@ -219,8 +224,7 @@
       frequency: '年度',
       source: 'Eurostat apro_mt_lscatl',
       unit: '千头'
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-    } as any)
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   })
   const euroSlaughterByAgeCard = computed(() => ({
     k: 'eu_slaughter_age',
@@ -233,6 +237,55 @@
       updateFrequency: '每月15号左右'
     },
     o: euroSlaughterByAgeOption
+  }))
+
+  // ── EU Tab 补全：Eurostat 牛肉屠宰量（euro_meat_balance 孤儿表接入）──
+  const hasEuroMeatBalance = computed(
+    () => (props.data.extended?.euroMeatBalance?.has ?? false) && props.countryId === 'europe'
+  )
+  const euroMeatBalanceTrendOption = computed<EChartsCoreOption | null>(() => {
+    const b = props.data.extended?.euroMeatBalance
+    if (!b?.has) return null
+    return buildAreaChart(b.eu27Trend, 'EU27 牛肉屠宰量趋势（千头）', undefined, {
+      frequency: '年度',
+      source: 'Eurostat apro_mt_pann',
+      unit: '千头'
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  })
+  const euroMeatBalanceStatesOption = computed<EChartsCoreOption | null>(() => {
+    const b = props.data.extended?.euroMeatBalance
+    if (!b?.has) return null
+
+    const cats = (b.topStates as any[]).map((s) => s.geo) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+
+    const vals = (b.topStates as any[]).map((s) => s.value) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    return buildBarChart(cats, vals, '各成员国牛肉屠宰量（最新年 Top15，千头）', '千头', {
+      frequency: '年度',
+      source: 'Eurostat apro_mt_pann',
+      unit: '千头'
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  })
+  const euroMeatBalanceTrendCard = computed(() => ({
+    k: 'eu_meat_balance_trend',
+    has: hasEuroMeatBalance.value,
+    t: 'EU 牛肉屠宰量趋势（EU27，千头）',
+    m: {
+      frequency: '年度',
+      source: 'Eurostat apro_mt_pann（肉类平衡表，实测仅含 SLAUGHT 屠宰分量）',
+      unit: '千头'
+    },
+    o: euroMeatBalanceTrendOption
+  }))
+  const euroMeatBalanceStatesCard = computed(() => ({
+    k: 'eu_meat_balance_states',
+    has: hasEuroMeatBalance.value,
+    t: 'EU 各成员国牛肉屠宰量（Top 15）',
+    m: {
+      frequency: '年度',
+      source: 'Eurostat apro_mt_pann',
+      unit: '千头'
+    },
+    o: euroMeatBalanceStatesOption
   }))
 
   /** EU Tab 补全：在 eu3 之后插入 USDA PSD 和 Eurostat 屠宰卡片 */
@@ -251,8 +304,12 @@
         usdaCattleCard.value as any,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         euroSlaughterByAgeCard.value as any,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-        euroFatprotCard.value as any
+
+        euroFatprotCard.value as any, // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+
+        euroMeatBalanceTrendCard.value as any, // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+
+        euroMeatBalanceStatesCard.value as any // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       )
     }
     // 6 国补全：品类分解卡片（MX/PY/IN/JP/KR/ZA）
@@ -356,7 +413,7 @@
     () => (props.data.extended?.categoryBreakdown?.length ?? 0) > 0
   )
   const categoryBreakdownTitle = computed(() => {
-    if (props.countryId === 'mexico') return '墨西哥屠宰品类分布'
+    if (props.countryId === 'mexico') return '墨西哥屠宰量（汇总）'
     if (props.countryId === 'paraguay') return '巴拉圭屠宰品类分布'
     if (props.countryId === 'japan') return '日本和牛品类分布'
     if (props.countryId === 'korea') return '韩国韩牛品类分布'
@@ -390,7 +447,7 @@
       frequency: '月度',
       source:
         props.countryId === 'mexico'
-          ? 'SENASICA'
+          ? '占位数据（无真实源）'
           : props.countryId === 'paraguay'
             ? 'SENACSA'
             : props.countryId === 'japan'
@@ -399,8 +456,7 @@
                 ? 'KREI'
                 : '本国统计',
       unit: '千头'
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-    } as any)
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   })
   const categoryBreakdownCard = computed(() => ({
     k: 'category_breakdown',

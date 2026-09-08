@@ -65,6 +65,12 @@ CATTLE_KEYWORDS = [
     "agricultural production",
 ]
 
+# 年度普查源：completed=1 不应阻断增量重查（见 fetch_new_zealand 内增量跳过逻辑）。
+# 这类源按自然年发布，新数据 = 新年份；写入走 INSERT OR IGNORE（幂等），
+# 故每次增量都重拉即可自动纳入新年份，无需 full_refresh。
+# 新增年度源时在此追加数据集 ID 即可。
+_ANNUAL_DATASETS: frozenset[str] = frozenset({"AGR_AGR_003"})
+
 
 async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> dict:
     """从 Stats NZ 拉取牛相关数据并写入源 DB。
@@ -73,7 +79,9 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     1. 从 SDMX dataflow catalog 发现牛相关数据流
     2. 逐数据流拉取 SDMX-JSON 数据
     3. 解析并写入 SQLite 源 DB
-    增量模式：通过 fetch_state 表跳过已完成的数据流。
+    增量模式：通过 fetch_state 表跳过已完成的数据流；
+    但年度普查源（_ANNUAL_DATASETS，如 AGR_AGR_003）例外，
+    每次增量都重拉以纳入新年份（写入幂等，INSERT OR IGNORE）。
 
     Args:
         source_db_path: 源 DB 路径（cattle_new_zealand.db）
@@ -85,7 +93,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
         api_key = get_api_key("new_zealand")
     except RuntimeError as exc:
         logger.warning("Stats NZ API key not configured: %s", exc)
-        return {"inserted": 0, "skipped": 0, "errors": 0}
+        return {"inserted": 0, "skipped": 0, "errors": 1}
 
     headers = {
         "Ocp-Apim-Subscription-Key": api_key,
@@ -150,8 +158,10 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
             for df_id, desc in cattle_flows:
                 tname = _DF_TABLE_MAP.get(df_id, "nz_" + re.sub(r"[^a-z0-9_]", "_", df_id.lower()))
 
-                # 检查增量（full_refresh 时跳过）
-                if not full_refresh:
+                # 检查增量（full_refresh 时跳过）。
+                # 年度普查源（_ANNUAL_DATASETS）每次增量都重查新年份：
+                # completed=1 不再跳过，写入走 INSERT OR IGNORE（幂等）。
+                if not full_refresh and df_id not in _ANNUAL_DATASETS:
                     cur = conn.execute(
                         "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
                         (SOURCE, df_id, "v1"),
@@ -201,12 +211,21 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     dim_order = [d["id"] for d in obs_dims]
                     col_order = [_DIM_COL_MAP.get(d, d.lower().replace("-", "_")[:30]) for d in dim_order] + ["value"]
 
-                    # 确保表存在（full_refresh 时 DROP 旧表重建 schema）。
-                    # full_refresh 的 DROP 与后续 INSERT 必须在同一事务内原子提交：
-                    # 先 BEGIN IMMEDIATE，失败整体回滚 → 旧数据原样保留（铁律）。
-                    if full_refresh:
+                    # 年度源增量重查：completed=1 不再跳过（见上方增量跳过逻辑），
+                    # 但写回必须幂等——否则无唯一约束的 INSERT OR IGNORE 会逐次追加重复行。
+                    # 故 annual 增量走「同事务清空旧行 + 重插」的 replace 语义（原子、无 DROP、不触发备份）。
+                    replace = full_refresh or df_id in _ANNUAL_DATASETS
+                    # 非 full_refresh 时先确保表存在（首次建表自动提交；之后为 no-op）
+                    if not full_refresh:
+                        _ensure_table(conn, tname, col_order, full_refresh=False, source_db_path=source_db_path)
+                    if replace:
                         conn.execute("BEGIN IMMEDIATE")
-                    _ensure_table(conn, tname, col_order, full_refresh=full_refresh, source_db_path=source_db_path)
+                        if full_refresh:
+                            # full_refresh：DROP 旧表重建 schema（写前备份在 _ensure_table 内处理）
+                            _ensure_table(conn, tname, col_order, full_refresh=True, source_db_path=source_db_path)
+                        else:
+                            # annual 增量：表已存在，事务内清空旧行后重插（幂等、原子）
+                            conn.execute(f'DELETE FROM "{tname}"')
 
                     # 解析观测值
                     ds = data.get("dataSets", [{}])[0]
@@ -252,8 +271,9 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     logger.info("Stats NZ %s: done, %d rows", tname, count)
 
                 except Exception as exc:
-                    # full_refresh 已开启 BEGIN IMMEDIATE：回滚撤销 DROP，保留旧数据
-                    if full_refresh:
+                    # replace（full_refresh 或 annual 增量）已开启 BEGIN IMMEDIATE：
+                    # 回滚撤销 DROP/DELETE，保留旧数据（铁律）
+                    if replace:
                         try:
                             conn.rollback()
                         except Exception:

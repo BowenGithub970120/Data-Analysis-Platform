@@ -22,6 +22,7 @@ import {
   COUNTRY_DB_MAP,
   CROSS_SOURCE_FILTERS,
   COUNTRY_META_MAP,
+  SKIP_TABLES,
   fetchAllPages,
   fetchCountryTables,
   fetchCrossSourceData
@@ -456,5 +457,36 @@ describe('fetchCrossSourceData', () => {
     for (const key of Object.keys(result.data)) {
       expect(key).toMatch(/^cattle_/)
     }
+  })
+})
+
+// ── SKIP_TABLES（修复 1 回归：Canada 上游两张表从跳过名单移除）─────────────────
+//
+// 修复 1 从 SKIP_TABLES 移除了 'statcan_crop_acreage' 与 'statcan_seed_crush' 两行，
+// 让 fetchCountryTables('canada') 重新拉取这两张表（库 cattle_canada.db 已有数据），
+// 从而加拿大上游 section 图4/图5 不再空白。
+// 同时保留 3 张真·非牛类 statcan_* 表在 SKIP 中（无 extractor 消费）。
+
+describe('SKIP_TABLES', () => {
+  it('should NOT skip statcan_crop_acreage (Canada upstream 图4 数据源)', () => {
+    expect(SKIP_TABLES.has('statcan_crop_acreage')).toBe(false)
+  })
+
+  it('should NOT skip statcan_seed_crush (Canada upstream 图5 数据源)', () => {
+    expect(SKIP_TABLES.has('statcan_seed_crush')).toBe(false)
+  })
+
+  it('should still skip the 3 non-cattle statcan_* tables', () => {
+    expect(SKIP_TABLES.has('statcan_hog_carcass_grades')).toBe(true)
+    expect(SKIP_TABLES.has('statcan_hog_stats')).toBe(true)
+    expect(SKIP_TABLES.has('statcan_sheep_supply_disp')).toBe(true)
+  })
+
+  it('should be a ReadonlySet and keep removals isolated (no cross-contamination)', () => {
+    // 回归守卫：移除 crop_acreage/seed_crush 不应误伤其它 Canada 表
+    expect(SKIP_TABLES.has('aafc_supply_glance')).toBe(true)
+    // 且两张被移除的表确已不在名单
+    expect(SKIP_TABLES.has('statcan_crop_acreage')).toBe(false)
+    expect(SKIP_TABLES.has('statcan_seed_crush')).toBe(false)
   })
 })

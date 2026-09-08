@@ -109,7 +109,6 @@
       <ChartTableCard
         v-if="
           hasTrade &&
-          countryId !== 'uruguay' &&
           countryId !== 'usa' &&
           countryId !== 'canada' &&
           countryId !== 'australia' &&
@@ -125,7 +124,6 @@
       <ChartTableCard
         v-if="
           hasNet &&
-          countryId !== 'uruguay' &&
           countryId !== 'usa' &&
           countryId !== 'canada' &&
           countryId !== 'australia' &&
@@ -596,7 +594,6 @@
     // 图2：进出口贸易流 — 排除 URU/USA/CAN/AUS/NZ/EU
     if (
       hasTrade.value &&
-      props.countryId !== 'uruguay' &&
       props.countryId !== 'usa' &&
       props.countryId !== 'canada' &&
       props.countryId !== 'australia' &&
@@ -607,7 +604,6 @@
     // 图3：净出口额 — 排除 URU/USA/CAN/AUS/NZ/EU
     if (
       hasNet.value &&
-      props.countryId !== 'uruguay' &&
       props.countryId !== 'usa' &&
       props.countryId !== 'canada' &&
       props.countryId !== 'australia' &&
@@ -637,7 +633,7 @@
     () => (props.data.extended?.regionalBreakdown?.length ?? 0) > 0
   )
   const regionalBreakdownTitle = computed(() => {
-    if (props.countryId === 'mexico') return '墨西哥各州屠宰量'
+    if (props.countryId === 'mexico') return '墨西哥屠宰量（全国）'
     return '地区分解'
   })
   const regionalBreakdownOption = computed<ReturnType<typeof buildTreemapChart>>(() => {
@@ -654,7 +650,7 @@
   })
   const regionalBreakdownMeta = computed(() => ({
     frequency: '累计',
-    source: props.countryId === 'mexico' ? 'SENASICA' : '本国统计',
+    source: props.countryId === 'mexico' ? '占位数据（无真实源）' : '本国统计',
     unit: '千头',
     updateFrequency: '一次性（累计快照）'
   }))

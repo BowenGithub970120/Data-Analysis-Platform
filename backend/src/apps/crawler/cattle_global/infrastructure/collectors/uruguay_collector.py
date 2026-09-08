@@ -35,7 +35,6 @@ class UruguayCollector(BaseCollector):
         "inac_annual_slaughter_faenaxdpto_1991_al_2000",
         "inac_annual_slaughter_faenaxdpto_2001",
         "inac_annual_slaughter_faenaxdpto_2002_en_adelante",
-        "inac_annual_slaughter_tabla_din_mica_1",
         "inac_exportacion_destino",
         "inac_exportacion_evolucion",
         "inac_exportacion_exportador",
@@ -50,7 +49,6 @@ class UruguayCollector(BaseCollector):
         "inac_faena_peso_especie",
         "inac_precios",
         "inac_weekly_dressing_dcp3_bdd",
-        "inac_weekly_dressing_grafico",
         "inac_weekly_slaughter_bovinos",
         "inac_weekly_slaughter_ovinos",
         # 2026-08-30 扩展覆盖：其余 6 个 INAC Power BI 报告（equinos/rhe_bov/rhe_ov/cuero/ganado/minorista）

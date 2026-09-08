@@ -22,6 +22,18 @@
       <span class="cg-card__frequency-text">{{ config.updateFrequency }}</span>
     </div>
 
+    <!-- 覆盖范围提示（仅「美国」卡片：非侵入式说明，不改变触发逻辑） -->
+    <div v-if="coverageHint" class="cg-card__coverage" :title="coverageHint.full">
+      <span class="cg-card__coverage-icon">ⓘ</span>
+      <span class="cg-card__coverage-text">{{ coverageHint.short }}</span>
+    </div>
+
+    <!-- 乌拉圭 PSD 提示（仅「乌拉圭」卡片：指引用户到上方 usda_psd 卡片更新平衡表） -->
+    <div v-if="uruguayPsdHint" class="cg-card__coverage" :title="uruguayPsdHint.full">
+      <span class="cg-card__coverage-icon">ⓘ</span>
+      <span class="cg-card__coverage-text">{{ uruguayPsdHint.short }}</span>
+    </div>
+
     <!-- 指标行 -->
     <div class="cg-card__metrics">
       <!-- DDD 模式进度条 -->
@@ -64,6 +76,12 @@
         </span>
       </div>
     </div>
+
+    <!-- 强制全量刷新（仅 DDD 模式：UI 开关，影响 handleStart 传参，不 revert 既有 USA 改动） -->
+    <label v-if="isDDDMode" class="cg-card__force-refresh">
+      <input v-model="forceFullRefresh" type="checkbox" />
+      <span>强制全量刷新</span>
+    </label>
 
     <!-- 按钮行 -->
     <div class="cg-card__actions">
@@ -208,6 +226,38 @@
     return String(n)
   }
 
+  // ── 覆盖范围提示（仅「美国」卡片）──
+  // 修复 D：美国卡仅更新 usda_* 系列（约 37 表）；美国产业 tab（USADashboard S1-S5 链）
+  // 还依赖大量独立采集源（AMS-LMR / MARS / 冷库 / CFTC COT / ERS / NASS 存栏 / 干旱 / WASDE /
+  // pasture 等），这些源不随「美国」卡片联动，需用户在控制台单独触发。
+  // 此处仅加文案提示，不改动卡片触发逻辑、不新增聚合调度、不触碰后端。
+  const USA_COVERAGE_HINT = Object.freeze({
+    short: '仅覆盖 usda_* 系列（约 37 表）；美国产业 tab 还依赖独立源，需单独触发',
+    full:
+      '此卡片仅更新 usda_* 系列（约 37 表）。美国产业 tab 还依赖以下独立源，需在控制台单独触发：' +
+      'AMS-LMR 活牛/盒装价、MARS 分割肉/育肥牛/周屠宰/育肥成本、冷库、CFTC COT、' +
+      'ERS 饲料谷物、ERS 牛展望、NASS 存栏、干旱指数、WASDE/玉米、pasture 等'
+  }) as Readonly<{ short: string; full: string }>
+
+  const coverageHint = computed<Readonly<{ short: string; full: string }> | null>(() =>
+    props.config.key === 'usa' ? USA_COVERAGE_HINT : null
+  )
+
+  // ── 乌拉圭 PSD 提示（仅「乌拉圭」卡片）──
+  // 乌拉圭的 USDA PSD 供需平衡表（产量/消费/贸易/库存）由独立的 usda_psd 卡片统一采集，
+  // 此卡片（uruguay）仅更新 INAC 源，故加文案指引用户到上方 usda_psd 卡片触发更新。
+  // 仅加文案提示，不改动 uruguay 卡片触发逻辑。
+  const URUGUAY_PSD_HINT = Object.freeze({
+    short: '乌拉圭 USDA PSD 平衡表请点上方 usda_psd 卡片更新',
+    full:
+      '乌拉圭的 USDA PSD 供需平衡表（产量/消费量/贸易/库存）由 usda_psd 卡片统一采集，' +
+      '请点上方 usda_psd 卡片触发更新'
+  }) as Readonly<{ short: string; full: string }>
+
+  const uruguayPsdHint = computed<Readonly<{ short: string; full: string }> | null>(() =>
+    props.config.key === 'uruguay' ? URUGUAY_PSD_HINT : null
+  )
+
   // ── 旧模式派生状态 ──
   // ── 旧模式派生状态 ──
   const isRunning = computed(() => props.status?.running ?? false)
@@ -257,6 +307,9 @@
   const logLines = ref<string[]>([])
   const loading = ref(false)
   const logBoxRef = ref<HTMLElement | null>(null)
+  // 强制全量刷新开关（仅 DDD 模式生效）：勾选时 handleStart 对非 usda_psd 卡片传 fullRefresh=true。
+  // 仅影响 UI 开关，不 revert 既有 USA 改动（审计 #27 默认 false 逻辑保留）。
+  const forceFullRefresh = ref(false)
 
   async function toggleLogs() {
     logExpanded.value = !logExpanded.value
@@ -319,7 +372,7 @@
           // 海运 5 源走独立 shipping 模块路由（cattle-global /fetch 无对应 collector）
           await startShippingCrawl(props.config.key)
         } else {
-          await startCGDDDFetch(props.config.key, false)
+          await startCGDDDFetch(props.config.key, forceFullRefresh.value)
         }
       } else {
         await startCattleGlobalScript(props.config.key)

@@ -45,7 +45,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.ers_livestoc
     fetch_ers_livestock_outlook,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_agri import fetch_eurostat_agri
-from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_comext import fetch_eurostat_comext
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_comext import (
+    fetch_eurostat_comext,
+    fetch_eurostat_comext_beef,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_herds import fetch_eurostat_herds
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.mars_adapter import fetch_mars
@@ -74,6 +77,7 @@ __all__ = [
     "fetch_ers_livestock_outlook",
     "fetch_eurostat_agri",
     "fetch_eurostat_comext",
+    "fetch_eurostat_comext_beef",
     "fetch_eurostat_herds",
     "fetch_fao",
     "fetch_mars",

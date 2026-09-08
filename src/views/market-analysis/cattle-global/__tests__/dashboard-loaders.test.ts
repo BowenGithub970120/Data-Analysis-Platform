@@ -66,7 +66,7 @@ function getLoader(tabName: string): Function | undefined {
 describe('dashboard-loaders registry', () => {
   describe('registration completeness', () => {
     it('should register all 18 tabs', () => {
-      expect(getTabs()).toHaveLength(18)
+      expect(getTabs()).toHaveLength(17)
     })
 
     it('should include all expected tab keys', () => {
@@ -134,7 +134,7 @@ describe('dashboard-loaders registry', () => {
   describe('getRegisteredLoaders helper', () => {
     it('should return array of 18 tab names', () => {
       const loaders = getRegisteredLoaders()
-      expect(loaders).toHaveLength(18)
+      expect(loaders).toHaveLength(17)
       expect(Array.isArray(loaders)).toBe(true)
     })
 

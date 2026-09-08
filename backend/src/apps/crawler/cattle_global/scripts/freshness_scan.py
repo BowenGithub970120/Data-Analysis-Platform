@@ -363,12 +363,16 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         ("inac_faena_establecimiento_mes", "monthly"),
         ("inac_faena_peso_categoria", "monthly"),
         ("inac_faena_peso_especie", "monthly"),
-        ("inac_faena_edad", "monthly"),
         ("inac_exportacion_destino", "monthly"),
         ("inac_exportacion_exportador", "monthly"),
         ("inac_exportacion_producto", "monthly"),
         ("inac_exportacion_evolucion", "monthly"),
         ("inac_precios", "monthly"),
+        # ── 年度活跃表（INAC 年度分部门屠宰 xlsx，由 _load_annual_faena_rows 重接更新）──
+        # 2026-09 重接后随上游年更，纳入新鲜度监控（annual warn380/crit400）。
+        ("inac_annual_slaughter_faenaxdpto_1991_al_2000", "annual"),
+        ("inac_annual_slaughter_faenaxdpto_2001", "annual"),
+        ("inac_annual_slaughter_faenaxdpto_2002_en_adelante", "annual"),
         # ine_ipc：INE 官方 CPI（Base Oct 2022=100），2026-08-30 接入替代退役的 precios_publico 单源；
         # 月频直连 xlsx，由 fetch_uruguay 第 4 步驱动。纳入监控以闭环原 5 表监控盲区（避免未来停更无感知）。
         ("ine_ipc", "monthly"),
@@ -394,8 +398,10 @@ CORE_TABLES: dict[str, list[tuple[str, str]]] = {
         # 2026-09-04 改由 Power BI 通道 _fetch_powerbi_expo_mercados 采集（YTD 累计口径），
         # 移除 unavailable 配置与表级白名单后恢复正常参与新鲜度监控。
         ("inac_exportacion_mercados", "monthly"),
-        # ── 故意不监控（2026-08-30 盘点）：年度/字典/元数据表不参与新鲜度 ──
-        # inac_annual_* / inac_weekly_dressing_grafico / inac_precios_meta / faena legacy
+        # ── 故意不监控（2026-08-30 盘点）：字典/元数据表不参与新鲜度 ──
+        # inac_weekly_dressing_grafico（配置已删）/ inac_precios_meta / faena legacy
+        # inac_faena_edad（2026-09-08 停写：前端已弃用、改读 inac_faena_bovinos_mensual，DB 历史行保留）
+        # （注：inac_annual_* 已于 2026-09 重接更新，移出本清单并纳入上方 annual 监控）
     ],
     "climate": [
         ("grain_futures", "daily"),

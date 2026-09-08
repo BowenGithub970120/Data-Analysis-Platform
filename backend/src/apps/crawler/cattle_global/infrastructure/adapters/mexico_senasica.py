@@ -1,17 +1,27 @@
 """墨西哥 SENASICA / SIAP 数据下载适配器。
 
 数据来源：
-- 主: SIAP (Servicio de Información Agroalimentaria y Pesquera) 公开数据
-  - 屠宰量: https://www.gob.mx/siap/
-  - 贸易数据: SAT/SIAP 公开统计
-- 降级: UN Comtrade (牛肉贸易 HS 0201/0202)
+- 主: SIAP (Servicio de Información Agroalimentaria y Pesquera) / SENASICA 公开数据
+  - 屠宰量（牲畜存栏/屠宰）官方发布页（Excel/CSV 下载）：
+    - SIAP 畜牧生产年度结算: https://nube.agricultura.gob.mx/cierre_pecuario/
+    - SIAP 畜牧生产月度进展: http://www.infosiap.siap.gob.mx/repoAvance_siap_gb/pecResumen.jsp
+    - SENASICA 牛产业链统计: https://www.gob.mx/senasica （"Cadena productiva de la carne de bovino"）
+  - 贸易数据: UN Comtrade (牛肉 HS 0201/0202，由共享基类直连)
+- 降级: 无真实源时如实返回 0 行（不臆造）
 
 写入 cattle_mexico.db 的表：
 - mexico_slaughter: 屠宰量 (月/年×州×品类)
 - mexico_exports: 牛肉出口 (月×目的国)
 
-注意: 墨西哥政府数据主要通过 PDF/Excel 发布，无公开 REST API。
-此适配器通过 UN Comtrade 获取贸易数据，屠宰数据依赖手动下载的公开统计。
+注意: 墨西哥政府数据通过 Excel/CSV 发布，无公开 REST API（沙箱亦不可达上述站点）。
+【接入真实源（2026-09-08 修复）】把官方下载的 Excel/CSV 放到本地后二选一即可让
+`fetch mexico` 真实写入屠宰数据（source 标记为 'SIAP'）：
+  1) 设 `MEXICO_SIAP_DATA_URL=<本地文件绝对路径 .csv/.xlsx>`（会作为首选候选，直接读盘）；或
+  2) 设 `MEXICO_SIAP_DATA_DIR=<本地目录>`，目录内首个可解析的 .csv/.xlsx 被读取。
+文件列名需含可被关键字识别的：日期(año/ano/year/fecha/date…)、州(estado/state/entidad…)、
+头数(cabezas/heads/head/sacrificio/bovinos…)，可选胴体重(carcass/peso…)。其余列自动忽略。
+注意：现有 `mexico_slaughter` 仅为占位种子，真实刷新会按 (date,state,species,category,source)
+唯一键 upsert，不会重复。
 
 重构（审计 #9）：统一流程已抽取至 shared/country_adapter_base.BaseCountryAdapter，
 本模块仅保留 schema（DDL，作为数据最透明地留在此处）+ CountryAdapterConfig 配置
@@ -21,10 +31,6 @@
 from __future__ import annotations
 
 import logging
-import os as _os
-from pathlib import Path
-
-import aiohttp
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.country_adapter_base import (
     BaseCountryAdapter,

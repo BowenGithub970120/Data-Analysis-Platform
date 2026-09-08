@@ -122,7 +122,6 @@ FREQ_OVERRIDES: dict[str, str] = {
     "ipea_deral12_prbgo12": "monthly",
     "ipea_ifs12_beefb12": "monthly",
     "inac_weekly_dressing_dcp3_bdd": "weekly",
-    "inac_weekly_dressing_grafico": "weekly",
     "inac_weekly_slaughter_bovinos": "weekly",
     "inac_weekly_slaughter_ovinos": "weekly",
     # ine_ipc：INE 官方 CPI（year+month 月频表）。collector 的 _TABLES 不含它——

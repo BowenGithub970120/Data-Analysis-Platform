@@ -430,7 +430,9 @@ class _Settings(BaseSettings):
             "us_drought": self.DB_PATH_USA,
             # T03 Phase 3: NASS Cold Storage → cattle_usa.db
             "cold_storage": self.DB_PATH_USA,
-            # NASS Pasture/Crop → cattle_usa.db
+            # 注意：cftc_cot / nass_pasture_crop / nass_pasture_condition 真实表位于 cattle_usa.db。
+            # 经 climate_extra.py 的 _resolve_db_path 通过 source= 映射解析到 cattle_usa.db，
+            # 而非默认的 cattle_climate.db（易误以为在 climate.db，特此标注）。
             "cftc_cot": self.DB_PATH_USA,
             "nass_pasture_crop": self.DB_PATH_USA,
             "nass_pasture_condition": self.DB_PATH_USA,

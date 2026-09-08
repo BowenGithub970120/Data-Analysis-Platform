@@ -123,8 +123,8 @@
 
   // ━━━ 派生状态 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  /** 是否为美国 */
-  const isUSA = computed(() => props.countryCode === 'usa')
+  /** 是否为美国（国家码统一为 ISO 大写，与 global-target-countries 契约一致） */
+  const isUSA = computed(() => props.countryCode === 'US')
 
   /** 是否为中国 */
   const isChina = computed(() => {

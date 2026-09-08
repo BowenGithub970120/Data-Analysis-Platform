@@ -223,6 +223,7 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
             "euro_milk_price",
             "euro_cattle_herds_v2",
             "comext_beef_trade",
+            "euro_beef_trade",
         ],
     },
     "new_zealand": {
@@ -241,7 +242,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
             "inac_annual_slaughter_faenaxdpto_1991_al_2000",
             "inac_annual_slaughter_faenaxdpto_2001",
             "inac_annual_slaughter_faenaxdpto_2002_en_adelante",
-            "inac_annual_slaughter_tabla_din_mica_1",
             "inac_exportacion_destino",
             "inac_exportacion_evolucion",
             "inac_exportacion_exportador",
@@ -256,7 +256,6 @@ _SOURCE_META: dict[str, dict[str, Any]] = {
             "inac_faena_peso_especie",
             "inac_precios",
             "inac_weekly_dressing_dcp3_bdd",
-            "inac_weekly_dressing_grafico",
             "inac_weekly_slaughter_bovinos",
             "inac_weekly_slaughter_ovinos",
         ],

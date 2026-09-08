@@ -395,11 +395,13 @@ function _cleanNassValue(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map((row) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const cleaned: Record<string, any> = { ...row }
-    if (typeof cleaned.Value === 'string') {
-      const stripped = cleaned.Value.replace(/,/g, '').trim()
+    // P3 列名归一化（小写+NFD）：接口返回键为 value，兼容旧大写 Value
+    const nassValue = cleaned.Value ?? cleaned.value
+    if (typeof nassValue === 'string') {
+      const stripped = nassValue.replace(/,/g, '').trim()
       const n = Number(stripped)
       cleaned.Value = isNaN(n) ? 0 : n
-    } else if (cleaned.Value === null || cleaned.Value === undefined) {
+    } else if (nassValue === null || nassValue === undefined) {
       cleaned.Value = 0
     }
     const year = String(cleaned.year || '').trim()

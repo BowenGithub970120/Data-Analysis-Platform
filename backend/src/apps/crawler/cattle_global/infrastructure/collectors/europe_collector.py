@@ -38,7 +38,8 @@ class EuropeCollector(BaseCollector):
         "euro_fatprot",  # v2.4 补入: 乳脂/蛋白含量 (adapter 一直在采集，collector 遗漏声明)
         "euro_milk_price",  # v2.4 补入: 牛奶价格 (adapter 一直在采集，collector 遗漏声明)
         "euro_cattle_herds_v2",  # v2 对齐前端 extractors + data-cleaner
-        "comext_beef_trade",  # v2.3 欧盟牛肉贸易流（COMEXT API）
+        "comext_beef_trade",  # 食品大类贸易（SITC fallback，诚实标注为食品）
+        "euro_beef_trade",  # v2.5 真实牛肉贸易（DS-045409 CN8 0201/0202/0206/1502，独立单源）
     ]
     # NOTE: v2.1 新增表: euro_price_idx (牛肉价格指数), euro_crop_price (饲料原料价格)
     # NOTE: v2.3 补入: comext_beef_trade (EU COMEXT 牛肉贸易，原 _fetch_external 已拉取但未列 _TABLES)
@@ -52,6 +53,7 @@ class EuropeCollector(BaseCollector):
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_agri import fetch_eurostat_agri
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_comext import (
             fetch_eurostat_comext,
+            fetch_eurostat_comext_beef,
         )
         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.eurostat_herds import (
             fetch_eurostat_herds,
@@ -71,14 +73,24 @@ class EuropeCollector(BaseCollector):
             logger.exception("Eurostat Agri fetch failed: %s", e)
             total_errors += 1
 
-        # Comext (beef trade)
+        # Comext (food trade — SITC fallback, honestly labelled as food)
         try:
             result = await fetch_eurostat_comext(self._source_db_path, full_refresh=full_refresh)
             total_inserted += result["inserted"]
             total_skipped += result["skipped"]
             total_errors += result["errors"]
         except Exception as e:
-            logger.exception("Eurostat Comext fetch failed: %s", e)
+            logger.exception("Eurostat Comext (food) fetch failed: %s", e)
+            total_errors += 1
+
+        # Comext (real beef trade — DS-045409 CN8, independent single-source table)
+        try:
+            result = await fetch_eurostat_comext_beef(self._source_db_path, full_refresh=full_refresh)
+            total_inserted += result["inserted"]
+            total_skipped += result["skipped"]
+            total_errors += result["errors"]
+        except Exception as e:
+            logger.exception("Eurostat Comext (beef) fetch failed: %s", e)
             total_errors += 1
 
         # Herds

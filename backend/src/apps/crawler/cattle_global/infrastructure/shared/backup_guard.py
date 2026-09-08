@@ -4,7 +4,7 @@
 "破坏性写入（DELETE/DROP/REPLACE）前必须先备份"铁律。
 
 提供：
-- backup_db(db_path, tag): 在线备份 SQLite 到 data/backups/cattle_global/post-fetch/，
+- backup_db(db_path, tag): 在线备份 SQLite 到桌面 db_backups_audit_20260908/backups/cattle_global/post-fetch/，
   返回备份路径；失败返回 None 并记录 ERROR。
 - guard_destructive_write(db_path): 装饰器，被装饰函数调用前先备份；备份失败默认
   raise（fail-closed，宁可中止也不在无备份情况下破坏数据）。
@@ -25,10 +25,11 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# 备份根目录：项目根 / data/backups/cattle_global/post-fetch/
-_THIS_DIR = Path(__file__).resolve().parent  # .../infrastructure/shared
-_PROJECT_ROOT = _THIS_DIR.parent.parent.parent.parent.parent.parent.parent
-DEFAULT_BACKUP_ROOT = _PROJECT_ROOT / "data" / "backups" / "cattle_global" / "post-fetch"
+# 备份根目录：桌面 db_backups_audit_20260908/backups/cattle_global/post-fetch/
+# （原项目内 data/backups 已按用户要求移出项目，备份直接落桌面，
+#   避免一键更新重建空 data/backups 目录、与已迁出历史备份割裂）
+_DESKTOP = Path.home() / "Desktop"
+DEFAULT_BACKUP_ROOT = _DESKTOP / "db_backups_audit_20260908" / "backups" / "cattle_global" / "post-fetch"
 
 
 def backup_db(
@@ -41,7 +42,7 @@ def backup_db(
     Args:
         db_path: 目标 SQLite 数据库路径（将被破坏性写入的库）
         tag: 备份标签（如 adapter 名 / 操作名）
-        backup_root: 备份根目录，默认 data/backups/cattle_global/post-fetch/
+        backup_root: 备份根目录，默认桌面 db_backups_audit_20260908/backups/cattle_global/post-fetch/
 
     Returns:
         备份文件绝对路径；失败返回 None。

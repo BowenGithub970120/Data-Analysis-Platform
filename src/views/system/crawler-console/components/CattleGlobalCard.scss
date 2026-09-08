@@ -101,6 +101,51 @@
   line-height: 1.4;
 }
 
+/* ── 覆盖范围提示（仅「美国」卡片）── */
+.cg-card__coverage {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--art-warning, #e6a23c);
+  cursor: help;
+  background: color-mix(in srgb, var(--art-warning, #e6a23c) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--art-warning, #e6a23c) 16%, transparent);
+  border-radius: 6px;
+}
+
+.cg-card__coverage-icon {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.cg-card__coverage-text {
+  min-width: 0;
+}
+
+/* ── 强制全量刷新开关（仅 DDD 模式）── */
+.cg-card__force-refresh {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+
+  input[type='checkbox'] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--art-primary, #409eff);
+    cursor: pointer;
+  }
+}
+
 /* ── 指标行 ── */
 .cg-card__metrics {
   display: grid;

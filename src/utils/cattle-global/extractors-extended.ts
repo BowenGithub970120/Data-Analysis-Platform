@@ -12,7 +12,7 @@
  * @see extractors-core.ts — 8 国核心图表
  */
 
-import type { PriceSeries, ProductionStackItem } from '@/types/cattle-global'
+import type { EuroMeatBalanceResult, PriceSeries, ProductionStackItem } from '@/types/cattle-global'
 import { tblR, num, sortByDate, normDate, type RawRow } from './helpers'
 import type {
   AnnualSlaughterByDeptItem,
@@ -45,12 +45,12 @@ import type {
   SlaughterByEstablishmentItem,
   SlaughterSerieFaenaItem,
   StateMeatProdItem,
-  WeeklyDressingGraficoItem,
   WeeklySlaughterBovinoItem,
   WholesalePriceSeries
 } from '@/types/cattle-global'
 import type {
-  ComextTradeItem,
+  ComextFoodTradeItem,
+  EuroBeefTradeItem,
   NassCattleOnFeedItem,
   PriceIndexItem,
   SlaughterByAgeItem,
@@ -726,6 +726,44 @@ export function extractEuroMilk(
   return sortByDate(out)
 }
 
+/**
+ * EU 牛肉屠宰量（euro_meat_balance 孤儿表 → 现接入 EU Tab）。
+ * 该表名义为"肉类平衡表"，实测仅含 SLAUGHT（屠宰）分量（无消费/进口/出口），
+ * 故此处只取 B1000（牛肉）× SLAUGHT，按成员国/年展示：EU27 总量趋势 + 各成员国排名。
+ */
+export function extractEuroMeatBalance(
+  countryId: CountryId,
+  tables: Record<string, unknown[]>
+): EuroMeatBalanceResult {
+  const empty: EuroMeatBalanceResult = {
+    has: false,
+    latestYear: null,
+    eu27Trend: [],
+    eu27TrendTonne: [],
+    topStates: []
+  }
+  if (countryId !== 'europe') return empty
+  const t = tblR(tables, 'euro_meat_balance').filter(
+    (r) => r.meat_item_es === 'B1000' && r.balance_item_es === 'SLAUGHT'
+  )
+  if (!t.length) return empty
+  const latestYear = Math.max(...t.map((r) => num(r.year)))
+  const eu27Trend = t
+    .filter((r) => r.geo_es === 'EU27_2020' && r.unit === 'THS_HD')
+    .map((r) => ({ date: String(num(r.year)), value: num(r.value) }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const eu27TrendTonne = t
+    .filter((r) => r.geo_es === 'EU27_2020' && r.unit === 'THS_T')
+    .map((r) => ({ date: String(num(r.year)), value: num(r.value) }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const topStates = t
+    .filter((r) => r.geo_es !== 'EU27_2020' && num(r.year) === latestYear && r.unit === 'THS_HD')
+    .map((r) => ({ geo: String(r.geo_es), value: num(r.value) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 15)
+  return { has: true, latestYear, eu27Trend, eu27TrendTonne, topStates }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // CP6 T09.1: 6 国 tab 全量补全 —— DB 有但前端没做可视化
 // 严格原则：每张图严格用本国本地表（tblR(tables, 'xx')），无则返回 []，
@@ -896,54 +934,6 @@ export function extractWeeklySlaughterBovinos(
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** 43. URU 周度出肉率（inac_weekly_dressing_grafico 2013-至今 60+ 周）*/
-/**
- * 43b. URU 周度出肉率（按月聚合自 inac_weekly_dressing_dcp3_bdd — 含 Novillos+Vacas 头数与 4th/3rd yield）
- *
- * 修复：旧版用 inac_weekly_dressing_grafico（仅 2013-09 ~ 2014-11 旧快照，无近期数据）
- *       现改用主表 dcp3_bdd（2013-至今 30K 行），按 (year, month) 聚合。
- *
- * @note 与 extractors-core.ts 中的 extractUruguayWeeklyDressing 读取同一张表
- *       `inac_weekly_dressing_dcp3_bdd`，但语义不同：
- *       - 本函数（extended）：按头数加权平均出肉率（yield4th/yield3rd 乘以 head_count 加权）
- *       - core 中 extractUruguayWeeklyDressing：简单平均（逐行直接平均，不按头数加权）
- *       两者产出的 yield4th/yield3rd 数值不同，不可互换。修改本函数时需同步检查 core 侧是否受影响。
- */
-export function extractWeeklyDressingGrafico(
-  countryId: CountryId,
-  tables: Record<string, unknown[]>
-): WeeklyDressingGraficoItem[] {
-  if (countryId !== 'uruguay') return []
-  const t = tblR(tables, 'inac_weekly_dressing_dcp3_bdd').filter(
-    (r) =>
-      r.category && (r.category === 'Novillos' || r.category === 'Vacas') && num(r.head_count) > 0
-  )
-  // 按 (year, month) 聚合 4th / 3rd yield（按头数加权平均）
-  const byMonth: Record<string, { h: number; y4: number; y3: number }> = {}
-  for (const r of t) {
-    const yr = String(r.year || '').padStart(4, '0')
-    const mo = String(r.month || '').padStart(2, '0')
-    if (!yr || yr === '0000' || mo === '00') continue
-    const k = `${yr}-${mo}-01`
-    const h = num(r.head_count)
-    if (!byMonth[k]) byMonth[k] = { h: 0, y4: 0, y3: 0 }
-    byMonth[k].h += h
-    byMonth[k].y4 += num(r.yield_4th) * h
-    byMonth[k].y3 += num(r.yield_3rd) * h
-  }
-  const out: WeeklyDressingGraficoItem[] = []
-  for (const [date, v] of Object.entries(byMonth)) {
-    if (v.h > 0) {
-      out.push({
-        date,
-        yield4th: v.y4 / v.h,
-        yield3rd: v.y3 / v.h
-      })
-    }
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date))
-}
-
 /** 44. URU 年度屠宰按部门（3 表合一 1991-至今）*/
 export function extractAnnualSlaughterByDept(
   countryId: CountryId,
@@ -973,7 +963,7 @@ export function extractAnnualSlaughterByDept(
 
 /** 44b. URU 年度屠宰按省份（3 表合一 1991-至今，按年份×省份堆叠）
  *
- * 修复（2026-07-30）：原版用 inac_annual_slaughter_tabla_din_mica_1 透视表，
+ * 修复（2026-07-30）：原版用 inac_annual_slaughter_tabla_din_mica_1 透视表（2026-09-08 已删表，由 3 张年度明细表取代），
  * 但该表只有 1991-2000 年数据。改用 3 表合一（与 extractAnnualSlaughterByDept 同源），
  * 覆盖 1991-至今完整年份范围，按年份×省份聚合为 ProductionStackItem 格式。
  */
@@ -1378,12 +1368,12 @@ export function extractAmsLmrBoxedBeef(
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * 59. Eurostat Comext HS6 牛肉贸易提取器
+ * 59. Eurostat Comext 食品大类贸易提取器（SITC 食品/饮料/烟草，非 HS6 牛肉）
  */
-export function extractComextTrade(
+export function extractComextFoodTrade(
   countryId: string,
   allTables: Record<string, unknown[]>
-): ComextTradeItem[] {
+): ComextFoodTradeItem[] {
   if (countryId !== 'europe') return []
 
   const table = allTables['comext_beef_trade'] as RawRow[]
@@ -1420,6 +1410,44 @@ export function extractComextTrade(
       value: Number(r.value),
       unit: r.unit === 'VALUE_IN_EUROS' ? 'EUR' : 'KG'
     }))
+}
+
+/**
+ * 59b. Eurostat COMEXT 真实牛肉贸易提取器（DS-045409 CN8，独立单源）
+ *
+ * 数据表：euro_beef_trade（与 comext_beef_trade 食品表物理隔离，绝不混源）。
+ * 仅 europe 有值。
+ */
+const BEEF_CN8_NAMES: Record<string, string> = {
+  '0201': '鲜或冷藏牛肉及食用杂碎',
+  '0202': '冷冻牛肉及食用杂碎',
+  '0206': '鲜冷冻牛杂碎',
+  '1502': '牛脂'
+}
+
+export function extractEuroBeefTrade(
+  countryId: string,
+  allTables: Record<string, unknown[]>
+): EuroBeefTradeItem[] {
+  if (countryId !== 'europe') return []
+
+  const table = allTables['euro_beef_trade'] as RawRow[]
+  if (!table?.length) return []
+
+  return table
+    .filter((r) => r.value !== null)
+    .map((r) => {
+      const code = String(r.product || '')
+      const prefix = code.slice(0, 4)
+      return {
+        product: code,
+        productName: BEEF_CN8_NAMES[prefix] || code,
+        flow: String(r.flow) === '1' ? 'import' : 'export',
+        time: String(r.time),
+        value: Number(r.value),
+        unit: '百万 EUR'
+      }
+    })
 }
 
 /**

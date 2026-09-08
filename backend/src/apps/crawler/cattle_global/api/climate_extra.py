@@ -43,8 +43,11 @@ def _resolve_db_path(source: str | None = None) -> str:
 
     if source:
         # 通过 DB_PATHS 映射查找（如 nass_pasture_crop → cattle_usa.db）
+        # 注意：cftc_cot / nass_pasture_crop / nass_crop_progress 真实表位于 cattle_usa.db，
+        # 由 config.DB_PATHS 经 source= 映射回 usa，并非默认 climate.db。
         configured = str(settings.DB_PATHS.get(source, settings.DB_PATH_CLIMATE))
     else:
+        # 默认分支走 cattle_climate.db。cftc_cot 等跨库源必须显式传 source= 才能命中 cattle_usa.db。
         configured = str(settings.DB_PATH_CLIMATE)
 
     if Path(configured).exists():
@@ -271,6 +274,7 @@ async def get_cftc_cot(
             WHERE {" AND ".join(where)}
             ORDER BY report_date ASC
         """
+        # source="cftc_cot" → 经 config.DB_PATHS 映射解析到 cattle_usa.db（非默认 climate.db）
         rows = _query_db(sql, tuple(params), source="cftc_cot")
         result[name] = rows
 
@@ -333,6 +337,7 @@ async def get_nass_crop_progress(
         WHERE {" AND ".join(where)}
         ORDER BY year ASC, week_ending ASC, stage ASC
     """
+    # source="nass_pasture_crop" → 经 config.DB_PATHS 映射解析到 cattle_usa.db（非默认 climate.db）
     rows = _query_db(sql, tuple(params), source="nass_pasture_crop")
     return ApiResponse(success=True, data=rows)
 

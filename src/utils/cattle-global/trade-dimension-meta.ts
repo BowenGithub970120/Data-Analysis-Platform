@@ -48,7 +48,7 @@ export const PER_COUNTRY_TRADE_META: Partial<Record<CountryId, CountryTradeDimen
     dimensionColumns: { destination: 'destination', product: 'product' },
     currency: 'USD',
     unitLabel: 'USD 百万',
-    source: 'SENASICA'
+    source: 'UN Comtrade'
   },
   paraguay: {
     table: 'paraguay_exports',
@@ -67,12 +67,11 @@ export const PER_COUNTRY_TRADE_META: Partial<Record<CountryId, CountryTradeDimen
     source: 'KATI'
   },
   japan: {
-    table: 'japan_imports',
+    table: 'japan_estat_trade',
     flow: 'import',
-    dimensionColumns: { origin: 'origin', product: 'product' },
-    currency: 'JPY',
-    unitLabel: 'JPY 百万',
-    source: 'MAFF',
-    fallbackTable: 'japan_imports'
+    dimensionColumns: { origin: 'partner', product: 'product' },
+    currency: 'USD',
+    unitLabel: 'USD 百万',
+    source: 'e-Stat'
   }
 }

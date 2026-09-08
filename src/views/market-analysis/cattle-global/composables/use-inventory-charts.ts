@@ -24,7 +24,8 @@ export function useInventoryCards(
     const o: MidstreamCard[] = []
 
     // b2: 存栏趋势
-    if (d.overview.inventory.length > 0) {
+    // 仅当存在有限(非 NaN)存栏值时展示，避免无数据源国家(如墨西哥)显示误导性的 0 线
+    if (d.overview.inventory.some((r) => Number.isFinite(r.inventory))) {
       o.push({
         k: 'b2',
         has: true,
@@ -33,7 +34,10 @@ export function useInventoryCards(
         h: '360px',
         o: computed(() =>
           buildAreaChart(
-            d.overview.inventory.map((r) => ({ date: r.date, value: r.inventory })),
+            d.overview.inventory.map((r) => ({
+              date: r.date,
+              value: Number.isFinite(r.inventory) ? r.inventory : NaN
+            })),
             '存栏趋势'
           )
         )

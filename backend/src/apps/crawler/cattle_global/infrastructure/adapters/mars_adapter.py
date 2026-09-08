@@ -904,12 +904,21 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
     url = "https://www.ams.usda.gov/mnreports/sj_ls712.txt"
     timeout = aiohttp.ClientTimeout(total=30)
     headers: dict[str, str] = {
-        "User-Agent": "Mozilla/5.0",
-        "Accept": "text/plain",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/plain, */*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.ams.usda.gov/mnreports/",
     }
 
     # 读取代理配置（中国大陆需代理访问 USDA）
     proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
+    # 死/本地代理（如沙箱 127.0.0.1:17891）不可达，置空降级为直连，避免直连被劫持
+    if proxy_url:
+        import urllib.parse as _urlparse
+
+        _host = _urlparse.urlparse(proxy_url).hostname or ""
+        if _host in ("127.0.0.1", "localhost", "::1", ""):
+            proxy_url = None  # 死/本地代理不可达，降级直连
     # MARS v1.2 API Key（可选；不设置则历史周度产量数据按周累积）
     api_key: str | None = _os.environ.get("MARS_API_KEY")
 

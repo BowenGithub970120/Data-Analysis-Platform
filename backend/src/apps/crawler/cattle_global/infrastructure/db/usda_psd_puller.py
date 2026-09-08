@@ -216,6 +216,18 @@ class UsdaPsdPuller:
         for _, row in df.iterrows():
             market_year = int(row.get("market_year", 0))
             is_forecast = 1 if market_year >= FORECAST_START_YEAR else 0
+            # unit_id：USDA PSD API 不直接提供 unit_id 字段，由 unit_desc 派生。
+            # 规则：unit_desc 非空时，取"前置数字 + 单位"拼接去空格大写，如 "1000 HEAD" → "1000HEAD"、
+            # "1000 MT" → "1000MT"；无前置数字（如 "HEAD"）则整串去空格大写；空值保留 None。
+            # 向后兼容：历史 unit_id 为 None，新增派生值仅在 upsert 时填充该列，不破坏既有查询。
+            unit_desc_raw = str(row.get("unit", "1000 MT"))
+            unit_id = None
+            if unit_desc_raw.strip():
+                _tokens = unit_desc_raw.strip().split()
+                if _tokens[0].isdigit():
+                    unit_id = f"{_tokens[0]}{''.join(_tokens[1:])}".upper()
+                else:
+                    unit_id = "".join(_tokens).upper()
             records.append(
                 {
                     "country_code": str(row.get("country_code", "")).upper(),
@@ -223,8 +235,8 @@ class UsdaPsdPuller:
                     "attribute_id": _safe_int(row.get("attribute_id")),
                     "attribute_label": str(row.get("attribute_name", "")),
                     "value": _safe_float(row.get("value")),
-                    "unit_id": None,
-                    "unit_desc": str(row.get("unit", "1000 MT")),
+                    "unit_id": unit_id,
+                    "unit_desc": unit_desc_raw,
                     "source": str(row.get("source", "USDA FAS PS&D")),
                     "is_forecast": is_forecast,
                 }

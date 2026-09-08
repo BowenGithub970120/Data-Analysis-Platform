@@ -106,6 +106,25 @@ class BaseCountryAdapter:
             source_label=self.config.source_label,
         )
 
+    def _purge_non_source_rows(self, conn: sqlite3.Connection, table: str, source_label: str) -> None:
+        """单源保证（指令①：不混源）。
+
+        真实本土源(SIAP/SENACSA/DAFF)成功入库后，删除本屠宰表中所有非本源的行
+        （如墨西哥 DB 中既有的 FAOSTAT 占位种子），确保该字段只反映单一数据源，
+        避免「同一字段混合多个数据源」导致图表口径混乱。
+        """
+        try:
+            conn.execute(
+                f"DELETE FROM {table} WHERE source IS NULL OR source != ?",
+                (source_label,),
+            )
+            conn.commit()
+            self.logger.info(
+                "%s: 已清除 %s 中非本源(≠%s)的占位/旧数据", self.config.log_module_prefix, table, source_label
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.logger.debug("%s: purge non-source rows failed: %s", self.config.log_module_prefix, exc)
+
     async def fetch(self, source_db_path: str, full_refresh: bool = False) -> dict[str, Any]:
         """从各国公开数据源拉取牛产业数据（模板方法）。
 
@@ -182,6 +201,7 @@ class BaseCountryAdapter:
             }
 
             async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+                l_ins = 0  # 本土源屠宰写入计数，用于「本土源 0 行但出口成功」的静默成功告警
                 # ━━ 本土源真实抽取（模板方法钩子，Paraguay 覆写为 SENACSA Sheets）━━
                 try:
                     l_ins, l_skp, l_err = await self._fetch_local_slaughter(
@@ -192,6 +212,10 @@ class BaseCountryAdapter:
                     ins += l_ins
                     skp += l_skp
                     err += l_err
+                    # 单源保证（指令①：不混源）：真实本土源成功入库后，清除本表中非本源行
+                    # （如墨西哥 DB 中既有的 FAOSTAT 占位种子），避免同一字段混合多个数据源。
+                    if l_ins > 0:
+                        self._purge_non_source_rows(conn, self.config.slaughter_table, self.config.source_label)
                 except Exception as exc:  # noqa: BLE001
                     self.logger.debug(
                         "%s %s local slaughter fetch error: %s",
@@ -261,6 +285,17 @@ class BaseCountryAdapter:
             skp,
             err,
         )
+        # 静默成功告警（2026-09-08 修复）：本土源(SIAP/SENACSA/DAFF)返回 0 行但
+        # Comtrade 出口成功时，整体 success=True 会掩盖「屠宰表未被更新」的事实。
+        # 显式告警，避免用户误以为屠宰数据已刷新。
+        if l_ins == 0:
+            self.logger.warning(
+                "%s: 本土源(%s)返回 0 行——%s 表本次未被更新（官方源未配置/不可达/为 HTML 索引页）。"
+                "出口数据可能已正常更新，但屠宰量/存栏等本土字段仍为旧值。",
+                self.config.country_name,
+                self.config.source_label,
+                self.config.slaughter_table,
+            )
         # 成功判定（2026-08-29 统一走共享 helper，取代 `err == 0`）：
         # - errors > 0 → 失败；
         # - 增量场景下 0 新增 = 上游无新数据，属正常，仍判成功（不应误报，

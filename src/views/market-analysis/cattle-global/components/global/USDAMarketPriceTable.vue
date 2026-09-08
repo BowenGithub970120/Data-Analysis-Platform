@@ -70,7 +70,8 @@
   // ━━━ 数据加载 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   onMounted(async () => {
-    if (props.countryId !== 'usa') {
+    // 国家码统一为 ISO 大写（'US'），与全局常量契约一致
+    if (props.countryId !== 'US') {
       loading.value = false
       return
     }

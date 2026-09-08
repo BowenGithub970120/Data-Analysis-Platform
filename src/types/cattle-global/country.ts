@@ -309,13 +309,6 @@ export interface WeeklySlaughterBovinoItem {
   total: number
 }
 
-/** 乌拉圭周度出肉率（inac_weekly_dressing_grafico — 2013 至今 60+ 周）*/
-export interface WeeklyDressingGraficoItem {
-  date: string
-  yield4th: number
-  yield3rd: number
-}
-
 /** 乌拉圭年度屠宰按部门/类别（3 表合一 1991-至今）*/
 export interface AnnualSlaughterByDeptItem {
   date: string
@@ -506,11 +499,9 @@ export interface CountryAggregatedData {
     monthlyWeightsBovinos: MonthlyWeightsBovinosItem[]
     /** URU 周度屠宰（inac_weekly_slaughter_bovinos）*/
     weeklySlaughterBovinos: WeeklySlaughterBovinoItem[]
-    /** URU 周度出肉率（inac_weekly_dressing_grafico）*/
-    weeklyDressingGrafico: WeeklyDressingGraficoItem[]
     /** URU 年度屠宰按部门（3 表合一 1991-至今）*/
     annualSlaughterByDept: AnnualSlaughterByDeptItem[]
-    /** URU 年度屠宰按省份 pivot（inac_annual_slaughter_tabla_din_mica_1 反透视）*/
+    /** URU 年度屠宰按省份 pivot（3 张年度明细表反透视，取代原 tabla_din_mica_1）*/
     slaughterByDeptPivot: ProductionStackItem[]
     /** USA 奶业多指标（usda_dairy_milk_prod）*/
     dairyMilkProd: DairyMilkProdItem[]
@@ -546,8 +537,10 @@ export interface CountryAggregatedData {
     // ── EU Tab 补全：后端有但前端没做图 ──
     /** USDA PSD 供需平衡表（仅 europe 有值） */
     usdaPsdBalanceSheet?: UsdaPsdBalanceSheetData
-    /** Eurostat Comext HS6 牛肉贸易明细（仅 europe 有值） */
-    comextTrade?: ComextTradeItem[]
+    /** Eurostat Comext 食品大类贸易明细（SITC 食品/饮料/烟草，非 HS6 牛肉；仅 europe 有值） */
+    comextFoodTrade?: ComextFoodTradeItem[]
+    /** Eurostat COMEXT 真实牛肉贸易明细（DS-045409 CN8 0201/0202/0206/1502，独立单源；仅 europe 有值） */
+    euroBeefTrade?: EuroBeefTradeItem[]
     /** Eurostat 屠宰按年龄/性别细分（仅 europe 有值） */
     euroSlaughterByAge?: SlaughterByAgeItem[]
     /** Eurostat 价格指数（仅 europe 有值） */
@@ -573,6 +566,8 @@ export interface CountryAggregatedData {
     euroMilkPrice?: PriceSeries[]
     /** EU 农作物价格指数（euro_crop_price，主要成员国多线） */
     euroCropPrice?: PriceSeries[]
+    /** EU 牛肉屠宰量（euro_meat_balance，B1000×SLAUGHT 分成员国，EU27 趋势 + Top 州） */
+    euroMeatBalance?: EuroMeatBalanceResult
     /** Agridata EU 乳制品价格（按产品分组，每组含各成员国多线） */
     agridataDairyPrices?: DairyProductGroup[]
     /** Agridata EU 原料奶价格（按产品分组） */
@@ -625,6 +620,18 @@ export interface CountryAggregatedData {
 }
 
 // ── 6 国补全：新增类型 ──
+
+/** EU 牛肉屠宰量（euro_meat_balance，B1000×SLAUGHT 分成员国）可视化类型 */
+export interface EuroMeatBalanceResult {
+  has: boolean
+  latestYear: number | null
+  /** EU27 总屠宰量趋势（千头） */
+  eu27Trend: { date: string; value: number }[]
+  /** EU27 总屠宰量趋势（千吨） */
+  eu27TrendTonne: { date: string; value: number }[]
+  /** 最新年各成员国屠宰量 Top15（千头） */
+  topStates: { geo: string; value: number }[]
+}
 
 /** KR 韩牛等级价格序列 */
 export interface GradePriceSeries {
@@ -1036,8 +1043,18 @@ export interface UsdaPsdBalanceSheetData {
   source: string
 }
 
-/** Eurostat Comext HS6 牛肉贸易明细 */
-export interface ComextTradeItem {
+/** Eurostat Comext 食品大类贸易明细（SITC 食品/饮料/烟草，非 HS6 牛肉） */
+export interface ComextFoodTradeItem {
+  product: string
+  productName: string
+  flow: 'import' | 'export'
+  time: string
+  value: number
+  unit: string
+}
+
+/** Eurostat COMEXT 真实牛肉贸易明细（DS-045409 CN8 0201/0202/0206/1502） */
+export interface EuroBeefTradeItem {
   product: string
   productName: string
   flow: 'import' | 'export'

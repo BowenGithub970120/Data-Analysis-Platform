@@ -30,6 +30,14 @@ vi.mock('@/utils/cattle-global/fetcher', () => ({
       production: { label: '产量', unit: '吨' },
       trade: { label: '贸易', unit: '吨' },
       futures: { label: '期货', unit: '$' }
+    },
+    canada: {
+      price: { label: '价格', unit: 'CAD/头' },
+      slaughter: { label: '屠宰量', unit: '头' },
+      inventory: { label: '存栏量', unit: '头' },
+      production: { label: '产量', unit: '吨' },
+      trade: { label: '贸易', unit: '吨' },
+      futures: { label: '期货', unit: 'CAD' }
     }
   }
 }))
@@ -105,7 +113,6 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractSlaughterSerieFaena: vi.fn(() => []),
   extractMonthlyWeightsBovinos: vi.fn(() => []),
   extractWeeklySlaughterBovinos: vi.fn(() => []),
-  extractWeeklyDressingGrafico: vi.fn(() => []),
   extractAnnualSlaughterByDept: vi.fn(() => []),
   extractSlaughterByDeptPivot: vi.fn(() => []),
   extractDairyMilkProd: vi.fn(() => []),
@@ -117,7 +124,8 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractForagePriceUsd: vi.fn(() => []),
   extractForagePricePpi: vi.fn(() => []),
   extractUsaPdsi: vi.fn(() => []),
-  extractComextTrade: vi.fn(() => []),
+  extractComextFoodTrade: vi.fn(() => []),
+  extractEuroBeefTrade: vi.fn(() => []),
   extractNassCattleOnFeed: vi.fn(() => []),
   extractEuroSlaughterByAge: vi.fn(() => []),
   extractEuroPriceIndex: vi.fn(() => []),
@@ -131,7 +139,15 @@ vi.mock('@/utils/cattle-global/extractors-extended', () => ({
   extractCueroPrice: vi.fn(() => []),
   extractGanadoEnPieExport: vi.fn(() => []),
   extractMinoristaPrice: vi.fn(() => []),
-  extractCanSlaughterByCategory: vi.fn(() => [])
+  extractCanSlaughterByCategory: vi.fn(() => []),
+  extractCanWeeklySlaughter: vi.fn(() => []),
+  extractEuroMeatBalance: vi.fn(() => ({
+    has: false,
+    latestYear: null,
+    eu27Trend: [],
+    eu27TrendTonne: [],
+    topStates: []
+  }))
 }))
 
 vi.mock('@/utils/cattle-global/country-aggregator-midstream', () => ({
@@ -150,6 +166,10 @@ vi.mock('@/views/market-analysis/cattle-global/utils/extractors-agridata', () =>
 }))
 
 import { fetchCountryTables, fetchCrossSourceData } from '@/utils/cattle-global/fetcher'
+import {
+  extractCanadaCropAcreage,
+  extractCanadaSeedCrush
+} from '@/utils/cattle-global/extractors-extended'
 
 const mockFetchCountryTables = fetchCountryTables as ReturnType<typeof vi.fn>
 const mockFetchCrossSourceData = fetchCrossSourceData as ReturnType<typeof vi.fn>
@@ -299,5 +319,73 @@ describe('aggregateCountryData', () => {
   it('should have null weeklyDressing for non-uruguay countries', async () => {
     const result = await aggregateCountryData('brazil')
     expect(result.weeklyDressing).toBeNull()
+  })
+
+  // ── 修复 1 回归：Canada 上游 statcan_crop_acreage / statcan_seed_crush 数据通路 ──
+  // 验证：当 fetchCountryTables('canada') 返回带 GEO:'Canada' 的这两张表样本行时，
+  // 聚合结果 result.extended.canadaCropAcreage / canadaSeedCrush 能产出非空 series。
+  // 用 vi.importActual 拿真实 extractor 实现替换默认 mock（默认返回 []），验证真实解析逻辑。
+  it('should produce non-empty canadaCropAcreage / canadaSeedCrush from real sample rows (fix #1 data path)', async () => {
+    // 用真实 extractor 替换被 mock 为 [] 的两条 Canada 上游 extractor
+    const actualExt = (await vi.importActual(
+      '@/utils/cattle-global/extractors-extended'
+    )) as typeof import('@/utils/cattle-global/extractors-extended')
+    vi.mocked(extractCanadaCropAcreage).mockImplementation(actualExt.extractCanadaCropAcreage)
+    vi.mocked(extractCanadaSeedCrush).mockImplementation(actualExt.extractCanadaSeedCrush)
+
+    // 饲料作物种植面积：Corn / Soybeans 各 6 年（GEO=Canada, Seeded area (acres)）
+    const cropAcreageRows = []
+    for (const crop of ['Corn', 'Soybeans']) {
+      for (let y = 2017; y <= 2022; y++) {
+        cropAcreageRows.push({
+          GEO: 'Canada',
+          Type_of_crop: crop,
+          Harvest_disposition: 'Seeded area (acres)',
+          REF_DATE: String(y),
+          value: crop === 'Corn' ? 3500000 + (y - 2017) * 100000 : 5000000 + (y - 2017) * 100000
+        })
+      }
+    }
+
+    // 种子压榨量：Canola 连续 12 年（GEO=Canada, Process=Seed crushed, value≠0）
+    const seedCrushRows = Array.from({ length: 12 }, (_, i) => ({
+      GEO: 'Canada',
+      Commodity: 'Canola',
+      Process: 'Seed crushed',
+      REF_DATE: String(2017 + i),
+      value: 9000000 + i * 100000
+    }))
+
+    mockFetchCountryTables.mockResolvedValue({
+      data: {
+        statcan_crop_acreage: cropAcreageRows,
+        statcan_seed_crush: seedCrushRows
+      },
+      warnings: []
+    })
+    mockFetchCrossSourceData.mockResolvedValue({ data: {}, errors: [] })
+
+    const result = await aggregateCountryData('canada')
+
+    // ── 图4：饲料作物种植面积 ──
+    const crop = result.extended.canadaCropAcreage
+    expect(Array.isArray(crop)).toBe(true)
+    expect(crop.length).toBeGreaterThan(0)
+    // 真实 extractor 应解析出 Corn / Soybeans 两条线，每条 6 个点
+    const cropNames = crop.map((s: { name: string }) => s.name)
+    expect(cropNames).toContain('Corn')
+    expect(cropNames).toContain('Soybeans')
+    const cornSeries = crop.find((s: { name: string }) => s.name === 'Corn')
+    expect(cornSeries).toBeDefined()
+    expect(cornSeries!.data.length).toBe(6)
+    expect(cornSeries!.unit).toBe('英亩')
+
+    // ── 图5：种子压榨量 ──
+    const crush = result.extended.canadaSeedCrush
+    expect(Array.isArray(crush)).toBe(true)
+    expect(crush.length).toBeGreaterThan(0)
+    expect(crush[0].name).toBe('Canola')
+    expect(crush[0].data.length).toBeGreaterThanOrEqual(12)
+    expect(crush[0].unit).toBe('吨')
   })
 })

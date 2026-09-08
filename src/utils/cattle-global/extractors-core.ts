@@ -418,7 +418,8 @@ export function extractSlaughterProduction(
       for (const r of sl) {
         const yr = String((r.year as string) || '').padStart(4, '0')
         if (!yr) continue
-        const v = num(String(r.Value).replace(/,/g, ''))
+        // P3 列名归一化（小写+NFD）：接口返回键为 value，兼容旧大写 Value
+        const v = num(String(r.Value ?? r.value).replace(/,/g, ''))
         slByYear[yr] = (slByYear[yr] || 0) + v
       }
 
@@ -603,7 +604,9 @@ export function extractSlaughterProduction(
         date: normDate(String((r.date as string) || '').slice(0, 7)),
         slaughter: num(r.head_count),
         production: num(r.carcass_weight_kg) / 1000, // kg → 吨
-        inventory: 0
+        // 墨西哥无真实存栏源（FAOSTAT 已停采、本土 SIAP/SENASICA 无可用数据源），
+        // 用 NaN 表示「无数据」，由 use-inventory-charts 过滤，避免展示误导性的 0 线。
+        inventory: NaN
       }))
       break
     }
@@ -613,7 +616,9 @@ export function extractSlaughterProduction(
         date: normDate(String((r.date as string) || '').slice(0, 7)),
         slaughter: num(r.head_count),
         production: num(r.carcass_weight_kg) / 1000,
-        inventory: 0
+        // 巴拉圭无真实存栏源（与墨西哥同理），用 NaN 表示「无数据」，
+        // 由 use-inventory-charts 过滤，避免展示误导性的 0 线（单源诚实，不混用出口/他国兜底）。
+        inventory: NaN
       }))
       break
     }
@@ -724,7 +729,8 @@ export function extractInventory(
         const yr = String((r.year as string) || '').padStart(4, '0')
         if (!yr) continue
         // Value 是字符串如 "86,662,000" — 去掉逗号转数字
-        const v = num(String(r.Value).replace(/,/g, ''))
+        // P3 列名归一化（小写+NFD）：接口返回键为 value，兼容旧大写 Value
+        const v = num(String(r.Value ?? r.value).replace(/,/g, ''))
         byYear[yr] = (byYear[yr] || 0) + v
       }
       return sortByDate(

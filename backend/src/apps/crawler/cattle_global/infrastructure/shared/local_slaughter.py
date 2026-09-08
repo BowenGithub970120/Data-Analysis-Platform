@@ -19,6 +19,7 @@ from __future__ import annotations
 import csv
 import io
 import logging
+import os
 import re
 import sqlite3
 import tempfile
@@ -94,15 +95,22 @@ def _parse_date(raw: Any) -> str | None:
         .replace("Nov", "11")
         .replace("Dic", "12")
     )
-    m = re.search(r"(\d{4})", s)
-    if not m:
-        return None
-    year = m.group(1)
-    mm = "01"
-    m2 = re.search(r"[-\/](\d{1,2})[-\/]", s)
-    if m2:
-        mm = f"{int(m2.group(1)):02d}"
-    return f"{year}-{mm}-01"
+    # 年/月提取（支持 YYYY-MM / MM-YYYY / YYYYMM / 仅年）。
+    # 原实现用 `[-\/](\d{1,2})[-\/]` 要求月份两侧都有分隔符，导致裸年-月
+    # （如 2025-02）无法识别月份、统统落到 1 月 —— 会污染所有月度真实数据。
+    ym = re.search(r"(\d{4})[-/](\d{1,2})", s)  # 2025-03 / 2025/03
+    if ym:
+        return f"{ym.group(1)}-{int(ym.group(2)):02d}-01"
+    ym = re.search(r"(\d{1,2})[-/](\d{4})", s)  # 03-2025 / 03/2025
+    if ym:
+        return f"{ym.group(2)}-{int(ym.group(1)):02d}-01"
+    ym = re.search(r"(\d{4})(\d{2})", s)  # 202503
+    if ym:
+        return f"{ym.group(1)}-{ym.group(2)}-01"
+    y = re.search(r"(\d{4})", s)  # 仅年
+    if y:
+        return f"{y.group(1)}-01-01"
+    return None
 
 
 def _to_int(raw: Any) -> int:
@@ -166,8 +174,11 @@ def _iter_rows_xlsx(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
         tmp = tf.name
     try:
         wb = load_workbook(tmp, read_only=True, data_only=True)
-        ws = wb.active
-        rows = list(ws.iter_rows(values_only=True))
+        try:
+            ws = wb.active
+            rows = list(ws.iter_rows(values_only=True))
+        finally:
+            wb.close()  # 释放文件句柄，否则 Windows 下下方 unlink 会因文件被占用而失败
         if not rows:
             return [], []
         header = [str(c) if c is not None else "" for c in rows[0]]
@@ -182,6 +193,33 @@ def _iter_rows_xlsx(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
         return [], []
     finally:
         Path(tmp).unlink(missing_ok=True)
+
+
+def _read_local_file(path: str) -> tuple[list[str], list[dict[str, str]]]:
+    """读取本地 CSV/XLSX 数据文件（用户手动下载的官方 SIAP/SENASICA 数据）。"""
+    if not os.path.exists(path):
+        return [], []
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as exc:  # noqa: BLE001
+        logger.debug("local_slaughter: 读取本地文件失败 %s: %s", path, exc)
+        return [], []
+    if path.lower().endswith((".xlsx", ".xls")):
+        return _iter_rows_xlsx(data)
+    return _iter_rows_csv(data)
+
+
+def _iter_local_dir(dir_path: str) -> tuple[list[str], list[dict[str, str]]]:
+    """读取目录下第一个可解析的 CSV/XLSX 数据文件。"""
+    if not os.path.isdir(dir_path):
+        return [], []
+    for name in sorted(os.listdir(dir_path)):
+        if name.lower().endswith((".csv", ".xlsx", ".xls")):
+            headers, rows = _read_local_file(os.path.join(dir_path, name))
+            if rows:
+                return headers, rows
+    return [], []
 
 
 def _looks_like_html(data: bytes) -> bool:
@@ -209,7 +247,24 @@ async def fetch_local_slaughter(
     rows: list[dict[str, str]] = []
     headers: list[str] = []
 
-    for url in candidate_urls:
+    # 本地数据目录（用户手动下载的官方 SIAP/SENASICA 数据）优先于 HTTP 候选：
+    # 把官方 Excel/CSV 放到该目录后跑 fetch mexico 即可接入真实源（沙箱无官方 REST API）。
+    candidates = list(candidate_urls)
+    local_dir = os.getenv("MEXICO_SIAP_DATA_DIR", "").strip()
+    if local_dir and os.path.isdir(local_dir):
+        candidates.insert(0, local_dir)
+
+    for url in candidates:
+        # 本地文件/目录：官方数据已下载到本地，直接读盘（不走 HTTP/代理）。
+        if os.path.exists(url):
+            if os.path.isdir(url):
+                headers, rows = _iter_local_dir(url)
+            else:
+                headers, rows = _read_local_file(url)
+            if rows:
+                break
+            logger.info("%s: 本地路径 %s 无可解析数据，跳过", source_label, url)
+            continue
         data = await _download_bytes(session, url, proxy_url)
         if not data:
             continue

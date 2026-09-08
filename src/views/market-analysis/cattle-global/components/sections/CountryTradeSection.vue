@@ -79,12 +79,21 @@
       :loading="loading"
       height="400px"
     />
-    <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
+    <!-- EU 专属：Eurostat Comext 食品出口（原 HS6 牛肉数据集 DS-045409 已废弃，降级 SITC 食品大类）-->
     <ChartTableCard
       v-if="countryId === 'europe' && comextExportByProductOption"
-      title="EU 牛肉出口按 HS6 产品"
+      title="EU 食品出口按产品"
       :option="comextExportByProductOption"
       :meta="comextMeta"
+      :loading="loading"
+      height="400px"
+    />
+    <!-- EU 专属：Eurostat COMEXT 真实牛肉贸易（DS-045409 CN8 0201/0202/0206/1502，独立单源）-->
+    <ChartTableCard
+      v-if="countryId === 'europe' && euroBeefExportByProductOption"
+      title="EU 牛肉出口按产品（CN8）"
+      :option="euroBeefExportByProductOption"
+      :meta="euroBeefMeta"
       :loading="loading"
       height="400px"
     />
@@ -199,10 +208,10 @@
         :loading="loading"
         height="400px"
       />
-      <!-- EU 专属：Eurostat Comext HS6 牛肉出口 -->
+      <!-- EU 专属：Eurostat Comext 食品出口（原 HS6 牛肉数据集 DS-045409 已废弃，降级 SITC 食品大类）-->
       <ChartTableCard
         v-if="countryId === 'europe' && comextExportByProductOption"
-        title="EU 牛肉出口按 HS6 产品"
+        title="EU 食品出口按产品"
         :option="comextExportByProductOption"
         :meta="comextMeta"
         :loading="loading"
@@ -245,7 +254,11 @@
   import { computed, ref, watch } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import type { CountrySectionProps } from './country-section-types'
-  import type { TradeDimension, TradeByDimensionSeries } from '@/types/cattle-global/country'
+  import type {
+    TradeDimension,
+    TradeByDimensionSeries,
+    ComextFoodTradeItem
+  } from '@/types/cattle-global/country'
   import ChainSection from '../charts/ChainSection.vue'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
   import {
@@ -512,37 +525,68 @@
     return buildStackedBarChart(data, AUS_META)
   })
 
-  // ── EU Tab 补全：Eurostat Comext HS6 牛肉出口按产品 ──
+  // ── EU Tab 补全：Eurostat Comext 食品大类出口按产品（非 HS6 牛肉）──
   const comextExportByProductOption = computed(() => {
-    const items = (props.data.extended?.comextTrade ?? []).filter(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      (d: any) => d.flow === 'export' && d.unit === 'EUR'
+    const items = (props.data.extended?.comextFoodTrade ?? []).filter(
+      (d: any) => d.flow === 'export' && d.unit === 'EUR' // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     )
     if (!items.length) return null
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-    const times = [...new Set(items.map((d: any) => d.time))].sort()
+    const times = [...new Set(items.map((d: any) => d.time))].sort() // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
     const data = times.map((t) => {
       const categories: Record<string, number> = {}
       items
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-        .filter((d: any) => d.time === t)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-        .forEach((d: any) => {
-          categories[d.productName] = (categories[d.productName] || 0) + d.value / 1_000_000
+
+        .filter((d: any) => d.time === t) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+
+        .forEach((d: ComextFoodTradeItem) => {
+          categories[d.productName] = (categories[d.productName] || 0) + d.value
         })
       return { date: t, categories }
     })
     return buildStackedBarChart(data, {
       frequency: '年度',
-      source: 'Eurostat Comext DS-045409',
+      source: 'Eurostat Comext（SITC 食品大类，原 HS6 牛肉数据集 DS-045409 已废弃）',
       unit: '百万 EUR'
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-    } as any)
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   })
   const comextMeta = {
     frequency: '年度',
-    source: 'Eurostat Comext DS-045409',
+    source: 'Eurostat Comext（SITC 食品大类，原 HS6 牛肉数据集 DS-045409 已废弃）',
+    unit: '百万 EUR',
+    updateFrequency: '每月15号左右'
+  }
+
+  // ── EU Tab 补全：Eurostat COMEXT 真实牛肉贸易出口按产品（DS-045409 HS4 章 0201/0202/0206/1502，27 成员国汇总为 EU27）──
+  const euroBeefExportByProductOption = computed(() => {
+    const items = (props.data.extended?.euroBeefTrade ?? []).filter(
+      (d: any) => d.flow === 'export' && d.unit === '百万 EUR' // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    )
+    if (!items.length) return null
+
+    const times = [...new Set(items.map((d: any) => d.time))].sort() // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    const data = times.map((t) => {
+      const categories: Record<string, number> = {}
+      items
+
+        .filter((d: any) => d.time === t) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+
+        .forEach((d: ComextFoodTradeItem) => {
+          categories[d.productName] = (categories[d.productName] || 0) + d.value
+        })
+      return { date: t, categories }
+    })
+    return buildStackedBarChart(data, {
+      frequency: '年度',
+      source:
+        'Eurostat COMEXT DS-045409（HS4 章 0201/0202/0206/1502，27 成员国汇总为 EU27，独立单源）',
+      unit: '百万 EUR'
+    } as any) // eslint-disable-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+  })
+  const euroBeefMeta = {
+    frequency: '年度',
+    source:
+      'Eurostat COMEXT DS-045409（HS4 章 0201/0202/0206/1502，27 成员国汇总为 EU27，独立单源）',
     unit: '百万 EUR',
     updateFrequency: '每月15号左右'
   }
@@ -667,6 +711,7 @@
     if (props.data.extended.exportByExporter.length > 0) n++
     if (props.data.extended.ausExportByHsCode.length > 0) n++
     if (comextExportByProductOption.value) n++
+    if (euroBeefExportByProductOption.value) n++
     if (hasJapanEstatTrade.value) n++
     if (tradeByDimensionCard.value.has) n++
     return n

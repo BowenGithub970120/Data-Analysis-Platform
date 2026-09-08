@@ -195,7 +195,8 @@ router.include_router(balance_sheet_router)
 router.include_router(mars_market_router)
 router.include_router(ams_lmr_router, prefix="/ams-lmr")
 router.include_router(cold_storage_router, prefix="/cold-storage")
-router.include_router(usda_market_price_router)
+# 与前端 src/api/market/usda-market-price.ts 请求路径一致（/usda-market-price/years 等）
+router.include_router(usda_market_price_router, prefix="/usda-market-price")
 router.include_router(cost_benefit_router)
 # T04 Phase 4A: P2 新数据源路由
 router.include_router(ers_feed_grains_router, prefix="/ers-feed-grains")

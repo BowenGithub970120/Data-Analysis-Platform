@@ -626,6 +626,57 @@ export function useSlaughterCards(
       })
     })
 
+    // uy_wd: 乌拉圭周度出肉率（按 Novillos+Vacas 头数聚合，主表 inac_weekly_dressing_dcp3_bdd）
+    // 数据来自 d.weeklyDressing（extractUruguayWeeklyDressing 产物，DB 18W+ 行活）。
+    o.push({
+      k: 'uy_wd',
+      has: (d.weeklyDressing?.length ?? 0) > 0,
+      t: '乌拉圭周度出肉率（4ta/3ra）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const data = d.weeklyDressing || []
+        if (!data.length) return {}
+        const series = [
+          {
+            name: '出肉率 4ta',
+            data: data.map((r) => ({ date: r.date, value: r.yield4th })),
+            unit: '%'
+          },
+          {
+            name: '出肉率 3ra',
+            data: data.map((r) => ({ date: r.date, value: r.yield3rd ?? 0 })),
+            unit: '%'
+          }
+        ]
+        return buildMultiLineChart(series, '乌拉圭周度出肉率（4ta/3ra）')
+      })
+    })
+
+    // uy_em: 乌拉圭月度屠宰（按屠宰场，inac_faena_establecimiento_mes）
+    // 数据来自 d.extended.slaughterByEstablecimientoMes（extractSlaughterByEstablecimientoMes 产物，DB 5K+ 行活）。
+    o.push({
+      k: 'uy_em',
+      has: c('slaughterByEstablecimientoMes'),
+      t: '乌拉圭月度屠宰（按屠宰场）',
+      m: M.UY,
+      h: '360px',
+      o: computed(() => {
+        const data = d.extended.slaughterByEstablecimientoMes
+        if (!data.length) return {}
+        const byDate: Record<string, Record<string, number>> = {}
+        for (const r of data) {
+          byDate[r.date] ||= {}
+          const s = t(r.establishment)
+          byDate[r.date][s] = (byDate[r.date][s] || 0) + r.cabezas
+        }
+        return buildStackedBarChart(
+          Object.entries(byDate).map(([date, cats]) => ({ date, categories: cats })),
+          { frequency: '月度', source: 'INAC', unit: '头', updateFrequency: '每月15号左右' }
+        )
+      })
+    })
+
     return o
   })
 

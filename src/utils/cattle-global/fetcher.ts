@@ -64,14 +64,13 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
 
   // ── Canada: 空表 ──
   'aafc_supply_glance', // 0 行
-  // ── Canada: 非牛类遗留 statcan_* 表（2026-09-03 lead 决策：保留数据但前端不拉取）──
-  // 这 5 张表无活跃采集器写入（只读遗留），且主体非牛类：作物面积 / 油籽压榨 /
-  // 生猪胴体分级 / 生猪统计 / 羊供需。加 SKIP 以省带宽并防止误接入牛类口径。
-  'statcan_crop_acreage',
-  'statcan_seed_crush',
-  'statcan_hog_carcass_grades',
-  'statcan_hog_stats',
-  'statcan_sheep_supply_disp',
+  // ── Canada: 非牛类遗留 statcan_* 表 ──
+  // crop_acreage / seed_crush（饲料作物种植面积 / 油籽压榨量）属牛产业链上游背景，
+  // 改由前端拉取（extractCanadaCropAcreage / extractCanadaSeedCrush 消费，data-cleaner 已配 _cleanStatcanSurveyDate）。
+  // 仅保留以下 3 张真·非牛类表在 SKIP 中（无任何 extractor 消费）：
+  'statcan_hog_carcass_grades', // 生猪胴体分级（非牛类）
+  'statcan_hog_stats', // 生猪统计（非牛类）
+  'statcan_sheep_supply_disp', // 羊供需（非牛类）
 
   // ── Europe: 空表 / v1 遗留表（已被 v2 取代，v1 表已从数据库删除）──
   'euro_pig_herds', // v1: schema 损坏（同上），猪类非牛类
@@ -101,12 +100,10 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'monthly_summary',
 
   // ── Uruguay: 标签表 / 元数据 / 非牛类 ──
-  'inac_annual_slaughter_tabla_din_mica_1', // col/col_1..col_24 标签
   'inac_annual_slaughter_tabla_din_mica_2', // col/col_1..col_14 标签
   'inac_monthly_slaughter_tabla_din_mica_1', // col/col_1..col_15 标签
   'inac_monthly_slaughter_tabla_din_mica_2', // col/col_1..col_15 标签
   'inac_monthly_weights_tabla_din_mica', // col/col_1..col_3 标签
-  'inac_weekly_dressing_grafico', // row_label/value_1..value_5 标签
   'inac_precios_meta', // 1 行元数据
   'inac_weekly_slaughter_ovinos', // 羊类屠宰（非牛）
   // ── 系统表（后端 /data 端点已加黑名单拒绝，前端同步跳过避免无谓请求）──
@@ -363,10 +360,10 @@ export const COUNTRY_META_MAP: Record<CountryId, CountryMetaSet> = {
   },
   mexico: {
     price: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    slaughter: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
+    slaughter: { frequency: '年度', source: '占位数据', unit: '头' },
     futures: { frequency: '月度', source: 'COMTRADE', unit: '吨' },
-    inventory: { frequency: '年度', source: 'FAOSTAT', unit: '头' },
-    production: { frequency: '年度', source: 'FAOSTAT', unit: '吨' },
+    inventory: { frequency: '年度', source: '占位数据', unit: '头' },
+    production: { frequency: '年度', source: '占位数据', unit: '吨' },
     trade: { frequency: '月度', source: 'COMTRADE', unit: '吨' }
   },
   paraguay: {

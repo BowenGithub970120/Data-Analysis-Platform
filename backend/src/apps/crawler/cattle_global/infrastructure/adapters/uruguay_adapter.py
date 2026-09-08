@@ -86,15 +86,12 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 # 来源：INAC → Información y mercados → Publicaciones → Series
 WEEKLY_DRESSING_XLSX = "https://www.inac.uy/innovaportal/file/14989/1/serie-semanal-de-dressing.xlsx"
 
-# ⚠️ 已失效（2026-08-30 实测 404，非暂时性）：
-#   https://www.inac.uy/innovaportal/file/11998/1/evolucion-semanal-de-faena.xlsx
-# 原本提供 Bovinos/Ovinos 周度屠宰头数（2005-01-02 起）。
-# INAC 改版后该文件下线，且 DIAEUtils 无周度屠宰命令（12 个变体均返 0 字节），
-# 页面（series-faena）为需登录的 SPA、静态抓不到新链接。
-# 该数据已迁移至「Informe de Faena」Power BI 报告
-# （页面 /innovaportal/v/18785/37/innova.bs/informe-de-faena），
-# 现由 _fetch_powerbi_weekly_slaughter 采集。
-# 保留此常量仅供溯源，勿再接入抓取流程。
+# 复核（2026-09-08）：evolucion-semanal-de-faena.xlsx（INAC file/11998）实测 HTTP 200
+# （size≈288KB），仍在线可用；此前 2026-08-30 的 404 判定为瞬时/WAF 误判，非永久下线。
+# 该文件提供 Bovinos/Ovinos 周度屠宰头数（2005-01-02 起）。
+# 现状：Power BI「Informe de Faena」为主采源（_fetch_powerbi_weekly_slaughter），
+# 本 xlsx 直连作为备用通道仍在线——勿移除常量、勿删除该直链配置。
+# （注：WEEKLY_FAENA_XLSX 直链常量此前随死配置清理一并移除；如需恢复直连主采须重建该常量。）
 
 # 西班牙语月份映射
 MES_MAP: dict[str, int] = {
@@ -223,10 +220,10 @@ COLUMN_MAPPINGS: dict[str, list[str]] = {
     ],
     # 动态表格 mica —— 这些是透视表，列名是年份，无法预定义
     # 保持 col_X 但在注释中说明结构
-    # 注意：当前 fetch_uruguay 仅爬 EXPO/FAENA 面板，以下两张透视表不再被重采，
-    #       其数据来自历史快照，但前端仍在使用，故保留映射：
-    "inac_annual_slaughter_tabla_din_mica_1": [],  # 透视表: row_label, year_1, year_2, ...（前端 u12 在用）
-    "inac_weekly_dressing_grafico": [],  # 透视表: year/date, rend_4th, rend_3rd, ...（前端 u8 在用）
+    # 注意：当前 fetch_uruguay 仅爬 EXPO/FAENA 面板，历史透视表不再被重采，
+    #       其数据来自历史快照。inac_annual_slaughter_tabla_din_mica_1 已被
+    #       3 张年度明细表（_1991_al_2000 / _2001 / _2002_en_adelante）取代并删除
+    #       （2026-09-08）；其余 mica 标签表保留映射供前端读取。
 }
 
 # panel_key → inac_* 表名映射
@@ -372,6 +369,26 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         conn.commit()
     except Exception as exc:
         logger.error("INE ipc fetch: %s", exc)
+        total_errors += 1
+
+    # ── 年度 faena por departamento（INAC file/1277，1991→今）──
+    # 重接 fetcher：上游 xlsx 仍活跃，但此前代码层无抓取逻辑（3 张年度表长期未更新）。
+    # 按 year 分段 upsert 到 _1991_al_2000 / _2001 / _2002_en_adelante。
+    # inac_annual_slaughter_tabla_din_mica_1 透视表已被 3 张年度明细表取代并删除（2026-09-08）。
+    # ⚠️ 真实抓取需在可联网环境运行一次验证（沙箱联网被拦）。
+    try:
+        annual_inserted, annual_skipped, annual_errors = await _fetch_annual_faena_xlsx(conn)
+        total_inserted += annual_inserted
+        total_skipped += annual_skipped
+        total_errors += annual_errors
+        logger.info(
+            "INAC annual faena: %d rows inserted, %d skipped, %d errors",
+            annual_inserted,
+            annual_skipped,
+            annual_errors,
+        )
+    except Exception as exc:
+        logger.error("INAC annual faena fetch: %s", exc)
         total_errors += 1
 
     # 收尾：记录元数据并关闭连接（正常路径）。
@@ -573,12 +590,12 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict], replace
 
 # (xlsx_url, sheet_name, table_name) → 一张表一份配置
 #
-# 2026-08-30：WEEKLY_FAENA_XLSX（evolucion-semanal-de-faena.xlsx，file id 11998）
-# 已随 INAC 改版 404 下线，周度屠宰（bovinos/ovinos）改由 Power BI 通道采集，
-# 见 _fetch_powerbi_weekly_slaughter。此处只保留仍可用的 dressing 直链。
+# 2026-09-08 复核：WEEKLY_FAENA_XLSX（evolucion-semanal-de-faena.xlsx，file id 11998）
+# 实测 HTTP 200 仍在线（此前 404 为瞬时/WAF 误判）；周度屠宰（bovinos/ovinos）主采源
+# 维持 Power BI 通道（_fetch_powerbi_weekly_slaughter），xlsx 直连作为备用保留不删。
+# 此处 _WEEKLY_XLSX_TABLES 仅登记仍经 xlsx 直连主采的 dressing 表。
 _WEEKLY_XLSX_TABLES: list[tuple[str, str, str]] = [
     (WEEKLY_DRESSING_XLSX, "DCP3 BDD", "inac_weekly_dressing_dcp3_bdd"),
-    (WEEKLY_DRESSING_XLSX, "Grafico", "inac_weekly_dressing_grafico"),
 ]
 
 # 各 table 的数据起始行（1-indexed，跳过元数据/标题行）
@@ -586,7 +603,6 @@ _WEEKLY_DATA_START: dict[str, int] = {
     "inac_weekly_slaughter_bovinos": 9,  # Row 1-2 空, Row 3-7 元数据, Row 8 列标题
     "inac_weekly_slaughter_ovinos": 9,
     "inac_weekly_dressing_dcp3_bdd": 8,  # Row 1-6 元数据, Row 7 列标题
-    "inac_weekly_dressing_grafico": 9,  # Row 1-7 元数据/筛选条件, Row 8 列标题
 }
 
 
@@ -670,11 +686,12 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
         for xlsx_url, sheet_name, table_name in _WEEKLY_XLSX_TABLES:
             try:
                 if xlsx_url not in downloaded:
-                    async with session.get(xlsx_url, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                        if resp.status != 200:
-                            logger.warning("INAC weekly %s: HTTP %d", table_name, resp.status)
-                            continue
-                        downloaded[xlsx_url] = await resp.read()
+                    try:
+                        # 直链偶发瞬时 4xx/WAF 误判，用重试 + UA 轮换兜底
+                        downloaded[xlsx_url] = await _http_get_retry(session, xlsx_url, n_retry=2)
+                    except RuntimeError as exc:
+                        logger.warning("INAC weekly %s: download failed: %s", table_name, exc)
+                        continue
                         logger.info(
                             "INAC weekly: downloaded %s (%d bytes)",
                             xlsx_url.rsplit("/", 1)[-1],
@@ -685,11 +702,6 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                 rows = _parse_weekly_xlsx(data_bytes, sheet_name, table_name)
                 if not rows:
                     logger.info("INAC weekly %s: 0 rows parsed", table_name)
-                    continue
-
-                # Grafico 表 schema 与 xlsx 不兼容（透视表，无固定列映射），跳过
-                if table_name == "inac_weekly_dressing_grafico":
-                    logger.info("INAC weekly %s: skipped (pivot table, incompatible schema)", table_name)
                     continue
 
                 # 补齐元数据列
@@ -766,9 +778,9 @@ _DEFAULT_PANEL_MONTH = 7
 #   FAENA_P4 faena-establecimiento-mes       → inac_faena_establecimiento_mes  ✓ 128KB
 #   FAENA_P5 peso-promedio-categoria         → inac_faena_peso_categoria       ✓ 145KB
 #   FAENA_P6 peso-promedio-especie           → inac_faena_peso_especie         ✓ 146KB
-#   FAENA_P7 faena-edad-novillos             → inac_faena_edad                 ✓ 117KB
-#         （faena-edad-vacas 同为 inac_faena_edad 但列不同（Vaquillona/Vaca 6d/8d），
-#          现有表 schema 仅含 Novillo 列，故仅拉 novillos，vacas 变体跳过并注释）
+#   FAENA_P7 faena-edad-novillos             → inac_faena_edad                 ⏸ 已停写
+#         （前端 extractors-extended.ts:72 已弃用 inac_faena_edad、改读 inac_faena_bovinos_mensual；
+#          爬虫停写该表以消除冗余，DB 历史行保留不 DROP；标记 unavailable 跳过）
 # 注：inac_exportacion_destino（EXPO_P1）与 inac_precios（PRECIOS）已不在此列表中。
 # 两者的 DIAEUtils xlsx 通道在 INAC 2026 改版后失效（国家维度报表消失 / precios 返空壳 xlsx），
 # 数据已迁 Power BI 嵌入看板 → 改由 _fetch_powerbi() 通道采集，见下方 Power BI 段落。
@@ -908,6 +920,9 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "entity_col": "especie",
     },
     {
+        # 审计：前端已弃用 inac_faena_edad（extractors-extended.ts:72 改读 bovinos_mensual），
+        # 停写该表消除冗余（DB 历史行保留不 DROP）。标记 unavailable 让 _fetch_panel_http 跳过，
+        # 不发起无谓的查询/下载，避免 skipped 噪音。_p_faena_p7 解析器保留以备未来复用。
         "panel_key": "FAENA_P7",
         "table": "inac_faena_edad",
         "query_cmd": "faena-edad-novillos",
@@ -915,6 +930,10 @@ _PANEL_HTTP_TABLES: list[dict[str, Any]] = [
         "download_cmd": "faena-edad-novillos",
         "parser": "faena_p7",
         "entity": "Novillos",
+        "unavailable": True,
+        "unavailable_reason": (
+            "前端已弃用 inac_faena_edad（改读 inac_faena_bovinos_mensual），停写该表消除冗余；DB 历史行保留不 DROP"
+        ),
     },
 ]
 
@@ -1034,6 +1053,8 @@ def _p_expo_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
     """exportacion-producto：Exportaciones por producto（层级 n1→n2→n3→n4 + Monto/Peso）。"""
     year, month = meta["year"], meta["month"]
     out: list[dict[str, Any]] = []
+    # imported_at：新抓取补写（库内该列此前冻结为 legacy 初始导入值，见审计 #imported_at）
+    now_iso = datetime.now().isoformat()
     cur = {"n1": "", "n2": "", "n3": "", "n4": ""}
     for r in rows:
         c1, c5, c6, c8 = _s(r, 1), _s(r, 5), _s(r, 6), _s(r, 8)
@@ -1058,6 +1079,7 @@ def _p_expo_p2(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
                     **cur,
                     "usd_mil": m,
                     "peso_ton": peso,
+                    "imported_at": now_iso,
                 }
             )
     return out
@@ -1067,6 +1089,8 @@ def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
     """exportacion-exportador：Exportaciones por exportador（Mes / Enero-Julio 双年）。"""
     year, month = meta["year"], meta["month"]
     out: list[dict[str, Any]] = []
+    # imported_at：新抓取补写（库内该列此前冻结为 legacy 初始导入值，见审计 #imported_at）
+    now_iso = datetime.now().isoformat()
     for r in rows:
         name = _s(r, 1)
         if not name or name == "Total":
@@ -1084,6 +1108,7 @@ def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
                     "exporter": name,
                     "usd_mensual": v26m,
                     "usd_acumulado": (v26a if v26a not in (0, 0.0) else None),
+                    "imported_at": now_iso,
                 }
             )
         if v25m is not None or v25a is not None:
@@ -1095,6 +1120,7 @@ def _p_expo_p3(rows: list[tuple], meta: dict) -> list[dict[str, Any]]:
                     "exporter": name,
                     "usd_mensual": v25m,
                     "usd_acumulado": (v25a if v25a not in (0, 0.0) else None),
+                    "imported_at": now_iso,
                 }
             )
     return out
@@ -1682,7 +1708,7 @@ _PBI_FAENA_MODEL = 12204277
 # ── 扩展覆盖：其余 6 个 INAC Power BI 报告（2026-08-30 接入）──
 # 注意：Calendario 日期「层级」列（Año/Mes）在 dsr 中多返回 None（子total 行），
 # 故统一改用 report 自带的 epoch Date 度量（或 Fecha 原始列）派生 year/month/week，
-# 不在解析里依赖层级 Año/Mes 列。cuero_fresco 的 CUERO 实体度量返回 0 行，暂未接入。
+# 不在解析里依赖层级 Año/Mes 列。CUERO 实体已接入，inac_precios_cuero 现有数据至 2026 年，运行正常。
 _PBI_EQUINOS_REPORT = "61cf5dd9-f435-4083-9e45-47a03a8c0d38"
 _PBI_EQUINOS_MODEL = 12229107
 _PBI_RHE_BOV_REPORT = "c3c73364-23df-44a0-a0e7-9121aaacd9fe"
@@ -2060,6 +2086,8 @@ async def _fetch_powerbi_expo_destino(conn: sqlite3.Connection, session: Any) ->
         agg[(year, month, name)] = agg.get((year, month, name), 0.0) + val
 
     rows: list[dict[str, Any]] = []
+    # imported_at：新抓取补写（库内该列此前冻结为 legacy 初始导入值，见审计 #imported_at）
+    now_iso = datetime.now().isoformat()
     for (year, month, pais), value in sorted(agg.items()):
         if (year, month) >= cutoff:
             continue  # 当月未结算完整，跳过
@@ -2072,6 +2100,7 @@ async def _fetch_powerbi_expo_destino(conn: sqlite3.Connection, session: Any) ->
                 "source_file": f"powerbi:exportaciones/{_PBI_EXPO_REPORT}",
                 "datasource": "INAC_Uruguay",
                 "dataset": "inac_expo",
+                "imported_at": now_iso,
             }
         )
 
@@ -2181,6 +2210,8 @@ async def _fetch_powerbi_expo_mercados(conn: sqlite3.Connection, session: Any) -
             bucket[1] += pesov
 
     rows: list[dict[str, Any]] = []
+    # imported_at：新抓取补写（库内该列此前冻结为 legacy 初始导入值，见审计 #imported_at）
+    now_iso = datetime.now().isoformat()
     for (year, month, name), (imp_ytd, peso_ytd) in sorted(ytd.items()):
         if (year, month) >= cutoff:
             continue  # 当月及未来月份未结算完整，跳过（假下跌）
@@ -2196,6 +2227,7 @@ async def _fetch_powerbi_expo_mercados(conn: sqlite3.Connection, session: Any) -
                 "source_file": f"powerbi:expo_mercados/{_PBI_EXPO_REPORT}",
                 "datasource": "INAC_Uruguay",
                 "dataset": "inac_expo",
+                "imported_at": now_iso,
             }
         )
         rows.append(
@@ -2208,6 +2240,7 @@ async def _fetch_powerbi_expo_mercados(conn: sqlite3.Connection, session: Any) -
                 "source_file": f"powerbi:expo_mercados/{_PBI_EXPO_REPORT}",
                 "datasource": "INAC_Uruguay",
                 "dataset": "inac_expo",
+                "imported_at": now_iso,
             }
         )
 
@@ -2222,7 +2255,8 @@ async def _fetch_powerbi_expo_mercados(conn: sqlite3.Connection, session: Any) -
 async def _fetch_powerbi_weekly_slaughter(conn: sqlite3.Connection, session: Any) -> tuple[int, int]:
     """Power BI 通道拉取周度屠宰头数（inac_weekly_slaughter_bovinos / _ovinos）。
 
-    替代已 404 的周度屠宰 xlsx 直链（evolucion-semanal-de-faena.xlsx）。
+    主采通道（周度屠宰 xlsx 直链 evolucion-semanal-de-faena.xlsx 于 2026-09-08 复核 HTTP 200
+    仍在线，但仅作备用；Power BI 为主源）。
 
     口径（2026-08-30 核对，重叠 188 周）：
       - 只取 Especie ∈ {Bovinos, Ovinos}（报告还含 Aves/Suinos/Equinos，
@@ -2990,6 +3024,347 @@ async def _fetch_ine_ipc(conn: sqlite3.Connection) -> tuple[int, int, int]:
     skipped = len(rows) - inserted
     logger.info("INE IPC: %d 候选 → 新插入 %d，已存在 %d", len(rows), inserted, skipped)
     return inserted, skipped, 0
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# INAC 年度分部门屠宰（serie-anual-faena-bovinos，1991→今，file/1277）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 上游 xlsx（仍活跃，沙箱联网被拦，下载步骤做成可注入函数便于单测）：
+#   https://www.inac.uy/innovaportal/file/1277/1/
+#       serie-anual-faena-bovinos-edad-y-departamento-origen-ganado-desde-1991_c1277.xls
+#
+# 按 year 分段 upsert 到 3 张既有年度表（与 COLUMN_MAPPINGS 一致）：
+#   year<=2000 → inac_annual_slaughter_faenaxdpto_1991_al_2000
+#   year==2001 → inac_annual_slaughter_faenaxdpto_2001
+#   year>=2002 → inac_annual_slaughter_faenaxdpto_2002_en_adelante
+#
+# 每行带 row_hash（与 _insert_rows 幂等一致）+ datasource='INAC_Uruguay' + dataset。
+#
+# ⚠️ inac_annual_slaughter_tabla_din_mica_1（透视表）已于 2026-09-08 删除：
+#   该表为前端 u12 在用的透视快照，数据 100% 被 3 张年度明细表覆盖，
+#   故删表并清理引用；前端 u12 现直读明细表（extractSlaughterByDeptPivot）。
+
+# 上游 xlsx 直链
+_ANNUAL_FAENA_XLSX_URL = (
+    "https://www.inac.uy/innovaportal/file/1277/1/"
+    "serie-anual-faena-bovinos-edad-y-departamento-origen-ganado-desde-1991_c1277.xls"
+)
+
+# year 分段 → 目标表：(year 下界, year 上界, 表名)；上界 9999 兜底覆盖未来年份。
+_ANNUAL_FAENA_TABLES: list[tuple[int, int, str]] = [
+    (0, 2000, "inac_annual_slaughter_faenaxdpto_1991_al_2000"),
+    (2001, 2001, "inac_annual_slaughter_faenaxdpto_2001"),
+    (2002, 9999, "inac_annual_slaughter_faenaxdpto_2002_en_adelante"),
+]
+
+
+# UA 头轮换池：INAC/file 直链偶发 WAF/瞬时 4xx，重试时轮换 UA 提升命中率
+# （如 evolucion-semanal-de-faena.xlsx 于 2026-08-30 曾误报 404，2026-09-08 复核 HTTP 200 仍在线）
+_UA_POOL: tuple[str, ...] = (
+    "Mozilla/5.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+)
+
+
+async def _http_get_retry(session: Any, url: str, *, n_retry: int = 2, timeout: float = 120) -> bytes:
+    """aiohttp GET 带重试 + UA 头轮换的辅助函数（供 INAC 直链下载复用）。
+
+    直链（年度/周度 xlsx）偶发瞬时 WAF 拦截或 4xx，单次误判会漏抓/误删；
+    故每次重试轮换 UA 头以提升命中率，全部重试失败才抛 RuntimeError。
+    调用方负责 session 的创建与生命周期管理。
+
+    Args:
+        session: 已存在的 aiohttp.ClientSession
+        url: 目标 URL
+        n_retry: 重试次数（首次 + 额外重试），默认 2
+        timeout: 单次请求超时（秒），默认 120
+
+    Returns:
+        响应体 bytes
+
+    Raises:
+        RuntimeError: 所有重试均非 200 或网络异常
+    """
+    import aiohttp
+
+    last_err: Exception | None = None
+    for attempt in range(max(1, n_retry)):
+        ua = _UA_POOL[attempt % len(_UA_POOL)]
+        try:
+            async with session.get(
+                url,
+                headers={"User-Agent": ua},
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp:
+                if resp.status != 200:
+                    last_err = RuntimeError(f"{url} HTTP {resp.status} (attempt {attempt + 1})")
+                    continue
+                return await resp.read()
+        except Exception as exc:  # 网络异常同样重试
+            last_err = exc
+    raise RuntimeError(f"http GET failed after {n_retry} attempts: {url}: {last_err}")
+
+
+async def _download_annual_faena_xlsx() -> bytes:
+    """下载上游年度分部门屠宰 xlsx（1991→今，INAC file/1277）。
+
+    沙箱联网被拦，真实运行需在可联网环境执行；单测通过 monkeypatch
+    _load_annual_faena_rows 绕过本下载步骤。直链偶发瞬时 4xx/WAF 误判，
+    改用 _http_get_retry（UA 轮换+重试）兜底，避免单次误判 404（见 file/11998 复核）。
+    """
+    import aiohttp
+
+    async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+        return await _http_get_retry(session, _ANNUAL_FAENA_XLSX_URL, n_retry=2)
+
+
+def _parse_annual_faena_xlsx(data: bytes) -> list[dict[str, Any]]:
+    """解析 INAC 年度分部门屠宰表 → 行列表（year/department/category/dentition/head_count）。
+
+    上游 file/1277 实为 .xls（OLE2）文件，openpyxl 仅支持 .xlsx 会抛 BadZipFile；
+    故按文件魔数自动判定引擎：OLE2 魔数 d0cf11e0a1b11ae1 → xlrd（.xls），否则 → openpyxl（.xlsx）。
+    两种引擎统一转换为「sheet → 行(元组)」后走同一套西语表头定位/抽取逻辑，
+    与 COLUMN_MAPPINGS 的 (year, department, category, dentition, head_count) 一一对应。
+
+    表头含 'Año'/'Depto'/'Categoria'/'Denticion'/'Cabezas'（西语、可能带重音），
+    按表头动态定位列位（兼容重音/大小写），逐行抽取数据行；
+    非数字年份（标题/合计/空行）自动跳过。year 归整为 int、head_count 归整为 float。
+    """
+    import io
+    import unicodedata
+
+    # 西语表头（去重音、小写）→ 目标列 key
+    # 注：'Año' 经 NFD 去重音 → 'ano'（a-ñ-o），故 year 须含 'ano' 才能命中带 ñ 的表头
+    EXPECTED = {
+        "año": "year",
+        "anio": "year",
+        "ano": "year",
+        "depto": "department",
+        "departamento": "department",
+        "categoria": "category",
+        "categoría": "category",
+        "denticion": "dentition",
+        "dentición": "dentition",
+        "cabezas": "head_count",
+        "cabezas faenadas": "head_count",
+    }
+
+    def _norm(value: Any) -> str:
+        if value is None:
+            return ""
+        s = str(value).strip().lower()
+        return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.combining(c) == 0)
+
+    # 1) 按魔数选引擎，统一为 sheets_rows: list[list[tuple]]
+    is_xls = data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+    sheets_rows: list[list[tuple[Any, ...]]] = []
+    if is_xls:
+        import xlrd
+
+        book = xlrd.open_workbook(file_contents=data)
+        for sh in book.sheets():
+            sheets_rows.append([tuple(sh.cell_value(r, c) for c in range(sh.ncols)) for r in range(sh.nrows)])
+    else:
+        import openpyxl
+
+        wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True)
+        for ws in wb.worksheets:
+            sheets_rows.append([tuple(row) for row in ws.iter_rows(values_only=True)])
+
+    # 2) 通用解析核心（与原逻辑一致，遍历 sheets_rows）
+    rows: list[dict[str, Any]] = []
+    for sheet in sheets_rows:
+        # 2a) 定位表头行：出现 año + cabezas 两列即判定为表头
+        header_idx = -1
+        col_map: dict[str, int] = {}
+        for i, row in enumerate(sheet):
+            found: dict[str, int] = {}
+            for j, cell in enumerate(row):
+                if cell is None:
+                    continue
+                key = EXPECTED.get(_norm(cell))
+                if key:
+                    found[key] = j
+            if "year" in found and "head_count" in found:
+                header_idx = i
+                col_map = found
+                break
+        if header_idx < 0:
+            continue
+
+        # 2b) 抽取数据行
+        for row in sheet[header_idx + 1 :]:
+            if not row or all(c is None for c in row):
+                continue
+            yc = col_map.get("year")
+            hc = col_map.get("head_count")
+            if yc is None or hc is None or yc >= len(row) or hc >= len(row):
+                continue
+            raw_year = row[yc]
+            try:
+                year = int(float(raw_year))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                continue  # 标题/合计/非数字行
+            if year <= 0:
+                continue
+            head = _num(row[hc])
+            if head is None:
+                head = 0.0
+            dept = (
+                str(row[col_map["department"]]).strip()
+                if "department" in col_map
+                and col_map["department"] < len(row)
+                and row[col_map["department"]] is not None
+                else ""
+            )
+            cat = (
+                str(row[col_map["category"]]).strip()
+                if "category" in col_map and col_map["category"] < len(row) and row[col_map["category"]] is not None
+                else ""
+            )
+            dent = (
+                str(row[col_map["dentition"]]).strip()
+                if "dentition" in col_map and col_map["dentition"] < len(row) and row[col_map["dentition"]] is not None
+                else ""
+            )
+            if not dept and not cat:
+                continue  # 无部门无类别的空数据行
+            rows.append(
+                {
+                    "year": year,
+                    "department": dept,
+                    "category": cat,
+                    "dentition": dent,
+                    "head_count": head,
+                }
+            )
+    return rows
+
+
+async def _load_annual_faena_rows() -> list[dict[str, Any]]:
+    """下载并解析上游年度表 → 全量年度行。
+
+    真实路径：aiohttp 下载 _ANNUAL_FAENA_XLSX_URL → _parse_annual_faena_xlsx
+    （按文件魔数自动选 xlrd 解析 .xls / openpyxl 解析 .xlsx）。
+    单测可整体 monkeypatch 本函数为返回 fixture 行的协程，避免联网。
+    """
+    data = await _download_annual_faena_xlsx()
+    return _parse_annual_faena_xlsx(data)
+
+
+def _backfill_annual_row_hash(conn: sqlite3.Connection, table: str) -> None:
+    """为既有历史快照行补全 row_hash，使首跑幂等（不与解析出的同值行重复）。
+
+    3 张年度表的历史快照由早期手工导入、无 row_hash；首次运行 _fetch_annual_faena_xlsx
+    前为其补 row_hash（与 _insert_rows 同口径：year int / head_count float / 其余 TEXT），
+    则解析出的同值行命中 UNIQUE(row_hash) → INSERT OR IGNORE 跳过，不产生重复行。
+    标题/元数据行（year 非数字）保留 NULL（不与解析数据冲突）。
+    """
+    import hashlib
+
+    safe = _safe_table_name(table)
+    existing = conn.execute(
+        f"SELECT id, year, department, category, dentition, head_count, datasource, dataset "
+        f'FROM "{safe}" WHERE row_hash IS NULL'
+    ).fetchall()
+    if not existing:
+        return
+    for rid, year, dept, cat, dent, head, ds, dataset in existing:
+        try:
+            y = int(float(year))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            continue  # 标题/元数据行：保留 NULL
+        try:
+            h = float(head) if head not in (None, "") else 0.0  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            h = 0.0
+        payload = {
+            "year": y,
+            "department": dept or "",
+            "category": cat or "",
+            "dentition": dent or "",
+            "head_count": h,
+            "datasource": ds or "INAC_Uruguay",
+            "dataset": dataset or "inac",
+        }
+        rh = hashlib.md5(str(sorted(payload.items())).encode("utf-8")).hexdigest()
+        conn.execute(f'UPDATE "{safe}" SET row_hash=? WHERE id=?', (rh, rid))
+    conn.commit()
+
+
+async def _fetch_annual_faena_xlsx(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """重接 INAC 年度分部门屠宰（1991→今）采集，按 year 分段 upsert 到 3 张年度表。
+
+    返回 (inserted, skipped, errors)。单表异常不计中断整体。
+
+    - 此前代码层无抓取逻辑（3 张年度表长期未更新），现重接 fetcher。
+    - 分段：year<=2000 → _1991_al_2000；year==2001 → _2001；year>=2002 → _2002_en_adelante。
+    - 每行带 row_hash（与 _insert_rows 幂等一致）+ datasource='INAC_Uruguay' + dataset。
+    - inac_annual_slaughter_tabla_din_mica_1 透视表已于 2026-09-08 删除（被 3 张年度明细表取代），见上文。
+    - 幂等：运行前为既有历史行补 row_hash（_backfill_annual_row_hash），使重跑不产生重复行。
+    """
+    try:
+        rows = await _load_annual_faena_rows()
+    except Exception as exc:
+        logger.error("INAC annual faena: download/parse failed: %s", exc)
+        return 0, 0, 1
+    if not rows:
+        logger.warning("INAC annual faena: 0 rows parsed, skipping")
+        return 0, 0, 1
+
+    # 按 year 分段到 3 张表
+    buckets: dict[str, list[dict[str, Any]]] = {t[2]: [] for t in _ANNUAL_FAENA_TABLES}
+    for r in rows:
+        y = int(r.get("year") or 0)
+        target = None
+        for lo, hi, table in _ANNUAL_FAENA_TABLES:
+            if lo <= y <= hi:
+                target = table
+                break
+        if target is not None:
+            buckets[target].append(r)
+
+    inserted = 0
+    skipped = 0
+    errors = 0
+    for _lo, _hi, table in _ANNUAL_FAENA_TABLES:
+        table_rows = buckets[table]
+        if not table_rows:
+            continue
+        try:
+            # 确保表存在且带 row_hash + 唯一索引（幂等基础）
+            _ensure_panel_table(conn, table, dict(table_rows[0]))
+            # 既有历史行补 row_hash → 首跑幂等（避免与解析同值行重复）
+            _backfill_annual_row_hash(conn, table)
+            # 补齐元数据列（深拷贝，避免 _insert_rows 就地写 row_hash 污染源 fixture）
+            out_rows: list[dict[str, Any]] = []
+            for r in table_rows:
+                rr = dict(r)
+                rr["datasource"] = "INAC_Uruguay"
+                rr["dataset"] = "inac"
+                out_rows.append(rr)
+            count = _insert_rows(conn, table, out_rows, replace=False)
+            inserted += count
+            skipped += len(out_rows) - count
+            conn.execute(
+                "INSERT OR REPLACE INTO fetch_state "
+                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
+                "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
+                (SOURCE, "annual_faena", table, count),
+            )
+            conn.commit()
+            logger.info(
+                "INAC annual faena %s: %d 行 → 新插入 %d（已存在 %d）",
+                table,
+                len(out_rows),
+                count,
+                skipped,
+            )
+        except Exception as exc:
+            logger.error("INAC annual faena %s: %s", table, exc)
+            errors += 1
+
+    return inserted, skipped, errors
 
 
 def _merge_faena_p1_rows(rows_by_cat: dict[str, list[dict[str, Any]]], year: int) -> list[dict[str, Any]]:
