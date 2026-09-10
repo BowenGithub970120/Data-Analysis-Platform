@@ -1,0 +1,43 @@
+<svg viewBox='0 0 680 480' width='100%' xmlns='http://www.w3.org/2000/svg' font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif' role='img'>
+<title>Cross-app import dependency graph (from AST scan)</title>
+<desc>Real import edges between DDD modules. Coral edges are boundary violations: market_data to market_insight cycle, and dashboard importing other modules infrastructure.</desc>
+<defs><marker id='arr' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M2 1L8 5L2 9' fill='none' stroke='context-stroke' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></marker></defs>
+<text x='40' y='34' font-size='14' font-weight='500' fill='#0C447C'>跨模块依赖图（AST 实测，非推测）</text>
+<line x1='177' y1='180' x2='303' y2='120' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='303' y1='120' x2='177' y2='180' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='290' y1='95' x2='190' y2='95' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='407' y1='120' x2='533' y2='180' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='420' y1='95' x2='520' y2='95' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='520' y1='95' x2='420' y2='95' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='290' y1='205' x2='190' y2='205' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='355' y1='180' x2='355' y2='120' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='303' y1='290' x2='177' y2='230' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='355' y1='290' x2='355' y2='120' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='355' y1='290' x2='355' y2='230' stroke='#185FA5' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='125' y1='290' x2='125' y2='230' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='190' y1='315' x2='520' y2='315' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='190' y1='331' x2='520' y2='409' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='177' y1='290' x2='303' y2='230' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<line x1='190' y1='299' x2='520' y2='221' stroke='#C2413B' stroke-width='1.5' marker-end='url(#arr)'/>
+<rect x='60' y='70' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='125.0' y='100.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>crawler</text>
+<rect x='290' y='70' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='355.0' y='100.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>market_data</text>
+<rect x='520' y='70' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='585.0' y='100.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>market_insight</text>
+<rect x='60' y='180' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='125.0' y='210.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>backtest</text>
+<rect x='290' y='180' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='355.0' y='210.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>strategies</text>
+<rect x='520' y='180' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='585.0' y='210.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>trading</text>
+<rect x='60' y='290' width='130' height='50' rx='8' fill='#FBE9E7' stroke='#C2413B' stroke-width='1'/>
+<text x='125.0' y='320.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>dashboard</text>
+<rect x='290' y='290' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='355.0' y='320.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>workflow</text>
+<rect x='520' y='290' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='585.0' y='320.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>macro_analysis</text>
+<rect x='520' y='400' width='130' height='50' rx='8' fill='#E6F1FB' stroke='#185FA5' stroke-width='1'/>
+<text x='585.0' y='430.0' text-anchor='middle' font-size='12' font-weight='500' fill='#0C447C'>monitor</text>
+<text x='40' y='462' font-size='10.5' fill='#64748b'>蓝=正常跨模块引用 · 珊瑚红=边界违规（market_data&#8596;market_insight 循环依赖；dashboard 直接 import 其他模块 infrastructure）</text>
+</svg>

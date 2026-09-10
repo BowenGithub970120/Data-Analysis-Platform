@@ -214,7 +214,7 @@ async def _get_china_import() -> dict[str, Any] | None:
 async def _get_cpi_forecast() -> dict[str, Any] | None:
     """获取 CPI 预测值（从 macro_analysis 磁盘缓存）"""
     try:
-        from backend.src.apps.macro_analysis.infrastructure.result_cache import ResultCache
+        from backend.services.dashboard_aggregate import ResultCache
 
         def _load():
             cache = ResultCache()

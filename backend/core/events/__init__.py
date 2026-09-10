@@ -1,9 +1,4 @@
-import logging
-
-logger = logging.getLogger(__name__)
-
-"""
-领域事件模块
+"""领域事件模块
 
 提供进程内事件总线（EventBus），用于模块间松耦合通信。
 接口设计兼容未来迁移到消息队列（RabbitMQ / Kafka）。
@@ -29,3 +24,12 @@ logger = logging.getLogger(__name__)
 
     event_bus.subscribe(EventType.BACKTEST_COMPLETED, on_backtest_completed)
 """
+
+import logging
+
+from backend.core.events.event_bus import event_bus
+from backend.core.events.models import DomainEvent, EventType
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["event_bus", "DomainEvent", "EventType"]

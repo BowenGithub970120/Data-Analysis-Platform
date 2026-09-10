@@ -43,6 +43,7 @@ backend/src/apps/workflow/infrastructure/nodes/factor_build_pro_node.py     # �
 backend/src/apps/workflow/infrastructure/nodes/factor_ic_calculation_node.py # 编排豁免
 backend/src/apps/workflow/infrastructure/nodes/factor_preprocess_node.py    # 编排豁免
 backend/easyxt_core/paper_trading.py                                        # 适配层豁免
+backend/services/dashboard_aggregate.py                                    # 聚合豁免（dashboard 跨域读聚合，ADR-025）
 ```
 
 ## 后果

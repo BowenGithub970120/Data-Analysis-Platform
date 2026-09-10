@@ -42,6 +42,10 @@ class EventType(_StrEnumBase):
     CRAWL_COMPLETED = "market.crawl_completed"
     CRAWL_FAILED = "market.crawl_failed"
     DATA_UPDATED = "market.data_updated"
+    NORMALIZED = "market.normalized"  # ADR-025：归一化完成（采集→归一化链路）
+
+    # ── 分析域 (analytics.*) ───────────────────────────────────────────
+    READ_MODEL_STALE = "analytics.read_model_stale"  # ADR-025：读模型需刷新
 
     # ── 系统域 (system.*) ──────────────────────────────────────────────
     USER_LOGIN = "system.user_login"

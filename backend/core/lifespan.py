@@ -4,6 +4,7 @@
 """
 
 import logging
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
@@ -91,6 +92,29 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from backend.core.tasks.task_runner import start_task_workers
 
     await start_task_workers(app)
+
+    # ── ADR-025 后端事件总线：订阅注册 + 启动期自检 ──────────────────────
+    try:
+        from backend.src.apps.crawler.events import (
+            assert_required_subscriptions,
+            register_crawler_event_subscriptions,
+        )
+
+        register_crawler_event_subscriptions()
+        # 启动期自检：关键事件无 handler 则记录错误；EVENTBUS_STRICT=1 时升级为
+        # 启动中止（试点默认非严格，保证可回退）。
+        try:
+            assert_required_subscriptions()
+        except RuntimeError as _sub_err:
+            if os.environ.get("EVENTBUS_STRICT") == "1":
+                raise
+            logger.error("事件总线启动期自检未通过（pilot 继续启动）: %s", _sub_err)
+        else:
+            logger.info("[OK] 后端事件总线订阅已注册并通过启动期自检")
+    except Exception as _exc:
+        logger.error("事件总线订阅注册失败: %s", _exc)
+        if os.environ.get("EVENTBUS_STRICT") == "1":
+            raise
 
     # ── 遗留调度线程（beef_crawler 等外部爬虫，已禁用自动启动）────────
     # start_legacy_schedulers()  # ← 已禁用，避免后端启动时自动拉起 Chrome 浏览器自动化

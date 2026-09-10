@@ -531,6 +531,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
                 result.rows_errors,
                 _elapsed,
             )
+            self._publish_crawl_completed(result)
             return result
 
         total = FetchResult(source_name=self.source_name, table_name="all", success=True)
@@ -575,7 +576,37 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             total.rows_errors,
             _elapsed,
         )
+        self._publish_crawl_completed(total)
         return total
+
+    def _publish_crawl_completed(self, result: FetchResult) -> None:
+        """采集完成发布 CRAWL_COMPLETED 事件（ADR-025 试点）。
+
+        防御性：发布失败绝不拖累采集主流程；event_bus 自身也已隔离 handler 异常。
+        """
+        try:
+            from backend.core.events import DomainEvent, EventType, event_bus
+
+            event_bus.publish(
+                DomainEvent(
+                    type=EventType.CRAWL_COMPLETED,
+                    aggregate_id=self.source_name,
+                    payload={
+                        "table_name": result.table_name,
+                        "rows_inserted": result.rows_inserted,
+                        "rows_updated": result.rows_updated,
+                        "rows_skipped": result.rows_skipped,
+                        "rows_errors": result.rows_errors,
+                        "success": result.success,
+                    },
+                )
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug(
+                "Collector [%s]: CRAWL_COMPLETED 发布跳过（事件总线不可用）",
+                self.source_name,
+                exc_info=True,
+            )
 
     # ━━━ 核心：单表采集 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
