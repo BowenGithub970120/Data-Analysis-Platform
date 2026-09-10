@@ -20,6 +20,9 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -114,7 +117,9 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
             # MAFF 页面可达性
             try:
-                async with session.get("https://www.maff.go.jp/e/index.html", proxy=proxy_url) as resp:
+                async with request_fallback(
+                    session, "GET", "https://www.maff.go.jp/e/index.html", proxy_url=proxy_url
+                ) as resp:
                     if resp.status == 200:
                         logger.info("Japan MAFF: page accessible")
                     else:
@@ -199,7 +204,7 @@ async def _fetch_comtrade_import(
         "period": str(__import__("datetime").datetime.now().year),
     }
 
-    async with session.get(url, params=params, proxy=proxy_url) as resp:
+    async with request_fallback(session, "GET", url, proxy_url=proxy_url, params=params) as resp:
         if resp.status == 429:
             import asyncio
 

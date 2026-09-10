@@ -24,14 +24,15 @@ from __future__ import annotations
 import csv
 import io
 import logging
-import os as _os
 import re
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.country_adapter_base import (
     BaseCountryAdapter,
     CountryAdapterConfig,
@@ -204,10 +205,7 @@ class ParaguayAdapter(BaseCountryAdapter):
         """存量表迁移：补 source 列（保持 UNIQUE(date, species, category) 单行/月）。"""
         cols = {r[1] for r in conn.execute(f"PRAGMA table_info({self.config.slaughter_table})")}
         if "source" not in cols:
-            conn.execute(
-                f"ALTER TABLE {self.config.slaughter_table} "
-                "ADD COLUMN source TEXT NOT NULL DEFAULT 'FAOSTAT'"
-            )
+            conn.execute(f"ALTER TABLE {self.config.slaughter_table} ADD COLUMN source TEXT NOT NULL DEFAULT 'FAOSTAT'")
             conn.commit()
             self.logger.info("Paraguay SENACSA: added source column to %s", self.config.slaughter_table)
 
@@ -290,7 +288,9 @@ class ParaguayAdapter(BaseCountryAdapter):
         proxy_url: str | None,
     ) -> str | None:
         try:
-            async with session.get(url, proxy=proxy_url, timeout=aiohttp.ClientTimeout(total=45)) as resp:
+            async with request_fallback(
+                session, "GET", url, proxy_url=proxy_url, timeout=aiohttp.ClientTimeout(total=45)
+            ) as resp:
                 if resp.status != 200:
                     self.logger.debug("Paraguay SENACSA: %s -> HTTP %d", url, resp.status)
                     return None

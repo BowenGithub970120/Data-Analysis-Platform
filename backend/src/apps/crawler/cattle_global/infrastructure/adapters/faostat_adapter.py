@@ -28,6 +28,10 @@ from pathlib import Path
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
+
 logger = logging.getLogger(__name__)
 
 # ━━━ 常量 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -233,7 +237,7 @@ async def ensure_trade_zip(
     logger.info("FAOSTAT: downloading Trade bulk CSV via proxy=%s", bool(proxy_url))
     timeout = aiohttp.ClientTimeout(total=600)
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.get(FAOSTAT_TRADE_URL, proxy=proxy_url) as resp:
+        async with request_fallback(session, "GET", FAOSTAT_TRADE_URL, proxy_url=proxy_url) as resp:
             resp.raise_for_status()
             data = await resp.read()
     zip_path.write_bytes(data)

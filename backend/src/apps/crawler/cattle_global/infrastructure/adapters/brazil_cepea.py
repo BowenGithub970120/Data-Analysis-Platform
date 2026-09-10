@@ -169,13 +169,16 @@ async def fetch_brazil_cepea(source_db_path: str, full_refresh: bool = False) ->
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
     logger.info(
         "CEPEA fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 
@@ -312,9 +315,7 @@ async def _fetch_investing_bgi_continuous(
     if not end_date:
         end_date = dt.now().strftime("%Y-%m-%d")
     if not start_date:
-        start_date = (
-            dt.now() - pd.Timedelta(days=_INVESTING_DEFAULT_LOOKBACK_DAYS)
-        ).strftime("%Y-%m-%d")
+        start_date = (dt.now() - pd.Timedelta(days=_INVESTING_DEFAULT_LOOKBACK_DAYS)).strftime("%Y-%m-%d")
 
     params = {
         "start-date": start_date,
@@ -340,7 +341,8 @@ async def _fetch_investing_bgi_continuous(
             except Exception as _e:
                 logger.warning(
                     "Swallowed exception (non-fatal, observability added): %s",
-                    _e, exc_info=True,
+                    _e,
+                    exc_info=True,
                 )  # 首页失败不阻塞 API
 
             # 真实数据请求
@@ -357,7 +359,11 @@ async def _fetch_investing_bgi_continuous(
 
         data = resp.json()
         if not isinstance(data, dict) or "data" not in data:
-            return False, [], f"Unexpected response shape: keys={list(data.keys()) if isinstance(data, dict) else type(data)}"
+            return (
+                False,
+                [],
+                f"Unexpected response shape: keys={list(data.keys()) if isinstance(data, dict) else type(data)}",
+            )
 
         records = data.get("data") or []
         return True, records, ""
@@ -407,7 +413,9 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
     end_str = end_dt.strftime("%Y-%m-%d")
     logger.info(
         "B3 BGIc1 (Investing.com continuous contract): fetching %s → %s (full_refresh=%s)",
-        start_str, end_str, full_refresh,
+        start_str,
+        end_str,
+        full_refresh,
     )
 
     # 检查依赖
@@ -481,7 +489,8 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -493,8 +502,7 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
                 """INSERT OR REPLACE INTO fetch_state
                    (source, dataset, slice_key, completed, row_count, updated_at, last_data_date)
                    VALUES (?, ?, ?, 1, ?, datetime('now'), ?)""",
-                ("brazil_cepea", "b3_bgi_futures_continuous", "latest",
-                 total_inserted, end_str),
+                ("brazil_cepea", "b3_bgi_futures_continuous", "latest", total_inserted, end_str),
             )
             conn2.commit()
         finally:
@@ -504,7 +512,8 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
 
     logger.info(
         "B3 BGIc1: done — %d inserted/updated, %d errors",
-        total_inserted, insert_errors,
+        total_inserted,
+        insert_errors,
     )
     return {
         "inserted": total_inserted,
@@ -552,8 +561,7 @@ async def fetch_brazil_b3_futures_monthly(
     rscript = _find_rscript()
     if not rscript:
         logger.warning(
-            "B3 monthly futures: Rscript not found, skipping "
-            "(rb3 pipeline dependency missing — install R + rb3)"
+            "B3 monthly futures: Rscript not found, skipping (rb3 pipeline dependency missing — install R + rb3)"
         )
         return {"inserted": 0, "skipped": 1, "errors": 0}
 
@@ -573,8 +581,7 @@ async def fetch_brazil_b3_futures_monthly(
         conn0 = connect(source_db_path)
         try:
             cur = conn0.execute(
-                "SELECT MAX(refdate) FROM b3_bgi_futures "
-                "WHERE symbol LIKE 'BGI%' AND symbol != 'BGIc1'"
+                "SELECT MAX(refdate) FROM b3_bgi_futures WHERE symbol LIKE 'BGI%' AND symbol != 'BGIc1'"
             )
             maxd = cur.fetchone()[0]
         finally:
@@ -589,8 +596,10 @@ async def fetch_brazil_b3_futures_monthly(
     start_str = start_dt.strftime("%Y-%m-%d")
     end_str = end_dt.strftime("%Y-%m-%d")
     logger.info(
-        "B3 monthly futures (rb3/B3 Pesquisa Pregão): fetching %s → %s "
-        "(full_refresh=%s)", start_str, end_str, full_refresh,
+        "B3 monthly futures (rb3/B3 Pesquisa Pregão): fetching %s → %s (full_refresh=%s)",
+        start_str,
+        end_str,
+        full_refresh,
     )
 
     tmp_csv = tempfile.mktemp(suffix=".csv")
@@ -600,12 +609,15 @@ async def fetch_brazil_b3_futures_monthly(
         proc = await asyncio.to_thread(
             subprocess.run,
             [rscript, str(script_path), start_str, end_str, tmp_csv],
-            capture_output=True, text=True, timeout=3600,
+            capture_output=True,
+            text=True,
+            timeout=3600,
         )
         if proc.returncode != 0:
             logger.warning(
                 "B3 monthly futures: R script failed rc=%d: %s",
-                proc.returncode, (proc.stderr or "")[-800:],
+                proc.returncode,
+                (proc.stderr or "")[-800:],
             )
             return {"inserted": 0, "skipped": 1, "errors": 0}
         if not os.path.exists(tmp_csv):
@@ -634,10 +646,15 @@ async def fetch_brazil_b3_futures_monthly(
                                    open_interest=excluded.open_interest,
                                    settlement_price=excluded.settlement_price""",
                             (
-                                row["refdate"], row["symbol"],
-                                _f(row["open"]), _f(row["high"]), _f(row["low"]),
-                                _f(row["close"]), _f(row["volume"]),
-                                _f(row["traded_contracts"]), _f(row["open_interest"]),
+                                row["refdate"],
+                                row["symbol"],
+                                _f(row["open"]),
+                                _f(row["high"]),
+                                _f(row["low"]),
+                                _f(row["close"]),
+                                _f(row["volume"]),
+                                _f(row["traded_contracts"]),
+                                _f(row["open_interest"]),
                                 _f(row["settlement_price"]),
                             ),
                         )
@@ -646,20 +663,25 @@ async def fetch_brazil_b3_futures_monthly(
                         errors += 1
                         logger.debug(
                             "B3 monthly futures: upsert failed %s/%s: %s",
-                            row.get("refdate"), row.get("symbol"), exc,
+                            row.get("refdate"),
+                            row.get("symbol"),
+                            exc,
                         )
             conn.commit()
         finally:
             try:
                 _last = get_last_date(
-                    conn, "b3_bgi_futures", "refdate",
+                    conn,
+                    "b3_bgi_futures",
+                    "refdate",
                     "symbol LIKE 'BGI%' AND symbol != 'BGIc1'",
                 )
-                record_fetch_meta(conn, "brazil_b3_futures_monthly",
-                                  last_date=_last, row_count=inserted)
+                record_fetch_meta(conn, "brazil_b3_futures_monthly", last_date=_last, row_count=inserted)
             except Exception as _e:
                 logger.warning(
-                    "B3 monthly futures: meta write swallowed: %s", _e, exc_info=True,
+                    "B3 monthly futures: meta write swallowed: %s",
+                    _e,
+                    exc_info=True,
                 )
             conn.close()
     finally:
@@ -683,7 +705,9 @@ async def fetch_brazil_b3_futures_monthly(
         logger.debug("B3 monthly futures: fetch_state write failed", exc_info=True)
 
     logger.info(
-        "B3 monthly futures (rb3): done — %d upserted, %d errors", inserted, errors,
+        "B3 monthly futures (rb3): done — %d upserted, %d errors",
+        inserted,
+        errors,
     )
     return {"inserted": inserted, "skipped": 0, "errors": 0 if errors == 0 else 1}
 
@@ -715,7 +739,7 @@ _DESKTOP_XLS_MAPPINGS = [
     # 列结构: Data | MG | PR | RS | SC | SP
     {
         "title_keyword": "SUÍNO VIVO",
-        "exclude_keyword": "MENSAL",       # 排除月度文件
+        "exclude_keyword": "MENSAL",  # 排除月度文件
         "date_col": 0,
         "date_fmt": "%d/%m/%Y",
         "products": [
@@ -743,7 +767,7 @@ _DESKTOP_XLS_MAPPINGS = [
     {
         "title_keyword": "SUÍNO VIVO",
         "require_keyword": "MENSAL",
-        "date_fmt": "ym",                   # 年+月两列
+        "date_fmt": "ym",  # 年+月两列
         "products": [
             {"col": 2, "indicador": "Suíno Vivo Mensal MG CEPEA/ESALQ", "field": "brl_arroba"},
             {"col": 3, "indicador": "Suíno Vivo Mensal PR CEPEA/ESALQ", "field": "brl_arroba"},
@@ -757,7 +781,7 @@ _DESKTOP_XLS_MAPPINGS = [
     # 列结构: Data | À vista R$ | À vista US$
     {
         "title_keyword": "INDICADOR DO BEZERRO",
-        "exclude_keyword": "PESO MÉDIO",    # 排除体重文件
+        "exclude_keyword": "PESO MÉDIO",  # 排除体重文件
         "date_col": 0,
         "date_fmt": "%d/%m/%Y",
         "products": [
@@ -913,17 +937,21 @@ def _import_desktop_cepea_xls(conn) -> dict:
 
     desktop = os.path.expanduser("~/Desktop")
     try:
-        xls_files = sorted([
-            f for f in os.listdir(desktop)
-            if f.startswith("CEPEA_") and f.endswith(".xls")
-        ])
+        xls_files = sorted([f for f in os.listdir(desktop) if f.startswith("CEPEA_") and f.endswith(".xls")])
     except FileNotFoundError:
-        logger.debug("CEPEA desktop XLS: desktop not found, skip")
-        return {"inserted": 0, "errors": 0}
+        logger.warning(
+            "CEPEA 桌面 XLS：桌面目录不存在，跳过。CEPEA 为本地文件数据源"
+            "（需人工从 CEPEA 官网导出 XLS 放到 ~/Desktop/CEPEA_*.xls），非 API 问题。"
+        )
+        return {"inserted": 0, "errors": 0, "missing_local_files": ["~/Desktop/CEPEA_*.xls"]}
 
     if not xls_files:
-        logger.debug("CEPEA desktop XLS: no CEPEA_*.xls files on desktop, skip")
-        return {"inserted": 0, "errors": 0}
+        logger.warning(
+            "CEPEA 桌面 XLS：~/Desktop 下无 CEPEA_*.xls 文件，跳过。"
+            "CEPEA 为本地文件数据源（需人工放置文件），与 API 数据源无关；"
+            "放好文件后重跑即可更新 cepea_precos 表。"
+        )
+        return {"inserted": 0, "errors": 0, "missing_local_files": ["~/Desktop/CEPEA_*.xls"]}
 
     total_inserted = 0
     total_errors = 0
@@ -974,7 +1002,9 @@ def _import_desktop_cepea_xls(conn) -> dict:
     conn.commit()
     logger.info(
         "CEPEA desktop XLS: done — %d inserted, %d errors from %d files",
-        total_inserted, total_errors, len(xls_files),
+        total_inserted,
+        total_errors,
+        len(xls_files),
     )
     return {"inserted": total_inserted, "errors": total_errors}
 
@@ -1035,7 +1065,10 @@ def _import_xls_rows(conn, sheet, mapping: dict, filename: str) -> tuple[int, in
             except Exception as exc:
                 logger.debug(
                     "CEPEA desktop XLS: insert failed for %s / %s / %s: %s",
-                    db_product, iso_date, field, exc,
+                    db_product,
+                    iso_date,
+                    field,
+                    exc,
                 )
                 errors += 1
 

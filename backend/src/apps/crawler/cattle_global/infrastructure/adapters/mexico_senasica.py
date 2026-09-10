@@ -31,6 +31,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.country_adapter_base import (
     BaseCountryAdapter,
@@ -93,7 +94,16 @@ _ADAPTER = BaseCountryAdapter(_CONFIG, logger=logging.getLogger(__name__))
 
 
 async def fetch_mexico(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
-    """从墨西哥公开数据源拉取牛产业数据（委托共享基类，行为与原实现等价）。"""
+    """从墨西哥公开数据源拉取牛产业数据。
+
+    - 设置 ``MEXICO_SIAP_LIVE=1`` 时走 SIAP 实时 xajax 抓取（覆盖本地文件路径）。
+    - 否则委托共享基类，读 ``MEXICO_SIAP_DATA_URL`` / ``MEXICO_SIAP_DATA_DIR`` 本地文件（gated）。
+    """
+    if os.environ.get("MEXICO_SIAP_LIVE", "").strip().lower() in ("1", "true", "yes", "on"):
+        from .mexico_siap_scraper import fetch_mexico_siap_live
+
+        ins, upd, skp, err = await fetch_mexico_siap_live(source_db_path, full_refresh)
+        return {"inserted": ins, "updated": upd, "skipped": skp, "errors": err}
     return await _ADAPTER.fetch(source_db_path, full_refresh)
 
 

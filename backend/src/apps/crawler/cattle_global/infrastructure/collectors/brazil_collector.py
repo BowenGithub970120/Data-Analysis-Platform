@@ -19,8 +19,9 @@ from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import
 logger = logging.getLogger(__name__)
 
 # 每个 Brazil 子模块的独立超时上限（秒）。
-# 任一子模块超时只记 error 并继续，避免单个慢模块拖垮整体（总上限 6×120=720s）。
-_SUBMODULE_TIMEOUT_SECONDS = 120
+# 任一子模块超时只记 error 并继续，避免单个慢模块拖垮整体。
+# 提至 300：SECEX(COMEX STAT) API 扫描量大，120s 易超时截断；IBGE 为瞬时 502 由适配器退避。
+_SUBMODULE_TIMEOUT_SECONDS = 300
 
 
 class BrazilCollector(BaseCollector):

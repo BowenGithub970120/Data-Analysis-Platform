@@ -65,6 +65,7 @@ def _load_env() -> None:
 
 KEY_ENV_NAMES: dict[str, str] = {
     "new_zealand": "STATS_NZ_API_KEY",
+    "korea": "KOSIS_API_KEY",
 }
 
 
@@ -88,9 +89,8 @@ def get_api_key(source: str) -> str:
     val = os.environ.get(env_name, "").strip()
     if not val:
         raise RuntimeError(
-            f"Missing {env_name}.\n"
-            f"Apply at: https://portal.apis.stats.govt.nz/how-to-subscribe\n"
-            f"Then set env var: {env_name}=<your-key>"
+            f"Missing {env_name} for source '{source}'.\n"
+            f"Obtain the API key for '{source}', then set env var: {env_name}=<your-key>"
         )
     return val
 

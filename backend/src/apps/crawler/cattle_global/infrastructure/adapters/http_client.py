@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os as _os
+from contextlib import asynccontextmanager
 from typing import Any
 
 import aiohttp
@@ -31,6 +32,14 @@ class RateLimitError(TransientError, RuntimeError):
     与 5xx 不同，429 通常是**配额型**限流（如 UN Comtrade 匿名端点按小时配额），
     秒级退避只会持续撞墙，需要分钟级冷却；重试耗尽后调用方应中止本轮扫描，
     而不是继续遍历剩余切片。继承 RuntimeError 以兼容既有 except RuntimeError 分支。
+    """
+
+
+class ProxySwitchableError(ValueError):
+    """直连返回 401/403/407 —— 可能被代理绕过，触发直连→代理回退。
+
+    继承自 ValueError 以兼容既有 `except ValueError` 分支，但被 HttpClient /
+    request_fallback 的「直连不通就切代理」逻辑专门识别。
     """
 
 
@@ -66,6 +75,7 @@ class HttpClient:
         user_agent: str = "cattle-global/1.0",
         extra_headers: dict | None = None,
         proxy: str | None = None,
+        proxy_fallback: bool = True,
         backoff_factor: float = 1.0,
     ) -> None:
         self.delay = delay
@@ -73,7 +83,14 @@ class HttpClient:
         self.timeout = aiohttp.ClientTimeout(total=timeout)
         self.user_agent = user_agent
         self.extra_headers = extra_headers or {}
+        # 未显式传代理时，自动从环境变量发现（PROXY_HTTP/HTTPS_PROXY/HTTP_PROXY）
+        if proxy is None:
+            proxy = (
+                _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTPS_PROXY") or _os.environ.get("HTTP_PROXY") or None
+            )
         self._proxy: str | None = proxy
+        # 直连优先、直连不通再切代理（默认开启）
+        self._proxy_fallback: bool = proxy_fallback
         self._session: aiohttp.ClientSession | None = None
         self._headers: dict | None = None
         self._backoff_factor = backoff_factor
@@ -123,6 +140,32 @@ class HttpClient:
     async def post_json(self, url: str, params: dict | None = None, json_body: dict | None = None) -> Any:
         return await self._request_body("POST", url, params=params, json_body=json_body, as_json=True)
 
+    def _strategies(self) -> list[str | None]:
+        """连接策略顺序：默认 [直连, 代理]；未配置代理或关闭回退时为 [直连]/[代理]。"""
+        if self._proxy and self._proxy_fallback:
+            return [None, self._proxy]
+        if self._proxy:
+            return [self._proxy]
+        return [None]
+
+    @staticmethod
+    def _is_switchable(exc: Exception) -> bool:
+        """直连层错误 → 应切换到代理重试。"""
+        if isinstance(
+            exc,
+            (
+                aiohttp.ClientConnectionError,
+                aiohttp.ClientConnectorError,
+                aiohttp.ClientSSLError,
+            ),
+        ):
+            return True
+        if isinstance(exc, asyncio.TimeoutError):
+            return True
+        if isinstance(exc, ProxySwitchableError):
+            return True
+        return False
+
     async def _request_body(
         self,
         method: str,
@@ -135,59 +178,67 @@ class HttpClient:
     ) -> Any:
         """Execute request with retry and return the parsed body.
 
-        Reads the response body while the session/response context is still
-        open, then returns the parsed result. This avoids the "Connection
-        closed" issue when returning a ClientResponse that has already been
-        released by its context manager.
+        直连优先、直连不通（连接错误/超时/401/403/407）自动切代理重试。
+        429/5xx 等非直连层错误只在当前策略内退避重试，不切换代理。
         """
-        attempt = 0
         last_err: Exception | None = None
 
-        while attempt < self.max_retries:
-            session = await self._ensure_session()
-            try:
-                if method == "GET":
-                    async with session.get(url, params=params, proxy=self._proxy) as r:
-                        await self._check_status(r, url)
-                        body = await self._read_body(r, as_text, as_json, as_bytes)
-                elif method == "POST":
-                    async with session.post(url, params=params, json=json_body, proxy=self._proxy) as r:
-                        await self._check_status(r, url)
-                        body = await self._read_body(r, as_text, as_json, as_bytes)
-                else:
-                    raise ValueError(f"Unsupported method: {method}")
+        for proxy in self._strategies():
+            switch_strategy = False
+            attempt = 0
+            while attempt < self.max_retries:
+                session = await self._ensure_session()
+                try:
+                    if method == "GET":
+                        async with session.get(url, params=params, proxy=proxy) as r:
+                            await self._check_status(r, url)
+                            body = await self._read_body(r, as_text, as_json, as_bytes)
+                    elif method == "POST":
+                        async with session.post(url, params=params, json=json_body, proxy=proxy) as r:
+                            await self._check_status(r, url)
+                            body = await self._read_body(r, as_text, as_json, as_bytes)
+                    else:
+                        raise ValueError(f"Unsupported method: {method}")
 
-                await asyncio.sleep(self.delay)
-                return body
+                    await asyncio.sleep(self.delay)
+                    return body
 
-            except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
-                last_err = e
-                attempt += 1
-                # P1-8: 指数退避重试 — delay = backoff_factor * (2 ** (attempt-1)), capped at 120s
-                if isinstance(e, RateLimitError):
-                    # 429 为配额型限流：秒级退避无效，改用分钟级冷却（30/60/120…s）
-                    wait = min(RATE_LIMIT_BACKOFF_FACTOR * (2 ** (attempt - 1)), 300)
-                else:
-                    wait = min(self._backoff_factor * (2 ** (attempt - 1)), 120)
-                logger.warning(
-                    "HTTP %s %s attempt %d/%d failed: %s; retry in %.1fs (backoff=%.1fs)",
-                    method,
-                    url,
-                    attempt,
-                    self.max_retries,
-                    e,
-                    wait,
-                    self._backoff_factor,
-                )
-                # On connection errors, recreate the session
-                if isinstance(e, aiohttp.ClientConnectionError):
-                    await self.close()
-                await asyncio.sleep(wait)
+                except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
+                    last_err = e
+                    # 直连层错误且有代理可回退 → 跳出内层重试，切到代理策略
+                    if self._is_switchable(e) and proxy is None and self._proxy:
+                        logger.warning("[http] 直连 %s 失败(%s)；切换代理重试", url, e)
+                        switch_strategy = True
+                        break
+                    attempt += 1
+                    # P1-8: 指数退避重试 — delay = backoff_factor * (2 ** (attempt-1)), capped at 120s
+                    if isinstance(e, RateLimitError):
+                        # 429 为配额型限流：秒级退避无效，改用分钟级冷却（30/60/120…s）
+                        wait = min(RATE_LIMIT_BACKOFF_FACTOR * (2 ** (attempt - 1)), 300)
+                    else:
+                        wait = min(self._backoff_factor * (2 ** (attempt - 1)), 120)
+                    logger.warning(
+                        "HTTP %s %s attempt %d/%d failed: %s; retry in %.1fs (backoff=%.1fs)",
+                        method,
+                        url,
+                        attempt,
+                        self.max_retries,
+                        e,
+                        wait,
+                        self._backoff_factor,
+                    )
+                    # On connection errors, recreate the session
+                    if isinstance(e, aiohttp.ClientConnectionError):
+                        await self.close()
+                    await asyncio.sleep(wait)
+            if switch_strategy:
+                # 切到下一个策略（代理）重试
+                continue
+            # 当前策略内重试耗尽（非直连层错误，或已是最后一个策略）→ 终止
+            break
 
         if isinstance(last_err, RateLimitError):
-            raise RateLimitError(
-                f"Rate limited after {self.max_retries} retries: {url}; last={last_err}"
-            )
+            raise RateLimitError(f"Rate limited after {self.max_retries} retries: {url}; last={last_err}")
         raise RuntimeError(f"Failed after {self.max_retries} retries: {url}; last={last_err}")
 
     @staticmethod
@@ -212,7 +263,91 @@ class HttpClient:
         if r.status == 429:
             # Rate limited — 配额型限流，走 RateLimitError 的分钟级退避
             raise RateLimitError(f"HTTP 429 (rate limited) for {url}")
+        if r.status in (401, 403, 407):
+            # 直连被拦截/需鉴权 —— 抛 ProxySwitchableError 触发「直连→代理」回退
+            raise ProxySwitchableError(f"HTTP {r.status} (auth/forbidden) for {url}")
         if r.status >= 400:
-            # 4xx (except 429) — 不可恢复的永久错误，不重试
+            # 其他 4xx（404/400/405…）—— 不可恢复的永久错误，不重试也不切代理
             # 抛出 ValueError 而非 ClientResponseError，避免被重试逻辑捕获
             raise ValueError(f"HTTP {r.status} for {url}")
+
+
+@asynccontextmanager
+async def request_fallback(
+    session: aiohttp.ClientSession,
+    method: str,
+    url: str,
+    *,
+    proxy_url: str | None = None,
+    params: dict | None = None,
+    data: Any = None,
+    json_body: Any = None,
+    headers: dict | None = None,
+    ssl: Any = None,
+    timeout: Any = None,
+):
+    """直连优先的 aiohttp 请求上下文管理器。
+
+    供直接用 ``aiohttp.ClientSession`` 的适配器复用与 HttpClient 一致的
+    「直连不通就切代理」策略。连接错误 / 超时 / 401 / 403 / 407 自动回退到代理。
+
+    用法（替换 ``async with session.get(url, proxy=proxy_url) as resp:``）：:
+
+        async with request_fallback(session, "GET", url, proxy_url=proxy_url, params=params) as resp:
+            text = await resp.text()
+
+    注意：返回的 ``resp`` 仅在 ``with`` 块内有效，离开块即释放连接。
+    """
+    last_exc: Exception | None = None
+    strategies = [None, proxy_url] if proxy_url else [None]
+    for proxy in strategies:
+        try:
+            if method == "GET":
+                cm = session.get(url, params=params, headers=headers, ssl=ssl, proxy=proxy, timeout=timeout)
+            elif method == "POST":
+                cm = session.post(
+                    url,
+                    params=params,
+                    data=data,
+                    json=json_body,
+                    headers=headers,
+                    ssl=ssl,
+                    proxy=proxy,
+                    timeout=timeout,
+                )
+            else:
+                cm = session.request(
+                    method,
+                    url,
+                    params=params,
+                    data=data,
+                    json=json_body,
+                    headers=headers,
+                    ssl=ssl,
+                    proxy=proxy,
+                    timeout=timeout,
+                )
+            resp = await cm.__aenter__()
+        except (
+            aiohttp.ClientConnectionError,
+            aiohttp.ClientConnectorError,
+            aiohttp.ClientSSLError,
+            asyncio.TimeoutError,
+        ) as e:
+            last_exc = e
+            if proxy is None and proxy_url:
+                logger.warning("[net] 直连 %s 失败(%s)；切换代理重试", url, e)
+                continue
+            raise
+        # 直连成功但被拦截(401/403/407) → 试代理
+        if resp.status in (401, 403, 407) and proxy is None and proxy_url:
+            await cm.__aexit__(None, None, None)
+            last_exc = aiohttp.ClientResponseError(None, None, status=resp.status, message=f"HTTP {resp.status}")
+            logger.warning("[net] 直连 %s 返回 %s；切换代理重试", url, resp.status)
+            continue
+        try:
+            yield resp
+        finally:
+            await cm.__aexit__(None, None, None)
+        return
+    raise last_exc or RuntimeError(f"request_fallback: 所有策略均失败 for {url}")

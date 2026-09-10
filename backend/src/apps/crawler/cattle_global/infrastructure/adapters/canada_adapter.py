@@ -17,6 +17,9 @@ import zipfile
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_statcan_proxy
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -135,10 +138,7 @@ def _ensure_table(conn: sqlite3.Connection, table_name: str, sample_row: dict) -
     key_cols = _natural_key_cols(sample_row)
     if key_cols:
         quoted_key = ", ".join(f'"{c}"' for c in key_cols)
-        conn.execute(
-            f'CREATE UNIQUE INDEX IF NOT EXISTS "ux_{table_name}" '
-            f'ON "{table_name}" ({quoted_key})'
-        )
+        conn.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "ux_{table_name}" ON "{table_name}" ({quoted_key})')
     conn.commit()
 
 
@@ -215,7 +215,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
                 url = f"{BASE_URL}/{pid}-eng.zip"
 
                 try:
-                    async with session.get(url, proxy=proxy_url if proxy_url else None) as resp:
+                    async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                         if resp.status != 200:
                             logger.warning("StatCan PID %d: HTTP %d", pid, resp.status)
                             total_errors += 1
@@ -298,7 +298,8 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 

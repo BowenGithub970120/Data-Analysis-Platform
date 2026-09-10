@@ -1,7 +1,8 @@
 """FAO 数据获取适配器。
 
 数据源状态：
-- FAOSTAT: cattle_fao.db 已填充，API: https://fenixservices.fao.org/faostat/api/v1/
+- FAOSTAT: cattle_fao.db 已填充，API: https://api-production.faostat.org/api/v1/en
+  （旧 fenixservices.fao.org 已永久停用 521；新端点启用 JS 反爬挑战，见 _faostat_get_json）
 
 迁移自 cattle_global/src/import/import_fao_*.py。
 """
@@ -9,6 +10,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import sqlite3
 from typing import Any
@@ -26,7 +28,7 @@ logger = logging.getLogger(__name__)
 # FAO Adapter
 # ═══════════════════════════════════════════════════════════════════════════════
 
-FAO_BASE_URL = "https://fenixservices.fao.org/faostat/api/v1/en"
+FAO_BASE_URL = "https://api-production.faostat.org/api/v1/en"
 
 # FAOSTAT domain codes and their descriptions
 FAO_DOMAINS = {
@@ -181,12 +183,73 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
     logger.info("FAO fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+def _extract_faostat_js(html: bytes) -> str | None:
+    """从 FAOSTAT 反爬『Loading...』页中提取 window.location.replace 携带的 js JWT。
+
+    FAOSTAT 新端点会先返回一段 HTML，内含
+    `window.location.replace('https://api-production.faostat.org/...?ch=1&js=<JWT>')`，
+    需取出 JWT 重新请求以通过反爬挑战。
+    """
+    import re
+
+    text = html.decode("utf-8", "replace")
+    m = re.search(r"[?&]js=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)", text)
+    return m.group(1) if m else None
+
+
+async def _faostat_get_json(session: aiohttp.ClientSession, url: str, params: dict) -> dict:
+    """带反爬挑战处理地 GET FAOSTAT JSON。
+
+    - 200 + JSON → 直接返回。
+    - 200 + HTML（反爬 Loading 页）→ 提取 js JWT，带 ch=1&js= 重请求并跟随重定向；
+      若仍被重定向到 ww80 反爬墙（仍返回 HTML）→ 抛清晰错误（上游反爬，非代码 bug）。
+    - 401 且曾带 token → 匿名重试一次（应对过期 token）。
+    """
+    async with session.get(url, params=params) as resp:
+        body = await resp.read()
+        if resp.status == 401 and getattr(session, "_faostat_tried_anon", False) is False:
+            # 过期/无效 token：匿名重试
+            return await _faostat_get_json_anon(url, params)
+        if resp.status != 200:
+            raise RuntimeError(f"FAOSTAT API returned HTTP {resp.status}")
+        if body[:1] == b"<" or "text/html" in (resp.headers.get("Content-Type", "") or ""):
+            js = _extract_faostat_js(body)
+            if not js:
+                raise RuntimeError("FAOSTAT 返回 HTML 而非 JSON（反爬/上游变更，无可用 js 挑战令牌）")
+            challenge_url = f"{url}?ch=1&js={js}"
+            async with session.get(challenge_url, params=params, allow_redirects=True) as r2:
+                b2 = await r2.read()
+                ctype2 = r2.headers.get("Content-Type", "") or ""
+                if b2[:1] == b"<" or "text/html" in ctype2:
+                    raise RuntimeError(
+                        "FAOSTAT 反爬挑战拦截：请求被重定向到 ww80 反爬墙，"
+                        "无法程序化获取（上游反爬限制，非代码 bug；需浏览器/人工或合规 API 访问）"
+                    )
+                return json.loads(b2.decode())
+        return json.loads(body.decode())
+
+
+async def _faostat_get_json_anon(url: str, params: dict) -> dict:
+    """匿名（不带 token）重试一次，绕过可能的过期 token 401。"""
+    timeout = aiohttp.ClientTimeout(total=FAO_HTTP_TIMEOUT)
+    async with aiohttp.ClientSession(timeout=timeout) as s:
+        s._faostat_tried_anon = True  # type: ignore[attr-defined]
+        async with s.get(url, params=params) as resp:
+            body = await resp.read()
+            if resp.status != 200:
+                raise RuntimeError(f"FAOSTAT API returned HTTP {resp.status} (anon retry)")
+            if body[:1] == b"<" or "text/html" in (resp.headers.get("Content-Type", "") or ""):
+                raise RuntimeError("FAOSTAT 返回 HTML 而非 JSON（反爬/上游变更）")
+            return json.loads(body.decode())
 
 
 async def _fetch_fao_domain(
@@ -221,10 +284,7 @@ async def _fetch_fao_domain(
                     "limit": str(FAO_PAGE_SIZE),
                 }
                 url = f"{FAO_BASE_URL}/{domain_code}/QA"
-                async with session.get(url, params=params) as resp:
-                    if resp.status != 200:
-                        raise RuntimeError(f"FAOSTAT API returned HTTP {resp.status}")
-                    data = await resp.json()
+                data = await _faostat_get_json(session, url, params)
 
                 records = data.get("data", [])
                 if not records:

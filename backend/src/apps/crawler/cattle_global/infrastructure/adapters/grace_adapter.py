@@ -36,6 +36,9 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
     get_last_date,
@@ -99,9 +102,7 @@ _GRACE_CSV = os.path.join(
 )
 
 
-async def fetch_grace_tws(
-    source_db_path: str, full_refresh: bool = False, proxy_url: str | None = None
-) -> dict:
+async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False, proxy_url: str | None = None) -> dict:
     """从本地 CSV 或模拟数据获取 GRACE TWS 异常并写入源 DB。
 
     Args:
@@ -335,7 +336,7 @@ async def _download_grace_csv(proxy_url: str | None = None, force: bool = False)
     try:
         timeout = aiohttp.ClientTimeout(total=600)
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get(url, proxy=proxy_url) as resp:
+            async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                 resp.raise_for_status()
                 data = await resp.read()
         with open(dest, "wb") as f:

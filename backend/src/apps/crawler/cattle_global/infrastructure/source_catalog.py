@@ -94,7 +94,7 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     },
     "mars": {"real_upstream": "USDA MARS (Crop Explorer) 公报 CSV", "parent": "usa"},
     "mexico": {
-        "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→mexico_exports；mexico_slaughter 为占位/种子数据, 待 SIAP/SENASICA 真实抓取(非真实源)",
+        "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→mexico_exports；mexico_slaughter 真实来源 SIAP cierre_pecuario(设 MEXICO_SIAP_LIVE=1 走 xajax 逆向实时抓取, 或 MEXICO_SIAP_DATA_URL/DIR 本地文件). 2026-09-10 修复：此前误判 SIAP 不可达(实为旧 DDL 4 列 UNIQUE 与 INSERT 5 列 ON CONFLICT 不匹配导致全部写入失败)；现已在抓取器内自修复 5 列唯一索引 uq_mexico_slaughter_full，经代理(PROXY_HTTP, 同 StatCan/yfinance)实测 2012–2025 全量年度牛屠宰真实数据均可获取并入库(source='SIAP', 14 行)。历史 source='FAOSTAT' 占位行已清理(DELETE WHERE source='FAOSTAT')。注意: 运行 fetch mexico 须设 MEXICO_SIAP_LIVE=1 且代理可用, 否则走本地文件 gated 路径(无数据则如实 0 行)",
         "status": SourceStatus.ACTIVE,
         "owned_tables": ["mexico_slaughter", "mexico_exports"],
     },
@@ -105,10 +105,17 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     },
     "japan_estat": {"real_upstream": "日本 e-Stat / MAFF 官方统计 API"},
     "korea": {
-        # 2026-08-27 用户决策：主动跳过韩国 KOSIS/KREI 接入，不臆造任何数据。
-        # 标 SKIPPED = 用户决策主动跳过，采集调度识别后不尝试采集（见 base_collector.collect）。
-        "real_upstream": "韩国 KREI / KOSIS — 用户决策主动跳过(不接本土源，不臆造数据)",
-        "status": SourceStatus.SKIPPED,
+        # 2026-09-09 重构：由 SKIPPED 改为 ACTIVE + 内部 GATED 脚手架（双路径）。
+        # 韩国本土源(한우)真实获取路径：
+        #   1) KOSIS OpenAPI（韩国统计厅, 真实 REST, 需免费 KOSIS_API_KEY）——
+        #      fetch_korea_hanwoo_kosis() 直连 JSON 入库 korea_hanwoo(source='KOSIS')；
+        #   2) 本地 CSV/XLSX 降级(KOREA_KREI_DATA_URL/DIR) → source='KREI/KOSIS'。
+        # 二者均未配置 → korea_hanwoo 保持空(0 行)，fetch_korea 以 success=True 干净 GATED
+        # 跳过，不臆造、不污染 fetch-all。进口走 UN Comtrade 规范路径(真实)。
+        # 当前状态：korea_hanwoo 仍为空，待用户提供 KOSIS_API_KEY(及确认 tblId)后自动填充。
+        "real_upstream": "韩国 KOSIS OpenAPI(한우 도축/시세, 需 KOSIS_API_KEY, gated) + KREI/KAMIS 本地 CSV/XLSX 降级 + UN Comtrade 牛肉进口(真实)",
+        "status": SourceStatus.ACTIVE,
+        "owned_tables": ["korea_hanwoo", "korea_imports"],
     },
     "pasture_weather": {"real_upstream": "NOAA / OpenWeather 牧场天气 API", "parent": "climate"},
     "pasture_pdsi": {"real_upstream": "NOAA PDSI 干旱指数 API", "parent": "climate"},
@@ -122,7 +129,7 @@ _SUPPLEMENT: dict[str, dict[str, Any]] = {
     },
     "pasture_weather_125": {"real_upstream": "NOAA 牧场天气 1.25° 网格 API", "parent": "climate"},
     "paraguay": {
-        "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→paraguay_exports；paraguay_slaughter 为占位/种子数据, 待 SENACSA 真实抓取(非真实源)",
+        "real_upstream": "UN Comtrade 牛肉贸易流(经 cattle_comtrade.db 投影, 已验证真实)→paraguay_exports；paraguay_slaughter 真实来源 SENACSA(Google Sheets, 76 行 2020-01~2026-04, 已接入真实). 原 FAOSTAT 占位(2018-2019, 24 行)已于 2026-09-09 按治理要求删除",
         "status": SourceStatus.ACTIVE,
         "owned_tables": ["paraguay_slaughter", "paraguay_exports"],
     },

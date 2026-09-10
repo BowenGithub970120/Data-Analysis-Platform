@@ -40,6 +40,9 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -838,8 +841,6 @@ def _safe_int(val: Any) -> int:
         return 0
 
 
-
-
 # ━━━ SJ_LS712 Weekly Meat Production ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -924,7 +925,7 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
 
     try:
         async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
-            async with session.get(url, proxy=proxy_url) as resp:
+            async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                 if resp.status != 200:
                     logger.warning("SJ_LS712: HTTP %d, skipping", resp.status)
                     return {"inserted": 0, "skipped": 0, "errors": 1}
@@ -1065,7 +1066,7 @@ async def _fetch_sj_ls712_history(conn: sqlite3.Connection, api_key: str) -> dic
             url = f"{MARS_BASE_URL_V1}/slugs/ams_2449"
             params: dict[str, int] = {"offset": 0, "limit": 1000}
 
-            async with session.get(url, params=params, proxy=proxy_url) as resp:
+            async with request_fallback(session, "GET", url, proxy_url=proxy_url, params=params) as resp:
                 if resp.status == 404:
                     logger.info("SJ_LS712 history: MARS slug ams_2449 not found, skipping")
                     return {"inserted": 0, "skipped": 0, "errors": 0}

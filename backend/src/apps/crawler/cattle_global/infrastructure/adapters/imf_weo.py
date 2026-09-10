@@ -28,6 +28,9 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,
@@ -123,7 +126,8 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
                     if should_skip_api_call(conn, "imf_weo", min_interval_hours=12):
                         logger.info(
                             "IMF WEO: skipped (last_year=%d, current_year=%d, fetched within 12h)",
-                            last_year, current_year,
+                            last_year,
+                            current_year,
                         )
                         return {"inserted": 0, "skipped": 1, "errors": 0}
             except Exception as exc:
@@ -131,6 +135,7 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
 
         # 获取代理配置
         from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import _load_env
+
         _load_env()
         proxy_url: str | None = _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTP_PROXY") or None
 
@@ -152,7 +157,7 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
                 logger.info("IMF WEO: fetching %s (%s)", indicator_code, indicator_name)
 
                 try:
-                    async with session.get(url, proxy=proxy_url) as resp:
+                    async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                         if resp.status != 200:
                             logger.warning("IMF WEO %s: HTTP %d", indicator_code, resp.status)
                             total_errors += 1
@@ -171,7 +176,10 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
                     total_errors += errors
                     logger.info(
                         "IMF WEO %s: inserted=%d, skipped=%d, errors=%d",
-                        indicator_code, inserted, skipped, errors,
+                        indicator_code,
+                        inserted,
+                        skipped,
+                        errors,
                     )
 
                 except aiohttp.ClientError as exc:
@@ -199,7 +207,9 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
 
     logger.info(
         "IMF WEO fetch complete: inserted=%d, skipped=%d, errors=%d",
-        total_inserted, total_skipped, total_errors,
+        total_inserted,
+        total_skipped,
+        total_errors,
     )
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
 

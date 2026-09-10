@@ -29,6 +29,9 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (  # noqa: I001
     get_last_date,
     record_fetch_meta,
@@ -616,7 +619,7 @@ async def _fetch_single_lmr_report(
         "lastReports": last_reports,
     }
 
-    async with session.get(url, params=params, proxy=proxy_url) as resp:
+    async with request_fallback(session, "GET", url, proxy_url=proxy_url, params=params) as resp:
         if resp.status != 200:
             logger.warning("LMR %s: HTTP %d", slug, resp.status)
             return 0, 0, 1
@@ -671,7 +674,8 @@ async def _fetch_single_lmr_report(
                 except Exception as _e:
                     logger.warning(
                         "Swallowed exception (non-fatal, observability added): %s",
-                        _e, exc_info=True,
+                        _e,
+                        exc_info=True,
                     )
         except Exception:
             last_date = None
@@ -684,9 +688,7 @@ async def _fetch_single_lmr_report(
             # 日期字段兼容：slug 2656（Committed & Delivered）接口返回 report_date_end
             # 而非 report_date，两字段都试（优先 report_date）。
             if last_date:
-                item_date = _normalize_date(
-                    _safe_str(item.get("report_date", "") or item.get("report_date_end", ""))
-                )
+                item_date = _normalize_date(_safe_str(item.get("report_date", "") or item.get("report_date_end", "")))
                 if item_date and item_date <= last_date:
                     skipped += 1
                     continue
@@ -749,9 +751,7 @@ def _insert_cattle_price(
     """
     # 日期字段兼容：slug 2656（Committed & Delivered）接口返回 report_date_end
     # 而非 report_date，两字段都试（优先 report_date）。
-    report_date: str = _normalize_date(
-        _safe_str(item.get("report_date", "") or item.get("report_date_end", ""))
-    )
+    report_date: str = _normalize_date(_safe_str(item.get("report_date", "") or item.get("report_date_end", "")))
     report_end_date: str = _normalize_date(_safe_str(item.get("report_end_date", "")))
     published_at: str = _safe_str(item.get("published_at", ""))
 

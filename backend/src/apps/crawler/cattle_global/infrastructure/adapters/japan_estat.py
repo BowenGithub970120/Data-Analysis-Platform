@@ -22,6 +22,9 @@ from typing import Any
 
 import aiohttp
 
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    request_fallback,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     _is_safe_identifier,
     get_last_date,
@@ -67,6 +70,19 @@ _ERA_PATTERNS: list[tuple[str, int]] = [
 def _normalize_fullwidth(s: str) -> str:
     """全角数字 → 半角。"""
     return s.translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+
+
+def _is_ton_unit(u: str | None) -> bool:
+    """判断 e-Stat @unit 是否为重量单位「吨」。
+
+    产量表(0001874751 等枝肉生産量) 的 @unit == 'ｔ'（全角 t），是真实胴体产量；
+    头数表(0003368795 等) 的 @unit == '頭'，无官方产量字段。
+    不同时态/编码下可能出现 't' / 'T' / 'トン' / '㌧'，一并识别。
+    """
+    if not u:
+        return False
+    u = u.strip()
+    return u in ("ｔ", "t", "T", "トン", "ton", "TON", "㌧")
 
 
 def _parse_japanese_era(name: str) -> str:
@@ -785,7 +801,9 @@ async def _fetch_estat_stats_list(
                 "limit": 50,  # 限制搜索结果数量
                 "lang": "J",
             }
-            async with session.get(f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url) as resp:
+            async with request_fallback(
+                session, "GET", f"{_ESTAT_BASE}/getStatsList", proxy_url=proxy_url, params=params
+            ) as resp:
                 if resp.status != 200:
                     logger.warning("e-Stat getStatsList '%s' returned %d", keyword, resp.status)
                     errors += 1
@@ -842,7 +860,9 @@ async def _fetch_estat_stats_list(
                 "limit": _result_limit,
                 "lang": "J",
             }
-            async with session.get(f"{_ESTAT_BASE}/getStatsList", params=params, proxy=proxy_url) as resp:
+            async with request_fallback(
+                session, "GET", f"{_ESTAT_BASE}/getStatsList", proxy_url=proxy_url, params=params
+            ) as resp:
                 if resp.status != 200:
                     errors += 1
                     continue
@@ -956,7 +976,9 @@ async def _fetch_estat_stats_data(
                 "startPosition": start_position,
                 "limit": 100000,
             }
-            async with session.get(f"{_ESTAT_BASE}/getStatsData", params=params, proxy=proxy_url) as resp:
+            async with request_fallback(
+                session, "GET", f"{_ESTAT_BASE}/getStatsData", proxy_url=proxy_url, params=params
+            ) as resp:
                 if resp.status != 200:
                     logger.warning("e-Stat getStatsData %s returned %d", stats_id, resp.status)
                     errors += 1
@@ -1176,18 +1198,30 @@ def _upsert_estat_row(
         elif category == "production":
             if unit == "場":
                 return False
-            # 数据真实性红线（2026-08-27）：源文件无官方生产量，production_kg 置 NULL；
-            # 不再写入 head_count×400 派生推算值（production_kg_derived 列已移除），
-            # 避免用加工值冒充原始数据。
-            conn.execute(
-                f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
-                    VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(date, area, category) DO UPDATE SET
-                    production_kg=excluded.production_kg,
-                    head_count=excluded.head_count""",
-                (date, area, cat_name, None, int(val)),
-            )
-            return True
+            # 2026-09-08 修复：按 @unit 区分真实产量(吨)与头数(頭)，不再无条件置 NULL。
+            # - 长期累年表(0003368795) 牛合計单位=「頭」→ 无官方胴体产量，production_kg 留 NULL；
+            # - 若某行单位确为「ｔ」(吨)，则收录为 production_kg(×1000→kg)，不臆造。
+            if _is_ton_unit(unit):
+                conn.execute(
+                    f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(date, area, category) DO UPDATE SET
+                        production_kg=excluded.production_kg,
+                        head_count=excluded.head_count""",
+                    (date, area, cat_name, int(val * 1000), None),
+                )
+                return True
+            if unit == "頭":
+                conn.execute(
+                    f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(date, area, category) DO UPDATE SET
+                        production_kg=excluded.production_kg,
+                        head_count=excluded.head_count""",
+                    (date, area, cat_name, None, int(val)),
+                )
+                return True
+            return False
 
     # ── dim_type = time_tab_cat01: 長期累年 枝肉卸売価格（1996-2017） ──
     # 维度: tab(9: 入場頭数/上場頭数/取引成立頭数/総重量/総価額/1kg単価)
@@ -1300,17 +1334,30 @@ def _upsert_estat_row(
         elif category == "production":
             if unit == "場":
                 return False
-            # 数据真实性红线（2026-08-27）：production_kg 置 NULL，不再写入
-            # production_kg_derived（head_count×400 人工系数已移除，待官方数据替换）。
-            conn.execute(
-                f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
-                    VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(date, area, category) DO UPDATE SET
-                    production_kg=excluded.production_kg,
-                    head_count=excluded.head_count""",
-                (date, "全国", cat02_name, None, int(val)),
-            )
-            return True
+            # 2026-09-08 修复：枝肉生産量表的 @unit=='ｔ'(吨) 即真实胴体产量，
+            # 映射 production_kg(×1000→kg)；头数行(@unit=='頭')只填 head_count。
+            # 此前无条件置 NULL 导致日本生产/胴体重图全空白（根因：误判源无产量）。
+            if _is_ton_unit(unit):
+                conn.execute(
+                    f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(date, area, category) DO UPDATE SET
+                        production_kg=excluded.production_kg,
+                        head_count=excluded.head_count""",
+                    (date, "全国", cat02_name, int(val * 1000), None),
+                )
+                return True
+            if unit == "頭":
+                conn.execute(
+                    f"""INSERT INTO {table_name} (date, area, category, production_kg, head_count)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(date, area, category) DO UPDATE SET
+                        production_kg=excluded.production_kg,
+                        head_count=excluded.head_count""",
+                    (date, "全国", cat02_name, None, int(val)),
+                )
+                return True
+            return False
 
     # ── dim_type = cat01_cat02: 確報/累年（无 time/area 维度） ──
     elif dim_type == "cat01_cat02":
@@ -1429,11 +1476,7 @@ def _upsert_estat_row(
             if "割合" in cat02_name:
                 return False
             # 匹配汇总指标：_合計、_計、_小計 结尾
-            if not (
-                cat02_name.endswith("_合計")
-                or cat02_name.endswith("_計")
-                or cat02_name.endswith("_小計")
-            ):
+            if not (cat02_name.endswith("_合計") or cat02_name.endswith("_計") or cat02_name.endswith("_小計")):
                 return False
 
             year = _parse_year_from_title(table_title)
@@ -1541,7 +1584,7 @@ async def _fetch_comtrade_import(
         "period": period,
     }
 
-    async with session.get(url, params=params, proxy=proxy_url) as resp:
+    async with request_fallback(session, "GET", url, proxy_url=proxy_url, params=params) as resp:
         if resp.status == 429:
             await asyncio.sleep(3)
             return 0, 0, 1
