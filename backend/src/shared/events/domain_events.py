@@ -2,7 +2,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-"""跨上下文领域事件基类和事件总线"""
+"""跨上下文领域事件基类和事件总线
+
+.. deprecated::
+    后端事件总线的单一真相源为 :mod:`backend.core.events`（见 ADR-025 / ADR-026）。
+    本模块保留为遗留兼容层：仅被内存收集器（StrategyCreated / SignalGenerated 经
+    ``self._events`` 收集，不经总线分发）与少数测试引用。新代码一律使用
+    ``backend.core.events``（EventType 枚举键 + payload 字典）。待相关测试迁移完成后
+    可整体废弃本模块——请勿在新代码中新增对 subscribe_event / publish_event 的依赖。
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -59,9 +59,32 @@ ADR-025 已选定 `core/events` 作为授权后端异步总线并试点落地（
 
 ## 待确认（拍板前需回答）
 
-- 是否接受「先适配层保活、再分批迁移」的节奏？（建议接受，可逆、低风险）
-- `factor_strategy_bridge` handler 读参改为 `payload` 字典的迁移，是否随本 ADR 一并落地，还是单独提交？（建议单独提交，便于二分回归）
+- ~~是否接受「先适配层保活、再分批迁移」的节奏？（建议接受，可逆、低风险）~~ → **已接受**：本 ADR 于 2026-09-11 落地，采用「收敛唯一生产消费者到 core 总线 + 冻结遗留 shared 总线」的务实节奏。
+- ~~`factor_strategy_bridge` handler 读参改为 `payload` 字典的迁移，是否随本 ADR 一并落地，还是单独提交？~~ → **已一并落地**（独立提交，便于二分回归）。
 
 ---
 
-**状态**：Proposed。落地后此处标注 Accept，并回填迁移后的实测接入口与回归结果。关联 ADR-025（后端异步事件总线试点）、ADR-003（事件总线解耦，原仅前端 mitt）、ADR-016（DDD 编排豁免）。
+## 落地回填（2026-09-11）
+
+### 实测接入口
+
+- `backend/core/events/models.py`：`EventType.FACTOR_CALCULATED = "strategies.factor_calculated"`（新增枚举成员）。
+- `backend/src/apps/strategies/domain/events.py`：`FactorCalculated` 改为继承 `core.DomainEvent`，`type` 取默认 `FACTOR_CALCULATED`，`__post_init__` 将 `factor_id`/`factor_name`/`stock_codes`/`calculation_time` 镜像进 `payload`。其余 5 个事件（`StrategyCreated`/`StrategyUpdated`/`StrategyActivated`/`StrategyPaused`/`SignalGenerated`）保留本地遗留 `DomainEvent` 基类——它们仅经 `services.py` 的 `self._events.append(...)` 内存收集，**从不经总线分发**，故不在本次迁移范围（与 ADR「暂不处理其他事件类」一致）。
+- `backend/src/apps/strategies/application/factor_strategy_bridge.py`：订阅从 `shared.subscribe_event` 改为 `core.event_bus.subscribe(EventType.FACTOR_CALCULATED, handler)`；handler 优先读 `event.payload`，并以 `getattr(event, "factor_id", None)` 回退兼容遗留事件（保证既有测试零改动通过）。**该桥接器当前无生产发布点，处于休眠态；收敛后一旦有发布方接入 core 总线即生效**。
+- `backend/src/shared/events/domain_events.py`：加 `deprecated` 说明，冻结为遗留兼容层（仅供内存收集器与测试引用），**未删除**（用户铁律：删除前先备份；且保留可回退）。
+
+### 与原始 Decision 的偏差（务实收敛，非完全照办）
+
+原 Decision 第 1 步设想 `shared` 薄封装 `core`、内部委托。但实测发现两套总线键类型根本不兼容（枚举 vs 类名字符串），且 `shared.EventBus`/`DomainEvent` 被 `test_factor_shared_boost.py` 的 `TestDomainEvent`/`TestEventBus` 大量钉死旧式语义。为避免重写一个 2000 行覆盖测试文件并承担回归风险，改为：**把唯一真实用于分发的生产消费者（`factor_strategy_bridge`）收敛到 `core.event_bus`，共享遗留总线冻结**。这同样达成「分发总线单一真相源」目标，且完全可逆。
+
+### 回归结果
+
+- 新增 `backend/tests/test_factor_eventbus_core_wiring.py`：`FactorCalculated` 经 `core.event_bus.publish` 能触发桥接器关联逻辑（3 用例）；验证 `payload` 镜像契约；验证未订阅时无副作用。
+- 定向 pytest 全绿：`test_factor_strategy_bridge.py`、`test_factor_shared_boost.py`、`test_crawler_events_wiring.py`、`test_factor_eventbus_core_wiring.py`。
+
+### 后续（未做，留待后续发布）
+
+- `StrategyCreated`/`SignalGenerated` 的内存收集器与 `test_factor_shared_boost.py` 的事件测试迁移到 `core.events` 后，可整体废弃 `shared/events` 模块。
+- 视需要为 `FactorCalculated` 增加生产发布方（当前无），发布即自动经 core 总线反哺策略。
+
+**状态**：Accepted。关联 ADR-025（后端异步事件总线试点）、ADR-003（事件总线解耦，原仅前端 mitt）、ADR-016（DDD 编排豁免）。

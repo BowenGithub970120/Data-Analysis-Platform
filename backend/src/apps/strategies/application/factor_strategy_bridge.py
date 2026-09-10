@@ -7,11 +7,9 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Protocol
 
+from backend.core.events import DomainEvent as CoreDomainEvent
+from backend.core.events import EventType, event_bus
 from backend.src.apps.strategies.domain.entities import Strategy
-from backend.src.shared.events.domain_events import (
-    DomainEvent,
-    subscribe_event,
-)
 
 if TYPE_CHECKING:
     from backend.src.apps.strategies.domain.repositories import StrategyRepository
@@ -58,7 +56,7 @@ class FactorStrategyBridge:
             getattr(strategy_repo, "list_all", None)
         )
 
-    def handle_factor_calculated(self, event: DomainEvent) -> None:
+    def handle_factor_calculated(self, event: CoreDomainEvent) -> None:
         """
         处理因子计算完成事件（同步版本）
 
@@ -71,8 +69,12 @@ class FactorStrategyBridge:
             return
 
         try:
-            factor_id = getattr(event, "factor_id", None)
-            factor_name = getattr(event, "factor_name", "")
+            factor_id = (getattr(event, "payload", None) or {}).get("factor_id")
+            factor_name = (getattr(event, "payload", None) or {}).get("factor_name", "")
+            if factor_id is None:
+                factor_id = getattr(event, "factor_id", None)
+            if not factor_name:
+                factor_name = getattr(event, "factor_name", "")
 
             if not factor_id:
                 logger.warning("FactorCalculated event missing factor_id")
@@ -95,7 +97,7 @@ class FactorStrategyBridge:
         except Exception as e:
             logger.error(f"Error handling FactorCalculated event: {e}")
 
-    async def handle_factor_calculated_async(self, event: DomainEvent) -> None:
+    async def handle_factor_calculated_async(self, event: CoreDomainEvent) -> None:
         """
         处理因子计算完成事件（异步版本）
 
@@ -106,8 +108,12 @@ class FactorStrategyBridge:
             return
 
         try:
-            factor_id = getattr(event, "factor_id", None)
-            factor_name = getattr(event, "factor_name", "")
+            factor_id = (getattr(event, "payload", None) or {}).get("factor_id")
+            factor_name = (getattr(event, "payload", None) or {}).get("factor_name", "")
+            if factor_id is None:
+                factor_id = getattr(event, "factor_id", None)
+            if not factor_name:
+                factor_name = getattr(event, "factor_name", "")
 
             if not factor_id:
                 logger.warning("FactorCalculated event missing factor_id")
@@ -219,10 +225,9 @@ def get_factor_strategy_bridge() -> FactorStrategyBridge:
         _factor_strategy_bridge = FactorStrategyBridge(repo)
 
         # 订阅事件
-        from backend.src.apps.strategies.domain.events import FactorCalculated
 
-        subscribe_event(FactorCalculated, _factor_strategy_bridge.handle_factor_calculated)
-        logger.info("FactorStrategyBridge subscribed to FactorCalculated events")
+        event_bus.subscribe(EventType.FACTOR_CALCULATED, _factor_strategy_bridge.handle_factor_calculated)
+        logger.info("FactorStrategyBridge subscribed to FactorCalculated events (core bus)")
 
     return _factor_strategy_bridge
 
@@ -235,10 +240,8 @@ def register_factor_strategy_bridge(strategy_repo: "StrategyRepository") -> Fact
     """
     global _factor_strategy_bridge
 
-    from backend.src.apps.strategies.domain.events import FactorCalculated
-
     _factor_strategy_bridge = FactorStrategyBridge(strategy_repo)
-    subscribe_event(FactorCalculated, _factor_strategy_bridge.handle_factor_calculated)
-    logger.info("FactorStrategyBridge registered with custom repository")
+    event_bus.subscribe(EventType.FACTOR_CALCULATED, _factor_strategy_bridge.handle_factor_calculated)
+    logger.info("FactorStrategyBridge registered with custom repository (core bus)")
 
     return _factor_strategy_bridge

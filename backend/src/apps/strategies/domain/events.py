@@ -5,6 +5,9 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
+from backend.core.events import DomainEvent as CoreDomainEvent
+from backend.core.events import EventType
+
 
 @dataclass
 class DomainEvent:
@@ -92,25 +95,27 @@ class StrategyPaused(DomainEvent):
 
 
 @dataclass
-class FactorCalculated(DomainEvent):
-    """因子计算完成事件"""
+class FactorCalculated(CoreDomainEvent):
+    """因子计算完成事件（ADR-026：统一至 core.events 总线）
 
+    type/aggregate_id 取默认值；领域字段在 __post_init__ 中镜像进 payload，
+    供 core 总线 handler 以 event.payload 读取；保留字段本身以兼容既有构造点。
+    """
+
+    type: EventType = EventType.FACTOR_CALCULATED
+    aggregate_id: str = ""
     factor_id: int = 0
     factor_name: str = ""
     stock_codes: list = field(default_factory=list)
     calculation_time: float = 0.0  # 计算耗时(秒)
 
-    def to_dict(self) -> dict[str, Any]:
-        data = super().to_dict()
-        data.update(
-            {
-                "factor_id": self.factor_id,
-                "factor_name": self.factor_name,
-                "stock_codes": self.stock_codes,
-                "calculation_time": self.calculation_time,
-            }
-        )
-        return data
+    def __post_init__(self) -> None:
+        self.payload = {
+            "factor_id": self.factor_id,
+            "factor_name": self.factor_name,
+            "stock_codes": self.stock_codes,
+            "calculation_time": self.calculation_time,
+        }
 
 
 @dataclass

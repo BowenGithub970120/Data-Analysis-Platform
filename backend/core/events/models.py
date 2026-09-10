@@ -34,6 +34,9 @@ class EventType(_StrEnumBase):
     STRATEGY_DELETED = "quant.strategy_deleted"
     ORDER_EXECUTED = "quant.order_executed"
 
+    # ── 策略域 (strategies.*) ───────────────────────────────────────────
+    FACTOR_CALCULATED = "strategies.factor_calculated"  # ADR-026：因子计算完成（统一至 core 总线）
+
     # ── 监控域 (monitor.*) ──────────────────────────────────────────────
     ALERT_TRIGGERED = "monitor.alert_triggered"
     ALERT_RESOLVED = "monitor.alert_resolved"
