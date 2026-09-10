@@ -53,6 +53,18 @@ def test_publish_dispatches_to_handler(caplog):
     assert any("CRAWL_COMPLETED" in r.message for r in caplog.records)
 
 
+def test_normalized_subscriber_registered_and_dispatches(caplog):
+    register_crawler_event_subscriptions()
+    assert event_bus.get_handler_count(EventType.NORMALIZED) >= 1
+    event = DomainEvent(
+        type=EventType.NORMALIZED,
+        aggregate_id="argentina",
+        payload={"rows_inserted": 100, "rows_updated": 0, "rows_errors": 0, "success": True},
+    )
+    event_bus.publish(event)
+    assert any("NORMALIZED" in r.message for r in caplog.records)
+
+
 def test_new_event_types_defined():
     assert EventType.NORMALIZED == "market.normalized"
     assert EventType.READ_MODEL_STALE == "analytics.read_model_stale"

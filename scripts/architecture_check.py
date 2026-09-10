@@ -8,6 +8,8 @@
     python scripts/architecture_check.py --all
 """
 
+import ast
+import os
 import sys
 from pathlib import Path
 
@@ -68,6 +70,121 @@ _LAYER_FILE_ALIASES: dict[str, list[str]] = {
 
 # CQRS模式检查（仅 standard 模式）
 CQRS_PATTERNS = {"command_handlers.py": ["CommandHandler", "handle_"], "query_handlers.py": ["QueryHandler", "handle_"]}
+
+
+# ── 跨模块依赖门禁（ADR-016）──────────────────────────────────────────────
+# 允许的 app→app 依赖（经审计确认的既有组合/防腐层关系）。任何不在本集合的
+# 跨 app import 视为违反模块边界，CI 判 FAIL（防技术债再生）。
+# 依据：scripts/scan 基线 + ADR-016 豁免清单。backend.services（聚合层）与
+# backend.src.shared（共享内核）始终允许。测试文件豁免。
+ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
+    ("market_data", "market_insight"),  # 防腐层 facade（market_insight_service.py）
+    ("market_data", "backtest"),  # 行情预测复用回测指标
+    ("market_data", "crawler"),  # beef_service 读取爬虫领域服务
+    ("market_data", "trading"),  # easyxt paper_trading 适配层
+    ("backtest", "market_data"),  # backtest 读取行情数据/适配层（与 market_data→backtest 构成已知循环，待解耦）
+    ("strategies", "backtest"),  # 因子分析复用 alphalens 引擎
+    ("strategies", "market_data"),  # 因子取数复用 easyxt data_api
+    ("workflow", "backtest"),  # 工作流编排回测节点
+    ("workflow", "market_data"),  # 工作流编排因子取数
+    ("workflow", "strategies"),  # 工作流编排因子引擎
+}
+ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
+
+
+class CrossModuleChecker:
+    """跨模块依赖门禁：禁止未经批准的 app→app 直接 import。"""
+
+    def __init__(self):
+        self.issues: list[str] = []
+        self.warnings: list[str] = []
+        self._observed_allowed: set[tuple[str, str]] = set()
+        self.apps = sorted(d.name for d in BACKEND_SRC.iterdir() if d.is_dir() and not d.name.startswith("_"))
+
+    def run(self) -> tuple[list[str], list[str]]:
+        print(f"\n{'=' * 60}")
+        print("[跨模块] 检查 app→app 依赖边界 (ADR-016)")
+        print(f"{'=' * 60}")
+        for dirpath, _, files in os.walk(BACKEND_SRC):
+            if os.sep + "tests" + os.sep in dirpath or dirpath.endswith("tests"):
+                continue  # 测试文件豁免跨模块门禁
+            for f in files:
+                if not f.endswith(".py"):
+                    continue
+                fp = os.path.join(dirpath, f)
+                from_app = self._app_of(fp)
+                if from_app is None:
+                    continue
+                try:
+                    with open(fp, encoding="utf-8") as fh:
+                        tree = ast.parse(fh.read())
+                except Exception:
+                    continue
+                for node in ast.walk(tree):
+                    for target in self._import_targets(node):
+                        self._evaluate(from_app, fp, target)
+        # 检测 app 级循环依赖（已知技术债以 WARN 暴露，ADR-016 禁止），每对只报一次
+        seen_pairs: set[tuple[str, str]] = set()
+        for a, b in self._observed_allowed:
+            if (b, a) in self._observed_allowed and (b, a) not in seen_pairs:
+                self.warnings.append(f"[WARN]  循环依赖: {a} ↔ {b} (ADR-016 禁止，待解耦)")
+                seen_pairs.add((a, b))
+        self.warnings = list(dict.fromkeys(self.warnings))  # 去重相同告警
+        if not self.issues and not self.warnings:
+            print("\n[OK] 跨模块依赖边界通过!")
+        return self.issues, self.warnings
+
+    @staticmethod
+    def _app_of(path: str) -> str | None:
+        rel = os.path.relpath(path, BACKEND_SRC)
+        parts = rel.split(os.sep)
+        return parts[0] if parts and parts[0] != "__init__.py" else None
+
+    @staticmethod
+    def _import_targets(node) -> list[str]:
+        if isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            return [mod] if mod else []
+        if isinstance(node, ast.Import):
+            return [alias.name for alias in node.names]
+        return []
+
+    def _evaluate(self, from_app: str, fp: str, target: str) -> None:
+        if target.startswith(ALWAYS_ALLOWED_PREFIXES):
+            return
+        if not target.startswith("backend.src.apps."):
+            return
+        parts = target.split(".")
+        if len(parts) < 4:
+            return  # backend.src.apps 包级常量（如 ROUTER_PREFIX）豁免
+        to_app = parts[3]
+        if to_app == from_app:
+            return  # 同 app 内部依赖，由模块内检查负责
+        if to_app not in self.apps:
+            return  # 非 app 目标（如 ROUTER_PREFIX 常量）豁免
+        rel = os.path.relpath(fp, BACKEND_SRC)
+        if (from_app, to_app) in ALLOWED_CROSS_APP_DEPS:
+            self._observed_allowed.add((from_app, to_app))
+            # 已批准依赖：检查是否跨越 DDD 层（infra→domain / domain→infra），
+            # 属技术债，先以 WARN 暴露，待清理后提升为 FAIL。
+            layer_smell = self._layer_smell(fp, target)
+            if layer_smell:
+                self.warnings.append(f"[WARN]  跨层依赖(已知依赖内): {rel} → {target} ({layer_smell})")
+            return
+        self.issues.append(
+            f"[FAIL] 未批准的跨模块依赖: {rel} → {target} "
+            f"(需将 ({from_app},{to_app}) 加入 ALLOWED_CROSS_APP_DEPS 或改走 backend.services 聚合层)"
+        )
+
+    @staticmethod
+    def _layer_smell(fp: str, target: str) -> str | None:
+        fp_lower = fp.replace("\\", "/").lower()
+        tgt_slash = target.replace(".", "/").lower()  # 模块点号→斜杠，统一判定
+        if "/infrastructure/" in fp_lower and "/domain/" in tgt_slash:
+            return "infra→domain"
+        if "/domain/" in fp_lower and "/infrastructure/" in tgt_slash:
+            return "domain→infra"
+        return None
 
 
 class ArchitectureChecker:
@@ -309,12 +426,29 @@ def main():
     parser = argparse.ArgumentParser(description="DDD架构规则检查工具")
     parser.add_argument("module", nargs="?", help="要检查的模块名称")
     parser.add_argument("--all", action="store_true", help="检查所有模块")
+    parser.add_argument("--cross-module", action="store_true", help="仅检查跨模块依赖边界 (ADR-016)")
 
     args = parser.parse_args()
 
     if not BACKEND_SRC.exists():
         print(f"[FAIL] 错误: 找不到后端源码目录: {BACKEND_SRC}")
         sys.exit(1)
+
+    # 跨模块依赖门禁（独立模式：--cross-module 且无 --all / 无 module）
+    if args.cross_module and not args.all and not args.module:
+        cm = CrossModuleChecker()
+        cm_issues, cm_warnings = cm.run()
+        print(f"\n{'=' * 60}")
+        print("检查完成: 跨模块")
+        print(f"  [FAIL] 错误: {len(cm_issues)}")
+        print(f"  [WARN]  警告: {len(cm_warnings)}")
+        print(f"{'=' * 60}")
+        if cm_issues:
+            for i in cm_issues:
+                print(f"  {i}")
+        for w in cm_warnings:
+            print(f"  {w}")
+        sys.exit(1 if cm_issues else 0)
 
     # 确定要检查的模块
     if args.all:
@@ -355,6 +489,17 @@ def main():
 
         if not issues and not warnings:
             print("\n[OK] 架构检查通过!")
+
+    # 跨模块依赖门禁（--all 时一并执行）
+    if args.all:
+        cm = CrossModuleChecker()
+        cm_issues, cm_warnings = cm.run()
+        total_issues += len(cm_issues)
+        total_warnings += len(cm_warnings)
+        for i in cm_issues:
+            print(f"\n  {i}")
+        for w in cm_warnings:
+            print(f"\n  {w}")
 
     # 总结
     print(f"\n{'=' * 60}")
