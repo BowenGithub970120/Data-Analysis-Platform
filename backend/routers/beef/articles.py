@@ -3,6 +3,8 @@
 重构：所有 SQLite 操作委托给 BeefService
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import logging
 
 from fastapi import APIRouter, Depends, Query

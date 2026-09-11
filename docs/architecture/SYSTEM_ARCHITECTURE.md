@@ -56,13 +56,13 @@
 
 ### 1.1 架构定性
 
-| 维度           | 事实                                                                        |
-| -------------- | --------------------------------------------------------------------------- |
-| **架构模式**   | 模块化单体（Modular Monolith）                                              |
-| **部署模式**   | 单体模式（默认）/ 独立部署服务模式（可选，Docker Compose）                  |
-| **代码组织**   | 共享 `router_registry`，19 个 DDD 模块 + Legacy 路由（含 shipping_freight） |
-| **进程隔离**   | 无（不是 true 微服务，无独立 DB 连接池/故障域隔离）                         |
-| **服务间通信** | 进程内直接调用（单体模式）/ HTTP（独立部署模式）                            |
+| 维度 | 事实 |
+| --- | --- |
+| **架构模式** | 模块化单体（Modular Monolith） |
+| **部署模式** | 单体模式（默认）/ 独立部署服务模式（可选，Docker Compose） |
+| **代码组织** | 共享 `router_registry`，18 个 DDD 域 + 8 个 Legacy 子包（永久保留 beef/sktime，详见 ADR-028） |
+| **进程隔离** | 无（不是 true 微服务，无独立 DB 连接池/故障域隔离） |
+| **服务间通信** | 进程内直接调用（单体模式）/ HTTP（独立部署模式） |
 
 ---
 
@@ -90,10 +90,10 @@
 
 | 路由轨道 | 目录 | 域 | 架构模式 |
 | --- | --- | --- | --- |
-| **Legacy** | `backend/routers/` | Backtrader / Performance / Sktime / Beef 等 | 薄路由 + Service 层 |
+| **Legacy** | `backend/routers/` | 8 子包：quant/market/beef/system/sktime/monitoring/performance/gateway | 薄路由 + Service 层 |
 | **DDD** | `backend/src/apps/` | 19 个域，见下节 | 四层 DDD（18 个 standard + 1 个 service-only） |
 
-> Legacy 路由中的 Beef（59 端点）、Sktime（21 端点）为永久保留，不迁移 DDD。
+> Legacy 路由中的 **Beef（145 端点）、Sktime（55 端点）为永久保留（标记 `# legacy: permanent`），不迁移 DDD**；其余 6 个子包按需 strangler-fig 迁移，详见 ADR-028。
 
 ---
 
@@ -123,7 +123,7 @@
 | `code_generator` | `src/apps/code_generator/` | standard | 前端代码生成器 |
 | `scheduler` | `src/apps/scheduler/` | **service-only** | 定时任务管理（无 CQRS） |
 
-> 另有 **Legacy 域**：`shipping_freight`（海运运价：CICFI/XSI-C/FBX 三种指数），不迁移 DDD。 `__architecture_pattern__ = "service-only"` 声明跳过 CQRS 检查，见 `architecture-check-guide.md §6`。
+> 另有 **Legacy 业务（已并入 `crawler/cattle_global` DDD，非独立 Legacy 包）**：`shipping_freight`（海运运价：CICFI/XSI-C/FBX 三种指数），不迁移 DDD。 `__architecture_pattern__ = "service-only"` 声明跳过 CQRS 检查，见 `architecture-check-guide.md §6`。
 
 ### 3.2 standard 模块结构
 

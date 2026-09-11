@@ -172,13 +172,13 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 > 本专项是 Phase 0–8 完成后、由架构一致性审计触发的一次性治理， **不属于 roadmap 的阶段编号**（roadmap 的 Phase 0 是设计系统，已 ✅）。
 
-| 工作                                                             | 状态      | 关联           |
-| ---------------------------------------------------------------- | --------- | -------------- |
-| 后端异步事件总线落地（core/events 试点 crawler→归一化→分析）     | ✅        | ADR-025        |
-| 双事件总线统一（删除遗留 shared/events，core/events 单一真相源） | ✅        | ADR-026        |
-| 跨模块门禁治理（0 FAIL / 5 WARN 受治理，只减不增）               | ✅        | ADR-027        |
-| 双轨路由收敛排期（legacy 473 端点，按需迁移）                    | ⏳ 待排期 | ADR-004/005    |
-| 文档与代码对账（SYSTEM_ARCHITECTURE 模块清单 / ADR 编号）        | ⏳ 部分   | PHASE0 审计 §5 |
+| 工作 | 状态 | 关联 |
+| --- | --- | --- |
+| 后端异步事件总线落地（core/events 试点 crawler→归一化→分析） | ✅ | ADR-025 |
+| 双事件总线统一（删除遗留 shared/events，core/events 单一真相源） | ✅ | ADR-026 |
+| 跨模块门禁治理（0 FAIL / 5 WARN 受治理，只减不增） | ✅ | ADR-027 |
+| 双轨路由收敛排期（Legacy 814 端点 / 8 子包，strangler-fig 治理） | ✅ ADR-028 | ADR-028 |
+| 文档与代码对账（SYSTEM_ARCHITECTURE / ADR-002/005 / router_registry 漂移修正 + # legacy:permanent 标记） | ✅ 完成 | ADR-028 |
 
 ## 5. 远期愿景（Phase 9+）
 

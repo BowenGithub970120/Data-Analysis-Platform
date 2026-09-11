@@ -4,6 +4,8 @@
 提供关键词组和爬虫过滤配置的 CRUD API
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import logging
 
 from fastapi import APIRouter, Depends

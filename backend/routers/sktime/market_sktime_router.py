@@ -1,3 +1,5 @@
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from backend.core.auth import get_current_user

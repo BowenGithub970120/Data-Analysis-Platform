@@ -3,6 +3,8 @@
 从 system_router 迁出，独立为 /api/v1/translate
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import logging
 
 from fastapi import APIRouter, Depends, Request

@@ -102,3 +102,5 @@ backend/
 ---
 
 **状态更新 (2026-07-26)**: 本 ADR 决策已全面实施，当前 19 个 DDD 模块全部运行在 `backend/src/apps/` 下。其中 18 个采用 standard 模式（四层 + CQRS），1 个（scheduler）采用 service-only 模式。另有 3 个 Legacy 域（beef、sktime、shipping_freight）永久保留在 `backend/routers/` 下不迁移。
+
+**状态更新 (2026-09-11，ADR-028 纠正)**: 永久保留的 Legacy 域实为 **beef + sktime** 两个。`shipping_freight` 已**不再作为独立 Legacy 包**存在——其 shipping 路由现位于 `backend/src/apps/crawler/cattle_global/`（DDD）下。legacy 实际为 8 个子包（quant/market/beef/system/sktime/monitoring/performance/gateway，合计 814 端点），权威分类与计数以 ADR-028 为准。

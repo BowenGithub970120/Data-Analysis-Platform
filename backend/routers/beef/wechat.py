@@ -3,6 +3,8 @@
 从 Flask routes/wechat.py 迁移至 FastAPI
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import base64
 import logging
 

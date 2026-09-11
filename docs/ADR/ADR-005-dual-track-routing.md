@@ -80,3 +80,16 @@
 - 后端：3 个 controller 的 `APIRouter(prefix=...)` 更新
 - 前端：4 个 API 文件的 base path 更新
 - Vite proxy：移除 3 条冗余透传规则（11→8 条），`/api/v1` 规则增加 `ws: true`
+
+### 2026-09-11: Legacy 域清单与计数修正（ADR-028）
+
+**背景**：本 ADR 原 §Decision 仅枚举 4 个 Legacy 域（Backtrader/Performance/Sktime/Beef），但 `router_registry._LEGACY_ROUTER_MODULES` 实际注册 **8 个**；且端点计数（Beef 59/Sktime 21、"87 条路由"）与代码实测不符。`# legacy: permanent` 标记也从未落地。
+
+**决策**（详见 ADR-028）：
+
+- Legacy 域权威清单 = 8 个：`quant`(247) / `market`(158) / `beef`(145) / `system`(145) / `sktime`(55) / `monitoring`(28) / `performance`(19) / `gateway`(17)，合计 **814** 端点装饰器（AST 实测）。
+- **永久保留（不迁移 DDD）**：`beef`、`sktime`——已在对应路由文件加 `# legacy: permanent` 标记。
+- **冻结·按需迁移（strangler-fig）**：`market`/`monitoring`/`quant`/`performance`/`system`，DDD 已有等价或更大规模域覆盖。
+- `shipping_freight` 不再作为独立 Legacy 域（已并入 `crawler/cattle_global` DDD）。
+
+**影响范围**：仅文档与注释；无路由行为变更。本 ADR 原 §Decision 的 4 域表述以 ADR-028 分类表为准。

@@ -5,6 +5,8 @@
   - translate.py (/api/v1/translate)
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import logging
 
 from fastapi import APIRouter, Depends

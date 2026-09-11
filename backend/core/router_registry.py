@@ -33,19 +33,19 @@
 
 本系统采用双轨制路由架构：
 
-  Legacy 路由（backend/routers/）—— [WARN] 已冻结（ADR-002）
+  Legacy 路由（backend/routers/）—— [WARN] 冻结（ADR-002/028）
     - 禁止新增端点或模块，仅允许 Bug 修复
-    - backtrader / performance / sktime / beef 等域
+    - 8 个子包：quant/market/beef/system/sktime/monitoring/performance/gateway
     - 薄路由 + Service 层
+    - 永久保留（不迁移 DDD）：Beef 域（业务特殊，145 端点）、Sktime 域（领域特殊，55 端点）
+      → 已标记 `# legacy: permanent`，权威分类见 ADR-028
+    - 其余按需迁移（strangler-fig）：market/monitoring/quant/performance/system
+    - 注：shipping_freight 已并入 crawler/cattle_global（DDD），非独立 Legacy 域
 
   DDD 路由（backend/src/apps/）—— [OK] 活跃开发
-    - 12 个域全部激活并注册
+    - 18 个域全部激活并注册
     - 四层架构 + CQRS 模式
     - 所有新功能必须在此实现
-
-  永久保留（不迁移 DDD）：
-    - Beef 域（业务特殊，59端点）
-    - Sktime 域（领域特殊，21端点）
 
 _LEGACY_FROZEN = True  # ADR-002: 所有新功能必须在 DDD 应用中实现
 

@@ -11,6 +11,8 @@
 重构：CrawlerProcessService 调用委托给 BeefService Facade，Router 不再直接访问 DDD 内部层
 """
 
+# legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
+
 import json
 import logging
 from datetime import datetime as _dt
