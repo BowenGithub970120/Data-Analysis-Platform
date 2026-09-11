@@ -168,6 +168,18 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 ---
 
+## 4.1 架构卫生专项（ADR-025~027，非路线图阶段）
+
+> 本专项是 Phase 0–8 完成后、由架构一致性审计触发的一次性治理， **不属于 roadmap 的阶段编号**（roadmap 的 Phase 0 是设计系统，已 ✅）。
+
+| 工作                                                             | 状态      | 关联           |
+| ---------------------------------------------------------------- | --------- | -------------- |
+| 后端异步事件总线落地（core/events 试点 crawler→归一化→分析）     | ✅        | ADR-025        |
+| 双事件总线统一（删除遗留 shared/events，core/events 单一真相源） | ✅        | ADR-026        |
+| 跨模块门禁治理（0 FAIL / 5 WARN 受治理，只减不增）               | ✅        | ADR-027        |
+| 双轨路由收敛排期（legacy 473 端点，按需迁移）                    | ⏳ 待排期 | ADR-004/005    |
+| 文档与代码对账（SYSTEM_ARCHITECTURE 模块清单 / ADR 编号）        | ⏳ 部分   | PHASE0 审计 §5 |
+
 ## 5. 远期愿景（Phase 9+）
 
 > **目标**: 云原生架构，弹性扩展
@@ -204,15 +216,15 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 ### 质量门禁
 
-| 指标       | 当前值                               | 目标        |
-| ---------- | ------------------------------------ | ----------- |
-| pytest     | 6327 passed / 0 failed / 516 skipped | 0 failed ✅ |
-| vitest     | 1095 passed / 0 failed               | 0 failed ✅ |
-| 后端覆盖率 | Services ≥85%                        | 全量 ≥60%   |
-| 前端覆盖率 | ~30%                                 | ≥60%        |
-| 架构检查   | 19 模块 / 0 错误                     | 0 错误 ✅   |
-| ruff lint  | 0 新增错误                           | 0 新增 ✅   |
-| vue-tsc    | 349 errors                           | 0 errors    |
+| 指标 | 当前值 | 目标 |
+| --- | --- | --- |
+| pytest | 6327 passed / 0 failed / 516 skipped | 0 failed ✅ |
+| vitest | 1095 passed / 0 failed | 0 failed ✅ |
+| 后端覆盖率 | Services ≥85% | 全量 ≥60% |
+| 前端覆盖率 | ~30% | ≥60% |
+| 架构检查 | 模块内 19 模块 / 0 错误；跨模块 0 FAIL / 5 WARN（ADR-027 受治理） | 0 错误 ✅（模块内）；跨模块 WARN 受治理 |
+| ruff lint | 0 新增错误 | 0 新增 ✅ |
+| vue-tsc | 349 errors | 0 errors |
 
 ### 性能目标
 
@@ -241,27 +253,35 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 ## 附录：ADR 索引
 
-| ADR     | 标题                                 | 位置                                         |
-| ------- | ------------------------------------ | -------------------------------------------- |
-| ADR-001 | Supabase Auth 选型决策               | `docs/ADR/ADR-001-supabase-auth.md`          |
-| ADR-002 | DDD 模块化单体架构                   | `docs/ADR/ADR-002-ddd-modular-monolith.md`   |
-| ADR-003 | EventBus 解耦模式（mitt）            | `docs/ADR/ADR-003-eventbus-decoupling.md`    |
-| ADR-004 | Repository 层引入                    | `docs/ADR/ADR-004-repository-layer.md`       |
-| ADR-005 | Legacy + DDD 双轨制路由              | `docs/ADR/ADR-005-dual-track-routing.md`     |
-| ADR-006 | L1/L2 多级缓存架构                   | `docs/ADR/ADR-006-multi-level-cache.md`      |
-| ADR-007 | SQLite 统一数据库                    | `docs/ADR/ADR-007-unified-sqlite.md`         |
-| ADR-008 | 独立部署服务划分                     | `docs/ADR/ADR-008-independent-deployment.md` |
-| ADR-009 | SSE 流式端点规范                     | `docs/ADR/ADR-009-sse-streaming.md`          |
-| ADR-010 | 架构模式变体声明机制                 | `docs/ADR/ADR-010-architecture-pattern.md`   |
-| ADR-011 | 前端 TypeScript Strict 模式          | `docs/ADR/ADR-011-ts-strict.md`              |
-| ADR-012 | API 标准化（/api/v1/ 前缀）          | `docs/ADR/ADR-012-api-standardization.md`    |
-| ADR-013 | 前端现代化（Vite Proxy 瘦身）        | `docs/ADR/ADR-013-frontend-modernization.md` |
-| ADR-014 | 后端强化（Flask 爬虫 + 连接池）      | `docs/ADR/ADR-014-backend-hardening.md`      |
-| ADR-015 | 质量加固（测试 + 安全）              | `docs/ADR/ADR-015-quality-hardening.md`      |
-| ADR-016 | 前端深化（Monitor UI + Lighthouse）  | `docs/ADR/ADR-016-frontend-deepening.md`     |
-| ADR-017 | 数据整合（Cattle Global + Shipping） | `docs/ADR/ADR-017-data-integration.md`       |
-| ADR-018 | Argentina MAG 数据补齐               | `docs/ADR/ADR-018-argentina-mag.md`          |
-| ADR-019 | 多库架构与 DatabaseRegistry          | `docs/ADR/ADR-019-multi-db-registry.md`      |
+| ADR | 标题 | 位置 |
+| --- | --- | --- |
+| ADR-001 | Supabase Auth 选型决策 | `docs/ADR/ADR-001-supabase-auth.md` |
+| ADR-002 | DDD 模块化单体架构 | `docs/ADR/ADR-002-ddd-modular-monolith.md` |
+| ADR-003 | EventBus 解耦模式（mitt） | `docs/ADR/ADR-003-eventbus-decoupling.md` |
+| ADR-004 | Repository 层引入 | `docs/ADR/ADR-004-repository-layer.md` |
+| ADR-005 | Legacy + DDD 双轨制路由 | `docs/ADR/ADR-005-dual-track-routing.md` |
+| ADR-006 | L1/L2 多级缓存架构 | `docs/ADR/ADR-006-multi-level-cache.md` |
+| ADR-007 | SQLite 统一数据库 | `docs/ADR/ADR-007-unified-sqlite.md` |
+| ADR-008 | 独立部署服务划分 | `docs/ADR/ADR-008-independent-deployment.md` |
+| ADR-009 | SSE 流式端点规范 | `docs/ADR/ADR-009-sse-streaming.md` |
+| ADR-010 | 架构模式变体声明机制 | `docs/ADR/ADR-010-architecture-pattern.md` |
+| ADR-011 | 前端 TypeScript Strict 模式 | `docs/ADR/ADR-011-ts-strict.md` |
+| ADR-012 | API 标准化（/api/v1/ 前缀） | `docs/ADR/ADR-012-api-standardization.md` |
+| ADR-013 | 前端现代化（Vite Proxy 瘦身） | `docs/ADR/ADR-013-frontend-modernization.md` |
+| ADR-014 | 后端强化（Flask 爬虫 + 连接池） | `docs/ADR/ADR-014-backend-hardening.md` |
+| ADR-015 | 质量加固（测试 + 安全） | `docs/ADR/ADR-015-quality-hardening.md` |
+| ADR-016 | 前端深化（Monitor UI + Lighthouse） | `docs/ADR/ADR-016-frontend-deepening.md` |
+| ADR-017 | 数据整合（Cattle Global + Shipping） | `docs/ADR/ADR-017-data-integration.md` |
+| ADR-018 | Argentina MAG 数据补齐 | `docs/ADR/ADR-018-argentina-mag.md` |
+| ADR-019 | 多库架构与 DatabaseRegistry | `docs/ADR/ADR-019-multi-db-registry.md` |
+| ADR-020 | sys_role.id 与 auth.roles.id 统一 | `docs/ADR/ADR-020-role-id-unification.md` |
+| ADR-021 | 数据源隔离铁律（Single-Source-Per-Table） | `docs/ADR/ADR-021-source-isolation.md` |
+| ADR-022 | 数据源治理目录（SOURCE_CATALOG） | `docs/ADR/ADR-022-source-catalog.md` |
+| ADR-023 | 源→表所有权（Source-to-Table Ownership） | `docs/ADR/ADR-023-source-table-ownership.md` |
+| ADR-024 | 数据血缘（Data Lineage） | `docs/ADR/ADR-024-data-lineage.md` |
+| ADR-025 | 后端异步事件总线落地（采集→归一化→分析解耦） | `docs/ADR/ADR-025-backend-async-eventbus.md` |
+| ADR-026 | 后端事件总线统一（core/events 单一真相源） | `docs/ADR/ADR-026-backend-eventbus-unification.md` |
+| ADR-027 | 跨模块依赖技术债治理（5 条已知 WARN） | `docs/ADR/ADR-027-governed-cross-module-debt.md` |
 
 ---
 

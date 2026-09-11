@@ -2,6 +2,8 @@
 
 > **方法**：AST 解析 `backend/src/apps/**/*.py` 真实 import 关系 + 读取 `docs/ADR/*`、`SYSTEM_ARCHITECTURE.md`、`core/router_registry.py`、`scripts/architecture_check.py`。 **所有结论来自实测，无推测。**
 
+> **命名澄清**：本报告标题的「Phase 0」是本次架构审计的**临时代号**，**并非** `docs/project/roadmap.md` 中的 Phase 0（设计系统，已 ✅）。roadmap 的 Phase 0–8 已全部完成，字面下一阶段为 Phase 9（云原生，远期愿景，其中真微服务隔离 / i18n / 移动端明确「暂不推进」）。本报告发现的跨模块门禁 5 条 WARN 治理见 **ADR-027**。
+
 ## 0. 结论先行（纠正前几轮方案）
 
 - 本项目**早已采用模块化单体 + DDD + 双轨路由 + 可选独立部署**，文档体系完整：`docs/ADR/` 含 ADR-001~ADR-024 共 24 篇，`SYSTEM_ARCHITECTURE.md` 标注 Phase 0–8 已完成、19 个 DDD 模块、pytest 6327 通过。
@@ -107,6 +109,15 @@
 - 跨模块边界 CI 违规：未知 → 0（门禁红即停）
 - 后端事件链路：0 引用 → 明确落地 or 书面豁免
 - 文档 / 代码模块清单不一致：2 处 → 0
+
+---
+
+## 8. 受治理技术债（ADR-027）
+
+跨模块门禁（`scripts/architecture_check.py --cross-module`）实跑结果 **0 FAIL / 5 WARN** （2026-09-11 实测）。0 FAIL = 无未经批准的新跨模块依赖（门禁只减不增）；5 WARN 为本报告§2 中**历史已有、经审计确认**的依赖，已统一认领为受治理技术债，逐条带 file:line，见 **ADR-027**。要点：
+
+- **第 1–4 条（infra→domain）**：`market_data` 的 facade 直接碰 `crawler` / `market_insight` 的 domain 层。低风险观察态，正确 seam 为经目标模块 `application` 层或 `backend.src.shared` 共享内核；不强制立即重路由。
+- **第 5 条（market_data ↔ backtest 循环）**：两条皆 infra→infra（各自在白名单）但合起来成环。列为后续有界上下文设计决策，候选拆解路径（择一）：抽共享内核下沉被消费部分，或将 `backtest → market_data` 改为经 ADR-025 后端事件总线异步获取。触及运行路径，须配套回归测试后独立排期，**不在本审计内盲改**。
 
 ---
 
