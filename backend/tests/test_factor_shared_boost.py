@@ -14,7 +14,7 @@
   - backend/src/shared/common/stock_code.py
   - backend/src/shared/common/date_range.py
   - backend/src/shared/common/backtest_params.py (补充遗漏)
-  - backend/src/shared/events/domain_events.py
+  - backend/core/events (event_bus / DomainEvent / EventType，ADR-026 统一后)
   - backend/utils/backtest_helpers.py
   - backend/utils/computation_cache.py (补充遗漏)
   - backend/utils/quant_source.py
@@ -756,244 +756,6 @@ class TestBacktestParametersExtended:
         params = BacktestParameters()
         with pytest.raises(Exception):
             params.initial_capital = 500000.0
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# DomainEvents 测试
-# ══════════════════════════════════════════════════════════════════════════════
-
-
-class TestDomainEvent:
-    """DomainEvent 基类测试"""
-
-    def test_construct_basic(self):
-        from backend.src.shared.events.domain_events import DomainEvent
-
-        event = DomainEvent()
-        assert event.event_id is not None
-        assert event.occurred_on is not None
-
-    def test_event_type_is_class_name(self):
-        from backend.src.shared.events.domain_events import DomainEvent
-
-        class TestEvent(DomainEvent):
-            pass
-
-        event = TestEvent()
-        assert event.event_type == "TestEvent"
-
-    def test_to_dict(self):
-        from backend.src.shared.events.domain_events import DomainEvent
-
-        event = DomainEvent()
-        d = event.to_dict()
-        assert "event_id" in d
-        assert "event_type" in d
-        assert "occurred_on" in d
-        assert d["event_type"] == "DomainEvent"
-
-    def test_custom_event_with_extra_fields(self):
-        from dataclasses import dataclass
-
-        from backend.src.shared.events.domain_events import DomainEvent
-
-        @dataclass
-        class FactorCompleted(DomainEvent):
-            factor_id: int = 0
-            factor_name: str = ""
-
-        event = FactorCompleted(factor_id=42, factor_name="PE_RATIO")
-        assert event.factor_id == 42
-        assert event.factor_name == "PE_RATIO"
-        assert event.event_type == "FactorCompleted"
-
-
-class TestEventBus:
-    """EventBus 完整测试"""
-
-    def test_subscribe_and_publish(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        bus = EventBus()
-        bus.subscribe(TestEvent, lambda e: received.append(e))
-
-        event = TestEvent()
-        bus.publish(event)
-        assert len(received) == 1
-        assert received[0] is event
-
-    def test_multiple_handlers(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        results = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        bus = EventBus()
-        bus.subscribe(TestEvent, lambda e: results.append(1))
-        bus.subscribe(TestEvent, lambda e: results.append(2))
-
-        bus.publish(TestEvent())
-        assert results == [1, 2]
-
-    def test_different_event_types(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        received_a = []
-        received_b = []
-
-        class EventA(DomainEvent):
-            pass
-
-        class EventB(DomainEvent):
-            pass
-
-        bus = EventBus()
-        bus.subscribe(EventA, lambda e: received_a.append(e))
-        bus.subscribe(EventB, lambda e: received_b.append(e))
-
-        bus.publish(EventA())
-        assert len(received_a) == 1
-        assert len(received_b) == 0
-
-    def test_unsubscribe(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        def handler(e):
-            received.append(e)
-
-        bus = EventBus()
-        bus.subscribe(TestEvent, handler)
-        bus.publish(TestEvent())
-        assert len(received) == 1
-
-        bus.unsubscribe(TestEvent, handler)
-        bus.publish(TestEvent())
-        assert len(received) == 1  # no additional event
-
-    def test_unsubscribe_nonexistent_handler(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        class TestEvent(DomainEvent):
-            pass
-
-        bus = EventBus()
-
-        def handler(e):
-            pass
-
-        # Should not raise
-        bus.unsubscribe(TestEvent, handler)
-
-    def test_publish_many(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        bus = EventBus()
-        bus.subscribe(TestEvent, lambda e: received.append(e))
-
-        events = [TestEvent() for _ in range(3)]
-        bus.publish_many(events)
-        assert len(received) == 3
-
-    def test_publish_no_handlers(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        class TestEvent(DomainEvent):
-            pass
-
-        bus = EventBus()
-        # Should not raise
-        bus.publish(TestEvent())
-
-    def test_handler_error_does_not_break_others(self):
-        from backend.src.shared.events.domain_events import DomainEvent, EventBus
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        def good_handler(e):
-            received.append("good")
-
-        def bad_handler(e):
-            raise RuntimeError("handler error")
-
-        bus = EventBus()
-        bus.subscribe(TestEvent, good_handler)
-        bus.subscribe(TestEvent, bad_handler)
-
-        bus.publish(TestEvent())
-        assert received == ["good"]
-
-
-class TestEventBusHelpers:
-    """事件总线辅助函数测试"""
-
-    def test_get_event_bus_returns_singleton(self):
-        from backend.src.shared.events.domain_events import EventBus, get_event_bus
-
-        bus1 = get_event_bus()
-        bus2 = get_event_bus()
-        assert bus1 is bus2
-        assert isinstance(bus1, EventBus)
-
-    def test_publish_event_convenience(self):
-        from backend.src.shared.events.domain_events import (
-            DomainEvent,
-            get_event_bus,
-            publish_event,
-        )
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        # Reset singleton and subscribe
-        import backend.src.shared.events.domain_events as _mod
-
-        _mod._global_event_bus = None
-
-        get_event_bus().subscribe(TestEvent, lambda e: received.append(e))
-        publish_event(TestEvent())
-        assert len(received) == 1
-
-    def test_subscribe_event_convenience(self):
-        from backend.src.shared.events.domain_events import (
-            DomainEvent,
-            get_event_bus,
-            subscribe_event,
-        )
-
-        received = []
-
-        class TestEvent(DomainEvent):
-            pass
-
-        import backend.src.shared.events.domain_events as _mod
-
-        _mod._global_event_bus = None
-
-        subscribe_event(TestEvent, lambda e: received.append(e))
-        get_event_bus().publish(TestEvent())
-        assert len(received) == 1
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1917,41 +1679,32 @@ class TestFactorStrategyBridgeExtended:
 
     def test_handle_factor_calculated_missing_factor_id(self):
         from backend.src.apps.strategies.application.factor_strategy_bridge import FactorStrategyBridge
-        from backend.src.shared.events.domain_events import DomainEvent
+        from backend.src.apps.strategies.domain.events import FactorCalculated
 
         mock_repo = MagicMock()
         bridge = FactorStrategyBridge(mock_repo)
 
-        event = DomainEvent()
+        event = FactorCalculated()
         # Should not raise
         bridge.handle_factor_calculated(event)
         mock_repo.find_all.assert_not_called()
 
     def test_handle_factor_calculated_no_candidates(self):
         from backend.src.apps.strategies.application.factor_strategy_bridge import FactorStrategyBridge
-        from backend.src.shared.events.domain_events import DomainEvent
+        from backend.src.apps.strategies.domain.events import FactorCalculated
 
         mock_repo = MagicMock()
         mock_repo.find_all.return_value = []
         bridge = FactorStrategyBridge(mock_repo)
 
-        from dataclasses import dataclass
-
-        @dataclass
-        class FactorEvent(DomainEvent):
-            factor_id: int = 100
-            factor_name: str = "PE_RATIO"
-
-        event = FactorEvent()
+        event = FactorCalculated(factor_id=100, factor_name="PE_RATIO")
         bridge.handle_factor_calculated(event)
         # find_all was called but no candidates
         mock_repo.find_all.assert_called_once()
 
     def test_handle_factor_calculated_with_async_repo(self):
-        from dataclasses import dataclass
-
         from backend.src.apps.strategies.application.factor_strategy_bridge import FactorStrategyBridge
-        from backend.src.shared.events.domain_events import DomainEvent
+        from backend.src.apps.strategies.domain.events import FactorCalculated
 
         mock_repo = MagicMock()
 
@@ -1962,13 +1715,8 @@ class TestFactorStrategyBridgeExtended:
         mock_repo.list_all = async_list_all
         bridge = FactorStrategyBridge(mock_repo)
 
-        @dataclass
-        class FactorEvent(DomainEvent):
-            factor_id: int = 200
-            factor_name: str = "ROE"
-
         # Should detect async and not process in sync mode
-        event = FactorEvent()
+        event = FactorCalculated(factor_id=200, factor_name="ROE")
         bridge.handle_factor_calculated(event)
 
     def test_is_candidate_skips_terminal_strategies(self):
@@ -2064,10 +1812,8 @@ class TestFactorStrategyBridgeExtended:
         assert result is False
 
     def test_handle_factor_calculated_full_flow(self):
-        from dataclasses import dataclass
-
         from backend.src.apps.strategies.application.factor_strategy_bridge import FactorStrategyBridge
-        from backend.src.shared.events.domain_events import DomainEvent
+        from backend.src.apps.strategies.domain.events import FactorCalculated
 
         mock_repo = MagicMock()
         strategy = MagicMock()
@@ -2078,12 +1824,7 @@ class TestFactorStrategyBridgeExtended:
 
         bridge = FactorStrategyBridge(mock_repo)
 
-        @dataclass
-        class FactorEvent(DomainEvent):
-            factor_id: int = 100
-            factor_name: str = "PE_RATIO"
-
-        event = FactorEvent()
+        event = FactorCalculated(factor_id=100, factor_name="PE_RATIO")
         bridge.handle_factor_calculated(event)
         mock_repo.save.assert_called_once()
 
