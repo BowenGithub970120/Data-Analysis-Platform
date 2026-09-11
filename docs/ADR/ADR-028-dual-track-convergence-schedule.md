@@ -77,7 +77,7 @@ ADR-005 自身已在「负面」中明确警告：**"如果长期不收敛，双
 - 终结 ADR-002/005/router_registry/SYSTEM_ARCHITECTURE 之间长达三年的分类与计数冲突，给出**单一权威事实源**。
 - `# legacy: permanent` 标记让"哪些动不得"可被 IDE/CI 静态识别，防止误迁移。
 - strangler-fig 把"800 端点迁移"转化为"每次变更顺手迁一个"，风险可控、完全可逆、与团队规模匹配。
-- 后续若确需加速收敛，market（DDD 已 1351 端点覆盖 158 legacy）是天然的 pilot 候选——但**执行前需逐批次单独授权**，不在本 ADR 自动范围。
+- 后续若确需加速收敛，market 曾被视为天然的 pilot 候选——但 **ADR-029 已纠正该前提**：端点级审计证明 market 双轨并非「同功能新旧版」，legacy 与 DDD 端点路径不对齐、非冗余（不同限界上下文）、且 DDD market 未分层（555 端点散布于 domain/infra，`market_insight/api/` 为空）。**执行前需先做端点级领域映射 + 抽 DDD 干净 api 层**，且逐批次单独授权，不在本 ADR 自动范围。
 
 ### 负面
 
@@ -95,4 +95,5 @@ ADR-005 自身已在「负面」中明确警告：**"如果长期不收敛，双
 - ADR-002（DDD 模块化单体，确立 19 DDD 模块 + Legacy 永久域）
 - ADR-005（双轨路由，确立永久保留/渐进迁移原则）
 - ADR-027（跨模块依赖技术债治理，门禁 0 FAIL/5 WARN）
+- ADR-029（market 双轨收敛前提纠正：端点非冗余 / 路径不对齐 / DDD 未分层）
 - `backend/core/router_registry.py`（双轨统一注册表）

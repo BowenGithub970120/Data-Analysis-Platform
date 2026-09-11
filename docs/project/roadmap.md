@@ -282,6 +282,8 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 | ADR-025 | 后端异步事件总线落地（采集→归一化→分析解耦） | `docs/ADR/ADR-025-backend-async-eventbus.md` |
 | ADR-026 | 后端事件总线统一（core/events 单一真相源） | `docs/ADR/ADR-026-backend-eventbus-unification.md` |
 | ADR-027 | 跨模块依赖技术债治理（5 条已知 WARN） | `docs/ADR/ADR-027-governed-cross-module-debt.md` |
+| ADR-028 | 双轨路由收敛排期与治理（8 域权威分类 + strangler-fig） | `docs/ADR/ADR-028-dual-track-convergence-schedule.md` |
+| ADR-029 | Market 双轨收敛前提纠正（端点非冗余/路径不对齐/DDD 未分层） | `docs/ADR/ADR-029-market-dualtrack-premise-correction.md` |
 
 ---
 
