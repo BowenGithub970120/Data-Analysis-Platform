@@ -75,12 +75,14 @@ def register_all_databases() -> None:
     registered = 0
     for name, attr_name, is_primary in _KNOWN_DATABASES:
         try:
-            db_path = getattr(settings, attr_name, None)
-            if db_path is None:
-                # DB_DIR 属性直接拼接 unified.db
-                if attr_name == "DB_DIR":
-                    db_path = settings.DB_DIR / "unified.db"
-                else:
+            # 注意：settings.DB_DIR 是"目录"属性——unified 主库必须显式拼 unified.db。
+            # 旧写法 getattr(settings, "DB_DIR") 拿到目录后当作库文件注册，导致
+            # sqlite 探活报 "unable to open database file"、/readyz 恒 degraded。
+            if attr_name == "DB_DIR":
+                db_path = settings.DB_DIR / "unified.db"
+            else:
+                db_path = getattr(settings, attr_name, None)
+                if db_path is None:
                     logger.debug("[DBInit] 跳过未配置的数据库: %s", name)
                     continue
 

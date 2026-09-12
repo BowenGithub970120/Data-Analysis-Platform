@@ -214,12 +214,17 @@ class DatabaseRegistry:
             file_exists = db_path.exists()
             file_size_mb = round(db_path.stat().st_size / (1024 * 1024), 2) if file_exists else 0
 
-            # 引擎状态
-            engine_ready = name in self._engines
-            if engine_ready:
+            # 引擎状态（懒创建语义：未实例化 ≠ 不健康）
+            # 旧实现 `name in self._engines` 会把"从未被用过的库"全部误报为不健康，
+            # 导致 /readyz 恒为 degraded（2026-09-12 修复）。这里改为：文件存在才
+            # 构建引擎并真实探活；文件缺失直接判不健康（且不 materialize 新文件）。
+            engine_ready = False
+            if file_exists:
                 try:
-                    with self._engines[name].connect() as conn:
+                    engine = self.get_engine(name)
+                    with engine.connect() as conn:
                         conn.execute(text("SELECT 1"))
+                    engine_ready = True
                 except Exception as _exc:
                     logger.exception("Suppressed error in registry")
                     engine_ready = False

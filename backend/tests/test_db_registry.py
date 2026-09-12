@@ -130,3 +130,43 @@ class TestDatabaseRegistry:
 
         reg.register("db1", Path("/tmp/db1.db"))
         assert "1 databases" in repr(reg)
+
+
+class TestGetAllStatsEngineReadiness:
+    """get_all_stats 的 engine_ready 语义（2026-09-12 修复：未用过 ≠ 不健康）"""
+
+    def test_unused_existing_db_is_ready(self):
+        """文件存在但引擎从未创建 → 应构建引擎并探活为 ready（而非误报 degraded）"""
+        import tempfile
+
+        from backend.db.registry import DatabaseRegistry
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            reg = DatabaseRegistry()
+            db_path = Path(tmpdir) / "unused.db"
+            db_path.write_bytes(b"")  # SQLite 空库文件
+            reg.register("unused_db", db_path)
+
+            stats = reg.get_all_stats()
+            entry = stats["databases"]["unused_db"]
+            assert entry["engine_ready"] is True, entry
+            assert entry["file_exists"] is True
+            # 引擎已被缓存，后续 readyz 不再重建
+            assert "unused_db" in reg._engines
+
+    def test_missing_db_file_is_unhealthy(self):
+        """文件缺失 → unhealthy，且不得 materialize 出空文件"""
+        import tempfile
+
+        from backend.db.registry import DatabaseRegistry
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            reg = DatabaseRegistry()
+            missing = Path(tmpdir) / "ghost.db"
+            reg.register("ghost_db", missing)
+
+            stats = reg.get_all_stats()
+            entry = stats["databases"]["ghost_db"]
+            assert entry["engine_ready"] is False
+            assert entry["file_exists"] is False
+            assert not missing.exists()  # 不应创建空文件
