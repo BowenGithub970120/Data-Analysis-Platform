@@ -1,6 +1,6 @@
 """market_insight API 冒烟测试
 
-覆盖 backend/routers/market/market_insight_router.py 中的：
+覆盖 backend/src/apps/market_insight/api/routers/market_insight_router.py 中的：
   - Pydantic 请求模型
   - _transform_sheet_analysis 辅助函数
   - API 端点冒烟测试（mock 依赖，不连接真实数据库）
@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.core.auth import get_current_user
-from backend.routers.market.market_insight_router import (
+from backend.src.apps.market_insight.api.routers.market_insight_router import (
     SaveForecastVersionPayload,
     SaveRuntimeConfigPayload,
     UpdateTargetConfigPayload,
@@ -23,7 +23,7 @@ from backend.routers.market.market_insight_router import (
     _transform_sheet_analysis,
     router,
 )
-from backend.src.apps.market_data.infrastructure.market_insight_service import (
+from backend.src.apps.market_insight.application.service import (
     get_market_insight_service,
 )
 
@@ -111,8 +111,11 @@ class TestTransformSheetAnalysis:
         # 需要 Path.exists 返回 True 才能跳过提前返回，
         # 然后让 pd.read_excel 抛异常使控制流到达 segments 转换逻辑
         with (
-            patch("backend.routers.market.market_insight_router.Path") as mock_path,
-            patch("backend.routers.market.market_insight_router.pd.read_excel", side_effect=Exception("mock error")),
+            patch("backend.src.apps.market_insight.api.routers.market_insight_router.Path") as mock_path,
+            patch(
+                "backend.src.apps.market_insight.api.routers.market_insight_router.pd.read_excel",
+                side_effect=Exception("mock error"),
+            ),
         ):
             mock_path.return_value.exists.return_value = True
             result = _transform_sheet_analysis(analysis, mock_service, excel_path="/mock/path.xlsx")

@@ -127,8 +127,6 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     "backend.routers.gateway.gateway_ws",
     # Market 域
     "backend.routers.market.market_data_v2_router",
-    "backend.routers.market.market_insight_router",
-    "backend.routers.market.market_insight_ws_router",
     "backend.routers.market.minerva_router",
     # Monitoring 域
     "backend.routers.monitoring.alert_router",
@@ -184,6 +182,9 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.market_data.api.controllers",
     "backend.src.apps.market_data.api.market_price_controller",
     "backend.src.apps.market_data.api.macro_data_controller",
+    # market-insight DDD api 层（ADR-029 第一步：路由自 legacy 物理迁入，路径前缀不变）
+    "backend.src.apps.market_insight.api.routers.market_insight_router",
+    "backend.src.apps.market_insight.api.routers.market_insight_ws_router",
     "backend.src.apps.monitor.api.controllers",
     "backend.src.apps.monitor.api.ip_whitelist_controller",
     "backend.src.apps.strategies.api.controllers",
@@ -311,6 +312,7 @@ _DOMAIN_FROM_PATH: dict[str, str] = {
     "datacenter": "Datacenter",
     "iam": "IAM",
     "market_data": "MarketData",
+    "market_insight": "Market",  # 迁入 DDD api 层后保持原 Market 域标签不变
     "monitor": "Monitor",
     "strategies": "Strategies",
     "trading": "Trading",

@@ -36,6 +36,38 @@ def get_request_id() -> str:
     return _request_id_ctx.get("")
 
 
+# ── trace_id / tenant_id 上下文（结构化日志强制注入，安全设计 P2-7）──────────
+_trace_id_ctx: ContextVar[str] = ContextVar("trace_id", default="")
+_tenant_id_ctx: ContextVar[str] = ContextVar("tenant_id", default="")
+
+
+def get_trace_id() -> str:
+    """获取当前请求的 trace_id（非 HTTP 上下文返回空串）。
+
+    来源优先级：W3C traceparent → X-Trace-ID 头 → 退化为 request_id。
+    """
+    return _trace_id_ctx.get("")
+
+
+def get_tenant_id() -> str:
+    """获取当前请求的 tenant_id（非 HTTP 上下文返回空串；多租户接入点预留）。"""
+    return _tenant_id_ctx.get("")
+
+
+def _extract_trace_id(request: Request) -> str | None:
+    """从请求头提取分布式追踪 ID。
+
+    - W3C Trace Context: `traceparent: 00-<32位trace>-<16位span>-<flags>`
+    - 兼容: `X-Trace-ID`
+    """
+    traceparent = request.headers.get("traceparent")
+    if traceparent:
+        parts = traceparent.split("-")
+        if len(parts) >= 3 and len(parts[1]) == 32:
+            return parts[1]
+    return request.headers.get("X-Trace-ID")
+
+
 class RequestIdMiddleware(BaseHTTPMiddleware):
     """请求追踪中间件：注入 X-Request-ID 并绑定 structlog contextvars。"""
 
@@ -53,12 +85,22 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         token = _request_id_ctx.set(request_id)
         request.state.request_id = request_id
 
+        # ── trace_id / tenant_id 强制注入 ─────────────────────────────────
+        # trace_id 缺失时退化为 request_id，保证每条日志必有追踪键；
+        # tenant_id 预留多租户接入点（当前单租户默认 "default"）。
+        trace_id = _extract_trace_id(request) or request_id
+        tenant_id = request.headers.get("X-Tenant-ID") or "default"
+        trace_token = _trace_id_ctx.set(trace_id)
+        tenant_token = _tenant_id_ctx.set(tenant_id)
+        request.state.trace_id = trace_id
+        request.state.tenant_id = tenant_id
+
         try:
-            # structlog contextvars 绑定
+            # structlog contextvars 绑定（此后所有日志强制携带三键）
             try:
                 import structlog
 
-                structlog.contextvars.bind_contextvars(request_id=request_id)
+                structlog.contextvars.bind_contextvars(request_id=request_id, trace_id=trace_id, tenant_id=tenant_id)
             except ImportError:
                 pass
 
@@ -66,12 +108,15 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 
             # 响应头返回 request_id
             response.headers["X-Request-ID"] = request_id
+            response.headers["X-Trace-ID"] = trace_id
             return response
         finally:
             _request_id_ctx.reset(token)
+            _trace_id_ctx.reset(trace_token)
+            _tenant_id_ctx.reset(tenant_token)
             try:
                 import structlog
 
-                structlog.contextvars.unbind_contextvars("request_id")
+                structlog.contextvars.unbind_contextvars("request_id", "trace_id", "tenant_id")
             except ImportError:
                 pass

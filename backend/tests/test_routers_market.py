@@ -30,8 +30,8 @@ class TestMarketInsightRouter:
     @pytest.fixture
     def mi_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.market.market_insight_router import get_market_insight_service
-        from backend.routers.market.market_insight_router import router as mi_router
+        from backend.src.apps.market_insight.api.routers.market_insight_router import get_market_insight_service
+        from backend.src.apps.market_insight.api.routers.market_insight_router import router as mi_router
 
         mock_service = MagicMock()
         mock_service.sync_excel_to_sqlite.return_value = {

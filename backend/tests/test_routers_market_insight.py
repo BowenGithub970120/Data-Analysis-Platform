@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import backend.routers.market.market_insight_router as _mir_mod
+import backend.src.apps.market_insight.api.routers.market_insight_router as _mir_mod
 
 _mir_mod.logger = logging.getLogger("market_insight_router")
 
@@ -57,7 +57,7 @@ def mock_service():
 
 @pytest.fixture
 def app_client(mock_user, mock_service):
-    from backend.routers.market.market_insight_router import router as insight_router
+    from backend.src.apps.market_insight.api.routers.market_insight_router import router as insight_router
 
     app = FastAPI()
     app.include_router(insight_router)

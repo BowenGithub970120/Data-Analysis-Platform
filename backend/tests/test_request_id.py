@@ -107,3 +107,82 @@ class TestRequestIdMiddleware:
             pass
 
         assert get_request_id() == "previous"
+
+
+class TestTraceIdTenantId:
+    """trace_id / tenant_id 强制注入（安全设计 P2-7）"""
+
+    @pytest.fixture
+    def middleware(self):
+        return RequestIdMiddleware(None)
+
+    def _make_request(self, headers: dict | None = None):
+        req = MagicMock()
+        hdrs = {}
+
+        def _get(key, default=None):
+            return hdrs.get(key.lower(), default)
+
+        for k, v in (headers or {}).items():
+            hdrs[k.lower()] = v
+        req.headers.get.side_effect = _get
+        req.url.path = "/api/test"
+        req.state = MagicMock()
+        return req
+
+    @pytest.mark.asyncio
+    async def test_trace_id_from_traceparent(self, middleware):
+        req = self._make_request({"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"})
+        mock_resp = MagicMock()
+        mock_resp.headers = {}
+
+        async def call_next(request):
+            from backend.core.middleware.request_id import get_trace_id
+
+            assert get_trace_id() == "4bf92f3577b34da6a3ce929d0e0e4736"
+            assert request.state.trace_id == "4bf92f3577b34da6a3ce929d0e0e4736"
+            return mock_resp
+
+        await middleware.dispatch(req, call_next)
+        assert mock_resp.headers["X-Trace-ID"] == "4bf92f3577b34da6a3ce929d0e0e4736"
+
+    @pytest.mark.asyncio
+    async def test_trace_id_falls_back_to_request_id(self, middleware):
+        req = self._make_request({})
+        mock_resp = MagicMock()
+        mock_resp.headers = {}
+
+        async def call_next(request):
+            from backend.core.middleware.request_id import get_trace_id
+
+            assert get_trace_id() == request.state.request_id
+            return mock_resp
+
+        await middleware.dispatch(req, call_next)
+
+    @pytest.mark.asyncio
+    async def test_tenant_id_default_and_header(self, middleware):
+        from backend.core.middleware.request_id import get_tenant_id
+
+        # 默认单租户
+        req = self._make_request({})
+        resp1 = MagicMock()
+        resp1.headers = {}
+
+        async def call_next_1(request):
+            assert get_tenant_id() == "default"
+            return resp1
+
+        await middleware.dispatch(req, call_next_1)
+
+        # 显式租户头
+        req2 = self._make_request({"X-Tenant-ID": "acme"})
+        resp2 = MagicMock()
+        resp2.headers = {}
+
+        async def call_next_2(request):
+            assert get_tenant_id() == "acme"
+            assert request.state.tenant_id == "acme"
+            return resp2
+
+        await middleware.dispatch(req2, call_next_2)

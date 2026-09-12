@@ -13,8 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from backend.src.apps.backtest.infrastructure.finance_metrics import calculate_finance_metrics
 from backend.src.apps.market_data.infrastructure.sktime_integration.registry import sktime_registry
+from backend.src.shared.metrics.finance_metrics import calculate_finance_metrics
 
 logger = logging.getLogger(__name__)
 
