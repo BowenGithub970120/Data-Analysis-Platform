@@ -23,10 +23,11 @@ from pathlib import Path
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
-    should_skip_api_call,
     record_fetch_meta,
+    should_skip_api_call,
 )
 
 logger = logging.getLogger(__name__)
@@ -165,7 +166,7 @@ async def fetch_usa(source_db_path: str, full_refresh: bool = False) -> dict:
         )
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # ── ERS 文件 ──
             for f in ERS_FILES:
                 cur = conn.execute(

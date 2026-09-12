@@ -29,6 +29,7 @@ from typing import Any
 import aiohttp
 from bs4 import BeautifulSoup
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -414,7 +415,7 @@ async def fetch_argentina_mag(
             )
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for today_str in date_list:
                 for src in DATA_SOURCES:
                     key = src["key"]

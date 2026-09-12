@@ -25,6 +25,7 @@ import os
 
 import requests
 
+from backend.core.ssrf import guard_url
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -93,7 +94,7 @@ async def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
     try:
         # 同步 requests 调用放到线程池，避免阻塞 asyncio 事件循环
         resp = await asyncio.to_thread(
-            requests.get, ALPHA_VANTAGE_URL, params=params, timeout=30
+            requests.get, guard_url(ALPHA_VANTAGE_URL), params=params, timeout=30
         )
         resp.raise_for_status()
         data = resp.json()

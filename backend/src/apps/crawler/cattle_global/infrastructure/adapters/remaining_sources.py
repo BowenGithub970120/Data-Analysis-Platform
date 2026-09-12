@@ -17,6 +17,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -135,7 +136,7 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
     }
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for domain_code, description in FAO_DOMAINS.items():
                 table_name = f"faostat_{domain_code.lower()}"
 
@@ -241,7 +242,7 @@ async def _faostat_get_json(session: aiohttp.ClientSession, url: str, params: di
 async def _faostat_get_json_anon(url: str, params: dict) -> dict:
     """匿名（不带 token）重试一次，绕过可能的过期 token 401。"""
     timeout = aiohttp.ClientTimeout(total=FAO_HTTP_TIMEOUT)
-    async with aiohttp.ClientSession(timeout=timeout) as s:
+    async with guarded_session(timeout=timeout) as s:
         s._faostat_tried_anon = True  # type: ignore[attr-defined]
         async with s.get(url, params=params) as resp:
             body = await resp.read()

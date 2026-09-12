@@ -17,6 +17,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -79,7 +80,7 @@ async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) 
     timeout = aiohttp.ClientTimeout(total=600)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for code, info in DATASETS.items():
                 tname = info["name"]
 

@@ -25,6 +25,8 @@ from pathlib import Path
 
 import requests
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -103,7 +105,7 @@ KNOWN_MONTHS = [
 
 def fetch_page_html() -> str:
     """抓取页面 HTML（JS 渲染前的静态部分）。"""
-    resp = requests.get(PAGE_URL, headers=HEADERS, timeout=30)
+    resp = requests.get(guard_url(PAGE_URL), headers=HEADERS, timeout=30)
     resp.raise_for_status()
     return resp.text
 

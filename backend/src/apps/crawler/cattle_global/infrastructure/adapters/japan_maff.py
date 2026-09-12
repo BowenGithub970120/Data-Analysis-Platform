@@ -20,6 +20,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -114,7 +115,7 @@ async def fetch_japan(source_db_path: str, full_refresh: bool = False) -> dict[s
         timeout = aiohttp.ClientTimeout(total=60)
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # MAFF 页面可达性
             try:
                 async with request_fallback(

@@ -30,6 +30,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,
@@ -131,7 +132,7 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
             "User-Agent": "cattle-global/1.0",
         }
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # 增量检查：HEAD 请求判断远程文件是否变更
             if not full_refresh:
                 try:

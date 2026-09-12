@@ -24,6 +24,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -182,7 +183,7 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
     timeout = aiohttp.ClientTimeout(total=900)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             count = 0
 
             # ── 尝试 1: HS6 级别数据集 (DS-045409) ──
@@ -647,7 +648,7 @@ async def fetch_eurostat_comext_beef(source_db_path: str, full_refresh: bool = F
     # 单章 × 单成员国 × 月度请求体积可控（4 章 / 多国同拉会 413）；
     # 逐 (成员国 × 章节) 拉取，聚合成 EU 年度总量。
     # last_period 来自上方决策：首次/全量=60，增量按缺失年数窗口（≥24）截断，避免过度拉取。
-    async with aiohttp.ClientSession(timeout=timeout) as session:
+    async with guarded_session(timeout=timeout) as session:
         for reporter in EU27_REPORTERS:
             for chapter in BEEF_CHAPTERS:
                 url = (

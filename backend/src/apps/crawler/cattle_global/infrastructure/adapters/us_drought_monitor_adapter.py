@@ -29,6 +29,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -164,7 +165,7 @@ async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> d
         api_url = _build_api_url(conn, full_refresh)
         logger.info("US Drought: fetching from REST API: %s...", api_url[:120])
 
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        async with guarded_session(timeout=timeout, headers=headers) as session:
             csv_text: str | None = None
             source_url: str = api_url
 

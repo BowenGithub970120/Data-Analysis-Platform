@@ -11,6 +11,7 @@ import logging
 import sqlite3
 from datetime import date
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -67,7 +68,7 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
         last_end_dt = None if full_refresh else _get_last_end_dt(conn)
 
         # 2. 下载 CSV
-        async with aiohttp.ClientSession() as session:
+        async with guarded_session() as session:
             async with session.get(AAFC_CSV_URL, timeout=aiohttp.ClientTimeout(total=120)) as resp:
                 if resp.status != 200:
                     logger.error("AAFC CSV download failed: HTTP %s", resp.status)

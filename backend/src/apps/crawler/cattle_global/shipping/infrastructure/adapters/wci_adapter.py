@@ -24,8 +24,7 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-import httpx
-
+from backend.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -124,7 +123,7 @@ async def fetch_wci(db_path: str) -> dict[str, int]:
         # 尝试从 Drewry 获取最新数据
         parsed = []
         try:
-            async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+            async with guarded_async_httpx_client(timeout=30, follow_redirects=True) as client:
                 resp = await client.get(
                     WCI_URL,
                     headers={
@@ -273,7 +272,7 @@ async def _fetch_investing_com_wci() -> list[dict[str, Any]]:
     today = date.today()
 
     try:
-        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        async with guarded_async_httpx_client(timeout=30, follow_redirects=True) as client:
             resp = await client.get(
                 url,
                 headers={

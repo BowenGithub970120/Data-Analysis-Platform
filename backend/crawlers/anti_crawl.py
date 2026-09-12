@@ -29,6 +29,8 @@ from dataclasses import dataclass, field
 
 import requests
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -417,6 +419,7 @@ class AntiCrawlSession:
             _skip_budget: 内部用 — 标记本次调用不消耗预算（如 login）
         """
         url = path_or_url if path_or_url.startswith("http") else f"https://{self.host}{path_or_url}"
+        url = guard_url(url)  # SSRF 守卫
         _timeout = timeout or self.base_timeout
 
         # === 预算检查（login 不计入） ===

@@ -40,6 +40,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -361,7 +362,7 @@ async def _fetch_v1_with_key(
         "Accept": "application/json",
     }
 
-    async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+    async with guarded_session(headers=headers, timeout=timeout) as session:
         for slug_info in MARS_SLUGS:
             slug: str = slug_info["slug"]
             table: str = slug_info["table"]
@@ -418,7 +419,7 @@ async def _fetch_v3_public_metadata(conn: sqlite3.Connection) -> tuple[int, int,
     errors: int = 0
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             url = f"{MARS_PUBLIC_BASE_URL}/listPublishedReports?format=json"
             async with session.get(url) as resp:
                 if resp.status != 200:
@@ -924,7 +925,7 @@ async def _fetch_sj_ls712(conn: sqlite3.Connection) -> dict[str, int]:
     api_key: str | None = _os.environ.get("MARS_API_KEY")
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                 if resp.status != 200:
                     logger.warning("SJ_LS712: HTTP %d, skipping", resp.status)
@@ -1060,7 +1061,7 @@ async def _fetch_sj_ls712_history(conn: sqlite3.Connection, api_key: str) -> dic
     errors = 0
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # 使用 MARS API 的 weekly_slaughter slug (ams_2449) 获取历史数据
             # 该 slug 包含周度屠宰头数, 可用于推算周度肉产量
             url = f"{MARS_BASE_URL_V1}/slugs/ams_2449"

@@ -26,6 +26,7 @@ import sqlite3
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,
@@ -146,7 +147,7 @@ async def fetch_nass_crop_progress(source_db_path: str, full_refresh: bool = Fal
     timeout = aiohttp.ClientTimeout(total=300, connect=30)
     headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
-    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+    async with guarded_session(timeout=timeout, headers=headers) as session:
         # 拉取玉米作物进度
         try:
             inserted = await _fetch_crop_progress(session, conn, api_key, "CORN", full_refresh=full_refresh)
@@ -323,7 +324,7 @@ async def fetch_nass_pasture_condition(source_db_path: str, full_refresh: bool =
     timeout = aiohttp.ClientTimeout(total=300, connect=30)
     headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
-    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+    async with guarded_session(timeout=timeout, headers=headers) as session:
         try:
             inserted = await _fetch_pasture_condition(session, conn, api_key, full_refresh=full_refresh)
             total_inserted += inserted

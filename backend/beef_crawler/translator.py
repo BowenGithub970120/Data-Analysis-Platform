@@ -18,6 +18,8 @@ import random
 import threading
 import time
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 # 进程内翻译缓存（TTL = 进程生命周期）
@@ -141,7 +143,7 @@ def _baidu_translate(text: str, app_id: str, secret_key: str) -> str | None:
     # 重试机制：最多 3 次
     for attempt in range(1, 4):
         try:
-            r = requests.get(url, params=params, timeout=5)  # 缩短超时到 5s
+            r = requests.get(guard_url(url), params=params, timeout=5)  # 缩短超时到 5s
             data = r.json()
             if "trans_result" in data and data["trans_result"]:
                 result = data["trans_result"][0]["dst"]
@@ -255,7 +257,7 @@ def _tencent_translate(text: str, secret_id: str, secret_key: str, region: str =
                 "X-TC-Region": region,
             }
 
-            r = requests.post(endpoint, headers=headers, data=payload_str, timeout=5)  # 缩短到 5s
+            r = requests.post(guard_url(endpoint), headers=headers, data=payload_str, timeout=5)  # 缩短到 5s
             data = r.json()
             if "Response" in data:
                 response = data["Response"]

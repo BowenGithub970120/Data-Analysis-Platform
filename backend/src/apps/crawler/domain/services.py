@@ -10,6 +10,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+from backend.core.ssrf import guarded_httpx_client
+
 from .entities import Article, CrawlTask, DataSource
 from .value_objects import FilterCriteria
 
@@ -559,9 +561,7 @@ class MooketAuthService:
             raise RuntimeError("QR code library not installed") from e
 
         try:
-            import httpx
-
-            with httpx.Client(timeout=15) as client:
+            with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
                     f"{_MOOKET_API_BASE}/uac/api/login/qrcode",
                     json={},
@@ -723,9 +723,7 @@ class MooketAuthService:
     def request_sms(phone: str) -> dict:
         """请求发送短信验证码"""
         try:
-            import httpx
-
-            with httpx.Client(timeout=15) as client:
+            with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
                     f"{_MOOKET_API_BASE}/uac/api/login/sms/send",
                     json={"mobile": phone},
@@ -747,9 +745,7 @@ class MooketAuthService:
         返回 uuid，前端通过 qrcode-status 轮询。
         """
         try:
-            import httpx
-
-            with httpx.Client(timeout=15) as client:
+            with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
                     f"{_MOOKET_API_BASE}/uac/api/login/qrcode",
                     json={},
@@ -842,9 +838,7 @@ class MooketAuthService:
     def manual_sms_login(phone: str, sms_code: str) -> dict:
         """手动浏览器+短信验证码登录"""
         try:
-            import httpx
-
-            with httpx.Client(timeout=15) as client:
+            with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
                     f"{_MOOKET_API_BASE}/uac/api/login/sms/verify",
                     json={"mobile": phone, "code": sms_code},
@@ -873,9 +867,7 @@ class MooketAuthService:
     def verify_sms_login(session_id: str, sms_code: str) -> dict:
         """验证 SMS 登录（带会话 ID）"""
         try:
-            import httpx
-
-            with httpx.Client(timeout=15) as client:
+            with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
                     f"{_MOOKET_API_BASE}/uac/api/login/sms/verify",
                     json={"sessionId": session_id, "code": sms_code},

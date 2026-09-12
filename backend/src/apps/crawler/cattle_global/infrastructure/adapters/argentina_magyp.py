@@ -25,6 +25,7 @@ from typing import Any
 import aiohttp
 import pandas as pd
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -162,7 +163,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
 
     try:
         conn.execute("BEGIN")
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for src in DATA_SOURCES:
                 key = src["key"]
                 table_name = src["table"]

@@ -36,6 +36,7 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -335,7 +336,7 @@ async def _download_grace_csv(proxy_url: str | None = None, force: bool = False)
 
     try:
         timeout = aiohttp.ClientTimeout(total=600)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             async with request_fallback(session, "GET", url, proxy_url=proxy_url) as resp:
                 resp.raise_for_status()
                 data = await resp.read()

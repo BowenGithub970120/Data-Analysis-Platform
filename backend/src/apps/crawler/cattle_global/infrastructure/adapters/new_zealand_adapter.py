@@ -23,8 +23,9 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
+from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -122,7 +123,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     timeout = aiohttp.ClientTimeout(total=120)
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # 阶段 1: 发现牛相关数据流（v1 JSON catalog 做发现）
             logger.info("Stats NZ: fetching v1 dataflow catalog...")
             async with session.get(f"{V1_BASE_URL}dataflow/all?format=json") as resp:
@@ -447,7 +448,7 @@ async def fetch_nz_weekly_slaughter(
 
         timeout = aiohttp.ClientTimeout(total=90)
         headers = {"User-Agent": _BROWSER_UA, "Accept": "text/csv,text/html,*/*"}
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             latest = await _nzmb_discover_latest_period(session)
             if latest is None:
                 return {"inserted": 0, "skipped": 0, "errors": 1}

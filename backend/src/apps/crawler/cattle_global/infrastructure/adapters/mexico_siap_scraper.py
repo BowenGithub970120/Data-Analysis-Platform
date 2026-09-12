@@ -40,6 +40,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -227,7 +228,7 @@ async def fetch_mexico_siap_live(source_db_path: str, full_refresh: bool = False
         )
         conn.commit()
         timeout = aiohttp.ClientTimeout(total=60)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for year in _AVAILABLE_YEARS:
                 data = await _fetch_year(session, year, proxy)
                 if not data:

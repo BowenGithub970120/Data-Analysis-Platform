@@ -28,6 +28,7 @@ from pathlib import Path
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -236,7 +237,7 @@ async def ensure_trade_zip(
 
     logger.info("FAOSTAT: downloading Trade bulk CSV via proxy=%s", bool(proxy_url))
     timeout = aiohttp.ClientTimeout(total=600)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
+    async with guarded_session(timeout=timeout) as session:
         async with request_fallback(session, "GET", FAOSTAT_TRADE_URL, proxy_url=proxy_url) as resp:
             resp.raise_for_status()
             data = await resp.read()

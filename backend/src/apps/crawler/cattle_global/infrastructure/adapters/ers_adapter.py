@@ -26,7 +26,7 @@ from typing import Any
 import aiohttp
 import openpyxl
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,
@@ -34,6 +34,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
     should_skip_api_call,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ async def fetch_ers(source_db_path: str, full_refresh: bool = False) -> dict[str
         proxy_url: str | None = get_proxy()
         timeout = aiohttp.ClientTimeout(total=120)
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for file_info in ERS_FILES:
                 name: str = file_info["name"]
                 desc: str = file_info["desc"]

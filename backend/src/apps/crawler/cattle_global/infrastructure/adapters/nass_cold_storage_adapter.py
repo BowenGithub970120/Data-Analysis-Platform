@@ -25,6 +25,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -153,7 +154,7 @@ async def fetch_cold_storage(source_db_path: str, full_refresh: bool = False) ->
 
         timeout = aiohttp.ClientTimeout(total=60)
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for commodity_info in COLD_STORAGE_COMMODITIES:
                 commodity: str = commodity_info["commodity"]
                 desc: str = commodity_info["desc"]

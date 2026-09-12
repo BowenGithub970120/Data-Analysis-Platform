@@ -23,10 +23,10 @@ from __future__ import annotations
 import logging
 import math
 import sqlite3
-from datetime import datetime
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
     get_last_date,
@@ -91,7 +91,7 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for region in PASTURE_REGIONS:
                 region_name = region["name"]
 

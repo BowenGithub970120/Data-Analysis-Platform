@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
     get_last_date,
@@ -246,7 +247,7 @@ async def fetch_pasture_weather_125(source_db_path: str, full_refresh: bool = Fa
     else:
         start_date_str = (end_date - timedelta(days=5 * 365)).strftime("%Y-%m-%d")
 
-    async with aiohttp.ClientSession() as session:
+    async with guarded_session() as session:
         for batch_idx, batch in enumerate(batches):
             logger.info("PastureWeather125: batch %d/%d (%d points)", batch_idx + 1, len(batches), len(batch))
 

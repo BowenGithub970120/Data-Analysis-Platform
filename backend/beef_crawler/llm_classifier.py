@@ -21,6 +21,8 @@ import logging
 import time
 from typing import Any
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 # ── API 配置 ────────────────────────────────────
@@ -212,7 +214,7 @@ def _call_api(messages: list[dict[str, str]]) -> str:
 
     try:
         resp = requests.post(
-            _API_ENDPOINT,
+            guard_url(_API_ENDPOINT),
             json=payload,
             headers=headers,
             timeout=_TIMEOUT,

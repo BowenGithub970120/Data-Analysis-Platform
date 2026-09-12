@@ -25,6 +25,7 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,
     should_skip_api_call,
@@ -120,7 +121,7 @@ async def fetch_pasture_soil_moisture(source_db_path: str, full_refresh: bool = 
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for region in PASTURE_REGIONS:
                 region_name = region["name"]
 

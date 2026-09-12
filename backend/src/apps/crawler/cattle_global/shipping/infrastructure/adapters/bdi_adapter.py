@@ -20,9 +20,9 @@ import sqlite3
 from datetime import datetime
 from typing import Any
 
-import httpx
 from bs4 import BeautifulSoup
 
+from backend.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ async def fetch_bdi(db_path: str) -> dict[str, int]:
     total_errors = 0
 
     try:
-        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as client:
+        async with guarded_async_httpx_client(timeout=30, follow_redirects=True) as client:
             for route_code, url in _URL_MAP.items():
                 # 查找 route_id
                 cur = conn.execute(

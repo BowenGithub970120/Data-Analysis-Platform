@@ -18,6 +18,7 @@ from datetime import date as date_type
 import httpx
 from bs4 import BeautifulSoup
 
+from backend.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -101,7 +102,7 @@ async def _http_get(url: str, max_retries: int = 3, retry_delay: float = 3.0, ti
     """发送 HTTP GET 请求（带重试），返回响应文本。"""
     for attempt in range(1, max_retries + 1):
         try:
-            async with httpx.AsyncClient(
+            async with guarded_async_httpx_client(
                 timeout=timeout,
                 follow_redirects=True,
             ) as client:

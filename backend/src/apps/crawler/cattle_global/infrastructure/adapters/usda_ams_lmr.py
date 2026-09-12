@@ -29,6 +29,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -545,7 +546,7 @@ async def fetch_ams_lmr(source_db_path: str, full_refresh: bool = False) -> dict
             "Accept": "application/json",
         }
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for report_info in LMR_REPORTS:
                 slug: str = report_info["slug"]
                 table: str = report_info["table"]

@@ -36,6 +36,7 @@ from typing import Any
 import aiohttp
 import requests
 
+from backend.core.ssrf import guard_url, guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
@@ -131,7 +132,7 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
         if not full_refresh:
             try:
                 head_timeout = aiohttp.ClientTimeout(total=30)
-                async with aiohttp.ClientSession(timeout=head_timeout) as head_session:
+                async with guarded_session(timeout=head_timeout) as head_session:
                     changed, etag, last_mod = await check_remote_file_changed(
                         head_session, csv_url, conn, "ers_feed_grains", get_proxy()
                     )
@@ -528,6 +529,6 @@ def _download_csv_sync(url: str, timeout: int) -> str:
         requests.RequestException: 下载失败
     """
     headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
-    resp = requests.get(url, timeout=timeout, headers=headers)
+    resp = requests.get(guard_url(url), timeout=timeout, headers=headers)
     resp.raise_for_status()
     return resp.text

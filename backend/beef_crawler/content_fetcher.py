@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 import requests
 import trafilatura
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 # ── 请求头 ──────────────────────────────────────────────────
@@ -94,7 +96,7 @@ def fetch_article_content(url: str, source: str = "") -> dict:
 
 def _fetch_html(url: str) -> str:
     """抓取页面原始 HTML，自动跟重定向"""
-    resp = requests.get(url, headers=_HEADERS, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+    resp = requests.get(guard_url(url), headers=_HEADERS, timeout=REQUEST_TIMEOUT, allow_redirects=True)
     resp.raise_for_status()
     if resp.encoding and resp.encoding.lower() not in ("iso-8859-1", "ascii"):
         return resp.text

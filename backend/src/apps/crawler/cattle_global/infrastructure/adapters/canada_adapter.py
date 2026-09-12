@@ -17,6 +17,7 @@ import zipfile
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -192,7 +193,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
     timeout = aiohttp.ClientTimeout(total=120)
 
     try:
-        async with aiohttp.ClientSession(
+        async with guarded_session(
             connector=connector,
             timeout=timeout,
             headers={"User-Agent": "Mozilla/5.0"},

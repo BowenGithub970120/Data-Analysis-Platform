@@ -18,6 +18,8 @@ from typing import Any
 import pandas as pd
 import requests
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "wasde"  # 与 collector source_name 一致
@@ -267,7 +269,7 @@ def _fetch_wasde_api(
     for attempt in range(HTTP_RETRIES):
         try:
             resp = requests.get(
-                f"{WASDE_API_BASE}/wasde/v1/data",
+                guard_url(f"{WASDE_API_BASE}/wasde/v1/data"),
                 params=params,
                 headers=headers,
                 timeout=HTTP_TIMEOUT,
@@ -402,7 +404,7 @@ def _fetch_wasde_fallback(
         params["region"] = region
 
     try:
-        resp = requests.get(ers_url, params=params, headers=headers, timeout=HTTP_TIMEOUT)
+        resp = requests.get(guard_url(ers_url), params=params, headers=headers, timeout=HTTP_TIMEOUT)
 
         if resp.status_code != 200:
             logger.warning("USDA ERS fallback: HTTP %d", resp.status_code)

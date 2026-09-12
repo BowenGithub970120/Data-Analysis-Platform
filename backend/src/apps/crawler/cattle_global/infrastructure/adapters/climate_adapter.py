@@ -27,6 +27,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -467,7 +468,7 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
 
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        async with guarded_session(timeout=timeout, headers=headers) as session:
             for idx in CLIMATE_INDICES:
                 key = idx["key"]
                 table_name = idx["table"]

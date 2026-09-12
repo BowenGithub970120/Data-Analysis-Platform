@@ -18,6 +18,7 @@ from typing import Any
 from urllib import error as urllib_error
 from urllib import request
 
+from backend.core.ssrf import guard_request
 from backend.crawlers.stealth_utils import random_ua
 from backend.utils.db_path import get_db_path
 
@@ -191,7 +192,7 @@ class MooketMacroClient:
         last_exc = None
         for attempt in range(_retries):
             try:
-                with request.urlopen(req, timeout=20) as resp:
+                with request.urlopen(guard_request(req), timeout=20) as resp:
                     payload = json.loads(resp.read())
                 break
             except request.HTTPError as exc:
@@ -205,7 +206,7 @@ class MooketMacroClient:
                 if exc.code in (401, 403):
                     if self.refresh_access_token():
                         req = request.Request(url, data=body, headers=self._headers(headers))
-                        with request.urlopen(req, timeout=20) as resp:
+                        with request.urlopen(guard_request(req), timeout=20) as resp:
                             payload = json.loads(resp.read())
                         break
                     else:
@@ -227,7 +228,7 @@ class MooketMacroClient:
         if payload.get("code") not in (None, 200):
             if str(payload.get("code")) in ("401", "403") and self.refresh_access_token():
                 req = request.Request(url, data=body, headers=self._headers(headers))
-                with request.urlopen(req, timeout=20) as resp:
+                with request.urlopen(guard_request(req), timeout=20) as resp:
                     payload = json.loads(resp.read())
             else:
                 raise RuntimeError(payload.get("message") or payload.get("msg") or f"牧集接口请求失败: {url}")

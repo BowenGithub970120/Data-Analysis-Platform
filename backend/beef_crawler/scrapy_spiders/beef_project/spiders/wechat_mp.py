@@ -24,6 +24,8 @@ from beef_crawler.scrapy_spiders.beef_project.beef_keywords import is_beef_relat
 from beef_crawler.scrapy_spiders.beef_project.items import ArticleItem
 from scrapy.exceptions import CloseSpider
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://mp.weixin.qq.com"
@@ -413,7 +415,7 @@ class WechatMpScrapySpider(scrapy.Spider):
     def _mp_get(self, url: str, params: dict, headers: dict):
         for attempt in range(1, 4):
             try:
-                resp = requests.get(url, params=params, headers=headers, timeout=20, proxies=None)
+                resp = requests.get(guard_url(url), params=params, headers=headers, timeout=20, proxies=None)
                 resp.encoding = "utf-8"
                 if resp.status_code == 200:
                     return resp

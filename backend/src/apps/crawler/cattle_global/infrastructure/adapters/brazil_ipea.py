@@ -14,6 +14,7 @@ from datetime import date
 
 import httpx
 
+from backend.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,7 @@ async def fetch_brazil_ipea(source_db_path: str, full_refresh: bool = False) -> 
     total_skipped = 0
     total_errors = 0
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with guarded_async_httpx_client(timeout=60.0) as client:
         for table_name, sercodigo in IPEA_SERIES.items():
             try:
                 # 确保表存在

@@ -28,6 +28,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -148,7 +149,7 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
             "Accept": "application/json",
         }
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for indicator_code, indicator_name in IMF_INDICATORS.items():
                 # 构建国家代码列表（逗号分隔）
                 country_codes = ",".join(IMF_COUNTRIES.keys())

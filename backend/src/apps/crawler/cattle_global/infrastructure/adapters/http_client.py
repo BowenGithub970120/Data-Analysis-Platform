@@ -16,6 +16,8 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 # 429 专用退避基数（秒）：配额型限流需分钟级冷却，与 5xx 的秒级退避区分
@@ -181,6 +183,7 @@ class HttpClient:
         直连优先、直连不通（连接错误/超时/401/403/407）自动切代理重试。
         429/5xx 等非直连层错误只在当前策略内退避重试，不切换代理。
         """
+        guard_url(url)  # SSRF 守卫：禁止内网/保留地址与危险协议
         last_err: Exception | None = None
 
         for proxy in self._strategies():
@@ -298,6 +301,7 @@ async def request_fallback(
 
     注意：返回的 ``resp`` 仅在 ``with`` 块内有效，离开块即释放连接。
     """
+    guard_url(url)  # SSRF 守卫：禁止内网/保留地址与危险协议
     last_exc: Exception | None = None
     strategies = [None, proxy_url] if proxy_url else [None]
     for proxy in strategies:

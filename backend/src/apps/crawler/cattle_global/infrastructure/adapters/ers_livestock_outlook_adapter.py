@@ -34,6 +34,7 @@ from urllib.parse import urljoin
 import aiohttp
 from bs4 import BeautifulSoup
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
@@ -132,7 +133,7 @@ async def fetch_ers_livestock_outlook(source_db_path: str, full_refresh: bool = 
         timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT, connect=60, sock_read=None)
         headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0; +mailto:admin@example.com)"}
 
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        async with guarded_session(timeout=timeout, headers=headers) as session:
             # 步骤 1：获取页面，提取下载链接
             download_url: str | None = None
             try:

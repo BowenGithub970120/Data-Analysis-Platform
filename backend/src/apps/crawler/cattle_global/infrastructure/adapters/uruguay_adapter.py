@@ -34,6 +34,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -675,11 +676,10 @@ def _insert_rows_raw(conn: sqlite3.Connection, table: str, rows: list[dict[str, 
 
 async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
     """使用 aiohttp 下载 INAC 周度 xlsx 并写入 DB（幂等）。"""
-    import aiohttp
 
     total = 0
 
-    async with aiohttp.ClientSession(headers={"User-Agent": UA}) as session:
+    async with guarded_session(headers={"User-Agent": UA}) as session:
         # 按 xlsx_url 去重下载（同一个文件不同 sheet 共享一次下载）
         downloaded: dict[str, bytes] = {}
 
@@ -1535,14 +1535,13 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
     - replace=True 的面板用 OR REPLACE（EXPO_P5 快照、FAENA_P1 整年覆盖）。
     - _insert_rows 已改为按 cursor.rowcount 统计真实落库行数。
     """
-    import aiohttp
 
     inserted = 0
     skipped = 0
     errors = 0
 
     try:
-        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+        async with guarded_session(headers={"User-Agent": UA}, trust_env=False) as session:
             year, month = await _panel_datos_iniciales(session)
             for cfg in _PANEL_HTTP_TABLES:
                 panel_key = cfg["panel_key"]
@@ -2852,14 +2851,13 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
     返回 (inserted, skipped, errors)。单表失败不中断整体。
     采集红线：纯增量 upsert（INSERT OR IGNORE），绝不清表。
     """
-    import aiohttp
 
     inserted = 0
     skipped = 0
     errors = 0
 
     try:
-        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+        async with guarded_session(headers={"User-Agent": UA}, trust_env=False) as session:
             for label, coro_factory in (
                 ("PRECIOS_PBI", _fetch_powerbi_precios),
                 ("EXPO_P1_PBI", _fetch_powerbi_expo_destino),
@@ -2990,7 +2988,7 @@ async def _fetch_ine_ipc(conn: sqlite3.Connection) -> tuple[int, int, int]:
     import aiohttp
 
     try:
-        async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+        async with guarded_session(headers={"User-Agent": UA}, trust_env=False) as session:
             async with session.get(_INE_IPC_URL, timeout=aiohttp.ClientTimeout(total=120)) as resp:
                 if resp.status != 200:
                     logger.warning("INE IPC: HTTP %d", resp.status)
@@ -3112,9 +3110,8 @@ async def _download_annual_faena_xlsx() -> bytes:
     _load_annual_faena_rows 绕过本下载步骤。直链偶发瞬时 4xx/WAF 误判，
     改用 _http_get_retry（UA 轮换+重试）兜底，避免单次误判 404（见 file/11998 复核）。
     """
-    import aiohttp
 
-    async with aiohttp.ClientSession(headers={"User-Agent": UA}, trust_env=False) as session:
+    async with guarded_session(headers={"User-Agent": UA}, trust_env=False) as session:
         return await _http_get_retry(session, _ANNUAL_FAENA_XLSX_URL, n_retry=2)
 
 

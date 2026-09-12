@@ -31,6 +31,7 @@ from typing import Any
 import aiohttp
 import requests
 
+from backend.core.ssrf import guard_url, guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,
@@ -198,7 +199,7 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
         # 使用 total=600 + sock_read=300 确保有足够时间读取完整响应
         timeout = aiohttp.ClientTimeout(total=600, connect=60, sock_read=300)
 
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for query_info in CATTLE_INVENTORY_QUERIES:
                 label: str = query_info["label"]
 
@@ -526,7 +527,7 @@ def _fetch_nass_sync(url: str, params: dict[str, str]) -> dict[str, Any]:
     """
     import json
 
-    resp = requests.get(url, params=params, timeout=600)
+    resp = requests.get(guard_url(url), params=params, timeout=600)
     resp.raise_for_status()
     return json.loads(resp.text)
 

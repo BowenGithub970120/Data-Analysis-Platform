@@ -27,12 +27,13 @@ from typing import Any
 import aiohttp
 from bs4 import BeautifulSoup
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +129,7 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
     timeout = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
 
     try:
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             for table_name, url_path in IPCVA_PAGES.items():
                 # 对齐 MAG adapter（argentina_mag.py:415）：移除 completed=1 增量门，
                 # 每次增量均重抓；INSERT OR IGNORE + row_hash 主键保证幂等、不重复行。

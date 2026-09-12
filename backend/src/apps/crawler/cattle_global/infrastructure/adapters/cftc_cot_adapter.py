@@ -34,6 +34,7 @@ import zipfile
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
@@ -127,7 +128,7 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
         timeout = aiohttp.ClientTimeout(total=60, connect=30)
         headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
 
-        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        async with guarded_session(timeout=timeout, headers=headers) as session:
             # 1. Disaggregated 报告 (FutOnly + FutPlusOption)
             total_inserted += await _fetch_cftc_zip(
                 session, conn, CFTC_DISAGG_URL, "disaggregated"

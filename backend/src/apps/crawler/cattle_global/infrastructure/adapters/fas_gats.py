@@ -30,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from backend.core.ssrf import guard_request
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
     TARGETS,
 )
@@ -394,7 +395,7 @@ def _ers_download_zip(zip_path: Path) -> None:
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    with urllib.request.urlopen(req, timeout=180, context=ctx) as r, open(zip_path, "wb") as f:
+    with urllib.request.urlopen(guard_request(req), timeout=180, context=ctx) as r, open(zip_path, "wb") as f:
         while True:
             chunk = r.read(1 << 20)
             if not chunk:

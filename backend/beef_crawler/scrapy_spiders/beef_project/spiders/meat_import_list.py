@@ -28,6 +28,8 @@ from datetime import datetime
 import scrapy
 from bs4 import BeautifulSoup
 
+from backend.core.ssrf import guard_request
+
 logger = logging.getLogger(__name__)
 
 
@@ -87,7 +89,7 @@ class MeatImportListSpider(scrapy.Spider):
         """获取页面内容"""
         req = self._create_request(url, data)
         try:
-            with urllib.request.urlopen(req, timeout=60) as response:
+            with urllib.request.urlopen(guard_request(req), timeout=60) as response:
                 html_content = response.read().decode("utf-8")
                 # 处理HTML实体
                 html_content = html_module.unescape(html_content)

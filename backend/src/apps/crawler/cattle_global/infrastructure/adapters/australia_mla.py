@@ -23,6 +23,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,
@@ -245,7 +246,7 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
     timeout = aiohttp.ClientTimeout(total=120)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             # 先拉取元数据（indicators、saleyards、reports_index）
             await _fetch_metadata(session, conn, source_db_path)
 

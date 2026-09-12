@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 
 import httpx
 
+from backend.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -288,7 +289,7 @@ async def fetch_brazil_ibge(source_db_path: str, full_refresh: bool = False) -> 
 
     # 审计 #23：州级按年分片后单请求实测 80~105s（约 13MB JSON），120s 余量不足，
     # 曾出现 RemoteProtocolError（响应未收完连接就被关闭）。放宽到 180s。
-    async with httpx.AsyncClient(timeout=180.0) as client:
+    async with guarded_async_httpx_client(timeout=180.0) as client:
         # --- 表 1092：牛屠宰 - 全国级 ---
         try:
             ins, skip = await _fetch_table_1092_national(client, conn, period_param)

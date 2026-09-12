@@ -30,6 +30,7 @@ from datetime import datetime
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,
     should_skip_api_call,
@@ -184,7 +185,7 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
     try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with guarded_session(timeout=timeout) as session:
             for state in US_CATTLE_STATES:
                 state_code = state["code"]
                 state_name = state["name"]

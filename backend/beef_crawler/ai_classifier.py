@@ -24,6 +24,8 @@ import json
 import logging
 import threading
 
+from backend.core.ssrf import guard_request
+
 logger = logging.getLogger(__name__)
 
 # ── 进程级缓存（标题 -> 结果），避免重复调用 ──
@@ -255,7 +257,7 @@ def _call_gemini(title: str, api_key: str) -> dict | None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(guard_request(req), timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         text = data["candidates"][0]["content"]["parts"][0]["text"]
         return _parse_response(text)
@@ -305,7 +307,7 @@ def _call_groq(title: str, api_key: str) -> dict | None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(guard_request(req), timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         text = data["choices"][0]["message"]["content"]
         return _parse_response(text)
@@ -355,7 +357,7 @@ def _call_siliconflow(title: str, api_key: str) -> dict | None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(guard_request(req), timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         text = data["choices"][0]["message"]["content"]
         return _parse_response(text)

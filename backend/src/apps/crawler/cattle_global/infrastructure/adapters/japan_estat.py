@@ -22,6 +22,7 @@ from typing import Any
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -673,7 +674,7 @@ async def fetch_japan_estat(
         timeout = aiohttp.ClientTimeout(total=120)
         headers = {"User-Agent": "cattle-global/1.0", "Accept": "application/json"}
 
-        async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+        async with guarded_session(headers=headers, timeout=timeout) as session:
             # ── Phase A: e-Stat API 统计表搜索 + 动态发现价格 statsDataId ──
             found_price_ids, ins, skp, err = await _fetch_estat_stats_list(session, app_id, proxy_url)
             total_inserted += ins

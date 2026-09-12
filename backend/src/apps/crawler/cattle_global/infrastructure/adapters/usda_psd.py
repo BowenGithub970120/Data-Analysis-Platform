@@ -29,6 +29,8 @@ from typing import Any
 import pandas as pd
 import requests
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "fas_psd"  # 与 collector source_name 一致
@@ -247,7 +249,7 @@ def _psd_request(endpoint: str, params: dict[str, Any] | None = None) -> list[di
     last_error: Exception | None = None
     for attempt in range(HTTP_RETRIES):
         try:
-            resp = requests.get(url, params=params or {}, headers=headers, timeout=HTTP_TIMEOUT)
+            resp = requests.get(guard_url(url), params=params or {}, headers=headers, timeout=HTTP_TIMEOUT)
 
             if resp.status_code == 401 or resp.status_code == 403:
                 logger.warning(

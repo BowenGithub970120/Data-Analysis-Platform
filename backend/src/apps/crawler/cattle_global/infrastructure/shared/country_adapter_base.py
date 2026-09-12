@@ -23,6 +23,7 @@ from typing import Any, ClassVar
 
 import aiohttp
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -200,7 +201,7 @@ class BaseCountryAdapter:
                 "Accept": "application/json",
             }
 
-            async with aiohttp.ClientSession(headers=headers, timeout=timeout) as session:
+            async with guarded_session(headers=headers, timeout=timeout) as session:
                 l_ins = 0  # 本土源屠宰写入计数，用于「本土源 0 行但出口成功」的静默成功告警
                 # ━━ 本土源真实抽取（模板方法钩子，Paraguay 覆写为 SENACSA Sheets）━━
                 try:

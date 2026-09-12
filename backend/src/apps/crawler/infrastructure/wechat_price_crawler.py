@@ -36,6 +36,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from backend.core.ssrf import guard_url
+
 logger = logging.getLogger(__name__)
 
 # ============================================================
@@ -169,7 +171,7 @@ def search_fakeid(gh_id, token, headers, name=""):
             "ajax": "1",
         }
         try:
-            resp = requests.get(url, params=params, headers=headers, timeout=20)
+            resp = requests.get(guard_url(url), params=params, headers=headers, timeout=20)
             data = resp.json()
         except Exception as e:
             logger.info(f"    searchbiz '{q}' exception: {e}")
@@ -223,7 +225,7 @@ def fetch_articles(fakeid, token, headers, max_articles=DEFAULT_MAX_ARTICLES, af
             "ajax": "1",
         }
         try:
-            resp = requests.get(url, params=params, headers=headers, timeout=30)
+            resp = requests.get(guard_url(url), params=params, headers=headers, timeout=30)
             data = resp.json()
             retries = 0
         except Exception as e:

@@ -17,6 +17,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlencode
 
+from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -241,7 +242,7 @@ async def fetch_korea_hanwoo_kosis(source_db_path: str) -> tuple[int, int, int]:
 
     proxy = get_yfinance_proxy()
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
+        async with guarded_session(timeout=aiohttp.ClientTimeout(total=60)) as session:
             async with request_fallback(
                 session, "GET", url, proxy_url=proxy, headers={"User-Agent": "Mozilla/5.0"}
             ) as resp:
