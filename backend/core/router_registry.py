@@ -126,7 +126,6 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     "backend.routers.gateway.gateway_router",
     "backend.routers.gateway.gateway_ws",
     # Market 域
-    "backend.routers.market.market_data_v2_router",
     "backend.routers.market.minerva_router",
     # Monitoring 域
     "backend.routers.monitoring.alert_router",
@@ -182,6 +181,8 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.market_data.api.controllers",
     "backend.src.apps.market_data.api.market_price_controller",
     "backend.src.apps.market_data.api.macro_data_controller",
+    # 产品目录子域（ADR-029 第二步试点：legacy market_data_v2_router 迁入，11 端点路径不变）
+    "backend.src.apps.market_data.api.product_catalog_controller",
     # market-insight DDD api 层（ADR-029 第一步：路由自 legacy 物理迁入，路径前缀不变）
     "backend.src.apps.market_insight.api.routers.market_insight_router",
     "backend.src.apps.market_insight.api.routers.market_insight_ws_router",

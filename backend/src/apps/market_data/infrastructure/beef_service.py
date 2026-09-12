@@ -673,13 +673,13 @@ class BeefService:
 
     def start_crawler(self, name: str, **kwargs) -> tuple[bool, str]:
         """启动价格爬虫 — Facade 方法，Router 通过此方法间接访问 DDD 域服务"""
-        from backend.src.apps.crawler.domain.services import CrawlerProcessService
+        from backend.src.apps.crawler.infrastructure.process_service import CrawlerProcessService
 
         return CrawlerProcessService.start_crawler(name, **kwargs)
 
     def stop_crawler(self, name: str) -> None:
         """停止价格爬虫 — Facade 方法"""
-        from backend.src.apps.crawler.domain.services import CrawlerProcessService
+        from backend.src.apps.crawler.infrastructure.process_service import CrawlerProcessService
 
         CrawlerProcessService.stop_crawler(name)
 

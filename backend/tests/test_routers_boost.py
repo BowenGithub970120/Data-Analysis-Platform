@@ -1135,7 +1135,10 @@ class TestMarketDataV2Router:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.market.market_data_v2_router import get_product_service, market_product_router
+        from backend.src.apps.market_data.api.product_catalog_controller import (
+            get_product_service,
+            market_product_router,
+        )
 
         mock_instance = MagicMock()
         app, c = _make_app(market_product_router, mock_user)

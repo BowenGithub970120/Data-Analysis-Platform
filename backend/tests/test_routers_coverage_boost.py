@@ -664,12 +664,12 @@ class TestBacktraderRouter:
 
 
 class TestMarketDataV2Router:
-    """Tests for backend/routers/market/market_data_v2_router.py (11 endpoints)."""
+    """Tests for backend/src/apps/market_data/api/product_catalog_controller.py (11 endpoints)."""
 
     @pytest.fixture
     def client_and_mock(self):
         from backend.core.auth import get_current_user
-        from backend.routers.market.market_data_v2_router import (
+        from backend.src.apps.market_data.api.product_catalog_controller import (
             get_product_service,
             market_product_router,
         )
