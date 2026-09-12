@@ -890,12 +890,12 @@ class TestPerformanceRouter:
 
 
 class TestRealtimeRouter:
-    """Tests for backend/routers/market/realtime_router.py (6 endpoints)."""
+    """Tests for backend/src/apps/market_data/api/realtime_controller.py (6 endpoints)."""
 
     @pytest.fixture
     def client_app(self):
         from backend.core.auth import get_current_user
-        from backend.routers.market.realtime_router import router
+        from backend.src.apps.market_data.api.realtime_controller import router
 
         app = FastAPI()
         app.include_router(router)

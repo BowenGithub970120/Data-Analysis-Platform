@@ -86,7 +86,6 @@ _SKIP_MODULES: set[str] = {
     "backend.routers",
     "backend.routers.beef",
     "backend.routers.gateway",
-    "backend.routers.market",
     "backend.routers.monitoring",
     "backend.routers.performance",
     "backend.routers.quant",
@@ -125,8 +124,6 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     # Gateway 域
     "backend.routers.gateway.gateway_router",
     "backend.routers.gateway.gateway_ws",
-    # Market 域
-    "backend.routers.market.minerva_router",
     # Monitoring 域
     "backend.routers.monitoring.alert_router",
     # Performance 域
@@ -183,6 +180,8 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.market_data.api.macro_data_controller",
     # 产品目录子域（ADR-029 第二步试点：legacy market_data_v2_router 迁入，11 端点路径不变）
     "backend.src.apps.market_data.api.product_catalog_controller",
+    # Minerva 价格指数子域（ADR-029A 定域：legacy minerva_router 迁入，prefix 已内联）
+    "backend.src.apps.market_data.api.minerva_index_controller",
     # market-insight DDD api 层（ADR-029 第一步：路由自 legacy 物理迁入，路径前缀不变）
     "backend.src.apps.market_insight.api.routers.market_insight_router",
     "backend.src.apps.market_insight.api.routers.market_insight_ws_router",
@@ -233,11 +232,6 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     # metrics: 无 prefix
     ("backend.routers.system.metrics_router", "router"): {
         "domain": "System",
-    },
-    # minerva_price: 无 prefix (inline paths)
-    ("backend.routers.market.minerva_router", "router"): {
-        "prefix": "/api/v1/minerva-price",
-        "domain": "Market",
     },
     # logs_router.logs_protected_router: 已有 prefix /api/v1
     ("backend.routers.system.logs_router", "logs_protected_router"): {
@@ -444,11 +438,13 @@ def register_routers(app: FastAPI) -> None:
     # 注册可选的 Realtime 路由
     if _ENABLES_MOCK_REALTIME:
         try:
-            from backend.routers.market.realtime_router import router as realtime_router
+            from backend.src.apps.market_data.api.realtime_controller import (
+                router as realtime_router,
+            )
 
             app.include_router(realtime_router)
             registered_count += 1
-            domain_groups.setdefault("Market", []).append(("realtime_router", realtime_router))
+            domain_groups.setdefault("MarketData", []).append(("realtime_router", realtime_router))
         except Exception as exc:
             logger.warning("[RouterRegistry] Failed to register realtime_router: %s", exc)
 

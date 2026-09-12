@@ -282,13 +282,13 @@ class TestRealtimeRouter:
 
     @pytest.fixture(autouse=True)
     def _reset_state(self):
-        import backend.routers.market.realtime_router as mod
+        import backend.src.apps.market_data.api.realtime_controller as mod
 
         mod._subscriptions.clear()
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.market.realtime_router import router
+        from backend.src.apps.market_data.api.realtime_controller import router
 
         _, c = _make_app(router, mock_user)
         return c
