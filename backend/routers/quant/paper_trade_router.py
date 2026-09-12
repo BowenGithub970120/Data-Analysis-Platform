@@ -12,6 +12,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.core.audit import audit_from_request
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
 from backend.src.apps.trading.infrastructure import paper_trade_service as svc
@@ -45,6 +46,8 @@ class SubmitOrderRequest(BaseModel):
     price: float | None = None
     stop_price: float | None = None
     current_price: float | None = Field(None, gt=0)
+    # 业务幂等号：同一账户内唯一，重复提交返回既有订单（防网络重试双下单）
+    biz_req_no: str | None = Field(None, max_length=64)
 
 
 class UpdatePriceRequest(BaseModel):
@@ -65,7 +68,7 @@ async def list_accounts(request: Request):
 async def create_account(request: Request, body: CreateAccountRequest):
     uid = _user_id(request)
     try:
-        return {
+        result = {
             "data": svc.create_account(
                 user_id=uid,
                 name=body.name,
@@ -76,6 +79,8 @@ async def create_account(request: Request, body: CreateAccountRequest):
                 strategy_params=body.strategy_params,
             )
         }
+        audit_from_request(request, action="paper.account.create", resource=f"user={uid}", result="created")
+        return result
     except ValueError as e:
         raise HTTPException(400, str(e))  # noqa: B904
 
@@ -93,20 +98,35 @@ async def delete_account(account_id: str, request: Request):
 async def submit_order(request: Request, body: SubmitOrderRequest):
     uid = _user_id(request)
     try:
-        return {
-            "data": svc.submit_order(
-                user_id=uid,
-                account_id=body.account_id,
-                symbol=body.symbol,
-                side=body.side,
-                order_type=body.order_type,
-                quantity=body.quantity,
-                price=body.price,
-                stop_price=body.stop_price,
-                current_price=body.current_price,
-            )
-        }
+        result = svc.submit_order(
+            user_id=uid,
+            account_id=body.account_id,
+            symbol=body.symbol,
+            side=body.side,
+            order_type=body.order_type,
+            quantity=body.quantity,
+            price=body.price,
+            stop_price=body.stop_price,
+            current_price=body.current_price,
+            biz_req_no=body.biz_req_no,
+        )
+        audit_from_request(
+            request,
+            action="paper.order.submit",
+            resource=f"account={body.account_id} symbol={body.symbol} side={body.side} qty={body.quantity} biz_req_no={body.biz_req_no}",
+            result="replayed"
+            if result.get("biz_req_no") and result.get("id") != result.get("biz_req_no")
+            else "created",
+        )
+        return {"data": result}
     except ValueError as e:
+        audit_from_request(
+            request,
+            action="paper.order.submit",
+            resource=f"account={body.account_id} symbol={body.symbol}",
+            result="failed",
+            detail={"reason": str(e)[:200]},
+        )
         raise HTTPException(400, str(e))  # noqa: B904
 
 
@@ -141,7 +161,9 @@ async def update_prices(request: Request, body: UpdatePriceRequest):
 async def cancel_order(order_id: str, request: Request, account_id: str):
     uid = _user_id(request)
     try:
-        return {"data": svc.cancel_order(uid, account_id, order_id)}
+        result = {"data": svc.cancel_order(uid, account_id, order_id)}
+        audit_from_request(request, action="paper.order.cancel", resource=f"order={order_id} account={account_id}")
+        return result
     except ValueError as e:
         raise HTTPException(404, str(e))  # noqa: B904
 

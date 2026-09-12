@@ -34,6 +34,15 @@ def liveness():
     }
 
 
+@router.get("/healthz")
+def liveness_alias():
+    """存活探针标准别名（交付文档《系统设计》§5.2.1 要求的 /healthz）。
+
+    与 /health 等价，供 K8s liveness probe / 自托管负载均衡使用。
+    """
+    return liveness()
+
+
 @router.get("/ready")
 def readiness():
     """就绪检查 — 检查数据库等关键依赖是否就绪。
@@ -50,6 +59,15 @@ def readiness():
             content={"status": "not_ready", "reason": "database", "detail": db.get("message")},
         )
     return {"status": "ready", "database": db["status"]}
+
+
+@router.get("/readyz")
+def readiness_alias():
+    """就绪探针标准别名（交付文档《系统设计》§5.2.1 要求的 /readyz）。
+
+    与 /ready 等价，检查数据库等关键依赖，未就绪返回 503。
+    """
+    return readiness()
 
 
 @router.get("/full")

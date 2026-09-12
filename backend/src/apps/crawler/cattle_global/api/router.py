@@ -47,12 +47,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from backend.core.audit import audit_from_request
 from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
 from backend.core.config import settings
+from backend.core.middleware.rate_limit import get_remote_address, rate_limit_dependency
 from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.agridata_extra import (
     router as agridata_extra_router,
@@ -411,10 +413,26 @@ async def fetch_source(
     }
 
 
-@router.post("/fetch-all", response_model=FetchAllStartResponse, status_code=202)
+# 交付文档《安全设计》限流矩阵：采集批量端点 5 次/分钟（IP 维度专用桶）
+# rate 以"每秒令牌数"计：5/min ≈ 0.0834/s，burst=5 允许瞬时重试
+_fetch_all_limiter = rate_limit_dependency(
+    rate=5 / 60,
+    burst=5,
+    ttl=600,
+    key_func=get_remote_address,
+)
+
+
+@router.post(
+    "/fetch-all",
+    response_model=FetchAllStartResponse,
+    status_code=202,
+    dependencies=[Depends(_fetch_all_limiter)],
+)
 async def fetch_all(
     request: FetchAllRequest | None = None,
     db: Session = Depends(get_db),
+    raw: Request | None = None,
 ) -> FetchAllStartResponse:
     """一键采集全部数据（fire-and-forget 模式）。
 
@@ -435,6 +453,14 @@ async def fetch_all(
             full_refresh=full_refresh,
             source_names=source_names,
         )
+        if raw is not None:
+            audit_from_request(
+                raw,
+                action="crawler.fetch_all.start",
+                resource=f"sources={','.join(source_names) if source_names else 'all'} full_refresh={full_refresh}",
+                result="started",
+                detail={"job_id": job_id, "total": total},
+            )
         return FetchAllStartResponse(
             status="started",
             jobId=job_id,

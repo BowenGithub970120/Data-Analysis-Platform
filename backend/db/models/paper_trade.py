@@ -68,11 +68,16 @@ class PaperOrder(Base):
     created_at = Column(String(30), nullable=False)
     updated_at = Column(String(30), nullable=False)
     filled_at = Column(String(30))
+    # 业务幂等号（客户端提供；同账户内唯一，重复提交返回既有订单）
+    biz_req_no = Column(String(64), nullable=True)
 
     # 关系
     account = relationship("PaperAccount", back_populates="orders")
 
-    __table_args__ = (Index("idx_quant_paper_orders_account_created", "account_id", "created_at"),)
+    __table_args__ = (
+        Index("idx_quant_paper_orders_account_created", "account_id", "created_at"),
+        Index("uq_quant_paper_orders_biz_req", "account_id", "biz_req_no", unique=True),
+    )
 
 
 class PaperPosition(Base):

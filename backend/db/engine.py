@@ -206,6 +206,31 @@ def _ensure_missing_columns() -> None:
                     logger.debug("[DB] 补齐列跳过（可能已存在）: %s.%s", tbl_name, col.name)
 
 
+def _ensure_missing_indexes() -> None:
+    """检查已有表是否缺少 ORM model 中定义的索引，自动补齐（含唯一索引）。
+
+    create_all 只为新表建索引；对已存在的表新增索引（如幂等唯一索引）需要此步。
+    """
+    from sqlalchemy import inspect as sa_inspect
+
+    from backend.db.base import Base  # noqa: F811
+
+    insp = sa_inspect(engine)
+    for table_cls in Base.metadata.sorted_tables:
+        tbl_name = table_cls.name
+        if tbl_name not in insp.get_table_names():
+            continue
+        existing_idx = {i["name"] for i in insp.get_indexes(tbl_name)}
+        existing_idx.update(c["name"] for c in insp.get_unique_constraints(tbl_name) if c.get("name"))
+        for idx in table_cls.indexes:
+            if idx.name and idx.name not in existing_idx:
+                try:
+                    idx.create(engine)
+                    logger.info("[DB] 补齐索引: %s (%s)", idx.name, tbl_name)
+                except Exception as _exc:
+                    logger.debug("[DB] 补齐索引跳过: %s (%s)", idx.name, tbl_name)
+
+
 def init_db() -> None:
     """创建所有表（幂等），main.py lifespan 中调用。
 
@@ -214,4 +239,5 @@ def init_db() -> None:
     settings.ensure_db_dir()
     Base.metadata.create_all(bind=engine)
     _ensure_missing_columns()
+    _ensure_missing_indexes()
     logger.info("[DB] SQLAlchemy 表初始化完成: %s", DATABASE_URL)

@@ -110,6 +110,7 @@ def _serialize_order(o: PaperOrder) -> dict:
         "created_at": o.created_at,
         "updated_at": o.updated_at,
         "filled_at": o.filled_at,
+        "biz_req_no": getattr(o, "biz_req_no", None),
     }
 
 
@@ -164,6 +165,7 @@ def _persist_order_to_db(db, order) -> None:
                 created_at=_val("created_at", _utc_now()),
                 updated_at=_val("updated_at", _utc_now()),
                 filled_at=_val("filled_at"),
+                biz_req_no=getattr(order, "biz_req_no", None),
             )
         )
 
@@ -381,12 +383,31 @@ def submit_order(
     price: float | None = None,
     stop_price: float | None = None,
     current_price: float | None = None,
+    biz_req_no: str | None = None,
 ) -> dict:
-    """提交模拟订单（立即撮合）"""
+    """提交模拟订单（立即撮合）。
+
+    幂等：客户端提供 biz_req_no 时，同账户内重复提交返回既有订单（不重复成交）；
+    唯一索引 uq_quant_paper_orders_biz_req 兜底并发竞态。
+    """
     with SessionLocal() as db:
         acct = _get_account(db, account_id, user_id)
         if not acct:
             raise ValueError("账户不存在或无权访问")
+
+        # 幂等重放：biz_req_no 已存在 → 返回既有订单
+        if biz_req_no:
+            replay = (
+                db.query(PaperOrder)
+                .filter(PaperOrder.account_id == account_id, PaperOrder.biz_req_no == biz_req_no)
+                .first()
+            )
+            if replay:
+                logger.info(
+                    "[paper] idempotent replay: account=%s biz_req_no=%s order=%s", account_id, biz_req_no, replay.id
+                )
+                return _serialize_order(replay)
+
         initial_cash = float(acct.initial_cash or 100000)
 
         engine, _, _ = _get_or_create_engine(account_id, initial_cash)
@@ -404,6 +425,7 @@ def submit_order(
         except ValueError as e:
             raise ValueError(str(e))  # noqa: B904
 
+        order.biz_req_no = biz_req_no
         _persist_order_to_db(db, order)
         _sync_account_cash(db, account_id)
         _sync_positions(db, account_id)

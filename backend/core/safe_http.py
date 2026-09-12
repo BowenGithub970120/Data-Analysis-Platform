@@ -21,8 +21,19 @@ from typing import Any
 import httpx
 
 from backend.core.circuit_breaker import CircuitBreaker, CircuitOpenError, get_circuit_breaker
+from backend.core.ssrf import SSRFBlockedError, validate_url_security
 
 logger = logging.getLogger(__name__)
+
+
+def _guard(url: str) -> str:
+    """SSRF 校验（安全设计 §采集出口）。拦截内网/危险协议/非白名单域名。"""
+    try:
+        return validate_url_security(url)
+    except SSRFBlockedError as e:
+        logger.warning("[safe_http] SSRF blocked: %s", e)
+        raise
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 熔断保护的 AsyncClient
@@ -74,6 +85,7 @@ class SafeAsyncClient:
 
     async def get(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = await self._client.get(url, **kwargs)
             await self._record_result(True)
@@ -84,6 +96,7 @@ class SafeAsyncClient:
 
     async def post(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = await self._client.post(url, **kwargs)
             await self._record_result(True)
@@ -94,6 +107,7 @@ class SafeAsyncClient:
 
     async def put(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = await self._client.put(url, **kwargs)
             await self._record_result(True)
@@ -104,6 +118,7 @@ class SafeAsyncClient:
 
     async def delete(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = await self._client.delete(url, **kwargs)
             await self._record_result(True)
@@ -114,6 +129,7 @@ class SafeAsyncClient:
 
     async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = await self._client.request(method, url, **kwargs)
             await self._record_result(True)
@@ -208,6 +224,7 @@ class SafeSyncClient:
 
     def get(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = self._client.get(url, **kwargs)
             self._record_result(True)
@@ -218,6 +235,7 @@ class SafeSyncClient:
 
     def post(self, url: str, **kwargs: Any) -> httpx.Response:
         self._check_open()
+        url = _guard(url)
         try:
             resp = self._client.post(url, **kwargs)
             self._record_result(True)

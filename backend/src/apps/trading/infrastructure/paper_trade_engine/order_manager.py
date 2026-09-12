@@ -59,6 +59,8 @@ class Order:
     filled_at: datetime | None = None
     reject_reason: str | None = None
     realized_pnl: float = 0.0
+    # 业务幂等号（客户端提供；同一 account 内唯一，防止重复下单）
+    biz_req_no: str | None = None
 
     @property
     def remaining_qty(self) -> float:
@@ -87,6 +89,7 @@ class Order:
             "filled_at": self.filled_at.isoformat() if self.filled_at else None,
             "reject_reason": self.reject_reason,
             "realized_pnl": self.realized_pnl,
+            "biz_req_no": self.biz_req_no,
         }
 
 

@@ -85,6 +85,13 @@ def create_app() -> FastAPI:
         else ["*"],
     )
 
+    # 幂等中间件（X-Idempotency-Key 去重，系统设计 §3.5.2）
+    # 注意：后注册先执行 —— 注册在 AuthMiddleware 之前，使其在鉴权「之后」执行，
+    # 构建 idempotency key 时可读取 request.state.user_id；无 key 请求零开销透传
+    from backend.core.middleware.idempotency import IdempotencyMiddleware
+
+    app.add_middleware(IdempotencyMiddleware)
+
     # 全局鉴权中间件
     app.add_middleware(AuthMiddleware)
 
