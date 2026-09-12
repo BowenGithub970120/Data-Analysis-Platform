@@ -133,3 +133,20 @@ def test_guard_request_blocks_private(block_private):
         guard_request(urllib.request.Request("http://169.254.169.254/latest/meta-data"))
     ok = urllib.request.Request("https://api.example.com/x")
     assert guard_request(ok) is ok
+
+
+# ── 生产环境判定（与 config.py 的 APP_ENV 对齐）──────────────────────────
+
+
+def test_production_blocks_private_by_default(monkeypatch):
+    """APP_ENV=production 且未显式配置时，内网必须被强制拦截。"""
+    monkeypatch.delenv("SSRF_ALLOW_PRIVATE_IPS", raising=False)
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(SSRFBlockedError):
+        validate_url_security("http://127.0.0.1:8000/api")
+
+
+def test_development_allows_private_by_default(monkeypatch):
+    monkeypatch.delenv("SSRF_ALLOW_PRIVATE_IPS", raising=False)
+    monkeypatch.setenv("APP_ENV", "development")
+    assert validate_url_security("http://127.0.0.1:8000/api") == "http://127.0.0.1:8000/api"

@@ -110,5 +110,5 @@ def feature_flags():
     """
     return {
         "cattle_global_ddd_mode": os.getenv("VITE_CATTLE_GLOBAL_USE_DDD_MODE", "false") == "true",
-        "env": os.getenv("ENV", "development"),
+        "env": os.getenv("APP_ENV") or os.getenv("ENV", "development"),
     }

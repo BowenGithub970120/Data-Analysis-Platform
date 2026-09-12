@@ -43,11 +43,14 @@ class SSRFBlockedError(ValueError):
 
 
 def _allow_private_ips() -> bool:
-    """是否允许内网/回环地址。默认仅在非 production 环境放行（开发/测试兼容）。"""
+    """是否允许内网/回环地址。默认仅在非 production 环境放行（开发/测试兼容）。
+
+    生产判定与 config.py 对齐：优先 APP_ENV（应用规范变量），兼容 ENV。
+    """
     explicit = os.getenv("SSRF_ALLOW_PRIVATE_IPS")
     if explicit is not None:
         return explicit.strip() in ("1", "true", "yes", "on")
-    env = os.getenv("ENV", "development").lower()
+    env = (os.getenv("APP_ENV") or os.getenv("ENV") or "development").lower()
     return env not in ("production", "prod")
 
 
