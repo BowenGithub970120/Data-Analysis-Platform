@@ -432,7 +432,8 @@ _fetch_all_limiter = rate_limit_dependency(
 async def fetch_all(
     request: FetchAllRequest | None = None,
     db: Session = Depends(get_db),
-    raw: Request | None = None,
+    # 注意：不能写 Request | None —— 新版 FastAPI/Pydantic 会把它当响应字段解析导致路由注册失败
+    raw: Request = None,
 ) -> FetchAllStartResponse:
     """一键采集全部数据（fire-and-forget 模式）。
 

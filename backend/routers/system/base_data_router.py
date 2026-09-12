@@ -13,6 +13,7 @@ from backend.core.auth import get_current_user
 from backend.src.apps.market_data.infrastructure.system.base_data_service import (
     GENERIC_TABLE_CONFIG,
     build_generic_records,
+    create_tab,
     get_bank_fee_info,
     get_country_by_name,
     get_db_connection,
@@ -148,13 +149,8 @@ async def delete_base_data_item(request: DeleteItemRequest):
 @router.post("/create-tab")
 async def create_base_data_tab(request: CreateTabRequest):
     """创建基础数据 Tab（注册新分类到 GENERIC_TABLE_CONFIG）。"""
-    if request.key in GENERIC_TABLE_CONFIG:
-        raise HTTPException(status_code=409, detail=f"Tab '{request.key}' 已存在")
-    GENERIC_TABLE_CONFIG[request.key] = {
-        "table": request.table,
-        "order_by": request.order_by,
-    }
-    return {"success": True, "message": f"Tab '{request.key}' 创建成功", "config": GENERIC_TABLE_CONFIG[request.key]}
+    config = create_tab(request.key, request.label, request.table, request.order_by)
+    return {"success": True, "message": f"Tab '{request.key}' 创建成功", "config": config}
 
 
 @router.post("/delete-tab")

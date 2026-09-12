@@ -63,6 +63,28 @@ def safe_table_name(name: str) -> str:
     return f'"{name}"'
 
 
+def create_tab(key: str, label: str, table: str, order_by: str | None = None) -> dict[str, Any]:
+    """注册新 Tab 到 GENERIC_TABLE_CONFIG。
+
+    安全约束（防"配置投毒"绕过 safe_table_name 白名单）：
+    - table 必须在 _VALID_TABLES 白名单内；
+    - key 仅允许字母/数字/下划线/连字符；
+    - order_by（如提供）必须是合法标识符（运行期还会与真实列求交二次校验）。
+    """
+    import re
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", key or ""):
+        raise HTTPException(status_code=400, detail=f"非法 Tab 标识: {key}")
+    if table not in _VALID_TABLES:
+        raise HTTPException(status_code=400, detail=f"表 '{table}' 不在基础数据表白名单内")
+    if order_by is not None and not re.fullmatch(r"\w+", order_by):
+        raise HTTPException(status_code=400, detail=f"非法排序字段: {order_by}")
+    if key in GENERIC_TABLE_CONFIG:
+        raise HTTPException(status_code=409, detail=f"Tab '{key}' 已存在")
+    GENERIC_TABLE_CONFIG[key] = {"table": table, "order_by": order_by}
+    return GENERIC_TABLE_CONFIG[key]
+
+
 def table_exists(cursor: sqlite3.Cursor, table_name: str) -> bool:
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name = ? LIMIT 1", (table_name,))
     return cursor.fetchone() is not None

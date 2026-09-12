@@ -23,6 +23,7 @@ from fastapi import APIRouter, Query
 
 from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+from backend.utils.sql_helpers import safe_table_name
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,7 @@ def _query_agridata_table(
     offset: int = 0,
 ) -> tuple[list[dict[str, Any]], int]:
     """查询 Agridata 表并返回 (rows, total)。"""
+    safe_table_name(table_name)  # 表名防御校验（当前调用点均为字面量，防未来误用拼入动态值）
     db_path = _resolve_agridata_db()
     if not os.path.exists(db_path):
         logger.warning("Agridata DB not found at %s", db_path)

@@ -24,6 +24,11 @@ _DEFAULT_DB_PATH = get_db_path("beef_cattle_articles.db")
 # 这类内容不属于正常行情文章，一律不出现在列表/统计/筛选中。
 _PHOTO_GALLERY_LIKE = "📷照片库%"
 
+# update_article 允许更新的列白名单（动态 SET 子句防注入）
+_ARTICLE_UPDATABLE_COLUMNS = frozenset(
+    {"title", "content", "source", "url", "publish_time", "category", "product_type", "metadata"}
+)
+
 
 class BeefService:
     """牛肉爬虫模块数据库服务，统一管理 beef_cattle_articles.db 的所有读写操作。"""
@@ -213,9 +218,12 @@ class BeefService:
         return result
 
     def update_article(self, article_id: int, data: dict) -> bool:
-        """更新文章字段"""
+        """更新文章字段（列名必须命中 _ARTICLE_UPDATABLE_COLUMNS 白名单，防动态 SET 子句注入）"""
         if not data:
             return False
+        invalid_columns = set(data) - _ARTICLE_UPDATABLE_COLUMNS
+        if invalid_columns:
+            raise ValueError(f"非法的文章更新列: {sorted(invalid_columns)}")
         set_clauses = []
         values = []
         for key, val in data.items():

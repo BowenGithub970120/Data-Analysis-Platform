@@ -25,6 +25,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+from backend.utils.sql_helpers import safe_table_name
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ def _get_db_path() -> str:
 
 def _query(table: str, select_sql: str, params: list[Any]) -> ApiResponse[dict[str, Any]]:
     """执行只读查询并统一包装响应。"""
+    safe_table_name(table)  # 表名防御校验（当前调用点均为字面量，防未来误用拼入动态值）
     try:
         db_path = _get_db_path()
     except FileNotFoundError as e:

@@ -111,6 +111,13 @@ def create_app() -> FastAPI:
 
     app.add_middleware(RequestIdMiddleware)
 
+    # 写方法审计兜底中间件（POST/PUT/DELETE/PATCH 全量留痕 → logs/audit.log）
+    # 注册在 Auth/RequestId 之后：响应阶段写入时 state.user_id / state.request_id 已就绪
+    # AUDIT_WRITE_MIDDLEWARE=0 可关闭
+    from backend.core.middleware.audit_write import AuditWriteMiddleware
+
+    app.add_middleware(AuditWriteMiddleware)
+
     # 请求计时中间件（Prometheus metrics 导出）
     from backend.core.middleware.timing import RequestTimingMiddleware
 
