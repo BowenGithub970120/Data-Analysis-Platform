@@ -23,7 +23,7 @@ class TestTradeRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.trade import router
+        from backend.src.apps.system.api.easyxt.trade import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")
@@ -47,7 +47,7 @@ class TestTradeRouter:
         mc.get_account_detailed.return_value = {"cash": 100000, "details": True}
         mc.get_positions_detailed.return_value = [{"symbol": "000001.SZ", "detail": True}]
         mc.get_today_trades.return_value = [{"trade_id": "T1"}]
-        with patch("backend.routers.system.easyxt.trade.get_easyxt_client", return_value=mc):
+        with patch("backend.src.apps.system.api.easyxt.trade.get_easyxt_client", return_value=mc):
             yield mc
 
     # ── 实盘交易 ──────────────────────────────────────────────────────────
@@ -561,7 +561,7 @@ class TestDerivativesRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.derivatives import router
+        from backend.src.apps.system.api.easyxt.derivatives import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")
@@ -585,8 +585,8 @@ class TestDerivativesRouter:
         mc.buy_option.return_value = "OPT_ORDER_1"
         mc.cancel_option_order.return_value = True
         with (
-            patch("backend.routers.system.easyxt.derivatives.get_easyxt_client", return_value=mc),
-            patch("backend.routers.system.easyxt.derivatives._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.derivatives.get_easyxt_client", return_value=mc),
+            patch("backend.src.apps.system.api.easyxt.derivatives._resolve_source", return_value=None),
         ):
             yield mc
 
@@ -789,7 +789,7 @@ class TestMarketRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.market import router
+        from backend.src.apps.system.api.easyxt.market import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")
@@ -804,10 +804,10 @@ class TestMarketRouter:
         mc.get_kline.return_value = [{"date": "2025-01-01", "close": 10.5}]
         mc.data.get_stock_list.return_value = [{"code": "000001.SZ"}]
         with (
-            patch("backend.routers.system.easyxt.market.get_easyxt_client", return_value=mc),
-            patch("backend.routers.system.easyxt.market._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.market.get_easyxt_client", return_value=mc),
+            patch("backend.src.apps.system.api.easyxt.market._resolve_source", return_value=None),
             patch(
-                "backend.routers.system.easyxt.market._detect_xtquant_runtime_info",
+                "backend.src.apps.system.api.easyxt.market._detect_xtquant_runtime_info",
                 return_value={
                     "xtquant_available": False,
                     "xtquant_path": None,
@@ -816,7 +816,7 @@ class TestMarketRouter:
                 },
             ),
             patch(
-                "backend.routers.system.easyxt.market._preferred_python_executable",
+                "backend.src.apps.system.api.easyxt.market._preferred_python_executable",
                 return_value="C:/ML/.venv/Scripts/python.exe",
             ),
         ):
@@ -927,7 +927,7 @@ class TestAnalysisRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.analysis import router
+        from backend.src.apps.system.api.easyxt.analysis import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")
@@ -937,7 +937,7 @@ class TestAnalysisRouter:
         mock_analyzer = MagicMock()
         mock_analyzer.analyze.return_value = {"var": 5000, "max_loss": 10000}
         with (
-            patch("backend.routers.system.easyxt.analysis._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch(
                 "backend.src.apps.market_data.infrastructure.easyxt.core.risk_analysis.get_analyzer",
                 return_value=mock_analyzer,
@@ -952,7 +952,7 @@ class TestAnalysisRouter:
 
     def test_risk_analysis_exception(self, app):
         with (
-            patch("backend.routers.system.easyxt.analysis._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch(
                 "backend.src.apps.market_data.infrastructure.easyxt.core.risk_analysis.get_analyzer",
                 side_effect=Exception("fail"),
@@ -970,7 +970,7 @@ class TestAnalysisRouter:
         ]
         mock_api.get_kline.return_value = bars
         with (
-            patch("backend.routers.system.easyxt.analysis._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch("backend.src.apps.market_data.infrastructure.easyxt.core.DataAPI", return_value=mock_api),
             patch(
                 "backend.src.apps.backtest.infrastructure.alphalens_engine.compute_builtin_factor",
@@ -988,7 +988,7 @@ class TestAnalysisRouter:
         mock_api = MagicMock()
         mock_api.get_kline.return_value = []
         with (
-            patch("backend.routers.system.easyxt.analysis._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch("backend.src.apps.market_data.infrastructure.easyxt.core.DataAPI", return_value=mock_api),
         ):
             r = app.post("/api/v1/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
@@ -997,7 +997,7 @@ class TestAnalysisRouter:
 
     def test_factor_compute_exception(self, app):
         with (
-            patch("backend.routers.system.easyxt.analysis._resolve_source", return_value=None),
+            patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch("backend.src.apps.market_data.infrastructure.easyxt.core.DataAPI", side_effect=Exception("fail")),
         ):
             r = app.post("/api/v1/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
@@ -1022,7 +1022,7 @@ class TestFinancialRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.financial import router
+        from backend.src.apps.system.api.easyxt.financial import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")
@@ -1034,7 +1034,7 @@ class TestFinancialRouter:
         mc.get_financial_data.return_value = {"000001.SZ": {"revenue": 100000}}
         mc.get_trading_dates.return_value = ["2025-01-01", "2025-01-02"]
         mc.download_history_batch.return_value = {"success": True, "count": 2}
-        with patch("backend.routers.system.easyxt.financial.get_easyxt_client", return_value=mc):
+        with patch("backend.src.apps.system.api.easyxt.financial.get_easyxt_client", return_value=mc):
             yield mc
 
     def test_get_financial_data(self, app, mock_client):
@@ -1118,7 +1118,7 @@ class TestPaperTradingRouter:
 
     @pytest.fixture
     def app(self):
-        from backend.routers.system.easyxt.paper import router
+        from backend.src.apps.system.api.easyxt.paper import router
 
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/easyxt")

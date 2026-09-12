@@ -28,8 +28,8 @@ class TestLogsRouter:
     @pytest.fixture
     def logs_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.system.logs_router import get_logs_service, logs_protected_router
-        from backend.routers.system.logs_router import router as base_router
+        from backend.src.apps.system.api.logs_router import get_logs_service, logs_protected_router
+        from backend.src.apps.system.api.logs_router import router as base_router
 
         mock_service = MagicMock()
         mock_service.list_operation_logs.return_value = {
@@ -237,7 +237,7 @@ class TestLogsRouter:
         from unittest.mock import MagicMock
 
         from backend.core.auth import get_current_user
-        from backend.routers.system.logs_router import get_logs_service, logs_protected_router
+        from backend.src.apps.system.api.logs_router import get_logs_service, logs_protected_router
 
         mock_user = {"sub": "test-user-123", "email": "test@example.com", "role": "user"}
         mock_service = MagicMock()
@@ -275,7 +275,7 @@ class TestClientIPExtraction:
 
         from fastapi import Request
 
-        from backend.routers.system.logs_router import _get_client_ip
+        from backend.src.apps.system.api.logs_router import _get_client_ip
 
         mock_request = MagicMock(spec=Request)
         mock_request.headers = {"X-Forwarded-For": "203.0.113.1, 70.41.3.18, 150.172.238.178"}
@@ -289,7 +289,7 @@ class TestClientIPExtraction:
 
         from fastapi import Request
 
-        from backend.routers.system.logs_router import _get_client_ip
+        from backend.src.apps.system.api.logs_router import _get_client_ip
 
         mock_request = MagicMock(spec=Request)
         mock_request.headers = {"X-Real-IP": "203.0.113.1"}
@@ -303,7 +303,7 @@ class TestClientIPExtraction:
 
         from fastapi import Request
 
-        from backend.routers.system.logs_router import _get_client_ip
+        from backend.src.apps.system.api.logs_router import _get_client_ip
 
         mock_request = MagicMock(spec=Request)
         mock_request.headers = {}
@@ -317,7 +317,7 @@ class TestClientIPExtraction:
 
         from fastapi import Request
 
-        from backend.routers.system.logs_router import _get_client_ip
+        from backend.src.apps.system.api.logs_router import _get_client_ip
 
         mock_request = MagicMock(spec=Request)
         # 当有端口时，split(",")[0] 会返回完整地址

@@ -34,7 +34,7 @@ from backend.models.factor import (
     SingleTearSheetRequest,
     UnifiedAnalysisRequest,
 )
-from backend.routers.quant._factor_models import (
+from backend.src.apps.strategies.api._factor_models import (
     AttributionRequest,
     BatchScanRequest,
     BootstrapRequest,
@@ -566,7 +566,7 @@ async def analyze_factor_unified(
     service: FactorService = Depends(get_factor_service),
 ):
     """统一因子分析入口，根据 mode 自动路由到对应分析端点。"""
-    from backend.routers.quant.factor_router_analysis import (
+    from backend.src.apps.strategies.api.factor_router_analysis import (
         analyze_correlation,
         analyze_multi_factor,
         analyze_orthogonal,

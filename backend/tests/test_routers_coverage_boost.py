@@ -409,12 +409,12 @@ class TestMarketSktimeRouter:
 
 
 class TestGatewayRouter:
-    """Tests for backend/routers/gateway/gateway_router.py (13 endpoints)."""
+    """Tests for backend/src/apps/gateway/api/gateway_router.py (13 endpoints)."""
 
     @pytest.fixture
     def client_and_mock(self):
         from backend.core.auth import get_current_user
-        from backend.routers.gateway.gateway_router import (
+        from backend.src.apps.gateway.api.gateway_router import (
             gateway_protected_router,
             get_gateway_service,
             router,
@@ -532,12 +532,12 @@ class TestGatewayRouter:
 
 
 class TestBacktraderRouter:
-    """Tests for backend/routers/quant/backtrader_router.py (13 endpoints)."""
+    """Tests for backend/src/apps/backtest/api/backtrader_router.py (13 endpoints)."""
 
     @pytest.fixture
     def client_and_mock(self):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.backtrader_router import get_backtest_service, router
+        from backend.src.apps.backtest.api.backtrader_router import get_backtest_service, router
 
         mock_service = MagicMock()
         app = FastAPI()
@@ -803,12 +803,12 @@ class TestMarketDataV2Router:
 
 
 class TestPerformanceRouter:
-    """Tests for backend/routers/performance/performance_router.py (7 endpoints)."""
+    """Tests for backend/src/apps/performance/api/performance_router.py (7 endpoints)."""
 
     @pytest.fixture
     def client_and_mock(self):
         from backend.core.auth import get_current_user
-        from backend.routers.performance.performance_router import (
+        from backend.src.apps.performance.api.performance_router import (
             get_performance_service,
             router,
         )
@@ -1050,12 +1050,12 @@ class _RemovedTestDrillDownRouter:
 
 
 class TestHealthRouter:
-    """Tests for backend/routers/system/health.py (3 endpoints)."""
+    """Tests for backend/src/apps/system/api/health.py (3 endpoints)."""
 
     @pytest.fixture
     def client_app(self):
         from backend.core.app_state import get_cache_manager
-        from backend.routers.system.health import router
+        from backend.src.apps.system.api.health import router
 
         mock_cache = MagicMock()
         mock_cache.enabled = False
@@ -1091,13 +1091,13 @@ class TestHealthRouter:
 
 
 class TestCacheRouter:
-    """Tests for backend/routers/system/cache.py (7 endpoints)."""
+    """Tests for backend/src/apps/system/api/cache.py (7 endpoints)."""
 
     @pytest.fixture
     def client_app(self):
         from backend.core.app_state import get_cache_manager
         from backend.core.auth import get_current_super_user
-        from backend.routers.system.cache import protected_router, public_router
+        from backend.src.apps.system.api.cache import protected_router, public_router
 
         mock_cache = MagicMock()
         mock_cache.enabled = True
@@ -1149,13 +1149,13 @@ class TestCacheRouter:
 
 
 class TestMetricsRouter:
-    """Tests for backend/routers/system/metrics_router.py (1 endpoint)."""
+    """Tests for backend/src/apps/system/api/metrics_router.py (1 endpoint)."""
 
     @pytest.fixture
     def client_app(self):
         from backend.core.app_state import get_cache_manager
         from backend.core.auth import get_current_user
-        from backend.routers.system.metrics_router import router
+        from backend.src.apps.system.api.metrics_router import router
 
         mock_cache = MagicMock()
         mock_cache.enabled = False
@@ -1177,12 +1177,12 @@ class TestMetricsRouter:
 
 
 class TestFactorRouter:
-    """Tests for backend/routers/quant/factor_router.py (10 endpoints)."""
+    """Tests for backend/src/apps/strategies/api/factor_router.py (10 endpoints)."""
 
     @pytest.fixture
     def client_and_mock(self):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.factor_router import get_factor_service, router
+        from backend.src.apps.strategies.api.factor_router import get_factor_service, router
 
         mock_service = MagicMock()
         app = FastAPI()

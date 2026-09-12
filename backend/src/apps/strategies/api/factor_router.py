@@ -18,10 +18,10 @@ import logging
 from fastapi import APIRouter, Depends
 
 from backend.core.auth import get_current_user
-from backend.routers.quant.factor_router_advanced import router as advanced_router
-from backend.routers.quant.factor_router_analysis import router as analysis_router
-from backend.routers.quant.factor_router_editor import router as editor_router
-from backend.routers.quant.factor_router_tools import router as tools_router
+from backend.src.apps.strategies.api.factor_router_advanced import router as advanced_router
+from backend.src.apps.strategies.api.factor_router_analysis import router as analysis_router
+from backend.src.apps.strategies.api.factor_router_editor import router as editor_router
+from backend.src.apps.strategies.api.factor_router_tools import router as tools_router
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ router.include_router(advanced_router)
 # 向后兼容重导出（测试文件直接导入这些函数名）
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from backend.routers.quant.factor_router_editor import (  # noqa: E402, F401
+from backend.src.apps.strategies.api.factor_router_editor import (  # noqa: E402, F401
     get_editing_rules,
     test_formula,
 )

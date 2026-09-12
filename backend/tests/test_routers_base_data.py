@@ -140,7 +140,7 @@ def app_client(mock_user, db_factory):
     _auth_mod._SKIP_AUTH_IN_DEV = True
 
     from backend.core.auth import get_current_user as _gcu
-    from backend.routers.system.base_data_router import router as base_router
+    from backend.src.apps.system.api.base_data_router import router as base_router
 
     app = FastAPI()
     app.include_router(base_router)

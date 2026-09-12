@@ -27,7 +27,7 @@ from backend.models.factor import (
     FactorDefinitionRequest,
     TestFormulaRequest,
 )
-from backend.routers.quant._factor_models import ExportPythonRequest
+from backend.src.apps.strategies.api._factor_models import ExportPythonRequest
 from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
 
 logger = logging.getLogger(__name__)

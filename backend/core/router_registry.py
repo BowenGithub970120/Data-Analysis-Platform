@@ -85,26 +85,20 @@ _SKIP_MODULES: set[str] = {
     # __init__.py 不含路由
     "backend.routers",
     "backend.routers.beef",
-    "backend.routers.gateway",
-    "backend.routers.monitoring",
-    "backend.routers.performance",
-    "backend.routers.quant",
     "backend.routers.sktime",
-    "backend.routers.system",
     # 辅助模块（非路由，无 APIRouter 实例）
-    "backend.routers.quant.backtrader_schemas",
-    "backend.routers.quant.backtrader_execution",
-    "backend.routers.quant.factor_schemas",
-    "backend.routers.quant.node_registry_router",
+    "backend.src.apps.backtest.api.backtrader_schemas",
+    "backend.src.apps.backtest.api.backtrader_execution",
+    "backend.src.apps.strategies.api.factor_schemas",
+    "backend.src.apps.workflow.api.node_registry_router",
     "backend.routers.sktime.sktime_schema",
-    "backend.routers.system.easyxt.helpers",
-    "backend.routers.system.easyxt.analysis",
-    "backend.routers.system.easyxt.financial",
-    "backend.routers.system.easyxt.derivatives",
-    "backend.routers.system.easyxt.paper",
-    "backend.routers.system.easyxt.trade",
-    "backend.routers.system.easyxt.market",
-    "backend.routers.system.base_data",
+    "backend.src.apps.system.api.easyxt.helpers",
+    "backend.src.apps.system.api.easyxt.analysis",
+    "backend.src.apps.system.api.easyxt.financial",
+    "backend.src.apps.system.api.easyxt.derivatives",
+    "backend.src.apps.system.api.easyxt.paper",
+    "backend.src.apps.system.api.easyxt.trade",
+    "backend.src.apps.system.api.easyxt.market",
     # DDD apps root
     "backend.src.apps",
 }
@@ -122,44 +116,12 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     "backend.routers.beef.translate",
     "backend.routers.beef.wechat",
     # Gateway 域
-    "backend.routers.gateway.gateway_router",
-    "backend.routers.gateway.gateway_ws",
     # Monitoring 域
-    "backend.routers.monitoring.alert_router",
     # Performance 域
-    "backend.routers.performance.break_even_router",
-    "backend.routers.performance.performance_router",
-    "backend.routers.performance.report_router",
     # Quant 域
-    "backend.routers.quant.backtrader_router",
-    "backend.routers.quant.comparison_router",
-    "backend.routers.quant.data_center_router",
-    "backend.routers.quant.exchange_router",
-    "backend.routers.quant.experiment_router",
-    "backend.routers.quant.factor_router",
-    "backend.routers.quant.notification_router",
-    "backend.routers.quant.paper_trade_router",
-    "backend.routers.quant.performance_router",
-    "backend.routers.quant.regime_router",
-    "backend.routers.quant.risk_manager_router",
-    "backend.routers.quant.scoring_router",
-    "backend.routers.quant.strategy_router",
-    "backend.routers.quant.strategy_template_router",
-    "backend.routers.quant.strategy_version_router",
-    "backend.routers.quant.workflow_router",
     # Sktime 域
     "backend.routers.sktime.market_sktime_router",
     # System 域
-    "backend.routers.system.base_data_router",
-    "backend.routers.system.cache",
-    "backend.routers.system.dict_router",
-    "backend.routers.system.easyxt",
-    "backend.routers.system.health",
-    "backend.routers.system.log_viewer",
-    "backend.routers.system.logs_router",
-    "backend.routers.system.metrics_router",
-    "backend.routers.system.quant_bridge_router",
-    "backend.routers.system.upload_router",
 ]
 
 # ── DDD 路由模块 ──────────────────────────────────────────────────────────────
@@ -193,6 +155,38 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.futures_discount.api.controllers",
     "backend.src.apps.ollama.api.controllers",
     "backend.src.apps.llm_settings.api.controllers",
+    "backend.src.apps.gateway.api.gateway_router",
+    "backend.src.apps.gateway.api.gateway_ws",
+    "backend.src.apps.monitoring.api.alert_router",
+    "backend.src.apps.performance.api.break_even_router",
+    "backend.src.apps.performance.api.performance_router",
+    "backend.src.apps.performance.api.report_router",
+    "backend.src.apps.backtest.api.backtrader_router",
+    "backend.src.apps.backtest.api.comparison_router",
+    "backend.src.apps.datacenter.api.data_center_router",
+    "backend.src.apps.trading.api.exchange_router",
+    "backend.src.apps.backtest.api.experiment_router",
+    "backend.src.apps.strategies.api.factor_router",
+    "backend.src.apps.monitor.api.notification_router",
+    "backend.src.apps.trading.api.paper_trade_router",
+    "backend.src.apps.backtest.api.performance_router",
+    "backend.src.apps.backtest.api.regime_router",
+    "backend.src.apps.trading.api.risk_manager_router",
+    "backend.src.apps.strategies.api.scoring_router",
+    "backend.src.apps.strategies.api.strategy_router",
+    "backend.src.apps.strategies.api.strategy_template_router",
+    "backend.src.apps.strategies.api.strategy_version_router",
+    "backend.src.apps.workflow.api.workflow_router",
+    "backend.src.apps.system.api.base_data_router",
+    "backend.src.apps.system.api.cache",
+    "backend.src.apps.system.api.dict_router",
+    "backend.src.apps.system.api.easyxt",
+    "backend.src.apps.system.api.health",
+    "backend.src.apps.system.api.log_viewer",
+    "backend.src.apps.system.api.logs_router",
+    "backend.src.apps.system.api.metrics_router",
+    "backend.src.apps.system.api.quant_bridge_router",
+    "backend.src.apps.system.api.upload_router",
 ]
 
 
@@ -202,43 +196,43 @@ _DDD_ROUTER_MODULES: list[str] = [
 
 _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     # gateway_router.gateway_protected_router: router 没有 prefix，需注入 /api/v1/gateway
-    ("backend.routers.gateway.gateway_router", "gateway_protected_router"): {
+    ("backend.src.apps.gateway.api.gateway_router", "gateway_protected_router"): {
         "prefix": "/api/v1/gateway",
         "domain": "Gateway",
     },
     # gateway_ws: router 没有 prefix，需注入 /ws/gateway
-    ("backend.routers.gateway.gateway_ws", "router"): {
+    ("backend.src.apps.gateway.api.gateway_ws", "router"): {
         "prefix": "/ws/gateway",
         "domain": "Gateway",
     },
     # cache.public_router: 已有 prefix /health
-    ("backend.routers.system.cache", "public_router"): {
+    ("backend.src.apps.system.api.cache", "public_router"): {
         "domain": "Health",
     },
     # cache.protected_router (renamed from `router` in cache.py): 无 prefix
-    ("backend.routers.system.cache", "protected_router"): {
+    ("backend.src.apps.system.api.cache", "protected_router"): {
         "prefix": "/api/v1/cache",
         "domain": "System",
     },
     # log_viewer: 无 prefix
-    ("backend.routers.system.log_viewer", "router"): {
+    ("backend.src.apps.system.api.log_viewer", "router"): {
         "prefix": "/api/v1/log-viewer",
         "domain": "System",
     },
     # health: 无 prefix
-    ("backend.routers.system.health", "router"): {
+    ("backend.src.apps.system.api.health", "router"): {
         "domain": "Health",
     },
     # metrics: 无 prefix
-    ("backend.routers.system.metrics_router", "router"): {
+    ("backend.src.apps.system.api.metrics_router", "router"): {
         "domain": "System",
     },
     # logs_router.logs_protected_router: 已有 prefix /api/v1
-    ("backend.routers.system.logs_router", "logs_protected_router"): {
+    ("backend.src.apps.system.api.logs_router", "logs_protected_router"): {
         "domain": "System",
     },
     # strategy_version_router.strategy_version_protected_router
-    ("backend.routers.quant.strategy_version_router", "strategy_version_protected_router"): {
+    ("backend.src.apps.strategies.api.strategy_version_router", "strategy_version_protected_router"): {
         "domain": "Quant",
     },
     # ── DDD 应用的 domain 声明已全部迁移到各控制器的 __router_meta__ ──
@@ -249,14 +243,14 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
 # 不注册的 (module, var_name) 组合（已通过其他路由注册，避免重复）
 _SKIP_ROUTERS: set[tuple[str, str]] = {
     # cache.router 是 protected_router 的向后兼容别名，跳过以避免重复注册
-    ("backend.routers.system.cache", "router"),
+    ("backend.src.apps.system.api.cache", "router"),
     # easyxt 子路由已通过 easyxt.__init__.router.include_router 注册，不要重复注册
-    ("backend.routers.system.easyxt", "analysis_router"),
-    ("backend.routers.system.easyxt", "derivatives_router"),
-    ("backend.routers.system.easyxt", "financial_router"),
-    ("backend.routers.system.easyxt", "market_router"),
-    ("backend.routers.system.easyxt", "paper_router"),
-    ("backend.routers.system.easyxt", "trade_router"),
+    ("backend.src.apps.system.api.easyxt", "analysis_router"),
+    ("backend.src.apps.system.api.easyxt", "derivatives_router"),
+    ("backend.src.apps.system.api.easyxt", "financial_router"),
+    ("backend.src.apps.system.api.easyxt", "market_router"),
+    ("backend.src.apps.system.api.easyxt", "paper_router"),
+    ("backend.src.apps.system.api.easyxt", "trade_router"),
     # cattle_global 子 router 已通过主 router.include_router 注册，避免重复注册到 /
     ("backend.src.apps.crawler.cattle_global.api.router", "cold_storage_router"),
     ("backend.src.apps.crawler.cattle_global.api.router", "ers_feed_grains_router"),
@@ -315,6 +309,7 @@ _DOMAIN_FROM_PATH: dict[str, str] = {
     "futures_discount": "FuturesDiscount",
     "ollama": "Ollama",
     "llm_settings": "LLMSettings",
+    "workflow": "Workflow",
     "shipping": "Shipping",
 }
 

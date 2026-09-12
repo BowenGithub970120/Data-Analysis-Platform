@@ -6,7 +6,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Query
 
-from backend.routers.system.easyxt.helpers import (
+from backend.src.apps.system.api.easyxt.helpers import (
     _detect_xtquant_runtime_info,
     _preferred_python_executable,
     _resolve_source,

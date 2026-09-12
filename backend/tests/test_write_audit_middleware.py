@@ -17,6 +17,11 @@ from fastapi.testclient import TestClient
 def audit_module(tmp_path, monkeypatch):
     """在临时目录初始化审计模块（reload 以重建独立 handler）。"""
     monkeypatch.setenv("AUDIT_LOG_DIR", str(tmp_path))
+    # 清掉其他测试残留的 handler（"audit" logger 是全局单例，handler 会在首次写时绑定旧目录）
+    lg = logging.getLogger("audit")
+    for h in list(lg.handlers):
+        lg.removeHandler(h)
+        h.close()
     from backend.core import audit as audit_mod
 
     importlib.reload(audit_mod)

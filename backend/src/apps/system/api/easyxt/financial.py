@@ -7,7 +7,7 @@ import logging
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from backend.routers.system.easyxt.helpers import get_easyxt_client
+from backend.src.apps.system.api.easyxt.helpers import get_easyxt_client
 
 logger = logging.getLogger(__name__)
 

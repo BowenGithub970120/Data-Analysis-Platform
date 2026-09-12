@@ -53,7 +53,7 @@ exclude = [
 "backend/beef_crawler/cli.py" = ["F821"]
 "backend/beef_crawler/scrapy_spiders/beef_project/beef_keywords.py" = ["F821"]
 # 重复 import logging（原模块已有 import，脚本误加；不影响运行时）
-"backend/routers/gateway/gateway_ws.py" = ["F821"]
+"backend/src/apps/gateway/api/gateway_ws.py" = ["F821"]
 "backend/services/sktime_integration/repository.py" = ["F821"]
 # 实时 bug（非本次修复范围，需领域知识）
 "backend/modules/factor_engine/operators/level1_apply.py" = ["F821"]

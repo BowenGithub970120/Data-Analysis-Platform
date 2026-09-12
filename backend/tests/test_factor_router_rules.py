@@ -1,5 +1,5 @@
 """
-测试 backend.routers.quant.factor_router — 因子编辑器增强端点
+测试 backend.src.apps.strategies.api.factor_router — 因子编辑器增强端点
 覆盖：
   - GET /editing-rules 返回正确结构
   - POST /test-formula 支持 code_type 参数
@@ -70,31 +70,31 @@ class TestEditingRulesEndpoint:
 
     def test_editing_rules_returns_data(self, mock_service):
         """端点应返回 data 结构"""
-        from backend.routers.quant.factor_router import get_editing_rules
+        from backend.src.apps.strategies.api.factor_router import get_editing_rules
 
         result = asyncio.run(get_editing_rules(service=mock_service))
         assert result["data"] is not None
 
     def test_editing_rules_returns_no_error(self, mock_service):
-        from backend.routers.quant.factor_router import get_editing_rules
+        from backend.src.apps.strategies.api.factor_router import get_editing_rules
 
         result = asyncio.run(get_editing_rules(service=mock_service))
         assert result["error"] is None
 
     def test_editing_rules_has_formula_key(self, mock_service):
-        from backend.routers.quant.factor_router import get_editing_rules
+        from backend.src.apps.strategies.api.factor_router import get_editing_rules
 
         result = asyncio.run(get_editing_rules(service=mock_service))
         assert "formula" in result["data"]
 
     def test_editing_rules_has_python_key(self, mock_service):
-        from backend.routers.quant.factor_router import get_editing_rules
+        from backend.src.apps.strategies.api.factor_router import get_editing_rules
 
         result = asyncio.run(get_editing_rules(service=mock_service))
         assert "python" in result["data"]
 
     def test_editing_rules_success_message(self, mock_service):
-        from backend.routers.quant.factor_router import get_editing_rules
+        from backend.src.apps.strategies.api.factor_router import get_editing_rules
 
         result = asyncio.run(get_editing_rules(service=mock_service))
         assert result["message"] == "编辑规则获取成功"
@@ -117,7 +117,7 @@ class TestTestFormulaEndpoint:
 
     def test_formula_mode_passes_code_type(self):
         """公式模式应传递 code_type='公式'"""
-        from backend.routers.quant.factor_router import test_formula
+        from backend.src.apps.strategies.api.factor_router import test_formula
 
         mock_service = self._make_mock_service()
         req = TestFormulaRequest(formula="CLOSE - OPEN", code_type="公式")
@@ -130,7 +130,7 @@ class TestTestFormulaEndpoint:
 
     def test_python_mode_passes_code_type(self):
         """Python 模式应传递 code_type='Python'"""
-        from backend.routers.quant.factor_router import test_formula
+        from backend.src.apps.strategies.api.factor_router import test_formula
 
         mock_service = self._make_mock_service()
         req = TestFormulaRequest(formula="class X: pass", code_type="Python")
@@ -143,7 +143,7 @@ class TestTestFormulaEndpoint:
 
     def test_default_code_type_is_formula(self):
         """默认 code_type 应为 '公式'"""
-        from backend.routers.quant.factor_router import test_formula
+        from backend.src.apps.strategies.api.factor_router import test_formula
 
         mock_service = self._make_mock_service()
         req = TestFormulaRequest(formula="CLOSE - OPEN")

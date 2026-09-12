@@ -79,7 +79,6 @@ CQRS_PATTERNS = {"command_handlers.py": ["CommandHandler", "handle_"], "query_ha
 # backend.src.shared（共享内核）始终允许。测试文件豁免。
 ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     ("market_data", "market_insight"),  # 防腐层 facade（market_insight_service.py）
-    ("market_data", "backtest"),  # 行情预测复用回测指标
     ("market_data", "crawler"),  # beef_service 读取爬虫领域服务
     ("market_data", "trading"),  # easyxt paper_trading 适配层
     ("backtest", "market_data"),  # backtest 读取行情数据/适配层（与 market_data→backtest 构成已知循环，待解耦）
@@ -88,6 +87,13 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     ("workflow", "backtest"),  # 工作流编排回测节点
     ("workflow", "market_data"),  # 工作流编排因子取数
     ("workflow", "strategies"),  # 工作流编排因子引擎
+    # 2026-09-12 legacy 路由迁入 apps 后暴露的既有依赖（此前 routers/ 不在扫描范围）
+    ("system", "market_data"),  # system/easyxt API 消费 market_data easyxt core
+    ("system", "backtest"),  # system/easyxt analysis 复用 alphalens 引擎
+    ("system", "monitor"),  # system 通知消费 monitor 告警服务
+    ("gateway", "trading"),  # gateway 编排 trading gateway_service
+    ("monitoring", "monitor"),  # alert_router 消费 monitor.alert_service
+    ("performance", "backtest"),  # 绩效/保本/报告消费 backtest 服务
 }
 ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
 

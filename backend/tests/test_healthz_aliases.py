@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture(scope="module")
 def health_client():
-    from backend.routers.system.health import router
+    from backend.src.apps.system.api.health import router
 
     app = FastAPI()
     app.include_router(router)

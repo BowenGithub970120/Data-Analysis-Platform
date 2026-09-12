@@ -9,7 +9,7 @@ import pandas as pd
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from backend.routers.system.easyxt.helpers import _resolve_source
+from backend.src.apps.system.api.easyxt.helpers import _resolve_source
 
 logger = logging.getLogger(__name__)
 

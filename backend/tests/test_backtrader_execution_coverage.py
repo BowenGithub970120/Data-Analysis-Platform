@@ -1,7 +1,7 @@
 """
 Backtrader Execution 覆盖率测试
 ===============================
-覆盖模块：backend/routers/quant/backtrader_execution.py
+覆盖模块：backend/src/apps/backtest/api/backtrader_execution.py
 目标覆盖率：80%
 
 测试策略：
@@ -35,7 +35,7 @@ class TestBacktraderExecutionInit:
 
     def test_init_strategy(self, mock_backtrader):
         """测试初始化策略"""
-        from backend.routers.quant.backtrader_execution import init_strategy
+        from backend.src.apps.backtest.api.backtrader_execution import init_strategy
 
         mock_engine = MagicMock()
         mock_backtrader.Cerebro.return_value = mock_engine
@@ -46,7 +46,7 @@ class TestBacktraderExecutionInit:
 
     def test_init_with_parameters(self, mock_backtrader):
         """测试带参数初始化"""
-        from backend.routers.quant.backtrader_execution import init_strategy
+        from backend.src.apps.backtest.api.backtrader_execution import init_strategy
 
         mock_engine = MagicMock()
         mock_backtrader.Cerebro.return_value = mock_engine
@@ -68,7 +68,7 @@ class TestBacktraderDataFeed:
 
     def test_add_data_feed(self, mock_backtrader):
         """测试添加数据源"""
-        from backend.routers.quant.backtrader_execution import add_data_feed
+        from backend.src.apps.backtest.api.backtrader_execution import add_data_feed
 
         mock_engine = MagicMock()
         mock_data = MagicMock()
@@ -80,7 +80,7 @@ class TestBacktraderDataFeed:
 
     def test_add_csv_data(self, mock_backtrader):
         """测试添加 CSV 数据"""
-        from backend.routers.quant.backtrader_execution import add_csv_data
+        from backend.src.apps.backtest.api.backtrader_execution import add_csv_data
 
         mock_engine = MagicMock()
         mock_backtrader.BacktraderDataBase.return_value = MagicMock()
@@ -101,7 +101,7 @@ class TestBacktraderBroker:
 
     def test_set_broker(self, mock_backtrader):
         """测试设置经纪商"""
-        from backend.routers.quant.backtrader_execution import set_broker
+        from backend.src.apps.backtest.api.backtrader_execution import set_broker
 
         mock_engine = MagicMock()
         mock_broker = MagicMock()
@@ -113,7 +113,7 @@ class TestBacktraderBroker:
 
     def test_set_commission(self, mock_backtrader):
         """测试设置佣金"""
-        from backend.routers.quant.backtrader_execution import set_commission
+        from backend.src.apps.backtest.api.backtrader_execution import set_commission
 
         mock_engine = MagicMock()
 
@@ -133,7 +133,7 @@ class TestBacktraderAnalyzers:
 
     def test_add_sharpe_ratio_analyzer(self, mock_backtrader):
         """测试添加夏普比率分析器"""
-        from backend.routers.quant.backtrader_execution import add_sharpe_ratio_analyzer
+        from backend.src.apps.backtest.api.backtrader_execution import add_sharpe_ratio_analyzer
 
         mock_engine = MagicMock()
 
@@ -143,7 +143,7 @@ class TestBacktraderAnalyzers:
 
     def test_add_drawdown_analyzer(self, mock_backtrader):
         """测试添加回撤分析器"""
-        from backend.routers.quant.backtrader_execution import add_drawdown_analyzer
+        from backend.src.apps.backtest.api.backtrader_execution import add_drawdown_analyzer
 
         mock_engine = MagicMock()
 
@@ -153,7 +153,7 @@ class TestBacktraderAnalyzers:
 
     def test_add_returns_analyzer(self, mock_backtrader):
         """测试添加收益分析器"""
-        from backend.routers.quant.backtrader_execution import add_returns_analyzer
+        from backend.src.apps.backtest.api.backtrader_execution import add_returns_analyzer
 
         mock_engine = MagicMock()
 
@@ -163,7 +163,7 @@ class TestBacktraderAnalyzers:
 
     def test_add_trade_analyzer(self, mock_backtrader):
         """测试添加交易分析器"""
-        from backend.routers.quant.backtrader_execution import add_trade_analyzer
+        from backend.src.apps.backtest.api.backtrader_execution import add_trade_analyzer
 
         mock_engine = MagicMock()
 
@@ -183,7 +183,7 @@ class TestBacktraderExecution:
 
     def test_run_backtest(self, mock_backtrader):
         """测试运行回测"""
-        from backend.routers.quant.backtrader_execution import run_backtest
+        from backend.src.apps.backtest.api.backtrader_execution import run_backtest
 
         mock_engine = MagicMock()
         mock_engine.run.return_value = [MagicMock()]
@@ -195,7 +195,7 @@ class TestBacktraderExecution:
 
     def test_run_backtest_with_dates(self, mock_backtrader):
         """测试带日期范围回测"""
-        from backend.routers.quant.backtrader_execution import run_backtest
+        from backend.src.apps.backtest.api.backtrader_execution import run_backtest
 
         mock_engine = MagicMock()
         mock_engine.run.return_value = [MagicMock()]
@@ -225,7 +225,7 @@ class TestBacktraderResults:
 
     def test_parse_results(self, mock_result):
         """测试解析结果"""
-        from backend.routers.quant.backtrader_execution import parse_backtest_results
+        from backend.src.apps.backtest.api.backtrader_execution import parse_backtest_results
 
         result = parse_backtest_results(mock_result)
 
@@ -234,7 +234,7 @@ class TestBacktraderResults:
 
     def test_extract_metrics(self, mock_result):
         """测试提取指标"""
-        from backend.routers.quant.backtrader_execution import extract_metrics
+        from backend.src.apps.backtest.api.backtrader_execution import extract_metrics
 
         result = extract_metrics(mock_result)
 
@@ -242,7 +242,7 @@ class TestBacktraderResults:
 
     def test_calculate_returns(self, mock_result):
         """测试计算收益"""
-        from backend.routers.quant.backtrader_execution import calculate_returns
+        from backend.src.apps.backtest.api.backtrader_execution import calculate_returns
 
         initial_value = 100000
         result = calculate_returns(mock_result, initial_value)
@@ -255,7 +255,7 @@ class TestBacktraderOrder:
 
     def test_create_buy_order(self):
         """测试创建买入订单"""
-        from backend.routers.quant.backtrader_execution import create_order
+        from backend.src.apps.backtest.api.backtrader_execution import create_order
 
         result = create_order("buy", "000001.SZ", 100, 10.0)
 
@@ -263,7 +263,7 @@ class TestBacktraderOrder:
 
     def test_create_sell_order(self):
         """测试创建卖出订单"""
-        from backend.routers.quant.backtrader_execution import create_order
+        from backend.src.apps.backtest.api.backtrader_execution import create_order
 
         result = create_order("sell", "000001.SZ", 100, 10.0)
 
@@ -275,7 +275,7 @@ class TestBacktraderValidation:
 
     def test_validate_strategy_name(self):
         """测试验证策略名称"""
-        from backend.routers.quant.backtrader_execution import validate_strategy
+        from backend.src.apps.backtest.api.backtrader_execution import validate_strategy
 
         result = validate_strategy("TestStrategy")
 
@@ -283,7 +283,7 @@ class TestBacktraderValidation:
 
     def test_validate_parameters(self):
         """测试验证参数"""
-        from backend.routers.quant.backtrader_execution import validate_parameters
+        from backend.src.apps.backtest.api.backtrader_execution import validate_parameters
 
         params = {"period": 20, "printlog": False}
         result = validate_parameters(params)
@@ -292,7 +292,7 @@ class TestBacktraderValidation:
 
     def test_validate_date_range(self):
         """测试验证日期范围"""
-        from backend.routers.quant.backtrader_execution import validate_date_range
+        from backend.src.apps.backtest.api.backtrader_execution import validate_date_range
 
         start_date = datetime(2024, 1, 1)
         end_date = datetime(2024, 12, 31)
@@ -303,7 +303,7 @@ class TestBacktraderValidation:
 
     def test_validate_invalid_date_range(self):
         """测试无效日期范围"""
-        from backend.routers.quant.backtrader_execution import validate_date_range
+        from backend.src.apps.backtest.api.backtrader_execution import validate_date_range
 
         start_date = datetime(2024, 12, 31)
         end_date = datetime(2024, 1, 1)
@@ -325,7 +325,7 @@ class TestBacktraderExport:
 
     def test_export_to_json(self, mock_result):
         """测试导出为 JSON"""
-        from backend.routers.quant.backtrader_execution import export_results_json
+        from backend.src.apps.backtest.api.backtrader_execution import export_results_json
 
         result = export_results_json(mock_result)
 
@@ -333,7 +333,7 @@ class TestBacktraderExport:
 
     def test_export_to_csv(self, mock_result):
         """测试导出为 CSV"""
-        from backend.routers.quant.backtrader_execution import export_results_csv
+        from backend.src.apps.backtest.api.backtrader_execution import export_results_csv
 
         result = export_results_csv(mock_result)
 
@@ -345,7 +345,7 @@ class TestEdgeCases:
 
     def test_empty_strategy_name(self):
         """测试空策略名称"""
-        from backend.routers.quant.backtrader_execution import validate_strategy
+        from backend.src.apps.backtest.api.backtrader_execution import validate_strategy
 
         result = validate_strategy("")
 
@@ -353,7 +353,7 @@ class TestEdgeCases:
 
     def test_none_parameters(self):
         """测试 None 参数"""
-        from backend.routers.quant.backtrader_execution import validate_parameters
+        from backend.src.apps.backtest.api.backtrader_execution import validate_parameters
 
         result = validate_parameters(None)
 
@@ -361,7 +361,7 @@ class TestEdgeCases:
 
     def test_negative_cash(self):
         """测试负资金"""
-        from backend.routers.quant.backtrader_execution import set_broker
+        from backend.src.apps.backtest.api.backtrader_execution import set_broker
 
         with patch("backend.src.apps.backtest.infrastructure.backtest_execution.backtrader") as mock:
             mock_engine = MagicMock()
@@ -374,7 +374,7 @@ class TestEdgeCases:
 
     def test_zero_volume(self):
         """测试零数量"""
-        from backend.routers.quant.backtrader_execution import create_order
+        from backend.src.apps.backtest.api.backtrader_execution import create_order
 
         result = create_order("buy", "000001.SZ", 0, 10.0)
 

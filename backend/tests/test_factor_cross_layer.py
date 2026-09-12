@@ -142,7 +142,7 @@ class TestAPIEndpointAlignment:
 
     def test_editing_rules_endpoint_path(self):
         """后端应有 editing-rules 路由"""
-        from backend.routers.quant.factor_router import router
+        from backend.src.apps.strategies.api.factor_router import router
 
         # 路由包含前缀，路径格式为 /api/v1/factor/editing-rules
         routes = [route.path for route in router.routes]
@@ -150,21 +150,21 @@ class TestAPIEndpointAlignment:
 
     def test_test_formula_endpoint_path(self):
         """后端应有 test-formula 路由"""
-        from backend.routers.quant.factor_router import router
+        from backend.src.apps.strategies.api.factor_router import router
 
         routes = [route.path for route in router.routes]
         assert any("test-formula" in r for r in routes)
 
     def test_definitions_endpoint_path(self):
         """后端应有 definitions 路由"""
-        from backend.routers.quant.factor_router import router
+        from backend.src.apps.strategies.api.factor_router import router
 
         routes = [route.path for route in router.routes]
         assert any("definitions" in r for r in routes)
 
     def test_router_prefix(self):
         """路由前缀应为 /api/v1/factor"""
-        from backend.routers.quant.factor_router import router
+        from backend.src.apps.strategies.api.factor_router import router
 
         assert router.prefix == "/api/v1/factor"
 
@@ -178,7 +178,7 @@ class TestCodeTypePropagation:
         from unittest.mock import MagicMock
 
         from backend.models.factor import TestFormulaRequest
-        from backend.routers.quant.factor_router import test_formula
+        from backend.src.apps.strategies.api.factor_router import test_formula
 
         mock_service = MagicMock()
         mock_service.test_formula.return_value = {"valid": True}

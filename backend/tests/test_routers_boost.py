@@ -109,7 +109,7 @@ class TestComparisonRouter:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.quant.comparison_router import router
+        from backend.src.apps.backtest.api.comparison_router import router
 
         _, c = _make_app(router, mock_user)
         return c
@@ -389,14 +389,14 @@ class TestPaperTradeRouter:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.quant.paper_trade_router import router
+        from backend.src.apps.trading.api.paper_trade_router import router
 
         _, c = _make_app(router, mock_user)
         return c
 
     @pytest.fixture
     def mock_svc(self):
-        with patch("backend.routers.quant.paper_trade_router.svc") as m:
+        with patch("backend.src.apps.trading.api.paper_trade_router.svc") as m:
             yield m
 
     def test_list_accounts(self, client, mock_svc):
@@ -522,7 +522,7 @@ class TestStrategyRouter:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.quant.strategy_router import router
+        from backend.src.apps.strategies.api.strategy_router import router
         from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
         mock_instance = MagicMock()
@@ -631,7 +631,7 @@ class TestStrategyVersionRouter:
     """策略版本兼容路由"""
 
     def test_health_check(self):
-        from backend.routers.quant.strategy_version_router import router
+        from backend.src.apps.strategies.api.strategy_version_router import router
 
         app = FastAPI()
         app.include_router(router)
@@ -651,7 +651,7 @@ class TestFactorRouter:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.quant.factor_router import router
+        from backend.src.apps.strategies.api.factor_router import router
         from backend.src.apps.strategies.infrastructure.factor_service import get_factor_service
 
         mock_instance = MagicMock()
@@ -882,7 +882,7 @@ class TestBacktraderRouter:
 
     @pytest.fixture
     def client(self, mock_user):
-        from backend.routers.quant.backtrader_router import router
+        from backend.src.apps.backtest.api.backtrader_router import router
         from backend.src.apps.backtest.infrastructure.backtest_service import get_backtest_service
 
         mock_instance = MagicMock()
@@ -1836,7 +1836,7 @@ class TestBacktraderExecutionHelpers:
     """backtrader_execution.py 辅助函数单元测试"""
 
     def test_normalize_strategy_id_default(self):
-        from backend.routers.quant.backtrader_execution import _normalize_strategy_id
+        from backend.src.apps.backtest.api.backtrader_execution import _normalize_strategy_id
 
         mock_req = MagicMock()
         mock_req.strategy = "SMA_Cross"
@@ -1844,7 +1844,7 @@ class TestBacktraderExecutionHelpers:
         assert _normalize_strategy_id(mock_req) == "SMA_Cross"
 
     def test_normalize_strategy_id_grid_trading_strategy(self):
-        from backend.routers.quant.backtrader_execution import _normalize_strategy_id
+        from backend.src.apps.backtest.api.backtrader_execution import _normalize_strategy_id
 
         mock_req = MagicMock()
         mock_req.strategy = "GridTradingStrategy"
@@ -1852,7 +1852,7 @@ class TestBacktraderExecutionHelpers:
         assert _normalize_strategy_id(mock_req) == "Grid"
 
     def test_normalize_strategy_id_grid_type(self):
-        from backend.routers.quant.backtrader_execution import _normalize_strategy_id
+        from backend.src.apps.backtest.api.backtrader_execution import _normalize_strategy_id
 
         mock_req = MagicMock()
         mock_req.strategy = "custom_grid"
@@ -1860,7 +1860,7 @@ class TestBacktraderExecutionHelpers:
         assert _normalize_strategy_id(mock_req) == "Grid"
 
     def test_build_engine_result_payload_dict(self):
-        from backend.routers.quant.backtrader_execution import build_engine_result_payload
+        from backend.src.apps.backtest.api.backtrader_execution import build_engine_result_payload
 
         result = {
             "symbol": "600519.SH",
@@ -1876,7 +1876,7 @@ class TestBacktraderExecutionHelpers:
         assert payload["summary"]["sharpe_ratio"] == 1.5
 
     def test_build_engine_result_payload_empty_dict(self):
-        from backend.routers.quant.backtrader_execution import build_engine_result_payload
+        from backend.src.apps.backtest.api.backtrader_execution import build_engine_result_payload
 
         payload = build_engine_result_payload({})
         assert payload["symbol"] is None
@@ -1885,7 +1885,7 @@ class TestBacktraderExecutionHelpers:
         assert payload["equity_curve"] is None
 
     def test_resolve_strategy_data_contract_default(self):
-        from backend.routers.quant.backtrader_execution import _resolve_strategy_data_contract
+        from backend.src.apps.backtest.api.backtrader_execution import _resolve_strategy_data_contract
 
         mock_req = MagicMock()
         mock_req.strategy = "SMA_Cross"
@@ -1896,7 +1896,7 @@ class TestBacktraderExecutionHelpers:
         assert "required_columns" in contract
 
     def test_collect_strategy_params_empty(self):
-        from backend.routers.quant.backtrader_execution import _collect_strategy_params
+        from backend.src.apps.backtest.api.backtrader_execution import _collect_strategy_params
 
         mock_req = MagicMock()
         mock_req.params = None
@@ -1958,7 +1958,7 @@ class TestBacktraderExecutionHelpers:
         assert isinstance(params, dict)
 
     def test_collect_strategy_params_with_flat_params(self):
-        from backend.routers.quant.backtrader_execution import _collect_strategy_params
+        from backend.src.apps.backtest.api.backtrader_execution import _collect_strategy_params
 
         mock_req = MagicMock()
         mock_req.params = None
@@ -2084,7 +2084,7 @@ class TestComparisonHelpers:
     """comparison_router 辅助函数"""
 
     def test_next_id_increments(self):
-        import backend.routers.quant.comparison_router as mod
+        import backend.src.apps.backtest.api.comparison_router as mod
 
         original = mod._cmp_id_seq
         mod._cmp_id_seq = 0

@@ -32,7 +32,7 @@ class TestComparisonRouter:
     @pytest.fixture
     def comparison_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.comparison_router import router as comparison_router
+        from backend.src.apps.backtest.api.comparison_router import router as comparison_router
 
         app = FastAPI()
         app.include_router(comparison_router)
@@ -218,8 +218,8 @@ class TestStrategyRouter:
     @pytest.fixture
     def strategy_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.strategy_router import get_strategy_service
-        from backend.routers.quant.strategy_router import router as strategy_router
+        from backend.src.apps.strategies.api.strategy_router import get_strategy_service
+        from backend.src.apps.strategies.api.strategy_router import router as strategy_router
 
         mock_service = MagicMock()
         mock_service.get_strategy_registry.return_value = {
@@ -375,8 +375,8 @@ class TestFactorRouter:
     @pytest.fixture
     def factor_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.factor_router import get_factor_service
-        from backend.routers.quant.factor_router import router as factor_router
+        from backend.src.apps.strategies.api.factor_router import get_factor_service
+        from backend.src.apps.strategies.api.factor_router import router as factor_router
 
         mock_service = MagicMock()
         mock_service.get_factor_catalog.return_value = {
@@ -451,7 +451,7 @@ class TestPaperTradeRouter:
     @pytest.fixture
     def paper_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.paper_trade_router import router as paper_router
+        from backend.src.apps.trading.api.paper_trade_router import router as paper_router
 
         app = FastAPI()
         app.include_router(paper_router)
@@ -541,8 +541,8 @@ class TestBacktraderRouter:
     @pytest.fixture
     def backtrader_app(self, mock_user):
         from backend.core.auth import get_current_user
-        from backend.routers.quant.backtrader_router import get_backtest_service
-        from backend.routers.quant.backtrader_router import router as backtrader_router
+        from backend.src.apps.backtest.api.backtrader_router import get_backtest_service
+        from backend.src.apps.backtest.api.backtrader_router import router as backtrader_router
 
         mock_service = MagicMock()
         mock_service.get_strategies.return_value = {"strategies": [{"id": "s1", "name": "MA Cross"}]}
