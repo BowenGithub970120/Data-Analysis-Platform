@@ -135,7 +135,9 @@
     () => import('./components/BeefImportKlineChart.vue')
   )
   const SyncedChartRow = defineAsyncComponent(() => import('./components/SyncedChartRow.vue'))
-  const ChartTableCard = defineAsyncComponent(() => import('./components/ChartTableCard.vue'))
+  const ChartTableCard = defineAsyncComponent(
+    () => import('@/views/market-analysis/_shared/chart-kit/ChartTableCard.vue')
+  )
 
   // 以下两个 tab 及其 composable 在首次激活时才加载
   const BeefMarketTab = defineAsyncComponent(() => import('./components/BeefMarketTab.vue'))

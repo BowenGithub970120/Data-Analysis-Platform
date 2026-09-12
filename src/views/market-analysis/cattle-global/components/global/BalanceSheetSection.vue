@@ -50,7 +50,7 @@
     <!-- 成本收益 Tab（仅中国） -->
     <CostBenefitTable v-if="activeCommodity === 'cost_benefit'" :country-code="props.countryCode" />
 
-    <!-- Modal: 完整折线图 -->
+    <!-- Modal: 完整折线图（dataZoom 轴控 + 导出 PNG/CSV） -->
     <el-dialog
       v-model="modalVisible"
       :title="modalTitle"
@@ -61,6 +61,15 @@
       @close="closeModal"
     >
       <div ref="chartRef" style="width: 100%; height: 400px"></div>
+      <template #footer>
+        <el-button size="small" @click="downloadModalImage">
+          <i class="ri:image-line" style="margin-right: 4px" />下载图片
+        </el-button>
+        <el-button size="small" @click="downloadModalCSV">
+          <i class="ri:file-excel-2-line" style="margin-right: 4px" />下载数据(CSV)
+        </el-button>
+        <el-button type="primary" size="small" @click="modalVisible = false">关闭</el-button>
+      </template>
     </el-dialog>
   </ChainSection>
 </template>
@@ -161,8 +170,16 @@
 
   // ━━━ Modal（composable） ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const { modalVisible, modalTitle, chartRef, openSparklineModal, initModalChart, closeModal } =
-    useBalanceSheetModal(() => props.title, years)
+  const {
+    modalVisible,
+    modalTitle,
+    chartRef,
+    openSparklineModal,
+    initModalChart,
+    closeModal,
+    downloadModalImage,
+    downloadModalCSV
+  } = useBalanceSheetModal(() => props.title, years)
 
   // ━━━ 事件 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

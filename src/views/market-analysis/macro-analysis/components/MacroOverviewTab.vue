@@ -129,7 +129,7 @@
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useMacroChartOptions } from '../composables/useMacroChartOptions'
   import type { ForecastPoint, SubItemForecastPoint } from '@/api/market/macro-analysis'
-  import ChartTableCard from './ChartTableCard.vue'
+  import ChartTableCard from '@/views/market-analysis/_shared/chart-kit/ChartTableCard.vue'
 
   defineOptions({ name: 'MacroOverviewTab' })
 

@@ -304,7 +304,7 @@
     CUSTOMS_PROVINCES
   } from '../composables/useBeefImportCharts'
   import { useFuturesDiscount } from '../futures-discount/composables/useFuturesDiscount'
-  import ChartTableCard from './ChartTableCard.vue'
+  import ChartTableCard from '@/views/market-analysis/_shared/chart-kit/ChartTableCard.vue'
   import FuturesDiscountChart from '../futures-discount/components/FuturesDiscountChart.vue'
   import SettingsPanel from '../futures-discount/components/SettingsPanel.vue'
   import { ElMessage } from '@/utils/element'

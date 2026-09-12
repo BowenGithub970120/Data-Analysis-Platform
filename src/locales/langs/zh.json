@@ -271,7 +271,8 @@
       "biVisualization": "BI可视化",
       "cattleGlobalCharts": "全球肉牛",
       "cattleGlobalSourceDetail": "数据源详情",
-      "cattleGlobalComparison": "多源对比"
+      "cattleGlobalComparison": "多源对比",
+      "cattleGlobalLicenseRegistry": "数据源许可清单"
     },
     "quantAnalysis": {
       "title": "量化分析",

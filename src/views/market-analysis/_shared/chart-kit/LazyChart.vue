@@ -34,16 +34,12 @@
     <div ref="modalContainerRef" class="lazy-chart__modal-body" />
     <template #footer>
       <div class="lazy-chart__modal-footer">
-        <ElButton
-          v-auth="'market-analysis:macro-analysis'"
-          size="small"
-          @click="downloadModalImage"
-        >
+        <ElButton v-auth="authPermission" size="small" @click="downloadModalImage">
           <i class="ri:image-line" style="margin-right: 4px" />下载图片
         </ElButton>
         <ElButton
           v-if="tableData && tableData.rows.length"
-          v-auth="'market-analysis:macro-analysis'"
+          v-auth="authPermission"
           size="small"
           @click="downloadModalCSV"
         >
@@ -57,11 +53,14 @@
 
 <script setup lang="ts">
   /**
-   * LazyChart — 支持懒加载的 ECharts 图表组件
+   * LazyChart — 支持懒加载的 ECharts 图表组件（共享版）
    *
    * 使用 IntersectionObserver 检测可见性，仅在进入视口时才初始化图表。
    * 完全继承项目统一的 ECharts 配置和 CPI 图表的交互逻辑。
    * 支持点击放大按钮在弹窗中查看大图。
+   *
+   * 从 macro-analysis/components/LazyChart.vue 下沉至 _shared/chart-kit/，
+   * 供 macro-analysis 等模块复用；props/expose 契约与原实现保持一致。
    */
   defineOptions({ name: 'LazyChart' })
 
@@ -83,15 +82,24 @@
     [key: string]: string | number
   }
 
-  const props = defineProps<{
-    option: EChartsCoreOption
-    height?: number
-    /** 表格数据，用于在放大弹窗中导出 CSV */
-    tableData?: { rows: TableRow[]; cols: TableColumn[] }
-    /** ECharts 事件监听器，键为事件名，值为处理函数 */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
-    chartEvents?: Record<string, (params: any, chart?: any) => void>
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      option: EChartsCoreOption
+      height?: number
+      /** 表格数据，用于在放大弹窗中导出 CSV */
+      tableData?: { rows: TableRow[]; cols: TableColumn[] }
+      /** ECharts 事件监听器，键为事件名，值为处理函数 */
+      chartEvents?: Record<string, (params: unknown, chart?: echarts.ECharts) => void>
+      /**
+       * 弹窗下载按钮的 v-auth 权限标识；传空字符串则不做权限限制。
+       * 默认保持原 macro-analysis 页面权限，跨页复用时按需覆盖。
+       */
+      authPermission?: string
+    }>(),
+    {
+      authPermission: 'market-analysis:macro-analysis'
+    }
+  )
 
   const containerRef = ref<HTMLElement>()
   const loaded = ref(false)
@@ -156,8 +164,7 @@
     if (!chart || !props.chartEvents) return
     for (const [eventName, handler] of Object.entries(props.chartEvents)) {
       chart.off(eventName)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
-      chart.on(eventName, (params: any) => handler(params, chart))
+      chart.on(eventName, (params: unknown) => handler(params, chart ?? undefined))
     }
   }
 

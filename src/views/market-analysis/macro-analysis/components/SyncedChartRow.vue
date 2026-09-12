@@ -127,7 +127,7 @@
   import type { UploadFile } from '@/utils/element'
   import type { EChartsCoreOption } from 'echarts'
   import type { MinervaConfig } from '@/api/market/minerva-price'
-  import ChartTableCard from './ChartTableCard.vue'
+  import ChartTableCard from '@/views/market-analysis/_shared/chart-kit/ChartTableCard.vue'
 
   const props = defineProps<{
     leftOption: EChartsCoreOption

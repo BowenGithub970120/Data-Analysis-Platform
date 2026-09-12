@@ -100,6 +100,36 @@ export const marketAnalysisRoutes: AppRouteRecord = {
       }
     },
     {
+      path: 'cattle-global/comparison',
+      name: 'CattleGlobalSourceComparison',
+      component: '/market-analysis/cattle-global/multi-source-comparison/index',
+      meta: {
+        title: 'menus.marketAnalysis.cattleGlobalComparison',
+        icon: 'ri-grid-line',
+        order: 8,
+        keepAlive: true,
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN'],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:source-comparison'
+      }
+    },
+    {
+      path: 'cattle-global/licenses',
+      name: 'CattleGlobalLicenseRegistry',
+      component: '/market-analysis/cattle-global/license-registry/index',
+      meta: {
+        title: 'menus.marketAnalysis.cattleGlobalLicenseRegistry',
+        icon: 'ri-shield-check-line',
+        order: 9,
+        keepAlive: true,
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN'],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'market-analysis:license-registry'
+      }
+    },
+    {
       path: 'bi-visualization',
       name: 'MarketBiVisualization',
       component: '',

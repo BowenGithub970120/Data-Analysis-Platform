@@ -10,8 +10,12 @@
  */
 import { ref, type Ref } from 'vue'
 import type { PricePoint } from '@/types/cattle-global'
-import { buildAreaChart } from '@/utils/cattle-global/echarts-builder'
 import { echarts } from '@/plugins/echarts'
+import {
+  buildBalanceSheetModalOption,
+  downloadBalanceSheetModalPNG,
+  downloadBalanceSheetModalCSV
+} from '@/views/market-analysis/cattle-global/composables/balance-sheet-modal-chart'
 
 export function useChinaBeefModal(years: Ref<string[]>) {
   // ── 状态 ──
@@ -57,12 +61,22 @@ export function useChinaBeefModal(years: Ref<string[]>) {
     }
 
     chartInstance = echarts.init(chartRef.value)
-    const option = buildAreaChart(modalData.value, modalTitle.value, undefined, {
-      frequency: '年度',
-      source: 'USDA FAS PS&D',
-      unit: modalUnit.value
-    })
+    const option = buildBalanceSheetModalOption(modalData.value, modalTitle.value, modalUnit.value)
     chartInstance.setOption(option)
+  }
+
+  /**
+   * 导出 Modal 当前图表为 PNG（四件套：导出 PNG）
+   */
+  function downloadModalImage() {
+    downloadBalanceSheetModalPNG(chartInstance, modalTitle.value)
+  }
+
+  /**
+   * 导出 Modal 数据为 CSV（四件套：导出 CSV）
+   */
+  function downloadModalCSV() {
+    downloadBalanceSheetModalCSV(modalData.value, modalTitle.value)
   }
 
   /**
@@ -86,6 +100,8 @@ export function useChinaBeefModal(years: Ref<string[]>) {
     // 方法
     openSparklineModal,
     initModalChart,
-    closeModal
+    closeModal,
+    downloadModalImage,
+    downloadModalCSV
   }
 }

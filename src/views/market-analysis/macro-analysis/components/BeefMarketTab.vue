@@ -59,7 +59,7 @@
   import { onMounted } from 'vue'
   import { useBeefMarketAnalysis } from '../composables/useBeefMarketAnalysis'
   import ChartSection from './ChartSection.vue'
-  import ChartTableCard from './ChartTableCard.vue'
+  import ChartTableCard from '@/views/market-analysis/_shared/chart-kit/ChartTableCard.vue'
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
   import { ElMessage } from '@/utils/element'

@@ -261,7 +261,8 @@
       "biVisualization": "BI Visualization",
       "cattleGlobalCharts": "Data Overview",
       "cattleGlobalSourceDetail": "Source Detail",
-      "cattleGlobalComparison": "Source Comparison"
+      "cattleGlobalComparison": "Source Comparison",
+      "cattleGlobalLicenseRegistry": "License Registry"
     },
     "quantAnalysis": {
       "title": "Quantitative Analysis",

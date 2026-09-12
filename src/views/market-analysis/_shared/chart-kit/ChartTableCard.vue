@@ -115,6 +115,13 @@
 </template>
 
 <script setup lang="ts">
+  /**
+   * ChartTableCard — macro-analysis 四件套卡片（共享版）
+   *
+   * 从 macro-analysis/components/ChartTableCard.vue 下沉至 _shared/chart-kit/，
+   * 内含：放大弹窗（LazyChart）/ 导出 PNG / 导出 CSV / 图表表格切换。
+   * props/events/expose 契约与原实现保持一致（含 expandableKey「其他」二次展开）。
+   */
   import { ref, computed } from 'vue'
   import LazyChart from './LazyChart.vue'
 
