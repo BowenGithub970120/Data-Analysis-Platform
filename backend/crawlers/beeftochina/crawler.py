@@ -66,6 +66,21 @@ logging.basicConfig(
     ],
 )
 
+# 必孚(www.beeftochina.com.cn)在本机被 DNS 劫持：本地解析器返回错误 IP(如 1.194.31.46)，
+# 该节点对 TLS ClientHello 直接回 fatal alert internal_error，导致 Chrome 报
+# ERR_SSL_PROTOCOL_ERROR。这里用 Chrome 的 host-resolver 规则强制解析到正确的阿里云 CDN
+# 节点（可用 114.114.114.114 / 223.5.5.5 查询）。若 CDN 更换节点，改下面的默认值，或用
+# 环境变量 BEEFTOCHINA_RESOLVE_IP 覆盖即可，无需改代码。
+_BEEFTOCHINA_DEFAULT_IP = "140.249.145.113"
+
+
+def _beeftochina_resolve_rules() -> str:
+    """返回 Chrome --host-resolver-rules 的值；未配置 IP 时返回空串。"""
+    ip = os.environ.get("BEEFTOCHINA_RESOLVE_IP", _BEEFTOCHINA_DEFAULT_IP).strip()
+    if not ip:
+        return ""
+    return f"MAP www.beeftochina.com.cn {ip}"
+
 
 class HumanLike:
     """模拟人类操作：随机延迟"""
@@ -441,6 +456,16 @@ class BeefToChinaCrawler:
         options.add_argument("--window-size=1920,1080")
         if self.use_proxy and self.proxy_address:
             options.add_argument(f"--proxy-server={self.proxy_address.split('@')[-1]}")
+        else:
+            # 国内站点默认不走代理：本机环境存在全局 HTTPS_PROXY（如 127.0.0.1:17891 外网代理，
+            # 供 Mexico 等使用），Chrome 会继承该代理，导致访问国内站点时 TLS 握手失败
+            # (ERR_SSL_PROTOCOL_ERROR)。显式强制直连，覆盖系统/环境代理设置。
+            options.add_argument("--no-proxy-server")
+
+        # 修正本地 DNS 劫持：无论是否走代理，都强制把 www.beeftochina.com.cn 解析到正确 CDN 节点
+        _resolve_rules = _beeftochina_resolve_rules()
+        if _resolve_rules:
+            options.add_argument(f"--host-resolver-rules={_resolve_rules}")
 
         # Comment restored (encoding fix)
         _chrome_paths = [
