@@ -94,6 +94,18 @@ ADR-005 自身已在「负面」中明确警告：**"如果长期不收敛，双
 
 - ADR-002（DDD 模块化单体，确立 19 DDD 模块 + Legacy 永久域）
 - ADR-005（双轨路由，确立永久保留/渐进迁移原则）
-- ADR-027（跨模块依赖技术债治理，门禁 0 FAIL/5 WARN）
+- ADR-027（跨模块依赖技术债治理，门禁 0 FAIL/0 WARN，见 ADR-027 Amendment）
 - ADR-029（market 双轨收敛前提纠正：端点非冗余 / 路径不对齐 / DDD 未分层）
 - `backend/core/router_registry.py`（双轨统一注册表）
+
+## Amendment (2026-09-12): 端点计数对账
+
+本 ADR 的端点数为 **2026-09-11 AST 快照**。market 域与 market_insight 域已于 2026-09-12 完成迁移（ADR-029A / ADR-031），为消除与后续 ADR 的计数口径冲突，在此对账（功能零丢失）：
+
+| 域 | 本 ADR 快照 (09-11) | 实际交付口径 (09-12) | 来源 | 说明 |
+| --- | --: | --: | --- | --- |
+| Legacy `market` | 158 | **50** | ADR-029A | 实际迁移 28+1(WS) insight / 11 data_v2 / 5 minerva / 5 realtime，目录已删。158 为当时 AST 误计（混入域外/重复计数），以 50 为准 |
+| DDD `market_insight` | 555 | **29** | ADR-031 | 重构前 555 为散落于 domain/infra 的装饰器总数；抽出干净 `api/routers/` 层后为 28 HTTP + 1 WS = 29，冗余在重构中归并/消除，非功能丢失 |
+| DDD `market_data`（market 子域） | — | **21** | ADR-029A | product_catalog 11 + minerva 5 + realtime 5 |
+
+**计数方法论（统一）**：本系列 ADR 的「端点数」= FastAPI 路由装饰器（`@router.get/post/...`）的 AST 计数；不同 ADR 因**扫描范围**（legacy 目录 vs DDD 域全量 vs 干净 api 层）与**时间点**不同，数字不可直接相加比较，以各 ADR 交付时的权威计数为准。
