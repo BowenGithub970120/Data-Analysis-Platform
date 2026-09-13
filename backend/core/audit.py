@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +75,7 @@ def audit_event(
         request_id: 请求追踪 ID（若上下文有）
     """
     event = {
-        "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+        "ts": datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "action": action,
         "user": user or "anonymous",
         "resource": resource,
