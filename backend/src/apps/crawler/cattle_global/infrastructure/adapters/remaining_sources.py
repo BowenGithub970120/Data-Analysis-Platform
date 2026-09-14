@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -65,6 +66,9 @@ FAO_AREA_CODES = [
 FAO_HTTP_TIMEOUT = 600
 FAO_HTTP_RETRIES = 3
 FAO_PAGE_SIZE = 500
+# 429 配额型限流退避（秒）：分钟级冷却，秒级重试只会持续撞墙
+FAO_ANTIBOT_BACKOFF_BASE = 60.0
+FAO_ANTIBOT_BACKOFF_MAX = 300.0
 
 
 async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
@@ -137,6 +141,11 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
 
     try:
         async with guarded_session(headers=headers, timeout=timeout) as session:
+            # 标记 token 是否已注入：供 _faostat_get_json 的反爬/401 日志区分
+            # 「token 缺失/失效」与「token 已配但上游仍反爬」，避免排查方向被误导。
+            session._faostat_has_token = bool(_fao_token)  # type: ignore[attr-defined]
+            # 本轮被上游反爬/限流拦截的 domain（用于汇总一条可执行的人工处置建议）
+            antibot_domains: list[str] = []
             for domain_code, description in FAO_DOMAINS.items():
                 table_name = f"faostat_{domain_code.lower()}"
 
@@ -173,9 +182,35 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
                     total_inserted += count
                     logger.info("FAO %s: %d rows written to %s", domain_code, count, table_name)
 
+                except FaostatTokenExpiredError as exc:
+                    # token 配置问题（过期/无效/未授权）单独归类：明确指向「需用户刷新
+                    # FAO_API_TOKEN」，避免与上游反爬墙混淆，也明确这不是代码 bug。
+                    antibot_domains.append(domain_code)
+                    logger.error("FAO %s: 【FAO_API_TOKEN 失效 — 环境问题，非代码 bug】%s", domain_code, exc)
+                    total_errors += 1
+
+                except FaostatAntiBotError as exc:
+                    # 反爬/限流单独归类：与「代码 bug / 网络故障」区分，报告层可据此
+                    # 归到「上游反爬，需合规 API 或人工」而不是泛化的 FAIL。
+                    antibot_domains.append(domain_code)
+                    logger.error("FAO %s: 【上游反爬/限流 — 非代码 bug】%s", domain_code, exc)
+                    total_errors += 1
+
                 except Exception as exc:
                     logger.error("FAO %s: fetch failed: %s", domain_code, exc)
                     total_errors += 1
+
+            if antibot_domains:
+                logger.error(
+                    "FAO: 本轮 %d/%d 个 domain 被上游反爬/限流拦截（%s）。"
+                    "程序化获取已不可行，人工处置建议："
+                    "① 申请 FAOSTAT 官方 API 配额并配置 FAO_API_TOKEN，降低调用频率；"
+                    "② 或手工从 https://www.fao.org/faostat 下载 CSV 后导入 faostat_* 表；"
+                    "③ 短期可先用已入库的历史数据（faostat_qcl 等），不影响其它源。",
+                    len(antibot_domains),
+                    len(FAO_DOMAINS),
+                    ", ".join(antibot_domains),
+                )
 
     finally:
         try:
@@ -191,6 +226,38 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
 
     logger.info("FAO fetch complete: inserted=%d, skipped=%d, errors=%d", total_inserted, total_skipped, total_errors)
     return {"inserted": total_inserted, "skipped": total_skipped, "errors": total_errors}
+
+
+class FaostatRateLimitError(RuntimeError):
+    """FAOSTAT 配额型限流 HTTP 429 —— **可退避重试**（分钟级）。
+
+    与反爬墙（确定性拦截）不同，429 只是访问过快，冷却后仍有成功机会，
+    故值得退避重试；但秒级重试会持续撞墙，必须用分钟级冷却。
+    """
+
+
+class FaostatAntiBotError(RuntimeError):
+    """FAOSTAT 上游反爬拦截 —— **确定性失败，不重试**，非代码 bug。
+
+    2026-09-14: 旧端点 fenixservices.fao.org 已永久停用（521）；新端点启用
+    JS 反爬挑战，会把请求重定向到 ``ww80`` 反爬墙并返回 HTML。
+    代码侧不尝试绕过（合规与稳定性考虑），只把这类失败与真实代码错误区分开，
+    便于报告层归类为「上游反爬，需合规 API 或人工」。
+    """
+
+
+class FaostatTokenExpiredError(RuntimeError):
+    """FAOSTAT 返回 HTTP 401 —— **token 配置问题（环境问题），非代码 bug，也非反爬墙**。
+
+    与 ``FaostatAntiBotError`` 严格区分：401 表示 ``FAO_API_TOKEN`` 被上游拒绝
+    （过期/无效/未授权），需要用户刷新/重新配置 token；而反爬墙是 200 + HTML 的
+    确定性拦截（对所有请求一视同仁，token 与否都挡）。把两者混淆会误导排查方向
+    （去查反爬墙而不是去刷 token）。
+
+    2026-09-15 实测补充：当前 api-production.faostat.org 对**所有**请求（持合法
+    JWT token 或匿名）一律返回 200 + JS 反爬墙 HTML，并不返回 401——即真实根因是
+    上游反爬墙，而非 token 失效。本异常仅用于「万一将来返回 401」时给出准确分类。
+    """
 
 
 def _extract_faostat_js(html: bytes) -> str | None:
@@ -213,44 +280,47 @@ async def _faostat_get_json(session: aiohttp.ClientSession, url: str, params: di
     - 200 + JSON → 直接返回。
     - 200 + HTML（反爬 Loading 页）→ 提取 js JWT，带 ch=1&js= 重请求并跟随重定向；
       若仍被重定向到 ww80 反爬墙（仍返回 HTML）→ 抛清晰错误（上游反爬，非代码 bug）。
-    - 401 且曾带 token → 匿名重试一次（应对过期 token）。
+    - 401 → 明确报 token 失效（FaostatTokenExpiredError），不再走匿名重试/反爬分支。
     """
+    # token 是否在本会话注入（由 fetch_fao 标记）：用于反爬日志区分「token 缺失/失效」
+    # 与「token 已配但上游仍反爬」，避免把"上游反爬"误判为"token 问题"或反之。
+    has_token = bool(getattr(session, "_faostat_has_token", False))
     async with session.get(url, params=params) as resp:
         body = await resp.read()
-        if resp.status == 401 and getattr(session, "_faostat_tried_anon", False) is False:
-            # 过期/无效 token：匿名重试
-            return await _faostat_get_json_anon(url, params)
+        if resp.status == 401:
+            # 401 = token 被上游拒绝（过期/无效/未授权）。这是**配置/环境问题**，
+            # 不是反爬墙，也不是代码 bug。直接准确归类，绝不再匿名重试（匿名请求同样
+            # 撞反爬墙、拿不到 JSON，重试只会浪费 600s 超时预算且误导为反爬）。
+            raise FaostatTokenExpiredError(
+                "FAOSTAT 返回 HTTP 401：FAO_API_TOKEN 被拒绝（过期/无效/未授权）。"
+                "这是 token 配置问题（需用户刷新或重新配置 FAO_API_TOKEN），"
+                "非代码 bug，也非上游反爬墙。"
+            )
+        if resp.status == 429:
+            raise FaostatRateLimitError(
+                "FAOSTAT 限流 HTTP 429（上游配额限制，非代码 bug；需降低调用频率或改用合规 API / 人工下载）"
+            )
         if resp.status != 200:
             raise RuntimeError(f"FAOSTAT API returned HTTP {resp.status}")
         if body[:1] == b"<" or "text/html" in (resp.headers.get("Content-Type", "") or ""):
             js = _extract_faostat_js(body)
             if not js:
-                raise RuntimeError("FAOSTAT 返回 HTML 而非 JSON（反爬/上游变更，无可用 js 挑战令牌）")
+                raise FaostatAntiBotError(
+                    "FAOSTAT 返回 HTML 而非 JSON（反爬/上游变更，无可用 js 挑战令牌；需浏览器/人工或合规 API 访问）"
+                )
             challenge_url = f"{url}?ch=1&js={js}"
             async with session.get(challenge_url, params=params, allow_redirects=True) as r2:
                 b2 = await r2.read()
                 ctype2 = r2.headers.get("Content-Type", "") or ""
                 if b2[:1] == b"<" or "text/html" in ctype2:
-                    raise RuntimeError(
-                        "FAOSTAT 反爬挑战拦截：请求被重定向到 ww80 反爬墙，"
-                        "无法程序化获取（上游反爬限制，非代码 bug；需浏览器/人工或合规 API 访问）"
+                    raise FaostatAntiBotError(
+                        "FAOSTAT 反爬挑战拦截：带 ch=1&js= 重请求仍被上游反爬墙挡回 HTML"
+                        f"（FAO_API_TOKEN 已配置={has_token}），无法程序化获取。"
+                        "这是上游反爬限制（非代码 bug、非 token 失效）；"
+                        "需浏览器/人工或合规 API 访问，或手工下载 CSV 导入 faostat_* 表。"
                     )
                 return json.loads(b2.decode())
         return json.loads(body.decode())
-
-
-async def _faostat_get_json_anon(url: str, params: dict) -> dict:
-    """匿名（不带 token）重试一次，绕过可能的过期 token 401。"""
-    timeout = aiohttp.ClientTimeout(total=FAO_HTTP_TIMEOUT)
-    async with guarded_session(timeout=timeout) as s:
-        s._faostat_tried_anon = True  # type: ignore[attr-defined]
-        async with s.get(url, params=params) as resp:
-            body = await resp.read()
-            if resp.status != 200:
-                raise RuntimeError(f"FAOSTAT API returned HTTP {resp.status} (anon retry)")
-            if body[:1] == b"<" or "text/html" in (resp.headers.get("Content-Type", "") or ""):
-                raise RuntimeError("FAOSTAT 返回 HTML 而非 JSON（反爬/上游变更）")
-            return json.loads(body.decode())
 
 
 async def _fetch_fao_domain(
@@ -308,12 +378,44 @@ async def _fetch_fao_domain(
 
             break  # success, exit retry loop
 
+        except FaostatAntiBotError:
+            # 反爬墙是**确定性**拦截（被重定向到 ww80），重试无意义且会加剧被封；
+            # 更关键的是分钟级退避会吃满整源 600s 超时预算，把「反爬」误表现成
+            # 「超时」。故直接放弃本轮。
+            logger.error(
+                "FAO %s: 上游反爬，放弃本轮（非代码 bug）。人工处置："
+                "① 申请 FAOSTAT 官方 API 配额并配置 FAO_API_TOKEN、降低调用频率；"
+                "② 或手工从 https://www.fao.org/faostat 下载 CSV 后导入 faostat_* 表；"
+                "③ 短期沿用已入库历史数据，不影响其它源。",
+                domain_code,
+            )
+            raise
+
+        except FaostatRateLimitError as exc:
+            # 429 属配额型限流：秒级退避无效，改用分钟级冷却
+            if attempt == FAO_HTTP_RETRIES - 1:
+                logger.error(
+                    "FAO %s: 上游 429 限流且退避重试耗尽，放弃本轮（非代码 bug）。"
+                    "人工处置：降低调用频率 / 申请官方配额，或手工下载 CSV 导入。原因=%s",
+                    domain_code,
+                    exc,
+                )
+                raise FaostatAntiBotError(str(exc)) from exc
+            backoff = min(FAO_ANTIBOT_BACKOFF_BASE * (2**attempt), FAO_ANTIBOT_BACKOFF_MAX)
+            logger.warning(
+                "FAO %s: 429 限流 retry %d/%d，退避 %.0fs 后重试（分钟级，避免加剧被封）: %s",
+                domain_code,
+                attempt + 1,
+                FAO_HTTP_RETRIES,
+                backoff,
+                exc,
+            )
+            await asyncio.sleep(backoff)
+
         except Exception as exc:
             if attempt == FAO_HTTP_RETRIES - 1:
                 raise
             logger.warning("FAO %s: retry %d/%d: %s", domain_code, attempt + 1, FAO_HTTP_RETRIES, exc)
-            import asyncio
-
             await asyncio.sleep(2**attempt)
 
     return all_rows

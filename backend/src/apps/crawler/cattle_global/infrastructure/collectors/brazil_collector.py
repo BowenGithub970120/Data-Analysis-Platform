@@ -23,6 +23,14 @@ logger = logging.getLogger(__name__)
 # 提至 300：SECEX(COMEX STAT) API 扫描量大，120s 易超时截断；IBGE 为瞬时 502 由适配器退避。
 _SUBMODULE_TIMEOUT_SECONDS = 300
 
+# SECEX 单独提额（2026-09-14）：
+# SECEX 适配器为规避上游严格限流设置了 HttpClient(delay=30.0)，即**每个切片至少
+# 30s**。新增一个自然月需要 34 个 NCM × 2 流向 = 68 个切片 → 约 34 分钟。
+# 300s 只够跑 ~9 个切片，永远补不完一个月（本轮即 "Brazil SECEX timed out
+# after 300s" → brazil 整源 FAIL）。已完成切片由 fetch_state 断点记录，
+# 故提额后每轮能多推进一些，跨轮最终补齐，不会丢数据。
+_SECEX_TIMEOUT_SECONDS = 900
+
 
 class BrazilCollector(BaseCollector):
     """巴西牛肉产业数据采集器。
@@ -34,6 +42,10 @@ class BrazilCollector(BaseCollector):
     source_name: str = "brazil"
     source_type: DataSourceType = DataSourceType.API
     _update_frequency: str = "daily"
+
+    # 2026-09-14: 整源预算需容纳 SECEX(900s) + CEPEA/IBGE/IPEA/B3(约 480s)，
+    # 否则 base_collector 默认 600s 会先截断，SECEX 提额失效。
+    _fetch_timeout: int = 1500
 
     _TABLES: list[str] = [
         "b3_bgi_futures",
@@ -74,23 +86,25 @@ class BrazilCollector(BaseCollector):
         total_skipped = 0
         total_errors = 0
 
-        async def _run_submodule(name: str, coro) -> dict:
+        async def _run_submodule(name: str, coro, timeout: int | None = None) -> dict:
             """运行单个 Brazil 子模块，超时视为失败（不影响后续子模块）。
 
             Args:
                 name: 子模块名（用于日志）
                 coro: 子模块的协程对象
+                timeout: 覆盖默认子模块超时（秒）；None 使用 _SUBMODULE_TIMEOUT_SECONDS。
 
             Returns:
                 与子模块返回结构一致的 {"inserted", "skipped", "errors"}
             """
+            limit = timeout if timeout is not None else _SUBMODULE_TIMEOUT_SECONDS
             try:
-                return await asyncio.wait_for(coro, timeout=_SUBMODULE_TIMEOUT_SECONDS)
+                return await asyncio.wait_for(coro, timeout=limit)
             except asyncio.TimeoutError:
                 logger.error(
                     "Brazil %s timed out after %ds",
                     name,
-                    _SUBMODULE_TIMEOUT_SECONDS,
+                    limit,
                 )
                 return {"inserted": 0, "skipped": 0, "errors": 1}
             except Exception as e:
@@ -101,6 +115,7 @@ class BrazilCollector(BaseCollector):
         result = await _run_submodule(
             "SECEX",
             fetch_brazil_secex(self._source_db_path, full_refresh=full_refresh),
+            timeout=_SECEX_TIMEOUT_SECONDS,
         )
         total_inserted += result["inserted"]
         total_skipped += result["skipped"]

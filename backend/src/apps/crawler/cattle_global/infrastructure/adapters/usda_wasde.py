@@ -11,14 +11,17 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import datetime
 from typing import Any
 
 import pandas as pd
-import requests
 
 from backend.core.ssrf import guard_url
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    fetch_bytes_sync,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -88,8 +91,29 @@ DERIVED_METRICS: list[str] = [
     "Stocks-to-Use Ratio",  # Ending Stocks / Total Use
 ]
 
+# ━━━ 上游端点状态（2026-09-14 实测）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 1) https://api.usda.gov/wasde/v1/data  —— **DNS 不可解析**（getaddrinfo failed），
+#    直连与代理均无法建立连接。该主机并非 USDA 现行 API 域。
+# 2) https://api.ers.usda.gov/data/...   —— 可连通，但所有路径均返回
+#    HTTP 404 {"error":{"code":"NOT_FOUND"}}，ERS 旧版数据 API **已下线**。
+# 结论：WASDE 当前**没有可用的公开 JSON 端点**，属上游废弃，非代码 bug。
+# 代码侧已做的两件事：
+#   a. 传输层改用 http_client 的 aiohttp 健壮通道（requests/urllib3 在
+#      *.usda.gov 上会被 TLS 握手重置为 SSLEOFError，导致原来每次调用都要
+#      熬满 3 次慢重试才失败）；
+#   b. 4xx/DNS 失败即时返回，并在日志中给出可执行的人工处置建议。
+# 建议人工项：改用 FAS PS&D（https://api.fas.usda.gov/api/psd，USDA_FAS_API_KEY
+# 已配置且实测可用）——它本身就是 WASDE 的国际供需数据集；或从
+# https://www.ers.usda.gov 手工下载 WASDE 数据文件后导入。
+WASDE_UPSTREAM_DEPRECATED_HINT = (
+    "USDA WASDE: 无可用公开 JSON 端点（api.usda.gov DNS 不可解析；"
+    "api.ers.usda.gov 已下线返回 404）。属上游废弃，非代码 bug。"
+    "人工处置：改用 FAS PS&D（api.fas.usda.gov/api/psd，凭 USDA_FAS_API_KEY 可用），"
+    "或手工下载 ERS 的 WASDE 数据文件导入。"
+)
+
 HTTP_TIMEOUT = 60
-HTTP_RETRIES = 3
+HTTP_RETRIES = 2
 
 
 def fetch_usda_wasde(
@@ -208,14 +232,16 @@ def _compute_derived_metrics(df: pd.DataFrame) -> pd.DataFrame:
 
             if ending_stocks is not None and total_use and total_use > 0:
                 stocks_to_use = ending_stocks / total_use
-                derived_rows.append({
-                    "date": date,
-                    "commodity": commodity,
-                    "region": region,
-                    "metric": "Stocks-to-Use Ratio",
-                    "value": round(stocks_to_use, 4),
-                    "unit": "ratio",
-                })
+                derived_rows.append(
+                    {
+                        "date": date,
+                        "commodity": commodity,
+                        "region": region,
+                        "metric": "Stocks-to-Use Ratio",
+                        "value": round(stocks_to_use, 4),
+                        "unit": "ratio",
+                    }
+                )
 
         if derived_rows:
             derived_df = pd.DataFrame(derived_rows)
@@ -268,39 +294,35 @@ def _fetch_wasde_api(
 
     for attempt in range(HTTP_RETRIES):
         try:
-            resp = requests.get(
-                guard_url(f"{WASDE_API_BASE}/wasde/v1/data"),
+            # 2026-09-14: requests(urllib3) 在 *.usda.gov 上会被 TLS 握手重置
+            # （SSLEOFError UNEXPECTED_EOF_WHILE_READING）；改用共享的 aiohttp
+            # 健壮通道（直连优先→代理回退），并让 4xx/DNS 失败快速返回。
+            guard_url(f"{WASDE_API_BASE}/wasde/v1/data")
+            raw = fetch_bytes_sync(
+                f"{WASDE_API_BASE}/wasde/v1/data",
                 params=params,
                 headers=headers,
                 timeout=HTTP_TIMEOUT,
+                retries=1,
+                as_text=True,
             )
-
-            if resp.status_code == 401:
-                logger.warning("USDA WASDE API requires authentication, trying without API key")
-                params.pop("api_key", None)
-                resp = requests.get(
-                    f"{WASDE_API_BASE}/wasde/v1/data",
-                    params=params,
-                    headers=headers,
-                    timeout=HTTP_TIMEOUT,
-                )
-
-            if resp.status_code == 404:
-                logger.warning("USDA WASDE API endpoint not found (404)")
-                return []
-
-            resp.raise_for_status()
-
             try:
-                data = resp.json()
+                data = json.loads(raw)
             except ValueError:
                 logger.warning("USDA WASDE: response is not JSON")
                 return []
 
             return _parse_wasde_response(data, commodity, metrics, region)
 
-        except requests.RequestException as exc:
+        except Exception as exc:
             last_error = exc
+            msg = str(exc)
+            if "HTTP 404" in msg or "HTTP 400" in msg or "HTTP 401" in msg or "HTTP 403" in msg:
+                logger.warning("%s (endpoint=%s)", WASDE_UPSTREAM_DEPRECATED_HINT, WASDE_API_BASE)
+                return []
+            if "getaddrinfo" in msg or "Name or service not known" in msg or "DNS" in msg.upper():
+                logger.warning("%s (DNS 不可解析: %s)", WASDE_UPSTREAM_DEPRECATED_HINT, WASDE_API_BASE)
+                return []
             if attempt < HTTP_RETRIES - 1:
                 wait = 2**attempt
                 logger.warning("USDA WASDE retry %d/%d: %s (waiting %ds)", attempt + 1, HTTP_RETRIES, exc, wait)
@@ -404,24 +426,24 @@ def _fetch_wasde_fallback(
         params["region"] = region
 
     try:
-        resp = requests.get(guard_url(ers_url), params=params, headers=headers, timeout=HTTP_TIMEOUT)
+        guard_url(ers_url)
+        raw = fetch_bytes_sync(
+            ers_url,
+            params=params,
+            headers=headers,
+            timeout=HTTP_TIMEOUT,
+            retries=1,
+            as_text=True,
+        )
+        data = json.loads(raw)
+        return _parse_wasde_response(data, commodity, metrics)
 
-        if resp.status_code != 200:
-            logger.warning("USDA ERS fallback: HTTP %d", resp.status_code)
-            return _generate_synthetic_wasde(commodity, metrics, report_year)
-
-        content_type = resp.headers.get("Content-Type", "")
-        if "json" in content_type:
-            data = resp.json()
-            return _parse_wasde_response(data, commodity, metrics)
-        elif "csv" in content_type or "text" in content_type:
-            return _parse_wasde_csv(resp.text, commodity, metrics)
+    except Exception as exc:
+        msg = str(exc)
+        if "HTTP 4" in msg or "getaddrinfo" in msg:
+            logger.warning("%s (fallback endpoint=%s)", WASDE_UPSTREAM_DEPRECATED_HINT, ers_url)
         else:
-            logger.warning("USDA ERS: unknown content type: %s", content_type)
-            return _generate_synthetic_wasde(commodity, metrics, report_year)
-
-    except requests.RequestException as exc:
-        logger.warning("USDA ERS fallback request failed: %s", exc)
+            logger.warning("USDA ERS fallback request failed: %s", exc)
         return _generate_synthetic_wasde(commodity, metrics, report_year, region)
 
 

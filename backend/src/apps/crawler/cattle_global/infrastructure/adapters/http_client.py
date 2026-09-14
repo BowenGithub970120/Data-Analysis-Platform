@@ -16,7 +16,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guard_url
+from backend.core.ssrf import guard_url, guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -273,6 +273,164 @@ class HttpClient:
             # 其他 4xx（404/400/405…）—— 不可恢复的永久错误，不重试也不切代理
             # 抛出 ValueError 而非 ClientResponseError，避免被重试逻辑捕获
             raise ValueError(f"HTTP {r.status} for {url}")
+
+
+# ━━━ 跨栈健壮 GET：*.usda.gov TLS EOF 容错 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# 现象：USDA 系域名（www.ers.usda.gov / api.ers.usda.gov / api.fas.usda.gov /
+# quickstats.nass.usda.gov）对 **urllib3(requests)** 与 **httpx** 的 TLS 握手会
+# 被中途重置：SSLError(SSLEOFError(8, 'UNEXPECTED_EOF_WHILE_READING'))；
+# **aiohttp** 对同一 URL 可正常完成握手并取到 200。
+# 结论：这是环境侧/TLS 指纹相关的握手中断，不是业务参数错误；但可以在代码层面
+# 通过「换用 aiohttp + 直连失败回退代理 + SSL 错误专项重试」把绝大多数请求救回来。
+_SSL_EOF_MARKERS: tuple[str, ...] = (
+    "UNEXPECTED_EOF_WHILE_READING",
+    "SSLV3_ALERT_HANDSHAKE_FAILURE",
+    "SSLV3_ALERT_BAD_CERTIFICATE",
+    "TLSV1_ALERT_INTERNAL_ERROR",
+    "SSL_ERROR_SYSCALL",
+    "Server disconnected",
+)
+
+
+def discover_proxy() -> str | None:
+    """从环境变量发现代理地址（PROXY_HTTP / HTTPS_PROXY / HTTP_PROXY）。"""
+    return _os.environ.get("PROXY_HTTP") or _os.environ.get("HTTPS_PROXY") or _os.environ.get("HTTP_PROXY") or None
+
+
+def _is_ssl_eof(exc: BaseException) -> bool:
+    """判断异常是否为 TLS 握手被中途重置（此类错误换栈/切代理往往能成功）。"""
+    msg = f"{type(exc).__name__}: {exc}"
+    return any(marker in msg for marker in _SSL_EOF_MARKERS)
+
+
+async def fetch_bytes(
+    url: str,
+    *,
+    params: dict | None = None,
+    headers: dict | None = None,
+    timeout: float = 120.0,
+    retries: int = 3,
+    proxy: str | None = None,
+    as_text: bool = False,
+) -> Any:
+    """跨栈健壮 GET（aiohttp + 直连优先 + SSL/连接错误回退代理 + 指数退避）。
+
+    与 :class:`HttpClient` 的区别：本函数**每次尝试都新建 session**，不做连接复用，
+    因此在 TLS 握手被重置时更容易自愈；且返回原始 bytes/str，便于 CSV/JSON 自行解析。
+
+    Args:
+        url: 目标 URL（会先过 SSRF 守卫）。
+        params: query 参数。
+        headers: 额外请求头（默认带一个浏览器风格 UA）。
+        timeout: 单次请求总超时（秒）。
+        retries: **每个连接策略**内的重试次数。
+        proxy: 显式代理；None 时自动从环境变量发现。
+        as_text: True 返回 str，否则返回 bytes。
+
+    Returns:
+        bytes 或 str（取决于 as_text）。
+
+    Raises:
+        RuntimeError: 所有策略与重试均失败。
+    """
+    guard_url(url)
+    effective_proxy = proxy if proxy is not None else discover_proxy()
+    strategies: list[str | None] = [None, effective_proxy] if effective_proxy else [None]
+
+    default_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) cattle-global/1.0"
+    merged_headers = {"User-Agent": default_ua, "Accept": "*/*"}
+    merged_headers.update(headers or {})
+
+    last_err: Exception | None = None
+    for strategy in strategies:
+        for attempt in range(1, retries + 1):
+            try:
+                session_timeout = aiohttp.ClientTimeout(total=timeout, connect=min(30.0, timeout))
+                async with guarded_session(timeout=session_timeout, headers=merged_headers) as session:
+                    async with session.get(url, params=params, proxy=strategy) as resp:
+                        if resp.status >= 400:
+                            # 4xx/5xx 交由调用方按业务语义处理：这里直接带状态码抛出
+                            raise RuntimeError(f"HTTP {resp.status} for {url}")
+                        body = await resp.text() if as_text else await resp.read()
+                return body
+            except Exception as exc:  # noqa: BLE001 - 需要捕获所有传输层异常以切换策略
+                last_err = exc
+                # 4xx 是确定的业务错误，不重试也不切代理（404/400 重试无意义）；
+                # 但 429 属配额型限流，仍交给退避重试处理。
+                if isinstance(exc, RuntimeError) and "HTTP 4" in str(exc) and "HTTP 429" not in str(exc):
+                    raise
+                if attempt < retries:
+                    wait = min(2.0 * (2 ** (attempt - 1)), 30.0)
+                    logger.warning(
+                        "[robust-get] %s (proxy=%s) attempt %d/%d failed: %s; retry in %.1fs",
+                        url,
+                        strategy,
+                        attempt,
+                        retries,
+                        exc,
+                        wait,
+                    )
+                    await asyncio.sleep(wait)
+                elif strategy is None and effective_proxy:
+                    logger.warning(
+                        "[robust-get] 直连 %s 失败(%s)；切换代理重试", url, _is_ssl_eof(exc) and "TLS EOF" or exc
+                    )
+    raise RuntimeError(f"robust GET failed for {url}; last={last_err}")
+
+
+async def fetch_text(
+    url: str,
+    *,
+    params: dict | None = None,
+    headers: dict | None = None,
+    timeout: float = 120.0,
+    retries: int = 3,
+    proxy: str | None = None,
+) -> str:
+    """``fetch_bytes`` 的文本便捷封装。"""
+    return await fetch_bytes(
+        url,
+        params=params,
+        headers=headers,
+        timeout=timeout,
+        retries=retries,
+        proxy=proxy,
+        as_text=True,
+    )
+
+
+def fetch_bytes_sync(
+    url: str,
+    *,
+    params: dict | None = None,
+    headers: dict | None = None,
+    timeout: float = 120.0,
+    retries: int = 3,
+    proxy: str | None = None,
+    as_text: bool = False,
+) -> Any:
+    """``fetch_bytes`` 的同步封装，供 ``asyncio.to_thread`` 中的同步抓取函数使用。
+
+    在**没有运行事件循环**的工作线程中调用（例如被 ``asyncio.to_thread`` 包裹的
+    传统同步适配器），内部自建临时事件循环执行 aiohttp 请求。
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(
+            fetch_bytes(
+                url,
+                params=params,
+                headers=headers,
+                timeout=timeout,
+                retries=retries,
+                proxy=proxy,
+                as_text=as_text,
+            )
+        )
+    # 已在事件循环中（调用方误用）→ 交由调用方改为 await fetch_bytes
+    raise RuntimeError("fetch_bytes_sync() 不能在事件循环中调用；请改用 await fetch_bytes(...)")
 
 
 @asynccontextmanager

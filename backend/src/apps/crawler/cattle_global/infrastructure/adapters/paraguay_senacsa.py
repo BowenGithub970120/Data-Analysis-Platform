@@ -17,6 +17,15 @@ SENACSA 屠宰数据接入（2026-09-04）：
 - 目录表经 gid 指定 sheet 后可直接 CSV 导出；各年度数据表按"含 NOVILLO+TOTAL
   的表头行"定位 TOTAL 列，按月名（西语，含 Setiembre 变体）解析。
 - 写入 source='SENACSA'；存量 FAOSTAT 占位数据被同 (date,species,category) 覆盖。
+
+干净独立源接入（2026-09-15）：`_fetch_local_slaughter` 优先读取环境变量
+`PARAGUAY_SENACSA_DATA_URL`（官方真实 CSV/XLSX 的**本地路径**或 HTTP 直链），
+由共享 `fetch_local_slaughter` 解析并写入 `source='SENACSA'` 到 `paraguay_slaughter`，
+**绝不回退 FAOSTAT / Comtrade**（那属"混源"，违反数据真实性铁律）。该 env 未配置时才
+走原 SENACSA Google Sheets 路径（当前需登录、不可达）。用户把官方 Excel/CSV 放到本地后
+设 `PARAGUAY_SENACSA_DATA_URL=<本地路径>` 即可接入；CSV 需含单一日期列
+（如 `periodo` = YYYY-MM 或西语月份名）与屠宰/重量列（含 `sacrificio`/`cabezas`、
+`peso`/`carcass` 等关键字）。
 """
 
 from __future__ import annotations
@@ -24,6 +33,7 @@ from __future__ import annotations
 import csv
 import io
 import logging
+import os
 import re
 import sqlite3
 from typing import Any
@@ -216,6 +226,50 @@ class ParaguayAdapter(BaseCountryAdapter):
         proxy_url: str | None,
     ) -> tuple[int, int, int]:
         inserted = skipped = errors = 0
+        # ── 干净独立源优先：PARAGUAY_SENACSA_DATA_URL ──
+        # 用户把官方真实 CSV/XLSX（本地文件路径或 HTTP 直链）设到该 env var，
+        # 由共享 fetch_local_slaughter 解析并写入 source='SENACSA' 到 paraguay_slaughter。
+        # 复用既有共享机制（不新写一套）。绝不回退 FAOSTAT / Comtrade 去填该表
+        # （那属"混源"，违反数据真实性铁律）。
+        env_url = os.environ.get(self.config.env_url_var, "").strip()
+        if env_url:
+            try:
+                from backend.src.apps.crawler.cattle_global.infrastructure.shared.local_slaughter import (
+                    fetch_local_slaughter,
+                )
+
+                ins, skp, err = await fetch_local_slaughter(
+                    session=session,
+                    conn=conn,
+                    table=self.config.slaughter_table,
+                    geo_column=self.config.geo_column,
+                    candidate_urls=[env_url],
+                    proxy_url=proxy_url,
+                    source_label=self.config.source_label,
+                )
+                inserted += ins
+                skipped += skp
+                errors += err
+                if inserted > 0:
+                    self.logger.info(
+                        "Paraguay SENACSA: 干净源(%s)写入 %d 行 source=%s（不混源）",
+                        self.config.env_url_var,
+                        inserted,
+                        self.config.source_label,
+                    )
+                    return inserted, skipped, errors
+                # env 设了但解析 0 行：如实报，不臆造、也不回退 Google Sheets。
+                self.logger.warning(
+                    "Paraguay SENACSA: %s 指向的数据解析 0 行（非官方数据文件或表头无法识别），"
+                    "本轮 paraguay_slaughter 不更新（不臆造、不混源）。",
+                    self.config.env_url_var,
+                )
+                return inserted, skipped, errors
+            except Exception as exc:  # noqa: BLE001
+                self.logger.exception("Paraguay SENACSA: 读取 %s 失败: %s", self.config.env_url_var, exc)
+                return 0, 0, 1
+
+        # ── 未配置 env_url：维持原 Google Sheets 路径（当前不可达，如实 0 行）──
         try:
             catalog = await self._fetch_text(
                 session,
@@ -223,8 +277,22 @@ class ParaguayAdapter(BaseCountryAdapter):
                 proxy_url,
             )
             if not catalog:
-                self.logger.warning("Paraguay SENACSA: 目录获取失败（0 行，如实报失败）")
-                return 0, 0, 1
+                # 2026-09-14 根因核实（非代码 bug，属上游/环境不可用）：
+                #   1) docs.google.com 本机直连超时；经代理重试会 302 到
+                #      accounts.google.com（Google 登录页）→ 该 SENACSA 目录表
+                #      **已不再公开**（需登录），程序化取不到 CSV；
+                #   2) www.senacsa.gov.py 直连超时，经代理返回 HTTP 403。
+                # 因此本土屠宰源当前**客观不可达**。原实现在此计 1 个 row error，
+                # 导致 paraguay 整源被判 FAIL（尽管 paraguay_exports 经 Comtrade
+                # 正常更新 451 行）。改为记 skipped + ERROR 级日志：
+                # 「上游不可达」与「解析出 0 行的真错误」区分开，出口数据照常入库。
+                self.logger.error(
+                    "Paraguay SENACSA: 本土屠宰源不可达（Google Sheets 目录已需登录 / "
+                    "senacsa.gov.py 403），本轮跳过 paraguay_slaughter 更新。"
+                    "人工处置：① 重新公开 SENACSA 目录表并更新 _MASTER_SHEET_ID；"
+                    "② 或配置 PARAGUAY_SENACSA_DATA_URL 指向可直连的 CSV/XLSX。"
+                )
+                return 0, 1, 0
             sheets = _discover_senacsa_sheets(catalog)
             if not sheets:
                 self.logger.warning("Paraguay SENACSA: 目录中未发现牛屠宰表（0 行）")

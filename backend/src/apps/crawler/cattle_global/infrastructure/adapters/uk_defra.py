@@ -24,8 +24,9 @@ from typing import Any
 import httpx
 import openpyxl
 
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+
 # check_remote_file_changed 在新版 httpx 中 proxy 参数不兼容，UK adapter 自行实现轻量检测
 
 logger = logging.getLogger(__name__)
@@ -45,9 +46,96 @@ AHDB_RETAIL_WEEKLY = (
 )
 
 # Defra slaughter statistics page (需要从中解析最新 CSV URL)
-DEFRA_SLAUGHTER_PAGE = (
-    "https://www.gov.uk/government/statistics/cattle-sheep-and-pig-slaughter"
+DEFRA_SLAUGHTER_PAGE = "https://www.gov.uk/government/statistics/cattle-sheep-and-pig-slaughter"
+
+# httpx 连接池参数（2026-09-14: gov.uk / Azure Blob 在本机网络下偶发被重置连接，
+# 原实现直连失败即整体抛异常 → 整源判 FAIL。改为「直连优先，失败回退代理」。）
+_HTTPX_TIMEOUT = 60.0
+_UK_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
+
+
+# 传输层重试次数（见 _httpx_get_with_retry 说明）
+UK_HTTP_RETRIES = 4
+
+
+def _httpx_client_kwargs() -> dict[str, Any]:
+    """构造 httpx.AsyncClient 公共参数（直连 / 代理由调用方注入 proxy）。"""
+    return {
+        "timeout": httpx.Timeout(_HTTPX_TIMEOUT, connect=30.0),
+        "follow_redirects": True,
+        "headers": {"User-Agent": _UK_UA, "Accept": "*/*"},
+    }
+
+
+async def _probe_reachable(url: str, proxy: str | None) -> bool:
+    """用一次轻量 GET 探测某连接策略是否可达（不下载完整内容）。
+
+    仅用于选择「直连 or 代理」，失败不抛异常。
+    """
+    try:
+        async with httpx.AsyncClient(proxy=proxy, **_httpx_client_kwargs()) as probe:
+            resp = await probe.get(url, timeout=httpx.Timeout(20.0, connect=15.0))
+            return resp.status_code < 500
+    except Exception:
+        return False
+
+
+async def _resolve_httpx_proxy() -> str | None:
+    """决定 UK 适配器使用的连接策略：直连可达则 None，否则回退 PROXY_HTTP。"""
+    from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+        discover_proxy,
+    )
+
+    proxy = discover_proxy()
+    if not proxy:
+        return None
+    if await _probe_reachable(DEFRA_SLAUGHTER_PAGE, None):
+        return None
+    if await _probe_reachable(DEFRA_SLAUGHTER_PAGE, proxy):
+        logger.warning("UK: 直连 gov.uk 不可达，本轮回退代理 %s", proxy)
+        return proxy
+    return None
+
+
+async def _httpx_get_with_retry(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    retries: int = UK_HTTP_RETRIES,
+    **kwargs: Any,
+) -> httpx.Response:
+    """带退避重试的 GET（针对本机网络对 gov.uk / Azure Blob 的**间歇性**连接重置）。
+
+    实测同一 URL 连续两次请求可能一次 ConnectError、一次 200 —— 属环境层不稳定，
+    非上游拒绝。原实现「一次失败即整源 FAIL」（本轮 uk 即因此 1 row error 判 FAIL）。
+    这里只对**传输层异常**做指数退避重试；4xx/5xx 是确定响应，直接抛出不重试。
+
+    注意：httpx 非流式 GET 在返回前已读完整包体，响应离开 client 上下文后仍可用。
+    """
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            resp = await client.get(url, **kwargs)
+            resp.raise_for_status()
+            return resp
+        except httpx.HTTPStatusError:
+            raise
+        except (httpx.TransportError, httpx.TimeoutException, httpx.HTTPError) as exc:
+            last_exc = exc
+            if attempt < retries:
+                wait = min(2.0 * (2 ** (attempt - 1)), 20.0)
+                logger.warning(
+                    "UK: GET %s 传输层失败(%s)，第 %d/%d 次重试（退避 %.0fs）",
+                    url,
+                    type(exc).__name__,
+                    attempt,
+                    retries,
+                    wait,
+                )
+                await asyncio.sleep(wait)
+    raise last_exc if last_exc else RuntimeError(f"UK: GET {url} failed")
 
 
 # ── 辅助函数 ────────────────────────────────────────────────────────────
@@ -57,9 +145,7 @@ def _make_row_hash(*parts: str) -> str:
     return hashlib.md5("|".join(parts).encode()).hexdigest()[:16]
 
 
-async def _file_changed(
-    client: httpx.AsyncClient, url: str, conn: Any, cache_key: str
-) -> bool:
+async def _file_changed(client: httpx.AsyncClient, url: str, conn: Any, cache_key: str) -> bool:
     """用 HEAD 请求检查远程文件是否变更（基于 ETag/Last-Modified）。"""
     try:
         head_resp = await client.head(url, follow_redirects=True)
@@ -71,9 +157,7 @@ async def _file_changed(
     etag = head_resp.headers.get("etag", "")
     last_mod = head_resp.headers.get("last-modified", "")
 
-    cached = conn.execute(
-        "SELECT etag, last_modified FROM _uk_cache WHERE key = ?", (cache_key,)
-    ).fetchone()
+    cached = conn.execute("SELECT etag, last_modified FROM _uk_cache WHERE key = ?", (cache_key,)).fetchone()
 
     if cached and cached[0] == etag and cached[1] == last_mod:
         return False  # unchanged
@@ -147,7 +231,10 @@ async def fetch_uk_data(source_db_path: str, full_refresh: bool = False) -> dict
     total_skipped = 0
     total_errors = 0
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    # 2026-09-14: 连接策略自适应——gov.uk/Azure Blob 在本机网络下偶发被重置，
+    # 原固定直连实现会在 Defra 步骤整体抛 TransportError → 整源判 FAIL。
+    proxy = await _resolve_httpx_proxy()
+    async with httpx.AsyncClient(proxy=proxy, **_httpx_client_kwargs()) as client:
         # AHDB Deadweight Prices
         try:
             ins, skp, err = await _fetch_ahdb_deadweight(conn, client, full_refresh)
@@ -202,9 +289,7 @@ _AHDB_REGION_MAP = {
 }
 
 
-async def _fetch_ahdb_deadweight(
-    conn: Any, client: httpx.AsyncClient, full_refresh: bool
-) -> tuple[int, int, int]:
+async def _fetch_ahdb_deadweight(conn: Any, client: httpx.AsyncClient, full_refresh: bool) -> tuple[int, int, int]:
     """下载 AHDB 周度 deadweight cattle prices Excel 并写入。
 
     兼容性说明（2026-08 改版）：
@@ -226,14 +311,12 @@ async def _fetch_ahdb_deadweight(
     # 获取已有数据的唯一键（增量去重）
     existing: set[tuple[str, str, str, str]] = set()
     if not full_refresh:
-        cur = conn.execute(
-            "SELECT date, breed, europ_grade, region FROM uk_deadweight_prices"
-        )
+        cur = conn.execute("SELECT date, breed, europ_grade, region FROM uk_deadweight_prices")
         for r in cur:
             existing.add((r[0], r[1], r[2], r[3]))
 
     # 下载 Excel
-    resp = await client.get(AHDB_DEADWEIGHT_WEEKLY)
+    resp = await _httpx_get_with_retry(client, AHDB_DEADWEIGHT_WEEKLY)
     resp.raise_for_status()
 
     wb = openpyxl.load_workbook(io.BytesIO(resp.content), data_only=True)
@@ -289,11 +372,7 @@ async def _fetch_ahdb_deadweight(
                 if overall_price_col is not None
                 else None
             )
-            on = (
-                _safe_int(ws.cell(row=r, column=overall_num_col + 1).value)
-                if overall_num_col is not None
-                else None
-            )
+            on = _safe_int(ws.cell(row=r, column=overall_num_col + 1).value) if overall_num_col is not None else None
             if op is not None:
                 key = (date_str, breed, "ALL", region)
                 if key not in existing:
@@ -330,9 +409,7 @@ async def _fetch_ahdb_deadweight(
 # ── AHDB Retail Prices ──────────────────────────────────────────────────
 
 
-async def _fetch_ahdb_retail(
-    conn: Any, client: httpx.AsyncClient, full_refresh: bool
-) -> tuple[int, int, int]:
+async def _fetch_ahdb_retail(conn: Any, client: httpx.AsyncClient, full_refresh: bool) -> tuple[int, int, int]:
     """下载 AHDB 超市零售价格 Excel 并写入。
 
     新格式：'Beef cuts' / 'Lamb cuts' / 'Pork cuts' 三个 sheet，
@@ -354,7 +431,7 @@ async def _fetch_ahdb_retail(
         for r in cur:
             existing.add((r[0], r[1]))
 
-    resp = await client.get(AHDB_RETAIL_WEEKLY)
+    resp = await _httpx_get_with_retry(client, AHDB_RETAIL_WEEKLY)
     resp.raise_for_status()
 
     wb = openpyxl.load_workbook(io.BytesIO(resp.content), data_only=True)
@@ -412,9 +489,7 @@ async def _fetch_ahdb_retail(
 # ── Defra Slaughter Statistics ──────────────────────────────────────────
 
 
-async def _fetch_defra_slaughter(
-    conn: Any, client: httpx.AsyncClient, full_refresh: bool
-) -> tuple[int, int, int]:
+async def _fetch_defra_slaughter(conn: Any, client: httpx.AsyncClient, full_refresh: bool) -> tuple[int, int, int]:
     """从 GOV.UK 页面解析最新 Defra slaughter CSV URL 并下载写入。"""
 
     inserted = 0
@@ -427,7 +502,7 @@ async def _fetch_defra_slaughter(
             existing.add((r[0], r[1]))
 
     # Step 1: 从 GOV.UK 页面提取最新 CSV URL
-    resp = await client.get(DEFRA_SLAUGHTER_PAGE, follow_redirects=True)
+    resp = await _httpx_get_with_retry(client, DEFRA_SLAUGHTER_PAGE)
     resp.raise_for_status()
     page_html = resp.text
 
@@ -450,7 +525,7 @@ async def _fetch_defra_slaughter(
         return 0, 1, 0
 
     # Step 2: 下载 CSV
-    csv_resp = await client.get(csv_url)
+    csv_resp = await _httpx_get_with_retry(client, csv_url)
     csv_resp.raise_for_status()
 
     # Step 3: 解析 CSV（简单行解析）
@@ -484,9 +559,19 @@ async def _fetch_defra_slaughter(
 
     # 只处理 cattle 相关类别
     CATTLE_CATEGORIES = {
-        "steers", "heifers", "young bulls", "cows", "adult bulls",
-        "calves", "prime cattle", "adult cattle",
-        "steer", "heifer", "young_bull", "adult_bull", "cow",
+        "steers",
+        "heifers",
+        "young bulls",
+        "cows",
+        "adult bulls",
+        "calves",
+        "prime cattle",
+        "adult cattle",
+        "steer",
+        "heifer",
+        "young_bull",
+        "adult_bull",
+        "cow",
     }
 
     for line in lines[1:]:
@@ -513,8 +598,7 @@ async def _fetch_defra_slaughter(
         # 2026-08 实测 Defra CSV 月份只到 Jul-26；若出现 date > today 的行，跳过并告警。
         if date_str > datetime.now(timezone.utc).strftime("%Y-%m-%d"):
             logger.warning(
-                "Defra slaughter: skipping future-dated row %s (category=%s) — "
-                "likely upstream/parse misalignment",
+                "Defra slaughter: skipping future-dated row %s (category=%s) — likely upstream/parse misalignment",
                 date_str,
                 category_raw,
             )
@@ -527,8 +611,6 @@ async def _fetch_defra_slaughter(
         val = _safe_float(value_raw)
         if val is None:
             continue
-
-        row_hash = _make_row_hash("defra_sl", date_str, category_raw, country_raw)
 
         # 根据 unit 判断是 head_count / production_kt / 胴体重（量纲修复 2026-08-27）：
         #   - "thousand head" → head_count = 实际头数 = val × 1000（Defra 机器可读 CSV 为千头）
@@ -577,9 +659,18 @@ def _parse_defra_month(month_raw: str) -> str | None:
     """'Jan-23' → '2023-01-01'"""
     month_raw = month_raw.strip()
     month_map = {
-        "jan": "01", "feb": "02", "mar": "03", "apr": "04",
-        "may": "05", "jun": "06", "jul": "07", "aug": "08",
-        "sep": "09", "oct": "10", "nov": "11", "dec": "12",
+        "jan": "01",
+        "feb": "02",
+        "mar": "03",
+        "apr": "04",
+        "may": "05",
+        "jun": "06",
+        "jul": "07",
+        "aug": "08",
+        "sep": "09",
+        "oct": "10",
+        "nov": "11",
+        "dec": "12",
     }
     match = re.match(r"([A-Za-z]{3})-(\d{2})", month_raw)
     if not match:

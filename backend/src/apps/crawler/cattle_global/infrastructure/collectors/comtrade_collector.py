@@ -35,6 +35,13 @@ class ComtradeCollector(BaseCollector):
         "comtrade_trade_by_partner",
     ]
 
+    # 2026-09-14: 本源切片量大（16 国 × 27 年）。即便已改为 cmdCode/flowCode
+    # 批量（切片数 9504 → 432），单请求仍受匿名端点约 1 req/s 的限流约束，
+    # 冷启动全量约需 20-30 分钟。BaseCollector 默认 _fetch_timeout=600s 会在
+    # 中途截断并判 FAIL（本轮即 600s FAIL）。已完成切片写入 fetch_state 可续跑，
+    # 故提额只是"一次多跑一些"，不破坏幂等性。
+    _fetch_timeout: int = 3600
+
     async def _fetch_external(self, full_refresh: bool = False) -> FetchResult:
         """从 UN Comtrade API 拉取贸易数据并写入规范权威库 cattle_comtrade.db。
 

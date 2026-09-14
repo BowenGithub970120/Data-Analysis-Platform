@@ -17,9 +17,10 @@
   Amount → value, Year_ID → year
 - 仅取 SC_GeographyIndented_Desc == 'United States' 的行
 
-2026-07-15 修复：
-- aiohttp 在 ERS 服务器上持续超时（curl/requests 6.7s 可下载）
-- 改为 requests + asyncio.to_thread 确保可靠下载
+2026-09-14 修复（本轮 FAIL: SSLEOFError UNEXPECTED_EOF_WHILE_READING）:
+- requests(urllib3) 在 www.ers.usda.gov 上 TLS 握手被中途重置，aiohttp 可正常取到 200
+- _download_csv_sync 改为走 http_client.fetch_bytes_sync（aiohttp + 直连失败回退代理
+  + SSL EOF 专项重试），不再直接用 requests
 """
 
 from __future__ import annotations
@@ -34,9 +35,11 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
-import requests
 
-from backend.core.ssrf import guard_url, guarded_session
+from backend.core.ssrf import guarded_session
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    fetch_bytes_sync,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
@@ -143,7 +146,8 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
                     except Exception as _e:
                         logger.warning(
                             "Swallowed exception (non-fatal, observability added): %s",
-                            _e, exc_info=True,
+                            _e,
+                            exc_info=True,
                         )
                     return {"inserted": 0, "skipped": 0, "errors": 0}
             except Exception as exc:
@@ -526,9 +530,15 @@ def _download_csv_sync(url: str, timeout: int) -> str:
         CSV 文本内容
 
     Raises:
-        requests.RequestException: 下载失败
+        RuntimeError: 下载失败（所有连接策略与重试均失败）。
     """
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"}
-    resp = requests.get(guard_url(url), timeout=timeout, headers=headers)
-    resp.raise_for_status()
-    return resp.text
+    # 2026-09-14: requests(urllib3) 对 www.ers.usda.gov 会触发
+    # SSLError(SSLEOFError(8, 'UNEXPECTED_EOF_WHILE_READING'))；实测 aiohttp 可稳定
+    # 取到 200（18.5MB / ~16s）。改用共享的健壮通道，保留直连优先→代理回退。
+    return fetch_bytes_sync(
+        url,
+        timeout=float(timeout),
+        retries=3,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; cattle-global/1.0)"},
+        as_text=True,
+    )

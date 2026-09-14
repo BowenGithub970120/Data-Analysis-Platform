@@ -10,6 +10,14 @@
 
 迁移模式：遵循现有 adapter 的函数式模式（参考 nass_cold_storage_adapter.py）。
 
+2026-09-14 修复（本轮 FAIL: 5 row errors, inserted=0）:
+- 根因 1（主因）：增量参数 year__GE 取 last_year+1，而 year__LE 取当年。
+  当库内最新年份已达当年（last_year=2026 → year__GE=2027 > year__LE=2026）时，
+  NASS 直接返回 HTTP 400。现对区间做夹紧：min_year > year__LE 时判定为
+  「无新年度可拉」，直接返回 0 行而非报错。
+- 根因 2：requests(urllib3) 在 quickstats.nass.usda.gov 上 TLS 握手被重置
+  （SSLEOFError）。统一改走 http_client 的 aiohttp 健壮通道。
+
 2026-07-15 修复：
 - 移除 short_desc API 参数（NASS API 需要完全匹配，改为客户端过滤）
 - 查询从 4 个合并为 2 个（INVENTORY + PRODUCTION）
@@ -20,7 +28,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import json
 import logging
 import os as _os
 import sqlite3
@@ -29,9 +37,12 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
-import requests
 
-from backend.core.ssrf import guard_url, guarded_session
+from backend.core.ssrf import guarded_session
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    fetch_bytes_sync,
+    fetch_text,
+)
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,
@@ -97,11 +108,28 @@ CATTLE_ON_FEED_QUERIES: list[dict[str, str]] = [
 # (H) = Coefficient of variation >= 10% and < 15%
 # (S) = Coefficient of variation >= 5% and < 10%
 # (F) = Few reports, coefficient of variation >= 15%
-NASS_SUPPRESSION_CODES: frozenset[str] = frozenset({
-    "(D)", "(Z)", "(NA)", "(H)", "(S)", "(F)",
-    "(D) ", "(Z) ", "(NA) ", "(H) ", "(S) ", "(F) ",
-    "D", "Z", "NA", "H", "S", "F",
-})
+NASS_SUPPRESSION_CODES: frozenset[str] = frozenset(
+    {
+        "(D)",
+        "(Z)",
+        "(NA)",
+        "(H)",
+        "(S)",
+        "(F)",
+        "(D) ",
+        "(Z) ",
+        "(NA) ",
+        "(H) ",
+        "(S) ",
+        "(F) ",
+        "D",
+        "Z",
+        "NA",
+        "H",
+        "S",
+        "F",
+    }
+)
 
 # ━━━ DDL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -244,7 +272,10 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
                     total_errors += errors
                     logger.info(
                         "NASS Cattle on Feed %s: inserted=%d, skipped=%d, errors=%d",
-                        label, inserted, skipped, errors,
+                        label,
+                        inserted,
+                        skipped,
+                        errors,
                     )
                 except Exception as exc:
                     logger.exception("NASS Cattle on Feed %s: fetch failed: %s", label, exc)
@@ -270,6 +301,63 @@ async def fetch_nass_cattle_inventory(source_db_path: str, full_refresh: bool = 
 
 
 # ━━━ 单查询拉取 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+async def _nass_get_text(
+    url: str,
+    params: dict[str, str],
+    commodity_desc: str,
+    statisticcat_desc: str,
+) -> str | None:
+    """请求 NASS Quick Stats；上游返回 400 时返回 None（视为"该组合无数据"）。
+
+    实测（2026-09-14）：NASS 对**无匹配数据**的参数组合也返回 **HTTP 400**
+    而非空数据集。例：CATTLE/PRODUCTION + year__GE=2026&year__LE=2026 → 400，
+    而同一组合 year__GE=2020&year__LE=2026 → 200（16 行）。
+    因此 400 在本适配器中等价于"当前窗口无数据"，应跳过而非计为 row error
+    （原实现把它计 error，导致本源 5 errors → 整源 FAIL）。
+
+    Returns:
+        响应文本；若上游返回 400 则返回 None。
+
+    Raises:
+        RuntimeError: 400 以外的失败（网络/5xx/其他 4xx）。
+    """
+    try:
+        return await fetch_text(url, params=params, timeout=300, retries=2)
+    except RuntimeError as exc:
+        if "HTTP 400" in str(exc):
+            logger.info(
+                "NASS %s / %s: 上游返回 HTTP 400（该参数组合当前无数据），跳过；params=%s",
+                commodity_desc,
+                statisticcat_desc,
+                {k: v for k, v in params.items() if k != "key"},
+            )
+            return None
+        raise
+
+
+def _resolve_year_range(last_year: int | None, full_refresh: bool) -> tuple[int, int]:
+    """计算 NASS 查询的年份区间 ``(year__GE, year__LE)``。
+
+    NASS Quick Stats 对 ``year__GE > year__LE`` 的非法区间直接返回 **HTTP 400**，
+    而增量模式下 ``year__GE = last_year + 1`` 在「库内最新年份已达当年」时会越界
+    （last_year=2026 → year__GE=2027 > year__LE=2026），导致整源 5 个查询全部 400。
+
+    夹紧策略：下界取 ``min(last_year, 当年)`` —— 保留对最新年度的重拉（可捕获上游
+    修订值，重复行由 UNIQUE 约束去重计入 skipped），并保证区间恒合法。
+
+    Args:
+        last_year: 库中已有最新年份；None 表示无历史数据。
+        full_refresh: True 时忽略历史，从 2000 年起全量拉取。
+
+    Returns:
+        ``(year__GE, year__LE)``，恒满足 ``year__GE <= year__LE``。
+    """
+    year_le: int = datetime.now().year
+    if full_refresh or last_year is None:
+        return 2000, year_le
+    return min(int(last_year), year_le), year_le
 
 
 async def _fetch_cattle_inventory_query(
@@ -298,16 +386,26 @@ async def _fetch_cattle_inventory_query(
     statisticcat_desc: str = query_info["statisticcat_desc"]
     filter_keywords: str = query_info["filter_keywords"]
 
-    # 增量：查询已有最新年份，调整 year__GE 参数仅获取新数据
-    min_year: int = 2000
     last_year: int | None = None
     if not full_refresh:
         try:
             last_year = get_last_year(conn, "nass_cattle_inventory", "year")
-            if last_year is not None:
-                min_year = last_year + 1
         except Exception:
             last_year = None
+
+    # 增量：查询已有最新年份，调整 year__GE 参数仅获取新数据
+    min_year, year_le = _resolve_year_range(last_year, full_refresh)
+    if min_year > year_le:
+        # 库内最新年份已 >= 当年 → 无新年度可拉（此前会构造 year__GE > year__LE
+        # 的非法区间，NASS 直接返回 HTTP 400）。这里属正常"无新数据"，不算错误。
+        logger.info(
+            "NASS Cattle Inventory: no new year to fetch for %s / %s (last=%s, current=%s)",
+            commodity_desc,
+            statisticcat_desc,
+            last_year,
+            year_le,
+        )
+        return inserted, skipped, errors
 
     params: dict[str, str] = {
         "key": api_key,
@@ -316,26 +414,16 @@ async def _fetch_cattle_inventory_query(
         "format": "JSON",
         "state_alpha": "US",
         "year__GE": str(min_year),
-        "year__LE": str(datetime.now().year),
+        "year__LE": str(year_le),
     }
 
     try:
-        # INVENTORY 查询使用 requests（NASS 服务器响应极慢，aiohttp 超时）
-        # PRODUCTION 等小查询继续使用 aiohttp
-        if statisticcat_desc == "INVENTORY":
-            data = await asyncio.to_thread(_fetch_nass_sync, NASS_BASE_URL, params)
-        else:
-            async with session.get(NASS_BASE_URL, params=params) as resp:
-                if resp.status != 200:
-                    logger.warning(
-                        "NASS Cattle Inventory: HTTP %d for %s / %s",
-                        resp.status,
-                        commodity_desc,
-                        statisticcat_desc,
-                    )
-                    errors += 1
-                    return inserted, skipped, errors
-                data = await resp.json()
+        # 统一走 http_client 的 aiohttp 健壮通道：requests(urllib3) 在
+        # quickstats.nass.usda.gov 上会被 TLS 握手重置（SSLEOFError）。
+        raw = await _nass_get_text(NASS_BASE_URL, params, commodity_desc, statisticcat_desc)
+        if raw is None:  # 上游 400（该参数组合当前无数据）→ 跳过，不计 error
+            return inserted, skipped, errors
+        data = json.loads(raw)
 
         results: list[dict[str, Any]] = data.get("data", [])
         if not results:
@@ -400,15 +488,22 @@ async def _fetch_cattle_on_feed_query(
     filter_keywords: str = query_info["filter_keywords"]
 
     # 增量：查询已有最新年份，调整 year__GE 参数仅获取新数据
-    min_year: int = 2000
     last_year: int | None = None
     if not full_refresh:
         try:
             last_year = get_last_year(conn, "nass_cattle_on_feed", "year")
-            if last_year is not None:
-                min_year = last_year + 1
         except Exception:
             last_year = None
+
+    min_year, year_le = _resolve_year_range(last_year, full_refresh)
+    if min_year > year_le:
+        logger.info(
+            "NASS Cattle on Feed: no new year to fetch for %s (last=%s, current=%s)",
+            filter_keywords,
+            last_year,
+            year_le,
+        )
+        return inserted, skipped, errors
 
     params: dict[str, str] = {
         "key": api_key,
@@ -417,11 +512,15 @@ async def _fetch_cattle_on_feed_query(
         "format": "JSON",
         "state_alpha": "US",
         "year__GE": str(min_year),
-        "year__LE": str(datetime.now().year),
+        "year__LE": str(year_le),
     }
 
     try:
-        data = await asyncio.to_thread(_fetch_nass_sync, NASS_BASE_URL, params)
+        # 统一走 http_client 的 aiohttp 健壮通道（requests 在此域名会 TLS 握手重置）
+        raw = await _nass_get_text(NASS_BASE_URL, params, commodity_desc, statisticcat_desc)
+        if raw is None:  # 上游 400（该参数组合当前无数据）→ 跳过，不计 error
+            return inserted, skipped, errors
+        data = json.loads(raw)
 
         results: list[dict[str, Any]] = data.get("data", [])
         if not results:
@@ -434,7 +533,9 @@ async def _fetch_cattle_on_feed_query(
 
         logger.info(
             "NASS Cattle on Feed: %d total, %d after filter '%s'",
-            len(results), len(filtered), filter_keywords,
+            len(results),
+            len(filtered),
+            filter_keywords,
         )
 
         # 过滤 NASS 抑制码记录（(D)/(Z)/(NA)/(H) 等 → value=NULL 无意义）
@@ -449,9 +550,9 @@ async def _fetch_cattle_on_feed_query(
 
         if suppressed > 0:
             logger.warning(
-                "NASS Cattle on Feed: %d records suppressed (NASS codes: D/Z/NA/H/S/F), "
-                "%d records with valid values",
-                suppressed, len(clean),
+                "NASS Cattle on Feed: %d records suppressed (NASS codes: D/Z/NA/H/S/F), %d records with valid values",
+                suppressed,
+                len(clean),
             )
 
         for item in clean:
@@ -510,10 +611,16 @@ def _insert_cattle_on_feed(
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            year, period_type, period_desc,
-            commodity_desc, short_desc, statisticcat_desc,
-            unit_desc, value,
-            state_name, state_alpha,
+            year,
+            period_type,
+            period_desc,
+            commodity_desc,
+            short_desc,
+            statisticcat_desc,
+            unit_desc,
+            value,
+            state_name,
+            state_alpha,
             reference_period_desc,
         ),
     )
@@ -527,9 +634,10 @@ def _fetch_nass_sync(url: str, params: dict[str, str]) -> dict[str, Any]:
     """
     import json
 
-    resp = requests.get(guard_url(url), params=params, timeout=600)
-    resp.raise_for_status()
-    return json.loads(resp.text)
+    # 2026-09-14: requests(urllib3) 在 quickstats.nass.usda.gov 上 TLS 握手被重置，
+    # 改走 http_client 的 aiohttp 健壮通道（直连失败→代理 + SSL EOF 专项重试）。
+    raw = fetch_bytes_sync(url, params=params, timeout=600, retries=2, as_text=True)
+    return json.loads(raw)
 
 
 # ━━━ 数据插入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

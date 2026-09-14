@@ -30,9 +30,21 @@ class FASPSDCollector(BaseCollector):
     source_type: DataSourceType = DataSourceType.API
     _update_frequency: str = "monthly:15"
 
-    # PS&D 表由 GlobalPsdRepository 管理，这里仅声明
+    # PS&D 表由 GlobalPsdRepository 管理，这里仅声明。
+    #
+    # 2026-09-14 修复：原声明为 ["psd_data", "psd_pull_log"]，但 GlobalPsdRepository
+    # 实际落库的是 **psd_raw / psd_commodities / psd_countries**（global_psd.db 中
+    # 并不存在 psd_data 表）。后果：
+    #   BaseCollector._is_first_fetch() 逐表探测 _TABLES 判空，psd_data 不存在 →
+    #   恒返回 True → 一旦上游无新数据（增量 upsert 差量为 0），
+    #   evaluate_fetch_success 的 SILENT-ZERO-GUARD 就把本源判成 FAIL
+    #   （本轮实测：拉取成功、3927 行已入库、0 error，却报 FAIL）。
+    # 对齐真实表名后，非首次抓取的 0 差量会正确落到 NO_NEW。
     _TABLES: list[str] = [
-        "psd_data",
+        "psd_raw",
+        "psd_commodities",
+        "psd_countries",
+        "china_beef_cost_benefit",
         "psd_pull_log",
     ]
 

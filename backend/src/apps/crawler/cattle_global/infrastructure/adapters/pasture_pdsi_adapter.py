@@ -177,7 +177,8 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
         return {"inserted": 0, "skipped": 1, "errors": 0}
@@ -212,7 +213,12 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
 
                     # NCDC CAG API URL 格式：
                     # /statewide/time-series/{cag_code}-pdsi-all-{start_month}-{start_year}-{end_year}.json
-                    url = f"{API_BASE}/{cag_code}-pdsi-all-1-{start_year}-{datetime.now().year}.json"
+                    #
+                    # 2026-09-14 修复：CAG 代码在 URL 中**不能补零**——
+                    # 实测 "08-pdsi-all-1-1895-2026.json"（FL）返回 HTTP 404，
+                    # 而 "8-pdsi-all-1-1895-2026.json" 返回 200。故序号 <10 的州
+                    # （AL/AZ/AR/CO/FL/GA/ID...）此前全部 404（本轮 FL/AR/CO 3 errors）。
+                    url = f"{API_BASE}/{int(cag_code)}-pdsi-all-1-{start_year}-{datetime.now().year}.json"
 
                     async with session.get(url) as resp:
                         if resp.status != 200:
@@ -250,9 +256,7 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
     finally:
         # 记录获取元数据
         try:
-            cur = conn.execute(
-                "SELECT year, month FROM us_pdsi_state ORDER BY year DESC, month DESC LIMIT 1"
-            )
+            cur = conn.execute("SELECT year, month FROM us_pdsi_state ORDER BY year DESC, month DESC LIMIT 1")
             row = cur.fetchone()
             last_date_str = f"{row[0]}-{row[1]:02d}" if row else None
             row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]

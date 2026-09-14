@@ -14,18 +14,17 @@ API: https://api-comexstat.mdic.gov.br (POST /general)
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import datetime
 
 import pandas as pd
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import HttpClient
-from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
 
@@ -180,11 +179,25 @@ async def fetch_brazil_secex(
     total_skipped = 0
     total_errors = 0
     consecutive_failures = 0
+    # 2026-09-14: 疑似限流时**中止本轮**而非原地长睡。原实现在此
+    # `await asyncio.sleep(1800)`（30 分钟），远超 brazil_collector 的
+    # _SUBMODULE_TIMEOUT_SECONDS=300s 子模块超时 —— 一旦触发，SECEX 必然被
+    # 判 "timed out after 300s"（本轮即此），并且白占 300s 预算。
+    # 已完成切片由 fetch_state 断点记录，下轮增量续跑，不丢数据。
+    rate_limited = False
 
     for yr in range(start_year, end_year + 1):
+        if rate_limited:
+            break
         for mo in range(1, 13):
+            if rate_limited:
+                break
             for ncm in CATTLE_NCM8:
+                if rate_limited:
+                    break
                 for flow in ("export", "import"):
+                    if rate_limited:
+                        break
                     slice_key = f"{yr}|{mo:02d}|{flow}|{ncm}"
 
                     # 检查断点（full_refresh 时跳过增量检查）
@@ -229,7 +242,10 @@ async def fetch_brazil_secex(
                             # 留待后续重跑复核。空响应不计入连续失败（真无数据不该触发熔断）。
                             logger.debug(
                                 "secex %d-%02d %s %s: empty response, deferring (not marked complete)",
-                                yr, mo, ncm, flow,
+                                yr,
+                                mo,
+                                ncm,
+                                flow,
                             )
                             total_skipped += 1
                             continue
@@ -295,11 +311,13 @@ async def fetch_brazil_secex(
                         consecutive_failures += 1
                         if consecutive_failures >= 5:
                             logger.warning(
-                                "连续 %d 次失败，疑似 SECEX 限流；暂停 30 分钟自愈后继续",
+                                "连续 %d 次失败，疑似 SECEX 限流；中止本轮扫描"
+                                "（已完成切片已入库，下轮增量续跑）。"
+                                "注：原实现在此 sleep(1800s)，远超子模块 300s 超时预算，"
+                                "必然把整个 brazil 源拖成超时失败。",
                                 consecutive_failures,
                             )
-                            await asyncio.sleep(1800)
-                            consecutive_failures = 0
+                            rate_limited = True
 
     try:
         _last = get_last_date(conn, "secex_trade", "date")
@@ -307,7 +325,8 @@ async def fetch_brazil_secex(
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
     conn.close()
     await client.close()
@@ -329,11 +348,23 @@ def _secex_is_transient(e: Exception) -> bool:
     return any(
         k in msg
         for k in (
-            "429", "502", "503", "504",
-            "rate limit", "ratelimit", "too many requests",
-            "timeout", "timed out", "connection", "remote disconnected",
-            "server error", "bad gateway", "service unavailable", "gateway timeout",
-            "name or service not known", "failed to resolve",
+            "429",
+            "502",
+            "503",
+            "504",
+            "rate limit",
+            "ratelimit",
+            "too many requests",
+            "timeout",
+            "timed out",
+            "connection",
+            "remote disconnected",
+            "server error",
+            "bad gateway",
+            "service unavailable",
+            "gateway timeout",
+            "name or service not known",
+            "failed to resolve",
         )
     )
 

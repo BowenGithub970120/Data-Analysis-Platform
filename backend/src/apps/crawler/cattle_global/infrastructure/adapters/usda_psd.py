@@ -22,14 +22,17 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Any
 
 import pandas as pd
-import requests
 
 from backend.core.ssrf import guard_url
+from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
+    fetch_bytes_sync,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -174,7 +177,10 @@ TARGET_COUNTRIES: dict[str, str] = {
     "CH": "中国",
 }
 
-HTTP_TIMEOUT = 600
+# 单请求超时：PS&D 单国单年度响应很小（<100KB），60s 足够。
+# 2026-09-14: 原值 600s × 3 次重试 × N 国 N 年 会直接突破 base_collector 的
+# 整源超时上限（fas_psd 本轮即因 600s 超时判 FAIL），故收紧到 60s 并靠重试兜底。
+HTTP_TIMEOUT = 60
 HTTP_RETRIES = 3
 
 
@@ -249,21 +255,20 @@ def _psd_request(endpoint: str, params: dict[str, Any] | None = None) -> list[di
     last_error: Exception | None = None
     for attempt in range(HTTP_RETRIES):
         try:
-            resp = requests.get(guard_url(url), params=params or {}, headers=headers, timeout=HTTP_TIMEOUT)
-
-            if resp.status_code == 401 or resp.status_code == 403:
-                logger.warning(
-                    "USDA PSD: API key invalid or unauthorized (HTTP %d). Check USDA_FAS_API_KEY value.",
-                    resp.status_code,
-                )
-                return None
-
-            if resp.status_code == 404:
-                logger.warning("USDA PSD: endpoint not found: %s", url)
-                return None
-
-            resp.raise_for_status()
-            data = resp.json()
+            # 2026-09-14: requests(urllib3) 对 api.fas.usda.gov 的 TLS 握手会被重置
+            # （SSLEOFError UNEXPECTED_EOF_WHILE_READING），单请求 600s 超时 × 3 次重试
+            # 直接把整源拖到 base_collector 的 600s 上限之外。
+            # 改走共享的 aiohttp 健壮通道（直连优先→代理回退），单请求 60s。
+            guard_url(url)
+            raw = fetch_bytes_sync(
+                url,
+                params=params or {},
+                headers=headers,
+                timeout=HTTP_TIMEOUT,
+                retries=2,
+                as_text=True,
+            )
+            data = json.loads(raw)
 
             if isinstance(data, list):
                 return data
@@ -275,7 +280,18 @@ def _psd_request(endpoint: str, params: dict[str, Any] | None = None) -> list[di
                 return [data]
             return None
 
-        except requests.RequestException as exc:
+        except Exception as exc:
+            # 401/403(无效 key) 与 404(端点不存在) 是确定性错误，不重试
+            msg = str(exc)
+            if "HTTP 401" in msg or "HTTP 403" in msg:
+                logger.warning(
+                    "USDA PSD: API key invalid or unauthorized (%s). Check USDA_FAS_API_KEY value.",
+                    msg,
+                )
+                return None
+            if "HTTP 404" in msg:
+                logger.warning("USDA PSD: endpoint not found: %s", url)
+                return None
             last_error = exc
             if attempt < HTTP_RETRIES - 1:
                 wait = 2**attempt

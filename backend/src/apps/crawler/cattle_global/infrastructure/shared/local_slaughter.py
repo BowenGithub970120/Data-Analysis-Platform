@@ -228,6 +228,35 @@ def _looks_like_html(data: bytes) -> bool:
     return head.startswith(b"<!doctype html") or head.startswith(b"<html")
 
 
+def _conflict_target(conn: sqlite3.Connection, table: str, geo_column: str) -> str | None:
+    """从表真实 UNIQUE 约束推导 ON CONFLICT 目标列（逗号分隔）；无 UNIQUE 返回 None。
+
+    不同源表的唯一键形态不同（墨西哥 mexico_slaughter 含 source，巴拉圭
+    paraguay_slaughter 不含），硬编码会与 DDL 不一致并触发
+    "ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE constraint"。
+    从 schema 动态发现冲突目标，对各方言稳健且不改既有写入语义。
+    """
+    # 表名来自内部配置（非用户输入），但 PRAGMA 不接受 ? 绑定参数，故需插值；
+    # 先做标识符白名单校验，杜绝注入（与既有 INSERT INTO {table} 同口径）。
+    if not table or not table.replace("_", "").isalnum():
+        return None
+    try:
+        for row in conn.execute(f"PRAGMA index_list({table})").fetchall():
+            # PRAGMA index_list 行: (seq, name, unique, origin, partial)
+            is_unique = bool(row[2]) if len(row) > 2 else bool(row[1])
+            if not is_unique:
+                continue
+            idx_name = row[1]
+            if not idx_name or not idx_name.replace("_", "").isalnum():
+                continue
+            cols = [c[2] for c in conn.execute(f"PRAGMA index_info({idx_name})").fetchall()]
+            if cols:
+                return ", ".join(cols)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("local_slaughter: 发现 UNIQUE 约束失败: %s", exc)
+    return None
+
+
 async def fetch_local_slaughter(
     *,
     session: Any,
@@ -317,7 +346,9 @@ async def fetch_local_slaughter(
             vals.insert(1, geo_val)
         placeholders = ", ".join(["?"] * len(cols))
         col_sql = ", ".join(cols)
-        conflict_cols = (
+        # 冲突目标列优先取表的真实 UNIQUE 约束（见 _conflict_target），与 DDL 严格一致；
+        # 退化时用旧硬编码（含 source）兜底，保持历史行为。
+        conflict_cols = _conflict_target(conn, table, geo_column) or (
             f"date, {geo_column}, species, category, source" if geo_column else "date, species, category, source"
         )
         try:

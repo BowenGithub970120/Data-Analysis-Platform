@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from typing import Any
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     HttpClient,
@@ -39,6 +40,37 @@ HS_CODES = {
     "0406": "奶酪",
     "051110": "牛精液",
 }
+
+# ── 批量请求参数（2026-09-14 切片优化，详见 fetch_comtrade 内注释）────────────
+# Comtrade preview 端点支持 cmdCode / flowCode 逗号分隔批量，但 period 不支持
+# （多年度会返回 429/400），故仍按年切片。
+_HS_CODES_ALL: str = ",".join(HS_CODES)
+_FLOW_CODES_ALL: str = "X,M"
+# by-partner 口径响应行数远大于聚合口径（每 HS × 流向 × 贸易伙伴 一行），
+# 11 个 HS 一次性全量过大易触发限流，故 HS 分 3 块（4/4/3）。
+_HS_CHUNKS_BY_PARTNER: list[str] = [
+    "0102,0201,0202,0206",
+    "4101,160250,0401,0402",
+    "0405,0406,051110",
+]
+_FLOW_CODES_BY_PARTNER: tuple[str, ...] = ("X,M",)
+
+
+def _extract_comtrade_items(data: Any) -> list[dict[str, Any]]:
+    """从 Comtrade 响应中提取数据行。
+
+    该端点在不同请求形态下会返回两种结构：裸 list，或 ``{"data": [...]}`` 包装。
+    统一归一化，避免调用方各自假设结构导致 AttributeError。
+    """
+    if isinstance(data, list):
+        return [i for i in data if isinstance(i, dict)]
+    if isinstance(data, dict):
+        for key in ("data", "results", "records"):
+            val = data.get(key)
+            if isinstance(val, list):
+                return [i for i in val if isinstance(i, dict)]
+    return []
+
 
 TARGETS = [
     (76, "巴西"),
@@ -630,10 +662,16 @@ async def fetch_comtrade(
     from datetime import datetime as _dt
 
     _max_year = _dt.now().year
-    # 审计 #23：UN Comtrade 匿名 preview 端点按小时配额限流。全量扫描切片数为
-    # 16 国 × 27 年 × 11 HS × 2 流向 = 9504；一旦 429 且重试耗尽，继续遍历剩余
-    # 切片只会持续打爆配额，故置位后中止本轮（已完成切片由 fetch_state 记录，
-    # 下轮增量续跑）。
+    # 审计 #23：UN Comtrade 匿名 preview 端点按小时配额限流。一旦 429 且重试耗尽，
+    # 继续遍历剩余切片只会持续打爆配额，故置位后中止本轮（已完成切片由
+    # fetch_state 记录，下轮增量续跑）。
+    #
+    # 2026-09-14 切片粒度调整：原「1 请求 = 1 HS × 1 流向」= 16 国 × 27 年 ×
+    # 11 HS × 2 流向 = 9504 次请求；叠加 HttpClient.delay(1.5s) 与循环内显式
+    # sleep(1.5s) 需 ~8 小时，必然撞破整源超时（本轮 600s FAIL）。
+    # 实测 preview 端点支持 cmdCode / flowCode 逗号批量（period **不支持**批量，
+    # 多年度会 429/400，故仍按年切片），且返回行自带 cmdCode/flowCode 可安全拆分。
+    # 批量后切片数 = 16 × 27 = 432（降 22 倍），并去掉与 delay 重复的显式 sleep。
     rate_limited = False
     targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
     for code, name in targets:
@@ -642,68 +680,67 @@ async def fetch_comtrade(
         for year in range(2000, _max_year + 1):
             if rate_limited:
                 break
-            for hs_code, hs_name in HS_CODES.items():
-                if rate_limited:
-                    break
-                for flow in ("X", "M"):
-                    if rate_limited:
-                        break
-                    sid = f"{code}_{hs_code}_{flow}_{year}"
+            sid = f"{code}_{year}"
 
-                    if _slice_done(conn, SOURCE, sid, "v1"):
-                        total_skipped += 1
+            if _slice_done(conn, SOURCE, sid, "v2"):
+                total_skipped += 1
+                continue
+
+            try:
+                # UN Comtrade API returns 200 OK with no Content-Type header
+                # → aiohttp's r.json() raises ContentTypeError → retry loop
+                # Workaround: read as text then json.loads
+                text = await client.get_text(
+                    COMT_URL,
+                    params={
+                        "reporterCode": code,
+                        "period": str(year),
+                        "cmdCode": _HS_CODES_ALL,
+                        "flowCode": _FLOW_CODES_ALL,
+                        "partnerCode": 0,
+                    },
+                )
+                data = json.loads(text)
+                items = _extract_comtrade_items(data)
+                for item in items:
+                    hs_code = str(item.get("cmdCode") or "").strip()
+                    flow = str(item.get("flowCode") or "").strip().upper()
+                    if hs_code not in HS_CODES or flow not in ("X", "M"):
                         continue
+                    _upsert_row(
+                        conn,
+                        "comtrade_trade",
+                        {
+                            "reporter_code": code,
+                            "reporter_name": name,
+                            "year": year,
+                            "hs_code": hs_code,
+                            "hs_name": HS_CODES[hs_code],
+                            "flow": flow,
+                            "qty_kg": item.get("netWgt") or 0,
+                            "value_usd": item.get("primaryValue") or 0,
+                        },
+                    )
+                    total_inserted += 1
 
-                    try:
-                        # UN Comtrade API returns 200 OK with no Content-Type header
-                        # → aiohttp's r.json() raises ContentTypeError → retry loop
-                        # Workaround: read as text then json.loads
-                        text = await client.get_text(
-                            COMT_URL,
-                            params={
-                                "reporterCode": code,
-                                "period": str(year),
-                                "cmdCode": hs_code,
-                                "flowCode": flow,
-                                "partnerCode": 0,
-                            },
-                        )
-                        data = json.loads(text)
-                        items = data.get("data", [])
-                        for item in items:
-                            _upsert_row(
-                                conn,
-                                "comtrade_trade",
-                                {
-                                    "reporter_code": code,
-                                    "reporter_name": name,
-                                    "year": year,
-                                    "hs_code": hs_code,
-                                    "hs_name": hs_name,
-                                    "flow": flow,
-                                    "qty_kg": item.get("netWgt") or 0,
-                                    "value_usd": item.get("primaryValue") or 0,
-                                },
-                            )
-                            total_inserted += 1
+                _mark_slice(conn, SOURCE, sid, "v2", len(items))
+                logger.debug("comtrade %s %d (batched HS×flow): %d rows", name, year, len(items))
 
-                        _mark_slice(conn, SOURCE, sid, "v1", len(items))
-                        logger.debug("comtrade %s %d %s(%s): %d", name, year, hs_code, flow, len(items))
+                # HttpClient(delay=1.5) 已在请求间限速，无需再显式 sleep
 
-                        await asyncio.sleep(1.5)
-
-                    except RateLimitError as e:
-                        rate_limited = True
-                        logger.error(
-                            "comtrade %s %d %s(%s): 429 限流且重试耗尽，中止本轮扫描"
-                            "（已完成切片已入库，下轮增量续跑）: %s",
-                            name, year, hs_code, flow, e,
-                        )
-                        total_errors += 1
-                    except Exception as e:
-                        logger.warning("comtrade %s %d %s(%s) failed: %s", name, year, hs_code, flow, e)
-                        total_errors += 1
-                        await asyncio.sleep(3)
+            except RateLimitError as e:
+                rate_limited = True
+                logger.error(
+                    "comtrade %s %d: 429 限流且重试耗尽，中止本轮扫描（已完成切片已入库，下轮增量续跑）: %s",
+                    name,
+                    year,
+                    e,
+                )
+                total_errors += 1
+            except Exception as e:
+                logger.warning("comtrade %s %d failed: %s", name, year, e)
+                total_errors += 1
+                await asyncio.sleep(3)
 
     try:
         _last = get_last_date(conn, "comtrade_trade", "year")
@@ -796,13 +833,17 @@ async def fetch_comtrade_by_partner(
     total_errors = 0
 
     targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
+    # 2026-09-14: 与 fetch_comtrade 同理改为批量。by-partner 口径返回行数远大于
+    # 聚合口径（每 HS × 流向 × 贸易伙伴 一行），11 个 HS 一次性全量过大易触发
+    # 上游限流，故 HS 分 3 块（4/3/4）+ flow 合并 X,M：
+    #   切片 = 16 国 × N 年 × 3 块（原 16 × N × 11 × 2，降约 7 倍）
     for code, name in targets:
-        for hs_code, hs_name in HS_CODES.items():
-            for flow in ("X", "M"):
+        for chunk_idx, hs_chunk in enumerate(_HS_CHUNKS_BY_PARTNER):
+            for flow in _FLOW_CODES_BY_PARTNER:
                 for yr in year_list:
-                    sid = f"{code}_{hs_code}_{flow}_{yr}_partner"
+                    sid = f"{code}_{yr}_p{chunk_idx}_{flow}"
 
-                    if _slice_done(conn, SOURCE, sid, "v1"):
+                    if _slice_done(conn, SOURCE, sid, "v2"):
                         total_skipped += 1
                         continue
 
@@ -812,17 +853,23 @@ async def fetch_comtrade_by_partner(
                             params={
                                 "reporterCode": code,
                                 "period": str(yr),
-                                "cmdCode": hs_code,
+                                "cmdCode": hs_chunk,
                                 "flowCode": flow,
                                 # NO partnerCode=0 — each row carries partner info
                             },
                         )
                         data = json.loads(text)
-                        items = data.get("data", [])
+                        items = _extract_comtrade_items(data)
                         inserted = 0
                         for item in items:
                             pcode = item.get("partnerCode", 0)
                             if pcode == 0:  # skip World aggregate
+                                continue
+                            hs_code = str(item.get("cmdCode") or "").strip()
+                            item_flow = str(item.get("flowCode") or "").strip().upper()
+                            if hs_code not in HS_CODES:
+                                continue
+                            if item_flow not in ("X", "M"):
                                 continue
                             pen = PARTNER_CODE_TO_EN.get(pcode, f"Partner-{pcode}")
                             pcn = PARTNER_CN.get(pen, pen)
@@ -834,8 +881,8 @@ async def fetch_comtrade_by_partner(
                                     name,
                                     yr,
                                     hs_code,
-                                    hs_name,
-                                    flow,
+                                    HS_CODES[hs_code],
+                                    item_flow,
                                     pcode,
                                     item.get("partnerISO"),
                                     item.get("partnerDesc"),
@@ -843,19 +890,33 @@ async def fetch_comtrade_by_partner(
                                     pcn,
                                     item.get("netWgt") or 0,
                                     item.get("primaryValue") or 0,
-                                    f"{code}_{yr}_{hs_code}_{flow}_{pcode}",
+                                    f"{code}_{yr}_{hs_code}_{item_flow}_{pcode}",
                                 ),
                             )
                             inserted += 1
                         total_inserted += inserted
 
-                        _mark_slice(conn, SOURCE, sid, "v1", len(items))
-                        logger.debug("comtrade_by_partner %s %d %s(%s): %d", name, yr, hs_code, flow, len(items))
+                        _mark_slice(conn, SOURCE, sid, "v2", len(items))
+                        logger.debug(
+                            "comtrade_by_partner %s %d chunk%d(%s): %d",
+                            name,
+                            yr,
+                            chunk_idx,
+                            flow,
+                            len(items),
+                        )
 
-                        await asyncio.sleep(1.5)
+                        # HttpClient(delay=1.5) 已在请求间限速，无需再显式 sleep
 
                     except Exception as e:
-                        logger.warning("comtrade_by_partner %s %d %s(%s) failed: %s", name, yr, hs_code, flow, e)
+                        logger.warning(
+                            "comtrade_by_partner %s %d chunk%d(%s) failed: %s",
+                            name,
+                            yr,
+                            chunk_idx,
+                            flow,
+                            e,
+                        )
                         total_errors += 1
                         await asyncio.sleep(3)
 

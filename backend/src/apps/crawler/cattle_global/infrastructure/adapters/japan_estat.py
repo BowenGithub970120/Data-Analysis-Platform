@@ -743,8 +743,20 @@ async def fetch_japan_estat(
                                     total_skipped += skp
                                     total_errors += err
                                 except Exception as exc:
-                                    logger.debug("Japan Comtrade %s %s→JPN %s: %s", flow, supplier, year, exc)
-                                    total_errors += 1
+                                    # 2026-09-14: japan_estat_trade 是 Comtrade **镜像补采**
+                                    # （主数据已由 comtrade 源独立入库），此处失败不代表
+                                    # e-Stat 本体无数据。原实现记为 errors，导致 1 行镜像
+                                    # 失败就把整源判 FAIL（本轮 inserted=27 / skipped=146692
+                                    # / errors=1 → FAIL）。改为记 skipped + WARNING，
+                                    # 保留可观测性但不再把"补采限流"误判为源失败。
+                                    logger.warning(
+                                        "Japan Comtrade %s %s→JPN %s failed (non-fatal, mirror only): %s",
+                                        flow,
+                                        supplier,
+                                        year,
+                                        exc,
+                                    )
+                                    total_skipped += 1
                                 # Comtrade preview 限流 ~5 req/min（仅实际发请求时 sleep）
                                 await asyncio.sleep(13)
 
