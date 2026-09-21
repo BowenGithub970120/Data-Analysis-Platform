@@ -15,16 +15,18 @@ repos:
       - id: ruff-check
         name: 'Ruff Linter'
         description: 'Run ruff linter'
-        entry: python -m ruff check .
+        entry: python -m ruff check {files}
         language: system
-        pass_filenames: false
+        types: [python]
+        pass_filenames: true
 
       - id: ruff-format
         name: 'Ruff Formatter'
         description: 'Check code formatting'
-        entry: python -m ruff format --check .
+        entry: python -m ruff format --check {files}
         language: system
-        pass_filenames: false
+        types: [python]
+        pass_filenames: true
 
       - id: pytest
         name: 'Pytest (mapped files)'
