@@ -177,6 +177,15 @@ export async function aggregateCountryData(
   // 合并所有数据
   const allTables = { ...countryResult.data, ...crossResult.data }
 
+  // AUS 的 aus_slaughter_v2 / aus_meat_prod_v2 每期存 3 个 tsest 口径（Original / Seasonally Adjusted / Trend），
+  // 下游抽取按 (period, category) 累加会把三态相加 → 数值 3× 虚高。此处统一只保留 Original 口径。
+  for (const tableName of ['aus_slaughter_v2', 'aus_meat_prod_v2']) {
+    const rows = allTables[tableName]
+    if (Array.isArray(rows) && rows.length) {
+      allTables[tableName] = rows.filter((r) => r.tsest === 'Original')
+    }
+  }
+
   // 合并告警：截断告警 + 跨源失败
   const warnings: string[] = [...countryResult.warnings, ...crossResult.errors]
 

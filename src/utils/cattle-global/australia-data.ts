@@ -142,41 +142,48 @@ function extractMlaSlaughterProd(raw: MlaTableRow[]): {
   const slaughterMap = new Map<string, Record<string, number>>()
   const productionMap = new Map<string, Record<string, number>>()
 
+  // 屠宰口径：3 类互斥 —— 剔除汇总类 'Cattle (Excl. Calves)'（= Bulls+Steers + Cows+Heifers，会 double-count）
+  const SLAUGHTER_CATEGORIES = new Set([
+    'Calves',
+    'Bulls, Bullocks And Steers',
+    'Bulls, bullocks and steers',
+    'Cows And Heifers',
+    'Cows and heifers'
+  ])
+  // 产量口径：大牛(不含犊牛) + 犊牛，二者互斥
+  const PRODUCTION_CATEGORIES = new Set([
+    'Cattle',
+    'Calves',
+    'Cattle (Excl. Calves)',
+    'Cattle (excl. calves)'
+  ])
+
   for (const row of raw) {
     const date = String(row.report_date || row.date || '').slice(0, 10)
     if (!date) continue
 
-    const reportType = String(row.report_type || '').trim()
+    // report_type 兼容中英文（库里实际存 'Slaughter' / 'Production'）
+    const reportType = String(row.report_type || '').trim().toLowerCase()
+    const isSlaughter = reportType === 'slaughter' || reportType === '屠宰'
+    const isProduction = reportType === 'production' || reportType === '产量'
+    if (!isSlaughter && !isProduction) continue
+
     const category = String(row.category || 'Other').trim()
     const locationId = String(row.location_id || '').trim()
 
     // 排除 Australia 合计行（避免与各州数据重复堆叠）
     if (locationId === 'Australia') continue
 
-    // 只保留牛类（排除 Sheep/Pigs/Lambs/Chickens/Total Red Meat）
-    const CATTLE_CATEGORIES = new Set([
-      'Cattle',
-      'Calves',
-      'Cattle (Excl. Calves)',
-      'Cattle (excl. calves)',
-      'Bulls, Bullocks And Steers',
-      'Bulls, bullocks and steers',
-      'Cows And Heifers',
-      'Cows and heifers',
-      'Bull',
-      'Cow',
-      'Steer',
-      'Heifer',
-      'Vealer',
-      'Yearling Steer',
-      'Yearling Heifer'
-    ])
-    if (!CATTLE_CATEGORIES.has(category)) continue
+    // 只保留对应口径的牛类（排除 Sheep/Pigs/Lambs/Chickens/Total Red Meat）
+    const allowedCategories = isSlaughter ? SLAUGHTER_CATEGORIES : PRODUCTION_CATEGORIES
+    if (!allowedCategories.has(category)) continue
 
-    const value = Number(row.value_amt)
-    if (isNaN(value)) continue
+    const rawValue = Number(row.value_amt)
+    if (isNaN(rawValue)) continue
+    // 统一单位口径：屠宰量源单位 = 000（千头）→ 转为「头」；产量源单位 = Tonnes（吨）保持不变
+    const value = isSlaughter ? rawValue * 1000 : rawValue
 
-    const targetMap = reportType === '屠宰' ? slaughterMap : productionMap
+    const targetMap = isSlaughter ? slaughterMap : productionMap
 
     if (!targetMap.has(date)) {
       targetMap.set(date, {})

@@ -1177,13 +1177,8 @@ export function extractStackedSlaughter(
       break
     }
     case 'australia': {
-      // aus_slaughter_v2 state='Australia' 牛类 4 类（按用户原则"不要猪羊"）
-      const cattleTypes = new Set([
-        'Cattle (excl. calves)',
-        'Calves',
-        'Bulls, bullocks and steers',
-        'Cows and heifers'
-      ])
+      // aus_slaughter_v2 state='Australia' 牛类 3 类（互斥切分：剔除汇总类 'Cattle (excl. calves)'，避免与 Bulls+steers / Cows+heifers 重复计算）
+      const cattleTypes = new Set(['Calves', 'Bulls, bullocks and steers', 'Cows and heifers'])
       const t = tblR(tables, 'aus_slaughter_v2').filter(
         (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught as string)
       )
@@ -1264,20 +1259,26 @@ export function extractDualLine(
 
   const result: { name: string; data: PricePoint[] }[] = []
 
+  // 系列名带单位标识（图例/标题可直接看出单位）；Australia 的产量为牛肉产量（吨）
+  const isAu = countryId === 'australia'
+  const slaughterLabel = isAu ? '屠宰量（头）' : '屠宰量'
+  const productionLabel = isAu ? '牛肉产量（吨）' : '产量'
+  const inventoryLabel = isAu ? '存栏量（头）' : '存栏量'
+
   const slaughterData = sp
     .map((r) => ({ date: r.date as string, value: num(r.slaughter) }))
     .filter((r) => r.value > 0)
-  if (slaughterData.length) result.push({ name: '屠宰量', data: slaughterData })
+  if (slaughterData.length) result.push({ name: slaughterLabel, data: slaughterData })
 
   const prodData = sp
     .map((r) => ({ date: r.date as string, value: num(r.production) }))
     .filter((r) => r.value > 0)
-  if (prodData.length) result.push({ name: '产量', data: prodData })
+  if (prodData.length) result.push({ name: productionLabel, data: prodData })
 
   const invData = inv
     .map((r) => ({ date: r.date as string, value: num(r.inventory) }))
     .filter((r) => r.value > 0)
-  if (invData.length) result.push({ name: '存栏量', data: invData })
+  if (invData.length) result.push({ name: inventoryLabel, data: invData })
 
   return result.slice(0, 3)
 }
@@ -1354,7 +1355,11 @@ export function _extractComtradePartnersForReporter(
     (r) =>
       r.flow === X &&
       r.reporter_name === reporterName &&
-      ['0201', '0202', '0206', '160250', '4101', '0102'].includes(r.hs_code as string)
+      // 2026-09-18 起 Comtrade 抓取改用牛专属 6 位码（原 4 位 0206/4101 已弃用），
+      // 白名单同步升级为 6 位纯牛码；乳制品 040x 不在本 Top15 伙伴展示口径内（保持原行为）。
+      ['0102', '0201', '0202', '020610', '020621', '020622', '020629', '160250', '410120'].includes(
+        r.hs_code as string
+      )
   )
   const byPartner: Record<string, number> = {}
   for (const r of t1) {
@@ -1504,21 +1509,30 @@ export function extractInventoryByCategory(
       break
     }
     case 'australia': {
-      // aus_slaughter_v2 state='Australia' 牛类 4 类（按用户原则"不要猪羊鸡"）
-      const cattleTypes = new Set([
-        'Cattle (excl. calves)',
-        'Calves',
-        'Bulls, bullocks and steers',
-        'Cows and heifers'
-      ])
-      const t = tblR(tables, 'aus_slaughter_v2').filter(
-        (r) => r.state === 'Australia' && cattleTypes.has(r.lstock_slaught as string)
-      )
-      for (const r of t) {
+      // 存栏：report2_herd（MLA 牛群报告，财年 × 州 × 类别），estimate_value 单位=头
+      // 该表每 (财年,州,类别) 有 ×7 完全重复行 → 必须按 (财年,州,类别) 去重
+      // 只取「肉牛 / 奶牛」两类（metric='Total'），二者互斥、合计≈全国牛存栏
+      const HERD_SUBCATS = new Set(['Meat cattle', 'Dairy cattle'])
+      const seen = new Set<string>()
+      const byFyCat = new Map<string, number>()
+      for (const r of tblR(tables, 'mla__report2_herd')) {
+        const sub = String(r.subcategory_desc || '').trim()
+        if (!HERD_SUBCATS.has(sub)) continue
+        if (String(r.metric_desc || '').trim() !== 'Total') continue
+        const fy = String(r.financial_year || '').trim()
+        if (!fy) continue
+        const dedupKey = `${fy}|${String(r.region_desc || '')}|${sub}`
+        if (seen.has(dedupKey)) continue
+        seen.add(dedupKey)
+        const k = `${fy}|${sub}`
+        byFyCat.set(k, (byFyCat.get(k) || 0) + num(r.estimate_value))
+      }
+      for (const k of Array.from(byFyCat.keys()).sort()) {
+        const idx = k.indexOf('|')
         result.push({
-          date: normDate(String(r.period)),
-          category: (r.lstock_slaught as string) || 'Unknown',
-          head: num(r.value) * 1000
+          date: k.slice(0, idx),
+          category: k.slice(idx + 1),
+          head: byFyCat.get(k) as number
         })
       }
       break
@@ -1625,8 +1639,10 @@ export function extractInventoryByCountry(
     // extractors-extended.ts 的 URU 屠宰按场卡中正确呈现），不可当作存栏分布，故略过。
     case 'australia': {
       // aus_slaughter_v2 state 维度（排除 Australia 全国总计行，避免与各州数据重复）
+      // 含犊牛：Cattle (excl. calves)（大牛 = 公牛阉牛 + 母牛小母牛）+ Calves
+      const cattleTypes = new Set(['Cattle (excl. calves)', 'Calves'])
       const t = tblR(tables, 'aus_slaughter_v2').filter(
-        (r) => r.lstock_slaught === 'Cattle (excl. calves)' && r.state !== 'Australia'
+        (r) => cattleTypes.has(r.lstock_slaught as string) && r.state !== 'Australia'
       )
       for (const r of t) {
         result.push({

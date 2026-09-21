@@ -31,15 +31,6 @@
         height="360px"
       />
 
-      <!-- ABS/FAO 数据：存栏按州分布（堆叠柱状图） -->
-      <ChartTableCard
-        v-if="inventoryByCountryOption"
-        title="存栏按州分布"
-        :option="inventoryByCountryOption"
-        :meta="INVENTORY_COUNTRY_META"
-        height="360px"
-      />
-
       <!-- MLA 部分：核心现货指标 -->
       <AustraliaLiveCattlePricesSection v-if="mlaData" :data="mlaData" />
     </div>
@@ -58,7 +49,6 @@
   import { buildAreaChart, buildStackedBarChart } from '@/utils/cattle-global/echarts-builder'
   import type { ProductionStackItem } from '@/types/cattle-global'
   import { MIDSTREAM_LABELS } from '@/utils/cattle-global/midstream-labels'
-  import { ABS_STATE_FULL_LABELS } from '@/utils/cattle-global/australia-labels'
 
   const props = defineProps<{
     data: CountryAggregatedData & { mlaData?: AustraliaDashboardData | null }
@@ -86,12 +76,12 @@
     buildAreaChart(props.data?.overview?.priceTrend || [], '国际价格趋势')
   )
 
-  // ── ABS/FAO 数据：存栏按畜种分类（堆叠柱状图）──
+  // ── MLA 牛群存栏：按类别（肉牛/奶牛）堆叠柱状图（源 report2_herd，财年 × 州）──
   const INVENTORY_CATEGORY_META = {
     frequency: '年度',
-    source: 'ABS/FAO',
+    source: 'MLA',
     unit: '头',
-    updateFrequency: '每年（FAO 发布后）'
+    updateFrequency: '每年（MLA 发布后）'
   }
   const inventoryByCategoryOption = computed(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
@@ -99,21 +89,6 @@
     if (!rows?.length) return null
     const stacked = buildProductionStack(rows, 'category', (k) => MIDSTREAM_LABELS[k] || k)
     return buildStackedBarChart(stacked, INVENTORY_CATEGORY_META)
-  })
-
-  // ── ABS/FAO 数据：存栏按州分布（堆叠柱状图）──
-  const INVENTORY_COUNTRY_META = {
-    frequency: '年度',
-    source: 'ABS/FAO',
-    unit: '头',
-    updateFrequency: '每年（FAO 发布后）'
-  }
-  const inventoryByCountryOption = computed(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API 数据行（schema 未知，raw 行边界）
-    const rows = props.data?.midstream?.inventoryByCountry as any[] | undefined
-    if (!rows?.length) return null
-    const stacked = buildProductionStack(rows, 'geo', (k) => ABS_STATE_FULL_LABELS[k] || k)
-    return buildStackedBarChart(stacked, INVENTORY_COUNTRY_META)
   })
 
   // ── MLA 数据 ──
@@ -124,7 +99,6 @@
     let n = 0
     if (hasPriceTrend.value) n++
     if (inventoryByCategoryOption.value) n++
-    if (inventoryByCountryOption.value) n++
     if (mlaData.value) n += 2 // AustraliaLiveCattlePricesSection 有 2 张图
     return n
   })

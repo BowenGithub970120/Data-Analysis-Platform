@@ -195,7 +195,7 @@ export function useBeefMarketAnalysis() {
   const chartGroups = ref<ChartGroup[]>(CHART_GROUPS)
   const exportReady = _shared.exportReady
 
-  // 进口牛肉八件套均价（必孚数据 / 巴西 / 牛前八件套 / 中间价），单位 元/公斤
+  // 进口牛肉八件套中位数（必孚数据 / 巴西 / 牛前八件套 / 中间价），单位 元/公斤
   // 与"牛肉各部位价格走势"图取数口径一致
   const importedBeef8pc = _shared.importedBeef8pc
 
@@ -363,7 +363,7 @@ export function useBeefMarketAnalysis() {
     })
   }
 
-  // ==================== 进口牛肉八件套均价（必孚数据口径） ====================
+  // ==================== 进口牛肉八件套中位数（必孚数据口径） ====================
 
   /** 取中位数（中间价） */
   function medianOf(values: number[]): number {
@@ -375,7 +375,7 @@ export function useBeefMarketAnalysis() {
   }
 
   /**
-   * 拉取"进口牛肉八件套均价"：必孚数据 + 巴西 + 牛前8件套（归一化为牛前八件套）+ 现货，
+   * 拉取"进口牛肉八件套中位数"：必孚数据 + 巴西 + 牛前8件套（归一化为牛前八件套）+ 现货，
    * 按日计算所有厂号价格的中位数（中间价），单位由 元/吨 换算为 元/公斤。
    * 取数口径与"牛肉各部位价格走势"图保持一致。
    *
@@ -715,7 +715,7 @@ export function useBeefMarketAnalysis() {
 
   /** 图6：牛肉批发价格走势（叠加进口八件套、价差折线、比值折线）
    *  左轴①（元/公斤）：牛肉批发价格
-   *  左轴②（元/公斤，offset 55）：进口八件套均价（独立轴）
+   *  左轴②（元/公斤，offset 55）：进口八件套中位数（独立轴）
    *  右轴①：批发/八件套比值 折线（锚定右轴，scale:true 不强制从 0 起）
    *  右轴②（offset 50）：批发-八件套价差 折线（独立轴，scale:true 不强制从 0 起）
    */
@@ -723,7 +723,7 @@ export function useBeefMarketAnalysis() {
     const group = CHART_GROUPS[5]
     const wholesale = alignSeries(dates.value, allData.value['牛肉批发价格'])
     const imported = alignSeries(dates.value, {
-      factorName: '进口牛肉八件套均价',
+      factorName: '进口牛肉八件套中位数',
       dates: importedBeef8pc.value.dates,
       values: importedBeef8pc.value.values,
       unit: '元/公斤',
@@ -759,7 +759,7 @@ export function useBeefMarketAnalysis() {
         symbol: 'none'
       },
       {
-        name: '进口牛肉八件套均价',
+        name: '进口牛肉八件套中位数',
         type: 'line',
         yAxisIndex: 1,
         data: imported,
@@ -834,7 +834,7 @@ export function useBeefMarketAnalysis() {
           axisLabel: { formatter: (val: number) => val?.toFixed(0) ?? val }
         },
         {
-          // 左轴②：八件套均价（offset向右偏移）
+          // 左轴②：八件套中位数（offset向右偏移）
           type: 'value',
           name: '八件套 元/公斤',
           position: 'left',

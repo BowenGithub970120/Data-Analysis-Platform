@@ -499,6 +499,9 @@ export const DAIRY_SUPPLY_LABELS: Record<string, string> = {
   'Milk fat in product': '产品乳脂',
   'Skim milk solids in product': '脱脂乳固形物',
   'Milk cows': '奶牛存栏',
+  // AUS MLA report2_herd 牛群存栏类别
+  'Meat cattle': '肉牛',
+  'Dairy cattle': '奶牛',
   // Categories
   Supply: '供给',
   Utilization: '利用',

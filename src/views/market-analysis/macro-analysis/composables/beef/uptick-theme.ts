@@ -5,11 +5,11 @@
  * 后续若做预警高亮也沿用本板。
  */
 
-/** 涨：绿（对齐 Element Plus 成功色） */
-export const UPTICK_UP_COLOR = '#67C23A'
+/** 涨：红（A股惯例：红涨） */
+export const UPTICK_UP_COLOR = '#F56C6C'
 
-/** 跌：红（对齐 Element Plus 危险色） */
-export const UPTICK_DOWN_COLOR = '#F56C6C'
+/** 跌：绿（A股惯例：绿跌） */
+export const UPTICK_DOWN_COLOR = '#67C23A'
 
 /** 平：灰（对齐 Element Plus 信息/占位色） */
 export const UPTICK_FLAT_COLOR = '#C0C4CC'

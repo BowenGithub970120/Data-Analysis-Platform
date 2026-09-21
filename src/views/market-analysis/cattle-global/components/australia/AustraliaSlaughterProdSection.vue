@@ -16,7 +16,7 @@
       frequency: '季度',
       source: 'MLA',
       unit: '头',
-      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+      updateFrequency: '每季度（MLA 发布后）'
     }"
     :option="slaughterOption"
     height="400px"
@@ -25,12 +25,12 @@
   <!-- 2. 产量堆叠柱状图 -->
   <ChartTableCard
     v-if="productionOption"
-    title="牛产量"
+    title="牛肉产量"
     :meta="{
       frequency: '季度',
       source: 'MLA',
       unit: '吨',
-      updateFrequency: '每周/每月混合（MLA周度+ABS月度）'
+      updateFrequency: '每季度（MLA 发布后）'
     }"
     :option="productionOption"
     height="400px"

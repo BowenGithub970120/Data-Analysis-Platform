@@ -263,8 +263,10 @@ export const MLA_CATEGORY_LABELS: Record<string, string> = {
   'Total Red Meat': '红肉总计'
 }
 
-/** MLA 屠宰类型（report_type）→ 中文 */
+/** MLA 屠宰类型（report_type）→ 中文（库里实际存英文 'Slaughter' / 'Production'，兼容中文） */
 export const MLA_SLAUGHTER_TYPE_LABELS: Record<string, string> = {
+  Slaughter: '屠宰量',
+  Production: '产量',
   屠宰: '屠宰量',
   产量: '产量'
 }

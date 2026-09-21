@@ -99,9 +99,8 @@ export function extractSlaughterByAge(
       if (toros > 0) out.push({ date, category: 'Toros', head: toros })
     }
   } else if (countryId === 'australia') {
-    // aus_slaughter_v2 4 牛类 × state='Australia'（不要猪/羊/鸡）
+    // aus_slaughter_v2 3 牛类 × state='Australia'（互斥切分：剔除汇总类 'Cattle (excl. calves)'，避免与 Bulls+steers / Cows+heifers 重复计算）
     const cattleTypes = new Set([
-      'Cattle (excl. calves)',
       'Calves',
       'Bulls, bullocks and steers',
       'Cows and heifers'
@@ -1103,7 +1102,7 @@ export function extractAusSlaughterVsMeat(
   if (countryId !== 'australia')
     return {
       slaughter: { name: '屠宰量（头）', data: [] },
-      production: { name: '肉产量（吨）', data: [] }
+      production: { name: '牛肉产量（吨）', data: [] }
     }
   const sl = tblR(tables, 'aus_slaughter_v2').filter(
     (r) => r.lstock_slaught === 'Cattle (excl. calves)' && r.state === 'Australia'
@@ -1127,7 +1126,7 @@ export function extractAusSlaughterVsMeat(
   if (!allKeys.length)
     return {
       slaughter: { name: '屠宰量（头）', data: [] },
-      production: { name: '肉产量（吨）', data: [] }
+      production: { name: '牛肉产量（吨）', data: [] }
     }
   return {
     slaughter: {
@@ -1135,7 +1134,7 @@ export function extractAusSlaughterVsMeat(
       data: allKeys.map((k) => ({ date: k, value: slBy[k] || 0 }))
     },
     production: {
-      name: '肉产量（吨）',
+      name: '牛肉产量（吨）',
       data: allKeys.map((k) => ({ date: k, value: mpBy[k] || 0 }))
     }
   }

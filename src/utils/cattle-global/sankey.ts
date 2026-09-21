@@ -73,31 +73,11 @@ export function buildTradeSankeyOption(
   /** 取主指标 */
   const primaryOf = (e: FlowEdge) => (weightBy === 'usd' ? e.usd : e.kg)
 
-  // ── 第二步：去双向边 — 对每对双向边只保留主指标更大的方向 ──
-  const processed = new Set<string>()
-  const deduped = new Map<string, FlowEdge>()
-
-  for (const [key, edge] of rawMap) {
-    const [src, tgt] = key.split('→')
-    const reverseKey = `${tgt}→${src}`
-    const pairKey = [src, tgt].sort().join('↔')
-
-    if (processed.has(pairKey)) continue
-
-    const reverseEdge = rawMap.get(reverseKey)
-    if (reverseEdge && primaryOf(reverseEdge) > 0) {
-      // 双向边：保留主指标更大的方向
-      processed.add(pairKey)
-      if (primaryOf(edge) >= primaryOf(reverseEdge)) {
-        deduped.set(key, edge)
-      } else {
-        deduped.set(reverseKey, reverseEdge)
-      }
-    } else {
-      // 单向边：直接保留
-      deduped.set(key, edge)
-    }
-  }
+  // ── 第二步：保留全部单边 ──
+  // 上游已统一为单一出口视角（reporter→partner），A→B 与 B→A 是两条独立的真实贸易边，
+  // 不应当作"双向边"去重（旧逻辑会把"中国从乌拉圭进口"误判为反向边并丢弃/反转方向）。
+  // 仅做拷贝传递，环的打破交由第三步 Kahn 拓扑排序。
+  const deduped = new Map(rawMap)
 
   // ── 第三步：Kahn 拓扑排序打破所有环 ──
   function breakAllCycles(edges: Map<string, FlowEdge>): Map<string, FlowEdge> {
@@ -241,7 +221,7 @@ export function buildTradeSankeyOption(
           show: true,
           position: 'right',
           color: 'var(--text-primary, #323251)',
-          fontSize: 11
+          fontSize: 15
         },
         lineStyle: {
           color: 'gradient',

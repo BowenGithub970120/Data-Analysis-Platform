@@ -472,13 +472,17 @@ export function buildContributionChartOption(
           // {min,max}，仅做 min(0,·) / max(0,·) 夹取，保持纯派生、无副作用。
           min: (value: { min: number; max: number }) => Math.min(0, value.min),
           max: (value: { min: number; max: number }) => Math.max(0, value.max),
-          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
+          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } },
+          // y 轴标签统一保留 1 位小数，避免浮点精度误差（如 1.4000000000000002）直接上屏
+          axisLabel: { formatter: (v: number | string) => Number(v).toFixed(1) }
         }
       : {
           type: 'value',
           name: '金额(元/公斤)',
           scale: true,
-          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } }
+          splitLine: { lineStyle: { type: 'dashed', color: '#ebeef5' } },
+          // y 轴标签统一保留 1 位小数，避免浮点精度误差（如 1.4000000000000002）直接上屏
+          axisLabel: { formatter: (v: number | string) => Number(v).toFixed(1) }
         },
     series
   } as EChartsCoreOption

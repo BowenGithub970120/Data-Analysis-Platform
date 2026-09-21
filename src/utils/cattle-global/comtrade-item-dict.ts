@@ -30,6 +30,12 @@ const HS2_DICT: Record<string, ComtradeItemDict> = {
   '0204': { displayName: '鲜冷冻羊肉(0204)' },
   '0205': { displayName: '鲜冷冻马驴骡肉(0205)' },
   '0206': { displayName: '食用牛猪羊杂碎(0206)' },
+  // 2026-09-18 起 Comtrade 抓取改用牛专属 6 位码（原 4 位 0206/4101 已弃用），以下为对应中文展示名：
+  '020610': { displayName: '鲜冷藏牛杂碎(020610)' },
+  '020621': { displayName: '冻牛舌(020621)' },
+  '020622': { displayName: '冻牛肝(020622)' },
+  '020629': { displayName: '其他冻牛杂碎(020629)' },
+  '410120': { displayName: '生牛皮(牛)(410120)' },
   '0207': { displayName: '鲜冷冻禽肉(0207)' },
   '0208': { displayName: '其他鲜冷冻肉及杂碎(0208)' },
   '0209': { displayName: '未炼脂肪(0209)' },

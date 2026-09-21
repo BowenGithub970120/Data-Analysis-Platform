@@ -29,6 +29,7 @@
             style="width: 120px"
             @change="onYearChange"
           >
+            <el-option :label="'全部年份'" :value="0" />
             <el-option v-for="y in availableYears" :key="y" :label="`${y} 年`" :value="y" />
           </el-select>
           <el-radio-group v-model="comtradeMetric" size="small">
@@ -43,7 +44,7 @@
       </div>
 
       <ChartTableCard
-        title="牛肉贸易流向（UN COMTRADE 桑基图）"
+        title="牛肉贸易流向"
         :meta="{
           frequency: '年度',
           source: 'UN COMTRADE',
@@ -68,6 +69,7 @@
               style="width: 120px"
               @change="onFasYearChange"
             >
+              <el-option :label="'全部年份'" :value="0" />
               <el-option v-for="y in fasAvailableYears" :key="y" :label="`${y} 年`" :value="y" />
             </el-select>
             <el-radio-group v-model="fasMetric" size="small">
@@ -145,11 +147,9 @@
   watch(
     availableYears,
     (years) => {
-      if (
-        years.length > 0 &&
-        (selectedYear.value === null || !years.includes(selectedYear.value))
-      ) {
-        selectedYear.value = years[0]
+      // 默认显示全部年份；仅当已选年份在新数据集中不存在时回退到全部(0=全部哨兵)
+      if (years.length > 0 && selectedYear.value !== null && selectedYear.value !== 0 && !years.includes(selectedYear.value)) {
+        selectedYear.value = 0
       }
     },
     { immediate: true }
@@ -161,7 +161,7 @@
 
   const filteredData = computed<ComtradeFlowPoint[]>(() => {
     if (!props.data || props.data.length === 0) return []
-    if (selectedYear.value === null) return props.data
+    if (selectedYear.value === null || selectedYear.value === 0) return props.data
     return props.data.filter((p) => p.year === selectedYear.value)
   })
 
@@ -170,7 +170,7 @@
 
   /** UN COMTRADE 桑基图 option（公共函数构建，支持金额/数量切换） */
   const chartOption = computed<EChartsCoreOption>(() =>
-    buildTradeSankeyOption(filteredData.value, { weightBy: comtradeMetric.value })
+    buildTradeSankeyOption(filteredData.value, { weightBy: comtradeMetric.value, maxEdges: 100 })
   )
 
   // ━━━ FAS GATS 年份筛选 + 权重切换 ━━━
@@ -191,11 +191,8 @@
   watch(
     fasAvailableYears,
     (years) => {
-      if (
-        years.length > 0 &&
-        (fasSelectedYear.value === null || !years.includes(fasSelectedYear.value))
-      ) {
-        fasSelectedYear.value = years[0]
+      if (years.length > 0 && fasSelectedYear.value !== null && fasSelectedYear.value !== 0 && !years.includes(fasSelectedYear.value)) {
+        fasSelectedYear.value = 0
       }
     },
     { immediate: true }
@@ -207,7 +204,7 @@
 
   const fasFilteredData = computed<ComtradeFlowPoint[]>(() => {
     if (!props.fasData || props.fasData.length === 0) return []
-    if (fasSelectedYear.value === null) return props.fasData
+    if (fasSelectedYear.value === null || fasSelectedYear.value === 0) return props.fasData
     return props.fasData.filter((p) => p.year === fasSelectedYear.value)
   })
 
@@ -216,7 +213,7 @@
 
   /** FAS GATS 桑基图 option（公共函数构建，支持金额/数量切换） */
   const fasChartOption = computed<EChartsCoreOption>(() =>
-    buildTradeSankeyOption(fasFilteredData.value, { weightBy: fasMetric.value })
+    buildTradeSankeyOption(fasFilteredData.value, { weightBy: fasMetric.value, maxEdges: 100 })
   )
 </script>
 

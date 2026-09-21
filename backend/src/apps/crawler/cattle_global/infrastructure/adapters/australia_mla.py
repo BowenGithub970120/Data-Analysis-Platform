@@ -519,7 +519,7 @@ async def _get_indicator_ids(
     conn: sqlite3.Connection,
     session: aiohttp.ClientSession,
 ) -> list[int]:
-    """从 indicators 表读取 indicator_id 列表；表为空则从 API 拉取。
+    """从 mla_indicators（权威表）读取 indicator_id 列表；表为空则从 API 拉取。
 
     Args:
         conn: SQLite 连接
@@ -528,17 +528,14 @@ async def _get_indicator_ids(
     Returns:
         indicator_id 整数列表
     """
-    # 优先读 mla_indicators（v1 遗留），兼容 indicators（v2 新建）
+    # 权威表为 mla_indicators（旧的无前缀 indicators 死表已于 2026-09-14 删除）。
     cur = conn.execute("SELECT indicator_id FROM mla_indicators ORDER BY indicator_id")
     rows = cur.fetchall()
-    if not rows:
-        cur = conn.execute("SELECT indicator_id FROM indicators ORDER BY indicator_id")
-        rows = cur.fetchall()
     if rows:
         return [int(r[0]) for r in rows]
 
-    # 表为空，从 API 拉取
-    logger.info("indicators table empty, fetching from API")
+    # 表为空，从 API 拉取并写入 mla_indicators
+    logger.info("mla_indicators empty, fetching from API")
     url = f"{BASE_URL}/indicator"
     try:
         async with session.get(url) as resp:
@@ -551,7 +548,7 @@ async def _get_indicator_ids(
                 else:
                     records = []
                 if records:
-                    _insert_report_data(conn, "indicators", records)
+                    _insert_report_data(conn, "mla_indicators", records)
                     conn.commit()
                     return [int(row.get("indicator_id", 0)) for row in records]
             else:
@@ -817,29 +814,12 @@ def _insert_report_data(conn: sqlite3.Connection, table: str, rows: list[dict]) 
 
 def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
     """确保 MLA 元数据表存在。"""
-    # 审计 #21：如果 reports_index 结构陈旧（缺少 parameter 列），则重建。
-    # 审计 #29：探测方式由 `SELECT parameter ...` + except Exception 改为
-    # PRAGMA table_info——后者对不存在的表返回空而不抛异常，且不会被
-    # 磁盘 I/O 错误、database is locked 等非 schema 故障误触发 DROP。
-    existing_cols = [row[1] for row in conn.execute("PRAGMA table_info(reports_index)")]
-    if existing_cols and "parameter" not in existing_cols:
-        logger.info("reports_index schema outdated %s, dropping to rebuild", existing_cols)
-        conn.execute("DROP TABLE IF EXISTS reports_index")
+    # 废弃表清理（2026-09-14）：reports_index / saleyards / indicators 三个无前缀
+    # 死表已从 cattle_australia.db DROP，真实元数据以 mla_* 表为权威，不再建/读。
 
     conn.executescript("""
-        CREATE TABLE IF NOT EXISTS reports_index (
-            name TEXT, endpoint TEXT, source TEXT, parameter TEXT
-        );
-        CREATE TABLE IF NOT EXISTS saleyards (
-            saleyard_id TEXT PRIMARY KEY, saleyard_desc TEXT,
-            state_id TEXT, nrmr_desc TEXT
-        );
-        CREATE TABLE IF NOT EXISTS indicators (
-            indicator_id INTEGER PRIMARY KEY, indicator_desc TEXT,
-            species_id TEXT, indicator_units TEXT
-        );
-        -- v1 元数据表（mla_ 前缀）：采集器 _TABLES / 仓库 / 前端读取的权威表，
-        -- 与 v2 无前缀表并存，_fetch_metadata 现写入 v1 表。
+        -- 真实元数据权威表（mla_ 前缀）：采集器/仓库/前端均读这些。
+        -- 旧的 reports_index / saleyards / indicators 无前缀死表已于 2026-09-14 删除。
         CREATE TABLE IF NOT EXISTS mla_reports_index (
             name TEXT, endpoint TEXT, source TEXT, parameter TEXT
         );

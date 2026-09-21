@@ -86,7 +86,7 @@ export const SKIP_TABLES: ReadonlySet<string> = new Set([
   'fetch_state_v1_backup', // 5300 行系统备份
   'fetch_state_v2', // 19 行系统状态
   'report1_exports', // 遗留：已被 mla_report1_exports 取代
-  'report2_herd', // 遗留：含羊/猪/奶牛混合数据
+  // 'report2_herd' 已移出 SKIP → 现由 extractInventoryByCategory('australia') 消费（MLA 牛群存栏：财年 × 州 × 肉牛/奶牛）
   'report3_slaughter_prod', // 遗留：已被 mla_report3_slaughter_prod 取代
   'report4_saleyard_arrivals', // 遗留：已被 mla_report4_yardings 取代
   'report7_global_prices', // 遗留：已被 mla_report7_global_cattle 取代
@@ -582,7 +582,7 @@ export async function fetchCountryTables(
       for (const table of mlaTables) {
         try {
           if (
-            !table.startsWith('mla_') ||
+            (!table.startsWith('mla_') && table !== 'report2_herd') ||
             table.startsWith('_meta') ||
             table === 'fetch_state' ||
             table === 'import_log' ||

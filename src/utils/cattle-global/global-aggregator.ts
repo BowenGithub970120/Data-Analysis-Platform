@@ -31,6 +31,17 @@ import { getTableData, getFaoSupplyDemand } from '@/api/market/cattle-global'
 import { TARGET_COUNTRIES_PSD } from './global-target-countries'
 
 /**
+ * 牛肉贸易流向桑基图白名单（4 位 HS 纯牛肉口径）。
+ * 仅保留真牛肉胴体相关编码，剔除乳制品(0401/0402/0405/0406)、生牛皮(4101)
+ * 与活牛(0102)，同时排除 6 位子类码(如 020230)以避免父类总计与子类 double-count。
+ * 2026-09-15 用户要求剔除活牛(0102)。
+ * 2026-09-18 用户要求剔除 0206：实测 UN Comtrade 的 4 位 0206 是「全物种种食用杂碎」
+ *   标题码（牛+猪+羊+山羊+马），并非牛杂碎，混入会污染"牛肉"口径
+ *   （如 EU27 的 0206 中"牛"占比仅约 10.6%）。故最终仅保留 0201 鲜冷牛肉 / 0202 冻牛肉。
+ */
+const BEEF_FLOW_HS_4D = ['0201', '0202']
+
+/**
  * 聚合全球供需平衡表 + 中国 4 段公式表 + 气候/贸易扩展数据。
  *
  * 所有子 API 调用均独立降级:单个失败不影响其他板块,
@@ -170,6 +181,12 @@ export async function aggregateGlobalData(
           }
         })
         .filter((item): item is ComtradeFlowPoint => item !== null)
+        // 仅保留出口视角（flow='export' / Comtrade 'X'）：进口(M)记录若一并进入桑基图，
+        // 会与出口(X)形成"双向边"被错误去重/反转方向（如"中国从乌拉圭进口"被画成"中国→乌拉圭"）。
+        // 单一出口视角下每条边方向唯一、正确（reporter 出口到 partner = partner 的进口）。
+        .filter((item) => item.flow === 'export')
+        // 仅保留牛肉口径 4 位 HS（剔除 6 位子类码、乳制品 040x、生牛皮 4101）
+        .filter((item) => BEEF_FLOW_HS_4D.includes(String(item.commodity ?? '')))
 
       if (comtradeFlows.length === 0) comtradeFlows = null
     }

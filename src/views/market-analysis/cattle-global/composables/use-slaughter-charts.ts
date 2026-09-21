@@ -8,7 +8,6 @@ import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { CountryAggregatedData, CountryId } from '@/types/cattle-global'
 import {
-  buildDualAxisChart,
   buildMultiLineChart,
   buildStackedBarChart
 } from '@/utils/cattle-global/echarts-builder'
@@ -40,9 +39,10 @@ export function useSlaughterCards(
     const o: MidstreamCard[] = []
 
     // b1: 屠宰量与产量（基础总量）
+    // 注：Australia 的 dualLine 无存栏量 → b5「屠宰量 / 产量（双线对比）」与 b1 同源（extractSlaughterProduction）完全重复，故对 AU 隐藏 b1
     o.push({
       k: 'b1',
-      has: d.overview.slaughterProduction.length > 0,
+      has: d.overview.slaughterProduction.length > 0 && countryId !== 'australia',
       t: countryId === 'usa' ? '牛肉产量（商品产量）' : '屠宰量与产量',
       m: d.overview.slaughterProductionMeta,
       h: '360px',
@@ -73,9 +73,10 @@ export function useSlaughterCards(
     })
 
     // u1: 屠宰按牛只类型
+    // Australia 隐藏：其数据与 b3「分类屠宰量」同源（extractSlaughterByAge），AU 保留柱状图 b3
     o.push({
       k: 'u1',
-      has: c('slaughterByAge'),
+      has: c('slaughterByAge') && countryId !== 'australia',
       t: '屠宰按牛只类型',
       m:
         countryId === 'australia'
@@ -569,47 +570,11 @@ export function useSlaughterCards(
       )
     })
 
-    // au3: AUS 屠宰量 vs 肉产量（双轴）
-    o.push({
-      k: 'au3',
-      has: c('ausSlaughterVsMeat'),
-      t: 'AUS 屠宰量 vs 肉产量（双轴）',
-      m: M.AUSM,
-      h: '400px',
-      o: computed(() =>
-        buildDualAxisChart(
-          d.extended.ausSlaughterVsMeat.slaughter.data,
-          d.extended.ausSlaughterVsMeat.production.data,
-          '屠宰量（头）',
-          '肉产量（吨）'
-        )
-      )
-    })
-
-    // au4: AUS 屠宰按牛只类型
-    o.push({
-      k: 'au4',
-      has: c('slaughterByAge') && d.extended.slaughterByAge.length > 0 && countryId === 'australia',
-      t: 'AUS 屠宰按牛只类型',
-      m: { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' },
-      h: '360px',
-      o: computed(() => {
-        const m = groupBy(
-          d.extended.slaughterByAge,
-          (r) => t(r.category),
-          (r) => ({ date: r.date, value: r.head })
-        )
-        const s = []
-        for (const [k, dd] of m) s.push({ name: k, data: dd, unit: '头' })
-        return buildMultiLineChart(s, 'AUS 屠宰按牛只类型')
-      })
-    })
-
     // au5: 澳大利亚屠宰按州
     o.push({
       k: 'au5',
       has: (d.midstream.inventoryByCountry?.length ?? 0) > 0 && countryId === 'australia',
-      t: '澳大利亚屠宰按州（不含犊牛）',
+      t: '澳大利亚屠宰按州',
       m: { frequency: '季度', source: 'ABS', unit: '头', updateFrequency: '每季度（ABS 发布后）' },
       h: '400px',
       o: computed(() => {

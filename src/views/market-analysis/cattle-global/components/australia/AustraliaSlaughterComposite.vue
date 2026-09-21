@@ -21,7 +21,7 @@
       <!-- ABS 数据：屠宰量 vs 肉产量（双轴图） -->
       <ChartTableCard
         v-if="slaughterVsMeatOption"
-        title="屠宰量 vs 肉产量"
+        title="屠宰量 vs 牛肉产量"
         :option="slaughterVsMeatOption"
         :meta="SLAUGHTER_VS_MEAT_META"
         height="400px"
@@ -82,7 +82,7 @@
       d.slaughter.data,
       d.production.data,
       d.slaughter.name || '屠宰量（头）',
-      d.production.name || '肉产量（吨）',
+      d.production.name || '牛肉产量（吨）',
       '#e74c3c',
       '#2980b9',
       '头',
