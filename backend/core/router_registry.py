@@ -35,14 +35,14 @@
 
   Legacy 路由（backend/routers/）—— [WARN] 冻结（ADR-002/028）
     - 禁止新增端点或模块，仅允许 Bug 修复
-    - 仅剩 1 个永久保留子包：sktime（26 端点）；其余（quant/system/monitoring/performance/gateway/beef）已于 ADR-032 精神全量物理迁入 DDD apps，legacy 目录不再含它们
+    - Legacy 路由子域已全部迁移至 DDD apps（gateway/monitoring/performance/quant/system/market/sktime/beef），
+      backend/routers/ 现仅余空 __init__.py 占位，不再含任何路由子域
     - 薄路由 + Service 层
-    - 永久保留（不迁移 DDD）：Sktime 域（领域特殊）
-      → 已标记 `# legacy: permanent`，权威分类见 ADR-028
     - 注：shipping_freight 已并入 crawler/cattle_global（DDD），非独立 Legacy 域
 
   DDD 路由（backend/src/apps/）—— [OK] 活跃开发
     - Beef 域于 2026-09-22 迁入 market_data/api/beef（sktime 同款 ADR-032 路径），Beef 路由/前缀/行为零改动，爬虫逻辑未动
+    - Sktime 域于 2026-09 迁入 market_data/api/sktime_controller
     - 18 个域全部激活并注册
     - 四层架构 + CQRS 模式
     - 所有新功能必须在此实现
