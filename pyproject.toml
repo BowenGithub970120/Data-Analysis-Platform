@@ -26,8 +26,7 @@ exclude = [
     "backend/src/apps/code_generator/templates",
     # Alembic 自动生成的迁移脚本
     "alembic/versions",
-    # easyxt_core：第三方行情接口封装，不纳入 lint
-    "backend/easyxt_core",
+    # DDD 化后的易盛行情适配层处于 market_data/infrastructure/easyxt（已 lint）
     "backend/src/apps/market_data/infrastructure/easyxt",
     # 第三方爬虫适配器（含大量动态 mock/conditional import）
     "backend/src/apps/crawler/cattle_global/infrastructure/adapters",

@@ -274,8 +274,14 @@ class JQ2QMTAdapter:
         # 基础转换规则
         replacements = [
             # 导入语句
-            ("import jqdatasdk", "from backend.easyxt_core import EasyXT"),
-            ("from jqdatasdk import", "from backend.easyxt_core import"),
+            (
+                "import jqdatasdk",
+                "from backend.src.apps.market_data.infrastructure.easyxt.core import EasyXT",
+            ),
+            (
+                "from jqdatasdk import",
+                "from backend.src.apps.market_data.infrastructure.easyxt.core import",
+            ),
             # 初始化
             ("jq.auth(", "# xt.auth("),
             # 上下文
