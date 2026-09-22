@@ -84,13 +84,11 @@ _SKIP_MODULES: set[str] = {
     # __init__.py 不含路由
     "backend.routers",
     "backend.routers.beef",
-    "backend.routers.sktime",
     # 辅助模块（非路由，无 APIRouter 实例）
     "backend.src.apps.backtest.api.backtrader_schemas",
     "backend.src.apps.backtest.api.backtrader_execution",
     "backend.src.apps.strategies.api.factor_schemas",
     "backend.src.apps.workflow.api.node_registry_router",
-    "backend.routers.sktime.sktime_schema",
     "backend.src.apps.system.api.easyxt.helpers",
     "backend.src.apps.system.api.easyxt.analysis",
     "backend.src.apps.system.api.easyxt.financial",
@@ -118,8 +116,7 @@ _LEGACY_ROUTER_MODULES: list[str] = [
     # Monitoring 域
     # Performance 域
     # Quant 域
-    # Sktime 域
-    "backend.routers.sktime.market_sktime_router",
+    # Sktime 域（ADR-032 迁入 DDD market_data.api.sktime_controller，见 _DDD_ROUTER_MODULES）
     # System 域
 ]
 
@@ -186,6 +183,8 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.system.api.metrics_router",
     "backend.src.apps.system.api.quant_bridge_router",
     "backend.src.apps.system.api.upload_router",
+    # Sktime 子域（ADR-032：legacy routers/sktime/market_sktime_router 物理迁入，prefix /api/v1/market-sktime 不变）
+    "backend.src.apps.market_data.api.sktime_controller",
 ]
 
 

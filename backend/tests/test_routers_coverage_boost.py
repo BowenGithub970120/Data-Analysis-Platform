@@ -2,7 +2,7 @@
 Comprehensive router coverage boost tests.
 
 Covers 11 low-coverage router modules:
-  1. market_sktime_router.py (sktime)
+  1. sktime_controller.py (sktime, 自 legacy market_sktime_router 迁入)
   2. gateway_router.py (gateway)
   3. backtrader_router.py (backtrader)
   4. market_data_v2_router.py (market-data)
@@ -71,7 +71,7 @@ _BASE_BT = {
 
 
 class TestMarketSktimeRouter:
-    """Tests for backend/routers/sktime/market_sktime_router.py (27 endpoints)."""
+    """Tests for backend/src/apps/market_data/api/sktime_controller.py (sktime 子域，ADR-032 迁入)."""
 
     @pytest.fixture
     def client_and_mock(self):
@@ -89,10 +89,10 @@ class TestMarketSktimeRouter:
             ),
         ):
             # 先 import 子模块再 reload，让 patch 后的 check_sktime_permission 生效
-            from backend.routers.sktime import market_sktime_router as router_mod
+            from backend.src.apps.market_data.api import sktime_controller as router_mod
 
             importlib.reload(router_mod)
-            from backend.routers.sktime.market_sktime_router import router as reloaded_router
+            from backend.src.apps.market_data.api.sktime_controller import router as reloaded_router
 
             original = router_mod.market_sktime_service
             router_mod.market_sktime_service = mock_service
