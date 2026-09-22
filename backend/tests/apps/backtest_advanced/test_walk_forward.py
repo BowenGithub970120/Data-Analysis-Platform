@@ -1,12 +1,12 @@
 """
-pytest 测试: backend/backtrader_engine/advanced/walk_forward.py
+pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/walk_forward.py
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from backend.backtrader_engine.advanced.walk_forward import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.walk_forward import (
     WalkForwardResult,
     aggregate_oos_equity,
     compute_aggregated_metrics,

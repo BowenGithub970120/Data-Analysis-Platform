@@ -1,12 +1,12 @@
 """
-pytest 测试: backend/backtrader_engine/advanced/vector_engine.py
+pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/vector_engine.py
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from backend.backtrader_engine.advanced.vector_engine import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.vector_engine import (
     VectorBTResult,
     grid_search_vector_bt,
     vector_backtest,

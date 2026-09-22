@@ -45,8 +45,10 @@ class StrategyService:
     ) -> dict:
         """获取统一策略注册表"""
         try:
-            from backend.backtrader_engine.strategies import get_strategy_list
-            from backend.backtrader_engine.strategies.library_loader import get_library_strategy_list
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies import get_strategy_list
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader import (
+                get_library_strategy_list,
+            )
 
             # 内置策略
             builtin = get_strategy_list()

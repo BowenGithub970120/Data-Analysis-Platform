@@ -25,7 +25,7 @@ import pandas as pd
 from fastapi import APIRouter, Body, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from backend.backtrader_engine.advanced import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced import (
     aggregate_ticks_to_ohlcv,
     get_deployment_manager,
     get_task_queue,
@@ -35,7 +35,7 @@ from backend.backtrader_engine.advanced import (
     ticks_from_dataframe,
     vector_backtest,
 )
-from backend.backtrader_engine.advanced.deployment import DeploymentStage
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.deployment import DeploymentStage
 
 logger = logging.getLogger(__name__)
 

@@ -185,8 +185,10 @@ class TestBacktestService:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.get_strategy_list") as mock_list,
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.get_strategy_list") as mock_list,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ),
         ):
             mock_list.return_value = [{"id": "s1", "name": "策略1"}]
             result = service.get_strategies()
@@ -198,8 +200,13 @@ class TestBacktestService:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.get_strategy_list", side_effect=Exception("test error")),
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.get_strategy_list",
+                side_effect=Exception("test error"),
+            ),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ),
         ):
             result = service.get_strategies()
             assert result["error"] is not None
@@ -210,8 +217,12 @@ class TestBacktestService:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_lib,
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_lib,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ),
         ):
             mock_lib.return_value = [
                 {"id": "l1", "name": "策略1", "category": "trend"},
@@ -225,9 +236,16 @@ class TestBacktestService:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code") as mock_code,
-            patch("backend.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY", {"s1": {"name": "策略1"}}),
-            patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_code"
+            ) as mock_code,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
+                {"s1": {"name": "策略1"}},
+            ),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.discover_library_strategies"
+            ),
         ):
             mock_code.return_value = "print('hello')"
             result = service.get_library_strategy_code("s1")
@@ -239,9 +257,17 @@ class TestBacktestService:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code", return_value=None),
-            patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-            patch("backend.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY", {}),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_code",
+                return_value=None,
+            ),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.discover_library_strategies"
+            ),
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
+                {},
+            ),
         ):
             result = service.get_library_strategy_code("nonexistent")
             assert result["status"] == 404
@@ -251,7 +277,9 @@ class TestBacktestService:
         """测试获取指标列表"""
         service = BacktestService()
 
-        with patch("backend.backtrader_engine.data_feeds.get_available_indicators") as mock_ind:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds.get_available_indicators"
+        ) as mock_ind:
             mock_ind.return_value = [{"name": "SMA"}, {"name": "EMA"}]
             result = service.get_indicators()
             assert len(result["data"]) == 2

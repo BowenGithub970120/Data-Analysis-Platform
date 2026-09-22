@@ -14,13 +14,13 @@ _create_data_feed = None
 _create_multi_symbol_mock_feeds = None
 
 try:
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import (
         create_data_feed as _create_data_feed,
     )
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import (
         create_multi_symbol_mock_feeds as _create_multi_mock,
     )
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import (
         get_data_source_name,
     )
 

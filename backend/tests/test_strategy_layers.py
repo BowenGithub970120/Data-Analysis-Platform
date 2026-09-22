@@ -97,8 +97,12 @@ class TestStrategyService:
         version_repo = MagicMock()
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_list:  # noqa: SIM117
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_lib:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_list:  # noqa: SIM117
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_lib:
                 mock_list.return_value = [{"id": "s1", "name": "策略1", "category": "trend"}]
                 mock_lib.return_value = [{"id": "s2", "name": "策略2"}]
 
@@ -115,8 +119,12 @@ class TestStrategyService:
         version_repo = MagicMock()
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_list:  # noqa: SIM117
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_lib:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_list:  # noqa: SIM117
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_lib:
                 mock_list.return_value = [
                     {"id": "s1", "name": "策略1", "category": "trend"},
                     {"id": "s2", "name": "策略2", "category": "mean_reversion"},
@@ -134,8 +142,12 @@ class TestStrategyService:
         version_repo = MagicMock()
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_list:  # noqa: SIM117
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_lib:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_list:  # noqa: SIM117
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_lib:
                 mock_list.return_value = [
                     {"id": "s1", "name": "移动平均策略", "description": "基于MA"},
                     {"id": "s2", "name": "布林带策略", "description": "基于BB"},

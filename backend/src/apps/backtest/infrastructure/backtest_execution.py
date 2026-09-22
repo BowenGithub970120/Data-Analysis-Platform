@@ -15,19 +15,23 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from backend.backtrader_engine.data_feeds import _augment_mock_columns, _convert_to_bt_datafeed, _generate_mock_data
-from backend.backtrader_engine.data_profile_providers import (
+from backend.models.backtest import BacktestRequest, OptimizeBacktestRequest
+from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import (
+    _augment_mock_columns,
+    _convert_to_bt_datafeed,
+    _generate_mock_data,
+)
+from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
     load_bond_premium_dataframe,
 )
-from backend.backtrader_engine.data_profiles import get_data_profile_spec
-from backend.backtrader_engine.strategies import STRATEGY_REGISTRY
-from backend.backtrader_engine.strategies.param_validator import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
+from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies import STRATEGY_REGISTRY
+from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.param_validator import (
     ParamSchema,
     ParamValidationError,
     validate_and_coerce,
     validate_param_dependencies,
 )
-from backend.models.backtest import BacktestRequest, OptimizeBacktestRequest
 from backend.utils.backtest_helpers import parse_summary_metric
 
 logger = logging.getLogger(__name__)
@@ -239,7 +243,7 @@ def build_strategy_class(request: BacktestRequest):
     Returns:
         (strategy_class, resolved_strategy_id, using_custom_strategy)
     """
-    from backend.backtrader_engine import (
+    from backend.src.apps.backtest.infrastructure.backtrader_engine import (
         UserStrategyValidationError,
         compile_user_strategy,
         get_strategy_class,
@@ -329,7 +333,10 @@ def build_strategy_feeds(request: BacktestRequest):
     Returns:
         List[Tuple[str, bt.DataFeed]] - [(feed_name, feed), ...]
     """
-    from backend.backtrader_engine import create_data_feed, create_multi_symbol_mock_feeds
+    from backend.src.apps.backtest.infrastructure.backtrader_engine import (
+        create_data_feed,
+        create_multi_symbol_mock_feeds,
+    )
     from backend.utils.quant_source import normalize_backtest_source
 
     request.data_source = normalize_backtest_source(request.data_source)
@@ -473,7 +480,7 @@ def build_engine_result_payload(result) -> dict[str, Any]:
 
     支持 BacktestResult dataclass 和字典两种格式
     """
-    from backend.backtrader_engine.engine import BacktestResult
+    from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
 
     if isinstance(result, BacktestResult):
         payload = {
@@ -671,7 +678,7 @@ def execute_backtest_sync(request: BacktestRequest) -> dict[str, Any]:
     Returns:
         回测结果字典
     """
-    from backend.backtrader_engine import BacktraderEngine
+    from backend.src.apps.backtest.infrastructure.backtrader_engine import BacktraderEngine
     from backend.utils.quant_source import normalize_backtest_source
 
     request.data_source = normalize_backtest_source(request.data_source)
@@ -783,6 +790,6 @@ def build_optimization_results(
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """运行参数优化并返回结果"""
-    from backend.backtrader_engine.optimization_runner import run_optimization
+    from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_runner import run_optimization
 
     return run_optimization(body, execute_backtest_sync, progress_callback=progress_callback)

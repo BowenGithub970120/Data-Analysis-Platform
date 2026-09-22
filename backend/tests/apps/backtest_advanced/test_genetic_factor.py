@@ -1,11 +1,11 @@
 """
-pytest 测试: backend/backtrader_engine/advanced/genetic_factor.py
+pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/genetic_factor.py
 """
 
 import numpy as np
 import pandas as pd
 
-from backend.backtrader_engine.advanced.genetic_factor import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.genetic_factor import (
     crossover,
     evaluate_expression_safely,
     mutate,

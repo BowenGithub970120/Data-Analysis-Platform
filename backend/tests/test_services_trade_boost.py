@@ -1749,9 +1749,9 @@ class TestBacktestServiceGetStrategies:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.get_strategy_list") as mock_get_list:
+        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.get_strategy_list") as mock_get_list:
             with patch(
-                "backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
             ) as mock_refresh:
                 mock_get_list.return_value = [{"id": "ma_cross", "name": "MA Crossover"}]
                 result = svc.get_strategies()
@@ -1768,7 +1768,7 @@ class TestBacktestServiceGetStrategies:
         svc = BacktestService()
 
         with patch(
-            "backend.backtrader_engine.strategies.library_loader.refresh_library_strategies",
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies",
             side_effect=RuntimeError("Import failed"),
         ):
             result = svc.get_strategies()
@@ -1784,8 +1784,12 @@ class TestBacktestServiceGetLibraryStrategies:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_list:
-            with patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+        ) as mock_list:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ):
                 mock_list.return_value = [
                     {"id": "lib-001", "name": "Trend Following", "category": "trend"},
                     {"id": "lib-002", "name": "Mean Reversion", "category": "mean_reversion"},
@@ -1801,8 +1805,12 @@ class TestBacktestServiceGetLibraryStrategies:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_list:
-            with patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+        ) as mock_list:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ):
                 mock_list.return_value = [
                     {"id": "lib-001", "name": "Trend", "category": "trend"},
                     {"id": "lib-002", "name": "Mean Revert", "category": "mean_reversion"},
@@ -1817,8 +1825,12 @@ class TestBacktestServiceGetLibraryStrategies:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_list:
-            with patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+        ) as mock_list:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies"
+            ):
                 mock_list.return_value = [
                     {"id": "lib-001", "name": "Trend Following", "description": "Follow trends"},
                     {"id": "lib-002", "name": "Mean Reversion", "description": "Mean revert"},
@@ -1833,7 +1845,7 @@ class TestBacktestServiceGetLibraryStrategies:
         svc = BacktestService()
 
         with patch(
-            "backend.backtrader_engine.strategies.library_loader.refresh_library_strategies",
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.refresh_library_strategies",
             side_effect=RuntimeError("DB error"),
         ):
             result = svc.get_library_strategies()
@@ -1848,9 +1860,11 @@ class TestBacktestServiceLibraryStrategyCode:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code") as mock_get_code:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_code"
+        ) as mock_get_code:
             with patch(
-                "backend.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
                 {"str-001": {"name": "Test", "readme": "..."}},
             ):
                 mock_get_code.return_value = "def strategy(): pass"
@@ -1865,8 +1879,13 @@ class TestBacktestServiceLibraryStrategyCode:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code", return_value=None):
-            with patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"):
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_code",
+            return_value=None,
+        ):
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.discover_library_strategies"
+            ):
                 result = svc.get_library_strategy_code("str-none")
 
         assert result["data"] is None
@@ -1880,7 +1899,9 @@ class TestBacktestServiceIndicators:
 
         svc = BacktestService()
 
-        with patch("backend.backtrader_engine.data_feeds.get_available_indicators") as mock_indicators:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds.get_available_indicators"
+        ) as mock_indicators:
             mock_indicators.return_value = ["sma", "ema", "rsi"]
             result = svc.get_indicators()
 
@@ -1893,7 +1914,8 @@ class TestBacktestServiceIndicators:
         svc = BacktestService()
 
         with patch(
-            "backend.backtrader_engine.data_feeds.get_available_indicators", side_effect=Exception("Import error")
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds.get_available_indicators",
+            side_effect=Exception("Import error"),
         ):
             result = svc.get_indicators()
 
@@ -2024,8 +2046,12 @@ class TestStrategyServiceRegistry:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_library:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_builtin:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_library:
                 mock_builtin.return_value = [{"id": "builtin-001", "name": "MA Crossover", "category": "trend"}]
                 mock_library.return_value = [{"id": "lib-001", "name": "Library Strategy", "category": "trend"}]
                 result = svc.get_strategy_registry()
@@ -2042,8 +2068,12 @@ class TestStrategyServiceRegistry:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_library:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_builtin:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_library:
                 mock_builtin.return_value = [
                     {"id": "b1", "name": "Trend", "category": "trend"},
                     {"id": "b2", "name": "Grid", "category": "grid"},
@@ -2060,8 +2090,12 @@ class TestStrategyServiceRegistry:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_library:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_builtin:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_library:
                 mock_builtin.return_value = [{"id": "b1", "name": "Builtin"}]
                 mock_library.return_value = [{"id": "l1", "name": "Library"}]
                 result = svc.get_strategy_registry(source="builtin")
@@ -2076,8 +2110,12 @@ class TestStrategyServiceRegistry:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_library:
+        with patch(
+            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
+        ) as mock_builtin:
+            with patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_library:
                 mock_builtin.return_value = [
                     {"id": "b1", "name": "MA Crossover", "description": "Moving average crossover"},
                     {"id": "b2", "name": "RSI Strategy", "description": "RSI based"},

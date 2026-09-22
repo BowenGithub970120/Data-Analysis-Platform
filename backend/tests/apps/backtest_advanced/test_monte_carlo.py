@@ -1,12 +1,12 @@
 """
-pytest 测试: backend/backtrader_engine/advanced/monte_carlo.py
+pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/monte_carlo.py
 """
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from backend.backtrader_engine.advanced.monte_carlo import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.monte_carlo import (
     MonteCarloResult,
     bootstrap_returns,
     compute_max_drawdown,

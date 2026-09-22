@@ -28,7 +28,7 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_data_profile_spec_creation(self):
         """测试 DataProfileSpec 数据类创建"""
-        from backend.backtrader_engine.data_profiles import DataProfileSpec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import DataProfileSpec
 
         spec = DataProfileSpec(
             profile_id="test_profile",
@@ -44,7 +44,7 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_data_profile_spec_immutable(self):
         """测试 DataProfileSpec 不可变性"""
-        from backend.backtrader_engine.data_profiles import DataProfileSpec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import DataProfileSpec
 
         spec = DataProfileSpec(profile_id="test", required_columns=["close"])
 
@@ -53,7 +53,7 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_default_required_columns(self):
         """测试默认列配置"""
-        from backend.backtrader_engine.data_profiles import DEFAULT_REQUIRED_COLUMNS
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import DEFAULT_REQUIRED_COLUMNS
 
         assert "open" in DEFAULT_REQUIRED_COLUMNS
         assert "high" in DEFAULT_REQUIRED_COLUMNS
@@ -63,7 +63,7 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_registry_profiles(self):
         """测试内置数据配置"""
-        from backend.backtrader_engine.data_profiles import DATA_PROFILE_REGISTRY
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import DATA_PROFILE_REGISTRY
 
         # 测试 ohlcv 配置
         assert "ohlcv" in DATA_PROFILE_REGISTRY
@@ -81,7 +81,7 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_get_data_profile_spec_valid(self):
         """测试获取有效的数据配置"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
         spec = get_data_profile_spec("ohlcv")
         assert spec.profile_id == "ohlcv"
@@ -89,28 +89,28 @@ class TestDataProfiles(unittest.TestCase):
 
     def test_get_data_profile_spec_invalid_returns_default(self):
         """测试无效配置返回默认值"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
         spec = get_data_profile_spec("nonexistent_profile")
         assert spec.profile_id == "ohlcv"  # 返回默认配置
 
     def test_get_data_profile_spec_none_returns_default(self):
         """测试 None 参数返回默认值"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
         spec = get_data_profile_spec(None)
         assert spec.profile_id == "ohlcv"
 
     def test_get_data_profile_spec_empty_string_returns_default(self):
         """测试空字符串返回默认值"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
         spec = get_data_profile_spec("")
         assert spec.profile_id == "ohlcv"
 
     def test_get_data_profile_spec_whitespace_returns_default(self):
         """测试空白字符串返回默认值"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
         spec = get_data_profile_spec("   ")
         assert spec.profile_id == "ohlcv"
@@ -124,7 +124,7 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_to_number_with_float(self):
         """测试 float 类型转换"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number(1.5) == 1.5
         assert _to_number(0.0) == 0.0
@@ -132,14 +132,14 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_to_number_with_int(self):
         """测试 int 类型转换"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number(42) == 42.0
         assert _to_number(0) == 0.0
 
     def test_to_number_with_string(self):
         """测试字符串类型转换"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number("1.5") == 1.5
         assert _to_number("42") == 42.0
@@ -147,20 +147,20 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_to_number_with_percentage(self):
         """测试百分比字符串转换"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number("50%") == 50.0
         assert _to_number("-10.5%") == -10.5
 
     def test_to_number_with_comma_separated(self):
         """测试逗号分隔数字"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number("1,234.56") == 1234.56
 
     def test_to_number_with_invalid_string(self):
         """测试无效字符串返回 None"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number("invalid") is None
         assert _to_number("") is None
@@ -168,27 +168,31 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_to_number_with_boolean(self):
         """测试布尔值返回 None"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number(True) is None
         assert _to_number(False) is None
 
     def test_to_number_with_none(self):
         """测试 None 返回 None"""
-        from backend.backtrader_engine.optimization_constraints import _to_number
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import _to_number
 
         assert _to_number(None) is None
 
     def test_build_default_constraints_empty(self):
         """测试空参数网格"""
-        from backend.backtrader_engine.optimization_constraints import build_default_constraints
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            build_default_constraints,
+        )
 
         constraints = build_default_constraints({})
         assert len(constraints) == 0
 
     def test_build_default_constraints_partial(self):
         """测试部分参数网格"""
-        from backend.backtrader_engine.optimization_constraints import build_default_constraints
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            build_default_constraints,
+        )
 
         # 只有 fast_period 没有 slow_period，应该不添加约束
         constraints = build_default_constraints({"fast_period": [5, 10, 20]})
@@ -196,7 +200,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_build_default_constraints_full(self):
         """测试完整参数网格"""
-        from backend.backtrader_engine.optimization_constraints import build_default_constraints
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            build_default_constraints,
+        )
 
         param_grid = {
             "fast_period": [5, 10, 20],
@@ -209,7 +215,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_lt(self):
         """测试小于约束"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "lt", "left": "fast_period", "right": "slow_period"}
         assert evaluate_constraint({"fast_period": 5, "slow_period": 20}, constraint) is True
@@ -218,7 +226,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_lte(self):
         """测试小于等于约束"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "lte", "left": "a", "right": "b"}
         assert evaluate_constraint({"a": 5, "b": 5}, constraint) is True
@@ -227,7 +237,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_gt(self):
         """测试大于约束"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "gt", "left": "entry_period", "right": "exit_period"}
         assert evaluate_constraint({"entry_period": 20, "exit_period": 10}, constraint) is True
@@ -236,7 +248,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_gte(self):
         """测试大于等于约束"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "gte", "left": "a", "right": "b"}
         assert evaluate_constraint({"a": 10, "b": 10}, constraint) is True
@@ -245,7 +259,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_missing_values(self):
         """测试缺失参数值"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "lt", "left": "a", "right": "b"}
         assert evaluate_constraint({"a": 5}, constraint) is True  # 返回 True 表示不过滤
@@ -253,7 +269,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_requires(self):
         """测试 requires 约束"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "requires", "if": "use_stop_loss", "equals": True, "requires": "stop_loss_pct"}
 
@@ -266,14 +284,18 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_evaluate_constraint_unknown_type(self):
         """测试未知约束类型"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "unknown", "left": "a", "right": "b"}
         assert evaluate_constraint({"a": 1, "b": 2}, constraint) is True
 
     def test_evaluate_constraint_string_comparison(self):
         """测试字符串比较"""
-        from backend.backtrader_engine.optimization_constraints import evaluate_constraint
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            evaluate_constraint,
+        )
 
         constraint = {"type": "lt", "left": "a", "right": "b"}
         # 字符串会被转换为数字，转换失败返回 True
@@ -281,7 +303,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_filter_combinations_empty(self):
         """测试空组合列表"""
-        from backend.backtrader_engine.optimization_constraints import filter_combinations
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            filter_combinations,
+        )
 
         accepted, filtered = filter_combinations([], [{"type": "lt", "left": "a", "right": "b"}])
         assert accepted == []
@@ -289,7 +313,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_filter_combinations_no_constraints(self):
         """测试无约束条件"""
-        from backend.backtrader_engine.optimization_constraints import filter_combinations
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            filter_combinations,
+        )
 
         combos = [{"a": 1, "b": 2}, {"a": 3, "b": 4}]
         accepted, filtered = filter_combinations(combos, [])
@@ -298,7 +324,9 @@ class TestOptimizationConstraints(unittest.TestCase):
 
     def test_filter_combinations_with_filtering(self):
         """测试带过滤的组合"""
-        from backend.backtrader_engine.optimization_constraints import filter_combinations
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_constraints import (
+            filter_combinations,
+        )
 
         combos = [
             {"fast_period": 5, "slow_period": 20},
@@ -320,7 +348,7 @@ class TestPerformanceMetrics(unittest.TestCase):
 
     def test_metrics_initialization(self):
         """测试指标初始化"""
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceMetrics
 
         metrics = PerformanceMetrics()
 
@@ -332,7 +360,7 @@ class TestPerformanceMetrics(unittest.TestCase):
 
     def test_metrics_with_values(self):
         """测试带值的指标"""
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceMetrics
 
         metrics = PerformanceMetrics(
             total_return=0.20,
@@ -352,7 +380,7 @@ class TestPerformanceMetrics(unittest.TestCase):
 
     def test_to_dict_formatting(self):
         """测试字典格式化"""
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceMetrics
 
         metrics = PerformanceMetrics(
             total_return=0.20,
@@ -383,7 +411,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_analyzer_initialization(self):
         """测试分析器初始化"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         mock_cerebro = MagicMock()
         mock_strategy = MagicMock()
@@ -395,7 +423,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_analyze_empty_equity_curve(self):
         """测试空权益曲线分析"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -407,7 +435,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_analyze_positive_return(self):
         """测试正向收益分析"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -424,7 +452,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_analyze_negative_return(self):
         """测试负向收益分析"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -440,7 +468,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_analyze_with_zero_initial_capital(self):
         """测试零初始资金"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -450,7 +478,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_sharpe_ratio_insufficient_data(self):
         """测试夏普比率数据不足"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -460,7 +488,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_sharpe_ratio_zero_std(self):
         """测试零波动率"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -476,7 +504,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_volatility_insufficient_data(self):
         """测试波动率数据不足"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -485,7 +513,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_volatility_normal(self):
         """测试正常波动率"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -502,7 +530,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_drawdown_no_drawdown(self):
         """测试无回撤"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -519,7 +547,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_drawdown_with_drawdown(self):
         """测试有回撤"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -536,7 +564,7 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_drawdown_empty(self):
         """测试空权益曲线"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import PerformanceAnalyzer
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -547,7 +575,10 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_trade_stats_empty(self):
         """测试空交易统计"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import (
+            PerformanceAnalyzer,
+            PerformanceMetrics,
+        )
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -558,7 +589,10 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_trade_stats_with_trades(self):
         """测试带交易的统计"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import (
+            PerformanceAnalyzer,
+            PerformanceMetrics,
+        )
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -580,7 +614,10 @@ class TestPerformanceAnalyzer(unittest.TestCase):
 
     def test_calculate_trade_stats_only_profits(self):
         """测试全盈利交易"""
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import (
+            PerformanceAnalyzer,
+            PerformanceMetrics,
+        )
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -609,7 +646,7 @@ class TestCreateAnalyzer(unittest.TestCase):
     )
     def test_create_analyzer_returns_tuple(self):
         """测试返回分析器元组"""
-        from backend.backtrader_engine.analyzers import create_analyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.analyzers import create_analyzer
 
         result = create_analyzer()
 
@@ -626,7 +663,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_get_data_source_name_xtquant_available(self):
         """测试 xtquant 可用时返回正确名称"""
-        from backend.backtrader_engine.data_feeds import get_data_source_name
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_data_source_name
 
         # 通过检查 _XTQUANT_AVAILABLE 标志来推断行为
         result = get_data_source_name()
@@ -634,7 +671,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_easyxt_datafeed_class(self):
         """测试 EasyXTDataFeed 类定义"""
-        from backend.backtrader_engine.data_feeds import EasyXTDataFeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import EasyXTDataFeed
 
         # 检查是类且继承自 bt.feeds.PandasData
         assert hasattr(EasyXTDataFeed, "params")
@@ -643,15 +680,15 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_csv_datafeed_class(self):
         """测试 CSVDataFeed 类定义"""
-        from backend.backtrader_engine.data_feeds import CSVDataFeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import CSVDataFeed
 
         assert hasattr(CSVDataFeed, "params")
         assert CSVDataFeed.params is not None
 
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
     def test_create_data_feed_success(self, mock_fetch):
         """测试成功创建数据源"""
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         mock_df = pd.DataFrame(
             {
@@ -670,10 +707,10 @@ class TestDataFeeds(unittest.TestCase):
         assert result is not None
         mock_fetch.assert_called_once()
 
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
     def test_create_data_feed_empty_data(self, mock_fetch):
         """测试空数据返回 None"""
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         mock_fetch.return_value = pd.DataFrame()
 
@@ -681,10 +718,10 @@ class TestDataFeeds(unittest.TestCase):
 
         assert result is None
 
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
     def test_create_data_feed_exception(self, mock_fetch):
         """测试异常处理"""
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         mock_fetch.side_effect = Exception("数据获取失败")
 
@@ -694,7 +731,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_normalize_price_df_valid(self):
         """测试有效数据标准化"""
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -716,7 +753,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_normalize_price_df_with_english_columns(self):
         """测试英文列名标准化"""
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -736,7 +773,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_normalize_price_df_missing_columns(self):
         """测试缺少列返回 None"""
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -751,7 +788,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_normalize_price_df_empty(self):
         """测试空 DataFrame 返回 None"""
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         result = _normalize_price_df(pd.DataFrame())
 
@@ -759,7 +796,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_normalize_price_df_none(self):
         """测试 None 返回 None"""
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         result = _normalize_price_df(None)
 
@@ -767,7 +804,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_generate_symbol_seed(self):
         """测试符号种子生成"""
-        from backend.backtrader_engine.data_feeds import _generate_symbol_seed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_symbol_seed
 
         seed1 = _generate_symbol_seed("TEST.SZ")
         seed2 = _generate_symbol_seed("TEST.SZ")
@@ -779,7 +816,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_generate_mock_data(self):
         """测试模拟数据生成"""
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         result = _generate_mock_data("TEST.SZ", "2024-01-01", "2024-01-31")
 
@@ -792,7 +829,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_generate_mock_data_deterministic(self):
         """测试模拟数据确定性"""
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         result1 = _generate_mock_data("TEST.SZ", "2024-01-01", "2024-01-10")
         result2 = _generate_mock_data("TEST.SZ", "2024-01-01", "2024-01-10")
@@ -802,7 +839,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_augment_mock_columns(self):
         """测试模拟列增强"""
-        from backend.backtrader_engine.data_feeds import _augment_mock_columns
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _augment_mock_columns
 
         df = pd.DataFrame(
             {
@@ -823,7 +860,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_augment_mock_columns_empty(self):
         """测试空 DataFrame 增强"""
-        from backend.backtrader_engine.data_feeds import _augment_mock_columns
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _augment_mock_columns
 
         result = _augment_mock_columns(pd.DataFrame(), "TEST.SZ")
 
@@ -831,7 +868,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_create_multi_symbol_mock_feeds(self):
         """测试多符号模拟数据源"""
-        from backend.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
 
         symbols = ["TEST1.SZ", "TEST2.SH"]
         result = create_multi_symbol_mock_feeds(symbols, "2024-01-01", "2024-01-31")
@@ -844,7 +881,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_convert_to_bt_datafeed_basic(self):
         """测试基础转换"""
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -863,7 +900,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_convert_to_bt_datafeed_with_index(self):
         """测试使用索引作为日期"""
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -882,7 +919,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_convert_to_bt_datafeed_with_extra_columns(self):
         """测试带额外列的转换"""
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -903,7 +940,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_convert_to_bt_datafeed_with_negative_prices(self):
         """测试负价格过滤"""
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -924,7 +961,7 @@ class TestDataFeeds(unittest.TestCase):
 
     def test_get_available_indicators(self):
         """测试获取可用指标"""
-        from backend.backtrader_engine.data_feeds import get_available_indicators
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_available_indicators
 
         result = get_available_indicators()
 
@@ -944,7 +981,7 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_provider_load_result(self):
         """测试 ProviderLoadResult 数据类"""
-        from backend.backtrader_engine.data_profile_providers import ProviderLoadResult
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import ProviderLoadResult
 
         df = pd.DataFrame({"a": [1, 2, 3]})
         result = ProviderLoadResult(dataframe=df, source="test.csv", is_mock=False)
@@ -955,14 +992,18 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_provider_not_ready_error(self):
         """测试 ProviderNotReadyError 异常"""
-        from backend.backtrader_engine.data_profile_providers import ProviderNotReadyError
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            ProviderNotReadyError,
+        )
 
         with self.assertRaises(RuntimeError):
             raise ProviderNotReadyError("测试错误")
 
     def test_iter_bond_data_directories(self):
         """测试遍历债券数据目录"""
-        from backend.backtrader_engine.data_profile_providers import _iter_bond_data_directories
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            _iter_bond_data_directories,
+        )
 
         directories = _iter_bond_data_directories()
 
@@ -971,7 +1012,9 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_iter_bond_data_directories_with_env(self):
         """测试环境变量配置"""
-        from backend.backtrader_engine.data_profile_providers import _iter_bond_data_directories
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            _iter_bond_data_directories,
+        )
 
         # 注意: 由于 Windows 环境变量长度限制，此测试需要小心处理
         # 这里只验证函数返回类型正确
@@ -981,7 +1024,9 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_normalize_bond_premium_df_valid(self):
         """测试有效债券数据标准化"""
-        from backend.backtrader_engine.data_profile_providers import _normalize_bond_premium_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            _normalize_bond_premium_df,
+        )
 
         df = pd.DataFrame(
             {
@@ -1006,7 +1051,10 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_normalize_bond_premium_df_missing_columns(self):
         """测试缺少列抛出异常"""
-        from backend.backtrader_engine.data_profile_providers import ProviderNotReadyError, _normalize_bond_premium_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            ProviderNotReadyError,
+            _normalize_bond_premium_df,
+        )
 
         df = pd.DataFrame(
             {
@@ -1020,7 +1068,10 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_normalize_bond_premium_df_empty(self):
         """测试空数据抛出异常"""
-        from backend.backtrader_engine.data_profile_providers import ProviderNotReadyError, _normalize_bond_premium_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            ProviderNotReadyError,
+            _normalize_bond_premium_df,
+        )
 
         df = pd.DataFrame(
             {
@@ -1044,7 +1095,7 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_resolve_bond_csv_empty_symbol(self):
         """测试空符号返回 None"""
-        from backend.backtrader_engine.data_profile_providers import _resolve_bond_csv
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import _resolve_bond_csv
 
         result = _resolve_bond_csv("")
         assert result is None
@@ -1052,10 +1103,12 @@ class TestDataProfileProviders(unittest.TestCase):
         result = _resolve_bond_csv(None)
         assert result is None
 
-    @patch("backend.backtrader_engine.data_profile_providers._iter_bond_data_directories")
+    @patch(
+        "backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers._iter_bond_data_directories"
+    )
     def test_resolve_bond_csv_found(self, mock_iter_dirs):
         """测试找到 CSV 文件"""
-        from backend.backtrader_engine.data_profile_providers import _resolve_bond_csv
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import _resolve_bond_csv
 
         mock_dir = MagicMock(spec=Path)
         mock_dir.exists.return_value = True
@@ -1068,10 +1121,12 @@ class TestDataProfileProviders(unittest.TestCase):
 
         assert result is not None
 
-    @patch("backend.backtrader_engine.data_profile_providers._iter_bond_data_directories")
+    @patch(
+        "backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers._iter_bond_data_directories"
+    )
     def test_resolve_bond_csv_not_found(self, mock_iter_dirs):
         """测试未找到 CSV 文件"""
-        from backend.backtrader_engine.data_profile_providers import _resolve_bond_csv
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import _resolve_bond_csv
 
         mock_dir = MagicMock(spec=Path)
         mock_dir.exists.return_value = False
@@ -1083,7 +1138,9 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_load_bond_premium_dataframe_mock(self):
         """测试加载债券数据（使用模拟数据）"""
-        from backend.backtrader_engine.data_profile_providers import load_bond_premium_dataframe
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            load_bond_premium_dataframe,
+        )
 
         result = load_bond_premium_dataframe(
             symbol="TEST.BOND", start_date="2024-01-01", end_date="2024-01-31", allow_mock=True
@@ -1095,7 +1152,10 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_load_bond_premium_dataframe_no_mock(self):
         """测试不允许模拟数据时抛出异常"""
-        from backend.backtrader_engine.data_profile_providers import ProviderNotReadyError, load_bond_premium_dataframe
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            ProviderNotReadyError,
+            load_bond_premium_dataframe,
+        )
 
         with self.assertRaises(ProviderNotReadyError):
             load_bond_premium_dataframe(
@@ -1104,7 +1164,9 @@ class TestDataProfileProviders(unittest.TestCase):
 
     def test_load_bond_premium_dataframe_custom_loader(self):
         """测试自定义加载器"""
-        from backend.backtrader_engine.data_profile_providers import load_bond_premium_dataframe
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profile_providers import (
+            load_bond_premium_dataframe,
+        )
 
         custom_df = pd.DataFrame(
             {
@@ -1143,14 +1205,16 @@ class TestUserStrategyLoader(unittest.TestCase):
 
     def test_user_strategy_validation_error(self):
         """测试 UserStrategyValidationError 异常"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+        )
 
         with self.assertRaises(ValueError):
             raise UserStrategyValidationError("策略代码不符合要求")
 
     def test_allowed_import_roots(self):
         """测试允许的导入根模块"""
-        from backend.backtrader_engine.user_strategy_loader import ALLOWED_IMPORT_ROOTS
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import ALLOWED_IMPORT_ROOTS
 
         assert "backtrader" in ALLOWED_IMPORT_ROOTS
         assert "numpy" in ALLOWED_IMPORT_ROOTS
@@ -1158,7 +1222,7 @@ class TestUserStrategyLoader(unittest.TestCase):
 
     def test_forbidden_call_names(self):
         """测试禁止的调用名称"""
-        from backend.backtrader_engine.user_strategy_loader import FORBIDDEN_CALL_NAMES
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import FORBIDDEN_CALL_NAMES
 
         assert "exec" in FORBIDDEN_CALL_NAMES
         assert "eval" in FORBIDDEN_CALL_NAMES
@@ -1167,7 +1231,9 @@ class TestUserStrategyLoader(unittest.TestCase):
 
     def test_forbidden_attribute_bases(self):
         """测试禁止的属性根"""
-        from backend.backtrader_engine.user_strategy_loader import FORBIDDEN_ATTRIBUTE_BASES
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            FORBIDDEN_ATTRIBUTE_BASES,
+        )
 
         assert "os" in FORBIDDEN_ATTRIBUTE_BASES
         assert "sys" in FORBIDDEN_ATTRIBUTE_BASES
@@ -1175,21 +1241,30 @@ class TestUserStrategyLoader(unittest.TestCase):
 
     def test_compile_empty_code(self):
         """测试空代码抛出异常"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         with self.assertRaises(UserStrategyValidationError):
             compile_user_strategy("")
 
     def test_compile_empty_code_whitespace(self):
         """测试纯空白代码抛出异常"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         with self.assertRaises(UserStrategyValidationError):
             compile_user_strategy("   \n\t  ")
 
     def test_compile_syntax_error(self):
         """测试语法错误检测"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         with self.assertRaises(UserStrategyValidationError) as ctx:
             compile_user_strategy("class Test: invalid syntax here")
@@ -1198,7 +1273,10 @@ class TestUserStrategyLoader(unittest.TestCase):
 
     def test_compile_disallowed_import(self):
         """测试禁止导入检测"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 import os
@@ -1215,7 +1293,10 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_forbidden_call(self):
         """测试禁止函数调用检测"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 class TestStrategy(bt.Strategy):
@@ -1230,7 +1311,10 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_forbidden_attribute_access(self):
         """测试禁止属性访问检测"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 class TestStrategy(bt.Strategy):
@@ -1245,7 +1329,10 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_statement(self):
         """测试禁止 with 语句"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 class TestStrategy(bt.Strategy):
@@ -1261,7 +1348,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_valid_strategy(self):
         """测试有效策略代码"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1285,7 +1374,10 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_no_strategy_class(self):
         """测试未找到策略类"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1301,7 +1393,10 @@ class NotAStrategy:
 
     def test_compile_strategy_not_bt_subclass(self):
         """测试策略类不继承 bt.Strategy"""
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
         code = """
 class TestStrategy:
@@ -1315,7 +1410,9 @@ class TestStrategy:
 
     def test_compile_future_import_allowed(self):
         """测试 __future__ 导入允许"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 from __future__ import annotations
@@ -1331,7 +1428,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_yaml(self):
         """测试允许 yaml 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1348,7 +1447,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_numpy(self):
         """测试允许 numpy 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1365,7 +1466,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_statistics(self):
         """测试允许 statistics 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1382,7 +1485,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_datetime(self):
         """测试允许 datetime 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1399,7 +1504,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_itertools(self):
         """测试允许 itertools 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1416,7 +1523,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_functools(self):
         """测试允许 functools 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1433,7 +1542,9 @@ class TestStrategy(bt.Strategy):
 
     def test_compile_with_collections(self):
         """测试允许 collections 导入"""
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 import backtrader as bt
@@ -1456,7 +1567,9 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试允许的导入"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         node = ast.Import(names=[ast.alias(name="numpy", asname=None)])
@@ -1468,7 +1581,9 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试允许的 from 导入"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         node = ast.ImportFrom(module="numpy", names=[ast.alias(name="array", asname=None)], level=0)
@@ -1479,7 +1594,10 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试禁止的函数调用"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         node = ast.Call(func=ast.Name(id="eval", ctx=ast.Load()), args=[ast.Constant(value="1+1")], keywords=[])
@@ -1491,7 +1609,10 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试禁止的 with 语句"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         node = ast.With(
@@ -1506,7 +1627,10 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试禁止的 async with 语句"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError, _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         node = ast.AsyncWith(items=[], body=[ast.Pass()])
@@ -1518,7 +1642,9 @@ class TestStrategySafetyVisitor(unittest.TestCase):
         """测试根名称解析"""
         import ast
 
-        from backend.backtrader_engine.user_strategy_loader import _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
 

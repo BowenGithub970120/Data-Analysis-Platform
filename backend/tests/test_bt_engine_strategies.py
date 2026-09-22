@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 class TestBacktestResult:
     def test_default_values(self):
-        from backend.backtrader_engine.engine import BacktestResult
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
 
         r = BacktestResult()
         assert r.total_return == 0.0
@@ -26,7 +26,7 @@ class TestBacktestResult:
         assert r.indicators == {}
 
     def test_to_dict_structure(self):
-        from backend.backtrader_engine.engine import BacktestResult
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
 
         r = BacktestResult(
             total_return=0.10,
@@ -42,7 +42,7 @@ class TestBacktestResult:
         assert "meta" in d
 
     def test_to_dict_summary_format(self):
-        from backend.backtrader_engine.engine import BacktestResult
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
 
         r = BacktestResult(total_return=0.10, sharpe_ratio=1.5)
         d = r.to_dict()
@@ -53,14 +53,14 @@ class TestBacktestResult:
 @pytest.mark.skip(reason="Mock对象与比较运算符不兼容")
 class TestFlexibleCommissionInfo:
     def test_stock_commission(self):
-        from backend.backtrader_engine.engine import FlexibleCommissionInfo
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FlexibleCommissionInfo
 
         ci = FlexibleCommissionInfo()
         result = ci._getcommission(100, 10.0, False)
         assert result > 0
 
     def test_stock_sell_with_stamp_duty(self):
-        from backend.backtrader_engine.engine import FlexibleCommissionInfo
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FlexibleCommissionInfo
 
         ci = FlexibleCommissionInfo(commission=0.001, stamp_duty=0.001)
         buy_result = ci._getcommission(100, 10.0, False)
@@ -68,21 +68,21 @@ class TestFlexibleCommissionInfo:
         assert sell_result > buy_result
 
     def test_futures_value_mode(self):
-        from backend.backtrader_engine.engine import FlexibleCommissionInfo
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FlexibleCommissionInfo
 
         ci = FlexibleCommissionInfo(commission=0.0001, stocklike=False, futures_fee_mode="value")
         result = ci._getcommission(10, 5000.0, False)
         assert result > 0
 
     def test_futures_fixed_mode(self):
-        from backend.backtrader_engine.engine import FlexibleCommissionInfo
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FlexibleCommissionInfo
 
         ci = FlexibleCommissionInfo(futures_fee_mode="fixed", futures_fee_per_lot=5.0, stocklike=False)
         result = ci._getcommission(10, 5000.0, False)
         assert result == 50.0
 
     def test_min_commission(self):
-        from backend.backtrader_engine.engine import FlexibleCommissionInfo
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FlexibleCommissionInfo
 
         ci = FlexibleCommissionInfo(commission=0.00001, min_commission=5.0)
         result = ci._getcommission(100, 10.0, False)
@@ -92,7 +92,7 @@ class TestFlexibleCommissionInfo:
 @pytest.mark.skip(reason="Mock对象与比较运算符不兼容")
 class TestFixedStakeSizer:
     def test_buy_affordable(self):
-        from backend.backtrader_engine.engine import FixedStakeSizer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FixedStakeSizer
 
         sizer = FixedStakeSizer()
         sizer.p.stake = 100
@@ -102,14 +102,14 @@ class TestFixedStakeSizer:
         assert result <= 100
 
     def test_buy_zero_price(self):
-        from backend.backtrader_engine.engine import FixedStakeSizer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FixedStakeSizer
 
         sizer = FixedStakeSizer()
         result = sizer._getsizing(MagicMock(), 100000, MagicMock(close=[0.0]), True)
         assert result == 0
 
     def test_sell_returns_position_size(self):
-        from backend.backtrader_engine.engine import FixedStakeSizer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import FixedStakeSizer
 
         sizer = FixedStakeSizer()
         mock_position = MagicMock()
@@ -123,7 +123,7 @@ class TestFixedStakeSizer:
 
 class TestBacktraderEngine:
     def test_calculate_results_generates_drawdown(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._equity_data = [
@@ -138,7 +138,7 @@ class TestBacktraderEngine:
         assert engine._drawdown_data[-1]["drawdown"] < 0
 
     def test_calculate_annual_return(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine.initial_capital = 100000
@@ -147,7 +147,7 @@ class TestBacktraderEngine:
         assert isinstance(result, float)
 
     def test_calculate_annual_return_short_history(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine.initial_capital = 100000
@@ -156,7 +156,7 @@ class TestBacktraderEngine:
         assert result >= 0
 
     def test_calculate_annual_return_loss(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine.initial_capital = 100000
@@ -165,7 +165,7 @@ class TestBacktraderEngine:
         assert result == 0.0  # total_return < -1 → returns 0
 
     def test_extract_analyzers_handles_errors(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._analyzers_result = {}
@@ -178,7 +178,7 @@ class TestBacktraderEngine:
         assert engine._analyzers_result["profit_trades"] == 0
 
     def test_extract_strategy_data(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._kline_data = []
@@ -209,11 +209,11 @@ class TestBacktraderEngine:
         assert engine._analyzers_result["profit_trades"] == 5
 
     def test_setters_are_fluent(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktraderEngine
 
         with (
-            patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True),
-            patch("backend.backtrader_engine.engine._bt"),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._bt"),
         ):
             engine = BacktraderEngine(symbol="TEST")
             result = engine.set_cash(200000).set_commission(0.0005).set_slippage(0.001)
@@ -226,11 +226,14 @@ class TestBacktraderEngine:
 
 class TestBaseStrategyGetDrawdownCurve:
     def test_empty_equity(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
         with (
-            patch("backend.backtrader_engine.strategies.base.bt") as mock_bt,
-            patch("backend.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING", False),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING",
+                False,
+            ),
         ):
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
@@ -238,11 +241,14 @@ class TestBaseStrategyGetDrawdownCurve:
             assert strategy.get_drawdown_curve() == []
 
     def test_monotonic_increasing(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
         with (
-            patch("backend.backtrader_engine.strategies.base.bt") as mock_bt,
-            patch("backend.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING", False),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING",
+                False,
+            ),
         ):
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
@@ -251,11 +257,14 @@ class TestBaseStrategyGetDrawdownCurve:
             assert all(c["drawdown"] == 0.0 for c in curve)
 
     def test_with_drawdown(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
         with (
-            patch("backend.backtrader_engine.strategies.base.bt") as mock_bt,
-            patch("backend.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING", False),
+            patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt,
+            patch(
+                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base._VERBOSE_STRATEGY_LOGGING",
+                False,
+            ),
         ):
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
@@ -270,9 +279,9 @@ class TestBaseStrategyGetDrawdownCurve:
 
 class TestBaseStrategyCreateTradeRow:
     def test_basic_row(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
-        with patch("backend.backtrader_engine.strategies.base.bt") as mock_bt:
+        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt:
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
             dt = datetime(2024, 1, 15)
@@ -287,9 +296,9 @@ class TestBaseStrategyCreateTradeRow:
             assert row["commission"] == 5.0
 
     def test_with_pnl(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
-        with patch("backend.backtrader_engine.strategies.base.bt") as mock_bt:
+        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt:
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
             dt = datetime(2024, 1, 15)
@@ -303,9 +312,9 @@ class TestBaseStrategyCreateTradeRow:
 
 class TestBaseStrategyGetMeta:
     def test_meta_structure(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
-        with patch("backend.backtrader_engine.strategies.base.bt") as mock_bt:
+        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base.bt") as mock_bt:
             mock_bt.Strategy = type("Strategy", (), {})
             strategy = BaseStrategy.__new__(BaseStrategy)
             strategy._bootstrap_runtime_state()
@@ -321,7 +330,9 @@ class TestBaseStrategyGetMeta:
 
 class TestBollingerBandStrategy:
     def test_params(self):
-        from backend.backtrader_engine.strategies.bollinger_band_strategy import BollingerBandStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.bollinger_band_strategy import (
+            BollingerBandStrategy,
+        )
 
         assert BollingerBandStrategy.params.period == 20
         assert BollingerBandStrategy.params.devfactor == 2.0
@@ -329,7 +340,9 @@ class TestBollingerBandStrategy:
 
 class TestATRBreakoutStrategy:
     def test_params(self):
-        from backend.backtrader_engine.strategies.atr_breakout_strategy import ATRBreakoutStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.atr_breakout_strategy import (
+            ATRBreakoutStrategy,
+        )
 
         assert ATRBreakoutStrategy.params.period_ma == 14
         assert ATRBreakoutStrategy.params.atr_period == 14
@@ -338,7 +351,9 @@ class TestATRBreakoutStrategy:
 
 class TestDonchianATRStrategy:
     def test_params(self):
-        from backend.backtrader_engine.strategies.donchian_atr_strategy import DonchianATRStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.donchian_atr_strategy import (
+            DonchianATRStrategy,
+        )
 
         assert DonchianATRStrategy.params.entry_period == 20
         assert DonchianATRStrategy.params.exit_period == 10
@@ -347,14 +362,14 @@ class TestDonchianATRStrategy:
 
 class TestGridStrategy:
     def test_params(self):
-        from backend.backtrader_engine.strategies.grid_strategy import GridStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.grid_strategy import GridStrategy
 
         assert GridStrategy.params.grid_size == 0.02
         assert GridStrategy.params.grid_count == 10
         assert GridStrategy.params.base_volume == 100
 
     def test_grid_analyzer_get_analysis_structure(self):
-        from backend.backtrader_engine.strategies.grid_strategy import GridAnalyzer
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.grid_strategy import GridAnalyzer
 
         # GridAnalyzer requires backtrader strategy context, so just test the return structure
         # by examining the class definition

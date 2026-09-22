@@ -21,7 +21,7 @@ exclude = [
     "build",
     "dist",
     # 策略库（第三方策略代码，不纳入 lint）
-    "backend/backtrader_engine/strategies/library",
+    "backend/src/apps/backtest/infrastructure/backtrader_engine/strategies/library",
     # 代码生成器模板文件（Jinja2 .j2 文件，非 Python）
     "backend/src/apps/code_generator/templates",
     # Alembic 自动生成的迁移脚本
@@ -139,7 +139,7 @@ omit = [
     "*/test_*",
     "*/__pycache__/*",
     "*/library/*",
-    "*/backtrader_engine/strategies/library/*",
+    "**/backtrader_engine/strategies/library/*",
     "*/sktime_models/*",
     "*/sktime_integration/*",
     "backend/test_*",

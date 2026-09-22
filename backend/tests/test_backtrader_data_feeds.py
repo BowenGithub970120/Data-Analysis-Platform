@@ -1,5 +1,5 @@
 """
-单元测试: backend/backtrader_engine/data_feeds.py
+单元测试: backend/src/apps/backtest/infrastructure/backtrader_engine/data_feeds.py
 
 覆盖要点：
 - get_data_source_name
@@ -21,7 +21,7 @@ import pandas as pd
 
 class TestGetDataSourceName:
     def test_returns_string(self):
-        from backend.backtrader_engine.data_feeds import get_data_source_name
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_data_source_name
 
         name = get_data_source_name()
         assert isinstance(name, str)
@@ -33,24 +33,24 @@ class TestGetDataSourceName:
 
 class TestGenerateSymbolSeed:
     def test_deterministic(self):
-        from backend.backtrader_engine.data_feeds import _generate_symbol_seed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_symbol_seed
 
         assert _generate_symbol_seed("000001.SZ") == _generate_symbol_seed("000001.SZ")
 
     def test_different_for_different_symbols(self):
-        from backend.backtrader_engine.data_feeds import _generate_symbol_seed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_symbol_seed
 
         assert _generate_symbol_seed("000001.SZ") != _generate_symbol_seed("600036.SH")
 
     def test_matches_md5(self):
-        from backend.backtrader_engine.data_feeds import _generate_symbol_seed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_symbol_seed
 
         symbol = "000001.SZ"
         expected = int(hashlib.md5(symbol.encode("utf-8")).hexdigest()[:8], 16)
         assert _generate_symbol_seed(symbol) == expected
 
     def test_empty_string(self):
-        from backend.backtrader_engine.data_feeds import _generate_symbol_seed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_symbol_seed
 
         seed = _generate_symbol_seed("")
         assert isinstance(seed, int)
@@ -61,40 +61,40 @@ class TestGenerateSymbolSeed:
 
 class TestGenerateMockData:
     def test_returns_dataframe(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-31")
         assert isinstance(df, pd.DataFrame)
         assert len(df) > 0
 
     def test_has_required_columns(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-31")
         for col in ["datetime", "open", "high", "low", "close", "volume"]:
             assert col in df.columns
 
     def test_deterministic(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df1 = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-31")
         df2 = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-31")
         pd.testing.assert_frame_equal(df1, df2)
 
     def test_default_dates(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df = _generate_mock_data("000001.SZ")
         assert len(df) > 200  # ~250 business days in 2024
 
     def test_custom_date_range(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df = _generate_mock_data("000001.SZ", "2024-06-01", "2024-06-10")
         assert len(df) >= 1
 
     def test_price_data_valid(self):
-        from backend.backtrader_engine.data_feeds import _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
         df = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-31")
         assert (df["high"] >= df["low"]).all()
@@ -108,17 +108,17 @@ class TestGenerateMockData:
 
 class TestNormalizePriceDf:
     def test_none_input(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         assert _normalize_price_df(None) is None
 
     def test_empty_input(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         assert _normalize_price_df(pd.DataFrame()) is None
 
     def test_english_columns(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -136,7 +136,7 @@ class TestNormalizePriceDf:
         assert list(result.columns) == ["datetime", "open", "close", "high", "low", "volume"]
 
     def test_chinese_columns(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -154,7 +154,7 @@ class TestNormalizePriceDf:
         assert "open" in result.columns
 
     def test_missing_columns(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -166,7 +166,7 @@ class TestNormalizePriceDf:
         assert result is None
 
     def test_non_numeric_values(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         df = pd.DataFrame(
             {
@@ -184,7 +184,7 @@ class TestNormalizePriceDf:
         assert len(result) < 5
 
     def test_sorted_by_datetime(self):
-        from backend.backtrader_engine.data_feeds import _normalize_price_df
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _normalize_price_df
 
         dates = pd.date_range("2024-01-05", periods=5).tolist()[::-1]
         df = pd.DataFrame(
@@ -206,7 +206,7 @@ class TestNormalizePriceDf:
 
 class TestConvertToBtDatafeed:
     def test_basic_conversion(self):
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -223,7 +223,7 @@ class TestConvertToBtDatafeed:
         assert len(feed.p.dataname) == 10
 
     def test_with_extra_columns(self):
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -241,7 +241,7 @@ class TestConvertToBtDatafeed:
         assert feed is not None
 
     def test_adds_openinterest_if_missing(self):
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -257,7 +257,7 @@ class TestConvertToBtDatafeed:
         assert feed is not None
 
     def test_filters_zero_close(self):
-        from backend.backtrader_engine.data_feeds import _convert_to_bt_datafeed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _convert_to_bt_datafeed
 
         df = pd.DataFrame(
             {
@@ -278,7 +278,10 @@ class TestConvertToBtDatafeed:
 
 class TestAugmentMockColumns:
     def test_adds_extra_columns(self):
-        from backend.backtrader_engine.data_feeds import _augment_mock_columns, _generate_mock_data
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import (
+            _augment_mock_columns,
+            _generate_mock_data,
+        )
 
         df = _generate_mock_data("000001.SZ", "2024-01-01", "2024-01-10")
         augmented = _augment_mock_columns(df, "000001.SZ")
@@ -297,13 +300,13 @@ class TestAugmentMockColumns:
             assert col in augmented.columns
 
     def test_none_input(self):
-        from backend.backtrader_engine.data_feeds import _augment_mock_columns
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _augment_mock_columns
 
         result = _augment_mock_columns(None, "000001.SZ")
         assert result is None
 
     def test_empty_input(self):
-        from backend.backtrader_engine.data_feeds import _augment_mock_columns
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _augment_mock_columns
 
         result = _augment_mock_columns(pd.DataFrame(), "000001.SZ")
         assert result.empty
@@ -314,14 +317,14 @@ class TestAugmentMockColumns:
 
 class TestGetAvailableIndicators:
     def test_returns_list(self):
-        from backend.backtrader_engine.data_feeds import get_available_indicators
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_available_indicators
 
         indicators = get_available_indicators()
         assert isinstance(indicators, list)
         assert len(indicators) > 0
 
     def test_indicator_structure(self):
-        from backend.backtrader_engine.data_feeds import get_available_indicators
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_available_indicators
 
         indicators = get_available_indicators()
         for ind in indicators:
@@ -331,7 +334,7 @@ class TestGetAvailableIndicators:
             assert "color" in ind
 
     def test_contains_expected_indicators(self):
-        from backend.backtrader_engine.data_feeds import get_available_indicators
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import get_available_indicators
 
         indicators = get_available_indicators()
         ids = [i["id"] for i in indicators]
@@ -345,26 +348,26 @@ class TestGetAvailableIndicators:
 
 
 class TestCreateDataFeed:
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
     def test_returns_none_on_empty_data(self, mock_fetch):
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         mock_fetch.return_value = None
         result = create_data_feed("000001.SZ")
         assert result is None
 
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
     def test_returns_none_on_exception(self, mock_fetch):
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         mock_fetch.side_effect = Exception("error")
         result = create_data_feed("000001.SZ")
         assert result is None
 
-    @patch("backend.backtrader_engine.data_feeds._fetch_kline_data")
-    @patch("backend.backtrader_engine.data_feeds._convert_to_bt_datafeed")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._fetch_kline_data")
+    @patch("backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds._convert_to_bt_datafeed")
     def test_returns_feed_on_valid_data(self, mock_convert, mock_fetch):
-        from backend.backtrader_engine.data_feeds import create_data_feed
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_data_feed
 
         df = pd.DataFrame(
             {
@@ -388,14 +391,14 @@ class TestCreateDataFeed:
 
 class TestCreateMultiSymbolMockFeeds:
     def test_returns_list(self):
-        from backend.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
 
         feeds = create_multi_symbol_mock_feeds(["000001.SZ", "600036.SH"])
         assert isinstance(feeds, list)
         assert len(feeds) == 2
 
     def test_feeds_have_symbol_and_data(self):
-        from backend.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
 
         feeds = create_multi_symbol_mock_feeds(["000001.SZ"])
         symbol, feed = feeds[0]

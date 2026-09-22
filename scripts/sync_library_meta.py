@@ -1,6 +1,6 @@
 """
 同步脚本：将 backtrader_web 源项目中的 config.yaml + README.md
-复制到 backend/backtrader_engine/strategies/library/ 对应子目录。
+复制到 backend/src/apps/backtest/infrastructure/backtrader_engine/strategies/library/ 对应子目录。
 
 只处理 backtest/ 下的策略目录（对应 library/ 中的 000-118 编号目录）。
 不覆盖已有文件（安全同步）。

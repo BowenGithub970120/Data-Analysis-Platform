@@ -1,5 +1,5 @@
 """
-单元测试: backend/backtrader_engine/user_strategy_loader.py
+单元测试: backend/src/apps/backtest/infrastructure/backtrader_engine/user_strategy_loader.py
 
 覆盖要点：
 - _StrategySafetyVisitor（AST 安全检查）
@@ -19,7 +19,9 @@ import pytest
 
 class TestUserStrategyValidationError:
     def test_is_value_error(self):
-        from backend.backtrader_engine.user_strategy_loader import UserStrategyValidationError
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+        )
 
         exc = UserStrategyValidationError("test error")
         assert isinstance(exc, ValueError)
@@ -32,7 +34,7 @@ class TestUserStrategyValidationError:
 
 class TestStrategySafetyVisitor:
     def _check_code(self, code: str):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             _StrategySafetyVisitor,
         )
@@ -81,7 +83,9 @@ class TestStrategySafetyVisitor:
         assert ok is True
 
     def test_allowed_backend_import(self):
-        ok, err = self._check_code("from backend.backtrader_engine.strategies.base import BaseStrategy")
+        ok, err = self._check_code(
+            "from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy"
+        )
         assert ok is False  # import now blocked by updated security checker
 
     def test_allowed_pandas_import(self):
@@ -155,7 +159,9 @@ class TestStrategySafetyVisitor:
         assert "read_csv" in err
 
     def test_resolve_root_name(self):
-        from backend.backtrader_engine.user_strategy_loader import _StrategySafetyVisitor
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _StrategySafetyVisitor,
+        )
 
         visitor = _StrategySafetyVisitor()
         # Simple name
@@ -189,14 +195,16 @@ class MyStrategy(bt.Strategy):
 """
 
     def test_valid_strategy(self):
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         cls, name = compile_user_strategy(self._valid_strategy_code())
         assert name == "MyStrategy"
         assert cls is not None
 
     def test_empty_code(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
@@ -205,7 +213,7 @@ class MyStrategy(bt.Strategy):
             compile_user_strategy("")
 
     def test_syntax_error(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
@@ -214,7 +222,7 @@ class MyStrategy(bt.Strategy):
             compile_user_strategy("def broken(:\n    pass")
 
     def test_missing_strategy_class(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
@@ -223,7 +231,7 @@ class MyStrategy(bt.Strategy):
             compile_user_strategy("x = 1")
 
     def test_forbidden_import(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
@@ -237,13 +245,13 @@ class BadStrategy(bt.Strategy):
             compile_user_strategy(code)
 
     def test_strategy_inheriting_base_strategy(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
 
         code = """
-from backend.backtrader_engine.strategies.base import BaseStrategy
+from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
 
 class MyStrategy(BaseStrategy):
     def next(self):
@@ -253,7 +261,9 @@ class MyStrategy(BaseStrategy):
             compile_user_strategy(code)
 
     def test_strategy_inheriting_strategy(self):
-        from backend.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            compile_user_strategy,
+        )
 
         code = """
 class MyStrategy(bt.Strategy):
@@ -264,7 +274,7 @@ class MyStrategy(bt.Strategy):
         assert name == "MyStrategy"
 
     def test_forbidden_with_statement(self):
-        from backend.backtrader_engine.user_strategy_loader import (
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
             UserStrategyValidationError,
             compile_user_strategy,
         )
@@ -284,8 +294,10 @@ class MyStrategy(bt.Strategy):
 
 class TestNormalizeUserStrategyClass:
     def test_base_strategy_subclass_passthrough(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
-        from backend.backtrader_engine.user_strategy_loader import _normalize_user_strategy_class
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _normalize_user_strategy_class,
+        )
 
         class MyStrat(BaseStrategy):
             pass
@@ -296,7 +308,9 @@ class TestNormalizeUserStrategyClass:
     def test_raw_bt_strategy_gets_methods(self):
         import backtrader as bt
 
-        from backend.backtrader_engine.user_strategy_loader import _normalize_user_strategy_class
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _normalize_user_strategy_class,
+        )
 
         class MyStrat(bt.Strategy):
             params = (("period", 20),)
@@ -314,7 +328,9 @@ class TestNormalizeUserStrategyClass:
     def test_normalized_strategy_has_bootstrap(self):
         import backtrader as bt
 
-        from backend.backtrader_engine.user_strategy_loader import _normalize_user_strategy_class
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _normalize_user_strategy_class,
+        )
 
         class MyStrat(bt.Strategy):
             pass
@@ -334,7 +350,9 @@ class TestNormalizeUserStrategyClass:
 
 class TestBuildUserStrategyModule:
     def test_module_structure(self):
-        from backend.backtrader_engine.user_strategy_loader import _build_user_strategy_module
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _build_user_strategy_module,
+        )
 
         module = _build_user_strategy_module("test_module_xyz")
         assert module.__name__ == "test_module_xyz"
@@ -345,7 +363,9 @@ class TestBuildUserStrategyModule:
     def test_module_registered_in_sys(self):
         import sys
 
-        from backend.backtrader_engine.user_strategy_loader import _build_user_strategy_module
+        from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            _build_user_strategy_module,
+        )
 
         mod_name = "test_module_unique_12345"
         module = _build_user_strategy_module(mod_name)

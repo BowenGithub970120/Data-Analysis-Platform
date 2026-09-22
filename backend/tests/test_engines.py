@@ -13,7 +13,7 @@ class TestBacktraderEngine:
     def test_strategy_registry_not_empty(self):
         """策略注册表非空"""
         try:
-            from backend.backtrader_engine.strategies import STRATEGY_REGISTRY
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies import STRATEGY_REGISTRY
 
             assert len(STRATEGY_REGISTRY) > 0
         except ImportError:
@@ -22,7 +22,7 @@ class TestBacktraderEngine:
     def test_strategy_registry_has_common_strategies(self):
         """策略注册表包含常用策略"""
         try:
-            from backend.backtrader_engine.strategies import STRATEGY_REGISTRY
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.strategies import STRATEGY_REGISTRY
 
             # 至少应有一些基础策略
             strategy_names = list(STRATEGY_REGISTRY.keys())
@@ -33,7 +33,7 @@ class TestBacktraderEngine:
     def test_data_profiles_exist(self):
         """数据配置文件存在"""
         try:
-            from backend.backtrader_engine.data_profiles import get_data_profile_spec
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.data_profiles import get_data_profile_spec
 
             # 应该能获取到某些配置
             spec = get_data_profile_spec("stock")
@@ -46,7 +46,7 @@ class TestBacktraderEngine:
         try:
             import pandas as pd
 
-            from backend.backtrader_engine.data_feeds import _generate_mock_data
+            from backend.src.apps.backtest.infrastructure.backtrader_engine.data_feeds import _generate_mock_data
 
             df = _generate_mock_data("000001.SZ", days=30)
             assert isinstance(df, pd.DataFrame)

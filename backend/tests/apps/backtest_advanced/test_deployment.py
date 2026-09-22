@@ -1,10 +1,10 @@
 """
-pytest 测试: backend/backtrader_engine/advanced/deployment.py
+pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/deployment.py
 """
 
 import pytest
 
-from backend.backtrader_engine.advanced.deployment import (
+from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.deployment import (
     ALLOWED_TRANSITIONS,
     PROMOTION_CRITERIA,
     DeploymentManager,
