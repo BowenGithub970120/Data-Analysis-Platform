@@ -12,7 +12,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.models.factor import (
+from backend.src.apps.strategies.infrastructure.factor_service import FactorService, get_factor_service
+from backend.src.shared.schemas.factor import (
     CorrelationRequest,
     ExportPDFRequest,
     FactorItem,
@@ -24,7 +25,6 @@ from backend.models.factor import (
     TearSheetRequest,
     UnifiedAnalysisRequest,
 )
-from backend.src.apps.strategies.infrastructure.factor_service import FactorService, get_factor_service
 
 # ── Model 层测试 ─────────────────────────────────────────────────────────────
 

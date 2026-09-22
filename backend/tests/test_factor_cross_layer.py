@@ -17,7 +17,7 @@ class TestEditingRulesSchemaAlignment:
 
     def test_formula_rules_keys_match_frontend(self):
         """后端 formula 规则键名应与前端 factor.ts 中 getEditingRules 返回类型一致"""
-        from backend.models.factor import FormulaRules
+        from backend.src.shared.schemas.factor import FormulaRules
 
         frontend_formula_fields = {
             "allowed_operators",
@@ -33,7 +33,7 @@ class TestEditingRulesSchemaAlignment:
 
     def test_python_rules_keys_match_frontend(self):
         """后端 python 规则键名应与前端 TypeScript 类型一致"""
-        from backend.models.factor import PythonRules
+        from backend.src.shared.schemas.factor import PythonRules
 
         frontend_python_fields = {
             "allowed_imports",
@@ -49,7 +49,7 @@ class TestEditingRulesSchemaAlignment:
         )
 
     def test_operator_spec_keys_match_frontend(self):
-        from backend.models.factor import OperatorSpec
+        from backend.src.shared.schemas.factor import OperatorSpec
 
         frontend_op_fields = {
             "name",
@@ -65,42 +65,42 @@ class TestEditingRulesSchemaAlignment:
         assert frontend_op_fields == backend_fields
 
     def test_param_spec_keys_match_frontend(self):
-        from backend.models.factor import ParamSpec
+        from backend.src.shared.schemas.factor import ParamSpec
 
         frontend_param_fields = {"name", "type", "required", "default", "description"}
         backend_fields = set(ParamSpec.model_fields.keys())
         assert frontend_param_fields == backend_fields
 
     def test_column_spec_keys_match_frontend(self):
-        from backend.models.factor import ColumnSpec
+        from backend.src.shared.schemas.factor import ColumnSpec
 
         frontend_col_fields = {"name", "type", "description"}
         backend_fields = set(ColumnSpec.model_fields.keys())
         assert frontend_col_fields == backend_fields
 
     def test_constant_spec_keys_match_frontend(self):
-        from backend.models.factor import ConstantSpec
+        from backend.src.shared.schemas.factor import ConstantSpec
 
         frontend_const_fields = {"name", "type", "value"}
         backend_fields = set(ConstantSpec.model_fields.keys())
         assert frontend_const_fields == backend_fields
 
     def test_editing_rule_keys_match_frontend(self):
-        from backend.models.factor import EditingRule
+        from backend.src.shared.schemas.factor import EditingRule
 
         frontend_rule_fields = {"name", "severity", "message", "suggestion"}
         backend_fields = set(EditingRule.model_fields.keys())
         assert frontend_rule_fields == backend_fields
 
     def test_type_rule_keys_match_frontend(self):
-        from backend.models.factor import TypeRule
+        from backend.src.shared.schemas.factor import TypeRule
 
         frontend_type_rule_fields = {"rule", "message", "check_method"}
         backend_fields = set(TypeRule.model_fields.keys())
         assert frontend_type_rule_fields == backend_fields
 
     def test_class_spec_keys_match_frontend(self):
-        from backend.models.factor import ClassSpec
+        from backend.src.shared.schemas.factor import ClassSpec
 
         frontend_class_fields = {"base_class", "required_methods", "compute_signature"}
         backend_fields = set(ClassSpec.model_fields.keys())
@@ -111,7 +111,7 @@ class TestValidationDetailSchemaAlignment:
     """验证后端 TestFormulaResult.validation_errors 与前端 ValidationDetail 一致"""
 
     def test_validation_detail_keys_match_frontend(self):
-        from backend.models.factor import ValidationDetail
+        from backend.src.shared.schemas.factor import ValidationDetail
 
         frontend_vd_fields = {
             "rule_id",
@@ -127,12 +127,12 @@ class TestValidationDetailSchemaAlignment:
         assert frontend_vd_fields == backend_fields
 
     def test_test_formula_result_has_validation_errors(self):
-        from backend.models.factor import TestFormulaResult
+        from backend.src.shared.schemas.factor import TestFormulaResult
 
         assert "validation_errors" in TestFormulaResult.model_fields
 
     def test_test_formula_request_has_code_type(self):
-        from backend.models.factor import TestFormulaRequest
+        from backend.src.shared.schemas.factor import TestFormulaRequest
 
         assert "code_type" in TestFormulaRequest.model_fields
 
@@ -177,8 +177,8 @@ class TestCodeTypePropagation:
         import asyncio
         from unittest.mock import MagicMock
 
-        from backend.models.factor import TestFormulaRequest
         from backend.src.apps.strategies.api.factor_router import test_formula
+        from backend.src.shared.schemas.factor import TestFormulaRequest
 
         mock_service = MagicMock()
         mock_service.test_formula.return_value = {"valid": True}
@@ -192,7 +192,7 @@ class TestCodeTypePropagation:
 
     def test_code_type_default_value_backend(self):
         """后端 TestFormulaRequest 默认 code_type 应为 '公式'"""
-        from backend.models.factor import TestFormulaRequest
+        from backend.src.shared.schemas.factor import TestFormulaRequest
 
         req = TestFormulaRequest(formula="test")
         assert req.code_type == "公式"
@@ -200,7 +200,7 @@ class TestCodeTypePropagation:
     def test_code_type_values_consistent(self):
         """前后端 code_type 可选值应一致：'公式' / 'Python'"""
         valid_values = {"公式", "Python"}
-        from backend.models.factor import TestFormulaRequest
+        from backend.src.shared.schemas.factor import TestFormulaRequest
 
         for v in valid_values:
             req = TestFormulaRequest(formula="test", code_type=v)

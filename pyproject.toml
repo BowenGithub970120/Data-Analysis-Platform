@@ -127,8 +127,8 @@ source = [
     "backend/core",
     "backend/services",
     "backend/routers",
-    "backend/repositories",
-    "backend/models",
+    "backend/src/shared/schemas",
+    "backend/src/shared/repositories",
     "backend/src/db",
 ]
 include = [

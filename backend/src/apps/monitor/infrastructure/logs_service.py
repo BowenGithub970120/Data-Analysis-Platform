@@ -8,7 +8,7 @@ Logs 业务域的服务层。
 
 from __future__ import annotations
 
-from backend.repositories.logs_repository import LogsRepository
+from backend.src.shared.repositories.logs_repository import LogsRepository
 
 
 class LogsService:

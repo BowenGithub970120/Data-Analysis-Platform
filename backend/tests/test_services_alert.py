@@ -80,7 +80,7 @@ class TestAlertServiceWithMockedRepository:
         service = AlertService()
         service._repo = mock_repository
 
-        with patch("backend.repositories.alert_repository.normalize_rule") as mock_normalize:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule") as mock_normalize:
             mock_normalize.return_value = {"id": "123", "name": "Updated"}
 
             result = service.update_rule("user-1", "123", {"name": "Updated"})
@@ -243,7 +243,7 @@ class TestAlertServiceWithMockedRepository:
         service._repo = mock_repo
 
         with (
-            patch("backend.repositories.alert_repository.normalize_rule") as mock_normalize,
+            patch("backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule") as mock_normalize,
             patch(
                 "backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate",
                 return_value=True,
@@ -273,7 +273,7 @@ class TestAlertServiceWithMockedRepository:
         service._repo = mock_repo
 
         with (
-            patch("backend.repositories.alert_repository.normalize_rule") as mock_normalize,
+            patch("backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule") as mock_normalize,
             patch(
                 "backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator.RuleEvaluator.evaluate",
                 return_value=False,

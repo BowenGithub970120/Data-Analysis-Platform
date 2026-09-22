@@ -8,13 +8,13 @@
 
 from __future__ import annotations
 
-from backend.models.backtest import (
+from backend.src.db.models.comparison import Comparison as ComparisonModel
+from backend.src.shared.schemas.backtest import (
     BacktestRequest,
     BacktestResponse,
     GridParams,
     StrategyParams,
 )
-from backend.src.db.models.comparison import Comparison as ComparisonModel
 
 # ── ORM Model 层测试 ──────────────────────────────────────────────────────────
 
@@ -143,7 +143,7 @@ class TestBacktestRequestNewSchema:
 
     def test_with_multiple_strategy_params(self):
         """同时包含多个策略的参数（MACross + Risk）"""
-        from backend.models.backtest import MACrossParams, RiskParams
+        from backend.src.shared.schemas.backtest import MACrossParams, RiskParams
 
         req = BacktestRequest(
             symbol="000001.SZ",
@@ -192,8 +192,8 @@ class TestExtractSubParams:
 
     def test_extract_macross_params(self):
         """从 strategy_params 提取 MACross 参数到扁平字典"""
-        from backend.models.backtest import MACrossParams
         from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
+        from backend.src.shared.schemas.backtest import MACrossParams
 
         sp = StrategyParams(macross=MACrossParams(fast_period=10, slow_period=30))
         req = BacktestRequest(
@@ -242,8 +242,8 @@ class TestExtractSubParams:
 
     def test_extract_multiple_sub_models(self):
         """同时提取多个子模型参数"""
-        from backend.models.backtest import MACrossParams, RiskParams
         from backend.src.apps.backtest.infrastructure.backtest_execution import _collect_strategy_params
+        from backend.src.shared.schemas.backtest import MACrossParams, RiskParams
 
         sp = StrategyParams(
             macross=MACrossParams(fast_period=5, slow_period=20),

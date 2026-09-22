@@ -8,7 +8,7 @@ Dict 业务域的服务层。
 
 from __future__ import annotations
 
-from backend.repositories.dict_repository import DictRepository
+from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
 
 class DictService:

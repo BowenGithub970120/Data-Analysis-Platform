@@ -27,7 +27,7 @@ class TestProductFilter(unittest.TestCase):
 
     def test_product_filter_default_values(self):
         """ProductFilter 默认值"""
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         assert filter.keyword is None
@@ -44,7 +44,7 @@ class TestProductFilter(unittest.TestCase):
 
     def test_product_filter_with_values(self):
         """ProductFilter 设置值"""
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(
             keyword="牛肉",
@@ -67,8 +67,8 @@ class TestProductFilter(unittest.TestCase):
 
     def test_product_filter_from_query(self):
         """ProductFilter.from_query 从查询构建"""
-        from backend.models.market import ProductQuery
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
+        from backend.src.shared.schemas.market import ProductQuery
 
         query = ProductQuery(
             keyword="测试",
@@ -91,22 +91,25 @@ class TestProductRepositoryInit(unittest.TestCase):
 
     def test_init_default_db_path(self):
         """__init__ 使用默认数据库路径"""
-        with patch("backend.repositories.market.product_repository.get_db_path", return_value="/default/path.db"):
-            from backend.repositories.market.product_repository import ProductRepository
+        with patch(
+            "backend.src.apps.market_data.infrastructure.market.product_repository.get_db_path",
+            return_value="/default/path.db",
+        ):
+            from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
             repo = ProductRepository()
             assert repo._db_path == "/default/path.db"
 
     def test_init_custom_db_path(self):
         """__init__ 使用自定义数据库路径"""
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         repo = ProductRepository(db_path="/custom/path.db")
         assert repo._db_path == "/custom/path.db"
 
     def test_valid_sort_cols(self):
         """VALID_SORT_COLS 定义正确"""
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         assert "厂号" in ProductRepository.VALID_SORT_COLS
         assert "产品名称" in ProductRepository.VALID_SORT_COLS
@@ -114,7 +117,7 @@ class TestProductRepositoryInit(unittest.TestCase):
 
     def test_valid_group_by(self):
         """VALID_GROUP_BY 定义正确"""
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         assert "date" in ProductRepository.VALID_GROUP_BY
         assert "factory" in ProductRepository.VALID_GROUP_BY
@@ -166,13 +169,13 @@ class TestProductRepositoryCRUD(unittest.TestCase):
 
     def _get_repo(self):
         """获取带临时数据库的仓库实例"""
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         return ProductRepository(db_path=self.db_path)
 
     def _insert_product(self, repo, data: dict) -> int:
         """插入产品并返回ID"""
-        from backend.models.market import ProductCreate
+        from backend.src.shared.schemas.market import ProductCreate
 
         product = repo.create(ProductCreate(**data))
         return product["id"]
@@ -207,7 +210,7 @@ class TestProductRepositoryCRUD(unittest.TestCase):
     def test_create(self):
         """create 创建产品"""
         repo = self._get_repo()
-        from backend.models.market import ProductCreate
+        from backend.src.shared.schemas.market import ProductCreate
 
         product = repo.create(
             ProductCreate(
@@ -238,7 +241,7 @@ class TestProductRepositoryCRUD(unittest.TestCase):
             },
         )
 
-        from backend.models.market import ProductUpdate
+        from backend.src.shared.schemas.market import ProductUpdate
 
         result = repo.update(product_id, ProductUpdate(产品名称="新名称", 价格_元_吨=45.0))
 
@@ -249,7 +252,7 @@ class TestProductRepositoryCRUD(unittest.TestCase):
     def test_update_not_found(self):
         """update 未找到"""
         repo = self._get_repo()
-        from backend.models.market import ProductUpdate
+        from backend.src.shared.schemas.market import ProductUpdate
 
         result = repo.update(9999, ProductUpdate(产品名称="测试"))
         assert result is None
@@ -349,14 +352,14 @@ class TestProductRepositoryQuery(unittest.TestCase):
             shutil.rmtree(self.temp_dir)
 
     def _get_repo(self):
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         return ProductRepository(db_path=self.db_path)
 
     def test_build_conditions_empty(self):
         """_build_conditions 无过滤条件"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         conditions, params = repo._build_conditions(ProductFilter())
         assert conditions == []
@@ -365,7 +368,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_build_conditions_keyword(self):
         """_build_conditions 关键词搜索"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(keyword="牛")
         conditions, params = repo._build_conditions(filter)
@@ -377,7 +380,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_build_conditions_exact_match(self):
         """_build_conditions 精确匹配"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(category="肉类", supply_type="进口")
         conditions, params = repo._build_conditions(filter)
@@ -387,7 +390,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_build_conditions_price_range(self):
         """_build_conditions 价格范围"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(price_min=40.0, price_max=60.0)
         conditions, params = repo._build_conditions(filter)
@@ -400,7 +403,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_build_conditions_quantity_range(self):
         """_build_conditions 数量范围"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(quantity_min=100.0, quantity_max=200.0)
         conditions, params = repo._build_conditions(filter)
@@ -411,7 +414,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_build_conditions_date_range(self):
         """_build_conditions 日期范围"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(start_date="2026-05-01", end_date="2026-05-02")
         conditions, params = repo._build_conditions(filter)
@@ -422,7 +425,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_find_paginated_empty_query(self):
         """find_paginated 空查询"""
         repo = self._get_repo()
-        from backend.models.market import ProductQuery
+        from backend.src.shared.schemas.market import ProductQuery
 
         result = repo.find_paginated(ProductQuery())
 
@@ -434,7 +437,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_find_paginated_with_filters(self):
         """find_paginated 带过滤"""
         repo = self._get_repo()
-        from backend.models.market import ProductQuery
+        from backend.src.shared.schemas.market import ProductQuery
 
         result = repo.find_paginated(ProductQuery(supply_type="进口"))
 
@@ -444,7 +447,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_find_paginated_pagination(self):
         """find_paginated 分页"""
         repo = self._get_repo()
-        from backend.models.market import ProductQuery
+        from backend.src.shared.schemas.market import ProductQuery
 
         result = repo.find_paginated(ProductQuery(page=1, page_size=2))
         assert len(result.items) == 2
@@ -457,7 +460,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_find_paginated_sorting(self):
         """find_paginated 排序"""
         repo = self._get_repo()
-        from backend.models.market import ProductQuery
+        from backend.src.shared.schemas.market import ProductQuery
 
         # 按价格升序
         result = repo.find_paginated(ProductQuery(sort_by="价格_元_吨", sort_order="asc"))
@@ -468,7 +471,7 @@ class TestProductRepositoryQuery(unittest.TestCase):
     def test_find_paginated_invalid_sort(self):
         """find_paginated 无效排序字段"""
         repo = self._get_repo()
-        from backend.models.market import ProductQuery
+        from backend.src.shared.schemas.market import ProductQuery
 
         result = repo.find_paginated(ProductQuery(sort_by="无效字段", sort_order="asc"))
 
@@ -553,14 +556,14 @@ class TestProductRepositoryAggregated(unittest.TestCase):
             shutil.rmtree(self.temp_dir)
 
     def _get_repo(self):
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         return ProductRepository(db_path=self.db_path)
 
     def test_get_aggregated_by_date(self):
         """get_aggregated 按日期分组"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         result = repo.get_aggregated(filter, group_by="date")
@@ -571,7 +574,7 @@ class TestProductRepositoryAggregated(unittest.TestCase):
     def test_get_aggregated_by_factory(self):
         """get_aggregated 按厂号分组"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         result = repo.get_aggregated(filter, group_by="factory")
@@ -581,7 +584,7 @@ class TestProductRepositoryAggregated(unittest.TestCase):
     def test_get_aggregated_by_product(self):
         """get_aggregated 按产品分组"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         result = repo.get_aggregated(filter, group_by="product")
@@ -591,7 +594,7 @@ class TestProductRepositoryAggregated(unittest.TestCase):
     def test_get_aggregated_all(self):
         """get_aggregated 全部"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         result = repo.get_aggregated(filter, group_by="all")
@@ -604,7 +607,7 @@ class TestProductRepositoryAggregated(unittest.TestCase):
     def test_get_aggregated_with_filter(self):
         """get_aggregated 带过滤"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(supply_type="进口")
         result = repo.get_aggregated(filter, group_by="date")
@@ -615,7 +618,7 @@ class TestProductRepositoryAggregated(unittest.TestCase):
     def test_get_aggregated_invalid_group_by(self):
         """get_aggregated 无效 group_by"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         result = repo.get_aggregated(filter, group_by="invalid")
@@ -676,7 +679,7 @@ class TestProductRepositoryExport(unittest.TestCase):
             shutil.rmtree(self.temp_dir)
 
     def _get_repo(self):
-        from backend.repositories.market.product_repository import ProductRepository
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 
         return ProductRepository(db_path=self.db_path)
 
@@ -693,7 +696,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_generate_export_csv_basic(self):
         """generate_export_csv 基本导出"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         chunks = list(repo.generate_export_csv(filter))
@@ -710,7 +713,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_generate_export_csv_with_filter(self):
         """generate_export_csv 带过滤"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter(supply_type="进口")
         chunks = list(repo.generate_export_csv(filter))
@@ -722,7 +725,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_generate_export_csv_with_ids(self):
         """generate_export_csv 指定ID"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         chunks = list(repo.generate_export_csv(filter, ids=[1]))
@@ -737,7 +740,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_generate_export_csv_with_sort(self):
         """generate_export_csv 带排序"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         chunks = list(repo.generate_export_csv(filter, sort_by="价格_元_吨", sort_order="asc"))
@@ -749,7 +752,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_get_export_filename(self):
         """get_export_filename 生成文件名"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         filename = repo.get_export_filename(filter, 100)
@@ -760,7 +763,7 @@ class TestProductRepositoryExport(unittest.TestCase):
     def test_get_record_count(self):
         """get_record_count 返回记录数"""
         repo = self._get_repo()
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter = ProductFilter()
         count = repo.get_record_count(filter)
@@ -780,7 +783,7 @@ class TestPaginatedResult(unittest.TestCase):
 
     def test_paginated_result_creation(self):
         """PaginatedResult 创建"""
-        from backend.repositories.market.product_repository import PaginatedResult
+        from backend.src.apps.market_data.infrastructure.market.product_repository import PaginatedResult
 
         result = PaginatedResult(
             items=[{"id": 1}, {"id": 2}],

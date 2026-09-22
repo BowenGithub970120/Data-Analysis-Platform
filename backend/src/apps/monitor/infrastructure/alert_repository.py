@@ -20,7 +20,7 @@ from backend.src.db.engine import SessionLocal
 from backend.src.db.models.alert import AlertChannelSettings, AlertEvent, AlertRule
 
 if TYPE_CHECKING:
-    from backend.models.alert import AlertEventCreate, AlertRuleCreate, AlertRuleUpdate
+    from backend.src.shared.schemas.alert import AlertEventCreate, AlertRuleCreate, AlertRuleUpdate
 
 logger = logging.getLogger(__name__)
 

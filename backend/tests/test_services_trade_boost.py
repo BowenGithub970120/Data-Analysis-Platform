@@ -2487,7 +2487,8 @@ class TestAlertServiceRules:
         svc._repo.update_rule.return_value = mock_rule
 
         with patch(
-            "backend.repositories.alert_repository.normalize_rule", return_value={"id": "r-001", "name": "Updated"}
+            "backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule",
+            return_value={"id": "r-001", "name": "Updated"},
         ):
             result = svc.update_rule("user-001", "r-001", {"name": "Updated"})
         assert result["ok"] is True
@@ -2593,7 +2594,9 @@ class TestAlertServiceMetrics:
         svc._repo.get_rule.return_value = mock_rule_orm
 
         with patch("backend.src.apps.monitor.infrastructure.alert_service.RuleEvaluator") as mock_eval_cls:
-            with patch("backend.repositories.alert_repository.normalize_rule", return_value={"id": "r-001"}):
+            with patch(
+                "backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule", return_value={"id": "r-001"}
+            ):
                 mock_eval_cls.evaluate.return_value = True
                 mock_eval_cls.build_alert_message.return_value = "Alert triggered"
 

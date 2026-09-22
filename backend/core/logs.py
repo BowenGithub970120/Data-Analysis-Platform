@@ -649,7 +649,7 @@ def save_login_log(data: dict[str, Any]) -> str:
         日志ID
     """
     try:
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         repo = LogsRepository()
         return repo.create_login_log(data)
@@ -705,7 +705,7 @@ class SystemLogDBHandler(logging.Handler):
     MIN_LEVEL_NAME = "WARNING"
 
     # 应排除的模块前缀（避免自身写日志产生的循环）
-    EXCLUDE_MODULES = {"backend.repositories.logs_repository", "backend.core.logs"}
+    EXCLUDE_MODULES = {"backend.src.shared.repositories.logs_repository", "backend.core.logs"}
 
     def emit(self, record: logging.LogRecord) -> None:
         try:

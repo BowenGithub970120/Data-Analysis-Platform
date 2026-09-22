@@ -67,7 +67,9 @@ class TestUpdateRule:
         rule_orm = MagicMock()
         mock_repo.update_rule.return_value = rule_orm
         # normalize_rule is lazily imported inside the method; patch on the repo module
-        with patch("backend.repositories.alert_repository.normalize_rule", return_value={"id": "r1"}):
+        with patch(
+            "backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule", return_value={"id": "r1"}
+        ):
             result = svc.update_rule("u1", "r1", {"name": "updated"})
         assert result["ok"] is True
 
@@ -144,7 +146,7 @@ class TestTestRule:
         rule_orm = MagicMock()
         mock_repo.get_rule.return_value = rule_orm
         with patch(
-            "backend.repositories.alert_repository.normalize_rule",
+            "backend.src.apps.monitor.infrastructure.alert_repository.normalize_rule",
             return_value={"id": "r1", "metric": "price", "operator": ">", "threshold": 500.0, "name": "test"},
         ):
             with patch(

@@ -4,12 +4,13 @@ Break-Even Service Layer
 Break-Even 业务域的服务层（Service），封装计算逻辑和业务编排。
 
 层级：Service 层
-依赖：BreakEvenRepository, backend.models.break_even
+依赖：BreakEvenRepository, backend.src.shared.schemas.break_even
 """
 
 from __future__ import annotations
 
-from backend.models.break_even import (
+from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
+from backend.src.shared.schemas.break_even import (
     CalculationParams,
     CalculationResults,
     EntrustedResults,
@@ -18,7 +19,6 @@ from backend.models.break_even import (
     MarginResults,
     ProfitAnalysisResults,
 )
-from backend.repositories.break_even_repository import BreakEvenRepository
 
 
 class BreakEvenService:

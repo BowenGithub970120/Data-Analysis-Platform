@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.models.factor import TestFormulaRequest
+from backend.src.shared.schemas.factor import TestFormulaRequest
 
 # ── 路由端点测试 ──────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ class TestValidationDetailModel:
     """测试 ValidationDetail 模型"""
 
     def test_create_validation_detail(self):
-        from backend.models.factor import ValidationDetail
+        from backend.src.shared.schemas.factor import ValidationDetail
 
         detail = ValidationDetail(
             rule_id="test_rule",
@@ -194,7 +194,7 @@ class TestValidationDetailModel:
         assert detail.suggestion == "直接使用表达式"
 
     def test_validation_detail_optional_fields(self):
-        from backend.models.factor import ValidationDetail
+        from backend.src.shared.schemas.factor import ValidationDetail
 
         detail = ValidationDetail(
             rule_id="test",
@@ -210,7 +210,7 @@ class TestEditingRulesResponseModel:
     """测试 EditingRulesResponse 模型"""
 
     def test_create_full_response(self):
-        from backend.models.factor import (
+        from backend.src.shared.schemas.factor import (
             ClassSpec,
             ColumnSpec,
             ConstantSpec,

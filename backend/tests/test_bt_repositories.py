@@ -14,34 +14,34 @@ logger = logging.getLogger(__name__)
 
 class TestNormalizeAssetClass:
     def test_future_to_futures(self):
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("future") == "futures"
 
     def test_option_to_options(self):
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("option") == "options"
 
     def test_none_defaults_stock(self):
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class(None) == "stock"
 
     def test_empty_defaults_stock(self):
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("") == "stock"
 
     def test_passthrough(self):
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("futures") == "futures"
 
 
 class TestStrategyRepositorySerialize:
     def test_serialize_strategy(self):
-        from backend.repositories.strategy_repository import _serialize_strategy
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _serialize_strategy
 
         mock_strategy = MagicMock()
         mock_strategy.id = "test-id"
@@ -66,7 +66,7 @@ class TestStrategyRepositorySerialize:
 
 class TestStrategyVersionRepositorySerialize:
     def test_serialize_version(self):
-        from backend.repositories.strategy_repository import _serialize_version
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _serialize_version
 
         mock_version = MagicMock()
         mock_version.id = "v-id"
@@ -84,7 +84,7 @@ class TestStrategyVersionRepositorySerialize:
 
 class TestStrategyVersionCompare:
     def test_compare_versions(self):
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         v1 = MagicMock()
@@ -106,7 +106,7 @@ class TestStrategyVersionCompare:
 
 class TestStrategyRepositoryGetters:
     def test_get_by_id(self):
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()

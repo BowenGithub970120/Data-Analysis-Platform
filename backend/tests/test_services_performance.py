@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from backend.models.profit import (
+from backend.src.shared.schemas.profit import (
     AdvancedAttributionRequest,
     EquityPoint,
     FactorExposureRequest,

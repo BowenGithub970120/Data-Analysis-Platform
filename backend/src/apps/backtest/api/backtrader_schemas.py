@@ -5,7 +5,7 @@ Backtrader 回测 API 请求/响应模型（向后兼容）
 本文件保留 re-export 以维持向后兼容。
 """
 
-from backend.models.backtest import (  # noqa: F401
+from backend.src.shared.schemas.backtest import (  # noqa: F401
     BacktestHistoryRecord,
     BacktestRequest,
     BacktestResponse,

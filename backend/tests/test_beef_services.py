@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 import pytest
 
-from backend.models.break_even import CalculationParams
 from backend.src.apps.backtest.infrastructure.break_even_service import (
     BreakEvenService,
     get_break_even_service,
     init_db,
 )
+from backend.src.shared.schemas.break_even import CalculationParams
 
 
 @pytest.fixture

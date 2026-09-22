@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.core.auth import get_current_user
-from backend.models.break_even import CalculationParams, ScenarioCreate, ScenarioUpdate
 from backend.src.apps.backtest.infrastructure.break_even_service import BreakEvenService, get_break_even_service
+from backend.src.shared.schemas.break_even import CalculationParams, ScenarioCreate, ScenarioUpdate
 
 router = APIRouter(prefix="/api/v1/break-even", tags=["break-even-analysis"], dependencies=[Depends(get_current_user)])
 

@@ -14,12 +14,12 @@ import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from backend.models.market import (
+from backend.src.apps.market_data.infrastructure.market import ProductRepository
+from backend.src.shared.schemas.market import (
     ProductCreate,
     ProductQuery,
     ProductUpdate,
 )
-from backend.repositories.market import ProductRepository
 
 logger = logging.getLogger(__name__)
 
@@ -342,7 +342,7 @@ class ProductService:
             聚合结果
         """
         try:
-            from backend.repositories.market.product_repository import ProductFilter
+            from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
             filter_obj = ProductFilter.from_query(query)
             result = self._repository.get_aggregated(filter_obj, group_by)
@@ -380,7 +380,7 @@ class ProductService:
         Returns:
             (CSV 生成器, 文件名, 记录数)
         """
-        from backend.repositories.market.product_repository import ProductFilter
+        from backend.src.apps.market_data.infrastructure.market.product_repository import ProductFilter
 
         filter_obj = ProductFilter.from_query(query)
 

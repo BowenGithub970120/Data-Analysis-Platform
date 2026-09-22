@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import logging
 
-from backend.repositories.alert_repository import AlertRepository
 from backend.src.apps.monitor.infrastructure.alert_engine.rule_evaluator import RuleEvaluator
+from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class AlertService:
         rule = self._repo.update_rule(rule_id, user_id, data)
         if not rule:
             return {"ok": False, "error": "规则不存在"}
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         return {"ok": True, "data": normalize_rule(rule)}
 
@@ -101,7 +101,7 @@ class AlertService:
         if not rule_orm:
             return {"ok": False, "error": "规则不存在"}
 
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         normalized = normalize_rule(rule_orm)
         current_value = float(payload.get("current_value", 0))

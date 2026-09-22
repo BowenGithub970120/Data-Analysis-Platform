@@ -8,7 +8,7 @@ class TestDictRepositoryHelpers:
 
     def test_gen_id_format(self):
         """Test _gen_id generates correct format"""
-        from backend.repositories.dict_repository import _gen_id
+        from backend.src.apps.market_data.infrastructure.dict_repository import _gen_id
 
         id1 = _gen_id()
         id2 = _gen_id()
@@ -31,7 +31,7 @@ class TestDictRepositoryHelpers:
         cursor = conn.execute("SELECT 1 as id, 'test' as name")
         row = cursor.fetchone()
 
-        from backend.repositories.dict_repository import _row_to_dict
+        from backend.src.apps.market_data.infrastructure.dict_repository import _row_to_dict
 
         result = _row_to_dict(row)
         assert result["id"] == 1
@@ -44,7 +44,7 @@ class TestDictRepositoryMocked:
 
     def test_dict_repository_init(self):
         """Test DictRepository can be instantiated"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         repo = DictRepository()
         assert repo is not None
@@ -52,8 +52,8 @@ class TestDictRepositoryMocked:
     def test_get_dict_repository_singleton(self):
         """Test get_dict_repository returns singleton"""
         # Reset singleton
-        import backend.repositories.dict_repository as module
-        from backend.repositories.dict_repository import get_dict_repository
+        import backend.src.apps.market_data.infrastructure.dict_repository as module
+        from backend.src.apps.market_data.infrastructure.dict_repository import get_dict_repository
 
         module._dict_repository = None
 
@@ -69,7 +69,7 @@ class TestDictRepositoryPresetData:
 
     def test_preset_types_exist(self):
         """Test _PRESET_TYPES contains expected types"""
-        from backend.repositories.dict_repository import _PRESET_TYPES
+        from backend.src.apps.market_data.infrastructure.dict_repository import _PRESET_TYPES
 
         assert len(_PRESET_TYPES) > 0
         # Should contain common types like status, sex, etc.
@@ -79,7 +79,7 @@ class TestDictRepositoryPresetData:
 
     def test_preset_items_exist(self):
         """Test _PRESET_ITEMS contains expected items"""
-        from backend.repositories.dict_repository import _PRESET_ITEMS
+        from backend.src.apps.market_data.infrastructure.dict_repository import _PRESET_ITEMS
 
         assert len(_PRESET_ITEMS) > 0
         # Each item should have type_code, label, value, sort, color

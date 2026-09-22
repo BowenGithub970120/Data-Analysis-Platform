@@ -25,14 +25,14 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
-from backend.models.backtest import (
+from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
+from backend.src.shared.schemas.backtest import (
     BacktestHistoryRecord,
     BacktestRequest,
     BacktestResponse,
     BatchBacktestRequest,
     OptimizeBacktestRequest,
 )
-from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 from backend.utils.sse import (
     SSEStreamManager,
     create_sse_stream_response,

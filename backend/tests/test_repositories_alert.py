@@ -25,7 +25,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_from_dict_with_json_condition(self):
         """normalize_rule 处理 dict 且 condition 是 JSON 字符串"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-001",
@@ -50,7 +50,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_from_dict_with_dict_condition(self):
         """normalize_rule 处理 dict 且 condition 已是 dict"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-002",
@@ -67,7 +67,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_with_invalid_condition(self):
         """normalize_rule 处理无效 JSON，fallback 到 rule_type"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-invalid",
@@ -85,7 +85,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_missing_fields(self):
         """normalize_rule 处理缺失字段"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {"id": "rule-003"}
         result = normalize_rule(rule_dict)
@@ -100,7 +100,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_with_channel_config(self):
         """normalize_rule 处理 channel_config"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-004",
@@ -112,7 +112,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_fallback_to_rule_type(self):
         """normalize_rule metric 为空时使用 rule_type 作为后备"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         # 当 condition 中 metric 为空字符串时，由于 "" 是 falsy，会使用 rule_type
         rule_dict = {
@@ -128,7 +128,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_rule_condition_with_metric(self):
         """normalize_rule condition 中有非空 metric 时优先使用"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-006",
@@ -143,7 +143,7 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
     def test_normalize_history(self):
         """normalize_history 格式化历史事件"""
-        from backend.repositories.alert_repository import normalize_history
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_history
 
         # Mock AlertEvent
         mock_event = MagicMock()
@@ -167,14 +167,14 @@ class TestAlertRepositoryNormalizeFunctions(unittest.TestCase):
 
         # Mock payload
         with patch(
-            "backend.repositories.alert_repository.json_loads",
+            "backend.src.apps.monitor.infrastructure.alert_repository.json_loads",
             return_value={
                 "current_value": 0.5,
                 "threshold": 1.0,
                 "operator": "<",
             },
         ):
-            from backend.repositories.alert_repository import normalize_history
+            from backend.src.apps.monitor.infrastructure.alert_repository import normalize_history
 
             result = normalize_history(mock_event, rule_map)
 
@@ -192,7 +192,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
     @pytest.fixture
     def mock_session(self):
         """Mock SQLAlchemy SessionLocal"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock:
             session = MagicMock()
             mock.return_value.__enter__ = MagicMock(return_value=session)
             mock.return_value.__exit__ = MagicMock(return_value=False)
@@ -200,13 +200,13 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_list_rules_empty(self):
         """list_rules 空结果"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.order_by.return_value.all.return_value = []
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.list_rules("user-001")
@@ -215,7 +215,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_list_rules_with_data(self):
         """list_rules 返回数据"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -233,7 +233,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
             session.query.return_value.filter.return_value.order_by.return_value.all.return_value = [mock_rule]
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.list_rules("user-001")
@@ -243,7 +243,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_get_rule_found(self):
         """get_rule 找到规则"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -251,7 +251,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             mock_rule = MagicMock()
             session.query.return_value.filter.return_value.first.return_value = mock_rule
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.get_rule("rule-001", "user-001")
@@ -260,13 +260,13 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_get_rule_not_found(self):
         """get_rule 未找到"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.first.return_value = None
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.get_rule("nonexistent", "user-001")
@@ -275,7 +275,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_create_rule(self):
         """create_rule 创建规则"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -294,8 +294,8 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             session.commit = MagicMock()
             session.refresh = MagicMock(side_effect=lambda r: setattr(r, "id", "new-rule-id"))
 
-            from backend.models.alert import AlertRuleCreate
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
+            from backend.src.shared.schemas.alert import AlertRuleCreate
 
             repo = AlertRepository()
 
@@ -313,7 +313,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_update_rule_found(self):
         """update_rule 找到并更新"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -324,8 +324,8 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             mock_rule.is_active = 1
             session.query.return_value.filter.return_value.first.return_value = mock_rule
 
-            from backend.models.alert import AlertRuleUpdate
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
+            from backend.src.shared.schemas.alert import AlertRuleUpdate
 
             repo = AlertRepository()
 
@@ -337,14 +337,14 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_update_rule_not_found(self):
         """update_rule 未找到"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.first.return_value = None
 
-            from backend.models.alert import AlertRuleUpdate
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
+            from backend.src.shared.schemas.alert import AlertRuleUpdate
 
             repo = AlertRepository()
 
@@ -355,7 +355,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_delete_rule_success(self):
         """delete_rule 成功删除"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -363,7 +363,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             mock_rule = MagicMock()
             session.query.return_value.filter.return_value.first.return_value = mock_rule
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.delete_rule("rule-001", "user-001")
@@ -374,13 +374,13 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_delete_rule_not_found(self):
         """delete_rule 未找到"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.first.return_value = None
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.delete_rule("nonexistent", "user-001")
@@ -389,7 +389,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_toggle_rule_enabled(self):
         """toggle_rule 切换启用状态（启用→禁用）"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -398,7 +398,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             mock_rule.is_active = 1
             session.query.return_value.filter.return_value.first.return_value = mock_rule
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.toggle_rule("rule-001", "user-001")
@@ -408,7 +408,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
 
     def test_toggle_rule_disabled(self):
         """toggle_rule 切换启用状态（禁用→启用）"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -417,7 +417,7 @@ class TestAlertRepositoryCRUD(unittest.TestCase):
             mock_rule.is_active = 0
             session.query.return_value.filter.return_value.first.return_value = mock_rule
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.toggle_rule("rule-001", "user-001")
@@ -431,13 +431,13 @@ class TestAlertRepositoryHistory(unittest.TestCase):
 
     def test_get_history_empty(self):
         """get_history 无规则时返回空"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.all.return_value = []
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             events, total = repo.get_history("user-001")
@@ -447,7 +447,7 @@ class TestAlertRepositoryHistory(unittest.TestCase):
 
     def test_get_history_with_events(self):
         """get_history 返回事件"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -492,14 +492,14 @@ class TestAlertRepositoryHistory(unittest.TestCase):
             session.query.return_value.filter.return_value.count.return_value = 1
 
             with patch(
-                "backend.repositories.alert_repository.normalize_history",
+                "backend.src.apps.monitor.infrastructure.alert_repository.normalize_history",
                 return_value={
                     "id": "event-001",
                     "rule_id": "rule-001",
                     "rule_name": "测试规则",
                 },
             ):
-                from backend.repositories.alert_repository import AlertRepository
+                from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
                 repo = AlertRepository()
                 events, total = repo.get_history("user-001")
@@ -509,14 +509,14 @@ class TestAlertRepositoryHistory(unittest.TestCase):
 
     def test_add_history_rule_not_found(self):
         """add_history 规则不存在"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.query.return_value.filter.return_value.first.return_value = None
 
-            from backend.models.alert import AlertEventCreate
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
+            from backend.src.shared.schemas.alert import AlertEventCreate
 
             repo = AlertRepository()
 
@@ -527,7 +527,7 @@ class TestAlertRepositoryHistory(unittest.TestCase):
 
     def test_clear_history(self):
         """clear_history 清空历史"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -537,7 +537,7 @@ class TestAlertRepositoryHistory(unittest.TestCase):
             mock_rule.id = "rule-001"
             session.query.return_value.filter.return_value.with_entities.return_value.all.return_value = [mock_rule]
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             repo.clear_history("user-001")
@@ -550,13 +550,13 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
 
     def test_get_channel_settings_no_row(self):
         """get_channel_settings 无记录返回默认值"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.get.return_value = None
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.get_channel_settings()
@@ -567,7 +567,7 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
 
     def test_get_channel_settings_with_row(self):
         """get_channel_settings 有记录返回配置"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -584,7 +584,7 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
 
             session.get.return_value = mock_row
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             result = repo.get_channel_settings()
@@ -595,13 +595,13 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
 
     def test_update_channel_settings_create_new(self):
         """update_channel_settings 创建新配置"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
             session.get.return_value = None
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             _result = repo.update_channel_settings(
@@ -616,7 +616,7 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
 
     def test_update_channel_settings_update_existing(self):
         """update_channel_settings 更新现有配置"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock_session:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock_session:
             session = MagicMock()
             mock_session.return_value.__enter__ = MagicMock(return_value=session)
             mock_session.return_value.__exit__ = MagicMock(return_value=False)
@@ -632,7 +632,7 @@ class TestAlertRepositoryChannelSettings(unittest.TestCase):
             mock_row.updated_at = "2026-05-15"
             session.get.return_value = mock_row
 
-            from backend.repositories.alert_repository import AlertRepository
+            from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
             repo = AlertRepository()
             _result = repo.update_channel_settings(
@@ -650,7 +650,7 @@ class TestAlertRepositoryEdgeCases(unittest.TestCase):
 
     def test_normalize_rule_with_complex_condition(self):
         """normalize_rule 处理复杂的 condition"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-complex",
@@ -683,7 +683,7 @@ class TestAlertRepositoryEdgeCases(unittest.TestCase):
 
     def test_normalize_rule_condition_with_whitespace(self):
         """normalize_rule 处理 condition 为空白的情况，fallback 到 rule_type"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-ws",
@@ -698,7 +698,7 @@ class TestAlertRepositoryEdgeCases(unittest.TestCase):
 
     def test_normalize_history_empty_rule_map(self):
         """normalize_history 空 rule_map"""
-        from backend.repositories.alert_repository import normalize_history
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_history
 
         mock_event = MagicMock()
         mock_event.id = "event-001"
@@ -709,7 +709,7 @@ class TestAlertRepositoryEdgeCases(unittest.TestCase):
         mock_event.read_at = None
         mock_event.resolved_at = None
 
-        with patch("backend.repositories.alert_repository.json_loads", return_value={}):
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.json_loads", return_value={}):
             result = normalize_history(mock_event, {})
 
         assert result["rule_name"] == ""

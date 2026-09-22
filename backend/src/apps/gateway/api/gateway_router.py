@@ -14,13 +14,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
-from backend.models.gateway import (
+from backend.src.apps.trading.infrastructure.gateway_service import GatewayService, get_gateway_service
+from backend.src.shared.schemas.gateway import (
     GatewayConnectRequest,
     GatewayListResponse,
     OrderRequest,
     StopOrderRequest,
 )
-from backend.src.apps.trading.infrastructure.gateway_service import GatewayService, get_gateway_service
 
 logger = logging.getLogger(__name__)
 

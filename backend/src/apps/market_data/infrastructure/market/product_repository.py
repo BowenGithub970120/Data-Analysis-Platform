@@ -20,7 +20,7 @@ from datetime import datetime
 from typing import Any
 
 from backend.core.helpers import build_multi_value_condition, get_sqlite_connection, row_to_dict
-from backend.models.market import (
+from backend.src.shared.schemas.market import (
     AggregatedResponse,
     ProductCreate,
     ProductQuery,

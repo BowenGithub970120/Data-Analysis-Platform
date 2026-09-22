@@ -21,12 +21,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
-from backend.models.market import (
+from backend.src.apps.market_data.infrastructure.market import ProductService
+from backend.src.shared.schemas.market import (
     BatchDeleteRequest,
     ProductCreate,
     ProductUpdate,
 )
-from backend.src.apps.market_data.infrastructure.market import ProductService
 from backend.utils.computation_cache import get_cache_manager
 
 logger = logging.getLogger(__name__)
@@ -139,7 +139,7 @@ async def get_products(
 
     支持多维度筛选、分页、排序。
     """
-    from backend.models.market import ProductQuery
+    from backend.src.shared.schemas.market import ProductQuery
 
     query = ProductQuery(
         page=page,
@@ -256,7 +256,7 @@ def get_aggregated_data(
     - 前端只需渲染聚合后的数据
     - 支持按日期、厂号、产品等多种维度聚合
     """
-    from backend.models.market import ProductQuery
+    from backend.src.shared.schemas.market import ProductQuery
 
     # 校验 group_by 参数
     _VALID_GROUP_BY = {"date", "factory", "product", "all"}
@@ -327,7 +327,7 @@ def export_products(
     - 使用流式响应，避免占用大量内存
     - 支持导出选中行或所有符合条件的数据
     """
-    from backend.models.market import ProductQuery
+    from backend.src.shared.schemas.market import ProductQuery
 
     # 解析 IDs
     id_list = None

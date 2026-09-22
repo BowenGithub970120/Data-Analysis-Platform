@@ -11,8 +11,10 @@ Market Data 服务层
 4. 业务事件发布（未来）
 """
 
+from backend.src.apps.market_data.infrastructure.market.product_repository import ProductRepository
 from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
 
 __all__ = [
+    "ProductRepository",
     "ProductService",
 ]

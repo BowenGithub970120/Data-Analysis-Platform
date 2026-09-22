@@ -10,16 +10,16 @@ from uuid import uuid4
 
 import pytest
 
-from backend.models.strategy import (
-    StrategyCreateRequest,
-    StrategyUpdateRequest,
-    VersionSaveRequest,
-)
-from backend.repositories.strategy_repository import (
+from backend.src.apps.strategies.infrastructure.strategy_repository import (
     StrategyVersionRepository,
     _normalize_asset_class,
 )
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
+from backend.src.shared.schemas.strategy import (
+    StrategyCreateRequest,
+    StrategyUpdateRequest,
+    VersionSaveRequest,
+)
 
 
 class TestStrategyModels:

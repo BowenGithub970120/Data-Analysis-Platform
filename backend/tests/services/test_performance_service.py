@@ -15,7 +15,6 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from backend.models.profit import EquityPoint, TradeRecord
 from backend.src.apps.backtest.infrastructure.performance_service import (
     PerformanceService,
     _equity_to_returns,
@@ -23,6 +22,7 @@ from backend.src.apps.backtest.infrastructure.performance_service import (
     _trades_to_df,
     get_performance_service,
 )
+from backend.src.shared.schemas.profit import EquityPoint, TradeRecord
 
 # ── _equity_to_returns ────────────────────────────────────────────────────
 
@@ -126,14 +126,14 @@ def _make_equity(n=5, start=100_000.0, step=1_000.0):
 
 class TestComputeReport:
     def test_raises_on_empty_equity(self, svc):
-        from backend.models.profit import PerformanceRequest
+        from backend.src.shared.schemas.profit import PerformanceRequest
 
         req = PerformanceRequest(equity_curve=[], initial_capital=100_000.0)
         with pytest.raises(ValueError, match="数据不足"):
             svc.compute_report(req)
 
     def test_delegates_to_pyfolio(self, svc):
-        from backend.models.profit import PerformanceRequest
+        from backend.src.shared.schemas.profit import PerformanceRequest
 
         req = PerformanceRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(
@@ -147,14 +147,14 @@ class TestComputeReport:
 
 class TestComputeRolling:
     def test_raises_on_empty_equity(self, svc):
-        from backend.models.profit import RollingMetricsRequest
+        from backend.src.shared.schemas.profit import RollingMetricsRequest
 
         req = RollingMetricsRequest(equity_curve=[], initial_capital=100_000.0)
         with pytest.raises(ValueError):
             svc.compute_rolling(req)
 
     def test_delegates_to_pyfolio(self, svc):
-        from backend.models.profit import RollingMetricsRequest
+        from backend.src.shared.schemas.profit import RollingMetricsRequest
 
         req = RollingMetricsRequest(equity_curve=_make_equity(10), initial_capital=100_000.0, window=21)
         with patch(
@@ -167,14 +167,14 @@ class TestComputeRolling:
 
 class TestComputeMetricsOnly:
     def test_raises_on_empty_equity(self, svc):
-        from backend.models.profit import RollingMetricsRequest
+        from backend.src.shared.schemas.profit import RollingMetricsRequest
 
         req = RollingMetricsRequest(equity_curve=[], initial_capital=100_000.0)
         with pytest.raises(ValueError):
             svc.compute_metrics_only(req)
 
     def test_delegates_to_pyfolio(self, svc):
-        from backend.models.profit import RollingMetricsRequest
+        from backend.src.shared.schemas.profit import RollingMetricsRequest
 
         req = RollingMetricsRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(
@@ -187,14 +187,14 @@ class TestComputeMetricsOnly:
 
 class TestComputeFactorExposure:
     def test_raises_on_empty_equity(self, svc):
-        from backend.models.profit import FactorExposureRequest
+        from backend.src.shared.schemas.profit import FactorExposureRequest
 
         req = FactorExposureRequest(equity_curve=[], initial_capital=100_000.0)
         with pytest.raises(ValueError):
             svc.compute_factor_exposure(req)
 
     def test_delegates_to_pyfolio(self, svc):
-        from backend.models.profit import FactorExposureRequest
+        from backend.src.shared.schemas.profit import FactorExposureRequest
 
         req = FactorExposureRequest(equity_curve=_make_equity(10), initial_capital=100_000.0)
         with patch(

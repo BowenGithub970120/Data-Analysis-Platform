@@ -240,9 +240,9 @@ class TestBaseRepository:
         from sqlalchemy import String, Text
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.repositories.base import BaseRepository
         from backend.src.db.async_engine import get_db_context
         from backend.src.db.base import Base
+        from backend.src.shared.repositories.base import BaseRepository
 
         # 定义测试 Model
         class TestItem(Base):
@@ -317,9 +317,9 @@ class TestBaseRepository:
         from sqlalchemy import String
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.repositories.base import BaseRepository
         from backend.src.db.async_engine import get_async_engine, get_db_context
         from backend.src.db.base import Base
+        from backend.src.shared.repositories.base import BaseRepository
 
         # 定义测试 Model
         class PageTestItem(Base):
@@ -379,9 +379,9 @@ class TestBaseRepository:
         from sqlalchemy import String
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.repositories.base import BaseRepository
         from backend.src.db.async_engine import get_async_engine, get_db_context
         from backend.src.db.base import Base
+        from backend.src.shared.repositories.base import BaseRepository
 
         # 定义测试 Model
         class BulkTestItem(Base):

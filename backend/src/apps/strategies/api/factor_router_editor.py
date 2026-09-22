@@ -22,13 +22,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.core.auth import get_current_user
 from backend.core.safe_api import safe_api_call
-from backend.models.factor import (
+from backend.src.apps.strategies.api._factor_models import ExportPythonRequest
+from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
+from backend.src.shared.schemas.factor import (
     ExportPDFRequest,
     FactorDefinitionRequest,
     TestFormulaRequest,
 )
-from backend.src.apps.strategies.api._factor_models import ExportPythonRequest
-from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
 
 logger = logging.getLogger(__name__)
 

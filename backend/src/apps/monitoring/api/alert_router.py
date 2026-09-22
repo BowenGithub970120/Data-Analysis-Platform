@@ -14,12 +14,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
-from backend.models.alert import (
+from backend.src.apps.monitor.infrastructure.alert_service import AlertService, get_alert_service
+from backend.src.shared.schemas.alert import (
     AlertEventCreate,
     AlertRuleCreate,
     AlertRuleUpdate,
 )
-from backend.src.apps.monitor.infrastructure.alert_service import AlertService, get_alert_service
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["量化监控告警"], dependencies=[Depends(get_current_user)])
 

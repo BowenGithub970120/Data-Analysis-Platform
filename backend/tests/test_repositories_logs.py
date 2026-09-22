@@ -36,7 +36,7 @@ class TestLogsRepositoryHelperFunctions(unittest.TestCase):
         conn.close()
 
         # 直接使用模块内的函数
-        from backend.repositories.logs_repository import _row_to_dict
+        from backend.src.shared.repositories.logs_repository import _row_to_dict
 
         result = _row_to_dict(row)
         assert result["id"] == "1"
@@ -45,42 +45,42 @@ class TestLogsRepositoryHelperFunctions(unittest.TestCase):
 
     def test_safe_json_parse_none(self):
         """_safe_json_parse 处理 None"""
-        from backend.repositories.logs_repository import _safe_json_parse
+        from backend.src.shared.repositories.logs_repository import _safe_json_parse
 
         assert _safe_json_parse(None) is None
         assert _safe_json_parse(None, default={}) == {}
 
     def test_safe_json_parse_dict(self):
         """_safe_json_parse 处理 dict"""
-        from backend.repositories.logs_repository import _safe_json_parse
+        from backend.src.shared.repositories.logs_repository import _safe_json_parse
 
         data = {"key": "value"}
         assert _safe_json_parse(data) == data
 
     def test_safe_json_parse_list(self):
         """_safe_json_parse 处理 list"""
-        from backend.repositories.logs_repository import _safe_json_parse
+        from backend.src.shared.repositories.logs_repository import _safe_json_parse
 
         data = [1, 2, 3]
         assert _safe_json_parse(data) == data
 
     def test_safe_json_parse_valid_json(self):
         """_safe_json_parse 处理有效 JSON 字符串"""
-        from backend.repositories.logs_repository import _safe_json_parse
+        from backend.src.shared.repositories.logs_repository import _safe_json_parse
 
         result = _safe_json_parse('{"key": "value"}')
         assert result == {"key": "value"}
 
     def test_safe_json_parse_invalid_json(self):
         """_safe_json_parse 处理无效 JSON"""
-        from backend.repositories.logs_repository import _safe_json_parse
+        from backend.src.shared.repositories.logs_repository import _safe_json_parse
 
         assert _safe_json_parse("not-json") is None
         assert _safe_json_parse("not-json", default=[]) == []
 
     def test_gen_id_format(self):
         """_gen_id 生成正确格式的 ID"""
-        from backend.repositories.logs_repository import _gen_id
+        from backend.src.shared.repositories.logs_repository import _gen_id
 
         log_id = _gen_id()
         parts = log_id.split("-")
@@ -90,11 +90,11 @@ class TestLogsRepositoryHelperFunctions(unittest.TestCase):
 
     def test_get_db_size_bytes(self):
         """_get_db_size_bytes 计算数据库大小"""
-        from backend.repositories.logs_repository import _get_db_size_bytes
+        from backend.src.shared.repositories.logs_repository import _get_db_size_bytes
 
         # 使用不存在的路径
-        with patch("backend.repositories.logs_repository.DB_PATH", "/nonexistent/path.db"):
-            from backend.repositories.logs_repository import _get_db_size_bytes
+        with patch("backend.src.shared.repositories.logs_repository.DB_PATH", "/nonexistent/path.db"):
+            from backend.src.shared.repositories.logs_repository import _get_db_size_bytes
 
             size = _get_db_size_bytes()
             assert size == 0
@@ -109,7 +109,7 @@ class TestLogsRepositoryWithTempDB(unittest.TestCase):
         self.db_path = os.path.join(self.temp_dir, "test_logs.db")
 
         # Patch DB_PATH 到临时文件
-        self.db_path_patcher = patch("backend.repositories.logs_repository.DB_PATH", self.db_path)
+        self.db_path_patcher = patch("backend.src.shared.repositories.logs_repository.DB_PATH", self.db_path)
         self.db_path_patcher.start()
 
         # Patch get_db_path 返回临时路径
@@ -119,10 +119,10 @@ class TestLogsRepositoryWithTempDB(unittest.TestCase):
         # 重新导入以使用 patched 值
         import importlib
 
-        import backend.repositories.logs_repository as logs_repo_module
+        import backend.src.shared.repositories.logs_repository as logs_repo_module
 
         importlib.reload(logs_repo_module)
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         self.repo = LogsRepository()
         self.repo.init_db()
@@ -570,8 +570,8 @@ class TestLogsRepositoryGetLogsRepository(unittest.TestCase):
 
     def test_get_logs_repository_returns_instance(self):
         """get_logs_repository 返回实例"""
-        with patch("backend.repositories.logs_repository._logs_repository", None):
-            from backend.repositories.logs_repository import LogsRepository, get_logs_repository
+        with patch("backend.src.shared.repositories.logs_repository._logs_repository", None):
+            from backend.src.shared.repositories.logs_repository import LogsRepository, get_logs_repository
 
             repo1 = get_logs_repository()
             repo2 = get_logs_repository()

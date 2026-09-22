@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from backend.models.backtest import (
+from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
+from backend.src.shared.schemas.backtest import (
     BacktestHistoryRecord,
     BacktestRequest,
     BacktestResponse,
@@ -21,7 +22,6 @@ from backend.models.backtest import (
     RSIParams,
     StrategyParams,
 )
-from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 
 # ── Model 层测试 ─────────────────────────────────────────────────────────────
 
@@ -75,7 +75,7 @@ class TestBacktestModels:
 
     def test_backtest_request_strategy_params(self):
         """BacktestRequest 策略参数（新版 MACross + Bollinger）"""
-        from backend.models.backtest import BollingerParams
+        from backend.src.shared.schemas.backtest import BollingerParams
 
         req = BacktestRequest(
             symbol="000001.SZ",

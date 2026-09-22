@@ -14,7 +14,7 @@ import json
 
 import pandas as pd
 
-from backend.models.profit import (
+from backend.src.shared.schemas.profit import (
     AdvancedAttributionRequest,
     EquityPoint,
     FactorExposureRequest,

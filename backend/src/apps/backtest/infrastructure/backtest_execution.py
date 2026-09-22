@@ -27,7 +27,7 @@ from backend.backtrader_engine.strategies.param_validator import (
     validate_and_coerce,
     validate_param_dependencies,
 )
-from backend.models.backtest import BacktestRequest, OptimizeBacktestRequest
+from backend.src.shared.schemas.backtest import BacktestRequest, OptimizeBacktestRequest
 from backend.utils.backtest_helpers import parse_summary_metric
 
 logger = logging.getLogger(__name__)

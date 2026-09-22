@@ -10,8 +10,8 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from backend.models.break_even import CalculationParams
 from backend.src.apps.backtest.infrastructure.break_even_service import BreakEvenService
+from backend.src.shared.schemas.break_even import CalculationParams
 
 
 class TestBreakEvenService(unittest.TestCase):

@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.models.alert import (
+from backend.src.shared.schemas.alert import (
     AlertEventCreate,
     AlertRuleCreate,
     AlertRuleResponse,
@@ -148,7 +148,7 @@ class TestAlertRepository:
     @pytest.fixture
     def mock_session(self):
         """Mock SQLAlchemy SessionLocal。"""
-        with patch("backend.repositories.alert_repository.SessionLocal") as mock:
+        with patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal") as mock:
             session = MagicMock()
             mock.return_value.__enter__ = MagicMock(return_value=session)
             mock.return_value.__exit__ = MagicMock(return_value=False)
@@ -158,7 +158,7 @@ class TestAlertRepository:
         """normalize_rule 处理 condition JSON 字符串。"""
         import json
 
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         # Mock ORM-like object with attributes
         class MockRule:
@@ -183,7 +183,7 @@ class TestAlertRepository:
 
     def test_normalize_rule_with_invalid_condition(self):
         """normalize_rule 处理无效 JSON。"""
-        from backend.repositories.alert_repository import normalize_rule
+        from backend.src.apps.monitor.infrastructure.alert_repository import normalize_rule
 
         rule_dict = {
             "id": "rule-invalid",

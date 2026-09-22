@@ -12,31 +12,31 @@ class TestStrategyServiceHelpers:
 
     def test_normalize_asset_class_future(self):
         """Test _normalize_asset_class converts 'future' to 'futures'"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("future") == "futures"
 
     def test_normalize_asset_class_option(self):
         """Test _normalize_asset_class converts 'option' to 'options'"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("option") == "options"
 
     def test_normalize_asset_class_stock(self):
         """Test _normalize_asset_class keeps 'stock' as is"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("stock") == "stock"
 
     def test_normalize_asset_class_none(self):
         """Test _normalize_asset_class returns 'stock' for None"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class(None) == "stock"
 
     def test_normalize_asset_class_preserves_other(self):
         """Test _normalize_asset_class preserves other values"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("crypto") == "crypto"
         assert _normalize_asset_class("forex") == "forex"
@@ -67,7 +67,7 @@ class TestStrategyRepository:
 
     def test_get_by_id_found(self, mock_strategy):
         """Test get_by_id returns strategy when found"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -79,7 +79,7 @@ class TestStrategyRepository:
 
     def test_get_by_id_not_found(self):
         """Test get_by_id returns None when not found"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -91,7 +91,7 @@ class TestStrategyRepository:
 
     def test_list_strategies_basic(self, mock_strategy):
         """Test list_strategies returns strategies"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -108,7 +108,7 @@ class TestStrategyRepository:
 
     def test_list_strategies_pagination(self, mock_strategy):
         """Test list_strategies pagination"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -125,7 +125,7 @@ class TestStrategyRepository:
 
     def test_create_strategy(self):
         """Test create_strategy creates new strategy"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -151,7 +151,7 @@ class TestStrategyRepository:
 
     def test_create_strategy_default_values(self):
         """Test create_strategy uses default values"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -168,7 +168,7 @@ class TestStrategyRepository:
 
     def test_update_strategy_name(self, mock_strategy):
         """Test update_strategy updates name"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -181,7 +181,7 @@ class TestStrategyRepository:
 
     def test_update_strategy_ignores_none_values(self, mock_strategy):
         """Test update_strategy ignores None values"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
         mock_db = MagicMock()
@@ -193,7 +193,7 @@ class TestStrategyRepository:
 
     def test_serialize_strategy(self, mock_strategy):
         """Test serialize_strategy returns dict"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         repo = StrategyRepository()
 
@@ -224,7 +224,7 @@ class TestStrategyVersionRepository:
 
     def test_list_versions(self, mock_version):
         """Test list_versions returns versions"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -239,7 +239,7 @@ class TestStrategyVersionRepository:
 
     def test_get_by_id_found(self, mock_version):
         """Test get_by_id returns version when found"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -251,7 +251,7 @@ class TestStrategyVersionRepository:
 
     def test_get_by_id_not_found(self):
         """Test get_by_id returns None when not found"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -263,7 +263,7 @@ class TestStrategyVersionRepository:
 
     def test_create_version_set_as_default(self):
         """Test create_version with set_as_default=True"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -281,7 +281,7 @@ class TestStrategyVersionRepository:
 
     def test_create_version_not_default(self):
         """Test create_version with set_as_default=False"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -294,7 +294,7 @@ class TestStrategyVersionRepository:
 
     def test_delete_version_non_default(self, mock_version):
         """Test delete_version deletes non-default version"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -306,7 +306,7 @@ class TestStrategyVersionRepository:
 
     def test_delete_version_default_raises(self, mock_version):
         """Test delete_version raises for default version"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -317,7 +317,7 @@ class TestStrategyVersionRepository:
 
     def test_set_default(self, mock_version):
         """Test set_default updates version"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
         mock_db = MagicMock()
@@ -330,7 +330,7 @@ class TestStrategyVersionRepository:
 
     def test_serialize_version(self, mock_version):
         """Test serialize_version returns dict"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
 
@@ -343,7 +343,7 @@ class TestStrategyVersionRepository:
 
     def test_compare_versions(self):
         """Test compare_versions generates diff"""
-        from backend.repositories.strategy_repository import StrategyVersionRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyVersionRepository
 
         repo = StrategyVersionRepository()
 
@@ -376,14 +376,14 @@ class TestStrategyRepositorySingletons:
 
     def test_get_strategy_repository(self):
         """Test get_strategy_repository returns instance"""
-        from backend.repositories.strategy_repository import get_strategy_repository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import get_strategy_repository
 
         repo = get_strategy_repository()
         assert repo is not None
 
     def test_get_strategy_version_repository(self):
         """Test get_strategy_version_repository returns instance"""
-        from backend.repositories.strategy_repository import get_strategy_version_repository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import get_strategy_version_repository
 
         repo = get_strategy_version_repository()
         assert repo is not None

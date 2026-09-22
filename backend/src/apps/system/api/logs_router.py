@@ -13,14 +13,14 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.core.auth import get_current_user
-from backend.models.logs import (
+from backend.src.apps.monitor.infrastructure.logs_service import LogsService, get_logs_service
+from backend.src.shared.schemas.logs import (
     LoginLogCreate,
     OnlineUserStatusUpdate,
     OnlineUserUpsert,
     OperationLogCreate,
     SystemLogCreate,
 )
-from backend.src.apps.monitor.infrastructure.logs_service import LogsService, get_logs_service
 
 logger = logging.getLogger(__name__)
 

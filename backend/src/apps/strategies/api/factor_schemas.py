@@ -5,7 +5,7 @@
 本文件保留 re-export 以维持向后兼容。
 """
 
-from backend.models.factor import (  # noqa: F401
+from backend.src.shared.schemas.factor import (  # noqa: F401
     CorrelationRequest,
     ExportPDFRequest,
     FactorItem,

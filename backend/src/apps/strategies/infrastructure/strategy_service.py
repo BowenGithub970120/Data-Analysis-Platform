@@ -12,20 +12,20 @@ import logging
 from fastapi import HTTPException
 
 from backend.core.helpers import utc_now_iso as _utc_now
-from backend.models.strategy import (
-    StrategyCreateRequest,
-    StrategyUpdateRequest,
-    VersionCompareRequest,
-    VersionRollbackRequest,
-    VersionSaveRequest,
-)
-from backend.repositories.strategy_repository import (
+from backend.src.apps.strategies.infrastructure.strategy_repository import (
     StrategyRepository,
     StrategyVersionRepository,
     get_strategy_repository,
     get_strategy_version_repository,
 )
 from backend.src.db.engine import SessionLocal
+from backend.src.shared.schemas.strategy import (
+    StrategyCreateRequest,
+    StrategyUpdateRequest,
+    VersionCompareRequest,
+    VersionRollbackRequest,
+    VersionSaveRequest,
+)
 
 logger = logging.getLogger(__name__)
 

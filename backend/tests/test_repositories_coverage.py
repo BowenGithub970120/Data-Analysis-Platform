@@ -52,10 +52,10 @@ def _make_mock_sa_session():
 class TestDictRepository:
     """DictRepository CRUD 测试 — 字典类型与字典项的数据访问层"""
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_init_db_creates_tables(self, mock_db_conn):
         """init_db 应执行建表脚本并提交事务"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         # COUNT(*) = 0 → 走预置数据初始化路径（不触发增量补充的 fetchone 逻辑）
@@ -70,10 +70,10 @@ class TestDictRepository:
         mock_conn.commit.assert_called()
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_list_dict_types_returns_paginated_results(self, mock_db_conn):
         """list_dict_types 应返回 (列表, 总数) 元组"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_row = {"id": "t1", "name": "状态", "code": "status", "status": "1"}
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
@@ -90,10 +90,10 @@ class TestDictRepository:
         assert mock_conn.execute.call_count >= 2  # COUNT + SELECT
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_list_dict_types_with_name_filter(self, mock_db_conn):
         """list_dict_types 应将 name 过滤条件加入 SQL"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchone.return_value = [0]
@@ -107,10 +107,10 @@ class TestDictRepository:
         execute_calls = mock_conn.execute.call_args_list
         assert any("name LIKE" in str(c) for c in execute_calls)
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_create_dict_type_returns_id(self, mock_db_conn):
         """create_dict_type 应执行 INSERT 并返回新 ID"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -125,10 +125,10 @@ class TestDictRepository:
         mock_conn.commit.assert_called_once()
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_update_dict_type_executes_update(self, mock_db_conn):
         """update_dict_type 应执行 UPDATE 并提交"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -141,10 +141,10 @@ class TestDictRepository:
         assert "WHERE id=?" in sql_arg
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_delete_dict_type_executes_delete(self, mock_db_conn):
         """delete_dict_type 应执行 DELETE 并提交"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -156,10 +156,10 @@ class TestDictRepository:
         assert "DELETE FROM dict_types WHERE id=?" in sql_arg
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_create_dict_item_returns_id(self, mock_db_conn):
         """create_dict_item 应执行 INSERT 并返回新 ID"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -172,10 +172,10 @@ class TestDictRepository:
         assert "INSERT INTO dict_items" in sql_arg
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.dict_repository._db_conn")
+    @patch("backend.src.apps.market_data.infrastructure.dict_repository._db_conn")
     def test_batch_delete_dict_items_returns_count(self, mock_db_conn):
         """batch_delete_dict_items 应返回删除行数"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.rowcount = 3
@@ -191,7 +191,7 @@ class TestDictRepository:
 
     def test_batch_delete_dict_items_empty_returns_zero(self):
         """batch_delete_dict_items 空列表应返回 0 且不访问数据库"""
-        from backend.repositories.dict_repository import DictRepository
+        from backend.src.apps.market_data.infrastructure.dict_repository import DictRepository
 
         repo = DictRepository()
         result = repo.batch_delete_dict_items([])
@@ -204,10 +204,10 @@ class TestDictRepository:
 class TestAlertRepository:
     """AlertRepository CRUD 测试 — 告警规则与历史事件的数据访问层"""
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_list_rules_returns_normalized_list(self, mock_session_local):
         """list_rules 应返回规范化后的规则字典列表"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -237,10 +237,10 @@ class TestAlertRepository:
         assert result[0]["trigger_count"] == 5
         mock_db.query.assert_called_once()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_get_rule_returns_rule_when_found(self, mock_session_local):
         """get_rule 应返回 ORM 对象"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -255,10 +255,10 @@ class TestAlertRepository:
         assert result is mock_rule
         mock_db.query.assert_called_once()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_get_rule_returns_none_when_not_found(self, mock_session_local):
         """get_rule 未找到时应返回 None"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -269,10 +269,10 @@ class TestAlertRepository:
 
         assert result is None
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_create_rule_persists_and_returns_dict(self, mock_session_local):
         """create_rule 应调用 add/commit/refresh 并返回规范化字典"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -300,10 +300,10 @@ class TestAlertRepository:
         mock_db.commit.assert_called_once()
         mock_db.refresh.assert_called_once()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_delete_rule_returns_true_when_found(self, mock_session_local):
         """delete_rule 找到规则时应调用 delete 并返回 True"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -318,10 +318,10 @@ class TestAlertRepository:
         mock_db.delete.assert_called_once_with(mock_rule)
         mock_db.commit.assert_called_once()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_delete_rule_returns_false_when_not_found(self, mock_session_local):
         """delete_rule 未找到规则时应返回 False"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -333,10 +333,10 @@ class TestAlertRepository:
         assert result is False
         mock_db.delete.assert_not_called()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_toggle_rule_flips_is_active(self, mock_session_local):
         """toggle_rule 应翻转 is_active 并提交"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -352,10 +352,10 @@ class TestAlertRepository:
         assert mock_rule.is_active == 0  # 1 → 0
         mock_db.commit.assert_called_once()
 
-    @patch("backend.repositories.alert_repository.SessionLocal")
+    @patch("backend.src.apps.monitor.infrastructure.alert_repository.SessionLocal")
     def test_get_channel_settings_returns_defaults_when_no_row(self, mock_session_local):
         """get_channel_settings 无配置时应返回默认值"""
-        from backend.repositories.alert_repository import AlertRepository
+        from backend.src.apps.monitor.infrastructure.alert_repository import AlertRepository
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
@@ -377,10 +377,10 @@ class TestAlertRepository:
 class TestBreakEvenRepository:
     """BreakEvenRepository CRUD 测试 — 盈亏平衡方案的数据访问层"""
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_init_db_creates_table(self, mock_db_conn):
         """init_db 应执行 CREATE TABLE 并提交"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -395,10 +395,10 @@ class TestBreakEvenRepository:
         mock_conn.commit.assert_called_once()
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_list_scenarios_returns_list(self, mock_db_conn):
         """list_scenarios 应返回方案字典列表"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_row = {
             "id": "s1",
@@ -441,10 +441,10 @@ class TestBreakEvenRepository:
         assert "WHERE user_id = ?" in sql_arg
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_get_scenario_returns_none_when_not_found(self, mock_db_conn):
         """get_scenario 未找到时应返回 None"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchone.return_value = None
@@ -455,10 +455,10 @@ class TestBreakEvenRepository:
 
         assert result is None
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_create_scenario_inserts_and_returns_dict(self, mock_db_conn):
         """create_scenario 应执行 INSERT 并返回方案字典"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         # create_scenario 使用 cursor = conn.cursor() 模式，然后 cursor.execute()
@@ -504,10 +504,10 @@ class TestBreakEvenRepository:
         insert_sql = str(mock_cursor.execute.call_args_list[0][0][0])
         assert "INSERT INTO break_even_scenarios" in insert_sql
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_delete_scenario_returns_true_when_found(self, mock_db_conn):
         """delete_scenario 找到方案时应返回 True"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.rowcount = 1
@@ -519,10 +519,10 @@ class TestBreakEvenRepository:
         assert result is True
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.break_even_repository._db_conn")
+    @patch("backend.src.apps.backtest.infrastructure.break_even_repository._db_conn")
     def test_delete_scenario_returns_false_when_not_found(self, mock_db_conn):
         """delete_scenario 未找到方案时应返回 False"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.rowcount = 0
@@ -540,10 +540,10 @@ class TestBreakEvenRepository:
 class TestLogsRepository:
     """LogsRepository CRUD 测试 — 操作日志/系统日志/登录日志的数据访问层"""
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_init_db_creates_tables(self, mock_db_conn):
         """init_db 应执行建表脚本并提交"""
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -555,10 +555,10 @@ class TestLogsRepository:
         mock_conn.commit.assert_called()
         mock_conn.close.assert_called_once()
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_list_operation_logs_returns_paginated(self, mock_db_conn):
         """list_operation_logs 应返回 (列表, 总数) 元组"""
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         mock_row = {
             "id": "log-1",
@@ -582,10 +582,10 @@ class TestLogsRepository:
         assert result[0]["module"] == "user"  # operation_module → module 别名
         assert mock_conn.execute.call_count >= 2
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_create_operation_log_returns_id(self, mock_db_conn):
         """create_operation_log 应执行 INSERT 并返回日志 ID"""
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -607,10 +607,10 @@ class TestLogsRepository:
         assert "INSERT INTO operation_logs" in sql_arg
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_create_operation_log_compatible_field_names(self, mock_db_conn):
         """create_operation_log 应兼容 module / operation_module 两种字段名"""
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -624,10 +624,10 @@ class TestLogsRepository:
         # params[3] 是 operation_module 的值 (第4个占位符)
         assert params[3] == "user"
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_create_system_log_returns_id(self, mock_db_conn):
         """create_system_log 应执行 INSERT 并返回日志 ID"""
-        from backend.repositories.logs_repository import LogsRepository
+        from backend.src.shared.repositories.logs_repository import LogsRepository
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -647,10 +647,10 @@ class TestLogsRepository:
         assert "INSERT INTO system_logs" in sql_arg
         mock_conn.commit.assert_called_once()
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_create_login_log_hashes_email(self, mock_db_conn):
         """create_login_log 应对邮箱做 SHA-256 哈希后存储"""
-        from backend.repositories.logs_repository import LogsRepository, _hash_email
+        from backend.src.shared.repositories.logs_repository import LogsRepository, _hash_email
 
         mock_conn, _ = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
@@ -666,10 +666,10 @@ class TestLogsRepository:
         assert stored_email_hash == _hash_email(plain_email)
         assert len(stored_email_hash) == 64  # SHA-256 hex 长度
 
-    @patch("backend.repositories.logs_repository._db_conn")
+    @patch("backend.src.shared.repositories.logs_repository._db_conn")
     def test_list_login_logs_hashes_email_for_query(self, mock_db_conn):
         """list_login_logs 应对查询参数中的邮箱做哈希匹配"""
-        from backend.repositories.logs_repository import LogsRepository, _hash_email
+        from backend.src.shared.repositories.logs_repository import LogsRepository, _hash_email
 
         mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_cursor.fetchone.return_value = [0]
@@ -694,7 +694,7 @@ class TestStrategyRepository:
 
     def test_get_by_id_queries_with_filter(self):
         """get_by_id 应通过 id + user_id 过滤查询"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, query_chain = _make_mock_sa_session()
         mock_strategy = MagicMock()
@@ -711,7 +711,7 @@ class TestStrategyRepository:
 
     def test_list_strategies_returns_tuple(self):
         """list_strategies 应返回 (策略列表, 总数) 元组"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, query_chain = _make_mock_sa_session()
         mock_strategy = MagicMock()
@@ -729,7 +729,7 @@ class TestStrategyRepository:
 
     def test_create_strategy_adds_and_flushes(self):
         """create_strategy 应调用 db.add 和 db.flush"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, _ = _make_mock_sa_session()
 
@@ -753,7 +753,7 @@ class TestStrategyRepository:
 
     def test_update_strategy_updates_fields(self):
         """update_strategy 应更新指定字段"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, _ = _make_mock_sa_session()
         mock_strategy = MagicMock()
@@ -776,7 +776,7 @@ class TestStrategyRepository:
 
     def test_update_strategy_ignores_none_values(self):
         """update_strategy 应忽略 None 值不更新"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, _ = _make_mock_sa_session()
         mock_strategy = MagicMock()
@@ -791,7 +791,7 @@ class TestStrategyRepository:
 
     def test_hard_delete_strategy_deletes_versions_and_strategy(self):
         """hard_delete_strategy 应删除所有版本和策略本身"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_db, query_chain = _make_mock_sa_session()
         mock_strategy = MagicMock()
@@ -809,7 +809,7 @@ class TestStrategyRepository:
 
     def test_serialize_returns_dict(self):
         """serialize 应返回包含所有字段的字典"""
-        from backend.repositories.strategy_repository import StrategyRepository
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
 
         mock_strategy = MagicMock()
         mock_strategy.id = "s1"
@@ -840,7 +840,7 @@ class TestStrategyRepository:
 
     def test_normalize_asset_class_converts_future_to_futures(self):
         """_normalize_asset_class 应将 'future' 转换为 'futures'"""
-        from backend.repositories.strategy_repository import _normalize_asset_class
+        from backend.src.apps.strategies.infrastructure.strategy_repository import _normalize_asset_class
 
         assert _normalize_asset_class("future") == "futures"
         assert _normalize_asset_class("option") == "options"

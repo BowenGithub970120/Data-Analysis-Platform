@@ -42,7 +42,7 @@ class TestBreakEvenRepositoryHelpers:
             def __getitem__(self, key):
                 return self._data.get(key)
 
-        from backend.repositories.break_even_repository import row_to_scenario
+        from backend.src.apps.backtest.infrastructure.break_even_repository import row_to_scenario
 
         result = row_to_scenario(MockRow())
 
@@ -86,7 +86,7 @@ class TestBreakEvenRepositoryHelpers:
             def __getitem__(self, key):
                 return self._data.get(key)
 
-        from backend.repositories.break_even_repository import row_to_scenario
+        from backend.src.apps.backtest.infrastructure.break_even_repository import row_to_scenario
 
         result = row_to_scenario(MockRow())
         assert result["calculated_results"] is None
@@ -97,7 +97,7 @@ class TestBreakEvenRepositoryMocked:
 
     def test_break_even_repository_init(self):
         """Test BreakEvenRepository can be instantiated"""
-        from backend.repositories.break_even_repository import BreakEvenRepository
+        from backend.src.apps.backtest.infrastructure.break_even_repository import BreakEvenRepository
 
         repo = BreakEvenRepository()
         assert repo is not None

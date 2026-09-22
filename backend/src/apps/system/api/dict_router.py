@@ -10,14 +10,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.auth import get_current_user
-from backend.models.logs import (
+from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service
+from backend.src.shared.schemas.logs import (
     DictItemBatchDelete,
     DictItemCreate,
     DictItemUpdate,
     DictTypeCreate,
     DictTypeUpdate,
 )
-from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service
 
 router = APIRouter(prefix="/api/v1/dict", tags=["dict"], dependencies=[Depends(get_current_user)])
 

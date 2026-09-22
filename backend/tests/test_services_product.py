@@ -60,8 +60,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_create_product_success(self, mock_repository):
         """Test create_product success"""
-        from backend.models.market import ProductCreate
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductCreate
 
         mock_repository.create.return_value = {"id": 123, "name": "Test Product"}
         service = ProductService(repository=mock_repository)
@@ -73,8 +73,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_create_product_error(self, mock_repository):
         """Test create_product handles error"""
-        from backend.models.market import ProductCreate
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductCreate
 
         mock_repository.create.side_effect = Exception("DB error")
         service = ProductService(repository=mock_repository)
@@ -108,8 +108,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_update_product_success(self, mock_repository):
         """Test update_product success"""
-        from backend.models.market import ProductUpdate
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductUpdate
 
         mock_repository.update.return_value = {"id": 123, "name": "Updated"}
         service = ProductService(repository=mock_repository)
@@ -121,8 +121,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_update_product_not_found(self, mock_repository):
         """Test update_product handles not found"""
-        from backend.models.market import ProductUpdate
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductUpdate
 
         mock_repository.update.return_value = None
         service = ProductService(repository=mock_repository)
@@ -134,8 +134,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_update_product_error(self, mock_repository):
         """Test update_product handles error"""
-        from backend.models.market import ProductUpdate
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductUpdate
 
         mock_repository.update.side_effect = Exception("Update failed")
         service = ProductService(repository=mock_repository)
@@ -208,8 +208,8 @@ class TestProductServiceWithMockedRepository:
     def test_list_products_success(self, mock_repository):
         """Test list_products success"""
 
-        from backend.models.market import ProductQuery
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductQuery
 
         mock_result = MagicMock()
         mock_result.items = [{"id": 1}, {"id": 2}]
@@ -229,8 +229,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_list_products_error(self, mock_repository):
         """Test list_products handles error"""
-        from backend.models.market import ProductQuery
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductQuery
 
         mock_repository.find_paginated.side_effect = Exception("Query failed")
         service = ProductService(repository=mock_repository)
@@ -290,8 +290,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_aggregated_data_success(self, mock_repository):
         """Test get_aggregated_data success"""
-        from backend.models.market import ProductQuery
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductQuery
 
         mock_result = MagicMock()
         mock_result.data = [{"date": "2024-01", "value": 100}]
@@ -309,8 +309,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_get_aggregated_data_error(self, mock_repository):
         """Test get_aggregated_data handles error"""
-        from backend.models.market import ProductQuery
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductQuery
 
         mock_repository.get_aggregated.side_effect = Exception("Aggregation failed")
         service = ProductService(repository=mock_repository)
@@ -321,8 +321,8 @@ class TestProductServiceWithMockedRepository:
 
     def test_export_products(self, mock_repository):
         """Test export_products returns generator"""
-        from backend.models.market import ProductQuery
         from backend.src.apps.market_data.infrastructure.market.product_service import ProductService
+        from backend.src.shared.schemas.market import ProductQuery
 
         mock_repository.get_record_count.return_value = 100
         mock_repository.get_export_filename.return_value = "export.csv"
