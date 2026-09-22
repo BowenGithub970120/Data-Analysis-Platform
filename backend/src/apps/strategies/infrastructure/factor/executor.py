@@ -135,7 +135,7 @@ def sync_factor_to_file(name: str, code: str, code_type: str, category: str, des
     logger.info("[FactorService] 因子文件已同步到统一目录: %s", file_path)
 
     try:
-        from backend.factors import get_unified_registry
+        from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
         get_unified_registry().register_custom(
             name=name,

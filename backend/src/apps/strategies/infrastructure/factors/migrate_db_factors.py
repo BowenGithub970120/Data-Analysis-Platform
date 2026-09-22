@@ -6,7 +6,7 @@ backend/factors/custom/ 下的 .py 文件（带元数据头注释），
 使统一因子注册表能自动发现它们。
 
 用法：
-    python -m backend.factors.migrate_db_factors [--dry-run]
+    python -m backend.src.apps.strategies.infrastructure.factors.migrate_db_factors [--dry-run]
 """
 
 from __future__ import annotations

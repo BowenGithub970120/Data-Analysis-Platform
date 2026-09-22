@@ -22,7 +22,9 @@ class TestFactorServiceGetFactorCatalog:
     def test_returns_dict_with_data_key(self):
         mock_registry = MagicMock()
         mock_registry.get_catalog.return_value = [{"name": "mom", "value": "mom", "implemented": True}]
-        with patch("backend.factors.get_unified_registry", return_value=mock_registry):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factors.get_unified_registry", return_value=mock_registry
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -37,7 +39,9 @@ class TestFactorServiceGetFactorCatalog:
             {"name": "a", "value": "a", "implemented": True},
             {"name": "b", "value": "b", "implemented": False},
         ]
-        with patch("backend.factors.get_unified_registry", return_value=mock_registry):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factors.get_unified_registry", return_value=mock_registry
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -49,7 +53,9 @@ class TestFactorServiceGetFactorCatalog:
     def test_empty_catalog(self):
         mock_registry = MagicMock()
         mock_registry.get_catalog.return_value = []
-        with patch("backend.factors.get_unified_registry", return_value=mock_registry):
+        with patch(
+            "backend.src.apps.strategies.infrastructure.factors.get_unified_registry", return_value=mock_registry
+        ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()

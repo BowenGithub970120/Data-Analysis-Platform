@@ -44,7 +44,7 @@ def get_factor_engine_and_api(source: str | None = None):
 
             # ① 优先从统一因子注册表查找
             try:
-                from backend.factors import get_unified_registry
+                from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
                 result = get_unified_registry().compute(factor_name, df)
                 if isinstance(result, pd.Series):
@@ -110,7 +110,7 @@ def get_factor_engine_and_api(source: str | None = None):
             """返回因子目录。优先使用统一注册表，回退到旧三源合并。"""
             # ① 尝试从统一注册表获取
             try:
-                from backend.factors import get_unified_registry
+                from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
                 unified = get_unified_registry()
                 unified.discover()

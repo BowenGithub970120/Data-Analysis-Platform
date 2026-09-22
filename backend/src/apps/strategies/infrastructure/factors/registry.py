@@ -2,7 +2,7 @@
 统一因子注册表 + 自动发现
 ========================
 
-启动时扫描 backend/factors/{builtin,alpha101,alpha191,custom}/ 下的 .py 文件，
+启动时扫描 backend/src/apps/strategies/infrastructure/factors/{builtin,alpha101,alpha191,custom}/ 下的 .py 文件，
 自动注册所有因子到统一注册表。支持：
   - 按需加载（不一次性导入所有因子类）
   - 元数据缓存（因子目录从文件头注释 + 类属性提取）

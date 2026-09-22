@@ -45,7 +45,7 @@ class FactorService:
 
     def get_factor_catalog(self) -> dict[str, Any]:
         """获取后端当前支持的因子目录（统一注册表 + 用户自定义合并）"""
-        from backend.factors import get_unified_registry
+        from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
         registry = get_unified_registry()
         catalog = registry.get_catalog()

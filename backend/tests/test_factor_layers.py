@@ -178,7 +178,7 @@ class TestFactorService:
         """测试获取因子目录"""
         service = FactorService()
 
-        with patch("backend.factors.get_unified_registry") as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factors.get_unified_registry") as mock_registry:
             mock_reg_inst = MagicMock()
             mock_reg_inst.get_catalog.return_value = [
                 {"name": "alpha001", "value": "alpha001", "implemented": True},

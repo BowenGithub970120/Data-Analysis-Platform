@@ -75,7 +75,7 @@ class TestFactorServiceClass:
 
         service = FactorService()
 
-        with patch("backend.factors.get_unified_registry") as mock_registry:
+        with patch("backend.src.apps.strategies.infrastructure.factors.get_unified_registry") as mock_registry:
             mock_reg_inst = MagicMock()
             mock_reg_inst.get_catalog.return_value = [
                 {"name": "factor1", "value": "factor1", "implemented": True},

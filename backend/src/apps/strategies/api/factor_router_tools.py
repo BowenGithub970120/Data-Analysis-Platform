@@ -91,7 +91,7 @@ async def get_status(service: FactorService = Depends(get_factor_service)):
 @router.get("/registry-stats", summary="统一因子注册表统计")
 async def get_registry_stats():
     """获取统一因子注册表的统计信息：按来源分类、已实现数量等。"""
-    from backend.factors import get_unified_registry
+    from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
     registry = get_unified_registry()
     return {
@@ -106,7 +106,7 @@ async def get_registry_files(
     source: str | None = Query(None, description="按来源筛选: builtin/alpha101/alpha191/custom"),
 ):
     """列出统一因子目录下的文件及其元数据。"""
-    from backend.factors import get_unified_registry
+    from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
     registry = get_unified_registry()
     catalog = registry.get_catalog()
@@ -124,7 +124,7 @@ async def get_registry_source(factor_name: str):
     """获取指定因子的源代码（.py 文件内容或公式字符串），供 Monaco 编辑器加载。"""
     from pathlib import Path
 
-    from backend.factors import get_unified_registry
+    from backend.src.apps.strategies.infrastructure.factors import get_unified_registry
 
     registry = get_unified_registry()
     meta = registry.get_factor_meta(factor_name)
