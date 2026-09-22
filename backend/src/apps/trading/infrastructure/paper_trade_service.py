@@ -20,8 +20,8 @@ from backend.core.helpers import (
 from backend.core.helpers import (
     utc_now_iso as _utc_now,
 )
-from backend.db.engine import SessionLocal
-from backend.db.models.paper_trade import PaperAccount, PaperOrder, PaperPosition
+from backend.src.db.engine import SessionLocal
+from backend.src.db.models.paper_trade import PaperAccount, PaperOrder, PaperPosition
 
 logger = logging.getLogger(__name__)
 

@@ -381,8 +381,8 @@ class FactorService:
 
     def save_factor_definition(self, data: dict[str, Any]) -> dict[str, Any]:
         """创建或更新因子定义，持久化到数据库。"""
-        from backend.db.engine import get_sync_session
         from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.db.engine import get_sync_session
 
         name = data.get("name", "")
         user_id = data.get("user_id", "default")
@@ -459,8 +459,8 @@ class FactorService:
 
     def list_factor_definitions(self, category: str | None = None) -> dict[str, Any]:
         """列出用户因子定义。"""
-        from backend.db.engine import get_sync_session
         from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.db.engine import get_sync_session
 
         with get_sync_session() as session:
             query = session.query(FactorDefinition)
@@ -501,8 +501,8 @@ class FactorService:
 
     def get_factor_definition(self, factor_id: str) -> dict[str, Any] | None:
         """获取单个因子定义。"""
-        from backend.db.engine import get_sync_session
         from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.db.engine import get_sync_session
 
         with get_sync_session() as session:
             row = session.query(FactorDefinition).filter(FactorDefinition.id == factor_id).first()
@@ -537,8 +537,8 @@ class FactorService:
 
     def delete_factor_definition(self, factor_id: str) -> None:
         """删除因子定义。"""
-        from backend.db.engine import get_sync_session
         from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.db.engine import get_sync_session
 
         with get_sync_session() as session:
             row = session.query(FactorDefinition).filter(FactorDefinition.id == factor_id).first()

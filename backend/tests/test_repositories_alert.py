@@ -465,7 +465,7 @@ class TestAlertRepositoryHistory(unittest.TestCase):
                 mock = MagicMock()
                 if args and hasattr(args[0], "__tablename__"):
                     # AlertRule 查询
-                    from backend.db.models.alert import AlertRule
+                    from backend.src.db.models.alert import AlertRule
 
                     if args[0] == AlertRule:
                         mock.filter.return_value.all.return_value = [mock_rule]

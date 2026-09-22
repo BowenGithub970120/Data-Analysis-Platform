@@ -1907,7 +1907,7 @@ class TestBacktestServiceHistory:
 
         svc = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history") as mock_history:
+        with patch("backend.src.db.backtest_history.get_history") as mock_history:
             mock_history.return_value = {"list": [], "total": 0}
             result = svc.get_backtest_history(limit=50)
 
@@ -1919,7 +1919,7 @@ class TestBacktestServiceHistory:
 
         svc = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history", side_effect=Exception("DB error")):
+        with patch("backend.src.db.backtest_history.get_history", side_effect=Exception("DB error")):
             result = svc.get_backtest_history()
 
         assert "list" in result["data"]
@@ -1933,7 +1933,7 @@ class TestBacktestServiceHistory:
         mock_record = MagicMock()
         mock_record.model_dump.return_value = {"id": "bt-001", "strategy": "ma_cross"}
 
-        with patch("backend.db.backtest_history.save_history") as mock_save:
+        with patch("backend.src.db.backtest_history.save_history") as mock_save:
             mock_save.return_value = {"id": "bt-001", "saved": True}
             result = svc.save_backtest_history(mock_record)
 
@@ -1945,7 +1945,7 @@ class TestBacktestServiceHistory:
 
         svc = BacktestService()
 
-        with patch("backend.db.backtest_history.delete_history", return_value=True):
+        with patch("backend.src.db.backtest_history.delete_history", return_value=True):
             result = svc.delete_backtest_history("bt-001")
 
         assert result["data"]["success"] is True

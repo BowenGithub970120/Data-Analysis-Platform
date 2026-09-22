@@ -28,13 +28,13 @@ class TestCheckDatabaseRealImport:
 
     def test_import_error_returns_unknown(self, svc):
         """registry 不可导入时返回 unknown"""
-        with patch.dict("sys.modules", {"backend.db.registry": None}):
+        with patch.dict("sys.modules", {"backend.src.db.registry": None}):
             result = svc.check_database()
             assert result["status"] in ("unknown", "error")
 
     def test_exception_returns_error(self, svc):
         """registry 抛异常时返回 error"""
-        with patch("backend.db.registry.registry.get_all_stats", side_effect=RuntimeError("db down"), create=True):
+        with patch("backend.src.db.registry.registry.get_all_stats", side_effect=RuntimeError("db down"), create=True):
             try:
                 result = svc.check_database()
                 assert result["status"] == "error"
@@ -51,7 +51,7 @@ class TestCheckDatabaseRealImport:
             },
             "total_databases": 2,
         }
-        with patch("backend.db.registry.registry") as mock_registry:
+        with patch("backend.src.db.registry.registry") as mock_registry:
             mock_registry.get_all_stats.return_value = mock_stats
             result = svc.check_database()
             assert result["status"] == "ok"
@@ -66,7 +66,7 @@ class TestCheckDatabaseRealImport:
             },
             "total_databases": 2,
         }
-        with patch("backend.db.registry.registry") as mock_registry:
+        with patch("backend.src.db.registry.registry") as mock_registry:
             mock_registry.get_all_stats.return_value = mock_stats
             result = svc.check_database()
             assert result["status"] == "degraded"
@@ -136,7 +136,7 @@ class TestCheckSchedulerRealImport:
     def test_scheduler_not_initialized(self, svc):
         """调度器未初始化时返回 not_initialized"""
         with patch(
-            "backend.src.apps.scheduler.infrastructure.scheduler_engine.APSchedulerEngine.get_instance",
+            "backend.core.scheduler_engine.APSchedulerEngine.get_instance",
             return_value=None,
             create=True,
         ):
@@ -153,7 +153,7 @@ class TestCheckSchedulerRealImport:
         mock_engine.running = True
         mock_engine.get_jobs.return_value = [MagicMock(), MagicMock()]
         with patch(
-            "backend.src.apps.scheduler.infrastructure.scheduler_engine.APSchedulerEngine.get_instance",
+            "backend.core.scheduler_engine.APSchedulerEngine.get_instance",
             return_value=mock_engine,
             create=True,
         ):
@@ -168,7 +168,7 @@ class TestCheckSchedulerRealImport:
 
     def test_import_error_returns_unknown(self, svc):
         """模块不可导入时返回 unknown"""
-        with patch.dict("sys.modules", {"backend.src.apps.scheduler.infrastructure.scheduler_engine": None}):
+        with patch.dict("sys.modules", {"backend.core.scheduler_engine": None}):
             result = svc.check_scheduler()
             assert result["status"] in ("unknown", "error", "not_initialized")
 

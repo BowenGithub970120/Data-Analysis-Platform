@@ -9,7 +9,7 @@ BacktraderAdapter — BacktestRunner 适配器
 import logging
 from typing import Any
 
-from backend.db.models.backtest_runner import BacktestRunner
+from backend.src.db.models.backtest_runner import BacktestRunner
 
 logger = logging.getLogger(__name__)
 

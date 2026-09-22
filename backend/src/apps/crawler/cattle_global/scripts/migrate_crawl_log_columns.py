@@ -3,7 +3,7 @@
 目标：为 `data/app/unified.db::crawl_log` 增加 `exception_type`、`upstream_url` 列。
 
 迁移机制说明：
-- ORM 模型已更新（backend/db/models/crawl_log.py），应用启动时
+- ORM 模型已更新（backend/src/db/models/crawl_log.py），应用启动时
   `init_db()` → `_ensure_missing_columns()` 会自动执行
   `ALTER TABLE crawl_log ADD COLUMN exception_type TEXT` 等（幂等）。
 - 本脚本用于**不重启**即让线上库生效，或在启动自检前显式执行。

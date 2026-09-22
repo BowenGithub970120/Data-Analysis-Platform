@@ -78,15 +78,15 @@ class SktimeStore:
 
     def _load_all_from_db(self) -> None:
         """从 SQLite 加载所有记录到内存缓存"""
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import (
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import (
             SktimeBiasReview,
             SktimeImpulseScenario,
             SktimePredictionRecord,
             SktimeTemplate,
             SktimeVersion,
         )
-        from backend.db.models.market_sktime import (
+        from backend.src.db.models.market_sktime import (
             SktimeModelRecord as ModelORM,
         )
 
@@ -213,8 +213,8 @@ class SktimeStore:
         self._persist_model(record)
 
     def _persist_model(self, record: ModelRecord) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeModelRecord as ModelORM
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeModelRecord as ModelORM
 
         with get_sync_session() as session:
             existing = session.query(ModelORM).filter_by(model_id=record.model_id).first()
@@ -251,8 +251,8 @@ class SktimeStore:
         self._persist_prediction(prediction_id, data)
 
     def _persist_prediction(self, prediction_id: str, data: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimePredictionRecord
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimePredictionRecord
 
         row_data = data.get("row", {})
         with get_sync_session() as session:
@@ -293,8 +293,8 @@ class SktimeStore:
             self._persist_version_update(result_id, version_id, updates)
 
     def _persist_version(self, result_id: str, version: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeVersion
 
         with get_sync_session() as session:
             existing = (
@@ -320,8 +320,8 @@ class SktimeStore:
             session.add(row)
 
     def _persist_version_update(self, result_id: str, version_id: str, updates: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeVersion
 
         with get_sync_session() as session:
             row = session.query(SktimeVersion).filter_by(result_id=result_id, version_id=version_id).first()
@@ -359,8 +359,8 @@ class SktimeStore:
             self._persist_bias_review_update(review_id, updates)
 
     def _persist_bias_review(self, review_id: str, data: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeBiasReview
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeBiasReview
 
         with get_sync_session() as session:
             existing = session.query(SktimeBiasReview).filter_by(review_id=review_id).first()
@@ -385,8 +385,8 @@ class SktimeStore:
             session.add(row)
 
     def _persist_bias_review_update(self, review_id: str, updates: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeBiasReview
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeBiasReview
 
         with get_sync_session() as session:
             row = session.query(SktimeBiasReview).filter_by(review_id=review_id).first()
@@ -421,8 +421,8 @@ class SktimeStore:
         self._persist_template(template_id, data)
 
     def _persist_template(self, template_id: str, data: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeTemplate
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeTemplate
 
         with get_sync_session() as session:
             existing = session.query(SktimeTemplate).filter_by(id=template_id).first()
@@ -452,8 +452,8 @@ class SktimeStore:
         self._persist_impulse_scenario(scenario_id, data)
 
     def _persist_impulse_scenario(self, scenario_id: str, data: dict[str, Any]) -> None:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_sktime import SktimeImpulseScenario
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_sktime import SktimeImpulseScenario
 
         with get_sync_session() as session:
             existing = session.query(SktimeImpulseScenario).filter_by(id=scenario_id).first()

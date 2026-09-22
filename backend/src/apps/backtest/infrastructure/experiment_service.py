@@ -8,10 +8,10 @@
 import json
 import logging
 
-from backend.db.engine import get_sync_session
-from backend.db.models.experiment import ExperimentORM
 from backend.src.apps.backtest.infrastructure.experiment.runner import ExperimentRunnerService
 from backend.src.apps.backtest.infrastructure.experiment.scoring import StrategyScoringService
+from backend.src.db.engine import get_sync_session
+from backend.src.db.models.experiment import ExperimentORM
 
 logger = logging.getLogger(__name__)
 

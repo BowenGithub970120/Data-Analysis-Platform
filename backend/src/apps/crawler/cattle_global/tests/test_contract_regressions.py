@@ -27,7 +27,6 @@ from typing import Any
 import pytest
 
 from backend.core.config import settings
-from backend.db.models.crawl_log import CrawlStatus
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     DataSource,
     FetchResult,
@@ -42,6 +41,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.usda_ams_lmr
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import _SOURCE_META
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import CrawlLogRepository
+from backend.src.db.models.crawl_log import CrawlStatus
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # G1 — ams_lmr 字段契约
@@ -694,4 +694,4 @@ class TestG4CrawlLogWriteContract:
 
 
 # 延迟导入 CrawlLogORM（保证 Base.metadata 在 conftest session fixture 建表前已注册）
-from backend.db.models.crawl_log import CrawlLogORM  # noqa: E402
+from backend.src.db.models.crawl_log import CrawlLogORM  # noqa: E402

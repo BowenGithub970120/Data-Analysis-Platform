@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
-from backend.db.models.crawl_log import CrawlLogORM, CrawlStatus
+from backend.src.db.models.crawl_log import CrawlLogORM, CrawlStatus
 
 logger = logging.getLogger(__name__)
 

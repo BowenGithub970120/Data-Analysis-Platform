@@ -189,7 +189,7 @@ def send_daily_report() -> str:
     """发送日报任务"""
     logger.info("执行: 发送日报")
     try:
-        from backend.db.engine import get_engine
+        from backend.src.db.engine import get_engine
 
         engine = get_engine()
         report_lines = [
@@ -264,7 +264,7 @@ def health_check() -> str:
     logger.info("执行: 健康检查")
     checks = []
     try:
-        from backend.db.engine import get_engine
+        from backend.src.db.engine import get_engine
 
         db_engine = get_engine()
         with db_engine.connect() as conn:

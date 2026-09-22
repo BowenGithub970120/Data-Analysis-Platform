@@ -12,10 +12,10 @@
 4. 可扩展性：子类可重写具体方法
 
 用法：
-    from backend.db import get_async_db
+    from backend.src.db import get_async_db
     from backend.repositories.base import BaseRepository
     from sqlalchemy import select
-    from backend.db.models import Strategy  # 假设的 Model
+    from backend.src.db.models import Strategy  # 假设的 Model
 
     class StrategyRepository(BaseRepository[Strategy]):
         def __init__(self):

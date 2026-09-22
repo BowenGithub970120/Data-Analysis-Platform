@@ -32,9 +32,9 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from backend.core.config import settings
-from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint, FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
+from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
 logger = logging.getLogger(__name__)
 

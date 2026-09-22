@@ -27,11 +27,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.db.async_engine import get_async_db
 from backend.src.apps.crawler.cattle_global.shipping.api.schemas import (
     ApiResponse,
     ShippingSectionDataSchema,
 )
+from backend.src.db.async_engine import get_async_db
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 数据库依赖注入（shipping_freight 独立数据库）

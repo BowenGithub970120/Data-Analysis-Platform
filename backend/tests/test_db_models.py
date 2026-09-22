@@ -15,7 +15,7 @@ import pytest  # noqa: E402
 from sqlalchemy import create_engine, inspect  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
-from backend.db.engine import Base  # noqa: E402
+from backend.src.db.engine import Base  # noqa: E402
 
 
 class TestDatabaseModels:
@@ -46,7 +46,7 @@ class TestDatabaseModels:
 
     def test_backtest_history_create_record(self, session):
         """创建 BacktestHistory 记录"""
-        from backend.db.models.backtest import BacktestHistory
+        from backend.src.db.models.backtest import BacktestHistory
 
         record = BacktestHistory(
             id="test_001",
@@ -76,7 +76,7 @@ class TestDatabaseModels:
         """创建 Strategy 记录"""
         from datetime import datetime
 
-        from backend.db.models.strategy import Strategy
+        from backend.src.db.models.strategy import Strategy
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         record = Strategy(
@@ -105,7 +105,7 @@ class TestDatabaseModels:
         """创建 PaperOrder 记录"""
         from datetime import datetime
 
-        from backend.db.models.paper_trade import PaperAccount, PaperOrder
+        from backend.src.db.models.paper_trade import PaperAccount, PaperOrder
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         # 先创建 account
@@ -151,7 +151,7 @@ class TestDatabaseModels:
         """创建 AlertRule 记录"""
         from datetime import datetime
 
-        from backend.db.models.alert import AlertRule
+        from backend.src.db.models.alert import AlertRule
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         record = AlertRule(
@@ -194,7 +194,7 @@ class TestBacktestHistoryModel:
 
     def test_default_values(self, session):
         """测试默认值"""
-        from backend.db.models.backtest import BacktestHistory
+        from backend.src.db.models.backtest import BacktestHistory
 
         record = BacktestHistory(
             id="default_test",
@@ -211,7 +211,7 @@ class TestBacktestHistoryModel:
 
     def test_json_fields(self, session):
         """测试 JSON 序列化字段"""
-        from backend.db.models.backtest import BacktestHistory
+        from backend.src.db.models.backtest import BacktestHistory
 
         record = BacktestHistory(
             id="json_test",
@@ -229,7 +229,7 @@ class TestBacktestHistoryModel:
 
     def test_all_metrics_fields(self, session):
         """测试所有指标字段"""
-        from backend.db.models.backtest import BacktestHistory
+        from backend.src.db.models.backtest import BacktestHistory
 
         record = BacktestHistory(
             id="metrics_test",
@@ -281,7 +281,7 @@ class TestStrategyModel:
         """测试策略 CRUD 操作"""
         from datetime import datetime
 
-        from backend.db.models.strategy import Strategy
+        from backend.src.db.models.strategy import Strategy
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         # Create
@@ -341,7 +341,7 @@ class TestPaperTradeModel:
         """创建测试账户"""
         from datetime import datetime
 
-        from backend.db.models.paper_trade import PaperAccount
+        from backend.src.db.models.paper_trade import PaperAccount
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         acc = PaperAccount(
@@ -361,7 +361,7 @@ class TestPaperTradeModel:
         """测试订单状态默认值"""
         from datetime import datetime
 
-        from backend.db.models.paper_trade import PaperOrder
+        from backend.src.db.models.paper_trade import PaperOrder
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         order = PaperOrder(
@@ -386,7 +386,7 @@ class TestPaperTradeModel:
         """测试订单盈亏计算"""
         from datetime import datetime
 
-        from backend.db.models.paper_trade import PaperOrder
+        from backend.src.db.models.paper_trade import PaperOrder
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         order = PaperOrder(

@@ -138,7 +138,7 @@ class BacktestService:
         offset: int = 0,
     ) -> dict[str, Any]:
         """获取回测历史"""
-        from backend.db.backtest_history import get_history
+        from backend.src.db.backtest_history import get_history
 
         try:
             data = get_history(strategy_id=strategy_id, stock_code=stock_code, limit=limit, offset=offset)
@@ -153,7 +153,7 @@ class BacktestService:
 
     def save_backtest_history(self, record: BaseModel) -> dict[str, Any]:
         """保存回测历史"""
-        from backend.db.backtest_history import save_history
+        from backend.src.db.backtest_history import save_history
 
         try:
             result = save_history(record.model_dump())
@@ -164,7 +164,7 @@ class BacktestService:
 
     def delete_backtest_history(self, record_id: str) -> dict[str, Any]:
         """删除回测历史"""
-        from backend.db.backtest_history import delete_history
+        from backend.src.db.backtest_history import delete_history
 
         try:
             success = delete_history(record_id)

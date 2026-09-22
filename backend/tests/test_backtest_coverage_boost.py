@@ -413,7 +413,7 @@ class TestRunBacktestEndpoint:
         app.dependency_overrides[
             __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
         ] = lambda: mock_repo
-        app.dependency_overrides[__import__("backend.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
+        app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
             with patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=mock_feed):
@@ -470,7 +470,7 @@ class TestRunBacktestEndpoint:
         app.dependency_overrides[
             __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
         ] = lambda: mock_repo
-        app.dependency_overrides[__import__("backend.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
+        app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
             client = TestClient(app)
@@ -515,7 +515,7 @@ class TestRunBacktestEndpoint:
         app.dependency_overrides[
             __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
         ] = lambda: mock_repo
-        app.dependency_overrides[__import__("backend.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
+        app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
             with patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=None):

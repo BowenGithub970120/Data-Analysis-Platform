@@ -12,7 +12,6 @@ import logging
 from fastapi import HTTPException
 
 from backend.core.helpers import utc_now_iso as _utc_now
-from backend.db.engine import SessionLocal
 from backend.models.strategy import (
     StrategyCreateRequest,
     StrategyUpdateRequest,
@@ -26,6 +25,7 @@ from backend.repositories.strategy_repository import (
     get_strategy_repository,
     get_strategy_version_repository,
 )
+from backend.src.db.engine import SessionLocal
 
 logger = logging.getLogger(__name__)
 

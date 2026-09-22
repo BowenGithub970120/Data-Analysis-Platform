@@ -18,12 +18,12 @@ from collections import defaultdict
 from collections.abc import Callable
 from datetime import datetime
 
-from backend.db.engine import get_sync_session
-from backend.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM
-from backend.db.models.workflow_log import WorkflowLogORM
 from backend.src.apps.workflow.infrastructure.engine.executor import WorkflowExecutor
 from backend.src.apps.workflow.infrastructure.engine.node_loader import load_all_nodes
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import ALL_WORK_NODES
+from backend.src.db.engine import get_sync_session
+from backend.src.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM
+from backend.src.db.models.workflow_log import WorkflowLogORM
 
 logger = logging.getLogger(__name__)
 
@@ -436,7 +436,7 @@ class WorkflowService:
             run_id = uuid.uuid4().hex
 
         # 先创建 run_orm（status=queued），确保立即有记录可查
-        from backend.db.engine import get_sync_session
+        from backend.src.db.engine import get_sync_session
 
         with get_sync_session() as db:
             # 检查工作流存在

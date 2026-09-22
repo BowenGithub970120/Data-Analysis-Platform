@@ -8,9 +8,9 @@
 import json
 import logging
 
-from backend.db.engine import get_sync_session
-from backend.db.models.notification import NotificationConfigORM, SignalLogORM, StrategyNotificationORM
 from backend.src.apps.monitor.infrastructure.signal_notifier.notifier import SignalNotifier
+from backend.src.db.engine import get_sync_session
+from backend.src.db.models.notification import NotificationConfigORM, SignalLogORM, StrategyNotificationORM
 
 logger = logging.getLogger(__name__)
 

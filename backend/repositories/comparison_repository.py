@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from backend.db.models.comparison import Comparison
+from backend.src.db.models.comparison import Comparison
 
 logger = logging.getLogger(__name__)
 

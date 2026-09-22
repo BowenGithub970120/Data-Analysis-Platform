@@ -18,7 +18,7 @@ def init_all_databases() -> None:
     3. 牛肉爬虫数据库
     """
     # SQLAlchemy ORM 模型表（统一在 unified.db）
-    from backend.db import init_db as init_orm_db
+    from backend.src.db import init_db as init_orm_db
 
     init_orm_db()
 

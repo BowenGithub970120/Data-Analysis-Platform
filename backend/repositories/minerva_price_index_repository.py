@@ -4,7 +4,7 @@ Minerva-南美牛肉现货价格指数 Repository
 
 修复说明 (Archi 修复批次 #1, 2026-07-05)：
   原 ``minerva_router`` 路由层直连 DB（``SessionLocal()`` + 内部
-  ``from backend.db.models.minerva_price_index import MinervaPriceIndex``），
+  ``from backend.src.db.models.minerva_price_index import MinervaPriceIndex``），
   违反 ADR-004 Repository 层规范。本文件提供最小可用的 Repository 抽象，
   把所有 ``minerva_price_index`` 表的读写操作集中到一处，路由层只
   负责 HTTP 序列化。
@@ -23,7 +23,7 @@ from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
-from backend.db.models.minerva_price_index import MinervaPriceIndex
+from backend.src.db.models.minerva_price_index import MinervaPriceIndex
 
 logger = logging.getLogger(__name__)
 

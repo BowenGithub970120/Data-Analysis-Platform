@@ -129,7 +129,7 @@ source = [
     "backend/routers",
     "backend/repositories",
     "backend/models",
-    "backend/db",
+    "backend/src/db",
 ]
 include = [
     "backend/services/analysis_engine/*.py",

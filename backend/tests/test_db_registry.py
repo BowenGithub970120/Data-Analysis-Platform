@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from backend.db.registry import DatabaseRegistry
+from backend.src.db.registry import DatabaseRegistry
 
 
 class TestDatabaseRegistry:
@@ -139,7 +139,7 @@ class TestGetAllStatsEngineReadiness:
         """文件存在但引擎从未创建 → 应构建引擎并探活为 ready（而非误报 degraded）"""
         import tempfile
 
-        from backend.db.registry import DatabaseRegistry
+        from backend.src.db.registry import DatabaseRegistry
 
         with tempfile.TemporaryDirectory() as tmpdir:
             reg = DatabaseRegistry()
@@ -158,7 +158,7 @@ class TestGetAllStatsEngineReadiness:
         """文件缺失 → unhealthy，且不得 materialize 出空文件"""
         import tempfile
 
-        from backend.db.registry import DatabaseRegistry
+        from backend.src.db.registry import DatabaseRegistry
 
         with tempfile.TemporaryDirectory() as tmpdir:
             reg = DatabaseRegistry()

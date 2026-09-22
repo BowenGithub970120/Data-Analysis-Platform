@@ -8,13 +8,13 @@
 
 from __future__ import annotations
 
-from backend.db.models.comparison import Comparison as ComparisonModel
 from backend.models.backtest import (
     BacktestRequest,
     BacktestResponse,
     GridParams,
     StrategyParams,
 )
+from backend.src.db.models.comparison import Comparison as ComparisonModel
 
 # ── ORM Model 层测试 ──────────────────────────────────────────────────────────
 

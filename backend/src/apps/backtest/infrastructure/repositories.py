@@ -5,8 +5,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.db.engine import get_db
-from backend.db.models.backtest_ddd import Backtest as BacktestModel
+from backend.src.db.engine import get_db
+from backend.src.db.models.backtest_ddd import Backtest as BacktestModel
 
 from ..domain.entities import Backtest, BacktestStatus
 from ..domain.repositories import BacktestRepository

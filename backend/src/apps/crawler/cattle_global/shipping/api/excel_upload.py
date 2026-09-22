@@ -74,7 +74,7 @@ def _scoped_init_delete_sql(normal_codes: set[str]) -> list[tuple[str, list[str]
 
 async def _get_shipping_db() -> AsyncSession:
     """获取 shipping_freight 独立数据库的异步会话（自动 commit）。"""
-    from backend.db.async_engine import get_async_db
+    from backend.src.db.async_engine import get_async_db
 
     async for session in get_async_db("shipping_freight"):
         try:

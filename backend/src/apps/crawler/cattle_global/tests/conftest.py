@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.db.base import Base
+from backend.src.db.base import Base
 
 # 抑制 SQLAlchemy 日志噪音
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)

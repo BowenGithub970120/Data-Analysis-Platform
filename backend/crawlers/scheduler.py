@@ -1141,7 +1141,7 @@ class CrawlerScheduler:
         Returns:
             {"status": str, "rows_inserted": int, "error": str | None}
         """
-        from backend.db.engine import get_sync_session
+        from backend.src.db.engine import get_sync_session
         from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
             SqlCrawlCheckpointRepository,
@@ -1205,8 +1205,8 @@ class CrawlerScheduler:
             started_at: 开始时间
             completed_at: 完成时间
         """
-        from backend.db.engine import get_sync_session
-        from backend.db.models.crawl_log import CrawlStatus
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.crawl_log import CrawlStatus
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
             CrawlLogRepository,
         )

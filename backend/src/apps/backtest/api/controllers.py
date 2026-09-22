@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
-from backend.db.engine import get_db
-from backend.db.models.strategy import Strategy as StrategyModel
+from backend.src.db.engine import get_db
+from backend.src.db.models.strategy import Strategy as StrategyModel
 
 from ..domain.entities import Backtest, BacktestStatus
 from ..domain.services import BacktestService

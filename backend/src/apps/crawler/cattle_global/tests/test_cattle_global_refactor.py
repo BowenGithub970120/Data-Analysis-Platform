@@ -153,7 +153,7 @@ class TestImports:
 
     def test_import_checkpoint_orm(self):
         """checkpoint ORM 可导入。"""
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+        from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
         assert CrawlCheckpointORM is not None
         assert CrawlCheckpointORM.__tablename__ == "crawl_checkpoint"
@@ -792,7 +792,7 @@ class TestCrawlCheckpointORM:
 
     def test_tablename(self):
         """ORM 表名应为 crawl_checkpoint。"""
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+        from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
         assert CrawlCheckpointORM.__tablename__ == "crawl_checkpoint"
 
@@ -800,7 +800,7 @@ class TestCrawlCheckpointORM:
         """ORM 应有 incremental_column 字段，默认值为 "date"。"""
         from sqlalchemy import inspect
 
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+        from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
         mapper = inspect(CrawlCheckpointORM)
         columns = {c.name: c for c in mapper.columns}
@@ -814,7 +814,7 @@ class TestCrawlCheckpointORM:
         """验证 ORM 包含所有预期列。"""
         from sqlalchemy import inspect
 
-        from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+        from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
         expected = {
             "id",

@@ -22,10 +22,10 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
 from backend.core.auth import get_current_user
-from backend.db.engine import SessionLocal
 from backend.repositories.minerva_price_index_repository import (
     get_minerva_price_index_repository,
 )
+from backend.src.db.engine import SessionLocal
 
 logger = logging.getLogger(__name__)
 

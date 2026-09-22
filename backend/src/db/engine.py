@@ -1,0 +1,243 @@
+"""
+SQLAlchemy 同步引擎与会话管理
+================================
+
+支持 SQLite 和 PostgreSQL 双轨模式。
+
+# 为什么是双轨制？
+# 项目从 SQLite 起步（开发/小型部署零依赖），Phase 8 引入 PostgreSQL（生产级并发/容灾）。
+# 双轨并存而非一刀切，因为：(1) 开发环境仍需 SQLite 零配置启动；(2) 部分模块（爬虫/日志）
+# 数据量小，SQLite 够用且无需额外运维；(3) 渐进式迁移降低风险。见 ADR-005。
+
+会话管理：
+- get_db() → FastAPI Depends 依赖注入
+- get_sync_session() → 非请求上下文使用（如后台任务）
+
+Phase 3 优化（2026-05）：
+- 连接池健康监控（pool_size/max_overflow/pool_timeout）
+- pool_pre_ping 连接验证
+- pool_recycle 连接复用超时
+- Prometheus 指标暴露连接池状态
+"""
+
+import logging
+from contextlib import contextmanager
+
+from sqlalchemy import create_engine, event, text
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import QueuePool, StaticPool
+
+from backend.core.config import settings
+from backend.src.db.base import Base
+
+logger = logging.getLogger(__name__)
+
+# ━━━ 数据库 URL ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 统一从 config.py settings 获取，禁止直接 os.environ.get()
+DATABASE_URL = settings.SYNC_DATABASE_URL
+
+# ━━━ 连接池配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+_is_sqlite = DATABASE_URL.startswith("sqlite")
+_is_postgres = DATABASE_URL.startswith("postgresql")
+
+# 连接池参数（PostgreSQL 有效，SQLite 使用 NullPool）
+# 统一从 settings 读取
+_pool_size = settings.DATABASE_POOL_SIZE
+_max_overflow = settings.DATABASE_MAX_OVERFLOW
+_pool_timeout = settings.DATABASE_POOL_TIMEOUT  # 等待连接超时（秒）
+_pool_recycle = settings.DATABASE_POOL_RECYCLE  # 连接复用超时（秒）
+
+
+# ━━━ 引擎创建 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+_connect_args: dict = {}
+_pool_class = QueuePool  # 默认连接池
+
+if _is_sqlite:
+    _connect_args["check_same_thread"] = False
+    _pool_class = StaticPool  # SQLite 单连接复用（替代 NullPool 的每次新建）
+    logger.info("[SyncDB] Using SQLite with StaticPool")
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args=_connect_args,
+        echo=settings.DEBUG,
+        poolclass=_pool_class,
+        pool_pre_ping=True,
+    )
+elif _is_postgres:
+    logger.info(
+        f"[SyncDB] PostgreSQL pool: size={_pool_size}, overflow={_max_overflow}, "
+        f"timeout={_pool_timeout}s, recycle={_pool_recycle}s"
+    )
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args=_connect_args,
+        echo=settings.DEBUG,
+        poolclass=QueuePool,
+        pool_pre_ping=True,
+        pool_size=_pool_size,
+        max_overflow=_max_overflow,
+        pool_timeout=_pool_timeout,
+        pool_recycle=_pool_recycle,
+    )
+else:
+    # 其他数据库类型（MySQL 等）
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args=_connect_args,
+        echo=settings.DEBUG,
+        pool_pre_ping=True,
+    )
+
+
+# ━━━ SQLite 优化 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+if _is_sqlite:
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragma(dbapi_conn, connection_record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA cache_size=-64000")  # 64MB 缓存
+        cursor.close()
+
+
+# ━━━ 会话工厂 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+# ━━━ FastAPI 依赖注入 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+def get_db() -> Session:
+    """FastAPI Depends 用：每个请求一个独立 Session。"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+# ━━━ 非请求上下文会话 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@contextmanager
+def get_sync_session():
+    """后台任务 / 非 HTTP 上下文使用。"""
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception as _exc:
+        logger.exception("Suppressed error in engine")
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+# ━━━ 连接池状态 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def get_pool_stats() -> dict:
+    """
+    获取连接池统计信息（Prometheus 指标数据格式）
+
+    Returns:
+        连接池状态字典（SQLite NullPool 返回简化信息）
+    """
+    pool = engine.pool
+    if hasattr(pool, "size") and callable(pool.size):
+        # QueuePool (PostgreSQL)
+        return {
+            "pool_type": "QueuePool",
+            "pool_size": pool.size(),
+            "checked_in": pool.checkedin(),
+            "checked_out": pool.checkedout(),
+            "overflow": pool.overflow(),
+            "timeout": _pool_timeout,
+            "recycle": _pool_recycle,
+        }
+    # StaticPool (SQLite)
+    return {
+        "pool_type": "StaticPool",
+        "note": "SQLite 使用 StaticPool，单连接复用",
+    }
+
+
+# ━━━ 初始化 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+def _ensure_missing_columns() -> None:
+    """检查已有表是否缺少 ORM model 中定义的列，自动 ALTER TABLE 补齐。"""
+    from sqlalchemy import inspect as sa_inspect
+
+    # noqa: F811 - Base 用于元数据检查，非循环导入
+    from backend.src.db.base import Base  # noqa: F811
+
+    insp = sa_inspect(engine)
+    for table_cls in Base.metadata.sorted_tables:
+        tbl_name = table_cls.name
+        if tbl_name not in insp.get_table_names():
+            continue
+        existing = {c["name"] for c in insp.get_columns(tbl_name)}
+        for col in table_cls.columns:
+            if col.name not in existing:
+                col_type = col.type.compile(engine.dialect)
+                nullable = "" if col.nullable else " NOT NULL"
+                default = ""
+                if col.server_default is not None:
+                    default = f" DEFAULT {col.server_default.arg}"
+                elif col.default is not None:
+                    # Python-side default（如 Column(Integer, default=0)）
+                    val = col.default.arg
+                    if callable(val):
+                        val = val({})  # 执行 callable default
+                    if isinstance(val, str):
+                        default = f" DEFAULT '{val}'"
+                    elif isinstance(val, bool):
+                        default = f" DEFAULT {1 if val else 0}"
+                    elif val is not None:
+                        default = f" DEFAULT {val}"
+                elif col.nullable:
+                    default = " DEFAULT NULL"
+                ddl = f"ALTER TABLE {tbl_name} ADD COLUMN {col.name} {col_type}{nullable}{default}"
+                try:
+                    with engine.begin() as conn:
+                        conn.execute(text(ddl))
+                    logger.info("[DB] 补齐列: %s.%s (%s)", tbl_name, col.name, col_type)
+                except Exception as _exc:
+                    logger.debug("[DB] 补齐列跳过（可能已存在）: %s.%s", tbl_name, col.name)
+
+
+def _ensure_missing_indexes() -> None:
+    """检查已有表是否缺少 ORM model 中定义的索引，自动补齐（含唯一索引）。
+
+    create_all 只为新表建索引；对已存在的表新增索引（如幂等唯一索引）需要此步。
+    """
+    from sqlalchemy import inspect as sa_inspect
+
+    from backend.src.db.base import Base  # noqa: F811
+
+    insp = sa_inspect(engine)
+    for table_cls in Base.metadata.sorted_tables:
+        tbl_name = table_cls.name
+        if tbl_name not in insp.get_table_names():
+            continue
+        existing_idx = {i["name"] for i in insp.get_indexes(tbl_name)}
+        existing_idx.update(c["name"] for c in insp.get_unique_constraints(tbl_name) if c.get("name"))
+        for idx in table_cls.indexes:
+            if idx.name and idx.name not in existing_idx:
+                try:
+                    idx.create(engine)
+                    logger.info("[DB] 补齐索引: %s (%s)", idx.name, tbl_name)
+                except Exception as _exc:
+                    logger.debug("[DB] 补齐索引跳过: %s (%s)", idx.name, tbl_name)
+
+
+def init_db() -> None:
+    """创建所有表（幂等），main.py lifespan 中调用。
+
+    注意：调用前需先 import backend.src.db（会自动加载所有 models 到 Base.metadata）。
+    """
+    settings.ensure_db_dir()
+    Base.metadata.create_all(bind=engine)
+    _ensure_missing_columns()
+    _ensure_missing_indexes()
+    logger.info("[DB] SQLAlchemy 表初始化完成: %s", DATABASE_URL)

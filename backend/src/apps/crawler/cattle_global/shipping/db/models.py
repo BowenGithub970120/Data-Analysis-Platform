@@ -1,6 +1,6 @@
 """海运运价模块 ORM 模型 —— SQLAlchemy 2.0 Mapped 类型注解。
 
-合并自 backend/db/models/shipping/ 下的三个独立 ORM 文件：
+合并自 backend/src/db/models/shipping/ 下的三个独立 ORM 文件：
   - shipping_route.py  → ShippingRouteORM（航线定义）
   - shipping_price.py  → ShippingPriceORM（运价指数数据）
   - shipping_crawl_log.py → ShippingCrawlLogORM（采集日志）
@@ -15,7 +15,7 @@ from datetime import date, datetime
 from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.db.base import Base
+from backend.src.db.base import Base
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # ShippingRouteORM —— 航线定义

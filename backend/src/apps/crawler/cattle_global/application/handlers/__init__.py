@@ -317,7 +317,7 @@ class FetchAllHandler:
         # 后台任务 —— 创建独立 DB session 和 domain service，不依赖 HTTP 请求 scope
         async def _background_fetch() -> None:
             # 创建独立的 DB session（后台任务生命周期独立于 HTTP 请求）
-            from backend.db.engine import SessionLocal
+            from backend.src.db.engine import SessionLocal
 
             bg_session = SessionLocal()
             try:

@@ -17,7 +17,7 @@ backend.models — API 层 Pydantic 请求/响应 Schema
   │    entities.py             ← 业务实体和值对象            │
   │    ...                    ← 包含业务逻辑和行为           │
   ├─────────────────────────────────────────────────────────┤
-  │  backend/db/models/       ← SQLAlchemy ORM（DB 层）    │
+  │  backend/src/db/models/       ← SQLAlchemy ORM（DB 层）    │
   │    alert.py               ← AlertRule / AlertEvent ORM │
   │    strategy.py            ← Strategy / StrategyVersion │
   │    ...                    ← 仅负责持久化                │

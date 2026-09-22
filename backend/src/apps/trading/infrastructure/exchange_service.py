@@ -7,9 +7,9 @@
 
 import logging
 
-from backend.db.engine import get_sync_session
-from backend.db.models.exchange import ExchangeAccountORM
 from backend.src.apps.trading.infrastructure.live_trading.factory import LiveTradingError, create_client
+from backend.src.db.engine import get_sync_session
+from backend.src.db.models.exchange import ExchangeAccountORM
 
 logger = logging.getLogger(__name__)
 

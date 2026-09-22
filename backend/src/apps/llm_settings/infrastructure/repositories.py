@@ -22,8 +22,8 @@ def _safe_fromisoformat(value):
 
 from sqlalchemy.orm import Session
 
-from backend.db.models.llm_provider import LLMProvider as LLMProviderORM
-from backend.db.models.llm_usage_log import LLMUsageLog as LLMUsageLogORM
+from backend.src.db.models.llm_provider import LLMProvider as LLMProviderORM
+from backend.src.db.models.llm_usage_log import LLMUsageLog as LLMUsageLogORM
 
 from ..domain.entities import Prompt, Provider
 from ..domain.repositories import (

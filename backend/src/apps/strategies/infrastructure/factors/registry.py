@@ -334,10 +334,10 @@ class UnifiedFactorRegistry:
 
         # ③ 用户自定义（DB）
         try:
-            from backend.db.engine import get_sync_session
             from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import (
                 FactorDefinition,
             )
+            from backend.src.db.engine import get_sync_session
 
             with get_sync_session() as session:
                 row = session.query(FactorDefinition).filter(FactorDefinition.name == factor_name).first()

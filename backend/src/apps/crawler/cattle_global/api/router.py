@@ -55,7 +55,6 @@ from backend.core.audit import audit_from_request
 from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
 from backend.core.config import settings
 from backend.core.middleware.rate_limit import get_remote_address, rate_limit_dependency
-from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.agridata_extra import (
     router as agridata_extra_router,
 )
@@ -173,6 +172,7 @@ from backend.src.apps.crawler.cattle_global.application.queries import (
     ListTablesQuery,
     QueryDataQuery,
 )
+from backend.src.db.engine import get_db
 
 logger = logging.getLogger(__name__)
 

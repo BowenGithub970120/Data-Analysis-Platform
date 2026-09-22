@@ -43,8 +43,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+from backend.src.db.engine import get_db
 
 logger = logging.getLogger(__name__)
 

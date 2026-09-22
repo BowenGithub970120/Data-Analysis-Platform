@@ -35,8 +35,8 @@ def migrate_db_factors(dry_run: bool = False) -> list[str]:
         写入的文件路径列表
     """
     try:
-        from backend.db.engine import get_sync_session
         from backend.src.apps.strategies.infrastructure.factor_engine.models.factor_definition import FactorDefinition
+        from backend.src.db.engine import get_sync_session
     except ImportError:
         logger.error("[migrate_db_factors] 无法导入 DB 模块")
         return []

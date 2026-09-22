@@ -390,8 +390,8 @@ class SignalNotifier:
     ) -> tuple[bool, str]:
         """Persist browser notification via SQLAlchemy + unified.db quant_signal_log."""
         try:
-            from backend.db.engine import get_sync_session
-            from backend.db.models.notification import SignalLogORM
+            from backend.src.db.engine import get_sync_session
+            from backend.src.db.models.notification import SignalLogORM
 
             with get_sync_session() as db:
                 log = SignalLogORM(

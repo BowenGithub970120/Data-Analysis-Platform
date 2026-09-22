@@ -33,7 +33,7 @@ def mock_db_session():
 @pytest.fixture
 def sample_paper_account():
     """创建示例 PaperAccount ORM 对象"""
-    from backend.db.models.paper_trade import PaperAccount
+    from backend.src.db.models.paper_trade import PaperAccount
 
     return PaperAccount(
         id="test-account-001",
@@ -53,7 +53,7 @@ def sample_paper_account():
 @pytest.fixture
 def sample_paper_order():
     """创建示例 PaperOrder ORM 对象"""
-    from backend.db.models.paper_trade import PaperOrder
+    from backend.src.db.models.paper_trade import PaperOrder
 
     return PaperOrder(
         id="order-001",
@@ -78,7 +78,7 @@ def sample_paper_order():
 @pytest.fixture
 def sample_paper_position():
     """创建示例 PaperPosition ORM 对象"""
-    from backend.db.models.paper_trade import PaperPosition
+    from backend.src.db.models.paper_trade import PaperPosition
 
     return PaperPosition(
         account_id="test-account-001",
@@ -259,8 +259,8 @@ class TestSerializeAccount:
 
     def test_serialize_account_null_cash(self):
         """测试空现金值"""
-        from backend.db.models.paper_trade import PaperAccount
         from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_account
+        from backend.src.db.models.paper_trade import PaperAccount
 
         account = PaperAccount(
             id="acc-002",
@@ -307,8 +307,8 @@ class TestSerializeOrder:
 
     def test_serialize_order_null_price(self):
         """测试空价格值"""
-        from backend.db.models.paper_trade import PaperOrder
         from backend.src.apps.trading.infrastructure.paper_trade_service import _serialize_order
+        from backend.src.db.models.paper_trade import PaperOrder
 
         order = PaperOrder(
             id="order-002",
@@ -337,8 +337,8 @@ class TestGetAccount:
 
     def test_get_account_found(self, mock_db_session, sample_paper_account):
         """测试找到账户"""
-        from backend.db.models.paper_trade import PaperAccount
         from backend.src.apps.trading.infrastructure.paper_trade_service import _get_account
+        from backend.src.db.models.paper_trade import PaperAccount
 
         mock_db_session.query.return_value.filter.return_value.first.return_value = sample_paper_account
 

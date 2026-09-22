@@ -26,7 +26,7 @@ class TestCheckDatabase:
             assert result["status"] == "degraded"
 
     def test_error_on_exception(self, svc):
-        with patch("backend.db.registry.registry.get_all_stats", side_effect=Exception("boom")):
+        with patch("backend.src.db.registry.registry.get_all_stats", side_effect=Exception("boom")):
             result = svc.check_database()
             assert result["status"] == "error"
             assert "boom" in result["message"]

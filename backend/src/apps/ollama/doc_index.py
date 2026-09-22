@@ -37,7 +37,7 @@ _DOC_SOURCES: list[tuple[str, str]] = [
     ("CONTRIBUTING.md", "contributing"),
     ("backend/core/**/*.py", "backend_core"),
     ("backend/src/apps/**/api/**/*.py", "backend_api"),
-    ("backend/db/models/*.py", "db_models"),
+    ("backend/src/db/models/*.py", "db_models"),
     ("database/DB_SCHEMA.md", "db_schema"),
     ("src/api/**/*.ts", "frontend_api"),
     ("src/config/app.config.ts", "frontend_config"),

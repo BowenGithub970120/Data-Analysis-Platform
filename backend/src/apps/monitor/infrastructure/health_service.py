@@ -2,7 +2,7 @@
 健康检查服务
 
 封装各层级健康探测逻辑，Router 层仅调用此服务，
-不再直接 import backend.db 或其他基础设施模块。
+不再直接 import backend.src.db 或其他基础设施模块。
 """
 
 import logging
@@ -19,7 +19,7 @@ class HealthService:
     def check_database(self) -> dict[str, Any]:
         """检查数据库连接状态"""
         try:
-            from backend.db.registry import registry
+            from backend.src.db.registry import registry
 
             stats = registry.get_all_stats()
             db_stats = stats.get("databases", stats) if isinstance(stats, dict) else {}

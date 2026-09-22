@@ -158,11 +158,11 @@ def init_cattle_global_scheduler(scheduler) -> None:
     async def _cattle_global_daily_fetch() -> None:
         """Cattle Global 每日全量采集任务（fire-and-forget）。"""
         try:
-            from backend.db.engine import SessionLocal
             from backend.src.apps.crawler.cattle_global.application.handlers import (
                 FetchAllHandler,
                 build_service,
             )
+            from backend.src.db.engine import SessionLocal
 
             db = SessionLocal()
             try:

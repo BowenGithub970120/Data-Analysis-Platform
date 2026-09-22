@@ -235,7 +235,7 @@ class TestBacktestServiceHistory:
 
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history") as mock_get:
+        with patch("backend.src.db.backtest_history.get_history") as mock_get:
             mock_get.return_value = [{"id": "1", "result": {}}]
 
             result = service.get_backtest_history()
@@ -249,7 +249,7 @@ class TestBacktestServiceHistory:
 
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history") as mock_get:
+        with patch("backend.src.db.backtest_history.get_history") as mock_get:
             mock_get.return_value = []
 
             _result = service.get_backtest_history(strategy_id="sma", stock_code="000001.SZ", limit=50, offset=10)
@@ -262,7 +262,7 @@ class TestBacktestServiceHistory:
 
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history") as mock_get:
+        with patch("backend.src.db.backtest_history.get_history") as mock_get:
             mock_get.side_effect = Exception("DB error")
 
             result = service.get_backtest_history()
@@ -280,7 +280,7 @@ class TestBacktestServiceHistory:
         mock_record = MagicMock(spec=BaseModel)
         mock_record.model_dump.return_value = {"id": "test"}
 
-        with patch("backend.db.backtest_history.save_history") as mock_save:
+        with patch("backend.src.db.backtest_history.save_history") as mock_save:
             mock_save.return_value = {"id": "test", "status": "saved"}
 
             result = service.save_backtest_history(mock_record)
@@ -298,7 +298,7 @@ class TestBacktestServiceHistory:
         mock_record = MagicMock(spec=BaseModel)
         mock_record.model_dump.return_value = {}
 
-        with patch("backend.db.backtest_history.save_history") as mock_save:
+        with patch("backend.src.db.backtest_history.save_history") as mock_save:
             mock_save.side_effect = Exception("Save failed")
 
             result = service.save_backtest_history(mock_record)
@@ -312,7 +312,7 @@ class TestBacktestServiceHistory:
 
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.delete_history") as mock_delete:
+        with patch("backend.src.db.backtest_history.delete_history") as mock_delete:
             mock_delete.return_value = True
 
             result = service.delete_backtest_history("record-123")
@@ -325,7 +325,7 @@ class TestBacktestServiceHistory:
 
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.delete_history") as mock_delete:
+        with patch("backend.src.db.backtest_history.delete_history") as mock_delete:
             mock_delete.side_effect = Exception("Delete failed")
 
             result = service.delete_backtest_history("record-123")

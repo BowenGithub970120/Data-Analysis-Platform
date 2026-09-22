@@ -38,10 +38,10 @@ def client(mock_session: MagicMock) -> TestClient:
     同时绕过认证中间件（router 级别依赖 get_current_user）。
     """
     from backend.core.auth import get_current_user
-    from backend.db.engine import get_db
     from backend.src.apps.crawler.cattle_global.api.router import (
         router as cg_router,
     )
+    from backend.src.db.engine import get_db
 
     app = FastAPI()
     app.include_router(cg_router)

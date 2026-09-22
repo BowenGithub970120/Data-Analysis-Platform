@@ -332,6 +332,6 @@ class TestDatabaseRegistrySlowQuery:
 
     def test_slow_query_config_exists(self):
         """DB_SLOW_QUERY_THRESHOLD 已定义"""
-        from backend.db.registry import DB_SLOW_QUERY_THRESHOLD
+        from backend.src.db.registry import DB_SLOW_QUERY_THRESHOLD
 
         assert DB_SLOW_QUERY_THRESHOLD == 1.0

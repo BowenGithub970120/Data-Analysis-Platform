@@ -556,8 +556,8 @@ class MacroSourceRepository(IMacroSourceRepository):
             logger.warning("无数据可写入数据库")
             return
 
-        from backend.db.engine import get_sync_session
-        from backend.db.models.macro_source import MacroSourceData
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.macro_source import MacroSourceData
 
         # 防御：只取 ORM 模型实际存在的列，避免传入模型不认识的字段
         _orm_cols = {c.name for c in MacroSourceData.__table__.columns}
@@ -601,8 +601,8 @@ class MacroSourceRepository(IMacroSourceRepository):
 
     def load_from_db(self) -> bool:
         """从 SQLite 加载数据源，成功返回 True"""
-        from backend.db.engine import get_sync_session
-        from backend.db.models.macro_source import MacroSourceData
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.macro_source import MacroSourceData
 
         with get_sync_session() as session:
             rows = session.query(MacroSourceData).order_by(MacroSourceData.date).all()

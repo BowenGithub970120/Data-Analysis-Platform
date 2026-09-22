@@ -260,7 +260,7 @@ class TestBacktestService:
         """测试获取回测历史"""
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.get_history") as mock_hist:
+        with patch("backend.src.db.backtest_history.get_history") as mock_hist:
             mock_hist.return_value = {"list": [{"id": "h1"}], "total": 1}
             result = service.get_backtest_history()
             assert result["error"] is None
@@ -271,7 +271,7 @@ class TestBacktestService:
         service = BacktestService()
         record = MagicMock()
 
-        with patch("backend.db.backtest_history.save_history") as mock_save:
+        with patch("backend.src.db.backtest_history.save_history") as mock_save:
             mock_save.return_value = {"id": "h1"}
             result = service.save_backtest_history(record)
             assert result["error"] is None
@@ -280,7 +280,7 @@ class TestBacktestService:
         """测试删除回测历史"""
         service = BacktestService()
 
-        with patch("backend.db.backtest_history.delete_history") as mock_del:
+        with patch("backend.src.db.backtest_history.delete_history") as mock_del:
             mock_del.return_value = True
             result = service.delete_backtest_history("h1")
             assert result["data"]["success"] is True

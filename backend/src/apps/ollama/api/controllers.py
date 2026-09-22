@@ -36,8 +36,8 @@ def _log_usage_sync(
 ) -> None:
     """同步写入使用日志（从异步端点调用无问题 — SQLite WAL 模式支持）"""
     try:
-        from backend.db.engine import SessionLocal
-        from backend.db.models.llm_usage_log import LLMUsageLog
+        from backend.src.db.engine import SessionLocal
+        from backend.src.db.models.llm_usage_log import LLMUsageLog
 
         db = SessionLocal()
         try:

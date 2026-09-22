@@ -10,11 +10,11 @@ from sqlalchemy.orm import Session
 
 from backend.core.auth import get_current_user
 from backend.core.permissions import require_perm_async
-from backend.db.engine import get_db
-from backend.db.models.llm_provider import LLMProvider
-from backend.db.models.llm_usage_log import LLMUsageLog
-from backend.db.models.prompt_template import PromptTemplate
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.db.engine import get_db
+from backend.src.db.models.llm_provider import LLMProvider
+from backend.src.db.models.llm_usage_log import LLMUsageLog
+from backend.src.db.models.prompt_template import PromptTemplate
 from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
 from backend.src.shared.common import decrypt_api_key
 

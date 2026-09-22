@@ -125,8 +125,8 @@ def set_market_insight_runtime_config(runtime_config: dict[str, Any]) -> dict[st
 def _get_forecast_version_rows() -> list[dict[str, Any]]:
     """从 SQLite 加载 forecast_versions，按 created_at 倒序"""
     try:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_insight import MarketInsightForecastVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_insight import MarketInsightForecastVersion
 
         with get_sync_session() as session:
             rows = (
@@ -183,8 +183,8 @@ def _migrate_json_to_sqlite() -> None:
         return  # 已迁移
 
     try:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_insight import MarketInsightForecastVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_insight import MarketInsightForecastVersion
 
         with get_sync_session() as session:
             for row in rows:
@@ -251,8 +251,8 @@ def load_forecast_versions() -> list[dict[str, Any]]:
 def save_forecast_versions(rows: list[dict[str, Any]]) -> None:
     """保留接口：批量写入 SQLite（幂等）"""
     try:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_insight import MarketInsightForecastVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_insight import MarketInsightForecastVersion
 
         with get_sync_session() as session:
             for row in rows:
@@ -324,8 +324,8 @@ def save_market_insight_forecast_version(version: dict[str, Any]) -> dict[str, A
     )
 
     try:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_insight import MarketInsightForecastVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_insight import MarketInsightForecastVersion
 
         with get_sync_session() as session:
             # 软删除旧版本（mark adopted=False）
@@ -401,8 +401,8 @@ def delete_market_insight_forecast_version(version_id: str) -> dict[str, Any]:
     if not normalized_version_id:
         raise ValueError("version_id 不能为空")
     try:
-        from backend.db.engine import get_sync_session
-        from backend.db.models.market_insight import MarketInsightForecastVersion
+        from backend.src.db.engine import get_sync_session
+        from backend.src.db.models.market_insight import MarketInsightForecastVersion
 
         with get_sync_session() as session:
             count = session.query(MarketInsightForecastVersion).filter_by(version_id=normalized_version_id).delete()

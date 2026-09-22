@@ -128,7 +128,7 @@ class TestAsyncEngine:
         db_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
         monkeypatch.setenv("DATABASE_URL", db_url)
 
-        from backend.db.async_engine import get_async_engine
+        from backend.src.db.async_engine import get_async_engine
 
         engine = get_async_engine()
 
@@ -149,7 +149,7 @@ class TestAsyncEngine:
         db_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
         monkeypatch.setenv("DATABASE_URL", db_url)
 
-        from backend.db import async_engine
+        from backend.src.db import async_engine
 
         # 保存旧的引擎引用
         old_engine = async_engine._async_engine
@@ -160,7 +160,7 @@ class TestAsyncEngine:
         async_engine._async_session_factory = None
 
         try:
-            from backend.db.async_engine import get_async_engine, get_async_session_factory
+            from backend.src.db.async_engine import get_async_engine, get_async_session_factory
 
             engine1 = get_async_engine()
             engine2 = get_async_engine()
@@ -195,7 +195,7 @@ class TestAsyncSession:
         db_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
         monkeypatch.setenv("DATABASE_URL", db_url)
 
-        from backend.db.async_engine import get_async_db
+        from backend.src.db.async_engine import get_async_db
 
         # 使用生成器
         gen = get_async_db()
@@ -213,7 +213,7 @@ class TestAsyncSession:
         db_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
         monkeypatch.setenv("DATABASE_URL", db_url)
 
-        from backend.db.async_engine import get_db_context
+        from backend.src.db.async_engine import get_db_context
 
         async with get_db_context() as session:
             assert session is not None
@@ -240,9 +240,9 @@ class TestBaseRepository:
         from sqlalchemy import String, Text
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.db.async_engine import get_db_context
-        from backend.db.base import Base
         from backend.repositories.base import BaseRepository
+        from backend.src.db.async_engine import get_db_context
+        from backend.src.db.base import Base
 
         # 定义测试 Model
         class TestItem(Base):
@@ -253,7 +253,7 @@ class TestBaseRepository:
             description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
         # 创建表
-        from backend.db.async_engine import get_async_engine
+        from backend.src.db.async_engine import get_async_engine
 
         engine = get_async_engine()
         async with engine.begin() as conn:
@@ -317,9 +317,9 @@ class TestBaseRepository:
         from sqlalchemy import String
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.db.async_engine import get_async_engine, get_db_context
-        from backend.db.base import Base
         from backend.repositories.base import BaseRepository
+        from backend.src.db.async_engine import get_async_engine, get_db_context
+        from backend.src.db.base import Base
 
         # 定义测试 Model
         class PageTestItem(Base):
@@ -379,9 +379,9 @@ class TestBaseRepository:
         from sqlalchemy import String
         from sqlalchemy.orm import Mapped, mapped_column
 
-        from backend.db.async_engine import get_async_engine, get_db_context
-        from backend.db.base import Base
         from backend.repositories.base import BaseRepository
+        from backend.src.db.async_engine import get_async_engine, get_db_context
+        from backend.src.db.base import Base
 
         # 定义测试 Model
         class BulkTestItem(Base):
@@ -426,21 +426,21 @@ class TestAsyncURLBuilding:
 
     def test_build_async_url_postgresql(self):
         """测试 PostgreSQL URL 转换"""
-        from backend.db.async_engine import _build_async_url
+        from backend.src.db.async_engine import _build_async_url
 
         url = _build_async_url("postgresql://user:pass@localhost:5432/db")
         assert url == "postgresql+asyncpg://user:pass@localhost:5432/db"
 
     def test_build_async_url_sqlite(self):
         """测试 SQLite URL 转换"""
-        from backend.db.async_engine import _build_async_url
+        from backend.src.db.async_engine import _build_async_url
 
         url = _build_async_url("sqlite:///path/to/db.db")
         assert url == "sqlite+aiosqlite:///path/to/db.db"
 
     def test_build_async_url_already_async(self):
         """测试已经是异步的 URL 保持不变"""
-        from backend.db.async_engine import _build_async_url
+        from backend.src.db.async_engine import _build_async_url
 
         url = _build_async_url("postgresql+asyncpg://user:pass@localhost:5432/db")
         assert url == "postgresql+asyncpg://user:pass@localhost:5432/db"

@@ -19,7 +19,7 @@ if str(_src_path) not in sys.path:
 
 # 验证 backend 模块可导入
 try:
-    import backend.db.engine  # noqa: F401
+    import backend.src.db.engine  # noqa: F401
 except ImportError as e:
     print(f"[conftest] Warning: Could not import backend module: {e}")
 

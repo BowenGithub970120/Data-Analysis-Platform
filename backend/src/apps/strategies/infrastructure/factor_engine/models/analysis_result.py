@@ -9,7 +9,7 @@
 
 from sqlalchemy import Column, Float, Index, Integer, String, Text
 
-from backend.db.base import Base
+from backend.src.db.base import Base
 
 
 class FactorAnalysisResult(Base):

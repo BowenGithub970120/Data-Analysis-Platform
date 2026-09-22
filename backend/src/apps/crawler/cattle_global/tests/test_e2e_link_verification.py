@@ -464,7 +464,7 @@ class TestCheckpointMechanism:
     def test_checkpoint_orm_model_exists(self) -> None:
         """验证 CrawlCheckpointORM 模型存在。"""
         try:
-            from backend.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+            from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
 
             assert CrawlCheckpointORM is not None
         except ImportError as e:

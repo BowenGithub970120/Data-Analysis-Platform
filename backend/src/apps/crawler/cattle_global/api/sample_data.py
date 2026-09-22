@@ -19,7 +19,6 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from backend.db.engine import get_db
 from backend.src.apps.crawler.cattle_global.api.pagination_config import (
     SAMPLE_TOP_N_LIMIT,
 )
@@ -31,6 +30,7 @@ from backend.src.apps.crawler.cattle_global.application.handlers.sample_data_han
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
     SqlDataQueryRepository,
 )
+from backend.src.db.engine import get_db
 
 logger = logging.getLogger(__name__)
 

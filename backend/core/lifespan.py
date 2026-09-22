@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     install_system_log_handler()
 
     # 注册所有已知数据库到 DatabaseRegistry（统一连接管理）
-    from backend.db.db_init import register_all_databases
+    from backend.src.db.db_init import register_all_databases
 
     register_all_databases()
 
@@ -143,7 +143,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         stop_legacy_schedulers()
 
     # 关闭数据库注册表连接池
-    from backend.db.db_init import registry as db_registry
+    from backend.src.db.db_init import registry as db_registry
 
     db_registry.dispose_all()
     logger.warning("[OK] 已关闭")
@@ -195,7 +195,7 @@ async def _health_check_task() -> str:
             logger.info(f"健康检查: {healthy}/{len(sessions)} 网关在线")
 
         # 数据库连接检查
-        from backend.db.registry import registry
+        from backend.src.db.registry import registry
 
         stats = registry.get_all_stats()
         db_stats = stats.get("databases", stats) if isinstance(stats, dict) else {}

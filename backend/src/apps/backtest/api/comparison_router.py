@@ -16,9 +16,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.core.auth import get_current_user
-from backend.db import get_db
-from backend.db.models.comparison import Comparison as ComparisonModel
 from backend.repositories.comparison_repository import get_comparison_repository
+from backend.src.db import get_db
+from backend.src.db.models.comparison import Comparison as ComparisonModel
 
 logger = logging.getLogger(__name__)
 
