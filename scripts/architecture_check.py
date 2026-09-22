@@ -94,6 +94,8 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     ("gateway", "trading"),  # gateway 编排 trading gateway_service
     ("monitoring", "monitor"),  # alert_router 消费 monitor.alert_service
     ("performance", "backtest"),  # 绩效/保本/报告消费 backtest 服务
+    # 2026-09-22 扁平包迁入 apps 后暴露的既有依赖
+    ("strategies", "system"),  # strategy_service 消费 system/infrastructure/quant_bridge 迁移策略模板
 }
 ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
 

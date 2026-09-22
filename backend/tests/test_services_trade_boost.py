@@ -2096,7 +2096,9 @@ class TestStrategyServiceBridge:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.quant_bridge.template_loader.list_migration_strategies") as mock_bridge:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.list_migration_strategies"
+        ) as mock_bridge:
             mock_bridge.return_value = [{"id": "mig-001", "name": "Migrated Strategy"}]
             result = svc.get_bridge_library_strategies()
 
@@ -2110,7 +2112,9 @@ class TestStrategyServiceBridge:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.quant_bridge.template_loader.get_migration_strategy") as mock_get:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.get_migration_strategy"
+        ) as mock_get:
             mock_get.return_value = {"id": "mig-001", "name": "Test", "code": "..."}
             result = svc.get_bridge_library_strategy("mig-001")
 
@@ -2123,7 +2127,10 @@ class TestStrategyServiceBridge:
         mock_vr = MagicMock()
         svc = StrategyService(mock_sr, mock_vr)
 
-        with patch("backend.quant_bridge.template_loader.get_migration_strategy", return_value=None):
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.get_migration_strategy",
+            return_value=None,
+        ):
             with pytest.raises(Exception):
                 svc.get_bridge_library_strategy("nonexistent")
 

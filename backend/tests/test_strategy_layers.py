@@ -153,7 +153,9 @@ class TestStrategyService:
         version_repo = MagicMock()
         service = StrategyService(strategy_repo, version_repo)
 
-        with patch("backend.quant_bridge.template_loader.list_migration_strategies") as mock_bridge:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.list_migration_strategies"
+        ) as mock_bridge:
             mock_bridge.return_value = [{"id": "bridge1", "name": "桥接策略"}]
 
             result = service.get_bridge_library_strategies()

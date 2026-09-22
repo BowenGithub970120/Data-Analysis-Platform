@@ -15,13 +15,13 @@ logger = logging.getLogger(__name__)
 
 class TestTemplateRegistry:
     def test_read_text_nonexistent(self):
-        from backend.quant_bridge.template_registry import _read_text
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _read_text
 
         result = _read_text(Path("/nonexistent/path/file.txt"))
         assert result == ""
 
     def test_parse_simple_yaml_nonexistent(self):
-        from backend.quant_bridge.template_registry import _parse_simple_yaml
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_simple_yaml
 
         result = _parse_simple_yaml(Path("/nonexistent/path/config.yaml"))
         assert result == {}
@@ -29,7 +29,7 @@ class TestTemplateRegistry:
     def test_parse_simple_yaml_basic(self):
         import tempfile
 
-        from backend.quant_bridge.template_registry import _parse_simple_yaml
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_simple_yaml
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             f.write("name: test\nperiod: 20\nactive: true\n")
@@ -42,7 +42,7 @@ class TestTemplateRegistry:
     def test_parse_simple_yaml_nested(self):
         import tempfile
 
-        from backend.quant_bridge.template_registry import _parse_simple_yaml
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_simple_yaml
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             f.write("strategy:\n  name: Dual MA\n  description: Test\n")
@@ -54,7 +54,7 @@ class TestTemplateRegistry:
     def test_parse_simple_yaml_with_comments(self):
         import tempfile
 
-        from backend.quant_bridge.template_registry import _parse_simple_yaml
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_simple_yaml
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             f.write("# This is a comment\nperiod: 20 # inline\n")
@@ -66,34 +66,34 @@ class TestTemplateRegistry:
 
 class TestPythonParamExtraction:
     def test_parse_python_literal_bool(self):
-        from backend.quant_bridge.template_registry import _parse_python_literal
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_python_literal
 
         assert _parse_python_literal("true") is True
         assert _parse_python_literal("false") is False
 
     def test_parse_python_literal_int(self):
-        from backend.quant_bridge.template_registry import _parse_python_literal
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_python_literal
 
         assert _parse_python_literal("42") == 42
 
     def test_parse_python_literal_float(self):
-        from backend.quant_bridge.template_registry import _parse_python_literal
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_python_literal
 
         assert _parse_python_literal("3.14") == 3.14
 
     def test_parse_python_literal_string(self):
-        from backend.quant_bridge.template_registry import _parse_python_literal
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_python_literal
 
         assert _parse_python_literal("'hello'") == "hello"
         assert _parse_python_literal('"world"') == "world"
 
     def test_parse_python_literal_empty(self):
-        from backend.quant_bridge.template_registry import _parse_python_literal
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _parse_python_literal
 
         assert _parse_python_literal("") == ""
 
     def test_normalize_param(self):
-        from backend.quant_bridge.template_registry import _normalize_param
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _normalize_param
 
         result = _normalize_param("fast_period", 10)
         assert result["name"] == "fast_period"
@@ -102,25 +102,25 @@ class TestPythonParamExtraction:
         assert result["type"] == "integer"
 
     def test_normalize_param_float(self):
-        from backend.quant_bridge.template_registry import _normalize_param
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _normalize_param
 
         result = _normalize_param("atr_mult", 0.3)
         assert result["type"] == "number"
 
     def test_normalize_param_bool(self):
-        from backend.quant_bridge.template_registry import _normalize_param
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _normalize_param
 
         result = _normalize_param("use_stop", True)
         assert result["type"] == "boolean"
 
     def test_normalize_param_string(self):
-        from backend.quant_bridge.template_registry import _normalize_param
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _normalize_param
 
         result = _normalize_param("mode", "fast")
         assert result["type"] == "text"
 
     def test_extract_params_from_code_single_line(self):
-        from backend.quant_bridge.template_registry import (
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import (
             _PARAM_TUPLE_RE,
             _normalize_param,
             _parse_python_literal,
@@ -142,7 +142,7 @@ class TestPythonParamExtraction:
     def test_extract_params_from_code_real_library(self):
         from pathlib import Path
 
-        from backend.quant_bridge.template_registry import _extract_params_from_code
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _extract_params_from_code
 
         lib_dir = Path(__file__).parent.parent.parent / "backend" / "backtrader_engine" / "strategies" / "library"
         if lib_dir.exists():
@@ -155,7 +155,7 @@ class TestPythonParamExtraction:
                     assert isinstance(params, list)
 
     def test_extract_params_no_params(self):
-        from backend.quant_bridge.template_registry import _extract_params_from_code
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _extract_params_from_code
 
         params = _extract_params_from_code("class Foo: pass")
         assert params == []
@@ -163,31 +163,33 @@ class TestPythonParamExtraction:
 
 class TestInferAsset:
     def test_options(self):
-        from backend.quant_bridge.template_registry import _infer_asset
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _infer_asset
 
         assert _infer_asset("strategy with strike_price and expiry_date") == "options"
 
     def test_futures(self):
-        from backend.quant_bridge.template_registry import _infer_asset
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _infer_asset
 
         assert _infer_asset("strategy with margin_ratio and contract_multiplier") == "futures"
 
     def test_stock_default(self):
-        from backend.quant_bridge.template_registry import _infer_asset
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import _infer_asset
 
         assert _infer_asset("simple ma crossover strategy") == "stock"
 
 
 class TestBuildStrategyManifest:
     def test_nonexistent_lib_dir(self):
-        from backend.quant_bridge.template_registry import build_strategy_manifest
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import build_strategy_manifest
 
-        with patch("backend.quant_bridge.template_registry._LIB_DIR", Path("/nonexistent")):
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_registry._LIB_DIR", Path("/nonexistent")
+        ):
             result = build_strategy_manifest()
             assert result == []
 
     def test_existing_lib_dir(self):
-        from backend.quant_bridge.template_registry import build_strategy_manifest
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import build_strategy_manifest
 
         lib_dir = Path(__file__).parent.parent.parent / "backend" / "backtrader_engine" / "strategies" / "library"
         if lib_dir.exists():
@@ -202,7 +204,7 @@ class TestBuildStrategyManifest:
 
 class TestTemplateLoader:
     def test_filter_items_by_category(self):
-        from backend.quant_bridge.template_loader import _filter_items
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import _filter_items
 
         items = [
             {"category": "backtest", "name": "MA Cross"},
@@ -212,7 +214,7 @@ class TestTemplateLoader:
         assert len(result) == 1
 
     def test_filter_items_by_keyword(self):
-        from backend.quant_bridge.template_loader import _filter_items
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import _filter_items
 
         items = [
             {"name": "Dual MA", "description": "Moving average", "category": "x"},
@@ -223,7 +225,7 @@ class TestTemplateLoader:
         assert result[0]["name"] == "Dual MA"
 
     def test_filter_items_by_keyword_in_title(self):
-        from backend.quant_bridge.template_loader import _filter_items
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import _filter_items
 
         items = [
             {"title": "Bollinger Band", "category": "x"},
@@ -233,54 +235,59 @@ class TestTemplateLoader:
         assert len(result) == 1
 
     def test_filter_items_no_filter(self):
-        from backend.quant_bridge.template_loader import _filter_items
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import _filter_items
 
         items = [{"category": "a"}, {"category": "b"}]
         result = _filter_items(items)
         assert len(result) == 2
 
     def test_list_migration_strategies(self):
-        from backend.quant_bridge.template_loader import list_migration_strategies
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import list_migration_strategies
 
         with patch(
-            "backend.quant_bridge.template_loader.build_strategy_manifest",
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.build_strategy_manifest",
             return_value=[{"id": "001", "category": "backtest", "name": "Test"}],
         ):
             result = list_migration_strategies()
             assert len(result) == 1
 
     def test_get_migration_strategy_found(self):
-        from backend.quant_bridge.template_loader import get_migration_strategy
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import get_migration_strategy
 
         with patch(
-            "backend.quant_bridge.template_loader.build_strategy_manifest", return_value=[{"id": "001", "name": "Test"}]
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.build_strategy_manifest",
+            return_value=[{"id": "001", "name": "Test"}],
         ):
             result = get_migration_strategy("001")
             assert result is not None
             assert result["id"] == "001"
 
     def test_get_migration_strategy_not_found(self):
-        from backend.quant_bridge.template_loader import get_migration_strategy
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import get_migration_strategy
 
-        with patch("backend.quant_bridge.template_loader.build_strategy_manifest", return_value=[]):
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.build_strategy_manifest",
+            return_value=[],
+        ):
             result = get_migration_strategy("999")
             assert result is None
 
     def test_list_templates_alias(self):
-        from backend.quant_bridge.template_loader import list_templates
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import list_templates
 
         with patch(
-            "backend.quant_bridge.template_loader.build_strategy_manifest",
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.build_strategy_manifest",
             return_value=[{"id": "001", "category": "backtest", "name": "Test"}],
         ):
             result = list_templates()
             assert len(result) == 1
 
     def test_get_template_alias(self):
-        from backend.quant_bridge.template_loader import get_template
+        from backend.src.apps.system.infrastructure.quant_bridge.template_loader import get_template
 
         with patch(
-            "backend.quant_bridge.template_loader.build_strategy_manifest", return_value=[{"id": "001", "name": "Test"}]
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.build_strategy_manifest",
+            return_value=[{"id": "001", "name": "Test"}],
         ):
             result = get_template("001")
             assert result is not None

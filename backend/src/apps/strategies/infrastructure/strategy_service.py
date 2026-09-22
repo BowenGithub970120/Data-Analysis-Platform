@@ -91,7 +91,9 @@ class StrategyService:
     def get_bridge_library_strategies(self, category: str | None = None, keyword: str | None = None) -> dict:
         """获取桥接策略库列表"""
         try:
-            from backend.quant_bridge.template_loader import list_migration_strategies as _bridge_list
+            from backend.src.apps.system.infrastructure.quant_bridge.template_loader import (
+                list_migration_strategies as _bridge_list,
+            )
 
             return {"data": _bridge_list(category=category, keyword=keyword)}
         except Exception as e:
@@ -101,7 +103,9 @@ class StrategyService:
     def get_bridge_library_strategy(self, strategy_id: str) -> dict:
         """获取桥接策略详情"""
         try:
-            from backend.quant_bridge.template_loader import get_migration_strategy as _bridge_get
+            from backend.src.apps.system.infrastructure.quant_bridge.template_loader import (
+                get_migration_strategy as _bridge_get,
+            )
 
             data = _bridge_get(strategy_id)
             if data is None:

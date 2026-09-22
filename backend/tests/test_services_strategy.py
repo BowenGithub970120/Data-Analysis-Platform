@@ -125,7 +125,9 @@ class TestStrategyServiceWithMocks:
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.quant_bridge.template_loader.list_migration_strategies") as mock_list:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.list_migration_strategies"
+        ) as mock_list:
             mock_list.return_value = [{"id": "bridge1"}]
 
             result = service.get_bridge_library_strategies()
@@ -138,7 +140,9 @@ class TestStrategyServiceWithMocks:
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.quant_bridge.template_loader.list_migration_strategies") as mock_list:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.list_migration_strategies"
+        ) as mock_list:
             mock_list.side_effect = Exception("Load failed")
 
             with pytest.raises(HTTPException) as exc_info:
@@ -152,7 +156,9 @@ class TestStrategyServiceWithMocks:
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.quant_bridge.template_loader.get_migration_strategy") as mock_get:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.get_migration_strategy"
+        ) as mock_get:
             mock_get.return_value = {"id": "bridge1", "code": "print('hi')"}
 
             result = service.get_bridge_library_strategy("bridge1")
@@ -165,7 +171,9 @@ class TestStrategyServiceWithMocks:
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch("backend.quant_bridge.template_loader.get_migration_strategy") as mock_get:
+        with patch(
+            "backend.src.apps.system.infrastructure.quant_bridge.template_loader.get_migration_strategy"
+        ) as mock_get:
             mock_get.return_value = None
 
             with pytest.raises(HTTPException) as exc_info:
