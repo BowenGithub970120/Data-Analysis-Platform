@@ -40,7 +40,7 @@ COUNTRY_LABELS = {
 warnings.filterwarnings("ignore", category=UserWarning)
 
 # ── 文件路径 ─────────────────────────────────────────────────────────────────
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 CONFIG_FILE = Path(__file__).resolve().parents[3] / "database" / "data" / "market_insight_config.json"
 MARKET_INSIGHT_DB_FILE = Path(get_db_path("market_insight.db"))

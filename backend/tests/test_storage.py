@@ -1,5 +1,5 @@
 """
-测试 backend.utils.storage — Supabase Storage 上传/删除工具
+测试 backend.src.shared.common.storage — Supabase Storage 上传/删除工具
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.utils.storage import (
+from backend.src.shared.common.storage import (
     delete_from_storage,
     get_service_supabase,
     upload_to_storage,
@@ -16,7 +16,7 @@ from backend.utils.storage import (
 
 
 class TestGetServiceSupabase:
-    @patch("backend.utils.storage.create_client")
+    @patch("backend.src.shared.common.storage.create_client")
     def test_success(self, mock_create, monkeypatch):
         monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
         monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-role-key")
@@ -40,7 +40,7 @@ class TestGetServiceSupabase:
 
 class TestUploadToStorage:
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_no_client(self, mock_get_client):
         mock_get_client.return_value = None
         result = await upload_to_storage(b"data", "test.jpg")
@@ -48,7 +48,7 @@ class TestUploadToStorage:
         assert result["url"] == ""
 
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_success(self, mock_get_client):
         mock_client = MagicMock()
         mock_storage = MagicMock()
@@ -62,7 +62,7 @@ class TestUploadToStorage:
         assert "test.jpg" in result["path"]
 
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_upload_error(self, mock_get_client):
         mock_client = MagicMock()
         mock_storage = MagicMock()
@@ -74,7 +74,7 @@ class TestUploadToStorage:
         assert result["error"] is not None
 
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_dict_result(self, mock_get_client):
         mock_client = MagicMock()
         mock_storage = MagicMock()
@@ -89,7 +89,7 @@ class TestUploadToStorage:
 
 class TestDeleteFromStorage:
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_no_client(self, mock_get_client):
         mock_get_client.return_value = None
         result = await delete_from_storage("test.jpg")
@@ -97,7 +97,7 @@ class TestDeleteFromStorage:
         assert result["error"] is not None
 
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_success(self, mock_get_client):
         mock_client = MagicMock()
         mock_storage = MagicMock()
@@ -109,7 +109,7 @@ class TestDeleteFromStorage:
         assert result["success"]
 
     @pytest.mark.asyncio
-    @patch("backend.utils.storage.get_service_supabase")
+    @patch("backend.src.shared.common.storage.get_service_supabase")
     async def test_delete_error(self, mock_get_client):
         mock_client = MagicMock()
         mock_storage = MagicMock()

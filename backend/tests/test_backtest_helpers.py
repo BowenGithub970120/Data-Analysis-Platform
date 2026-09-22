@@ -1,12 +1,12 @@
 """
-测试 backend.utils.backtest_helpers — 回测工具函数
+测试 backend.src.shared.common.backtest_helpers — 回测工具函数
 """
 
 from __future__ import annotations
 
 import math
 
-from backend.utils.backtest_helpers import history_to_number, parse_summary_metric
+from backend.src.shared.common.backtest_helpers import history_to_number, parse_summary_metric
 
 
 class TestParseSummaryMetric:

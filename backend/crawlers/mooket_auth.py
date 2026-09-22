@@ -1,4 +1,4 @@
-"""
+﻿"""
 牧集爬虫 - 认证模块
 - 认证数据保存/加载（JSON 文件持久化）
 - localStorage + cookies 注入到 Playwright 页面
@@ -14,7 +14,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
 

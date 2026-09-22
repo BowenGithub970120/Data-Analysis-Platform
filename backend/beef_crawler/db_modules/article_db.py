@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.exc import OperationalError as _SAOperationalError
 
 try:
-    from backend.utils.sql_helpers import safe_identifier
+    from backend.src.shared.common.sql_helpers import safe_identifier
 except ModuleNotFoundError:
     from utils.sql_helpers import safe_identifier  # Scrapy 子进程 fallback (PYTHONPATH=backend/)
 from beef_crawler.db_modules import get_conn, get_url_hash, invalidate_stats_cache, is_chinese

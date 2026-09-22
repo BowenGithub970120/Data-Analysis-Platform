@@ -22,12 +22,12 @@ from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
 from backend.src.apps.market_data.infrastructure.market import ProductService
+from backend.src.shared.common.computation_cache import get_cache_manager
 from backend.src.shared.schemas.market import (
     BatchDeleteRequest,
     ProductCreate,
     ProductUpdate,
 )
-from backend.utils.computation_cache import get_cache_manager
 
 logger = logging.getLogger(__name__)
 

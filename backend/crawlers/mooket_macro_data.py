@@ -1,4 +1,4 @@
-"""
+﻿"""
 牧集宏观数据融合模块（基于现有登录态与数据库，不修改原有牧集爬虫）
 - 复用 data/crawler/mooket_auth.json 认证文件
 - 复用 market_prices.db 数据库文件
@@ -20,7 +20,7 @@ from urllib import request
 
 from backend.core.ssrf import guard_request
 from backend.crawlers.stealth_utils import random_ua
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
 

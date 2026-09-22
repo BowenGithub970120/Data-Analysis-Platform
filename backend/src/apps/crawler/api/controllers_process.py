@@ -176,7 +176,7 @@ def delete_mooket_auth(user: dict = Depends(get_current_user)):
     """清除牧集登录认证数据"""
     from pathlib import Path
 
-    from backend.utils.db_path import get_db_path
+    from backend.src.shared.common.db_path import get_db_path
 
     try:
         auth_file = Path(get_db_path("mooket_auth.json"))

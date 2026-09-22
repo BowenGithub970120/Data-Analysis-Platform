@@ -232,7 +232,7 @@ class BacktestService:
             build_strategy_class,
             build_strategy_feeds,
         )
-        from backend.utils.quant_source import normalize_backtest_source
+        from backend.src.shared.common.quant_source import normalize_backtest_source
 
         request.data_source = normalize_backtest_source(request.data_source)
         data_contract = self._resolve_strategy_data_contract(request)
@@ -274,7 +274,7 @@ class BacktestService:
 
     def execute_batch_backtest(self, symbol_list: list[str], base_request: Any) -> dict[str, Any]:
         """批量回测多个标的，返回按夏普排序的结果列表"""
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         results: list[dict[str, Any]] = []
         failures: list[dict[str, str]] = []

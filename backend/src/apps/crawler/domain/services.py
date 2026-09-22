@@ -160,7 +160,7 @@ class MooketAuthService:
     def get_qrcode_status() -> dict:
         """获取扫码登录状态"""
         try:
-            from backend.utils.db_path import get_db_path as _get_db_path
+            from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
             status_file = Path(_get_db_path("mooket_qrcode_status.json"))
 
@@ -230,7 +230,7 @@ class MooketAuthService:
         """更新二维码状态文件"""
         from pathlib import Path
 
-        from backend.utils.db_path import get_db_path
+        from backend.src.shared.common.db_path import get_db_path
 
         status_file = Path(get_db_path("mooket_qrcode_status.json"))
         status_file.parent.mkdir(parents=True, exist_ok=True)
@@ -311,7 +311,7 @@ class MooketAuthService:
         try:
             from pathlib import Path as _Path
 
-            from backend.utils.db_path import get_db_path as _get_db_path
+            from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
             auth_file = _Path(_get_db_path("mooket_auth.json"))
             if not auth_file.exists():
@@ -334,7 +334,7 @@ class MooketAuthService:
         try:
             from pathlib import Path as _Path
 
-            from backend.utils.db_path import get_db_path as _get_db_path
+            from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
             # 写入强制确认状态
             status_file = _Path(_get_db_path("mooket_qrcode_status.json"))
@@ -416,7 +416,7 @@ class MooketAuthService:
                 from playwright.sync_api import sync_playwright
 
                 from backend.crawlers.stealth_utils import init_stealth_browser_context
-                from backend.utils.db_path import get_db_path as _get_db_path
+                from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
                 scan_url = f"{_MOOKET_SCAN_URL}?redirect=/marketTrends/index&uuid={uuid}"
 
@@ -483,7 +483,7 @@ class MooketAuthService:
                 if token:
                     from pathlib import Path as _Path
 
-                    from backend.utils.db_path import get_db_path as _get_db_path
+                    from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
                     auth_data = {"localStorage": {"token": token}, "captured_at": datetime.now().isoformat()}
                     auth_file = _Path(_get_db_path("mooket_auth.json"))

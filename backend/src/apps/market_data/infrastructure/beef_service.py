@@ -15,7 +15,7 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 # ── 默认数据库路径（通过 db_path 工具函数获取）──────────
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 _DEFAULT_DB_PATH = get_db_path("beef_cattle_articles.db")
 

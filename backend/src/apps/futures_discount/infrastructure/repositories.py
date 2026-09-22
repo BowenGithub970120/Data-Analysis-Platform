@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from backend.core.helpers import get_sqlite_connection
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 from ..domain.entities import CalculationParams
 from ..domain.interfaces import IFuturesDiscountRepository

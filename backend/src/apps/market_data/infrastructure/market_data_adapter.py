@@ -14,7 +14,7 @@ import pandas as pd
 
 from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI, _ensure_xtquant_loaded
 from backend.src.apps.market_data.infrastructure.market_insight_service import get_market_insight_history_table
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 _SUPPORTED_SOURCES = {"demo", "tushare", "wind", "internal", "akshare", "xtquant"}
 _PROJECT_SOURCE_LABELS = {

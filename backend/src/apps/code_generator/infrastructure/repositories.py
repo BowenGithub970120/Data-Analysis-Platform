@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.core.config import settings
-from backend.utils.sql_helpers import safe_identifier, validate_where_clause
+from backend.src.shared.common.sql_helpers import safe_identifier, validate_where_clause
 
 from ..domain.entities import ColumnConfig, GenConfig, GenHistory
 from ..domain.repositories import GenConfigRepository, GenHistoryRepository

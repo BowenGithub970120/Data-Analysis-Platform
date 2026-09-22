@@ -4,7 +4,7 @@
 所有数据库路径通过此模块获取，禁止在 Router 中硬编码路径。
 
 用法：
-    from backend.utils.db_path import get_db_path
+    from backend.src.shared.common.db_path import get_db_path
     db_path = get_db_path("quant_strategy.db")
     crawler_path = get_db_path("roujiaosuo_products.db", db_dir="crawler")
 """
@@ -13,8 +13,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Literal
-
-from backend.core.config import settings
 
 # 已知存放在 data/crawler/ 下的数据库文件名白名单
 _CRAWLER_DB_NAMES: frozenset[str] = frozenset(
@@ -55,6 +53,8 @@ def get_db_path(
         - "auto" → 自动检测：先查白名单，再查实际文件位置，默认 data/app/
     :return: 完整绝对路径
     """
+    from backend.core.config import settings
+
     if is_cache:
         cache_dir = settings.DB_DIR / "cache"
         cache_dir.mkdir(parents=True, exist_ok=True)

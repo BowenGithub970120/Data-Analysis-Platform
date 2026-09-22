@@ -211,30 +211,30 @@ class TestPerformanceAnalyzerTradeStatsEdgeCases:
 
 class TestSanitizeSsePayloadEdgeCases:
     def test_pd_timestamp(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         ts = pd.Timestamp("2024-06-15")
         result = sanitize_sse_payload(ts)
         assert isinstance(result, str)
 
     def test_numpy_bool(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload(np.bool_(True))
         assert isinstance(result, (bool, int))
 
     def test_empty_dict(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload({}) == {}
 
     def test_empty_list(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload([]) == []
 
     def test_mixed_dict(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload(
             {

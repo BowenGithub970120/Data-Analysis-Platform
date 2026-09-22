@@ -25,7 +25,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
-from backend.utils.sql_helpers import safe_table_name
+from backend.src.shared.common.sql_helpers import safe_table_name
 
 logger = logging.getLogger(__name__)
 

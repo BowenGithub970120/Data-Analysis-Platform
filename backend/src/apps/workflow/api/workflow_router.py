@@ -31,7 +31,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from backend.core.auth import get_current_user
 from backend.core.helpers import extract_user_id as _user_id
 from backend.src.apps.workflow.infrastructure.workflow_service import WorkflowService
-from backend.utils.sse import SSEStreamManager, create_sse_stream_response, format_sse_event
+from backend.src.shared.common.sse import SSEStreamManager, create_sse_stream_response, format_sse_event
 
 logger = logging.getLogger(__name__)
 

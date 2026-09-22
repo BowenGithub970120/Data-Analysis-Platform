@@ -767,52 +767,52 @@ class TestParseSummaryMetric:
     """parse_summary_metric 函数测试"""
 
     def test_none_summary_returns_none(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric(None, "key") is None
 
     def test_missing_key_returns_none(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"a": 1}, "key") is None
 
     def test_none_value_returns_none(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": None}, "key") is None
 
     def test_int_value(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": 42}, "key") == 42.0
 
     def test_float_value(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": 3.14}, "key") == 3.14
 
     def test_string_percent_value(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": "12.5%"}, "key") == 12.5
 
     def test_string_number_value(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": "100.0"}, "key") == 100.0
 
     def test_string_with_comma(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": "1,234.56"}, "key") == 1234.56
 
     def test_invalid_string_returns_none(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": "abc"}, "key") is None
 
     def test_non_str_non_number_returns_none(self):
-        from backend.utils.backtest_helpers import parse_summary_metric
+        from backend.src.shared.common.backtest_helpers import parse_summary_metric
 
         assert parse_summary_metric({"key": ["a", "b"]}, "key") is None
 
@@ -821,82 +821,82 @@ class TestHistoryToNumber:
     """history_to_number 函数测试"""
 
     def test_none_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(None) == 0.0
 
     def test_bool_true_returns_one(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(True) == 1.0
 
     def test_bool_false_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(False) == 0.0
 
     def test_int_value(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(42) == 42.0
 
     def test_float_value(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(3.14) == 3.14
 
     def test_nan_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(float("nan")) == 0.0
 
     def test_inf_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(float("inf")) == 0.0
 
     def test_neg_inf_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number(float("-inf")) == 0.0
 
     def test_string_number(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("42.5") == 42.5
 
     def test_string_percent(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("15.5%") == 15.5
 
     def test_string_with_comma(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("1,000.0") == 1000.0
 
     def test_empty_string_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("   ") == 0.0
 
     def test_invalid_string_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("abc") == 0.0
 
     def test_nan_string_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("NaN") == 0.0
 
     def test_inf_string_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number("inf") == 0.0
 
     def test_non_scalar_returns_zero(self):
-        from backend.utils.backtest_helpers import history_to_number
+        from backend.src.shared.common.backtest_helpers import history_to_number
 
         assert history_to_number({"key": "val"}) == 0.0
         assert history_to_number([1, 2, 3]) == 0.0
@@ -911,74 +911,74 @@ class TestNormalizeQuantSource:
     """normalize_quant_source 函数测试"""
 
     def test_none_returns_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source(None) == "akshare"
 
     def test_empty_string_returns_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("") == "akshare"
 
     def test_auto_returns_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("auto") == "akshare"
 
     def test_market_returns_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("market") == "akshare"
 
     def test_qmt_returns_xtquant(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("qmt") == "xtquant"
 
     def test_csv_default_disallowed(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("csv") == "akshare"
 
     def test_csv_allowed(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("csv", allow_csv=True) == "csv"
 
     def test_known_source_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("akshare") == "akshare"
 
     def test_known_source_xtquant(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("xtquant") == "xtquant"
 
     def test_known_source_tushare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("tushare") == "tushare"
 
     def test_known_source_xqshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("xqshare") == "xqshare"
 
     def test_unknown_source_returns_akshare(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("unknown_source") == "akshare"
 
     def test_case_insensitive(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         assert normalize_quant_source("AKSHARE") == "akshare"
         assert normalize_quant_source("XtQuant") == "xtquant"
         assert normalize_quant_source("QMT") == "xtquant"
 
     def test_csv_still_blocked_when_allow_csv_false(self):
-        from backend.utils.quant_source import normalize_quant_source
+        from backend.src.shared.common.quant_source import normalize_quant_source
 
         # "csv" as canonical source but allow_csv=False
         assert normalize_quant_source("csv", allow_csv=False) == "akshare"
@@ -988,17 +988,17 @@ class TestNormalizeBacktestSource:
     """normalize_backtest_source 函数测试"""
 
     def test_allows_csv(self):
-        from backend.utils.quant_source import normalize_backtest_source
+        from backend.src.shared.common.quant_source import normalize_backtest_source
 
         assert normalize_backtest_source("csv") == "csv"
 
     def test_default_none(self):
-        from backend.utils.quant_source import normalize_backtest_source
+        from backend.src.shared.common.quant_source import normalize_backtest_source
 
         assert normalize_backtest_source(None) == "akshare"
 
     def test_qmt(self):
-        from backend.utils.quant_source import normalize_backtest_source
+        from backend.src.shared.common.quant_source import normalize_backtest_source
 
         assert normalize_backtest_source("qmt") == "xtquant"
 
@@ -1012,50 +1012,50 @@ class TestSanitizeSSEPayload:
     """sanitize_sse_payload 函数测试"""
 
     def test_none_passthrough(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload(None) is None
 
     def test_str_passthrough(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload("hello") == "hello"
 
     def test_int_passthrough(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload(42) == 42
 
     def test_float_passthrough(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload(3.14) == 3.14
 
     def test_bool_passthrough(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         assert sanitize_sse_payload(True) is True
 
     def test_dict_recursive(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload({"a": 1, "b": {"c": 2}})
         assert result == {"a": 1, "b": {"c": 2}}
 
     def test_list_recursive(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload([1, 2, [3, 4]])
         assert result == [1, 2, [3, 4]]
 
     def test_tuple_recursive(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload((1, 2, (3, 4)))
         assert result == [1, 2, [3, 4]]
 
     def test_set_recursive(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload({1, 2, 3})
         assert isinstance(result, list)
@@ -1064,33 +1064,33 @@ class TestSanitizeSSEPayload:
     def test_datetime_isoformat(self):
         from datetime import datetime
 
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         dt = datetime(2024, 1, 15, 10, 30)
         assert sanitize_sse_payload(dt) == "2024-01-15T10:30:00"
 
     def test_numpy_array(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         arr = np.array([1.0, 2.0, 3.0])
         result = sanitize_sse_payload(arr)
         assert result == [1.0, 2.0, 3.0]
 
     def test_numpy_scalar(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         val = np.float64(3.14)
         result = sanitize_sse_payload(val)
         assert result == 3.14
 
     def test_type_sanitization(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         result = sanitize_sse_payload(type("Test", (), {}))
         assert "Test" in str(result)
 
     def test_object_with_vars(self):
-        from backend.utils.sse import sanitize_sse_payload
+        from backend.src.shared.common.sse import sanitize_sse_payload
 
         class MyObj:
             def __init__(self):
@@ -1105,7 +1105,7 @@ class TestFormatSSEEvent:
     """format_sse_event 函数测试"""
 
     def test_basic_format(self):
-        from backend.utils.sse import format_sse_event
+        from backend.src.shared.common.sse import format_sse_event
 
         result = format_sse_event({"msg": "hello"})
         assert result.startswith("event: message\n")
@@ -1113,19 +1113,19 @@ class TestFormatSSEEvent:
         assert "hello" in result
 
     def test_custom_event_type(self):
-        from backend.utils.sse import format_sse_event
+        from backend.src.shared.common.sse import format_sse_event
 
         result = format_sse_event({"msg": "progress"}, event="update")
         assert result.startswith("event: update\n")
 
     def test_ends_with_double_newline(self):
-        from backend.utils.sse import format_sse_event
+        from backend.src.shared.common.sse import format_sse_event
 
         result = format_sse_event({"x": 1})
         assert result.endswith("\n\n")
 
     def test_json_encoding(self):
-        from backend.utils.sse import format_sse_event
+        from backend.src.shared.common.sse import format_sse_event
 
         result = format_sse_event({"key": "value"})
         assert '"key"' in result
@@ -1138,7 +1138,7 @@ class TestSSEStreamManager:
     def test_register_task(self):
         import threading
 
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         cancel_event = manager.register("task-1")
@@ -1146,14 +1146,14 @@ class TestSSEStreamManager:
         assert manager.has_task("task-1")
 
     def test_is_cancelled_initially_false(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         manager.register("task-1")
         assert manager.is_cancelled("task-1") is False
 
     def test_is_cancelled_after_set(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         event = manager.register("task-1")
@@ -1161,13 +1161,13 @@ class TestSSEStreamManager:
         assert manager.is_cancelled("task-1") is True
 
     def test_is_cancelled_unknown_task(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         assert manager.is_cancelled("unknown") is False
 
     def test_assert_not_cancelled(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         manager.register("task-1")
@@ -1177,7 +1177,7 @@ class TestSSEStreamManager:
     def test_assert_not_cancelled_after_cancel(self):
         import asyncio
 
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         event = manager.register("task-1")
@@ -1186,7 +1186,7 @@ class TestSSEStreamManager:
             manager.assert_not_cancelled("task-1")
 
     def test_cleanup(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         manager.register("task-1")
@@ -1195,7 +1195,7 @@ class TestSSEStreamManager:
         assert not manager.has_task("task-1")
 
     def test_get_cancel_event(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         event = manager.register("task-1")
@@ -1203,7 +1203,7 @@ class TestSSEStreamManager:
         assert retrieved is event
 
     def test_get_cancel_event_nonexistent(self):
-        from backend.utils.sse import SSEStreamManager
+        from backend.src.shared.common.sse import SSEStreamManager
 
         manager = SSEStreamManager()
         assert manager.get_cancel_event("unknown") is None
@@ -1215,7 +1215,7 @@ class TestCreateSSEStreamResponse:
     def test_creates_streaming_response(self):
         from fastapi.responses import StreamingResponse
 
-        from backend.utils.sse import create_sse_stream_response
+        from backend.src.shared.common.sse import create_sse_stream_response
 
         def generator():
             yield "test"
@@ -1230,7 +1230,7 @@ class TestCreateSSEStreamResponse:
     def test_async_generator(self):
         from fastapi.responses import StreamingResponse
 
-        from backend.utils.sse import create_sse_stream_response
+        from backend.src.shared.common.sse import create_sse_stream_response
 
         async def async_gen():
             yield "test"
@@ -1249,7 +1249,7 @@ class TestComputationCacheExtended:
     """ComputationCache 补充测试"""
 
     def test_serialize_ndarray(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         arr = np.array([[1, 2], [3, 4]], dtype=np.float64)
         serialized = _serialize(arr)
@@ -1258,21 +1258,21 @@ class TestComputationCacheExtended:
         np.testing.assert_array_equal(restored, arr)
 
     def test_serialize_numpy_number(self):
-        from backend.utils.computation_cache import _serialize
+        from backend.src.shared.common.computation_cache import _serialize
 
         val = np.float32(3.14)
         result = _serialize(val)
         assert result == 3.140000104904175
 
     def test_serialize_numpy_int(self):
-        from backend.utils.computation_cache import _serialize
+        from backend.src.shared.common.computation_cache import _serialize
 
         val = np.int64(42)
         result = _serialize(val)
         assert result == 42
 
     def test_serialize_bytes(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         data = b"hello world"
         serialized = _serialize(data)
@@ -1281,7 +1281,7 @@ class TestComputationCacheExtended:
         assert restored == data
 
     def test_serialize_set(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         data = {3, 1, 2}
         serialized = _serialize(data)
@@ -1290,7 +1290,7 @@ class TestComputationCacheExtended:
         assert restored == {1, 2, 3}
 
     def test_serialize_frozenset(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         data = frozenset([3, 1, 2])
         serialized = _serialize(data)
@@ -1299,7 +1299,7 @@ class TestComputationCacheExtended:
         assert restored == {1, 2, 3}
 
     def test_serialize_tuple(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         data = (1, 2, 3)
         serialized = _serialize(data)
@@ -1308,7 +1308,7 @@ class TestComputationCacheExtended:
         assert restored == [1, 2, 3]
 
     def test_serialize_nested_dict(self):
-        from backend.utils.computation_cache import _deserialize, _serialize
+        from backend.src.shared.common.computation_cache import _deserialize, _serialize
 
         data = {"a": {"b": pd.Timestamp("2024-01-15")}}
         serialized = _serialize(data)
@@ -1316,7 +1316,7 @@ class TestComputationCacheExtended:
         assert restored["a"]["b"] == pd.Timestamp("2024-01-15")
 
     def test_get_cache_stats_initial(self):
-        from backend.utils.computation_cache import get_cache_stats
+        from backend.src.shared.common.computation_cache import get_cache_stats
 
         stats = get_cache_stats()
         assert "hits" in stats
@@ -1326,8 +1326,8 @@ class TestComputationCacheExtended:
         assert "errors" in stats
 
     def test_cache_info_no_manager(self):
-        import backend.utils.computation_cache as _mod
-        from backend.utils.computation_cache import cache_info
+        import backend.src.shared.common.computation_cache as _mod
+        from backend.src.shared.common.computation_cache import cache_info
 
         _mod._global_cache_manager = None
         info = cache_info()
@@ -1335,21 +1335,21 @@ class TestComputationCacheExtended:
         assert info["reason"] == "CacheManager 未注入"
 
     def test_cache_key_changes_with_namespace(self):
-        from backend.utils.computation_cache import _generate_cache_key
+        from backend.src.shared.common.computation_cache import _generate_cache_key
 
         k1 = _generate_cache_key("func", "ns1", (1,), {})
         k2 = _generate_cache_key("func", "ns2", (1,), {})
         assert k1 != k2
 
     def test_cache_key_changes_with_func_name(self):
-        from backend.utils.computation_cache import _generate_cache_key
+        from backend.src.shared.common.computation_cache import _generate_cache_key
 
         k1 = _generate_cache_key("func_a", "ns", (1,), {})
         k2 = _generate_cache_key("func_b", "ns", (1,), {})
         assert k1 != k2
 
     def test_set_get_cache_manager(self):
-        from backend.utils.computation_cache import get_cache_manager, set_cache_manager
+        from backend.src.shared.common.computation_cache import get_cache_manager, set_cache_manager
 
         mock = MagicMock()
         set_cache_manager(mock)
@@ -1358,14 +1358,14 @@ class TestComputationCacheExtended:
         set_cache_manager(None)
 
     def test_invalidate_no_cache_manager(self):
-        from backend.utils.computation_cache import invalidate
+        from backend.src.shared.common.computation_cache import invalidate
 
         # Should not raise
         invalidate()
 
     def test_invalidate_with_namespace(self):
-        import backend.utils.computation_cache as _mod
-        from backend.utils.computation_cache import invalidate
+        import backend.src.shared.common.computation_cache as _mod
+        from backend.src.shared.common.computation_cache import invalidate
 
         mock = MagicMock()
         _mod._global_cache_manager = mock
@@ -1374,7 +1374,7 @@ class TestComputationCacheExtended:
         _mod._global_cache_manager = None
 
     def test_deserialize_tuple_handling(self):
-        from backend.utils.computation_cache import _deserialize
+        from backend.src.shared.common.computation_cache import _deserialize
 
         # tuple is not special-cased in deserialize, falls through to list-like
         data = [1, 2, 3]
@@ -1386,13 +1386,13 @@ class TestComputationCacheClass:
     """ComputationCache 类测试"""
 
     def test_init_without_cache_manager(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         cc = ComputationCache()
         assert cc.enabled is False
 
     def test_init_with_cache_manager(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         mock = MagicMock()
         cc = ComputationCache(mock)
@@ -1400,14 +1400,14 @@ class TestComputationCacheClass:
         assert cc.cache is mock
 
     def test_init_explicity_disabled(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         mock = MagicMock()
         cc = ComputationCache(mock, enabled=False)
         assert cc.enabled is False
 
     def test_cached_disabled_passthrough(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         call_count = 0
 
@@ -1429,7 +1429,7 @@ class TestComputationCacheClass:
         assert call_count == 2
 
     def test_cached_with_key_fields(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         mock_cache = MagicMock()
         mock_cache.get.return_value = None  # cache miss
@@ -1449,7 +1449,7 @@ class TestComputationCacheClass:
 
     def test_cached_when_cache_returns_none_cache_hit(self):
         """Test cache hit when cached_value is not None"""
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         mock_cache = MagicMock()
         mock_cache.get.return_value = {"result": 42}
@@ -1468,7 +1468,7 @@ class TestComputationCacheClass:
         assert call_count == 0  # Should not have called func
 
     def test_cached_error_fallback(self):
-        from backend.utils.computation_cache import ComputationCache
+        from backend.src.shared.common.computation_cache import ComputationCache
 
         mock_cache = MagicMock()
         mock_cache.get.side_effect = Exception("cache error")
@@ -1491,8 +1491,8 @@ class TestComputationCachedDecorator:
     """computation_cached 全局装饰器测试"""
 
     def test_computation_cached_disabled_when_no_manager(self):
-        import backend.utils.computation_cache as _mod
-        from backend.utils.computation_cache import computation_cached, set_cache_manager
+        import backend.src.shared.common.computation_cache as _mod
+        from backend.src.shared.common.computation_cache import computation_cached, set_cache_manager
 
         # Reset
         _mod._computation_cache = None
@@ -1515,8 +1515,8 @@ class TestComputationCachedDecorator:
         assert call_count == 2
 
     def test_computation_cached_with_manager(self):
-        import backend.utils.computation_cache as _mod
-        from backend.utils.computation_cache import computation_cached, set_cache_manager
+        import backend.src.shared.common.computation_cache as _mod
+        from backend.src.shared.common.computation_cache import computation_cached, set_cache_manager
 
         _mod._computation_cache = None
         mock = MagicMock()

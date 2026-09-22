@@ -8,7 +8,7 @@ import os
 import sys
 from typing import Any
 
-from backend.utils.quant_source import normalize_quant_source
+from backend.src.shared.common.quant_source import normalize_quant_source
 
 logger = logging.getLogger(__name__)
 

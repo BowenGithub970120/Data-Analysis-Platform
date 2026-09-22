@@ -14,8 +14,8 @@ import re
 import time
 
 from backend.core.helpers import build_multi_value_condition, get_sqlite_connection, row_to_dict
-from backend.utils.db_path import get_db_path
-from backend.utils.sql_helpers import validate_where_clause
+from backend.src.shared.common.db_path import get_db_path
+from backend.src.shared.common.sql_helpers import validate_where_clause
 
 logger = logging.getLogger(__name__)
 

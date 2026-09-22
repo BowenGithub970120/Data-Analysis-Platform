@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 代码审查自动化辅助脚本 — 一键运行所有本地检查项
 =====================================================
@@ -243,7 +243,7 @@ _SAFE_SQL_KNOWN_PATTERNS = [
 
 # 文件级安全标记缓存 — 如果文件包含这些导入/调用，整个文件的 f-string SQL 视为已加固
 _FILE_SAFE_IMPORTS = [
-    "from backend.utils.sql_helpers import",
+    "from backend.src.shared.common.sql_helpers import",
     "from utils.sql_helpers import",
     "validate_where_clause",
     "safe_identifier",

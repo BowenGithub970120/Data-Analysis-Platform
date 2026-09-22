@@ -44,7 +44,7 @@ class TestCrawlerServicesExtra:
             "backend.crawlers.config",
             "backend.crawlers.scheduler",
             "backend.utils",
-            "backend.utils.db_path",
+            "backend.src.shared.common.db_path",
         ]:
             A(f"sys.modules.setdefault('{m}',types.ModuleType('{m}'))")
 

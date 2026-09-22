@@ -4,7 +4,7 @@ Break-Even Repository Layer
 Break-Even 业务域的数据访问层（Repository），封装所有数据库 CRUD 操作。
 
 层级：Repository 层
-依赖：sqlite3, backend.utils.db_path
+依赖：sqlite3, backend.src.shared.common.db_path
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import sqlite3
 from typing import Any
 
 from backend.core.helpers import utc_now_iso
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 DB_PATH = get_db_path("unified.db")
 

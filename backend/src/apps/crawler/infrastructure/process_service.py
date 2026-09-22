@@ -334,7 +334,7 @@ class CrawlerProcessService:
         try:
             from pathlib import Path as _Path
 
-            from backend.utils.db_path import get_db_path as _get_db_path
+            from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
             auth_file = _Path(_get_db_path("mooket_auth.json"))
             if not auth_file.exists():
@@ -369,7 +369,7 @@ class CrawlerProcessService:
         try:
             from pathlib import Path as _Path
 
-            from backend.utils.db_path import get_db_path as _get_db_path
+            from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
             auth_file = _Path(_get_db_path("mooket_auth.json"))
             if auth_file.exists():

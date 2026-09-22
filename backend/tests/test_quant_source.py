@@ -1,10 +1,10 @@
 """
-测试 backend.utils.quant_source — 量化数据源标准化
+测试 backend.src.shared.common.quant_source — 量化数据源标准化
 """
 
 from __future__ import annotations
 
-from backend.utils.quant_source import (
+from backend.src.shared.common.quant_source import (
     normalize_backtest_source,
     normalize_quant_source,
 )

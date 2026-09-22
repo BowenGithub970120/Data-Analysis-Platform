@@ -113,7 +113,7 @@ class TestLogsRepositoryWithTempDB(unittest.TestCase):
         self.db_path_patcher.start()
 
         # Patch get_db_path 返回临时路径
-        self.get_db_path_patcher = patch("backend.utils.db_path.get_db_path", return_value=self.db_path)
+        self.get_db_path_patcher = patch("backend.src.shared.common.db_path.get_db_path", return_value=self.db_path)
         self.get_db_path_patcher.start()
 
         # 重新导入以使用 patched 值

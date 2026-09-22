@@ -7,7 +7,7 @@
 import logging
 from typing import Any
 
-from backend.utils.sql_helpers import safe_identifier
+from backend.src.shared.common.sql_helpers import safe_identifier
 
 logger = logging.getLogger(__name__)
 

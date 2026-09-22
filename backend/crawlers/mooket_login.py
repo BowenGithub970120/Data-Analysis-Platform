@@ -1,4 +1,4 @@
-"""
+﻿"""
 牧集登录工具脚本
 使用方式：
     python backend/crawlers/mooket_login.py --mode sms --phone 13800000000
@@ -52,7 +52,7 @@ _os.environ.pop("NODE_OPTIONS", None)  # Playwright node.exe 不支持 --use-sys
 
 from playwright._impl._errors import TargetClosedError  # noqa: E402
 
-from backend.utils.db_path import get_db_path  # noqa: E402
+from backend.src.shared.common.db_path import get_db_path  # noqa: E402
 
 AUTH_FILE = Path(get_db_path("mooket_auth.json"))
 # 扫码登录状态文件，用于前端检查脚本执行进度

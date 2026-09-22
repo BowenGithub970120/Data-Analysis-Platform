@@ -1,5 +1,5 @@
 """
-测试 backend.utils.sse — SSE 公共工具
+测试 backend.src.shared.common.sse — SSE 公共工具
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from datetime import datetime
 
 import pytest
 
-from backend.utils.sse import (
+from backend.src.shared.common.sse import (
     SSEStreamManager,
     create_sse_stream_response,
     format_sse_event,

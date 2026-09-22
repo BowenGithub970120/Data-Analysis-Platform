@@ -26,17 +26,17 @@ from pydantic import BaseModel
 
 from backend.core.auth import get_current_user
 from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
+from backend.src.shared.common.sse import (
+    SSEStreamManager,
+    create_sse_stream_response,
+    format_sse_event,
+)
 from backend.src.shared.schemas.backtest import (
     BacktestHistoryRecord,
     BacktestRequest,
     BacktestResponse,
     BatchBacktestRequest,
     OptimizeBacktestRequest,
-)
-from backend.utils.sse import (
-    SSEStreamManager,
-    create_sse_stream_response,
-    format_sse_event,
 )
 
 logger = logging.getLogger(__name__)
@@ -513,7 +513,7 @@ async def run_backtest_stream(
                     "total": total,
                 }
             )
-            from backend.utils.quant_source import normalize_backtest_source
+            from backend.src.shared.common.quant_source import normalize_backtest_source
 
             request.data_source = normalize_backtest_source(request.data_source)
             payload = await asyncio.to_thread(service.execute_backtest, request)

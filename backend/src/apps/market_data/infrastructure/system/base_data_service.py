@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
 

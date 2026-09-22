@@ -27,8 +27,8 @@ from backend.backtrader_engine.strategies.param_validator import (
     validate_and_coerce,
     validate_param_dependencies,
 )
+from backend.src.shared.common.backtest_helpers import parse_summary_metric
 from backend.src.shared.schemas.backtest import BacktestRequest, OptimizeBacktestRequest
-from backend.utils.backtest_helpers import parse_summary_metric
 
 logger = logging.getLogger(__name__)
 
@@ -330,7 +330,7 @@ def build_strategy_feeds(request: BacktestRequest):
         List[Tuple[str, bt.DataFeed]] - [(feed_name, feed), ...]
     """
     from backend.backtrader_engine import create_data_feed, create_multi_symbol_mock_feeds
-    from backend.utils.quant_source import normalize_backtest_source
+    from backend.src.shared.common.quant_source import normalize_backtest_source
 
     request.data_source = normalize_backtest_source(request.data_source)
     strategy_id = request.strategy or ""
@@ -672,7 +672,7 @@ def execute_backtest_sync(request: BacktestRequest) -> dict[str, Any]:
         回测结果字典
     """
     from backend.backtrader_engine import BacktraderEngine
-    from backend.utils.quant_source import normalize_backtest_source
+    from backend.src.shared.common.quant_source import normalize_backtest_source
 
     request.data_source = normalize_backtest_source(request.data_source)
     data_contract = _resolve_strategy_data_contract(request)

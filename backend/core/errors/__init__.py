@@ -20,7 +20,7 @@
     # 全局异常处理器已自动注册，无需手动处理
 """
 
-from backend.utils.db_path import get_db_path
+from backend.src.shared.common.db_path import get_db_path
 
 # 日志数据库路径（monitor.py 依赖）
 LOGS_DB_PATH = get_db_path("logs.db")

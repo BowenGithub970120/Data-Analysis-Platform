@@ -122,21 +122,21 @@ class TestDbPathUtil:
 
     def test_get_db_path_returns_string(self):
         """get_db_path 返回字符串"""
-        from backend.utils.db_path import get_db_path
+        from backend.src.shared.common.db_path import get_db_path
 
         result = get_db_path("test.db")
         assert isinstance(result, str)
 
     def test_get_db_path_ends_with_filename(self):
         """get_db_path 结果以文件名结尾"""
-        from backend.utils.db_path import get_db_path
+        from backend.src.shared.common.db_path import get_db_path
 
         result = get_db_path("quant_strategy.db")
         assert result.endswith("quant_strategy.db")
 
     def test_get_db_path_cache(self, tmp_path, monkeypatch):
         """get_db_path 缓存路径"""
-        from backend.utils.db_path import get_db_path
+        from backend.src.shared.common.db_path import get_db_path
 
         monkeypatch.setenv("DATABASE_DIR", str(tmp_path / "data"))
         result = get_db_path("cache.db", is_cache=True)

@@ -14,7 +14,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from backend.core.auth import get_current_user
-from backend.utils.storage import delete_from_storage, upload_to_storage
+from backend.src.shared.common.storage import delete_from_storage, upload_to_storage
 
 logger = logging.getLogger(__name__)
 

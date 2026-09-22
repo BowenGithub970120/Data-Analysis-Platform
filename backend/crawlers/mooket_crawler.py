@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ from backend.crawlers.stealth_utils import (  # noqa: E402
     random_ua,
     random_viewport,
 )
-from backend.utils.db_path import get_db_path  # noqa: E402
+from backend.src.shared.common.db_path import get_db_path  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
