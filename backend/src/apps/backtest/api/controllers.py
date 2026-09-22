@@ -363,9 +363,7 @@ def _get_strategy_class(strategy_id: int, db: Session) -> tuple[type, dict]:
         # 动态导入默认策略（使用 importlib 处理数字开头的模块名）
         import importlib
 
-        module = importlib.import_module(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
+        module = importlib.import_module("backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma")
         default_class = module.StrategyDualMA
     except (ImportError, AttributeError) as e:
         logger.warning(f"[Backtest] 无法导入默认策略: {e}")
@@ -408,31 +406,31 @@ def _import_strategy_class(class_name: str, strategy_code: str) -> type | None:
         策略类或 None
     """
     # 从 params 中获取模块路径（如果存在）
-    # 格式: "module_path": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
+    # 格式: "module_path": "backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
     # 这里需要从调用处传入 module_path，或者从 strategy_code 中解析
 
-    # 优先从 backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library 中导入已知策略
-    # 优先从 backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library 中导入已知策略
+    # 优先从 backtrader_engine.strategies.library 中导入已知策略
+    # 优先从 backtrader_engine.strategies.library 中导入已知策略
     known_strategies = {
-        "StrategyDualMA": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
-        "StrategyATRBreakout": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.000_premium_rate.strategy_premium_rate",
-        "StrategySimpleMAMultiData": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.003_simple_ma_multi_data.strategy_simple_ma_multi_data",
-        "StrategyStopOrder": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.004_stop_order.strategy_stop_order",
-        "StrategyMACDEMAFase": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.005_macd_ema_fase.strategy_macd_ema_fase",
-        "StrategyMACDEMATrue": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.006_macd_ema_true.strategy_macd_ema_true",
-        "StrategyKelter": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.007_kelter.strategy_kelter",
-        "StrategyDualThrust": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.008_dual_thrust.strategy_dual_thrust",
-        "StrategySkyGarden": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.010_sky_garden.strategy_sky_garden",
-        "StrategyAbberation": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.011_abberation.strategy_abberation",
-        "StrategyFei": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.012_fei.strategy_fei",
-        "StrategyHanse123": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.013_hanse123.strategy_hanse123",
-        "TurtleStrategy": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.033_turtle.strategy_turtle",
-        "StrategyBollingerBands": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.067_bollinger_bands.strategy_bollinger_bands",
-        "StrategySimpleRSI": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.072_simple_rsi.strategy_simple_rsi",
-        "StrategyMACDGradient": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.073_macd_gradient.strategy_macd_gradient",
-        "StrategySupertrend": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.080_supertrend.strategy_supertrend",
-        "StrategyAlligator": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.081_alligator.strategy_alligator",
-        "MultiDataStrategy": "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.058_multidata_strategy.strategy_multidata",
+        "StrategyDualMA": "backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
+        "StrategyATRBreakout": "backtrader_engine.strategies.library.000_premium_rate.strategy_premium_rate",
+        "StrategySimpleMAMultiData": "backtrader_engine.strategies.library.003_simple_ma_multi_data.strategy_simple_ma_multi_data",
+        "StrategyStopOrder": "backtrader_engine.strategies.library.004_stop_order.strategy_stop_order",
+        "StrategyMACDEMAFase": "backtrader_engine.strategies.library.005_macd_ema_fase.strategy_macd_ema_fase",
+        "StrategyMACDEMATrue": "backtrader_engine.strategies.library.006_macd_ema_true.strategy_macd_ema_true",
+        "StrategyKelter": "backtrader_engine.strategies.library.007_kelter.strategy_kelter",
+        "StrategyDualThrust": "backtrader_engine.strategies.library.008_dual_thrust.strategy_dual_thrust",
+        "StrategySkyGarden": "backtrader_engine.strategies.library.010_sky_garden.strategy_sky_garden",
+        "StrategyAbberation": "backtrader_engine.strategies.library.011_abberation.strategy_abberation",
+        "StrategyFei": "backtrader_engine.strategies.library.012_fei.strategy_fei",
+        "StrategyHanse123": "backtrader_engine.strategies.library.013_hanse123.strategy_hanse123",
+        "TurtleStrategy": "backtrader_engine.strategies.library.033_turtle.strategy_turtle",
+        "StrategyBollingerBands": "backtrader_engine.strategies.library.067_bollinger_bands.strategy_bollinger_bands",
+        "StrategySimpleRSI": "backtrader_engine.strategies.library.072_simple_rsi.strategy_simple_rsi",
+        "StrategyMACDGradient": "backtrader_engine.strategies.library.073_macd_gradient.strategy_macd_gradient",
+        "StrategySupertrend": "backtrader_engine.strategies.library.080_supertrend.strategy_supertrend",
+        "StrategyAlligator": "backtrader_engine.strategies.library.081_alligator.strategy_alligator",
+        "MultiDataStrategy": "backtrader_engine.strategies.library.058_multidata_strategy.strategy_multidata",
     }
 
     if class_name in known_strategies:
@@ -448,7 +446,7 @@ def _import_strategy_class(class_name: str, strategy_code: str) -> type | None:
     # 安全：复用 backtrader_engine 的 AST 沙箱（与 user_strategy_loader 同一套）
     if strategy_code and strategy_code.strip():
         try:
-            from backend.src.apps.backtest.infrastructure.backtrader_engine.user_strategy_loader import (
+            from backend.backtrader_engine.user_strategy_loader import (
                 UserStrategyValidationError,
                 compile_user_strategy,
             )

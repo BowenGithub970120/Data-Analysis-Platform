@@ -34,12 +34,8 @@ class TestStrategyServiceWithMocks:
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with (
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
-            ) as mock_get_list,
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
+            patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
+            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_lib,
         ):
             mock_get_list.return_value = [{"name": "SMA", "id": "sma", "params": []}]
             mock_get_lib.return_value = [{"name": "Lib SMA", "id": "lib_sma"}]
@@ -57,12 +53,8 @@ class TestStrategyServiceWithMocks:
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with (
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
-            ) as mock_get_list,
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
+            patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
+            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_lib,
         ):
             mock_get_list.return_value = [
                 {"name": "SMA", "id": "sma", "category": "trend", "params": []},
@@ -82,12 +74,8 @@ class TestStrategyServiceWithMocks:
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with (
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
-            ) as mock_get_list,
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
+            patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
+            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_lib,
         ):
             mock_get_list.return_value = [{"name": "Built-in", "source": "builtin", "params": []}]
             mock_get_lib.return_value = [{"name": "Library", "source": "library"}]
@@ -103,12 +91,8 @@ class TestStrategyServiceWithMocks:
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with (
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
-            ) as mock_get_list,
-            patch(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
+            patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
+            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_lib,
         ):
             mock_get_list.return_value = [
                 {"name": "SMA Crossover", "id": "sma", "description": "Trend", "params": []},
@@ -127,9 +111,7 @@ class TestStrategyServiceWithMocks:
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with patch(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.get_strategy_list"
-        ) as mock_get_list:
+        with patch("backend.backtrader_engine.strategies.get_strategy_list") as mock_get_list:
             mock_get_list.side_effect = Exception("Load failed")
 
             with pytest.raises(HTTPException) as exc_info:

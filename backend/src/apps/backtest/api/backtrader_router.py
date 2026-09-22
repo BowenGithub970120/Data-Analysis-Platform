@@ -324,9 +324,7 @@ async def optimize_backtest_stream(
         try:
             raw_combinations = 0
             try:
-                from backend.src.apps.backtest.infrastructure.backtrader_engine.optimization_runner import (
-                    build_param_combinations,
-                )
+                from backend.backtrader_engine.optimization_runner import build_param_combinations
 
                 raw_combinations = len(build_param_combinations(body.param_grid))
             except Exception as _exc:

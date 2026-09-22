@@ -3,7 +3,7 @@ quant_bridge.template_registry
 ================================
 构建策略迁移清单（bridge/library API 的数据来源）。
 
-数据来源：项目内 backend/src/apps/backtest/infrastructure/backtrader_engine/strategies/library/ 目录，
+数据来源：项目内 backend/backtrader_engine/strategies/library/ 目录，
 直接读取各子目录下的 config.yaml + strategy_*.py + README.md。
 
 不再依赖 backtrader_web 源项目的绝对路径，可在任何环境运行。
@@ -17,23 +17,14 @@ from pathlib import Path
 from typing import Any
 
 
-# library/ 在项目内的位置（向上查找到含 src/apps/backtest 的 backend 根，再指向新 DDD 引擎）
+# library/ 在项目内的位置（向上查找 backtrader_engine，适配多种目录层级）
 def _locate_library_dir() -> Path:
     here = Path(__file__).resolve()
     for parent in here.parents:
-        cand = parent / "src" / "apps" / "backtest" / "infrastructure" / "backtrader_engine" / "strategies" / "library"
+        cand = parent / "backtrader_engine" / "strategies" / "library"
         if cand.is_dir():
             return cand
-    return (
-        here.parents[1]
-        / "src"
-        / "apps"
-        / "backtest"
-        / "infrastructure"
-        / "backtrader_engine"
-        / "strategies"
-        / "library"
-    )
+    return here.parents[1] / "backtrader_engine" / "strategies" / "library"
 
 
 _LIB_DIR = _locate_library_dir()

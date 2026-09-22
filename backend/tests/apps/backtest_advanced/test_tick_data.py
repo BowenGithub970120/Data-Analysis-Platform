@@ -1,11 +1,11 @@
 """
-pytest 测试: backend/src/apps/backtest/infrastructure/backtrader_engine/advanced/tick_data.py
+pytest 测试: backend/backtrader_engine/advanced/tick_data.py
 """
 
 import numpy as np
 import pandas as pd
 
-from backend.src.apps.backtest.infrastructure.backtrader_engine.advanced.tick_data import (
+from backend.backtrader_engine.advanced.tick_data import (
     Tick,
     aggregate_ticks_to_ohlcv,
     backtest_on_ticks,

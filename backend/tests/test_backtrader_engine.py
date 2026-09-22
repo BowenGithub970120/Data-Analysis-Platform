@@ -1,7 +1,7 @@
 """
 Backtrader Engine 单元测试
 ==========================
-覆盖 backend/src/apps/backtest/infrastructure/backtrader_engine/engine.py 的核心逻辑。
+覆盖 backend/backtrader_engine/engine.py 的核心逻辑。
 使用 unittest.mock 模拟 backtrader 依赖。
 """
 
@@ -17,7 +17,7 @@ class TestBacktestResult:
 
     def test_to_dict_returns_all_fields(self):
         """to_dict 返回所有必要字段"""
-        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
+        from backend.backtrader_engine.engine import BacktestResult
 
         result = BacktestResult(
             total_return=0.15,
@@ -52,7 +52,7 @@ class TestBacktestResult:
 
     def test_to_dict_summary_formats(self):
         """to_dict 格式化输出正确"""
-        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
+        from backend.backtrader_engine.engine import BacktestResult
 
         result = BacktestResult(
             total_return=0.15,
@@ -86,7 +86,7 @@ class TestBacktestResult:
 
     def test_to_dict_empty_curves(self):
         """空曲线数据不报错"""
-        from backend.src.apps.backtest.infrastructure.backtrader_engine.engine import BacktestResult
+        from backend.backtrader_engine.engine import BacktestResult
 
         result = BacktestResult(final_value=100000.0, initial_capital=100000.0)
         d = result.to_dict()
@@ -99,12 +99,12 @@ class TestFlexibleCommissionInfo:
 
     def test_getcommission_stock_buy(self):
         """股票买入：仅收佣金"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 # 重新导入以应用 patch
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -121,11 +121,11 @@ class TestFlexibleCommissionInfo:
 
     def test_getcommission_stock_sell_with_stamp_duty(self):
         """股票卖出：佣金 + 印花税"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -213,7 +213,7 @@ class TestBacktraderEngineAPI:
 
     def test_engine_requires_backtrader(self):
         """backtrader 未安装时抛出 ImportError"""
-        from backend.src.apps.backtest.infrastructure.backtrader_engine import engine as eng
+        from backend.backtrader_engine import engine as eng
 
         # 直接 patch 模块级标志
         with patch.object(eng, "_BACKTRADER_AVAILABLE", False), pytest.raises(ImportError, match="backtrader"):
@@ -221,11 +221,11 @@ class TestBacktraderEngineAPI:
 
     def test_engine_initialization(self):
         """引擎初始化参数"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -244,11 +244,11 @@ class TestBacktraderEngineAPI:
 
     def test_set_cash_chainable(self):
         """set_cash 返回引擎本身（链式调用）"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -259,11 +259,11 @@ class TestBacktraderEngineAPI:
 
     def test_set_commission_chainable(self):
         """set_commission 返回引擎本身"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -274,11 +274,11 @@ class TestBacktraderEngineAPI:
 
     def test_set_slippage_chainable(self):
         """set_slippage 返回引擎本身"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -289,11 +289,11 @@ class TestBacktraderEngineAPI:
 
     def test_add_strategy_chainable(self):
         """add_strategy 返回引擎本身"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -309,11 +309,11 @@ class TestBacktraderEngineAPI:
 
     def test_add_data_chainable(self):
         """add_data 返回引擎本身"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -326,11 +326,11 @@ class TestBacktraderEngineAPI:
 
     def test_add_data_default_name(self):
         """add_data 未指定name时自动命名"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -341,11 +341,11 @@ class TestBacktraderEngineAPI:
 
     def test_run_requires_strategy(self):
         """run 未设置策略时抛出 ValueError"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -356,11 +356,11 @@ class TestBacktraderEngineAPI:
 
     def test_run_requires_data(self):
         """run 未设置数据时抛出 ValueError"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -376,11 +376,11 @@ class TestBacktraderEngineAPI:
 
     def test_ensure_strategy_runtime_state_adds_missing_attrs(self):
         """_ensure_strategy_runtime_state 为策略添加缺失属性"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -408,11 +408,11 @@ class TestWrapStrategyWithRuntimeState:
 
     def test_returns_subclass_with_runtime_state(self):
         """返回带运行时状态的策略子类"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -435,11 +435,11 @@ class TestApplyCommissionSettings:
 
     def test_apply_commission_stock_a_share_template(self):
         """A股模板：stocklike=True"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -450,11 +450,11 @@ class TestApplyCommissionSettings:
 
     def test_apply_commission_futures_value_template(self):
         """期货按值收费模板"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -467,11 +467,11 @@ class TestApplyCommissionSettings:
 
     def test_apply_commission_custom_with_asset_type(self):
         """自定义模板 + 期货资产类型"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -492,11 +492,11 @@ class TestApplySlippageSettings:
 
     def test_slippage_none_mode_skips(self):
         """mode=none 时跳过"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -506,11 +506,11 @@ class TestApplySlippageSettings:
 
     def test_slippage_fixed_mode(self):
         """固定滑点模式"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -523,11 +523,11 @@ class TestApplySlippageSettings:
 
     def test_slippage_perc_mode(self):
         """百分比滑点模式"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -544,11 +544,11 @@ class TestCalculateAnnualReturn:
 
     def test_calculate_annual_return_insufficient_data(self):
         """数据不足返回0"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -559,11 +559,11 @@ class TestCalculateAnnualReturn:
 
     def test_calculate_annual_return_normal(self):
         """正常计算年化收益"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -576,11 +576,11 @@ class TestCalculateAnnualReturn:
 
     def test_calculate_annual_return_negative_under_100_percent(self):
         """亏损低于100%时返回负数"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -591,11 +591,11 @@ class TestCalculateAnnualReturn:
 
     def test_calculate_annual_return_loss_exceeds_100_percent(self):
         """亏损超过100%时返回0（防止nan）"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -611,11 +611,11 @@ class TestRunBacktest:
 
     def test_run_backtest_creates_engine_and_runs(self):
         """run_backtest 快捷函数调用引擎"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 
@@ -636,11 +636,11 @@ class TestExtractAnalyzers:
 
     def test_extract_analyzers_handles_missing(self):
         """analyzer 数据缺失时优雅处理"""
-        with patch("backend.src.apps.backtest.infrastructure.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
+        with patch("backend.backtrader_engine.engine._BACKTRADER_AVAILABLE", True):
             with patch.dict("sys.modules", {"backtrader": MagicMock()}):
                 import importlib
 
-                import backend.src.apps.backtest.infrastructure.backtrader_engine.engine as eng
+                import backend.backtrader_engine.engine as eng
 
                 importlib.reload(eng)
 

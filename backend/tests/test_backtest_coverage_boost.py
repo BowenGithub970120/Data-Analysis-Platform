@@ -176,25 +176,16 @@ class TestGetStrategyClass:
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
         # Make the default strategy importable via sys.modules
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
+        default_module = real_types.ModuleType("backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma")
         default_module.StrategyDualMA = type("StrategyDualMA", (), {})
 
-        original_modules = sys.modules.get(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        sys.modules[
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        ] = default_module
+        original_modules = sys.modules.get("backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma")
+        sys.modules["backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = default_module
 
         # Also block any other backtrader_engine strategy imports
         # so _import_strategy_class falls back to exec(code)
         for key in list(sys.modules.keys()):
-            if (
-                key.startswith("backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library")
-                and "002" not in key
-            ):
+            if key.startswith("backtrader_engine.strategies.library") and "002" not in key:
                 del sys.modules[key]
 
         try:
@@ -204,12 +195,10 @@ class TestGetStrategyClass:
             assert params == {"period": 20}
         finally:
             if original_modules is not None:
-                sys.modules[
-                    "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-                ] = original_modules
+                sys.modules["backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = original_modules
             else:
                 sys.modules.pop(
-                    "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
+                    "backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
                     None,
                 )
 
@@ -232,20 +221,16 @@ class TestGetStrategyClass:
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
         # Default strategy must be importable, then _import_strategy_class fails
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
+        default_module = real_types.ModuleType("backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma")
         default_module.StrategyDualMA = type("StrategyDualMA", (), {})
-        sys.modules[
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        ] = default_module
+        sys.modules["backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = default_module
         try:
             strategy_class, params = _get_strategy_class(1, mock_db)
             assert strategy_class is default_module.StrategyDualMA
             assert params == {"x": 1}
         finally:
             sys.modules.pop(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
+                "backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
                 None,
             )
 
@@ -260,20 +245,16 @@ class TestGetStrategyClass:
         mock_db.query.return_value.filter.return_value.first.return_value = None
 
         default_class = type("StrategyDualMA", (), {})
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
+        default_module = real_types.ModuleType("backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma")
         default_module.StrategyDualMA = default_class
-        sys.modules[
-            "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        ] = default_module
+        sys.modules["backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = default_module
         try:
             strategy_class, params = _get_strategy_class(999, mock_db)
             assert strategy_class is default_class
             assert params == {}
         finally:
             sys.modules.pop(
-                "backend.src.apps.backtest.infrastructure.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
+                "backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
                 None,
             )
 
