@@ -11,7 +11,7 @@ test_routers_boost.py — 综合路由覆盖率提升测试
 覆盖模块:
   - backend/routers/quant/   (comparison, paper_trade, backtrader, strategy, factor, strategy_version)
   - backend/routers/market/  (market_data_v2, realtime, market_insight)
-  - backend/routers/beef/    (article_crawler, crawl, monitor, backtrader_execution helpers)
+  - backend/src/apps/market_data/api/beef/    (article_crawler, crawl, monitor, backtrader_execution helpers)
 
 策略:
   - comparison_router / realtime_router: 内存存储，直接通过 TestClient 测试
@@ -1579,7 +1579,7 @@ class TestArticleCrawlerRouter:
 
     @pytest.fixture
     def client(self):
-        from backend.routers.beef.article_crawler import router
+        from backend.src.apps.market_data.api.beef.article_crawler import router
 
         app = FastAPI()
         app.include_router(router)
@@ -1606,7 +1606,7 @@ class TestBeefCrawlRouter:
 
     @pytest.fixture
     def client(self, mock_beef_crawler_modules):
-        from backend.routers.beef.article_crawler import router
+        from backend.src.apps.market_data.api.beef.article_crawler import router
 
         app = FastAPI()
         app.include_router(router)
@@ -1633,7 +1633,7 @@ class TestBeefCrawlRouter:
         assert body["data"]["running"] is False
 
     def test_crawl_logs(self, client):
-        with patch("backend.routers.beef.article_crawler._get_conn") as mock_get_conn:
+        with patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn") as mock_get_conn:
             mock_conn_inst = MagicMock()
             mock_cursor = MagicMock()
             mock_cursor.execute.return_value.fetchall.return_value = []
@@ -1645,7 +1645,7 @@ class TestBeefCrawlRouter:
             assert resp.json()["data"] == []
 
     def test_crawl_progress_no_data(self, client):
-        with patch("backend.routers.beef.article_crawler._get_conn") as mock_get_conn:
+        with patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn") as mock_get_conn:
             mock_conn_inst = MagicMock()
             mock_cursor = MagicMock()
             mock_cursor.execute.return_value.fetchone.return_value = None
@@ -1668,7 +1668,7 @@ class TestBeefCiferMonitorRouter:
 
     @pytest.fixture
     def client(self):
-        from backend.routers.beef.cifer_monitor import router
+        from backend.src.apps.market_data.api.beef.cifer_monitor import router
 
         app = FastAPI()
         app.include_router(router)
@@ -1687,14 +1687,14 @@ class TestBeefCiferMonitorRouter:
         assert resp.json()["code"] == -1  # 未在运行
 
     def test_get_status(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_get_monitor_progress") as mock_prog:
+        with patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_progress") as mock_prog:
             mock_prog.return_value = {"running": False, "progress": 0, "current_page": 0, "total_pages": 0}
             resp = client.get("/api/v1/cifer-monitor/status")
             assert resp.status_code == 200
             assert resp.json()["code"] == 0
 
     def test_get_enterprises(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_get_monitor_enterprises") as mock_ent:
+        with patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_enterprises") as mock_ent:
             mock_ent.return_value = [
                 {
                     "id": 1,
@@ -1710,20 +1710,22 @@ class TestBeefCiferMonitorRouter:
             assert body["data"]["stats"]["total_enterprises"] == 1
 
     def test_get_filter_options(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_get_monitor_filter_options") as mock_opts:
+        with patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_filter_options") as mock_opts:
             mock_opts.return_value = {"country": ["Brazil"], "product_category": [], "status": []}
             resp = client.get("/api/v1/cifer-monitor/filter-options")
             assert resp.status_code == 200
 
     def test_clear_change_records(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_clear_monitor_change_records") as mock_clear:
+        with patch(
+            "backend.src.apps.market_data.api.beef.cifer_monitor._db_clear_monitor_change_records"
+        ) as mock_clear:
             mock_clear.return_value = 5
             resp = client.post("/api/v1/cifer-monitor/change-records/clear")
             assert resp.status_code == 200
             assert resp.json()["data"]["deleted"] == 5
 
     def test_get_schedule_config(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_get_monitor_schedule_config") as mock_cfg:
+        with patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_schedule_config") as mock_cfg:
             mock_cfg.return_value = {
                 "enabled": True,
                 "interval_hours": 24,
@@ -1734,7 +1736,7 @@ class TestBeefCiferMonitorRouter:
             assert resp.status_code == 200
 
     def test_save_schedule_config_success(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_save_monitor_schedule_config") as mock_save:
+        with patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_save_monitor_schedule_config") as mock_save:
             mock_save.return_value = None
             resp = client.post(
                 "/api/v1/cifer-monitor/schedule/config",
@@ -1761,7 +1763,9 @@ class TestBeefCiferMonitorRouter:
         assert resp.json()["code"] == -1
 
     def test_batch_delete_enterprises_success(self, client):
-        with patch("backend.routers.beef.cifer_monitor._db_batch_delete_monitor_enterprises") as mock_del:
+        with patch(
+            "backend.src.apps.market_data.api.beef.cifer_monitor._db_batch_delete_monitor_enterprises"
+        ) as mock_del:
             mock_del.return_value = 3
             resp = client.post("/api/v1/cifer-monitor/enterprises/batch-delete", json={"ids": [1, 2, 3]})
             assert resp.status_code == 200
@@ -1788,22 +1792,22 @@ class TestArticlesHelpers:
     """articles.py 辅助函数单元测试"""
 
     def test_is_chinese_true(self):
-        from backend.routers.beef.articles import _is_chinese
+        from backend.src.apps.market_data.api.beef.articles import _is_chinese
 
         assert _is_chinese("你好世界") is True
 
     def test_is_chinese_false(self):
-        from backend.routers.beef.articles import _is_chinese
+        from backend.src.apps.market_data.api.beef.articles import _is_chinese
 
         assert _is_chinese("hello world") is False
 
     def test_is_chinese_empty(self):
-        from backend.routers.beef.articles import _is_chinese
+        from backend.src.apps.market_data.api.beef.articles import _is_chinese
 
         assert _is_chinese("") is False
 
     def test_get_url_hash(self):
-        from backend.routers.beef.articles import _get_url_hash
+        from backend.src.apps.market_data.api.beef.articles import _get_url_hash
 
         h1 = _get_url_hash("https://example.com/article/1")
         h2 = _get_url_hash("https://example.com/article/1")
@@ -1813,13 +1817,13 @@ class TestArticlesHelpers:
         assert h1 != h3
 
     def test_build_fts_query_non_chinese(self):
-        from backend.routers.beef.articles import _build_fts_query
+        from backend.src.apps.market_data.api.beef.articles import _build_fts_query
 
         result = _build_fts_query("beef cattle")
         assert result == "beef cattle*"
 
     def test_build_fts_query_empty(self):
-        from backend.routers.beef.articles import _build_fts_query
+        from backend.src.apps.market_data.api.beef.articles import _build_fts_query
 
         assert _build_fts_query("") == ""
 
@@ -2032,43 +2036,43 @@ class TestMonitorHelpers:
     """monitor.py 辅助函数测试"""
 
     def test_normalize_monitor_value_none(self):
-        from backend.routers.beef.cifer_monitor import _normalize_monitor_value
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _normalize_monitor_value
 
         assert _normalize_monitor_value(None) == ""
 
     def test_normalize_monitor_value_string(self):
-        from backend.routers.beef.cifer_monitor import _normalize_monitor_value
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _normalize_monitor_value
 
         assert _normalize_monitor_value("  hello  ") == "hello"
 
     def test_parse_product_types_none(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         assert _parse_product_types(None) == {}
 
     def test_parse_product_types_empty(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         assert _parse_product_types("") == {}
 
     def test_parse_product_types_valid_json(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         result = _parse_product_types('{"china_reg_no": "CN123"}')
         assert result["china_reg_no"] == "CN123"
 
     def test_parse_product_types_invalid_json(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         assert _parse_product_types("not json") == {}
 
     def test_parse_product_types_non_dict(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         assert _parse_product_types("[1,2,3]") == {}
 
     def test_db_get_monitor_progress(self):
-        from backend.routers.beef.cifer_monitor import _db_get_monitor_progress
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_get_monitor_progress
 
         result = _db_get_monitor_progress()
         assert "running" in result

@@ -35,13 +35,14 @@
 
   Legacy 路由（backend/routers/）—— [WARN] 冻结（ADR-002/028）
     - 禁止新增端点或模块，仅允许 Bug 修复
-    - 仅剩 2 个永久保留子包：beef（65 端点）/ sktime（26 端点）；其余五域（quant/system/monitoring/performance/gateway）已于 ADR-032 全量物理迁入 DDD apps，legacy 目录不再含它们
+    - 仅剩 1 个永久保留子包：sktime（26 端点）；其余（quant/system/monitoring/performance/gateway/beef）已于 ADR-032 精神全量物理迁入 DDD apps，legacy 目录不再含它们
     - 薄路由 + Service 层
-    - 永久保留（不迁移 DDD）：Beef 域（业务特殊）、Sktime 域（领域特殊）
+    - 永久保留（不迁移 DDD）：Sktime 域（领域特殊）
       → 已标记 `# legacy: permanent`，权威分类见 ADR-028
     - 注：shipping_freight 已并入 crawler/cattle_global（DDD），非独立 Legacy 域
 
   DDD 路由（backend/src/apps/）—— [OK] 活跃开发
+    - Beef 域于 2026-09-22 迁入 market_data/api/beef（sktime 同款 ADR-032 路径），Beef 路由/前缀/行为零改动，爬虫逻辑未动
     - 18 个域全部激活并注册
     - 四层架构 + CQRS 模式
     - 所有新功能必须在此实现
@@ -83,7 +84,6 @@ _DDD_APPS_DIR = _BACKEND_DIR / "src" / "apps"
 _SKIP_MODULES: set[str] = {
     # __init__.py 不含路由
     "backend.routers",
-    "backend.routers.beef",
     # 辅助模块（非路由，无 APIRouter 实例）
     "backend.src.apps.backtest.api.backtrader_schemas",
     "backend.src.apps.backtest.api.backtrader_execution",
@@ -103,15 +103,7 @@ _SKIP_MODULES: set[str] = {
 # ── Legacy 路由模块（明确列出，确保注册顺序和完整性）────────────────────────
 
 _LEGACY_ROUTER_MODULES: list[str] = [
-    # Beef 域
-    "backend.routers.beef.article_crawler",
-    "backend.routers.beef.articles",
-    "backend.routers.beef.cifer_monitor",
-    "backend.routers.beef.filter",
-    "backend.routers.beef.meat_import",
-    "backend.routers.beef.system_router",
-    "backend.routers.beef.translate",
-    "backend.routers.beef.wechat",
+    # Beef 域（2026-09-22 迁入 DDD market_data/api/beef，见 _DDD_ROUTER_MODULES）
     # Gateway 域
     # Monitoring 域
     # Performance 域
@@ -185,6 +177,15 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.system.api.upload_router",
     # Sktime 子域（ADR-032：legacy routers/sktime/market_sktime_router 物理迁入，prefix /api/v1/market-sktime 不变）
     "backend.src.apps.market_data.api.sktime_controller",
+    # Beef 子域（2026-09-22：legacy routers/beef 物理迁入，模块名 + prefix + 行为零改动，爬虫逻辑未动）
+    "backend.src.apps.market_data.api.beef.article_crawler",
+    "backend.src.apps.market_data.api.beef.articles",
+    "backend.src.apps.market_data.api.beef.cifer_monitor",
+    "backend.src.apps.market_data.api.beef.filter",
+    "backend.src.apps.market_data.api.beef.meat_import",
+    "backend.src.apps.market_data.api.beef.system_router",
+    "backend.src.apps.market_data.api.beef.translate",
+    "backend.src.apps.market_data.api.beef.wechat",
 ]
 
 

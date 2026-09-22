@@ -1,5 +1,5 @@
 """
-Tests for backend/routers/beef/* and backend/routers/market/mooket_data_router.py
+Tests for backend/src/apps/market_data/api/beef/* and backend/routers/market/mooket_data_router.py
 ================================================================================
 
 All beef routers had beef_crawler dependency removed on 2026-05-17.
@@ -167,11 +167,11 @@ def mock_beef_crawler_modules():
 
 @pytest.mark.skip(reason="beef 路由模块已重构，DB函数和私有属性移至服务层")
 class TestCiferMonitorRouter:
-    """Tests for backend.routers.beef.cifer_monitor"""
+    """Tests for backend.src.apps.market_data.api.beef.cifer_monitor"""
 
     @pytest.fixture
     def app(self, mock_user):
-        from backend.routers.beef.cifer_monitor import router
+        from backend.src.apps.market_data.api.beef.cifer_monitor import router
 
         return _make_app(router, mock_user)
 
@@ -186,20 +186,20 @@ class TestCiferMonitorRouter:
         assert r.status_code == 200
         assert r.json()["code"] == -1
 
-    @patch("backend.routers.beef.cifer_monitor._db_get_monitor_progress")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_progress")
     def test_status(self, mock_fn, app):
         mock_fn.return_value = {"running": False, "progress": 0, "current_page": 0, "total_pages": 0}
         r = app.get("/api/v1/cifer-monitor/status")
         assert r.status_code == 200
         assert r.json()["code"] == 0
 
-    @patch("backend.routers.beef.cifer_monitor._db_get_monitor_enterprises")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_enterprises")
     def test_enterprises_empty(self, mock_fn, app):
         mock_fn.return_value = []
         r = app.get("/api/v1/cifer-monitor/enterprises")
         assert r.json()["data"]["stats"]["total_enterprises"] == 0
 
-    @patch("backend.routers.beef.cifer_monitor._db_get_monitor_enterprises")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_enterprises")
     def test_enterprises_with_data(self, mock_fn, app):
         mock_fn.return_value = [
             _row_dict(source="海关总署CIFER查询", enterprise_name="A", status="正常", crawl_time="2026-05-01"),
@@ -207,19 +207,19 @@ class TestCiferMonitorRouter:
         d = app.get("/api/v1/cifer-monitor/enterprises").json()["data"]
         assert d["stats"]["total_enterprises"] == 1
 
-    @patch("backend.routers.beef.cifer_monitor._db_get_monitor_filter_options")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_filter_options")
     def test_filter_options(self, mock_fn, app):
         mock_fn.return_value = {"country": ["Brazil"], "product_category": [], "status": []}
         r = app.get("/api/v1/cifer-monitor/filter-options")
         assert r.json()["code"] == 0
 
-    @patch("backend.routers.beef.cifer_monitor._db_clear_monitor_change_records")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_clear_monitor_change_records")
     def test_clear_records(self, mock_fn, app):
         mock_fn.return_value = 5
         r = app.post("/api/v1/cifer-monitor/change-records/clear")
         assert r.json()["data"]["deleted"] == 5
 
-    @patch("backend.routers.beef.cifer_monitor._db_get_monitor_schedule_config")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_schedule_config")
     def test_get_schedule_config(self, mock_fn, app):
         mock_fn.return_value = {
             "enabled": True,
@@ -230,7 +230,7 @@ class TestCiferMonitorRouter:
         r = app.get("/api/v1/cifer-monitor/schedule/config")
         assert r.json()["data"]["enabled"] is True
 
-    @patch("backend.routers.beef.cifer_monitor._db_save_monitor_schedule_config")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_save_monitor_schedule_config")
     def test_save_schedule_config(self, mock_fn, app):
         r = app.post(
             "/api/v1/cifer-monitor/schedule/config",
@@ -253,7 +253,7 @@ class TestCiferMonitorRouter:
         )
         assert r.json()["code"] == -1
 
-    @patch("backend.routers.beef.cifer_monitor._db_batch_delete_monitor_enterprises")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_batch_delete_monitor_enterprises")
     def test_batch_delete(self, mock_fn, app):
         mock_fn.return_value = 3
         r = app.post("/api/v1/cifer-monitor/enterprises/batch-delete", json={"ids": [1, 2, 3]})
@@ -271,7 +271,7 @@ class TestCiferMonitorRouter:
 
 @pytest.mark.skip(reason="beef 路由模块已重构，DB函数和私有属性移至服务层")
 class TestArticlesRouter:
-    """Tests for backend.routers.beef.articles"""
+    """Tests for backend.src.apps.market_data.api.beef.articles"""
 
     @pytest.fixture
     def cache(self):
@@ -279,43 +279,43 @@ class TestArticlesRouter:
 
     @pytest.fixture
     def app(self, mock_user, cache):
-        from backend.routers.beef.articles import router
+        from backend.src.apps.market_data.api.beef.articles import router
 
         return _make_app(router, mock_user, cache)
 
-    @patch("backend.routers.beef.articles.db_query_articles")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_query_articles")
     def test_list_articles(self, mock_fn, app):
         mock_fn.return_value = {"total": 0, "page": 1, "page_size": 20, "items": []}
         r = app.get("/api/v1/beef/articles/")
         assert r.json()["code"] == 0
         mock_fn.assert_called_once()
 
-    @patch("backend.routers.beef.articles.db_query_articles")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_query_articles")
     def test_list_articles_with_keyword(self, mock_fn, app):
         mock_fn.return_value = {"total": 1, "page": 1, "page_size": 20, "items": []}
         r = app.get("/api/v1/beef/articles/?keyword=beef&page=2")
         assert r.status_code == 200
 
-    @patch("backend.routers.beef.articles.db_get_all_sources")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_get_all_sources")
     def test_get_sources(self, mock_fn, app):
         mock_fn.return_value = ["source_a", "source_b"]
         r = app.get("/api/v1/beef/articles/sources")
         assert r.json()["data"] == ["source_a", "source_b"]
 
-    @patch("backend.routers.beef.articles.db_get_filter_options")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_get_filter_options")
     def test_get_filter_options(self, mock_fn, app):
         mock_fn.return_value = {"source": [], "category": [], "product_type": []}
         r = app.get("/api/v1/beef/articles/filter-options")
         assert r.json()["code"] == 0
 
-    @patch("backend.routers.beef.articles.db_get_stats")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_get_stats")
     def test_get_stats(self, mock_fn, app, cache):
         mock_fn.return_value = {"total": 10, "today_new": 2}
         r = app.get("/api/v1/beef/articles/stats")
         assert r.json()["data"]["total"] == 10
         mock_fn.assert_called_once_with(cache_manager=cache)
 
-    @patch("backend.routers.beef.articles.db_batch_delete_articles")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_batch_delete_articles")
     def test_batch_delete_articles(self, mock_fn, app, cache):
         mock_fn.return_value = 2
         r = app.post("/api/v1/beef/articles/batch-delete", json={"ids": [1, 2]})
@@ -325,7 +325,7 @@ class TestArticlesRouter:
         r = app.post("/api/v1/beef/articles/batch-delete", json={"ids": []})
         assert r.json()["code"] == -1
 
-    @patch("backend.routers.beef.articles._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
     def test_get_categories(self, mock_conn, app):
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [_row_dict(name="cat1"), _row_dict(name="cat2")]
@@ -334,19 +334,19 @@ class TestArticlesRouter:
         assert r.status_code == 200
         assert len(r.json()["data"]) == 2
 
-    @patch("backend.routers.beef.articles.db_delete_article")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_delete_article(self, mock_fn, app, cache):
         mock_fn.return_value = True
         r = app.delete("/api/v1/beef/articles/1")
         assert r.json()["data"]["deleted"] is True
 
-    @patch("backend.routers.beef.articles.db_delete_article")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_delete_article_not_found(self, mock_fn, app, cache):
         mock_fn.return_value = False
         r = app.delete("/api/v1/beef/articles/999")
         assert r.json()["code"] == -1
 
-    @patch("backend.routers.beef.articles._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
     def test_get_tags(self, mock_conn, app):
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [_row_dict(name="tag1")]
@@ -360,7 +360,7 @@ class TestArticlesRouter:
 
     # DELETE /trash is shadowed by DELETE /{article_id} — test the function directly
     def test_clear_trash_function(self):
-        from backend.routers.beef.articles import clear_trash
+        from backend.src.apps.market_data.api.beef.articles import clear_trash
 
         result = clear_trash()
         assert result["code"] == 0
@@ -370,13 +370,13 @@ class TestArticlesRouter:
         r = app.post("/api/v1/beef/articles/trash/42/restore")
         assert r.json()["data"]["restored"] is True
 
-    @patch("backend.routers.beef.articles.db_delete_article")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_permanent_delete(self, mock_fn, app, cache):
         mock_fn.return_value = True
         r = app.delete("/api/v1/beef/articles/trash/1")
         assert r.json()["code"] == 0
 
-    @patch("backend.routers.beef.articles.db_delete_article")
+    @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_permanent_delete_not_found(self, mock_fn, app, cache):
         mock_fn.return_value = False
         r = app.delete("/api/v1/beef/articles/trash/999")
@@ -389,11 +389,11 @@ class TestArticlesRouter:
 
 
 class TestFilterRouter:
-    """Tests for backend.routers.beef.filter (uses lazy beef_crawler imports)."""
+    """Tests for backend.src.apps.market_data.api.beef.filter (uses lazy beef_crawler imports)."""
 
     @pytest.fixture
     def app(self, mock_user, mock_beef_crawler_modules):
-        from backend.routers.beef.filter import router
+        from backend.src.apps.market_data.api.beef.filter import router
 
         return _make_app(router, mock_user)
 
@@ -526,11 +526,11 @@ class TestFilterRouter:
 
 @pytest.mark.skip(reason="beef 路由模块已重构，DB函数和私有属性移至服务层")
 class TestCrawlRouter:
-    """Tests for backend.routers.beef.article_crawler"""
+    """Tests for backend.src.apps.market_data.api.beef.article_crawler"""
 
     @pytest.fixture
     def app(self, mock_user):
-        from backend.routers.beef.article_crawler import router
+        from backend.src.apps.market_data.api.beef.article_crawler import router
 
         return _make_app(router, mock_user)
 
@@ -561,7 +561,7 @@ class TestCrawlRouter:
         assert r.json()["data"]["running"] is True
         assert r.json()["data"]["state"] == "running"
 
-    @patch("backend.routers.beef.article_crawler._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn")
     def test_progress_empty(self, mock_conn, app):
         conn, cur = _make_mock_conn()
         cur.fetchone.return_value = None
@@ -569,7 +569,7 @@ class TestCrawlRouter:
         r = app.get("/api/v1/article-crawler/progress")
         assert r.json()["data"]["running"] is False
 
-    @patch("backend.routers.beef.article_crawler._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn")
     def test_progress_with_data(self, mock_conn, app):
         conn, cur = _make_mock_conn()
         cur.fetchone.return_value = _row_dict(
@@ -584,7 +584,7 @@ class TestCrawlRouter:
         r = app.get("/api/v1/article-crawler/progress")
         assert r.json()["data"]["spider_progress"]["s1"]["done"] is True
 
-    @patch("backend.routers.beef.article_crawler._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn")
     def test_crawl_logs(self, mock_conn, app):
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [
@@ -602,11 +602,11 @@ class TestCrawlRouter:
 
 
 class TestSystemRouter:
-    """Tests for backend.routers.beef.system_router (只剩 /metrics)."""
+    """Tests for backend.src.apps.market_data.api.beef.system_router (只剩 /metrics)."""
 
     @pytest.fixture
     def app(self, mock_user):
-        from backend.routers.beef.system_router import router
+        from backend.src.apps.market_data.api.beef.system_router import router
 
         return _make_app(router, mock_user)
 
@@ -626,7 +626,7 @@ class TestArticleCrawlerScheduleRouter:
 
     @pytest.fixture
     def app(self, mock_user, mock_beef_crawler_modules):
-        from backend.routers.beef.article_crawler import router
+        from backend.src.apps.market_data.api.beef.article_crawler import router
 
         return _make_app(router, mock_user)
 
@@ -690,11 +690,11 @@ class TestArticleCrawlerScheduleRouter:
 
 
 class TestTranslateRouter:
-    """Tests for backend.routers.beef.translate (lazy beef_crawler imports)."""
+    """Tests for backend.src.apps.market_data.api.beef.translate (lazy beef_crawler imports)."""
 
     @pytest.fixture
     def app(self, mock_user, mock_beef_crawler_modules):
-        from backend.routers.beef.translate import router
+        from backend.src.apps.market_data.api.beef.translate import router
 
         return _make_app(router, mock_user)
 
@@ -720,11 +720,11 @@ class TestTranslateRouter:
 
 @pytest.mark.skip(reason="beef 路由模块已重构，DB函数和私有属性移至服务层")
 class TestWechatRouter:
-    """Tests for backend.routers.beef.wechat (lazy beef_crawler imports)."""
+    """Tests for backend.src.apps.market_data.api.beef.wechat (lazy beef_crawler imports)."""
 
     @pytest.fixture
     def app(self, mock_user, mock_beef_crawler_modules):
-        from backend.routers.beef.wechat import router
+        from backend.src.apps.market_data.api.beef.wechat import router
 
         return _make_app(router, mock_user)
 
@@ -959,9 +959,9 @@ class _RemovedTestMooketDataRouter:
 class TestMonitorDBFunctions:
     """Unit tests for monitor.py db helper functions."""
 
-    @patch("backend.routers.beef.cifer_monitor._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._get_conn")
     def test__db_get_monitor_schedule_config_with_row(self, mock_conn):
-        from backend.routers.beef.cifer_monitor import _db_get_monitor_schedule_config
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_get_monitor_schedule_config
 
         conn, cur = _make_mock_conn()
         cur.fetchone.return_value = _row_dict(
@@ -981,9 +981,9 @@ class TestMonitorDBFunctions:
         assert result["enabled"] is True
         assert result["cifer_enabled"] is False
 
-    @patch("backend.routers.beef.cifer_monitor._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._get_conn")
     def test__db_get_monitor_schedule_config_no_row(self, mock_conn):
-        from backend.routers.beef.cifer_monitor import _db_get_monitor_schedule_config
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_get_monitor_schedule_config
 
         conn, cur = _make_mock_conn()
         cur.fetchone.return_value = None
@@ -993,13 +993,13 @@ class TestMonitorDBFunctions:
         assert result["interval_hours"] == 24
 
     def test__db_get_monitor_progress(self):
-        from backend.routers.beef.cifer_monitor import _db_get_monitor_progress
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_get_monitor_progress
 
         result = _db_get_monitor_progress()
         assert result["running"] is False
 
     def test_parse_product_types(self):
-        from backend.routers.beef.cifer_monitor import _parse_product_types
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _parse_product_types
 
         assert _parse_product_types(None) == {}
         assert _parse_product_types("") == {}
@@ -1007,7 +1007,7 @@ class TestMonitorDBFunctions:
         assert _parse_product_types("not json") == {}
 
     def test_normalize_monitor_value(self):
-        from backend.routers.beef.cifer_monitor import _normalize_monitor_value
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _normalize_monitor_value
 
         assert _normalize_monitor_value(None) == ""
         assert _normalize_monitor_value("  test  ") == "test"
@@ -1023,38 +1023,38 @@ class TestArticlesDBFunctions:
     """Unit tests for articles.py db helper functions."""
 
     def test_url_hash(self):
-        from backend.routers.beef.articles import _get_url_hash
+        from backend.src.apps.market_data.api.beef.articles import _get_url_hash
 
         assert len(_get_url_hash("https://example.com")) == 32
 
     def test_is_chinese(self):
-        from backend.routers.beef.articles import _is_chinese
+        from backend.src.apps.market_data.api.beef.articles import _is_chinese
 
         assert _is_chinese("这是中文测试") is True
         assert _is_chinese("this is english") is False
         assert _is_chinese("") is False
 
-    @patch("backend.routers.beef.articles._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
     def test_db_get_all_sources(self, mock_conn):
-        from backend.routers.beef.articles import db_get_all_sources
+        from backend.src.apps.market_data.api.beef.articles import db_get_all_sources
 
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [_row_dict(source="a"), _row_dict(source="b")]
         mock_conn.return_value = conn
         assert db_get_all_sources() == ["a", "b"]
 
-    @patch("backend.routers.beef.articles._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
     def test_db_get_stats_with_cache_hit(self, mock_conn):
-        from backend.routers.beef.articles import db_get_stats
+        from backend.src.apps.market_data.api.beef.articles import db_get_stats
 
         cache = MagicMock()
         cache.get.return_value = {"total": 42}
         assert db_get_stats(cache_manager=cache)["total"] == 42
         mock_conn.assert_not_called()
 
-    @patch("backend.routers.beef.articles._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
     def test_db_delete_article(self, mock_conn):
-        from backend.routers.beef.articles import db_delete_article
+        from backend.src.apps.market_data.api.beef.articles import db_delete_article
 
         conn, cur = _make_mock_conn()
         cur.rowcount = 1
@@ -1064,7 +1064,7 @@ class TestArticlesDBFunctions:
         cache.delete.assert_called_once_with("articles_stats")
 
     def test_db_batch_delete_articles_empty(self):
-        from backend.routers.beef.articles import db_batch_delete_articles
+        from backend.src.apps.market_data.api.beef.articles import db_batch_delete_articles
 
         assert db_batch_delete_articles([], cache_manager=None) == 0
 
@@ -1078,27 +1078,27 @@ class TestArticlesDBFunctions:
 class TestMonitorClearAndDelete:
     """Tests for clear records and batch delete functions."""
 
-    @patch("backend.routers.beef.cifer_monitor._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._get_conn")
     def test__db_clear_monitor_change_records_all(self, mock_conn):
-        from backend.routers.beef.cifer_monitor import _db_clear_monitor_change_records
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_clear_monitor_change_records
 
         conn, cur = _make_mock_conn()
         cur.rowcount = 10
         mock_conn.return_value = conn
         assert _db_clear_monitor_change_records() == 10
 
-    @patch("backend.routers.beef.cifer_monitor._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._get_conn")
     def test__db_clear_monitor_change_records_by_source(self, mock_conn):
-        from backend.routers.beef.cifer_monitor import _db_clear_monitor_change_records
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_clear_monitor_change_records
 
         conn, cur = _make_mock_conn()
         cur.rowcount = 3
         mock_conn.return_value = conn
         assert _db_clear_monitor_change_records() == 3
 
-    @patch("backend.routers.beef.cifer_monitor._get_conn")
+    @patch("backend.src.apps.market_data.api.beef.cifer_monitor._get_conn")
     def test__db_batch_delete_monitor_enterprises(self, mock_conn):
-        from backend.routers.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
 
         conn, cur = _make_mock_conn()
         cur.rowcount = 2
@@ -1106,6 +1106,6 @@ class TestMonitorClearAndDelete:
         assert _db_batch_delete_monitor_enterprises([1, 2, 3]) == 2
 
     def test_db_batch_delete_empty_ids(self):
-        from backend.routers.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
+        from backend.src.apps.market_data.api.beef.cifer_monitor import _db_batch_delete_monitor_enterprises
 
         assert _db_batch_delete_monitor_enterprises([]) == 0

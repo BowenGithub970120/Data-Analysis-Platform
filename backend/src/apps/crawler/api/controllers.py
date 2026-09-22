@@ -1,8 +1,8 @@
 """爬虫领域 - FastAPI 控制器（聚合入口）
 
-@deprecated (2026-05-25): Articles endpoints 已迁至 routers/beef/articles.py
+@deprecated (2026-05-25): Articles endpoints 已迁至 market_data/api/beef/articles.py
   原 /api/crawler/articles/* → /api/v1/beef/articles/*
-  DDD 桥接端点 manual/stop 已迁至 routers/beef/article_crawler.py (/api/v1/article-crawler/ddd/*)
+  DDD 桥接端点 manual/stop 已迁至 market_data/api/beef/article_crawler.py (/api/v1/article-crawler/ddd/*)
 
 ⚠️ 2026-07-11 移除 6 个 include_router（tasks/sources/process/wechat/wechat_oa/cattle_global）：
   原因：父 router prefix=/api/v1/crawler + 子 router 自带 prefix=/api/v1/crawler
@@ -84,7 +84,7 @@ router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"], dep
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================
-# [WARN] @deprecated: 已迁至 routers/beef/articles.py → /api/v1/beef/articles/*
+# [WARN] @deprecated: 已迁至 market_data/api/beef/articles.py → /api/v1/beef/articles/*
 # 保留此路由仅向后兼容，新代码请使用 /api/v1/beef/articles/*
 
 
