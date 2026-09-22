@@ -99,7 +99,13 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
 }
 ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
 
-
+# ── 顶层非领域包（保留组件）───────────────────────────────────────────────
+# backend 根下的纯顶层包（backend/backtrader_engine、backend/beef_crawler 等）是
+# 项目既有的独立 vendored 组件，位于 apps 之外，不被跨模块门禁扫描，也不归属任何
+# app。它们由多个 app 自由消费（app → 顶层组件，不成 app→app 边）。
+# 决策：保持原位（顶层中立定位），不作为任何 app 的 infrastructure 成员——避免
+# 因物理搬运产生人为的 app 归属歧义与跨模块耦合（ADR-016 精神）。
+# 若未来要补 DDD 化，应作为独立 engine/vendor 子领域治理，而非塞入某 app。
 class CrossModuleChecker:
     """跨模块依赖门禁：禁止未经批准的 app→app 直接 import。"""
 
