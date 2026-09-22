@@ -29,7 +29,6 @@ exclude = [
     # easyxt_core：第三方行情接口封装，不纳入 lint
     "backend/easyxt_core",
     "backend/src/apps/market_data/infrastructure/easyxt",
-    "backend/easyxt_strategies",
     # 第三方爬虫适配器（含大量动态 mock/conditional import）
     "backend/src/apps/crawler/cattle_global/infrastructure/adapters",
     "backend/src/apps/crawler/cattle_global/shipping/infrastructure/adapters",
