@@ -1,10 +1,14 @@
-# -*- coding: utf-8 -*-
 """件套 vs 其他部位 2026-07~08 上涨启动时序分析 (牧集数据 / 综合价格数据)."""
-import sqlite3, datetime, statistics, json
+
+import datetime
+import json
+import sqlite3
+import statistics
 from collections import defaultdict
 
 DB = "data/app/market_prices.db"
 import os
+
 WIN_START, WIN_END = "2026-05-01", "2026-08-31"
 PRICE_TYPE = None  # 综合价格数据：跨所有 price_type 取日均价
 SRC = os.environ.get("SRC", "牧集数据")
@@ -28,6 +32,7 @@ for sku, name in sku_name.items():
     elif name not in COMPOSITE_PRIMAL:
         cuts.append(sku)
 
+
 # 每日均价序列(综合所有 price_type)，并统计窗口内有效天数
 def daily_series(sku):
     if PRICE_TYPE:
@@ -46,6 +51,7 @@ def daily_series(sku):
         ).fetchall()
     return {d: p for d, p in rows}, len(rows)
 
+
 # ISO 周 -> 周内日均价
 def weekly(sku):
     daily, ndays = daily_series(sku)
@@ -60,6 +66,7 @@ def weekly(sku):
         wk[monday.isoformat()].append(p)
     return {w: statistics.mean(v) for w, v in wk.items()}, ndays
 
+
 # 起始基线周(窗口内最早有数据的周)
 def build_group(skus):
     out = {}  # sku -> {week: avg}; keep only covered
@@ -71,10 +78,12 @@ def build_group(skus):
             ndays_map[sku] = n
     return out, ndays_map
 
+
 jts_w, jts_n = build_group(jts)
 cuts_w, cuts_n = build_group(cuts)
 
 ALL_WEEKS = sorted({w for d in (list(jts_w.values()) + list(cuts_w.values())) for w in d})
+
 
 def group_weekly(grp):
     # 每周平均 = 该周各产品周均价的简单平均(等权)
@@ -85,8 +94,10 @@ def group_weekly(grp):
             res[w] = statistics.mean(vals)
     return res
 
+
 jts_gw = group_weekly(jts_w)
 cuts_gw = group_weekly(cuts_w)
+
 
 # 基线周 & 指数
 def index_series(gw):
@@ -94,8 +105,10 @@ def index_series(gw):
     base_v = gw[base_w]
     return {w: v / base_v * 100 for w, v in gw.items()}, base_w, base_v
 
+
 jts_idx, jts_base_w, jts_base_v = index_series(jts_gw)
 cuts_idx, cuts_base_w, cuts_base_v = index_series(cuts_gw)
+
 
 # 单产品"持续突破"启动周: 首次周价>=基线*1.03 且之后不再跌破基线
 def breakout_week(daily_by_week, baseline):
@@ -108,6 +121,7 @@ def breakout_week(daily_by_week, baseline):
                 return w
     return None
 
+
 def group_breakout(grp):
     res = {}
     for sku, w in grp.items():
@@ -119,11 +133,14 @@ def group_breakout(grp):
             res[sku] = bo
     return res
 
+
 jts_bo = group_breakout(jts_w)
 cuts_bo = group_breakout(cuts_w)
 
+
 def weeknum(w):
     return datetime.date.fromisoformat(w).isocalendar()[1]
+
 
 def summarize(bo_map, name_map):
     wk = [weeknum(w) for w in bo_map.values()]
@@ -131,13 +148,17 @@ def summarize(bo_map, name_map):
         return None, None, []
     return statistics.median(wk), min(wk), [(name_map[s], w) for s, w in bo_map.items()]
 
+
 jts_med, jts_min, jts_list = summarize(jts_bo, sku_name)
 cuts_med, cuts_min, cuts_list = summarize(cuts_bo, sku_name)
 
 # 输出
 lines = []
+
+
 def p(s=""):
     lines.append(s)
+
 
 p("# 牛肉各部位 2026年7–8月上涨启动时序分析")
 p()
@@ -146,12 +167,15 @@ p(f"- 窗口：{WIN_START} ~ {WIN_END}（含5–6月作基线）")
 p(f"- 件套组：{len(jts_w)} 个产品（{', '.join(sku_name[s] for s in jts_w)}）")
 p(f"- 其他部位组：{len(cuts_w)} 个产品（等权，剔除件套与四分体/牛前后等复合部位）")
 p()
-p("## 一、两组周度均价与指数（基线周={} = 100）".format(jts_base_w))
+p(f"## 一、两组周度均价与指数（基线周={jts_base_w} = 100）")
 p()
 p("| 周(周一) | ISO周 | 件套均价 | 件套指数 | 部位均价 | 部位指数 |")
 p("|---|---|---|---|---|---|")
+
+
 def _fmt(x):
     return f"{x:.1f}" if isinstance(x, (int, float)) else "-"
+
 
 for w in ALL_WEEKS:
     jv = jts_gw.get(w, "")
@@ -176,9 +200,13 @@ p()
 if jts_med is not None and cuts_med is not None:
     diff = cuts_med - jts_med
     if diff > 0:
-        p(f"**件套组中位启动于第 {jts_med} 周，其他部位组中位启动于第 {cuts_med} 周，件套领先约 {diff} 周 → 支持“件套率先启动上涨”假设。**")
+        p(
+            f"**件套组中位启动于第 {jts_med} 周，其他部位组中位启动于第 {cuts_med} 周，件套领先约 {diff} 周 → 支持“件套率先启动上涨”假设。**"
+        )
     elif diff < 0:
-        p(f"**其他部位组中位启动于第 {cuts_med} 周，早于件套组第 {jts_med} 周（{abs(diff)} 周）→ 不支持“件套率先启动”假设，其他部位反而领先。**")
+        p(
+            f"**其他部位组中位启动于第 {cuts_med} 周，早于件套组第 {jts_med} 周（{abs(diff)} 周）→ 不支持“件套率先启动”假设，其他部位反而领先。**"
+        )
     else:
         p(f"**两组中位启动周相同（第 {jts_med} 周）→ 无明显先后，不支持“件套率先带动”假设。**")
 else:
@@ -205,4 +233,9 @@ with open(f"deliverables/beef_cut_rally_analysis_{SRC}.json", "w", encoding="utf
 
 print(txt)
 print("\n--- JSON ---")
-print(json.dumps({"jts_med_week": jts_med, "cuts_med_week": cuts_med, "jts_count": len(jts_w), "cuts_count": len(cuts_w)}, ensure_ascii=False))
+print(
+    json.dumps(
+        {"jts_med_week": jts_med, "cuts_med_week": cuts_med, "jts_count": len(jts_w), "cuts_count": len(cuts_w)},
+        ensure_ascii=False,
+    )
+)

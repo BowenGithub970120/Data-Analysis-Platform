@@ -1,14 +1,14 @@
 """
 日志查看路由（与 logs_router.py 互补）
-从 main.py 拆出，业务逻辑委托给 backend.core.logs (logs_manager)
+从 main.py 拆出，业务逻辑委托给 backend.src.shared.core.logs (logs_manager)
 注：logs_router.py 管理 /api/operation-logs 等管理类端点，
     本文件管理 /api/logs/* 查询类端点
 """
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.auth import get_current_super_user, get_current_user
-from backend.core.logs import (
+from backend.src.shared.core.auth import get_current_super_user, get_current_user
+from backend.src.shared.core.logs import (
     clean_old_logs,
     get_api_access_logs,
     get_error_logs,
@@ -16,7 +16,7 @@ from backend.core.logs import (
     get_operation_logs,
     get_system_monitor_logs,
 )
-from backend.core.safe_api import safe_api_call
+from backend.src.shared.core.safe_api import safe_api_call
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 

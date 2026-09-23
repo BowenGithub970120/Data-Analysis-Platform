@@ -9,8 +9,8 @@
 
 from fastapi import APIRouter, Depends
 
-from backend.core.auth import get_current_user
 from backend.src.apps.strategies.api.strategy_router import router as strategy_router
+from backend.src.shared.core.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1/strategy-version", tags=["策略版本控制（兼容）"])
 strategy_version_protected_router = APIRouter(

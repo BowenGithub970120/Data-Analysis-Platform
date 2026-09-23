@@ -5,7 +5,7 @@ Tests for backend/core/safe_api.py
 import pytest
 from fastapi import HTTPException
 
-from backend.core.safe_api import safe_api_call
+from backend.src.shared.core.safe_api import safe_api_call
 
 
 class TestSafeApiCall:

@@ -672,11 +672,11 @@ class TestBuildPivotRows(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path",
                     return_value=db_path,
                 ),
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_available_history_sheets",
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets",
                     return_value=["商务部"],
                 ),
             ):
@@ -852,11 +852,11 @@ class TestBuildHistorySheetPayload(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path",
                     return_value=db_path,
                 ),
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_available_history_sheets",
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_pivot._get_available_history_sheets",
                     return_value=["商务部"],
                 ),
             ):
@@ -923,7 +923,7 @@ class TestBuildHistorySheetPayload(unittest.TestCase):
 
             with (
                 patch(
-                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+                    "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path",
                     return_value=db_path,
                 ),
                 patch(
@@ -1046,7 +1046,7 @@ class TestGetAvailableHistorySheets(unittest.TestCase):
             conn.commit()
             conn.close()
             with patch(
-                "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path"
+                "backend.src.apps.market_insight.infrastructure.data_sources.history_table_sync._get_market_insight_db_path"
             ) as mock_path:
                 mock_path.return_value = Path(db_path)
                 result = _get_available_history_sheets()
@@ -1066,9 +1066,9 @@ class TestReadHistoryTableFromSqlite(unittest.TestCase):
         )
 
         with patch(
-            "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path"
-        ) as mock_path:
-            mock_path.return_value = Path("/nonexistent.db")
+            "backend.src.apps.market_insight.infrastructure.data_sources.history_table._get_market_insight_db_path",
+            return_value=Path("/nonexistent.db"),
+        ):
             with self.assertRaises(FileNotFoundError):
                 _read_history_table_from_sqlite("商务部")
 

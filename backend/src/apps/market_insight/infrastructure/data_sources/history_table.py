@@ -29,28 +29,39 @@ from ...domain.constants import _json_safe
 from .history_table_parse import (
     CALIBER_KEYWORDS,
     METRIC_KEYWORDS,
+    _format_customs_product_display,  # noqa: F401  # 重导出给 __init__.py
+    _normalize_label_text,  # noqa: F401  # 重导出给 __init__.py
     _normalize_sheet_name,
     _parse_customs_field,  # noqa: F401  # 重导出给 __init__.py
     _parse_history_field_name,  # noqa: F401  # 重导出给 __init__.py
     _parse_huiyi_field,
     _parse_mofcom_field,  # noqa: F401  # 重导出给 __init__.py
+    _strip_customs_product_code,  # noqa: F401  # 重导出给 __init__.py
 )
 
 # ── 常量（对外导出）───────────────────────────────────────────────────────────
 from .history_table_pivot import (
     HISTORY_FILTER_LABELS,
     SOURCE_TABLES,
+    _build_history_filter_options_long,  # noqa: F401  # 重导出给 __init__.py
+    _build_history_sheet_payload,  # noqa: F401  # 重导出给 __init__.py
+    _get_available_history_sheets,  # noqa: F401  # 重导出给 __init__.py
+    _get_pivot_dimension,  # noqa: F401  # 重导出给 __init__.py
+    _infer_unit_from_meta,  # noqa: F401  # 重导出给 __init__.py
+    _sort_pivot_columns,  # noqa: F401  # 重导出给 __init__.py
     get_market_insight_history_table,  # noqa: F401  # 重导出给 __init__.py
 )
 
 # ── 重导出：子模块公共接口 ──────────────────────────────────────────────────
 from .history_table_sync import (
     _build_raw_headers,
+    _ensure_long_table,  # noqa: F401  # 重导出给 __init__.py
     _get_header_row_index,
     _get_market_insight_db_path,
     _infer_region_scope,  # noqa: F401  # 重导出给 __init__.py
     _normalize_series_dates,
     _read_sheet_raw,
+    _sync_sheet_to_long_table,  # noqa: F401  # 重导出给 __init__.py
     sync_market_insight_excel_to_sqlite,  # noqa: F401  # 重导出给 __init__.py
 )
 

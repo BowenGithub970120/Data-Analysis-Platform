@@ -30,58 +30,58 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 class TestHelpers:
-    """Tests for backend.core.helpers"""
+    """Tests for backend.src.shared.core.helpers"""
 
     def test_build_multi_value_condition_empty(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", "")
         assert cond is None
         assert params == []
 
     def test_build_multi_value_condition_none(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", None)
         assert cond is None
         assert params == []
 
     def test_build_multi_value_condition_single(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", "val1")
         assert cond == "((col = ?))"
         assert params == ["val1"]
 
     def test_build_multi_value_condition_multiple(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", "val1,val2,val3")
         assert "col = ?" in cond
         assert params == ["val1", "val2", "val3"]
 
     def test_build_multi_value_condition_with_empty(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", "val1,__EMPTY__")
         assert "IS NULL" in cond
         assert params == ["val1"]
 
     def test_build_multi_value_condition_only_empty(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", "__EMPTY__")
         assert "IS NULL" in cond
         assert params == []
 
     def test_build_multi_value_condition_spaces(self):
-        from backend.core.helpers import build_multi_value_condition
+        from backend.src.shared.core.helpers import build_multi_value_condition
 
         cond, params = build_multi_value_condition("col", " v1 , v2 , v3 ")
         assert params == ["v1", "v2", "v3"]
 
     def test_utc_now_iso(self):
-        from backend.core.helpers import utc_now_iso
+        from backend.src.shared.core.helpers import utc_now_iso
 
         result = utc_now_iso()
         assert "T" in result
@@ -89,39 +89,39 @@ class TestHelpers:
         assert len(result) == 20  # YYYY-MM-DDTHH:MM:SSZ
 
     def test_json_dumps_none(self):
-        from backend.core.helpers import json_dumps
+        from backend.src.shared.core.helpers import json_dumps
 
         assert json_dumps(None) == "{}"
 
     def test_json_dumps_dict(self):
-        from backend.core.helpers import json_dumps
+        from backend.src.shared.core.helpers import json_dumps
 
         result = json_dumps({"a": 1})
         parsed = json.loads(result)
         assert parsed == {"a": 1}
 
     def test_json_dumps_list(self):
-        from backend.core.helpers import json_dumps
+        from backend.src.shared.core.helpers import json_dumps
 
         result = json_dumps([1, 2, 3])
         parsed = json.loads(result)
         assert parsed == [1, 2, 3]
 
     def test_json_loads_none(self):
-        from backend.core.helpers import json_loads
+        from backend.src.shared.core.helpers import json_loads
 
         assert json_loads(None) == {}
         assert json_loads(None, default=[]) == []
         assert json_loads("") == {}
 
     def test_json_loads_valid(self):
-        from backend.core.helpers import json_loads
+        from backend.src.shared.core.helpers import json_loads
 
         assert json_loads('{"a": 1}') == {"a": 1}
         assert json_loads("[1, 2]") == [1, 2]
 
     def test_json_loads_invalid(self):
-        from backend.core.helpers import json_loads
+        from backend.src.shared.core.helpers import json_loads
 
         result = json_loads("not json")
         assert result == {}
@@ -131,7 +131,7 @@ class TestHelpers:
     def test_row_to_dict(self):
         import sqlite3
 
-        from backend.core.helpers import row_to_dict
+        from backend.src.shared.core.helpers import row_to_dict
 
         conn = sqlite3.connect(":memory:")
         conn.row_factory = sqlite3.Row
@@ -152,7 +152,7 @@ class TestMemoryCache:
     """Tests for MemoryCache (L1 in-memory cache)"""
 
     def test_init_defaults(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         assert mc.max_size == 1000
@@ -160,34 +160,34 @@ class TestMemoryCache:
         assert len(mc.cache) == 0
 
     def test_init_custom(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(max_size=10, ttl=60)
         assert mc.max_size == 10
         assert mc.default_ttl == 60
 
     def test_set_and_get(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.set("key1", "value1")
         assert mc.get("key1") == "value1"
 
     def test_get_missing(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         assert mc.get("nonexistent") is None
 
     def test_set_with_custom_ttl(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.set("key1", "value1", ttl=999)
         assert mc.get("key1") == "value1"
 
     def test_delete(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.set("key1", "value1")
@@ -195,13 +195,13 @@ class TestMemoryCache:
         assert mc.get("key1") is None
 
     def test_delete_nonexistent(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.delete("nonexistent")  # should not raise
 
     def test_clear(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.set("a", 1)
@@ -212,7 +212,7 @@ class TestMemoryCache:
         assert len(mc.cache) == 0
 
     def test_expiration(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(ttl=0)
         mc.set("key", "value", ttl=-1)  # immediately expired with negative TTL
@@ -220,7 +220,7 @@ class TestMemoryCache:
         assert mc.get("key") is None
 
     def test_lru_eviction(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(max_size=3)
         mc.set("a", 1)
@@ -240,7 +240,7 @@ class TestMemoryCache:
         assert mc.get("d") == 4  # newly added
 
     def test_update_existing_key(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(max_size=3)
         mc.set("a", 1)
@@ -250,7 +250,7 @@ class TestMemoryCache:
         assert mc.get("a") == 99
 
     def test_get_stats(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(max_size=10)
         mc.set("a", 1)
@@ -260,7 +260,7 @@ class TestMemoryCache:
         assert stats["max_size"] == 10
 
     def test_complex_value_types(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache()
         mc.set("list", [1, 2, 3])
@@ -273,7 +273,7 @@ class TestMemoryCache:
         assert mc.get("none_val") is None
 
     def test_lru_order_with_repeated_access(self):
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         mc = MemoryCache(max_size=2)
         mc.set("a", 1)
@@ -295,7 +295,7 @@ class TestRedisCache:
     """Tests for RedisCache (L2 Redis cache with graceful degradation)"""
 
     def test_init_defaults(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         assert rc.url == "redis://localhost:6379"
@@ -304,55 +304,55 @@ class TestRedisCache:
         assert rc._available is None
 
     def test_init_custom(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379", ttl=600, key_prefix="test:")
         assert rc.default_ttl == 600
         assert rc.key_prefix == "test:"
 
     def test_full_key(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379", key_prefix="pfx:")
         assert rc._full_key("mykey") == "pfx:mykey"
 
     def test_is_available_when_unavailable(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert not rc.is_available
 
     def test_get_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.get("key") is None
 
     def test_set_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.set("key", "value") is False
 
     def test_delete_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.delete("key") is False
 
     def test_clear_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.clear() is False
 
     def test_get_many_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
@@ -360,28 +360,28 @@ class TestRedisCache:
         assert result == {"k1": None, "k2": None}
 
     def test_set_many_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.set_many({"k1": "v1"}) is False
 
     def test_clear_namespace_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.clear_namespace("ns") == 0
 
     def test_get_namespace_keys_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
         assert rc.get_namespace_keys("ns") == []
 
     def test_get_stats_when_not_available(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         rc._available = False
@@ -389,7 +389,7 @@ class TestRedisCache:
         assert stats == {"available": False, "size": 0}
 
     def test_connect_failure_marks_unavailable(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:19999")
         rc._ensure_client()
@@ -397,7 +397,7 @@ class TestRedisCache:
         assert rc._client is None
 
     def test_second_connection_attempt_skips(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:19999")
         rc._available = False
@@ -405,7 +405,7 @@ class TestRedisCache:
         assert rc._available is False
 
     def test_get_with_mock_redis(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -416,7 +416,7 @@ class TestRedisCache:
         assert result == {"hello": "world"}
 
     def test_set_with_mock_redis(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -427,7 +427,7 @@ class TestRedisCache:
         mock_redis.setex.assert_called_once()
 
     def test_delete_with_mock_redis(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -437,7 +437,7 @@ class TestRedisCache:
         assert result is True
 
     def test_get_json_decode_error(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -448,7 +448,7 @@ class TestRedisCache:
         assert result is None
 
     def test_set_serialization_error(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -459,7 +459,7 @@ class TestRedisCache:
         assert result is False
 
     def test_get_many_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -473,7 +473,7 @@ class TestRedisCache:
         assert result["k2"] is None
 
     def test_set_many_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -485,7 +485,7 @@ class TestRedisCache:
         assert result is True
 
     def test_clear_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -496,7 +496,7 @@ class TestRedisCache:
         assert result is True
 
     def test_clear_namespace_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -507,7 +507,7 @@ class TestRedisCache:
         assert result == 0
 
     def test_get_namespace_keys_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -518,7 +518,7 @@ class TestRedisCache:
         assert b"art:test:key1" in result or "art:test:key1" in result
 
     def test_get_stats_with_mock(self):
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://localhost:6379")
         mock_redis = MagicMock()
@@ -541,7 +541,7 @@ class TestCacheManager:
     """Tests for CacheManager (L1 + L2 two-level cache)"""
 
     def test_init_default(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         assert cm.enabled is True
@@ -549,38 +549,38 @@ class TestCacheManager:
         assert cm._l2 is None
 
     def test_init_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.enabled is False
 
     def test_get_when_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.get("key") is None
 
     def test_set_when_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.set("key", "value") is False
 
     def test_set_and_get(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("key1", "value1")
         assert cm.get("key1") == "value1"
 
     def test_get_missing(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         assert cm.get("nonexistent") is None
 
     def test_delete(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("key1", "value1")
@@ -588,7 +588,7 @@ class TestCacheManager:
         assert cm.get("key1") is None
 
     def test_clear_all(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("a", 1)
@@ -598,7 +598,7 @@ class TestCacheManager:
         assert cm.get("b") is None
 
     def test_get_hit_counts(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("k", "v")
@@ -608,7 +608,7 @@ class TestCacheManager:
         assert cm.l1_miss >= 1
 
     def test_set_many(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         result = cm.set_many({"a": 1, "b": 2})
@@ -617,7 +617,7 @@ class TestCacheManager:
         assert cm.get("b") == 2
 
     def test_get_many(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("a", 1)
@@ -628,20 +628,20 @@ class TestCacheManager:
         assert result["c"] == 3
 
     def test_get_many_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         result = cm.get_many(["a", "b"])
         assert result == {"a": None, "b": None}
 
     def test_set_many_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.set_many({"a": 1}) is False
 
     def test_get_stats(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("a", 1)
@@ -653,7 +653,7 @@ class TestCacheManager:
         assert "l2" in stats
 
     def test_get_stats_zero_hits(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         stats = cm.get_stats()
@@ -661,7 +661,7 @@ class TestCacheManager:
         assert stats["l1"]["hit_rate"] == 0.0
 
     def test_generate_cache_key(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         key = cm._generate_cache_key("func", a=1, b="test")
@@ -669,7 +669,7 @@ class TestCacheManager:
         assert key.startswith(cm._key_prefix)
 
     def test_cached_decorator(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         call_count = [0]
@@ -689,7 +689,7 @@ class TestCacheManager:
         assert call_count[0] == 2  # first call + different args
 
     def test_cached_decorator_disabled(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         call_count = [0]
@@ -707,19 +707,19 @@ class TestCacheManager:
         assert call_count[0] == 2  # both calls executed
 
     def test_clear_namespace_no_l2(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         assert cm.clear_namespace("test") == 0
 
     def test_get_namespace_keys_no_l2(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         assert cm.get_namespace_keys("test") == []
 
     def test_without_redis_url(self):
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"redis_url": ""}})
         assert cm._l2 is None
@@ -734,7 +734,7 @@ class TestCacheTTLProfiles:
     """Tests for cache TTL profiles configuration"""
 
     def test_ttl_profiles_exist(self):
-        from backend.core.cache import CACHE_TTL_PROFILES
+        from backend.src.shared.core.cache import CACHE_TTL_PROFILES
 
         assert "hot" in CACHE_TTL_PROFILES
         assert "warm" in CACHE_TTL_PROFILES
@@ -757,7 +757,7 @@ class TestCircuitBreaker:
     """Tests for CircuitBreaker state machine"""
 
     def test_init_defaults(self):
-        from backend.core.circuit_breaker import CircuitBreaker, CircuitState
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker, CircuitState
 
         cb = CircuitBreaker("test")
         assert cb.name == "test"
@@ -767,7 +767,7 @@ class TestCircuitBreaker:
         assert cb.is_half_open is False
 
     def test_init_custom(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker(
             "test", failure_threshold=0.3, success_threshold=5, recovery_timeout=60, half_open_max_calls=10
@@ -778,7 +778,7 @@ class TestCircuitBreaker:
         assert cb.config.half_open_max_calls == 10
 
     def test_call_success(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
 
@@ -790,7 +790,7 @@ class TestCircuitBreaker:
         assert cb.state.value == 0  # CLOSED
 
     def test_call_failure_stays_closed_below_threshold(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test", failure_threshold=0.5)
 
@@ -803,7 +803,7 @@ class TestCircuitBreaker:
         assert cb._total_calls == 1
 
     def test_call_failure_opens_above_threshold(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         # threshold 0.5 means >50% failure rate triggers OPEN
         # Need 2 calls: 2 failures / 2 = 100% > 50%
@@ -818,7 +818,7 @@ class TestCircuitBreaker:
         assert cb.is_open is True
 
     def test_call_rejected_when_open(self):
-        from backend.core.circuit_breaker import CircuitBreaker, CircuitOpenError
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker, CircuitOpenError
 
         cb = CircuitBreaker("test")
         cb._state = cb._state.__class__.OPEN
@@ -831,7 +831,7 @@ class TestCircuitBreaker:
             cb.call(ok)
 
     def test_call_fallback_when_open(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
         cb._state = cb._state.__class__.OPEN
@@ -847,7 +847,7 @@ class TestCircuitBreaker:
         assert result == "fallback_val"
 
     def test_open_after_recovery_timeout_goes_half_open(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test", recovery_timeout=-1)  # immediately timeout
         cb._state = cb._state.__class__.OPEN
@@ -856,7 +856,7 @@ class TestCircuitBreaker:
         assert state.value == 2  # HALF_OPEN
 
     def test_half_open_success_closes(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test", success_threshold=1)
         cb._state = cb._state.__class__.HALF_OPEN
@@ -871,7 +871,7 @@ class TestCircuitBreaker:
         assert cb.is_closed is True
 
     def test_half_open_failure_opens(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
         cb._state = cb._state.__class__.HALF_OPEN
@@ -884,7 +884,7 @@ class TestCircuitBreaker:
         assert cb.is_open is True
 
     def test_excluded_exceptions_not_counted(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test", failure_threshold=0.5, excluded_exceptions=(ValueError,))
 
@@ -896,7 +896,7 @@ class TestCircuitBreaker:
         assert cb._failed_calls == 0  # not counted
 
     def test_reset(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
         cb._state = cb._state.__class__.OPEN
@@ -909,7 +909,7 @@ class TestCircuitBreaker:
         assert cb._opened_at is None
 
     def test_get_stats(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
         cb._total_calls = 10
@@ -921,14 +921,14 @@ class TestCircuitBreaker:
         assert stats["failure_rate"] == 0.3
 
     def test_get_stats_zero_calls(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
         stats = cb.get_stats()
         assert stats["failure_rate"] == 0.0
 
     def test_call_sync_raises_error_for_async_func(self):
-        from backend.core.circuit_breaker import CircuitBreaker
+        from backend.src.shared.core.circuit_breaker import CircuitBreaker
 
         cb = CircuitBreaker("test")
 
@@ -942,7 +942,7 @@ class TestCircuitBreaker:
 # Test CircuitOpenError directly
 class TestCircuitOpenError:
     def test_create(self):
-        from backend.core.circuit_breaker import CircuitOpenError
+        from backend.src.shared.core.circuit_breaker import CircuitOpenError
 
         err = CircuitOpenError("Circuit is open", circuit_name="test")
         assert str(err) == "Circuit is open"
@@ -958,19 +958,27 @@ class TestCircuitBreakerRegistry:
     """Tests for global circuit breaker registry"""
 
     def test_register_and_get(self):
-        from backend.core.circuit_breaker import CircuitBreaker, get_circuit_breaker, register_circuit_breaker
+        from backend.src.shared.core.circuit_breaker import (
+            CircuitBreaker,
+            get_circuit_breaker,
+            register_circuit_breaker,
+        )
 
         cb = CircuitBreaker("mycb")
         register_circuit_breaker(cb)
         assert get_circuit_breaker("mycb") is cb
 
     def test_get_nonexistent(self):
-        from backend.core.circuit_breaker import get_circuit_breaker
+        from backend.src.shared.core.circuit_breaker import get_circuit_breaker
 
         assert get_circuit_breaker("not_there") is None
 
     def test_list_circuit_breakers(self):
-        from backend.core.circuit_breaker import CircuitBreaker, list_circuit_breakers, register_circuit_breaker
+        from backend.src.shared.core.circuit_breaker import (
+            CircuitBreaker,
+            list_circuit_breakers,
+            register_circuit_breaker,
+        )
 
         cb1 = CircuitBreaker("cb1")
         cb2 = CircuitBreaker("cb2")
@@ -981,7 +989,11 @@ class TestCircuitBreakerRegistry:
         assert "cb2" in all_cbs
 
     def test_get_all_circuit_stats(self):
-        from backend.core.circuit_breaker import CircuitBreaker, get_all_circuit_stats, register_circuit_breaker
+        from backend.src.shared.core.circuit_breaker import (
+            CircuitBreaker,
+            get_all_circuit_stats,
+            register_circuit_breaker,
+        )
 
         cb = CircuitBreaker("stat_test")
         register_circuit_breaker(cb)
@@ -998,7 +1010,7 @@ class TestCircuitBreakerDecorator:
     """Tests for @circuit_breaker decorator"""
 
     def test_decorator_sync_success(self):
-        from backend.core.circuit_breaker import circuit_breaker
+        from backend.src.shared.core.circuit_breaker import circuit_breaker
 
         @circuit_breaker("deco_test", register=False)
         def my_func(x):
@@ -1008,7 +1020,7 @@ class TestCircuitBreakerDecorator:
         assert hasattr(my_func, "_circuit_breaker")
 
     def test_decorator_failure_opens(self):
-        from backend.core.circuit_breaker import CircuitOpenError, circuit_breaker
+        from backend.src.shared.core.circuit_breaker import CircuitOpenError, circuit_breaker
 
         @circuit_breaker("deco_fail", failure_threshold=0.5, register=False)
         def fail_func():
@@ -1032,7 +1044,7 @@ class TestAppException:
     """Tests for AppException and subclasses"""
 
     def test_create_basic(self):
-        from backend.core.exceptions import AppException
+        from backend.src.shared.core.exceptions import AppException
 
         exc = AppException("ERR", "Something wrong")
         assert exc.code == "ERR"
@@ -1041,14 +1053,14 @@ class TestAppException:
         assert exc.details is None
 
     def test_create_full(self):
-        from backend.core.exceptions import AppException
+        from backend.src.shared.core.exceptions import AppException
 
         exc = AppException("ERR", "msg", status_code=500, details={"x": 1})
         assert exc.status_code == 500
         assert exc.details == {"x": 1}
 
     def test_to_response(self):
-        from backend.core.exceptions import AppException
+        from backend.src.shared.core.exceptions import AppException
 
         exc = AppException("ERR", "msg")
         resp = exc.to_response("req-123")
@@ -1057,56 +1069,56 @@ class TestAppException:
         assert resp["request_id"] == "req-123"
 
     def test_validation_error(self):
-        from backend.core.exceptions import ValidationError
+        from backend.src.shared.core.exceptions import ValidationError
 
         exc = ValidationError()
         assert exc.code == "VALIDATION_ERROR"
         assert exc.status_code == 422
 
     def test_validation_error_custom(self):
-        from backend.core.exceptions import ValidationError
+        from backend.src.shared.core.exceptions import ValidationError
 
         exc = ValidationError("bad input", "CUSTOM_VAL")
         assert exc.message == "bad input"
         assert exc.code == "CUSTOM_VAL"
 
     def test_not_found_error(self):
-        from backend.core.exceptions import NotFoundError
+        from backend.src.shared.core.exceptions import NotFoundError
 
         exc = NotFoundError()
         assert exc.code == "NOT_FOUND"
         assert exc.status_code == 404
 
     def test_unauthorized_error(self):
-        from backend.core.exceptions import UnauthorizedError
+        from backend.src.shared.core.exceptions import UnauthorizedError
 
         exc = UnauthorizedError()
         assert exc.code == "UNAUTHORIZED"
         assert exc.status_code == 401
 
     def test_forbidden_error(self):
-        from backend.core.exceptions import ForbiddenError
+        from backend.src.shared.core.exceptions import ForbiddenError
 
         exc = ForbiddenError()
         assert exc.code == "FORBIDDEN"
         assert exc.status_code == 403
 
     def test_conflict_error(self):
-        from backend.core.exceptions import ConflictError
+        from backend.src.shared.core.exceptions import ConflictError
 
         exc = ConflictError()
         assert exc.code == "CONFLICT"
         assert exc.status_code == 409
 
     def test_internal_server_error(self):
-        from backend.core.exceptions import InternalServerError
+        from backend.src.shared.core.exceptions import InternalServerError
 
         exc = InternalServerError()
         assert exc.code == "INTERNAL_ERROR"
         assert exc.status_code == 500
 
     def test_custom_not_found_error(self):
-        from backend.core.exceptions import NotFoundError
+        from backend.src.shared.core.exceptions import NotFoundError
 
         exc = NotFoundError("货品未找到", "PRODUCT_NOT_FOUND")
         assert exc.message == "货品未找到"
@@ -1122,7 +1134,7 @@ class TestApiResponse:
     """Tests for ApiResponse and helpers"""
 
     def test_success_default(self):
-        from backend.core.responses import success
+        from backend.src.shared.core.responses import success
 
         resp = success()
         assert resp["code"] == 200
@@ -1133,7 +1145,7 @@ class TestApiResponse:
         assert "timestamp" in resp
 
     def test_success_with_data(self):
-        from backend.core.responses import success
+        from backend.src.shared.core.responses import success
 
         resp = success(data={"id": 1}, message="创建完成")
         assert resp["code"] == 200
@@ -1141,13 +1153,13 @@ class TestApiResponse:
         assert resp["message"] == "创建完成"
 
     def test_success_custom_code(self):
-        from backend.core.responses import success
+        from backend.src.shared.core.responses import success
 
         resp = success(code=201, message="已创建")
         assert resp["code"] == 201
 
     def test_created(self):
-        from backend.core.responses import created
+        from backend.src.shared.core.responses import created
 
         resp = created(data={"id": 10})
         assert resp["code"] == 201
@@ -1155,7 +1167,7 @@ class TestApiResponse:
         assert resp["message"] == "创建成功"
 
     def test_list_response(self):
-        from backend.core.responses import list_response
+        from backend.src.shared.core.responses import list_response
 
         resp = list_response(data=[{"a": 1}, {"a": 2}], total=50)
         assert resp["code"] == 200
@@ -1163,7 +1175,7 @@ class TestApiResponse:
         assert resp["total"] == 50
 
     def test_error_default(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error()
         assert resp["code"] == 500
@@ -1171,7 +1183,7 @@ class TestApiResponse:
         assert resp["message"] == "服务器内部错误"
 
     def test_error_404(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=404, message="Not found")
         assert resp["code"] == 404
@@ -1179,68 +1191,68 @@ class TestApiResponse:
         assert resp["message"] == "Not found"
 
     def test_error_401(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=401)
         assert resp["status"] == "UNAUTHORIZED"
 
     def test_error_403(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=403)
         assert resp["status"] == "FORBIDDEN"
 
     def test_error_400(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=400)
         assert resp["status"] == "BAD_REQUEST"
 
     def test_error_429(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=429)
         assert resp["status"] == "RATE_LIMITED"
 
     def test_error_unknown_code(self):
-        from backend.core.responses import error
+        from backend.src.shared.core.responses import error
 
         resp = error(code=418)
         assert resp["status"] == "INTERNAL_ERROR"
 
     def test_bad_request(self):
-        from backend.core.responses import bad_request
+        from backend.src.shared.core.responses import bad_request
 
         resp = bad_request("Invalid input")
         assert resp["code"] == 400
         assert resp["message"] == "Invalid input"
 
     def test_unauthorized(self):
-        from backend.core.responses import unauthorized
+        from backend.src.shared.core.responses import unauthorized
 
         resp = unauthorized()
         assert resp["code"] == 401
 
     def test_forbidden(self):
-        from backend.core.responses import forbidden
+        from backend.src.shared.core.responses import forbidden
 
         resp = forbidden()
         assert resp["code"] == 403
 
     def test_not_found(self):
-        from backend.core.responses import not_found
+        from backend.src.shared.core.responses import not_found
 
         resp = not_found()
         assert resp["code"] == 404
 
     def test_rate_limited(self):
-        from backend.core.responses import rate_limited
+        from backend.src.shared.core.responses import rate_limited
 
         resp = rate_limited()
         assert resp["code"] == 429
 
     def test_api_response_to_dict(self):
-        from backend.core.responses import ApiResponse
+        from backend.src.shared.core.responses import ApiResponse
 
         resp = ApiResponse(code=200, data={"x": 1})
         d = resp.to_dict()
@@ -1248,21 +1260,21 @@ class TestApiResponse:
         assert d["data"] == {"x": 1}
 
     def test_api_response_from_dict(self):
-        from backend.core.responses import ApiResponse
+        from backend.src.shared.core.responses import ApiResponse
 
         resp = ApiResponse.from_dict({"code": 201, "message": "ok", "data": None})
         assert resp.code == 201
         assert resp.message == "ok"
 
     def test_api_list_response(self):
-        from backend.core.responses import ApiListResponse
+        from backend.src.shared.core.responses import ApiListResponse
 
         resp = ApiListResponse(data=[1, 2], total=2, message="ok")
         d = resp.to_dict()
         assert d["total"] == 2
 
     def test_api_created_response(self):
-        from backend.core.responses import ApiCreatedResponse
+        from backend.src.shared.core.responses import ApiCreatedResponse
 
         resp = ApiCreatedResponse(data={"id": 1})
         d = resp.to_dict()
@@ -1270,7 +1282,7 @@ class TestApiResponse:
         assert d["status"] == "CREATED"
 
     def test_response_status_enum(self):
-        from backend.core.responses import ResponseStatus
+        from backend.src.shared.core.responses import ResponseStatus
 
         assert ResponseStatus.OK.value == "OK"
         assert ResponseStatus.NOT_FOUND.value == "NOT_FOUND"
@@ -1285,32 +1297,32 @@ class TestLogsUtility:
     """Tests for logs.py utility functions"""
 
     def test_safe_json_parse_none(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse(None) is None
 
     def test_safe_json_parse_default(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse(None, default=[]) == []
 
     def test_safe_json_parse_dict(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse({"a": 1}) == {"a": 1}
 
     def test_safe_json_parse_list(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse([1, 2]) == [1, 2]
 
     def test_safe_json_parse_string(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse('{"a": 1}') == {"a": 1}
 
     def test_safe_json_parse_invalid_string(self):
-        from backend.core.logs import safe_json_parse
+        from backend.src.shared.core.logs import safe_json_parse
 
         assert safe_json_parse("not json") is None
         assert safe_json_parse("not json", default={}) == {}
@@ -1318,7 +1330,7 @@ class TestLogsUtility:
     def test_generate_id(self):
         import uuid
 
-        from backend.core.logs import generate_id
+        from backend.src.shared.core.logs import generate_id
 
         id1 = generate_id()
         id2 = generate_id()
@@ -1338,13 +1350,13 @@ class TestEventBus:
 
     @pytest.fixture
     def bus(self):
-        from backend.core.events.event_bus import EventBus
+        from backend.src.shared.core.events.event_bus import EventBus
 
         return EventBus()
 
     @pytest.fixture
     def sample_event(self):
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         return DomainEvent(
             type=EventType.BACKTEST_COMPLETED,
@@ -1356,14 +1368,14 @@ class TestEventBus:
         assert len(bus._handlers) == 0
 
     def test_subscribe(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.subscribe(EventType.BACKTEST_COMPLETED, handler)
         assert bus.get_handler_count(EventType.BACKTEST_COMPLETED) == 1
 
     def test_subscribe_multiple(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         h1 = MagicMock()
         h2 = MagicMock()
@@ -1372,7 +1384,7 @@ class TestEventBus:
         assert bus.get_handler_count(EventType.BACKTEST_COMPLETED) == 2
 
     def test_unsubscribe(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.subscribe(EventType.BACKTEST_COMPLETED, handler)
@@ -1380,13 +1392,13 @@ class TestEventBus:
         assert bus.get_handler_count(EventType.BACKTEST_COMPLETED) == 0
 
     def test_unsubscribe_nonexistent(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.unsubscribe(EventType.BACKTEST_COMPLETED, handler)  # no error
 
     def test_publish_calls_handlers(self, bus, sample_event):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.subscribe(EventType.BACKTEST_COMPLETED, handler)
@@ -1394,7 +1406,7 @@ class TestEventBus:
         handler.assert_called_once_with(sample_event)
 
     def test_publish_multiple_handlers(self, bus, sample_event):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         h1 = MagicMock()
         h2 = MagicMock()
@@ -1405,7 +1417,7 @@ class TestEventBus:
         h2.assert_called_once()
 
     def test_publish_skips_async_handler(self, bus, sample_event):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         async def async_handler(event):
             pass
@@ -1415,7 +1427,7 @@ class TestEventBus:
         bus.publish(sample_event)
 
     def test_publish_handler_error_doesnt_stop_others(self, bus, sample_event):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         def bad_handler(event):
             raise ValueError("oops")
@@ -1431,12 +1443,12 @@ class TestEventBus:
         bus.publish(sample_event)
 
     def test_get_handler_count(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         assert bus.get_handler_count(EventType.BACKTEST_COMPLETED) == 0
 
     def test_get_stats(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.subscribe(EventType.BACKTEST_COMPLETED, handler)
@@ -1445,7 +1457,7 @@ class TestEventBus:
         assert EventType.BACKTEST_COMPLETED.value in stats["handlers_by_type"]
 
     def test_clear(self, bus):
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         handler = MagicMock()
         bus.subscribe(EventType.BACKTEST_COMPLETED, handler)
@@ -1454,7 +1466,7 @@ class TestEventBus:
         assert len(bus._handlers) == 0
 
     def test_publish_async_handler_skipped_sync(self, bus):
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         call_log = []
 
@@ -1476,7 +1488,7 @@ class TestMetrics:
     """Tests for metrics module"""
 
     def test_normalize_path_uuid(self):
-        from backend.core.metrics import _normalize_path
+        from backend.src.shared.core.metrics import _normalize_path
 
         path = "/api/v1/users/123e4567-e89b-12d3-a456-426614174000/profile"
         result = _normalize_path(path)
@@ -1484,19 +1496,19 @@ class TestMetrics:
         assert "123e4567" not in result
 
     def test_normalize_path_numeric_id(self):
-        from backend.core.metrics import _normalize_path
+        from backend.src.shared.core.metrics import _normalize_path
 
         result = _normalize_path("/api/v1/items/42")
         assert result == "/api/v1/items/{id}" or "{id}" in result
 
     def test_normalize_path_unchanged(self):
-        from backend.core.metrics import _normalize_path
+        from backend.src.shared.core.metrics import _normalize_path
 
         result = _normalize_path("/api/v1/health")
         assert result == "/api/v1/health"
 
     def test_normalize_path_query_params(self):
-        from backend.core.metrics import _normalize_path
+        from backend.src.shared.core.metrics import _normalize_path
 
         _normalize_path("/api/v1/users/abc123/details?page=1")
         # Query params are NOT part of the path in the URL object, but let's test
@@ -1509,54 +1521,54 @@ class TestMetrics:
         assert "{id}" in result_path
 
     def test_record_request(self):
-        from backend.core.metrics import record_request
+        from backend.src.shared.core.metrics import record_request
 
         # Should not raise
         record_request("GET", "/api/v1/test", 200, 0.05)
 
     def test_record_request_slow(self):
-        from backend.core.metrics import record_request
+        from backend.src.shared.core.metrics import record_request
 
         # Should trigger slow request metrics
         record_request("POST", "/api/v1/slow", 200, 2.5)
 
     def test_record_cache_hit(self):
-        from backend.core.metrics import record_cache_hit
+        from backend.src.shared.core.metrics import record_cache_hit
 
         record_cache_hit("memory")
 
     def test_record_cache_miss(self):
-        from backend.core.metrics import record_cache_miss
+        from backend.src.shared.core.metrics import record_cache_miss
 
         record_cache_miss("memory")
 
     def test_record_db_query(self):
-        from backend.core.metrics import record_db_query
+        from backend.src.shared.core.metrics import record_db_query
 
         record_db_query("select", "users", 0.01)
 
     def test_record_db_query_error(self):
-        from backend.core.metrics import record_db_query
+        from backend.src.shared.core.metrics import record_db_query
 
         record_db_query("select", "users", 0.01, error=ValueError("oops"))
 
     def test_record_external_api(self):
-        from backend.core.metrics import record_external_api
+        from backend.src.shared.core.metrics import record_external_api
 
         record_external_api("openai", "/v1/chat", 1.5, status_code=200)
 
     def test_record_external_api_error(self):
-        from backend.core.metrics import record_external_api
+        from backend.src.shared.core.metrics import record_external_api
 
         record_external_api("openai", "/v1/chat", 0.5, status_code=500)
 
     def test_init_app_metrics(self):
-        from backend.core.metrics import init_app_metrics
+        from backend.src.shared.core.metrics import init_app_metrics
 
         init_app_metrics(version="2.0.0")
 
     def test_get_metrics(self):
-        from backend.core.metrics import get_metrics
+        from backend.src.shared.core.metrics import get_metrics
 
         data, content_type = get_metrics()
         assert isinstance(data, bytes)
@@ -1573,12 +1585,12 @@ class TestRouterRegistry:
     """Tests for router_registry module"""
 
     def test_api_version(self):
-        from backend.core.router_registry import get_api_version
+        from backend.src.bootstrap.router_registry import get_api_version
 
         assert get_api_version() == "v1"
 
     def test_api_prefix(self):
-        from backend.core.router_registry import get_api_prefix
+        from backend.src.bootstrap.router_registry import get_api_prefix
 
         assert get_api_prefix() == "/api/v1"
 
@@ -1592,7 +1604,7 @@ class TestAuthUtilities:
     """Tests for auth module utility functions"""
 
     def test_extract_token_from_credentials(self):
-        from backend.core.auth import _extract_token
+        from backend.src.shared.core.auth import _extract_token
 
         creds = MagicMock()
         creds.scheme = "Bearer"
@@ -1600,12 +1612,12 @@ class TestAuthUtilities:
         assert _extract_token(creds) == "my-token"
 
     def test_extract_token_none(self):
-        from backend.core.auth import _extract_token
+        from backend.src.shared.core.auth import _extract_token
 
         assert _extract_token(None) is None
 
     def test_extract_token_wrong_scheme(self):
-        from backend.core.auth import _extract_token
+        from backend.src.shared.core.auth import _extract_token
 
         creds = MagicMock()
         creds.scheme = "Basic"
@@ -1613,28 +1625,28 @@ class TestAuthUtilities:
         assert _extract_token(creds) is None
 
     def test_extract_token_from_header_valid(self):
-        from backend.core.auth import _extract_token_from_header
+        from backend.src.shared.core.auth import _extract_token_from_header
 
         assert _extract_token_from_header("Bearer abc123") == "abc123"
 
     def test_extract_token_from_header_none(self):
-        from backend.core.auth import _extract_token_from_header
+        from backend.src.shared.core.auth import _extract_token_from_header
 
         assert _extract_token_from_header(None) is None
         assert _extract_token_from_header("") is None
 
     def test_extract_token_from_header_empty_parts(self):
-        from backend.core.auth import _extract_token_from_header
+        from backend.src.shared.core.auth import _extract_token_from_header
 
         assert _extract_token_from_header("not_bearer") is None
 
     def test_extract_token_from_header_missing_token(self):
-        from backend.core.auth import _extract_token_from_header
+        from backend.src.shared.core.auth import _extract_token_from_header
 
         assert _extract_token_from_header("Bearer ") is None
 
     def test_is_public_path(self):
-        from backend.core.auth import _is_public_path
+        from backend.src.shared.core.auth import _is_public_path
 
         assert _is_public_path("/health") is True
         assert _is_public_path("/api/monitor/health") is True
@@ -1642,7 +1654,7 @@ class TestAuthUtilities:
         assert _is_public_path("/openapi.json") is True
 
     def test_is_public_path_private(self):
-        from backend.core.auth import _is_public_path
+        from backend.src.shared.core.auth import _is_public_path
 
         assert _is_public_path("/api/secret/data") is False
 
@@ -1651,7 +1663,7 @@ class TestAuthUtilities:
         # We'll just verify the function works
         import os
 
-        from backend.core.auth import DEFAULT_PUBLIC_PATH_PREFIXES, _load_public_paths
+        from backend.src.shared.core.auth import DEFAULT_PUBLIC_PATH_PREFIXES, _load_public_paths
 
         if "AUTH_PUBLIC_PATHS" not in os.environ:
             paths = _load_public_paths()
@@ -1660,7 +1672,7 @@ class TestAuthUtilities:
     def test_validate_token_or_raise_no_token(self):
         from fastapi import HTTPException
 
-        from backend.core.auth import _validate_token_or_raise
+        from backend.src.shared.core.auth import _validate_token_or_raise
 
         with pytest.raises(HTTPException) as exc_info:
             _validate_token_or_raise(None)
@@ -1669,7 +1681,7 @@ class TestAuthUtilities:
     def test_validate_token_or_raise_empty_token(self):
         from fastapi import HTTPException
 
-        from backend.core.auth import _validate_token_or_raise
+        from backend.src.shared.core.auth import _validate_token_or_raise
 
         with pytest.raises(HTTPException) as exc_info:
             _validate_token_or_raise("")
@@ -1686,7 +1698,7 @@ class TestSystemMonitor:
 
     @pytest.fixture
     def monitor(self):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         return SystemMonitor(auto_save=False)
 
@@ -1697,29 +1709,29 @@ class TestSystemMonitor:
     def test_should_save_false(self, monitor):
         assert monitor._should_save() is False
 
-    @patch("backend.core.monitor.psutil.cpu_percent")
-    @patch("backend.core.monitor.psutil.cpu_count")
-    @patch("backend.core.monitor.psutil.cpu_freq")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_percent")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_count")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_freq")
     def test_get_cpu_info(self, mock_freq, mock_count, mock_percent, monitor):
         mock_percent.side_effect = [45.5, [10.0, 20.0, 30.0]]  # first: scalar, second: percpu list
         mock_count.return_value = 8
         mock_freq.return_value = MagicMock(current=2400, min=800, max=3600)
-        with patch("backend.core.monitor.psutil.getloadavg", create=True, return_value=[1.0, 2.0, 3.0]):
+        with patch("backend.src.shared.core.monitor.psutil.getloadavg", create=True, return_value=[1.0, 2.0, 3.0]):
             info = monitor.get_cpu_info()
         assert info["usage"] == 45.5
         assert info["count"] == 8
         assert info["frequency"]["current"] == 2400
 
-    @patch("backend.core.monitor.psutil.cpu_percent")
-    @patch("backend.core.monitor.psutil.cpu_count")
-    @patch("backend.core.monitor.psutil.cpu_freq")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_percent")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_count")
+    @patch("backend.src.shared.core.monitor.psutil.cpu_freq")
     def test_get_cpu_info_error(self, mock_freq, mock_count, mock_percent, monitor):
         mock_percent.side_effect = Exception("oops")
         info = monitor.get_cpu_info()
         assert info["usage"] == 0
 
-    @patch("backend.core.monitor.psutil.virtual_memory")
-    @patch("backend.core.monitor.psutil.swap_memory")
+    @patch("backend.src.shared.core.monitor.psutil.virtual_memory")
+    @patch("backend.src.shared.core.monitor.psutil.swap_memory")
     def test_get_memory_info(self, mock_swap, mock_vm, monitor):
         mock_vm.return_value = MagicMock(total=16000, available=8000, used=8000, free=4000, percent=50.0)
         mock_swap.return_value = MagicMock(total=4000, used=1000, free=3000, percent=25.0)
@@ -1728,14 +1740,14 @@ class TestSystemMonitor:
         assert info["percent"] == 50.0
         assert info["swap"]["percent"] == 25.0
 
-    @patch("backend.core.monitor.psutil.virtual_memory")
-    @patch("backend.core.monitor.psutil.swap_memory")
+    @patch("backend.src.shared.core.monitor.psutil.virtual_memory")
+    @patch("backend.src.shared.core.monitor.psutil.swap_memory")
     def test_get_memory_info_error(self, mock_swap, mock_vm, monitor):
         mock_vm.side_effect = Exception("oops")
         info = monitor.get_memory_info()
         assert info["total"] == 0
 
-    @patch("backend.core.monitor.psutil.disk_partitions")
+    @patch("backend.src.shared.core.monitor.psutil.disk_partitions")
     def test_get_disk_info(self, mock_parts, monitor):
         part = MagicMock()
         part.device = "C:"
@@ -1746,20 +1758,20 @@ class TestSystemMonitor:
         usage.used = 300000
         usage.free = 200000
         usage.percent = 60.0
-        with patch("backend.core.monitor.psutil.disk_usage", return_value=usage):
+        with patch("backend.src.shared.core.monitor.psutil.disk_usage", return_value=usage):
             mock_parts.return_value = [part]
             info = monitor.get_disk_info()
             assert len(info) == 1
             assert info[0]["device"] == "C:"
             assert info[0]["percent"] == 60.0
 
-    @patch("backend.core.monitor.psutil.disk_partitions")
+    @patch("backend.src.shared.core.monitor.psutil.disk_partitions")
     def test_get_disk_info_error(self, mock_parts, monitor):
         mock_parts.side_effect = Exception("oops")
         info = monitor.get_disk_info()
         assert info == []
 
-    @patch("backend.core.monitor.psutil.net_io_counters")
+    @patch("backend.src.shared.core.monitor.psutil.net_io_counters")
     def test_get_network_info(self, mock_net, monitor):
         mock_net.return_value = MagicMock(
             bytes_sent=1000, bytes_recv=2000, packets_sent=10, packets_recv=20, errin=0, errout=0, dropin=0, dropout=0
@@ -1768,14 +1780,14 @@ class TestSystemMonitor:
         assert info["bytes_sent"] == 1000
         assert info["bytes_recv"] == 2000
 
-    @patch("backend.core.monitor.psutil.net_io_counters")
+    @patch("backend.src.shared.core.monitor.psutil.net_io_counters")
     def test_get_network_info_error(self, mock_net, monitor):
         mock_net.side_effect = Exception("oops")
         info = monitor.get_network_info()
         assert info == {}
 
-    @patch("backend.core.monitor.psutil.pids")
-    @patch("backend.core.monitor.psutil.Process")
+    @patch("backend.src.shared.core.monitor.psutil.pids")
+    @patch("backend.src.shared.core.monitor.psutil.Process")
     def test_get_process_info(self, mock_proc_class, mock_pids, monitor):
         mock_pids.return_value = [1, 2, 3]
         mock_proc = MagicMock()
@@ -1793,14 +1805,14 @@ class TestSystemMonitor:
         assert info["current"]["pid"] == 1
         assert info["current"]["name"] == "python"
 
-    @patch("backend.core.monitor.psutil.pids")
-    @patch("backend.core.monitor.psutil.Process")
+    @patch("backend.src.shared.core.monitor.psutil.pids")
+    @patch("backend.src.shared.core.monitor.psutil.Process")
     def test_get_process_info_error(self, mock_proc_class, mock_pids, monitor):
         mock_pids.side_effect = Exception("oops")
         info = monitor.get_process_info()
         assert info["total"] == 0
 
-    @patch("backend.core.monitor.psutil.boot_time")
+    @patch("backend.src.shared.core.monitor.psutil.boot_time")
     def test_get_system_info(self, mock_boot, monitor):
         mock_boot.return_value = time.time() - 3600  # booted 1 hour ago
         info = monitor.get_system_info()
@@ -1809,24 +1821,24 @@ class TestSystemMonitor:
         assert "python_version" in info
         assert info["uptime_seconds"] > 0
 
-    @patch("backend.core.monitor.psutil.boot_time")
+    @patch("backend.src.shared.core.monitor.psutil.boot_time")
     def test_get_system_info_error(self, mock_boot, monitor):
         mock_boot.side_effect = Exception("oops")
         info = monitor.get_system_info()
         assert info == {}
 
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_cpu_info",
         return_value={"usage": 95.0, "count": 4, "frequency": {"current": 0}, "per_cpu": [], "load_average": []},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_memory_info",
         return_value={"total": 100, "available": 5, "used": 95, "free": 5, "percent": 95.0, "swap": {}},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_disk_info",
         return_value=[
             {
@@ -1846,17 +1858,17 @@ class TestSystemMonitor:
         assert len(result["issues"]) >= 1
 
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_cpu_info",
         return_value={"usage": 50.0, "count": 4, "frequency": {"current": 0}, "per_cpu": [], "load_average": []},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_memory_info",
         return_value={"total": 100, "available": 60, "used": 40, "free": 60, "percent": 40.0, "swap": {}},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_disk_info",
         return_value=[
             {
@@ -1882,17 +1894,17 @@ class TestSystemMonitor:
             assert len(result["issues"]) >= 1
 
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_cpu_info",
         return_value={"usage": 85.0, "count": 4, "frequency": {"current": 0}, "per_cpu": [], "load_average": []},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_memory_info",
         return_value={"total": 100, "available": 15, "used": 85, "free": 15, "percent": 85.0, "swap": {}},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_disk_info",
         return_value=[
             {
@@ -1911,32 +1923,32 @@ class TestSystemMonitor:
         assert result["status"] in ("warning", "critical")
 
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_cpu_info",
         return_value={"usage": 50.0, "count": 4, "frequency": {"current": 0}, "per_cpu": [], "load_average": []},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_memory_info",
         return_value={"total": 100, "available": 50, "used": 50, "free": 50, "percent": 50.0, "swap": {}},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_disk_info",
         return_value=[],
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_system_info",
         return_value={},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_network_info",
         return_value={},
     )
     @patch.object(
-        __import__("backend.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
+        __import__("backend.src.shared.core.monitor", fromlist=["SystemMonitor"]).SystemMonitor,
         "get_process_info",
         return_value={"total": 0, "current": {}},
     )
@@ -1957,7 +1969,7 @@ class TestGatewaySession:
     """Tests for GatewaySession dataclass"""
 
     def test_create_default(self):
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="test-key", exchange="QMT")
         assert session.gateway_key == "test-key"
@@ -1966,7 +1978,7 @@ class TestGatewaySession:
         assert session.is_connected is False
 
     def test_is_connected_running(self):
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="key", exchange="QMT", status="running")
         mock_easyxt = MagicMock()
@@ -1975,7 +1987,7 @@ class TestGatewaySession:
         assert session.is_connected is True
 
     def test_is_connected_disconnected(self):
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="key", exchange="QMT", status="running")
         mock_easyxt = MagicMock()
@@ -1984,7 +1996,7 @@ class TestGatewaySession:
         assert session.is_connected is False
 
     def test_is_connected_error(self):
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="key", exchange="QMT", status="error")
         assert session.is_connected is False
@@ -1994,44 +2006,44 @@ class TestGatewayManagerHelpers:
     """Tests for GatewayManager helper methods"""
 
     def test_normalize_connect_error_engine_unavailable(self):
-        from backend.core.gateway_manager import GATEWAY_ENGINE_UNAVAILABLE_MESSAGE, GatewayManager
+        from backend.src.bootstrap.gateway_manager import GATEWAY_ENGINE_UNAVAILABLE_MESSAGE, GatewayManager
 
         result = GatewayManager._normalize_connect_error("QMT", Exception("engine unavailable"))
         assert result == GATEWAY_ENGINE_UNAVAILABLE_MESSAGE
 
     def test_normalize_connect_error_chinese(self):
-        from backend.core.gateway_manager import GATEWAY_ENGINE_UNAVAILABLE_MESSAGE, GatewayManager
+        from backend.src.bootstrap.gateway_manager import GATEWAY_ENGINE_UNAVAILABLE_MESSAGE, GatewayManager
 
         result = GatewayManager._normalize_connect_error("QMT", Exception("引擎不可用"))
         assert result == GATEWAY_ENGINE_UNAVAILABLE_MESSAGE
 
     def test_normalize_connect_error_empty(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager._normalize_connect_error("QMT", Exception(""))
         assert "QMT Gateway 连接失败" in result
 
     def test_normalize_qmt_path_normal(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         path = "/path/to/qmt"
         assert GatewayManager._normalize_qmt_path(path) == path
 
     def test_normalize_qmt_path_bin_x64(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         path = "/my/qmt/bin.x64"
         assert GatewayManager._normalize_qmt_path(path) == "/my/qmt/bin.x64"
 
     def test_normalize_qmt_path_exe(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         path = "/my/qmt/xtquant.exe"
         result = GatewayManager._normalize_qmt_path(path)
         assert ".exe" not in result or result.endswith("xtquant")
 
     def test_get_asset_type(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._get_asset_type("QMT") == "股票"
         assert GatewayManager._get_asset_type("CTP") == "期货"
@@ -2039,7 +2051,7 @@ class TestGatewayManagerHelpers:
         assert GatewayManager._get_asset_type("UNKNOWN") == "其他"
 
     def test_build_health_info(self):
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(
             gateway_key="key1",
@@ -2054,56 +2066,56 @@ class TestGatewayManagerHelpers:
         assert "is_healthy" in info
 
     def test_build_health_info_disconnected(self):
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="key1", exchange="QMT", status="error")
         info = GatewayManager.build_health_info(session)
         assert info["is_healthy"] is False
 
     def test_get_now_ts(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         ts = GatewayManager.get_now_ts()
         assert isinstance(ts, float)
         assert ts > 0
 
     def test_get_session_missing(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager.get_session("nonexistent") is None
 
     def test_list_sessions_empty(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         sessions = GatewayManager.list_sessions()
         assert isinstance(sessions, list)
 
     def test_require_session_missing(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         with pytest.raises(ValueError, match="Gateway 不存在"):
             GatewayManager._require_session("nonexistent")
 
     def test_normalize_qmt_path_empty(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._normalize_qmt_path("") == ""
         assert GatewayManager._normalize_qmt_path(None) == ""
 
     def test_normalize_qmt_path_quotes(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._normalize_qmt_path('"/path"') == "/path"
 
     def test_normalize_qmt_path_bin_x64_deep(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         path = "/my/qmt/bin.x64/extra/stuff"
         result = GatewayManager._normalize_qmt_path(path)
         assert result == "/my/qmt/bin.x64"
 
     def test_normalize_connect_error_generic(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         # "连接 QMT 失败" has uppercase QMT, direct containment check is "连接 qmt 失败" (lowercase)
         # so it falls through to return the message as-is
@@ -2111,7 +2123,7 @@ class TestGatewayManagerHelpers:
         assert result == "连接 QMT 失败"
 
     def test_normalize_connect_error_none(self):
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         # Exception(None) → str(None) → "None"
         result = GatewayManager._normalize_connect_error("QMT", Exception(None))

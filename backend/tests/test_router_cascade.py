@@ -28,8 +28,10 @@ for _p in (_PROJECT_ROOT, _SRC_PATH):
         sys.path.insert(0, _p)
 
 
+import importlib
+
 # 取真实模块对象（绕过 api 包对 router 名字的遮蔽）
-R = sys.modules["backend.src.apps.crawler.cattle_global.api.router"]
+R = importlib.import_module("backend.src.apps.crawler.cattle_global.api.router")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

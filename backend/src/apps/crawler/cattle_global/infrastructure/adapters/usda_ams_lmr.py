@@ -1,4 +1,4 @@
-"""USDA AMS LMR (Livestock Mandatory Reporting) 数据下载适配器。
+﻿"""USDA AMS LMR (Livestock Mandatory Reporting) 数据下载适配器。
 
 数据来源：USDA AMS LMPRS API
 - Base URL: https://mpr.datamart.ams.usda.gov/services/v1.1/reports/
@@ -29,7 +29,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

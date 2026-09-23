@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from backend.backtrader_engine.advanced.task_queue import (
+from backend.src.apps.backtrader_engine.advanced.task_queue import (
     InProcessTaskQueue,
     TaskStatus,
     get_task_queue,

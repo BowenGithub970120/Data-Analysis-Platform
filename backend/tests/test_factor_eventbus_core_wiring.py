@@ -1,14 +1,14 @@
 """ADR-026 回归测试：因子计算完成事件经 core 事件总线分发至桥接器
 
-验证 `FactorCalculated` 已统一到 `backend.core.events` 单一真相源，且
+验证 `FactorCalculated` 已统一到 `backend.src.shared.core.events` 单一真相源，且
 `FactorStrategyBridge` 通过 `event_bus.subscribe(EventType.FACTOR_CALCULATED, ...)`
 订阅后，发布事件能正确触发因子→策略关联逻辑。
 """
 
-from backend.core.events import EventType, event_bus
 from backend.src.apps.strategies.application.factor_strategy_bridge import FactorStrategyBridge
 from backend.src.apps.strategies.domain.entities import Strategy, StrategyStatus
 from backend.src.apps.strategies.domain.events import FactorCalculated
+from backend.src.shared.core.events import EventType, event_bus
 
 
 class _SyncRepo:

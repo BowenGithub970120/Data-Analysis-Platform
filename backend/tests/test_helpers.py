@@ -1,5 +1,5 @@
 """
-backend.core.helpers 单元测试
+backend.src.shared.core.helpers 单元测试
 ==============================
 测试共享工具函数：utc_now_iso, json_dumps, json_loads, extract_user_id 等。
 """
@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 from fastapi import Request
 
-from backend.core.helpers import (
+from backend.src.shared.core.helpers import (
     build_multi_value_condition,
     extract_user_id,
     json_dumps,

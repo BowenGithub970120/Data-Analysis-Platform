@@ -44,7 +44,7 @@ class TestDatabaseConfig:
         monkeypatch.delenv("DATABASE_URL", raising=False)
         monkeypatch.setenv("DATABASE_DIR", str(tmp_path))
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         url = settings.DATABASE_URL
         assert "sqlite" in url or "aiosqlite" in url
@@ -62,11 +62,11 @@ class TestDatabaseConfig:
         # 重新加载配置以应用新环境变量
         import importlib
 
-        import backend.core.config
+        import backend.src.shared.core.config
 
-        importlib.reload(backend.core.config)
+        importlib.reload(backend.src.shared.core.config)
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         try:
             url = settings.DATABASE_URL
@@ -77,13 +77,13 @@ class TestDatabaseConfig:
             assert "testdb" in url
         finally:
             # 恢复原始配置
-            importlib.reload(backend.core.config)
+            importlib.reload(backend.src.shared.core.config)
 
     def test_database_url_from_env_override(self, monkeypatch):
         """测试环境变量 DATABASE_URL 优先级"""
         monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://user:pass@host:5432/mydb")
 
-        from backend.core.config import _Settings
+        from backend.src.shared.core.config import _Settings
 
         settings = _Settings()
         url = settings.DATABASE_URL
@@ -102,11 +102,11 @@ class TestDatabaseConfig:
         # 重新加载配置以应用新环境变量
         import importlib
 
-        import backend.core.config
+        import backend.src.shared.core.config
 
-        importlib.reload(backend.core.config)
+        importlib.reload(backend.src.shared.core.config)
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         try:
             url = settings.SYNC_DATABASE_URL
@@ -114,7 +114,7 @@ class TestDatabaseConfig:
             assert url.startswith("postgresql://")
         finally:
             # 恢复原始配置
-            importlib.reload(backend.core.config)
+            importlib.reload(backend.src.shared.core.config)
 
 
 # ━━━ 测试：异步引擎 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

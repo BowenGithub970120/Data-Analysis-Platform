@@ -1,4 +1,4 @@
-"""CFTC COT 持仓报告采集适配器。
+﻿"""CFTC COT 持仓报告采集适配器。
 
 数据来源：CFTC Commitments of Traders (COT) Reports
 频率：每周五下午发布，覆盖截止到周二的数据
@@ -34,7 +34,7 @@ import zipfile
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,

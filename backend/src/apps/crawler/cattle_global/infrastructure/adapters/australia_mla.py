@@ -1,4 +1,4 @@
-"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
+﻿"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
 
 数据来源：MLA Statistics API v2。
 API 方式：REST JSON，无需 API Key。
@@ -23,7 +23,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,

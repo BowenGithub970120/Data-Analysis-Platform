@@ -8,7 +8,7 @@ pandas 计算结果缓存装饰器
 4. 缓存命中率统计
 
 使用方式：
-    from backend.core.cache import CacheManager
+    from backend.src.shared.core.cache import CacheManager
     from backend.src.shared.common.computation_cache import computation_cached
 
     cache = CacheManager()
@@ -20,7 +20,7 @@ pandas 计算结果缓存装饰器
         return result_df
 
 依赖：
-    - backend.core.cache.CacheManager（全局单例）
+    - backend.src.shared.core.cache.CacheManager（全局单例）
     - pandas, numpy
 """
 
@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 if TYPE_CHECKING:
-    from backend.core.cache import CacheManager
+    from backend.src.shared.core.cache import CacheManager
 
 logger = logging.getLogger(__name__)
 
@@ -190,7 +190,7 @@ class ComputationCache:
     pandas 计算缓存装饰器
 
     用法：
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import ComputationCache
 
         cache_manager = CacheManager()

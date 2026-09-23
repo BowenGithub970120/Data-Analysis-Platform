@@ -1,4 +1,5 @@
 """探针：检查 canada / grain_futures 源状态与 checkpoint，为 CLI 直采做准备。"""
+
 import asyncio
 import sys
 
@@ -18,7 +19,7 @@ async def main() -> None:
                 if ds is None:
                     print(f"{name}: NOT FOUND in source repo")
                     continue
-                print(f"{name}: enabled={ds.enabled} name={ds.name!r} type={getattr(ds,'source_type',None)}")
+                print(f"{name}: enabled={ds.enabled} name={ds.name!r} type={getattr(ds, 'source_type', None)}")
             except Exception as exc:
                 print(f"{name}: ERROR {type(exc).__name__}: {exc}")
     finally:

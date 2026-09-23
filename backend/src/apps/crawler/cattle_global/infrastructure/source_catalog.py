@@ -24,8 +24,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from backend.core.config import settings
-
 # ── 既有注册表（保留作底层实现引用，不在此重复定义）────────────────────────
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (  # noqa: F401
     COLLECTOR_REGISTRY,
@@ -34,6 +32,7 @@ from backend.src.apps.crawler.cattle_global.scripts.freshness_scan import (  # n
     CORE_TABLES,
     THRESHOLDS,
 )
+from backend.src.shared.core.config import settings
 
 
 class SourceStatus:

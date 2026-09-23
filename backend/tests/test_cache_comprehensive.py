@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.cache import (
+from backend.src.shared.core.cache import (
     CACHE_TTL_PROFILES,
     CacheManager,
     MemoryCache,

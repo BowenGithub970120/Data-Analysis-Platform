@@ -27,9 +27,9 @@ class TestLogsRouter:
 
     @pytest.fixture
     def logs_app(self, mock_user):
-        from backend.core.auth import get_current_user
         from backend.src.apps.system.api.logs_router import get_logs_service, logs_protected_router
         from backend.src.apps.system.api.logs_router import router as base_router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         mock_service.list_operation_logs.return_value = {
@@ -236,8 +236,8 @@ class TestLogsRouter:
         """测试强制下线不存在的用户"""
         from unittest.mock import MagicMock
 
-        from backend.core.auth import get_current_user
         from backend.src.apps.system.api.logs_router import get_logs_service, logs_protected_router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_user = {"sub": "test-user-123", "email": "test@example.com", "role": "user"}
         mock_service = MagicMock()

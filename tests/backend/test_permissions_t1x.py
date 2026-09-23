@@ -36,6 +36,9 @@ from unittest.mock import MagicMock
 import pytest
 import yaml
 
+from backend.src.shared.core import auth as auth_mod
+from backend.src.shared.core import permissions as perm_mod
+
 # ── 路径设置（参考 backend/tests/conftest.py）──────────────────────────────────
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _BACKEND = _PROJECT_ROOT / "backend"
@@ -81,7 +84,6 @@ class TestDecoratorBehavior:
 
         from fastapi.testclient import TestClient
 
-        from backend.core import auth as auth_mod
         from backend.main import app
 
         # 强制覆盖模块级变量
@@ -97,7 +99,7 @@ class TestDecoratorBehavior:
     # 工具：覆盖 get_current_user 依赖
     @staticmethod
     def _override_user(app, user_payload: dict[str, Any] | None):
-        from backend.core.auth import get_current_user
+        from backend.src.shared.core.auth import get_current_user
 
         def _u():
             return user_payload
@@ -106,7 +108,7 @@ class TestDecoratorBehavior:
 
     @staticmethod
     def _clear_override(app):
-        from backend.core.auth import get_current_user
+        from backend.src.shared.core.auth import get_current_user
 
         app.dependency_overrides.pop(get_current_user, None)
 
@@ -116,7 +118,6 @@ class TestDecoratorBehavior:
         选 iam:user:create（未注册到 PERM_REGISTRY）打 POST。
         普通用户 {role_code: "r_user"} → 装饰器应放过（默认放行策略）。
         """
-        from backend.core import permissions as perm_mod
 
         # 备份原注册表，确保 iam:user:create 真的不在
         original_allow = perm_mod.DEFAULT_ALLOW_UNREGISTERED
@@ -125,7 +126,7 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         try:
-            with caplog.at_level("WARNING", logger="backend.core.permissions"):
+            with caplog.at_level("WARNING", logger="backend.src.shared.core.permissions"):
                 # 直接调核心函数验证 warn 路径。
                 # user dict 形状必须含 role_code（_extract_role_code 才取得到）
                 perm_mod.check_perm_or_raise({"role_code": "r_user"}, "this:is:not:registered_in_perm_registry")
@@ -145,7 +146,6 @@ class TestDecoratorBehavior:
         """
         from fastapi import HTTPException
 
-        from backend.core import permissions as perm_mod
         from backend.main import app
 
         self._override_user(app, {"role": "r_user", "app_metadata": {}})
@@ -172,7 +172,6 @@ class TestDecoratorBehavior:
         实际 HTTP 调 POST /api/v1/iam/auth/refresh-perms（@require_perm('iam:auth:refreshPerms')）。
         注入 user dict 带 role=r_super → _is_super 应返回 True → 直接放行。
         """
-        from backend.core import permissions as perm_mod
         from backend.main import app
 
         self._override_user(
@@ -202,7 +201,6 @@ class TestDecoratorBehavior:
         注册表内 perm_key='iam:auth:refreshPerms'（已在 perm_migration.sql 中），
         注入 user 命中权限（mock fetch_user_button_perms_sync 返回该 perm）。
         """
-        from backend.core import permissions as perm_mod
         from backend.main import app
 
         self._override_user(
@@ -243,7 +241,6 @@ class TestDecoratorBehavior:
         注册表内 perm_key='iam:auth:refreshPerms'，但用户 r_viewer 没有该 perm。
         mock Supabase 客户端返回空权限集。
         """
-        from backend.core import permissions as perm_mod
         from backend.main import app
 
         self._override_user(
@@ -287,7 +284,6 @@ class TestDecoratorBehavior:
         装饰器把 user 从 kwargs 取（这里通过 functools 调用直接传 user kwarg）。
         验证：未注册 perm_key 走装饰器 → 落到 warn 路径 → 不抛异常。
         """
-        from backend.core import permissions as perm_mod
 
         original_allow = perm_mod.DEFAULT_ALLOW_UNREGISTERED
         perm_mod.DEFAULT_ALLOW_UNREGISTERED = True
@@ -299,7 +295,7 @@ class TestDecoratorBehavior:
             def fake_view(user=None):
                 return {"ok": True}
 
-            with caplog.at_level("WARNING", logger="backend.core.permissions"):
+            with caplog.at_level("WARNING", logger="backend.src.shared.core.permissions"):
                 # 显式传 user kwarg（装饰器从 kwargs.get('user') 取）
                 result = fake_view(user={"role_code": "r_user"})
             assert result == {"ok": True}, f"装饰器应放行并调用函数，实际 {result}"
@@ -320,7 +316,6 @@ class TestDecoratorBehavior:
           4. POST /api/v1/iam/permissions/create
           5. POST /api/v1/iam/field-perms/create
         """
-        from backend.core import permissions as perm_mod
         from backend.main import app
 
         self._override_user(
@@ -723,9 +718,8 @@ class TestCacheInvalidationChain:
         """调 POST /api/v1/iam/auth/refresh-perms → 验证 _perm_cache 被清空。"""
         from fastapi.testclient import TestClient
 
-        from backend.core import permissions as perm_mod
-        from backend.core.auth import get_current_user
         from backend.main import app
+        from backend.src.shared.core.auth import get_current_user
 
         # 预热缓存
         perm_mod._cache_set("test_role", {"a", "b", "c"})

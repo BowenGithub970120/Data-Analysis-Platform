@@ -1,4 +1,4 @@
-"""FAO 数据获取适配器。
+﻿"""FAO 数据获取适配器。
 
 数据源状态：
 - FAOSTAT: cattle_fao.db 已填充，API: https://api-production.faostat.org/api/v1/en
@@ -18,7 +18,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

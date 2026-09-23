@@ -19,7 +19,6 @@ from typing import Any
 
 import httpx
 
-from backend.core.config import settings
 from backend.src.apps.backtest.infrastructure.experiment._runner_utils import (
     build_best_output,
     build_generator_hints,
@@ -34,6 +33,7 @@ from backend.src.apps.backtest.infrastructure.experiment.evolution import Strate
 from backend.src.apps.backtest.infrastructure.experiment.optimizers import make_optimizer
 from backend.src.apps.backtest.infrastructure.experiment.regime import MarketRegimeService
 from backend.src.apps.backtest.infrastructure.experiment.scoring import StrategyScoringService
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

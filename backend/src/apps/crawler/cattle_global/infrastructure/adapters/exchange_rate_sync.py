@@ -1,4 +1,4 @@
-"""汇率同步适配器。
+﻿"""汇率同步适配器。
 
 从 market_prices.db 的 mooket_macro_data 表读取美元兑人民币日度汇率，
 按年聚合（年均值）后写入 cattle_usa.db 的 exchange_rate 表。
@@ -17,7 +17,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,

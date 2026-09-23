@@ -30,7 +30,7 @@ def _safe_fromisoformat(value):
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import Field, FieldPerm, Permission, Role, User
 from ..domain.repositories import (
@@ -861,7 +861,7 @@ class SupabaseRoleRepository(RoleRepository):
     def _supabase(self):
         """懒加载 Supabase client（避免循环导入）"""
         if self._client is None:
-            from backend.core.helpers import get_supabase
+            from backend.src.shared.core.helpers import get_supabase
 
             self._client = get_supabase()
         return self._client

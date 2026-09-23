@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.auth import get_current_user
 from backend.src.apps.system.infrastructure.quant_bridge.template_loader import get_template, list_templates
+from backend.src.shared.core.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1/quant-bridge", tags=["quant-bridge"], dependencies=[Depends(get_current_user)])
 

@@ -80,11 +80,11 @@ class TestMarketSktimeRouter:
         mock_service = MagicMock()
         with (
             patch(
-                "backend.core.dependencies.check_sktime_permission",
+                "backend.src.shared.core.dependencies.check_sktime_permission",
                 return_value=lambda: SKTIME_IDENTITY,
             ),
             patch(
-                "backend.core.safe_api.safe_api_call",
+                "backend.src.shared.core.safe_api.safe_api_call",
                 side_effect=_safe_call_passthrough,
             ),
         ):
@@ -97,7 +97,7 @@ class TestMarketSktimeRouter:
             original = router_mod.market_sktime_service
             router_mod.market_sktime_service = mock_service
 
-            from backend.core.auth import get_current_user
+            from backend.src.shared.core.auth import get_current_user
 
             app = FastAPI()
             app.include_router(reloaded_router)
@@ -413,12 +413,12 @@ class TestGatewayRouter:
 
     @pytest.fixture
     def client_and_mock(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.gateway.api.gateway_router import (
             gateway_protected_router,
             get_gateway_service,
             router,
         )
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         app = FastAPI()
@@ -536,8 +536,8 @@ class TestBacktraderRouter:
 
     @pytest.fixture
     def client_and_mock(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.backtest.api.backtrader_router import get_backtest_service, router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         app = FastAPI()
@@ -668,11 +668,11 @@ class TestMarketDataV2Router:
 
     @pytest.fixture
     def client_and_mock(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.market_data.api.product_catalog_controller import (
             get_product_service,
             market_product_router,
         )
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         app = FastAPI()
@@ -807,11 +807,11 @@ class TestPerformanceRouter:
 
     @pytest.fixture
     def client_and_mock(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.performance.api.performance_router import (
             get_performance_service,
             router,
         )
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         app = FastAPI()
@@ -894,8 +894,8 @@ class TestRealtimeRouter:
 
     @pytest.fixture
     def client_app(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.market_data.api.realtime_controller import router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.include_router(router)
@@ -984,8 +984,8 @@ class _RemovedTestDrillDownRouter:
 
     @pytest.fixture
     def client_app(self):
-        from backend.core.auth import get_current_user
         from backend.routers.system.drill_down import router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.include_router(router)
@@ -1054,8 +1054,8 @@ class TestHealthRouter:
 
     @pytest.fixture
     def client_app(self):
-        from backend.core.app_state import get_cache_manager
         from backend.src.apps.system.api.health import router
+        from backend.src.shared.core.app_state import get_cache_manager
 
         mock_cache = MagicMock()
         mock_cache.enabled = False
@@ -1095,9 +1095,9 @@ class TestCacheRouter:
 
     @pytest.fixture
     def client_app(self):
-        from backend.core.app_state import get_cache_manager
-        from backend.core.auth import get_current_super_user
         from backend.src.apps.system.api.cache import protected_router, public_router
+        from backend.src.shared.core.app_state import get_cache_manager
+        from backend.src.shared.core.auth import get_current_super_user
 
         mock_cache = MagicMock()
         mock_cache.enabled = True
@@ -1153,9 +1153,9 @@ class TestMetricsRouter:
 
     @pytest.fixture
     def client_app(self):
-        from backend.core.app_state import get_cache_manager
-        from backend.core.auth import get_current_user
         from backend.src.apps.system.api.metrics_router import router
+        from backend.src.shared.core.app_state import get_cache_manager
+        from backend.src.shared.core.auth import get_current_user
 
         mock_cache = MagicMock()
         mock_cache.enabled = False
@@ -1181,8 +1181,8 @@ class TestFactorRouter:
 
     @pytest.fixture
     def client_and_mock(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.strategies.api.factor_router import get_factor_service, router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         app = FastAPI()

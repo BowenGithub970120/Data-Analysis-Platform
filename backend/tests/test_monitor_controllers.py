@@ -23,7 +23,7 @@ def _bypass_perm_check():
     与 backend/tests/test_src_apps_boost.py 中的处理方式保持一致。
     """
     perm_patch = patch(
-        "backend.core.permissions.check_perm_or_raise_async",
+        "backend.src.shared.core.permissions.check_perm_or_raise_async",
         new_callable=AsyncMock,
     )
     perm_patch.start()
@@ -36,7 +36,7 @@ def _clear_monitor_tables():
     """测试前清空 monitor 表，确保断言不受历史数据影响。"""
     import sqlite3
 
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     conn = sqlite3.connect(str(settings.DB_DIR / "unified.db"), timeout=30)
     try:
@@ -56,9 +56,9 @@ def client():
 
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = (
-        lambda: (_MOCK_USER)
-    )
+    app.dependency_overrides[
+        __import__("backend.src.shared.core.auth", fromlist=["get_current_user"]).get_current_user
+    ] = lambda: _MOCK_USER
     return TestClient(app)
 
 
@@ -308,9 +308,9 @@ class TestMonitorControllers:
 
         app = FastAPI()
         app.include_router(router)
-        app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = (
-            lambda: _MOCK_USER
-        )
+        app.dependency_overrides[
+            __import__("backend.src.shared.core.auth", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: _MOCK_USER
         test_client = TestClient(app)
 
         response = test_client.post(
@@ -326,9 +326,9 @@ class TestMonitorControllers:
 
         app = FastAPI()
         app.include_router(router)
-        app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = (
-            lambda: _MOCK_USER
-        )
+        app.dependency_overrides[
+            __import__("backend.src.shared.core.auth", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: _MOCK_USER
         test_client = TestClient(app)
 
         # 缺少name
@@ -368,9 +368,9 @@ class TestDashboardMetrics:
 
         app = FastAPI()
         app.include_router(router)
-        app.dependency_overrides[__import__("backend.core.auth", fromlist=["get_current_user"]).get_current_user] = (
-            lambda: _MOCK_USER
-        )
+        app.dependency_overrides[
+            __import__("backend.src.shared.core.auth", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: _MOCK_USER
         return TestClient(app)
 
     def _mock_dashboard_deps(self, prom_data=None, cb_data=None, sys_data=None):

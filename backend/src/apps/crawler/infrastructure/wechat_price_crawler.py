@@ -36,7 +36,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from backend.core.ssrf import guard_url
+from backend.src.shared.core.ssrf import guard_url
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +131,7 @@ def load_token_and_headers():
         pass
 
     import base64  # noqa: I001
-    from beef_crawler.db_modules.wechat_db import get_wechat_config  # noqa: I001
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_config  # noqa: I001
     from services.exchange_service import ExchangeService  # noqa: I001
 
     config = get_wechat_config()

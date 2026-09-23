@@ -21,7 +21,7 @@ class TestGatewaySession:
 
     def test_default_values(self):
         """测试默认值"""
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="test_key", exchange="QMT")
         assert session.gateway_key == "test_key"
@@ -35,14 +35,14 @@ class TestGatewaySession:
 
     def test_is_connected_false_when_no_easyxt(self):
         """未连接时 is_connected 返回 False"""
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT", status="running")
         assert session.is_connected is False
 
     def test_is_connected_true_when_running_with_connected_trade(self):
         """连接时 is_connected 返回 True"""
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         mock_trade = MagicMock()
         mock_trade.is_connected = True
@@ -54,7 +54,7 @@ class TestGatewaySession:
 
     def test_is_connected_false_when_status_not_running(self):
         """状态不是 running 时 is_connected 返回 False"""
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         mock_trade = MagicMock()
         mock_trade.is_connected = True
@@ -66,7 +66,7 @@ class TestGatewaySession:
 
     def test_credentials_default_empty_dict(self):
         """credentials 默认为空字典"""
-        from backend.core.gateway_manager import GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT")
         assert session.credentials == {}
@@ -77,7 +77,7 @@ class TestGatewayManagerStaticMethods:
 
     def test_get_now_ts_returns_float(self):
         """get_now_ts 返回浮点数时间戳"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         ts = GatewayManager.get_now_ts()
         assert isinstance(ts, float)
@@ -85,27 +85,27 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_qmt_path_empty(self):
         """空路径返回空字符串"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._normalize_qmt_path("") == ""
         assert GatewayManager._normalize_qmt_path(None) == ""
 
     def test_normalize_qmt_path_strips_quotes(self):
         """去除引号"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._normalize_qmt_path('"path/to/exe"') == "path/to/exe"
 
     def test_normalize_qmt_path_removes_exe_suffix(self):
         """移除 .exe 后缀"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager._normalize_qmt_path("C:/path/miniQMT.exe")
         assert not result.endswith(".exe")
 
     def test_normalize_qmt_path_bin_x64_detection(self):
         """检测 bin.x64 路径"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         # 带 bin.x64 子目录的路径应该返回到 bin.x64
         result = GatewayManager._normalize_qmt_path("C:/path/unpack/miniqmt_amd64.exe")
@@ -114,7 +114,7 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_qmt_path_windows_backslash(self):
         """Windows 反斜杠路径处理"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager._normalize_qmt_path("C:\\path\\miniQMT.exe")
         # 应该去掉 exe 并返回目录
@@ -122,14 +122,14 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_qmt_path_already_correct(self):
         """已经是正确的 bin.x64 路径"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager._normalize_qmt_path("C:/path/miniQMT/x86_x64trader_sp/winexe/bin.x64")
         assert result.endswith("/bin.x64")
 
     def test_get_asset_type_known_exchanges(self):
         """已知交易所返回正确的资产类型"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._get_asset_type("QMT") == "股票"
         assert GatewayManager._get_asset_type("XTQUANT") == "股票"
@@ -140,14 +140,14 @@ class TestGatewayManagerStaticMethods:
 
     def test_get_asset_type_unknown_exchange(self):
         """未知交易所返回默认类型"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         assert GatewayManager._get_asset_type("UNKNOWN") == "其他"
         assert GatewayManager._get_asset_type("") == "其他"
 
     def test_normalize_connect_error_engine_unavailable(self):
         """引擎不可用错误"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         error = Exception("service: engine unavailable")
         result = GatewayManager._normalize_connect_error("QMT", error)
@@ -155,7 +155,7 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_connect_error_qmt_failed(self):
         """QMT 连接失败错误"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         error = Exception("连接 qmt 失败")
         result = GatewayManager._normalize_connect_error("QMT", error)
@@ -163,7 +163,7 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_connect_error_empty_message(self):
         """空错误消息返回通用错误"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         error = Exception("")
         result = GatewayManager._normalize_connect_error("CTP", error)
@@ -171,7 +171,7 @@ class TestGatewayManagerStaticMethods:
 
     def test_normalize_connect_error_preserves_other_messages(self):
         """其他错误消息保持原样"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         error = Exception("custom error message")
         result = GatewayManager._normalize_connect_error("XT", error)
@@ -183,7 +183,7 @@ class TestBuildHealthInfo:
 
     def test_basic_health_info_structure(self):
         """测试健康信息基本结构"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test_key", exchange="QMT", strategy_name="my_strategy")
         info = GatewayManager.build_health_info(session)
@@ -199,7 +199,7 @@ class TestBuildHealthInfo:
 
     def test_health_info_with_recent_errors(self):
         """测试包含错误信息的健康信息"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT")
         session.recent_errors = [
@@ -221,7 +221,7 @@ class TestGatewayManagerSessions:
 
     def setup_method(self):
         """每个测试前清空会话"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         # 清空所有会话
         with GatewayManager._lock:
@@ -229,22 +229,22 @@ class TestGatewayManagerSessions:
 
     def test_get_session_not_exists(self):
         """获取不存在的会话返回 None"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager.get_session("nonexistent")
         assert result is None
 
     def test_list_sessions_empty(self):
         """空会话列表"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         result = GatewayManager.list_sessions()
         assert result == []
 
-    @patch("backend.core.gateway_manager.EasyXT")
+    @patch("backend.src.bootstrap.gateway_manager.EasyXT")
     def test_connect_creates_session(self, mock_easyxt_class):
         """connect 创建新会话"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         mock_easyxt = MagicMock()
         mock_easyxt.status.return_value = {"data_connected": True}
@@ -262,14 +262,14 @@ class TestGatewayManagerSessions:
 
     def test_require_session_raises(self):
         """_require_session 对不存在的会话抛出异常"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         with pytest.raises(ValueError, match="Gateway 不存在"):
             GatewayManager._require_session("nonexistent")
 
     def test_require_connected_session_not_connected(self):
         """_require_connected_session 对未连接的会话抛出异常"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT", status="idle")
         with GatewayManager._lock:
@@ -280,7 +280,7 @@ class TestGatewayManagerSessions:
 
     def test_disconnect_removes_session(self):
         """disconnect 移除会话"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT")
         with GatewayManager._lock:
@@ -291,14 +291,14 @@ class TestGatewayManagerSessions:
 
     def test_disconnect_nonexistent(self):
         """disconnect 不存在的会话不抛异常"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         # 不应抛异常
         GatewayManager.disconnect("nonexistent")
 
     def test_heartbeat_updates_timestamp(self):
         """heartbeat 更新心跳时间"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT", last_heartbeat=1000)
         with GatewayManager._lock:
@@ -311,7 +311,7 @@ class TestGatewayManagerSessions:
 
     def test_heartbeat_updates_symbols_and_strategies(self):
         """heartbeat 更新 symbols 和 strategies"""
-        from backend.core.gateway_manager import GatewayManager, GatewaySession
+        from backend.src.bootstrap.gateway_manager import GatewayManager, GatewaySession
 
         session = GatewaySession(gateway_key="test", exchange="QMT")
         with GatewayManager._lock:
@@ -334,15 +334,15 @@ class TestGatewayConnectCredentialExtraction:
 
     def setup_method(self):
         """清空会话"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         with GatewayManager._lock:
             GatewayManager._sessions.clear()
 
-    @patch("backend.core.gateway_manager.EasyXT")
+    @patch("backend.src.bootstrap.gateway_manager.EasyXT")
     def test_account_id_from_account_id(self, mock_easyxt_class):
         """优先使用 account_id"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         mock_easyxt = MagicMock()
         mock_easyxt.status.return_value = {"data_connected": True}
@@ -352,10 +352,10 @@ class TestGatewayConnectCredentialExtraction:
         session = GatewayManager.connect("gk1", "QMT", {"account_id": "ACC123"})
         assert session.account_id == "ACC123"
 
-    @patch("backend.core.gateway_manager.EasyXT")
+    @patch("backend.src.bootstrap.gateway_manager.EasyXT")
     def test_account_id_from_user_id(self, mock_easyxt_class):
         """使用 user_id 作为备用"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         mock_easyxt = MagicMock()
         mock_easyxt.status.return_value = {"data_connected": True}
@@ -365,10 +365,10 @@ class TestGatewayConnectCredentialExtraction:
         session = GatewayManager.connect("gk1", "QMT", {"user_id": "USER456"})
         assert session.account_id == "USER456"
 
-    @patch("backend.core.gateway_manager.EasyXT")
+    @patch("backend.src.bootstrap.gateway_manager.EasyXT")
     def test_account_id_from_api_key(self, mock_easyxt_class):
         """使用 api_key 前 8 位"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         mock_easyxt = MagicMock()
         mock_easyxt.status.return_value = {"data_connected": True}
@@ -378,10 +378,10 @@ class TestGatewayConnectCredentialExtraction:
         session = GatewayManager.connect("gk1", "QMT", {"api_key": "verylongapikey12345"})
         assert session.account_id == "verylong"
 
-    @patch("backend.core.gateway_manager.EasyXT")
+    @patch("backend.src.bootstrap.gateway_manager.EasyXT")
     def test_account_id_unknown_fallback(self, mock_easyxt_class):
         """无可用凭证时使用 unknown"""
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         mock_easyxt = MagicMock()
         mock_easyxt.status.return_value = {"data_connected": True}

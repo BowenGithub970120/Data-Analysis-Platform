@@ -20,7 +20,7 @@ import pytest
 @pytest.fixture
 def monitor():
     """创建监控器实例"""
-    from backend.core.monitor import SystemMonitor
+    from backend.src.shared.core.monitor import SystemMonitor
 
     return SystemMonitor(auto_save=False)
 
@@ -32,7 +32,7 @@ class TestMonitorInit:
     """监控器初始化测试"""
 
     def test_init_defaults(self):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         # When LOGS_ENABLED is True (as in test environment), auto_save defaults to True
         # The default behavior is: auto_save = True (param) and LOGS_ENABLED
@@ -43,13 +43,13 @@ class TestMonitorInit:
         assert m2.save_interval == 300
 
     def test_init_custom_interval(self):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         m = SystemMonitor(auto_save=False, save_interval=60)
         assert m.save_interval == 60
 
     def test_init_auto_save_false_explicit(self):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         m = SystemMonitor(auto_save=False)
         assert m.auto_save is False
@@ -92,16 +92,16 @@ class TestSaveToDatabase:
 
     def test_save_success(self, monitor):
         with (
-            patch("backend.core.monitor.LOGS_ENABLED", True),
-            patch("backend.core.monitor.save_system_monitor_log") as mock_save,
+            patch("backend.src.shared.core.monitor.LOGS_ENABLED", True),
+            patch("backend.src.shared.core.monitor.save_system_monitor_log") as mock_save,
         ):
             monitor._save_to_database({"test": "data"})
             mock_save.assert_called_once_with({"test": "data"})
 
     def test_save_exception_handled(self, monitor):
         with (
-            patch("backend.core.monitor.LOGS_ENABLED", True),
-            patch("backend.core.monitor.save_system_monitor_log", side_effect=Exception("db error")),
+            patch("backend.src.shared.core.monitor.LOGS_ENABLED", True),
+            patch("backend.src.shared.core.monitor.save_system_monitor_log", side_effect=Exception("db error")),
         ):
             # Should not raise
             monitor._save_to_database({"test": "data"})
@@ -113,17 +113,16 @@ class TestSaveToDatabase:
 class TestGetCpuInfo:
     """CPU 信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_cpu_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
-        call_count = [0]
-
+        # SystemMonitor.__init__ 会启动后台 CPU 预热线程调用 cpu_percent(interval=0.1)，
+        # 与 get_cpu_info 的两次调用交错，故 side_effect 按 percpu 参数而非调用次序返回。
         def cpu_percent_side_effect(*args, **kwargs):
-            call_count[0] += 1
-            if call_count[0] == 1:
-                return 45.5  # overall
-            return [30, 40, 50, 60]  # percpu
+            if kwargs.get("percpu"):
+                return [30, 40, 50, 60]
+            return 45.5  # overall
 
         mock_psutil.cpu_percent.side_effect = cpu_percent_side_effect
         mock_psutil.cpu_count.return_value = 8
@@ -143,9 +142,9 @@ class TestGetCpuInfo:
         assert len(info["per_cpu"]) == 4
         assert len(info["load_average"]) == 3
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_cpu_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.cpu_percent.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -155,17 +154,14 @@ class TestGetCpuInfo:
         assert info["count"] == 0
         assert info["per_cpu"] == []
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_cpu_freq_none(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
-
-        call_count = [0]
+        from backend.src.shared.core.monitor import SystemMonitor
 
         def cpu_percent_side_effect(*args, **kwargs):
-            call_count[0] += 1
-            if call_count[0] == 1:
-                return 10.0
-            return [10, 20, 30, 40]
+            if kwargs.get("percpu"):
+                return [10, 20, 30, 40]
+            return 10.0  # overall
 
         mock_psutil.cpu_percent.side_effect = cpu_percent_side_effect
         mock_psutil.cpu_count.return_value = 4
@@ -182,9 +178,9 @@ class TestGetCpuInfo:
 class TestGetMemoryInfo:
     """内存信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_memory_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mem = MagicMock()
         mem.total = 16000000000
@@ -208,9 +204,9 @@ class TestGetMemoryInfo:
         assert info["percent"] == 50.0
         assert "swap" in info
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_memory_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.virtual_memory.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -226,9 +222,9 @@ class TestGetMemoryInfo:
 class TestGetDiskInfo:
     """磁盘信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_disk_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         partition = MagicMock()
         partition.device = "/dev/sda1"
@@ -250,9 +246,9 @@ class TestGetDiskInfo:
         assert info[0]["mountpoint"] == "/"
         assert info[0]["percent"] == 40.0
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_disk_info_permission_error(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         partition = MagicMock()
         mock_psutil.disk_partitions.return_value = [partition]
@@ -262,9 +258,9 @@ class TestGetDiskInfo:
         info = m.get_disk_info()
         assert info == []
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_disk_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.disk_partitions.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -278,9 +274,9 @@ class TestGetDiskInfo:
 class TestGetNetworkInfo:
     """网络信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_network_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         net = MagicMock()
         net.bytes_sent = 1000000
@@ -299,9 +295,9 @@ class TestGetNetworkInfo:
         assert info["bytes_sent"] == 1000000
         assert info["bytes_recv"] == 2000000
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_network_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.net_io_counters.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -315,9 +311,9 @@ class TestGetNetworkInfo:
 class TestGetProcessInfo:
     """进程信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_process_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.pids.return_value = [1, 2, 3]
         proc = MagicMock()
@@ -340,9 +336,9 @@ class TestGetProcessInfo:
         assert info["current"]["pid"] == 42
         assert info["current"]["num_threads"] == 10
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_process_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.pids.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -356,9 +352,9 @@ class TestGetProcessInfo:
 class TestGetSystemInfo:
     """系统基本信息测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_system_info_success(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.boot_time.return_value = 1700000000.0
         m = SystemMonitor(auto_save=False)
@@ -369,9 +365,9 @@ class TestGetSystemInfo:
         assert "boot_time" in info
         assert "uptime_seconds" in info
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_system_info_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.boot_time.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -385,9 +381,9 @@ class TestGetSystemInfo:
 class TestHealthCheck:
     """健康检查测试"""
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_healthy_status(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.cpu_percent.return_value = [30, 40]
         mock_psutil.cpu_count.return_value = 4
@@ -419,17 +415,14 @@ class TestHealthCheck:
         assert result["status"] == "healthy"
         assert len(result["issues"]) == 0
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_critical_cpu(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
-
-        call_count = [0]
+        from backend.src.shared.core.monitor import SystemMonitor
 
         def cpu_percent_side_effect(*args, **kwargs):
-            call_count[0] += 1
-            if call_count[0] == 1:
-                return 95  # overall
-            return [95]  # percpu
+            if kwargs.get("percpu"):
+                return [95]
+            return 95  # overall
 
         mock_psutil.cpu_percent.side_effect = cpu_percent_side_effect
         mock_psutil.cpu_count.return_value = 4
@@ -448,9 +441,9 @@ class TestHealthCheck:
         assert result["status"] == "critical"
         assert any(i["type"] == "cpu" for i in result["issues"])
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_warning_memory(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.cpu_percent.return_value = [30]
         mock_psutil.cpu_count.return_value = 4
@@ -468,9 +461,9 @@ class TestHealthCheck:
         assert result["status"] == "warning"
         assert any(i["type"] == "memory" for i in result["issues"])
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_critical_disk(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.cpu_percent.return_value = [30]
         mock_psutil.cpu_count.return_value = 4
@@ -492,9 +485,9 @@ class TestHealthCheck:
         assert result["status"] == "critical"
         assert any(i["type"] == "disk" for i in result["issues"])
 
-    @patch("backend.core.monitor.psutil")
+    @patch("backend.src.shared.core.monitor.psutil")
     def test_health_check_exception(self, mock_psutil):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         mock_psutil.cpu_percent.side_effect = Exception("error")
         m = SystemMonitor(auto_save=False)
@@ -511,7 +504,7 @@ class TestGetAllMetrics:
     """全量指标测试"""
 
     def test_get_all_metrics_structure(self):
-        from backend.core.monitor import SystemMonitor
+        from backend.src.shared.core.monitor import SystemMonitor
 
         m = SystemMonitor(auto_save=False)
         with patch.object(m, "get_system_info", return_value={}):

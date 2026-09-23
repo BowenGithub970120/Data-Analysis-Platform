@@ -14,9 +14,9 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.core.app_state import get_cache_manager as get_cache_manager_dep
-from backend.core.auth import get_current_user  # noqa: F401  # 向后兼容
-from backend.core.permissions import require_perm_async
+from backend.src.shared.core.app_state import get_cache_manager as get_cache_manager_dep
+from backend.src.shared.core.auth import get_current_user  # noqa: F401  # 向后兼容
+from backend.src.shared.core.permissions import require_perm_async
 
 from ..application.command_handlers import ArticleCommandHandler
 from ..application.commands import (

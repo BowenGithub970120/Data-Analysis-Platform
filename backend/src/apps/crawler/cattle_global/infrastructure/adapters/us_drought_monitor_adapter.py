@@ -1,4 +1,4 @@
-"""US Drought Monitor 数据下载适配器。
+﻿"""US Drought Monitor 数据下载适配器。
 
 数据来源：US Drought Monitor REST API (https://usdmdataservices.unl.edu)。
 拉取 D0-D4 各等级干旱面积百分比数据。
@@ -29,7 +29,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

@@ -17,7 +17,7 @@ class TestMemoryCache:
 
     def test_init_default_values(self):
         """测试默认初始化参数"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         assert cache.max_size == 1000
@@ -26,7 +26,7 @@ class TestMemoryCache:
 
     def test_init_custom_values(self):
         """测试自定义初始化参数"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=50, ttl=60)
         assert cache.max_size == 50
@@ -34,7 +34,7 @@ class TestMemoryCache:
 
     def test_set_and_get(self):
         """测试基本 set/get"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.set("key1", "value1")
@@ -42,7 +42,7 @@ class TestMemoryCache:
 
     def test_get_missing_key(self):
         """测试获取不存在的 key"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         assert cache.get("nonexistent") is None
@@ -51,7 +51,7 @@ class TestMemoryCache:
         """测试获取已过期的 key"""
         import time as time_module
 
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(ttl=1)
         cache.set("expire_key", "expire_value", ttl=-1)  # 负数会立即过期
@@ -60,7 +60,7 @@ class TestMemoryCache:
 
     def test_set_with_custom_ttl(self):
         """测试设置自定义 TTL"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(ttl=300)
         cache.set("custom_ttl", "value", ttl=10)
@@ -69,7 +69,7 @@ class TestMemoryCache:
 
     def test_delete(self):
         """测试删除 key"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.set("delete_key", "delete_value")
@@ -79,14 +79,14 @@ class TestMemoryCache:
 
     def test_delete_nonexistent(self):
         """测试删除不存在的 key（不应抛异常）"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.delete("nonexistent")  # 不应抛异常
 
     def test_clear(self):
         """测试清空缓存"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.set("key1", "value1")
@@ -98,7 +98,7 @@ class TestMemoryCache:
 
     def test_lru_eviction(self):
         """测试 LRU 淘汰策略"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=2)
         cache.set("key1", "value1")
@@ -115,7 +115,7 @@ class TestMemoryCache:
 
     def test_lru_eviction_on_update_existing(self):
         """测试更新现有 key 不触发淘汰"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=3)  # 增加到3，避免淘汰
         cache.set("key1", "value1")
@@ -128,7 +128,7 @@ class TestMemoryCache:
 
     def test_get_stats(self):
         """测试获取统计信息"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=100)
         cache.set("key1", "value1")
@@ -141,7 +141,7 @@ class TestMemoryCache:
         """测试并发访问（简化版）"""
         import threading
 
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=100)
         errors = []
@@ -178,7 +178,7 @@ class TestRedisCache:
 
     def test_init(self):
         """测试初始化"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://localhost:6379", ttl=3600, key_prefix="test:")
         assert cache.url == "redis://localhost:6379"
@@ -189,14 +189,14 @@ class TestRedisCache:
 
     def test_full_key(self):
         """测试 key 前缀"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://localhost", key_prefix="art:")
         assert cache._full_key("mykey") == "art:mykey"
 
     def test_is_available_when_unavailable(self):
         """测试可用性检测（不可用时）"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid:9999")
         cache._available = False
@@ -204,7 +204,7 @@ class TestRedisCache:
 
     def test_get_when_unavailable(self):
         """测试 Redis 不可用时返回 None"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid:9999")
         cache._available = False
@@ -212,7 +212,7 @@ class TestRedisCache:
 
     def test_set_when_unavailable(self):
         """测试 Redis 不可用时返回 False"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid:9999")
         cache._available = False
@@ -220,7 +220,7 @@ class TestRedisCache:
 
     def test_delete_when_unavailable(self):
         """测试 Redis 不可用时删除返回 False"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid:9999")
         cache._available = False
@@ -228,7 +228,7 @@ class TestRedisCache:
 
     def test_clear_when_unavailable(self):
         """测试 Redis 不可用时清空返回 False"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid:9999")
         cache._available = False
@@ -236,7 +236,7 @@ class TestRedisCache:
 
     def test_get_stats_unavailable(self):
         """测试统计信息（Redis 不可用时）"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         cache = RedisCache(url="redis://invalid")
         cache._available = False
@@ -250,7 +250,7 @@ class TestCacheManager:
 
     def test_init_defaults(self):
         """测试默认初始化"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         assert cm.enabled is True
@@ -260,7 +260,7 @@ class TestCacheManager:
 
     def test_init_with_config(self):
         """测试带配置的初始化"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         config = {
             "cache": {
@@ -278,7 +278,7 @@ class TestCacheManager:
 
     def test_generate_cache_key(self):
         """测试缓存 key 生成"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"key_prefix": "test:"}})
         key = cm._generate_cache_key("func1", arg1="value1", arg2="value2")
@@ -287,7 +287,7 @@ class TestCacheManager:
 
     def test_generate_cache_key_order_independent(self):
         """测试缓存 key 生成与参数顺序无关"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"key_prefix": "test:"}})
         key1 = cm._generate_cache_key("func", a=1, b=2)
@@ -296,21 +296,21 @@ class TestCacheManager:
 
     def test_get_disabled(self):
         """测试禁用缓存时 get 返回 None"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.get("key") is None
 
     def test_set_disabled(self):
         """测试禁用缓存时 set 返回 False"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         assert cm.set("key", "value") is False
 
     def test_get_l1_hit(self):
         """测试 L1 命中"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("l1_key", "l1_value")
@@ -321,17 +321,17 @@ class TestCacheManager:
 
     def test_get_l1_miss(self):
         """测试 L1 未命中"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         result = cm.get("nonexistent")
         assert result is None
         assert cm.l1_miss == 1
 
-    @patch("backend.core.cache.RedisCache")
+    @patch("backend.src.shared.core.cache.RedisCache")
     def test_get_l2_hit_and_backfill(self, mock_redis_class):
         """测试 L2 命中并回填 L1"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         mock_l2 = MagicMock()
         mock_l2.get.return_value = "l2_value"
@@ -357,17 +357,17 @@ class TestCacheManager:
 
     def test_set_l1_only(self):
         """测试仅设置 L1"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         result = cm.set("set_key", "set_value")
         assert result is True
         assert cm.get("set_key") == "set_value"
 
-    @patch("backend.core.cache.RedisCache")
+    @patch("backend.src.shared.core.cache.RedisCache")
     def test_set_l1_and_l2(self, mock_redis_class):
         """测试同时设置 L1 和 L2"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         mock_l2 = MagicMock()
         mock_l2.set.return_value = True
@@ -385,7 +385,7 @@ class TestCacheManager:
 
     def test_delete(self):
         """测试删除"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("delete_key", "delete_value")
@@ -396,7 +396,7 @@ class TestCacheManager:
 
     def test_clear_all(self):
         """测试清空所有缓存"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("key1", "value1")
@@ -409,7 +409,7 @@ class TestCacheManager:
 
     def test_get_stats(self):
         """测试统计信息"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         cm.set("key1", "value1")  # miss + set
@@ -424,7 +424,7 @@ class TestCacheManager:
 
     def test_get_stats_hit_rate_calculation(self):
         """测试命中率计算"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         # 1 hit, 1 miss = 50% hit rate
@@ -441,7 +441,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_disabled_cache(self):
         """测试缓存禁用时装饰器行为"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"enable_cache": False}})
         call_count = 0
@@ -463,7 +463,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_caches_result(self):
         """测试装饰器缓存结果"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         call_count = 0
@@ -485,7 +485,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_different_args(self):
         """测试不同参数产生不同缓存（使用 kwargs）"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         call_count = 0
@@ -508,7 +508,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_with_custom_name(self):
         """测试装饰器使用自定义名称"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         call_count = 0
@@ -525,7 +525,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_with_custom_ttl(self):
         """测试装饰器使用自定义 TTL"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager({"cache": {"ttl": 300}})
         call_count = 0
@@ -541,7 +541,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_preserves_function_metadata(self):
         """测试装饰器保留函数元数据"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
 
@@ -555,7 +555,7 @@ class TestCacheManagerDecorator:
 
     def test_decorator_without_func_name_uses_func_name(self):
         """测试装饰器未提供名称时使用函数名"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cm = CacheManager()
         call_count = 0

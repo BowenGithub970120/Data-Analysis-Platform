@@ -11,10 +11,10 @@ import logging
 
 from sqlalchemy.orm import Session
 
-from backend.core.helpers import json_dumps as _json_dump
-from backend.core.helpers import json_loads as _json_load
-from backend.core.helpers import utc_now_iso as _utc_now
 from backend.src.db.models.strategy import Strategy, StrategyVersion
+from backend.src.shared.core.helpers import json_dumps as _json_dump
+from backend.src.shared.core.helpers import json_loads as _json_load
+from backend.src.shared.core.helpers import utc_now_iso as _utc_now
 
 logger = logging.getLogger(__name__)
 

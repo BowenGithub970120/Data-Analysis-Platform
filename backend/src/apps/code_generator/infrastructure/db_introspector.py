@@ -292,7 +292,7 @@ class DBIntrospector:
         try:
             import sqlite3
 
-            from backend.core.config import settings
+            from backend.src.shared.core.config import settings
 
             db_path = settings.DB_DIR / "unified.db"
             conn = sqlite3.connect(str(db_path), timeout=2)
@@ -329,7 +329,7 @@ class DBIntrospector:
         """从 SQLite 获取表列表"""
         import sqlite3
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         db_path = settings.DB_DIR / "unified.db"
         conn = sqlite3.connect(str(db_path))
@@ -348,7 +348,7 @@ class DBIntrospector:
         """从 SQLite 获取字段列表"""
         import sqlite3
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         db_path = settings.DB_DIR / "unified.db"
         conn = sqlite3.connect(str(db_path))
@@ -399,7 +399,7 @@ class DBIntrospector:
         """执行 DDL 语句"""
         import sqlite3
 
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         db_path = settings.DB_DIR / "unified.db"
         conn = sqlite3.connect(str(db_path))

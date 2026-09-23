@@ -53,7 +53,7 @@ def get_db_path(
         - "auto" → 自动检测：先查白名单，再查实际文件位置，默认 data/app/
     :return: 完整绝对路径
     """
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     if is_cache:
         cache_dir = settings.DB_DIR / "cache"

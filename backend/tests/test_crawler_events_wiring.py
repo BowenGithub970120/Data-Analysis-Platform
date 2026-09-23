@@ -9,13 +9,15 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
-from backend.core.events import DomainEvent, EventType, event_bus
 from backend.src.apps.crawler.events import (
     assert_required_subscriptions,
     register_crawler_event_subscriptions,
 )
+from backend.src.shared.core.events import DomainEvent, EventType, event_bus
 
 
 @pytest.fixture(autouse=True)
@@ -43,6 +45,7 @@ def test_self_check_raises_when_no_handler():
 
 
 def test_publish_dispatches_to_handler(caplog):
+    caplog.set_level(logging.INFO, logger="backend.src.apps.crawler.events")
     register_crawler_event_subscriptions()
     event = DomainEvent(
         type=EventType.CRAWL_COMPLETED,
@@ -54,6 +57,7 @@ def test_publish_dispatches_to_handler(caplog):
 
 
 def test_normalized_subscriber_registered_and_dispatches(caplog):
+    caplog.set_level(logging.INFO, logger="backend.src.apps.crawler.events")
     register_crawler_event_subscriptions()
     assert event_bus.get_handler_count(EventType.NORMALIZED) >= 1
     event = DomainEvent(

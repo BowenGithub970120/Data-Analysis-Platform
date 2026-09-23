@@ -1,4 +1,4 @@
-"""{{ module_name }} 上下文 - 仓储实现"""
+﻿"""{{ module_name }} 上下文 - 仓储实现"""
 
 import json
 import sqlite3
@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import {{ class_name }}
 from ..domain.repositories import {{ class_name }}Repository

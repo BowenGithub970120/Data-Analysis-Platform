@@ -20,14 +20,14 @@ from datetime import datetime
 try:
     from enum import StrEnum
 except ImportError:
-    from backend.core.enum_compat import StrEnum  # Python 3.10 fallback
+    from backend.src.shared.core.enum_compat import StrEnum  # Python 3.10 fallback
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from backend.core.auth import get_current_user
-from backend.core.helpers import extract_user_id as _user_id
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 

@@ -93,8 +93,8 @@ class TestComputationCache:
 
     def test_cache_hit_returns_cached_value(self) -> None:
         """验证缓存命中时直接返回缓存值（不重新计算）"""
-        from backend.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import ComputationCache
+        from backend.src.shared.core.cache import CacheManager
 
         # 创建独立缓存
         cache = CacheManager({"cache": {"enable_cache": True, "ttl": 60}})
@@ -121,8 +121,8 @@ class TestComputationCache:
 
     def test_cache_miss_executes_func(self) -> None:
         """验证缓存未命中时执行函数"""
-        from backend.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import ComputationCache
+        from backend.src.shared.core.cache import CacheManager
 
         cache = CacheManager({"cache": {"enable_cache": True}})
         comp_cache = ComputationCache(cache)
@@ -143,11 +143,11 @@ class TestComputationCache:
 
     def test_invalidates_clears_cache(self) -> None:
         """验证 invalidate 清除缓存"""
-        from backend.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import (
             ComputationCache,
             set_cache_manager,
         )
+        from backend.src.shared.core.cache import CacheManager
 
         cache = CacheManager({"cache": {"enable_cache": True}})
         set_cache_manager(cache)
@@ -185,8 +185,8 @@ class TestComputationCache:
 
     def test_key_fields_filters_kwargs(self) -> None:
         """验证 key_fields 过滤 kwargs（args 不受影响）"""
-        from backend.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import ComputationCache
+        from backend.src.shared.core.cache import CacheManager
 
         cache = CacheManager({"cache": {"enable_cache": True}})
         comp_cache = ComputationCache(cache)
@@ -218,7 +218,7 @@ class TestGlobalSingleton:
 
     def test_set_cache_manager_and_use(self) -> None:
         """验证全局缓存管理器注入"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         cache = CacheManager({"cache": {"enable_cache": True}})
         set_cache_manager(cache)
@@ -240,8 +240,8 @@ class TestIntegration:
 
     def test_pandas_groupby_calculation(self) -> None:
         """模拟库存计算：groupby + sum"""
-        from backend.core.cache import CacheManager
         from backend.src.shared.common.computation_cache import ComputationCache
+        from backend.src.shared.core.cache import CacheManager
 
         cache = CacheManager({"cache": {"enable_cache": True}})
         comp_cache = ComputationCache(cache)

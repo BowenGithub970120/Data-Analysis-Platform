@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.auth import get_current_user
 from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service
+from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.logs import (
     DictItemBatchDelete,
     DictItemCreate,

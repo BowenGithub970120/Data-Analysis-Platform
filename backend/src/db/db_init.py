@@ -25,8 +25,8 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from backend.core.config import settings
 from backend.src.db.registry import registry
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

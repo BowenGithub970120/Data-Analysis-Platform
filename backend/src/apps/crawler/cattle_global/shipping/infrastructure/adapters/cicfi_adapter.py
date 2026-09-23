@@ -1,4 +1,4 @@
-"""CICFI 适配器 —— 中国进口集装箱运价指数。
+﻿"""CICFI 适配器 —— 中国进口集装箱运价指数。
 
 从上海航运交易所（SSE）采集 CICFI 运价指数数据并写入 shipping_freight.db。
 
@@ -18,7 +18,7 @@ from datetime import date as date_type
 import httpx
 from bs4 import BeautifulSoup
 
-from backend.core.ssrf import guarded_async_httpx_client
+from backend.src.shared.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)

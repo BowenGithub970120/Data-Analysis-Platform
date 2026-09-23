@@ -15,10 +15,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.core.auth import get_current_user
 from backend.src.apps.backtest.infrastructure.comparison_repository import get_comparison_repository
 from backend.src.db import get_db
 from backend.src.db.models.comparison import Comparison as ComparisonModel
+from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 

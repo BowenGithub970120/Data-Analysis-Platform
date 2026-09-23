@@ -1,5 +1,5 @@
 """
-自动迁移响应格式到 backend.core.responses
+自动迁移响应格式到 backend.src.shared.core.responses
 
 扫描 all routers/controllers，报告不合规的 return 语句和 raise HTTPException。
 支持三种模式：--dry-run（默认，仅扫描）、--report（输出 Markdown 报告）、--apply（暂未实现）。

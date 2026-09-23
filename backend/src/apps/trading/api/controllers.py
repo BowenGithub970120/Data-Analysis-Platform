@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter, Depends
 
-from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm_async
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.permissions import require_perm_async
 
 from ..application.commands import CreateOrderCommand
 from ..application.queries import ListOrdersQuery, ListPositionsQuery

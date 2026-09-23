@@ -37,11 +37,11 @@ def client(mock_session: MagicMock) -> TestClient:
     让路由真实处理请求，但数据层被 mock 隔离。
     同时绕过认证中间件（router 级别依赖 get_current_user）。
     """
-    from backend.core.auth import get_current_user
     from backend.src.apps.crawler.cattle_global.api.router import (
         router as cg_router,
     )
     from backend.src.db.engine import get_db
+    from backend.src.shared.core.auth import get_current_user
 
     app = FastAPI()
     app.include_router(cg_router)

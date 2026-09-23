@@ -5,7 +5,7 @@ pytest 测试: backend/backtrader_engine/advanced/tick_data.py
 import numpy as np
 import pandas as pd
 
-from backend.backtrader_engine.advanced.tick_data import (
+from backend.src.apps.backtrader_engine.advanced.tick_data import (
     Tick,
     aggregate_ticks_to_ohlcv,
     backtest_on_ticks,

@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.core.gateway_maturity import (
+from backend.src.shared.core.gateway_maturity import (
     GatewayMaturityValidator,
     StrategyMaturityError,
     validate_strategy_for_live,

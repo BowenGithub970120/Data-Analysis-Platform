@@ -195,7 +195,7 @@ _DB_OVERVIEW = """
 
 ### 核心数据库
 - **unified.db** (data/app/): 统一业务库, 31张表, 覆盖量化分析/市场数据/策略/交易/爬虫等
-- **beef_crawler.db**: 牛肉爬虫数据库, 包含文章/微信/监听/过滤/系统配置等表
+- **backend.src.apps.beef_crawler.db**: 牛肉爬虫数据库, 包含文章/微信/监听/过滤/系统配置等表
 - **wechat_miniapp.db**: 微信小程序爬虫数据库
 
 ### 关键表

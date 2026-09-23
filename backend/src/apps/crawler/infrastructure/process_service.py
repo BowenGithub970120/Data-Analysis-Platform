@@ -30,23 +30,23 @@ class CrawlerProcessService:
     @staticmethod
     def get_all_status() -> dict:
         """获取所有爬虫状态"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         return crawler_scheduler.get_all_status()
 
     @staticmethod
     def get_status(name: str) -> dict:
         """获取指定爬虫状态"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         return crawler_scheduler.get_status(name)
 
     @staticmethod
     def get_all_stats() -> dict:
         """获取所有爬虫统计"""
-        from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-        from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
-        from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
+        from backend.src.apps.business_crawler.beeftochina.crawler import BeefToChinaCrawler
+        from backend.src.apps.business_crawler.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
+        from backend.src.apps.business_crawler.roujiaosuo.crawler import RoujiaosuoCrawler
 
         rj = RoujiaosuoCrawler(db_path=ROUJIAOSUO_DB).get_stats()
         btc = BeefToChinaCrawler(db_path=MARKET_PRICES_DB).get_stats()
@@ -70,9 +70,9 @@ class CrawlerProcessService:
     @staticmethod
     def get_stats(name: str) -> dict:
         """获取指定爬虫统计"""
-        from backend.crawlers.beeftochina.crawler import BeefToChinaCrawler
-        from backend.crawlers.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
-        from backend.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
+        from backend.src.apps.business_crawler.beeftochina.crawler import BeefToChinaCrawler
+        from backend.src.apps.business_crawler.config import MARKET_PRICES_DB, ROUJIAOSUO_DB
+        from backend.src.apps.business_crawler.roujiaosuo.crawler import RoujiaosuoCrawler
 
         if name == "roujiaosuo":
             return RoujiaosuoCrawler(db_path=ROUJIAOSUO_DB).get_stats()
@@ -94,29 +94,29 @@ class CrawlerProcessService:
     @staticmethod
     def get_logs(name: str, limit: int = 200) -> list[str]:
         """获取爬虫日志"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         return crawler_scheduler.get_logs(name, limit)
 
     @staticmethod
     def clear_logs(name: str) -> None:
         """清空爬虫日志"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         crawler_scheduler.clear_logs(name)
 
     @staticmethod
     def load_config() -> dict:
         """加载爬虫配置"""
-        from backend.crawlers.config import load_config
+        from backend.src.apps.business_crawler.config import load_config
 
         return load_config()
 
     @staticmethod
     def save_config(config: dict) -> bool:
         """保存爬虫配置"""
-        from backend.crawlers.config import save_config
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.config import save_config
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         ok = save_config(config)
         if ok:
@@ -126,11 +126,11 @@ class CrawlerProcessService:
     @staticmethod
     def start_crawler(name: str, **kwargs) -> tuple[bool, str]:
         """启动爬虫"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         # ── 前置校验（避免线程静默失败）──
         if name == "beeftochina":
-            from backend.crawlers.config import load_config
+            from backend.src.apps.business_crawler.config import load_config
 
             cfg = load_config().get("beeftochina", {})
             username = (cfg.get("username") or "").strip()
@@ -190,7 +190,7 @@ class CrawlerProcessService:
     @staticmethod
     def stop_crawler(name: str, miniapp_id: str | None = None) -> None:
         """停止爬虫"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         if name == "roujiaosuo":
             crawler_scheduler.stop_roujiaosuo()
@@ -212,7 +212,7 @@ class CrawlerProcessService:
     @staticmethod
     def _get_mooket_stats() -> dict:
         """获取牧集爬虫统计"""
-        from backend.crawlers.config import MARKET_PRICES_DB
+        from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
 
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
@@ -236,7 +236,7 @@ class CrawlerProcessService:
     @staticmethod
     def _get_mooket_macro_stats() -> dict:
         """获取牧集宏观数据爬虫统计"""
-        from backend.crawlers.config import MARKET_PRICES_DB
+        from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
 
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
@@ -254,7 +254,7 @@ class CrawlerProcessService:
     def _get_wechat_price_stats() -> dict:
         """获取公众号价格爬虫统计（基于日志状态，无独立DB）"""
         try:
-            from backend.crawlers.scheduler import crawler_scheduler
+            from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
             status = crawler_scheduler.get_status("wechat_price")
             return {
@@ -271,12 +271,12 @@ class CrawlerProcessService:
     def _get_aafc_news_stats() -> dict:
         """获取 AAFC 资讯采集统计（存入 articles 表，source='AAFC'）"""
         try:
-            from backend.core.config import settings
+            from backend.src.shared.core.config import settings
 
             conn = sqlite3.connect(str(settings.DB_DIR_APP / "beef.db"), timeout=30)
             total = conn.execute("SELECT COUNT(*) FROM articles WHERE source = ?", ("AAFC",)).fetchone()[0]
             conn.close()
-            from backend.crawlers.scheduler import crawler_scheduler
+            from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
             status = crawler_scheduler.get_status("aafc_news")
             return {
@@ -293,9 +293,9 @@ class CrawlerProcessService:
     def _get_wechat_miniapp_stats() -> dict:
         """获取小程序价格爬虫统计"""
         try:
-            import backend.crawlers.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
-            from backend.crawlers.config import MARKET_PRICES_DB
-            from backend.crawlers.miniapp.base_crawler import snapshot_registry
+            import backend.src.apps.business_crawler.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
+            from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
+            from backend.src.apps.business_crawler.miniapp.base_crawler import snapshot_registry
 
             total = 0
             today = 0
@@ -317,7 +317,7 @@ class CrawlerProcessService:
     @staticmethod
     def _get_niuxiaohao_stats() -> dict:
         """获取 牛小号 爬虫统计"""
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         return crawler_scheduler.get_niuxiaohao_stats()
 

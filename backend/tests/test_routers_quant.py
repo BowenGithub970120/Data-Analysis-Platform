@@ -31,8 +31,23 @@ class TestComparisonRouter:
 
     @pytest.fixture
     def comparison_app(self, mock_user):
-        from backend.core.auth import get_current_user
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+        from sqlalchemy.pool import StaticPool
+
         from backend.src.apps.backtest.api.comparison_router import router as comparison_router
+        from backend.src.db import get_db
+        from backend.src.db.base import Base
+        from backend.src.shared.core.auth import get_current_user
+
+        # 隔离到临时内存库，避免依赖开发库运行时表（迁移后统一库不常驻业务表）
+        engine = create_engine(
+            "sqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(bind=engine)
+        TestingSession = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
         app = FastAPI()
         app.include_router(comparison_router)
@@ -40,7 +55,15 @@ class TestComparisonRouter:
         async def fake_user():
             return mock_user
 
+        def override_get_db():
+            db = TestingSession()
+            try:
+                yield db
+            finally:
+                db.close()
+
         app.dependency_overrides[get_current_user] = fake_user
+        app.dependency_overrides[get_db] = override_get_db
         return TestClient(app)
 
     def test_create_comparison(self, comparison_app):
@@ -217,9 +240,9 @@ class TestStrategyRouter:
 
     @pytest.fixture
     def strategy_app(self, mock_user):
-        from backend.core.auth import get_current_user
         from backend.src.apps.strategies.api.strategy_router import get_strategy_service
         from backend.src.apps.strategies.api.strategy_router import router as strategy_router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         mock_service.get_strategy_registry.return_value = {
@@ -374,9 +397,9 @@ class TestFactorRouter:
 
     @pytest.fixture
     def factor_app(self, mock_user):
-        from backend.core.auth import get_current_user
         from backend.src.apps.strategies.api.factor_router import get_factor_service
         from backend.src.apps.strategies.api.factor_router import router as factor_router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         mock_service.get_factor_catalog.return_value = {
@@ -450,8 +473,13 @@ class TestPaperTradeRouter:
 
     @pytest.fixture
     def paper_app(self, mock_user):
-        from backend.core.auth import get_current_user
         from backend.src.apps.trading.api.paper_trade_router import router as paper_router
+
+        # paper_trade_service 绕过 FastAPI 依赖、直连统一库引擎，故须先补齐统一库业务表
+        from backend.src.db import init_db
+        from backend.src.shared.core.auth import get_current_user
+
+        init_db()
 
         app = FastAPI()
         app.include_router(paper_router)
@@ -540,9 +568,9 @@ class TestBacktraderRouter:
 
     @pytest.fixture
     def backtrader_app(self, mock_user):
-        from backend.core.auth import get_current_user
         from backend.src.apps.backtest.api.backtrader_router import get_backtest_service
         from backend.src.apps.backtest.api.backtrader_router import router as backtrader_router
+        from backend.src.shared.core.auth import get_current_user
 
         mock_service = MagicMock()
         mock_service.get_strategies.return_value = {"strategies": [{"id": "s1", "name": "MA Cross"}]}

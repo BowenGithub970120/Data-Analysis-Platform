@@ -19,8 +19,8 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-from backend.core.helpers import utc_now_iso
 from backend.src.shared.common.db_path import get_db_path
+from backend.src.shared.core.helpers import utc_now_iso
 
 DB_PATH = get_db_path("logs.db")
 

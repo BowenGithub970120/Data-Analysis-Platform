@@ -30,6 +30,7 @@ GENERIC_TABLE_CONFIG: dict[str, dict[str, Any]] = {
     "countries": {"table": "countries", "order_by": "country_name"},
     "categories": {"table": "categories", "order_by": "category_name"},
     "tax_rates": {"table": "tax_rates", "order_by": "effective_date"},
+    "tax-rates": {"table": "tax_rates", "order_by": "effective_date"},
     "currencies": {"table": "currencies", "order_by": "currency_code"},
 }
 

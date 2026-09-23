@@ -78,19 +78,19 @@ class TestFactorEngineImports:
 
 class TestGetattrLazyLoading:
     def test_factor_definition_lazy_load(self):
-        from backend.modules import factor_engine
+        from backend.src.apps.strategies.infrastructure import factor_engine
 
         obj = factor_engine.FactorDefinition
         assert obj is not None
 
     def test_factor_analysis_result_lazy_load(self):
-        from backend.modules import factor_engine
+        from backend.src.apps.strategies.infrastructure import factor_engine
 
         obj = factor_engine.FactorAnalysisResult
         assert obj is not None
 
     def test_unknown_attr_raises(self):
-        from backend.modules import factor_engine
+        from backend.src.apps.strategies.infrastructure import factor_engine
 
         with pytest.raises(AttributeError, match="no attribute"):
             _ = factor_engine.NonExistentAttr

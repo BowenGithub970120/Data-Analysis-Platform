@@ -1,4 +1,4 @@
-"""异步 HTTP 客户端 —— 重试 + 限速 + 超时。
+﻿"""异步 HTTP 客户端 —— 重试 + 限速 + 超时。
 
 迁移自 cattle_global/src/common/http.py，
 改为 asyncio + aiohttp，保持与原有 HttpClient 相同的语义。
@@ -16,7 +16,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guard_url, guarded_session
+from backend.src.shared.core.ssrf import guard_url, guarded_session
 
 logger = logging.getLogger(__name__)
 

@@ -6,12 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend.core.auth import get_current_user
 from backend.src.apps.backtest.infrastructure.report_exporter import (
     generate_excel_report,
     generate_html_report,
     generate_pdf_report,
 )
+from backend.src.shared.core.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1/reports", tags=["报告导出"], dependencies=[Depends(get_current_user)])
 

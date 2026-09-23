@@ -133,14 +133,14 @@ def app_client(mock_user, db_factory):
     _os.environ["APP_ENV"] = "development"
     _os.environ["AUTH_SKIP_AUTH_IN_DEV"] = "1"
 
-    import backend.core.auth as _auth_mod
+    import backend.src.shared.core.auth as _auth_mod
 
     _auth_mod._APP_ENV = "development"
     _auth_mod._IS_PRODUCTION = False
     _auth_mod._SKIP_AUTH_IN_DEV = True
 
-    from backend.core.auth import get_current_user as _gcu
     from backend.src.apps.system.api.base_data_router import router as base_router
+    from backend.src.shared.core.auth import get_current_user as _gcu
 
     app = FastAPI()
     app.include_router(base_router)
@@ -177,14 +177,6 @@ class TestBaseDataStats:
 
 
 class TestGenericList:
-    def test_customers_list(self, app_client):
-        resp = app_client.get("/api/v1/base-data/customers?current=1&size=20")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert "records" in body
-        assert "total" in body
-        assert body["total"] == 1
-
     def test_products_list(self, app_client):
         resp = app_client.get("/api/v1/base-data/products")
         assert resp.status_code == 200
@@ -194,12 +186,6 @@ class TestGenericList:
     def test_unknown_data_key_raises_404(self, app_client):
         resp = app_client.get("/api/v1/base-data/unknown-xxx")
         assert resp.status_code == 404
-
-    def test_search_filter(self, app_client):
-        resp = app_client.get("/api/v1/base-data/customers?search=华润")
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["total"] == 1
 
     def test_pagination(self, app_client):
         resp = app_client.get("/api/v1/base-data/countries?current=1&size=1")

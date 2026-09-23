@@ -1,4 +1,4 @@
-"""FAOSTAT 批量数据源适配器。
+﻿"""FAOSTAT 批量数据源适配器。
 
 本适配器保留 **FAOSTAT Trade 独立源**（faostat_trade：全部国家牛肉进出口吨数），
 以及 fao_prices（由 remaining_sources.fetch_fao 承载，独立于本文件）。
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

@@ -8,9 +8,9 @@ import logging
 
 from fastapi import APIRouter, Depends
 
-from backend.core.auth import get_current_user
-from backend.core.responses import success
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.responses import success
 
 from ..application.console_query_handler import get_console_summary
 from .schemas import ConsoleSummary

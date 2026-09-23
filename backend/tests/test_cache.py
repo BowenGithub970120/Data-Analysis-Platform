@@ -4,7 +4,7 @@ Tests for backend/core/cache.py
 
 import time
 
-from backend.core.cache import CacheManager, MemoryCache
+from backend.src.shared.core.cache import CacheManager, MemoryCache
 
 
 class TestMemoryCache:
@@ -153,7 +153,7 @@ class TestRedisCache:
 
     def test_graceful_degradation_no_url(self):
         """无 redis_url 时 is_available 返回 False"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="", ttl=300)
         assert rc.is_available is False
@@ -162,7 +162,7 @@ class TestRedisCache:
 
     def test_graceful_degradation_invalid_url(self):
         """无效 redis_url 时降级不抛异常"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="redis://invalid-host:9999", ttl=300)
         # 惰性检测，首次 get 不抛异常
@@ -171,7 +171,7 @@ class TestRedisCache:
 
     def test_get_stats_when_unavailable(self):
         """Redis 不可用时 get_stats 返回 available=False"""
-        from backend.core.cache import RedisCache
+        from backend.src.shared.core.cache import RedisCache
 
         rc = RedisCache(url="", ttl=300)
         stats = rc.get_stats()

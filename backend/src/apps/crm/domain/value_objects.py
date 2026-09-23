@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from backend.core.masking import mask_email, mask_phone
+from backend.src.shared.core.masking import mask_email, mask_phone
 
 
 @dataclass(frozen=True)

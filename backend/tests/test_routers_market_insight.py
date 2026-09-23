@@ -62,7 +62,7 @@ def app_client(mock_user, mock_service):
     app = FastAPI()
     app.include_router(insight_router)
 
-    from backend.core.auth import get_current_user
+    from backend.src.shared.core.auth import get_current_user
 
     async def fake_user():
         return mock_user

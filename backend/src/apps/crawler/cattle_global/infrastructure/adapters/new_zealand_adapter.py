@@ -1,4 +1,4 @@
-"""新西兰数据获取适配器（两个独立数据源）。
+﻿"""新西兰数据获取适配器（两个独立数据源）。
 
 1. Stats NZ (New Zealand Statistics) —— 存栏量 nz_livestock
    API 方式：SDMX REST API，需要 API Key (Ocp-Apim-Subscription-Key)。
@@ -23,7 +23,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (

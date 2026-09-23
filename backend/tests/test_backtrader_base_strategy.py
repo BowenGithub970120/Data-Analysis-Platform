@@ -24,7 +24,7 @@ import pytest
 @pytest.fixture
 def strategy():
     """Create a minimal BaseStrategy instance (without full bt setup)"""
-    from backend.backtrader_engine.strategies.base import BaseStrategy
+    from backend.src.apps.backtrader_engine.strategies.base import BaseStrategy
 
     # We need to create the strategy in a way that doesn't require full bt init
     # Just test the methods directly
@@ -57,7 +57,7 @@ def strategy_with_broker(strategy):
 
 class TestBootstrap:
     def test_initializes_all_state(self):
-        from backend.backtrader_engine.strategies.base import BaseStrategy
+        from backend.src.apps.backtrader_engine.strategies.base import BaseStrategy
 
         class TestStrat(BaseStrategy):
             pass

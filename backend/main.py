@@ -8,11 +8,12 @@
 
 架构说明：
   - main.py：应用入口，仅负责环境加载和创建 app 实例
-  - core/app_factory.py：创建和配置 FastAPI 应用
-  - core/lifespan.py：管理应用生命周期
-  - core/db_init.py：数据库初始化
-  - core/scheduler_init.py：调度器管理
-  - core/router_registry.py：统一路由注册（支持 API 版本控制）
+  - src/bootstrap/app_factory.py：创建和配置 FastAPI 应用
+  - src/bootstrap/lifespan.py：管理应用生命周期
+  - src/bootstrap/db_init.py：数据库初始化
+  - src/bootstrap/scheduler_init.py：调度器管理
+  - src/bootstrap/router_registry.py：统一路由注册（支持 API 版本控制）
+  - src/shared/core/：共享基础设施（认证、缓存、日志、中间件等）
 """
 
 import sys
@@ -45,15 +46,15 @@ except ImportError:
     warnings.warn("python-dotenv 未安装，无法加载 .env 文件。建议安装: pip install python-dotenv")
 
 # ── 日志配置（必须在其他模块导入之前）─────────────────────────────────────────
-from backend.core.config import settings  # noqa: E402
-from backend.core.structured_logging import configure_logging, configure_uvicorn_access  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
+from backend.src.shared.core.structured_logging import configure_logging, configure_uvicorn_access  # noqa: E402
 
 configure_logging()
 if settings.IS_PRODUCTION:
     configure_uvicorn_access()
 
 # ── 创建应用 ──────────────────────────────────────────────────────────────────
-from backend.core.app_factory import create_app  # noqa: E402
+from backend.src.bootstrap.app_factory import create_app  # noqa: E402
 
 app = create_app()
 

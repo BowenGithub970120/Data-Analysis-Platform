@@ -16,7 +16,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from backend.core.auth import (
+from backend.src.shared.core.auth import (
     AuthMiddleware,
     get_current_super_user,
     get_current_user,
@@ -107,10 +107,10 @@ class TestJWTAuthValidToken:
             }
         )
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth.SUPABASE_JWT_SECRET", _HS256_SECRET),
-            patch("backend.core.auth._is_fake_hs256_secret", False),
-            patch("backend.core.auth._decode_jwt_payload") as mock_decode,
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth.SUPABASE_JWT_SECRET", _HS256_SECRET),
+            patch("backend.src.shared.core.auth._is_fake_hs256_secret", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload") as mock_decode,
         ):
             mock_decode.return_value = {
                 "sub": "user-123",
@@ -126,7 +126,7 @@ class TestJWTAuthNoToken:
     """无 token → 401"""
 
     def test_no_token_returns_401(self, client):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = client.get("/api/protected")
             assert response.status_code == 401
 
@@ -143,10 +143,10 @@ class TestJWTAuthExpiredToken:
             }
         )
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth.SUPABASE_JWT_SECRET", _HS256_SECRET),
-            patch("backend.core.auth._is_fake_hs256_secret", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=None),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth.SUPABASE_JWT_SECRET", _HS256_SECRET),
+            patch("backend.src.shared.core.auth._is_fake_hs256_secret", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=None),
         ):
             response = client.get("/api/protected", headers={"Authorization": f"Bearer {expired_token}"})
             assert response.status_code == 401
@@ -157,19 +157,19 @@ class TestJWTAuthInvalidToken:
 
     def test_malformed_token_returns_401(self, client):
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=None),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=None),
         ):
             response = client.get("/api/protected", headers={"Authorization": "Bearer this.is.invalid"})
             assert response.status_code == 401
 
     def test_wrong_scheme_returns_401(self, client):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = client.get("/api/protected", headers={"Authorization": "Basic dXNlcjpwYXNz"})
             assert response.status_code == 401
 
     def test_empty_bearer_returns_401(self, client):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = client.get("/api/protected", headers={"Authorization": "Bearer "})
             assert response.status_code == 401
 
@@ -218,8 +218,8 @@ class TestAuthMiddlewareIntegration:
     def test_skip_auth_in_dev_mode(self, middleware_client):
         """开发模式 + localhost 请求跳过鉴权"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", True),
-            patch("backend.core.auth._is_localhost_request", return_value=True),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", True),
+            patch("backend.src.shared.core.auth._is_localhost_request", return_value=True),
         ):
             response = middleware_client.get("/api/protected")
             assert response.status_code == 200
@@ -235,8 +235,8 @@ class TestAuthMiddlewareIntegration:
         而不是重新抛出（只有 app handler 内的未捕获异常才会被重新抛出）。
         """
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=None),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=None),
         ):
             # 使用 raise_server_exceptions=False 确保收到 HTTP 响应而非重新抛出异常
             from fastapi.testclient import TestClient as _TC
@@ -248,19 +248,19 @@ class TestAuthMiddlewareIntegration:
 
     def test_middleware_allows_public_paths(self, middleware_client):
         """中间件放行公开路径"""
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = middleware_client.get("/health")
             assert response.status_code == 200
 
     def test_middleware_allows_options(self, middleware_client):
         """OPTIONS 请求始终放行"""
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = middleware_client.options("/api/protected")
             assert response.status_code in (200, 405)  # 405 if route doesn't accept OPTIONS
 
     def test_middleware_allows_non_api_paths(self, middleware_client):
         """非 /api/ 路径不拦截"""
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             response = middleware_client.get("/health")
             assert response.status_code == 200
 
@@ -268,8 +268,8 @@ class TestAuthMiddlewareIntegration:
         """有效 token 通过中间件"""
         token = _make_hs256_token({"sub": "user-123", "role": "authenticated"})
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload") as mock_decode,
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload") as mock_decode,
         ):
             mock_decode.return_value = {
                 "sub": "user-123",
@@ -287,8 +287,8 @@ class TestAuthMiddlewareIntegration:
         """
         token = _make_hs256_token({"email": "test@example.com"})
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload") as mock_decode,
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload") as mock_decode,
         ):
             mock_decode.return_value = {
                 "email": "test@example.com",

@@ -8,7 +8,7 @@
 import logging
 from typing import Any
 
-from backend.core.cache import CacheManager
+from backend.src.shared.core.cache import CacheManager
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class HealthService:
     def check_circuit_breakers(self) -> dict[str, Any]:
         """检查熔断器状态"""
         try:
-            from backend.core.circuit_breaker import list_circuit_breakers
+            from backend.src.shared.core.circuit_breaker import list_circuit_breakers
 
             all_stats = list_circuit_breakers()
             if not all_stats:
@@ -72,7 +72,7 @@ class HealthService:
     def check_scheduler(self) -> dict[str, Any]:
         """检查 APScheduler 状态"""
         try:
-            from backend.core.scheduler_engine import APSchedulerEngine
+            from backend.src.bootstrap.scheduler_engine import APSchedulerEngine
 
             engine = APSchedulerEngine.get_instance()
             if engine is None:

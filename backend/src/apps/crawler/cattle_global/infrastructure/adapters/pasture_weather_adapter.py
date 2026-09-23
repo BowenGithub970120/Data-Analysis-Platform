@@ -1,4 +1,4 @@
-"""Open-Meteo ERA5 牧区气象采集适配器。
+﻿"""Open-Meteo ERA5 牧区气象采集适配器。
 
 数据来源：Open-Meteo Archive API (ERA5)
 API：https://archive-api.open-meteo.com/v1/era5
@@ -26,7 +26,7 @@ import sqlite3
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
     get_last_date,

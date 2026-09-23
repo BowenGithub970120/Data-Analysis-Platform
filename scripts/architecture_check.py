@@ -96,8 +96,19 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     ("performance", "backtest"),  # 绩效/保本/报告消费 backtest 服务
     # 2026-09-22 扁平包迁入 apps 后暴露的既有依赖
     ("strategies", "system"),  # strategy_service 消费 system/infrastructure/quant_bridge 迁移策略模板
+    # 2026-09-23 顶层 vendored 引擎/爬虫包迁为独立 engine app 后暴露的既有依赖
+    ("market_data", "beef_crawler"),  # beef 子域消费必孚爬虫组件（spider/translator/db_modules）
+    ("market_data", "business_crawler"),  # beef translate 消费业务爬虫 config
+    ("crawler", "beef_crawler"),  # wechat_price_crawler 消费必孚组件
+    ("crawler", "business_crawler"),  # 业务爬虫原 backend.crawlers（crawler app 的 controllers/process 消费）
+    ("strategies", "backtrader_engine"),  # factor 引擎复用 backtrader 策略模板
+    ("backtest", "backtrader_engine"),  # 回测领域消费 backtrader 引擎
+    # 引擎/爬虫 app 对消费 app 的反向依赖（迁移后暴露的既有事实依赖）
+    ("backtrader_engine", "market_data"),  # EasyXTDataFeed 读取 market_data 行情/因子 API
+    ("business_crawler", "crawler"),  # 业务爬虫复用 crawler 基础设施
 }
 ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
+
 
 # ── 顶层非领域包（保留组件）───────────────────────────────────────────────
 # backend 根下的纯顶层包（backend/backtrader_engine、backend/beef_crawler 等）是

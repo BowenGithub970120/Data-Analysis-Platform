@@ -1,4 +1,4 @@
-"""全球气候/海洋指数数据获取适配器。
+﻿"""全球气候/海洋指数数据获取适配器。
 
 数据来源：NOAA PSL (Physical Sciences Laboratory), NCEP 等。
 下载方式：HTTP 下载 .txt/.dat/.csv 文件 → 解析 → 写入源 DB。
@@ -27,7 +27,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,

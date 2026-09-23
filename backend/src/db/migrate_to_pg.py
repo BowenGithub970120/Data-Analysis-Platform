@@ -97,7 +97,7 @@ def check_prerequisites(pg_url: str | None) -> dict:
             results["ready"] = False
 
     # 检查 SQLite 数据库文件
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     db_dir = settings.DB_DIR
     if not db_dir.exists():
@@ -340,7 +340,7 @@ def main():
         logger.warning("[FAIL] 请设置 PG_DATABASE_URL 环境变量或使用 --pg-url 参数")
         sys.exit(1)
 
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     db_dir = settings.DB_DIR
 

@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 
 def _utc_now_iso() -> str:
-    """统一 UTC ISO 时间戳（与 ``backend.core.helpers.utc_now_iso`` 一致）。"""
+    """统一 UTC ISO 时间戳（与 ``backend.src.shared.core.helpers.utc_now_iso`` 一致）。"""
     return datetime.now(timezone.utc).isoformat()
 
 

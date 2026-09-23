@@ -31,10 +31,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint, FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -585,7 +585,7 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
         防御性：发布失败绝不拖累采集主流程；event_bus 自身也已隔离 handler 异常。
         """
         try:
-            from backend.core.events import DomainEvent, EventType, event_bus
+            from backend.src.shared.core.events import DomainEvent, EventType, event_bus
 
             event_bus.publish(
                 DomainEvent(

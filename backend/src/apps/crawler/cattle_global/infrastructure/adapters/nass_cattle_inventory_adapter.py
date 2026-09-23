@@ -1,4 +1,4 @@
-"""NASS Cattle Inventory 数据下载适配器。
+﻿"""NASS Cattle Inventory 数据下载适配器。
 
 数据来源：USDA NASS Quick Stats API。
 拉取 Cattle Inventory 和 Calf Crop 数据。
@@ -38,7 +38,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     fetch_bytes_sync,
     fetch_text,

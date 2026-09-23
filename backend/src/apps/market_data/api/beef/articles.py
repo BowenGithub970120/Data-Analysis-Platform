@@ -10,11 +10,11 @@ import logging
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from backend.core.app_state import get_cache_manager as get_cache_manager_dep
-from backend.core.auth import get_current_user
-from backend.core.responses import bad_request, not_found, success
 from backend.src.apps.market_data.infrastructure.beef_service import beef_service
 from backend.src.shared.common.computation_cache import get_cache_manager
+from backend.src.shared.core.app_state import get_cache_manager as get_cache_manager_dep
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.responses import bad_request, not_found, success
 
 logger = logging.getLogger(__name__)
 

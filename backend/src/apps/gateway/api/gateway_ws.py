@@ -6,8 +6,8 @@ import time
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
 
-from backend.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise
-from backend.core.gateway_manager import GatewayManager
+from backend.src.bootstrap.gateway_manager import GatewayManager
+from backend.src.shared.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise
 
 logger = logging.getLogger(__name__)
 

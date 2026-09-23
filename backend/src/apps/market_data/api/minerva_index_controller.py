@@ -21,11 +21,11 @@ import pandas as pd
 from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
-from backend.core.auth import get_current_user
 from backend.src.apps.market_data.infrastructure.minerva_price_index_repository import (
     get_minerva_price_index_repository,
 )
 from backend.src.db.engine import SessionLocal
+from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 

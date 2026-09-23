@@ -12,8 +12,8 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.core.auth import get_current_user
 from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService, get_performance_service
+from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.profit import (
     AdvancedAttributionRequest,
     FactorExposureRequest,

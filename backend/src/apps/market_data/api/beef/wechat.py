@@ -10,9 +10,9 @@ import logging
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.core.auth import get_current_user
-from backend.core.responses import bad_request, success
 from backend.src.apps.trading.infrastructure.exchange_service import ExchangeService
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ def _decrypt_value(ciphertext_b64: str) -> str:
 @router.get("/config")
 def get_wechat_config(user: dict = Depends(get_current_user)):
     """获取微信公众平台 Cookie/Token 配置（Cookie 内容脱敏返回）"""
-    from beef_crawler.db_modules.wechat_db import get_wechat_config as _get_config
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_config as _get_config
 
     config = _get_config()
     raw_cookie = config.get("cookie", "")
@@ -61,7 +61,7 @@ def get_wechat_config(user: dict = Depends(get_current_user)):
 @router.post("/config")
 async def save_wechat_config(request: Request, user: dict = Depends(get_current_user)):
     """保存微信公众平台 Cookie/Token 配置（明文存储，爬虫需要直接使用）"""
-    from beef_crawler.db_modules.wechat_db import save_wechat_config as _save_config
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import save_wechat_config as _save_config
 
     try:
         body = await request.json() or {}
@@ -80,7 +80,7 @@ async def save_wechat_config(request: Request, user: dict = Depends(get_current_
 @router.post("/test")
 async def test_wechat_config(request: Request, user: dict = Depends(get_current_user)):
     """测试微信 Cookie/Token 是否有效"""
-    from beef_crawler.db_modules.wechat_db import get_wechat_config as _get_config
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_config as _get_config
 
     try:
         body = await request.json() or {}
@@ -132,7 +132,7 @@ async def test_wechat_config(request: Request, user: dict = Depends(get_current_
 @router.get("/accounts")
 def get_wechat_accounts(user: dict = Depends(get_current_user)):
     """获取所有监控的公众号账号列表"""
-    from beef_crawler.db_modules.wechat_db import get_wechat_accounts as _get_accounts
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_accounts as _get_accounts
 
     return success(data=_get_accounts())
 
@@ -140,7 +140,7 @@ def get_wechat_accounts(user: dict = Depends(get_current_user)):
 @router.post("/accounts")
 async def add_wechat_account(request: Request, user: dict = Depends(get_current_user)):
     """新增监控公众号"""
-    from beef_crawler.db_modules.wechat_db import add_wechat_account as _add_account
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import add_wechat_account as _add_account
 
     try:
         body = await request.json() or {}
@@ -161,7 +161,7 @@ async def add_wechat_account(request: Request, user: dict = Depends(get_current_
 @router.delete("/accounts/{account_id}")
 def delete_wechat_account(account_id: int, user: dict = Depends(get_current_user)):
     """删除监控公众号"""
-    from beef_crawler.db_modules.wechat_db import delete_wechat_account as _delete_account
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import delete_wechat_account as _delete_account
 
     deleted = _delete_account(account_id)
     if deleted:
@@ -172,7 +172,7 @@ def delete_wechat_account(account_id: int, user: dict = Depends(get_current_user
 @router.post("/accounts/{account_id}/toggle")
 async def toggle_wechat_account(account_id: int, request: Request, user: dict = Depends(get_current_user)):
     """启用 / 禁用监控公众号"""
-    from beef_crawler.db_modules.wechat_db import update_wechat_account_enabled as _toggle
+    from backend.src.apps.beef_crawler.db_modules.wechat_db import update_wechat_account_enabled as _toggle
 
     try:
         body = await request.json() or {}

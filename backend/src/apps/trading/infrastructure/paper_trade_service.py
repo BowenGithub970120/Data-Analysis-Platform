@@ -11,17 +11,17 @@ from collections import defaultdict
 from datetime import datetime
 from uuid import uuid4
 
-from backend.core.helpers import (
-    json_dumps as _json_dump,
-)
-from backend.core.helpers import (
-    json_loads as _json_load,
-)
-from backend.core.helpers import (
-    utc_now_iso as _utc_now,
-)
 from backend.src.db.engine import SessionLocal
 from backend.src.db.models.paper_trade import PaperAccount, PaperOrder, PaperPosition
+from backend.src.shared.core.helpers import (
+    json_dumps as _json_dump,
+)
+from backend.src.shared.core.helpers import (
+    json_loads as _json_load,
+)
+from backend.src.shared.core.helpers import (
+    utc_now_iso as _utc_now,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -23,12 +23,12 @@ from typing import Any, ClassVar
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
     should_skip_api_call,
 )
+from backend.src.shared.core.ssrf import guarded_session
 
 
 @dataclass(frozen=True)
@@ -227,16 +227,16 @@ class BaseCountryAdapter:
                     err += 1
 
                 # ━━ 出口数据：直连 UN Comtrade（由本国适配器触发抓取，非读过期快照投影）━━
-                # 延迟导入 backend.core.config / comtrade_adapter / comtrade_exports，避免循环依赖。
+                # 延迟导入 backend.src.shared.core.config / comtrade_adapter / comtrade_exports，避免循环依赖。
                 if self._COMTRADE_SNAPSHOT_ENABLED:
                     try:
-                        from backend.core.config import settings
                         from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
                             fetch_comtrade_by_partner,
                         )
                         from backend.src.apps.crawler.cattle_global.infrastructure.shared.comtrade_exports import (
                             materialize_country_exports_from_comtrade,
                         )
+                        from backend.src.shared.core.config import settings
 
                         comtrade_db = settings.DB_PATHS.get("comtrade")
                         if comtrade_db:

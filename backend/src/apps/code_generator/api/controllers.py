@@ -10,10 +10,10 @@ __router_meta__ = {
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm
-from backend.core.safe_api import safe_api_call
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.permissions import require_perm
+from backend.src.shared.core.safe_api import safe_api_call
 
 from ..application.command_handlers import CodeGenCommandHandler
 from ..application.commands import (

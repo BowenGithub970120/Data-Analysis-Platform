@@ -1,10 +1,10 @@
 """
-测试 backend.core.responses — 统一 API 响应格式
+测试 backend.src.shared.core.responses — 统一 API 响应格式
 """
 
 from __future__ import annotations
 
-from backend.core.responses import (
+from backend.src.shared.core.responses import (
     ApiCreatedResponse,
     ApiListResponse,
     ApiResponse,

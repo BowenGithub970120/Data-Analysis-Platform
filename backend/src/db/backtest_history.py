@@ -25,11 +25,11 @@ from typing import Any
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, select
 
-from backend.core.config import settings
 from backend.src.db.engine import SessionLocal
 from backend.src.db.models.backtest import BacktestHistory
 from backend.src.shared.common.backtest_helpers import history_to_number
 from backend.src.shared.common.sse import sanitize_sse_payload
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

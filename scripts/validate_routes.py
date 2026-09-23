@@ -39,8 +39,8 @@ def _get_routes_from_app(app) -> list[tuple[str, str]]:
 
 def check_monolith() -> bool:
     """检查单体 main.py"""
-    from backend.core.app_factory import create_app
-    from backend.core.router_registry import _ROUTER_GROUPS
+    from backend.src.bootstrap.app_factory import create_app
+    from backend.src.bootstrap.router_registry import _ROUTER_GROUPS
 
     app = create_app()
     all_routes = _get_routes_from_app(app)

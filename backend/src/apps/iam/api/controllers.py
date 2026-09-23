@@ -14,11 +14,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from backend.core.auth import get_current_user
-from backend.core.logs import save_login_log
-from backend.core.masking import mask_email
-from backend.core.middleware.rate_limit import login_rate_limit_dependency
-from backend.core.permissions import require_perm
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.logs import save_login_log
+from backend.src.shared.core.masking import mask_email
+from backend.src.shared.core.middleware.rate_limit import login_rate_limit_dependency
+from backend.src.shared.core.permissions import require_perm
 
 from ..application.command_handlers import (
     FieldPermCommandHandler,
@@ -242,7 +242,7 @@ def refresh_perms(
     sys_user_button_permissions 快照表；本端点只需清空 _perm_cache。
     """
     try:
-        from backend.core.permissions import _extract_role_code, clear_cache
+        from backend.src.shared.core.permissions import _extract_role_code, clear_cache
 
         role_code = _extract_role_code(_user)
         if role_code:
@@ -250,7 +250,7 @@ def refresh_perms(
         # 同时清空全量缓存（保守做法：影响范围小，5 分钟 TTL 也能接受）
         clear_cache()
     except ImportError:
-        # backend.core.permissions 不在 PYTHONPATH 上时兜底放过
+        # backend.src.shared.core.permissions 不在 PYTHONPATH 上时兜底放过
         pass
     return {"data": {"refreshed": True}, "error": None}
 

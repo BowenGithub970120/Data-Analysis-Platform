@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.helpers import (
+from backend.src.shared.core.helpers import (
     build_multi_value_condition,
     extract_user_id,
     get_sqlite_connection,
@@ -165,7 +165,7 @@ class TestGetSupabase:
     @pytest.mark.skip(reason="Supabase客户端初始化逻辑已变更")
     def test_create_client_unavailable_raises_503(self):
         """supabase 版本不兼容 create_client 时抛出 503。"""
-        import backend.core.helpers as h
+        import backend.src.shared.core.helpers as h
 
         with pytest.MonkeyPatch.context() as mp:
             mp.setenv("SUPABASE_URL", "")

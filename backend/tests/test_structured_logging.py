@@ -14,19 +14,20 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+from backend.src.shared.core import structured_logging
+
 
 class TestStructuredLoggingImport:
     """模块导入测试"""
 
     def test_module_imports_successfully(self):
         """模块能够成功导入"""
-        from backend.core import structured_logging
 
         assert structured_logging is not None
 
     def test_get_logger_returns_logger(self):
         """get_logger 返回 logger 对象"""
-        from backend.core.structured_logging import get_logger
+        from backend.src.shared.core.structured_logging import get_logger
 
         logger = get_logger("test_module")
         assert logger is not None
@@ -41,7 +42,7 @@ class TestStructuredLoggingFunctions:
 
     def test_sensitive_filter(self):
         """敏感字段过滤"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         event_dict = {
             "event": "login",
@@ -61,7 +62,7 @@ class TestStructuredLoggingFunctions:
 
     def test_sensitive_filter_handles_dict_input(self):
         """过滤函数处理字典输入"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         # 测试正常字典输入
         event = {"event": "auth", "password": "secret", "username": "admin"}
@@ -76,7 +77,7 @@ class TestGetLogger:
 
     def test_logger_has_standard_methods(self):
         """logger 具有标准日志方法"""
-        from backend.core.structured_logging import get_logger
+        from backend.src.shared.core.structured_logging import get_logger
 
         logger = get_logger("test")
         assert callable(logger.info)
@@ -86,7 +87,7 @@ class TestGetLogger:
 
     def test_logger_info_accepts_kwargs(self):
         """info 方法接受关键字参数"""
-        from backend.core.structured_logging import get_logger
+        from backend.src.shared.core.structured_logging import get_logger
 
         logger = get_logger("test")
         # 不应抛异常
@@ -94,7 +95,7 @@ class TestGetLogger:
 
     def test_logger_produces_output(self):
         """logger 能够产生输出"""
-        from backend.core.structured_logging import get_logger
+        from backend.src.shared.core.structured_logging import get_logger
 
         logger = get_logger("test_output")
         # 记录日志不应抛异常
@@ -106,7 +107,6 @@ class TestStructuredLoggingConfiguration:
 
     def test_is_production_default(self):
         """默认不是生产模式"""
-        from backend.core import structured_logging
 
         # 保存原值
         original = os.environ.get("APP_ENV", "")
@@ -123,7 +123,6 @@ class TestStructuredLoggingConfiguration:
 
     def test_development_mode_default(self):
         """开发模式默认值"""
-        from backend.core import structured_logging
 
         # 保存原值
         original = os.environ.get("APP_ENV", "")
@@ -141,7 +140,7 @@ class TestSensitiveFieldFiltering:
 
     def test_password_field_masked(self):
         """密码字段被屏蔽"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         event = {"event": "auth", "password": "super_secret", "username": "admin"}
         result = _sensitive_filter(None, None, event)
@@ -151,7 +150,7 @@ class TestSensitiveFieldFiltering:
 
     def test_token_fields_masked(self):
         """token 相关字段被屏蔽"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         event = {
             "access_token": "tok123",
@@ -164,7 +163,7 @@ class TestSensitiveFieldFiltering:
 
     def test_api_key_masked(self):
         """api_key 字段被屏蔽"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         event = {"api_key": "key_abc123", "endpoint": "/api/v1"}
         result = _sensitive_filter(None, None, event)
@@ -174,7 +173,7 @@ class TestSensitiveFieldFiltering:
 
     def test_sensitive_filter_case_insensitive(self):
         """敏感字段过滤（大小写不敏感）"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         # 敏感字段列表中的字段（不分大小写）都会被过滤
         event = {
@@ -191,7 +190,7 @@ class TestSensitiveFieldFiltering:
 
     def test_filter_normal_fields_preserved(self):
         """非敏感字段保留"""
-        from backend.core.structured_logging import _sensitive_filter
+        from backend.src.shared.core.structured_logging import _sensitive_filter
 
         event = {
             "user_id": "12345",

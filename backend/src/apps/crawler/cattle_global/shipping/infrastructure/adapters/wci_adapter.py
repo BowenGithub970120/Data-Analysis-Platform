@@ -1,4 +1,4 @@
-"""WCI 适配器 —— Drewry World Container Index。
+﻿"""WCI 适配器 —— Drewry World Container Index。
 
 从 Drewry WCI 获取全球集装箱运价指数数据并写入 shipping_freight.db。
 
@@ -24,7 +24,7 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from backend.core.ssrf import guarded_async_httpx_client
+from backend.src.shared.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)

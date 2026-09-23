@@ -12,7 +12,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from backend.core.auth import get_current_super_user, get_current_user
+from backend.src.shared.core.auth import get_current_super_user, get_current_user
 
 # ── 构建测试用 FastAPI 应用 ───────────────────────────────
 
@@ -91,8 +91,8 @@ class TestSuperUserAccess:
     def test_super_admin_access_admin_config(self, iam_client):
         """super_admin 角色访问管理配置 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -104,8 +104,8 @@ class TestSuperUserAccess:
     def test_super_admin_access_create_user(self, iam_client):
         """super_admin 角色创建用户 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
         ):
             response = iam_client.post(
                 "/api/admin/users",
@@ -116,8 +116,8 @@ class TestSuperUserAccess:
     def test_super_admin_access_clear_cache(self, iam_client):
         """super_admin 角色清除缓存 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_SUPER_USER_PAYLOAD),
         ):
             response = iam_client.delete(
                 "/api/admin/cache",
@@ -128,8 +128,8 @@ class TestSuperUserAccess:
     def test_service_role_access_admin(self, iam_client):
         """service_role 角色访问管理接口 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_SERVICE_ROLE_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_SERVICE_ROLE_PAYLOAD),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -140,8 +140,8 @@ class TestSuperUserAccess:
     def test_r_super_access_admin(self, iam_client):
         """r_super 角色访问管理接口 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_R_SUPER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_R_SUPER_PAYLOAD),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -159,8 +159,8 @@ class TestNormalUserForbidden:
     def test_normal_user_admin_config_forbidden(self, iam_client):
         """普通用户访问管理配置 → 403"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -171,8 +171,8 @@ class TestNormalUserForbidden:
     def test_normal_user_create_user_forbidden(self, iam_client):
         """普通用户创建用户 → 403"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
         ):
             response = iam_client.post(
                 "/api/admin/users",
@@ -183,8 +183,8 @@ class TestNormalUserForbidden:
     def test_normal_user_clear_cache_forbidden(self, iam_client):
         """普通用户清除缓存 → 403"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
         ):
             response = iam_client.delete(
                 "/api/admin/cache",
@@ -195,8 +195,8 @@ class TestNormalUserForbidden:
     def test_normal_user_public_data_allowed(self, iam_client):
         """普通用户访问公开数据 → 200"""
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=_NORMAL_USER_PAYLOAD),
         ):
             response = iam_client.get(
                 "/api/public-data",
@@ -221,8 +221,8 @@ class TestRoleMetadataVariants:
             "app_metadata": {"role": "SUPER_ADMIN"},  # 但 metadata 中是
         }
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=payload),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=payload),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -239,8 +239,8 @@ class TestRoleMetadataVariants:
             "app_metadata": {"role": "authenticated"},
         }
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=payload),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=payload),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -257,8 +257,8 @@ class TestRoleMetadataVariants:
             "app_metadata": {},
         }
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=payload),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=payload),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -274,8 +274,8 @@ class TestRoleMetadataVariants:
             "role": "authenticated",
         }
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=payload),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=payload),
         ):
             response = iam_client.get(
                 "/api/admin/config",
@@ -292,8 +292,8 @@ class TestRoleMetadataVariants:
             "app_metadata": {},
         }
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._decode_jwt_payload", return_value=payload),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._decode_jwt_payload", return_value=payload),
         ):
             response = iam_client.get(
                 "/api/admin/config",

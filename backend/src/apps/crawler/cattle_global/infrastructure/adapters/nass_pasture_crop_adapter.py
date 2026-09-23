@@ -1,4 +1,4 @@
-"""NASS 玉米/大豆种植进度采集适配器。
+﻿"""NASS 玉米/大豆种植进度采集适配器。
 
 数据来源：USDA NASS Quick Stats API
 API Key：已有 USDA_NASS_API_KEY (环境变量/配置)
@@ -26,7 +26,7 @@ import sqlite3
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_year,
     record_fetch_meta,

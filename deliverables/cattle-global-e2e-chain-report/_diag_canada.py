@@ -1,11 +1,12 @@
 """诊断 canada collector 实际使用的 DB 路径与表结构。"""
+
 import os
 import sqlite3
 import sys
 
 sys.path.insert(0, r"c:\Users\Scarcity\Desktop\Data-analysis")
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 print("=== settings.DB_PATHS (canada/climate) ===")
 for k in ("canada", "climate"):
@@ -26,9 +27,7 @@ if db and os.path.exists(db):
             extra = ""
             if has_date:
                 try:
-                    r = conn.execute(
-                        f'SELECT MAX("date") FROM "{t}" WHERE "date" > ?', ("2026-10-03",)
-                    ).fetchone()
+                    r = conn.execute(f'SELECT MAX("date") FROM "{t}" WHERE "date" > ?', ("2026-10-03",)).fetchone()
                     extra = f" | date>2026-10-03 -> {r[0]!r}" if r and r[0] else ""
                 except Exception as e:
                     extra = f" | date query ERR {e}"

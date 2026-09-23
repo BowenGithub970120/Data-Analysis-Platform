@@ -183,14 +183,14 @@ class TestDBPaths:
 
     def test_db_paths_has_entries(self):
         """DB_PATHS 应包含多个 key。"""
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         db_paths = settings.DB_PATHS
         assert len(db_paths) > 0, f"Expected non-empty DB_PATHS, got {len(db_paths)}"
 
     def test_db_paths_contains_all_expected_keys(self):
         """DB_PATHS 应包含所有 12 个预期 key。"""
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         db_paths = settings.DB_PATHS
         for key in self.EXPECTED_KEYS:
@@ -198,17 +198,17 @@ class TestDBPaths:
 
     def test_db_paths_values_are_path_objects(self):
         """DB_PATHS 的值应为 Path 对象。"""
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         for key, value in settings.DB_PATHS.items():
             assert isinstance(value, Path), f"DB_PATHS['{key}'] is {type(value).__name__}, expected Path"
 
     def test_db_paths_keys_match_collector_registry(self):
         """DB_PATHS 的 key 应与 COLLECTOR_REGISTRY 的 key 一致。"""
-        from backend.core.config import settings
         from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
             COLLECTOR_REGISTRY,
         )
+        from backend.src.shared.core.config import settings
 
         db_keys = set(settings.DB_PATHS.keys())
         registry_keys = set(COLLECTOR_REGISTRY.keys())
@@ -220,7 +220,7 @@ class TestDBPaths:
 
     def test_individual_db_path_properties_exist(self):
         """验证 12 个单独的 DB_PATH_XXX 属性存在。"""
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         expected_attrs = [
             "DB_PATH_ARGENTINA",
@@ -243,7 +243,7 @@ class TestDBPaths:
 
     def test_db_paths_consistency_with_individual_properties(self):
         """DB_PATHS 值与单独的 DB_PATH_XXX 属性一致（仅检查有对应属性的 key）。"""
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         for key, val in settings.DB_PATHS.items():
             attr_name = f"DB_PATH_{key.upper()}"
@@ -290,7 +290,7 @@ class TestBaseCollectorInterface:
         fake_path = Path("/fake/path/to/argentina.db")
 
         # Patch the settings reference inside the base_collector module
-        # (since it imports `from backend.core.config import settings` at module level)
+        # (since it imports `from backend.src.shared.core.config import settings` at module level)
         monkeypatch.setattr(
             "backend.src.apps.crawler.cattle_global.infrastructure.base_collector.settings",
             MagicMock(DB_PATHS={"argentina": fake_path}),

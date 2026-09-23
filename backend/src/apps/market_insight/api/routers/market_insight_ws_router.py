@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["market-insight-ws"])
 
 # 延迟导入，避免循环依赖
-from backend.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise  # noqa: E402
+from backend.src.shared.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise  # noqa: E402
 
 
 @router.websocket("/api/v1/market-insight/ws/training-progress")

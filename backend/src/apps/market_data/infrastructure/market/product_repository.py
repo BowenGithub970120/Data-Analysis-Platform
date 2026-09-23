@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from backend.core.helpers import build_multi_value_condition, get_sqlite_connection, row_to_dict
 from backend.src.shared.common.db_path import get_db_path
+from backend.src.shared.core.helpers import build_multi_value_condition, get_sqlite_connection, row_to_dict
 from backend.src.shared.schemas.market import (
     AggregatedResponse,
     ProductCreate,

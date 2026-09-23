@@ -30,7 +30,7 @@ EXPECTED_UK_TABLES = ["uk_deadweight_prices", "uk_slaughterings", "uk_retail_pri
 
 
 def _uk_db_path() -> str:
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     return str(settings.DB_PATH_UK)
 

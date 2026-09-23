@@ -74,8 +74,8 @@ def field_perm_repo(temp_db_dir: Path) -> SQLiteFieldPermRepository:
 
     关键：必须 patch 类属性 _DB_DIR，否则 SQLITE 连接会指向真实数据库。
     """
-    import backend.core.config as _config
     import backend.src.apps.iam.infrastructure.repositories as _repo_module
+    import backend.src.shared.core.config as _config
 
     # 保存原始值
     original_db_dir = _repo_module.SQLiteFieldPermRepository._DB_DIR

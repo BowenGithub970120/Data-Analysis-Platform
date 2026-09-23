@@ -960,7 +960,7 @@ def main() -> None:
     auto_expired_this_run: list[str] = []
 
     # 加载 DB_PATHS
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     db_paths = {k: str(v) for k, v in settings.DB_PATHS.items()}
 

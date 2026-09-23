@@ -1,4 +1,4 @@
-"""阿根廷 MAG (Mercado Agro Ganadero) 数据获取适配器。
+﻿"""阿根廷 MAG (Mercado Agro Ganadero) 数据获取适配器。
 
 数据来源：MAG 网站 (http://www.mercadoagroganadero.com.ar)
 下载方式：HTTP GET HTML 页面 → BeautifulSoup 解析表格 → 写入源 DB。
@@ -29,7 +29,7 @@ from typing import Any
 import aiohttp
 from bs4 import BeautifulSoup
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

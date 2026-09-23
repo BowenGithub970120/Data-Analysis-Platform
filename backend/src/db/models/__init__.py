@@ -34,6 +34,7 @@ from backend.src.db.models.alert import AlertEvent, AlertRule  # noqa: F401
 from backend.src.db.models.backtest import BacktestHistory  # noqa: F401
 from backend.src.db.models.backtest_ddd import Backtest, BacktestOrder, BacktestPosition  # noqa: F401
 from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM  # noqa: F401
+from backend.src.db.models.comparison import Comparison  # noqa: F401
 from backend.src.db.models.crawl_log import CrawlLogORM  # noqa: F401
 from backend.src.db.models.exchange import ExchangeAccountORM  # noqa: F401
 from backend.src.db.models.experiment import ExperimentORM, ExperimentResultORM  # noqa: F401

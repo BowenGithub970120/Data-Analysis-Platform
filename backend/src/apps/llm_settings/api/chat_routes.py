@@ -9,18 +9,18 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from backend.core.permissions import require_perm_async
 from backend.src.apps import ROUTER_PREFIX
 from backend.src.db.engine import SessionLocal
 from backend.src.db.models.llm_provider import LLMProvider
 from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
 from backend.src.shared.common import decrypt_api_key
+from backend.src.shared.core.permissions import require_perm_async
 
 from ._shared import _api_url
 
 logger = logging.getLogger(__name__)
 
-from backend.core.auth import get_current_user
+from backend.src.shared.core.auth import get_current_user
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"], dependencies=[Depends(get_current_user)])
 

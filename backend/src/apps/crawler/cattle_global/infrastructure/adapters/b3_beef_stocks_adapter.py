@@ -1,4 +1,4 @@
-"""B3 牛肉上市企业股价采集适配器。
+﻿"""B3 牛肉上市企业股价采集适配器。
 
 数据来源：yfinance (Yahoo Finance) 主数据源，Alpha Vantage 作为 fallback
 采集方式：
@@ -25,7 +25,7 @@ import os
 
 import requests
 
-from backend.core.ssrf import guard_url
+from backend.src.shared.core.ssrf import guard_url
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

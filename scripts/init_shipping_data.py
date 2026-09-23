@@ -25,7 +25,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("init_shipping")
 
-from backend.core.config import settings  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
 
 SOURCES = ["cicfi", "scfi", "ccfi", "bdi", "bdti"]
 

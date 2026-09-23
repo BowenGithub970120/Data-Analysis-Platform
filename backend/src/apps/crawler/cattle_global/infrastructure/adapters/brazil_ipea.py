@@ -1,4 +1,4 @@
-"""巴西 IPEA Data API (OData v4) 数据获取适配器。
+﻿"""巴西 IPEA Data API (OData v4) 数据获取适配器。
 
 API: http://www.ipeadata.gov.br/api/odata4/
 无需认证。
@@ -14,7 +14,7 @@ from datetime import date
 
 import httpx
 
-from backend.core.ssrf import guarded_async_httpx_client
+from backend.src.shared.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)

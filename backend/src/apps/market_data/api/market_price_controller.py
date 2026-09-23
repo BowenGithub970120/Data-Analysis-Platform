@@ -16,7 +16,6 @@ import logging
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from backend.core.auth import get_current_user
 from backend.src.apps.market_data.infrastructure.market.market_price_service import (
     batch_delete_prices,
     delete_price,
@@ -24,6 +23,7 @@ from backend.src.apps.market_data.infrastructure.market.market_price_service imp
     query_prices,
     query_products,
 )
+from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 

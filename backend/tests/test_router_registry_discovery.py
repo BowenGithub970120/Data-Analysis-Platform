@@ -18,9 +18,9 @@ import logging
 import pytest
 from fastapi import FastAPI
 
-from backend.core import router_registry
+from backend.src.bootstrap import router_registry
 
-LOGGER_NAME = "backend.core.router_registry"
+LOGGER_NAME = "backend.src.bootstrap.router_registry"
 STALE_MODULE = "backend.src.apps.article.api.controllers"
 
 

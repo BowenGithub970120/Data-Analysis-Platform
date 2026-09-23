@@ -6,8 +6,8 @@ import logging
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import StreamingResponse
 
-from backend.core.auth import get_current_user
-from backend.core.permissions import require_perm_async
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.permissions import require_perm_async
 
 from ..application.commands import TrainAndForecastCommand, UploadSourceCommand
 from ..application.dependencies import create_command_handler, create_query_handler, get_repository, get_service

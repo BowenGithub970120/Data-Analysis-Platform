@@ -11,7 +11,7 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

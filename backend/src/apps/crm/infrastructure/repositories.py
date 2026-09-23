@@ -19,7 +19,7 @@ def _safe_fromisoformat(value):
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import Contact, Customer, CustomerCategory
 from ..domain.repositories import (

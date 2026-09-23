@@ -33,8 +33,8 @@ def client():
 
     os.environ["APP_ENV"] = "testing"
 
-    from backend.core.auth import get_current_user
     from backend.main import app
+    from backend.src.shared.core.auth import get_current_user
 
     # 移除 AuthMiddleware
     for m in list(app.user_middleware):

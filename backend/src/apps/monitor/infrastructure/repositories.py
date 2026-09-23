@@ -25,7 +25,7 @@ def _safe_fromisoformat(value):
         return None
 
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import Alert, AlertLevel, AlertStatus, Metric
 from ..domain.repositories import AlertRepository, MetricRepository

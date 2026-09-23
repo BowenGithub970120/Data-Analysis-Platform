@@ -12,7 +12,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 
-from backend.core.cache import CacheManager, MemoryCache  # noqa: E402
+from backend.src.shared.core.cache import CacheManager, MemoryCache  # noqa: E402
 
 
 class TestMemoryCacheAdvanced:

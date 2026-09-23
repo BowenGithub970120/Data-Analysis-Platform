@@ -12,9 +12,9 @@ import os
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.core.app_state import get_cache_manager
-from backend.core.cache import CacheManager
 from backend.src.apps.monitor.infrastructure.health_service import health_service
+from backend.src.shared.core.app_state import get_cache_manager
+from backend.src.shared.core.cache import CacheManager
 
 router = APIRouter(tags=["health"])
 

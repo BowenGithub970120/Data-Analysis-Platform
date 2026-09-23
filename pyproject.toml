@@ -21,7 +21,7 @@ exclude = [
     "build",
     "dist",
     # 策略库（第三方策略代码，不纳入 lint）
-    "backend/backtrader_engine/strategies/library",
+    "backend/src/apps/backtrader_engine/strategies/library",
     # 代码生成器模板文件（Jinja2 .j2 文件，非 Python）
     "backend/src/apps/code_generator/templates",
     # Alembic 自动生成的迁移脚本
@@ -32,7 +32,8 @@ exclude = [
     "backend/src/apps/crawler/cattle_global/infrastructure/adapters",
     "backend/src/apps/crawler/cattle_global/shipping/infrastructure/adapters",
     "backend/src/apps/strategies/infrastructure/factor_engine",
-    "backend/crawlers",
+    # 业务爬虫（原 backend/crawlers，迁为 DDD business_crawler app 后保持原 lint 豁免）
+    "backend/src/apps/business_crawler",
     "scripts/crawl",
     # 备份/归档文件，不纳入 lint
     "_backup",
@@ -48,8 +49,8 @@ exclude = [
 "backend/src/apps/market_insight/domain/__init__.py" = ["F401"]
 "backend/tests/test_routers_beef_boost.py" = ["F821"]
 # logger 在 docstring 中而非实际导入（历史遗留，使用 logger.exception 的异常路径极少触发）
-"backend/beef_crawler/cli.py" = ["F821"]
-"backend/beef_crawler/scrapy_spiders/beef_project/beef_keywords.py" = ["F821"]
+"backend/src/apps/beef_crawler/cli.py" = ["F821"]
+"backend/src/apps/beef_crawler/scrapy_spiders/beef_project/beef_keywords.py" = ["F821"]
 # 重复 import logging（原模块已有 import，脚本误加；不影响运行时）
 "backend/src/apps/gateway/api/gateway_ws.py" = ["F821"]
 "backend/services/sktime_integration/repository.py" = ["F821"]

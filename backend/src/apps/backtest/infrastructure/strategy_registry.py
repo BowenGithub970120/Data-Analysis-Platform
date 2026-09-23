@@ -14,7 +14,7 @@ class StrategyRegistry:
     def __init__(self, scan_paths: list[str] = None):
         self._strategies: dict[str, type] = {}
         self._scan_paths = scan_paths or [
-            "backend.backtrader_engine.strategies.library",
+            "backend.src.apps.backtrader_engine.strategies.library",
         ]
 
     def register(self, name: str, strategy_class: type) -> None:

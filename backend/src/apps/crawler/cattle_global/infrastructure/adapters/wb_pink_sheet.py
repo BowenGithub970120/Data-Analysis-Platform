@@ -1,4 +1,4 @@
-"""World Bank Pink Sheet 数据下载适配器。
+﻿"""World Bank Pink Sheet 数据下载适配器。
 
 数据来源：World Bank Commodity Markets Outlook (Pink Sheet)
 - Monthly Prices XLSX: https://thedocs.worldbank.org/en/doc/.../CMO-Historical-Data-Monthly.xlsx
@@ -30,7 +30,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,

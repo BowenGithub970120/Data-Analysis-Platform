@@ -13,7 +13,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.core.middleware.rate_limit import (
+from backend.src.shared.core.middleware.rate_limit import (
     RateLimitMiddleware,
     TokenBucketRateLimiter,
     get_login_key,

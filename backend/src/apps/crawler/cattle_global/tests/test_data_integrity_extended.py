@@ -31,7 +31,7 @@ from typing import Any
 
 import pytest
 
-from backend.core.config import settings  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 常量 / 表规格

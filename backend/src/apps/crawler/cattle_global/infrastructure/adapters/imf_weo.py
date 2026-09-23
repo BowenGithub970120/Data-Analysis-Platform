@@ -1,4 +1,4 @@
-"""IMF World Economic Outlook (WEO) 数据下载适配器。
+﻿"""IMF World Economic Outlook (WEO) 数据下载适配器。
 
 数据来源：IMF WEO API
 - Base URL: https://www.imf.org/external/datamapper/api/v1/
@@ -28,7 +28,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

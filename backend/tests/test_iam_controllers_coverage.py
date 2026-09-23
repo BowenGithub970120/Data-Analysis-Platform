@@ -74,9 +74,9 @@ def _make_mock_perm_repo():
 class TestUserController:
     @pytest.fixture
     def client(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.iam.api import controllers
         from backend.src.apps.iam.api.controllers import user_router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.dependency_overrides[get_current_user] = _make_mock_user
@@ -125,9 +125,9 @@ class TestUserController:
 class TestRoleController:
     @pytest.fixture
     def client(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.iam.api import controllers
         from backend.src.apps.iam.api.controllers import role_router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.dependency_overrides[get_current_user] = _make_mock_user
@@ -162,9 +162,9 @@ class TestRoleController:
 class TestPermissionController:
     @pytest.fixture
     def client(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.iam.api import controllers
         from backend.src.apps.iam.api.controllers import permission_router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.dependency_overrides[get_current_user] = _make_mock_user
@@ -231,9 +231,9 @@ class TestAuthController:
 class TestEdgeCases:
     @pytest.fixture
     def client(self):
-        from backend.core.auth import get_current_user
         from backend.src.apps.iam.api import controllers
         from backend.src.apps.iam.api.controllers import user_router
+        from backend.src.shared.core.auth import get_current_user
 
         app = FastAPI()
         app.dependency_overrides[get_current_user] = _make_mock_user

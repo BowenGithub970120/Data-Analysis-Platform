@@ -71,27 +71,26 @@ def _build_script() -> str:
         "jose",
         "jose.jwt",
         "backend",
-        "backend.core",
-        "backend.core.auth",
-        "backend.core.config",
-        "backend.core.errors",
-        "backend.core.database",
-        "backend.core.cache",
-        "backend.core.events",
-        "backend.core.tasks",
+        "backend.src.shared.core.auth",
+        "backend.src.shared.core.config",
+        "backend.src.shared.core.errors",
+        "backend.src.shared.core.database",
+        "backend.src.shared.core.cache",
+        "backend.src.shared.core.events",
+        "backend.src.shared.core.tasks",
     ]
     for mod in stubs:
         A(f"sys.modules.setdefault('{mod}', types.ModuleType('{mod}'))")
     A("")
 
-    # backend.core.auth stub
-    A("_auth = sys.modules['backend.core.auth']")
+    # backend.src.shared.core.auth stub
+    A("_auth = sys.modules['backend.src.shared.core.auth']")
     A("_auth.get_current_user  = lambda *a, **kw: None")
     A("_auth.get_optional_user = lambda *a, **kw: None")
     A("")
 
-    # backend.core.config stub
-    A("_cfg = sys.modules['backend.core.config']")
+    # backend.src.shared.core.config stub
+    A("_cfg = sys.modules['backend.src.shared.core.config']")
     A("class _Settings:")
     A('    SUPABASE_URL       = "x"')
     A('    SUPABASE_KEY       = "x"')

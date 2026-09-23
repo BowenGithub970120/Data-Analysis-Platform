@@ -12,10 +12,10 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from backend.core.audit import audit_from_request
-from backend.core.auth import get_current_user
-from backend.core.helpers import extract_user_id as _user_id
 from backend.src.apps.trading.infrastructure import paper_trade_service as svc
+from backend.src.shared.core.audit import audit_from_request
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 

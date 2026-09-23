@@ -2,10 +2,10 @@
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.core.auth import get_current_user
-from backend.core.helpers import extract_user_id as _user_id
-from backend.core.responses import success
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import extract_user_id as _user_id
+from backend.src.shared.core.responses import success
 
 from ..application.query_handlers import get_dashboard_overview
 from .schemas import DashboardOverview

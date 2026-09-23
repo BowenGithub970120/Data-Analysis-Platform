@@ -1,4 +1,4 @@
-"""NASS Cold Storage 数据下载适配器。
+﻿"""NASS Cold Storage 数据下载适配器。
 
 数据来源：USDA NASS Quick Stats API。
 拉取 Cold Storage（冻肉库存）月度数据。
@@ -25,7 +25,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,

@@ -1,4 +1,4 @@
-"""乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
+﻿"""乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
 
 数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链 + Power BI 嵌入看板。
 技术方式：全 aiohttp 纯 HTTP 通道，无需 Playwright：
@@ -34,7 +34,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
@@ -1439,6 +1439,19 @@ def _ensure_panel_table(conn: sqlite3.Connection, table_name: str, sample: dict)
         conn.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{safe_table}_row_hash" ON "{safe_table}" ("row_hash")')
         conn.commit()
         logger.info("INAC: added row_hash column to %s for idempotent panel writes", table_name)
+    else:
+        # 列已存在但旧表可能缺唯一索引（INSERT OR IGNORE 幂等依赖它）。
+        # 数据干净时建立；历史脏数据存在重复 row_hash 时降级跳过而非中断采集。
+        try:
+            conn.execute(
+                f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{safe_table}_row_hash" ON "{safe_table}" ("row_hash")'
+            )
+            conn.commit()
+        except sqlite3.OperationalError:
+            logger.warning(
+                "INAC: %s 存在重复 row_hash，无法建立唯一索引（幂等降级，重复行不会去重）",
+                table_name,
+            )
 
 
 async def _panel_datos_iniciales(session: Any) -> tuple[int, int]:

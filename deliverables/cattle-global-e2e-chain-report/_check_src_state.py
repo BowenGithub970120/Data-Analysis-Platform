@@ -1,9 +1,10 @@
 """检查 canada / grain_futures 源 DB 当前状态。"""
+
 import sqlite3
 import sys
 
 sys.path.insert(0, r"C:\Users\Scarcity\Desktop\Data-analysis")
-from backend.core.config import settings  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
 
 for src in ["canada", "grain_futures"]:
     db = str(settings.DB_PATHS.get(src))

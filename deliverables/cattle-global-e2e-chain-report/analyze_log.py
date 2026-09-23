@@ -1,10 +1,10 @@
-import re, json
+import re
 from collections import Counter
 
-path = r'c:\Users\Scarcity\Desktop\Data-analysis\data\cattle_global\freshness_scan_daily.log'
-b = open(path, 'rb').read()
+path = r"c:\Users\Scarcity\Desktop\Data-analysis\data\cattle_global\freshness_scan_daily.log"
+b = open(path, "rb").read()
 
-dec = b[1567:].decode('utf-16-le', errors='replace')
+dec = b[1567:].decode("utf-16-le", errors="replace")
 
 rec = re.compile(
     r'"source"\s*:\s*"([^"]+)"\s*,\s*'
@@ -17,21 +17,21 @@ rec = re.compile(
     r'"reason"\s*:\s*"([^"]+)"'
 )
 matches = rec.findall(dec)
-print('=== 解析到表记录数:', len(matches))
+print("=== 解析到表记录数:", len(matches))
 
 sc = Counter(m[6] for m in matches)
-print('=== 状态分布 ===', dict(sc))
+print("=== 状态分布 ===", dict(sc))
 
-print('\n=== 非 OK 表（按超期天数降序）===')
-non_ok = [m for m in matches if m[6] != 'OK']
+print("\n=== 非 OK 表（按超期天数降序）===")
+non_ok = [m for m in matches if m[6] != "OK"]
 for m in sorted(non_ok, key=lambda x: -int(x[5])):
-    print(f'  {m[6]:8s} max={m[3]:12s} stale={m[5]:>4s}d  {m[7]:8s} {m[0]:22s} {m[1]}')
+    print(f"  {m[6]:8s} max={m[3]:12s} stale={m[5]:>4s}d  {m[7]:8s} {m[0]:22s} {m[1]}")
 
-print('\n=== OK 表数:', sum(1 for m in matches if m[6]=="OK"), ' 非OK表数:', len(non_ok))
+print("\n=== OK 表数:", sum(1 for m in matches if m[6] == "OK"), " 非OK表数:", len(non_ok))
 
-by_src = Counter((m[0], (m[6]!='OK')) for m in matches)
-print('\n=== source → (总表数, 异常表数) ===')
+by_src = Counter((m[0], (m[6] != "OK")) for m in matches)
+print("\n=== source → (总表数, 异常表数) ===")
 for src in sorted(set(m[0] for m in matches)):
-    tot = sum(1 for m in matches if m[0]==src)
-    bad = sum(1 for m in matches if m[0]==src and m[6]!='OK')
-    print(f'  {src:22s} total={tot:3d} bad={bad:3d}')
+    tot = sum(1 for m in matches if m[0] == src)
+    bad = sum(1 for m in matches if m[0] == src and m[6] != "OK")
+    print(f"  {src:22s} total={tot:3d} bad={bad:3d}")

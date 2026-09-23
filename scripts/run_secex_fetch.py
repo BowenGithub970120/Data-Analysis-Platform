@@ -19,8 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 async def run_fetch(start_year: int = 2018, end_year: int | None = None, test_mode: bool = False):
     import time
 
-    from backend.core.config import settings
     from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import fetch_brazil_secex
+    from backend.src.shared.core.config import settings
 
     db_path = str(settings.DB_PATH_BRAZIL)
     print(f"DB: {db_path}")

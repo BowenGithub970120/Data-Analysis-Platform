@@ -21,7 +21,7 @@ import time
 
 import pytest
 
-from backend.core.circuit_breaker import (
+from backend.src.shared.core.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
     CircuitState,

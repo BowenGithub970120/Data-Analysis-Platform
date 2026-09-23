@@ -32,7 +32,7 @@ log("=== 直接触发爬取测试 ===")
 # 验证超时值已更新
 import inspect  # noqa: E402
 
-from beef_crawler.schedulers.article_scheduler import _run_scrapy_subprocess  # noqa: E402
+from backend.src.apps.beef_crawler.schedulers.article_scheduler import _run_scrapy_subprocess  # noqa: E402
 
 sig = inspect.signature(_run_scrapy_subprocess)
 log(f"超时参数: {sig.parameters.get('timeout', '未找到')}")

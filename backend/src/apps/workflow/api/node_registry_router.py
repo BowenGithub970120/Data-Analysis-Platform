@@ -10,8 +10,8 @@ import logging
 
 from fastapi import APIRouter, Depends
 
-from backend.core.auth import get_current_user
 from backend.src.apps.workflow.infrastructure.workflow_service import WorkflowService
+from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 

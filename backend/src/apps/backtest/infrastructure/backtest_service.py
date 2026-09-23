@@ -42,8 +42,8 @@ class BacktestService:
     def get_strategies(self) -> dict[str, Any]:
         """获取预置策略列表"""
         try:
-            from backend.backtrader_engine import get_strategy_list
-            from backend.backtrader_engine.strategies.library_loader import refresh_library_strategies
+            from backend.src.apps.backtrader_engine import get_strategy_list
+            from backend.src.apps.backtrader_engine.strategies.library_loader import refresh_library_strategies
 
             refresh_library_strategies()
             strategies = get_strategy_list()
@@ -59,7 +59,7 @@ class BacktestService:
     ) -> dict[str, Any]:
         """获取策略库列表"""
         try:
-            from backend.backtrader_engine.strategies.library_loader import (
+            from backend.src.apps.backtrader_engine.strategies.library_loader import (
                 get_library_strategy_list,
                 refresh_library_strategies,
             )
@@ -83,11 +83,11 @@ class BacktestService:
             data: dict with result or None
             http_status: None for success, int for HTTP error
         """
-        from backend.backtrader_engine.strategies.library_loader import (
+        from backend.src.apps.backtrader_engine.strategies.library_loader import (
             LIBRARY_REGISTRY,
             discover_library_strategies,
         )
-        from backend.backtrader_engine.strategies.library_loader import (
+        from backend.src.apps.backtrader_engine.strategies.library_loader import (
             get_library_strategy_code as _get_code,
         )
 
@@ -120,7 +120,7 @@ class BacktestService:
     def get_indicators(self) -> dict[str, Any]:
         """获取支持的指标列表"""
         try:
-            from backend.backtrader_engine.data_feeds import get_available_indicators
+            from backend.src.apps.backtrader_engine.data_feeds import get_available_indicators
 
             indicators = get_available_indicators()
             return {"data": indicators, "error": None, "message": "success"}
@@ -319,7 +319,7 @@ class BacktestService:
         progress_callback: Callable[[dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         """运行参数优化并返回结果"""
-        from backend.backtrader_engine.optimization_runner import run_optimization
+        from backend.src.apps.backtrader_engine.optimization_runner import run_optimization
 
         return run_optimization(body, self.execute_backtest, progress_callback=progress_callback)
 
@@ -337,8 +337,8 @@ class BacktestService:
 
     def _resolve_strategy_data_contract(self, request: Any) -> dict[str, Any]:
         """解析策略所需的数据契约"""
-        from backend.backtrader_engine.data_profiles import get_data_profile_spec
-        from backend.backtrader_engine.strategies import STRATEGY_REGISTRY
+        from backend.src.apps.backtrader_engine.data_profiles import get_data_profile_spec
+        from backend.src.apps.backtrader_engine.strategies import STRATEGY_REGISTRY
 
         strategy_id = request.strategy or ""
         registry_meta = STRATEGY_REGISTRY.get(strategy_id) or {}
@@ -378,7 +378,7 @@ class BacktestService:
 
     def _create_engine(self, request: Any) -> Any:
         """创建 BacktraderEngine 实例"""
-        from backend.backtrader_engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine import BacktraderEngine
 
         return BacktraderEngine(
             symbol=request.symbol,

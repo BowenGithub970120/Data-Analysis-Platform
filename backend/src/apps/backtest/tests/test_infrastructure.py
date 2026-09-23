@@ -436,7 +436,7 @@ class TestBuildEngineResultPayload:
 
     def test_backtest_result_dataclass(self):
         """BacktestResult dataclass 输入（无 symbol 字段，getattr 默认 None）"""
-        from backend.backtrader_engine.engine import BacktestResult
+        from backend.src.apps.backtrader_engine.engine import BacktestResult
 
         result = BacktestResult(
             total_return=0.1,

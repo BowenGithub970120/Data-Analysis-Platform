@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from backend.core.ssrf import SSRFBlockedError, validate_url_security
+from backend.src.shared.core.ssrf import SSRFBlockedError, validate_url_security
 
 
 @pytest.fixture
@@ -86,7 +86,7 @@ async def test_guarded_session_blocks_private_before_connect(block_private):
     """aiohttp 守卫会话：内网 URL 在发起连接前即被拦截。"""
     import aiohttp
 
-    from backend.core.ssrf import guarded_session
+    from backend.src.shared.core.ssrf import guarded_session
 
     async with guarded_session(timeout=aiohttp.ClientTimeout(total=2)) as session:
         with pytest.raises(SSRFBlockedError):
@@ -97,7 +97,7 @@ async def test_guarded_session_preserves_kwargs(block_private):
     """守卫会话透传 ClientSession 构造参数（headers/timeout 等）。"""
     import aiohttp
 
-    from backend.core.ssrf import guarded_session
+    from backend.src.shared.core.ssrf import guarded_session
 
     s = guarded_session(headers={"X-Test": "1"})
     try:
@@ -108,7 +108,7 @@ async def test_guarded_session_preserves_kwargs(block_private):
 
 
 async def test_guarded_async_httpx_blocks_private(block_private):
-    from backend.core.ssrf import guarded_async_httpx_client
+    from backend.src.shared.core.ssrf import guarded_async_httpx_client
 
     async with guarded_async_httpx_client(timeout=2) as client:
         with pytest.raises(SSRFBlockedError):
@@ -116,7 +116,7 @@ async def test_guarded_async_httpx_blocks_private(block_private):
 
 
 def test_guarded_httpx_blocks_private(block_private):
-    from backend.core.ssrf import guarded_httpx_client
+    from backend.src.shared.core.ssrf import guarded_httpx_client
 
     with guarded_httpx_client(timeout=2) as client:
         with pytest.raises(SSRFBlockedError):
@@ -127,7 +127,7 @@ def test_guard_request_blocks_private(block_private):
     """urllib Request 守卫：校验 full_url 并原样放行合法请求。"""
     import urllib.request
 
-    from backend.core.ssrf import guard_request
+    from backend.src.shared.core.ssrf import guard_request
 
     with pytest.raises(SSRFBlockedError):
         guard_request(urllib.request.Request("http://169.254.169.254/latest/meta-data"))

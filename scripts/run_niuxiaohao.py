@@ -10,8 +10,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
-from backend.crawlers.niuxiaohao import NiuxiaohaoCrawler
-from backend.crawlers.niuxiaohao.crawler import DB_PATH
+from backend.src.apps.business_crawler.niuxiaohao import NiuxiaohaoCrawler
+from backend.src.apps.business_crawler.niuxiaohao.crawler import DB_PATH
 
 
 def main():

@@ -4,12 +4,13 @@
 导致 checkpoint incremental_column='date'、last_key='date'（脏值），并引发 FUTURE DATE 误报。
 现按每表真实日期列修正：StatCan 表 REF_DATE / AAFC 周度 end_dt / AAFC 月度 month。
 """
+
 import sqlite3
 import sys
 
 sys.path.insert(0, r"c:\Users\Scarcity\Desktop\Data-analysis")
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 CANADA_DB = str(settings.DB_PATHS["canada"])
 UNIFIED_DB = r"c:\Users\Scarcity\Desktop\Data-analysis\data\app\unified.db"
@@ -58,8 +59,7 @@ def fix_db(db_path: str, is_unified: bool) -> None:
             if "incremental_column" not in cols:
                 conn.execute("ALTER TABLE crawl_checkpoint ADD COLUMN incremental_column TEXT DEFAULT 'date'")
         conn.execute(
-            "UPDATE crawl_checkpoint SET incremental_column=?, last_key=? "
-            "WHERE source_name='canada' AND table_name=?",
+            "UPDATE crawl_checkpoint SET incremental_column=?, last_key=? WHERE source_name='canada' AND table_name=?",
             (inc_col, str(max_val), table),
         )
         print(f"  {table}: inc_col={inc_col} last_key={max_val!r}")

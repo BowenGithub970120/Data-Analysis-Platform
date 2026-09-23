@@ -23,7 +23,7 @@ class TestRequestIdMiddleware:
 
     def test_middleware_generates_request_id(self):
         """自动生成 X-Request-ID"""
-        from backend.core.middleware.request_id import RequestIdMiddleware
+        from backend.src.shared.core.middleware.request_id import RequestIdMiddleware
 
         app = FastAPI()
         app.add_middleware(RequestIdMiddleware)
@@ -42,7 +42,7 @@ class TestRequestIdMiddleware:
 
     def test_middleware_propagates_incoming_request_id(self):
         """透传客户端传入的 X-Request-ID"""
-        from backend.core.middleware.request_id import RequestIdMiddleware
+        from backend.src.shared.core.middleware.request_id import RequestIdMiddleware
 
         app = FastAPI()
         app.add_middleware(RequestIdMiddleware)
@@ -59,7 +59,7 @@ class TestRequestIdMiddleware:
 
     def test_get_request_id_contextvar(self):
         """ContextVar 正确设置和重置"""
-        from backend.core.middleware.request_id import _request_id_ctx, get_request_id
+        from backend.src.shared.core.middleware.request_id import _request_id_ctx, get_request_id
 
         # 默认为空
         assert get_request_id() == ""
@@ -78,7 +78,7 @@ class TestErrorCode:
 
     def test_error_code_values(self):
         """错误码分组正确"""
-        from backend.core.errors.codes import ErrorCode
+        from backend.src.shared.core.errors.codes import ErrorCode
 
         assert ErrorCode.INTERNAL_ERROR.startswith("1")
         assert ErrorCode.BACKTEST_RUNNING.startswith("2")
@@ -88,14 +88,14 @@ class TestErrorCode:
 
     def test_get_error_message(self):
         """错误码消息映射正确"""
-        from backend.core.errors.codes import ErrorCode, get_error_message
+        from backend.src.shared.core.errors.codes import ErrorCode, get_error_message
 
         assert get_error_message(ErrorCode.NOT_FOUND) == "资源不存在"
         assert get_error_message(ErrorCode.BACKTEST_RUNNING) == "回测正在执行中"
 
     def test_unknown_error_code_message(self):
         """未知错误码返回默认消息"""
-        from backend.core.errors.codes import get_error_message
+        from backend.src.shared.core.errors.codes import get_error_message
 
         msg = get_error_message("9999")
         assert msg == "未知错误"
@@ -106,8 +106,8 @@ class TestBizError:
 
     def test_biz_error_default_status_code(self):
         """默认状态码根据错误码前缀推断"""
-        from backend.core.errors.codes import ErrorCode
-        from backend.core.errors.exceptions import BizError
+        from backend.src.shared.core.errors.codes import ErrorCode
+        from backend.src.shared.core.errors.exceptions import BizError
 
         # 通用域 → 500
         err = BizError(ErrorCode.INTERNAL_ERROR)
@@ -123,14 +123,14 @@ class TestBizError:
 
     def test_biz_error_custom_message(self):
         """自定义消息"""
-        from backend.core.errors.exceptions import BizError
+        from backend.src.shared.core.errors.exceptions import BizError
 
         err = BizError("1003", message="策略不存在")
         assert err.message == "策略不存在"
 
     def test_biz_error_to_response(self):
         """转换为 ErrorResponse"""
-        from backend.core.errors.exceptions import BizError
+        from backend.src.shared.core.errors.exceptions import BizError
 
         err = BizError("1003", message="找不到", detail={"field": "id"})
         resp = err.to_response(request_id="req-123")
@@ -143,7 +143,7 @@ class TestBizError:
 
     def test_not_found_error(self):
         """NotFoundError"""
-        from backend.core.errors.exceptions import NotFoundError
+        from backend.src.shared.core.errors.exceptions import NotFoundError
 
         err = NotFoundError("策略不存在")
         assert err.status_code == 404
@@ -151,14 +151,14 @@ class TestBizError:
 
     def test_permission_error(self):
         """PermissionError"""
-        from backend.core.errors.exceptions import PermissionError
+        from backend.src.shared.core.errors.exceptions import PermissionError
 
         err = PermissionError()
         assert err.status_code == 403
 
     def test_validation_error(self):
         """ValidationError"""
-        from backend.core.errors.exceptions import ValidationError
+        from backend.src.shared.core.errors.exceptions import ValidationError
 
         err = ValidationError()
         assert err.status_code == 422
@@ -169,7 +169,7 @@ class TestErrorHandlers:
 
     def _create_app(self) -> FastAPI:
         app = FastAPI()
-        from backend.core.errors.handlers import register_error_handlers
+        from backend.src.shared.core.errors.handlers import register_error_handlers
 
         register_error_handlers(app)
         return app
@@ -177,7 +177,7 @@ class TestErrorHandlers:
     def test_biz_error_handler(self):
         """BizError 返回结构化响应"""
         app = self._create_app()
-        from backend.core.errors.exceptions import BizError
+        from backend.src.shared.core.errors.exceptions import BizError
 
         @app.get("/test-biz")
         def test_biz():
@@ -215,7 +215,7 @@ class TestDomainEvent:
 
     def test_domain_event_creation(self):
         """创建领域事件"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         event = DomainEvent(
             type=EventType.BACKTEST_COMPLETED,
@@ -230,7 +230,7 @@ class TestDomainEvent:
 
     def test_domain_event_type_domain(self):
         """事件域提取"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         event = DomainEvent(type=EventType.BACKTEST_COMPLETED, aggregate_id="bt-001")
         assert event.type_domain == "quant"
@@ -240,7 +240,7 @@ class TestDomainEvent:
 
     def test_domain_event_str(self):
         """事件字符串表示"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         event = DomainEvent(type=EventType.CRAWL_COMPLETED, aggregate_id="c-001")
         assert "market.crawl_completed" in str(event)
@@ -251,13 +251,13 @@ class TestEventBus:
 
     def setup_method(self):
         """每个测试用例使用独立的事件总线"""
-        from backend.core.events.event_bus import EventBus
+        from backend.src.shared.core.events.event_bus import EventBus
 
         self.bus = EventBus()
 
     def test_subscribe_and_publish_sync(self):
         """同步订阅和发布"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         received = []
 
@@ -274,7 +274,7 @@ class TestEventBus:
     @pytest.mark.asyncio
     async def test_subscribe_and_publish_async(self):
         """异步订阅和发布"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         received = []
 
@@ -289,7 +289,7 @@ class TestEventBus:
 
     def test_handler_error_does_not_block_others(self):
         """单个 handler 错误不阻断其他 handler"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         results = []
 
@@ -314,7 +314,7 @@ class TestEventBus:
 
     def test_unsubscribe(self):
         """取消订阅"""
-        from backend.core.events.models import DomainEvent, EventType
+        from backend.src.shared.core.events.models import DomainEvent, EventType
 
         count = [0]
 
@@ -330,7 +330,7 @@ class TestEventBus:
 
     def test_get_stats(self):
         """统计信息"""
-        from backend.core.events.models import EventType
+        from backend.src.shared.core.events.models import EventType
 
         self.bus.subscribe(EventType.BACKTEST_COMPLETED, lambda e: None)
         self.bus.subscribe(EventType.ALERT_TRIGGERED, lambda e: None)
@@ -351,7 +351,7 @@ class TestTaskQueue:
     @pytest.mark.asyncio
     async def test_enqueue_and_get_result(self):
         """任务入队和结果查询"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=1)
 
@@ -378,7 +378,7 @@ class TestTaskQueue:
     @pytest.mark.asyncio
     async def test_task_failure(self):
         """任务失败不重试"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=1)
 
@@ -404,7 +404,7 @@ class TestTaskQueue:
     @pytest.mark.asyncio
     async def test_task_retry(self):
         """任务重试"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=1)
         attempt_count = [0]
@@ -434,7 +434,7 @@ class TestTaskQueue:
     @pytest.mark.asyncio
     async def test_task_cancel(self):
         """任务取消"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=0)  # 0 workers = 不会消费
 
@@ -454,7 +454,7 @@ class TestTaskQueue:
     @pytest.mark.asyncio
     async def test_task_timeout(self):
         """任务超时"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=1)
 
@@ -478,7 +478,7 @@ class TestTaskQueue:
 
     def test_get_stats(self):
         """队列统计信息"""
-        from backend.core.tasks.task_queue import TaskQueue
+        from backend.src.shared.core.tasks.task_queue import TaskQueue
 
         queue = TaskQueue(num_workers=2)
         stats = queue.get_stats()

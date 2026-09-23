@@ -1,4 +1,4 @@
-"""USDA FAS GATS (Global Agricultural Trade System) 数据下载适配器。
+﻿"""USDA FAS GATS (Global Agricultural Trade System) 数据下载适配器。
 
 数据来源：
 - 主: USDA FAS GATS API (需要 API Key): https://apps.fas.usda.gov/OpenData/api/gats/
@@ -30,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from backend.core.ssrf import guard_request
+from backend.src.shared.core.ssrf import guard_request
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
     TARGETS,
 )

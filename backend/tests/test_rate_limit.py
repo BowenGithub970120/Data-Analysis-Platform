@@ -1,5 +1,5 @@
 """
-测试 backend.core.middleware.rate_limit — 令牌桶限流器
+测试 backend.src.shared.core.middleware.rate_limit — 令牌桶限流器
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.middleware.rate_limit import (
+from backend.src.shared.core.middleware.rate_limit import (
     RateLimitMiddleware,
     RedisRateLimiter,
     TokenBucket,

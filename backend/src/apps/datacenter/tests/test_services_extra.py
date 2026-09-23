@@ -35,9 +35,8 @@ class TestDatacenterServicesExtra:
             "sqlalchemy.orm",
             "supabase",
             "backend",
-            "backend.core",
-            "backend.core.auth",
-            "backend.core.config",
+            "backend.src.shared.core.auth",
+            "backend.src.shared.core.config",
             "anyio",
             "fastapi",
         ]:

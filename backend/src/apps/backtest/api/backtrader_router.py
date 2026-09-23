@@ -24,13 +24,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from backend.core.auth import get_current_user
 from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 from backend.src.shared.common.sse import (
     SSEStreamManager,
     create_sse_stream_response,
     format_sse_event,
 )
+from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.backtest import (
     BacktestHistoryRecord,
     BacktestRequest,
@@ -324,7 +324,7 @@ async def optimize_backtest_stream(
         try:
             raw_combinations = 0
             try:
-                from backend.backtrader_engine.optimization_runner import build_param_combinations
+                from backend.src.apps.backtrader_engine.optimization_runner import build_param_combinations
 
                 raw_combinations = len(build_param_combinations(body.param_grid))
             except Exception as _exc:

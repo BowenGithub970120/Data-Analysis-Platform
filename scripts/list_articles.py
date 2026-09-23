@@ -31,7 +31,8 @@ from datetime import datetime
 
 import pandas as pd
 import requests
-from beef_crawler.db_modules.wechat_db import get_wechat_accounts, get_wechat_config
+
+from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_accounts, get_wechat_config
 
 # 关键词筛选
 KEYWORDS = ["期货", "现货", "报盘", "报价"]

@@ -3,7 +3,7 @@ Metrics 模块测试（Phase 1 增强验证）
 覆盖新增的 Summary、P50/P95/Slow Request、DB/API 指标
 """
 
-from backend.core.metrics import (
+from backend.src.shared.core.metrics import (
     DB_QUERY_DURATION_SECONDS,
     DB_QUERY_ERRORS,
     EXTERNAL_API_DURATION_SECONDS,
@@ -78,7 +78,7 @@ class TestCacheMetrics:
 
     def test_record_cache_hit(self) -> None:
         """验证缓存命中计数"""
-        from backend.core.metrics import CACHE_HITS
+        from backend.src.shared.core.metrics import CACHE_HITS
 
         before = CACHE_HITS.labels(cache_type="memory")._value.get()
         record_cache_hit("memory")
@@ -86,7 +86,7 @@ class TestCacheMetrics:
 
     def test_record_cache_miss(self) -> None:
         """验证缓存未命中计数"""
-        from backend.core.metrics import CACHE_MISSES
+        from backend.src.shared.core.metrics import CACHE_MISSES
 
         before = CACHE_MISSES.labels(cache_type="memory")._value.get()
         record_cache_miss("memory")
@@ -190,7 +190,7 @@ class TestInitAppMetrics:
 
     def test_init_app_metrics_sets_start_time(self) -> None:
         """验证初始化设置启动时间"""
-        from backend.core.metrics import APP_START_TIME
+        from backend.src.shared.core.metrics import APP_START_TIME
 
         before = APP_START_TIME._value.get()
         init_app_metrics(version="2.0.0")

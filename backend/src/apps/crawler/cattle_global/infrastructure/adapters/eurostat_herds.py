@@ -1,4 +1,4 @@
-"""Eurostat 牛群/猪群存栏数据适配器。
+﻿"""Eurostat 牛群/猪群存栏数据适配器。
 
 数据来源：Eurostat。
 API 方式：Eurostat JSON v2 API。
@@ -17,7 +17,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

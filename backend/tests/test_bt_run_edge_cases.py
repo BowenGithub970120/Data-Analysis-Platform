@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 class TestRunBacktest:
     def test_run_backtest_not_available(self):
-        from backend.backtrader_engine import engine
+        from backend.src.apps.backtrader_engine import engine
 
         old_available = engine._BACKTRADER_AVAILABLE
         engine._BACKTRADER_AVAILABLE = False
@@ -33,7 +33,7 @@ class TestRunBacktest:
 @pytest.mark.skip(reason="Mock对象与比较运算符不兼容")
 class TestEngineApplyCommissionSettings:
     def test_stock_a_share_template(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -44,7 +44,7 @@ class TestEngineApplyCommissionSettings:
         engine._cerebro.broker.addcommissioninfo.assert_called_once()
 
     def test_futures_value_template(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -55,7 +55,7 @@ class TestEngineApplyCommissionSettings:
         engine._cerebro.broker.addcommissioninfo.assert_called_once()
 
     def test_futures_fixed_template(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -68,7 +68,7 @@ class TestEngineApplyCommissionSettings:
 
 class TestEngineApplySlippage:
     def test_no_slippage(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -78,7 +78,7 @@ class TestEngineApplySlippage:
         engine._cerebro.broker.set_slippage_perc.assert_not_called()
 
     def test_fixed_slippage(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -87,7 +87,7 @@ class TestEngineApplySlippage:
         engine._cerebro.broker.set_slippage_fixed.assert_called_once()
 
     def test_percent_slippage(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -98,7 +98,7 @@ class TestEngineApplySlippage:
 
 class TestEngineApplyLiquidity:
     def test_no_liquidity(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -109,7 +109,7 @@ class TestEngineApplyLiquidity:
 
 class TestEngineExecutionSettings:
     def test_cheat_on_close(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -118,7 +118,7 @@ class TestEngineExecutionSettings:
         engine._cerebro.broker.set_coc.assert_called_once_with(True)
 
     def test_cheat_on_open(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -127,7 +127,7 @@ class TestEngineExecutionSettings:
         engine._cerebro.broker.set_coo.assert_called_once_with(True)
 
     def test_default_mode(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         engine._cerebro = MagicMock()
@@ -139,7 +139,7 @@ class TestEngineExecutionSettings:
 
 class TestEnsureStrategyRuntimeState:
     def test_adds_missing_attributes(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         mock_strat = MagicMock(spec=[])
@@ -151,7 +151,7 @@ class TestEnsureStrategyRuntimeState:
         assert mock_strat.trades == "exists"  # Not overwritten
 
     def test_preserves_existing(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         engine = BacktraderEngine.__new__(BacktraderEngine)
         mock_strat = MagicMock()
@@ -163,7 +163,7 @@ class TestEnsureStrategyRuntimeState:
 
 class TestWrapStrategyWithRuntimeState:
     def test_wraps_class(self):
-        from backend.backtrader_engine.engine import BacktraderEngine
+        from backend.src.apps.backtrader_engine.engine import BacktraderEngine
 
         class DummyStrategy:
             pass
@@ -177,7 +177,7 @@ class TestWrapStrategyWithRuntimeState:
 
 class TestPerformanceAnalyzerTradeStatsEdgeCases:
     def test_empty_trades(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -185,7 +185,7 @@ class TestPerformanceAnalyzerTradeStatsEdgeCases:
         assert metrics.total_trades == 0
 
     def test_only_buys(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -194,7 +194,7 @@ class TestPerformanceAnalyzerTradeStatsEdgeCases:
         assert metrics.total_trades == 0
 
     def test_uneven_buy_sell(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer, PerformanceMetrics
 
         analyzer = PerformanceAnalyzer(MagicMock(), MagicMock())
         metrics = PerformanceMetrics()
@@ -252,10 +252,10 @@ class TestSanitizeSsePayloadEdgeCases:
 
 class TestCreateMultiSymbolMockFeeds:
     def test_with_mock(self):
-        with patch("backend.backtrader_engine.data_feeds.bt") as mock_bt:
+        with patch("backend.src.apps.backtrader_engine.data_feeds.bt") as mock_bt:
             mock_feed_cls = MagicMock()
             mock_bt.feeds.PandasData = mock_feed_cls
-            from backend.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
+            from backend.src.apps.backtrader_engine.data_feeds import create_multi_symbol_mock_feeds
 
             feeds = create_multi_symbol_mock_feeds(["TEST.SZ"], "2024-01-01", "2024-01-31")
             assert len(feeds) == 1

@@ -1,5 +1,5 @@
 """
-测试 backend.core.events.event_bus — 进程内事件总线
+测试 backend.src.shared.core.events.event_bus — 进程内事件总线
 """
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.events.event_bus import EventBus
-from backend.core.events.models import DomainEvent, EventType
+from backend.src.shared.core.events.event_bus import EventBus
+from backend.src.shared.core.events.models import DomainEvent, EventType
 
 
 @pytest.fixture

@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi import HTTPException
 
-from backend.core.dependencies import (
+from backend.src.shared.core.dependencies import (
     _normalize_user,
     check_sktime_permission,
     extract_request_context,
@@ -58,7 +58,7 @@ class TestCheckSktimePermission:
     @pytest.fixture(autouse=True)
     def disable_skip_auth(self, monkeypatch):
         """强制关闭 dev skip auth，确保测试走真实鉴权分支。"""
-        import backend.core.dependencies as _deps
+        import backend.src.shared.core.dependencies as _deps
 
         monkeypatch.setattr(_deps, "_SKIP_AUTH_IN_DEV", False)
 

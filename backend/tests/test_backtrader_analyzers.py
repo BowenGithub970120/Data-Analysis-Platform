@@ -20,7 +20,7 @@ import numpy as np
 
 class TestPerformanceMetrics:
     def test_default_values(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         m = PerformanceMetrics()
         assert m.total_return == 0.0
@@ -31,7 +31,7 @@ class TestPerformanceMetrics:
         assert m.win_rate == 0.0
 
     def test_to_dict(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         m = PerformanceMetrics(
             total_return=0.15,
@@ -62,7 +62,7 @@ class TestPerformanceMetrics:
 
 class TestCalculateSharpeRatio:
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         cerebro = MagicMock()
         strategy = MagicMock()
@@ -107,7 +107,7 @@ class TestCalculateSharpeRatio:
 
 class TestCalculateVolatility:
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         return PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -135,7 +135,7 @@ class TestCalculateVolatility:
 
 class TestCalculateDrawdown:
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         return PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -178,12 +178,12 @@ class TestCalculateDrawdown:
 
 class TestCalculateTradeStats:
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         return PerformanceAnalyzer(MagicMock(), MagicMock())
 
     def test_empty_trades(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         analyzer = self._make_analyzer()
         metrics = PerformanceMetrics()
@@ -191,7 +191,7 @@ class TestCalculateTradeStats:
         assert metrics.total_trades == 0
 
     def test_profit_and_loss_trades(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         analyzer = self._make_analyzer()
         metrics = PerformanceMetrics()
@@ -212,7 +212,7 @@ class TestCalculateTradeStats:
         assert metrics.avg_holding_days == 4.0
 
     def test_only_profit_trades(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         analyzer = self._make_analyzer()
         metrics = PerformanceMetrics()
@@ -234,7 +234,7 @@ class TestCalculateTradeStats:
 
 class TestAnalyze:
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         return PerformanceAnalyzer(MagicMock(), MagicMock())
 
@@ -278,7 +278,7 @@ class TestCreateAnalyzer:
                 setattr(bt.analyzers, name, type(name, (), {}))
 
     def test_returns_tuple(self):
-        from backend.backtrader_engine.analyzers import create_analyzer
+        from backend.src.apps.backtrader_engine.analyzers import create_analyzer
 
         self._ensure_analyzers()
         analyzers = create_analyzer()
@@ -288,7 +288,7 @@ class TestCreateAnalyzer:
     def test_contains_expected_analyzers(self):
         import backtrader as bt
 
-        from backend.backtrader_engine.analyzers import create_analyzer
+        from backend.src.apps.backtrader_engine.analyzers import create_analyzer
 
         self._ensure_analyzers()
         analyzers = create_analyzer()

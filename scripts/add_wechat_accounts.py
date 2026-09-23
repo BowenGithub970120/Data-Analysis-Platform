@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, "backend")
 
-from beef_crawler.db_modules.wechat_db import add_wechat_account, get_wechat_accounts
+from backend.src.apps.beef_crawler.db_modules.wechat_db import add_wechat_account, get_wechat_accounts
 
 accounts = [
     ("牛小号", "Cokuai666"),

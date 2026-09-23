@@ -1,16 +1,20 @@
 """检查 canada 各表的 date 列（FUTURE DATE 警告根因）与 farm_prices 最新 REF_DATE。"""
+
 import sqlite3
 import sys
 
 sys.path.insert(0, r"C:\Users\Scarcity\Desktop\Data-analysis")
-from backend.core.config import settings  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
 
 db = str(settings.DB_PATHS.get("canada"))
 conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
 try:
-    tables = [r[0] for r in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'fetch_state' AND name != 'crawl_checkpoint' ORDER BY name"
-    ).fetchall()]
+    tables = [
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'fetch_state' AND name != 'crawl_checkpoint' ORDER BY name"
+        ).fetchall()
+    ]
     print("=== canada 各表 date 列检查 ===")
     for t in tables:
         cols = [c[1] for c in conn.execute(f'PRAGMA table_info("{t}")').fetchall()]

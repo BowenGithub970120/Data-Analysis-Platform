@@ -1,4 +1,4 @@
-"""USDA ERS Livestock, Dairy, and Poultry Outlook 数据下载适配器。
+﻿"""USDA ERS Livestock, Dairy, and Poultry Outlook 数据下载适配器。
 
 数据来源：USDA ERS Livestock and Meat Domestic Data。
 解析 XLSX/ZIP 提取牛肉产量、消费、出口、进口预测数据。
@@ -34,7 +34,7 @@ from urllib.parse import urljoin
 import aiohttp
 from bs4 import BeautifulSoup
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,

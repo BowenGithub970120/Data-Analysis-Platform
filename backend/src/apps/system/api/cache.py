@@ -9,10 +9,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
-from backend.core.app_state import get_cache_manager
-from backend.core.auth import get_current_super_user
-from backend.core.cache import CACHE_TTL_PROFILES, CacheManager
-from backend.core.metrics import CACHE_HITS, CACHE_MISSES
+from backend.src.shared.core.app_state import get_cache_manager
+from backend.src.shared.core.auth import get_current_super_user
+from backend.src.shared.core.cache import CACHE_TTL_PROFILES, CacheManager
+from backend.src.shared.core.metrics import CACHE_HITS, CACHE_MISSES
 
 # 公开路由（无需认证）
 public_router = APIRouter(prefix="/health", tags=["cache-public"])

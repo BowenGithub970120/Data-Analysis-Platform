@@ -12,6 +12,8 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+from backend.src.shared.core import audit as audit_mod
+
 
 @pytest.fixture
 def audit_module(tmp_path, monkeypatch):
@@ -22,7 +24,6 @@ def audit_module(tmp_path, monkeypatch):
     for h in list(lg.handlers):
         lg.removeHandler(h)
         h.close()
-    from backend.core import audit as audit_mod
 
     importlib.reload(audit_mod)
     yield audit_mod
@@ -34,7 +35,7 @@ def audit_module(tmp_path, monkeypatch):
 
 
 def _build_app() -> FastAPI:
-    from backend.core.middleware.audit_write import AuditWriteMiddleware
+    from backend.src.shared.core.middleware.audit_write import AuditWriteMiddleware
 
     app = FastAPI()
     app.add_middleware(AuditWriteMiddleware)

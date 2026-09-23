@@ -4,7 +4,7 @@ Alert Repository Layer
 Alert 业务域的数据访问层（Repository），封装所有数据库 CRUD 操作和序列化逻辑。
 
 层级：Repository 层
-依赖：backend.src.db.models.alert, backend.core.helpers
+依赖：backend.src.db.models.alert, backend.src.shared.core.helpers
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ import logging
 import sqlite3
 from typing import TYPE_CHECKING
 
-from backend.core.config import settings
-from backend.core.helpers import json_dumps, json_loads, utc_now_iso
 from backend.src.db.engine import SessionLocal
 from backend.src.db.models.alert import AlertChannelSettings, AlertEvent, AlertRule
+from backend.src.shared.core.config import settings
+from backend.src.shared.core.helpers import json_dumps, json_loads, utc_now_iso
 
 if TYPE_CHECKING:
     from backend.src.shared.schemas.alert import AlertEventCreate, AlertRuleCreate, AlertRuleUpdate

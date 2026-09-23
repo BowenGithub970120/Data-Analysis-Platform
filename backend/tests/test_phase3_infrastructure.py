@@ -18,9 +18,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 
-from backend.core.cache import CACHE_TTL_PROFILES, CacheManager
-from backend.core.circuit_breaker import CircuitBreaker
-from backend.core.circuit_breaker_manager import (
+from backend.src.shared.core.cache import CACHE_TTL_PROFILES, CacheManager
+from backend.src.shared.core.circuit_breaker import CircuitBreaker
+from backend.src.shared.core.circuit_breaker_manager import (
     CB_CRAWLER,
     CB_DATA_API,
     CB_DATABASE,
@@ -31,7 +31,7 @@ from backend.core.circuit_breaker_manager import (
     protect_data_api,
     reset_breaker,
 )
-from backend.core.middleware.timing import RequestTimingMiddleware, normalize_endpoint
+from backend.src.shared.core.middleware.timing import RequestTimingMiddleware, normalize_endpoint
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Test: CircuitBreaker Manager

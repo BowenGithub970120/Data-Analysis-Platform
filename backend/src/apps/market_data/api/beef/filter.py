@@ -11,8 +11,8 @@ import logging
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from backend.core.auth import get_current_user
-from backend.core.responses import bad_request, success
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,7 @@ class EditSpiderConfigRequest(BaseModel):
 @router.get("/groups")
 def list_groups():
     """获取所有关键词组"""
-    from beef_crawler.db_modules.filter_db import get_all_groups
+    from backend.src.apps.beef_crawler.db_modules.filter_db import get_all_groups
 
     return success(data=get_all_groups())
 
@@ -87,7 +87,7 @@ def list_groups():
 @router.post("/groups")
 def add_group(body: AddGroupRequest):
     """新建关键词组"""
-    from beef_crawler.db_modules.filter_db import create_group
+    from backend.src.apps.beef_crawler.db_modules.filter_db import create_group
 
     if not body.name.strip():
         return bad_request(message="name 不能为空")
@@ -109,7 +109,7 @@ def add_group(body: AddGroupRequest):
 @router.get("/spiders")
 def list_spider_configs():
     """获取所有爬虫的过滤配置（含关联的关键词组详情）"""
-    from beef_crawler.db_modules.filter_db import get_all_groups, get_all_spider_configs
+    from backend.src.apps.beef_crawler.db_modules.filter_db import get_all_groups, get_all_spider_configs
 
     configs = get_all_spider_configs()
     groups = {g["id"]: g for g in get_all_groups()}
@@ -121,7 +121,7 @@ def list_spider_configs():
 @router.post("/preview")
 def preview_filter(body: PreviewFilterRequest):
     """测试标题在指定爬虫规则下的评分结果"""
-    from beef_crawler.processors.content_filter import calc_relevance_for_spider, filter_article
+    from backend.src.apps.beef_crawler.processors.content_filter import calc_relevance_for_spider, filter_article
 
     if not body.title.strip():
         return bad_request(message="title 不能为空")
@@ -145,7 +145,7 @@ def preview_filter(body: PreviewFilterRequest):
 @router.get("/ai/status")
 def ai_classifier_status():
     """获取 AI 分类器的配置状态和各引擎是否已配置 Key"""
-    from beef_crawler.ai_classifier import get_engine_status
+    from backend.src.apps.beef_crawler.ai_classifier import get_engine_status
 
     return success(data=get_engine_status())
 
@@ -192,14 +192,14 @@ def save_ai_config(body: SaveAiConfigRequest):
     try:
         import importlib
 
-        import beef_crawler.config as cfg_mod
+        import backend.src.apps.beef_crawler.config as cfg_mod
 
         importlib.reload(cfg_mod)
     except Exception as _exc:
         logger.exception("Suppressed error in filter")
         pass
 
-    from beef_crawler.ai_classifier import get_engine_status
+    from backend.src.apps.beef_crawler.ai_classifier import get_engine_status
 
     return success(data={"saved": True, **get_engine_status()})
 
@@ -207,7 +207,7 @@ def save_ai_config(body: SaveAiConfigRequest):
 @router.post("/ai/test")
 def test_ai_classifier(body: TestAiClassifierRequest):
     """用一个标题实测 AI 分类效果（不受 enabled 开关限制）"""
-    from beef_crawler.ai_classifier import classify_title, get_engine_status
+    from backend.src.apps.beef_crawler.ai_classifier import classify_title, get_engine_status
 
     if not body.title.strip():
         return bad_request(message="title 不能为空")
@@ -223,7 +223,7 @@ def test_ai_classifier(body: TestAiClassifierRequest):
 @router.put("/groups/{group_id}")
 def edit_group(group_id: int, body: EditGroupRequest):
     """更新关键词组"""
-    from beef_crawler.db_modules.filter_db import update_group
+    from backend.src.apps.beef_crawler.db_modules.filter_db import update_group
 
     kwargs = body.model_dump(exclude_unset=True)
     result = update_group(group_id, **kwargs)
@@ -235,7 +235,7 @@ def edit_group(group_id: int, body: EditGroupRequest):
 @router.delete("/groups/{group_id}")
 def remove_group(group_id: int):
     """删除关键词组"""
-    from beef_crawler.db_modules.filter_db import delete_group
+    from backend.src.apps.beef_crawler.db_modules.filter_db import delete_group
 
     ok = delete_group(group_id)
     if not ok:
@@ -249,7 +249,7 @@ def remove_group(group_id: int):
 @router.put("/spiders/{spider_name}")
 def edit_spider_config(spider_name: str, body: EditSpiderConfigRequest):
     """更新爬虫的过滤配置"""
-    from beef_crawler.db_modules.filter_db import update_spider_config
+    from backend.src.apps.beef_crawler.db_modules.filter_db import update_spider_config
 
     result = update_spider_config(spider_name, body.enabled, body.min_score, body.group_ids)
     if result is None:

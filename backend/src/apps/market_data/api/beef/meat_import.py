@@ -16,9 +16,9 @@ import threading
 
 from fastapi import APIRouter, Depends, Request
 
-from backend.core.auth import get_current_user
-from backend.core.responses import bad_request, success
 from backend.src.apps.market_data.infrastructure.beef_service import beef_service
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +37,9 @@ _proc_lock = threading.Lock()
 def _run_spider_bg():
     import json
 
-    from beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
-    from beef_crawler.scrapy_spiders.runner import _PROJECT_ROOT, _SINGLE_SPIDER_SCRIPT
-    from beef_crawler.spider_registry import SPIDER_CLASS_PATHS
+    from backend.src.apps.beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
+    from backend.src.apps.beef_crawler.scrapy_spiders.runner import _PROJECT_ROOT, _SINGLE_SPIDER_SCRIPT
+    from backend.src.apps.beef_crawler.spider_registry import SPIDER_CLASS_PATHS
 
     global _running_proc
 
@@ -117,7 +117,7 @@ def _run_spider_bg():
 @router.get("/status")
 def get_monitor_status():
     try:
-        from beef_crawler.db_modules.monitor_db import get_monitor_progress as _get_progress
+        from backend.src.apps.beef_crawler.db_modules.monitor_db import get_monitor_progress as _get_progress
 
         result = _get_progress()
         progress = result.get(_SPIDER_KEY, {"running": False, "progress": 0, "current_page": 0, "total_pages": 0})
@@ -156,7 +156,7 @@ def cancel_monitor_crawl():
         proc.wait()
 
     try:
-        from beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
+        from backend.src.apps.beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
 
         _upd(_SPIDER_KEY, running=False, progress=0, current_page=0, total_pages=0)
     except Exception as e:

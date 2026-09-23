@@ -45,7 +45,7 @@ def _reset_auth_env():
     _os.environ["APP_ENV"] = "testing"
 
     try:
-        import backend.core.auth as _auth_module
+        import backend.src.shared.core.auth as _auth_module
 
         # 强制覆盖模块级变量（不受后续环境变量修改影响）
         _auth_module._SKIP_AUTH_IN_DEV = False

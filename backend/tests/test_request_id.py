@@ -1,5 +1,5 @@
 """
-测试 backend.core.middleware.request_id — 请求追踪中间件
+测试 backend.src.shared.core.middleware.request_id — 请求追踪中间件
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.middleware.request_id import (
+from backend.src.shared.core.middleware.request_id import (
     RequestIdMiddleware,
     _request_id_ctx,
     get_request_id,
@@ -137,7 +137,7 @@ class TestTraceIdTenantId:
         mock_resp.headers = {}
 
         async def call_next(request):
-            from backend.core.middleware.request_id import get_trace_id
+            from backend.src.shared.core.middleware.request_id import get_trace_id
 
             assert get_trace_id() == "4bf92f3577b34da6a3ce929d0e0e4736"
             assert request.state.trace_id == "4bf92f3577b34da6a3ce929d0e0e4736"
@@ -153,7 +153,7 @@ class TestTraceIdTenantId:
         mock_resp.headers = {}
 
         async def call_next(request):
-            from backend.core.middleware.request_id import get_trace_id
+            from backend.src.shared.core.middleware.request_id import get_trace_id
 
             assert get_trace_id() == request.state.request_id
             return mock_resp
@@ -162,7 +162,7 @@ class TestTraceIdTenantId:
 
     @pytest.mark.asyncio
     async def test_tenant_id_default_and_header(self, middleware):
-        from backend.core.middleware.request_id import get_tenant_id
+        from backend.src.shared.core.middleware.request_id import get_tenant_id
 
         # 默认单租户
         req = self._make_request({})

@@ -166,7 +166,7 @@ def run_filter(
     """
     # 延迟导入，避免未安装 beef_crawler 时直接报错
     try:
-        from beef_crawler.llm_classifier import classify_article
+        from backend.src.apps.beef_crawler.llm_classifier import classify_article
     except ImportError as e:
         logger.error("无法导入 llm_classifier 模块: %s", e)
         logger.error("请确认 backend/beef_crawler/llm_classifier.py 存在且路径正确")

@@ -16,9 +16,9 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.core.auth import get_current_user
-from backend.core.safe_api import safe_api_call
 from backend.src.apps.strategies.infrastructure.factor.service import FactorService, get_factor_service
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.safe_api import safe_api_call
 from backend.src.shared.schemas.factor import (
     CorrelationRequest,
     MultiFactorRequest,

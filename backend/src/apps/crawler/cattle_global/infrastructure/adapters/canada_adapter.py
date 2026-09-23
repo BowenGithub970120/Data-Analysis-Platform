@@ -1,4 +1,4 @@
-"""加拿大 StatCan CSV 数据下载适配器。
+﻿"""加拿大 StatCan CSV 数据下载适配器。
 
 数据来源：Statistics Canada (StatCan)。
 下载方式：ZIP 内嵌 CSV 下载 → 解析 → 写入源 DB。
@@ -17,7 +17,7 @@ import zipfile
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

@@ -17,11 +17,11 @@ import logging
 
 from fastapi import APIRouter, Depends
 
-from backend.core.auth import get_current_user
 from backend.src.apps.strategies.api.factor_router_advanced import router as advanced_router
 from backend.src.apps.strategies.api.factor_router_analysis import router as analysis_router
 from backend.src.apps.strategies.api.factor_router_editor import router as editor_router
 from backend.src.apps.strategies.api.factor_router_tools import router as tools_router
+from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 

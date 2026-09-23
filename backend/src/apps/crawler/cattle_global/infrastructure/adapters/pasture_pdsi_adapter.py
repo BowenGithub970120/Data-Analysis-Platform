@@ -1,4 +1,4 @@
-"""NCEI PDSI 牧区干旱指数采集适配器。
+﻿"""NCEI PDSI 牧区干旱指数采集适配器。
 
 数据来源：NCDC Climate at a Glance (CAG) API
 API：https://www.ncdc.noaa.gov/cag/statewide/time-series/{cag_code}-pdsi-all-1-1895-2026.json
@@ -30,7 +30,7 @@ from datetime import datetime
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,
     should_skip_api_call,

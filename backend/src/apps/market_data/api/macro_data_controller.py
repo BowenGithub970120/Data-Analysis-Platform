@@ -16,14 +16,14 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from backend.core.auth import get_current_user
-from backend.core.safe_api import safe_api_call
 from backend.src.apps.market_data.infrastructure.market.market_price_service import (
     batch_delete_macro,
     delete_all_macro,
     delete_macro,
     query_macro_data,
 )
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.safe_api import safe_api_call
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def sync_macro_data(
     pageSize: int = Query(500, ge=1, le=500),
     category: str = Query("", description="逗号分隔的 category 值，如 1,2,3,4,5,6,7,8"),
 ):
-    from backend.crawlers.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
+    from backend.src.apps.business_crawler.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
 
     cat_list: list[int] | None = None
     if category.strip():

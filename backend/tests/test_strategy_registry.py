@@ -35,7 +35,7 @@ class TestStrategyRegistry:
     def test_init_default_scan_paths(self):
         """测试默认扫描路径"""
         registry = StrategyRegistry()
-        assert registry._scan_paths == ["backend.backtrader_engine.strategies.library"]
+        assert registry._scan_paths == ["backend.src.apps.backtrader_engine.strategies.library"]
 
     def test_init_custom_scan_paths(self):
         """测试自定义扫描路径"""

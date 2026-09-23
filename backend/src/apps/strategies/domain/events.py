@@ -5,8 +5,8 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from backend.core.events import DomainEvent as CoreDomainEvent
-from backend.core.events import EventType
+from backend.src.shared.core.events import DomainEvent as CoreDomainEvent
+from backend.src.shared.core.events import EventType
 
 
 @dataclass

@@ -210,7 +210,7 @@ INIT_COMMODITIES: list[dict[str, Any]] = [
 
 def get_db_path() -> Path:
     """获取全球 PSD 数据库路径(从 settings 读取)。"""
-    from backend.core.config import settings  # 避免循环导入
+    from backend.src.shared.core.config import settings  # 避免循环导入
 
     return settings.DB_PATH_GLOBAL_PSD
 

@@ -1,4 +1,4 @@
-"""阿根廷 MAGyP (Ministerio de Agricultura, Ganadería y Pesca) Excel 数据下载适配器。
+﻿"""阿根廷 MAGyP (Ministerio de Agricultura, Ganadería y Pesca) Excel 数据下载适配器。
 
 数据来源：MAGyP 畜牧业 Excel 报告。
 下载方式：直接 HTTP 下载 .xlsx/.xls 文件 → 解析 → 写入源 DB。
@@ -25,7 +25,7 @@ from typing import Any
 import aiohttp
 import pandas as pd
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

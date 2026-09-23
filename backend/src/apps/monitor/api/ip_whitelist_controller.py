@@ -4,8 +4,8 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from backend.core.auth import get_current_user
-from backend.core.helpers import get_supabase
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import get_supabase
 
 logger = logging.getLogger(__name__)
 

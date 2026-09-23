@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     FetchResult,
     FetchTask,
@@ -31,6 +30,7 @@ from backend.src.apps.crawler.cattle_global.domain.repositories import (
 )
 from backend.src.apps.crawler.cattle_global.domain.value_objects import FetchStatus
 from backend.src.db.models.crawl_log import CrawlStatus
+from backend.src.shared.core.config import settings
 
 if TYPE_CHECKING:
     from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import BaseCollector

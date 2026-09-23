@@ -1,9 +1,10 @@
 """深查 canada date 列矛盾：checkpoint incremental_column + 实际列。"""
+
 import sqlite3
 import sys
 
 sys.path.insert(0, r"C:\Users\Scarcity\Desktop\Data-analysis")
-from backend.core.config import settings  # noqa: E402
+from backend.src.shared.core.config import settings  # noqa: E402
 
 db = str(settings.DB_PATHS.get("canada"))
 conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -27,7 +28,7 @@ try:
     print("\n=== 所有表是否有 date 列 ===")
     for t in [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]:
         cols = [c[1] for c in conn.execute(f'PRAGMA table_info("{t}")').fetchall()]
-        if 'date' in cols:
+        if "date" in cols:
             mx = conn.execute(f'SELECT MAX(date) FROM "{t}"').fetchone()[0]
             print(f"  {t}: HAS date col, max={mx}")
 finally:

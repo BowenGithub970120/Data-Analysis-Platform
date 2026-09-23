@@ -7,9 +7,9 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Protocol
 
-from backend.core.events import DomainEvent as CoreDomainEvent
-from backend.core.events import EventType, event_bus
 from backend.src.apps.strategies.domain.entities import Strategy
+from backend.src.shared.core.events import DomainEvent as CoreDomainEvent
+from backend.src.shared.core.events import EventType, event_bus
 
 if TYPE_CHECKING:
     from backend.src.apps.strategies.domain.repositories import StrategyRepository

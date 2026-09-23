@@ -30,15 +30,15 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-from backend.core.auth import get_current_user
-from backend.core.auth import (
-    get_current_user as _get_current_user,  # noqa: E402,F401  # 用于 /report 等需要"原样 dict"传递的端点
-)
-from backend.core.middleware.rate_limit import rate_limit_dependency
 from backend.src.apps.market_insight.application.service import (
     MarketInsightService,
     get_market_insight_service,
 )
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.auth import (
+    get_current_user as _get_current_user,  # noqa: E402,F401  # 用于 /report 等需要"原样 dict"传递的端点
+)
+from backend.src.shared.core.middleware.rate_limit import rate_limit_dependency
 
 # ── 限流 & 上传限制常量 ─────────────────────────────────────────────────────
 _INSIGHT_UPLOAD_LIMIT_BYTES = 10 * 1024 * 1024  # 10MB
@@ -768,7 +768,7 @@ def get_training_progress(
 
 # ── 用户状态持久化（迁移至 Redis 缓存）──────
 
-from backend.core.cache import CacheManager
+from backend.src.shared.core.cache import CacheManager
 
 _TRAINING_LOCK_DIR = Path(__file__).resolve().parent.parent.parent.parent / "data" / "training_locks"
 _TRAINING_LOCK_TTL_SEC = 600  # 10 分钟无心跳即视为僵尸锁，自动清理

@@ -16,8 +16,8 @@ class TestBacktestServiceStrategies:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.get_strategy_list") as mock_get_list,
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_get_list,
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
         ):
             mock_get_list.return_value = [{"Name": "SMA", "id": "sma"}]
 
@@ -32,7 +32,7 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with patch("backend.backtrader_engine.get_strategy_list") as mock_get_list:
+        with patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_get_list:
             mock_get_list.side_effect = Exception("Strategy loading failed")
 
             result = service.get_strategies()
@@ -48,8 +48,10 @@ class TestBacktestServiceStrategies:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_list,
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch(
+                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_get_list,
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
         ):
             mock_get_list.return_value = [
                 {"name": "Lib1", "category": "trend"},
@@ -68,8 +70,10 @@ class TestBacktestServiceStrategies:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_list,
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch(
+                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+            ) as mock_get_list,
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
         ):
             mock_get_list.return_value = [
                 {"name": "Lib1", "category": "trend"},
@@ -123,10 +127,11 @@ class TestBacktestServiceStrategies:
         # Patch the function in the library_loader module and prevent discover_library_strategies from running
         with (
             patch(
-                "backend.backtrader_engine.strategies.library_loader.get_library_strategy_list", return_value=mock_data
+                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list",
+                return_value=mock_data,
             ),
-            patch("backend.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-            patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"),
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
         ):
             # Search for "Moving" which should match "Moving Average"
             result = service.get_library_strategies(keyword="Moving")
@@ -145,7 +150,9 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_get_list:
+        with patch(
+            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
+        ) as mock_get_list:
             mock_get_list.side_effect = Exception("Failed")
 
             result = service.get_library_strategies()
@@ -161,12 +168,14 @@ class TestBacktestServiceStrategies:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code") as mock_code,
             patch(
-                "backend.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
+                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
+            ) as mock_code,
+            patch(
+                "backend.src.apps.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
                 {"test_id": {"name": "Test", "readme": ""}},
             ),
-            patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"),
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
         ):
             mock_code.return_value = "print('strategy')"
 
@@ -183,8 +192,10 @@ class TestBacktestServiceStrategies:
         service = BacktestService()
 
         with (
-            patch("backend.backtrader_engine.strategies.library_loader.get_library_strategy_code") as mock_code,
-            patch("backend.backtrader_engine.strategies.library_loader.discover_library_strategies"),
+            patch(
+                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
+            ) as mock_code,
+            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
         ):
             mock_code.return_value = None
 
@@ -204,7 +215,7 @@ class TestBacktestServiceIndicators:
 
         service = BacktestService()
 
-        with patch("backend.backtrader_engine.data_feeds.get_available_indicators") as mock_get:
+        with patch("backend.src.apps.backtrader_engine.data_feeds.get_available_indicators") as mock_get:
             mock_get.return_value = ["SMA", "EMA", "RSI"]
 
             result = service.get_indicators()
@@ -217,7 +228,7 @@ class TestBacktestServiceIndicators:
 
         service = BacktestService()
 
-        with patch("backend.backtrader_engine.data_feeds.get_available_indicators") as mock_get:
+        with patch("backend.src.apps.backtrader_engine.data_feeds.get_available_indicators") as mock_get:
             mock_get.side_effect = Exception("Failed")
 
             result = service.get_indicators()

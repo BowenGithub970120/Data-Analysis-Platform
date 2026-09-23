@@ -77,10 +77,29 @@ _KNOWN_EXCEPTIONS: dict[str, dict[str, str]] = {
     "usda_psd": {
         "fetch_usda_psd_all_countries": "同步函数，首参 market_year，非标准签名",
         "fetch_usda_psd_country": "同步函数，首参 country_iso，非标准签名",
+        "fetch_bytes_sync": "HTTP 下载辅助函数，返回 bytes，非采集入口",
     },
     # usda_wasde: 同步函数，使用 commodity 作为首参，非标准签名
     "usda_wasde": {
         "fetch_usda_wasde": "同步函数，首参 commodity，非标准签名",
+        "fetch_bytes_sync": "HTTP 下载辅助函数，返回 bytes，非采集入口",
+    },
+    # nass_cattle_inventory_adapter: fetch_bytes_sync / fetch_text 为 HTTP 下载辅助
+    "nass_cattle_inventory_adapter": {
+        "fetch_bytes_sync": "HTTP 下载辅助函数，返回 bytes，非采集入口",
+        "fetch_text": "HTTP 文本辅助函数，返回 str，非采集入口",
+    },
+    # ers_feed_grains_adapter: fetch_bytes_sync 为 HTTP 下载辅助
+    "ers_feed_grains_adapter": {
+        "fetch_bytes_sync": "HTTP 下载辅助函数，返回 bytes，非采集入口",
+    },
+    # korea_krei / mexico_siap_scraper: 计数探针函数，返回 (rows,upd,err) 计数器，非 dict 契约入口
+    "korea_krei": {
+        "fetch_korea_hanwoo_kosis": "计数探针函数，返回 (int,int,int) 计数器，非 dict 契约入口",
+        "fetch_korea_hanwoo_local": "计数探针函数，返回 (int,int,int) 计数器，非 dict 契约入口",
+    },
+    "mexico_siap_scraper": {
+        "fetch_mexico_siap_live": "计数探针函数，返回 (int,int,int) 计数器，非 dict 契约入口",
     },
     # japan_maff: 函数名 fetch_japan (非 fetch_japan_maff)
     # (仍然接受 full_refresh，只是命名不同，无需特殊处理)

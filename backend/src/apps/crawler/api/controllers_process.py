@@ -14,8 +14,8 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 
-from backend.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
-from backend.core.permissions import require_perm
+from backend.src.shared.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
+from backend.src.shared.core.permissions import require_perm
 
 from ..domain.services import CrawlerProcessService, MooketAuthService
 from .schemas import (
@@ -122,7 +122,7 @@ def clear_logs(name: str, user: dict = Depends(get_current_user)):
 def start_crawler(name: str, body: StartCrawlerRequest, user: dict = Depends(get_current_user)):
     """启动爬虫"""
     _check_name(name)
-    from backend.crawlers.mooket_macro_data import MooketMacroAuthError
+    from backend.src.apps.business_crawler.mooket_macro_data import MooketMacroAuthError
 
     try:
         ok, message = CrawlerProcessService.start_crawler(
@@ -348,8 +348,8 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
     """获取已注册的小程序爬虫列表"""
     try:
         # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
-        import backend.crawlers.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
-        from backend.crawlers.miniapp.base_crawler import snapshot_registry_items
+        import backend.src.apps.business_crawler.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
+        from backend.src.apps.business_crawler.miniapp.base_crawler import snapshot_registry_items
 
         items = []
         for miniapp_id, crawler_cls in snapshot_registry_items():

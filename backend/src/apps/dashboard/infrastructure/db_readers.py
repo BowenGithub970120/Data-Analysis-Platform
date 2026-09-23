@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 # 数据库路径（项目标准配置）
 _GLOBAL_PSD_DB: Path = settings.DB_PATH_GLOBAL_PSD  # data/app/global_psd.db

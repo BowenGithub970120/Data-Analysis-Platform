@@ -1,12 +1,12 @@
 """
-测试 backend.core.config — 配置扩展测试 (Pydantic Settings, CORS, DB URLs)
+测试 backend.src.shared.core.config — 配置扩展测试 (Pydantic Settings, CORS, DB URLs)
 """
 
 from __future__ import annotations
 
 import pytest
 
-from backend.core.config import _DATABASE_DIR, _parse_cors, _Settings
+from backend.src.shared.core.config import _DATABASE_DIR, _parse_cors, _Settings
 
 
 class TestParseCors:
@@ -254,7 +254,7 @@ class TestSettingsUtils:
 
 class TestSettingsGlobal:
     def test_global_settings_instance(self):
-        from backend.core.config import settings
+        from backend.src.shared.core.config import settings
 
         assert settings is not None
         assert isinstance(settings.PORT, int)

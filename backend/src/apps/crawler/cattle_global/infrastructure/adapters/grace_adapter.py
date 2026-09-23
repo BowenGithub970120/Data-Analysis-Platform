@@ -1,4 +1,4 @@
-"""GRACE 地下水储量采集适配器。
+﻿"""GRACE 地下水储量采集适配器。
 
 数据源：NASA GRACE Tellus / GSFC Mascon (月频, 2002至今)
 获取方式：CSV 下载 → 解析 → 写入 cattle_climate.db
@@ -36,7 +36,7 @@ from datetime import datetime
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

@@ -39,7 +39,7 @@ fs = importlib.util.module_from_spec(_spec)
 sys.modules["freshness_scan_under_test"] = fs
 _spec.loader.exec_module(fs)
 
-import backend.core.config as cfg_mod  # noqa: E402  (freshness_scan 仅在 main() 内才 import settings)
+import backend.src.shared.core.config as cfg_mod  # noqa: E402  (freshness_scan 仅在 main() 内才 import settings)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 1) _as_entry 兼容 + WHITELIST_TABLE_ENTRIES 预构建

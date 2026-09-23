@@ -15,10 +15,10 @@ logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, Response
 
-from backend.core.app_state import get_cache_manager
-from backend.core.auth import get_current_user
-from backend.core.cache import CacheManager
-from backend.core.metrics import get_metrics, init_app_metrics
+from backend.src.shared.core.app_state import get_cache_manager
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.cache import CacheManager
+from backend.src.shared.core.metrics import get_metrics, init_app_metrics
 
 router = APIRouter(tags=["metrics"], dependencies=[Depends(get_current_user)])
 

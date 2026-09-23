@@ -24,6 +24,9 @@ backend/.env
 backend/.env.local
 backend/crawlers/config.json
 backend/crawlers/beeftochina/beeftochina_cookies.json
+# 业务爬虫迁为 DDD business_crawler app 后的运行时文件（不入库）
+backend/src/apps/business_crawler/config.json
+backend/src/apps/business_crawler/beeftochina/beeftochina_cookies.json
 
 # IDE
 .idea/

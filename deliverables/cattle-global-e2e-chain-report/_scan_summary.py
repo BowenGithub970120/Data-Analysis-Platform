@@ -26,7 +26,7 @@ counter = Counter(i.get("status") for i in items)
 crit = [i for i in items if i.get("status") == "CRIT"]
 warn = [i for i in items if i.get("status") == "WARN"]
 wl = [i for i in items if i.get("status") == "WHITELISTED"]
-print(f"CRIT={len(crit)} WARN={len(warn)} WHITELISTED={len(wl)} OK={counter.get('OK',0)}")
+print(f"CRIT={len(crit)} WARN={len(warn)} WHITELISTED={len(wl)} OK={counter.get('OK', 0)}")
 for i in crit:
     print("CRIT:", i.get("source"), i.get("table"), i.get("reason"))
 for i in warn:
@@ -34,5 +34,7 @@ for i in warn:
 print("\n=== 关注表 ===")
 for i in items:
     if i.get("table") in ("ibge_slaughter_state", "imf_weo"):
-        print(f"{i.get('source')}.{i.get('table')} | max={i.get('max_date')} | status={i.get('status')} | {i.get('reason')}")
+        print(
+            f"{i.get('source')}.{i.get('table')} | max={i.get('max_date')} | status={i.get('status')} | {i.get('reason')}"
+        )
 print("exit_code:", proc.returncode)

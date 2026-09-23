@@ -21,10 +21,23 @@ def _clear_monitor_tables():
     """测试前清空 monitor_alerts / monitor_metrics 表，确保断言不受历史数据影响。"""
     import sqlite3
 
-    from backend.core.config import settings
+    from backend.src.shared.core.config import settings
 
     conn = sqlite3.connect(str(settings.DB_DIR / "unified.db"), timeout=30)
     try:
+        # monitor_metrics 由 SqliteMetricRepository.save 按需创建，干净库中不存在，
+        # 清空前需确保建表，否则 DELETE 报 no such table。
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS monitor_metrics (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                value REAL NOT NULL,
+                unit TEXT NOT NULL DEFAULT '',
+                timestamp TEXT NOT NULL
+            )
+            """
+        )
         conn.execute("DELETE FROM monitor_alerts")
         conn.execute("DELETE FROM monitor_metrics")
         conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('monitor_alerts', 'monitor_metrics')")

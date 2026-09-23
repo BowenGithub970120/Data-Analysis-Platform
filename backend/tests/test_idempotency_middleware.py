@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from backend.core.middleware.idempotency import IdempotencyMiddleware
+from backend.src.shared.core.middleware.idempotency import IdempotencyMiddleware
 
 
 @pytest.fixture

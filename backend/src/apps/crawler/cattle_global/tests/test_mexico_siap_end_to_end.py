@@ -21,7 +21,6 @@ import sqlite3
 
 import pytest
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters import (
     mexico_siap_scraper as scraper_mod,
 )
@@ -29,6 +28,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors.mexico_col
     MexicoCollector,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.shared import config as cfg_mod
+from backend.src.shared.core.config import settings
 
 # 一份可被 _extract_bovino 解析的 SIAP 风格 HTML（Bovino 行 cells[4]=头数, cells[5]=胴体重）。
 _CANNED_HTML = """

@@ -18,7 +18,7 @@ class TestMemoryCache:
 
     def test_cache_set_and_get(self):
         """设置和获取缓存"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=100, ttl=300)
         cache.set("key1", "value1")
@@ -26,14 +26,14 @@ class TestMemoryCache:
 
     def test_cache_get_nonexistent(self):
         """获取不存在的key返回None"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         assert cache.get("nonexistent") is None
 
     def test_cache_eviction_lru(self):
         """LRU 淘汰策略"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=3, ttl=300)
         cache.set("a", 1)
@@ -47,7 +47,7 @@ class TestMemoryCache:
         """TTL 过期淘汰"""
         import time
 
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=10, ttl=1)  # 1秒过期
         cache.set("key", "value")
@@ -57,7 +57,7 @@ class TestMemoryCache:
 
     def test_cache_clear(self):
         """清空缓存"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.set("key1", "value1")
@@ -68,7 +68,7 @@ class TestMemoryCache:
 
     def test_cache_update_existing(self):
         """更新已存在的key"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache()
         cache.set("key", "value1")
@@ -77,7 +77,7 @@ class TestMemoryCache:
 
     def test_cache_max_size_respected(self):
         """max_size 受限"""
-        from backend.core.cache import MemoryCache
+        from backend.src.shared.core.cache import MemoryCache
 
         cache = MemoryCache(max_size=1, ttl=300)
         cache.set("key1", "value1")
@@ -92,7 +92,7 @@ class TestCacheManager:
 
     def test_cache_manager_initialization(self):
         """缓存管理器初始化"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 300}})
         assert manager is not None
@@ -100,14 +100,14 @@ class TestCacheManager:
 
     def test_cache_manager_defaults(self):
         """默认配置"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager()
         assert manager is not None
 
     def test_cache_manager_get_set(self):
         """基本 get/set"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 300}})
         manager.set("test_key", {"data": "test"})
@@ -116,7 +116,7 @@ class TestCacheManager:
 
     def test_cache_manager_delete(self):
         """删除缓存"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 300}})
         manager.set("key", "value")
@@ -125,7 +125,7 @@ class TestCacheManager:
 
     def test_cache_manager_stats(self):
         """缓存统计"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 300}})
         manager.set("key1", "value1")
@@ -143,7 +143,7 @@ class TestCachedDecorator:
 
     def test_cached_decorator(self):
         """装饰器缓存结果"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 60}})
 
@@ -163,7 +163,7 @@ class TestCachedDecorator:
 
     def test_cached_keyword_args_differentiate(self):
         """关键字参数可区分缓存"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         manager = CacheManager(config={"cache": {"enable_cache": True, "ttl": 60}})
 
@@ -192,7 +192,7 @@ class TestStructuredLogger:
     def test_logger_initialization(self):
         """日志器初始化"""
         try:
-            from backend.core.logs import StructuredLogger
+            from backend.src.shared.core.logs import StructuredLogger
 
             logger = StructuredLogger("test")
             assert logger is not None

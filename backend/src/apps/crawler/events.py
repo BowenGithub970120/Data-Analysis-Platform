@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 
-from backend.core.events import DomainEvent, EventType, event_bus
+from backend.src.shared.core.events import DomainEvent, EventType, event_bus
 
 logger = logging.getLogger(__name__)
 

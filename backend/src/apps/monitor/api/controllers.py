@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.core.auth import get_current_user
-from backend.core.gateway_manager import GatewayManager
-from backend.core.helpers import get_supabase as _get_supabase
-from backend.core.monitor import system_monitor
-from backend.core.permissions import require_perm_async
+from backend.src.bootstrap.gateway_manager import GatewayManager
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import get_supabase as _get_supabase
+from backend.src.shared.core.monitor import system_monitor
+from backend.src.shared.core.permissions import require_perm_async
 
 from ..application.commands import CreateAlertCommand, RecordMetricCommand
 from ..application.queries import ListActiveAlertsQuery
@@ -128,7 +128,7 @@ def _build_quant_summary() -> dict:
         "_error": None,
     }
     try:
-        from backend.core.alert_scheduler_utils import _db_conn
+        from backend.src.shared.core.alert_scheduler_utils import _db_conn
 
         conn = _db_conn()
         try:
@@ -410,7 +410,7 @@ def _build_db_query_duration(prom_data: dict) -> list[DbQueryDurationPoint]:
 def _build_circuit_breaker() -> list[CircuitBreakerState]:
     """从熔断器注册表获取真实状态"""
     try:
-        from backend.core.circuit_breaker import list_circuit_breakers
+        from backend.src.shared.core.circuit_breaker import list_circuit_breakers
     except ImportError:
         return []
 

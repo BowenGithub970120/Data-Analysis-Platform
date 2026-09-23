@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.backtrader_engine.advanced.monte_carlo import (
+from backend.src.apps.backtrader_engine.advanced.monte_carlo import (
     MonteCarloResult,
     bootstrap_returns,
     compute_max_drawdown,

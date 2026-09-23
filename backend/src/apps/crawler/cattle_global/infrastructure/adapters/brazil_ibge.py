@@ -1,4 +1,4 @@
-"""巴西 IBGE SIDRA API 数据获取适配器。
+﻿"""巴西 IBGE SIDRA API 数据获取适配器。
 
 数据来源：IBGE SIDRA API (https://apisidra.ibge.gov.br/)
 采集内容：
@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from backend.core.ssrf import guarded_async_httpx_client
+from backend.src.shared.core.ssrf import guarded_async_httpx_client
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)

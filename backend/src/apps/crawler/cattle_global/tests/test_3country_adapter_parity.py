@@ -6,10 +6,10 @@ import inspect
 
 import pytest
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.country_adapter_base import (
     BaseCountryAdapter,
 )
+from backend.src.shared.core.config import settings
 
 THREE_COUNTRIES = [
     ("mexico", "backend.src.apps.crawler.cattle_global.infrastructure.adapters.mexico_senasica", "fetch_mexico"),

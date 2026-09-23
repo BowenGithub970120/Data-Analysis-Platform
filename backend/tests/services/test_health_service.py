@@ -83,7 +83,7 @@ class TestCheckCircuitBreakersRealImport:
         """无熔断器注册时返回 ok"""
         mock_cb_module = MagicMock()
         mock_cb_module.list_circuit_breakers.return_value = {}
-        with patch.dict("sys.modules", {"backend.core.circuit_breaker": mock_cb_module}):
+        with patch.dict("sys.modules", {"backend.src.shared.core.circuit_breaker": mock_cb_module}):
             result = svc.check_circuit_breakers()
             assert result["status"] == "ok"
 
@@ -95,7 +95,7 @@ class TestCheckCircuitBreakersRealImport:
         }
         mock_cb_module = MagicMock()
         mock_cb_module.list_circuit_breakers.return_value = circuits
-        with patch.dict("sys.modules", {"backend.core.circuit_breaker": mock_cb_module}):
+        with patch.dict("sys.modules", {"backend.src.shared.core.circuit_breaker": mock_cb_module}):
             result = svc.check_circuit_breakers()
             assert result["status"] == "degraded"
             assert "payment_cb" in result["open_circuits"]
@@ -108,13 +108,13 @@ class TestCheckCircuitBreakersRealImport:
         }
         mock_cb_module = MagicMock()
         mock_cb_module.list_circuit_breakers.return_value = circuits
-        with patch.dict("sys.modules", {"backend.core.circuit_breaker": mock_cb_module}):
+        with patch.dict("sys.modules", {"backend.src.shared.core.circuit_breaker": mock_cb_module}):
             result = svc.check_circuit_breakers()
             assert result["status"] == "ok"
 
     def test_import_error_returns_unknown(self, svc):
         """模块不可导入时返回 unknown"""
-        with patch.dict("sys.modules", {"backend.core.circuit_breaker": None}):
+        with patch.dict("sys.modules", {"backend.src.shared.core.circuit_breaker": None}):
             result = svc.check_circuit_breakers()
             assert result["status"] in ("unknown", "error")
 
@@ -122,7 +122,7 @@ class TestCheckCircuitBreakersRealImport:
         """熔断器抛异常时返回 error"""
         mock_cb_module = MagicMock()
         mock_cb_module.list_circuit_breakers.side_effect = RuntimeError("circuit error")
-        with patch.dict("sys.modules", {"backend.core.circuit_breaker": mock_cb_module}):
+        with patch.dict("sys.modules", {"backend.src.shared.core.circuit_breaker": mock_cb_module}):
             result = svc.check_circuit_breakers()
             assert result["status"] == "error"
 
@@ -136,7 +136,7 @@ class TestCheckSchedulerRealImport:
     def test_scheduler_not_initialized(self, svc):
         """调度器未初始化时返回 not_initialized"""
         with patch(
-            "backend.core.scheduler_engine.APSchedulerEngine.get_instance",
+            "backend.src.bootstrap.scheduler_engine.APSchedulerEngine.get_instance",
             return_value=None,
             create=True,
         ):
@@ -153,7 +153,7 @@ class TestCheckSchedulerRealImport:
         mock_engine.running = True
         mock_engine.get_jobs.return_value = [MagicMock(), MagicMock()]
         with patch(
-            "backend.core.scheduler_engine.APSchedulerEngine.get_instance",
+            "backend.src.bootstrap.scheduler_engine.APSchedulerEngine.get_instance",
             return_value=mock_engine,
             create=True,
         ):
@@ -168,7 +168,7 @@ class TestCheckSchedulerRealImport:
 
     def test_import_error_returns_unknown(self, svc):
         """模块不可导入时返回 unknown"""
-        with patch.dict("sys.modules", {"backend.core.scheduler_engine": None}):
+        with patch.dict("sys.modules", {"backend.src.bootstrap.scheduler_engine": None}):
             result = svc.check_scheduler()
             assert result["status"] in ("unknown", "error", "not_initialized")
 

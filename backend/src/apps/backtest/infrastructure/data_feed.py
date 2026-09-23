@@ -1,6 +1,6 @@
 """回测交易上下文 - 数据馈送适配器
 
-封装 backtrader_engine.data_feeds 的功能，提供统一的数据接口。
+封装 backend.src.apps.backtrader_engine.data_feeds 的功能，提供统一的数据接口。
 """
 
 import logging
@@ -14,13 +14,13 @@ _create_data_feed = None
 _create_multi_symbol_mock_feeds = None
 
 try:
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtrader_engine.data_feeds import (
         create_data_feed as _create_data_feed,
     )
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtrader_engine.data_feeds import (
         create_multi_symbol_mock_feeds as _create_multi_mock,
     )
-    from backend.backtrader_engine.data_feeds import (
+    from backend.src.apps.backtrader_engine.data_feeds import (
         get_data_source_name,
     )
 
@@ -29,7 +29,7 @@ try:
     create_multi_symbol_mock_feeds = _create_multi_mock
     logger.info(f"[Backtest DataFeed] 数据馈送模块已加载，数据源: {get_data_source_name()}")
 except ImportError as e:
-    logger.warning(f"[Backtest DataFeed] 无法导入 backtrader_engine.data_feeds: {e}")
+    logger.warning(f"[Backtest DataFeed] 无法导入 backend.src.apps.backtrader_engine.data_feeds: {e}")
 
     def get_data_source_name() -> str:
         return "mock"

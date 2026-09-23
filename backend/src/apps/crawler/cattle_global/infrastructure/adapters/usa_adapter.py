@@ -1,4 +1,4 @@
-"""美国 USDA NASS/ERS 数据下载适配器。
+﻿"""美国 USDA NASS/ERS 数据下载适配器。
 
 数据来源：USDA (United States Department of Agriculture)。
 下载方式：静态文件下载（ZIP/XLSX/CSV）→ 解析 → 写入源 DB。
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,

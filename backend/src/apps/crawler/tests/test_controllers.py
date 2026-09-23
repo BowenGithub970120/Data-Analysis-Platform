@@ -132,7 +132,7 @@ class TestArticleEndpoints:
         with (
             patch.object(ctrl, "_article_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -154,7 +154,7 @@ class TestArticleEndpoints:
         with (
             patch.object(ctrl, "_article_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -183,7 +183,7 @@ class TestArticleEndpoints:
         with (
             patch.object(ctrl, "_article_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -204,7 +204,7 @@ class TestArticleEndpoints:
         with (
             patch.object(ctrl, "_article_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -222,7 +222,7 @@ class TestArticleEndpoints:
         with (
             patch.object(ctrl, "_article_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -275,7 +275,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -295,7 +295,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -315,7 +315,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -332,7 +332,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -350,7 +350,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -369,7 +369,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -388,7 +388,7 @@ class TestDataSourceEndpoints:
         with (
             patch.object(ctrl, "_source_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -438,7 +438,7 @@ class TestCrawlTaskEndpoints:
         with (
             patch.object(ctrl, "_task_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -455,7 +455,7 @@ class TestCrawlTaskEndpoints:
         with (
             patch.object(ctrl, "_task_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -476,7 +476,7 @@ class TestCrawlTaskEndpoints:
         with (
             patch.object(ctrl, "_task_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -496,7 +496,7 @@ class TestCrawlTaskEndpoints:
         with (
             patch.object(ctrl, "_task_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):
@@ -513,7 +513,7 @@ class TestCrawlTaskEndpoints:
         with (
             patch.object(ctrl, "_task_repo", mock_repo),
             patch(
-                "backend.core.permissions.check_perm_or_raise_async",
+                "backend.src.shared.core.permissions.check_perm_or_raise_async",
                 new_callable=AsyncMock,
             ),
         ):

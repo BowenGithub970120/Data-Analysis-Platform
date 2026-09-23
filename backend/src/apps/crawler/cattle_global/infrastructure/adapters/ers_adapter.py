@@ -1,4 +1,4 @@
-"""ERS (USDA Economic Research Service) XLSX 数据下载适配器。
+﻿"""ERS (USDA Economic Research Service) XLSX 数据下载适配器。
 
 数据来源：USDA ERS Livestock & Meat Domestic Data
   https://www.ers.usda.gov/data-products/livestock-meat-domestic-data/
@@ -26,7 +26,7 @@ from typing import Any
 import aiohttp
 import openpyxl
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     check_remote_file_changed,
     get_last_date,

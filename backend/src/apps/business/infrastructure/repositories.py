@@ -36,7 +36,7 @@ def _safe_fromisoformat(value: str | None) -> datetime | None:
         return None
 
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft
 from ..domain.repositories import (

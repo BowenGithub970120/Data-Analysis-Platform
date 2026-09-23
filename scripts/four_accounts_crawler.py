@@ -19,8 +19,9 @@ for p in [str(_backend_dir), str(_project_root)]:
 
 import base64
 
-from beef_crawler.db_modules.wechat_db import get_wechat_config
 from services.exchange_service import ExchangeService
+
+from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_config
 
 config = get_wechat_config()
 svc = ExchangeService()

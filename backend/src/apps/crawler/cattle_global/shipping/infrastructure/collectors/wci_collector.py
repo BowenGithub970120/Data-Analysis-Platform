@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import logging
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.domain.entities import FetchResult
 from backend.src.apps.crawler.cattle_global.domain.value_objects import DataSourceType
 from backend.src.apps.crawler.cattle_global.infrastructure.base_collector import (
     BaseCollector,
     evaluate_fetch_success,
 )
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

@@ -1,4 +1,4 @@
-"""韩国 KREI / MAFRA 数据下载适配器。
+﻿"""韩国 KREI / MAFRA 数据下载适配器。
 
 数据来源：
 - 主: KREI (Korea Rural Economic Institute) https://www.krei.re.kr/
@@ -17,7 +17,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlencode
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -401,7 +401,7 @@ async def fetch_korea(source_db_path: str, full_refresh: bool = False) -> dict[s
 
         # ── UN Comtrade 进口数据（规范路径，与墨/巴一致）──
         if _COMTRADE_SNAPSHOT_ENABLED:
-            from backend.core.config import settings as _settings
+            from backend.src.shared.core.config import settings as _settings
             from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
                 fetch_comtrade_by_partner,
             )

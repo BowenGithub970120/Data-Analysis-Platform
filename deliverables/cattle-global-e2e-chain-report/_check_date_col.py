@@ -2,7 +2,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, r"C:\Users\Scarcity\Desktop\Data-analysis")
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 db = str(settings.DB_PATHS.get("canada"))
 conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)

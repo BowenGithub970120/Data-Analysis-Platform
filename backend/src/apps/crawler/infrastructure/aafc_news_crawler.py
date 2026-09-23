@@ -25,7 +25,7 @@ from pathlib import Path
 
 import requests
 
-from backend.core.ssrf import guard_url
+from backend.src.shared.core.ssrf import guard_url
 
 logger = logging.getLogger(__name__)
 

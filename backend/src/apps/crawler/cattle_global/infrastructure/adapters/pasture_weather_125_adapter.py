@@ -1,4 +1,4 @@
-"""牧场气象125点采集适配器（Open-Meteo Forecast API）。
+﻿"""牧场气象125点采集适配器（Open-Meteo Forecast API）。
 
 从 8 牧区扩展到 125 个关键牧场点位，覆盖：
 - 巴西：25 点（Cerrado + Pantanal + 南部草原）
@@ -25,7 +25,7 @@ from datetime import datetime, timedelta
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     date_offset,
     get_last_date,

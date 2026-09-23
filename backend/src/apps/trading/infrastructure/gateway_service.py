@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from backend.core.gateway_manager import GatewayManager
+from backend.src.bootstrap.gateway_manager import GatewayManager
 
 logger = logging.getLogger(__name__)
 

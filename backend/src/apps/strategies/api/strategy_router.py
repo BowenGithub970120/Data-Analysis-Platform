@@ -12,9 +12,9 @@ import logging
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from backend.core.auth import get_current_user
-from backend.core.helpers import extract_user_id as _user_id
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService, get_strategy_service
+from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.helpers import extract_user_id as _user_id
 from backend.src.shared.schemas.strategy import (
     StrategyCreateRequest,
     StrategyUpdateRequest,

@@ -35,7 +35,7 @@ def _safe_fromisoformat(value):
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import DataSource, DataSourceType, DataSyncTask, DataTable, SyncStatus, TableStatus
 from ..domain.repositories import (

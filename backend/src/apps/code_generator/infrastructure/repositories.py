@@ -20,8 +20,8 @@ def _safe_fromisoformat(value):
 from pathlib import Path
 from typing import Any
 
-from backend.core.config import settings
 from backend.src.shared.common.sql_helpers import safe_identifier, validate_where_clause
+from backend.src.shared.core.config import settings
 
 from ..domain.entities import ColumnConfig, GenConfig, GenHistory
 from ..domain.repositories import GenConfigRepository, GenHistoryRepository

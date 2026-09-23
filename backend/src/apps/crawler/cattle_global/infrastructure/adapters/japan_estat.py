@@ -1,4 +1,4 @@
-"""Japan e-Stat API 数据获取适配器。
+﻿"""Japan e-Stat API 数据获取适配器。
 
 数据来源：
 - 主: e-Stat API v3.0 (https://api.e-stat.go.jp/rest/3.0/app/json/)
@@ -22,7 +22,7 @@ from typing import Any
 
 import aiohttp
 
-from backend.core.ssrf import guarded_session
+from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )

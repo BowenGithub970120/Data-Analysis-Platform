@@ -6,7 +6,7 @@ Tests for backend/core/app_state.py
     量化告警调度现由 APScheduler 统一管理。
 """
 
-from backend.core.app_state import get_cache_manager
+from backend.src.shared.core.app_state import get_cache_manager
 
 
 class TestGetCacheManager:
@@ -19,7 +19,7 @@ class TestGetCacheManager:
 
     def test_returns_initialized_cache(self, mock_request):
         """app.state 有 cache_manager 时返回真实实例"""
-        from backend.core.cache import CacheManager
+        from backend.src.shared.core.cache import CacheManager
 
         mock_cache = CacheManager(config={"cache": {"enable_cache": True}})
         mock_request.app.state.cache_manager = mock_cache

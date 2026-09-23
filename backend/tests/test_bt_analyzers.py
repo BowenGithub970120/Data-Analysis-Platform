@@ -16,7 +16,7 @@ class TestPerformanceMetrics:
     """Tests for PerformanceMetrics dataclass."""
 
     def test_default_values(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         m = PerformanceMetrics()
         assert m.total_return == 0.0
@@ -25,7 +25,7 @@ class TestPerformanceMetrics:
         assert m.initial_capital == 0.0
 
     def test_to_dict_keys(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         m = PerformanceMetrics(
             total_return=0.15,
@@ -47,7 +47,7 @@ class TestPerformanceMetrics:
         assert d["sharpe_ratio"] == "1.50"
 
     def test_to_dict_formats(self):
-        from backend.backtrader_engine.analyzers import PerformanceMetrics
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceMetrics
 
         m = PerformanceMetrics(max_drawdown_duration=42, final_value=12345.67)
         d = m.to_dict()
@@ -59,7 +59,7 @@ class TestPerformanceAnalyzer:
     """Tests for PerformanceAnalyzer."""
 
     def _make_analyzer(self):
-        from backend.backtrader_engine.analyzers import PerformanceAnalyzer
+        from backend.src.apps.backtrader_engine.analyzers import PerformanceAnalyzer
 
         mock_cerebro = MagicMock()
         mock_strategy = MagicMock()
@@ -146,7 +146,7 @@ class TestCreateAnalyzer:
     """Tests for create_analyzer function."""
 
     def test_create_analyzer_returns_tuple(self):
-        with patch("backend.backtrader_engine.analyzers.bt") as mock_bt:
+        with patch("backend.src.apps.backtrader_engine.analyzers.bt") as mock_bt:
             mock_bt.analyzers.SharpeRatio = MagicMock()
             mock_bt.analyzers.DrawDown = MagicMock()
             mock_bt.analyzers.Returns = MagicMock()
@@ -156,7 +156,7 @@ class TestCreateAnalyzer:
             result = None
             # Use a try/except because the module-level import of bt may fail in test env
             try:
-                from backend.backtrader_engine.analyzers import create_analyzer
+                from backend.src.apps.backtrader_engine.analyzers import create_analyzer
 
                 result = create_analyzer()
             except Exception as _exc:

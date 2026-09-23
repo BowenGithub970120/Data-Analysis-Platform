@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-07-21T20:56:53.571000",
+  "progress": "11/47",
+  "total": 47,
+  "ok": 11,
+  "fail": 0,
+  "results": {
+    "usda_fas": {
+      "status": "ok",
+      "elapsed": 244.9,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "globo_rural": {
+      "status": "ok",
+      "elapsed": 175.3,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "mla_au": {
+      "status": "ok",
+      "elapsed": 11.5,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "nahs_cattle": {
+      "status": "ok",
+      "elapsed": 6.9,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "mofcom_meat": {
+      "status": "ok",
+      "elapsed": 5.8,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "mofcom_trade_remedy": {
+      "status": "ok",
+      "elapsed": 9.8,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "moa_data": {
+      "status": "ok",
+      "elapsed": 25.2,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "yuhu_baiying": {
+      "status": "ok",
+      "elapsed": 149.5,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "la_nacion": {
+      "status": "ok",
+      "elapsed": 35.8,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "infobae": {
+      "status": "ok",
+      "elapsed": 9.5,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    },
+    "bls": {
+      "status": "ok",
+      "elapsed": 4.8,
+      "error": "",
+      "stderr": "",
+      "article_count": 0
+    }
+  }
+}

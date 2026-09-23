@@ -1,0 +1,86 @@
+#!/usr/bin/env python
+"""
+Run script for Long Short Strategy
+
+This script runs the Long Short Strategy backtest with configuration
+loaded from config.yaml and validates results against expected values.
+"""
+
+import datetime
+import sys
+from pathlib import Path
+
+import backtrader as bt
+from strategy_long_short import LongShortStrategy, load_config
+
+# Shared utilities (replaces ~100 lines of boilerplate)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _shared import add_standard_analyzers, add_trade_logger, resolve_data_path, run_and_report
+
+
+def run():
+    """Run the Long Short Strategy backtest.
+
+    This function:
+    1. Loads configuration from config.yaml
+    2. Creates and configures a Cerebro backtesting engine
+    3. Loads historical data
+    4. Runs the backtest
+    5. Validates results against expected values
+
+    Raises:
+        AssertionError: If any performance metric doesn't match expected values.
+    """
+    # Load configuration
+    config = load_config()
+    params = config.get("params", {})
+    backtest_config = config.get("backtest", {})
+    data_config = config.get("data", {})
+
+    # Create Cerebro engine
+    cerebro = bt.Cerebro(stdstats=True)
+    cerebro.broker.setcash(backtest_config.get("initial_cash", 100000.0))
+
+    # Load data
+    print("Loading data...")
+    data_path = resolve_data_path(data_config.get("symbol", "2005-2006-day-001.txt") + ".txt")
+    data = bt.feeds.BacktraderCSVData(
+        dataname=str(data_path), fromdate=datetime.datetime(2005, 1, 1), todate=datetime.datetime(2006, 12, 31)
+    )
+    cerebro.adddata(data, name="DATA")
+
+    # Add strategy with parameters from config
+    cerebro.addstrategy(LongShortStrategy, period=15, stake=10, onlylong=False)
+
+    add_standard_analyzers(cerebro, prefix="my_", add_total_value=True)
+    add_trade_logger(cerebro)
+    cerebro.addanalyzer(bt.analyzers.SQN, _name="my_sqn")
+
+    # Run backtest
+
+    # Run backtest and get results
+    results = run_and_report(cerebro, prefix="my_", rnorm_key="rnorm")
+    strat = results["strat"]
+    sharpe_ratio = results["sharpe_ratio"]
+    annual_return = results["annual_return"]
+    max_drawdown = results["max_drawdown"]
+    total_trades = results["total_trades"]
+    final_value = results["final_value"]
+    # Assert results match expected values
+    assert strat.bar_num == 497, f"Expected bar_num=497, got {strat.bar_num}"
+    assert strat.buy_count == 57, f"Expected buy_count=57, got {strat.buy_count}"
+    assert strat.sell_count == 56, f"Expected sell_count=56, got {strat.sell_count}"
+    assert strat.win_count == 17, f"Expected win_count=17, got {strat.win_count}"
+    assert strat.loss_count == 39, f"Expected loss_count=39, got {strat.loss_count}"
+    assert total_trades == 57, f"Expected total_trades=57, got {total_trades}"
+    # final_value tolerance: 0.01, other metrics tolerance: 1e-6
+    assert abs(final_value - 102093.5) < 0.01, f"Expected final_value=102093.50, got {final_value}"
+    assert abs(sharpe_ratio - (0.10840186537088062)) < 1e-6, f"Expected sharpe_ratio=0.0, got {sharpe_ratio}"
+    assert abs(annual_return - (0.010249743255163991)) < 1e-6, f"Expected annual_return=0.0, got {annual_return}"
+    assert abs(max_drawdown - 3.1589101255944287) < 1e-6, f"Expected max_drawdown=0.0, got {max_drawdown}"
+
+    print("\nTest passed!")
+
+
+if __name__ == "__main__":
+    run()

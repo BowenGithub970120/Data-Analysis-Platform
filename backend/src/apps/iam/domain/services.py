@@ -7,7 +7,7 @@ from typing import Any
 
 import jwt as _jwt
 
-from backend.core.config import settings
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 

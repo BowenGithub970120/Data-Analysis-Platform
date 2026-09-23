@@ -13,6 +13,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.src.db.base import Base
+from backend.src.shared.core import config as cfg_mod
 
 # 抑制 SQLAlchemy 日志噪音
 logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
@@ -60,8 +61,6 @@ def session(engine: Engine) -> Generator[Session, None, None]:
 @pytest.fixture(scope="function")
 def mock_settings(monkeypatch):
     """Mock 配置 —— 指向测试用临时路径。"""
-    from backend.core import config as cfg_mod
-
     monkeypatch.setattr(cfg_mod.settings, "DEBUG", True)
     monkeypatch.setattr(cfg_mod.settings, "LOG_LEVEL", "DEBUG")
     return cfg_mod.settings

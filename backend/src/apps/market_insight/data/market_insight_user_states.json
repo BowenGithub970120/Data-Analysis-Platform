@@ -25,9 +25,9 @@
     "availableSeasonalPeriods": [],
     "availableSeasonalModels": [],
     "availableModels": [],
-    "last_trained_at": 1789198795.0363138,
+    "last_trained_at": 1790089818.2178578,
     "last_trained_params": {
-      "horizon": 3,
+      "horizon": 1,
       "model_mode": "auto",
       "history_window": 18,
       "target_month": null,
@@ -65,7 +65,7 @@
     "availableSeasonalPeriods": [],
     "availableSeasonalModels": [],
     "availableModels": [],
-    "last_trained_at": 1789198561.4962208,
+    "last_trained_at": 1790089819.481505,
     "last_trained_params": {
       "horizon": 1,
       "model_mode": "auto",

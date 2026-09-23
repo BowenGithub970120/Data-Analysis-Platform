@@ -26,7 +26,6 @@ from typing import Any
 
 import pytest
 
-from backend.core.config import settings
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     DataSource,
     FetchResult,
@@ -42,6 +41,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COL
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import _SOURCE_META
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import CrawlLogRepository
 from backend.src.db.models.crawl_log import CrawlStatus
+from backend.src.shared.core.config import settings
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # G1 — ams_lmr 字段契约

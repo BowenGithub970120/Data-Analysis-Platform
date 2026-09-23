@@ -18,7 +18,7 @@ from pathlib import Path
 # 将 backend 加入 sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from beef_crawler.translator import translate_to_zh
+from backend.src.apps.beef_crawler.translator import translate_to_zh
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = PROJECT_ROOT / "data" / "crawler" / "beef_cattle_articles.db"

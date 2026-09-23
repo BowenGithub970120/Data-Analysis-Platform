@@ -1,5 +1,5 @@
 """
-测试 backend.core.auth — 鉴权模块
+测试 backend.src.shared.core.auth — 鉴权模块
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from backend.core.auth import (
+from backend.src.shared.core.auth import (
     DEFAULT_PUBLIC_PATH_PREFIXES,
     AuthMiddleware,
     _extract_token,
@@ -103,7 +103,7 @@ class TestLoadPublicPaths:
     def test_with_extras(self):
         # _load_public_paths 在模块加载时已调用，PUBLIC_PATH_PREFIXES 已固定
         # 这里验证 PUBLIC_PATH_PREFIXES 包含默认项
-        from backend.core.auth import PUBLIC_PATH_PREFIXES
+        from backend.src.shared.core.auth import PUBLIC_PATH_PREFIXES
 
         assert len(PUBLIC_PATH_PREFIXES) >= len(DEFAULT_PUBLIC_PATH_PREFIXES)
         assert "/health" in PUBLIC_PATH_PREFIXES
@@ -118,20 +118,20 @@ class TestValidateTokenOrRaise:
             _validate_token_or_raise(None)
         assert exc.value.status_code == 401
 
-    @patch("backend.core.auth._decode_jwt_payload")
+    @patch("backend.src.shared.core.auth._decode_jwt_payload")
     def test_valid_token(self, mock_decode):
         mock_decode.return_value = {"sub": "user-1", "email": "a@b.com"}
         payload = _validate_token_or_raise("valid-token")
         assert payload["sub"] == "user-1"
 
-    @patch("backend.core.auth._decode_jwt_payload")
+    @patch("backend.src.shared.core.auth._decode_jwt_payload")
     def test_invalid_token(self, mock_decode):
         mock_decode.return_value = None
         with pytest.raises(HTTPException) as exc:
             _validate_token_or_raise("bad-token")
         assert exc.value.status_code == 401
 
-    @patch("backend.core.auth._decode_jwt_payload")
+    @patch("backend.src.shared.core.auth._decode_jwt_payload")
     def test_payload_missing_sub(self, mock_decode):
         mock_decode.return_value = {"email": "a@b.com"}  # no sub
         with pytest.raises(HTTPException) as exc:
@@ -149,8 +149,8 @@ class TestGetCurrentUser:
         mock_request.state = MagicMock()
         # 确保 dev 模式下且为本地请求时跳过鉴权
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", True),
-            patch("backend.core.auth._is_localhost_request", return_value=True),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", True),
+            patch("backend.src.shared.core.auth._is_localhost_request", return_value=True),
         ):
             user = await get_current_user(request=mock_request, credentials=None)
             assert user["sub"] == "dev-user"
@@ -159,8 +159,8 @@ class TestGetCurrentUser:
     @pytest.mark.asyncio
     async def test_auth_mode(self):
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", False),
-            patch("backend.core.auth._validate_token_or_raise") as mock_validate,
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False),
+            patch("backend.src.shared.core.auth._validate_token_or_raise") as mock_validate,
         ):
             mock_validate.return_value = {"sub": "user-1", "role": "user"}
             cred = MagicMock()
@@ -244,8 +244,8 @@ class TestAuthMiddleware:
     @pytest.mark.asyncio
     async def test_dev_mode_skip_auth(self):
         with (
-            patch("backend.core.auth._SKIP_AUTH_IN_DEV", True),
-            patch("backend.core.auth._is_localhost_request", return_value=True),
+            patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", True),
+            patch("backend.src.shared.core.auth._is_localhost_request", return_value=True),
         ):
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)
@@ -257,7 +257,7 @@ class TestAuthMiddleware:
 
     @pytest.mark.asyncio
     async def test_options_preflight_passes(self):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)
             request.url.path = "/api/something"
@@ -268,7 +268,7 @@ class TestAuthMiddleware:
 
     @pytest.mark.asyncio
     async def test_non_api_path_passes(self):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)
             request.url.path = "/static/app.js"
@@ -279,7 +279,7 @@ class TestAuthMiddleware:
 
     @pytest.mark.asyncio
     async def test_public_path_passes(self):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)
             request.url.path = "/health"
@@ -289,9 +289,9 @@ class TestAuthMiddleware:
             assert call_next.called
 
     @pytest.mark.asyncio
-    @patch("backend.core.auth._validate_token_or_raise")
+    @patch("backend.src.shared.core.auth._validate_token_or_raise")
     async def test_protected_path_validates(self, mock_validate):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             mock_validate.return_value = {"sub": "user-1"}
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)
@@ -303,9 +303,9 @@ class TestAuthMiddleware:
             assert request.state.user_id == "user-1"
 
     @pytest.mark.asyncio
-    @patch("backend.core.auth._validate_token_or_raise")
+    @patch("backend.src.shared.core.auth._validate_token_or_raise")
     async def test_protected_path_no_token(self, mock_validate):
-        with patch("backend.core.auth._SKIP_AUTH_IN_DEV", False):
+        with patch("backend.src.shared.core.auth._SKIP_AUTH_IN_DEV", False):
             mock_validate.side_effect = HTTPException(status_code=401, detail="no token")
             mw = AuthMiddleware(MagicMock())
             request = MagicMock(spec=Request)

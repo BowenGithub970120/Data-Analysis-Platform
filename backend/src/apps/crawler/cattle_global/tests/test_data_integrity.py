@@ -47,11 +47,11 @@ import pytest
 logging.getLogger("sqlalchemy.engine").setLevel(logging.CRITICAL)
 logging.getLogger("urllib3").setLevel(logging.CRITICAL)
 
-from backend.core.config import settings  # noqa: E402
 from backend.src.apps.crawler.cattle_global.infrastructure.collectors import COLLECTOR_REGISTRY  # noqa: E402
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_repositories import (  # noqa: E402
     _SOURCE_META,
 )
+from backend.src.shared.core.config import settings  # noqa: E402
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 常量

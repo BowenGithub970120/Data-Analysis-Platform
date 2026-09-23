@@ -1315,7 +1315,7 @@ class TestSafeApiCall(unittest.TestCase):
     """测试 safe_api_call"""
 
     def test_success(self):
-        from backend.core.safe_api import safe_api_call
+        from backend.src.shared.core.safe_api import safe_api_call
 
         result = safe_api_call(lambda: {"ok": True})
         self.assertEqual(result, {"ok": True})
@@ -1323,7 +1323,7 @@ class TestSafeApiCall(unittest.TestCase):
     def test_exception(self):
         from fastapi import HTTPException
 
-        from backend.core.safe_api import safe_api_call
+        from backend.src.shared.core.safe_api import safe_api_call
 
         with self.assertRaises(HTTPException) as ctx:
             safe_api_call(lambda: 1 / 0, error_msg="计算失败")
@@ -1332,7 +1332,7 @@ class TestSafeApiCall(unittest.TestCase):
     def test_http_exception_passthrough(self):
         from fastapi import HTTPException
 
-        from backend.core.safe_api import safe_api_call
+        from backend.src.shared.core.safe_api import safe_api_call
 
         def raise_404():
             raise HTTPException(status_code=404, detail="not found")
@@ -1344,7 +1344,7 @@ class TestSafeApiCall(unittest.TestCase):
     def test_custom_status_code(self):
         from fastapi import HTTPException
 
-        from backend.core.safe_api import safe_api_call
+        from backend.src.shared.core.safe_api import safe_api_call
 
         with self.assertRaises(HTTPException) as ctx:
             safe_api_call(lambda: 1 / 0, error_msg="bad", status_code=400)

@@ -11,7 +11,6 @@ import logging
 
 from fastapi import HTTPException
 
-from backend.core.helpers import utc_now_iso as _utc_now
 from backend.src.apps.strategies.infrastructure.strategy_repository import (
     StrategyRepository,
     StrategyVersionRepository,
@@ -19,6 +18,7 @@ from backend.src.apps.strategies.infrastructure.strategy_repository import (
     get_strategy_version_repository,
 )
 from backend.src.db.engine import SessionLocal
+from backend.src.shared.core.helpers import utc_now_iso as _utc_now
 from backend.src.shared.schemas.strategy import (
     StrategyCreateRequest,
     StrategyUpdateRequest,
@@ -45,8 +45,8 @@ class StrategyService:
     ) -> dict:
         """获取统一策略注册表"""
         try:
-            from backend.backtrader_engine.strategies import get_strategy_list
-            from backend.backtrader_engine.strategies.library_loader import get_library_strategy_list
+            from backend.src.apps.backtrader_engine.strategies import get_strategy_list
+            from backend.src.apps.backtrader_engine.strategies.library_loader import get_library_strategy_list
 
             # 内置策略
             builtin = get_strategy_list()
