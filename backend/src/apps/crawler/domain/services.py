@@ -257,7 +257,7 @@ class MooketAuthService:
 
         from playwright.async_api import async_playwright
 
-        from backend.src.apps.business_crawler.stealth_utils import init_stealth_browser_context
+        from backend.services.business_crawler_facade import init_stealth_browser_context
 
         try:
             async with async_playwright() as p:
@@ -294,7 +294,7 @@ class MooketAuthService:
     def start_qrcode_background(uuid: str) -> None:
         """启动后台轮询，扫码确认后自动捕获认证"""
         try:
-            from backend.src.apps.business_crawler.mooket_login import start_qrcode_background
+            from backend.services.business_crawler_facade import start_qrcode_background
 
             start_qrcode_background(uuid)
         except ImportError:
@@ -415,7 +415,7 @@ class MooketAuthService:
 
                 from playwright.sync_api import sync_playwright
 
-                from backend.src.apps.business_crawler.stealth_utils import init_stealth_browser_context
+                from backend.services.business_crawler_facade import init_stealth_browser_context
                 from backend.src.shared.common.db_path import get_db_path as _get_db_path
 
                 scan_url = f"{_MOOKET_SCAN_URL}?redirect=/marketTrends/index&uuid={uuid}"

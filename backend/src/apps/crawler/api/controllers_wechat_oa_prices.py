@@ -95,7 +95,7 @@ def get_wechat_oa_prices(
     _: dict = Depends(get_current_user),
 ):
     """查询微信公众号价格数据（独立表 wechat_oa_prices）"""
-    from backend.src.apps.business_crawler.config import WECHAT_OA_DB
+    from backend.services.business_crawler_facade import WECHAT_OA_DB
 
     try:
         conn = sqlite3.connect(WECHAT_OA_DB)
@@ -173,7 +173,7 @@ def get_wechat_oa_prices(
 @router.get("/process/wechat-oa-prices/distinct")
 def get_wechat_oa_prices_distinct(_: dict = Depends(get_current_user)):
     """获取微信公众号价格数据筛选选项的唯一值"""
-    from backend.src.apps.business_crawler.config import WECHAT_OA_DB
+    from backend.services.business_crawler_facade import WECHAT_OA_DB
 
     try:
         conn = sqlite3.connect(WECHAT_OA_DB)
@@ -218,7 +218,7 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
     """解析 Excel 并写入 wechat_oa_prices（同步函数，放到线程池执行）"""
     from openpyxl import load_workbook
 
-    from backend.src.apps.business_crawler.config import WECHAT_OA_DB
+    from backend.services.business_crawler_facade import WECHAT_OA_DB
 
     wb = load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
     ws = wb[sheet_name] if isinstance(sheet_name, str) else wb.worksheets[sheet_name]

@@ -91,7 +91,7 @@ def get_wechat_prices(
     _: dict = Depends(get_current_user),
 ):
     """查询小程序价格数据"""
-    from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
+    from backend.services.business_crawler_facade import MARKET_PRICES_DB
 
     try:
         conn = sqlite3.connect(MARKET_PRICES_DB)
@@ -187,7 +187,7 @@ def get_wechat_prices(
 @router.get("/process/wechat-prices/distinct")
 def get_wechat_prices_distinct(_: dict = Depends(get_current_user)):
     """获取筛选选项的唯一值"""
-    from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
+    from backend.services.business_crawler_facade import MARKET_PRICES_DB
 
     try:
         conn = sqlite3.connect(MARKET_PRICES_DB)
@@ -228,7 +228,7 @@ def _import_wechat_prices_sync(file_bytes: bytes, default_source: str, sheet_nam
 
     from openpyxl import load_workbook
 
-    from backend.src.apps.business_crawler.config import MARKET_PRICES_DB
+    from backend.services.business_crawler_facade import MARKET_PRICES_DB
 
     wb = load_workbook(io.BytesIO(file_bytes), data_only=True, read_only=True)
     ws = wb[sheet_name] if isinstance(sheet_name, str) else wb.worksheets[sheet_name]

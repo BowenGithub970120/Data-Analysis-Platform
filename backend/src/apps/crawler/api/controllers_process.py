@@ -122,7 +122,7 @@ def clear_logs(name: str, user: dict = Depends(get_current_user)):
 def start_crawler(name: str, body: StartCrawlerRequest, user: dict = Depends(get_current_user)):
     """启动爬虫"""
     _check_name(name)
-    from backend.src.apps.business_crawler.mooket_macro_data import MooketMacroAuthError
+    from backend.services.business_crawler_facade import MooketMacroAuthError
 
     try:
         ok, message = CrawlerProcessService.start_crawler(
@@ -348,8 +348,8 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
     """获取已注册的小程序爬虫列表"""
     try:
         # 显式导入所有爬虫子类以触发 __init_subclass__ 注册
-        import backend.src.apps.business_crawler.miniapp  # noqa: F401 — eager import 触发所有爬虫注册
-        from backend.src.apps.business_crawler.miniapp.base_crawler import snapshot_registry_items
+        from backend.services import business_crawler_facade  # noqa: F401 - eager import 触发所有爬虫注册
+        from backend.services.business_crawler_facade import snapshot_registry_items
 
         items = []
         for miniapp_id, crawler_cls in snapshot_registry_items():
