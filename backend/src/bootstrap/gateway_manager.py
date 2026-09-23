@@ -8,11 +8,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from backend.core.gateway_maturity import (
+from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT
+from backend.src.shared.core.gateway_maturity import (
     StrategyMaturityError,
     get_maturity_validator,
 )
-from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT
 
 logger = logging.getLogger(__name__)
 

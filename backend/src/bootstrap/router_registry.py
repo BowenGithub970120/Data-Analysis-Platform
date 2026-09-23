@@ -6,7 +6,7 @@
 
 使用方式：
 
-    from backend.core.router_registry import register_routers
+    from backend.src.bootstrap.router_registry import register_routers
 
     register_routers(app)
 
@@ -36,7 +36,7 @@
   Legacy 路由（backend/routers/）—— [WARN] 冻结（ADR-002/028）
     - 禁止新增端点或模块，仅允许 Bug 修复
     - Legacy 路由子域已全部迁移至 DDD apps（gateway/monitoring/performance/quant/system/market/sktime/beef），
-      backend/routers/ 现仅余空 __init__.py 占位，不再含任何路由子域
+      backend/routers/ 空占位已移除（2026-09-22 归档至桌面备份）
     - 薄路由 + Service 层
     - 注：shipping_freight 已并入 crawler/cattle_global（DDD），非独立 Legacy 域
 

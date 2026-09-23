@@ -11,9 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.core.config import settings
-from backend.core.lifespan import lifespan
-from backend.core.router_registry import register_routers
+from backend.src.bootstrap.lifespan import lifespan
+from backend.src.bootstrap.router_registry import register_routers
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -33,15 +33,15 @@ def create_app() -> FastAPI:
         配置完成的 FastAPI 应用实例
     """
     # 导入中间件和异常处理器（在函数内部延迟导入，避免循环依赖）
-    from backend.core.auth import AuthMiddleware
-    from backend.core.logging_middleware import LoggingMiddleware
+    from backend.src.shared.core.auth import AuthMiddleware
+    from backend.src.shared.core.logging_middleware import LoggingMiddleware
 
     # 生产环境禁用 API 文档（/docs, /redoc, /openapi.json），防止接口暴露
     _api_doc_kwargs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.IS_PRODUCTION else {}
 
     # 创建应用实例
     # default_response_class 使用 SafeJSONResponse，自动将 inf/nan 替换为 null
-    from backend.core.safe_json import SafeJSONResponse
+    from backend.src.shared.core.safe_json import SafeJSONResponse
 
     app = FastAPI(
         title="统一后端 API",
@@ -56,7 +56,7 @@ def create_app() -> FastAPI:
     # 包含：AppException, BizError, HTTPException, RequestValidationError,
     #       PydanticValidationError, CircuitOpenError, Exception（兜底）
     try:
-        from backend.core.errors.handlers import register_error_handlers
+        from backend.src.shared.core.errors.handlers import register_error_handlers
 
         register_error_handlers(app)
     except Exception as e:
@@ -69,7 +69,7 @@ def create_app() -> FastAPI:
     # 旧的 metrics_middleware（http_ 前缀指标）不再注册以避免语义重复。
     # 如需 http_ 前缀指标兼容旧 Grafana 面板，请临时取消下方注释并同步更新 alert_rules.yml。
     # try:
-    #     from backend.core.metrics import metrics_middleware
+    #     from backend.src.shared.core.metrics import metrics_middleware
     #     app.middleware("http")(metrics_middleware)
     # except ImportError:
     #     pass
@@ -88,7 +88,7 @@ def create_app() -> FastAPI:
     # 幂等中间件（X-Idempotency-Key 去重，系统设计 §3.5.2）
     # 注意：后注册先执行 —— 注册在 AuthMiddleware 之前，使其在鉴权「之后」执行，
     # 构建 idempotency key 时可读取 request.state.user_id；无 key 请求零开销透传
-    from backend.core.middleware.idempotency import IdempotencyMiddleware
+    from backend.src.shared.core.middleware.idempotency import IdempotencyMiddleware
 
     app.add_middleware(IdempotencyMiddleware)
 
@@ -96,30 +96,30 @@ def create_app() -> FastAPI:
     app.add_middleware(AuthMiddleware)
 
     # 安全响应头中间件（X-Content-Type-Options, X-Frame-Options, HSTS, CSP 等）
-    from backend.core.middleware.security_headers import SecurityHeadersMiddleware
+    from backend.src.shared.core.middleware.security_headers import SecurityHeadersMiddleware
 
     app.add_middleware(SecurityHeadersMiddleware)
 
     # 全局 IP 限流中间件（令牌桶：100 req/s，突发 200）
     # REDIS_URL 配置后自动切换为 Redis 分布式限流（跨 Worker 共享）
-    from backend.core.middleware.rate_limit import RateLimitMiddleware, _global_limiter
+    from backend.src.shared.core.middleware.rate_limit import RateLimitMiddleware, _global_limiter
 
     app.add_middleware(RateLimitMiddleware, limiter=_global_limiter)
 
     # 请求追踪中间件（注入 X-Request-ID + structlog contextvars）
-    from backend.core.middleware.request_id import RequestIdMiddleware
+    from backend.src.shared.core.middleware.request_id import RequestIdMiddleware
 
     app.add_middleware(RequestIdMiddleware)
 
     # 写方法审计兜底中间件（POST/PUT/DELETE/PATCH 全量留痕 → logs/audit.log）
     # 注册在 Auth/RequestId 之后：响应阶段写入时 state.user_id / state.request_id 已就绪
     # AUDIT_WRITE_MIDDLEWARE=0 可关闭
-    from backend.core.middleware.audit_write import AuditWriteMiddleware
+    from backend.src.shared.core.middleware.audit_write import AuditWriteMiddleware
 
     app.add_middleware(AuditWriteMiddleware)
 
     # 请求计时中间件（Prometheus metrics 导出）
-    from backend.core.middleware.timing import RequestTimingMiddleware
+    from backend.src.shared.core.middleware.timing import RequestTimingMiddleware
 
     app.add_middleware(RequestTimingMiddleware)
 

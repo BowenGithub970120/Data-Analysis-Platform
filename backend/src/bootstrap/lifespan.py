@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 
-from backend.core.cache import CacheManager
-from backend.core.cache_config import get_cache_config
+from backend.src.shared.core.cache import CacheManager
+from backend.src.shared.core.cache_config import get_cache_config
 
 if TYPE_CHECKING:
-    from backend.core.scheduler_engine import APSchedulerEngine
+    from backend.src.bootstrap.scheduler_engine import APSchedulerEngine
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +44,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("[START] 启动统一后端 API...")
 
     # 数据库初始化
-    from backend.core.db_init import init_all_databases
+    from backend.src.bootstrap.db_init import init_all_databases
 
     init_all_databases()
 
     # 安装 system_logs DB handler（将 WARNING+ 日志写入 system_logs 表）
-    from backend.core.logs import install_system_log_handler
+    from backend.src.shared.core.logs import install_system_log_handler
 
     install_system_log_handler()
 
@@ -72,7 +72,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.warning("Insight 模型注册器预加载失败（不影响启动）: %s", _exc)
 
     # ── APScheduler 统一调度器 ──────────────────────────────────────────────
-    from backend.core.scheduler_engine import APSchedulerEngine, register_builtin_tasks
+    from backend.src.bootstrap.scheduler_engine import APSchedulerEngine, register_builtin_tasks
 
     # 注册预定义任务函数
     _scheduler_engine = APSchedulerEngine.get_instance()
@@ -89,7 +89,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.scheduler_engine = _scheduler_engine
 
     # ── 后台任务队列 ──────────────────────────────────────────────────────────
-    from backend.core.tasks.task_runner import start_task_workers
+    from backend.src.shared.core.tasks.task_runner import start_task_workers
 
     await start_task_workers(app)
 
@@ -132,13 +132,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         _scheduler_engine.shutdown(wait=True)
 
     # 后台任务队列关闭
-    from backend.core.tasks.task_runner import stop_task_workers
+    from backend.src.shared.core.tasks.task_runner import stop_task_workers
 
     await stop_task_workers(app)
 
     # 遗留调度线程关闭（仅当启动时成功启动了遗留调度器）
     if _legacy_schedulers_started:
-        from backend.core.scheduler_init import stop_legacy_schedulers
+        from backend.src.bootstrap.scheduler_init import stop_legacy_schedulers
 
         stop_legacy_schedulers()
 
@@ -157,7 +157,7 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
     logger.info("已注册旧版调度任务到 APScheduler")
 
     # 注册 Cattle Global 每日定时采集
-    from backend.core.scheduler_init import (
+    from backend.src.bootstrap.scheduler_init import (
         init_cattle_global_freshness_scheduler,
         init_cattle_global_scheduler,
     )
@@ -170,7 +170,7 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
 async def _crawler_scheduler_task() -> str:
     """爬虫调度任务（包装旧版实现）"""
     try:
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         # 确保 Cattle Global 任务已注册（首次调用或配置变更后）
         crawler_scheduler.setup_cattle_global_jobs()
@@ -187,7 +187,7 @@ async def _health_check_task() -> str:
     """健康检查任务"""
     try:
         # Gateway 健康检查
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         sessions = GatewayManager.list_sessions()
         if sessions:

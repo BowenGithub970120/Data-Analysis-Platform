@@ -40,7 +40,7 @@ def init_all_databases() -> None:
 def _init_beef_database() -> None:
     """初始化牛肉爬虫数据库（可选，失败不影响主流程）"""
     try:
-        import beef_crawler.database as beef_db
+        import backend.src.apps.beef_crawler.database as beef_db
 
         beef_db.init_db()
         beef_db.init_spider_schedules()

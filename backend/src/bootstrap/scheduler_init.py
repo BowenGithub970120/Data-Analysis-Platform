@@ -30,7 +30,7 @@ def stop_legacy_schedulers() -> None:
     """停止遗留调度线程"""
     # 爬虫调度线程
     try:
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         crawler_scheduler.stop_schedule_thread()
     except Exception as _exc:
@@ -39,7 +39,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉文章爬虫调度器
     try:
-        from beef_crawler.schedulers.article_scheduler import article_scheduler
+        from backend.src.apps.beef_crawler.schedulers.article_scheduler import article_scheduler
 
         article_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -48,7 +48,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉海关监听调度器
     try:
-        from beef_crawler.schedulers.monitor_scheduler import monitor_scheduler
+        from backend.src.apps.beef_crawler.schedulers.monitor_scheduler import monitor_scheduler
 
         monitor_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -59,7 +59,7 @@ def stop_legacy_schedulers() -> None:
 def _start_crawler_scheduler() -> None:
     """启动爬虫定时调度线程"""
     try:
-        from backend.crawlers.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
 
         crawler_scheduler.start_schedule_thread()
         logger.warning("[OK] 爬虫定时调度线程已启动")
@@ -72,8 +72,8 @@ def _start_article_scheduler() -> None:
     import contextlib
 
     try:
-        from beef_crawler.database import get_scheduler_config
-        from beef_crawler.schedulers import article_scheduler
+        from backend.src.apps.beef_crawler.database import get_scheduler_config
+        from backend.src.apps.beef_crawler.schedulers import article_scheduler
 
         sched_cfg = {}
         with contextlib.suppress(Exception):
@@ -93,13 +93,13 @@ def _start_monitor_scheduler() -> None:
     import contextlib
 
     try:
-        from beef_crawler.database import get_monitor_schedule_config
-        from beef_crawler.schedulers import monitor_scheduler
+        from backend.src.apps.beef_crawler.database import get_monitor_schedule_config
+        from backend.src.apps.beef_crawler.schedulers import monitor_scheduler
 
         # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
         with contextlib.suppress(Exception):
-            from beef_crawler.db_modules import get_conn
-            from beef_crawler.db_modules.monitor_db import reset_monitor_progress
+            from backend.src.apps.beef_crawler.db_modules import get_conn
+            from backend.src.apps.beef_crawler.db_modules.monitor_db import reset_monitor_progress
 
             # 确保 monitor_progress 表存在（ORM init_all_tables 可能尚未执行）
             with get_conn() as conn:

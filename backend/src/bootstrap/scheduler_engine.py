@@ -168,7 +168,7 @@ def cleanup_old_data() -> str:
         errors.append(f"pycache清理: {e}")
 
     try:
-        from backend.core.logs import clean_old_logs
+        from backend.src.shared.core.logs import clean_old_logs
 
         log_result = clean_old_logs(days=30)
         deleted += (
@@ -273,7 +273,7 @@ def health_check() -> str:
     except Exception as e:
         checks.append(f"数据库: FAIL({e})")
     try:
-        from backend.core.gateway_manager import GatewayManager
+        from backend.src.bootstrap.gateway_manager import GatewayManager
 
         sessions = GatewayManager.list_sessions()
         healthy = sum(1 for s in sessions if GatewayManager.build_health_info(s).get("is_healthy"))
