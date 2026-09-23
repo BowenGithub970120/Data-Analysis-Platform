@@ -19,7 +19,6 @@ Self-contained: does not depend on conftest.py fixtures.
 
 from __future__ import annotations
 
-import json as _json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -971,77 +970,6 @@ class TestRealtimeRouter:
             params={"symbol": "AAPL", "user_id": "u5"},
         )
         assert r.status_code == 200
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 7. TestDrillDownRouter (REMOVED: backend.routers.system.drill_down 已删除)
-#    完整备份见 _backup/tests/test_routers_coverage_boost.py
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-class _RemovedTestDrillDownRouter:
-    """Tests for backend/routers/system/drill_down.py (7 endpoints). [REMOVED]"""
-
-    @pytest.fixture
-    def client_app(self):
-        from backend.routers.system.drill_down import router
-        from backend.src.shared.core.auth import get_current_user
-
-        app = FastAPI()
-        app.include_router(router)
-        app.dependency_overrides[get_current_user] = lambda: FAKE_USER
-        return TestClient(app)
-
-    def test_get_hierarchies(self, client_app):
-        r = client_app.get("/hierarchies")
-        assert r.status_code == 200
-
-    def test_get_top_level(self, client_app):
-        r = client_app.get("/top-level", params={"hierarchy_type": "业务维度"})
-        assert r.status_code == 200
-
-    def test_get_drill(self, client_app):
-        r = client_app.get(
-            "/drill",
-            params={"current_level": "category", "hierarchy_type": "业务维度"},
-        )
-        assert r.status_code == 200
-
-    def test_get_drill_up(self, client_app):
-        r = client_app.get(
-            "/drill-up",
-            params={"current_level": "category", "hierarchy_type": "业务维度"},
-        )
-        assert r.status_code == 200
-
-    def test_get_breadcrumb(self, client_app):
-        r = client_app.get(
-            "/breadcrumb",
-            params={
-                "current_level": "category",
-                "filters": _json.dumps({"category": "A"}),
-                "hierarchy_type": "业务维度",
-            },
-        )
-        assert r.status_code == 200
-
-    def test_get_multi_dimension(self, client_app):
-        r = client_app.get(
-            "/multi-dimension",
-            params={"dimensions": "category,subcategory", "target_field": "weight"},
-        )
-        assert r.status_code == 200
-
-    def test_get_breadcrumb_bad_json(self, client_app):
-        r = client_app.get(
-            "/breadcrumb",
-            params={
-                "current_level": "category",
-                "filters": "not-json",
-                "hierarchy_type": "业务维度",
-            },
-        )
-        assert r.status_code == 400
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
