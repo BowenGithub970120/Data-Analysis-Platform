@@ -27,6 +27,40 @@ def safe_json_parse(value: Any, default=None) -> Any:
         return default
 
 
+# ── 请求/响应体落库上限（字符数）──────────────────────────────────────────
+# 设计依据（2026-09-24 实测 data/app/logs.db）：200,781 行访问日志里，只有 **7 行**
+# 的 request_body 超过 64KB，却占了 22.1MB —— 接近全库体积的 15%，且全部来自
+# /api/v1/market-insight/user-state 的整包状态同步；其余 5,710 行都在 8KB 以内。
+# 上限远大于「正常报文」尺寸，只对异常大的整包同步生效，同时保留定位所需信息。
+MAX_LOGGED_BODY_CHARS = 2048
+
+# 截断标记的前缀。落库长度会略超上限（标记本身约 36 字符）—— 这是刻意的：
+# 宁可多几十字节，也要保住「原始长度」这个信息。
+# ⚠️ 该前缀同时是**幂等判据**：截断后的行长度仍 > 上限，若不复检标记，
+# 重复写入/重复执行存量治理会叠出 `…[truncated…[truncated…` 的嵌套标记。
+# shrink_logs.py 的 SQL 侧用同一个前缀做 `instr(...) = 0` 排除，由契约测试锁死。
+TRUNCATION_MARKER_PREFIX = "…[truncated, original="
+
+
+def serialize_body(value: Any, limit: int = MAX_LOGGED_BODY_CHARS) -> str | None:
+    """序列化请求/响应体并按上限截断，超限时追加截断标记。
+
+    截断而不是丢弃：前 ``limit`` 个字符足以定位「谁在传什么」，原始长度写进标记里，
+    需要时可按 path + 时间回捞完整报文。
+
+    **幂等**：已带截断标记的文本原样返回，不会二次截断（否则标记会嵌套）。
+
+    ``default=str`` 兜底非 JSON 可序列化对象 —— **写日志失败绝不能影响业务请求**，
+    所以这里绝不抛异常。
+    """
+    if not value:
+        return None
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    if len(text) <= limit or TRUNCATION_MARKER_PREFIX in text:
+        return text
+    return f"{text[:limit]}{TRUNCATION_MARKER_PREFIX}{len(text)} chars]"
+
+
 # 数据库路径
 DB_PATH = get_db_path("logs.db")
 
@@ -260,8 +294,8 @@ def save_api_access_log(data: dict[str, Any]) -> str:
                 data.get("user_id"),
                 data.get("ip_address"),
                 data.get("user_agent"),
-                json.dumps(data.get("request_body")) if data.get("request_body") else None,
-                json.dumps(data.get("response_body")) if data.get("response_body") else None,
+                serialize_body(data.get("request_body")),
+                serialize_body(data.get("response_body")),
                 data.get("error_message"),
                 now,
             ),
