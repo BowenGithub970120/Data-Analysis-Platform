@@ -9,14 +9,15 @@
 
 import logging
 import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from backend.src.shared.core.paths import PROJECT_ROOT
+
 # ── 确保 backend 在 sys.path 中 ──
-PROJECT_ROOT = Path(__file__).resolve().parents[5]
+PROJECT_ROOT = PROJECT_ROOT
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 

@@ -16,19 +16,19 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Query
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/secex", tags=["SECEX 贸易数据"])
 
 # DB 路径：相对于项目根目录
-_PROJECT_ROOT = Path(__file__).resolve().parents[6]  # api/secex_router.py → 项目根
+_PROJECT_ROOT = PROJECT_ROOT  # api/secex_router.py → 项目根
 _DB_PATH = str(_PROJECT_ROOT / "data" / "cattle_global" / "cattle_brazil.db")
 
 

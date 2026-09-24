@@ -15,7 +15,6 @@ import json
 import logging
 import os
 import time
-from pathlib import Path
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, UploadFile
@@ -26,6 +25,7 @@ from backend.src.apps.market_data.infrastructure.minerva_price_index_repository 
 )
 from backend.src.db.engine import SessionLocal
 from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.paths import BACKEND_SRC_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ def _get_row_count(db) -> int:
 
 
 # ── 配置文件路径 ──────────────────────────────────────────────────────────────
-_CONFIG_PATH = Path(__file__).resolve().parents[3] / "database" / "minerva_config.json"
+_CONFIG_PATH = BACKEND_SRC_DIR / "database" / "minerva_config.json"
 
 
 def _load_config() -> dict:

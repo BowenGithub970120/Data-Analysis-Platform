@@ -23,6 +23,8 @@ from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MI
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 logger = logging.getLogger(__name__)
 
 
@@ -120,7 +122,7 @@ class APSchedulerEngine:
 
 
 def _get_project_root() -> Path:
-    return Path(__file__).parent.parent.parent
+    return BACKEND_DIR
 
 
 def cleanup_old_data() -> str:

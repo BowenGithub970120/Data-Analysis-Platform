@@ -10,11 +10,12 @@
 
 import os
 import sys
-from pathlib import Path
 from unittest.mock import patch
 
+from backend.src.shared.core.paths import PROJECT_ROOT
+
 # 确保项目根目录在 sys.path 中
-_PROJECT_ROOT = Path(__file__).resolve().parents[5]
+_PROJECT_ROOT = PROJECT_ROOT
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 

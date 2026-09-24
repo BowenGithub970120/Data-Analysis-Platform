@@ -25,11 +25,11 @@ from sqlalchemy.engine import URL
 # ═══════════════════════════════════════════════════════════════════════════════
 # 项目路径常量（Pydantic 模型外，避免循环依赖）
 # ═══════════════════════════════════════════════════════════════════════════════
-
-# 本文件位于 backend/src/shared/core/，向上锚定到仓库根（Data-analysis）。
-# data/ 目录位于仓库根下，切勿改为 parents[2]（迁移至 src/shared/core 后
-# parents[2] 只到 backend/src，会错误指向 src/data 空目录）。
-_PROJECT_ROOT = Path(__file__).resolve().parents[4]
+# 路径锚点统一由 backend/src/shared/core/paths.py 提供（2026-09-23）。
+# 历史教训：曾经此处写死 Path(__file__).resolve().parents[4]，只要模块被移动
+# 就会静默指向错误目录（data/ 落在仓库根，parents[2] 只会指到 backend/src）。
+# 任何需要 PROJECT_ROOT / BACKEND_DIR 的新代码，一律从 paths 导入，禁止自行推算。
+from backend.src.shared.core.paths import PROJECT_ROOT as _PROJECT_ROOT  # 单一路径锚点
 
 # 数据库目录分层（阶段三：物理重组完成）
 _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"  # 应用业务数据库
@@ -190,6 +190,12 @@ class _Settings(BaseSettings):
         env_url = os.environ.get("SYNC_DATABASE_URL", "")
         if env_url:
             return env_url
+        # 未单独配置时从 DATABASE_URL 派生（2026-09-23 修复）：
+        # 只设 DATABASE_URL 而漏设 SYNC_DATABASE_URL，会让 Alembic 迁移跑在
+        # 另一个库上（异步 Postgres + 同步 SQLite），是静默灾难。
+        async_env = os.environ.get("DATABASE_URL", "")
+        if async_env:
+            return async_env.replace("+asyncpg", "").replace("+aiosqlite", "")
         if self.POSTGRES_PASSWORD:
             return str(
                 URL.create(

@@ -37,7 +37,7 @@ _proc_lock = threading.Lock()
 
 # 模块加载时清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
 try:
-    from backend.src.apps.beef_crawler.db_modules.monitor_db import reset_monitor_progress
+    from backend.services.beef_crawler_facade import reset_monitor_progress
 
     reset_monitor_progress("cifer")
     logger.info("已清理 cifer_monitor 路由模块的残留 running 状态")
@@ -48,9 +48,8 @@ except Exception as _e:
 def _run_spider_bg():
     import json
 
-    from backend.src.apps.beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
-    from backend.src.apps.beef_crawler.scrapy_spiders.runner import _PROJECT_ROOT, _SINGLE_SPIDER_SCRIPT
-    from backend.src.apps.beef_crawler.spider_registry import SPIDER_CLASS_PATHS
+    from backend.services.beef_crawler_facade import _PROJECT_ROOT, _SINGLE_SPIDER_SCRIPT, SPIDER_CLASS_PATHS
+    from backend.services.beef_crawler_facade import update_monitor_progress as _upd
 
     global _running_proc
 
@@ -156,7 +155,7 @@ def _run_spider_bg():
 @router.get("/status")
 def get_monitor_status():
     try:
-        from backend.src.apps.beef_crawler.db_modules.monitor_db import get_monitor_progress as _get_progress
+        from backend.services.beef_crawler_facade import get_monitor_progress as _get_progress
 
         result = _get_progress()
         progress = result.get(_SPIDER_KEY, {"running": False, "progress": 0, "current_page": 0, "total_pages": 0})
@@ -195,7 +194,7 @@ def cancel_monitor_crawl():
         proc.wait()
 
     try:
-        from backend.src.apps.beef_crawler.db_modules.monitor_db import update_monitor_progress as _upd
+        from backend.services.beef_crawler_facade import update_monitor_progress as _upd
 
         _upd(_SPIDER_KEY, running=False, progress=0, current_page=0, total_pages=0)
     except Exception as e:

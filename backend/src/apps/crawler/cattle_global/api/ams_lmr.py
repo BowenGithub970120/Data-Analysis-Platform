@@ -11,19 +11,19 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Query
 
 from backend.src.apps.crawler.cattle_global.api.schemas import ApiResponse
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["AMS LMR 市场数据"])
 
 # DB 路径
-_PROJECT_ROOT = Path(__file__).resolve().parents[6]
+_PROJECT_ROOT = PROJECT_ROOT
 _DB_PATH = str(_PROJECT_ROOT / "data" / "cattle_global" / "cattle_usa.db")
 
 # #9 修复：_build_where 直接把列名 f-string 插值进 SQL，需白名单防止注入/误用。

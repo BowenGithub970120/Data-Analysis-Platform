@@ -58,7 +58,9 @@ def get_cache_config() -> dict[str, Any]:
     config: dict[str, Any] = {"cache": CACHE_DEFAULTS.copy()}
 
     # 1. 从 JSON 文件加载
-    config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "cache_config.json")
+    from backend.src.shared.core.paths import CACHE_CONFIG_FILE
+
+    config_path = str(CACHE_CONFIG_FILE)
     try:
         with open(config_path, encoding="utf-8") as f:
             file_config: dict = json.load(f)

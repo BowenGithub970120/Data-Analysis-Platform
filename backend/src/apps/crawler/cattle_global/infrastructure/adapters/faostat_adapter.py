@@ -1,4 +1,4 @@
-﻿"""FAOSTAT 批量数据源适配器。
+"""FAOSTAT 批量数据源适配器。
 
 本适配器保留 **FAOSTAT Trade 独立源**（faostat_trade：全部国家牛肉进出口吨数），
 以及 fao_prices（由 remaining_sources.fetch_fao 承载，独立于本文件）。
@@ -18,6 +18,7 @@ south_africa_inventory 共 8 张表）已**整体删除**：
 
 from __future__ import annotations
 
+from backend.src.shared.core.paths import PROJECT_ROOT
 import csv
 import io
 import logging
@@ -52,7 +53,7 @@ _YEAR_MAX: int = datetime.now().year
 def default_cache_dir() -> Path:
     """缓存目录：<项目根>/data/cattle_global/_faostat_cache。"""
     # backend/src/apps/crawler/cattle_global/infrastructure/adapters/faostat_adapter.py
-    base = Path(__file__).resolve().parents[7]  # parents[6]=backend, [7]=项目根
+    base = PROJECT_ROOT  # parents[6]=backend, [7]=项目根
     return base / "data" / "cattle_global" / "_faostat_cache"
 
 

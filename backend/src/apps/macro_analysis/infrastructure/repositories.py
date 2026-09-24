@@ -12,12 +12,14 @@ from pathlib import Path
 
 import pandas as pd
 
+from backend.src.shared.core.paths import PROJECT_ROOT
+
 from ..domain.interfaces import IMacroSourceRepository
 
 logger = logging.getLogger(__name__)
 
 # 上传文件持久化路径
-_UPLOAD_DIR = Path(__file__).resolve().parents[5] / "data"
+_UPLOAD_DIR = PROJECT_ROOT / "data"
 _UPLOAD_FILE = "uploaded_macro_source.xlsx"
 
 # ═══════════════════════════════════════════════════════════════════════════════

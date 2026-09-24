@@ -5,12 +5,13 @@
 """
 
 import sys
-from pathlib import Path
+
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 # ── 路径设置（必须在导入任何项目模块之前）────────────────────────────────────
 # backend/src/apps/workflow/tests/conftest.py
 # → parent = workflow → src → apps → backend → 项目根目录
-_project_root = Path(__file__).resolve().parents[5]
+_project_root = PROJECT_ROOT
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 

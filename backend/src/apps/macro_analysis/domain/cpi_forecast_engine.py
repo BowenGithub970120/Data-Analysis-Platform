@@ -11,6 +11,8 @@ from pandas.tseries.offsets import MonthEnd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from statsmodels.tsa.stattools import adfuller, grangercausalitytests
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 logger = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore")
@@ -1054,7 +1056,7 @@ class CPICpiForecast:
         import pickle
 
         cache_key = self._exog_cache_key(last_actual_date, steps)
-        cache_dir = Path(__file__).resolve().parents[4] / "data" / "cache"
+        cache_dir = BACKEND_DIR / "data" / "cache"
         cache_file = cache_dir / f"{cache_key}.pkl"
         if not cache_file.exists():
             return None
@@ -1075,7 +1077,7 @@ class CPICpiForecast:
         import pickle
 
         cache_key = self._exog_cache_key(last_actual_date, steps)
-        cache_dir = Path(__file__).resolve().parents[4] / "data" / "cache"
+        cache_dir = BACKEND_DIR / "data" / "cache"
         cache_dir.mkdir(parents=True, exist_ok=True)
         cache_file = cache_dir / f"{cache_key}.pkl"
         with open(cache_file, "wb") as f:

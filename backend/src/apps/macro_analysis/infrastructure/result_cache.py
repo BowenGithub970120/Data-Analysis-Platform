@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 import logging
 import pickle  # noqa: F401 — 向后兼容 fallback
-from pathlib import Path
+
+from backend.src.shared.core.paths import BACKEND_DIR
 
 from ..domain.entities import ForecastReport
 from ..domain.interfaces import IResultCache
 
 logger = logging.getLogger(__name__)
 
-_CACHE_DIR = Path(__file__).resolve().parents[4] / "data" / "cache"
+_CACHE_DIR = BACKEND_DIR / "data" / "cache"
 _RESULT_CACHE_FILE = _CACHE_DIR / "latest_result.json"
 _LEGACY_CACHE_FILE = _CACHE_DIR / "latest_result.pkl"
 

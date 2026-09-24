@@ -1,4 +1,4 @@
-﻿"""ERS (USDA Economic Research Service) XLSX 数据下载适配器。
+"""ERS (USDA Economic Research Service) XLSX 数据下载适配器。
 
 数据来源：USDA ERS Livestock & Meat Domestic Data
   https://www.ers.usda.gov/data-products/livestock-meat-domestic-data/
@@ -17,6 +17,7 @@ XLSX 文件下载自 ERS 后缓存到 data/ers_downloads/ 目录，
 
 from __future__ import annotations
 
+from backend.src.shared.core.paths import BACKEND_DIR
 import logging
 import os as _os
 import sqlite3
@@ -215,7 +216,7 @@ def _get_download_dir() -> Path:
     # 从项目根目录找 data/ers_downloads
     candidates = [
         Path(_os.getcwd()) / "data" / "ers_downloads",
-        Path(__file__).resolve().parent.parent.parent.parent.parent.parent.parent / "data" / "ers_downloads",
+        BACKEND_DIR / "data" / "ers_downloads",
     ]
     for d in candidates:
         if d.exists():

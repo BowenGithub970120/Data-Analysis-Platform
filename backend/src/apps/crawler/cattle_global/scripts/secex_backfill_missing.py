@@ -8,17 +8,17 @@
 
 import asyncio
 import logging
-from pathlib import Path
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.brazil_secex import (
     fetch_brazil_secex,
 )
+from backend.src.shared.core.paths import BACKEND_DIR
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("secex_backfill")
 
 # 自动检测项目根目录（向上找包含 backend/ 的目录）
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent.parent
+_PROJECT_ROOT = BACKEND_DIR
 DB_PATH = str(_PROJECT_ROOT / "data" / "cattle_global" / "cattle_brazil.db")
 
 

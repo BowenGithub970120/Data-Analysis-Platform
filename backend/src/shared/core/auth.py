@@ -28,10 +28,12 @@ import time  # noqa: E402
 from datetime import datetime  # noqa: E402
 from typing import Any  # noqa: E402
 
+from backend.src.shared.core.paths import BACKEND_SRC_DIR
+
 # 加载环境变量（优先级：系统环境变量 > .env.local > .env）
 # .env.local 包含敏感密钥（SUPABASE_SERVICE_ROLE_KEY 等），必须加载
 # 项目根目录：上溯三级（backend/core/auth.py → backend/core → backend → 项目根）
-_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_root = BACKEND_SRC_DIR
 try:
     from dotenv import load_dotenv  # noqa: E402
 

@@ -13,6 +13,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from backend.src.shared.core.paths import BACKEND_SRC_DIR
+
 # ── 国家配置（唯一真相来源，所有模块从这里引用）──
 # 新增国家只需在这里加一行，所有下游模块自动生效。
 COUNTRY_CONFIG: dict[str, dict[str, str]] = {
@@ -42,11 +44,9 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # ── 文件路径 ─────────────────────────────────────────────────────────────────
 from backend.src.shared.common.db_path import get_db_path
 
-CONFIG_FILE = Path(__file__).resolve().parents[3] / "database" / "data" / "market_insight_config.json"
+CONFIG_FILE = BACKEND_SRC_DIR / "database" / "data" / "market_insight_config.json"
 MARKET_INSIGHT_DB_FILE = Path(get_db_path("market_insight.db"))
-FORECAST_VERSION_FILE = (
-    Path(__file__).resolve().parents[3] / "database" / "data" / "market_insight_forecast_versions.json"
-)
+FORECAST_VERSION_FILE = BACKEND_SRC_DIR / "database" / "data" / "market_insight_forecast_versions.json"
 DEFAULT_EXCEL_PATH = os.getenv("MARKET_INSIGHT_EXCEL_PATH", "")
 
 DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {

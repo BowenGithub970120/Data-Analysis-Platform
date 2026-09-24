@@ -18,12 +18,13 @@ import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pandas as pd
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 # ── 确保 backend 在 sys.path 中（使 src.apps... 可导入）──
-PROJECT_ROOT = Path(__file__).resolve().parents[3]  # backend/
+PROJECT_ROOT = BACKEND_DIR  # backend/
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 

@@ -25,43 +25,56 @@ services:
     container_name: art-redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - '${REDIS_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
     deploy:
       resources:
         limits:
-          cpus: "1"
+          cpus: '1'
           memory: 512M
     logging:
       driver: json-file
       options:
-        max-size: "20m"
-        max-file: "3"
+        max-size: '20m'
+        max-file: '3'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 3
 
   # ━━━ PostgreSQL + TimescaleDB ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  # 行情/K线等时序数据专用存储，Phase 8 数据整合
+  # ⚠️ 状态：**尚未接线**（2026-09-23 核实，见 ADR-034）
+  #   · backend 服务的 environment 里没有 POSTGRES_* / DATABASE_URL，
+  #     因此应用侧 settings.DATABASE_URL 始终回落 SQLite（data/app/unified.db）。
+  #     即：**启了这个容器也不代表应用会用它**——本文件最大的误会来源。
+  #   · 本服务此前用 PG_USER/PG_DBNAME（默认 art / art_platform），
+  #     而 settings 用 POSTGRES_USER/POSTGRES_DB（默认 art_user / art_quant），
+  #     两套命名的用户与库名**互相矛盾**——即使两边都配了也连不上。
+  #     现统一到 POSTGRES_*（保留 PG_* 回退，旧 .env 不会立刻失效）。
+  #
+  # 若要真正启用（须先完成迁移验证，勿直接切生产）：
+  #   1. .env 设置 POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+  #   2. backend 服务 environment 增加 POSTGRES_HOST=timescaledb
+  #      与 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}（或直接设 DATABASE_URL）
+  #   3. 确认 settings.DATABASE_URL 不再是 sqlite+aiosqlite:// 后再灌数
   # 使用方式: docker compose up -d timescaledb
   timescaledb:
     image: timescale/timescaledb:2.18.1-pg16
     container_name: art-timescaledb
     restart: unless-stopped
     ports:
-      - "${PG_PORT:-5432}:5432"
+      - '${POSTGRES_PORT:-${PG_PORT:-5432}}:5432'
     environment:
-      - POSTGRES_USER=${PG_USER:-art}
-      - POSTGRES_PASSWORD=${PG_PASSWORD:?PG_PASSWORD must be set}
-      - POSTGRES_DB=${PG_DBNAME:-art_platform}
+      - POSTGRES_USER=${POSTGRES_USER:-${PG_USER:-art_user}}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-${PG_PASSWORD:?POSTGRES_PASSWORD (or PG_PASSWORD) must be set}}
+      - POSTGRES_DB=${POSTGRES_DB:-${PG_DBNAME:-art_quant}}
     volumes:
       - timescaledb_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-art}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-${PG_USER:-art_user}}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -79,7 +92,7 @@ services:
     container_name: art-backend
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT:-8002}:8002"
+      - '${BACKEND_PORT:-8002}:8002'
     environment:
       # 基础配置
       - APP_ENV=${APP_ENV:-production}
@@ -111,18 +124,24 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "2.0"
+          cpus: '2.0'
           memory: 2G
         reservations:
-          cpus: "0.5"
+          cpus: '0.5'
           memory: 512M
     logging:
       driver: json-file
       options:
-        max-size: "50m"
-        max-file: "5"
+        max-size: '50m'
+        max-file: '5'
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -137,7 +156,7 @@ services:
     container_name: art-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      - '${FRONTEND_PORT:-80}:80'
     environment:
       # Vite 环境变量（构建时注入）
       - VITE_SUPABASE_URL=${SUPABASE_URL:-}
@@ -146,16 +165,16 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.5"
+          cpus: '0.5'
           memory: 256M
         reservations:
-          cpus: "0.1"
+          cpus: '0.1'
           memory: 64M
     logging:
       driver: json-file
       options:
-        max-size: "20m"
-        max-file: "3"
+        max-size: '20m'
+        max-file: '3'
 
   # ━━━ DB 自动备份（生产模式，每天 03:00 UTC）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   db-backup:
@@ -178,8 +197,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
 # ━━━ 网络与存储 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 networks:

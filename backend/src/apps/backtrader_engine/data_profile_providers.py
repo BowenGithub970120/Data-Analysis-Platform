@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from backend.src.apps.backtrader_engine.data_feeds import _augment_mock_columns, _generate_mock_data
+from backend.src.shared.core.paths import BACKEND_SRC_DIR
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,7 @@ class ProviderNotReadyError(RuntimeError):
     """Raised when a real data provider is declared but no real data is available."""
 
 
-_ROOT_DIR = Path(__file__).resolve().parents[2]
+_ROOT_DIR = BACKEND_SRC_DIR
 _BOND_DATA_CANDIDATES = [
     _ROOT_DIR / "database" / "data" / "bond_premium",
     _ROOT_DIR / "backend" / "backtrader_engine" / "strategies" / "library" / "datas",

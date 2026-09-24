@@ -56,10 +56,11 @@ _LEGACY_FROZEN = True  # ADR-002: 所有新功能必须在 DDD 应用中实现
 import importlib
 import logging
 import os
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI
+
+from backend.src.shared.core.paths import BACKEND_SRC_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ API_PREFIX = f"/api/{API_VERSION}"
 
 # ── 扫描路径配置 ─────────────────────────────────────────────────────────────
 
-_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_BACKEND_DIR = BACKEND_SRC_DIR
 _LEGACY_ROUTERS_DIR = _BACKEND_DIR / "routers"
 _DDD_APPS_DIR = _BACKEND_DIR / "src" / "apps"
 

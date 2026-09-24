@@ -4,7 +4,6 @@ FastAPI 应用工厂模块
 """
 
 import logging
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.src.bootstrap.lifespan import lifespan
 from backend.src.bootstrap.router_registry import register_routers
 from backend.src.shared.core.config import settings
+from backend.src.shared.core.paths import BACKEND_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +130,7 @@ def create_app() -> FastAPI:
     register_routers(app)
 
     # ── 前端静态文件（生产模式）─────────────────────────────────────────────
-    _FRONTEND_DIST = Path(__file__).resolve().parents[2] / "dist"
+    _FRONTEND_DIST = BACKEND_DIR / "dist"
     _index_file = _FRONTEND_DIST / "index.html"
     if _FRONTEND_DIST.is_dir() and _index_file.exists():
         # 挂载 dist/assets 等静态资源

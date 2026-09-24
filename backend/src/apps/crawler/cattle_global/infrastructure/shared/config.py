@@ -10,6 +10,8 @@ import logging
 import os
 from pathlib import Path
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 logger = logging.getLogger(__name__)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -32,7 +34,7 @@ def _load_env() -> None:
 
     # 尝试多个可能的 .env 路径（优先 backend/ 根目录）
     base_dirs = [
-        Path(__file__).resolve().parent.parent.parent.parent.parent.parent.parent,  # backend/
+        BACKEND_DIR,  # backend/
         Path(__file__).resolve().parent.parent.parent.parent,  # crawler/
         Path(os.getcwd()),
     ]

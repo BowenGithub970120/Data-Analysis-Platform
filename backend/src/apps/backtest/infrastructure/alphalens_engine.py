@@ -1,3 +1,5 @@
+from backend.src.shared.core.paths import BACKEND_DIR
+
 """
 Alphalens 因子分析引擎（融合层）
 ================================
@@ -345,7 +347,7 @@ def _resolve_alphalens_dir() -> str | None:
     if env_dir:
         candidates.append(Path(env_dir))
 
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = BACKEND_DIR
     candidates.extend(
         [
             project_root / "alphalens-master",

@@ -4,12 +4,13 @@
 # L26: _get_sub_weight_cols() 延迟导入 SUB_WEIGHT_TO_ENDOG
 # L106: _auto_spring() 延迟导入 generate_spring_factors
 # 计划在 MacroAnalysisService 构造函数中通过 IMacroForecastEngine 端口注入
-
 import ast
 import logging
 from pathlib import Path
 
 import pandas as pd
+
+from backend.src.shared.core.paths import BACKEND_DIR
 
 from .entities import (
     CandidateRanking,
@@ -165,7 +166,7 @@ class MacroAnalysisService:
         engine = self._engine
 
         # 模型缓存目录（引擎自身需要，在 run_forecast 内按需计算）
-        _cache_dir = str(Path(__file__).resolve().parents[4] / "data" / "cache")
+        _cache_dir = str(BACKEND_DIR / "data" / "cache")
 
         # 训练窗口：必须在 eval_all_candidate 之前设置，否则候选评估永远用全量数据
         engine.train_window_months = config.train_window_months

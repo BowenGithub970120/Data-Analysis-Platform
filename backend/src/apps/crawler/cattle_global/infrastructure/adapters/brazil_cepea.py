@@ -64,6 +64,7 @@ CEPEA 网站 (cepea.org.br) 的系列数据页面 (/br/indicador/series/xxx.aspx
 
 from __future__ import annotations
 
+from backend.src.shared.core.paths import BACKEND_DIR
 import logging
 
 import pandas as pd
@@ -565,7 +566,7 @@ async def fetch_brazil_b3_futures_monthly(
         )
         return {"inserted": 0, "skipped": 1, "errors": 0}
 
-    script_path = Path(__file__).resolve().parents[6] / "scripts" / "rb3_bgi_futures.R"
+    script_path = BACKEND_DIR / "scripts" / "rb3_bgi_futures.R"
     if not script_path.exists():
         logger.warning("B3 monthly futures: R script missing at %s, skipping", script_path)
         return {"inserted": 0, "skipped": 1, "errors": 0}

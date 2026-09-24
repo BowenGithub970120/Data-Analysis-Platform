@@ -20,15 +20,16 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from backend.src.shared.core.paths import DATA_DIR
+
 logger = logging.getLogger(__name__)
 
 # ── DB 根路径 ─────────────────────────────────────────────────────────────────
-_DB_ROOT = Path(__file__).resolve().parents[3] / "data" / "cattle_global"
+_DB_ROOT = DATA_DIR / "cattle_global"
 
 # ── 国别标签 ─────────────────────────────────────────────────────────────────
 _COUNTRY_LABELS: dict[str, str] = {

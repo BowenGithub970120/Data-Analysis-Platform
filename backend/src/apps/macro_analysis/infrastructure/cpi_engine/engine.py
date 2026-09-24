@@ -6,9 +6,10 @@ CPICpiForecast 类作为状态持有者，所有计算委托给 infrastructure/c
 
 import logging
 import warnings
-from pathlib import Path
 
 import pandas as pd
+
+from backend.src.shared.core.paths import BACKEND_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -816,7 +817,7 @@ class CPICpiForecast:
         """
         from .exog_predictor import predict_exog_future as pef
 
-        cache_dir = Path(__file__).resolve().parents[5] / "data" / "cache"
+        cache_dir = BACKEND_DIR / "data" / "cache"
         return pef(
             data=self.data,
             data_raw=self.data_raw,

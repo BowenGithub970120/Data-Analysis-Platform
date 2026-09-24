@@ -21,10 +21,12 @@ from pathlib import Path
 
 import pytest
 
+from backend.src.shared.core.paths import PROJECT_ROOT
+
 # 确保项目根目录在 path 中
 # __file__ = .../backend/src/apps/crawler/cattle_global/tests/test_e2e_link_verification.py
 # 往上 7 层到达项目根目录: tests→cattle_global→crawler→apps→src→backend→Data-analysis
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent.parent.parent
+_PROJECT_ROOT = PROJECT_ROOT
 # backend 目录（.env.local 所在位置）
 _BACKEND_ROOT = _PROJECT_ROOT / "backend"
 # 数据目录

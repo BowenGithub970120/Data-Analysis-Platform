@@ -25,13 +25,13 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-from pathlib import Path
 
 import pytest
 
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.canada_adapter import (
     TABLES,
 )
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 # 已验证的 7 个有效 PID → 表名。新增合法 PID 也允许，但已验证的不得静默删除。
 KNOWN_GOOD_PIDS = {
@@ -74,7 +74,7 @@ def _db_path() -> str | None:
     env = os.environ.get("CATTLE_CANADA_DB_PATH")
     if env and os.path.isfile(env):
         return env
-    root = Path(__file__).resolve().parents[6]
+    root = PROJECT_ROOT
     p = root / "data" / "cattle_global" / "cattle_canada.db"
     return str(p) if p.is_file() else None
 

@@ -16,7 +16,8 @@ import sqlite3
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from pathlib import Path
+
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class JobManager:
         self._lock = asyncio.Lock()
         # SQLite 持久化路径: data/cattle_global_jobs.db（相对于项目根目录）
         # parents[6]: 本文件位于 backend/src/apps/crawler/cattle_global/application/
-        _project_root = Path(__file__).resolve().parents[6]
+        _project_root = PROJECT_ROOT
         _data_dir = _project_root / "data"
         _data_dir.mkdir(parents=True, exist_ok=True)
         self._db_path = str(_data_dir / "cattle_global_jobs.db")

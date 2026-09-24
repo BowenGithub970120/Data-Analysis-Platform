@@ -60,8 +60,7 @@ def probe(db: Path) -> dict:
         con = sqlite3.connect(uri, uri=True, timeout=5)
         try:
             rows = con.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' "
-                "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
             ).fetchall()
             names = [r[0] for r in rows]
             info["table_count"] = len(names)
@@ -90,11 +89,7 @@ def main() -> int:
 
     dbs = []
     for dp, dn, fn in os.walk(REPO):
-        dn[:] = [
-            d
-            for d in dn
-            if d not in ("node_modules", ".git", "__pycache__", "htmlcov", ".pytest_cache")
-        ]
+        dn[:] = [d for d in dn if d not in ("node_modules", ".git", "__pycache__", "htmlcov", ".pytest_cache")]
         for f in fn:
             if f.endswith(".db") or f.endswith(".sqlite") or f.endswith(".sqlite3"):
                 dbs.append(Path(dp) / f)
