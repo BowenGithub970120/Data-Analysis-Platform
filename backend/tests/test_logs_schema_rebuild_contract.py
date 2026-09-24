@@ -163,11 +163,15 @@ class TestDictionary:
     def test_resolve_is_idempotent_across_cache_clear(self, logs_db):
         """清掉进程内缓存后，仍必须解析到同一个 id（靠 UNIQUE 约束而非缓存）。"""
         logs_db.save_api_access_log({"method": "GET", "path": "/cache-test"})
-        first = logs_db._resolve_dict_id(logs_db.get_db_connection().cursor(), "path", "/cache-test")
+        conn = logs_db.get_db_connection()
+        try:
+            first = logs_db.resolve_dict_id(conn.cursor(), "path", "/cache-test")
+        finally:
+            conn.close()
         L._DICT_CACHE.clear()
         conn = logs_db.get_db_connection()
         try:
-            second = logs_db._resolve_dict_id(conn.cursor(), "path", "/cache-test")
+            second = logs_db.resolve_dict_id(conn.cursor(), "path", "/cache-test")
         finally:
             conn.close()
         assert first == second

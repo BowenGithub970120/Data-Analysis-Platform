@@ -73,15 +73,21 @@ def serialize_body(value: Any, limit: int = MAX_LOGGED_BODY_CHARS) -> str | None
 #   值时只会有一个成功，其余忽略后各自查回**同一个 id**。id 一旦分配就不再变，
 #   所以进程内缓存永不失效（无需失效逻辑）。
 # 内存占用：path 755 + ua 9 + ip N，合计几千条，可忽略。
-DICT_KINDS: tuple[str, ...] = ("path", "ua", "ip")
+# 已知的字典种类。`path`/`ua`/`ip` 服务于 api_access_logs，
+# `log_level`/`log_type`/`module` 服务于 system_logs（两者共用同一张 log_dict 表，
+# 用 `kind` 区分命名空间）。
+DICT_KINDS: tuple[str, ...] = ("path", "ua", "ip", "log_level", "log_type", "module")
 _DICT_CACHE: dict[tuple[str, str], int] = {}
 
 
-def _resolve_dict_id(cursor: sqlite3.Cursor, kind: str, value: Any) -> int | None:
+def resolve_dict_id(cursor: sqlite3.Cursor, kind: str, value: Any) -> int | None:
     """把重复字符串解析成 ``log_dict.id``（首次出现时落库，之后走内存缓存）。
 
-    ``None`` → ``None``（保持「可空列」语义）；空串**会**入库 —— 原 schema 里
-    ``path`` 是 ``NOT NULL``，写入侧需要一个占位值。
+    **这是 log_dict 的唯一访问器**：`logs.py` 与 `repositories/logs_repository.py`
+    两套仓储都从这里拿 id，避免各自实现导致字典表被写重复。
+
+    ``None`` → ``None``（保持「可空列」语义）；空串**会**入库 —— 有些列在 schema 里
+    是 ``NOT NULL``，写入侧需要一个占位值。
     """
     if value is None:
         return None
@@ -202,23 +208,39 @@ def init_database():
         """)
 
         # 操作审计日志表
+        #
+        # ⚠️ 2026-09-24：本表此前被**两处独立建表**（这里与
+        # `repositories/logs_repository.py::init_db`），而两套 DDL 的列集不同 ——
+        # `CREATE TABLE IF NOT EXISTS` 让「谁先跑谁决定 schema」，另一方要么建索引
+        # 失败（如 `idx_operation_logs_user_email`）、要么查询报 no such column。
+        # 真库之所以没炸，是因为历史演进中它已积累了并集 23 列。
+        # 现在两处**都按并集写**，并由 `test_operation_logs_ddl_contract.py` 锁死一致。
+        # 纯加法：不删列、不改现有列，老数据零影响。
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS operation_logs (
-                id TEXT PRIMARY KEY,
-                timestamp TEXT NOT NULL,
-                user_id TEXT,
-                user_name TEXT,
-                operation_type TEXT NOT NULL,
-                operation_module TEXT NOT NULL,
-                operation_desc TEXT,
-                target_type TEXT,
-                target_id TEXT,
-                before_data TEXT,
-                after_data TEXT,
-                ip_address TEXT,
-                status TEXT,
-                error_message TEXT,
-                created_at TEXT NOT NULL
+                id               TEXT PRIMARY KEY,
+                timestamp        TEXT,
+                user_id          TEXT,
+                user_name        TEXT,
+                operation_type   TEXT NOT NULL DEFAULT '',
+                operation_module TEXT NOT NULL DEFAULT '',
+                operation_desc   TEXT,
+                target_type      TEXT,
+                target_id        TEXT,
+                before_data      TEXT,
+                after_data       TEXT,
+                ip_address       TEXT,
+                status           TEXT,
+                error_message    TEXT,
+                created_at       TEXT NOT NULL,
+                user_email       TEXT,
+                request_method   TEXT,
+                request_url      TEXT,
+                request_params   TEXT,
+                response_status  INTEGER,
+                response_message TEXT,
+                user_agent       TEXT,
+                execution_time   INTEGER
             )
         """)
 
@@ -358,7 +380,7 @@ def get_system_monitor_logs(
 def save_api_access_log(data: dict[str, Any]) -> str:
     """保存 API 访问日志，返回记录 id（字符串形式，与原返回值类型一致）。
 
-    `path` / `ip_address` / `user_agent` 经 ``_resolve_dict_id`` 落字典表后
+    `path` / `ip_address` / `user_agent` 经 ``resolve_dict_id`` 落字典表后
     只存 id（见 ADR-036）。`method` / `path` 在 schema 里是 NOT NULL，
     这里对缺失值用空串占位 —— 原实现遇到 ``None`` 会直接抛 IntegrityError，
     即「日志字段缺失导致整个请求的审计丢失」，那是更坏的失败方式。
@@ -379,12 +401,12 @@ def save_api_access_log(data: dict[str, Any]) -> str:
             (
                 data.get("timestamp", now),
                 data.get("method") or "",
-                _resolve_dict_id(cursor, "path", data.get("path") or ""),
+                resolve_dict_id(cursor, "path", data.get("path") or ""),
                 data.get("status_code"),
                 data.get("response_time"),
                 data.get("user_id"),
-                _resolve_dict_id(cursor, "ip", data.get("ip_address")),
-                _resolve_dict_id(cursor, "ua", data.get("user_agent")),
+                resolve_dict_id(cursor, "ip", data.get("ip_address")),
+                resolve_dict_id(cursor, "ua", data.get("user_agent")),
                 serialize_body(data.get("request_body")),
                 serialize_body(data.get("response_body")),
                 data.get("error_message"),
@@ -794,24 +816,25 @@ def save_login_log(data: dict[str, Any]) -> str:
 
 
 def save_system_log(data: dict[str, Any]) -> str:
-    """保存系统日志到 system_logs 表。
+    """保存系统日志到 system_logs 表，返回记录 id（字符串）。
 
     由 LoggingMiddleware 在检测到 4xx/5xx 响应时调用。
+    `log_level` / `log_type` / `module` 经 ``resolve_dict_id`` 落字典表后只存 id
+    （见 ADR-036）；`message` 保持 TEXT（45,280 个不同取值，字典化无收益）。
     """
-    log_id = generate_id()
     now = datetime.now().isoformat()
     conn = get_db_connection()
     try:
-        conn.execute(
+        cur = conn.cursor()
+        cur.execute(
             """INSERT INTO system_logs
-               (id, log_level, log_type, module, message, stack_trace,
+               (log_level_id, log_type_id, module_id, message, stack_trace,
                 request_id, user_id, ip_address, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             [
-                log_id,
-                data.get("log_level", "info"),
-                data.get("log_type", "general"),
-                data.get("module", "unknown"),
+                resolve_dict_id(cur, "log_level", data.get("log_level", "info") or ""),
+                resolve_dict_id(cur, "log_type", data.get("log_type", "general")),
+                resolve_dict_id(cur, "module", data.get("module", "unknown") or ""),
                 data.get("message", "")[:8000],
                 data.get("stack_trace")[:16000] if data.get("stack_trace") else None,
                 data.get("request_id"),
@@ -820,10 +843,11 @@ def save_system_log(data: dict[str, Any]) -> str:
                 now,
             ],
         )
+        log_id = cur.lastrowid
         conn.commit()
     finally:
         conn.close()
-    return log_id
+    return str(log_id)
 
 
 class SystemLogDBHandler(logging.Handler):
@@ -844,7 +868,6 @@ class SystemLogDBHandler(logging.Handler):
             if record.name in self.EXCLUDE_MODULES:
                 return
 
-            import uuid as _uuid
             from datetime import datetime as _dt
 
             log_level = record.levelname.lower()
@@ -867,16 +890,16 @@ class SystemLogDBHandler(logging.Handler):
 
             conn = get_db_connection()
             try:
-                conn.execute(
+                cur = conn.cursor()
+                cur.execute(
                     """INSERT INTO system_logs
-                       (id, log_level, log_type, module, message, stack_trace,
+                       (log_level_id, log_type_id, module_id, message, stack_trace,
                         request_id, user_id, ip_address, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     [
-                        str(_uuid.uuid4()),
-                        log_level,
-                        log_type,
-                        module,
+                        resolve_dict_id(cur, "log_level", log_level or ""),
+                        resolve_dict_id(cur, "log_type", log_type),
+                        resolve_dict_id(cur, "module", module or ""),
                         message[:8000] if message else "",  # 截断超长消息
                         stack_trace[:16000] if stack_trace else None,
                         request_id,

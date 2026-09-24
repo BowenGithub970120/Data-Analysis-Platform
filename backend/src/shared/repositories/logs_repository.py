@@ -22,6 +22,11 @@ logger = logging.getLogger(__name__)
 from backend.src.shared.common.db_path import get_db_path
 from backend.src.shared.core.helpers import utc_now_iso
 
+# 字典表（log_dict）的唯一访问器在 core/logs.py —— 两套仓储共用同一实现，
+# 避免各自写一份导致字典项重复。`logs.py` 对本模块的依赖是**函数内延迟导入**
+# （见其 create_login_log），所以这里顶层导入不会形成循环。
+from backend.src.shared.core.logs import resolve_dict_id
+
 DB_PATH = get_db_path("logs.db")
 
 # SHA-256 固定 salt — 与 backend/core/masking.py 中的 hash_email() 保持一致
@@ -82,6 +87,26 @@ def _get_db_size_bytes() -> int:
     return total
 
 
+#: `system_logs` 的**对外投影**：字典 id 还原成原字符串、`id` CAST 回 TEXT，
+#: 字段名与顺序与改造前逐字一致 —— 上层（`monitor` 日志页）零改动。
+_SYSTEM_LOGS_SELECT = """
+    SELECT CAST(s.id AS TEXT)    AS id,
+           COALESCE(l.value, '') AS log_level,
+           t.value               AS log_type,
+           COALESCE(m.value, '') AS module,
+           s.message             AS message,
+           s.stack_trace         AS stack_trace,
+           s.request_id          AS request_id,
+           s.user_id             AS user_id,
+           s.ip_address          AS ip_address,
+           s.created_at          AS created_at
+      FROM system_logs s
+      LEFT JOIN log_dict l ON l.kind = 'log_level' AND l.id = s.log_level_id
+      LEFT JOIN log_dict t ON t.kind = 'log_type'  AND t.id = s.log_type_id
+      LEFT JOIN log_dict m ON m.kind = 'module'    AND m.id = s.module_id
+"""
+
+
 class LogsRepository:
     """Logs 数据访问层。"""
 
@@ -91,34 +116,55 @@ class LogsRepository:
         try:
             conn.executescript(
                 """
+                -- ⚠️ 2026-09-24：`operation_logs` 被本模块与 `core/logs.py::init_database`
+                -- **两处独立建表**，此前两套 DDL 列集不同 → 「谁先跑谁决定 schema」，
+                -- 另一方要么建索引失败、要么查询报 no such column（全新部署必踩）。
+                -- 现在两处**都按并集 23 列写**，由
+                -- `tests/test_operation_logs_ddl_contract.py` 锁死一致。纯加法，老数据零影响。
                 CREATE TABLE IF NOT EXISTS operation_logs (
                     id               TEXT PRIMARY KEY,
-                    user_email       TEXT,
+                    timestamp        TEXT,
+                    user_id          TEXT,
                     user_name        TEXT,
-                    operation_module TEXT NOT NULL DEFAULT '',
                     operation_type   TEXT NOT NULL DEFAULT '',
+                    operation_module TEXT NOT NULL DEFAULT '',
                     operation_desc   TEXT,
+                    target_type      TEXT,
+                    target_id        TEXT,
+                    before_data      TEXT,
+                    after_data       TEXT,
+                    ip_address       TEXT,
+                    status           TEXT,
+                    error_message    TEXT,
+                    created_at       TEXT NOT NULL,
+                    user_email       TEXT,
                     request_method   TEXT,
                     request_url      TEXT,
                     request_params   TEXT,
                     response_status  INTEGER,
                     response_message TEXT,
-                    ip_address       TEXT,
                     user_agent       TEXT,
-                    execution_time   INTEGER,
-                    created_at       TEXT NOT NULL
+                    execution_time   INTEGER
                 );
+                -- ⚠️ 2026-09-24（ADR-036）：结构变更，处置同 api_access_logs ——
+                --   * `id`：TEXT uuid → INTEGER rowid（省 autoindex 4.9MB + 数据 3.9MB）
+                --   * `log_level` / `log_type` / `module` → `log_dict.id` 引用
+                --     （实测 113,598 行里只有 2 / 3 / 69 个不同取值 → 省 2.4MB）
+                --   * `message` 保持 TEXT：45,280 个不同取值（高基数，字典化无收益）
+                -- **已有库不会因这段 DDL 自动迁移**，需跑
+                -- `backend/scripts/rebuild_system_logs.py`（含备份与逐列校验）。
+                -- 默认值 0 只是「未适配写入点」的兜底，读取侧用 COALESCE 还原成 ''。
                 CREATE TABLE IF NOT EXISTS system_logs (
-                    id          TEXT PRIMARY KEY,
-                    log_level   TEXT NOT NULL DEFAULT '',
-                    log_type    TEXT,
-                    module      TEXT NOT NULL DEFAULT '',
-                    message     TEXT NOT NULL DEFAULT '',
-                    stack_trace TEXT,
-                    request_id  TEXT,
-                    user_id     TEXT,
-                    ip_address  TEXT,
-                    created_at  TEXT NOT NULL
+                    id           INTEGER PRIMARY KEY,
+                    log_level_id INTEGER NOT NULL DEFAULT 0,
+                    log_type_id  INTEGER,
+                    module_id    INTEGER NOT NULL DEFAULT 0,
+                    message      TEXT NOT NULL DEFAULT '',
+                    stack_trace  TEXT,
+                    request_id   TEXT,
+                    user_id      TEXT,
+                    ip_address   TEXT,
+                    created_at   TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS login_logs (
                     id           TEXT PRIMARY KEY,
@@ -147,7 +193,7 @@ class LogsRepository:
                 CREATE INDEX IF NOT EXISTS idx_operation_logs_created_at ON operation_logs(created_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_operation_logs_user_email ON operation_logs(user_email);
                 CREATE INDEX IF NOT EXISTS idx_system_logs_created_at    ON system_logs(created_at DESC);
-                CREATE INDEX IF NOT EXISTS idx_system_logs_level         ON system_logs(log_level);
+                CREATE INDEX IF NOT EXISTS idx_system_logs_level         ON system_logs(log_level_id);
                 CREATE INDEX IF NOT EXISTS idx_login_logs_user_email     ON login_logs(user_email);
                 CREATE INDEX IF NOT EXISTS idx_login_logs_login_time     ON login_logs(login_time DESC);
                 CREATE INDEX IF NOT EXISTS idx_online_users_user_id     ON online_users(user_id);
@@ -285,30 +331,33 @@ class LogsRepository:
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[dict], int]:
-        """获取系统日志列表。"""
+        """获取系统日志列表。
+
+        过滤走字典表子查询（`log_level` 等已改为引用列），返回结构与改造前一致。
+        """
         conn = _db_conn()
         try:
             where, params = [], []
             if log_level:
-                where.append("log_level = ?")
+                where.append("s.log_level_id IN (SELECT id FROM log_dict WHERE kind = 'log_level' AND value = ?)")
                 params.append(log_level)
             if log_type:
-                where.append("log_type = ?")
+                where.append("s.log_type_id IN (SELECT id FROM log_dict WHERE kind = 'log_type' AND value = ?)")
                 params.append(log_type)
             if module:
-                where.append("module = ?")
+                where.append("s.module_id IN (SELECT id FROM log_dict WHERE kind = 'module' AND value = ?)")
                 params.append(module)
             if start_time:
-                where.append("created_at >= ?")
+                where.append("s.created_at >= ?")
                 params.append(start_time)
             if end_time:
-                where.append("created_at <= ?")
+                where.append("s.created_at <= ?")
                 params.append(end_time)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute("SELECT COUNT(*) FROM system_logs " + w, params).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM system_logs s " + w, params).fetchone()[0]
             rows = conn.execute(
-                "SELECT * FROM system_logs " + w + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                _SYSTEM_LOGS_SELECT + w + " ORDER BY s.created_at DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
             ).fetchall()
             return [_row_to_dict(r) for r in rows], total
@@ -316,20 +365,19 @@ class LogsRepository:
             conn.close()
 
     def create_system_log(self, data: dict) -> str:
-        """创建系统日志。"""
-        log_id = _gen_id()
+        """创建系统日志。返回记录 id（字符串，与原返回值类型一致）。"""
         now = utc_now_iso()
         conn = _db_conn()
         try:
-            conn.execute(
+            cur = conn.cursor()
+            cur.execute(
                 """INSERT INTO system_logs
-                (id,log_level,log_type,module,message,stack_trace,request_id,user_id,ip_address,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (log_level_id,log_type_id,module_id,message,stack_trace,request_id,user_id,ip_address,created_at)
+                VALUES (?,?,?,?,?,?,?,?,?)""",
                 [
-                    log_id,
-                    data.get("log_level"),
-                    data.get("log_type"),
-                    data.get("module"),
+                    resolve_dict_id(cur, "log_level", data.get("log_level") or ""),
+                    resolve_dict_id(cur, "log_type", data.get("log_type")),
+                    resolve_dict_id(cur, "module", data.get("module") or ""),
                     data.get("message"),
                     data.get("stack_trace"),
                     data.get("request_id"),
@@ -338,8 +386,9 @@ class LogsRepository:
                     now,
                 ],
             )
+            log_id = cur.lastrowid
             conn.commit()
-            return log_id
+            return str(log_id)
         finally:
             conn.close()
 
