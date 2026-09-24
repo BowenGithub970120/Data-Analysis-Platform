@@ -2,10 +2,14 @@
 增强健康检查路由
 
 提供多层级健康检查：
-  GET /health         — 轻量存活检查（负载均衡器用）
+  GET /health         — 轻量存活检查（负载均衡器用；**前端 DDD 开关也从这里读**）
   GET /health/full    — 完整依赖状态检查（监控面板用）
   GET /health/ready   — 就绪检查（Kubernetes readiness probe）
-  GET /health/features — 运行时 Feature Flag（前端初始化用）
+  GET /features       — 运行时 Feature Flag（**注意：不在 /health 下**，本 router 无 prefix）
+
+前端契约：``src/api/system/cattle-global-ddd.ts::initCGDDDMode()`` 读的是
+``GET /health`` 的 ``features.cattle_global_ddd_mode``，**不是** ``/features``。
+两者共用 ``ddd_mode_enabled()``，由 ``test_ddd_mode_switch_contract.py`` 锁死一致性。
 """
 
 import os
@@ -17,6 +21,34 @@ from backend.src.shared.core.app_state import get_cache_manager
 from backend.src.shared.core.cache import CacheManager
 
 router = APIRouter(tags=["health"])
+
+#: cattle_global DDD 模式开关的环境变量名，按优先级排列。
+#:
+#: 优先用不带前缀的 ``CATTLE_GLOBAL_USE_DDD_MODE``；``VITE_`` 版保留为回退（历史包袱）。
+#: ``VITE_*`` 本是 **Vite 的前端注入约定**，后端读它属于语义错位 —— 之所以能生效，
+#: 只是因为 ``main.py`` 会以 ``override=True`` 加载仓库根的 ``.env.local``
+#: （见 ``shared/core/paths.py::ENV_FILES``）。一旦有人把变量挪进 ``backend/.env``
+#: （后端专属文件）而没同步根文件，或调整 Vite 前缀约定，开关就会**静默失效**。
+_DDD_MODE_ENV_KEYS: tuple[str, ...] = (
+    "CATTLE_GLOBAL_USE_DDD_MODE",
+    "VITE_CATTLE_GLOBAL_USE_DDD_MODE",
+)
+
+
+def ddd_mode_enabled() -> bool:
+    """cattle_global DDD 模式是否开启（**唯一判定点**）。
+
+    原先 ``/health`` 与 ``/features`` 各写了一份 ``os.getenv(...) == "true"``，
+    两处漂移就会让前端拿到互相矛盾的开关。现在统一走这里。
+
+    判定规则：按 ``_DDD_MODE_ENV_KEYS`` 顺序取第一个「非空」变量，其值
+    去空白后大小写不敏感地等于 ``true`` 才算开；全都没设 → 关。
+    """
+    for key in _DDD_MODE_ENV_KEYS:
+        raw = os.getenv(key)
+        if raw is not None and raw.strip():
+            return raw.strip().lower() == "true"
+    return False
 
 
 @router.get("/health")
@@ -30,7 +62,7 @@ def liveness():
         "status": "ok",
         "service": "art-quant-api",
         # P2-4: 运行时 Feature Flag — 前端可据此切换 DDD 模式
-        "features": {"cattle_global_ddd_mode": os.getenv("VITE_CATTLE_GLOBAL_USE_DDD_MODE", "false") == "true"},
+        "features": {"cattle_global_ddd_mode": ddd_mode_enabled()},
     }
 
 
@@ -97,10 +129,14 @@ def full_health(request: Request, cache: CacheManager = Depends(get_cache_manage
 
 @router.get("/features")
 def feature_flags():
-    """P2-4: 运行时 Feature Flag 端点。
+    """P2-4: 运行时 Feature Flag 端点（``/features``，**不在 /health 下**）。
 
-    返回当前启用的功能开关，供前端应用初始化时读取。
-    前端应优先从此端点获取配置，编译时 import.meta.env 作为兜底默认值。
+    ⚠️ 前端当前的 DDD 开关**不是**从这里读的 —— ``initCGDDDMode()`` 读的是
+    ``GET /health`` 的 ``features.cattle_global_ddd_mode``（见 health.py 模块 docstring）。
+    本端点提供更完整的开关清单，供管理页/运维使用。
+
+    两者共用 ``ddd_mode_enabled()``，所以答案恒等；但**新增开关时若只加在这边，
+    前端不会看到** —— 需要同步 ``/health.features``。
 
     示例响应:
         {
@@ -109,6 +145,6 @@ def feature_flags():
         }
     """
     return {
-        "cattle_global_ddd_mode": os.getenv("VITE_CATTLE_GLOBAL_USE_DDD_MODE", "false") == "true",
+        "cattle_global_ddd_mode": ddd_mode_enabled(),
         "env": os.getenv("APP_ENV") or os.getenv("ENV", "development"),
     }
