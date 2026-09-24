@@ -24,7 +24,7 @@ try:
 except ImportError:
     pass
 
-from backend.src.apps.beef_crawler.db_modules.wechat_db import get_wechat_accounts
+from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.wechat_db import get_wechat_accounts
 
 # 获取现有账号
 existing = get_wechat_accounts()

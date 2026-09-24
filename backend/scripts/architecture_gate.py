@@ -170,8 +170,7 @@ def check_path_derivation() -> list[str]:
                 if own_app is not None and tgt_app == own_app:
                     break  # app 内部相对推算，迁移稳定 → 放行
                 violations.append(
-                    f"[路径推算·越界] {rel_repo}:{i} → {target.parent.name}/{target.name}"
-                    f"  改用 shared.core.paths"
+                    f"[路径推算·越界] {rel_repo}:{i} → {target.parent.name}/{target.name}  改用 shared.core.paths"
                 )
                 break
     return violations
@@ -197,9 +196,7 @@ def check_cross_context_persistence() -> list[str]:
             if (owner, target, "") in ALLOWLIST or (owner, target, first) in ALLOWLIST:
                 continue
             line_no = src[: m.start()].count("\n") + 1
-            violations.append(
-                f"[跨上下文持久层] {owner} → {target}.{first}  ({rel}:{line_no})"
-            )
+            violations.append(f"[跨上下文持久层] {owner} → {target}.{first}  ({rel}:{line_no})")
     return violations
 
 
@@ -240,9 +237,7 @@ def load_baseline() -> set[str]:
 def save_baseline(items: list[str]) -> None:
     import json
 
-    BASELINE_FILE.write_text(
-        json.dumps(sorted(set(items)), ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    BASELINE_FILE.write_text(json.dumps(sorted(set(items)), ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"基线已写入 {BASELINE_FILE.relative_to(REPO_ROOT).as_posix()}（{len(set(items))} 条）")
 
 
@@ -265,10 +260,14 @@ def main() -> int:
     new_v = [v for v in all_v if v not in baseline]
 
     print("═══ 架构守护门禁 ═══")
-    print(f"1. 路径推算（阻断）        : {len(path_v)} 处（新增 {len(new_v and [v for v in path_v if v not in baseline])}）")
+    print(
+        f"1. 路径推算（阻断）        : {len(path_v)} 处（新增 {len(new_v and [v for v in path_v if v not in baseline])}）"
+    )
     for v in [v for v in path_v if v not in baseline][:15]:
         print(f"   {v}")
-    print(f"2. 跨上下文持久层（阻断）  : {len(persist_v)} 处（新增 {len([v for v in persist_v if v not in baseline])}）")
+    print(
+        f"2. 跨上下文持久层（阻断）  : {len(persist_v)} 处（新增 {len([v for v in persist_v if v not in baseline])}）"
+    )
     for v in [v for v in persist_v if v not in baseline][:15]:
         print(f"   {v}")
     print(f"3. app 分层（警告）        : {len(layer_w)} 处")

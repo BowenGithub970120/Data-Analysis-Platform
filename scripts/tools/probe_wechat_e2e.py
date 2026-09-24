@@ -11,7 +11,7 @@ sys.path.insert(0, "backend/beef_crawler/scrapy_spiders/beef_project/spiders")
 
 # 直接读 wechat_mp 的方法，绕开 Scrapy 框架
 sys.path.insert(0, "backend")
-from backend.src.apps.beef_crawler.scrapy_spiders.beef_project.spiders.wechat_mp import (
+from backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.wechat_mp import (
     BASE_HEADERS,
     WechatMpScrapySpider,
 )

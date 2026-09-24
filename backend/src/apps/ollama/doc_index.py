@@ -11,13 +11,14 @@ from __future__ import annotations
 import json
 import logging
 import re
-from pathlib import Path
 from typing import TypedDict
+
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
 # 项目根目录
-_PROJECT_ROOT = Path(__file__).resolve().parents[4]  # backend/src/apps/ollama/doc_index.py → root
+_PROJECT_ROOT = PROJECT_ROOT  # backend/src/apps/ollama/doc_index.py → root
 _INDEX_PATH = _PROJECT_ROOT / "database" / "rag_index.json"
 
 # 索引配置
