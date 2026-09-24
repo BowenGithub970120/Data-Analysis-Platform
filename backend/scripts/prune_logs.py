@@ -24,7 +24,12 @@
 * 按表配置**不同保留期**（访问日志短、审计日志长，见 ``RETENTION_DAYS``）
 * 默认 **dry-run**，只报告会删多少行，一个字都不动
 * 只有显式 ``--apply`` 才真删，且**真删前必定先整库备份**（含 -wal / -shm）
-* ``--vacuum`` 可选回收磁盘
+* ``--vacuum`` 可选回收磁盘。**DELETE 本身不缩小文件** —— 删掉的页只是进 ``freelist``，
+  必须 VACUUM 才归还文件系统；删除期间文件还会**先变大**（回滚日志瞬间态：实测
+  176.6MB 的库删完立刻 stat 报 202.3MB，VACUUM 后才落到 148.2MB）。因此本脚本的体积
+  一律按 ``page_count × page_size`` 报告，**不看 os.stat**。
+* 超期 0 行但给了 ``--apply --vacuum`` 时**仍执行回收**（历史 DELETE 留下的空闲页），
+  不会假成功早退 —— 2026-09-24 实测修。
 * 判定用 ``substr(created_at, 1, 10) < date('now', '-N days')``：只比日期部分，
   ``YYYY-MM-DD`` 与 ``YYYY-MM-DD HH:MM:SS`` / ISO 两种写法都能正确处理
 
@@ -39,6 +44,15 @@
     python backend/scripts/prune_logs.py --days 30           # 统一覆盖成 30 天再看
     python backend/scripts/prune_logs.py --apply             # 确认后执行（先备份）
     python backend/scripts/prune_logs.py --apply --vacuum    # 顺带回收磁盘
+
+执行记录
+--------
+2026-09-24 首跑（用户授权）：删 ``api_access_logs`` 49,020 行 + VACUUM，
+**176.6MB → 148.2MB**，备份 2 份在桌面 ``db_backups_argentina/``。
+
+结论：**删掉 19.6% 的行只换回 10.6% 的空间** —— 印证了「体积来自留存行的平均体积，
+而不是行数」。保留期只能止损；真正的瘦身要靠根因治理（截断 body / 砍重复索引），
+预计再省 50–80MB。本脚本的 3 处改进都来自这次首跑的实测踩坑（见上）。
 """
 
 from __future__ import annotations
@@ -74,13 +88,19 @@ def human(size: float) -> str:
     return f"{value:.1f}TB"
 
 
-def db_size(path: Path) -> int:
-    total = 0
-    for suffix in ("", "-wal", "-shm"):
-        p = Path(f"{path}{suffix}")
-        if p.exists():
-            total += p.stat().st_size
-    return total
+def db_pages(conn: sqlite3.Connection) -> tuple[int, int, int]:
+    """返回 ``(page_size, page_count, freelist_count)``。
+
+    用页计数而不是 ``os.stat`` 判断体积。两个理由：
+
+    1. DELETE 期间会生成回滚日志，此时文件大小是**瞬间态** —— 实测 176.6MB 的库
+       删完立刻 stat 会报 202.3MB，只看 stat 会得出「删数据把库变大了」的错误结论。
+    2. 「空闲页有没有回收」只有 ``freelist_count`` 能回答，stat 完全看不出来。
+    """
+    ps = conn.execute("PRAGMA page_size").fetchone()[0]
+    pc = conn.execute("PRAGMA page_count").fetchone()[0]
+    fl = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    return ps, pc, fl
 
 
 def survey(conn: sqlite3.Connection, table: str, days: int) -> tuple[int, int]:
@@ -121,18 +141,20 @@ def main() -> int:
         print(f"❌ 未找到 {db}")
         return 1
 
-    before = db_size(db)
     mode = "【APPLY 将真实删除】" if args.apply else "【DRY-RUN 不会改动任何数据】"
     print("═" * 68)
     print(f" logs.db 保留期清理  {mode}")
     print("═" * 68)
     print(f"  库文件   : {db}")
-    print(f"  当前体积 : {human(before)}")
     print(f"  保留策略 : {'统一 ' + str(args.days) + ' 天' if args.days else '各表分档（见下）'}")
     print()
 
     conn = sqlite3.connect(db, timeout=30)
     try:
+        ps, before_pages, before_free = db_pages(conn)
+        before = ps * before_pages
+        print(f"  当前体积 : {human(before)}（{before_pages:,} 页 × {ps}B，其中空闲 {human(ps * before_free)}）")
+        print()
         plan: dict[str, tuple[int, int, int]] = {}
         print(f"  {'表名':22s} {'保留':>5s} {'总行数':>10s} {'超期':>10s}")
         print(f"  {'-' * 22} {'-' * 5} {'-' * 10} {'-' * 10}")
@@ -149,14 +171,25 @@ def main() -> int:
 
         total_old = sum(o for _, o, _ in plan.values())
         print()
-        if total_old == 0:
+        # 「只清理」和「只回收」都要能走到底：超期 0 行但 --vacuum 时，历史 DELETE
+        # 留下的空闲页仍需要回收，否则 `--apply --vacuum` 会假成功（2026-09-24 实测）。
+        only_vacuum = total_old == 0 and args.apply and args.vacuum and before_free > 0
+        if total_old == 0 and not only_vacuum:
             print("✅ 无超期记录。")
             print("   注意：这不代表库没问题——本库体积主要来自单行体积与索引，")
             print("   而非行数。详见脚本头部说明。")
+            if before_free:
+                print(f"   ⓘ 另有 {human(ps * before_free)} 空闲页未回收（`--apply --vacuum` 可回收，不删任何数据）。")
             return 0
 
         if not args.apply:
-            print(f"📋 DRY-RUN：将删除 {total_old:,} 行。确认后加 --apply 执行。")
+            if total_old:
+                print(f"📋 DRY-RUN：将删除 {total_old:,} 行。确认后加 --apply 执行。")
+            else:
+                print(
+                    f"📋 DRY-RUN：无超期行；`--apply --vacuum` 可回收 "
+                    f"{human(ps * before_free)} 空闲页（不删任何数据）。"
+                )
             print(f"   执行前会自动整库备份到 {args.backup_dir}")
             return 0
 
@@ -176,20 +209,29 @@ def main() -> int:
         for table, (_, old, days) in plan.items():
             if not old:
                 continue
-            conn.execute(
+            cur = conn.execute(
                 f"DELETE FROM {table} WHERE substr(created_at, 1, 10) < date('now', ?)",  # noqa: S608
                 (f"-{days} days",),
             )
-            deleted += old
+            # rowcount 比 survey 的估算更诚实：survey 与 DELETE 之间可能有并发写入
+            deleted += cur.rowcount if cur.rowcount > 0 else old
         conn.commit()
-        print(f"🗑  已删除 {deleted:,} 行")
+        print(f"🗑  已删除 {deleted:,} 行" if deleted else "🗑  无超期行，本次只做回收")
 
         if args.vacuum:
             conn.execute("VACUUM")
+            ps, after_pages, after_free = db_pages(conn)
             print("🧹 VACUUM 完成")
+        else:
+            ps, after_pages, after_free = db_pages(conn)
+            if after_free:
+                print(
+                    f"   ⓘ 空闲页 {human(ps * after_free)} 未回收，主文件不会缩小。"
+                    "收尾二选一：重跑 `--apply --vacuum`，或单独对该库执行 VACUUM。"
+                )
 
         print()
-        print(f"  体积：{human(before)} → {human(db_size(db))}")
+        print(f"  体积：{human(before)} → {human(ps * after_pages)}（空闲页 {human(ps * after_free)}）")
         print(f'  回滚：cp "{backup}" "{db}"')
         return 0
     finally:
