@@ -177,26 +177,38 @@ class TestSaveFunctionsWithMock:
                 mock_conn.commit.assert_called_once()
 
     def test_save_api_access_log(self):
-        """测试保存 API 访问日志"""
+        """保存 API 访问日志。
+
+        2026-09-24（ADR-036）后实现有变：`id` 由 `cursor.lastrowid` 提供（原为
+        `generate_id()` 生成的 uuid），`path` / `ip` / `ua` 先经字典表解析 ——
+        所以这里不再断言「`execute` 只调用一次」，改为断言真正对外可见的契约：
+        返回**字符串** id，且写入语句引用字典列而非全文。
+        """
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
         mock_conn.cursor.return_value = mock_cursor
         mock_cursor.rowcount = 1
+        mock_cursor.lastrowid = 12345
+        mock_cursor.execute.return_value.fetchone.return_value = (1,)
+
+        from backend.src.shared.core.logs import _DICT_CACHE, save_api_access_log
+
+        _DICT_CACHE.clear()  # 避免字典缓存让「首次解析才 execute」的断言变得不确定
 
         with patch("backend.src.shared.core.logs.get_db_connection", return_value=mock_conn):
-            with patch("backend.src.shared.core.logs.generate_id", return_value="test-uuid"):
-                from backend.src.shared.core.logs import save_api_access_log
+            result = save_api_access_log(
+                {
+                    "method": "GET",
+                    "path": "/api/test",
+                    "status_code": 200,
+                }
+            )
 
-                result = save_api_access_log(
-                    {
-                        "method": "GET",
-                        "path": "/api/test",
-                        "status_code": 200,
-                    }
-                )
-
-                assert result == "test-uuid"
-                mock_cursor.execute.assert_called_once()
+            assert result == "12345"
+            assert isinstance(result, str)
+            statements = " ".join(str(call.args[0]) for call in mock_cursor.execute.call_args_list)
+            assert "INSERT INTO api_access_logs" in statements
+            assert "path_id" in statements
 
     def test_save_operation_log(self):
         """测试保存操作日志"""

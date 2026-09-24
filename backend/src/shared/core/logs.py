@@ -61,6 +61,70 @@ def serialize_body(value: Any, limit: int = MAX_LOGGED_BODY_CHARS) -> str | None
     return f"{text[:limit]}{TRUNCATION_MARKER_PREFIX}{len(text)} chars]"
 
 
+# ── 高度重复字符串的字典表（2026-09-24，ADR-036）────────────────────────────
+# 实测 data/app/logs.db：`user_agent` 占 23.9MB 却只有 **9 个 distinct 值**，
+# `path` 占 10.4MB / 755 个，`ip_address` 占 1.7MB。与其每行存一份全文，
+# 不如存字典 id —— 这是本轮「重建表」要回收的主要空间。
+#
+# 为什么是「字典表 + 进程内缓存」而不是每行照旧存 TEXT：
+#   写日志是每个 API 请求都走的热路径。缓存让重复值只做一次 dict 查找、
+#   零额外查询；只有首次遇到的值才落一次 INSERT。
+# 并发安全：`UNIQUE(kind, value)` + `INSERT OR IGNORE` —— 多写入者竞争写同一个
+#   值时只会有一个成功，其余忽略后各自查回**同一个 id**。id 一旦分配就不再变，
+#   所以进程内缓存永不失效（无需失效逻辑）。
+# 内存占用：path 755 + ua 9 + ip N，合计几千条，可忽略。
+DICT_KINDS: tuple[str, ...] = ("path", "ua", "ip")
+_DICT_CACHE: dict[tuple[str, str], int] = {}
+
+
+def _resolve_dict_id(cursor: sqlite3.Cursor, kind: str, value: Any) -> int | None:
+    """把重复字符串解析成 ``log_dict.id``（首次出现时落库，之后走内存缓存）。
+
+    ``None`` → ``None``（保持「可空列」语义）；空串**会**入库 —— 原 schema 里
+    ``path`` 是 ``NOT NULL``，写入侧需要一个占位值。
+    """
+    if value is None:
+        return None
+    text = str(value)
+    key = (kind, text)
+    cached = _DICT_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    cursor.execute("INSERT OR IGNORE INTO log_dict (kind, value) VALUES (?, ?)", (kind, text))
+    row = cursor.execute("SELECT id FROM log_dict WHERE kind = ? AND value = ?", (kind, text)).fetchone()
+    dict_id = row[0] if row else None
+    if dict_id is not None:
+        _DICT_CACHE[key] = dict_id
+    return dict_id
+
+
+# API 访问日志的**对外投影**：把字典 id 还原成原始字符串，并用别名保证
+# 字段名/顺序与改造前逐字一致 —— 上层（`/api/logs/api-access`）与任何消费者
+# 都不需要改动。`id` 用 CAST 成 TEXT，维持「字符串 id」的类型契约
+# （内部已改为 INTEGER rowid）。
+_API_ACCESS_SELECT = """
+    SELECT CAST(a.id AS TEXT)    AS id,
+           a.timestamp           AS timestamp,
+           a.method              AS method,
+           COALESCE(p.value, '') AS path,
+           a.status_code         AS status_code,
+           a.response_time       AS response_time,
+           a.user_id             AS user_id,
+           i.value               AS ip_address,
+           u.value               AS user_agent,
+           a.request_body        AS request_body,
+           a.response_body       AS response_body,
+           a.error_message       AS error_message,
+           a.created_at          AS created_at
+      FROM api_access_logs a
+      LEFT JOIN log_dict p ON p.kind = 'path' AND p.id = a.path_id
+      LEFT JOIN log_dict i ON i.kind = 'ip'   AND i.id = a.ip_id
+      LEFT JOIN log_dict u ON u.kind = 'ua'   AND u.id = a.ua_id
+     WHERE 1=1
+"""
+
+
 # 数据库路径
 DB_PATH = get_db_path("logs.db")
 
@@ -95,18 +159,41 @@ def init_database():
             )
         """)
 
+        # 字典表：高度重复字符串（path / user_agent / ip）的取值池。
+        # 必须在 api_access_logs 之前建 —— 后者引用它的 id。
+        # 刻意不带 AUTOINCREMENT：字典表只增不删，无需防 id 重用，
+        # 省掉 sqlite_sequence 表与其维护开销（UNIQUE 已经保证了幂等）。
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS log_dict (
+                id    INTEGER PRIMARY KEY,
+                kind  TEXT NOT NULL,
+                value TEXT NOT NULL,
+                UNIQUE (kind, value)
+            )
+        """)
+
         # API 访问日志表
+        #
+        # ⚠️ 2026-09-24（ADR-036）起结构变更：
+        #   * `id`：TEXT uuid → INTEGER rowid（省 autoindex 8.7MB + 数据 6.9MB）
+        #   * `path` / `ip_address` / `user_agent`：TEXT 全文 → `log_dict.id` 引用
+        #     （列名相应改为 `path_id` / `ip_id` / `ua_id`），把 36MB 的重复字符串
+        #     压成几千条字典项
+        #
+        # **已有库不会因这段 DDL 自动迁移** —— `CREATE TABLE IF NOT EXISTS` 对
+        # 已存在的表是空操作。必须跑 `backend/scripts/rebuild_api_access_logs.py`
+        # （内含备份、逐列校验与回滚说明）。
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS api_access_logs (
-                id TEXT PRIMARY KEY,
+                id INTEGER PRIMARY KEY,
                 timestamp TEXT NOT NULL,
                 method TEXT NOT NULL,
-                path TEXT NOT NULL,
+                path_id INTEGER NOT NULL,
                 status_code INTEGER,
                 response_time REAL,
                 user_id TEXT,
-                ip_address TEXT,
-                user_agent TEXT,
+                ip_id INTEGER,
+                ua_id INTEGER,
                 request_body TEXT,
                 response_body TEXT,
                 error_message TEXT,
@@ -269,31 +356,35 @@ def get_system_monitor_logs(
 
 
 def save_api_access_log(data: dict[str, Any]) -> str:
-    """保存 API 访问日志"""
+    """保存 API 访问日志，返回记录 id（字符串形式，与原返回值类型一致）。
+
+    `path` / `ip_address` / `user_agent` 经 ``_resolve_dict_id`` 落字典表后
+    只存 id（见 ADR-036）。`method` / `path` 在 schema 里是 NOT NULL，
+    这里对缺失值用空串占位 —— 原实现遇到 ``None`` 会直接抛 IntegrityError，
+    即「日志字段缺失导致整个请求的审计丢失」，那是更坏的失败方式。
+    """
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
-        log_id = generate_id()
         now = datetime.now().isoformat()
 
         cursor.execute(
             """
             INSERT INTO api_access_logs (
-                id, timestamp, method, path, status_code, response_time,
-                user_id, ip_address, user_agent, request_body, response_body,
+                timestamp, method, path_id, status_code, response_time,
+                user_id, ip_id, ua_id, request_body, response_body,
                 error_message, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
             (
-                log_id,
                 data.get("timestamp", now),
-                data.get("method"),
-                data.get("path"),
+                data.get("method") or "",
+                _resolve_dict_id(cursor, "path", data.get("path") or ""),
                 data.get("status_code"),
                 data.get("response_time"),
                 data.get("user_id"),
-                data.get("ip_address"),
-                data.get("user_agent"),
+                _resolve_dict_id(cursor, "ip", data.get("ip_address")),
+                _resolve_dict_id(cursor, "ua", data.get("user_agent")),
                 serialize_body(data.get("request_body")),
                 serialize_body(data.get("response_body")),
                 data.get("error_message"),
@@ -301,11 +392,12 @@ def save_api_access_log(data: dict[str, Any]) -> str:
             ),
         )
 
+        log_id = cursor.lastrowid
         conn.commit()
     finally:
         conn.close()
 
-    return log_id
+    return str(log_id)
 
 
 def get_api_access_logs(
@@ -317,38 +409,44 @@ def get_api_access_logs(
     status_code: int | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
-    """获取 API 访问日志"""
+    """获取 API 访问日志。
+
+    对外字段与改造前逐字一致（`path` / `ip_address` / `user_agent` 由
+    ``_API_ACCESS_SELECT`` 从字典表还原，`id` CAST 回 TEXT）。
+    """
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
-        query = "SELECT * FROM api_access_logs WHERE 1=1"
-        params = []
+        query = _API_ACCESS_SELECT
+        params: list[Any] = []
 
         if start_time:
-            query += " AND timestamp >= ?"
+            query += " AND a.timestamp >= ?"
             params.append(start_time)
 
         if end_time:
-            query += " AND timestamp <= ?"
+            query += " AND a.timestamp <= ?"
             params.append(end_time)
 
         if user_id:
-            query += " AND user_id = ?"
+            query += " AND a.user_id = ?"
             params.append(user_id)
 
         if method:
-            query += " AND method = ?"
+            query += " AND a.method = ?"
             params.append(method)
 
         if path:
-            query += " AND path LIKE ?"
+            # path 已进字典表：先用字典表筛出候选 id（755 条，很快），
+            # 再让主表走 path_id 过滤 —— 语义与原来的 `path LIKE ?` 等价
+            query += " AND a.path_id IN (SELECT id FROM log_dict WHERE kind = 'path' AND value LIKE ?)"
             params.append(f"%{path}%")
 
         if status_code:
-            query += " AND status_code = ?"
+            query += " AND a.status_code = ?"
             params.append(status_code)
 
-        query += " ORDER BY timestamp DESC LIMIT ?"
+        query += " ORDER BY a.timestamp DESC LIMIT ?"
         params.append(limit)
 
         cursor.execute(query, params)
