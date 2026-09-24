@@ -38,9 +38,8 @@ def _safe_fromisoformat(value: str | None) -> datetime | None:
 
 from backend.src.shared.core.config import settings
 
-from ..domain.entities import BreakEvenScenario, BusinessRecord, Draft
+from ..domain.entities import BusinessRecord, Draft
 from ..domain.repositories import (
-    BreakEvenScenarioRepository,
     BusinessRecordRepository,
     DraftRepository,
 )
@@ -241,126 +240,4 @@ class SQLiteDraftRepository(DraftRepository):
     def delete_draft(self, user_id: str) -> None:
         """删除草稿"""
         self._conn.execute("DELETE FROM drafts WHERE userId = ?", (user_id,))
-        self._conn.commit()
-
-
-class SQLiteBreakEvenScenarioRepository(BreakEvenScenarioRepository):
-    """盈亏平衡方案 SQLite 仓储实现"""
-
-    _DB_DIR = Path(settings.DB_DIR)
-
-    def __init__(self) -> None:
-        self._conn = sqlite3.connect(self._DB_DIR / "unified.db", check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS break_even_scenarios (
-                id TEXT PRIMARY KEY,
-                userId TEXT NOT NULL,
-                name TEXT,
-                params TEXT,
-                results TEXT,
-                createdAt TEXT NOT NULL,
-                updatedAt TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
-
-    def list_scenarios(self, user_id: str) -> list[BreakEvenScenario]:
-        """获取方案列表"""
-        cursor = self._conn.cursor()
-        cursor.execute(
-            "SELECT * FROM break_even_scenarios WHERE userId = ? ORDER BY updatedAt DESC",
-            (user_id,),
-        )
-        rows = cursor.fetchall()
-
-        scenarios = []
-        for row in rows:
-            scenarios.append(
-                BreakEvenScenario(
-                    id=row["id"],
-                    user_id=row["userId"],
-                    name=row["name"] or "",
-                    params=_safe_deserialize(row["params"]),
-                    results=_safe_deserialize(row["results"]),
-                    created_at=_safe_fromisoformat(row["createdAt"]),
-                    updated_at=_safe_fromisoformat(row["updatedAt"]),
-                )
-            )
-
-        return scenarios
-
-    def get_scenario(self, user_id: str, scenario_id: str) -> BreakEvenScenario | None:
-        """获取单个方案"""
-        cursor = self._conn.cursor()
-        cursor.execute(
-            "SELECT * FROM break_even_scenarios WHERE id = ? AND userId = ?",
-            (scenario_id, user_id),
-        )
-        row = cursor.fetchone()
-
-        if not row:
-            return None
-
-        return BreakEvenScenario(
-            id=row["id"],
-            user_id=row["userId"],
-            name=row["name"] or "",
-            params=_safe_deserialize(row["params"]),
-            results=_safe_deserialize(row["results"]),
-            created_at=_safe_fromisoformat(row["createdAt"]),
-            updated_at=_safe_fromisoformat(row["updatedAt"]),
-        )
-
-    def create_scenario(self, scenario: BreakEvenScenario) -> str:
-        """创建方案"""
-        self._conn.execute(
-            """
-            INSERT INTO break_even_scenarios (id, userId, name, params, results, createdAt, updatedAt)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                scenario.id,
-                scenario.user_id,
-                scenario.name,
-                str(scenario.params),
-                str(scenario.results),
-                scenario.created_at.isoformat(),
-                scenario.updated_at.isoformat(),
-            ),
-        )
-        self._conn.commit()
-        return scenario.id
-
-    def update_scenario(self, user_id: str, scenario_id: str, data: dict[str, Any]) -> None:
-        """更新方案"""
-        set_clauses = []
-        params = []
-
-        for key, value in data.items():
-            db_key = {"name": "name", "params": "params", "results": "results"}.get(key, key)
-            set_clauses.append(f"{db_key} = ?")
-            params.append(str(value) if isinstance(value, dict) else value)
-
-        set_clauses.append("updatedAt = ?")
-        params.append(datetime.now().isoformat())
-
-        params.extend([scenario_id, user_id])
-
-        self._conn.execute(
-            f"UPDATE break_even_scenarios SET {', '.join(set_clauses)} WHERE id = ? AND userId = ?",
-            params,
-        )
-        self._conn.commit()
-
-    def delete_scenario(self, user_id: str, scenario_id: str) -> None:
-        """删除方案"""
-        self._conn.execute(
-            "DELETE FROM break_even_scenarios WHERE id = ? AND userId = ?",
-            (scenario_id, user_id),
-        )
         self._conn.commit()

@@ -303,7 +303,8 @@ class AgridataAdapter:
                     except Exception as _e:
                         logger.warning(
                             "Swallowed exception (non-fatal, observability added): %s",
-                            _e, exc_info=True,
+                            _e,
+                            exc_info=True,
                         )
 
             # endDate 动态化：2026-08 修复——原硬编码 "01/07/2026" 会把数据截断在 7 月初，
@@ -554,31 +555,21 @@ class AgridataAdapter:
             cleaned["product_category"] = str(
                 row.get("productCategory", row.get("category", row.get("product_category", "")))
             )
-            cleaned["product_name"] = str(
-                row.get("productName", row.get("product", row.get("product_name", "")))
-            )
+            cleaned["product_name"] = str(row.get("productName", row.get("product", row.get("product_name", ""))))
             # 2026-09-02 修复：weekNumber 此前只在 cereal 分支提取，
             # 导致 beef 表 week_number 列 133955 行全为 NULL。
             if table_name == "agridata_beef_prices":
                 cleaned["week_number"] = _to_int_or_none(row.get("weekNumber", row.get("week_number")))
         elif table_name == "agridata_cereal_prices":
-            cleaned["product_name"] = str(
-                row.get("productName", row.get("product", row.get("product_name", "")))
-            )
+            cleaned["product_name"] = str(row.get("productName", row.get("product", row.get("product_name", ""))))
             cleaned["market_name"] = str(row.get("marketName") or row.get("market") or row.get("market_name") or "")
             cleaned["stage_name"] = str(row.get("stageName") or row.get("stage") or row.get("stage_name") or "")
             cleaned["week_number"] = _to_int_or_none(row.get("weekNumber", row.get("week_number")))
         elif table_name in ("agridata_dairy_prices", "agridata_raw_milk_prices"):
-            cleaned["product_name"] = str(
-                row.get("productName", row.get("product", row.get("product_name", "")))
-            )
+            cleaned["product_name"] = str(row.get("productName", row.get("product", row.get("product_name", ""))))
         elif table_name == "agridata_taxud_import":
-            cleaned["product_name"] = str(
-                row.get("productName", row.get("product", row.get("product_name", "")))
-            )
-            cleaned["partner_country"] = str(
-                row.get("partnerCountry") or row.get("partner_country") or ""
-            )
+            cleaned["product_name"] = str(row.get("productName", row.get("product", row.get("product_name", ""))))
+            cleaned["partner_country"] = str(row.get("partnerCountry") or row.get("partner_country") or "")
 
         return cleaned
 
@@ -687,6 +678,9 @@ class AgridataAdapter:
             table_name: 目标表名
         """
         ddl_map: dict[str, str] = {
+            # ⚠️ beef 的 DDL 必须含 week_number：写入侧 _build_row 会给 beef 填该字段
+            # （2026-09-02 修的是「列存在但全为 NULL」），但这里曾一直没建列 ——
+            # 新库上 INSERT 会报 "table has no column named week_number"。2026-09-24 补。
             "agridata_beef_prices": """
                 CREATE TABLE IF NOT EXISTS agridata_beef_prices (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -699,6 +693,7 @@ class AgridataAdapter:
                     price REAL NOT NULL,
                     price_currency TEXT DEFAULT 'EUR',
                     price_unit TEXT DEFAULT '€/100Kg',
+                    week_number INTEGER,
                     created_at TEXT DEFAULT (datetime('now')),
                     UNIQUE(member_state_code, begin_date, product_category, product_name)
                 );

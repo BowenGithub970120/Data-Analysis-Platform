@@ -16,6 +16,7 @@ from __future__ import annotations
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter import (
     _is_placeholder,
     _is_wide_data_line,
+    _is_wide_document,
     _parse_columnar_txt,
     _parse_daily_soi,
     _parse_header_line,
@@ -103,10 +104,24 @@ class TestIsWideDataLine:
         parts = ["2024"] + ["25.5"] * 15
         assert _is_wide_data_line(parts) is True
 
-    def test_short_line_fails(self) -> None:
-        """少于 13 个 token 的行不是宽格式。"""
-        assert _is_wide_data_line(["2024", "25.5"]) is False
-        assert _is_wide_data_line(["2024"] + ["25.5"] * 11) is False  # 12 tokens total
+    def test_partial_year_line_passes(self) -> None:
+        """不足 12 个月的宽格式行**应当**通过行级判定。
+
+        契约变更（2026-09-24）：本用例原先断言「少于 13 个 token 的行不是
+        宽格式」，与实现里明确记录过的数据丢失事故相矛盾 —— CPC/QBO 等文件
+        因缺分隔符导致 token 数不足，加上当前年份只到 7~9 月，整行被丢弃，
+        ``soi`` 的 2026-07 真实值因此从未入库。行级谓词现放宽为
+        「4 位年份 + ≥1 个数值」，**是否整份按宽格式解析改由文件级强证据
+        判定**（见 :func:`_is_wide_document`），因此这里改为断言放宽后的
+        契约，并单独覆盖文件级判定不会把长格式误判成宽格式。
+        """
+        assert _is_wide_data_line(["2024", "25.5"]) is True  # 部分年份：年份 + 1 个月值
+        assert _is_wide_data_line(["2024"] + ["25.5"] * 11) is True  # 12 tokens（11 个月）
+        # 文件级判定必须拒绝长格式：早期「任意一行通过行级谓词即判宽格式」的
+        # 实现会把 soi/oni 整份误解析成宽格式（月份错位、条数翻倍）。
+        assert _is_wide_document("2024 1  26.5\n2024 2  27.0\n2024 3  28.1") is False
+        # 反之，含完整年份行的宽格式文件必须被识别。
+        assert _is_wide_document("2024  " + "25.5  " * 12) is True
 
     def test_header_line_fails(self) -> None:
         """ "Year Jan Feb Mar ..." 表头行不应被识别为数据行。"""

@@ -7,15 +7,16 @@ Avoids all relative-import / package-resolution issues.
 import base64
 import contextlib
 import os
-import pathlib
 import re
 import subprocess
 import sys
 import tempfile
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 # tests/apps/iam/test_services_extra.py
 # parents[0]=iam, [1]=apps, [2]=tests, [3]=backend
-BACKEND = pathlib.Path(__file__).resolve().parents[4]
+BACKEND = BACKEND_DIR
 SRC_DOMAIN = BACKEND / "src" / "apps" / "iam" / "domain"
 
 

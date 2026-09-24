@@ -27,13 +27,13 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -688,9 +688,14 @@ def _is_wide_data_line(parts: list[str]) -> bool:
 
     宽格式行形如 ``<4位年份> <1月> <2月> ... <12月>``，即 4 位年份后紧跟
     至少 1 个数值（允许当前年份不足 12 个月，如 ao_aao/nao 的 2026 行仅有
-    1-7 月）。表头行 (如 "Year Jan Feb ...")、年份范围行 (如
-    "1948 2026")、长格式行 (如 "1950 1 23.5 ...") 均不满足此条件，因此
-    不会被误判。
+    1-7 月；也允许 CPC 缺分隔符、需要 ``_split_wide_tokens`` 拆解的行）。
+    表头行 (如 "Year Jan Feb ...")、年份范围行 (如 "1948 2026") 不满足条件。
+
+    ⚠️ 这是**行级**谓词，故意宽松 —— 长格式行 (``year month value``，如
+    "2024 1 26.5") 同样能满足它。**判断整份文件是否宽格式必须用**
+    :func:`_is_wide_document`，不能用「任意一行通过本谓词」：那正是
+    2026-09-24 修掉的真实缺陷 —— soi/oni 这类长格式文件被整份误路由到
+    宽格式解析，每行产出两条错位记录（见 ``_is_wide_document`` 的说明）。
     """
     if len(parts) < 2:
         return False
@@ -699,12 +704,53 @@ def _is_wide_data_line(parts: list[str]) -> bool:
     year = int(parts[0])
     if year < 1800 or year > 2100:
         return False
+    # 年份范围行（如 "1948 2026"）：第二个 token 是比首列更大的 4 位年份。
+    # 放宽成「年份 + ≥1 个数值」后，这类元信息行会被当成数据行，产出一条
+    # year=1948 / month=1 / value=2026 的垃圾记录。
+    if len(parts) == 2 and re.fullmatch(r"\d{4}", parts[1]) and int(parts[1]) > year:
+        return False
     try:
         for token in parts[1:13]:
             float(token)
     except ValueError:
         return False
     return True
+
+
+# NOAA 宽格式文件的表头固定列出月份名（"YEAR JAN FEB ... DEC"）
+_MONTH_NAME_TOKENS = frozenset({"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"})
+
+
+def _is_wide_document(text: str) -> bool:
+    """整份文本是否应按宽格式解析（需要**强证据**，避免误路由）。
+
+    两类证据任一成立即判为宽格式：
+
+    1. 存在一行「4 位年份 + ≥12 个数值」—— 无歧义的宽格式行（≥13 token）；
+    2. 某行里出现 ≥6 个月份名 —— NOAA 宽格式文件的固定表头形态。
+
+    为什么不能沿用「任意一行满足 ``_is_wide_data_line``」：该谓词为兼容
+    「当前年份不足 12 个月」而放宽到「年份 + ≥1 个数值」，于是长格式行
+    ``2024 1 26.5`` 也满足它，整份长格式文件会被误判为宽格式 —— 表现为
+    月份错位 + 记录数翻倍（soi / oni 受影响，2026-09-24 修）。
+
+    已知局限：仅含「部分年份」的宽格式文件（既无完整年份行、也无月份名
+    表头）无法自动识别。NOAA 实际下发的宽格式文件（pdo/qbo/tni/nao/soi…）
+    都带完整年份区块或月份名表头，实践中不出现；若将来出现，应在调用侧
+    显式指定解析器，而不是继续放宽这里的判据。
+    """
+    lines = text.split("\n")
+    for line in lines:
+        parts = _split_wide_tokens(line)
+        if len(parts) >= 13 and _is_wide_data_line(parts):
+            return True
+    for line in lines:
+        if line.lstrip().startswith(("#", "-")):
+            continue
+        tokens = {t.strip(".,").lower() for t in line.split()}
+        if len(tokens & _MONTH_NAME_TOKENS) >= 6:
+            return True
+    return False
 
 
 def _parse_wide_txt(text: str, value_col: str) -> list[dict[str, Any]]:
@@ -1080,14 +1126,17 @@ def _parse_columnar_txt(
         return _parse_nino_sst(text)
 
     # ── Bug 1: 宽格式自动检测 ──
-    # 扫描是否存在宽格式数据行；若存在则整文件按宽格式解析。
+    # 需要「强证据」才整文件按宽格式解析（≥13 token 的宽行，或月份名表头）。
+    # ⚠️ 早期实现是「任意一行满足 _is_wide_data_line 即判宽格式」，而该谓词
+    # 为兼容「当前年份不足 12 个月」已放宽——于是长格式行 "2024 1 26.5" 也
+    # 满足，soi/oni 这类长格式文件被整份误路由到宽格式解析（月份错位、条数
+    # 翻倍）。2026-09-24 改为文件级强证据判定。
     # CPC 多区块文件（如 QBO 的 ORIGINAL / ANOMALY / STANDARDIZED）
     # 仅取第一个数据块，避免 ANOMALY/STANDARDIZED 覆盖 ORIGINAL 值。
-    for line in text.split("\n"):
-        if _is_wide_data_line(_split_wide_tokens(line)):
-            if source_key in ("qbo_30", "qbo_50"):
-                return _parse_wide_txt_first_block(text, value_col)
-            return _parse_wide_txt(text, value_col)
+    if _is_wide_document(text):
+        if source_key in ("qbo_30", "qbo_50"):
+            return _parse_wide_txt_first_block(text, value_col)
+        return _parse_wide_txt(text, value_col)
 
     # ── 长格式解析 (原有逻辑，保持不变) ──
     lines = text.strip().split("\n")

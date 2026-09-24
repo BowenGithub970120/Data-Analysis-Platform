@@ -62,6 +62,14 @@ def _resolve_db_path(source: str | None = None) -> str:
 
 
 # 表结构定义：当表不存在时自动创建（避免 no such table 500 错误）
+#
+# ⚠️ 这里的 DDL 是「读取侧兜底」，**权威定义在各 adapter 的写入侧**。两者必须逐列一致，
+# 否则会造出「同库同表两种结构」——谁先跑谁定 schema，后跑方的 `CREATE TABLE IF NOT
+# EXISTS` 静默变成空操作，紧接着 INSERT 就会报 `table X has no column named Y`。
+# 历史事故：`pasture_spei` 这里曾少了 `pet` / `water_balance` 两列（2026-09-24 修）。
+#
+# 门禁：`backend/scripts/ddl_drift_check.py`（`npm run gate:ddl`）会拿真实库列集比对，
+# 新增漂移会直接失败。改动这里之前先确认写入侧的权威 DDL。
 _TABLE_DEFS: dict[str, str] = {
     "cftc_cot": """
         CREATE TABLE IF NOT EXISTS cftc_cot (
@@ -71,11 +79,15 @@ _TABLE_DEFS: dict[str, str] = {
             commodity_name TEXT,
             report_type TEXT NOT NULL DEFAULT 'FutOnly',
             source_report TEXT NOT NULL DEFAULT 'disaggregated',
-            managed_money_long INTEGER, managed_money_short INTEGER,
+            prod_merc_long REAL,
+            prod_merc_short REAL,
+            managed_money_long REAL,
+            managed_money_short REAL,
             managed_money_spread REAL,
-            prod_merc_long INTEGER, prod_merc_short INTEGER,
-            other_rept_long INTEGER, other_rept_short INTEGER,
-            total_long INTEGER, total_short INTEGER,
+            other_rept_long REAL,
+            other_rept_short REAL,
+            total_long REAL,
+            total_short REAL,
             open_interest REAL,
             change_oi REAL,
             conc_gross_le4_long REAL,
@@ -114,6 +126,8 @@ _TABLE_DEFS: dict[str, str] = {
             year INTEGER NOT NULL,
             month INTEGER NOT NULL,
             spei REAL,
+            pet REAL,
+            water_balance REAL,
             UNIQUE(region, year, month)
         )
     """,

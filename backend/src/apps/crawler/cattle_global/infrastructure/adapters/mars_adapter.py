@@ -40,7 +40,6 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -51,6 +50,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     should_skip_api_call,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS mars_boxed_beef (
     change_week_ago REAL,
     change_year_ago REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT,
     UNIQUE(report_date, cutout_name, price_type)
 )
 """
@@ -145,6 +146,7 @@ CREATE TABLE IF NOT EXISTS mars_feeder_cattle (
     change_week_ago REAL,
     change_year_ago REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT,
     UNIQUE(report_date, state, weight_class, price_type)
 )
 """
@@ -165,6 +167,7 @@ CREATE TABLE IF NOT EXISTS mars_weekly_slaughter (
     change_prev_week REAL,
     change_prev_year REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT,
     UNIQUE(report_date, species, category)
 )
 """
@@ -186,6 +189,7 @@ CREATE TABLE IF NOT EXISTS mars_feedlot_cost (
     change_prev_week REAL,
     change_prev_year REAL,
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT,
     UNIQUE(report_date, cost_type, cost_category)
 )
 """

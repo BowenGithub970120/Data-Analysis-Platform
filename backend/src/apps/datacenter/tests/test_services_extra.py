@@ -3,13 +3,14 @@
 import base64
 import contextlib
 import os
-import pathlib
 import re
 import subprocess
 import sys
 import tempfile
 
-BACKEND = pathlib.Path(__file__).resolve().parents[4]
+from backend.src.shared.core.paths import BACKEND_DIR
+
+BACKEND = BACKEND_DIR
 SRC_DOMAIN = BACKEND / "src" / "apps" / "datacenter" / "domain"
 
 

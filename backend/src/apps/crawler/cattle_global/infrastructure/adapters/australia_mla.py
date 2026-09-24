@@ -23,12 +23,12 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     record_fetch_meta,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -821,7 +821,7 @@ def _ensure_mla_tables(conn: sqlite3.Connection) -> None:
         -- 真实元数据权威表（mla_ 前缀）：采集器/仓库/前端均读这些。
         -- 旧的 reports_index / saleyards / indicators 无前缀死表已于 2026-09-14 删除。
         CREATE TABLE IF NOT EXISTS mla_reports_index (
-            name TEXT, endpoint TEXT, source TEXT, parameter TEXT
+            name TEXT, endpoint TEXT, source TEXT, parameters_json TEXT
         );
         CREATE TABLE IF NOT EXISTS mla_saleyards (
             saleyard_id TEXT PRIMARY KEY, saleyard_desc TEXT,
