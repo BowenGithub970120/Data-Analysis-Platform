@@ -3,7 +3,7 @@
 import threading
 import time
 
-from backend.src.apps.business_crawler.miniapp.base_crawler import (
+from backend.src.apps.business_crawler.infrastructure.crawlers.miniapp.base_crawler import (
     _REGISTRY_LOCK,
     CRAWLER_REGISTRY,
     snapshot_registry,
@@ -56,7 +56,7 @@ def test_concurrent_snapshot_and_register():
 def test_snapshot_includes_all_registered():
     """快照应包含所有已注册爬虫（至少 abagui + cokuai）。"""
     # 确保 miniapp 包已被 eager import（触发注册）
-    import backend.src.apps.business_crawler.miniapp  # noqa: F401
+    import backend.src.apps.business_crawler.infrastructure.crawlers.miniapp  # noqa: F401
 
     items = snapshot_registry_items()
     ids = [id_ for id_, _ in items]

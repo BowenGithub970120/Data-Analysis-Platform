@@ -45,7 +45,10 @@ def sync_macro_data(
     pageSize: int = Query(500, ge=1, le=500),
     category: str = Query("", description="逗号分隔的 category 值，如 1,2,3,4,5,6,7,8"),
 ):
-    from backend.src.apps.business_crawler.mooket_macro_data import MooketMacroAuthError, MooketMacroSyncService
+    from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_macro_data import (
+        MooketMacroAuthError,
+        MooketMacroSyncService,
+    )
 
     cat_list: list[int] | None = None
     if category.strip():

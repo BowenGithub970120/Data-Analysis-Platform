@@ -1,0 +1,10 @@
+{
+  "cookies": [],
+  "localStorage": {
+    "btcfrontendlocal": "{\"UserID\":\"capgfdl\",\"IsPi\":false,\"PiExpireDate\":\"1970-01-01T00:00:00\",\"ChargeState\":3,\"CanVisitModule\":\"_beefnewsandevents|_newsanalysis|_beefpicked|_porknews|_porkanalysis|_porkest|_btcfactory|_btcest|_btcvisual|_beefeyes_en|_btcdataanalysis|_beefpriceindex|_beefquotationanalysis|_btcmarket|_btcdata|_visualcomment|_btcreport|_porkdata|_btcmerchant|_beefmarketanalysis\",\"ChargeExpireDate\":\"2027-06-18\",\"LastChargeAmount\":0,\"ViewNewsNumber\":0,\"ViewNewsIDs\":null,\"LastChargeDate\":\"1970-01-01T00:00:00\",\"ChargeStataEn\":2,\"CanVisitModuleEn\":\"\",\"ChargeEnExpireDate\":\"1970-01-01\",\"LastChangeAmountEn\":0,\"ViewNewsNumberEn\":0,\"ViewNewsIDsEn\":null,\"LastChargeEnDate\":\"1970-01-01T00:00:00\",\"ViewSmartPushIDs\":null,\"ViewSmartPushNumber\":0,\"IsEndOfTrial\":false,\"IsEndOfTrialEn\":false,\"ViewEnEmails\":null,\"ViewEnEmailsNumber\":0,\"ViewImporter\":null,\"ViewImporterNumber\":0,\"GradeMoney\":8000,\"ApiCode\":null,\"ApiCount\":null,\"isExpire\":false,\"isEnExpire\":false}",
+    "btcfrontendlocaltoken": "a89908b4-fb25-4158-a387-d6f15c01b5a2"
+  },
+  "sessionStorage": {},
+  "captured_at": "2026-08-28T21:21:19.656781",
+  "username": "capgfdl"
+}

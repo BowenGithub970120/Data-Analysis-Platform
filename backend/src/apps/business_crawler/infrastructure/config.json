@@ -1,0 +1,240 @@
+{
+  "roujiaosuo": {
+    "enabled": false,
+    "schedule": ["09:00", "12:00", "15:00", "18:00"],
+    "max_pages": 2000,
+    "catid": [4],
+    "proxy": {
+      "enabled": false,
+      "address": ""
+    },
+    "concurrent": true,
+    "workers": 20,
+    "timeout": 30
+  },
+  "beeftochina": {
+    "enabled": false,
+    "schedule": ["09:00", "12:00", "15:00"],
+    "start_date": "2026-09-22",
+    "end_date": "2026-09-23",
+    "proxy": {
+      "enabled": false,
+      "address": ""
+    },
+    "use_proxy_for_crawling": false,
+    "page_timeout": 10,
+    "implicit_wait": 10
+  },
+  "mooket": {
+    "enabled": false,
+    "schedule": ["09:00", "12:00", "15:00", "18:00"],
+    "proxy": {
+      "enabled": false,
+      "address": ""
+    },
+    "concurrency": 1,
+    "timeout": 30
+  },
+  "mooket_macro": {
+    "enabled": false,
+    "schedule": ["09:30", "12:30", "15:30", "18:30"],
+    "keyword": "",
+    "limit": 0,
+    "page_size": 10,
+    "category": [1, 2, 3, 4, 5, 6, 7, 8],
+    "max_records": 20,
+    "incremental": true
+  },
+  "niuxiaohao": {
+    "enabled": false,
+    "schedule": ["09:00", "12:00", "15:00", "18:00"],
+    "max_pages": 200,
+    "start_date": "2026-07-02",
+    "end_date": "2026-07-02",
+    "max_records": 0
+  },
+  "wechat_price": {
+    "enabled": false,
+    "schedule": ["09:30", "14:00", "18:00"],
+    "accounts": [
+      "国际冷链",
+      "临鋆国际",
+      "鑫雪进出口",
+      "中仓国际",
+      "天津宝润德",
+      "上海一骥",
+      "牛小号",
+      "食心食意刘舸ge",
+      "福瑞牛供应链",
+      "冻师傅牧和-徐帅",
+      "冻师傅-查理",
+      "蔡金素牧和牛羊肉",
+      "乔东强-牧伦食心食意18538070277"
+    ],
+    "keywords": [
+      "期货",
+      "现货",
+      "报盘",
+      "报价",
+      "价格表",
+      "价格单",
+      "报价单",
+      "成交价",
+      "参考价",
+      "指导价",
+      "市场价",
+      "出厂价",
+      "批发价",
+      "调价",
+      "涨价",
+      "跌价",
+      "降价",
+      "今日价",
+      "最新价",
+      "行情价"
+    ],
+    "max_articles": 5000
+  },
+  "wechat_miniapp": {
+    "enabled": false,
+    "schedule": ["09:00", "12:00", "15:00", "18:00"],
+    "crawl_interval": 60,
+    "max_pages": 10,
+    "page_size": 50,
+    "category": "",
+    "miniapps": {
+      "cokuai": {
+        "enabled": true,
+        "name": "酷快",
+        "api_url": "https://admin.cokuai.com/api/minipro/list",
+        "auth_config": {
+          "tenant_id": "cokuai",
+          "token": ""
+        },
+        "headers": {},
+        "max_pages": 5,
+        "incremental": true
+      },
+      "abagui": {
+        "enabled": true,
+        "name": "阿巴圭",
+        "api_url": "https://api.abagui.com/apiV1/busGoods/lists",
+        "max_pages": 100,
+        "incremental": false,
+        "auth_config": {
+          "tenant_id": "",
+          "token": ""
+        },
+        "headers": {}
+      }
+    }
+  },
+  "translation": {
+    "engine": "baidu",
+    "baidu_app_id": "test_app_id_123",
+    "baidu_secret": "test_secret_456",
+    "tencent_secret_id": "",
+    "tencent_secret_key": ""
+  },
+  "cattle_global": {
+    "enabled": false,
+    "sources": {
+      "cicfi": {
+        "schedule": "weekly",
+        "day": "thursday",
+        "time": "09:00",
+        "enabled": true
+      },
+      "scfi": {
+        "schedule": "weekly",
+        "day": "friday",
+        "time": "15:30",
+        "enabled": true
+      },
+      "ccfi": {
+        "schedule": "weekly",
+        "day": "friday",
+        "time": "15:35",
+        "enabled": true
+      },
+      "bdi": {
+        "schedule": "daily",
+        "time": "09:00",
+        "enabled": true
+      },
+      "bdti": {
+        "schedule": "daily",
+        "time": "09:05",
+        "enabled": true
+      },
+      "brazil": {
+        "schedule": "daily",
+        "time": "09:00",
+        "enabled": true
+      },
+      "usa": {
+        "schedule": "daily",
+        "time": "10:00",
+        "enabled": true
+      },
+      "australia": {
+        "schedule": "daily",
+        "time": "08:00",
+        "enabled": true
+      },
+      "europe": {
+        "schedule": "daily",
+        "time": "11:00",
+        "enabled": true
+      },
+      "argentina": {
+        "schedule": "weekly",
+        "day": "monday",
+        "time": "08:00",
+        "enabled": true
+      },
+      "canada": {
+        "schedule": "weekly",
+        "day": "tuesday",
+        "time": "09:00",
+        "enabled": true
+      },
+      "uruguay": {
+        "schedule": "weekly",
+        "day": "wednesday",
+        "time": "09:00",
+        "enabled": true
+      },
+      "new_zealand": {
+        "schedule": "weekly",
+        "day": "thursday",
+        "time": "08:00",
+        "enabled": true
+      },
+      "fao": {
+        "schedule": "monthly",
+        "day_of_month": 1,
+        "time": "06:00",
+        "enabled": true
+      },
+      "climate": {
+        "schedule": "monthly",
+        "day_of_month": 5,
+        "time": "06:00",
+        "enabled": true
+      },
+      "comtrade": {
+        "schedule": "monthly",
+        "day_of_month": 10,
+        "time": "06:00",
+        "enabled": true
+      },
+      "mla": {
+        "schedule": "weekly",
+        "day": "friday",
+        "time": "08:00",
+        "enabled": true
+      }
+    }
+  }
+}

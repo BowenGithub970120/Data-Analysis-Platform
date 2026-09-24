@@ -10,27 +10,29 @@ backend/services/ 聚合层，crawler 只依赖本门面、不再静态 import b
 仅 miniapp 的 eager import 保留在顶层，用于触发所有小程序爬虫注册（副作用）。
 """
 
-from backend.src.apps.business_crawler import miniapp  # noqa: F401 - eager import 触发所有爬虫注册
+from backend.src.apps.business_crawler.infrastructure.crawlers import (
+    miniapp,  # noqa: F401 - eager import 触发所有小程序爬虫注册（副作用）
+)
 
 # 符号 -> 所在子模块（惰性解析，保持与原延迟 import 一致的按需加载）
 _LAZY_SYMBOLS = {
     # 调度器
-    "crawler_scheduler": "backend.src.apps.business_crawler.scheduler",
+    "crawler_scheduler": "backend.src.apps.business_crawler.application.scheduler",
     # 配置
-    "load_config": "backend.src.apps.business_crawler.config",
-    "save_config": "backend.src.apps.business_crawler.config",
-    "MARKET_PRICES_DB": "backend.src.apps.business_crawler.config",
-    "ROUJIAOSUO_DB": "backend.src.apps.business_crawler.config",
-    "WECHAT_OA_DB": "backend.src.apps.business_crawler.config",
+    "load_config": "backend.src.apps.business_crawler.infrastructure.config",
+    "save_config": "backend.src.apps.business_crawler.infrastructure.config",
+    "MARKET_PRICES_DB": "backend.src.apps.business_crawler.infrastructure.config",
+    "ROUJIAOSUO_DB": "backend.src.apps.business_crawler.infrastructure.config",
+    "WECHAT_OA_DB": "backend.src.apps.business_crawler.infrastructure.config",
     # 具体爬虫类
-    "BeefToChinaCrawler": "backend.src.apps.business_crawler.beeftochina.crawler",
-    "RoujiaosuoCrawler": "backend.src.apps.business_crawler.roujiaosuo.crawler",
+    "BeefToChinaCrawler": "backend.src.apps.business_crawler.infrastructure.crawlers.beeftochina.crawler",
+    "RoujiaosuoCrawler": "backend.src.apps.business_crawler.infrastructure.crawlers.roujiaosuo.crawler",
     # 小程序注册表
-    "snapshot_registry": "backend.src.apps.business_crawler.miniapp.base_crawler",
-    "snapshot_registry_items": "backend.src.apps.business_crawler.miniapp.base_crawler",
+    "snapshot_registry": "backend.src.apps.business_crawler.infrastructure.crawlers.miniapp.base_crawler",
+    "snapshot_registry_items": "backend.src.apps.business_crawler.infrastructure.crawlers.miniapp.base_crawler",
     # 登录能力
-    "MooketMacroAuthError": "backend.src.apps.business_crawler.mooket_macro_data",
-    "start_qrcode_background": "backend.src.apps.business_crawler.mooket_login",
+    "MooketMacroAuthError": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_macro_data",
+    "start_qrcode_background": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_login",
 }
 
 # 可用属性名来源单一化（_LAZY_SYMBOLS）：惰性符号经 PEP 562 __getattr__ 解析，
@@ -39,15 +41,20 @@ __all__ = list(_LAZY_SYMBOLS)
 
 
 def __getattr__(name):
+    """惰性解析。
+
+    刻意**不**把结果写回 ``globals()``：一旦缓存，测试用 monkeypatch 替换源模块
+    属性后，经由本门面取到的仍是缓存里的旧对象，补丁静默失效
+    （2026-09-23 在 beef_crawler_facade 上已实际踩到，8 条用例挂红）。
+    每次重新 import_module 的成本可忽略（sys.modules 命中）。
+    """
     mod_path = _LAZY_SYMBOLS.get(name)
     if mod_path is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     import importlib
 
     mod = importlib.import_module(mod_path)
-    value = getattr(mod, name)
-    globals()[name] = value  # 解析后缓存，避免重复 import_module
-    return value
+    return getattr(mod, name)
 
 
 def __dir__():

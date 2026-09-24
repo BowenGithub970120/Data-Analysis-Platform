@@ -7,7 +7,7 @@ import json
 import os
 from unittest.mock import patch
 
-from backend.src.apps.business_crawler.config import (
+from backend.src.apps.business_crawler.infrastructure.config import (
     DEFAULT_CONFIG,
     _deep_merge,
     load_config,
@@ -65,7 +65,7 @@ class TestDeepMerge:
 class TestLoadConfig:
     def test_config_file_not_exists_returns_default(self):
         """config.json 不存在时返回默认配置的深拷贝（修改不影响原值）"""
-        with patch("backend.src.apps.business_crawler.config.os.path.exists", return_value=False):
+        with patch("backend.src.apps.business_crawler.infrastructure.config.os.path.exists", return_value=False):
             result = load_config()
         # 内容一致
         assert result["roujiaosuo"]["enabled"] is False
@@ -85,8 +85,8 @@ class TestLoadConfig:
         config_file.write_text(json.dumps(partial), encoding="utf-8")
 
         with (
-            patch("backend.src.apps.business_crawler.config.CONFIG_FILE", str(config_file)),
-            patch("backend.src.apps.business_crawler.config.os.path.exists", return_value=True),
+            patch("backend.src.apps.business_crawler.infrastructure.config.CONFIG_FILE", str(config_file)),
+            patch("backend.src.apps.business_crawler.infrastructure.config.os.path.exists", return_value=True),
         ):
             result = load_config()
 
@@ -106,9 +106,9 @@ class TestLoadConfig:
         config_file.write_text(json.dumps(file_config), encoding="utf-8")
 
         with (
-            patch("backend.src.apps.business_crawler.config.CONFIG_FILE", str(config_file)),
-            patch("backend.src.apps.business_crawler.config.os.path.exists", return_value=True),
-            patch("backend.src.apps.business_crawler.config.os.environ.get") as mock_getenv,
+            patch("backend.src.apps.business_crawler.infrastructure.config.CONFIG_FILE", str(config_file)),
+            patch("backend.src.apps.business_crawler.infrastructure.config.os.path.exists", return_value=True),
+            patch("backend.src.apps.business_crawler.infrastructure.config.os.environ.get") as mock_getenv,
         ):
             # 模拟 environ.get("BTC_USERNAME", "") → "env_user"
             mock_getenv.side_effect = lambda k, default="": {
@@ -126,8 +126,8 @@ class TestLoadConfig:
         config_file.write_text("{invalid json}", encoding="utf-8")
 
         with (
-            patch("backend.src.apps.business_crawler.config.CONFIG_FILE", str(config_file)),
-            patch("backend.src.apps.business_crawler.config.os.path.exists", return_value=True),
+            patch("backend.src.apps.business_crawler.infrastructure.config.CONFIG_FILE", str(config_file)),
+            patch("backend.src.apps.business_crawler.infrastructure.config.os.path.exists", return_value=True),
         ):
             result = load_config()
 
@@ -154,7 +154,7 @@ class TestSaveConfig:
             },
         }
 
-        with patch("backend.src.apps.business_crawler.config.CONFIG_FILE", str(config_file)):
+        with patch("backend.src.apps.business_crawler.infrastructure.config.CONFIG_FILE", str(config_file)):
             save_config(config)
 
         # 读回磁盘内容验证
@@ -169,7 +169,7 @@ class TestSaveConfig:
         config_file = tmp_path / "config.json"
         config = {"roujiaosuo": {"enabled": True, "schedule": ["09:00", "12:00"]}}
 
-        with patch("backend.src.apps.business_crawler.config.CONFIG_FILE", str(config_file)):
+        with patch("backend.src.apps.business_crawler.infrastructure.config.CONFIG_FILE", str(config_file)):
             result = save_config(config)
 
         assert result is True

@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/v1/translate", tags=["beef-translate"], dependen
 @router.get("/status")
 def translate_status():
     """获取翻译引擎状态"""
-    from beef_crawler import translator
+    from backend.services.beef_crawler_facade import beef_translator as translator
 
     return success(data=translator.get_engine_status())
 
@@ -28,7 +28,7 @@ def translate_status():
 @router.get("/config")
 def get_translate_config():
     """获取翻译配置（含密钥）"""
-    from backend.src.apps.business_crawler.config import load_config
+    from backend.src.apps.business_crawler.infrastructure.config import load_config
 
     cfg = load_config()
     trans = cfg.get("translation", {})
@@ -48,7 +48,7 @@ async def save_translate_config(request: Request):
     """保存翻译配置（写入 config.json，并热加载到翻译模块）"""
     import importlib
 
-    from backend.src.apps.business_crawler.config import load_config, save_config
+    from backend.src.apps.business_crawler.infrastructure.config import load_config, save_config
 
     try:
         body = await request.json() or {}
@@ -73,8 +73,8 @@ async def save_translate_config(request: Request):
     save_config(cfg)
 
     try:
-        import backend.src.apps.beef_crawler.config as _bc_cfg
-        import backend.src.apps.beef_crawler.translator as _bc_trans
+        from backend.services.beef_crawler_facade import beef_config as _bc_cfg
+        from backend.services.beef_crawler_facade import beef_translator as _bc_trans
 
         importlib.reload(_bc_cfg)
         importlib.reload(_bc_trans)
@@ -89,7 +89,7 @@ async def save_translate_config(request: Request):
 @router.post("/test")
 async def translate_test(request: Request):
     """测试翻译功能"""
-    from beef_crawler import translator
+    from backend.services.beef_crawler_facade import beef_translator as translator
 
     try:
         body = await request.json() or {}
