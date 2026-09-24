@@ -1,4 +1,4 @@
-﻿"""NCEI PDSI 牧区干旱指数采集适配器。
+"""NCEI PDSI 牧区干旱指数采集适配器。
 
 数据来源：NCDC Climate at a Glance (CAG) API
 API：https://www.ncdc.noaa.gov/cag/statewide/time-series/{cag_code}-pdsi-all-1-1895-2026.json

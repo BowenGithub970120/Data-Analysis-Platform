@@ -1,4 +1,4 @@
-﻿"""WCI 适配器 —— Drewry World Container Index。
+"""WCI 适配器 —— Drewry World Container Index。
 
 从 Drewry WCI 获取全球集装箱运价指数数据并写入 shipping_freight.db。
 

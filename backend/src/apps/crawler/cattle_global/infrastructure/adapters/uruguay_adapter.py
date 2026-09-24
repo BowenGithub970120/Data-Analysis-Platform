@@ -1,4 +1,4 @@
-﻿"""乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
+"""乌拉圭 INAC (Instituto Nacional de Carnes) 数据爬取适配器。
 
 数据来源：INAC Uruguay 出口/屠宰数据面板 + 周度 xlsx 直链 + Power BI 嵌入看板。
 技术方式：全 aiohttp 纯 HTTP 通道，无需 Playwright：

@@ -1,4 +1,4 @@
-﻿"""Japan e-Stat API 数据获取适配器。
+"""Japan e-Stat API 数据获取适配器。
 
 数据来源：
 - 主: e-Stat API v3.0 (https://api.e-stat.go.jp/rest/3.0/app/json/)

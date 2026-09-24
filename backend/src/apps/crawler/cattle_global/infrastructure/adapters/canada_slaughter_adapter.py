@@ -1,4 +1,4 @@
-﻿"""加拿大 AAFC 联邦屠宰数据采集适配器。
+"""加拿大 AAFC 联邦屠宰数据采集适配器。
 
 数据来源：AAFC Weekly Red Meat Slaughter (open.canada.ca)
 采集方式：公开 HTTP CSV 下载（无需 VPN 代理）→ 解析 → 写入周度表 → 月度聚合

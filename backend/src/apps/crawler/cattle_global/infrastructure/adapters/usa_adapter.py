@@ -1,4 +1,4 @@
-﻿"""美国 USDA NASS/ERS 数据下载适配器。
+"""美国 USDA NASS/ERS 数据下载适配器。
 
 数据来源：USDA (United States Department of Agriculture)。
 下载方式：静态文件下载（ZIP/XLSX/CSV）→ 解析 → 写入源 DB。

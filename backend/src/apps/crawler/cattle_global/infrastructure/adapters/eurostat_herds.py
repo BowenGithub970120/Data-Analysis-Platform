@@ -1,4 +1,4 @@
-﻿"""Eurostat 牛群/猪群存栏数据适配器。
+"""Eurostat 牛群/猪群存栏数据适配器。
 
 数据来源：Eurostat。
 API 方式：Eurostat JSON v2 API。

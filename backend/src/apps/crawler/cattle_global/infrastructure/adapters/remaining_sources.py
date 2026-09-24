@@ -1,4 +1,4 @@
-﻿"""FAO 数据获取适配器。
+"""FAO 数据获取适配器。
 
 数据源状态：
 - FAOSTAT: cattle_fao.db 已填充，API: https://api-production.faostat.org/api/v1/en

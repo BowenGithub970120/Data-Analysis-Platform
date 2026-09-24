@@ -1,4 +1,4 @@
-﻿"""加拿大 StatCan CSV 数据下载适配器。
+"""加拿大 StatCan CSV 数据下载适配器。
 
 数据来源：Statistics Canada (StatCan)。
 下载方式：ZIP 内嵌 CSV 下载 → 解析 → 写入源 DB。

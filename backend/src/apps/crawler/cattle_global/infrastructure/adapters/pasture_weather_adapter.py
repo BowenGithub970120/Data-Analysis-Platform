@@ -1,4 +1,4 @@
-﻿"""Open-Meteo ERA5 牧区气象采集适配器。
+"""Open-Meteo ERA5 牧区气象采集适配器。
 
 数据来源：Open-Meteo Archive API (ERA5)
 API：https://archive-api.open-meteo.com/v1/era5

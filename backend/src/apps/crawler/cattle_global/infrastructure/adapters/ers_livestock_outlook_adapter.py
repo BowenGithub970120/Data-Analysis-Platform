@@ -1,4 +1,4 @@
-﻿"""USDA ERS Livestock, Dairy, and Poultry Outlook 数据下载适配器。
+"""USDA ERS Livestock, Dairy, and Poultry Outlook 数据下载适配器。
 
 数据来源：USDA ERS Livestock and Meat Domestic Data。
 解析 XLSX/ZIP 提取牛肉产量、消费、出口、进口预测数据。

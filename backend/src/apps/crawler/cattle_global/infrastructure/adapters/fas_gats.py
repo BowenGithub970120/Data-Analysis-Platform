@@ -1,4 +1,4 @@
-﻿"""USDA FAS GATS (Global Agricultural Trade System) 数据下载适配器。
+"""USDA FAS GATS (Global Agricultural Trade System) 数据下载适配器。
 
 数据来源：
 - 主: USDA FAS GATS API (需要 API Key): https://apps.fas.usda.gov/OpenData/api/gats/

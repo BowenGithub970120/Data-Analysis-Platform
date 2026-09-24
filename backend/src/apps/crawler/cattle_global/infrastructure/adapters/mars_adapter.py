@@ -1,4 +1,4 @@
-﻿"""MARS (My Market News API) 数据下载适配器。
+"""MARS (My Market News API) 数据下载适配器。
 
 数据来源：USDA AMS MARS API
 - v3.1 Public: https://marsapi.ams.usda.gov/services/v3.1/public/ (无需 API Key)

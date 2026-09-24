@@ -1,4 +1,4 @@
-﻿"""NASS 玉米/大豆种植进度采集适配器。
+"""NASS 玉米/大豆种植进度采集适配器。
 
 数据来源：USDA NASS Quick Stats API
 API Key：已有 USDA_NASS_API_KEY (环境变量/配置)

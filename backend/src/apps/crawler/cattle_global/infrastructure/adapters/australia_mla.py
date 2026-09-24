@@ -1,4 +1,4 @@
-﻿"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
+"""澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
 
 数据来源：MLA Statistics API v2。
 API 方式：REST JSON，无需 API Key。

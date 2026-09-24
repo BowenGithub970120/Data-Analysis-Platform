@@ -1,4 +1,4 @@
-﻿"""墨西哥 SIAP 实时抓取器（xajax 逆向）。
+"""墨西哥 SIAP 实时抓取器（xajax 逆向）。
 
 SIAP「Anuario Estadístico de la Producción Ganadera」(cierre_pecuario) 是一个老式
 xajax 应用，没有公开 REST API。本模块逆向其真实调用链，按年拉取牛(Bovino)屠宰

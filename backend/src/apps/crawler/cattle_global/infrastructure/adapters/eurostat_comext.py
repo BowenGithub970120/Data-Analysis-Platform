@@ -1,4 +1,4 @@
-﻿"""Eurostat Comext 牛肉贸易数据适配器。
+"""Eurostat Comext 牛肉贸易数据适配器。
 
 数据来源：Eurostat API。
 - 主数据源: DS-045409 (HS6 级别牛肉贸易) — 2025 年起已废弃 (HTTP 404)

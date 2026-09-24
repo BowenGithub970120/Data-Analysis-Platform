@@ -1,4 +1,4 @@
-﻿"""USDA ERS Feed Grains Yearbook 数据下载适配器。
+"""USDA ERS Feed Grains Yearbook 数据下载适配器。
 
 数据来源：USDA ERS Feed Grains Yearbook (CSV)。
 拉取玉米、高粱、大麦、燕麦的 Feed Use, Production, Stocks 等数据。

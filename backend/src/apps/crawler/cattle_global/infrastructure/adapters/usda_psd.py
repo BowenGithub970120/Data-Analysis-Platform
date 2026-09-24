@@ -1,4 +1,4 @@
-﻿"""USDA FAS PS&D (Production, Supply & Distribution) 适配器。
+"""USDA FAS PS&D (Production, Supply & Distribution) 适配器。
 
 数据来源：USDA Foreign Agricultural Service - Production, Supply and Distribution Online。
 通过 https://api.fas.usda.gov/api/psd/ 公开 REST API 拉取全球多年×多国×多商品供需数据。

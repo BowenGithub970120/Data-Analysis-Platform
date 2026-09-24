@@ -1,4 +1,4 @@
-﻿"""NASA POWER 牧区土壤湿度采集适配器。
+"""NASA POWER 牧区土壤湿度采集适配器。
 
 数据来源：NASA POWER API (Prediction Of Worldwide Energy Resources)
 API：https://power.larc.nasa.gov/api/temporal/monthly/point

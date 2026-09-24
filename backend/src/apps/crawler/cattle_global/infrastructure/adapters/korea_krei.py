@@ -1,4 +1,4 @@
-﻿"""韩国 KREI / MAFRA 数据下载适配器。
+"""韩国 KREI / MAFRA 数据下载适配器。
 
 数据来源：
 - 主: KREI (Korea Rural Economic Institute) https://www.krei.re.kr/

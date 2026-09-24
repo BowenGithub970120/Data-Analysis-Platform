@@ -1,4 +1,4 @@
-﻿"""
+"""
 factor_engine.generate — 因子生成子模块
 
 提供公式引擎和因子构建器：

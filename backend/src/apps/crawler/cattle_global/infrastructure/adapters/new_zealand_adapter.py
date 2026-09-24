@@ -1,4 +1,4 @@
-﻿"""新西兰数据获取适配器（两个独立数据源）。
+"""新西兰数据获取适配器（两个独立数据源）。
 
 1. Stats NZ (New Zealand Statistics) —— 存栏量 nz_livestock
    API 方式：SDMX REST API，需要 API Key (Ocp-Apim-Subscription-Key)。

@@ -1,4 +1,4 @@
-﻿"""
+"""
 factor_engine.models — 因子引擎数据模型
 
 提供两个 ORM 模型：

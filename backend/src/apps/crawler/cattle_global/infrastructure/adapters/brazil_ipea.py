@@ -1,4 +1,4 @@
-﻿"""巴西 IPEA Data API (OData v4) 数据获取适配器。
+"""巴西 IPEA Data API (OData v4) 数据获取适配器。
 
 API: http://www.ipeadata.gov.br/api/odata4/
 无需认证。

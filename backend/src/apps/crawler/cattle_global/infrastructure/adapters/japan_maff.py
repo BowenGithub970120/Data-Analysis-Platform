@@ -1,4 +1,4 @@
-﻿"""日本 MAFF 数据下载适配器。
+"""日本 MAFF 数据下载适配器。
 
 数据来源：
 - 主: MAFF (Ministry of Agriculture, Forestry and Fisheries)

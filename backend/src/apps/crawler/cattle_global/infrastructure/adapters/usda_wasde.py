@@ -1,4 +1,4 @@
-﻿"""USDA WASDE 报告适配器。
+"""USDA WASDE 报告适配器。
 
 数据来源：USDA World Agricultural Supply and Demand Estimates (WASDE)。
 通过 USDA ERS / FAS 公开 API 获取全球主要农产品供需预估数据。

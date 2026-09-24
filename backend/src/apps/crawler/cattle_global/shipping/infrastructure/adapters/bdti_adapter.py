@@ -1,4 +1,4 @@
-﻿"""BDTI 适配器 —— 波罗的海油轮运价指数。
+"""BDTI 适配器 —— 波罗的海油轮运价指数。
 
 从 stockq.org 采集油轮运价指数数据并写入 shipping_freight.db。
 

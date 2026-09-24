@@ -1,4 +1,4 @@
-﻿"""巴西 IBGE SIDRA API 数据获取适配器。
+"""巴西 IBGE SIDRA API 数据获取适配器。
 
 数据来源：IBGE SIDRA API (https://apisidra.ibge.gov.br/)
 采集内容：

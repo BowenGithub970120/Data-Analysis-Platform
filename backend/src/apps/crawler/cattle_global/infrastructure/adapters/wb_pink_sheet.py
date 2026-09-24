@@ -1,4 +1,4 @@
-﻿"""World Bank Pink Sheet 数据下载适配器。
+"""World Bank Pink Sheet 数据下载适配器。
 
 数据来源：World Bank Commodity Markets Outlook (Pink Sheet)
 - Monthly Prices XLSX: https://thedocs.worldbank.org/en/doc/.../CMO-Historical-Data-Monthly.xlsx

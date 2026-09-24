@@ -1,4 +1,4 @@
-﻿"""{{ module_name }} 上下文 - 仓储实现"""
+"""{{ module_name }} 上下文 - 仓储实现"""
 
 import json
 import sqlite3

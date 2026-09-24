@@ -1,4 +1,4 @@
-﻿"""CICFI 适配器 —— 中国进口集装箱运价指数。
+"""CICFI 适配器 —— 中国进口集装箱运价指数。
 
 从上海航运交易所（SSE）采集 CICFI 运价指数数据并写入 shipping_freight.db。
 

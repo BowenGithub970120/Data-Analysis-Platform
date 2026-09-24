@@ -1,4 +1,4 @@
-﻿"""NASS Cold Storage 数据下载适配器。
+"""NASS Cold Storage 数据下载适配器。
 
 数据来源：USDA NASS Quick Stats API。
 拉取 Cold Storage（冻肉库存）月度数据。

@@ -1,4 +1,4 @@
-﻿"""阿根廷 IPCVA (Instituto de Promoción de la Carne Vacuna Argentina) 数据获取适配器。
+"""阿根廷 IPCVA (Instituto de Promoción de la Carne Vacuna Argentina) 数据获取适配器。
 
 数据来源：IPCVA Agrositio (https://ipcva.agrositio.com/)
 下载方式：HTTP POST 表单 → BeautifulSoup 解析表格 → 写入源 DB。
