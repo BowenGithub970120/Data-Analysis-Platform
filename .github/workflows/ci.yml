@@ -149,6 +149,10 @@ jobs:
           python-version: '3.10'
       - name: DB layout rules (no .db in source tree / all under data/)
         run: python backend/scripts/db_layout_check.py
+      # 注：CI 是瘦检出（data/ 被 gitignore），本步骤会显式报「无从比对」并返回 0。
+      # 真正的执行环境是本地/完整检出（npm run gate:ddl / pre-commit）。
+      - name: DDL drift (read-side fallback DDL must match write-side authoritative DDL)
+        run: python backend/scripts/ddl_drift_check.py
       - name: Federation catalog scanner must run clean
         run: python backend/scripts/scan_db_catalog.py --out /tmp/db_catalog_ci.json
       - name: Install pytest

@@ -54,7 +54,8 @@
     "gate:backend": "python backend/scripts/architecture_gate.py",
     "gate:db": "python backend/scripts/db_layout_check.py",
     "gate:db:catalog": "python backend/scripts/scan_db_catalog.py",
-    "gate": "npm run gate:backend && npm run gate:db && npm run gate:frontend"
+    "gate:ddl": "python backend/scripts/ddl_drift_check.py",
+    "gate": "npm run gate:backend && npm run gate:db && npm run gate:ddl && npm run gate:frontend"
   },
   "config": {
     "commitizen": {

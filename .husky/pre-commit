@@ -64,6 +64,23 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- DDL 漂移校验（同库同表不得有多份列集不一致的建表语句） ----
+# 与 db layout 同源的一类缺陷：`CREATE TABLE IF NOT EXISTS` 是「谁先跑谁定 schema」。
+# 本机表早就建好了所以永远绿灯，只在全新部署上炸（no such column）。
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping ddl drift check"
+  else
+    echo "  → ddl drift check..."
+    "$PY_BIN" backend/scripts/ddl_drift_check.py || {
+      echo "❌ DDL 漂移：读取侧兜底 DDL 与写入侧权威 DDL 的列集不一致"
+      echo "   修法：让两边逐列一致（纯加法安全），或把有意的多形态写进脚本 ALLOWLIST 并说明理由"
+      exit 1
+    }
+  fi
+fi
+
 # ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
 if [ -f "package.json" ]; then
   echo "  → check-new-any (staged diff)..."
