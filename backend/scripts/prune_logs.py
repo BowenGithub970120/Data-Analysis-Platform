@@ -45,6 +45,13 @@
     python backend/scripts/prune_logs.py --apply             # 确认后执行（先备份）
     python backend/scripts/prune_logs.py --apply --vacuum    # 顺带回收磁盘
 
+定时任务
+--------
+已注册进项目统一的 APScheduler（`bootstrap/scheduler_init.py::init_logs_retention_scheduler`），
+每周日 04:00 跑一次 `--apply --vacuum`。因为要**反复执行**，本脚本自带备份轮转：
+只保留最近 `--keep-backups`（默认 3）份 `logs_prune_*` 备份 —— 否则 148MB × 每周
+会把磁盘吃光（一年 ≈ 7.5GB）。``logs_shrink_*`` / ``manual_*`` 前缀不受影响。
+
 执行记录
 --------
 2026-09-24 首跑（用户授权）：删 ``api_access_logs`` 49,020 行 + VACUUM，
@@ -103,6 +110,34 @@ def db_pages(conn: sqlite3.Connection) -> tuple[int, int, int]:
     return ps, pc, fl
 
 
+BACKUP_PREFIX = "logs_prune_"
+
+
+def prune_backups(backup_dir: Path, keep: int) -> list[Path]:
+    """只保留最近 ``keep`` 份本脚本产生的备份，返回被清理的目录列表。
+
+    **为什么必须做这件事**：每次 ``--apply`` 都会整库备份一份，而这个库有
+    148MB。挂上周级定时任务后，一年就是 52 × 148MB ≈ 7.5GB 的白占盘 ——
+    定时任务必须有配套的保留策略，否则"自动治理"会变成"自动占盘"。
+
+    安全边界（宁可不删）：
+    * 只匹配 ``logs_prune_*`` 前缀 —— 不碰 ``logs_shrink_*``、``manual_*``
+      以及用户自己放在同一目录下的任何备份
+    * 只处理 ``backup_dir`` 的**直接子目录**
+    * ``keep <= 0`` 时直接返回（调用方可用来关闭该行为）
+    """
+    if keep <= 0 or not backup_dir.is_dir():
+        return []
+    candidates = sorted(
+        (d for d in backup_dir.iterdir() if d.is_dir() and d.name.startswith(BACKUP_PREFIX)),
+        key=lambda d: d.name,
+    )
+    stale = candidates[:-keep] if len(candidates) > keep else []
+    for d in stale:
+        shutil.rmtree(d, ignore_errors=True)
+    return stale
+
+
 def survey(conn: sqlite3.Connection, table: str, days: int) -> tuple[int, int]:
     """返回 ``(总行数, 超期行数)``。"""
     total = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608
@@ -123,6 +158,12 @@ def main() -> int:
     )
     ap.add_argument("--apply", action="store_true", help="真正执行删除（默认只报告）")
     ap.add_argument("--vacuum", action="store_true", help="删除后 VACUUM 回收磁盘")
+    ap.add_argument(
+        "--keep-backups",
+        type=int,
+        default=3,
+        help="只保留最近 N 份本脚本产生的备份（0=不清理，默认 3）",
+    )
     ap.add_argument("--db", type=Path, default=DB_PATH, help="logs.db 路径")
     ap.add_argument(
         "--backup-dir",
@@ -195,7 +236,7 @@ def main() -> int:
 
         # ── 真删：先备份（铁律：删除前必须有可回滚副本）──
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup = args.backup_dir / f"logs_prune_{stamp}" / db.name
+        backup = args.backup_dir / f"{BACKUP_PREFIX}{stamp}" / db.name
         backup.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(db, backup)
         # -wal 里可能有未 checkpoint 的数据，一并复制以保证备份自洽
@@ -204,6 +245,9 @@ def main() -> int:
             if src.exists():
                 shutil.copy2(src, Path(f"{backup}{suffix}"))
         print(f"💾 备份完成：{backup}（{human(backup.stat().st_size)}）")
+        stale = prune_backups(args.backup_dir, args.keep_backups)
+        if stale:
+            print(f"🧽 已清理 {len(stale)} 份过期备份（保留最近 {args.keep_backups} 份）")
 
         deleted = 0
         for table, (_, old, days) in plan.items():

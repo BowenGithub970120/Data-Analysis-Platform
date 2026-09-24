@@ -160,17 +160,21 @@ def _register_legacy_tasks(engine: "APSchedulerEngine") -> None:
     from backend.src.bootstrap.scheduler_init import (
         init_cattle_global_freshness_scheduler,
         init_cattle_global_scheduler,
+        init_logs_retention_scheduler,
     )
 
     init_cattle_global_scheduler(engine)
     # 注册 Cattle Global 每日新鲜度监控（03:00，错开 02:00 采集窗口）
     init_cattle_global_freshness_scheduler(engine)
+    # 注册 logs.db 保留期清理（每周日 04:00，错开上面两个窗口；可用
+    # LOGS_RETENTION_ENABLED=false 关闭）
+    init_logs_retention_scheduler(engine)
 
 
 async def _crawler_scheduler_task() -> str:
     """爬虫调度任务（包装旧版实现）"""
     try:
-        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.application.scheduler import crawler_scheduler
 
         # 确保 Cattle Global 任务已注册（首次调用或配置变更后）
         crawler_scheduler.setup_cattle_global_jobs()

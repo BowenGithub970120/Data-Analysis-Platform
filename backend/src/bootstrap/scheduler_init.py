@@ -9,6 +9,8 @@
 
 import logging
 
+from backend.src.shared.core.paths import BACKEND_DIR
+
 logger = logging.getLogger(__name__)
 
 
@@ -30,7 +32,7 @@ def stop_legacy_schedulers() -> None:
     """停止遗留调度线程"""
     # 爬虫调度线程
     try:
-        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.application.scheduler import crawler_scheduler
 
         crawler_scheduler.stop_schedule_thread()
     except Exception as _exc:
@@ -39,7 +41,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉文章爬虫调度器
     try:
-        from backend.src.apps.beef_crawler.schedulers.article_scheduler import article_scheduler
+        from backend.src.apps.beef_crawler.application.scheduling import article_scheduler
 
         article_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -48,7 +50,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉海关监听调度器
     try:
-        from backend.src.apps.beef_crawler.schedulers.monitor_scheduler import monitor_scheduler
+        from backend.src.apps.beef_crawler.application.scheduling import monitor_scheduler
 
         monitor_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -59,7 +61,7 @@ def stop_legacy_schedulers() -> None:
 def _start_crawler_scheduler() -> None:
     """启动爬虫定时调度线程"""
     try:
-        from backend.src.apps.business_crawler.scheduler import crawler_scheduler
+        from backend.src.apps.business_crawler.application.scheduler import crawler_scheduler
 
         crawler_scheduler.start_schedule_thread()
         logger.warning("[OK] 爬虫定时调度线程已启动")
@@ -72,8 +74,8 @@ def _start_article_scheduler() -> None:
     import contextlib
 
     try:
-        from backend.src.apps.beef_crawler.database import get_scheduler_config
-        from backend.src.apps.beef_crawler.schedulers import article_scheduler
+        from backend.src.apps.beef_crawler.application.scheduling import article_scheduler
+        from backend.src.apps.beef_crawler.infrastructure.persistence.database import get_scheduler_config
 
         sched_cfg = {}
         with contextlib.suppress(Exception):
@@ -93,13 +95,15 @@ def _start_monitor_scheduler() -> None:
     import contextlib
 
     try:
-        from backend.src.apps.beef_crawler.database import get_monitor_schedule_config
-        from backend.src.apps.beef_crawler.schedulers import monitor_scheduler
+        from backend.src.apps.beef_crawler.application.scheduling import monitor_scheduler
+        from backend.src.apps.beef_crawler.infrastructure.persistence.database import get_monitor_schedule_config
 
         # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
         with contextlib.suppress(Exception):
-            from backend.src.apps.beef_crawler.db_modules import get_conn
-            from backend.src.apps.beef_crawler.db_modules.monitor_db import reset_monitor_progress
+            from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules import get_conn
+            from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.monitor_db import (
+                reset_monitor_progress,
+            )
 
             # 确保 monitor_progress 表存在（ORM init_all_tables 可能尚未执行）
             with get_conn() as conn:
@@ -209,11 +213,10 @@ def init_cattle_global_freshness_scheduler(scheduler) -> None:
     """
     import asyncio
     import sys
-    from pathlib import Path
 
     from apscheduler.triggers.cron import CronTrigger
 
-    _project_root = Path(__file__).resolve().parent.parent.parent
+    _project_root = BACKEND_DIR
     _py = sys.executable or "python"
 
     async def _run_freshness_scan_daily() -> None:
@@ -250,3 +253,88 @@ def init_cattle_global_freshness_scheduler(scheduler) -> None:
         logger.info("[OK] Cattle Global 每日新鲜度扫描已注册 (每天 03:00)")
     except Exception:
         logger.exception("Cattle Global 新鲜度扫描调度注册失败")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# logs.db 保留期清理 (APScheduler)
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+#: 总开关（默认开启）。排查「日志怎么少了」时先看这个变量。
+LOGS_RETENTION_ENABLED_ENV = "LOGS_RETENTION_ENABLED"
+
+#: 覆盖保留期天数（留空则用 prune_logs.py 内的分档值：api 30 / monitor·system 90 / …）
+LOGS_RETENTION_DAYS_ENV = "LOGS_RETENTION_DAYS"
+
+#: 保留最近几份备份（透传给 prune_logs.py 的 --keep-backups）
+LOGS_RETENTION_KEEP_BACKUPS_ENV = "LOGS_RETENTION_KEEP_BACKUPS"
+
+
+def init_logs_retention_scheduler(scheduler) -> None:
+    """注册 logs.db 保留期清理到 APScheduler（每周日 04:00）。
+
+    执行 ``scripts/prune_logs.py --apply --vacuum``，错开 02:00 全量采集与
+    03:00 新鲜度扫描两个窗口。
+
+    为什么用**子进程**而不是进程内调用：
+
+    * 清理要先整库备份（148MB 磁盘 IO）再 VACUUM（独占锁库 + 重写整个文件）。
+      在 AsyncIOScheduler 的事件循环里做这两件事会**卡住所有定时任务与
+      正在服务的请求**，而子进程天然隔离。
+    * 脚本崩溃不会带走调度器；退出码可直接判成败
+      （``prune_logs.py``：0=OK / 1=库不存在 / 2=参数错误）。
+
+    可通过环境变量调整（见上方三个常量）：关闭、改保留期、改备份份数。
+    备份轮转是**必须**的 —— 否则每周 148MB 备份会把磁盘吃光。
+
+    Args:
+        scheduler: APSchedulerEngine 实例
+    """
+    import asyncio
+    import os
+    import sys
+
+    from apscheduler.triggers.cron import CronTrigger
+
+    if os.getenv(LOGS_RETENTION_ENABLED_ENV, "true").strip().lower() != "true":
+        logger.info("[SKIP] logs.db 保留期清理已禁用（%s != true）", LOGS_RETENTION_ENABLED_ENV)
+        return
+
+    script = BACKEND_DIR / "scripts" / "prune_logs.py"
+    _py = sys.executable or "python"
+
+    async def _run_logs_retention() -> None:
+        """logs.db 保留期清理（子进程执行，不阻塞事件循环）。"""
+        cmd = [_py, str(script), "--apply", "--vacuum"]
+        days = os.getenv(LOGS_RETENTION_DAYS_ENV, "").strip()
+        if days:
+            cmd += ["--days", days]
+        keep = os.getenv(LOGS_RETENTION_KEEP_BACKUPS_ENV, "").strip()
+        if keep:
+            cmd += ["--keep-backups", keep]
+
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+            )
+            out, _ = await proc.communicate()
+            text = (out or b"").decode("utf-8", errors="replace").strip()
+            if proc.returncode == 0:
+                logger.info("logs.db 保留期清理完成 (exit=0)\n%s", text)
+            else:
+                logger.warning("logs.db 保留期清理异常 exit=%s\n%s", proc.returncode, text)
+        except Exception:
+            logger.exception("logs.db 保留期清理任务执行失败")
+
+    try:
+        scheduler._scheduler.add_job(  # noqa: SLF001
+            _run_logs_retention,
+            trigger=CronTrigger(day_of_week="sun", hour=4, minute=0),
+            id="logs_retention_weekly",
+            name="logs.db 保留期清理",
+            replace_existing=True,
+        )
+        logger.info("[OK] logs.db 保留期清理已注册 (每周日 04:00)")
+    except Exception:
+        logger.exception("logs.db 保留期清理调度注册失败")
