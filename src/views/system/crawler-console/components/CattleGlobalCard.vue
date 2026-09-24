@@ -37,7 +37,7 @@
     <!-- 指标行 -->
     <div class="cg-card__metrics">
       <!-- DDD 模式进度条 -->
-      <div v-if="isDDDMode && dddStatus" class="cg-card__metric cg-card__metric--full">
+      <div v-if="isDddMode && dddStatus" class="cg-card__metric cg-card__metric--full">
         <span class="cg-card__metric-label">已采集</span>
         <div class="cg-card__progress-wrap">
           <div
@@ -51,7 +51,7 @@
         </div>
       </div>
       <!-- 旧模式指标 -->
-      <template v-if="!isDDDMode">
+      <template v-if="!isDddMode">
         <!-- 上次运行时间 -->
         <div class="cg-card__metric">
           <span class="cg-card__metric-label">上次运行</span>
@@ -70,15 +70,15 @@
       </div>
       <!-- DDD 最后采集 / 旧模式预估 -->
       <div class="cg-card__metric">
-        <span class="cg-card__metric-label">{{ isDDDMode ? '最后采集' : '预估' }}</span>
+        <span class="cg-card__metric-label">{{ isDddMode ? '最后采集' : '预估' }}</span>
         <span class="cg-card__metric-value cg-card__metric-value--muted">
-          {{ isDDDMode ? dddLastFetchedText : config.estimatedDuration }}
+          {{ isDddMode ? dddLastFetchedText : config.estimatedDuration }}
         </span>
       </div>
     </div>
 
     <!-- 强制全量刷新（仅 DDD 模式：UI 开关，影响 handleStart 传参，不 revert 既有 USA 改动） -->
-    <label v-if="isDDDMode" class="cg-card__force-refresh">
+    <label v-if="isDddMode" class="cg-card__force-refresh">
       <input v-model="forceFullRefresh" type="checkbox" />
       <span>强制全量刷新</span>
     </label>
@@ -185,12 +185,12 @@
     config: CattleGlobalCardConfig
     status: CattleGlobalStatus | null
     dddStatus?: CGDDDSourceStatus | null
-    isDDDMode?: boolean
+    isDddMode?: boolean
   }
 
   const props = withDefaults(defineProps<Props>(), {
     dddStatus: null,
-    isDDDMode: false
+    isDddMode: false
   })
 
   const emit = defineEmits<{
@@ -279,7 +279,7 @@
   })
 
   const stateLabel = computed(() => {
-    if (props.isDDDMode && props.dddStatus) {
+    if (props.isDddMode && props.dddStatus) {
       if (props.dddStatus.status === 'running') return 'RUNNING'
       if (props.dddStatus.status === 'error') return 'ERROR'
       if (props.dddStatus.tableCount > 0) return 'DONE'
@@ -291,7 +291,7 @@
   })
 
   const stateClass = computed(() => {
-    if (props.isDDDMode && props.dddStatus) {
+    if (props.isDddMode && props.dddStatus) {
       if (props.dddStatus.status === 'running') return 'is-running'
       if (props.dddStatus.status === 'error') return 'is-error'
       if (props.dddStatus.tableCount > 0) return 'is-done'
@@ -362,9 +362,9 @@
     loading.value = true
     try {
       if (props.config.key === 'usda_psd') {
-        // 走 admin 端点,无需 isDDDMode 判断
+        // 走 admin 端点,无需 isDddMode 判断
         await triggerUsdaPsdPull('crawler-console', null)
-      } else if (props.isDDDMode) {
+      } else if (props.isDddMode) {
         // 审计 #27：不再硬编码 fullRefresh=true。默认 false 让后端按更新窗口判断
         // （japan_estat monthly:15 等非更新窗口源会 SKIPPED，而不是每次强制全量刷新）。
         // 仅当用户显式选择"强制全量"时才传 true（当前 UI 无此选项，保持简单）。
@@ -395,7 +395,7 @@
   async function handleStop() {
     loading.value = true
     try {
-      if (props.isDDDMode) {
+      if (props.isDddMode) {
         if (SHIPPING_SCRIPT_KEYS.has(props.config.key)) {
           // 海运采集为同步端点，无独立 stop 接口，无需停止
           ElMessage.info('海运采集为同步任务，无需停止')

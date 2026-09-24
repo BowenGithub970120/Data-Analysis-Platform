@@ -42,11 +42,27 @@ try {
 // any 逃逸形态（不匹配裸 any 单词，避免误伤注释/变量名）
 const ANY_RE = /(\bas any\b)|(:\s*any\b)|(\bany\[\])|(<any>)|(\bany\b(?=[,>\]\)]))/g
 
+// ── 移动豁免 ──────────────────────────────────────────────────────────────────
+// 本门禁按 diff「新增行」判定，这假设「新增行 = 新写的代码」。但重构会打破该假设：
+// 把一个大文件拆成多个模块时，带 any 的旧行会被搬到新文件——在 diff 上看是新增，
+// 内容却一字未改。那不是 ADR-003 要拦的「新写的 any 逃逸」。
+// 因此先收集本次 diff 中**被删除行**的内容，新增行若与其中某行完全相同，判为移动。
+// 代价：把别处已有的 any 原样复制到新位置也会被放过——那属于存量治理问题
+// （存量 any 本来就只有 warn），不在本门禁的职责内。
+const movedLines = new Set(
+  diff
+    .split('\n')
+    .filter((l) => l.startsWith('-') && !l.startsWith('---'))
+    .map((l) => l.slice(1).replace(/\r$/, '').trim())
+    .filter(Boolean)
+)
+
 let file = null
 const hits = []
 
-for (const rawLine of diff.split('\n')) {
-  const line = rawLine.replace(/\r$/, '')
+const allLines = diff.split('\n')
+for (let i = 0; i < allLines.length; i++) {
+  const line = allLines[i].replace(/\r$/, '')
   if (line.startsWith('+++ ')) {
     file = line.slice(4).replace(/^b\//, '')
     continue
@@ -56,6 +72,11 @@ for (const rawLine of diff.split('\n')) {
   // 提取新增行内容（去掉 +），并剥离行内注释，跳过 eslint-disable 行
   const content = line.slice(1)
   if (/eslint-disable/.test(content)) continue
+  // 同时认可 `eslint-disable-next-line`：参数类型写在多行签名里时，同行 disable-line
+  // 会把签名行撑得没法读，eslint 官方推荐写法就是 next-line。上一新增行是它则跳过本行。
+  const prev = (allLines[i - 1] ?? '').replace(/\r$/, '')
+  if (prev.startsWith('+') && /eslint-disable-next-line/.test(prev)) continue
+  if (movedLines.has(content.trim())) continue // 移动而非新增
   const code = content.split('//')[0]
 
   let m
@@ -69,7 +90,9 @@ if (hits.length > 0) {
   console.error(`\n❌ 发现 ${hits.length} 处「新增」any 逃逸（ADR-003 门禁）：`)
   for (const h of hits.slice(0, 50)) console.error('   ' + h)
   if (hits.length > 50) console.error(`   … 共 ${hits.length} 处`)
-  console.error('\n请改为具名类型 / unknown / 泛型；确为动态边界则必须加行内 eslint-disable 说明。\n')
+  console.error(
+    '\n请改为具名类型 / unknown / 泛型；确为动态边界则必须加行内 eslint-disable 说明。\n'
+  )
   process.exit(1)
 }
 
