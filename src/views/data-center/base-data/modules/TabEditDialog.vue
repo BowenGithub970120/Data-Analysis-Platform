@@ -90,7 +90,7 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { getAccessToken } from '@/services/auth/auth-service'
+  import { authFetch } from '@/utils/http/auth-fetch'
   import { API_PREFIX } from '@/config/app.config'
 
   defineOptions({ name: 'TabEditDialog' })
@@ -109,19 +109,6 @@
     'update:visible': [value: boolean]
     success: [tab: Partial<TabConfig>]
   }>()
-
-  async function getAuthToken(): Promise<string> {
-    return (await getAccessToken()) ?? ''
-  }
-
-  async function authFetch(url: string, options: Record<string, unknown> = {}): Promise<Response> {
-    const token = await getAuthToken()
-    const headers: Record<string, string> = {
-      ...(options.headers as Record<string, string>),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
-    return fetch(url, { ...options, headers })
-  }
 
   const defaultFormData: TabConfig = {
     name: '',

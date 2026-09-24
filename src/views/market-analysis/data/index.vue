@@ -29,7 +29,7 @@
   import CiferTab from './components/CiferTab.vue'
   import MeatTab from './components/MeatTab.vue'
   import WechatOATab from './components/WechatOATab.vue'
-  import { MARKET_PRICE_TABS, type MarketPriceTabName } from '../shared/market-price-tabs'
+  import { MARKET_PRICE_TABS, type MarketPriceTabName } from '../_shared/market-price-tabs'
 
   defineOptions({ name: 'MarketData' })
 
