@@ -22,10 +22,10 @@ logger = logging.getLogger(__name__)
 from backend.src.shared.common.db_path import get_db_path
 from backend.src.shared.core.helpers import utc_now_iso
 
-# 字典表（log_dict）的唯一访问器在 core/logs.py —— 两套仓储共用同一实现，
-# 避免各自写一份导致字典项重复。`logs.py` 对本模块的依赖是**函数内延迟导入**
+# 字典表（log_dict）的唯一访问器与 DDL 都在 core/logs.py —— 两套仓储共用同一实现，
+# 避免各自写一份导致字典项重复/表漏建。`logs.py` 对本模块的依赖是**函数内延迟导入**
 # （见其 create_login_log），所以这里顶层导入不会形成循环。
-from backend.src.shared.core.logs import resolve_dict_id
+from backend.src.shared.core.logs import ensure_dict_table, resolve_dict_id
 
 DB_PATH = get_db_path("logs.db")
 
@@ -114,6 +114,14 @@ class LogsRepository:
         """初始化数据库表。"""
         conn = _db_conn()
         try:
+            # ⚠️ 先建共享字典表 `log_dict`：本模块的 `create_system_log` 走
+            # `resolve_dict_id` 写字典，**必须由本路径自己保证表存在** ——
+            # 否则「只跑 repo 的 init_db」的场景（本类测试、任何只引仓储的调用方）
+            # 在全新库上会报 `no such table: log_dict`。
+            # DDL 只有一份（core/logs.py::DICT_TABLE_DDL），这条漏建就是
+            # 2026-09-24 由 test_repositories_logs 实测抓出来的回归。
+            ensure_dict_table(conn.cursor())
+            conn.commit()
             conn.executescript(
                 """
                 -- ⚠️ 2026-09-24：`operation_logs` 被本模块与 `core/logs.py::init_database`

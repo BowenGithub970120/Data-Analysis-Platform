@@ -122,7 +122,13 @@ class TestLogsRepositoryWithTempDB(unittest.TestCase):
         import backend.src.shared.repositories.logs_repository as logs_repo_module
 
         importlib.reload(logs_repo_module)
+        from backend.src.shared.core.logs import reset_dict_cache
         from backend.src.shared.repositories.logs_repository import LogsRepository
+
+        # ⚠️ 必须清掉进程级字典 id 缓存：本用例把 DB_PATH 切到临时库，而缓存隐含
+        # 「一个进程只服务一个 logs.db」的不变量。不清会拿到**上一个库的 id**，
+        # 表现为「插入成功但按 level 过滤查不到」（2026-09-24 实测抓到）。
+        reset_dict_cache()
 
         self.repo = LogsRepository()
         self.repo.init_db()

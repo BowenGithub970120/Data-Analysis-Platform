@@ -92,8 +92,17 @@ class TestDatabaseConfig:
 
     def test_sync_database_url(self, monkeypatch):
         """测试同步数据库 URL"""
-        # 必须清除现有的 SYNC_DATABASE_URL
+        # 必须清除现有的 SYNC_DATABASE_URL 与 DATABASE_URL
+        #
+        # DATABASE_URL 的优先级高于 POSTGRES_* 拼装（显式覆盖优先），
+        # 且自 2026-09-23 起 SYNC_DATABASE_URL 在未单独配置时会从
+        # DATABASE_URL 派生 —— 若此处不清除 DATABASE_URL，断言的就不是
+        # POSTGRES_* 分支而是派生分支。其兄弟用例
+        # test_database_url_postgres_with_credentials 本来就清了，
+        # 这里漏清过去不会报错（旧的 SYNC 逻辑不看 DATABASE_URL），
+        # 属于被掩盖的不一致。
         monkeypatch.delenv("SYNC_DATABASE_URL", raising=False)
+        monkeypatch.delenv("DATABASE_URL", raising=False)
         monkeypatch.setenv("POSTGRES_HOST", "localhost")
         monkeypatch.setenv("POSTGRES_USER", "testuser")
         monkeypatch.setenv("POSTGRES_PASSWORD", "testpass")

@@ -77,7 +77,40 @@ def serialize_body(value: Any, limit: int = MAX_LOGGED_BODY_CHARS) -> str | None
 # `log_level`/`log_type`/`module` 服务于 system_logs（两者共用同一张 log_dict 表，
 # 用 `kind` 区分命名空间）。
 DICT_KINDS: tuple[str, ...] = ("path", "ua", "ip", "log_level", "log_type", "module")
+
+# 进程内字典 id 缓存：``(kind, value) -> log_dict.id``。
+#
+# ⚠️ 隐含不变量：**一个进程只服务一个 logs.db**。生产环境成立（DB_PATH 由锚点解析、
+# 全局唯一），所以缓存永远不会失效 —— UNIQUE(kind,value) 保证「同一个值永远是同一个 id」。
+# 一旦违反（例如测试里把 DB_PATH patch 到多个临时库、或脚本运行时切换库），
+# 缓存会把**上一个库的 id** 返回给当前库，表现为「写入成功但查不到」这类静默错误。
+# 违反该不变量的调用方必须显式调用 :func:`reset_dict_cache`。
 _DICT_CACHE: dict[tuple[str, str], int] = {}
+
+
+def reset_dict_cache() -> None:
+    """清空字典 id 缓存。**仅供「同一进程内切换了 logs.db」的场景**（如测试）。"""
+    _DICT_CACHE.clear()
+
+
+# log_dict 的 DDL —— **唯一一份**。`logs.py::init_database()` 与
+# `repositories/logs_repository.py::init_db()` 都必须建这张表：
+# 两套仓储都靠 `resolve_dict_id` 写字典，谁少建一次，谁就会在**全新库上**
+# 报 `no such table: log_dict`（2026-09-24 由 `test_repositories_logs` 实测抓到：
+# 该测试只跑 repo 的 init_db，于是暴露 repo 侧漏建）。
+DICT_TABLE_DDL = """
+    CREATE TABLE IF NOT EXISTS log_dict (
+        id    INTEGER PRIMARY KEY,
+        kind  TEXT NOT NULL,
+        value TEXT NOT NULL,
+        UNIQUE (kind, value)
+    )
+"""
+
+
+def ensure_dict_table(cursor: sqlite3.Cursor) -> None:
+    """幂等建 `log_dict`；供 logs.db 的两条初始化路径共同调用。"""
+    cursor.execute(DICT_TABLE_DDL)
 
 
 def resolve_dict_id(cursor: sqlite3.Cursor, kind: str, value: Any) -> int | None:
@@ -165,18 +198,12 @@ def init_database():
             )
         """)
 
-        # 字典表：高度重复字符串（path / user_agent / ip）的取值池。
-        # 必须在 api_access_logs 之前建 —— 后者引用它的 id。
+        # 字典表：高度重复字符串（path / user_agent / ip / log_level / log_type /
+        # module）的取值池。必须在 api_access_logs 与 system_logs 之前建 —— 它们都引用 id。
         # 刻意不带 AUTOINCREMENT：字典表只增不删，无需防 id 重用，
         # 省掉 sqlite_sequence 表与其维护开销（UNIQUE 已经保证了幂等）。
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS log_dict (
-                id    INTEGER PRIMARY KEY,
-                kind  TEXT NOT NULL,
-                value TEXT NOT NULL,
-                UNIQUE (kind, value)
-            )
-        """)
+        # DDL 只有一份，见模块顶部的 DICT_TABLE_DDL；repo 的 init_db 也复用它。
+        ensure_dict_table(cursor)
 
         # API 访问日志表
         #
