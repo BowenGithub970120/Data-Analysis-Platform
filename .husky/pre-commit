@@ -47,6 +47,23 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- 数据布局校验（ADR-034）：backend/ 下不得有 .db，全仓库必须在 data/ 下 ----
+# 影子库回归防线：曾有代码把 DB 路径算进 backend/src/data/，写入「成功」但数据从未
+# 落到真库且不报错。临时库一律写 data/_tmp/（会被本检查豁免）。
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping db layout check"
+  else
+    echo "  → db layout check..."
+    "$PY_BIN" backend/scripts/db_layout_check.py || {
+      echo "❌ 数据布局校验失败：数据文件不得散落源码树，且必须集中在 data/ 下"
+      echo "   排查：重跑 python backend/scripts/scan_db_catalog.py 更新联邦目录"
+      exit 1
+    }
+  fi
+fi
+
 # ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
 if [ -f "package.json" ]; then
   echo "  → check-new-any (staged diff)..."

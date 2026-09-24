@@ -47,7 +47,14 @@
     "test:coverage": "vitest run --coverage",
     "new:menu": "node scripts/new-menu.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "gate:frontend": "node scripts/frontend_gate.mjs",
+    "gate:frontend:strict": "node scripts/frontend_gate.mjs --strict",
+    "gate:frontend:baseline": "node scripts/frontend_gate.mjs --write-baseline",
+    "gate:backend": "python backend/scripts/architecture_gate.py",
+    "gate:db": "python backend/scripts/db_layout_check.py",
+    "gate:db:catalog": "python backend/scripts/scan_db_catalog.py",
+    "gate": "npm run gate:backend && npm run gate:db && npm run gate:frontend"
   },
   "config": {
     "commitizen": {

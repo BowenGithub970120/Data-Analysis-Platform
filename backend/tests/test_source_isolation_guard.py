@@ -264,12 +264,19 @@ def test_no_unscoped_delete_on_multi_source_tables():
         pytest.skip(f"跳过 AST 扫描：未找到 {crawler_root}")
 
     violations: list[str] = []
+    unparsable: list[str] = []
     for py_file in sorted(crawler_root.rglob("*.py")):
         try:
-            source = py_file.read_text(encoding="utf-8")
+            # 用 utf-8-sig 而非 utf-8：带 UTF-8 BOM 的文件在 utf-8 下会让
+            # ast.parse 抛 "invalid non-printable character U+FEFF"，
+            # 若此时只是 warn+continue，**本门禁的覆盖率就会被文件编码悄悄削弱**
+            # （2026-09-24 实测：crawler 下 311 个 .py 有 49 个带 BOM，覆盖仅 84%）。
+            # 已在同一批次清掉全部 BOM；此处保留 utf-8-sig 作为防御性写法。
+            source = py_file.read_text(encoding="utf-8-sig")
             tree = ast.parse(source)
         except (SyntaxError, UnicodeDecodeError) as exc:
-            warnings.warn(f"无法 AST 解析，跳过 {py_file}: {exc}")
+            # ⚠️ 不允许静默跳过：漏检必须显式失败，否则「绿灯」的含义会随编码漂移。
+            unparsable.append(f"{py_file.relative_to(crawler_root)}: {exc}")
             continue
 
         visitor = _DeleteVisitor(source)
@@ -279,6 +286,10 @@ def test_no_unscoped_delete_on_multi_source_tables():
             for table in MULTI_SOURCE_TABLES:
                 if _is_unscoped_delete(text, table):
                     violations.append(f"{py_file}:{lineno} 多源表 {table} 的 DELETE 未限定 source")
+
+    assert not unparsable, "以下文件无法 AST 解析，门禁覆盖被削弱——请修掉编码/语法问题，不要靠跳过绕过：\n" + "\n".join(
+        f"  {x}" for x in unparsable
+    )
 
     if violations:
         raise AssertionError("发现未限定 source 的 DELETE（违反单表单一数据源铁律）：\n" + "\n".join(violations))

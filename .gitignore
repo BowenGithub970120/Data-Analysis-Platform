@@ -226,3 +226,7 @@ db-backups/
 
 # Runtime user uploads (generated data, not source)
 backend/src/database/data/market_insight_uploads/
+
+# Ephemeral SQLite: CI/local temp DBs live here (ADR-034 §临时库约定).
+# Files themselves are covered by *.db; this keeps the dir out of `git status`.
+/data/_tmp/

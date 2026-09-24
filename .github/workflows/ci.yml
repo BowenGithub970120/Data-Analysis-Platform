@@ -24,8 +24,12 @@ jobs:
     env:
       # 注入临时 SQLite，使所有依赖 get_db()/init_db() 的后端与 API 测试在 CI 中真正跑起来。
       # 爬虫各自硬编码的 data/*.db 仍按需本地提供；缺库时对应测试 skip/error 属预期（见 magyp-frozen）。
-      SYNC_DATABASE_URL: sqlite:///${{ github.workspace }}/.ci-test-unified.db
-      DATABASE_URL: sqlite+aiosqlite:///${{ github.workspace }}/.ci-test-unified.db
+      #
+      # ⚠️ 落点必须是 data/_tmp/，不能是仓库根：ADR-034 的布局契约要求「全仓 .db 必须在
+      # data/ 下」，写仓库根会让 test_db_layout_contract.py 直接红。见 db_layout_check.py 的
+      # 「临时库约定」一节。
+      SYNC_DATABASE_URL: sqlite:///${{ github.workspace }}/data/_tmp/ci-test-unified.db
+      DATABASE_URL: sqlite+aiosqlite:///${{ github.workspace }}/data/_tmp/ci-test-unified.db
       APP_ENV: testing
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +50,9 @@ jobs:
       - name: Python dependency audit (pip-audit)
         run: pip-audit -r backend/requirements.txt --ignore-vuln PYSEC-2023-228 --strict
       - name: Provision test database (temp SQLite from ORM)
-        run: python -c "import sys; sys.path.insert(0,'.'); sys.path.insert(0,'backend'); sys.path.insert(0,'backend/src'); from backend.db.engine import init_db; init_db(); print('schema provisioned')"
+        run: |
+          mkdir -p data/_tmp
+          python -c "import sys; sys.path.insert(0,'.'); sys.path.insert(0,'backend'); sys.path.insert(0,'backend/src'); from backend.db.engine import init_db; init_db(); print('schema provisioned')"
       - name: Run backend tests
         run: python -m pytest backend/tests/ backend/src/apps/*/tests/ -v --timeout=60 -rfE
 
@@ -88,6 +94,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 架构门禁（纯 fs，无需安装依赖）——基线在 scripts/frontend_gate_baseline.json，只卡新增违规
+      - name: Frontend architecture gate
+        run: node scripts/frontend_gate.mjs
       - uses: pnpm/action-setup@v4
         with:
           version: 8
@@ -123,6 +132,34 @@ jobs:
           python-version: '3.10'
       - name: Run source isolation check (read-only)
         run: python scripts/check_source_isolation.py --data-dirs data/app backend/data data/cattle_global --post-deploy
+
+  # ── SQLite 联邦治理（ADR-034）── 布局规则 + 联邦目录 + 三份契约 ──
+  # 「有哪些库、多大、什么性质」的唯一真相点是 data/db_catalog.json 与四条布局规则。
+  # 布局规则在 CI 里是**瘦检出语义**（所有 .db 都被 gitignore），真正有效的两条是
+  # 「backend/ 下无 .db」与「全部库在 data/ 下」——它们防的是「以后有人把库算进源码树」。
+  # 目录一致性比对在无数据环境下自动跳过（见 db_layout_check.py 说明）。
+  db-federation:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: DB layout rules (no .db in source tree / all under data/)
+        run: python backend/scripts/db_layout_check.py
+      - name: Federation catalog scanner must run clean
+        run: python backend/scripts/scan_db_catalog.py --out /tmp/db_catalog_ci.json
+      - name: Install pytest
+        run: python -m pip install --upgrade pip && pip install pytest
+      - name: Data-layer contracts (14 assertions)
+        run: |
+          python -m pytest \
+            backend/tests/test_db_layout_contract.py \
+            backend/tests/test_database_truth_source.py \
+            backend/tests/test_cattle_global_registry_contract.py \
+            -q -p no:cacheprovider --no-cov
 
   # ━━━ 镜像安全扫描 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   security-scan:
