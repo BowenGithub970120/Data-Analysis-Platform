@@ -334,6 +334,45 @@ def _infer_domain(module_name: str) -> str:
 
 # ── 自动发现路由 ─────────────────────────────────────────────────────────────
 
+# 装配期统计（ADR-042 / F01-F02）：让"静默降级"变成可查询的状态。
+# 进程内累加即可 —— 装配只发生在启动时一次。
+_ASSEMBLY_STATS: dict = {"imported": [], "failed": [], "stale": []}
+
+
+def _record_import_failure(module_name: str, kind: str, detail: str | None = None) -> None:
+    bucket = "stale" if kind == "stale" else "failed"
+    _ASSEMBLY_STATS[bucket].append({"module": module_name, "kind": kind, "detail": detail})
+    try:
+        from backend.src.shared.core.metrics import record_router_import_failure
+
+        record_router_import_failure(module_name, kind)
+    except Exception:  # pragma: no cover - 指标不可用不得影响装配
+        logger.debug("[RouterRegistry] 指标记录失败: %s", module_name)
+
+
+def _mark_imported(module_name: str) -> None:
+    _ASSEMBLY_STATS["imported"].append(module_name)
+
+
+def get_assembly_stats() -> dict:
+    """返回本次装配的导入统计，供 /ready 与自检脚本使用。
+
+    ``expected`` = 声明清单中的模块总数；``imported`` 为实际导入成功数。
+    当 ``failed`` 非空（即真异常，非"模块已不存在"的历史残留）时，
+    说明有路由静默消失了。
+    """
+    failed = _ASSEMBLY_STATS["failed"]
+    stale = _ASSEMBLY_STATS["stale"]
+    imported = _ASSEMBLY_STATS["imported"]
+    return {
+        "imported": len(imported),
+        "failed": len(failed),
+        "stale": len(stale),
+        "expected": len(imported) + len(failed),
+        "failed_modules": [f["module"] for f in failed][:20],
+        "stale_modules": [s["module"] for s in stale][:20],
+    }
+
 
 def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, dict | None]]:
     """从模块中发现所有 APIRouter 实例。
@@ -351,11 +390,19 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
     except ModuleNotFoundError:
         # 显式声明的模块已不存在（应用被移除后残留配置）：降级为 WARNING，
         # 避免每次启动刷 ERROR 堆栈；其余 import 异常仍按 ERROR 处理。
+        #
+        # ADR-042（F01）：静默降级必须**可见**。此前只写一行 warning，/health 仍 200，
+        # 于是"功能消失"看起来跟"一切正常"一样。现在同时计数 + 记进装配统计，
+        # 由 /ready 与 /metrics 暴露。行为不变（仍然不阻断启动）——阻断是 F03/F04。
         logger.warning("[RouterRegistry] Module not found (stale registration?): %s", module_name)
+        _record_import_failure(module_name, "stale")
         return []
     except Exception as exc:
         logger.error("[RouterRegistry] Failed to import %s: %s", module_name, exc, exc_info=True)
+        _record_import_failure(module_name, "error", str(exc))
         return []
+
+    _mark_imported(module_name)
 
     # 读取模块级 __router_meta__（优先级最高）
     _meta: dict[str, dict] = getattr(module, "__router_meta__", None) or {}

@@ -81,7 +81,18 @@ def readiness():
 
     供 Kubernetes readiness probe 使用。
     返回 200 表示可接受流量，503 表示尚未就绪。
+
+    ADR-042（F02）：额外暴露**装配期路由统计**。此前 router 导入失败只写一行
+    warning、进程照起、/health 仍 200 —— 于是"某个功能的路由整体消失"与
+    "一切正常"在探针层面完全无法区分（这就是本项目最擅长的失败模式）。
+    现在 /ready 会报告 imported / failed / stale 三个计数。
+
+    行为保持不变：默认不因路由问题返回 503（历史上的 stale 模块是已知残留）。
+    设 ``ROUTER_READY_STRICT=1`` 后可让"存在真导入失败"直接判 not_ready；
+    manifest 化（ADR-043）落地后此开关应翻为默认开启。
     """
+    import os
+
     from fastapi.responses import JSONResponse
 
     db = health_service.check_database()
@@ -90,7 +101,28 @@ def readiness():
             status_code=503,
             content={"status": "not_ready", "reason": "database", "detail": db.get("message")},
         )
-    return {"status": "ready", "database": db["status"]}
+
+    routers: dict = {}
+    try:
+        from backend.src.bootstrap.router_registry import get_assembly_stats
+
+        routers = get_assembly_stats()
+    except Exception as exc:  # pragma: no cover - 统计不可用不得影响就绪判定
+        routers = {"error": str(exc)}
+
+    strict = os.environ.get("ROUTER_READY_STRICT", "").strip().lower() in ("1", "true", "yes")
+    if strict and routers.get("failed"):
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "not_ready",
+                "reason": "router_assembly",
+                "detail": f"{routers['failed']} 个路由模块导入失败",
+                "routers": routers,
+            },
+        )
+
+    return {"status": "ready", "database": db["status"], "routers": routers}
 
 
 @router.get("/readyz")

@@ -92,6 +92,33 @@ def read_text(p: Path) -> str:
         return ""
 
 
+def code_lines(p: Path):
+    """只产出 docs 之外的代码行 ``(行号, 内容)``。
+
+    为什么需要：docstring 里的示例代码（例如 ``conn.commit()``、
+    ``CREATE TABLE ...``）会被逐行正则误判为违规。误报堆积的直接后果是
+    大家习惯性 ``--write-baseline`` 洗基线，门禁随后失效 —— 这比漏报更危险。
+    这里用极简的三引号状态机把文档字符串排除掉（不追求 AST 级准确，
+    只求把误报压到 0，且实现足够简单到不会自己成为 bug 源）。
+    """
+    in_doc: str | None = None
+    for lineno, line in enumerate(read_text(p).splitlines(), 1):
+        stripped = line.strip()
+        if in_doc is None:
+            if stripped.startswith(('"""', "'''")):
+                quote = stripped[:3]
+                # 单行 docstring：起止都在同一行
+                if stripped.count(quote) >= 2:
+                    continue
+                in_doc = quote
+                continue
+            yield lineno, line
+        else:
+            if in_doc in stripped:
+                in_doc = None
+            continue
+
+
 def check_giant_files(files: list[Path]) -> list[str]:
     """规则 1：生产 .py 超过 MAX_LINES 行。"""
     out = []
@@ -112,7 +139,7 @@ def check_raw_sql(files: list[Path]) -> list[str]:
             continue
         if not any(layer in p.parts for layer in RAWSQL_FORBIDDEN_LAYERS):
             continue
-        for i, line in enumerate(read_text(p).splitlines(), 1):
+        for i, line in code_lines(p):
             if RAWSQL_RE.search(line):
                 out.append(f"{rel(p)}:{i}")
     return sorted(out)
@@ -124,7 +151,7 @@ def check_ddl(files: list[Path]) -> list[str]:
     for p in files:
         if not is_production(p):
             continue
-        for i, line in enumerate(read_text(p).splitlines(), 1):
+        for i, line in code_lines(p):
             if DDL_RE.search(line) and not line.strip().startswith("#"):
                 out.append(f"{rel(p)}:{i}")
     return sorted(out)
@@ -139,7 +166,7 @@ def check_commit(files: list[Path]) -> list[str]:
             continue
         if any(a in p.name for a in allow_name) or "migrations" in p.parts:
             continue
-        for i, line in enumerate(read_text(p).splitlines(), 1):
+        for i, line in code_lines(p):
             if COMMIT_RE.search(line):
                 out.append(f"{rel(p)}:{i}")
     return sorted(out)

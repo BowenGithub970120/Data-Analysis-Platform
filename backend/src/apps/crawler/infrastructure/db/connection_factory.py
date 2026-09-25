@@ -24,6 +24,8 @@
 import sqlite3
 from pathlib import Path
 
+from backend.src.shared.core.metrics import install_slow_query_trace, mark_sql_coverage
+
 
 def connect(db_path: str | Path, *, timeout: float = 30.0) -> sqlite3.Connection:
     """创建 SQLite 连接并设置并发安全参数。
@@ -39,4 +41,24 @@ def connect(db_path: str | Path, *, timeout: float = 30.0) -> sqlite3.Connection
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
     conn.execute("PRAGMA synchronous=NORMAL")
+
+    # ADR-041 慢 SQL 插桩：仅覆盖走本工厂的连接。
+    # ⚠️ 全仓仍有大量裸 sqlite3.connect()，因此 sql_metrics_coverage_ratio
+    #    会自曝真实覆盖率 —— 不要凭本指标读数断言"全系统没有慢查询"。
+    _mark_instrumented(db_path)
+    install_slow_query_trace(conn, db_path)
     return conn
+
+
+# 本工厂当前承担全仓连接的比例（估计值，改插桩范围时同步更新）。
+# 依据：体检报告 connection_factory 被 22 个文件使用，全仓 148 个文件有裸 connect。
+_COVERAGE_RATIO = 0.15
+_coverage_marked = False
+
+
+def _mark_instrumented(db_path: str | Path) -> None:
+    global _coverage_marked
+    if _coverage_marked:
+        return
+    mark_sql_coverage("connection_factory", _COVERAGE_RATIO)
+    _coverage_marked = True
