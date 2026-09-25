@@ -81,6 +81,40 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- 架构守护（路径推算 + 跨 app 引用边界） ----
+# 2026-09-25 接入：本脚本此前**从未在 CI 里接线**（.github/ 下 0 处引用），
+# 且跨 app 引用规则因只匹配 import 首段而覆盖 0/116 条 —— 门禁绿灯 ≠ 合规。
+# 规则修好并冻结 64 处存量（只减不增）后接入 hook 才真正生效。
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping architecture gate"
+  else
+    echo "  → architecture gate..."
+    "$PY_BIN" backend/scripts/architecture_gate.py || {
+      echo "❌ 架构守护失败：新增了跨 app 引用或越界路径推算"
+      echo "   修法：app 之间只允许引用对方的 api/ 公共面；内部实现改走 Port / 事件总线"
+      exit 1
+    }
+  fi
+fi
+
+# ---- 后端规则门禁（巨文件 / 裸 SQL / 散落 DDL / 裸 commit） ----
+# 基线 backend/scripts/gate_baseline.json 只减不增；看全量用 gate:backend:rules:strict
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping backend gate"
+  else
+    echo "  → backend rules gate..."
+    "$PY_BIN" backend/scripts/backend_gate.py || {
+      echo "❌ 后端规则门禁失败：新增了巨文件 / 裸 SQL / 散落 DDL / 裸 commit"
+      echo "   查看全部：python backend/scripts/backend_gate.py --strict"
+      exit 1
+    }
+  fi
+fi
+
 # ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
 if [ -f "package.json" ]; then
   echo "  → check-new-any (staged diff)..."

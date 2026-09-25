@@ -52,8 +52,29 @@ VENDORED_REL_PREFIXES = (
 #   d) join(dirname(__file__), "..", "..") 这类 ≥2 个 ".."
 _PARENTS_N = re.compile(r"\.parents\[\s*(\d+)\s*\]")
 
-# ── 2. 跨上下文持久层 ──────────────────────────────────────────────────────────
-_PERSISTENCE_PARTS = {"db_modules", "database", "orm", "session", "repositories", "models"}
+# ── 2. 跨 app 引用边界 ────────────────────────────────────────────────────────
+#
+# 修（2026-09-25，B08a）：旧实现 `sub.split(".")[0] not in _PERSISTENCE_PARTS`
+# 只匹配 import 路径的**首段**。DDD 迁移后所有跨 app 引用都形如
+# `backend.src.apps.<app>.infrastructure.adapters.x`，首段恒为业务子目录名
+# （如 cattle_global），永远命中不了持久层词 ⇒ **116 条跨 app 引用、规则覆盖 0 条**。
+# 这是"门禁绿灯 ≠ 合规"的典型：规则还在跑，但从头到尾没检查过任何东西。
+#
+# 新判据（正向定义允许边，比列举禁止词更稳）：
+#   app 之间只允许引用对方的 **公共面**（`api/`），或者经 ALLOWLIST 显式豁免。
+#   引用对方 domain/application/infrastructure 实现、或任何持久层模块，一律记违规。
+_PERSISTENCE_SEGMENTS = {
+    "db_modules",
+    "database",
+    "orm",
+    "session",
+    "repositories",
+    "models",
+    "persistence",
+    "migrations",
+}
+_PRIVATE_LAYERS = {"domain", "application"}
+_PUBLIC_FACES = {"api"}
 _CROSS_IMPORT = re.compile(
     r"^\s*(?:from|import)\s+backend\.src\.apps\.(\w+)\.?([\w.]*)",
     re.M,
@@ -176,6 +197,21 @@ def check_path_derivation() -> list[str]:
     return violations
 
 
+def _classify_cross_app(sub: str) -> str | None:
+    """判定跨 app 引用是否越界。返回违规类别；None = 允许（走公共面）。"""
+    segs = [s for s in sub.split(".") if s]
+    if not segs:
+        return None  # `from backend.src.apps.<x> import ...`，由 api/__init__ 决定
+    if segs[0] in _PUBLIC_FACES:
+        return None  # api/ 是 app 的公共面
+    for s in segs:
+        if s in _PERSISTENCE_SEGMENTS:
+            return "持久层"
+    if any(s in _PRIVATE_LAYERS for s in segs):
+        return "领域/应用层实现"
+    return "非公共面（应走 api/ 或 Port）"
+
+
 def check_cross_context_persistence() -> list[str]:
     violations = []
     for p in iter_py(APPS_DIR):
@@ -190,13 +226,17 @@ def check_cross_context_persistence() -> list[str]:
             sub = m.group(2)
             if target == owner:
                 continue
-            first = sub.split(".")[0]
-            if first not in _PERSISTENCE_PARTS:
+            kind = _classify_cross_app(sub)
+            if kind is None:
                 continue
-            if (owner, target, "") in ALLOWLIST or (owner, target, first) in ALLOWLIST:
+            # ALLOWLIST 支持按 (源 app, 目标 app) 或 (源 app, 目标 app, 路径前缀) 豁免
+            if (owner, target, "") in ALLOWLIST:
+                continue
+            prefix = ".".join([s for s in sub.split(".") if s][:1])
+            if (owner, target, prefix) in ALLOWLIST:
                 continue
             line_no = src[: m.start()].count("\n") + 1
-            violations.append(f"[跨上下文持久层] {owner} → {target}.{first}  ({rel}:{line_no})")
+            violations.append(f"[跨 app 引用·{kind}] {owner} → {target}.{sub}  ({rel}:{line_no})")
     return violations
 
 
@@ -222,6 +262,16 @@ def check_app_layering() -> list[str]:
 
 BASELINE_FILE = Path(__file__).with_name("architecture_gate_baseline.json")
 
+# 归一化：把违规项里的 `文件.py:行号` 去掉行号。
+# 行号会让基线随任何一次无关编辑而失效（在下面加一行代码，上面所有条目的行号全变
+# → 全部被当成"新增"）。基线一旦频繁报假阳性，就会被习惯性重写，门禁随即失效。
+_LINE_NO = re.compile(r"(\.py):\d+")
+
+
+def baseline_key(violation: str) -> str:
+    """违规项的稳定键（不含行号），用于与基线比对。"""
+    return _LINE_NO.sub(r"\1", violation)
+
 
 def load_baseline() -> set[str]:
     import json
@@ -237,8 +287,9 @@ def load_baseline() -> set[str]:
 def save_baseline(items: list[str]) -> None:
     import json
 
-    BASELINE_FILE.write_text(json.dumps(sorted(set(items)), ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"基线已写入 {BASELINE_FILE.relative_to(REPO_ROOT).as_posix()}（{len(set(items))} 条）")
+    keys = sorted({baseline_key(v) for v in items})
+    BASELINE_FILE.write_text(json.dumps(keys, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"基线已写入 {BASELINE_FILE.relative_to(REPO_ROOT).as_posix()}（{len(keys)} 条）")
 
 
 def _force_utf8_console() -> None:
@@ -273,18 +324,16 @@ def main() -> int:
         return 0
 
     baseline = set() if args.strict else load_baseline()
-    new_v = [v for v in all_v if v not in baseline]
+    new_v = [v for v in all_v if baseline_key(v) not in baseline]
 
     print("═══ 架构守护门禁 ═══")
-    print(
-        f"1. 路径推算（阻断）        : {len(path_v)} 处（新增 {len(new_v and [v for v in path_v if v not in baseline])}）"
-    )
-    for v in [v for v in path_v if v not in baseline][:15]:
+    path_new = [v for v in path_v if baseline_key(v) not in baseline]
+    print(f"1. 路径推算（阻断）        : {len(path_v)} 处（新增 {len(path_new)}）")
+    for v in path_new[:15]:
         print(f"   {v}")
-    print(
-        f"2. 跨上下文持久层（阻断）  : {len(persist_v)} 处（新增 {len([v for v in persist_v if v not in baseline])}）"
-    )
-    for v in [v for v in persist_v if v not in baseline][:15]:
+    persist_new = [v for v in persist_v if baseline_key(v) not in baseline]
+    print(f"2. 跨 app 引用边界（阻断） : {len(persist_v)} 处（新增 {len(persist_new)}）")
+    for v in persist_new[:15]:
         print(f"   {v}")
     print(f"3. app 分层（警告）        : {len(layer_w)} 处")
     for w in layer_w:
