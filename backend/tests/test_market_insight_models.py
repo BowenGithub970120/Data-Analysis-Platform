@@ -2,6 +2,13 @@
 
 所有模型实现已迁移到 insight_models/ 目录，由 InsightRegistry 管理。
 本测试通过注册器构造模型实例并验证 backtest / forecast 行为。
+
+性能说明（2026-09-25 实测 --durations）：
+本文件里跑**真实模型**的类合计约 950 秒，占后端全量套件 20:51 的 **76%**。
+单个用例最慢 189.9s（TestChooseTotalModel::test_auto_mode，auto 模式会遍历
+全部候选模型）。这些类已标记 ``@pytest.mark.slow``，默认不跑；
+需要时用 ``pytest -m slow`` 或 ``python backend/scripts/weekly_check.py --tests``
+（后者跑全量，含 slow）。纯算法/特征类的快用例仍然默认执行。
 """
 
 import os
@@ -10,6 +17,7 @@ import unittest
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -250,6 +258,7 @@ class TestRegistryModelsBacktest(unittest.TestCase):
         self.assertFalse(result.diagnostics.get("residual_correction_applied", False))
 
 
+@pytest.mark.slow
 class TestHybridEnsembleBacktest(unittest.TestCase):
     def test_returns_model_result(self):
         df = _make_monthly_df(36)
@@ -272,6 +281,7 @@ class TestHybridEnsembleBacktest(unittest.TestCase):
 # ── 桥接层测试 ────────────────────────────────────────────────────────────
 
 
+@pytest.mark.slow
 class TestChooseCandidateModels(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.domain.models import choose_candidate_models
@@ -301,6 +311,7 @@ class TestChooseCandidateModels(unittest.TestCase):
         self.assertNotIn("hybrid_ensemble", result)
 
 
+@pytest.mark.slow
 class TestBuildModelRecommendations(unittest.TestCase):
     def test_basic(self):
         from backend.src.apps.market_insight.domain.models import (
@@ -340,6 +351,7 @@ class TestBuildModelRecommendations(unittest.TestCase):
         self.assertEqual(priorities, sorted(priorities, reverse=True))
 
 
+@pytest.mark.slow
 class TestChooseTotalModel(unittest.TestCase):
     def test_auto_mode(self):
         from backend.src.apps.market_insight.domain.models import choose_total_model
@@ -375,6 +387,7 @@ class TestChooseTotalModel(unittest.TestCase):
             choose_total_model(df, "nonexistent_model", config)
 
 
+@pytest.mark.slow
 class TestIterativeForecast(unittest.TestCase):
     def _run_forecast(self, model_key, horizon=3):
         from backend.src.apps.market_insight.domain.models import (

@@ -2,6 +2,10 @@
 insight_models 模块综合测试
 
 覆盖所有 10 个 Insight 模型的 backtest/forecast_step/is_eligible/get_param_schema。
+
+性能说明（2026-09-25 --durations）：TestHybridEnsembleModel（集成回测）实测
+约 104 秒，已标记 ``@pytest.mark.slow``。默认不跑；``pytest -m slow`` 或
+``python backend/scripts/weekly_check.py --tests`` 会执行。
 """
 
 from __future__ import annotations
@@ -295,6 +299,7 @@ class TestAnomalyDetectionModel:
 # ─────────────────────────────────────────────────────────────
 
 
+@pytest.mark.slow
 class TestHybridEnsembleModel:
     def test_get_param_schema(self):
         from backend.src.apps.market_insight.infrastructure.models.hybrid_ensemble import HybridEnsembleModel

@@ -126,8 +126,23 @@ def main() -> int:
         problems.append(f"data/ 体积偏大（{size:.2f} GB），考虑归档/清理")
 
     if args.tests:
-        print("\n── 后端单测（--no-cov）──")
-        code, secs = run([py, "-m", "pytest", "backend/tests", "-q", "-p", "no:cacheprovider", "--no-cov"])
+        print("\n── 后端单测（全量，含 slow）──")
+        # 默认 addopts 带 -m "not slow"（把套件压到约 3 分钟）；
+        # 巡检要看全量，所以显式覆盖为"全都要"。命令行 -m 会覆盖 addopts。
+        code, secs = run(
+            [
+                py,
+                "-m",
+                "pytest",
+                "backend/tests",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "--no-cov",
+                "-m",
+                "slow or not slow",
+            ]
+        )
         print(f"  {'✅' if code == 0 else '❌'} pytest {secs / 60:.1f} 分钟")
         if code != 0:
             problems.append("后端单测存在红灯")
