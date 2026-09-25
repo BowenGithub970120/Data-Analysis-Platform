@@ -629,7 +629,7 @@ class TestLogsRepository:
         """create_system_log 应执行 INSERT 并返回日志 ID"""
         from backend.src.shared.repositories.logs_repository import LogsRepository
 
-        mock_conn, _ = _make_mock_sqlite_conn()
+        mock_conn, mock_cursor = _make_mock_sqlite_conn()
         mock_db_conn.return_value = mock_conn
 
         repo = LogsRepository()
@@ -643,7 +643,10 @@ class TestLogsRepository:
         )
 
         assert isinstance(result, str)
-        sql_arg = mock_conn.execute.call_args[0][0]
+        # 断言必须打在 cursor 上：logs.db rowid 重构后实现改为
+        # cur = conn.cursor(); cur.execute(...); cur.lastrowid，
+        # 打进 conn.execute 的断言会因 call_args 为 None 而永远失败。
+        sql_arg = mock_cursor.execute.call_args[0][0]
         assert "INSERT INTO system_logs" in sql_arg
         mock_conn.commit.assert_called_once()
 

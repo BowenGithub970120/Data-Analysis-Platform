@@ -22,12 +22,37 @@ from backend.src.bootstrap.scheduler_init import (
 
 
 class _FakeAPScheduler:
+    """APScheduler 最小替身。
+
+    ⚠️ 签名必须跟随真实 APScheduler.add_job：真实 API 接受 misfire_grace_time /
+    coalesce，本替身若缺这两个参数，生产代码一加参数就会 TypeError 并把
+    注册静默吞掉（scheduler_init 用 except Exception 兜底），测试表面报"没注册"、
+    实际是替身不兼容。2026-09-25 A07 就是被这个替身拦下的。
+    """
+
     def __init__(self) -> None:
         self.jobs: list[dict] = []
 
-    def add_job(self, func, trigger=None, id=None, name=None, replace_existing=None) -> None:  # noqa: A002
+    def add_job(  # noqa: A002
+        self,
+        func,
+        trigger=None,
+        id=None,
+        name=None,
+        replace_existing=None,
+        misfire_grace_time=None,
+        coalesce=None,
+    ) -> None:
         self.jobs.append(
-            {"func": func, "trigger": trigger, "id": id, "name": name, "replace_existing": replace_existing}
+            {
+                "func": func,
+                "trigger": trigger,
+                "id": id,
+                "name": name,
+                "replace_existing": replace_existing,
+                "misfire_grace_time": misfire_grace_time,
+                "coalesce": coalesce,
+            }
         )
 
 
@@ -55,6 +80,16 @@ class TestRegistration:
         job = engine._scheduler.jobs[0]
         assert job["id"] == "logs_retention_weekly"
         assert job["replace_existing"] is True
+
+    def test_has_misfire_and_coalesce(self, clean_env, engine):
+        """A07：本任务固定在周日 04:00，进程没开就会被 APScheduler 直接丢弃且永不补跑。
+
+        必须带 misfire_grace_time + coalesce，否则"以为有定时清理、实际从未跑过"。
+        """
+        init_logs_retention_scheduler(engine)
+        job = engine._scheduler.jobs[0]
+        assert job["misfire_grace_time"] == 3600, "缺少 misfire_grace_time，错过触发点后不会补跑"
+        assert job["coalesce"] is True, "缺少 coalesce，多次积压会重复执行"
 
     def test_trigger_is_sunday_0400(self, clean_env, engine):
         """必须错开 02:00 全量采集与 03:00 新鲜度扫描。"""
