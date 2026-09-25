@@ -52,10 +52,14 @@
     "gate:frontend:strict": "node scripts/frontend_gate.mjs --strict",
     "gate:frontend:baseline": "node scripts/frontend_gate.mjs --write-baseline",
     "gate:backend": "python backend/scripts/architecture_gate.py",
+    "gate:backend:rules": "python backend/scripts/backend_gate.py",
+    "gate:backend:rules:strict": "python backend/scripts/backend_gate.py --strict",
+    "gate:backend:rules:baseline": "python backend/scripts/backend_gate.py --write-baseline",
     "gate:db": "python backend/scripts/db_layout_check.py",
     "gate:db:catalog": "python backend/scripts/scan_db_catalog.py",
     "gate:ddl": "python backend/scripts/ddl_drift_check.py",
-    "gate": "npm run gate:backend && npm run gate:db && npm run gate:ddl && npm run gate:frontend"
+    "check:weekly": "python backend/scripts/weekly_check.py",
+    "gate": "npm run gate:backend && npm run gate:backend:rules && npm run gate:db && npm run gate:ddl && npm run gate:frontend"
   },
   "config": {
     "commitizen": {
