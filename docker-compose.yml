@@ -10,9 +10,9 @@
 #     docker compose --profile production pull
 #     docker compose --profile production up -d
 #
-#   仅启动基础设施（Redis / TimescaleDB）:
+#   仅启动基础设施（Redis）:
 #     docker compose up -d redis
-#     docker compose up -d timescaledb
+#   （TimescaleDB 已于 2026-09-25 按 ADR-034 移除，不再有该服务）
 #
 #   监控栈（独立部署）:
 #     docker compose -f docker-compose.monitoring.yml up -d
@@ -46,39 +46,24 @@ services:
       retries: 3
 
   # ━━━ PostgreSQL + TimescaleDB ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  # ⚠️ 状态：**尚未接线**（2026-09-23 核实，见 ADR-034）
-  #   · backend 服务的 environment 里没有 POSTGRES_* / DATABASE_URL，
-  #     因此应用侧 settings.DATABASE_URL 始终回落 SQLite（data/app/unified.db）。
-  #     即：**启了这个容器也不代表应用会用它**——本文件最大的误会来源。
-  #   · 本服务此前用 PG_USER/PG_DBNAME（默认 art / art_platform），
-  #     而 settings 用 POSTGRES_USER/POSTGRES_DB（默认 art_user / art_quant），
-  #     两套命名的用户与库名**互相矛盾**——即使两边都配了也连不上。
-  #     现统一到 POSTGRES_*（保留 PG_* 回退，旧 .env 不会立刻失效）。
+  # ❌ 已于 2026-09-25 移除（ADR-034：SQLite 是唯一真相源，明确否决 PG/TimescaleDB）。
   #
-  # 若要真正启用（须先完成迁移验证，勿直接切生产）：
-  #   1. .env 设置 POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
-  #   2. backend 服务 environment 增加 POSTGRES_HOST=timescaledb
-  #      与 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}（或直接设 DATABASE_URL）
-  #   3. 确认 settings.DATABASE_URL 不再是 sqlite+aiosqlite:// 后再灌数
-  # 使用方式: docker compose up -d timescaledb
-  timescaledb:
-    image: timescale/timescaledb:2.18.1-pg16
-    container_name: art-timescaledb
-    restart: unless-stopped
-    ports:
-      - '${POSTGRES_PORT:-${PG_PORT:-5432}}:5432'
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER:-${PG_USER:-art_user}}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-${PG_PASSWORD:?POSTGRES_PASSWORD (or PG_PASSWORD) must be set}}
-      - POSTGRES_DB=${POSTGRES_DB:-${PG_DBNAME:-art_quant}}
-    volumes:
-      - timescaledb_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-${PG_USER:-art_user}}']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+  # 移除原因（不只是"没接线"，而是它一直在误导人）：
+  #   · backend 服务的 environment 里从来没有 POSTGRES_* / DATABASE_URL，
+  #     应用侧 settings.SYNC_DATABASE_URL 始终回落 SQLite —— **启了这个容器也不代表应用会用它**。
+  #   · 本服务用 PG_USER/PG_DBNAME（默认 art / art_platform），
+  #     而 settings 用 POSTGRES_USER/POSTGRES_DB（默认 art_user / art_quant），
+  #     两套命名的用户与库名**互相矛盾**，即使两边都配也连不上。
+  #   · 配套脚本 backend/src/db/timescaledb_setup.py 与 migrate_to_pg.py 已在同一天删除
+  #     （两文件合计 759 行，全仓 0 引用）。
+  #
+  # 什么时候该把这段加回来 —— 满足以下任意 2 条时启动 ADR-034 复审（复审 ≠ 迁移）：
+  #   单库 > 4 GB / 稳态写 TPS > 200 / 锁等待 > 1000 次每天 / 必需跨库 JOIN > 5 / 需多机 HA
+  # 2026-09-25 实测：可确认项全部未触线（最大单库 ~822 MB）。
+  # 数据层的真实瓶颈是**连接模型**（StaticPool 全进程单连接 + 未设 busy_timeout，见 ADR-035），
+  # 不是数据库选型 —— 先修连接模型，而不是换数据库。
+  #
+  # 历史配置备份：Data-analysis_waveA_backup_2026-09-25/docker/docker-compose.yml.before-techdb-removal
 
   # ━━━ 后端 API (单体模式) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   # 保持向后兼容，新部署建议使用微服务模式
@@ -208,7 +193,7 @@ networks:
 volumes:
   redis_data:
     name: art-redis-data
-  timescaledb_data:
-    name: art-timescaledb-data
+  # timescaledb_data: 已于 2026-09-25 移除（ADR-034 否决 PG/TimescaleDB）。
+  # 若历史上跑过该容器，残留的具名卷需手动清理：docker volume rm art-timescaledb-data
   backup_logs:
     name: art-backup-logs
