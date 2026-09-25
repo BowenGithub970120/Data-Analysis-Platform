@@ -42,8 +42,7 @@ TARGET_FILES = {
     "crawlers/mooket_crawler.py",
     "crawlers/scheduler.py",
     "core/events/event_bus.py",
-    "db/timescaledb_setup.py",
-    "db/migrate_to_pg.py",
+    # 注：db/timescaledb_setup.py 与 db/migrate_to_pg.py 已于 2026-09-25 删除（ADR-034 已否决 PG/TimescaleDB）
     "src/apps/macro_analysis/domain/cpi_forecast_engine.py",
     "src/apps/macro_analysis/infrastructure/cpi_engine/granger.py",
     "easyxt_core/neutralization.py",

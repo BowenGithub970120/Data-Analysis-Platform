@@ -163,7 +163,23 @@ def run_all() -> dict:
     }
 
 
+def _force_utf8_console() -> None:
+    """Windows GBK 控制台下 print("✅") 会抛 UnicodeEncodeError，导致 exit 1 的假失败。
+
+    本脚本会被 husky pre-commit 调用，而 hook 进程不继承调用方的 PYTHONIOENCODING，
+    因此在脚本自身统一强制 UTF-8 输出，而不是依赖外部环境。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):  # 已被重定向/已关闭
+                pass
+
+
 def main() -> int:
+    _force_utf8_console()
     ap = argparse.ArgumentParser(description="数据文件布局校验")
     ap.add_argument("--json", action="store_true", help="输出 JSON")
     args = ap.parse_args()

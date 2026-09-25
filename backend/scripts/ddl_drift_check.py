@@ -228,7 +228,23 @@ def check() -> dict[str, object]:
     }
 
 
+def _force_utf8_console() -> None:
+    """Windows GBK 控制台下 print("✅") 会抛 UnicodeEncodeError，导致 exit 1 的假失败。
+
+    本脚本会被 npm run gate / husky pre-commit 调用，hook 进程不继承调用方的
+    PYTHONIOENCODING，因此在脚本自身统一强制 UTF-8 输出，而不是依赖外部环境。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):  # 已被重定向/已关闭
+                pass
+
+
 def main(argv: list[str]) -> int:
+    _force_utf8_console()
     verbose = "--verbose" in argv
     result = check()
 

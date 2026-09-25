@@ -305,7 +305,7 @@ def _should_exclude_file(filepath: Path) -> bool:
         "build",
         "alembic/versions",  # 自动生成的迁移脚本
         "code_generator/templates",  # Jinja2 模板文件
-        "migrate_to_pg.py",  # 离线数据迁移脚本
+        # 注：migrate_to_pg.py 已于 2026-09-25 删除（ADR-034 已否决 PG），此条目保留仅为兼容历史 diff
         "strategies/library",  # 策略库（排除目录）
         "easyxt_core",  # 第三方集成
         "templates",  # 所有模板文件

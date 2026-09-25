@@ -241,7 +241,23 @@ def save_baseline(items: list[str]) -> None:
     print(f"基线已写入 {BASELINE_FILE.relative_to(REPO_ROOT).as_posix()}（{len(set(items))} 条）")
 
 
+def _force_utf8_console() -> None:
+    """Windows GBK 控制台下 print("✅") 会抛 UnicodeEncodeError，导致 exit 1 的假失败。
+
+    本脚本会被 npm run gate / husky pre-commit 调用，hook 进程不继承调用方的
+    PYTHONIOENCODING，因此在脚本自身统一强制 UTF-8 输出，而不是依赖外部环境。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8")
+            except (ValueError, OSError):  # 已被重定向/已关闭
+                pass
+
+
 def main() -> int:
+    _force_utf8_console()
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-baseline", action="store_true", help="冻结当前违规为基线")
     ap.add_argument("--strict", action="store_true", help="忽略基线，报告全部违规")

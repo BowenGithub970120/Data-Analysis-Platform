@@ -2,12 +2,21 @@
 SQLAlchemy 同步引擎与会话管理
 ================================
 
-支持 SQLite 和 PostgreSQL 双轨模式。
+**ADR-034：SQLite 是唯一真相源。**
 
-# 为什么是双轨制？
-# 项目从 SQLite 起步（开发/小型部署零依赖），Phase 8 引入 PostgreSQL（生产级并发/容灾）。
-# 双轨并存而非一刀切，因为：(1) 开发环境仍需 SQLite 零配置启动；(2) 部分模块（爬虫/日志）
-# 数据量小，SQLite 够用且无需额外运维；(3) 渐进式迁移降低风险。见 ADR-005。
+本模块历史上被设计为「SQLite / PostgreSQL 双轨」，并配套 `migrate_to_pg.py` 与
+`timescaledb_setup.py` 两个迁移脚本。该路线已于 2026-09-25 正式否决，两个脚本已删除。
+
+为什么不迁 PostgreSQL：
+- 「PostgreSQL 双轨 / Phase 8 生产级并发」从未真正接线。docker-compose 里的 timescaledb
+  容器即便启动，应用侧 settings.SYNC_DATABASE_URL 仍回落 SQLite，两者互相矛盾；settings 的
+  POSTGRES_* 与 compose 的 PG_* 两套命名也不一致。
+- 数据层症状的病因是**连接模型**（StaticPool 全进程单连接 + 未设 busy_timeout，见下方引擎创建），
+  不是数据库选型。先把连接模型改对（ADR-035），而不是换数据库。
+
+何时复审本决策 —— 满足以下任意 2 条时启动 ADR-034 复审（**复审 ≠ 迁移**）：
+单库体积 > 4 GB / 稳态写 TPS > 200 / 锁等待 > 1000 次每天 / 必需跨库 JOIN > 5 个 / 需多机 HA。
+2026-09-25 实测：可确认项全部未触线（最大单库 ~822 MB）。
 
 会话管理：
 - get_db() → FastAPI Depends 依赖注入
@@ -40,7 +49,10 @@ DATABASE_URL = settings.SYNC_DATABASE_URL
 _is_sqlite = DATABASE_URL.startswith("sqlite")
 _is_postgres = DATABASE_URL.startswith("postgresql")
 
-# 连接池参数（PostgreSQL 有效，SQLite 使用 NullPool）
+# 连接池参数（仅 PostgreSQL 路径有效）
+# SQLite 走 StaticPool —— 全进程复用**一条连接**，因此并发写会互相等待；
+# 且当前 connect_args 未设置 busy_timeout，SQLite 默认 5s 后即抛 "database is locked"。
+# 这正是 ADR-035（per-thread 读连接 + 全局单写者 + 统一 PRAGMA）要解决的问题，改动见任务 D01-D04。
 # 统一从 settings 读取
 _pool_size = settings.DATABASE_POOL_SIZE
 _max_overflow = settings.DATABASE_MAX_OVERFLOW
