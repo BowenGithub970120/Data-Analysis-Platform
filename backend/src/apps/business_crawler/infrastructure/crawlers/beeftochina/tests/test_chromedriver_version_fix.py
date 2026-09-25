@@ -30,6 +30,8 @@ from pathlib import Path as _RealPath
 from types import SimpleNamespace
 from unittest import mock
 
+import pytest
+
 # 将 crawler.py 所在目录加入 sys.path，使 `import crawler` 稳定可用。
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 _BEEF_DIR = os.path.dirname(_THIS_DIR)  # .../crawlers/beeftochina
@@ -111,15 +113,24 @@ def selected_path_from(result_mock):
 # 1) _detect_chrome_major_version
 # --------------------------------------------------------------------------- #
 class TestDetectChromeMajorVersion:
-    def test_real_chrome_path_returns_151(self):
-        """真实 Chrome 路径应探测到主版本号 151（命中注册表或本地 chrome.exe）。
+    def test_real_chrome_path_returns_major_version(self):
+        """真实 Chrome 路径应探测到一个合理的主版本号（命中注册表或本地 chrome.exe）。
 
         该用例为真实调用（不 mock），但只读取注册表 / 本地进程版本号，
         不联网、不启动浏览器会话。
+
+        ⚠️ 断言必须写成**不变量**，不能写死具体版本号：
+        原实现写的是 `assert major == 151`（本机当时是 Chrome 151），
+        本机 Chrome 升到 153 后该用例立刻变成假失败（2026-09-26 实测 assert 153 == 151）。
+        这类"与机器环境耦合的断言"会在每次 Chrome 自动更新后变红，
+        而红灯与代码质量无关 —— 属于典型的脆断言。
+        现在只断言"探测出来的是个合理的主版本号"，并在失败信息里带上实际值。
         """
         inst = make_inst()
         major = inst._detect_chrome_major_version(REAL_CHROME)
-        assert major == 151, f"期望 151，实际 {major}"
+        assert major is not None, "应能从注册表或本地 chrome.exe 探测到主版本号"
+        assert isinstance(major, int), f"主版本号应为 int，实际 {type(major).__name__}"
+        assert 100 <= major <= 999, f"主版本号应在 100..999 之间，实际 {major}"
 
     def test_fault_tolerance_returns_none_when_all_strategies_fail(self):
         """容错：当注册表与 chrome.exe 两种策略都失败时返回 None。
@@ -145,6 +156,14 @@ class TestDetectChromeMajorVersion:
 # 2) _create_driver_with_cached_chromedriver —— 缓存匹配 / 回退 / 损坏跳过
 # --------------------------------------------------------------------------- #
 class TestCreateDriverWithCachedChromedriver:
+    @pytest.fixture(autouse=True)
+    def _require_selenium(self):
+        """本类用例要 mock `webdriver.Chrome` 来验证"选哪个路径 / 是否回退"的控制流，
+        因此需要 selenium 可导入。环境未装 selenium 时跳过（SKIP 而非 FAIL）：
+        被测的生产逻辑本身不依赖 selenium 在该环境可用，报 FAIL 是环境问题伪装成代码问题。
+        """
+        pytest.importorskip("selenium", reason="控制流用例需要 mock webdriver.Chrome")
+
     def test_cache_hit_selects_matching_major_version_only(self):
         """Chrome 主版本=151 时，只选 151 的缓存，绝不强行用 149 或 150。"""
         inst = make_inst()

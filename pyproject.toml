@@ -115,9 +115,25 @@ indent-style = "space"
 
 # ── Pytest 配置 ──────────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
+# 2026-09-25（B10）：原先只有 ["backend/tests"]，导致 **95 个 app 层测试文件
+# （backend/src/apps/*/tests/，+2348 个用例）在本地从不执行** —— 收集量 7050 → 9398。
+# 它与 backend/pyproject.toml 的 testpaths 长期不一致（那份是 ["tests","src/apps"]），
+# 谁生效取决于 pytest 把哪个目录当 rootdir（传 backend/ 下的路径时用 backend 那份，
+# 在仓库根裸跑时用本份）。现两处对齐。
+#
+# 注意：backend/src/apps/crawler/tests/conftest.py 会把该目录全部测试标记为 slow
+# （含真实网络请求，纳入默认套件会卡住且结果依赖网络）。默认排除 slow，
+# 全量用 `pytest -m "slow or not slow"` 或 `python backend/scripts/weekly_check.py --tests`。
+testpaths = ["backend/tests", "backend/src/apps"]
 pythonpath = [".."]  # 项目根目录（backend 的父目录），使 `import backend` 可用
 asyncio_mode = "auto"
+# 与 backend/pyproject.toml 的 addopts 保持一致：默认排除 slow。
+# 本份配置此前没有 addopts，所以在仓库根裸跑 `pytest` 时会**把 slow 也跑上**
+# （网络依赖用例会让耗时与结果取决于网络状况）。
+addopts = "-m \"not slow\""
+markers = [
+    "slow: 真实网络请求或真实模型训练；默认不跑，全量用 -m \"slow or not slow\"",
+]
 filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore::PendingDeprecationWarning",
