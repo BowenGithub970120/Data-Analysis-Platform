@@ -193,6 +193,9 @@ def init_cattle_global_scheduler(scheduler) -> None:
             id="cattle_global_daily_fetch",
             name="Cattle Global 每日全量采集",
             replace_existing=True,
+            # 进程在 02:00 未运行时，事后 1 小时内启动仍补跑一次；多次积压只跑一次
+            misfire_grace_time=3600,
+            coalesce=True,
         )
         logger.info("[OK] Cattle Global 每日定时采集已注册 (每天 02:00)")
     except Exception:
@@ -249,6 +252,8 @@ def init_cattle_global_freshness_scheduler(scheduler) -> None:
             id="cattle_global_freshness_scan",
             name="Cattle Global 每日新鲜度扫描",
             replace_existing=True,
+            misfire_grace_time=3600,
+            coalesce=True,
         )
         logger.info("[OK] Cattle Global 每日新鲜度扫描已注册 (每天 03:00)")
     except Exception:
@@ -334,7 +339,12 @@ def init_logs_retention_scheduler(scheduler) -> None:
             id="logs_retention_weekly",
             name="logs.db 保留期清理",
             replace_existing=True,
+            # 关键：本任务此前无 misfire_grace_time/coalesce，而它固定在周日 04:00
+            # —— 只要那个时刻进程没开，任务就被直接丢弃且永不补跑（失败只落一条 warning）。
+            # 现在改为：事后 1 小时内启动补跑一次，多次积压合并成一次。
+            misfire_grace_time=3600,
+            coalesce=True,
         )
-        logger.info("[OK] logs.db 保留期清理已注册 (每周日 04:00)")
+        logger.info("[OK] logs.db 保留期清理已注册 (每周日 04:00, misfire=3600s, coalesce)")
     except Exception:
         logger.exception("logs.db 保留期清理调度注册失败")

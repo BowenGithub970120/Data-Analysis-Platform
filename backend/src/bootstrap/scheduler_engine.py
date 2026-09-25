@@ -97,13 +97,24 @@ class APSchedulerEngine:
         job_id: str,
         name: str = "",
         replace_existing: bool = True,
+        misfire_grace_time: int = 3600,
+        coalesce: bool = True,
     ) -> None:
+        """注册定时任务。
+
+        misfire_grace_time / coalesce 默认为 3600s / True：本项目的定时任务是
+        进程内 APScheduler（无持久化 jobstore），进程在触发点没运行则任务会被
+        直接丢弃。这两个参数让它"事后 1 小时内启动仍补跑一次、多次积压只跑一次"，
+        避免"以为有定时任务、实际从未跑过"。
+        """
         self._scheduler.add_job(
             func,
             trigger=trigger,
             id=job_id,
             name=name or job_id,
             replace_existing=replace_existing,
+            misfire_grace_time=misfire_grace_time,
+            coalesce=coalesce,
         )
 
     def _on_job_executed(self, event) -> None:

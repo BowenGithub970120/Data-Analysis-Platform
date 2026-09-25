@@ -89,7 +89,24 @@ def main() -> int:
 
     dbs = []
     for dp, dn, fn in os.walk(REPO):
-        dn[:] = [d for d in dn if d not in ("node_modules", ".git", "__pycache__", "htmlcov", ".pytest_cache")]
+        # 与 db_layout_check.find_dbs 保持同一套排除规则，否则联邦目录会记录
+        # 门禁认为"不存在"的库，造成规则 3 的 stale 误报。
+        dn[:] = [
+            d
+            for d in dn
+            if d
+            not in (
+                "node_modules",
+                ".git",
+                "__pycache__",
+                "htmlcov",
+                ".pytest_cache",
+                # 备份目录：有意排除（ADR-046），备份不是业务库
+                "backups",
+                "_backups",
+                "_tmp",
+            )
+        ]
         for f in fn:
             if f.endswith(".db") or f.endswith(".sqlite") or f.endswith(".sqlite3"):
                 dbs.append(Path(dp) / f)

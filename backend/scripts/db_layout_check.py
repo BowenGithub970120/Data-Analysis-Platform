@@ -56,6 +56,11 @@ DB_EXTS = (".db", ".sqlite", ".sqlite3")
 # 临时库目录：不被联邦目录收录（可丢弃）
 TMP_DIRS = {"_tmp"}
 SKIP_DIRS = {"node_modules", ".git", "__pycache__", "htmlcov", ".pytest_cache"}
+# 备份目录：**有意**放在 data/ 之外（ADR-046）。
+# 理由：备份库若落在 data/ 下，会被规则 4（每个库必须有 data_class）判为未归类，
+# 也会被联邦目录当成"真实业务库"收录——而它是可丢弃的产物。
+# 因此备份目录必须在规则 2（全库集中在 data/）中被排除，且不被规则 3 收录。
+BACKUP_DIRS = {"backups", "_backups"}
 
 
 def find_dbs(root: Path, include_tmp: bool = False) -> list[Path]:
@@ -67,7 +72,7 @@ def find_dbs(root: Path, include_tmp: bool = False) -> list[Path]:
     """
     found: list[Path] = []
     for dp, dn, fn in os.walk(root):
-        dn[:] = [d for d in dn if d not in SKIP_DIRS and (include_tmp or d not in TMP_DIRS)]
+        dn[:] = [d for d in dn if d not in SKIP_DIRS and d not in BACKUP_DIRS and (include_tmp or d not in TMP_DIRS)]
         for f in fn:
             if f.endswith(DB_EXTS):
                 found.append(Path(dp) / f)

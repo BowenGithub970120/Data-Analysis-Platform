@@ -9,8 +9,17 @@ SQLite 数据库定期备份脚本
   # 备份所有 .db 文件
   python scripts/backup_sqlite.py --all
 
-  # 定时备份（配合 cron / APScheduler）
-  python scripts/backup_sqlite.py --schedule
+  # 只列出将要备份的库，不实际执行
+  python scripts/backup_sqlite.py --dry-run
+
+  # 保留 14 天（默认 7）
+  python scripts/backup_sqlite.py --all --retention 14
+
+定时备份：
+  本脚本不自带调度（--schedule 从未实现）。请用 OS 级定时器调用它，不要挂在应用
+  进程内的 APScheduler 上——进程没开定时任务就不会跑，且无 misfire 补跑。
+  Windows: schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "..."
+  Linux:   crontab -e → 30 3 * * * cd <repo> && python scripts/backup_sqlite.py --all
 
 备份策略：
   - 每日增量备份核心 .db 文件到 backup/ 目录
@@ -94,17 +103,23 @@ def cleanup_old_backups(backup_dir: Path, retention_days: int = RETENTION_DAYS) 
     return removed
 
 
+# 扫描时跳过的目录：临时库、备份目录本身（避免"备份的备份"指数膨胀）
+SCAN_EXCLUDE_DIRS = {"_tmp", "_backups", "backups", "cache", "training_locks"}
+
+
 def discover_all_databases() -> list[Path]:
-    """递归扫描 data/ 下所有子目录，发现所有 .db 文件"""
+    """递归扫描 data/ 下所有 .db 文件（不再依赖硬编码子目录清单）。
+
+    改为全量递归的原因：DB_SUBDIRS 只覆盖 app/crawler/cattle_global/scheduler 四个目录，
+    新增数据库若落在别的目录就会静默漏备份——"以为有备份、实际没跑成"正是本项目
+    已有的事故模式（见 docs/architecture/health-audit-2026-09-25.md）。
+    """
     all_dbs = []
-    for subdir in DB_SUBDIRS:
-        subdir_path = DATA_ROOT / subdir
-        if subdir_path.exists():
-            for db_file in subdir_path.glob("*.db"):
-                all_dbs.append(db_file)
-        else:
-            log.warning(f"子目录不存在，跳过: {subdir_path}")
-    return all_dbs
+    for db_file in DATA_ROOT.rglob("*.db"):
+        if any(part in SCAN_EXCLUDE_DIRS for part in db_file.parts):
+            continue
+        all_dbs.append(db_file)
+    return sorted(all_dbs)
 
 
 def run_backup(dbs: list[str] | None = None) -> dict:
