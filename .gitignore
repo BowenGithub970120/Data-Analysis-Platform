@@ -98,12 +98,9 @@ backend/check_data.py
 *.bak
 *.utf8
 _debug_bak.txt
-deliverables/broken_lines.txt
-deliverables/_load_cookies_gbk.txt
-deliverables/_load_cookies_raw.txt
-# Vendored third-party minified JS in deliverables reports (breaks prettier --write /
-# check-new-any hooks and bloats git). 本地文件保留在磁盘，仅不入库。
-deliverables/**/*.min.js
+# 交付物一律不入库（约定：报告落盘 deliverables/，但绝不进 git）。
+# 本地文件保留在磁盘，仅不入库。
+deliverables/
 insight_bottom_up_plan_review.md
 insight_bottom_up_plan_v2.md
 
