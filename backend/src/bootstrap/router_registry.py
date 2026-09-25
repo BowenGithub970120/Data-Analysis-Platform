@@ -339,6 +339,22 @@ def _infer_domain(module_name: str) -> str:
 _ASSEMBLY_STATS: dict = {"imported": [], "failed": [], "stale": []}
 
 
+def strict_boot_enabled() -> bool:
+    """装配失败时是否中止启动（ADR-042 / F03）。
+
+    默认 **False**（保持现状行为，避免突然让本项目起不来）。
+
+    在什么情况下应该翻成 True：跨 app 引用的 manifest 化（ADR-043）落地后 ——
+    那时"期望挂载哪些 app"有了权威清单，装配失败就是真故障。
+
+    ⚠️ 现状为什么危险：「路由导入失败 → 只记一行 warning → 进程照起 → /health 仍 200」
+    意味着**某个功能整体消失**与**一切正常**在探针层面完全等价，用户会先于监控发现。
+    翻默认值前先确认：① /ready 的 routers 统计已在被观察（F02 已就绪）；
+    ② 连续 ≥7 天 `router_import_failures_total` = 0（F04 的观察期）。
+    """
+    return os.environ.get("STRICT_BOOT", "").strip().lower() in ("1", "true", "yes")
+
+
 def _record_import_failure(module_name: str, kind: str, detail: str | None = None) -> None:
     bucket = "stale" if kind == "stale" else "failed"
     _ASSEMBLY_STATS[bucket].append({"module": module_name, "kind": kind, "detail": detail})
@@ -400,6 +416,11 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
     except Exception as exc:
         logger.error("[RouterRegistry] Failed to import %s: %s", module_name, exc, exc_info=True)
         _record_import_failure(module_name, "error", str(exc))
+        # ADR-042（F03）：STRICT_BOOT=1 时真导入失败即中止启动。
+        # 默认关闭，因为当前"期望挂载哪些 app"还没有权威清单（manifest 化见 ADR-043），
+        # 贸然阻断会让一个无关 app 的异常拖垮全站。
+        if strict_boot_enabled():
+            raise RuntimeError(f"[RouterRegistry] STRICT_BOOT=1：路由模块 {module_name} 导入失败，装配中止") from exc
         return []
 
     _mark_imported(module_name)

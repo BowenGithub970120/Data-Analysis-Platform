@@ -8,6 +8,82 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 groups:
+  # ━━━ SQLite 健康 / ADR-034 退出条件（2026-09-26 新增）━━━━━━━━━━━━━━━━━━━━
+  #
+  # 为什么单独一组：架构体检定位到的头号风险是"**锁不可观测**"——
+  # StaticPool 全进程单连接 + 未设 busy_timeout ⇒ 5s 后抛 database is locked
+  # ⇒ 表现为随机 500 ⇒ 因为没有锁等待指标所以无法归因 ⇒ 只能重启。
+  # 这组规则的作用是把"要不要换数据库"从**拍脑袋**变成**指标触发**：
+  # 不是靠人记得复审 ADR-034，而是阈值到了自动提醒。
+  #
+  # 复审判据（触发任意 2 条启动 ADR-034 复审，复审 ≠ 迁移）：
+  #   单库 > 4 GB / 稳态写 TPS > 200 / 锁等待 > 1000 次每天 /
+  #   必需跨库 JOIN > 5 个 / 需多机 HA
+  # 2026-09-26 实测：可确认项全部未触线（最大单库 ~822 MB，活跃写者 1）。
+  - name: sqlite_health
+    rules:
+      # 锁等待：黄色警戒线（ADR-034 表的 >100/天）
+      - alert: SqliteLockWaitElevated
+        expr: increase(sqlite_lock_wait_total[1d]) > 100
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'SQLite 锁等待超过 100 次/天（ADR-034 黄色警戒）'
+          description: '库 {{ $labels.db }} 近 24h 锁等待 {{ $value }} 次。先看 ADR-035 连接模型改造是否已生效，再考虑是否升级。'
+
+      # 锁等待：红色线，持续一周 ⇒ 自动升级为架构复审项
+      - alert: SqliteLockWaitCritical
+        expr: increase(sqlite_lock_wait_total[1d]) > 1000
+        for: 7d
+        labels:
+          severity: critical
+        annotations:
+          summary: 'SQLite 锁等待连续 7 天 > 1000 次/天 —— 触发 ADR-034 复审'
+          description: '库 {{ $labels.db }} 已达 ADR-034 退出条件之一。**启动 ADR-034 复审**（复审 ≠ 迁移）：先确认连接模型已按 ADR-035 改造，再评估是否换库。'
+
+      # 慢查询：确认 SQL 耗时基线没恶化
+      - alert: SqliteSlowQuerySpike
+        expr: increase(sql_slow_query_total[1h]) > 50
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '1 小时内慢 SQL（>500ms）超过 50 条'
+          description: '库 {{ $labels.db }} 慢查询突增。检查是否出现全表扫描、缺索引，或写事务过大。'
+
+      # 写事务 P95：ADR-034 表里 >500ms 是红色线
+      - alert: SqliteWriteTxnSlow
+        expr: |
+          histogram_quantile(0.95, sum(rate(db_write_txn_duration_seconds_bucket[5m])) by (le, db)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'SQLite 写事务 P95 超过 500ms'
+          description: '库 {{ $labels.db }} 写事务 P95 = {{ $value }}s。逐行 commit（542 处 .commit vs 20 处 executemany）是主因，见 ADR-037。'
+
+      # 埋点覆盖率自曝：覆盖率低时，上面的锁等待读数会被低估 —— 别信它
+      - alert: SqlMetricsCoverageLow
+        expr: sql_metrics_coverage_ratio{scope="connection_factory"} < 0.5
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: 'SQL 埋点覆盖率仅 {{ $value | humanizePercentage }}'
+          description: '⚠️ 覆盖率低意味着 sqlite_lock_wait_total / sql_slow_query_total 是**采样值**，实际锁等待会更高。在覆盖率提上来之前，不要把这两个指标读成"全系统没问题"。'
+
+      # 静默降级可见（ADR-042）：某个 app 的路由整体消失时，/health 仍是 200，
+      # 所以必须靠这个指标才能发现。
+      - alert: RouterImportFailure
+        expr: increase(router_import_failures_total{kind="error"}[1h]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: '路由模块导入失败：{{ $labels.module }}'
+          description: '某个 app 的路由可能已整体消失，而 /health 仍返回 200。检查 /ready 的 routers.failed 与启动日志。'
+
   # ━━━ 服务可用性 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   - name: service_availability
     rules:
@@ -17,8 +93,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "后端服务不可达"
-          description: "实例 {{ $labels.instance }} 已停止响应超过 1 分钟"
+          summary: '后端服务不可达'
+          description: '实例 {{ $labels.instance }} 已停止响应超过 1 分钟'
 
       - alert: HighErrorRate
         expr: |
@@ -30,8 +106,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "5xx 错误率超过 5%"
-          description: "最近 5 分钟 5xx 错误率 {{ $value | humanizePercentage }}"
+          summary: '5xx 错误率超过 5%'
+          description: '最近 5 分钟 5xx 错误率 {{ $value | humanizePercentage }}'
 
       # OBS-P1-4: health_check_status 指标不存在，注释掉。
       # 如需健康检查告警，请使用 up{job="art-backend"} == 0 (ServiceDown) 替代。
@@ -53,8 +129,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "CPU 使用率持续偏高"
-          description: "进程 CPU 使用率超过 90% 已持续 10 分钟"
+          summary: 'CPU 使用率持续偏高'
+          description: '进程 CPU 使用率超过 90% 已持续 10 分钟'
 
       - alert: HighMemoryUsage
         expr: |
@@ -66,8 +142,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "内存使用超过 2GB"
-          description: "当前内存使用 {{ $value | humanize }}B"
+          summary: '内存使用超过 2GB'
+          description: '当前内存使用 {{ $value | humanize }}B'
 
       - alert: DiskSpaceLow
         expr: |
@@ -79,8 +155,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "磁盘剩余空间不足 15%"
-          description: "根分区剩余 {{ $value | humanizePercentage }}"
+          summary: '磁盘剩余空间不足 15%'
+          description: '根分区剩余 {{ $value | humanizePercentage }}'
 
   # ━━━ 业务指标 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   - name: business_metrics
@@ -94,8 +170,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "API P95 延迟超过 5 秒"
-          description: "P95 延迟为 {{ $value }}s"
+          summary: 'API P95 延迟超过 5 秒'
+          description: 'P95 延迟为 {{ $value }}s'
 
       - alert: CircuitBreakerOpen
         expr: circuit_breaker_state{name="open"} == 1
@@ -103,8 +179,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "熔断器已打开"
-          description: "服务 {{ $labels.name }} 熔断器处于 open 状态"
+          summary: '熔断器已打开'
+          description: '服务 {{ $labels.name }} 熔断器处于 open 状态'
 
       # OBS-P1-4: login_attempts_total 指标不存在，注释掉。
       # 如需登录失败告警，请在认证模块中实现 login_attempts_total Counter 指标后取消注释。

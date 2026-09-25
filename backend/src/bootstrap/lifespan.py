@@ -116,6 +116,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if os.environ.get("EVENTBUS_STRICT") == "1":
             raise
 
+    # ── ADR-041 启动期断言：三强制指标必须已注册 ─────────────────────────
+    # 锁等待 / 慢 SQL / 写事务耗时是"能不能排查线上问题"的前提（架构蓝图链条 A：
+    # 锁不可观测 → 随机 500 无法归因 → 只能重启）。若它们因重构被漏掉，
+    # 表现是"指标为空"而不是报错，所以必须在启动期显式检查。
+    # 缺失时：默认记 ERROR 但继续启动（不阻断）；STRICT_BOOT=1 时中止。
+    try:
+        from backend.src.shared.core.metrics import assert_metrics_registered
+
+        _missing_metrics = assert_metrics_registered()
+        if _missing_metrics:
+            _msg = "缺少 ADR-041 强制指标: " + ", ".join(_missing_metrics)
+            if os.environ.get("STRICT_BOOT", "").strip().lower() in ("1", "true", "yes"):
+                raise RuntimeError(_msg)
+            logger.error("[Metrics] %s（prometheus 读数将缺失，排障会退回翻日志）", _msg)
+    except RuntimeError:
+        raise
+    except Exception as _exc:  # pragma: no cover - 指标模块不可用不得阻断启动
+        logger.warning("强制指标自检未能执行: %s", _exc)
+
     # ── 遗留调度线程（beef_crawler 等外部爬虫，已禁用自动启动）────────
     # start_legacy_schedulers()  # ← 已禁用，避免后端启动时自动拉起 Chrome 浏览器自动化
     _legacy_schedulers_started = False
