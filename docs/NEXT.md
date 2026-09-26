@@ -6,32 +6,32 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-26 17:45
+**最后更新**：2026-09-26 18:35
 
-- **HEAD**：见 `git log -1`（本会话累计 25 次提交；本轮新落：**G04 全量三批 → 契约测试分诊 → I01+I02 → J01**）
-- **当前处于**：**G 线（DDL 收口）批量阶段完成 + 装配线/三进程的壳全部就位**：
-  - **G04 ✅ 全量**：36 库 schema 全部收归 `migrations/`（含 FTS 虚拟表/索引），空库 apply 与实库**逐项一致**（35/35 验证），实库全部基线记账，G03 哨兵 **36/36 in_sync**。`cf5afeeb`
-  - **契约测试分诊 ✅**：7 条全红改绿 —— 全部是测试落后于生产契约（SILENT-ZERO-GUARD 反转 + 白名单键被有意删除），不是产品 bug。`b510c8a8`
-  - **I01+I02 ✅**：26/26 个 `app.yaml` 反向生成（`generate_app_manifest.py --check` 可当门禁）+ 真扫描三方校验器（`verify_manifest.py`，零 import）。**I03 工作清单已产出：42 个未注册路由模块**。`7f89f6cf`
-  - **J01 ✅**：`PROCESS_ROLE` 开关（all/api/scheduler/worker）+ 三个 `python -m` 入口（`backend.api_main` / `backend.scheduler_main` / `backend.worker_main`）；默认 all = 现状逐行等价；api 角色实测门控生效。`33ab2379`
-- **全量回归**：**7788 passed / 0 failed**（8:55，含本批全部改动）；六道门禁全绿；基线存量 45/19/267/315 不变。
+- **HEAD**：见 `git log -1`（本会话累计 30 次提交；最近两轮：**G04 全量三批 → 契约测试分诊 → I01+I02+I03 → J01→J02+J02b+J03+J04 → E01a/E01b/E02a → H01 → K01 → Q3 准备包**）
+- **当前处于**：**五条造壳/收敛线全部到达"可切换"状态** —— 只剩各线的 🔴 切换动作（J05/I04/E02b/E02c/Q3 本体），全部等你连续投入：
+  - **J 线 ✅ 壳完成**：`worker_jobs` 表（migration 0002，**框架首次真实加表**，已对生产 scheduler.db --apply）+ 幂等键 UNIQUE（J02b P0）+ 原子认领（BEGIN IMMEDIATE 单事务，**任意拓扑恰好执行一次**）+ `JOB_BACKEND=memory|db` 开关 + worker_main 真消费循环 + compose `microservices` profile（api/scheduler/worker 三 service）。
+  - **I 线 ✅ diff=0**：`verify_manifest.py` 导入闭包分类（转手注册 35 / 聚合 2 / 条件注册 1 全部如实可见）+ 7 条真未注册裁决（realtime_controller 实为 env 条件注册；6 条进 skip 带理由）。**I04 前置校验达成**。`1df81f74`
+  - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。E02b（调度器改 subprocess）现在只差"把定时任务指向这个入口"。
+  - **H01 ✅**：`SqliteUoW`（显式事务上下文）+ 真实试点（jobs.store 的 claim_next/recover_stale 已迁移，21 条测试对拍通过）。`3a5b66f3`
+  - **K01 ✅**：`SCHEDULER_JOBSTORE=memory|sqlalchemy` 开关（默认 memory=现状；切换前需核对 job func 可序列化——已注释在案）。
+  - **Q3 🟡 准备完成，本体未执行**：`deliverables/gstack/q3-v2-migration-plan-2026-09-26.md`（键映射表 + 14 文件清单 + 七步对拍协议 + 回滚预案）。**本体需要你本人在场的连续 2–3 人日**——改 22 个在跑采集器的增量状态语义，中间态丢数据。
+- **全量回归**：见本轮记录（上轮 `eea6430a` 为 7788 passed / 0 failed）；六道门禁全绿；基线存量 45/19/267/315 不变。
 - **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
 - **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**备份是唯一兜底**。
 - **备份**：✅ **`ART-DBBackup` 计划任务已注册**（每日 03:30，`scripts/backup_sqlite.py --all`；撤销：`schtasks /delete /tn ART-DBBackup /f`）。
-- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`（附录 B/C）
+- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`（附录 B/C/D）+ `q3-v2-migration-plan-2026-09-26.md`
 
-### ⏭️ 剩余队列（下次开工从上往下）
+### ⏭️ 剩余队列（全部是 🔴/🟡 切换动作，需你本人在场的连续时段）
 
-| # | 任务 | 量级 | 说明 |
+| # | 任务 | 量级 | 前置（已全部就绪 ✅） |
 | --- | --- | --- | --- |
-| 1 | **J02+J02b** worker job 表 + 生产者 + **幂等键**（P0 前置） | 2.0 | 建表**必须走 migrations/**（G04 已就位，scheduler.db 是候选宿主）；J03 硬前置 J02b |
-| 2 | **I03** 消装配 diff（42 条裁决） | 1.5 | `verify_manifest.py` 输出即清单；聚合器子模块（transitively 注册）逐个判"注册 or 加 skip" |
-| 3 | **J03/J04** worker 消费者（对拍）+ compose | 3.5 | J03 是 🟡（开关切换、与进程内并存）；硬前置 = J02b |
-| 4 | **E01** 执行器拆分 + 采集独立入口 | 1.8 | ⚠️ E02b/E02c 之间的中间态 = 丢数据（有时间窗口） |
-| 5 | **H01** UoW 最小实现 + 试点 | 2.0 |  |
-| 6 | **K01** SQLAlchemyJobStore 替换 MemoryJobStore | 1.5 |  |
-| 7 | **Q3** fetch_state v1→v2 全量改造（40 文件） | 🔴 | 用户已定：**G04 之后独立做**，需连续投入 + 对拍验收 + 键映射文档 |
-| 8 | 其余 4 个机器环境耦合的失败测试改为不变量断言 | 0.5 | 22 个里的剩余部分（6 个契约类已修） |
+| 1 | **J05** 三进程切换 + 观察 7 天 | 0.5 🔴 | J01-J04 ✅（`JOB_BACKEND=db` + compose microservices） |
+| 2 | **I04** 装配器切真扫描 + manifest | 1.0 🔴 | I01-I03 ✅（diff=0 已验证） |
+| 3 | **E02b/E02c** 调度器改 subprocess 调采集入口 + 结果对拍 | 1.5 🟡 | E01a/E01b/E02a ✅ |
+| 4 | **Q3 本体** fetch_state v1→v2（14 文件，按七步协议逐 adapter） | 2–3 🔴 | 准备包 ✅（键映射/清单/协议齐） |
+| 5 | 其余 4 个机器环境耦合的失败测试改为不变量断言 | 0.5 🟢 | 随时可做 |
+| 6 | **D02** 统一 PRAGMA / **D03+D04** 连接模型（回滚 = `DB_CONN_MODE=static`） | 1.5 + 4 🔴 | D01 ✅ 开关就位 |
 
 **红线提醒**：J03/E01 的中间态会**重复采集/丢数据** —— 这两项开工前重读 roadmap §⑤ 的危害分析。
 
