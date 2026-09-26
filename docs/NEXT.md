@@ -1,0 +1,155 @@
+# NEXT — 下次开工先看这个文件（不要先看代码）
+
+> 单人项目最大的风险不是技术债，是"回来时不知道自己上次在想什么"。每次开工第一行：更新本文件。每次停手最后一行：更新本文件。
+
+---
+
+## 📍 当前状态
+
+**最后更新**：2026-09-26 09:50 **HEAD**：`99882cc4`（develop）｜本会话共 3 次提交：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02） **当前处于**：**造壳批次进行中** —— D01 ✅、G02 ✅ 已落地并提交；G01（schema 盘点）由调查员在跑。 **工作区**：除 `src/types/import/*.d.ts`（自动生成，非本次改动）外干净 **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。　→ 代价：代码与数据均只有本机一份。**A05 已做成唯一兜底**（见下）。
+
+### 本次造壳批次（2026-09-26）
+
+| ID | 任务 | 状态 | 验证 |
+| --- | --- | --- | --- |
+| D01 | `DB_CONN_MODE` 连接模型开关（**造壳**） | ✅ `72a2983d` | 三档实测：static→StaticPool / threaded→降级+告警且进程照起 / 非法值 import 即抛；31 条测试 |
+| G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` | 36 条测试；失败迁移整体回滚；**扫描 49 个库确认 `schema_migrations` 一个都不存在**（真没碰库） |
+| — | `backend_gate.py` 违规身份去掉行号（D01 顺带修的门禁缺陷） | ✅ `3baf7e86` | 基线重写后存量逐规则不变（45/19/267/315）；11 条回归测试 |
+| G01a/b | schema diff 全量盘点 + 漂移裁决 | 🔄 进行中 | 产出 `docs/migrations/schema-diff.md`（调查员） |
+
+**⚡ D01 的意义（下次别忘了它为什么值 1 人日）**：D03/D04（per-thread 读连接 + 全局单写者，4 人日 🔴）出问题时的回滚，从「跨多文件 revert（天级）」变成「改一个环境变量重启（分钟级）」。**本机没有远端，这条尤其值钱。**
+
+**⚡ G02 怎么用**
+
+```bash
+python backend/scripts/migrate.py --status    # 只读状态
+python backend/scripts/migrate.py             # 空跑（默认，不写任何库）
+python backend/scripts/migrate.py --apply --db app/unified   # 真正执行（唯一写入口）
+```
+
+约定见 `backend/src/db/migrations/README.md`。**当前迁移树是空的** —— 这是 G02 的正常状态，G03/G04 才往里放迁移。业务代码里的 267 处 DDL 一行未动。
+
+### 已完成（上一会话 Wave A/B/C）
+
+| ID | 任务 | 验证方式 |
+| --- | --- | --- |
+| A02 | 删 addopts 的 `--cov*` | ✅ 78 用例 58.18s → **0.63s**（92×） |
+| A03 | 三 gate 修复 GBK 崩溃 | ✅ `PYTHONIOENCODING=gbk` 下全部 exit 0 |
+| A04 | 删两个 PG/TimescaleDB 僵尸脚本 + 修 `engine.py` docstring | ✅ 全仓 0 引用；-769 行 |
+| A05 | **全库自动备份**（48 库 / 3.17 GB） | ✅ 48 成功 0 失败，17 秒 → `database/backups/` |
+| A06 | **首次恢复演练**（此前从未做过） | ✅ **48/48 通过**，`docs/runbook/restore-drill-2026-09-25.md` |
+| A07 | 定时任务补跑参数 | ✅ `misfire_grace_time=3600, coalesce=True` |
+| B05/B06/B07/H02 | **后端架构门禁** `backend_gate.py` | ✅ 四规则基线已冻结；**已验证真实拦截** |
+| B08a/b/c | **跨 app 引用规则修复 + 接入 husky** | ✅ 覆盖 0 → **64 条**；六道门禁全部在 pre-commit 真实执行 |
+| B10 | **统一 testpaths** | ✅ 暴露 **95 个从未执行的测试文件**（+2348 用例），见 `docs/testing/` |
+| W01 | **一键巡检** `weekly_check.py` | ✅ 4.6 秒出全部健康信号 |
+| C01/C03/C04 | **三强制指标** | ✅ 三个指标全部出现在 `/metrics` |
+| C02b | **全局锁等待插桩**（覆盖率 15% → **100%**） | ✅ 全量 7651 passed / 0 failed；真实锁竞争被计数 |
+| C05/C06 | 启动期指标断言 + ADR-034 退出条件接告警 | ✅ `sqlite_health` 告警组 6 条规则，YAML 校验通过 |
+| F01/F02/F03 | 静默降级可见 + `/ready` 路由统计 + `STRICT_BOOT` | ✅ 已验证开关行为（默认不阻断、开启即中止） |
+| L05 | **API 契约冒烟**（14 个 app 存根 → 真实冒烟） | ✅ 覆盖 **736 条路由**；26 passed |
+| L06 | 注册表**不变量断言** + 读真实前端映射 | ✅ 35 passed；四张表 40 项零差集 |
+| B01–B04 | **测试 0 红** | ✅ 10 failed → **0 failed** |
+| — | **默认套件提速** | ✅ 20:51 → **5:22**（全量含 app 层）/ 3:49（仅 backend/tests） |
+| — | 清 `docker-compose.yml` 僵尸 timescaledb service | ✅ 服务与卷已移除 |
+
+**⚡ 现在每周维持成本：一条命令 3 分钟**
+
+```bash
+python backend/scripts/weekly_check.py        # 或 npm run check:weekly
+```
+
+**⚡ 现在改一行代码的反馈周期**
+
+```bash
+pytest -q --no-cov                   # 5:22（全量含 app 层，默认排除 slow）
+pytest backend/tests -q --no-cov     # 3:49（只跑 backend/tests，最快的循环）
+python backend/scripts/weekly_check.py --tests   # 含 slow，约 25 min，周末跑
+```
+
+**改动前备份**：`deliverables/gstack/_backups/shell-2026-09-26/`（本批 5 个文件的 `.bak`）；上一会话 `C:\Users\Scarcity\Desktop\Data-analysis_waveA_backup_2026-09-25\` **回滚本批（D01+G02+门禁修复）**：`git reset --hard 52c5f4e5`（本批 3 次提交全部撤销；回滚后记得把 `backend/scripts/gate_baseline.json` 也一起回退，否则基线格式不匹配旧门禁）
+
+---
+
+## ▶️ 下一步第一件事
+
+**按你下次有多少时间，直接跳到对应队首：**
+
+### ⚡ 只有 2 小时 → 只巡检，不要写代码
+
+```bash
+python backend/scripts/weekly_check.py        # 一条命令：4 门禁 + 备份新鲜度 + 容量，约 5 秒
+```
+
+结果会自动追加进 `docs/health-log.md`。若某个门禁红了，照它的提示改；若备份过期，跑 `python scripts/backup_sqlite.py --all`，再跑 `python scripts/restore_drill.py --db <库名>` 确认。
+
+### 🟡 约半天（3-4h）→ 队首，按顺序取
+
+> 计划内的 🟢 已**全部完成**：A01（用户决定不做）、A02–A07、B05–B10、H02、W01、C01/C02b/C03/C04/C05/C06、F01/F02/F03、L05、L06。下面只剩两天以上的活，以及需要你决策的项。
+
+1. **app 层 22 个失败测试的分诊**（见 `docs/testing/known-failing-integration-tests-2026-09-26.md`）—— **优先修"契约类" 6 个**（`test_wasde_async_contract` 3 个 + `test_whitelist_auto_expire` 3 个），它们最可能指向真实的接口漂移而不是测试本身的问题。另外 4 个是"与机器环境耦合"的断言（数据新鲜度、加速比性能），应改成不变量或降级为人工巡检。
+2. **手工补 `supabase` 测试替身**，让 L05 的契约冒烟能真正打进 handler（现在只能证明"路由装配正确 + 鉴权层没打崩"，见 `backend/src/shared/testing/api_contract.py` 的局限说明）。
+3. **`docker-compose.yml` 残留具名卷清理**（若历史上跑过 PG 容器）： `docker volume rm art-timescaledb-data`
+
+### 🟢 1-2 天 → **继续造壳，不要开 🔴**
+
+> 判据：**任何"看起来没解决问题、但实际改变了后续任务中断安全性"的任务，优先做。** 造壳是解锁后面 🔴 的唯一手段，本身纯加法、随时停。
+
+1. ~~**D01** `DB_CONN_MODE` 开关~~ ✅ 已完成（`72a2983d`）
+2. ~~**G02** `migrations/` 骨架~~ ✅ 已完成（`99882cc4`）
+3. **G01a+G01b** schema diff 盘点（2.0 人日）—— 🔄 进行中，产出 `docs/migrations/schema-diff.md`。 **它的产物直接决定 G04 按库分批的切法与 go/no-go**，别跳过直接做 G04。
+4. **I01+I02** 反向生成 `app.yaml` + 真扫描校验器（3.5 人日，6 人日 🔴 的壳）
+5. **J01** 三个可独立启动的 entrypoint（1.5 人日，8 人日 🔴 的壳）
+6. **E01a/E01b/E02a** 执行器拆分 + 采集独立入口（1.8 人日）
+7. **H01** UoW 最小实现 + 试点（2.0 人日）
+8. **K01** SQLAlchemyJobStore 替换 MemoryJobStore（1.5 人日）
+9. **G03** 双写开关期（1.0 人日，依赖 G01b+G02 ✅）
+
+**待你手动执行一次（OS 级定时备份，约 1 分钟）**：
+
+```bash
+schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Users\Scarcity\Desktop\Data-analysis && python scripts\backup_sqlite.py --all"
+```
+
+⚠️ 桌面原备份目录 `db_backups_argentina` 实测已不存在 —— A05 已重建备份链路，现在 48 个库全量备份到 `database/backups/`（与生产同盘，真正的异地副本仍需外置盘）。
+
+### 🔵 3 天以上（罕见）
+
+开工前先回答：**"这一档之后，下一次投入是什么时候？"** 答不上来 → **不要启动 🔴**，改做 2 个 🟡 造壳任务。
+
+---
+
+## 🅿️ 安全停放（连续 ≥4 周无法投入时执行）
+
+> 因为**没有远端**，这一步现在是唯一的兜底，比有远端时更关键。
+
+| # | 动作 | 防止什么 |
+| --- | --- | --- |
+| 1 | **停进程后**全量 copy `data/` → **异地**（外置盘/另一台机器，非同盘），留校验和 | 数据全损（唯一不可逆风险） |
+| 2 | `git bundle create` 整个仓库 → 拷到异地（bundle 在本机生成，别直接写桌面） | 代码全损 |
+| 3 | **停掉常驻服务 / 关进程** | 无人看管跑 3 个月：APScheduler 丢任务、日志写满盘、WAL 膨胀 |
+| 4 | `pip freeze > requirements.lock`，确认 `package-lock.json` 已提交 | "回来时什么都没改但跑不起来" |
+| 5 | **更新本文件**：每条未完工作写清「停在哪个文件哪一行 / 下一步第一件事 / 怎么验证」 | 回来时不知道上次在想什么 |
+| 6 | 暂停所有外部触发的定时任务 | 无人监控的自动写入 |
+| 7 | 清 logs | 磁盘 |
+
+**回来时第一件事：读本文件，不是读代码。**
+
+---
+
+## ⚠️ 开工前必读的三条约束
+
+1. **串行链不可跳**：埋指标(C03) → 连接模型(D01-D04) → 执行器/子进程隔离(E) → DDL 收口(G) → UoW(H) → 三进程(J)。 **没有锁等待指标之前，任何性能优化都是盲改。**
+2. **改 busy_timeout=30000 后，5-30 秒的等待会被静默吸收不再抛异常** ⇒ 锁等待指标会**假性下降**。所以 **C03 必须早于 D02**，且 D02 后测量口径要改成"进入写队列的等待时长"。
+3. **DDL 分批必须按"库"分，不能按"文件"分** —— 同一库的所有建表点必须在同一批内迁完。
+
+---
+
+## 📚 本次的完整规划文档
+
+| 文件 | 内容 |
+| --- | --- |
+| `deliverables/gstack/architecture-blueprint-2026-09-25.md` | 架构蓝图（不拆微服务 / SQLite 继续用 / ADR-035~046） |
+| `deliverables/gstack/roadmap-reschedule-variable-effort-2026-09-25.md` | 按"每周不定时间"重排的执行计划（Wave A–L 原子任务表） |
+| `docs/architecture/health-audit-2026-09-25.md` | 现状六维度体检（每条结论附 file:line） |
+| `C:\Users\Scarcity\Desktop\Data-analysis_waveA_backup_2026-09-25\` | 本批改动前的备份 + HEAD sha（已从项目内移到桌面） |
