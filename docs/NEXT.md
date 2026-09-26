@@ -6,16 +6,31 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-26 09:50 **HEAD**：`99882cc4`（develop）｜本会话共 3 次提交：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02） **当前处于**：**造壳批次进行中** —— D01 ✅、G02 ✅ 已落地并提交；G01（schema 盘点）由调查员在跑。 **工作区**：除 `src/types/import/*.d.ts`（自动生成，非本次改动）外干净 **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。　→ 代价：代码与数据均只有本机一份。**A05 已做成唯一兜底**（见下）。
+**最后更新**：2026-09-26 10:05
+
+- **HEAD**：`dcb6bea5`（develop）
+- **本会话 8 次提交**：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02）→ `8764e77b`（docs）→ `5d03ad3d`（D01 加固）→ `c38b082d`（G02 加固）→ `88a8920a`（G01 入库）→ `dcb6bea5`（采纳 QA 两条）
+- **当前处于**：**造壳批次已收口** —— D01 ✅ / G01 ✅ / G02 ✅ 全部落地；安全审计 17 项 MUST 全实现；QA 的 2 条发现已修。
+- **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
+- **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**A05 备份是唯一兜底**。
+- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`
+
+### ⏳ 等你一句话的两件事（P1，别忘）
+
+1. **MUST-01 大小写语义**：安全官的文档自相矛盾（规范句说"大小写不敏感" vs 验收列/G2 说"大小写变体算非法"）。当前实现取**不敏感**（与既有 `ddd_mode_enabled()` 同构）。裁定翻转需改 1 行 + 2 条测试。
+2. **`alembic_version` 处置**：`data/app/unified.db` 内有一张残留 `alembic_version`（值 `fc60ce8cc6b0`）。已核实**无 `alembic.ini`、无 `alembic/` 目录、全仓只有 docstring 提到 Alembic** ⇒ 死机制。G03 一旦启用 `schema_migrations` 就会**两套版本权威**。二选一：① 把 `fc60ce8cc6b0` 当该库基线写进 `schema_migrations` 再冻结旧表；② 确认无读后 DROP。
 
 ### 本次造壳批次（2026-09-26）
 
 | ID | 任务 | 状态 | 验证 |
 | --- | --- | --- | --- |
-| D01 | `DB_CONN_MODE` 连接模型开关（**造壳**） | ✅ `72a2983d` | 三档实测：static→StaticPool / threaded→降级+告警且进程照起 / 非法值 import 即抛；31 条测试 |
-| G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` | 36 条测试；失败迁移整体回滚；**扫描 49 个库确认 `schema_migrations` 一个都不存在**（真没碰库） |
-| — | `backend_gate.py` 违规身份去掉行号（D01 顺带修的门禁缺陷） | ✅ `3baf7e86` | 基线重写后存量逐规则不变（45/19/267/315）；11 条回归测试 |
-| G01a/b | schema diff 全量盘点 + 漂移裁决 | 🔄 进行中 | 产出 `docs/migrations/schema-diff.md`（调查员） |
+| D01 | `DB_CONN_MODE` 连接模型开关（**造壳**） | ✅ `72a2983d` + `5d03ad3d` | 四档实测：未设/`static` → StaticPool；`threaded` → ERROR 告警且**进程照起**；非法值 → ERROR + 指标 + `/health.valid=false`，**不中止启动**；42 条测试 |
+| G01a/b | 全仓 DDL 建表点盘点 + 漂移裁决 | ✅ `88a8920a` | 249 建表点 / 148 表 / 41 非空库；同名表 40 张、**代码内部漂移 14 张**；**有条件 go，建议 3 批**。产物 `docs/migrations/schema-diff.md`（996 行） |
+| G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` + `c38b082d` | 56 条测试；失败迁移**整体回滚**；锁内复检；**49 个库扫描确认 `schema_migrations` 一个都不存在**（真没碰库） |
+| — | `backend_gate.py` 违规身份去掉行号（门禁自身假阳性缺陷） | ✅ `3baf7e86` | 基线重写后存量**逐规则不变**（45/19/267/315）；11 条回归测试 |
+| — | 采纳 QA 的 F-01 / F-02 | ✅ `dcb6bea5` | 降级文案与 `PRAGMA busy_timeout` 事实对齐；CLI 逐库容错 + 汇总报告 |
+
+**全量后端测试（含 app 层）**：**7758 passed / 451 skipped / 0 failed**（6:53）。四道门禁全绿。
 
 **⚡ D01 的意义（下次别忘了它为什么值 1 人日）**：D03/D04（per-thread 读连接 + 全局单写者，4 人日 🔴）出问题时的回滚，从「跨多文件 revert（天级）」变成「改一个环境变量重启（分钟级）」。**本机没有远端，这条尤其值钱。**
 
@@ -67,7 +82,9 @@ pytest backend/tests -q --no-cov     # 3:49（只跑 backend/tests，最快的�
 python backend/scripts/weekly_check.py --tests   # 含 slow，约 25 min，周末跑
 ```
 
-**改动前备份**：`deliverables/gstack/_backups/shell-2026-09-26/`（本批 5 个文件的 `.bak`）；上一会话 `C:\Users\Scarcity\Desktop\Data-analysis_waveA_backup_2026-09-25\` **回滚本批（D01+G02+门禁修复）**：`git reset --hard 52c5f4e5`（本批 3 次提交全部撤销；回滚后记得把 `backend/scripts/gate_baseline.json` 也一起回退，否则基线格式不匹配旧门禁）
+**改动前备份**：`deliverables/gstack/_backups/shell-2026-09-26/`（本批 5 个文件的 `.bak`）；上一会话 `C:\Users\Scarcity\Desktop\Data-analysis_waveA_backup_2026-09-25\`
+
+**回滚本批（D01+G01+G02+门禁修复）**：`git reset --hard 52c5f4e5`（本批 8 次提交全部撤销；⚠️ 回滚后记得把 `backend/scripts/gate_baseline.json` 也一起回退，否则基线格式不匹配旧门禁）
 
 ---
 
@@ -95,15 +112,23 @@ python backend/scripts/weekly_check.py        # 一条命令：4 门禁 + 备份
 
 > 判据：**任何"看起来没解决问题、但实际改变了后续任务中断安全性"的任务，优先做。** 造壳是解锁后面 🔴 的唯一手段，本身纯加法、随时停。
 
-1. ~~**D01** `DB_CONN_MODE` 开关~~ ✅ 已完成（`72a2983d`）
-2. ~~**G02** `migrations/` 骨架~~ ✅ 已完成（`99882cc4`）
-3. **G01a+G01b** schema diff 盘点（2.0 人日）—— 🔄 进行中，产出 `docs/migrations/schema-diff.md`。 **它的产物直接决定 G04 按库分批的切法与 go/no-go**，别跳过直接做 G04。
-4. **I01+I02** 反向生成 `app.yaml` + 真扫描校验器（3.5 人日，6 人日 🔴 的壳）
+1. ~~**D01** `DB_CONN_MODE` 开关~~ ✅ 已完成（`72a2983d` + `5d03ad3d`）
+2. ~~**G02** `migrations/` 骨架~~ ✅ 已完成（`99882cc4` + `c38b082d`）
+3. ~~**G01a+G01b** schema diff 盘点~~ ✅ 已完成（`88a8920a`，产物 `docs/migrations/schema-diff.md`）
+4. **I01+I02** 反向生成 `app.yaml` + 真扫描校验器（3.5 人日，6 人日 🔴 的壳）← **下次队首**
 5. **J01** 三个可独立启动的 entrypoint（1.5 人日，8 人日 🔴 的壳）
 6. **E01a/E01b/E02a** 执行器拆分 + 采集独立入口（1.8 人日）
 7. **H01** UoW 最小实现 + 试点（2.0 人日）
 8. **K01** SQLAlchemyJobStore 替换 MemoryJobStore（1.5 人日）
-9. **G03** 双写开关期（1.0 人日，依赖 G01b+G02 ✅）
+9. **G03** 双写开关期（1.0 人日）—— ⚠️ **前置**：先裁掉上面"⏳ 等你一句话的两件事"里的 `alembic_version`。
+
+### ⛔ G04（按库分批迁 DDL）之前必须先裁决这 3 项（G01 结论）
+
+1. **同名表跨库多形态**（`products`/`prices`/`articles`/`mooket_macro_data`）—— 定"按库建表"还是"统一形状"；
+2. **241 张运行时动态建表** —— 迁移框架管不到，需白名单冻结或逐个改造；
+3. **`fetch_state_v2` 等"同表演进形态"** —— 确认 v1→v2 迁移是否已在实库完成。
+
+> 另：`data/` 下有 **8 个 0 字节库**（`app/cattle_korea`、`app/cattle_paraguay`、`app/data_sources`、`cattle_fao`、`cattle_global/cattle_japan_estat`、`cattle_global/unified`、`cattle_mexico`、`cattle_paraguay`）——先判定"死文件 or 待初始化"，否则迁移可能打到空库上。
 
 **待你手动执行一次（OS 级定时备份，约 1 分钟）**：
 
