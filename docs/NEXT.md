@@ -6,13 +6,14 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-26 10:05
+**最后更新**：2026-09-26 16:30
 
-- **HEAD**：`eea6430a`（develop）
-- **本会话 12 次提交**：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02）→ `8764e77b`（docs）→ `5d03ad3d`（D01 加固）→ `c38b082d`（G02 加固）→ `88a8920a`（G01 入库）→ `dcb6bea5`（采纳 QA 两条）→ `789b890f`（NEXT 收口）→ `2372b1d8`（巡检日志）→ `1a75981a`（§8 裁定记录）→ `eea6430a`（**A 组三项**）
-- **当前处于**：**造壳批次已收口 + A 组已落实**；下一个可执行单元是 **I01+I02**（造壳队首）或 **G02.5**（0.5 人日，G03 的入口门）。
+- **HEAD**：见 `git log -1`（本会话累计 16+ 次提交，代码主线：D01 → G02 → G01 → A 组 → G02.5+G03 → **G04 试点**）
+- **当前处于**：**G 线（DDL 收口）全链路已打通** —— G01 盘点 ✅ → G02 骨架 ✅ → 四问裁决 ✅ → G02.5 ✅ → G03 哨兵 ✅ → **G04 第 1 批试点（base_data）✅**。下一个可执行单元：**G04 第 1 批剩余库**。
+- **全量回归**：7769 passed / 0 failed（`eea6430a`，含 app 层）；四道门禁全绿；基线存量 45/19/267/315 不变。
 - **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
-- **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**A05 备份是唯一兜底**。
+- **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**备份是唯一兜底**。
+- **备份**：✅ **`ART-DBBackup` 计划任务已注册**（每日 03:30，`scripts/backup_sqlite.py --all`，脚本按 `__file__` 定位路径、与 cwd 无关；撤销：`schtasks /delete /tn ART-DBBackup /f`）。
 - **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`
 
 ### ✅ A 组（安全官 §8 裁定后产生的、无需用户决策的三项）—— 已于 2026-09-26 完成（`eea6430a`）
@@ -35,7 +36,20 @@
 2. **移完必须重跑 `backend/scripts/scan_db_catalog.py`**：规则 3 比对 `data/db_catalog.json` 与磁盘，不移目录就会报"目录含已不存在"而**门禁红**。
 3. 备份清单：`deliverables/gstack/_backups/orphans-2026-09-26/MANIFEST.md`（8 个文件 sha256 + 哪个移哪个留）。
 
-### ⏳ 剩下的 G02.5（G03 的**硬性入口门**，安全官 §8.3 裁定；约 0.5 人日）
+### 🚧 G04 执行状态（第 1 批进行中）
+
+| 项 | 状态 |
+| --- | --- |
+| **试点库 `app/base_data`** | ✅ 完成：`migrations/app/base_data/0001_init.sql` 从实库逐字捕获（6 表；该库在代码里**没有建表点**，schema 此前只存在于库内）；空库 apply 后与实库**逐项一致**；实库已 `--baseline` 记账（`applied_by=baseline`，数据零改动，products 仍 539 行） |
+| runner 新能力 | `--baseline --db <路径>`：存量库"记账不执行"（必须配 `--db`、与 `--apply` 互斥、同受版本权威护栏拦截、默认 dry-run） |
+| G03 哨兵 | `assert_schema_version(db_key)` 已可用：双写期只 warn，strict=True 才抛（终态用） |
+| **第 1 批剩余** | 其余 app 库逐个「实库捕获 → 空库比对 → 基线记账」；**带代码建表点的库**（如 `iam`/`crm`/`monitor`/`market_prices` 等）要多一步"删业务 DDL + 测试改走 runner"，成本更高，逐库提交 |
+| **第 2 批** | `data/crawler/*` + scheduler + `cattle_global_jobs.db`（`mooket_macro_data` 只需修过时代码 DDL） |
+| **第 3 批** | `data/cattle_global/*`：只迁**有静态建表字面量**的表（`fetch_state`/`crawl_checkpoint`/`ams_lmr_*` 等）；200+ 动态表整批白名单冻结 |
+| **明确不进 G04** | `data/app/unified.db`（ORM create_all 管理 + 遗留 alembic_version，runner 护栏会拒绝）；8 个 0 字节库已归档 |
+| 观察项 | 几天后确认 `data/` 下**没有新生**的 0 字节库（若有 ⇒ 存在未发现的建库路径） |
+
+### ✅ G02.5 —— 已完成（G03 的硬性入口门，安全官 §8.3 裁定）
 
 3. **`alembic_version` 清单化**（SHOULD-07）：加一个**只读**盘点脚本，遍历 `data/**/*.db` 报告每个库的版本权威（`alembic_version` / `schema_migrations` / `user_version`）。护栏已就位，但**这份清单还没有**。
 4. **G02.5 完成判据**（安全官给的可验证口径）：① 判定 `data/app/unified.db::alembic_version` 是否死表（给出 file:line 证据 —— 已初查：无 `alembic.ini`、无 `alembic/` 目录、全仓仅 docstring 提及）；② 决定"写进 `schema_migrations` 当基线"还是"确认无读后 DROP"；③ 处置后把该库纳入 G03；④ 产出全库版本权威清单。
@@ -49,8 +63,11 @@
 | G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` + `c38b082d` + `eea6430a` | 61 条测试；失败迁移**整体回滚**；锁内复检；**并存版本权威护栏**；**49 个库扫描确认 `schema_migrations` 一个都不存在**（真没碰库） |
 | — | `backend_gate.py` 违规身份去掉行号（门禁自身假阳性缺陷） | ✅ `3baf7e86` | 基线重写后存量**逐规则不变**（45/19/267/315）；11 条回归测试 |
 | — | 采纳 QA 的 F-01 / F-02 | ✅ `dcb6bea5` | 降级文案与 `PRAGMA busy_timeout` 事实对齐；CLI 逐库容错 + 汇总报告 |
+| G02.5 | 版本权威盘点脚本 + unified.db 处置裁决 | ✅ `c8dcf9cc` | 42 库只读盘点：仅 unified.db 带遗留 alembic_version（无读写者，权威在 ORM）→ **暂不纳入 G04**；入口门关闭 |
+| G03 | `assert_schema_version` 双写哨兵 | ✅ `c8dcf9cc` | 默认只 warn（双写期不阻断）；strict 终态才抛；状态机含 ahead（迁移文件被删）；12 条测试 |
+| G04 | 第 1 批试点：`app/base_data` | ✅ 见「G04 执行状态」 | 0001 从实库逐字捕获（该库代码里**零建表点**）；空库 apply 与实库**逐项一致**；实库已基线记账（数据零改动） |
 
-**全量后端测试（含 app 层）**：**7758 passed / 451 skipped / 0 failed**（6:53）。四道门禁全绿。
+**全量后端测试（含 app 层）**：**7769 passed / 0 failed**（8:08，`eea6430a`）。四道门禁全绿。
 
 **⚡ D01 的意义（下次别忘了它为什么值 1 人日）**：D03/D04（per-thread 读连接 + 全局单写者，4 人日 🔴）出问题时的回滚，从「跨多文件 revert（天级）」变成「改一个环境变量重启（分钟级）」。**本机没有远端，这条尤其值钱。**
 

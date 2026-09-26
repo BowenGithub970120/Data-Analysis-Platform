@@ -471,6 +471,68 @@ def apply_db(plan: DbPlan, *, apply: bool, applied_by: str = "") -> DbPlan:
     return plan
 
 
+def baseline_db(plan: DbPlan, *, apply: bool, applied_by: str = "baseline") -> DbPlan:
+    """把待应用迁移**记账为已应用**，但**不执行任何迁移 SQL**（存量库的基线 stamp）。
+
+    为什么必须有它：G04 的迁移是从**实库**捕获的（如 `app/base_data` 的 0001），
+    而实库里这些表**早就存在** —— 对它 `--apply` 必然 "table already exists"。
+    存量库需要的不是"执行"，而是"记账"：承认它已经处于 0001 状态。
+
+    ⚠️ 语义（务必理解再用）：
+    - **不校验**库的真实 schema 是否等于迁移内容 —— "这个库确实处于该状态"是**人的判断**，
+      脚本只负责把人的判断记下来。所以 `--baseline` 前必须先做 schema 比对
+      （对空库 apply 后逐项对照实库，G04 第 1 批的验收就是这么做的）。
+    - 记账与 DDL 一样进事务、同样被版本权威护栏拦截、同样默认 dry-run（不传 `--baseline` 不写）。
+    - `applied_by='baseline'`：事后能从记账里区分"真执行过"与"基线标记"。
+    """
+    plan.created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    pending = plan.pending
+    if not apply or not plan.ok or not pending:
+        return plan
+
+    conn = sqlite3.connect(plan.db_path, isolation_level=None, timeout=30)
+    try:
+        foreign = _foreign_version_authority(conn)
+        if foreign:
+            raise MigrationError(
+                f"{plan.db_key}：检测到并存的版本权威 {'、'.join(foreign)} —— 拒绝基线记账"
+                "（处置见任务 G02.5 / 安全审计 §8.3）。未写入任何内容。"
+            )
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(_ACCOUNTING_DDL)
+        conn.execute("COMMIT")
+        for m in pending:
+            conn.execute("BEGIN IMMEDIATE")
+            already = conn.execute(
+                f"SELECT 1 FROM {ACCOUNTING_TABLE} WHERE version=?",
+                (m.version,),  # noqa: S608 - 表名是常量，值参数化
+            ).fetchone()
+            if already:
+                conn.execute("COMMIT")
+                plan.skipped.append(m.label)
+                continue
+            conn.execute(
+                f"INSERT INTO {ACCOUNTING_TABLE} "  # noqa: S608 - 同上
+                "(version, name, checksum, db_path, applied_at, duration_ms, applied_by) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    m.version,
+                    m.name,
+                    m.checksum,
+                    str(plan.db_path),
+                    datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    0,
+                    applied_by,
+                ),
+            )
+            conn.execute("COMMIT")
+            plan.applied[m.version] = m.checksum
+            logger.info("[migrate] 已基线记账（未执行 SQL）%s -> %s", m.label, plan.db_path)
+    finally:
+        conn.close()
+    return plan
+
+
 def check_not_auto_wired() -> list[str]:
     """确保没有任何启动路径引用本模块（自动迁移是绝对不允许的，MUST-08）。"""
     bad: list[str] = []
@@ -550,10 +612,22 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="极简 SQLite 迁移 runner（默认 dry-run）")
     ap.add_argument("--db", default="", help="目标库文件路径，如 data/app/unified.db；默认全部")
     ap.add_argument("--apply", action="store_true", help="真正执行（不加此参数只空跑）")
+    ap.add_argument(
+        "--baseline",
+        action="store_true",
+        help="基线记账：把待应用迁移记为已应用但【不执行任何 SQL】（存量库用；必须配合 --db）",
+    )
     ap.add_argument("--status", action="store_true", help="只看状态（等价于 dry-run，显式表达意图）")
     ap.add_argument("--migrations-root", default="", help="迁移树根（测试用）")
     ap.add_argument("--data-dir", default="", help="数据目录（测试用）")
     args = ap.parse_args(argv)
+
+    if args.apply and args.baseline:
+        print("❌ --apply 与 --baseline 互斥：一个是执行 SQL，一个是只记账不执行 —— 不能同时要")
+        return 2
+    if args.baseline and not args.db:
+        print("❌ --baseline 必须配合 --db 指定唯一目标库（对'所有库'基线记账太危险）")
+        return 2
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -577,21 +651,25 @@ def main(argv: list[str] | None = None) -> int:
         found = {key: found[key]}
 
     plans = [plan_db(k, v, data_dir=data_dir) for k, v in sorted(found.items())]
-    if args.apply:
+    write_mode = args.apply or args.baseline
+    if write_mode:
         # 逐库兜住异常（QA 复核 F-02）：`--apply` 面向的正是"一批一个库"的 G04，
         # 一个坏库不该以 traceback 打断整批、并且让人看不出"哪些库已经执行了"。
         # 库级原子性由 _apply_one 保证（失败整体回滚），这里只负责**把失败变成报告**。
         applied: list[DbPlan] = []
         for plan in plans:
             try:
-                applied.append(apply_db(plan, apply=True, applied_by="cli"))
+                if args.baseline:
+                    applied.append(baseline_db(plan, apply=True, applied_by="baseline"))
+                else:
+                    applied.append(apply_db(plan, apply=True, applied_by="cli"))
             except Exception as exc:  # noqa: BLE001 - 逐库容错，失败必须变成报告而不是中止
                 logger.error("[migrate] %s 执行失败：%s: %s", plan.db_key, type(exc).__name__, exc)
                 plan.issues.append(f"执行失败（已回滚）：{type(exc).__name__}: {exc}")
                 applied.append(plan)
         plans = applied
 
-    _print_report(plans, discovery, apply=args.apply)
+    _print_report(plans, discovery, apply=write_mode)
     if discovery.issues or any(not p.ok for p in plans):
         return 1
     return 0

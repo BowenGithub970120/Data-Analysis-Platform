@@ -175,10 +175,18 @@ class TestDiscover:
         assert d.issues == []
         assert set(d.migrations) == {"app/unified", "cattle_global/unified"}
 
-    def test_real_tree_is_empty_and_clean(self):
-        """G02 阶段真实迁移树里还没有迁移文件（G04 才分批迁）。"""
+    def test_real_tree_is_clean(self):
+        """真实迁移树允许非空（G04 已开始分批捕获），但必须**零问题**：
+
+        文件名全部合规、无重复版本、无根目录散落；且每个库键都必须映射到真实存在的库
+        （捕获时库键来自 `data/` 相对路径，映射断了说明库被移走/改名而迁移树没跟上）。
+        """
         d = R.discover()
-        assert d.issues == [] and d.migrations == {}
+        assert d.issues == [], d.issues
+        for db_key, items in d.migrations.items():
+            assert R.db_key_to_path(db_key).exists(), f"{db_key} 未映射到真实库"
+            versions = [m.version for m in items]
+            assert versions == sorted(versions), f"{db_key} 迁移未按版本排序"
 
 
 class TestForbiddenStatements:
@@ -477,3 +485,91 @@ class TestCli:
         assert "a" in _tables(good), "成功的库必须照常落地（不受坏库影响）"
         assert "执行失败" in out, "失败必须出现在报告里，而不是只留 traceback"
         assert "合计" in out, "失败也要打印汇总，否则看不出哪些库已经执行"
+
+
+class TestBaseline:
+    """基线记账（G04 试点引入）：存量库已有表，需要"记账不执行"。"""
+
+    def test_baseline_records_without_executing(self, tree):
+        """核心语义：记账写进去，但 SQL **绝不执行** —— 表不会凭空出现。"""
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")  # 空库：没有 a 表
+
+        R.baseline_db(_plan(root, data), apply=True)
+        assert _tables(db) == {"seed", R.ACCOUNTING_TABLE}, "只有记账表，业务表不得被创建"
+        rows = _rows(db, f"SELECT version, applied_by FROM {R.ACCOUNTING_TABLE}")
+        assert rows == [("0001", "baseline")], "applied_by 必须能区分'基线标记'与'真执行'"
+
+    def test_baseline_is_idempotent(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        plan = _plan(root, data)
+        R.baseline_db(plan, apply=True)
+        plan2 = R.baseline_db(_plan(root, data), apply=True)
+        assert plan2.pending == [], "基线后不应再有 pending"
+        # plan2.applied 里那 1 条是"从库里读回来的记账"，不是重复写入 —— 真正的判据是表里只有 1 行
+        rows = _rows(db, f"SELECT COUNT(*) FROM {R.ACCOUNTING_TABLE}")
+        assert rows[0][0] == 1, "重复基线不得重复记账"
+
+    def test_baseline_refuses_foreign_authority(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        conn = sqlite3.connect(db)
+        conn.execute("CREATE TABLE alembic_version (version_num TEXT)")
+        conn.commit()
+        conn.close()
+        plan = _plan(root, data)
+        assert not plan.ok, "plan 阶段就会被版本权威护栏拦下"
+        R.baseline_db(plan, apply=True)
+        assert _tables(db) == {"seed", "alembic_version"}, "被拦后不得写入任何东西"
+        # 纵深防御：绕过 plan 阶段（手工构造 ok 的 plan）也必须被 baseline 内部的护栏拦下
+        disc = R.discover(root)
+        raw_plan = R.DbPlan(db_key="app/unified", db_path=db, migrations=disc.migrations["app/unified"])
+        with pytest.raises(R.MigrationError):
+            R.baseline_db(raw_plan, apply=True)
+
+    def test_baseline_dry_run_writes_nothing(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        R.baseline_db(_plan(root, data), apply=False)
+        assert _tables(db) == {"seed"}
+
+    def test_cli_baseline_requires_db(self, tree, capsys):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        rc = R.main(["--baseline", "--migrations-root", str(root), "--data-dir", str(data)])
+        assert rc == 2
+        assert "必须配合 --db" in capsys.readouterr().out
+
+    def test_cli_apply_and_baseline_are_mutually_exclusive(self, tree, capsys):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        _make_db(data, "app/unified")
+        rc = R.main(
+            [
+                "--apply",
+                "--baseline",
+                "--db",
+                str(data / "app/unified.db"),
+                "--migrations-root",
+                str(root),
+                "--data-dir",
+                str(data),
+            ]
+        )
+        assert rc == 2
+        assert "互斥" in capsys.readouterr().out
+
+    def test_cli_baseline_end_to_end(self, tree, capsys):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        rc = R.main(["--baseline", "--db", str(db), "--migrations-root", str(root), "--data-dir", str(data)])
+        assert rc == 0
+        assert _tables(db) == {"seed", R.ACCOUNTING_TABLE}, "基线不建业务表"
+        rows = _rows(db, f"SELECT version, applied_by FROM {R.ACCOUNTING_TABLE}")
+        assert rows == [("0001", "baseline")], "applied_by=baseline 可与真执行区分"
