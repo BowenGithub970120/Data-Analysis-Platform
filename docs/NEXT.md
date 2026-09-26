@@ -8,30 +8,30 @@
 
 **最后更新**：2026-09-26 10:05
 
-- **HEAD**：`dcb6bea5`（develop）
-- **本会话 8 次提交**：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02）→ `8764e77b`（docs）→ `5d03ad3d`（D01 加固）→ `c38b082d`（G02 加固）→ `88a8920a`（G01 入库）→ `dcb6bea5`（采纳 QA 两条）
-- **当前处于**：**造壳批次已收口** —— D01 ✅ / G01 ✅ / G02 ✅ 全部落地；安全审计 17 项 MUST 全实现；QA 的 2 条发现已修。
+- **HEAD**：`eea6430a`（develop）
+- **本会话 12 次提交**：`3baf7e86`（门禁修复）→ `72a2983d`（D01）→ `99882cc4`（G02）→ `8764e77b`（docs）→ `5d03ad3d`（D01 加固）→ `c38b082d`（G02 加固）→ `88a8920a`（G01 入库）→ `dcb6bea5`（采纳 QA 两条）→ `789b890f`（NEXT 收口）→ `2372b1d8`（巡检日志）→ `1a75981a`（§8 裁定记录）→ `eea6430a`（**A 组三项**）
+- **当前处于**：**造壳批次已收口 + A 组已落实**；下一个可执行单元是 **I01+I02**（造壳队首）或 **G02.5**（0.5 人日，G03 的入口门）。
 - **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
 - **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**A05 备份是唯一兜底**。
 - **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`
 
-### 🔧 已裁定、待实现（安全官 §8 裁定记录，非阻塞；下次开工第一件可做）
+### ✅ A 组（安全官 §8 裁定后产生的、无需用户决策的三项）—— 已于 2026-09-26 完成（`eea6430a`）
 
-1. **D01 取值口径收紧**（安全官 §8.1：裁定 **大小写敏感**，我方原取"不敏感" → 需改）：
-   - 仅精确小写 `static` / `threaded` 合法；`STATIC`/`Static`/`Threaded`/`" threaded "`/`1`/`true`/`on` 一律非法（ERROR + 计数 + 回落 static）。
-   - **新增第三处区分**：`raw is None`（**未设**）→ 合法默认；`""` / `"  "`（**显式设空**）→ **非法 + ERROR**。当前实现把空串当合法默认，需补"只有 `None` 才短路为 True"。
-   - delta：`db_conn_mode.parse_conn_mode` 数行 + 测试补两段表驱动。
-2. **runner 版本权威护栏**（安全官 MUST-14 增补）：写 `schema_migrations` 前检测该库是否已有**另一套版本权威**（`alembic_version`、非零 `PRAGMA user_version`）→ **拒绝 apply 并报错**。本批只在临时库跑，所以现在只会命中测试；但必须在 G03 之前落地。
-3. **`alembic_version` 清单化**（安全官 §8.3 + SHOULD-07）：加一个**只读**盘点脚本，遍历 `data/**/*.db` 报告每个库的版本权威（`alembic_version` / `schema_migrations` / `user_version`）。G03 的**硬性入口门**，建议单列任务 **G02.5**（不并入 G03 工作量）。
-4. **G02.5 完成判据**（安全官给的可验证口径）：① 判定 `data/app/unified.db::alembic_version` 是否死表（给出 file:line 证据 —— 已初查：无 `alembic.ini`/无 `alembic/` 目录/全仓仅 docstring 提及）；② 决定"写进 `schema_migrations` 当基线"还是"确认无读后 DROP"；③ 处置后把该库纳入 G03；④ 用 #3 的脚本产出全库版本权威清单。
+1. ~~**D01 取值口径收紧**（§8.1：大小写敏感、不 trim）~~ ✅ **已完成**：仅精确小写 `static`/`threaded` 合法；`STATIC`/`Static`/`Threaded`/`" threaded "`/`1`/`true`/`on` 一律非法（ERROR + 计数 + 回落 static）。 **未设 ≠ 设空**：`raw is None`（未设）→ 合法默认、静默；`""`/`"  "`（显式设空）→ **非法 + ERROR**。实测 7 档（真起进程）全符合；`test_db_conn_mode.py` 46 条。附带修掉一个被该改动**暴露出来的真 bug**：冻结标志原用 `_frozen_raw is None` 判断，而 `None` 是"未设置"的合法值 → 撞车会让冻结语义失效（describe 会去读运行时 env）。改用独立 `_resolved` 标志。
+2. ~~**runner 版本权威护栏**（MUST-14 增补）~~ ✅ **已完成**： `_foreign_version_authority()` 检测 `alembic_version` / 非零 `PRAGMA user_version` → `plan_db` 报 issue 阻断、`apply_db` 写前再查一次（纵深防御）。`TestVersionAuthorityGuard` 4 条。
+
+### ⏳ 剩下的 G02.5（G03 的**硬性入口门**，安全官 §8.3 裁定；约 0.5 人日）
+
+3. **`alembic_version` 清单化**（SHOULD-07）：加一个**只读**盘点脚本，遍历 `data/**/*.db` 报告每个库的版本权威（`alembic_version` / `schema_migrations` / `user_version`）。护栏已就位，但**这份清单还没有**。
+4. **G02.5 完成判据**（安全官给的可验证口径）：① 判定 `data/app/unified.db::alembic_version` 是否死表（给出 file:line 证据 —— 已初查：无 `alembic.ini`、无 `alembic/` 目录、全仓仅 docstring 提及）；② 决定"写进 `schema_migrations` 当基线"还是"确认无读后 DROP"；③ 处置后把该库纳入 G03；④ 产出全库版本权威清单。
 
 ### 本次造壳批次（2026-09-26）
 
 | ID | 任务 | 状态 | 验证 |
 | --- | --- | --- | --- |
-| D01 | `DB_CONN_MODE` 连接模型开关（**造壳**） | ✅ `72a2983d` + `5d03ad3d` | 四档实测：未设/`static` → StaticPool；`threaded` → ERROR 告警且**进程照起**；非法值 → ERROR + 指标 + `/health.valid=false`，**不中止启动**；42 条测试 |
+| D01 | `DB_CONN_MODE` 连接模型开关（**造壳**） | ✅ `72a2983d` + `5d03ad3d` + `eea6430a` | 实测 7 档：未设→合法默认静默；`static`→现状；`threaded`→ERROR 且**进程照起**；`Static`/`STATIC`/`" threaded "`/空串→**非法**+ERROR+回落 static；46 条测试 |
 | G01a/b | 全仓 DDL 建表点盘点 + 漂移裁决 | ✅ `88a8920a` | 249 建表点 / 148 表 / 41 非空库；同名表 40 张、**代码内部漂移 14 张**；**有条件 go，建议 3 批**。产物 `docs/migrations/schema-diff.md`（996 行） |
-| G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` + `c38b082d` | 56 条测试；失败迁移**整体回滚**；锁内复检；**49 个库扫描确认 `schema_migrations` 一个都不存在**（真没碰库） |
+| G02 | `migrations/` 骨架 + `schema_migrations` + 极简 runner | ✅ `99882cc4` + `c38b082d` + `eea6430a` | 61 条测试；失败迁移**整体回滚**；锁内复检；**并存版本权威护栏**；**49 个库扫描确认 `schema_migrations` 一个都不存在**（真没碰库） |
 | — | `backend_gate.py` 违规身份去掉行号（门禁自身假阳性缺陷） | ✅ `3baf7e86` | 基线重写后存量**逐规则不变**（45/19/267/315）；11 条回归测试 |
 | — | 采纳 QA 的 F-01 / F-02 | ✅ `dcb6bea5` | 降级文案与 `PRAGMA busy_timeout` 事实对齐；CLI 逐库容错 + 汇总报告 |
 
