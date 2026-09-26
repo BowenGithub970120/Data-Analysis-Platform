@@ -80,6 +80,10 @@ def main() -> int:
 
     signal.signal(signal.SIGINT, _handle)
     signal.signal(signal.SIGTERM, _handle)
+    # 同 worker_main：Windows 下以 CREATE_NEW_PROCESS_GROUP 起的进程收不到 CTRL+C，
+    # 只有 CTRL+BREAK 能送达。缺这一行，运维脚本停调度进程只能硬杀。
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, _handle)
 
     try:
         while not stop["flag"]:

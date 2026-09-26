@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -127,6 +128,20 @@ def run_consumer_loop(
             worked = run_once(worker_id, db_path=db_path)
         except store.JobsError as exc:
             logger.error("[JobConsumer] job 表不可用：%s（%ss 后重试）", exc, poll_interval)
+            time.sleep(poll_interval)
+            continue
+        except sqlite3.Error as exc:
+            # 三进程同抢同一个 scheduler.db 时，``BEGIN IMMEDIATE`` 在 busy_timeout（30s）内
+            # 拿不到写锁会抛 ``sqlite3.OperationalError: database is locked``。它**不是**
+            # JobsError 的子类 —— 不兜住就会穿透本循环、穿透 ``worker_main.main()``，
+            # **整个 worker 进程崩掉**（已用 j05_lock_contention_probe.py 复现：持锁 66.5s 后
+            # worker 进程 exit 1）。锁竞争是并发下的正常现象，不是致命错误 —— 退避后继续。
+            logger.error(
+                "[JobConsumer] SQLite 错误（锁竞争/库忙）：%s: %s（%ss 后退避重试，循环继续）",
+                type(exc).__name__,
+                exc,
+                poll_interval,
+            )
             time.sleep(poll_interval)
             continue
         if not worked and stop_event is not None:

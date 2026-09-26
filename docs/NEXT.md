@@ -6,11 +6,11 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-26 18:35
+**最后更新**：2026-09-26 22:05
 
 - **HEAD**：见 `git log -1`（本会话累计 30 次提交；最近两轮：**G04 全量三批 → 契约测试分诊 → I01+I02+I03 → J01→J02+J02b+J03+J04 → E01a/E01b/E02a → H01 → K01 → Q3 准备包**）
 - **当前处于**：**五条造壳/收敛线全部到达"可切换"状态** —— 只剩各线的 🔴 切换动作（J05/I04/E02b/E02c/Q3 本体），全部等你连续投入：
-  - **J 线 ✅ 壳完成**：`worker_jobs` 表（migration 0002，**框架首次真实加表**，已对生产 scheduler.db --apply）+ 幂等键 UNIQUE（J02b P0）+ 原子认领（BEGIN IMMEDIATE 单事务，**任意拓扑恰好执行一次**）+ `JOB_BACKEND=memory|db` 开关 + worker_main 真消费循环 + compose `microservices` profile（api/scheduler/worker 三 service）。
+  - **J 线 🟡 准备就绪，切换未执行**（2026-09-26 22:05）：`worker_jobs` 表（migration 0002）+ 幂等键 UNIQUE + 原子认领（BEGIN IMMEDIATE 单事务）+ `JOB_BACKEND=memory|db` + worker_main 真消费循环 + compose `microservices` profile。**本轮额外清掉 4 个 🔴**（详见下线KB）：①`consumer.py:133` 补 `except sqlite3.Error`（否则锁竞争时 OperationalError 穿透 → worker 进程整个崩）②`worker_main.py:110` 进循环前 `recover_stale()` 启动自愈（否则硬杀留孤儿没人回收）③`scheduler_engine.py:59` `jobstores=None`→`{}`（否则调度进程一行都跑不起来）④`j05_canary_daily.cmd` CRLF+退出码透传（否则日检「显示成功却静默空跑」）。**并发认领生死线已实证**（100作业/10进程 0 重复；故意非原子的负对照 FALSIFIED）。
   - **I 线 ✅ diff=0**：`verify_manifest.py` 导入闭包分类（转手注册 35 / 聚合 2 / 条件注册 1 全部如实可见）+ 7 条真未注册裁决（realtime_controller 实为 env 条件注册；6 条进 skip 带理由）。**I04 前置校验达成**。`1df81f74`
   - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。E02b（调度器改 subprocess）现在只差"把定时任务指向这个入口"。
   - **H01 ✅**：`SqliteUoW`（显式事务上下文）+ 真实试点（jobs.store 的 claim_next/recover_stale 已迁移，21 条测试对拍通过）。`3a5b66f3`
@@ -20,13 +20,14 @@
 - **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
 - **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**备份是唯一兜底**。
 - **备份**：✅ **`ART-DBBackup` 计划任务已注册**（每日 03:30，`scripts/backup_sqlite.py --all`；撤销：`schtasks /delete /tn ART-DBBackup /f`）。
-- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`（附录 B/C/D）+ `q3-v2-migration-plan-2026-09-26.md`
+- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`（附录 B/C/D）+ `q3-v2-migration-plan-2026-09-26.md` + **J05 收口**：`release-j05-three-process-2026-09-26.md`（收口总报告）/ `j05-switch-canary-2026-09-26.md`（QA）/ `j05-health-baseline-2026-09-26.md`（健康基线）
+- **未提交**：本轮 P0 修复（`consumer.py`、`worker_main.py`、`scheduler_engine.py`、`j05_canary_daily.cmd`）+ `j05_health_probes.py` + `j05_canary_check.py` + `_evidence/` 均在工作区。提交时用具体路径 `git add`（非 `-A`）。
 
 ### ⏭️ 剩余队列（全部是 🔴/🟡 切换动作，需你本人在场的连续时段）
 
 | # | 任务 | 量级 | 前置（已全部就绪 ✅） |
 | --- | --- | --- | --- |
-| 1 | **J05** 三进程切换 + 观察 7 天 | 0.5 🔴 | J01-J04 ✅（`JOB_BACKEND=db` + compose microservices） |
+| 1 | ~~**J05** 三进程切换~~ 🟡 **准备已完成，剩两个用户动作**：①拍板巡检任务 LogonType（`Interactive`=锁屏就不跑；改 S4U 命令见报告 §5.2.2）②按 SOP 一次性起三进程（前置先杀孤儿 python 进程）。7 天观察已就绪：`j05_canary_check.py` + `ART-J05-Canary` 每日 21:00 | 见 `deliverables/gstack/release-j05-three-process-2026-09-26.md` |
 | 2 | **I04** 装配器切真扫描 + manifest | 1.0 🔴 | I01-I03 ✅（diff=0 已验证） |
 | 3 | **E02b/E02c** 调度器改 subprocess 调采集入口 + 结果对拍 | 1.5 🟡 | E01a/E01b/E02a ✅ |
 | 4 | **Q3 本体** fetch_state v1→v2（14 文件，按七步协议逐 adapter） | 2–3 🔴 | 准备包 ✅（键映射/清单/协议齐） |

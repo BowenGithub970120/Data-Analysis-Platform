@@ -56,15 +56,24 @@ def _resolve_jobstore() -> str:
     return store_kind
 
 
-def _build_jobstores() -> dict | None:
-    """sqlalchemy 模式返回 jobstore 字典；memory 模式返回 None（= 现状）。
+def _build_jobstores() -> dict:
+    """sqlalchemy 模式返回 jobstore 字典；memory 模式返回**空 dict**（= 现状，无持久化）。
 
     持久化目标 = data/scheduler/scheduler.db（与 worker_jobs 同库不同表，
     表 apscheduler_jobs 由 APScheduler 自建自管 —— 该表**不**走 migrations/，
     因为它的 DDL 归第三方库所有；ddl_drift_check 不受审它）。
+
+    **为什么 memory 模式不能返回 None（J05 阻塞项，已实证）**：
+    APScheduler 的 ``BaseScheduler.configure`` 会把关键字参数原样塞进 config，
+    随后 ``_configure`` 执行 ``config.get("jobstores", {}).items()`` ——
+    显式传 ``jobstores=None`` 时 key 存在且值为 None，默认值 ``{}`` **不会生效**，
+    直接 ``AttributeError: 'NoneType' object has no attribute 'items'``。
+    实测 apscheduler 3.10.4 与 3.11.2 **都会崩**；传 ``{}`` 两者都正常，语义等价
+    （没有持久化 jobstore）。后果：``APSchedulerEngine.get_instance()`` 必抛异常，
+    调度进程（``python -m backend.scheduler_main``）**一行都跑不起来**。
     """
     if _resolve_jobstore() != JOBSTORE_SQLALCHEMY:
-        return None
+        return {}
     from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 
     url = f"sqlite:///{(DATA_DIR / 'scheduler' / 'scheduler.db').as_posix()}"
@@ -81,7 +90,7 @@ class APSchedulerEngine:
     _instance: "APSchedulerEngine | None" = None
 
     def __init__(self):
-        self._jobstores = _build_jobstores()  # K01：None = memory（现状）；dict = 持久化
+        self._jobstores = _build_jobstores()  # K01：{} = memory（现状）；非空 dict = 持久化
         self._scheduler = AsyncIOScheduler(
             timezone="Asia/Shanghai",
             jobstores=self._jobstores,
