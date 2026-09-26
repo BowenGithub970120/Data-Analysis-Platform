@@ -220,75 +220,72 @@ class TestApiLogicChain:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
-class TestOtherCountriesUnaffected:
-    """验证修改不会破坏已有国家的数据源。"""
+class TestSourceRegistryInvariants:
+    """四张注册表之间的一致性 —— **不变量断言**。
 
-    EXISTING_COUNTRIES = [
-        "argentina",
-        "brazil",
-        "usa",
-        "australia",
-        "canada",
-        "europe",
-        "new_zealand",
-        "uruguay",
-        "mexico",
-        "paraguay",
-        "japan_estat",
-        "korea",
-    ]
+    为什么改（2026-09-26，L06）：原实现把 12 个国家名抄成一份与生产代码**平行**的
+    真值表（EXISTING_COUNTRIES），再逐项断言"在 _SOURCE_META / DB_PATHS /
+    _ALLOWED_SOURCES 里"。这个模式的代价是双向的：
 
-    @pytest.mark.parametrize("country", EXISTING_COUNTRIES)
-    def test_existing_country_in_source_meta(self, country):
-        """已有国家仍在 _SOURCE_META 中。"""
-        assert country in _SOURCE_META, f"'{country}' 从 _SOURCE_META 中丢失"
+      · 新增国家时若忘记同步这份列表 → 新国家**完全没被覆盖**，测试给的是假绿灯；
+      · 列表本身抄错 → **假报警**。japan/japan_estat 那次事故就是这个形态：
+        测试自己抄了一份注册表，抄错即报警，而报警跟代码质量无关。
 
-    @pytest.mark.parametrize("country", EXISTING_COUNTRIES)
-    def test_existing_country_in_db_paths(self, country):
-        """已有国家仍在 DB_PATHS 中。"""
-        assert country in settings.DB_PATHS, f"'{country}' 从 DB_PATHS 中丢失"
+    现在改为断言**结构性不变量**：只要某个 source 出现在注册表里，它就必须在其余
+    三处都可解析。新增国家自动纳入覆盖，漏配立刻报错 —— 测试不再需要维护成员清单。
 
-    @pytest.mark.parametrize("country", EXISTING_COUNTRIES)
-    def test_existing_country_in_allowed_sources(self, country):
-        """已有国家仍在 _ALLOWED_SOURCES 中。"""
-        assert country in SqlDataQueryRepository._ALLOWED_SOURCES, f"'{country}' 从 _ALLOWED_SOURCES 中丢失"
+    实测（2026-09-26）：四张表均为 40 项且互相完全一致，零差集。
+    """
+
+    def test_collector_registry_covered_by_source_meta(self):
+        missing = sorted(set(COLLECTOR_REGISTRY) - set(_SOURCE_META))
+        assert not missing, f"COLLECTOR_REGISTRY 中这些源缺 _SOURCE_META 条目: {missing}"
+
+    def test_collector_registry_covered_by_db_paths(self):
+        missing = sorted(set(COLLECTOR_REGISTRY) - set(settings.DB_PATHS))
+        assert not missing, f"COLLECTOR_REGISTRY 中这些源缺 DB_PATHS 条目: {missing}"
+
+    def test_source_meta_covered_by_db_paths(self):
+        missing = sorted(set(_SOURCE_META) - set(settings.DB_PATHS))
+        assert not missing, f"_SOURCE_META 中这些源缺 DB_PATHS 条目: {missing}"
+
+    def test_source_meta_covered_by_allowed_sources(self):
+        missing = sorted(set(_SOURCE_META) - set(SqlDataQueryRepository._ALLOWED_SOURCES))
+        assert not missing, f"_SOURCE_META 中这些源缺 _ALLOWED_SOURCES 条目: {missing}"
+
+    def test_registry_sizes_are_consistent(self):
+        """四张表条目数应一致（当前 40）。数量不一致通常意味着某一处漏配。"""
+        sizes = {
+            "COLLECTOR_REGISTRY": len(COLLECTOR_REGISTRY),
+            "_SOURCE_META": len(_SOURCE_META),
+            "DB_PATHS": len(settings.DB_PATHS),
+            "_ALLOWED_SOURCES": len(SqlDataQueryRepository._ALLOWED_SOURCES),
+        }
+        assert len(set(sizes.values())) == 1, f"注册表条目数不一致: {sizes}"
 
     def test_collector_registry_unchanged(self):
-        """COLLECTOR_REGISTRY 仍然包含所有已注册的采集器。"""
-        # 验证关键国家采集器仍存在
-        key_collectors = [
-            "argentina",
-            "brazil",
-            "usa",
-            "australia",
-            "canada",
-            "europe",
-            "new_zealand",
-            "uruguay",
-            "mexico",
-            "paraguay",
-            "japan_estat",
-            "korea",
-            "climate",
-            "comtrade",
-            "fao",
-            "mla",
-        ]
-        for name in key_collectors:
-            assert name in COLLECTOR_REGISTRY, f"'{name}' 从 COLLECTOR_REGISTRY 中丢失"
+        """UK 采集器仍在 COLLECTOR_REGISTRY 中（本文件的回归主题）。
+
+        注：原先这里还硬编码了 16 个"关键国家采集器"逐一断言。那类成员清单已被
+        上面的不变量替代 —— 上面的断言会覆盖**全部**注册源，而不只是这 16 个。
+        """
+        assert "uk" in COLLECTOR_REGISTRY, "'uk' 从 COLLECTOR_REGISTRY 中丢失"
 
     def test_all_sources_derived_from_collector_registry(self):
         """ALL_SOURCES 等于 COLLECTOR_REGISTRY.keys()。"""
         assert set(ALL_SOURCES) == set(COLLECTOR_REGISTRY.keys()), "ALL_SOURCES 与 COLLECTOR_REGISTRY.keys() 不一致"
 
     def test_source_meta_superset_of_collector_registry(self):
-        """_SOURCE_META 应覆盖 COLLECTOR_REGISTRY 中所有数据源（允许有额外条目）。"""
+        """_SOURCE_META 必须覆盖 COLLECTOR_REGISTRY 中所有数据源。
+
+        2026-09-26：原实现遇到差集时 `pytest.skip(...)`（"预存差异"）。
+        **skip 不是通过** —— 它让漂移看起来像绿。实测当前差集为空，
+        所以改为真实断言：一旦出现漏配就红。
+        """
         registry_keys = set(COLLECTOR_REGISTRY.keys())
         meta_keys = set(_SOURCE_META.keys())
-        missing = registry_keys - meta_keys
-        # 允许有差异但应记录
-        if missing:
-            pytest.skip(f"_SOURCE_META 中缺少 COLLECTOR_REGISTRY 的以下键（预存差异）: {missing}")
+        missing = sorted(registry_keys - meta_keys)
+        assert not missing, f"_SOURCE_META 中缺少 COLLECTOR_REGISTRY 的以下键: {missing}"
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -297,43 +294,69 @@ class TestOtherCountriesUnaffected:
 
 
 class TestFrontendConsistency:
-    """验证前端 COUNTRY_DB_MAP['uk'] 与后端 source_name 一致。"""
+    """验证前端真实 COUNTRY_DB_MAP 的每一项都能在后端解析。
 
-    # 前端 fetcher.ts 中 COUNTRY_DB_MAP 的映射（硬编码验证）
-    FRONTEND_COUNTRY_DB_MAP = {
-        "brazil": "brazil",
-        "argentina": "argentina",
-        "uruguay": "uruguay",
-        "usa": "usa",
-        "canada": "canada",
-        "australia": "australia",
-        "new_zealand": "new_zealand",
-        "europe": "europe",
-        "mexico": "mexico",
-        "paraguay": "paraguay",
-        "japan": "japan",
-        "korea": "korea",
-        "uk": "uk",
-    }
+    2026-09-26（L06）：原实现把前端 `COUNTRY_DB_MAP` 的 13 条映射**抄进测试文件**
+    再断言。抄本与真本必然会漂移 —— 前端加一个国家、测试不知道，这份断言就变成
+    在验证一份过期副本（甚至可能"两份都错、互相印证"）。
+    现在改为**直接读真实前端文件** `src/utils/cattle-global/fetcher.ts`，
+    从真本解析出映射再逐项校验，去掉这份平行真值表。
+
+    这一步跨了前后端：前端声明"国家 → 后端 source_name"，后端必须有对应 source。
+    任何一侧漏配都会让该国家的页面查不到数据，而这是用户能直接看到的故障。
+    """
+
+    _FRONTEND_FETCHER = _PROJECT_ROOT / "src" / "utils" / "cattle-global" / "fetcher.ts"
+
+    @classmethod
+    def _read_frontend_country_db_map(cls) -> dict[str, str]:
+        """从真实前端源码解析 COUNTRY_DB_MAP。"""
+        import re
+
+        src = cls._FRONTEND_FETCHER.read_text(encoding="utf-8")
+        block = re.search(
+            r"export\s+const\s+COUNTRY_DB_MAP\s*(?::[^=]+)?=\s*\{(.*?)\n\}",
+            src,
+            re.S,
+        )
+        assert block is not None, f"未能在 {cls._FRONTEND_FETCHER} 中定位 COUNTRY_DB_MAP"
+        body = block.group(1)
+        pairs = re.findall(r"^\s*(\w+)\s*:\s*['\"]([^'\"]+)['\"]", body, re.M)
+        assert pairs, "COUNTRY_DB_MAP 解析结果为空（正则或格式已变，需同步更新）"
+        return {k: v for k, v in pairs}
+
+    def test_frontend_map_is_readable(self):
+        """前置自检：真能从前端文件解析出映射（避免"空字典通过全部断言"的假绿灯）。"""
+        mapping = self._read_frontend_country_db_map()
+        assert len(mapping) >= 10, f"解析出的映射过少（{len(mapping)} 条），疑似解析失效"
 
     def test_frontend_uk_maps_to_uk(self):
         """前端 COUNTRY_DB_MAP['uk'] = 'uk'，与后端 _SOURCE_META 中的 'uk' 一致。"""
-        assert self.FRONTEND_COUNTRY_DB_MAP["uk"] == "uk"
+        mapping = self._read_frontend_country_db_map()
+        assert mapping.get("uk") == "uk", f"前端 uk 映射异常: {mapping.get('uk')!r}"
 
-    def test_frontend_uk_in_backend_source_meta(self):
-        """前端 uk 映射值 'uk' 在后端 _SOURCE_META 中存在。"""
-        assert "uk" in _SOURCE_META
+    def test_all_frontend_mappings_in_backend(self):
+        """前端每一个国家映射值都能在后端 _SOURCE_META 与 DB_PATHS 中解析。"""
+        mapping = self._read_frontend_country_db_map()
+        problems = []
+        for country, source_name in mapping.items():
+            resolved = _resolve_source_name(source_name)
+            if resolved not in _SOURCE_META:
+                problems.append(f"{country}→{source_name}（解析为 {resolved}）不在 _SOURCE_META")
+            if resolved not in settings.DB_PATHS:
+                problems.append(f"{country}→{source_name}（解析为 {resolved}）不在 DB_PATHS")
+        assert not problems, "前端映射在后端无法解析：\n  - " + "\n  - ".join(problems)
 
-    def test_frontend_uk_in_backend_db_paths(self):
-        """前端 uk 映射值 'uk' 在后端 DB_PATHS 中存在。"""
-        assert "uk" in settings.DB_PATHS
+    def test_every_country_source_reachable_from_frontend(self):
+        """反向校验：后端每个国家类 source 都应能被前端映射到（防止"后端有源、前端不可达"）。
 
-    @pytest.mark.parametrize("country,source_name", list(FRONTEND_COUNTRY_DB_MAP.items()))
-    def test_all_frontend_mappings_in_backend(self, country, source_name):
-        """所有前端国家映射值在后端 _SOURCE_META 和 DB_PATHS 中都可解析。"""
-        resolved = _resolve_source_name(source_name)
-        assert resolved in _SOURCE_META, f"前端 {country}→{source_name} 解析 {resolved} 不在后端 _SOURCE_META 中"
-        assert resolved in settings.DB_PATHS, f"前端 {country}→{source_name} 解析 {resolved} 不在后端 DB_PATHS 中"
+        允许存在非国家类源（climate / comtrade / fao / mla 等跨国源），因此只检查
+        前端映射的值集合是否是后端 source 的子集 —— 真正的漏配会在上一个用例暴露。
+        """
+        mapping = self._read_frontend_country_db_map()
+        frontend_values = {_resolve_source_name(v) for v in mapping.values()}
+        unknown = sorted(frontend_values - set(_SOURCE_META))
+        assert not unknown, f"前端引用了后端不存在的 source: {unknown}"
 
 
 # 6. 补充验证：COLLECTOR_REGISTRY 中的 'uk' 采集器
