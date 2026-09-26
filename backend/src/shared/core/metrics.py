@@ -200,6 +200,30 @@ ROUTER_IMPORT_FAILURES = Counter(
     ["module", "kind"],  # kind: error | stale
 )
 
+# ── 连接模型开关（D01 / ADR-035）─────────────────────────────────────────────
+# 这个开关是 D03/D04（4 人日 🔴）的**分钟级回滚手段**。如果"当前跑在哪个连接模式"
+# 只能翻启动日志，真出事时没人敢用它回滚 —— 三样东西必须能从外部看到：
+# 生效模式是什么、是否处于降级、是否有人把它配错了。
+# ⚠️ label 一律用**枚举字面量**（见 db_conn_mode.REASON_*）。把原始环境变量值
+# 塞进 label 是基数爆炸的经典写法，这里禁止。
+
+DB_CONN_MODE = Gauge(
+    "db_conn_mode",
+    "Effective SQLite connection mode (1 = active)",
+    ["mode", "source"],  # mode: static|threaded；source: env|default
+)
+
+DB_CONN_MODE_DEGRADED = Gauge(
+    "db_conn_mode_degraded",
+    "1 when the requested connection mode is not in effect (unimplemented or invalid value)",
+)
+
+DB_CONN_MODE_INVALID_TOTAL = Counter(
+    "db_conn_mode_invalid_total",
+    "Times DB_CONN_MODE was set to an unrecognized value (fallback: static)",
+    ["reason"],  # reason: unknown_token（枚举，绝不放原始值）
+)
+
 # ── 外部 API 指标（Phase 1 新增）─────────────────────────────────────────────
 
 EXTERNAL_API_DURATION_SECONDS = Histogram(
@@ -431,6 +455,17 @@ def db_name_of(db_path: object) -> str:
 def record_lock_wait(db_path: object) -> None:
     """记录一次 SQLite 锁等待（捕获到 OperationalError: database is locked）。"""
     DB_LOCK_WAIT_TOTAL.labels(db=db_name_of(db_path)).inc()
+
+
+def record_conn_mode(*, mode: str, source: str, degraded: bool) -> None:
+    """发布连接模型开关状态（D01：生效模式 / 来源 / 是否降级）。"""
+    DB_CONN_MODE.labels(mode=mode, source=source).set(1)
+    DB_CONN_MODE_DEGRADED.set(1 if degraded else 0)
+
+
+def record_conn_mode_invalid(reason: str) -> None:
+    """记录一次非法的 ``DB_CONN_MODE`` 取值（``reason`` 必须是枚举字面量）。"""
+    DB_CONN_MODE_INVALID_TOTAL.labels(reason=reason).inc()
 
 
 def record_slow_query(db_path: object, duration: float) -> None:

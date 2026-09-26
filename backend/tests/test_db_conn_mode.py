@@ -1,15 +1,19 @@
 """``DB_CONN_MODE`` 连接模型开关契约（D01 造壳 / ADR-035）。
 
-锁死四件事
+锁死五件事
 ----------
 1. **默认值 = 现状**：未设 / 空白 / ``static`` 一律得到 ``static``，零行为变化。
    这是本开关唯一不能出错的性质 —— 一旦默认值漂移，全仓行为静默改变。
-2. **``threaded`` 安全但刺眼**：合法取值，但当前**未实现** → 降级为 ``static`` +
-   ERROR 日志 + ``/health`` 可见。D01 的验收判据是「切 ``threaded`` 进程照起」。
-3. **非法值 fail-closed**：拼错必须抛错，不能静默当 ``static``。
-   静默降级会让开关**说谎** —— 你以为翻了开关，实际上没有。
-4. **``/health`` 与 ``/features`` 同源**：与 DDD 开关踩过的坑一致（两处各写一份判定
-   → 漂移 → 前端拿到矛盾答案），所以两处都必须暴露且恒等。
+2. **``threaded`` 安全但刺眼**：合法取值但当前未实现 → 降级为 ``static`` +
+   ERROR 日志 + ``db_conn_mode_degraded`` 指标 + ``/health`` 可见（D01 的判据是"进程照起"）。
+3. **非法值响亮降级**：配错**不中止启动**（与 STRICT_BOOT/EVENTBUS_STRICT 成例一致），
+   但必须同时留下三处信号：ERROR 日志 + ``db_conn_mode_invalid_total`` + ``/health.valid=false``。
+   静默降级会让开关**说谎**（你以为翻了开关，其实没有），这是回滚开关最不能有的性质。
+4. **启动期解析一次并冻结**：运行中改 env 不应改变生效模式（否则"跑在哪个模式"是薛定谔）。
+5. **``/health`` 与 ``/features`` 同源**：与 DDD 开关踩过的坑一致（两处各写一份判定
+   → 漂移 → 前端拿到矛盾答案）。
+
+``parse_conn_mode`` 是**纯函数**：全部取值分支都用它测，不依赖 setenv 往返（MUST-05）。
 
 D03/D04 落地时：``IMPLEMENTED_MODES`` 会加上 ``threaded``，届时
 :class:`TestThreadedUnimplemented` 里"降级"的断言需要改成"生效"。
@@ -22,30 +26,30 @@ import logging
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from backend.src.shared.core import db_conn_mode as dcm
 from backend.src.shared.core.db_conn_mode import (
     DEFAULT_MODE,
     ENV_KEY,
     IMPLEMENTED_MODES,
+    REASON_UNKNOWN_TOKEN,
     STATIC,
     THREADED,
     VALID_MODES,
-    ConnModeError,
-    conn_mode,
-    describe,
-    raw_mode,
-    requested_mode,
+    get_conn_mode,
+    parse_conn_mode,
+    resolve,
 )
 
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    """清掉变量，保证用例不受宿主环境（含仓库根 .env.local）影响。"""
+    """清掉变量与冻结状态，保证用例不受宿主环境（含仓库根 .env.local）影响。"""
     monkeypatch.delenv(ENV_KEY, raising=False)
-    dcm.reset_warning_state()
+    dcm.reset_state_for_tests()
     yield monkeypatch
-    dcm.reset_warning_state()
+    dcm.reset_state_for_tests()
 
 
 @pytest.fixture(scope="module")
@@ -57,63 +61,96 @@ def client():
     return TestClient(app)
 
 
-class TestRequestedMode:
-    def test_unset_means_default(self, clean_env):
-        assert raw_mode() == ""
-        assert requested_mode() == STATIC == DEFAULT_MODE
+class TestParseConnMode:
+    """纯函数表驱动（MUST-01）。"""
 
-    @pytest.mark.parametrize("raw", ["static", "STATIC", "Static", " static ", "static\n"])
-    def test_static_variants(self, clean_env, raw):
-        clean_env.setenv(ENV_KEY, raw)
-        assert requested_mode() == STATIC
+    @pytest.mark.parametrize("raw", [None, "", "   ", "\n"])
+    def test_empty_means_default_and_valid(self, raw):
+        assert parse_conn_mode(raw) == (STATIC, True)
 
-    @pytest.mark.parametrize("raw", ["threaded", "THREADED", "Threaded", " threaded "])
-    def test_threaded_variants_are_accepted(self, clean_env, raw):
-        """``threaded`` 是**合法**取值（只是还没实现）—— 不能报非法。"""
-        clean_env.setenv(ENV_KEY, raw)
-        assert requested_mode() == THREADED
+    @pytest.mark.parametrize("raw", ["static", "STATIC", "Static", " static ", "threaded", "THREADED", "Threaded"])
+    def test_exact_tokens_are_valid_case_insensitively(self, raw):
+        expected = THREADED if raw.strip().lower() == THREADED else STATIC
+        assert parse_conn_mode(raw) == (expected, True)
 
-    @pytest.mark.parametrize("raw", ["ture", "1", "true", "0", "threaded mode", "static,threaded", "-"])
-    def test_invalid_values_raise(self, clean_env, raw):
-        """fail-closed：拼错必须抛，不能静默当 static（否则开关会说谎）。"""
-        clean_env.setenv(ENV_KEY, raw)
-        with pytest.raises(ConnModeError) as exc:
-            requested_mode()
-        # 异常信息必须自带合法取值，否则排障时还得翻代码
-        assert STATIC in str(exc.value)
-        assert THREADED in str(exc.value)
+    @pytest.mark.parametrize("raw", ["ture", "1", "0", "true", "yes", "on", "off", "threaded mode", "a b"])
+    def test_aliases_and_typos_are_invalid(self, raw):
+        """严禁 truthy 强转、严禁别名 —— 这些都是"配错了"。"""
+        assert parse_conn_mode(raw) == (STATIC, False)
+
+    def test_never_raises(self):
+        for raw in [None, "", "x", "1", "true", "static", "thr eaded"]:
+            parse_conn_mode(raw)  # 不抛即通过
 
 
-class TestConnMode:
+class TestResolveSemantics:
     def test_default_is_static(self, clean_env):
-        assert conn_mode() == STATIC
+        assert resolve() == STATIC == DEFAULT_MODE
 
     def test_static_is_implemented(self, clean_env):
         assert dcm.is_implemented(STATIC) is True
 
-    def test_invalid_propagates(self, clean_env):
-        clean_env.setenv(ENV_KEY, "nope")
-        with pytest.raises(ConnModeError):
-            conn_mode()
+    def test_invalid_does_not_abort_but_is_loud(self, clean_env, caplog):
+        """MUST-04：非法值 → ERROR + 计数 + 回落 static，**不中止启动**。"""
+        clean_env.setenv(ENV_KEY, "bogus")
+        before = REGISTRY.get_sample_value("db_conn_mode_invalid_total", {"reason": REASON_UNKNOWN_TOKEN}) or 0
+
+        with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
+            assert resolve() == STATIC  # 不抛异常
+
+        errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
+        assert errors, "非法取值必须有 ERROR 日志"
+        assert "bogus" in caplog.text, "日志必须含原始值，否则排障还得猜"
+
+        after = REGISTRY.get_sample_value("db_conn_mode_invalid_total", {"reason": REASON_UNKNOWN_TOKEN}) or 0
+        assert after == before + 1
+
+    def test_metrics_published(self, clean_env):
+        clean_env.setenv(ENV_KEY, STATIC)
+        resolve()
+        assert REGISTRY.get_sample_value("db_conn_mode", {"mode": STATIC, "source": "env"}) == 1
+        assert REGISTRY.get_sample_value("db_conn_mode_degraded") == 0
+
+    def test_degraded_metric_set_for_threaded_stub(self, clean_env):
+        if THREADED in IMPLEMENTED_MODES:  # pragma: no cover - D03/D04 后
+            pytest.skip("threaded 已实现")
+        clean_env.setenv(ENV_KEY, THREADED)
+        assert resolve() == STATIC
+        assert REGISTRY.get_sample_value("db_conn_mode_degraded") == 1
+
+
+class TestFreezeSemantics:
+    """MUST-05：启动期一次，之后冻结。"""
+
+    def test_env_change_after_resolve_has_no_effect(self, clean_env):
+        assert resolve() == STATIC
+        clean_env.setenv(ENV_KEY, THREADED)
+        assert get_conn_mode() == STATIC, "冻结后不得跟随 env 变化（否则模式是薛定谔）"
+        if THREADED in IMPLEMENTED_MODES:  # pragma: no cover
+            assert resolve() == THREADED
+        else:
+            assert resolve() == STATIC
+
+    def test_health_reports_frozen_value(self, client, clean_env):
+        resolve()
+        clean_env.setenv(ENV_KEY, THREADED)
+        body = client.get("/health").json()["features"]["db_conn_mode"]
+        assert body["requested"] == STATIC
+        assert body["resolved"] is True
 
 
 class TestThreadedUnimplemented:
-    """D03/D04 之前的语义：合法 → 降级 + 大声告警（不是抛异常、不是静默）。"""
-
-    def test_degrades_to_static_by_default(self, clean_env):
+    def test_degrades_to_static(self, clean_env):
         clean_env.setenv(ENV_KEY, THREADED)
-        if THREADED in IMPLEMENTED_MODES:  # pragma: no cover - D03/D04 落地后走这里
-            assert conn_mode() == THREADED
-        else:
-            assert conn_mode() == STATIC
+        assert resolve() == (THREADED if THREADED in IMPLEMENTED_MODES else STATIC)
 
     def test_emits_error_log_once(self, clean_env, caplog):
         if THREADED in IMPLEMENTED_MODES:  # pragma: no cover
             pytest.skip("threaded 已实现，降级告警不再适用")
         clean_env.setenv(ENV_KEY, THREADED)
         with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
-            conn_mode()
-            conn_mode()
+            resolve()
+            resolve()
         errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(errors) == 1, "降级告警必须刺眼但只喊一次（避免日志刷屏）"
 
@@ -121,22 +158,24 @@ class TestThreadedUnimplemented:
 class TestDescribe:
     def test_never_raises_on_invalid(self, clean_env):
         clean_env.setenv(ENV_KEY, "bogus")
-        info = describe()  # 探针不许因为配置错就 500
+        info = dcm.describe()
         assert info["valid"] is False
-        assert info["requested"] == "bogus"
-        assert info["effective"] == STATIC
-        assert "bogus" in info["error"]
-
-    def test_default_snapshot(self, clean_env):
-        info = describe()
         assert info["requested"] == STATIC
         assert info["effective"] == STATIC
-        assert info["degraded"] is False
-        assert info["valid"] is True
+        assert info["raw"] == "bogus"
+
+    def test_default_snapshot(self, clean_env):
+        info = dcm.describe()
+        assert (info["requested"], info["effective"], info["degraded"], info["source"]) == (
+            STATIC,
+            STATIC,
+            False,
+            "default",
+        )
 
     def test_threaded_snapshot_is_degraded(self, clean_env):
         clean_env.setenv(ENV_KEY, THREADED)
-        info = describe()
+        info = dcm.describe()
         assert info["requested"] == THREADED
         assert info["effective"] == STATIC
         assert info["degraded"] is (THREADED not in IMPLEMENTED_MODES)
@@ -163,7 +202,6 @@ class TestEngineWiring:
 
     def test_engine_used_static_at_import(self):
         engine_module = self._engine_module()
-
         if not engine_module._is_sqlite:  # pragma: no cover - 本机是 SQLite
             pytest.skip("非 SQLite 路径不适用")
         assert engine_module._conn_mode == STATIC
@@ -172,10 +210,14 @@ class TestEngineWiring:
         from sqlalchemy.pool import StaticPool
 
         engine_module = self._engine_module()
-
         if not engine_module._is_sqlite:  # pragma: no cover
             pytest.skip("非 SQLite 路径不适用")
         assert isinstance(engine_module.engine.pool, StaticPool)
+
+    def test_engine_uses_frozen_mode(self):
+        """engine 读的是冻结值，不是每次重读 env。"""
+        engine_module = self._engine_module()
+        assert engine_module._conn_mode == get_conn_mode()
 
 
 class TestHealthAndFeaturesAgree:
@@ -197,5 +239,6 @@ class TestHealthAndFeaturesAgree:
     def test_invalid_value_does_not_break_probes(self, client, clean_env):
         """配置错必须**被看到**，但探针不能因此挂 —— 否则重启循环里看不到原因。"""
         clean_env.setenv(ENV_KEY, "bogus")
-        assert client.get("/health").status_code == 200
-        assert client.get("/health").json()["features"]["db_conn_mode"]["valid"] is False
+        resp = client.get("/health")
+        assert resp.status_code == 200
+        assert resp.json()["features"]["db_conn_mode"]["valid"] is False

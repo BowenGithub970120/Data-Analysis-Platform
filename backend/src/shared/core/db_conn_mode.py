@@ -12,40 +12,42 @@ ADR-035 的连接模型改造（D03 per-thread 读连接 + D04 全局单写者�
 
 **本项目没有 git 远端**，没有「回滚到上一次发布的 tag」这条路，所以这个开关的价值比常规项目更高。
 
-## 取值
+## 取值与三档语义（MUST-01 / MUST-03 / MUST-04）
 
 | 值 | 含义 | 状态 |
 |---|---|---|
 | ``static``（**默认**） | 现状：SQLAlchemy ``StaticPool`` 全进程一条连接（``backend/src/db/engine.py``） | 已实现 |
 | ``threaded`` | 目标：per-thread 读连接 + 全局单写者 | **未实现（D03/D04 才做）** |
 
-## 三档语义（这是本模块的全部行为，别再加第四档）
-
-1. **未设 / 空白 / ``static``** → ``static``，**零行为变化**。这是默认值永不改变的硬约束。
-2. **``threaded``** → **合法但尚未实现**：降级回 ``static`` + **大声告警**（ERROR 日志，
-   且经 ``/health`` 的 ``features.db_conn_mode`` 对外可见）。
-   为什么不直接 ``NotImplementedError``？D01 的验收判据是「切 ``threaded`` 进程照起」——
+1. **未设 / 空白 / ``static``** → ``static``，**零行为变化**（默认值永不改变）。
+2. **``threaded``** → 合法但**未实现**：生效仍为 ``static``，但必须**响亮**——
+   ERROR 日志 + ``db_conn_mode_degraded`` 指标 + ``/health`` 可见。
+   为什么不直接 ``NotImplementedError``：D01 的验收判据是「切 ``threaded`` 进程照起」。
    一个两个取值里有一个会让进程起不来的开关，在真实事故里**没人敢翻**，壳就白造了。
-   降级 + 告警让它「安全但刺眼」，比「安全但静默」和「响亮但起不来」都好。
-3. **非法值** → **fail-closed，导入/启动即失败**。
+3. **非法值**（拼错、``1``、``true``、``on``、``Threaded mode`` 等一切非精确 token）→
+   **响亮降级**：ERROR 日志（含原始值）+ ``db_conn_mode_invalid_total{reason="unknown_token"}``
+   + ``/health`` 里 ``valid=false``，生效模式回落 ``static``，**不中止启动**。
 
-## 为什么非法值必须 fail-closed
+   > 为什么是「响亮降级」而不是「fail-closed 中止启动」：本项目已有成例
+   > （``STRICT_BOOT`` / ``EVENTBUS_STRICT`` 默认都不阻断启动），且本机没有 CI、
+   > 没有远端，一个 ``.env`` 拼错就让服务起不来，代价远大于收益。
+   > 关键是**不能静默** —— 静默降级会让开关说谎（你以为翻了开关，其实没有），
+   > 而这里有三处信号（ERROR 日志 / 指标 / health 字段）同时说"你写错了"。
 
-把拼错的值（``Threaded``、``ture``、``1``）静默当成 ``static`` 会让开关**说谎**：
-你以为自己翻了开关，实际上没有 —— 而这恰恰是回滚开关最不能有的性质。
-所以这里是全模块**唯一**抛异常的地方，异常信息自带「合法取值」与「当前原始值」。
+   > 关于大小写：MUST-01 的规范句是「``raw.strip().lower()`` 恰为 ``static``/``threaded``」，
+   > 所以 ``STATIC``/``Threaded`` **是合法**的（只是大小写不敏感），但**别名一律禁止**
+   > （``1``/``true``/``yes``/``on`` 都非法）。不接受任何 truthy 强转。
 
-## D03/D04 落地时怎么改（唯一收口点）
+## 解析时机（MUST-05）：启动期一次，然后冻结
 
-把 ``threaded`` 加进 :data:`IMPLEMENTED_MODES`，然后在 ``engine.py`` 里按
-``conn_mode()`` 分支建引擎。**不要**在这里加更多逻辑 —— 本模块只回答「用哪种模式」，
-怎么建连接是 ``engine.py`` 的事。
+``resolve()`` 在启动期读一次环境变量并**冻结**；之后 ``get_conn_mode()`` 返回冻结值。
+**不得**每次请求重新读 —— 运行中被改的 env 会让"我到底跑在哪个模式"变成薛定谔。
 
 ## 与其它开关的关系
 
 - ``STRICT_BOOT``（``bootstrap/router_registry.py``）：装配失败是否中止启动。
 - ``SQLITE_INSTRUMENTATION``（``shared/core/sqlite_instrumentation.py``）：全局锁等待插桩的逃生口。
-- 本开关只管**连接模型**，与 PRAGMA 无关（统一 PRAGMA 是 D02，独立任务、单独验证）。
+- 本开关只管**连接模型**，与 PRAGMA 无关（统一 PRAGMA 是 D02，独立任务、单独验证，MUST-07）。
 """
 
 from __future__ import annotations
@@ -74,33 +76,37 @@ IMPLEMENTED_MODES: Final[tuple[str, ...]] = (STATIC,)
 #: 默认值。**永不改变**：改它等于改变所有现网行为的默认语义。
 DEFAULT_MODE: Final[str] = STATIC
 
+#: 非法取值的**枚举化**原因（MUST-06：禁止把任意原始值塞进 label 造成基数爆炸）。
+REASON_UNKNOWN_TOKEN: Final[str] = "unknown_token"
+
+_frozen_mode: str | None = None
+_frozen_raw: str | None = None
 _warned_unimplemented = False
 
 
-class ConnModeError(RuntimeError):
-    """``DB_CONN_MODE`` 取值非法（配置错误，必须让进程起来之前就炸）。"""
+def parse_conn_mode(raw: str | None) -> tuple[str, bool]:
+    """**纯函数**：原始值 → ``(mode, valid)``（不读环境变量，测试直接传字符串即可）。
+
+    - ``None`` / 空 / 全空白 → ``(static, True)``
+    - 去空白后大小写不敏感地恰为 ``static`` / ``threaded`` → ``(该值, True)``
+    - 其余一切 → ``(static, False)``（严禁 truthy 强转、严禁别名）
+    """
+    if raw is None or not raw.strip():
+        return DEFAULT_MODE, True
+    token = raw.strip().lower()
+    if token in VALID_MODES:
+        return token, True
+    return DEFAULT_MODE, False
 
 
 def raw_mode() -> str:
-    """返回环境变量的原始值（已去首尾空白）；未设时返回空串。"""
-    return os.environ.get(ENV_KEY, "").strip()
+    """返回环境变量的原始值（未去空白）；未设时返回空串。"""
+    return os.environ.get(ENV_KEY, "") or ""
 
 
-def requested_mode() -> str:
-    """返回**请求**的连接模式（大小写不敏感），非法值抛 :class:`ConnModeError`。
-
-    未设 / 空白 → :data:`DEFAULT_MODE`（``static``）。
-    """
-    raw = raw_mode()
-    if not raw:
-        return DEFAULT_MODE
-    mode = raw.lower()
-    if mode not in VALID_MODES:
-        raise ConnModeError(
-            f"{ENV_KEY} 取值非法：{raw!r}。合法取值：{' | '.join(VALID_MODES)}"
-            f"（留空或删除该变量 = 默认 {DEFAULT_MODE}）。"
-        )
-    return mode
+def source_of(raw: str) -> str:
+    """模式来源：``env``（显式设置过）或 ``default``。"""
+    return "env" if raw.strip() else "default"
 
 
 def is_implemented(mode: str) -> bool:
@@ -108,37 +114,88 @@ def is_implemented(mode: str) -> bool:
     return mode in IMPLEMENTED_MODES
 
 
-def conn_mode() -> str:
-    """返回**生效**的连接模式。
+def resolve() -> str:
+    """**启动期调用一次**：读环境变量 → 解析 → 写日志/指标 → 冻结并返回生效模式。
 
-    - 请求值合法且已实现 → 原样返回。
-    - 请求 ``threaded``（合法但未实现）→ 返回 ``static``（降级），并**告警一次**。
-    - 请求值非法 → 抛 :class:`ConnModeError`（fail-closed，不降级）。
-
-    启动期调用方（``engine.py``）应让它抛出去：配置错误就该在起来之前炸。
-    健康检查等**不许失败**的调用方请改用 :func:`describe`。
+    幂等：重复调用返回同一个冻结值（MUST-05：不得每请求重读）。
     """
-    mode = requested_mode()
-    if mode == DEFAULT_MODE or is_implemented(mode):
-        return mode
-    _warn_unimplemented_once(mode)
-    return DEFAULT_MODE
+    global _frozen_mode, _frozen_raw
+    if _frozen_mode is not None:
+        return _frozen_mode
+
+    raw = raw_mode()
+    requested, valid = parse_conn_mode(raw)
+    source = source_of(raw)
+    implemented = is_implemented(requested)
+    effective = requested if implemented else DEFAULT_MODE
+    # ⚠️ degraded 必须在覆盖 mode 之前算出来（早先版本在覆盖后判断，导致指标恒为 0）
+    degraded = (not valid) or (effective != requested)
+
+    if not valid:
+        _report_invalid(raw)
+    if not implemented:
+        _report_degraded(raw)
+
+    _frozen_raw = raw
+    _frozen_mode = effective
+    _publish_metrics(mode=effective, source=source, degraded=degraded)
+
+    logger.info(
+        "[DBConnMode] 生效模式=%s（来源=%s，原始值=%r，threaded 是否已实现=%s）",
+        effective,
+        source,
+        raw or None,
+        THREADED in IMPLEMENTED_MODES,
+    )
+    return effective
 
 
-def _warn_unimplemented_once(mode: str) -> None:
+def _report_invalid(raw: str) -> None:
+    """非法取值：**响亮降级**（ERROR 日志 + 计数），不中止启动。"""
+    logger.error(
+        "[DBConnMode] %s 取值非法：%r —— 合法取值只有 %s（已回落 %s 继续启动）。"
+        "注意这是**配置错误**：请改正，否则你以为切换了连接模型而实际上没有。",
+        ENV_KEY,
+        raw,
+        " | ".join(VALID_MODES),
+        DEFAULT_MODE,
+    )
+    try:
+        from backend.src.shared.core.metrics import record_conn_mode_invalid
+
+        record_conn_mode_invalid(REASON_UNKNOWN_TOKEN)
+    except Exception:  # pragma: no cover - 指标不可用不得影响启动
+        logger.debug("[DBConnMode] 非法取值计数失败", exc_info=False)
+
+
+def _report_degraded(raw: str) -> None:
     """``threaded`` 未实现的降级告警：**一次进程只喊一次**，但必须足够刺眼。"""
     global _warned_unimplemented
     if _warned_unimplemented:
         return
     _warned_unimplemented = True
     logger.error(
-        "[DBConnMode] %s=%s 尚未实现（ADR-035 的 D03/D04），**已降级为 %s 继续运行**。"
+        "[DBConnMode] %s=%r 尚未实现（ADR-035 的 D03/D04），**已降级为 %s 继续运行**。"
         "这不是故障但不达预期：当前仍是 StaticPool 单连接 + 无 busy_timeout 的现状行为，"
         "并发写仍会在 5s 后抛 'database is locked'。",
         ENV_KEY,
-        mode,
+        raw.strip(),
         DEFAULT_MODE,
     )
+
+
+def _publish_metrics(*, mode: str, source: str, degraded: bool) -> None:
+    try:
+        from backend.src.shared.core.metrics import record_conn_mode
+
+        record_conn_mode(mode=mode, source=source, degraded=degraded)
+    except Exception:  # pragma: no cover - 指标不可用不得影响启动
+        logger.debug("[DBConnMode] 指标发布失败", exc_info=False)
+
+
+def get_conn_mode() -> str:
+    """返回**冻结**的生效模式；若尚未 ``resolve()`` 则先解析一次（惰性兜底）。"""
+    return _frozen_mode if _frozen_mode is not None else resolve()
 
 
 def describe() -> dict[str, Any]:
@@ -146,36 +203,31 @@ def describe() -> dict[str, Any]:
 
     健康检查是探针，任何配置错误都不该让它 500 —— 配置错要能**被看到**，而不是让探针死掉。
     """
-    raw = raw_mode()
-    info: dict[str, Any] = {
+    raw = _frozen_raw if _frozen_raw is not None else raw_mode()
+    mode, valid = parse_conn_mode(raw)
+    implemented = is_implemented(mode)
+    effective = mode if implemented else DEFAULT_MODE
+    return {
         "env": ENV_KEY,
-        "requested": raw or DEFAULT_MODE,
-        "effective": DEFAULT_MODE,
-        "valid": True,
-        "implemented": True,
+        "requested": mode,
+        "raw": raw or None,
+        "effective": effective,
+        "source": source_of(raw),
+        "valid": valid,
+        "implemented": implemented,
+        "degraded": (not valid) or (mode != effective),
+        "resolved": _frozen_mode is not None,
         "default": DEFAULT_MODE,
         "valid_values": list(VALID_MODES),
         "implemented_values": list(IMPLEMENTED_MODES),
     }
-    try:
-        requested = requested_mode()
-    except ConnModeError as exc:
-        info["valid"] = False
-        info["error"] = str(exc)
-        info["implemented"] = False
-        info["degraded"] = False
-        return info
-
-    info["requested"] = requested
-    info["implemented"] = is_implemented(requested)
-    info["effective"] = requested if is_implemented(requested) else DEFAULT_MODE
-    info["degraded"] = requested != info["effective"]
-    return info
 
 
-def reset_warning_state() -> None:
-    """仅供测试：清掉「已告警」标记。"""
-    global _warned_unimplemented
+def reset_state_for_tests() -> None:
+    """仅供测试：清冻结值与"已告警"标记。"""
+    global _frozen_mode, _frozen_raw, _warned_unimplemented
+    _frozen_mode = None
+    _frozen_raw = None
     _warned_unimplemented = False
 
 
@@ -183,14 +235,16 @@ __all__ = [
     "DEFAULT_MODE",
     "ENV_KEY",
     "IMPLEMENTED_MODES",
+    "REASON_UNKNOWN_TOKEN",
     "STATIC",
     "THREADED",
     "VALID_MODES",
-    "ConnModeError",
-    "conn_mode",
     "describe",
+    "get_conn_mode",
     "is_implemented",
+    "parse_conn_mode",
     "raw_mode",
-    "requested_mode",
-    "reset_warning_state",
+    "reset_state_for_tests",
+    "resolve",
+    "source_of",
 ]

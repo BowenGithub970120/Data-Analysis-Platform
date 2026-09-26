@@ -38,7 +38,7 @@ from sqlalchemy.pool import QueuePool, StaticPool
 
 from backend.src.db.base import Base
 from backend.src.shared.core.config import settings
-from backend.src.shared.core.db_conn_mode import STATIC, conn_mode
+from backend.src.shared.core.db_conn_mode import STATIC, resolve
 
 logger = logging.getLogger(__name__)
 
@@ -71,13 +71,18 @@ _pool_class = QueuePool  # 默认连接池
 # 目的只有一个：让 D03/D04（per-thread 读连接 + 全局单写者）出问题时的回滚，
 # 从「跨多文件 revert（天级）」变成「`DB_CONN_MODE=static` 重启（分钟级）」。
 # 本项目**没有 git 远端**，没有「回滚到上一个发布 tag」这条路，所以这个开关比常规项目更值钱。
-# 非法取值在此 fail-closed（配置错误必须在进程起来之前炸掉，否则开关会说谎）。
-_conn_mode = conn_mode()
+#
+# resolve() 在**启动期读一次并冻结**（MUST-05：不得每请求重读 —— 运行中被改的 env
+# 会让"我到底跑在哪个模式"变成薛定谔）。
+# 非法取值 / `threaded` 未实现 → **响亮降级**（ERROR 日志 + 指标 + /health 可见），
+# **不中止启动**：与 STRICT_BOOT / EVENTBUS_STRICT 的成例一致 —— 本机没有 CI 也没有远端，
+# 一个 .env 拼错就让服务起不来，代价远大于收益。关键是**不静默**（见 db_conn_mode.py）。
+_conn_mode = resolve()
 
 if _is_sqlite and _conn_mode != STATIC:
-    # 只有 static 已实现（见 db_conn_mode.IMPLEMENTED_MODES）。
-    # 走到这里 = 有人把新模式标成「已实现」却没在本文件加分支 ——
-    # 这种情况下宁可响亮失败，也不要静默用错连接模型（那是数据损坏级别的错误）。
+    # 只有 static 已实现（见 db_conn_mode.IMPLEMENTED_MODES）。走到这里 = 有人把新模式
+    # 标成「已实现」却没在本文件加分支 —— 这是**代码**不一致（不是配置错），
+    # 宁可响亮失败，也不要静默用错连接模型（那是数据损坏级别的错误）。
     raise RuntimeError(
         f"连接模式 {_conn_mode!r} 已标记为实现，但 {__name__} 尚未实现对应分支；"
         "请在此处按 _conn_mode 分支建引擎，或把它从 IMPLEMENTED_MODES 移回未实现列表。"
