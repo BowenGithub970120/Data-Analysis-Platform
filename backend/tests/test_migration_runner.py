@@ -392,3 +392,19 @@ class TestCli:
         rc = R.main(["--db", str(db), "--migrations-root", str(root), "--data-dir", str(data)])
         assert rc == 2
         assert "没有这个库的目录" in capsys.readouterr().out
+
+    def test_cli_apply_continues_after_one_db_fails(self, tree, capsys):
+        """QA 复核 F-02：单库失败不得以 traceback 打断整批，也不得把失败吞掉。"""
+        root, data = tree
+        _write(root, "app/good", "0001_a.sql", "CREATE TABLE a(x);")
+        _write(root, "app/bad", "0001_bad.sql", "CREATE TABLE dup(x);\nCREATE TABLE dup(x);")
+        good = _make_db(data, "app/good")
+        _make_db(data, "app/bad")
+        base = ["--migrations-root", str(root), "--data-dir", str(data)]
+
+        rc = R.main(["--apply", *base])
+        out = capsys.readouterr().out
+        assert rc == 1, "有库失败必须非 0 退出"
+        assert "a" in _tables(good), "成功的库必须照常落地（不受坏库影响）"
+        assert "执行失败" in out, "失败必须出现在报告里，而不是只留 traceback"
+        assert "合计" in out, "失败也要打印汇总，否则看不出哪些库已经执行"

@@ -536,7 +536,18 @@ def main(argv: list[str] | None = None) -> int:
 
     plans = [plan_db(k, v, data_dir=data_dir) for k, v in sorted(found.items())]
     if args.apply:
-        plans = [apply_db(p, apply=True, applied_by="cli") for p in plans]
+        # 逐库兜住异常（QA 复核 F-02）：`--apply` 面向的正是"一批一个库"的 G04，
+        # 一个坏库不该以 traceback 打断整批、并且让人看不出"哪些库已经执行了"。
+        # 库级原子性由 _apply_one 保证（失败整体回滚），这里只负责**把失败变成报告**。
+        applied: list[DbPlan] = []
+        for plan in plans:
+            try:
+                applied.append(apply_db(plan, apply=True, applied_by="cli"))
+            except Exception as exc:  # noqa: BLE001 - 逐库容错，失败必须变成报告而不是中止
+                logger.error("[migrate] %s 执行失败：%s: %s", plan.db_key, type(exc).__name__, exc)
+                plan.issues.append(f"执行失败（已回滚）：{type(exc).__name__}: {exc}")
+                applied.append(plan)
+        plans = applied
 
     _print_report(plans, discovery, apply=args.apply)
     if discovery.issues or any(not p.ok for p in plans):

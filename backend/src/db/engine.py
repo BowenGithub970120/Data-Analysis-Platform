@@ -51,8 +51,11 @@ _is_sqlite = DATABASE_URL.startswith("sqlite")
 _is_postgres = DATABASE_URL.startswith("postgresql")
 
 # 连接池参数（仅 PostgreSQL 路径有效）
-# SQLite 走 StaticPool —— 全进程复用**一条连接**，因此并发写会互相等待；
-# 且当前 connect_args 未设置 busy_timeout，SQLite 默认 5s 后即抛 "database is locked"。
+# SQLite 走 StaticPool —— 全进程复用**一条连接**，因此并发写会互相等待。
+# ⚠️ 更正（2026-09-26，QA 复核 F-01）：本注释此前写"未设置 busy_timeout，SQLite 默认 5s 后即抛"，
+# 与事实不符 —— 下方 `_set_sqlite_pragma` 对本引擎的连接设了 busy_timeout=30000，
+# 所以**本引擎路径**的症状是最长 30 秒的等待，不是 5 秒即抛。
+# 真正"无 busy_timeout（默认 0）"的是那 231 处裸 `sqlite3.connect` 调用点。
 # 这正是 ADR-035（per-thread 读连接 + 全局单写者 + 统一 PRAGMA）要解决的问题，改动见任务 D01-D04。
 # D01 已落地**回滚开关** `DB_CONN_MODE`（默认 `static` = 现状、零行为变化，见 db_conn_mode.py）；
 # 真正改连接模型的是 D03/D04，届时在下方按 _conn_mode 分叉即可。

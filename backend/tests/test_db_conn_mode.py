@@ -154,6 +154,17 @@ class TestThreadedUnimplemented:
         errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
         assert len(errors) == 1, "降级告警必须刺眼但只喊一次（避免日志刷屏）"
 
+    def test_degraded_log_does_not_claim_missing_busy_timeout(self, clean_env, caplog):
+        """QA 复核 F-01 回归：引擎路径**确实**设了 busy_timeout=30000，
+        所以日志不得再断言「无 busy_timeout / 5s 即抛」——那会把人引向错误的排障结论。"""
+        clean_env.setenv(ENV_KEY, THREADED)
+        with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
+            resolve()
+        text = caplog.text
+        assert "无 busy_timeout" not in text
+        assert "5s 后抛" not in text
+        assert "busy_timeout=30000" in text
+
 
 class TestDescribe:
     def test_never_raises_on_invalid(self, clean_env):

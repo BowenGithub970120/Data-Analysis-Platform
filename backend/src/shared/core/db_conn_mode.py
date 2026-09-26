@@ -176,8 +176,11 @@ def _report_degraded(raw: str) -> None:
     _warned_unimplemented = True
     logger.error(
         "[DBConnMode] %s=%r 尚未实现（ADR-035 的 D03/D04），**已降级为 %s 继续运行**。"
-        "这不是故障但不达预期：当前仍是 StaticPool 单连接 + 无 busy_timeout 的现状行为，"
-        "并发写仍会在 5s 后抛 'database is locked'。",
+        "这不是故障但不达预期：读连接不能并发（StaticPool 全进程一条连接），"
+        "且**大量裸 `sqlite3.connect` 调用点没有 busy_timeout**（默认 0，遇锁即抛）——"
+        "并发写仍会表现为 `database is locked` 或长时间等待。"
+        "（注：SQLAlchemy 引擎路径本身设了 busy_timeout=30000，所以症状是「最长 30 秒的等待」"
+        "而不是立刻报错；两条路径的症状不同，排障时别混。）",
         ENV_KEY,
         raw.strip(),
         DEFAULT_MODE,
