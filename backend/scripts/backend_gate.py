@@ -5,13 +5,15 @@
 是全国最大 .vue = 979 行的真实成果。后端缺的正是同款门禁，照抄成本最低、认知负担最小。
 
 四条规则（全部"基线只减不增"）：
-  1. GiantFile  生产 .py > 800 行            —— 现状 45 个进基线
+  1. GiantFile  生产 .py > 800 行            —— 存量 45 个进基线
   2. RawSQL     domain/application 层裸 sqlite3.connect —— 持久层不得上浮
-  3. DDL        非 migrations/ 出现 CREATE/ALTER/DROP TABLE —— 现状 214 处进基线
-  4. Commit     非 UoW / 非 migration 的 .commit()       —— 现状 542 处进基线
+  3. DDL        非 migrations/ 出现 CREATE/ALTER/DROP TABLE —— 存量 267 处进基线
+  4. Commit     非 UoW / 非 migration 的 .commit()       —— 存量 315 处进基线
 
 设计要点（单人项目，别让门禁本身成为负担）：
   - 基线文件入仓，CI 校验 diff **只允许减少**；新增违规一律阻断。
+  - **基线身份不含行号**（``file::归一化代码行#第几次出现``）：否则"在违规之上加几行注释"
+    就会让全部旧违规变成"新增违规" → 习惯性洗基线 → 门禁失效。展示仍用 ``file:行号``。
   - `--write-baseline` 是逃生口，但写入后必须在 PR/commit 里说明理由。
   - 失败信息必须给出"怎么修"，不能只报"违规 X 处"。
   - 维护成本 > 2 小时/月的机制会被绕过然后失效，所以只有 4 条规则、一条命令。
@@ -30,6 +32,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "backend"
@@ -53,6 +56,53 @@ RAWSQL_FORBIDDEN_LAYERS = ("domain", "application")
 DDL_RE = re.compile(r"\b(CREATE|ALTER|DROP)\s+(TABLE|INDEX)\b", re.IGNORECASE)
 RAWSQL_RE = re.compile(r"\bsqlite3\.connect\s*\(")
 COMMIT_RE = re.compile(r"\.commit\s*\(")
+
+
+class Violation(NamedTuple):
+    """一条门禁违规。
+
+    **身份（进基线、参与比较）与展示（给人看）必须分开** —— 这是本文件最容易写错的地方。
+    历史实现把 ``文件:行号`` 直接当身份，后果是：**任何在旧违规之上插入行的编辑**，
+    都会让全部旧违规变成"新增违规"。典型场景就是给文件加几行注释 → 门禁红了 →
+    习惯性 ``--write-baseline`` → 洗两次之后这条门禁只剩装饰作用。
+
+    所以：
+      - **身份** ``file::归一化代码行#第几次出现``（不含行号）
+      - **展示** ``file:行号``（给人定位）
+    """
+
+    file: str
+    line: int
+    code: str
+    occ: int = 1
+
+    @property
+    def key(self) -> str:
+        return f"{self.file}::{self.code}#{self.occ}"
+
+    def __str__(self) -> str:
+        return f"{self.file}:{self.line}"
+
+
+def _norm(line: str) -> str:
+    """归一化参与身份的代码行：只保留 token 序列（忽略缩进 / 连续空白差异）。"""
+    return " ".join(line.split())
+
+
+def _finalize(entries: list[Violation]) -> list[Violation]:
+    """给同一文件内重复出现的同一行内容编号（``#1`` / ``#2`` …）。
+
+    为什么要编号：同一文件里出现两次 ``conn.commit()`` 是**两条**违规。若不编号，
+    它们会折叠成同一条 —— 存量计数无故下降，看起来像"修好了"（比漏报更坏）。
+    按出现顺序编号在"上方插入行"时保持稳定。
+    """
+    seq: dict[tuple[str, str], int] = {}
+    out: list[Violation] = []
+    for v in entries:
+        k = (v.file, v.code)
+        seq[k] = seq.get(k, 0) + 1
+        out.append(v._replace(occ=seq[k]))
+    return out
 
 
 def _force_utf8_console() -> None:
@@ -119,19 +169,22 @@ def code_lines(p: Path):
             continue
 
 
-def check_giant_files(files: list[Path]) -> list[str]:
-    """规则 1：生产 .py 超过 MAX_LINES 行。"""
+def check_giant_files(files: list[Path]) -> list[Violation]:
+    """规则 1：生产 .py 超过 MAX_LINES 行。
+
+    身份里**不放行数**：文件从 888 行涨到 900 行不是"新增违规"，它本来就是违规。
+    """
     out = []
     for p in files:
         if not is_production(p):
             continue
         n = len(read_text(p).splitlines())
         if n > MAX_LINES:
-            out.append(f"{rel(p)}:{n}")
+            out.append(Violation(file=rel(p), line=n, code=f"giant-file>{MAX_LINES}"))
     return sorted(out)
 
 
-def check_raw_sql(files: list[Path]) -> list[str]:
+def check_raw_sql(files: list[Path]) -> list[Violation]:
     """规则 2：domain / application 层出现裸 sqlite3.connect。"""
     out = []
     for p in files:
@@ -141,11 +194,11 @@ def check_raw_sql(files: list[Path]) -> list[str]:
             continue
         for i, line in code_lines(p):
             if RAWSQL_RE.search(line):
-                out.append(f"{rel(p)}:{i}")
-    return sorted(out)
+                out.append(Violation(rel(p), i, _norm(line)))
+    return _finalize(sorted(out))
 
 
-def check_ddl(files: list[Path]) -> list[str]:
+def check_ddl(files: list[Path]) -> list[Violation]:
     """规则 3：非 migrations/ 出现 DDL。ADR-036：建表权收归 migrations/。"""
     out = []
     for p in files:
@@ -153,11 +206,11 @@ def check_ddl(files: list[Path]) -> list[str]:
             continue
         for i, line in code_lines(p):
             if DDL_RE.search(line) and not line.strip().startswith("#"):
-                out.append(f"{rel(p)}:{i}")
-    return sorted(out)
+                out.append(Violation(rel(p), i, _norm(line)))
+    return _finalize(sorted(out))
 
 
-def check_commit(files: list[Path]) -> list[str]:
+def check_commit(files: list[Path]) -> list[Violation]:
     """规则 4：非 UoW / 非 migration 的 .commit()。ADR-037：事务边界上移。"""
     allow_name = {"unit_of_work.py", "uow.py", "migration", "migrate"}
     out = []
@@ -173,8 +226,8 @@ def check_commit(files: list[Path]) -> list[str]:
                 # 不计入违规 —— 否则会逼着人往基线里加白，反而稀释这条规则的信号。
                 if "super().commit" in line.replace(" ", ""):
                     continue
-                out.append(f"{rel(p)}:{i}")
-    return sorted(out)
+                out.append(Violation(rel(p), i, _norm(line)))
+    return _finalize(sorted(out))
 
 
 RULES = [
@@ -199,8 +252,9 @@ def main() -> int:
     if args.write_baseline:
         payload = {
             "note": "基线只减不增。写入新基线必须在 commit message 里说明理由。",
+            "key_format": "file::归一化代码行#第几次出现（不含行号，避免无关编辑产生假阳性）",
             "generated_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
-            "rules": {key: results[key] for key, _, _, _ in RULES},
+            "rules": {key: [v.key for v in results[key]] for key, _, _, _ in RULES},
         }
         BASELINE_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"基线已写入 {rel(BASELINE_FILE)}")
@@ -212,12 +266,36 @@ def main() -> int:
     if BASELINE_FILE.exists():
         baseline = json.loads(BASELINE_FILE.read_text(encoding="utf-8")).get("rules", {})
 
+    if args.strict:
+        baseline = {}
+
+    # 旧格式基线（身份里带行号）：比较结果无意义 —— 必须一次性重写，
+    # 否则会报"全部违规都是新的"，逼着人再洗一次基线。
+    legacy_keys = [k for entries in baseline.values() for k in entries if "::" not in k]
+    if legacy_keys:
+        print(
+            f"❌ 基线为旧格式（身份含行号，共 {len(legacy_keys)} 条）。\n"
+            "   该格式下任何在违规之上插入行的编辑都会产生假阳性（典型后果：习惯性洗基线）。\n"
+            "   请一次性重写：python backend/scripts/backend_gate.py --write-baseline\n"
+            "   重写后必须核对四条规则的存量条数没有变化。"
+        )
+        return 1
+
+    new_by_rule: dict[str, list[Violation]] = {}
+    fixed_by_rule: dict[str, list[str]] = {}
+    for key, _, _, _ in RULES:
+        base_keys = set(baseline.get(key, []))
+        cur = results[key]
+        cur_keys = {v.key for v in cur}
+        new_by_rule[key] = [v for v in cur if v.key not in base_keys]
+        fixed_by_rule[key] = sorted(base_keys - cur_keys)
+
     if args.json:
         payload = {
             key: {
                 "total": len(results[key]),
-                "new": sorted(set(results[key]) - set(baseline.get(key, []))),
-                "fixed": sorted(set(baseline.get(key, [])) - set(results[key])),
+                "new": sorted(v.key for v in new_by_rule[key]),
+                "fixed": fixed_by_rule[key],
             }
             for key, _, _, _ in RULES
         }
@@ -228,17 +306,15 @@ def main() -> int:
     print(" 后端架构门禁")
     print("═" * 72)
 
-    blocking: list[tuple[str, list[str], str]] = []
+    blocking: list[tuple[str, list[Violation], str]] = []
     for key, desc, _, fix_hint in RULES:
-        base = set(baseline.get(key, []))
-        cur = set(results[key])
-        new = sorted(cur - base)
-        fixed = len(base - cur)
+        new = new_by_rule[key]
+        fixed = len(fixed_by_rule[key])
         flag = "✅" if not new else "❌"
         extra = f"（本次已修 {fixed}）" if fixed else ""
-        print(f"  {flag} {key:10s} 存量 {len(cur):4d}  新增 {len(new):3d}  {desc}{extra}")
+        print(f"  {flag} {key:10s} 存量 {len(results[key]):4d}  新增 {len(new):3d}  {desc}{extra}")
         if new:
-            blocking.append((key, new, fix_hint))
+            blocking.append((key, sorted(new), fix_hint))
 
     print()
     if not blocking:
