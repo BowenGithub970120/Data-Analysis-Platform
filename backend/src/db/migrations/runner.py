@@ -2,9 +2,8 @@
 
 ## 它解决什么问题
 
-架构体检第 9 条（🔴）：**214 处 `CREATE TABLE IF NOT EXISTS` 散在 94 个文件里**，
-其中 `fetch_state` 被 24 个 adapter **各建一次**（products 5 处、prices 4 处、wasde_data 2 处、
-operation_logs 2 处）。后果不是"代码丑"，而是：
+架构体检第 9 条（🔴）：**249 处 `CREATE TABLE` 散在 148 个文件里**（G01 盘点结论），
+其中 `fetch_state` 被 24 个 adapter **各建一次**。后果不是"代码丑"，而是：
 
     schema 由「谁先跑谁定」决定 → 全新部署才炸 → 没有迁移历史 → 无法回滚 → 无法回答
     「这个库现在是第几版」
@@ -14,37 +13,49 @@ operation_logs 2 处）。后果不是"代码丑"，而是：
 所以现在这个 runner 跑起来对生产库是 **no-op**，它的价值在于让后面那 10 人日
 可以「一批一个库」地迁移，中途随时停。
 
-## 库键（db key）—— 这里必须消歧，不能只用文件名
+## 目标库如何寻址（MUST-09：按路径，禁止 basename）
 
-**库键 = `data/` 下的相对路径，去掉 `.db` 后缀**：
+`--db` 收的是**库文件路径**（相对仓库根或绝对），例如：
 
-    data/app/unified.db            → app/unified
-    data/cattle_global/unified.db  → cattle_global/unified
-    data/cattle_fao.db             → cattle_fao
-    data/cattle_global/cattle_fao.db → cattle_global/cattle_fao
+    --db data/app/unified.db            ✅
+    --db data/cattle_global/unified.db  ✅（与上面是两个不同的目标）
+    --db unified                        ❌ 拒绝：同名库在多个子目录存在，basename 有歧义
 
-为什么不用「文件名」当键：`unified.db`、`cattle_fao.db`、`cattle_korea.db`、`cattle_mexico.db`、
-`cattle_paraguay.db` **在多个子目录下同名**（`cattle_paraguay.db` 甚至有 3 份）。
-这是已实证的踩坑 —— A06 恢复演练按文件名匹配备份时，出现过跨库假"缺失表"。
-按路径镜像既不会撞名，也让 `migrations/` 与 `data/` 一眼对得上。
+`data/` 下同名库共 5 组（`unified.db` / `cattle_fao.db` / `cattle_korea.db` /
+`cattle_mexico.db` / `cattle_paraguay.db`，其中 paraguay 有 3 份）。
+A06 恢复演练按文件名匹配备份时，出现过跨库假"缺失表" —— 那是同一个坑。
+路径必须 `resolve()` 后位于 `DATA_DIR` 内且真实存在；`schema_migrations` 里记录
+**解析后的绝对路径**，事后可自证"这条迁移打到了哪个库"。
 
-## 安全姿态（默认 no-op、写入口唯一）
+## 目录约定（库键 = `data/` 相对路径去 `.db`）
 
-- **默认 dry-run**：不传 `--apply` 只报告将要做什么，绝不写任何库。
-- **绝不自动执行**：`bootstrap/` 与 `main.py` 不引用本模块（有测试锁死这点）。
-  自动迁移会让「进程起来」变成「schema 被改」，而没人按过按钮。
-- **迁移脚本内禁止事务控制语句**（`BEGIN/COMMIT/ROLLBACK/SAVEPOINT/PRAGMA`）：
-  事务由 runner 独占，否则"DDL 成功了但记账没写"这种状态会出现。
-- **已应用的迁移不可改**：记录校验和，内容一变即报错并拒绝继续（改已应用的迁移 =
-  不同环境的 schema 悄悄分叉）。
-- **未映射到 `data/` 的目录 = 错误**，不是警告：迁移找不到目标库时静默跳过，
-  等于"以为迁移了其实没有"。
+    migrations/app/unified/0001_x.sql              ← data/app/unified.db
+    migrations/cattle_global/unified/0001_x.sql    ← data/cattle_global/unified.db
+    migrations/cattle_fao/0001_x.sql               ← data/cattle_fao.db
+
+## 安全姿态（安全审计 MUST-08~17，逐条有测试）
+
+1. **默认 dry-run**，只有 `--apply` 才写；无待应用迁移时连记账表都不建。
+2. **绝不自动执行**：`check_not_auto_wired()` + 测试锁死（自动迁移会把"进程起来了"
+   变成"schema 被改了"，而没人按过按钮）。
+3. **单事务原子性，禁止 `executescript`**：显式 `BEGIN IMMEDIATE` → 逐条 `execute`
+   → 写记账 → `COMMIT`，异常 `ROLLBACK`。SQLite 的 DDL 可回滚（有测试证明）。
+4. **锁内复检（消 TOCTOU）**：`BEGIN IMMEDIATE` 之后再读一次 `schema_migrations`，
+   已应用则跳过。`version` 是主键（唯一）。
+5. **文件名严格契约 + 内容不可变**：只认 `NNNN_小写名.sql`；已应用迁移记录 sha256，
+   内容一变即拒绝（改历史 = 让环境悄悄分叉）。
+6. **语句 denylist**：`PRAGMA` / `VACUUM` / `ATTACH` / `DETACH` / 事务控制语句一律拒绝
+   （前两者无法进事务，后两者越界访问他库）。
+7. **路径与符号链接防护**：迁移文件必须在迁移树内、不得是符号链接；`--db` 必须在
+   `DATA_DIR` 内且存在。
+8. **不自动建库**：目标库不存在即报错（建到错的地方比不建更坏）。
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import logging
 import re
 import sqlite3
 import sys
@@ -52,9 +63,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from backend.src.shared.core.paths import BACKEND_SRC_DIR, DATA_DIR
+from backend.src.shared.core.paths import BACKEND_SRC_DIR, DATA_DIR, PROJECT_ROOT
 
-#: 迁移树根（ADR-033：目录锚点只允许来自 paths.py，不自己推算仓库根）。
+logger = logging.getLogger(__name__)
+
+#: 迁移树根（ADR-033 / MUST-12：目录锚点只允许来自 paths.py，不自己推算仓库根）。
 MIGRATIONS_ROOT: Path = BACKEND_SRC_DIR / "db" / "migrations"
 
 #: 数据目录下的这些子目录不参与迁移（与 scripts/backup_sqlite.py 的排除集保持一致）。
@@ -63,21 +76,29 @@ SKIP_DIR_NAMES = frozenset({"_tmp", "_backups", "backups", "cache", "training_lo
 #: 文件名约定：``NNNN_小写名.sql``。
 FILENAME_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9][a-z0-9_]*)\.sql$")
 
-#: 迁移脚本里禁止出现的语句（事务由 runner 独占；PRAGMA 统一是 D02 的独立任务）。
+#: 迁移脚本里禁止出现的语句（MUST-15）。逐条理由：
+#: - BEGIN/COMMIT/ROLLBACK/SAVEPOINT/RELEASE：事务由 runner 独占，否则记账会落到别的事务里
+#: - PRAGMA：统一 PRAGMA 是 D02 的独立任务；且部分 PRAGMA 在事务内非法
+#: - VACUUM：不能在事务内执行
+#: - ATTACH/DETACH：越界访问其它库（迁移只许动目标库）
 FORBIDDEN_STMT_RE = re.compile(
-    r"^\s*(BEGIN|COMMIT|END\s+TRANSACTION|ROLLBACK|SAVEPOINT|RELEASE|PRAGMA)\b",
+    r"^\s*(BEGIN|COMMIT|END\s+TRANSACTION|ROLLBACK|SAVEPOINT|RELEASE|PRAGMA|VACUUM|ATTACH|DETACH)\b",
     re.IGNORECASE | re.MULTILINE,
 )
 
-#: 记账表。建在**每个库自己身上**（不是集中一个库）—— 库是独立生命周期。
+#: 记账表。建在**每个库自己身上**（不是集中一个库）—— 库是独立生命周期，
+#: 且这样随库备份/恢复一起走（MUST-14）。
 ACCOUNTING_TABLE = "schema_migrations"
-ACCOUNTING_COLUMNS = ("version", "name", "checksum", "applied_at", "duration_ms", "applied_by")
+
+#: 记账表列（唯一 DDL 来源，见 MUST-14）。
+ACCOUNTING_COLUMNS = ("version", "name", "checksum", "db_path", "applied_at", "duration_ms", "applied_by")
 
 _ACCOUNTING_DDL = f"""
 CREATE TABLE IF NOT EXISTS {ACCOUNTING_TABLE} (
     version     TEXT    PRIMARY KEY,
     name        TEXT    NOT NULL,
     checksum    TEXT    NOT NULL,
+    db_path     TEXT    NOT NULL,
     applied_at  TEXT    NOT NULL,
     duration_ms INTEGER NOT NULL,
     applied_by  TEXT    NOT NULL DEFAULT ''
@@ -85,9 +106,13 @@ CREATE TABLE IF NOT EXISTS {ACCOUNTING_TABLE} (
 """
 
 
+class MigrationError(RuntimeError):
+    """迁移无法安全执行（配置/脚本/记账问题），必须人工介入。"""
+
+
 @dataclass(frozen=True)
 class Migration:
-    """一个待执行（或已执行）的迁移文件。"""
+    """一个迁移文件。"""
 
     version: str
     name: str
@@ -109,8 +134,10 @@ class DbPlan:
     migrations: list[Migration] = field(default_factory=list)
     applied: dict[str, str] = field(default_factory=dict)
     issues: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
     created_at: str = ""
     duration_ms: int = 0
+    skipped: list[str] = field(default_factory=list)
 
     @property
     def pending(self) -> list[Migration]:
@@ -132,24 +159,56 @@ class DbPlan:
 
 def db_key_to_path(db_key: str, data_dir: Path | None = None) -> Path:
     """库键 → 库文件路径（``app/unified`` → ``<data>/app/unified.db``）。"""
-    data_dir = data_dir or DATA_DIR
-    return data_dir / f"{db_key}.db"
+    return (data_dir or DATA_DIR) / f"{db_key}.db"
 
 
 def path_to_db_key(db_path: Path, data_dir: Path | None = None) -> str:
     """库文件路径 → 库键。"""
-    data_dir = data_dir or DATA_DIR
-    return db_path.relative_to(data_dir).with_suffix("").as_posix()
+    return db_path.relative_to(data_dir or DATA_DIR).with_suffix("").as_posix()
 
 
 def checksum_of(sql: str) -> str:
-    """迁移内容校验和。
+    """迁移内容校验和（完整 sha256）。
 
     **按 LF 归一化后再算**：仓库里存的是 LF，Windows 工作区 checkout 出来是 CRLF。
     不归一化的话，一次 checkout 就会让所有已应用迁移"内容变了"，校验和机制会被当成狼来了。
     """
     normalized = sql.replace("\r\n", "\n").replace("\r", "\n")
-    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _is_only_comments(text: str) -> bool:
+    """文本去掉 ``--`` 行注释与 ``/* */`` 块注释后是否已无内容。"""
+    without_block = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    without_line = re.sub(r"--[^\n]*", "", without_block)
+    return not without_line.strip()
+
+
+def split_statements(sql: str) -> list[str]:
+    """把迁移脚本切成单条语句。
+
+    **为什么不用 `executescript`**（安全审计 MUST-10）：它自行管理事务边界
+    （历史上会隐式 COMMIT 掉调用方挂起的事务），而这里要求「DDL 与记账必须在同一个显式事务里」，
+    所以必须由我们逐条 `execute`。
+
+    切分用 stdlib 的 :func:`sqlite3.complete_statement` 累积判断，能正确处理
+    字符串字面量与注释里的分号。契约（两条都**响亮**，绝不静默）：
+
+    - 末尾有未以 ``;`` 结束的语句 → :class:`MigrationError`（尾随注释不算）。
+    - 一行里塞两条语句 → 会被当成一个块，执行时报清楚错误（不会只跑一半）。
+    """
+    statements: list[str] = []
+    buf = ""
+    for line in sql.splitlines(keepends=True):
+        buf += line
+        if buf.strip() and sqlite3.complete_statement(buf):
+            statements.append(buf)
+            buf = ""
+    if buf.strip() and not _is_only_comments(buf):
+        raise MigrationError(
+            f"脚本末尾有未结束的语句（缺少分号？）：{buf.strip()[:120]!r} —— 迁移必须每条语句以分号结尾"
+        )
+    return statements
 
 
 def _read_sql(p: Path) -> str:
@@ -160,44 +219,60 @@ def _is_skipped(rel_parts: tuple[str, ...]) -> bool:
     return any(part in SKIP_DIR_NAMES or part.startswith(".") for part in rel_parts)
 
 
-def discover(migrations_root: Path | None = None) -> tuple[dict[str, list[Migration]], list[str]]:
+@dataclass
+class Discovery:
+    """一次迁移树扫描的结果。"""
+
+    migrations: dict[str, list[Migration]] = field(default_factory=dict)
+    issues: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+
+def discover(migrations_root: Path | None = None) -> Discovery:
     """扫描迁移树。
 
-    Returns:
-        ``({db_key: [Migration]}, issues)``。issues 是**全局**问题（文件名不合约定、
-        根目录下直接放 .sql、库键撞车等）；单库问题记在 :class:`DbPlan` 上。
+    - ``*.sql`` 名字不合约定 → **issue**（可疑的拼写错误，静默忽略会漏掉一个迁移）。
+    - 非 ``*.sql`` 的其它文件 → **note/WARN**（不执行、不报错，MUST-13）。
+    - 符号链接 → **issue**（MUST-16）。
     """
-    root = migrations_root or MIGRATIONS_ROOT
-    issues: list[str] = []
-    found: dict[str, list[Migration]] = {}
+    root = Path(migrations_root or MIGRATIONS_ROOT)
+    result = Discovery()
 
     if not root.exists():
-        return {}, [f"迁移树不存在：{root}"]
+        result.issues.append(f"迁移树不存在：{root}")
+        return result
 
     if any(root.glob("*.sql")):
-        issues.append(f"迁移文件必须放在以库键命名的子目录下，根目录出现 .sql：{root}")
+        result.issues.append(f"迁移文件必须放在以库键命名的子目录下，根目录出现 .sql：{root}")
 
-    for p in sorted(root.rglob("*.sql")):
+    for p in sorted(root.rglob("*")):
         rel = p.relative_to(root)
         rel_parts = rel.parts[:-1]
-        if _is_skipped(rel_parts):
+        if _is_skipped(rel_parts) or not rel_parts:
             continue
-        if not rel_parts:
-            continue  # 已在上面报过
+        if p.is_dir():
+            continue
+        if p.is_symlink():
+            result.issues.append(f"{rel.as_posix()}：迁移树里不允许符号链接（可能指向库外）")
+            continue
+        if p.suffix != ".sql":
+            result.notes.append(f"忽略非 .sql 文件：{rel.as_posix()}")
+            continue
+
         db_key = "/".join(rel_parts)
         m = FILENAME_RE.match(p.name)
         if not m:
-            issues.append(f"{rel.as_posix()}：文件名不合约定（要求 NNNN_小写名.sql，四位数字版本号）")
+            result.issues.append(f"{rel.as_posix()}：文件名不合约定（要求 NNNN_小写名.sql，四位数字版本号）")
             continue
         try:
             sql = _read_sql(p)
         except (OSError, UnicodeDecodeError) as exc:
-            issues.append(f"{rel.as_posix()}：读取失败（{exc}）")
+            result.issues.append(f"{rel.as_posix()}：读取失败（{exc}）")
             continue
         if not sql.strip():
-            issues.append(f"{rel.as_posix()}：空文件")
+            result.issues.append(f"{rel.as_posix()}：空文件")
             continue
-        found.setdefault(db_key, []).append(
+        result.migrations.setdefault(db_key, []).append(
             Migration(
                 version=m.group("version"),
                 name=m.group("name"),
@@ -207,34 +282,35 @@ def discover(migrations_root: Path | None = None) -> tuple[dict[str, list[Migrat
             )
         )
 
-    for db_key, items in found.items():
+    for db_key, items in result.migrations.items():
         versions: dict[str, int] = {}
         for it in items:
             versions[it.version] = versions.get(it.version, 0) + 1
         dupes = sorted(v for v, n in versions.items() if n > 1)
         if dupes:
-            issues.append(f"{db_key}：版本号重复 {dupes}")
-    return found, issues
+            result.issues.append(f"{db_key}：版本号重复 {dupes}")
+    return result
 
 
 def _validate_script(m: Migration) -> list[str]:
-    """脚本级静态检查：拒绝事务控制语句。"""
+    """脚本级静态检查：事务控制 / PRAGMA / VACUUM / ATTACH / DETACH 一律拒绝。"""
     hit = FORBIDDEN_STMT_RE.search(m.sql)
-    if hit:
-        stmt = hit.group(1).upper()
-        return [
-            f"{m.path.name}：迁移脚本内不得出现 {stmt} —— 事务由 runner 独占，"
-            "否则会出现「DDL 已生效但记账没写」的半完成状态"
-        ]
-    return []
+    if not hit:
+        return []
+    stmt = hit.group(1).upper()
+    return [
+        f"{m.path.name}：迁移脚本内不得出现 {stmt} —— "
+        "事务由 runner 独占（否则会出现「DDL 已生效但记账没写」的半完成状态）；"
+        "PRAGMA/VACUUM 无法安全进事务；ATTACH/DETACH 会越界访问其它库"
+    ]
 
 
 def _connect_readonly(db_path: Path) -> sqlite3.Connection:
-    uri = f"file:{db_path.as_posix()}?mode=ro"
-    return sqlite3.connect(uri, uri=True, isolation_level=None)
+    return sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, isolation_level=None)
 
 
-def _read_applied(conn: sqlite3.Connection) -> dict[str, str]:
+def _applied_of(conn: sqlite3.Connection) -> dict[str, str]:
+    """读记账表（表不存在 → 空；列不齐 → 报错，不猜）。"""
     has_table = conn.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (ACCOUNTING_TABLE,)
     ).fetchone()
@@ -243,7 +319,7 @@ def _read_applied(conn: sqlite3.Connection) -> dict[str, str]:
     cols = {row[1] for row in conn.execute(f"PRAGMA table_info({ACCOUNTING_TABLE})")}
     missing = [c for c in ACCOUNTING_COLUMNS if c not in cols]
     if missing:
-        raise RuntimeError(
+        raise MigrationError(
             f"{ACCOUNTING_TABLE} 表已存在但缺少列 {missing} —— 同名表可能是别的东西，先人工确认再迁移（不猜）"
         )
     return {row[0]: row[1] for row in conn.execute(f"SELECT version, checksum FROM {ACCOUNTING_TABLE}")}
@@ -263,10 +339,10 @@ def plan_db(db_key: str, migrations: list[Migration], *, data_dir: Path | None =
     try:
         conn = _connect_readonly(db_path)
         try:
-            plan.applied = _read_applied(conn)
+            plan.applied = _applied_of(conn)
         finally:
             conn.close()
-    except (sqlite3.Error, RuntimeError) as exc:
+    except (sqlite3.Error, MigrationError) as exc:
         plan.issues.append(f"读取记账表失败：{exc}")
         return plan
 
@@ -277,46 +353,49 @@ def plan_db(db_key: str, migrations: list[Migration], *, data_dir: Path | None =
     return plan
 
 
-def _terminated(sql: str) -> str:
-    """保证 SQL 以分号结尾。
-
-    ⚠️ 不是洁癖：``executescript`` 会把整段文本喂给 SQLite 的逐句解析器，
-    若最后一条语句没有分号，紧跟其后的语句会被解析成**同一条**未完成语句的一部分，
-    表现为莫名其妙的 ``near "COMMIT": syntax error``（本模块踩过一次）。
-    """
-    stripped = sql.rstrip()
-    return stripped if stripped.endswith(";") else stripped + ";"
-
-
-def _apply_one(conn: sqlite3.Connection, m: Migration, applied_by: str) -> int:
-    """在一个事务内执行迁移 + 写记账。返回耗时（毫秒）。
+def _apply_one(conn: sqlite3.Connection, m: Migration, db_path: Path, applied_by: str) -> int:
+    """在一个事务内执行一条迁移 + 写记账。返回耗时（毫秒）；返回 -1 表示锁内复检判定"已应用"。
 
     ⚠️ 这里的写法是被 SQLite + Python 的事务语义逼出来的，别按直觉改：
 
     - ``isolation_level=None`` 关掉 Python 的**隐式** BEGIN（它只覆盖 DML，不覆盖 DDL）。
-    - 事务由 runner 用 ``BEGIN IMMEDIATE`` 显式开启（立即拿写锁，而不是等执行到一半才发现冲突）。
-    - **脚本里不带 COMMIT**，DDL 与记账 INSERT 落在同一个事务上：要么「表建好且记上账」，
-      要么整体回滚 —— 不出现「DDL 生效了但没记账」这种半完成状态。
-    - 记账用参数化 INSERT（不拼字符串）。
+    - 事务由 ``BEGIN IMMEDIATE`` 显式开启（立即拿写锁，而不是执行到一半才发现冲突）。
+    - **锁内复检**（MUST-11）：拿到写锁后再读一次记账表，已应用则跳过 —— 消掉
+      "计划时未应用、执行时已被应用"的 TOCTOU 窗口。
+    - 逐条 ``execute`` 而不用 ``executescript``（MUST-10）：记账 INSERT 必须在同一事务内。
     - 失败时若事务仍打开则回滚（SQLite 的 DDL 是可回滚的，有测试锁这条）。
     """
     started = datetime.now(timezone.utc)
     t0 = started
     try:
-        conn.executescript(f"BEGIN IMMEDIATE;\n{_terminated(m.sql)}\n")
+        conn.execute("BEGIN IMMEDIATE")
+        if m.version in _applied_of(conn):
+            conn.execute("COMMIT")
+            logger.info("[migrate] 跳过（锁内复检发现已应用）：%s -> %s", m.label, db_path)
+            return -1
+        for stmt in split_statements(m.sql):
+            try:
+                conn.execute(stmt)
+            except sqlite3.ProgrammingError as exc:
+                # 一行里塞了多条语句 → 切分器把它们当成了一个块。宁可报清楚的错，
+                # 也不要只执行一半（静默半完成是迁移最坏的失败方式）。
+                raise MigrationError(
+                    f"{m.label}：一条语句块里出现了多条 SQL（{exc}）—— 迁移文件请每条语句单独成行、以分号结尾"
+                ) from exc
         conn.execute(
             f"INSERT INTO {ACCOUNTING_TABLE} "  # noqa: S608 - 表名是模块常量，值全部参数化
-            "(version, name, checksum, applied_at, duration_ms, applied_by) VALUES (?, ?, ?, ?, ?, ?)",
-            (m.version, m.name, m.checksum, started.isoformat(timespec="seconds"), 0, applied_by),
+            "(version, name, checksum, db_path, applied_at, duration_ms, applied_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (m.version, m.name, m.checksum, str(db_path), started.isoformat(timespec="seconds"), 0, applied_by),
         )
         conn.execute("COMMIT")
     except Exception:
         if conn.in_transaction:
             conn.rollback()
         raise
-    if conn.in_transaction:  # 脚本把事务留在了打开状态（不该发生）
+    if conn.in_transaction:  # 不该发生（脚本内已禁事务控制语句）
         conn.rollback()
-        raise RuntimeError(f"{m.label}：迁移执行后事务仍处于打开状态，已回滚")
+        raise MigrationError(f"{m.label}：迁移执行后事务仍处于打开状态，已回滚")
     return int((datetime.now(timezone.utc) - t0).total_seconds() * 1000)
 
 
@@ -332,12 +411,18 @@ def apply_db(plan: DbPlan, *, apply: bool, applied_by: str = "") -> DbPlan:
 
     conn = sqlite3.connect(plan.db_path, isolation_level=None, timeout=30)
     try:
-        conn.executescript(f"BEGIN IMMEDIATE;\n{_ACCOUNTING_DDL}\nCOMMIT;\n")
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(_ACCOUNTING_DDL)
+        conn.execute("COMMIT")
         total_ms = 0
         for m in pending:
-            ms = _apply_one(conn, m, applied_by)
+            ms = _apply_one(conn, m, plan.db_path, applied_by)
+            if ms < 0:
+                plan.skipped.append(m.label)
+                continue
             total_ms += ms
             plan.applied[m.version] = m.checksum
+            logger.info("[migrate] 已应用 %s -> %s（%d ms）", m.label, plan.db_path, ms)
         plan.duration_ms = total_ms
     finally:
         conn.close()
@@ -345,76 +430,116 @@ def apply_db(plan: DbPlan, *, apply: bool, applied_by: str = "") -> DbPlan:
 
 
 def check_not_auto_wired() -> list[str]:
-    """确保没有任何启动路径引用本模块（自动迁移是绝对不允许的）。"""
+    """确保没有任何启动路径引用本模块（自动迁移是绝对不允许的，MUST-08）。"""
     bad: list[str] = []
-    for p in sorted((BACKEND_SRC_DIR / "bootstrap").rglob("*.py")):
+    candidates = list((BACKEND_SRC_DIR / "bootstrap").rglob("*.py")) + [BACKEND_SRC_DIR / "main.py"]
+    for p in sorted(candidates):
+        if not p.exists():
+            continue
         text = p.read_text(encoding="utf-8", errors="ignore")
         if "migrations.runner" in text or "migration_runner" in text:
             bad.append(str(p))
-    main_py = BACKEND_SRC_DIR / "main.py"
-    if main_py.exists() and "migrations.runner" in main_py.read_text(encoding="utf-8", errors="ignore"):
-        bad.append(str(main_py))
     return bad
 
 
-def _print_report(plans: list[DbPlan], global_issues: list[str], *, apply: bool) -> None:
+def normalize_db_arg(arg: str, *, data_dir: Path | None = None) -> str:
+    """把 ``--db`` 参数校验成库键（MUST-09：按路径，禁止 basename）。
+
+    接受：相对仓库根的路径、绝对路径。**拒绝**仅有文件名（同名库有 5 组，有歧义）。
+    """
+    data_dir = (data_dir or DATA_DIR).resolve()
+    raw = arg.strip().strip('"')
+    if not raw:
+        raise MigrationError("--db 不允许为空")
+    if "/" not in raw and "\\" not in raw:
+        raise MigrationError(
+            f"--db 必须是库文件路径（如 data/app/unified.db），不接受仅有文件名：{raw!r}。"
+            f"原因：data/ 下有 5 组同名库（unified/cattle_fao/cattle_korea/cattle_mexico/"
+            f"cattle_paraguay），只给文件名无法判断打哪个库"
+        )
+    p = Path(raw)
+    if not p.is_absolute():
+        p = PROJECT_ROOT / p
+    p = p.resolve()
+    if not p.is_relative_to(data_dir):
+        raise MigrationError(f"--db 指向的库不在 {data_dir} 内：{p}")
+    if p.suffix.lower() != ".db":
+        raise MigrationError(f"--db 必须是 .db 文件：{p}")
+    if not p.exists():
+        raise MigrationError(f"--db 指向的库不存在：{p}")
+    return path_to_db_key(p, data_dir)
+
+
+def _print_report(plans: list[DbPlan], discovery: Discovery, *, apply: bool) -> None:
     mode = "执行（--apply）" if apply else "空跑（dry-run，不写任何库）"
     print("═" * 72)
     print(f" 迁移{'执行' if apply else '计划'} —— 模式：{mode}")
     print("═" * 72)
-    if not plans and not global_issues:
+    for note in discovery.notes:
+        print(f" · {note}")
+    if not plans and not discovery.issues:
         print(" 迁移树里还没有任何迁移文件（G02 骨架阶段属正常）。")
         print(f" 约定见 {(MIGRATIONS_ROOT / 'README.md').as_posix()}")
         return
+    total_pending = total_applied = total_skipped = 0
     for plan in plans:
         state = "✅" if plan.ok else "❌"
         flag = "" if plan.db_exists else "  ⚠️ 库不存在"
-        print(f"\n {state} {plan.db_key}  →  {plan.db_path.name}{flag}")
+        total_pending += len(plan.pending)
+        total_applied += len(plan.applied)
+        total_skipped += len(plan.skipped)
+        print(f"\n {state} {plan.db_key}  →  {plan.db_path}{flag}")
         print(f"    已应用 {len(plan.applied)}   待应用 {len(plan.pending)}   问题 {len(plan.issues)}")
         for m in plan.pending:
             print(f"      + {m.label}")
+        for label in plan.skipped:
+            print(f"      = 跳过（已应用）{label}")
         for msg in plan.issues:
             print(f"      ! {msg}")
-    for msg in global_issues:
+    for msg in discovery.issues:
         print(f"\n ❌ {msg}")
-    if apply:
-        print(f"\n 合计执行耗时 {sum(p.duration_ms for p in plans)} ms")
+    print(
+        f"\n 合计：库 {len(plans)}   已应用 {total_applied}   待应用 {total_pending}   "
+        f"跳过 {total_skipped}   执行耗时 {sum(p.duration_ms for p in plans)} ms"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="极简 SQLite 迁移 runner（默认 dry-run）")
-    ap.add_argument("--db", default="", help="只处理某个库键，例如 app/unified；默认全部")
+    ap.add_argument("--db", default="", help="目标库文件路径，如 data/app/unified.db；默认全部")
     ap.add_argument("--apply", action="store_true", help="真正执行（不加此参数只空跑）")
     ap.add_argument("--status", action="store_true", help="只看状态（等价于 dry-run，显式表达意图）")
     ap.add_argument("--migrations-root", default="", help="迁移树根（测试用）")
     ap.add_argument("--data-dir", default="", help="数据目录（测试用）")
     args = ap.parse_args(argv)
 
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     migrations_root = Path(args.migrations_root) if args.migrations_root else MIGRATIONS_ROOT
     data_dir = Path(args.data_dir) if args.data_dir else DATA_DIR
 
-    found, global_issues = discover(migrations_root)
+    discovery = discover(migrations_root)
+    for p in check_not_auto_wired():
+        discovery.issues.append(f"{p} 引用了 migration runner —— 迁移绝不允许在启动时自动执行")
 
+    found = discovery.migrations
     if args.db:
-        key = args.db.strip().strip("/")
-        if not key or ".." in key or Path(key).is_absolute():
-            print(f"❌ 非法库键：{args.db!r}")
+        try:
+            key = normalize_db_arg(args.db, data_dir=data_dir)
+        except MigrationError as exc:
+            print(f"❌ {exc}")
             return 2
         if key not in found:
-            print(f"❌ 迁移树里没有这个库键的目录：{key}")
+            print(f"❌ 迁移树里没有这个库的目录：{key}")
             return 2
         found = {key: found[key]}
 
     plans = [plan_db(k, v, data_dir=data_dir) for k, v in sorted(found.items())]
-    wired = check_not_auto_wired()
-    for p in wired:
-        global_issues.append(f"{p} 引用了 migration runner —— 迁移绝不允许在启动时自动执行")
-
     if args.apply:
         plans = [apply_db(p, apply=True, applied_by="cli") for p in plans]
 
-    _print_report(plans, global_issues, apply=args.apply)
-    if global_issues or any(not p.ok for p in plans):
+    _print_report(plans, discovery, apply=args.apply)
+    if discovery.issues or any(not p.ok for p in plans):
         return 1
     return 0
 

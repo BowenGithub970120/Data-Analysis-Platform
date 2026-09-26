@@ -13,23 +13,31 @@
 from backend.src.db.migrations.runner import (
     MIGRATIONS_ROOT,
     DbPlan,
+    Discovery,
     Migration,
+    MigrationError,
     apply_db,
     checksum_of,
     db_key_to_path,
     discover,
+    normalize_db_arg,
     path_to_db_key,
     plan_db,
+    split_statements,
 )
 
 __all__ = [
     "MIGRATIONS_ROOT",
     "DbPlan",
+    "Discovery",
     "Migration",
+    "MigrationError",
     "apply_db",
     "checksum_of",
     "db_key_to_path",
     "discover",
+    "normalize_db_arg",
     "path_to_db_key",
     "plan_db",
+    "split_statements",
 ]

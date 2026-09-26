@@ -1,13 +1,15 @@
-"""迁移 runner 契约（G02 / ADR-036）。
+"""迁移 runner 契约（G02 / ADR-036，安全审计 MUST-08~17）。
 
 测的是**造壳本身的正确性**，不是"迁移了多少张表"（那个数还是 0，业务代码一行没改）。
-所以重点在四类性质：
+重点在六类性质：
 
 1. **默认 no-op**：dry-run 时一个字节都不写；没有待应用迁移时连记账表都不建。
-2. **原子性**：迁移失败必须整体回滚 —— 不能出现「表建好了但没记账」或反过来。
+2. **原子性**：迁移失败必须整体回滚（SQLite 的 DDL 可回滚）—— 不能出现「表建好了但没记账」。
 3. **不可变历史**：已应用的迁移被改动（校验和不一致）必须报错，而不是"当作有更新"。
-4. **库键消歧**：`unified.db` / `cattle_fao.db` 这些同名库必须各走各的目录，
-   否则一个库的 DDL 会打到另一个库上（这是本项目已实证过的踩坑类型）。
+4. **目标库消歧**：`unified.db` / `cattle_fao.db` 等 5 组同名库必须各走各的目录；
+   `--db` 只收路径、拒绝仅有文件名（MUST-09）。
+5. **锁内复检**：拿到写锁后再读记账表，消掉"计划时未应用、执行时已应用"的 TOCTOU 窗口（MUST-11）。
+6. **语句与路径防护**：denylist（PRAGMA/VACUUM/ATTACH/DETACH/事务控制）+ 符号链接拒绝（MUST-15/16）。
 """
 
 from __future__ import annotations
@@ -46,6 +48,14 @@ def _tables(db_path: Path) -> set[str]:
         conn.close()
 
 
+def _rows(db_path: Path, sql: str) -> list[tuple]:
+    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+    try:
+        return conn.execute(sql).fetchall()
+    finally:
+        conn.close()
+
+
 @pytest.fixture
 def tree(tmp_path):
     """临时迁移树 + 临时数据目录（绝不碰生产 data/）。"""
@@ -54,6 +64,11 @@ def tree(tmp_path):
     root.mkdir()
     data.mkdir()
     return root, data
+
+
+def _plan(root: Path, data: Path, db_key: str = "app/unified") -> R.DbPlan:
+    disc = R.discover(root)
+    return R.plan_db(db_key, disc.migrations[db_key], data_dir=data)
 
 
 class TestConvention:
@@ -70,91 +85,139 @@ class TestConvention:
 
     def test_db_key_roundtrip_mirrors_data_layout(self, tmp_path):
         data = tmp_path / "data"
-        keys = ["app/unified", "cattle_global/unified", "cattle_fao", "cattle_global/cattle_fao"]
-        for k in keys:
-            p = R.db_key_to_path(k, data)
-            assert R.path_to_db_key(p, data) == k
+        for k in ["app/unified", "cattle_global/unified", "cattle_fao", "cattle_global/cattle_fao"]:
+            assert R.path_to_db_key(R.db_key_to_path(k, data), data) == k
         # 关键性质：同名库不同键 → 不同路径（这正是消歧要保证的）
         assert R.db_key_to_path("cattle_fao", data) != R.db_key_to_path("cattle_global/cattle_fao", data)
 
-    def test_checksum_ignores_line_endings(self):
-        """仓库存 LF、Windows 工作区是 CRLF —— 不归一化会让校验和天天报假警。"""
-        assert R.checksum_of("SELECT 1;\nSELECT 2;\n") == R.checksum_of("SELECT 1;\r\nSELECT 2;\r\n")
+    def test_checksum_is_full_sha256_and_ignores_line_endings(self):
+        c = R.checksum_of("SELECT 1;\nSELECT 2;\n")
+        assert len(c) == 64, "记录完整 sha256（MUST-13）"
+        assert c == R.checksum_of("SELECT 1;\r\nSELECT 2;\r\n")
+
+
+class TestSplitStatements:
+    def test_single_and_multi(self):
+        assert len(R.split_statements("CREATE TABLE a(x);")) == 1
+        assert len(R.split_statements("CREATE TABLE a(x);\nCREATE TABLE b(y);")) == 2
+
+    def test_multiline_statement_is_one(self):
+        sql = "CREATE TABLE a (\n  x INTEGER,\n  y TEXT\n);\n"
+        assert len(R.split_statements(sql)) == 1
+
+    def test_semicolon_inside_string_literal_is_not_a_split(self):
+        sql = "INSERT INTO a(x) VALUES ('a;b');\n"
+        assert len(R.split_statements(sql)) == 1
+
+    def test_missing_semicolon_is_loud(self):
+        with pytest.raises(R.MigrationError):
+            R.split_statements("CREATE TABLE a(x)")
+
+    def test_two_statements_on_one_line_becomes_one_chunk(self):
+        """已知限制：一行两条语句会被当成一个块 —— 执行时报清楚的错，不静默只跑一半。"""
+        assert len(R.split_statements("CREATE TABLE a(x); CREATE TABLE b(y);")) == 1
 
 
 class TestDiscover:
     def test_empty_tree_is_not_an_error(self, tree):
-        root, _ = tree
-        found, issues = R.discover(root)
-        assert found == {} and issues == []
+        d = R.discover(tree[0])
+        assert d.migrations == {} and d.issues == [] and d.notes == []
 
     def test_missing_tree_is_reported(self, tmp_path):
-        found, issues = R.discover(tmp_path / "nope")
-        assert found == {} and issues and "不存在" in issues[0]
+        d = R.discover(tmp_path / "nope")
+        assert d.migrations == {} and d.issues and "不存在" in d.issues[0]
 
     def test_sql_at_root_is_reported(self, tree):
-        root, _ = tree
-        (root / "0001_oops.sql").write_text("CREATE TABLE a(x);", encoding="utf-8")
-        found, issues = R.discover(root)
-        assert found == {} and any("子目录" in i for i in issues)
+        (tree[0] / "0001_oops.sql").write_text("CREATE TABLE a(x);", encoding="utf-8")
+        d = R.discover(tree[0])
+        assert d.migrations == {} and any("子目录" in i for i in d.issues)
 
     def test_bad_filename_is_reported_not_skipped(self, tree):
-        root, _ = tree
-        _write(root, "app/unified", "1_bad.sql", "CREATE TABLE a(x);")
-        found, issues = R.discover(root)
-        assert found == {} and any("文件名不合约定" in i for i in issues)
+        _write(tree[0], "app/unified", "1_bad.sql", "CREATE TABLE a(x);")
+        d = R.discover(tree[0])
+        assert d.migrations == {} and any("文件名不合约定" in i for i in d.issues)
+
+    def test_non_sql_file_is_a_note_not_an_error(self, tree):
+        """MUST-13：非迁移文件不执行、不报错，只提示。"""
+        _write(tree[0], "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        (tree[0] / "app" / "unified" / "README.md").write_text("x", encoding="utf-8")
+        (tree[0] / "app" / "unified" / "0001_a.sql.bak").write_text("x", encoding="utf-8")
+        d = R.discover(tree[0])
+        assert d.issues == []
+        assert len(d.notes) == 2
+
+    def test_symlink_is_rejected(self, tree, monkeypatch):
+        """MUST-16：符号链接可能指向库外。
+
+        Windows 上创建符号链接需要特权，所以这里注入 ``is_symlink`` 来验证分支本身
+        （真造 symlink 的路径在开发机上不可复现，不假装测到了）。
+        """
+        _write(tree[0], "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        real = Path.is_symlink
+        monkeypatch.setattr(Path, "is_symlink", lambda self: self.suffix == ".sql" or real(self))
+        d = R.discover(tree[0])
+        assert any("符号链接" in i for i in d.issues)
+        assert d.migrations == {}
 
     def test_empty_file_and_dupe_version_are_reported(self, tree):
-        root, _ = tree
-        _write(root, "app/unified", "0001_a.sql", "   \n")
-        _write(root, "app/unified", "0002_b.sql", "CREATE TABLE b(x);")
-        _write(root, "app/unified", "0002_c.sql", "CREATE TABLE c(x);")
-        found, issues = R.discover(root)
-        assert any("空文件" in i for i in issues)
-        assert any("版本号重复" in i for i in issues)
-        # 空文件不进列表，重复版本号只报错不消失（否则会静默漏掉一个迁移）
-        assert [m.path.name for m in found["app/unified"]] == ["0002_b.sql", "0002_c.sql"]
+        _write(tree[0], "app/unified", "0001_a.sql", "   \n")
+        _write(tree[0], "app/unified", "0002_b.sql", "CREATE TABLE b(x);")
+        _write(tree[0], "app/unified", "0002_c.sql", "CREATE TABLE c(x);")
+        d = R.discover(tree[0])
+        assert any("空文件" in i for i in d.issues)
+        assert any("版本号重复" in i for i in d.issues)
+        assert [m.path.name for m in d.migrations["app/unified"]] == ["0002_b.sql", "0002_c.sql"]
 
     def test_two_same_named_dbs_keep_separate_keys(self, tree):
-        """同名库必须落在两个键下 —— 否则一个库的 DDL 会打到另一个库。"""
-        root, _ = tree
-        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
-        _write(root, "cattle_global/unified", "0001_b.sql", "CREATE TABLE b(x);")
-        found, issues = R.discover(root)
-        assert issues == []
-        assert set(found) == {"app/unified", "cattle_global/unified"}
+        _write(tree[0], "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        _write(tree[0], "cattle_global/unified", "0001_b.sql", "CREATE TABLE b(x);")
+        d = R.discover(tree[0])
+        assert d.issues == []
+        assert set(d.migrations) == {"app/unified", "cattle_global/unified"}
 
     def test_real_tree_is_empty_and_clean(self):
         """G02 阶段真实迁移树里还没有迁移文件（G04 才分批迁）。"""
-        found, issues = R.discover()
-        assert issues == []
-        assert found == {}
+        d = R.discover()
+        assert d.issues == [] and d.migrations == {}
 
 
 class TestForbiddenStatements:
-    @pytest.mark.parametrize("stmt", ["BEGIN IMMEDIATE;", "COMMIT;", "ROLLBACK;", "PRAGMA journal_mode=WAL;"])
-    def test_transaction_and_pragma_rejected(self, stmt, tree):
-        root, _ = tree
-        _write(root, "app/unified", "0001_a.sql", f"{stmt}\nCREATE TABLE a(x);")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=tree[1])
-        assert any("事务由 runner 独占" in i for i in plan.issues)
+    @pytest.mark.parametrize(
+        "stmt",
+        [
+            "BEGIN IMMEDIATE;",
+            "COMMIT;",
+            "ROLLBACK;",
+            "SAVEPOINT s;",
+            "PRAGMA journal_mode=WAL;",
+            "VACUUM;",
+            "ATTACH DATABASE 'other.db' AS o;",
+            "DETACH DATABASE o;",
+        ],
+    )
+    def test_denylist(self, stmt, tree):
+        _write(tree[0], "app/unified", "0001_a.sql", f"{stmt}\nCREATE TABLE a(x);")
+        assert any("not allowed" in i or "不得出现" in i for i in _plan(*tree).issues)
 
     def test_plain_ddl_is_accepted(self, tree):
-        root, _ = tree
-        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x INTEGER);\nCREATE INDEX i ON a(x);")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=tree[1])
-        assert not any("事务" in i for i in plan.issues), plan.issues
+        _write(tree[0], "app/unified", "0001_a.sql", "CREATE TABLE a(x INTEGER);\nCREATE INDEX i ON a(x);")
+        plan = _plan(*tree)
+        assert not any("不得出现" in i for i in plan.issues), plan.issues
         assert [m.version for m in plan.pending] == ["0001"]
 
-    def test_missing_trailing_semicolon_is_tolerated(self, tree):
-        """最后一条语句没分号不能炸 —— 否则 COMMIT 会被解析成同一条未完成语句的一部分。"""
+    def test_missing_trailing_semicolon_is_loud(self, tree):
+        """契约：每条语句必须以分号结尾 —— 缺了要报错，不猜作者意图。"""
         root, data = tree
-        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x)")
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x)\n")
+        _make_db(data, "app/unified")
+        with pytest.raises(R.MigrationError):
+            R.apply_db(_plan(root, data), apply=True)
+
+    def test_trailing_comment_is_fine(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);\n-- 说明：这是注释\n")
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        R.apply_db(R.plan_db("app/unified", found["app/unified"], data_dir=data), apply=True)
+        R.apply_db(_plan(root, data), apply=True)
         assert "a" in _tables(db)
 
 
@@ -162,8 +225,7 @@ class TestDryRunWritesNothing:
     def test_no_db_means_issue_and_no_write(self, tree):
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=data)
+        plan = _plan(root, data)
         assert not plan.ok and any("库不存在" in i for i in plan.issues)
         R.apply_db(plan, apply=True)
         assert not (data / "app/unified.db").exists(), "绝不允许自动建库"
@@ -172,8 +234,7 @@ class TestDryRunWritesNothing:
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=data)
+        plan = _plan(root, data)
         assert plan.pending and plan.ok
 
         R.apply_db(plan, apply=False)
@@ -183,10 +244,7 @@ class TestDryRunWritesNothing:
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "PRAGMA foreign_keys=ON;\nCREATE TABLE a(x);")
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=data)
-        assert not plan.ok
-        R.apply_db(plan, apply=True)
+        R.apply_db(_plan(root, data), apply=True)
         assert _tables(db) == {"seed"}
 
 
@@ -196,30 +254,37 @@ class TestApply:
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
         _write(root, "app/unified", "0002_b.sql", "ALTER TABLE a ADD COLUMN y;")
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=data)
 
-        R.apply_db(plan, apply=True, applied_by="test")
+        R.apply_db(_plan(root, data), apply=True, applied_by="test")
         assert {"seed", "a", R.ACCOUNTING_TABLE} <= _tables(db)
 
-        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
-        rows = conn.execute(f"SELECT version, name, applied_by FROM {R.ACCOUNTING_TABLE} ORDER BY version").fetchall()
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(a)")]
-        conn.close()
-        assert rows == [("0001", "a", "test"), ("0002", "b", "test")]
-        assert cols == ["x", "y"], "第二个迁移的 ALTER 必须生效"
+        rows = _rows(db, f"SELECT version, name, applied_by, db_path FROM {R.ACCOUNTING_TABLE} ORDER BY version")
+        assert [(r[0], r[1], r[2]) for r in rows] == [("0001", "a", "test"), ("0002", "b", "test")]
+        assert rows[0][3] == str(db.resolve()), "记账里要留下解析后的绝对路径（MUST-09）"
+        assert [r[1] for r in _rows(db, "PRAGMA table_info(a)")] == ["x", "y"]
 
     def test_second_run_is_idempotent(self, tree):
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
 
-        R.apply_db(R.plan_db("app/unified", found["app/unified"], data_dir=data), apply=True)
-        plan2 = R.plan_db("app/unified", found["app/unified"], data_dir=data)
+        R.apply_db(_plan(root, data), apply=True)
+        plan2 = _plan(root, data)
         assert plan2.pending == [], "第二次跑不应有待应用迁移"
         R.apply_db(plan2, apply=True)
         assert _tables(db) == {"seed", "a", R.ACCOUNTING_TABLE}
+
+    def test_in_lock_recheck_skips_already_applied(self, tree):
+        """MUST-11：拿锁后复检 —— 用陈旧计划（认为未应用）再执行也不应重复 DDL。"""
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+
+        stale_plan = _plan(root, data)
+        R.apply_db(stale_plan, apply=True)
+        R.apply_db(stale_plan, apply=True)  # 同一个陈旧计划再跑一次
+
+        assert len(_rows(db, f"SELECT version FROM {R.ACCOUNTING_TABLE}")) == 1, "不得重复应用"
 
     def test_failure_rolls_back_everything(self, tree):
         """原子性：中途失败不得留下半成品表，也不得记账。"""
@@ -231,30 +296,61 @@ class TestApply:
             "CREATE TABLE good(x);\nCREATE TABLE good(x);",  # 第二句必然失败
         )
         db = _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found["app/unified"], data_dir=data)
-
         with pytest.raises(sqlite3.OperationalError):
-            R.apply_db(plan, apply=True)
+            R.apply_db(_plan(root, data), apply=True)
 
         assert _tables(db) == {"seed", R.ACCOUNTING_TABLE}, "失败的迁移必须整体回滚"
-        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
-        n = conn.execute(f"SELECT COUNT(*) FROM {R.ACCOUNTING_TABLE}").fetchone()[0]
-        conn.close()
-        assert n == 0, "失败的迁移不得留下记账"
+        assert _rows(db, f"SELECT COUNT(*) FROM {R.ACCOUNTING_TABLE}")[0][0] == 0, "失败不得留下记账"
+
+    def test_multi_statement_on_one_line_is_loud(self, tree):
+        """已知限制要**响亮**：一行两条语句 → 报清楚错误，而不是只执行一半。"""
+        root, data = tree
+        _write(root, "app/unified", "0001_bad.sql", "CREATE TABLE a(x); CREATE TABLE b(y);")
+        _make_db(data, "app/unified")
+        with pytest.raises(R.MigrationError):
+            R.apply_db(_plan(root, data), apply=True)
 
     def test_modified_applied_migration_is_rejected(self, tree):
         root, data = tree
         f = _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
         _make_db(data, "app/unified")
-        found, _ = R.discover(root)
-        R.apply_db(R.plan_db("app/unified", found["app/unified"], data_dir=data), apply=True)
+        R.apply_db(_plan(root, data), apply=True)
 
         f.write_text("CREATE TABLE a(x, y);", encoding="utf-8")
-        found2, _ = R.discover(root)
-        plan = R.plan_db("app/unified", found2["app/unified"], data_dir=data)
-        assert not plan.ok
-        assert any("不可变" in i for i in plan.issues)
+        plan = _plan(root, data)
+        assert not plan.ok and any("不可变" in i for i in plan.issues)
+
+
+class TestNormalizeDbArg:
+    """MUST-09：--db 按路径寻址，拒绝 basename。"""
+
+    def test_accepts_absolute_path_inside_data_dir(self, tree):
+        _, data = tree
+        db = _make_db(data, "app/unified")
+        assert R.normalize_db_arg(str(db), data_dir=data) == "app/unified"
+
+    def test_rejects_basename(self, tree):
+        _, data = tree
+        with pytest.raises(R.MigrationError) as exc:
+            R.normalize_db_arg("unified", data_dir=data)
+        assert "不接受仅有文件名" in str(exc.value)
+
+    @pytest.mark.parametrize("arg", ["data/app/unified.txt", "unified.db"])
+    def test_rejects_non_db_or_bare_filename(self, arg, tree):
+        with pytest.raises(R.MigrationError):
+            R.normalize_db_arg(arg, data_dir=tree[1])
+
+    def test_rejects_outside_data_dir(self, tree, tmp_path):
+        outside = tmp_path / "elsewhere.db"
+        outside.write_text("", encoding="utf-8")
+        with pytest.raises(R.MigrationError) as exc:
+            R.normalize_db_arg(str(outside), data_dir=tree[1])
+        assert "不在" in str(exc.value)
+
+    def test_rejects_missing_db(self, tree):
+        with pytest.raises(R.MigrationError) as exc:
+            R.normalize_db_arg(str(tree[1] / "app" / "nope.db"), data_dir=tree[1])
+        assert "不存在" in str(exc.value)
 
 
 class TestNoAutoWiring:
@@ -265,8 +361,7 @@ class TestNoAutoWiring:
 
 class TestCli:
     def test_status_on_empty_tree_exits_zero(self, tree, capsys):
-        root, data = tree
-        rc = R.main(["--status", "--migrations-root", str(root), "--data-dir", str(data)])
+        rc = R.main(["--status", "--migrations-root", str(tree[0]), "--data-dir", str(tree[1])])
         assert rc == 0
         assert "还没有任何迁移文件" in capsys.readouterr().out
 
@@ -274,21 +369,26 @@ class TestCli:
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
         db = _make_db(data, "app/unified")
+        base = ["--migrations-root", str(root), "--data-dir", str(data)]
 
-        assert R.main(["--migrations-root", str(root), "--data-dir", str(data)]) == 0
+        assert R.main(base) == 0
         assert _tables(db) == {"seed"}, "不带 --apply 必须一个字节都不写"
 
-        rc = R.main(["--apply", "--db", "app/unified", "--migrations-root", str(root), "--data-dir", str(data)])
-        assert rc == 0
+        assert R.main(["--apply", "--db", str(db), *base]) == 0
+        out = capsys.readouterr().out
         assert "a" in _tables(db)
+        assert "合计" in out, "要给出计划/已应用/跳过的计数（MUST-17）"
 
-    def test_cli_rejects_path_escape(self, tree, capsys):
-        root, data = tree
-        assert R.main(["--db", "../etc", "--migrations-root", str(root), "--data-dir", str(data)]) == 2
-        assert "非法库键" in capsys.readouterr().out
-
-    def test_cli_rejects_unknown_key(self, tree, capsys):
+    def test_cli_rejects_basename(self, tree, capsys):
         root, data = tree
         _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
-        assert R.main(["--db", "app/other", "--migrations-root", str(root), "--data-dir", str(data)]) == 2
-        assert "没有这个库键" in capsys.readouterr().out
+        rc = R.main(["--db", "unified", "--migrations-root", str(root), "--data-dir", str(data)])
+        assert rc == 2
+        assert "不接受仅有文件名" in capsys.readouterr().out
+
+    def test_cli_rejects_db_without_migrations_dir(self, tree, capsys):
+        root, data = tree
+        db = _make_db(data, "app/other")
+        rc = R.main(["--db", str(db), "--migrations-root", str(root), "--data-dir", str(data)])
+        assert rc == 2
+        assert "没有这个库的目录" in capsys.readouterr().out
