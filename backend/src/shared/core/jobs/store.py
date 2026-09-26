@@ -38,6 +38,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from backend.src.shared.core.paths import DATA_DIR
+from backend.src.shared.core.uow import SqliteUoW
 
 logger = logging.getLogger(__name__)
 
@@ -135,51 +136,42 @@ def enqueue(
 def claim_next(worker_id: str, *, job_types: list[str] | None = None, db_path: Path | None = None) -> Job | None:
     """原子认领一条 pending 任务（两个消费者不可能拿到同一行）。
 
-    BEGIN IMMEDIATE 全程持写锁：SELECT → UPDATE status=claimed → COMMIT。
+    **H01 试点**：本函数（与 ``recover_stale``）是 UoW 的第一个真实使用者 ——
+    多语句原子写走 ``SqliteUoW``（BEGIN IMMEDIATE 全程持写锁），
+    不再手写 BEGIN/COMMIT/ROLLBACK（行为对拍：21 条既有测试原样通过）。
     """
-    conn = _connect(db_path)
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            if job_types:
-                marks = ",".join("?" for _ in job_types)
-                row = conn.execute(
-                    f"SELECT id, job_type, payload, idempotency_key, attempts, max_attempts "
-                    f"FROM {TABLE} WHERE status=? AND job_type IN ({marks}) "
-                    f"ORDER BY priority, created_at LIMIT 1",
-                    (STATUS_PENDING, *job_types),
-                ).fetchone()
-            else:
-                row = conn.execute(
-                    f"SELECT id, job_type, payload, idempotency_key, attempts, max_attempts "
-                    f"FROM {TABLE} WHERE status=? "
-                    f"ORDER BY priority, created_at LIMIT 1",
-                    (STATUS_PENDING,),
-                ).fetchone()
-            if row is None:
-                conn.execute("COMMIT")
-                return None
-            job_id = int(row[0])
-            conn.execute(
-                f"UPDATE {TABLE} SET status=?, claimed_by=?, claimed_at=?, "
-                f"attempts=attempts+1, updated_at=? WHERE id=?",
-                (STATUS_CLAIMED, worker_id, _now(), _now(), job_id),
-            )
-            conn.execute("COMMIT")
-            return Job(
-                id=job_id,
-                job_type=row[1],
-                payload=json.loads(row[2] or "{}"),
-                idempotency_key=row[3],
-                attempts=int(row[4]) + 1,
-                max_attempts=int(row[5]),
-            )
-        except Exception:
-            if conn.in_transaction:
-                conn.execute("ROLLBACK")
-            raise
-    finally:
-        conn.close()
+    p = db_path or JOBS_DB_PATH
+    with SqliteUoW(p) as uow:
+        if job_types:
+            marks = ",".join("?" for _ in job_types)
+            row = uow.execute(
+                f"SELECT id, job_type, payload, idempotency_key, attempts, max_attempts "
+                f"FROM {TABLE} WHERE status=? AND job_type IN ({marks}) "
+                f"ORDER BY priority, created_at LIMIT 1",
+                (STATUS_PENDING, *job_types),
+            ).fetchone()
+        else:
+            row = uow.execute(
+                f"SELECT id, job_type, payload, idempotency_key, attempts, max_attempts "
+                f"FROM {TABLE} WHERE status=? "
+                f"ORDER BY priority, created_at LIMIT 1",
+                (STATUS_PENDING,),
+            ).fetchone()
+        if row is None:
+            return None  # 正常离开 = COMMIT（空事务）
+        job_id = int(row[0])
+        uow.execute(
+            f"UPDATE {TABLE} SET status=?, claimed_by=?, claimed_at=?, attempts=attempts+1, updated_at=? WHERE id=?",
+            (STATUS_CLAIMED, worker_id, _now(), _now(), job_id),
+        )
+        return Job(
+            id=job_id,
+            job_type=row[1],
+            payload=json.loads(row[2] or "{}"),
+            idempotency_key=row[3],
+            attempts=int(row[4]) + 1,
+            max_attempts=int(row[5]),
+        )
 
 
 def finish(job_id: int, result: str = "", *, db_path: Path | None = None) -> None:
@@ -219,27 +211,19 @@ def recover_stale(*, older_than: timedelta = _STALE_AFTER, db_path: Path | None 
     """把认领后超时未完成的 claimed 行放回 pending（worker 崩溃恢复）。
 
     返回恢复的行数。超过 max_attempts 的直接置 failed（防无限重试）。
+    （H01 试点：UoW 第二个使用者。）
     """
     cutoff = (datetime.now(timezone.utc) - older_than).isoformat(timespec="seconds")
-    conn = _connect(db_path)
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            cur = conn.execute(
-                f"UPDATE {TABLE} SET status=CASE WHEN attempts >= max_attempts "
-                f"THEN '{STATUS_FAILED}' ELSE '{STATUS_PENDING}' END, "
-                f"error=COALESCE(error,'') || ' [stale-recovered]', updated_at=? "
-                f"WHERE status=? AND claimed_at < ?",
-                (_now(), STATUS_CLAIMED, cutoff),
-            )
-            conn.execute("COMMIT")
-            return int(cur.rowcount)
-        except Exception:
-            if conn.in_transaction:
-                conn.execute("ROLLBACK")
-            raise
-    finally:
-        conn.close()
+    p = db_path or JOBS_DB_PATH
+    with SqliteUoW(p) as uow:
+        cur = uow.execute(
+            f"UPDATE {TABLE} SET status=CASE WHEN attempts >= max_attempts "
+            f"THEN '{STATUS_FAILED}' ELSE '{STATUS_PENDING}' END, "
+            f"error=COALESCE(error,'') || ' [stale-recovered]', updated_at=? "
+            f"WHERE status=? AND claimed_at < ?",
+            (_now(), STATUS_CLAIMED, cutoff),
+        )
+        return int(cur.rowcount)
 
 
 def stats(*, db_path: Path | None = None) -> dict[str, int]:
