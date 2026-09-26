@@ -47,27 +47,40 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 # ── 写语句识别 ──────────────────────────────────────────────────────────────
-# 仅看语句开头的**第一个关键字**（已 strip / 去注释 / 大写）。
-# BEGIN/COMMIT/ROLLBACK 走事务控制；PRAGMA 一律走写连接（多为写语义，串行化最安全）。
+# 先看语句开头**第一个关键字**（已 strip / 去注释 / 大写）；BEGIN/COMMIT/ROLLBACK/END
+# 走事务控制；PRAGMA 一律走写连接（多为写语义，串行化最安全）。
+# 例外：`WITH` 起手且内含 INSERT/UPDATE/DELETE/REPLACE 的 CTE 写语句，首词是 WITH 故
+# 单独识别（见下方 _WITH_WRITE_PREFIX）。
 _WRITE_RE = re.compile(
     r"^\s*(?:--[^\n]*\n\s*)*"  # 跳过行首注释
     r"(?:INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER|ATTACH|DETACH|"
-    r"BEGIN|COMMIT|ROLLBACK|PRAGMA|REINDEX|VACUUM|TRUNCATE)\b",
+    r"BEGIN|COMMIT|ROLLBACK|END|PRAGMA|REINDEX|VACUUM|TRUNCATE)\b",
     re.IGNORECASE,
 )
 _TRANSACTION_START = re.compile(r"^\s*(?:--[^\n]*\n\s*)*BEGIN\b", re.IGNORECASE)
 _TRANSACTION_END = re.compile(
     r"^\s*(?:--[^\n]*\n\s*)*"
-    r"(?:COMMIT|END\s+TRANSACTION|ROLLBACK)\b",
+    r"(?:COMMIT|END(?:\s+TRANSACTION)?|ROLLBACK)\b",
     re.IGNORECASE,
 )
+
+# WITH 前缀的写语句：CTE 包裹 INSERT/UPDATE/DELETE/REPLACE（WITH + SELECT 仍是读）。
+# 误判为"写"比误判为"读"安全（写连接可读，读连接因 query_only 会拒写），故保守地把
+# "WITH 起手 + 内含写关键字" 判为写。
+_WITH_WRITE_PREFIX = re.compile(r"^\s*(?:--[^\n]*\n\s*)*WITH\b", re.IGNORECASE)
+_WRITE_KEYWORD_IN_WITH = re.compile(r"\b(INSERT|UPDATE|DELETE|REPLACE)\b", re.IGNORECASE | re.DOTALL)
 
 # 写连接 busy_timeout 下限（与 D02 一致）；不足则抬到该值。
 _WRITE_BUSY_TIMEOUT = 30000
 
 
 def _is_write(sql: str) -> bool:
-    return bool(_WRITE_RE.match(sql))
+    if _WRITE_RE.match(sql):
+        return True
+    # WITH 起手且内含写关键字（CTE 包裹的 INSERT/UPDATE/DELETE/REPLACE）→ 走写连接。
+    if _WITH_WRITE_PREFIX.match(sql) and _WRITE_KEYWORD_IN_WITH.search(sql):
+        return True
+    return False
 
 
 def _is_txn_start(sql: str) -> bool:

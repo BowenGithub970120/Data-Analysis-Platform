@@ -88,6 +88,12 @@ class TestRoutingPredicate:
             ("COMMIT", True),
             ("ROLLBACK", True),
             ("  -- x\n BEGIN TRANSACTION", True),
+            ("END TRANSACTION", True),
+            ("END", True),
+            ("WITH cte AS (SELECT 1) INSERT INTO t SELECT 1", True),
+            ("WITH cte AS (SELECT 1) INSERT INTO t (v) VALUES (1)", True),
+            ("WITH cte AS (SELECT 1) SELECT * FROM cte", False),
+            ("WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<3) INSERT INTO t SELECT n", True),
         ],
     )
     def test_is_write(self, sql, expect):
@@ -98,6 +104,9 @@ class TestRoutingPredicate:
         assert _is_txn_start("-- c\nBEGIN")
         assert _is_txn_end("COMMIT")
         assert _is_txn_end("ROLLBACK")
+        assert _is_txn_end("END TRANSACTION")
+        assert _is_txn_end("END")
+        assert _is_txn_end("  -- c\nEND TRANSACTION")
         assert not _is_txn_end("SELECT 1")
 
 
@@ -219,6 +228,25 @@ class TestTransactionRouting:
         conn = r.routed_connection(tmp_db)
         conn.execute("INSERT INTO kv (k, v) VALUES ('z', '1')")  # 隐式 autocommit
         assert conn.in_transaction is False
+
+    def test_with_cte_insert_routes_to_writer(self, tmp_db):
+        _seed(tmp_db)
+        r = ConnectionRouter()
+        conn = r.routed_connection(tmp_db)
+        # CTE 写语句必须走写连接（否则会被读连接 query_only 拒绝）；落库后可见。
+        conn.execute("WITH cte AS (SELECT 1 AS v) INSERT INTO counter (v) SELECT v FROM cte")
+        assert conn.execute("SELECT COUNT(*) FROM counter").fetchone()[0] == 1
+
+    def test_end_transaction_alias_commits(self, tmp_db):
+        _seed(tmp_db)
+        r = ConnectionRouter()
+        conn = r.routed_connection(tmp_db)
+        conn.execute("BEGIN")
+        conn.execute("INSERT INTO kv (k, v) VALUES ('end_txn', 'y')")
+        conn.execute("END TRANSACTION")
+        assert conn.in_transaction is False
+        # 提交后跨代理可见
+        assert conn.execute("SELECT v FROM kv WHERE k='end_txn'").fetchone()[0] == "y"
 
 
 # ── 代理 API 覆盖 ────────────────────────────────────────────────────────────
