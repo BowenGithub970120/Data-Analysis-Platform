@@ -34,9 +34,20 @@ ADR-035 的连接模型改造（D03 per-thread 读连接 + D04 全局单写者�
    > 关键是**不能静默** —— 静默降级会让开关说谎（你以为翻了开关，其实没有），
    > 而这里有三处信号（ERROR 日志 / 指标 / health 字段）同时说"你写错了"。
 
-   > 关于大小写：MUST-01 的规范句是「``raw.strip().lower()`` 恰为 ``static``/``threaded``」，
-   > 所以 ``STATIC``/``Threaded`` **是合法**的（只是大小写不敏感），但**别名一律禁止**
-   > （``1``/``true``/``yes``/``on`` 都非法）。不接受任何 truthy 强转。
+### 取值口径（**刻意比 ``ddd_mode_enabled()`` 更严**，依安全审计 §8.1 裁定）
+
+    raw is None         → ("static", True)    ← 未设置：合法默认，不报错
+    raw == "static"     → ("static", True)
+    raw == "threaded"   → ("threaded", True)
+    其余一切             → ("static", False)   ← 含 ""（显式设空）、"  "、"Static"、"STATIC"、
+                                                 "Threaded"、" threaded "、"1"/"true"/"yes"/"on"
+
+- **大小写敏感**：不做 case-fold。`Static` 是**非法**（ERROR + 回落 static）。
+- **不 trim**：`" static "` 是**非法**。「精确 token」比「聪明地容错」更适合一个回滚开关 ——
+  取值只有两种写法，没有第二种解释。
+- **未设 vs 设空是有意义地区分的**：`os.getenv` 对「未设」返回 ``None``、对 ``X=`` 返回 ``""``；
+  前者是正常默认，后者是**配置事故**（想设但设空了），必须报错。
+- **严禁任何 truthy 强转、严禁别名**（`1`/`true`/`yes`/`on` 一律非法）。
 
 ## 解析时机（MUST-05）：启动期一次，然后冻结
 
@@ -81,32 +92,40 @@ REASON_UNKNOWN_TOKEN: Final[str] = "unknown_token"
 
 _frozen_mode: str | None = None
 _frozen_raw: str | None = None
+#: 是否已解析过。⚠️ 不能用 ``_frozen_raw is None`` 当这个标志 —— ``None`` 是"未设置"的
+#: **合法值**，与"尚未解析"撞在一起（会让冻结语义在未设场景下失效，被测试抓到过）。
+_resolved: bool = False
 _warned_unimplemented = False
 
 
 def parse_conn_mode(raw: str | None) -> tuple[str, bool]:
     """**纯函数**：原始值 → ``(mode, valid)``（不读环境变量，测试直接传字符串即可）。
 
-    - ``None`` / 空 / 全空白 → ``(static, True)``
-    - 去空白后大小写不敏感地恰为 ``static`` / ``threaded`` → ``(该值, True)``
-    - 其余一切 → ``(static, False)``（严禁 truthy 强转、严禁别名）
+    - ``None``（未设置）→ ``(static, True)`` —— 合法默认
+    - **精确** ``static`` / ``threaded`` → ``(该值, True)``（大小写敏感、不 trim）
+    - 其余一切 → ``(static, False)``（含显式空串；严禁 truthy 强转、严禁别名）
+
+    为什么 `None` 与 `""` 要区别对待：``os.getenv`` 对「未设」返回 ``None``、对 ``X=`` 返回 ``""``；
+    「没设」是正常默认，「设成空」是想设没设对 —— 后者必须响亮报错。
     """
-    if raw is None or not raw.strip():
+    if raw is None:
         return DEFAULT_MODE, True
-    token = raw.strip().lower()
-    if token in VALID_MODES:
-        return token, True
+    if raw in VALID_MODES:
+        return raw, True
     return DEFAULT_MODE, False
 
 
-def raw_mode() -> str:
-    """返回环境变量的原始值（未去空白）；未设时返回空串。"""
-    return os.environ.get(ENV_KEY, "") or ""
+def raw_mode() -> str | None:
+    """返回环境变量的原始值（**不去空白、不改大小写**）；未设置时返回 ``None``。
+
+    ⚠️ 必须区分 ``None``（未设）与 ``""``（显式设空）—— 两者的语义不同，见 :func:`parse_conn_mode`。
+    """
+    return os.environ.get(ENV_KEY)
 
 
-def source_of(raw: str) -> str:
-    """模式来源：``env``（显式设置过）或 ``default``。"""
-    return "env" if raw.strip() else "default"
+def source_of(raw: str | None) -> str:
+    """模式来源：``env``（显式设置过，含设成空串）或 ``default``（未设置）。"""
+    return "default" if raw is None else "env"
 
 
 def is_implemented(mode: str) -> bool:
@@ -119,8 +138,9 @@ def resolve() -> str:
 
     幂等：重复调用返回同一个冻结值（MUST-05：不得每请求重读）。
     """
-    global _frozen_mode, _frozen_raw
-    if _frozen_mode is not None:
+    global _frozen_mode, _frozen_raw, _resolved
+    if _resolved:
+        assert _frozen_mode is not None
         return _frozen_mode
 
     raw = raw_mode()
@@ -138,27 +158,29 @@ def resolve() -> str:
 
     _frozen_raw = raw
     _frozen_mode = effective
+    _resolved = True
     _publish_metrics(mode=effective, source=source, degraded=degraded)
 
     logger.info(
         "[DBConnMode] 生效模式=%s（来源=%s，原始值=%r，threaded 是否已实现=%s）",
         effective,
         source,
-        raw or None,
+        raw,
         THREADED in IMPLEMENTED_MODES,
     )
     return effective
 
 
-def _report_invalid(raw: str) -> None:
+def _report_invalid(raw: str | None) -> None:
     """非法取值：**响亮降级**（ERROR 日志 + 计数），不中止启动。"""
+    hint = "注意这是**配置错误**：请改正，否则你以为切换了连接模型而实际上没有。" if raw is not None else ""
     logger.error(
-        "[DBConnMode] %s 取值非法：%r —— 合法取值只有 %s（已回落 %s 继续启动）。"
-        "注意这是**配置错误**：请改正，否则你以为切换了连接模型而实际上没有。",
+        "[DBConnMode] %s 取值非法：%r —— 合法取值只有 %s（已回落 %s 继续启动）。%s",
         ENV_KEY,
         raw,
         " | ".join(VALID_MODES),
         DEFAULT_MODE,
+        hint,
     )
     try:
         from backend.src.shared.core.metrics import record_conn_mode_invalid
@@ -206,20 +228,21 @@ def describe() -> dict[str, Any]:
 
     健康检查是探针，任何配置错误都不该让它 500 —— 配置错要能**被看到**，而不是让探针死掉。
     """
-    raw = _frozen_raw if _frozen_raw is not None else raw_mode()
+    raw = _frozen_raw if _resolved else raw_mode()
     mode, valid = parse_conn_mode(raw)
     implemented = is_implemented(mode)
     effective = mode if implemented else DEFAULT_MODE
     return {
         "env": ENV_KEY,
         "requested": mode,
-        "raw": raw or None,
+        # 保留原始值本身（None = 未设置；"" = 显式设空 —— 两者语义不同，不折叠）
+        "raw": raw,
         "effective": effective,
         "source": source_of(raw),
         "valid": valid,
         "implemented": implemented,
         "degraded": (not valid) or (mode != effective),
-        "resolved": _frozen_mode is not None,
+        "resolved": _resolved,
         "default": DEFAULT_MODE,
         "valid_values": list(VALID_MODES),
         "implemented_values": list(IMPLEMENTED_MODES),
@@ -227,10 +250,11 @@ def describe() -> dict[str, Any]:
 
 
 def reset_state_for_tests() -> None:
-    """仅供测试：清冻结值与"已告警"标记。"""
-    global _frozen_mode, _frozen_raw, _warned_unimplemented
+    """仅供测试：清冻结值（含"已解析"标志）与"已告警"标记。"""
+    global _frozen_mode, _frozen_raw, _resolved, _warned_unimplemented
     _frozen_mode = None
     _frozen_raw = None
+    _resolved = False
     _warned_unimplemented = False
 
 

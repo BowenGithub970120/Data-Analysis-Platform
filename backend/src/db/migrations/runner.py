@@ -49,6 +49,9 @@ A06 恢复演练按文件名匹配备份时，出现过跨库假"缺失表" —�
 7. **路径与符号链接防护**：迁移文件必须在迁移树内、不得是符号链接；`--db` 必须在
    `DATA_DIR` 内且存在。
 8. **不自动建库**：目标库不存在即报错（建到错的地方比不建更坏）。
+9. **并存版本权威护栏**（MUST-14 增补 / §8.3）：写 `schema_migrations` 前检查该库是否已有
+   `alembic_version` 或非零 `PRAGMA user_version`，有则**拒绝**（两套版本权威会各说各话，
+   比没有迁移框架更难判断"这个库是第几版"）。
 """
 
 from __future__ import annotations
@@ -92,6 +95,10 @@ ACCOUNTING_TABLE = "schema_migrations"
 
 #: 记账表列（唯一 DDL 来源，见 MUST-14）。
 ACCOUNTING_COLUMNS = ("version", "name", "checksum", "db_path", "applied_at", "duration_ms", "applied_by")
+
+#: 被视为「另一套版本权威」的表名（MUST-14 增补 / §8.3）。发现即拒绝 apply。
+#: 加表时请在安全审计文档里留理由 —— 这个清单越短越可信。
+FOREIGN_VERSION_TABLES = ("alembic_version",)
 
 _ACCOUNTING_DDL = f"""
 CREATE TABLE IF NOT EXISTS {ACCOUNTING_TABLE} (
@@ -305,6 +312,25 @@ def _validate_script(m: Migration) -> list[str]:
     ]
 
 
+def _foreign_version_authority(conn: sqlite3.Connection) -> list[str]:
+    """检测该库是否已有**另一套版本权威**（安全审计 MUST-14 增补 / §8.3）。
+
+    为什么必须拒绝而不是"并存着跑"：两套记账表各说各话之后，「这个库现在是第几版」
+    会比**没有**迁移框架时更难判断 —— 这正是本任务要消除的那类问题。
+    已实证场景：`data/app/unified.db` 里有一张遗留的 `alembic_version`（旧 Alembic 机制，
+    全仓无 `alembic.ini`、无 `alembic/` 目录、无读取者 ⇒ 死表，但表还在）。
+    """
+    found: list[str] = []
+    for table in FOREIGN_VERSION_TABLES:
+        hit = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+        if hit:
+            found.append(f"{table} 表")
+    user_version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if user_version:
+        found.append(f"PRAGMA user_version={user_version}")
+    return found
+
+
 def _connect_readonly(db_path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, isolation_level=None)
 
@@ -340,11 +366,19 @@ def plan_db(db_key: str, migrations: list[Migration], *, data_dir: Path | None =
         conn = _connect_readonly(db_path)
         try:
             plan.applied = _applied_of(conn)
+            foreign = _foreign_version_authority(conn)
         finally:
             conn.close()
     except (sqlite3.Error, MigrationError) as exc:
         plan.issues.append(f"读取记账表失败：{exc}")
         return plan
+
+    if foreign:
+        plan.issues.append(
+            f"检测到并存的版本权威：{'、'.join(foreign)} —— 拒绝写入 {ACCOUNTING_TABLE}"
+            "（两套版本权威会各说各话，比没有迁移框架更难判断'这个库是第几版'）。"
+            "处置流程见任务 G02.5 / 安全审计 §8.3；处置前该库不纳入迁移。"
+        )
 
     for m in plan.changed_after_apply:
         plan.issues.append(
@@ -411,6 +445,14 @@ def apply_db(plan: DbPlan, *, apply: bool, applied_by: str = "") -> DbPlan:
 
     conn = sqlite3.connect(plan.db_path, isolation_level=None, timeout=30)
     try:
+        # 纵深防御（MUST-14 增补）：plan_db 已经拦过，这里在**写任何东西之前**再查一次 ——
+        # 拿到连接的那一瞬库可能已经变了（并发/人工操作），而并存版本权威一旦写入就不可逆。
+        foreign = _foreign_version_authority(conn)
+        if foreign:
+            raise MigrationError(
+                f"{plan.db_key}：检测到并存的版本权威 {'、'.join(foreign)} —— 拒绝写入 "
+                f"{ACCOUNTING_TABLE}（处置见任务 G02.5 / 安全审计 §8.3）。未写入任何内容。"
+            )
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(_ACCOUNTING_DDL)
         conn.execute("COMMIT")

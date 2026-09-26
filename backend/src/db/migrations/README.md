@@ -57,6 +57,7 @@ python backend/scripts/migrate.py --apply --db data/app/unified.db
 | 10 | **单事务原子性，禁用 `executescript`**：`BEGIN IMMEDIATE` → 逐条 `execute` → 记账 → `COMMIT` | `test_failure_rolls_back_everything` |
 | 11 | **锁内复检**（拿锁后再读记账表）+ `version` 主键唯一 | `test_in_lock_recheck_skips_already_applied` |
 | 13 | 文件名严格契约；已应用迁移校验和不可变；非 `.sql` 文件只 WARN 不执行 | `TestConvention` / `test_non_sql_file_is_a_note_not_an_error` |
+| **14** | **并存版本权威护栏**：目标库若已有 `alembic_version` 或非零 `PRAGMA user_version` → **拒绝 apply**（两套版本权威各说各话，比没有迁移框架更难判断"这库是第几版"） | `TestVersionAuthorityGuard` 4 条 |
 | 15 | 语句 denylist（PRAGMA/VACUUM/ATTACH/DETACH/事务控制） | `TestForbiddenStatements` 8 条 |
 | 16 | 符号链接拒绝；迁移树与库路径都做包含性校验 | `test_symlink_is_rejected` / `TestNormalizeDbArg` |
 | 17 | 计划/已应用/跳过/失败计数 + 每条迁移 INFO（版本 + 库路径 + 耗时） | `test_cli_dry_run_then_apply_end_to_end` |

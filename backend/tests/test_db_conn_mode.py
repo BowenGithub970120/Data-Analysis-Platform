@@ -62,24 +62,51 @@ def client():
 
 
 class TestParseConnMode:
-    """纯函数表驱动（MUST-01）。"""
+    """纯函数表驱动（安全审计 §8.1 修订：**大小写敏感、不 trim**，且区分未设与设空）。"""
 
-    @pytest.mark.parametrize("raw", [None, "", "   ", "\n"])
-    def test_empty_means_default_and_valid(self, raw):
-        assert parse_conn_mode(raw) == (STATIC, True)
+    def test_unset_is_valid_default(self):
+        """未设置（``None``）→ 合法默认，不报错。"""
+        assert parse_conn_mode(None) == (STATIC, True)
 
-    @pytest.mark.parametrize("raw", ["static", "STATIC", "Static", " static ", "threaded", "THREADED", "Threaded"])
-    def test_exact_tokens_are_valid_case_insensitively(self, raw):
-        expected = THREADED if raw.strip().lower() == THREADED else STATIC
-        assert parse_conn_mode(raw) == (expected, True)
+    @pytest.mark.parametrize("raw", ["static", "threaded"])
+    def test_only_exact_lowercase_tokens_are_valid(self, raw):
+        assert parse_conn_mode(raw) == (raw, True)
 
-    @pytest.mark.parametrize("raw", ["ture", "1", "0", "true", "yes", "on", "off", "threaded mode", "a b"])
-    def test_aliases_and_typos_are_invalid(self, raw):
-        """严禁 truthy 强转、严禁别名 —— 这些都是"配错了"。"""
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "",  # 显式设空 —— 这是配置事故，不是默认
+            "   ",
+            "\n",
+            "STATIC",  # 大小写变体
+            "Static",
+            "THREADED",
+            "Threaded",
+            " threaded ",  # 不 trim
+            "static ",
+            " static",
+            "ture",
+            "1",
+            "0",
+            "true",
+            "yes",
+            "on",
+            "off",
+            "threaded mode",
+            "a b",
+        ],
+    )
+    def test_everything_else_is_invalid(self, raw):
+        """精确 token 之外一律非法：严禁 truthy 强转、严禁别名、不做 case-fold、不 trim。"""
         assert parse_conn_mode(raw) == (STATIC, False)
 
+    def test_set_empty_is_invalid_but_unset_is_valid(self):
+        """§8.1 的第三处区分：``os.getenv`` 对「未设」返回 None、对 ``X=`` 返回 ''。"""
+        assert parse_conn_mode(None)[1] is True
+        assert parse_conn_mode("")[1] is False
+
     def test_never_raises(self):
-        for raw in [None, "", "x", "1", "true", "static", "thr eaded"]:
+        for raw in [None, "", "x", "1", "true", "static", "thr eaded", " static "]:
             parse_conn_mode(raw)  # 不抛即通过
 
 
@@ -104,6 +131,24 @@ class TestResolveSemantics:
 
         after = REGISTRY.get_sample_value("db_conn_mode_invalid_total", {"reason": REASON_UNKNOWN_TOKEN}) or 0
         assert after == before + 1
+
+    def test_set_empty_string_is_loud_and_degrades(self, clean_env, caplog):
+        """对照：未设 = 静默默认；**显式设空 = 响亮报错**（§8.1 第三处区分）。"""
+        clean_env.setenv(ENV_KEY, "")
+        with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
+            assert resolve() == STATIC  # 仍不中止启动
+        assert "取值非法" in caplog.text
+        info = dcm.describe()
+        assert info["valid"] is False
+        assert info["raw"] == "" and info["source"] == "env"
+        assert info["degraded"] is True
+
+    def test_unset_is_silent(self, clean_env, caplog):
+        """未设不该报错 —— 否则每次启动都刷 ERROR，真错误就被淹了。"""
+        with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
+            assert resolve() == STATIC
+        assert "取值非法" not in caplog.text
+        assert dcm.describe()["source"] == "default"
 
     def test_metrics_published(self, clean_env):
         clean_env.setenv(ENV_KEY, STATIC)

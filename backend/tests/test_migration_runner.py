@@ -353,6 +353,75 @@ class TestNormalizeDbArg:
         assert "不存在" in str(exc.value)
 
 
+class TestVersionAuthorityGuard:
+    """并存版本权威护栏（安全审计 MUST-14 增补 / §8.3）。
+
+    实证背景：`data/app/unified.db` 里有一张遗留的 `alembic_version`（值 `fc60ce8cc6b0`），
+    而全仓无 `alembic.ini`、无 `alembic/` 目录、无读取者 ⇒ 死表但表还在。
+    若 G03 直接往该库写 `schema_migrations`，同一库就会出现两套版本权威。
+    """
+
+    def _make_db_with_alembic(self, data_dir: Path, db_key: str) -> Path:
+        p = _make_db(data_dir, db_key)
+        conn = sqlite3.connect(p)
+        conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+        conn.execute("INSERT INTO alembic_version VALUES ('fc60ce8cc6b0')")
+        conn.commit()
+        conn.close()
+        return p
+
+    def test_alembic_version_blocks_plan_and_apply(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = self._make_db_with_alembic(data, "app/unified")
+
+        plan = _plan(root, data)
+        assert not plan.ok
+        assert any("并存的版本权威" in i and "alembic_version" in i for i in plan.issues)
+
+        # 拒绝执行：不得建记账表、不得执行迁移
+        R.apply_db(plan, apply=True)
+        assert _tables(db) == {"seed", "alembic_version"}, "必须拒绝且不写任何东西"
+
+    def test_nonzero_user_version_blocks(self, tree):
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        conn = sqlite3.connect(db)
+        conn.execute("PRAGMA user_version=3")
+        conn.close()
+
+        plan = _plan(root, data)
+        assert not plan.ok and any("user_version=3" in i for i in plan.issues)
+        R.apply_db(plan, apply=True)
+        assert _tables(db) == {"seed"}
+
+    def test_clean_db_is_unaffected(self, tree):
+        """护栏不能误伤：没有其它版本权威的库照常可迁。"""
+        root, data = tree
+        _write(root, "app/unified", "0001_a.sql", "CREATE TABLE a(x);")
+        db = _make_db(data, "app/unified")
+        conn = sqlite3.connect(db)
+        assert R._foreign_version_authority(conn) == []
+        conn.close()
+        R.apply_db(_plan(root, data), apply=True)
+        assert "a" in _tables(db)
+
+    def test_detector_runs_readonly_on_real_db(self):
+        """只读探针不抛异常即可（不断言具体结果，避免测试因人工处置 alembic 而失效）。"""
+        from backend.src.shared.core.paths import DATA_DIR
+
+        db = DATA_DIR / "app" / "unified.db"
+        if not db.exists():  # pragma: no cover
+            pytest.skip("本机没有 data/app/unified.db")
+        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        try:
+            found = R._foreign_version_authority(conn)
+        finally:
+            conn.close()
+        assert isinstance(found, list)
+
+
 class TestNoAutoWiring:
     def test_runner_is_not_referenced_by_boot_path(self):
         """自动迁移是禁止的：启动路径不得引用 runner。"""
