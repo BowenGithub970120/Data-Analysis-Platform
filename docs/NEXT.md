@@ -6,15 +6,34 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-26 16:30
+**最后更新**：2026-09-26 17:45
 
-- **HEAD**：见 `git log -1`（本会话累计 16+ 次提交，代码主线：D01 → G02 → G01 → A 组 → G02.5+G03 → **G04 试点**）
-- **当前处于**：**G 线（DDL 收口）全链路已打通** —— G01 盘点 ✅ → G02 骨架 ✅ → 四问裁决 ✅ → G02.5 ✅ → G03 哨兵 ✅ → **G04 第 1 批试点（base_data）✅**。下一个可执行单元：**G04 第 1 批剩余库**。
-- **全量回归**：7769 passed / 0 failed（`eea6430a`，含 app 层）；四道门禁全绿；基线存量 45/19/267/315 不变。
+- **HEAD**：见 `git log -1`（本会话累计 25 次提交；本轮新落：**G04 全量三批 → 契约测试分诊 → I01+I02 → J01**）
+- **当前处于**：**G 线（DDL 收口）批量阶段完成 + 装配线/三进程的壳全部就位**：
+  - **G04 ✅ 全量**：36 库 schema 全部收归 `migrations/`（含 FTS 虚拟表/索引），空库 apply 与实库**逐项一致**（35/35 验证），实库全部基线记账，G03 哨兵 **36/36 in_sync**。`cf5afeeb`
+  - **契约测试分诊 ✅**：7 条全红改绿 —— 全部是测试落后于生产契约（SILENT-ZERO-GUARD 反转 + 白名单键被有意删除），不是产品 bug。`b510c8a8`
+  - **I01+I02 ✅**：26/26 个 `app.yaml` 反向生成（`generate_app_manifest.py --check` 可当门禁）+ 真扫描三方校验器（`verify_manifest.py`，零 import）。**I03 工作清单已产出：42 个未注册路由模块**。`7f89f6cf`
+  - **J01 ✅**：`PROCESS_ROLE` 开关（all/api/scheduler/worker）+ 三个 `python -m` 入口（`backend.api_main` / `backend.scheduler_main` / `backend.worker_main`）；默认 all = 现状逐行等价；api 角色实测门控生效。`33ab2379`
+- **全量回归**：**7788 passed / 0 failed**（8:55，含本批全部改动）；六道门禁全绿；基线存量 45/19/267/315 不变。
 - **工作区**：干净（仅 `src/types/import/*.d.ts` 两项自动生成文件属预期）
 - **🔴 远端**：**不做** —— 用户明确要求不推远端，`git remote` 保持为空。代价：代码与数据均只有本机一份，**备份是唯一兜底**。
-- **备份**：✅ **`ART-DBBackup` 计划任务已注册**（每日 03:30，`scripts/backup_sqlite.py --all`，脚本按 `__file__` 定位路径、与 cwd 无关；撤销：`schtasks /delete /tn ART-DBBackup /f`）。
-- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`
+- **备份**：✅ **`ART-DBBackup` 计划任务已注册**（每日 03:30，`scripts/backup_sqlite.py --all`；撤销：`schtasks /delete /tn ART-DBBackup /f`）。
+- **本批报告**：`deliverables/gstack/feature-dev-shell-d01-g01-g02-2026-09-26.md`（附录 B/C）
+
+### ⏭️ 剩余队列（下次开工从上往下）
+
+| # | 任务 | 量级 | 说明 |
+| --- | --- | --- | --- |
+| 1 | **J02+J02b** worker job 表 + 生产者 + **幂等键**（P0 前置） | 2.0 | 建表**必须走 migrations/**（G04 已就位，scheduler.db 是候选宿主）；J03 硬前置 J02b |
+| 2 | **I03** 消装配 diff（42 条裁决） | 1.5 | `verify_manifest.py` 输出即清单；聚合器子模块（transitively 注册）逐个判"注册 or 加 skip" |
+| 3 | **J03/J04** worker 消费者（对拍）+ compose | 3.5 | J03 是 🟡（开关切换、与进程内并存）；硬前置 = J02b |
+| 4 | **E01** 执行器拆分 + 采集独立入口 | 1.8 | ⚠️ E02b/E02c 之间的中间态 = 丢数据（有时间窗口） |
+| 5 | **H01** UoW 最小实现 + 试点 | 2.0 |  |
+| 6 | **K01** SQLAlchemyJobStore 替换 MemoryJobStore | 1.5 |  |
+| 7 | **Q3** fetch_state v1→v2 全量改造（40 文件） | 🔴 | 用户已定：**G04 之后独立做**，需连续投入 + 对拍验收 + 键映射文档 |
+| 8 | 其余 4 个机器环境耦合的失败测试改为不变量断言 | 0.5 | 22 个里的剩余部分（6 个契约类已修） |
+
+**红线提醒**：J03/E01 的中间态会**重复采集/丢数据** —— 这两项开工前重读 roadmap §⑤ 的危害分析。
 
 ### ✅ A 组（安全官 §8 裁定后产生的、无需用户决策的三项）—— 已于 2026-09-26 完成（`eea6430a`）
 
