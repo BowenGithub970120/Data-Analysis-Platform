@@ -200,7 +200,12 @@ class TestWasdeBehaviorContract:
     async def test_fetch_external_returns_fetch_result_with_empty_df(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path
     ) -> None:
-        """adapter 返回空 DataFrame：_fetch_external 应返回 FetchResult 且不抛异常。"""
+        """adapter 返回空 DataFrame：_fetch_external 应返回 FetchResult 且不抛异常。
+
+        契约（SILENT-ZERO-GUARD，base_collector.evaluate_fetch_success）：全新库 =
+        首次抓取，0 写入 0 错误 → **判失败**并带 SILENT-ZERO-GUARD 文案 ——
+        上游静默掉数据必须响亮，不能静默记成功。
+        """
         calls = {"n": 0}
 
         def fake_fetch(**kwargs) -> pd.DataFrame:
@@ -214,7 +219,11 @@ class TestWasdeBehaviorContract:
 
         assert isinstance(result, FetchResult), f"应返回 FetchResult，实际 {type(result)!r}"
         assert getattr(result, "source_name", "") == "wasde"
-        assert getattr(result, "success", False) is True, f"空数据不应计为失败: {result}"
+        # 全新 tmp 库 = 首次抓取：0 写入必须被 SILENT-ZERO-GUARD 判失败（不是成功）
+        assert getattr(result, "success", True) is False, f"首次抓取 0 行应判失败: {result}"
+        assert "SILENT-ZERO-GUARD" in (getattr(result, "error_message", "") or ""), (
+            f"失败原因必须是 SILENT-ZERO-GUARD: {result}"
+        )
         assert getattr(result, "rows_errors", -1) == 0, f"空数据不应产生 errors: {result}"
         # 10 商品 × 6 地区 = 60 次调用（完整遍历契约）
         assert calls["n"] == EXPECTED_COMBOS, f"应调用 {EXPECTED_COMBOS} 次，实际 {calls['n']} 次"
@@ -244,7 +253,12 @@ class TestWasdeBehaviorContract:
 
         result = await collector._fetch_external()
 
-        assert result is not None and getattr(result, "success", False) is True
+        # 管线完整跑通的证据：FetchResult 返回且失败原因是 SILENT-ZERO-GUARD（0 写入守卫），
+        # 而不是异常或提前 return。线程/loop 断言才是本测试的主题。
+        assert result is not None, "_fetch_external 应返回 FetchResult"
+        assert "SILENT-ZERO-GUARD" in (getattr(result, "error_message", "") or ""), (
+            f"全新库 0 写入应被 SILENT-ZERO-GUARD 判失败（管线完整跑通）: {result}"
+        )
         assert observed["calls"] == EXPECTED_COMBOS
         assert observed["thread_name"] != threading.main_thread().name, (
             f"fetch_usda_wasde 在事件循环线程执行（{observed['thread_name']}）—— "
@@ -367,7 +381,10 @@ class TestWasdeEventLoopResponsiveness:
             stop = True
             await hb
 
-        assert result is not None and getattr(result, "success", False) is True
+        assert result is not None, "_fetch_external 应返回 FetchResult"
+        assert "SILENT-ZERO-GUARD" in (getattr(result, "error_message", "") or ""), (
+            f"全新库 0 写入应被 SILENT-ZERO-GUARD 判失败（管线完整跑通）: {result}"
+        )
         assert calls["n"] == EXPECTED_COMBOS
         assert ticks >= 2, (
             f"慢速 WASDE 请求期间 event loop 被阻塞：心跳仅 {ticks} 次（期望 >= 2）。"

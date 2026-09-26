@@ -47,11 +47,15 @@ import backend.src.shared.core.config as cfg_mod  # noqa: E402  (freshness_scan 
 
 
 def test_as_entry_string_value_yields_static():
-    """WHITELIST_TABLES 的纯字符串值 → kind=STATIC 的 WhitelistEntry，reason 取自原字符串。"""
-    entry = fs._as_entry("uruguay.inac_exportacion_mercados")
+    """WHITELIST_TABLES 的纯字符串值 → kind=STATIC 的 WhitelistEntry，reason 取自原字符串。
+
+    （2026-09-26 改用现存键：uruguay.inac_exportacion_mercados 因上游 getmercados
+    停发已被有意移出白名单，见 freshness_scan.py 内注释。）
+    """
+    entry = fs._as_entry("brazil.ipea_abate12_abpebo12")
     assert isinstance(entry, fs.WhitelistEntry)
     assert entry.kind == fs.WhitelistKind.STATIC
-    assert "getmercados" in entry.reason
+    assert "IPEA" in entry.reason
 
 
 def test_as_entry_whitelistentry_passthrough():
@@ -68,7 +72,7 @@ def test_whitelist_table_entries_coercion():
     for entry in fs.WHITELIST_TABLE_ENTRIES.values():
         assert isinstance(entry, fs.WhitelistEntry)
 
-    assert fs.WHITELIST_TABLE_ENTRIES["uruguay.inac_exportacion_mercados"].kind == fs.WhitelistKind.STATIC
+    assert fs.WHITELIST_TABLE_ENTRIES["brazil.ipea_abate12_abpebo12"].kind == fs.WhitelistKind.STATIC
 
     emp = fs.WHITELIST_TABLE_ENTRIES["europe.euro_milk_price"]
     assert emp.kind == fs.WhitelistKind.STALE_RECOVERABLE
@@ -195,17 +199,19 @@ def test_evaluate_auto_expire_agridata_grace_cross_ceiling():
 @pytest.mark.parametrize(
     "key",
     [
-        "uruguay.inac_exportacion_mercados",
         "brazil.ipea_abate12_abpebo12",
-        "brazil.ibge_slaughter_state",
+        "brazil.ipea_abate12_abpeno12",
+        "brazil.ipea_deral12_prbgo12",
         "argentina.ipcva_precios_gancho",
         "argentina.ipcva_precios_pie",
     ],
 )
 def test_legacy_string_entries_stay_static(key):
-    """旧纯字符串条目（uruguay/IPEA/ibge_state/ipcva_*）保持 STATIC → 永不自动过期。
+    """旧纯字符串条目（IPEA 系列 / ipcva_*）保持 STATIC → 永不自动过期。
 
     ipcva 日期列混有 2026 异常行，自动过期会误过期、掩盖 2023 真实停更，故故意保留 STATIC。
+    （2026-09-26：uruguay.inac_exportacion_mercados / brazil.ibge_slaughter_state 已被
+    有意移出白名单 —— 前者上游停发，后者不在 WHITELIST_TABLES —— 参数化改用现存键。）
     """
     entry = fs._as_entry(key)
     assert entry.kind == fs.WhitelistKind.STATIC
