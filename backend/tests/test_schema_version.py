@@ -141,9 +141,14 @@ class TestWarnOnlySemantics:
         assert r.status == "in_sync"
 
     def test_real_tree_ok(self):
-        """真实仓库：迁移树为空 → 一切 not_in_scope；真实调用不允许抛。"""
+        """真实仓库：默认 warn-only，无论状态如何都不允许抛。
+
+        注意：随着 G04 批次推进，真实迁移树会陆续出现库键（第一个是 `app/base_data`），
+        该库在基线前是 `not_adopted`、基线后是 `in_sync` —— 所以这里只断言
+        「不抛 + 状态合法」，不断言具体状态（避免测试随迁移进度反复改）。
+        """
         r = SV.assert_schema_version("app/base_data")
-        assert r.status == "not_in_scope"
+        assert r.status in SV.WARN_STATUSES | {"in_sync", "not_in_scope", "no_db"}
 
 
 class TestReadOnly:
