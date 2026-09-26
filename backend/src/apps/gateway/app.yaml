@@ -12,4 +12,5 @@ routers:
   - router: router
     prefix: /ws/gateway
     domain: Gateway
-skip: []
+skip:
+- backend.src.apps.gateway.api.controllers

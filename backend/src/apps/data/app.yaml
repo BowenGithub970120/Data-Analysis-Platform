@@ -2,4 +2,5 @@
 app: data
 kind: worker
 routers: []
-skip: []
+skip:
+- backend.src.apps.data.api.controllers

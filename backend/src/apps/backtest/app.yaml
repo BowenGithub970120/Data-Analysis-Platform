@@ -9,5 +9,6 @@ routers:
 - module: backend.src.apps.backtest.api.performance_router
 - module: backend.src.apps.backtest.api.regime_router
 skip:
+- backend.src.apps.backtest.api.advanced_router
 - backend.src.apps.backtest.api.backtrader_execution
 - backend.src.apps.backtest.api.backtrader_schemas

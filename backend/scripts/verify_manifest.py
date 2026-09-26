@@ -86,7 +86,9 @@ def scan_router_modules(apps_root: Path, skip: set[str]) -> tuple[set[str], list
 @dataclass
 class DiffReport:
     scan_not_registered: list[str] = field(default_factory=list)
+    scan_transitive: list[str] = field(default_factory=list)  # 经 registry 条目 import 转手注册
     registry_dead: list[str] = field(default_factory=list)
+    registry_conditional: list[str] = field(default_factory=list)  # env 条件注册，豁免 diff
     registry_aggregated: list[str] = field(default_factory=list)  # import 后确有路由（聚合/re-export），非死条目
     manifest_vs_registry: list[str] = field(default_factory=list)
     missing_yaml: list[str] = field(default_factory=list)
@@ -137,17 +139,77 @@ def manifest_router_modules(apps_dir: Path) -> tuple[set[str], set[str]]:
     return mods
 
 
-def registry_sets(registry: object) -> tuple[set[str], set[str]]:
-    """(registered 路由模块集合, skip 集合)。"""
+def _import_closure(roots: set[str], apps_dir: Path, max_depth: int = 4) -> set[str]:
+    """从 roots（registry 模块）出发的 apps 模块导入闭包（AST，正确解析相对导入）。
+
+    闭包内的模块 = 会被 registry 条目 import 时**转手带起**的模块 —— 它们的
+    APIRouter 实例同样会被装配器发现并注册（转手注册），不算 diff。
+    """
+
+    def module_file(module: str) -> Path | None:
+        rel = module.removeprefix(APPS_PKG + ".").replace(".", "/")
+        py = apps_dir / (rel + ".py")
+        if py.exists():
+            return py
+        pkg = apps_dir / rel / "__init__.py"
+        return pkg if pkg.exists() else None
+
+    def imports_of(module: str) -> set[str]:
+        py = module_file(module)
+        if py is None:
+            return set()
+        try:
+            tree = ast.parse(py.read_text(encoding="utf-8-sig", errors="ignore"))
+        except SyntaxError:
+            return set()
+        parts = module.split(".")
+        base = parts if py.name == "__init__.py" else parts[:-1]
+        out: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                if node.level > 0:
+                    prefix = base[: len(base) - (node.level - 1)] if node.level > 1 else base
+                    full = ".".join(prefix) + "." + node.module
+                else:
+                    full = node.module
+                out.add(full)
+                for a in node.names:
+                    out.add(f"{full}.{a.name}")
+            elif isinstance(node, ast.Import):
+                for a in node.names:
+                    out.add(a.name)
+        return out
+
+    reachable: set[str] = set()
+    frontier = set(roots)
+    for _ in range(max_depth):
+        nxt = set()
+        for m in frontier:
+            for imp in imports_of(m):
+                if imp.startswith(APPS_PKG + ".") and imp not in reachable:
+                    reachable.add(imp)
+                    nxt.add(imp)
+        frontier = nxt
+    return reachable
+
+
+def registry_sets(registry: object) -> tuple[set[str], set[str], set[str]]:
+    """(registered 路由模块集合, skip 集合, 条件注册集合)。
+
+    条件注册（``_CONDITIONAL_ROUTER_MODULES``）：register_routers 内按 env 懒加载
+    （如 ENABLE_MOCK_REALTIME → realtime_controller）。它们不在静态清单里，但**不是
+    diff** —— 静态扫描看不见 env 条件分支，单独豁免并如实报告。
+    """
     ddd = set(registry._DDD_ROUTER_MODULES)
     legacy = {m for m in registry._LEGACY_ROUTER_MODULES if m}
-    return ddd | legacy, set(registry._SKIP_MODULES)
+    conditional = set(getattr(registry, "_CONDITIONAL_ROUTER_MODULES", ()))
+    return ddd | legacy, set(registry._SKIP_MODULES), conditional
 
 
 def verify(registry: object, apps_dir: Path | None = None) -> DiffReport:
     apps_dir = apps_dir or (BACKEND_SRC_DIR / "apps")
-    registered, skip = registry_sets(registry)
-    scanned, errors = scan_router_modules(apps_root=apps_dir, skip=skip)
+    registered, skip, conditional = registry_sets(registry)
+    scanned, errors = scan_router_modules(apps_root=apps_dir, skip=skip | conditional)
     manifest_mods = manifest_router_modules(apps_dir)
 
     yaml_apps = {p.parent.name for p in apps_dir.glob("*/app.yaml")}
@@ -160,9 +222,20 @@ def verify(registry: object, apps_dir: Path | None = None) -> DiffReport:
         has = _has_router_instances(m)
         (aggregated if has else dead).append(m)
 
+    # 转手注册：scanner 看得见的路由模块，但它被某个 registry 条目 import 带起
+    # （如 crawler.api.router 聚合 21 个子路由、factor_router 聚合 4 个）——
+    # 它们的路由**已经被服务**，不是 diff。I03（2026-09-26）用导入闭包把它们与
+    # 真未注册区分开（此前 42 条混报，闭包后真未注册只剩 7 条）。
+    closure = _import_closure(registered, apps_dir)
+    not_registered_all = sorted(scanned - registered)
+    transitive = sorted(m for m in not_registered_all if m in closure)
+    genuine = sorted(m for m in not_registered_all if m not in closure)
+
     return DiffReport(
-        scan_not_registered=sorted(scanned - registered),
+        scan_not_registered=genuine,
+        scan_transitive=transitive,
         registry_dead=dead,
+        registry_conditional=sorted(conditional),
         registry_aggregated=aggregated,
         manifest_vs_registry=sorted(manifest_mods ^ registered),
         missing_yaml=sorted(ddd_apps - yaml_apps),
@@ -199,9 +272,16 @@ def main(argv: list[str] | None = None) -> int:
     print("═" * 72)
     print(" 装配三方校验（真扫描 vs registry vs manifest）—— 只读，不改装配行为")
     print("═" * 72)
-    print(f"  scan_not_registered   {len(report.scan_not_registered):3d}  真扫描有、registry 没注册（I03 清单）")
+    print(
+        f"  scan_not_registered   {len(report.scan_not_registered):3d}  真扫描有、registry 没注册且非转手（I03 清单）"
+    )
     for m in report.scan_not_registered:
         print(f"      + {m}")
+    print(
+        f"  scan_transitive       {len(report.scan_transitive):3d}  经 registry 条目 import 转手注册（路由已在服务，非 diff）"
+    )
+    for m in report.scan_transitive:
+        print(f"      ~ {m}")
     print(
         f"  registry_dead         {len(report.registry_dead):3d}  registry 有、真扫描没有且 import 后也无路由（死条目）"
     )

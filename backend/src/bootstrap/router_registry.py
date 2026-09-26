@@ -99,6 +99,23 @@ _SKIP_MODULES: set[str] = {
     "backend.src.apps.system.api.easyxt.market",
     # DDD apps root
     "backend.src.apps",
+    # ── I03 裁决（2026-09-26）：真未注册路由模块，**有意**不进装配（运行时不受影响）──
+    # 裁决依据：verify_manifest 导入闭包分析 + 前端引用扫描（详见该脚本 docstring）。
+    # 这些模块都定义了 APIRouter 但不在任何 registry 模块的导入闭包内，即端点当前
+    # **并未被服务**；加 skip 是把"沉默的未接线"变成"显式的有据不注册"。
+    # 要启用任何一个：从本清单移到 _DDD_ROUTER_MODULES 并确认前端/调用方契约。
+    "backend.src.apps.backtest.api.advanced_router",  # WIP：/api/v1/backtest-advanced，前端零引用
+    "backend.src.apps.data.api.controllers",  # worker 型 app 的空聚合 router，无端点
+    "backend.src.apps.gateway.api.controllers",  # 与已注册 gateway_router 同前缀的旧聚合，防路由冲突
+    "backend.src.apps.monitoring.api.controllers",  # 空聚合；alert_router 已单独注册
+    "backend.src.apps.performance.api.controllers",  # 空聚合；三个域路由已单独注册
+    "backend.src.apps.system.api.controllers",  # 空聚合；system 域 11 个路由已单独注册
+}
+
+# 条件注册模块（register_routers 内按 env 懒加载，如 ENABLE_MOCK_REALTIME）。
+# 不进 _DDD_ROUTER_MODULES（静态清单），verify_manifest 对它们豁免 diff。
+_CONDITIONAL_ROUTER_MODULES: set[str] = {
+    "backend.src.apps.market_data.api.realtime_controller",  # ENABLE_MOCK_REALTIME=1 时注册
 }
 
 # ── Legacy 路由模块（明确列出，确保注册顺序和完整性）────────────────────────

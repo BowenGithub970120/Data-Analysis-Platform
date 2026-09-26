@@ -32,6 +32,7 @@ routers:
 - module: backend.src.apps.system.api.quant_bridge_router
 - module: backend.src.apps.system.api.upload_router
 skip:
+- backend.src.apps.system.api.controllers
 - backend.src.apps.system.api.easyxt.analysis
 - backend.src.apps.system.api.easyxt.derivatives
 - backend.src.apps.system.api.easyxt.financial
