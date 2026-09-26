@@ -1,0 +1,28 @@
+-- cattle_global/cattle_global 初始 schema（0001）
+--
+-- 来源：实库 sqlite_master 逐字捕获（2026-09-26，G04 第 3 批静态命中）。
+-- 已验证：对空库 apply 后与实库逐项一致（见提交说明）。
+
+-- ⚠️ 仅含静态代码建表点命中的表；参数化 f-string 建的动态表按 Q2 裁决冻结，不在迁移内。
+
+CREATE TABLE imf_weo (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    year INTEGER NOT NULL,
+    country_code TEXT NOT NULL,
+    country_name TEXT NOT NULL,
+    indicator_code TEXT NOT NULL,
+    indicator_name TEXT NOT NULL,
+    value REAL,
+    inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(year, country_code, indicator_code)
+);
+
+CREATE TABLE _fetch_state (
+    source_name TEXT PRIMARY KEY,
+    last_fetch_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_date TEXT,
+    etag TEXT,
+    last_modified TEXT,
+    row_count INTEGER DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
