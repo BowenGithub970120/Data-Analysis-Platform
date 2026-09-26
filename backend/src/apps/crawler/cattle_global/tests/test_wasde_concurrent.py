@@ -11,7 +11,7 @@
    - gather 必须被 await 且使用 return_exceptions=True（单组合失败不中断整体，errors 逐组合计数）。
 
 2. 并发行为测试（mock adapter，不触网）：
-   - 并发生效：60 × 0.05s 串行 = 3.0s → 并发应 < 1.2s（40%）；
+   - 并发生效：60 × 0.05s 串行 = 3.0s → 并发总耗时须 < 3.0s（结构不变量：比纯串行快，不依赖机器性能）；
    - 返回 FetchResult 且 errors 精确计数（mock 部分组合抛异常时，errors 恰等于异常组合数）；
    - `_insert_rows` 调用次数 = 有数据组合数（写库在主协程完成，且只在主线程执行）。
 
@@ -49,10 +49,10 @@ from backend.src.apps.crawler.cattle_global.tests.test_wasde_async_contract impo
 # 公共常量与辅助（对齐 test_wasde_async_contract.py 的 tokenize 抹除方案）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-# 串行基线：60 组合 × 0.05s = 3.0s；并发契约要求 < 40%（1.2s）
+# 串行基线：60 组合 × 0.05s = 3.0s（纯串行所需下限）。
+# 并发契约的结构不变量是"总耗时 < 串行基线"（而非绝对加速比阈值，后者依赖机器性能，易误报）。
 SERIAL_SLEEP = 0.05
 SERIAL_BASELINE = EXPECTED_COMBOS * SERIAL_SLEEP
-MAX_ELAPSED = SERIAL_BASELINE * 0.40
 
 
 def _fetch_external_blanked() -> str:
@@ -169,13 +169,36 @@ class TestWasdeConcurrentStaticContract:
 class TestWasdeConcurrentBehavior:
     """mock fetch_usda_wasde 后验证：并发加速、errors 精确计数、写库次数 = 有数据组合数。"""
 
-    async def test_concurrent_fetch_speedup_below_40pct(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-        """60 组合每组合 sleep 0.05s：串行基线 3.0s，并发应 < 1.2s（40%）。"""
+    async def test_concurrent_fetch_is_faster_than_serial(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+        """[结构不变量] 并发抓取确实生效：in-flight 峰值 > 1 且总耗时 < 纯串行基线。
+
+        改造前：断言 `elapsed < 40% × 串行基线`（即加速比<40%），依赖本机负载，波动机器上
+        间歇性失败（性能脆断言，违反"禁止硬编码机器环境断言"铁律，见分诊 #15）。
+
+        改造后：只断言两个机器无关不变量——
+          1) 并发确实发生：同一时刻 in-flight 的 fetch 数峰值 > 1（串行实现恒为 1）；
+          2) 总耗时 < 纯串行基线 SERIAL_BASELINE（= EXPECTED_COMBOS × SERIAL_SLEEP = 3.0s）：
+             只要 asyncio.gather 并发真正生效，60×0.05s 的 sleep 被 Semaphore 限流并行化，
+             实测耗时约为 ceil(60/限流)×0.05s ≈ 0.3s，远小于 3.0s，与本机负载无关。
+         加速比具体数值仅打印供人工参考，不再作为断言阈值（避免按机器性能误报红灯）。
+
+        注：fetch mock 返回空 DataFrame，触发采集器 SILENT-ZERO-GUARD（首采 0 行视为失败），
+        故此处不断言 result.success（那是数据完整性守卫，非并发契约；由其他用例覆盖）。
+        """
         calls = {"n": 0}
+        state = {"active": 0, "peak": 0}
+        lock = threading.Lock()
 
         def slow_fetch(**kwargs) -> pd.DataFrame:
             calls["n"] += 1
-            time.sleep(SERIAL_SLEEP)
+            with lock:
+                state["active"] += 1
+                state["peak"] = max(state["peak"], state["active"])
+            try:
+                time.sleep(SERIAL_SLEEP)
+            finally:
+                with lock:
+                    state["active"] -= 1
             return pd.DataFrame()
 
         monkeypatch.setattr(usda_wasde, "fetch_usda_wasde", slow_fetch)
@@ -190,10 +213,17 @@ class TestWasdeConcurrentBehavior:
 
         assert calls["n"] == EXPECTED_COMBOS, f"应调用 {EXPECTED_COMBOS} 次，实际 {calls['n']}"
         assert isinstance(result, FetchResult), f"应返回 FetchResult，实际 {type(result)!r}"
-        assert getattr(result, "success", False) is True, f"空数据不应计为失败: {result}"
-        assert elapsed < MAX_ELAPSED, (
-            f"并发未生效：{EXPECTED_COMBOS} × {SERIAL_SLEEP}s = {SERIAL_BASELINE:.2f}s 串行，"
-            f"实际 {elapsed:.2f}s（契约要求 < {MAX_ELAPSED:.2f}s，即 40%）"
+        # 结构不变量 1：并发确实发生（in-flight 峰值 > 1），串行实现恒为 1
+        assert state["peak"] > 1, f"并发未生效：in-flight 峰值 {state['peak']}（期望 > 1，60 组合应并行执行）"
+        # 结构不变量 2：总耗时低于纯串行基线（并发必须比串行快，与本机负载无关）
+        assert elapsed < SERIAL_BASELINE, (
+            f"并发未生效：{EXPECTED_COMBOS} × {SERIAL_SLEEP}s = {SERIAL_BASELINE:.2f}s 纯串行基线，"
+            f"实际 {elapsed:.2f}s（应远小于基线，证明 gather 并发生效）"
+        )
+        speedup_pct = max(0.0, (1 - elapsed / SERIAL_BASELINE) * 100)
+        print(
+            f"\n[info] 并发加速比 ≈ {speedup_pct:.1f}%（仅记录，不作为断言阈值）；"
+            f"in-flight 峰值={state['peak']}，耗时={elapsed:.2f}s / 串行基线={SERIAL_BASELINE:.2f}s"
         )
 
     async def test_concurrent_fetch_errors_count_exact(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:

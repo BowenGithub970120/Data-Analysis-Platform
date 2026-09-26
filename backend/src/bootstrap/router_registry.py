@@ -1,8 +1,14 @@
 """
 
-统一路由注册模块（自动发现版）
+统一路由注册模块（manifest 驱动装配版 / I04）
 
-所有路由通过此模块统一注册，支持 API 版本控制
+所有路由通过此模块统一注册，支持 API 版本控制。
+
+I04（2026-09-26）：装配源从"import 扫描硬编码表"切到"读 manifest 真扫描"。
+  - 主路径 register_routers → 读 apps/*/app.yaml（I01–I03 已证 diff=0 的真 manifest）。
+  - manifest 缺失/解析失败 → 回退 import-scan（旧 _DDD_ROUTER_MODULES 等表）并打印 WARNING，
+    保证中断安全（manifest 丢了也不至于路由全空）。
+  - 两条路径共用 _discover_routers_in_module，注册结果逐一对等（见 i04 对拍脚本）。
 
 使用方式：
 
@@ -11,10 +17,10 @@
     register_routers(app)
 
 
-# 为什么用自动发现而非手动注册？
-# (1) 87 个路由手动维护极易遗漏，自动扫描零遗漏；
-# (2) 新模块只需放文件+导出 APIRouter，无需改注册代码，符合开闭原则；
-# (3) __router_meta__ 提供声明式配置（prefix/tags/权限），替代分散的 include_router 调用。
+# 为什么用 manifest 驱动而非纯 import-scan？
+# (1) 27 个 app 的路由装配有了单一可见真相源（app.yaml），改路由改 manifest 即可审计；
+# (2) 新模块只需放文件 + 导出 APIRouter + 在 app.yaml 登记，符合开闭原则；
+# (3) __router_meta__ 与 manifest overrides[] 提供声明式配置（prefix/tags/权限）。
 
 架构说明：
 
@@ -353,7 +359,9 @@ def _infer_domain(module_name: str) -> str:
 
 # 装配期统计（ADR-042 / F01-F02）：让"静默降级"变成可查询的状态。
 # 进程内累加即可 —— 装配只发生在启动时一次。
-_ASSEMBLY_STATS: dict = {"imported": [], "failed": [], "stale": []}
+_ASSEMBLY_STATS: dict = {"imported": [], "failed": [], "stale": [], "source": None}
+# 本次装配的 router 来源：'manifest'（I04 主路径）或 'import-scan(fallback)'（manifest 不可用）。
+_ASSEMBLY_SOURCE: str | None = None
 
 
 def strict_boot_enabled() -> bool:
@@ -404,20 +412,30 @@ def get_assembly_stats() -> dict:
         "expected": len(imported) + len(failed),
         "failed_modules": [f["module"] for f in failed][:20],
         "stale_modules": [s["module"] for s in stale][:20],
+        "source": _ASSEMBLY_SOURCE,
     }
 
 
-def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, dict | None]]:
+def _discover_routers_in_module(
+    module_name: str, override_map: dict | None = None
+) -> list[tuple[str, APIRouter, dict | None]]:
     """从模块中发现所有 APIRouter 实例。
 
     优先级：
       1. 模块级 __router_meta__ dict（声明式配置，推荐）
-      2. _ROUTER_OVERRIDES（硬编码回退，逐步淘汰）
+      2. override_map（manifest 驱动或 _ROUTER_OVERRIDES 硬编码回退，逐步淘汰）
+
+    Args:
+        module_name: 模块 dotted 名
+        override_map: {(module, router_var): {"prefix","domain"}} 覆盖表。
+            不传则用 _ROUTER_OVERRIDES（import-scan 兜底路径），以兼容既有测试。
 
     Returns:
         list of (router_var_name, router_instance, meta_or_None)
         meta dict 格式: {"domain": str, "prefix": str | None, "tags": list[str] | None}
     """
+    if override_map is None:
+        override_map = _ROUTER_OVERRIDES
     try:
         module = importlib.import_module(module_name)
     except ModuleNotFoundError:
@@ -457,8 +475,8 @@ def _discover_routers_in_module(module_name: str) -> list[tuple[str, APIRouter, 
         if (module_name, attr_name) in _SKIP_ROUTERS:
             continue
 
-        # 元信息优先级: __router_meta__ > _ROUTER_OVERRIDES
-        meta = _meta.get(attr_name) or _ROUTER_OVERRIDES.get((module_name, attr_name))
+        # 元信息优先级: __router_meta__ > override_map（manifest 或 _ROUTER_OVERRIDES）
+        meta = _meta.get(attr_name) or override_map.get((module_name, attr_name))
         routers.append((attr_name, obj, meta))
 
     return routers
@@ -472,23 +490,99 @@ _ENABLES_MOCK_REALTIME = os.getenv("ENABLE_MOCK_REALTIME", "false").lower() == "
 # ── 路由注册 ─────────────────────────────────────────────────────────────────
 
 
-def register_routers(app: FastAPI) -> None:
-    """注册所有路由到 FastAPI 应用
+# ── Manifest 驱动装配（I04，2026-09-26）────────────────────────────────────────
+#
+# 前置（I01–I03 已验证 diff=0）：每个 app 的 app.yaml 为"反向生成自旧 import-scan 表"的
+# 真 manifest。I04 把装配器从"import 扫描硬编码表"切到"读 manifest 真扫描"——
+# 优先 manifest；manifest 缺失/解析失败 → 回退 import-scan（保证中断安全）。
+#
+# 薄适配层：manifest 的 routers[].module 决定扫哪些模块、routers[].overrides[] 决定每个
+# router var 的 prefix/domain；_SKIP_ROUTERS（模块内子 router 去重）不在 manifest 里，
+# 仍由本模块内部保留（不改 generate/verify 产物格式）。
 
-    自动扫描 legacy 和 DDD 路由模块，发现 APIRouter 实例并注册。
+
+class ManifestUnavailable(Exception):
+    """manifest 不可用（缺失/解析失败/空）→ register_routers 应回退 import-scan。"""
+
+
+def load_manifest_assembly() -> tuple[list[str], dict[tuple[str, str], dict[str, str]]]:
+    """读取所有 app.yaml，返回装配所需的 (有序 module 列表, 覆盖表)。
+
+    只读磁盘、不 import 任何业务模块（零副作用、毫秒级）。任一 app.yaml 缺失或
+    解析失败 → 抛 ManifestUnavailable，由 register_routers 回退 import-scan。
+    _root.yaml 的 skip_global 与本装配无关（那些模块本就不扫），忽略。
+
+    Returns:
+        modules: 按 app.yaml 字母序排好的 router 模块 dotted 名列表（manifest 真扫描顺序）
+        override_map: {(module, router_var): {"prefix": str, "domain": str}}
     """
+    apps_dir = BACKEND_SRC_DIR / "apps"
+    yaml_files = sorted(apps_dir.glob("*/app.yaml"))
+    if not yaml_files:
+        raise ManifestUnavailable(f"未找到任何 app.yaml（扫描目录：{apps_dir}）")
 
-    # 收集所有需要扫描的模块
-    all_modules = _LEGACY_ROUTER_MODULES + _DDD_ROUTER_MODULES
+    try:
+        import yaml
+    except ImportError as exc:  # pragma: no cover - 依赖缺失极罕见
+        raise ManifestUnavailable(f"PyYAML 不可用：{exc}") from exc
 
-    # 发现并注册
+    modules: list[str] = []
+    seen: set[str] = set()
+    override_map: dict[tuple[str, str], dict[str, str]] = {}
+    bad: list[str] = []
+
+    for p in yaml_files:
+        try:
+            data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        except Exception as exc:
+            bad.append(f"{p.name}: {exc}")
+            continue
+        for r in data.get("routers") or []:
+            if isinstance(r, dict):
+                module = r.get("module")
+            elif isinstance(r, str):
+                module = r
+            else:
+                module = None
+            if not module or not isinstance(module, str):
+                continue
+            if module not in seen:
+                modules.append(module)
+                seen.add(module)
+            if isinstance(r, dict):
+                for ov in r.get("overrides") or []:
+                    if not isinstance(ov, dict) or not ov.get("router"):
+                        continue
+                    cfg: dict[str, str] = {}
+                    if ov.get("prefix"):
+                        cfg["prefix"] = ov["prefix"]
+                    if ov.get("domain"):
+                        cfg["domain"] = ov["domain"]
+                    override_map[(module, ov["router"])] = cfg
+
+    if bad:
+        raise ManifestUnavailable(f"{len(bad)} 个 app.yaml 解析失败：" + "; ".join(bad[:5]))
+    if not modules:
+        raise ManifestUnavailable("所有 app.yaml 均未声明任何 router 模块")
+
+    return modules, override_map
+
+
+def _register_modules(
+    app: FastAPI, modules: list[str], override_map: dict
+) -> tuple[int, dict[str, list[tuple[str, Any]]]]:
+    """注册给定 module 列表中的 router（manifest 与 import-scan 共用核心）。
+
+    与旧 register_routers 的发现/去重/覆盖逻辑逐字一致：_discover_routers_in_module
+    负责发现 + _SKIP_ROUTERS 去重 + meta/override 优先级；本函数只负责 include + 计数 + 日志。
+    """
     registered_count = 0
     domain_groups: dict[str, list[tuple[str, Any]]] = {}  # domain -> [(var_name, router)]
 
-    for module_name in all_modules:
-        discovered = _discover_routers_in_module(module_name)
+    for module_name in modules:
+        discovered = _discover_routers_in_module(module_name, override_map)
         for var_name, router_obj, meta in discovered:
-            # 确定 domain（__router_meta__ 或 _ROUTER_OVERRIDES 中的声明 > 路径推断）
+            # 确定 domain（__router_meta__ 或 override_map 中的声明 > 路径推断）
             domain = meta.get("domain") if meta else None
             if not domain:
                 domain = _infer_domain(module_name)
@@ -515,7 +609,47 @@ def register_routers(app: FastAPI) -> None:
                 "declarative" if meta and meta.get("domain") else "inferred",
             )
 
-    # 注册可选的 Realtime 路由
+    return registered_count, domain_groups
+
+
+def _register_via_import_scan(app: FastAPI) -> tuple[int, dict[str, list[tuple[str, Any]]], int]:
+    """import-scan 兜底路径：扫旧硬编码表 _DDD_ROUTER_MODULES + _LEGACY_ROUTER_MODULES。"""
+    global _ASSEMBLY_SOURCE
+    modules = list(_LEGACY_ROUTER_MODULES) + list(_DDD_ROUTER_MODULES)
+    registered_count, domain_groups = _register_modules(app, modules, dict(_ROUTER_OVERRIDES))
+    _ASSEMBLY_SOURCE = "import-scan(fallback)"
+    _ASSEMBLY_STATS["source"] = _ASSEMBLY_SOURCE
+    return registered_count, domain_groups, len(modules)
+
+
+def _register_via_manifest(app: FastAPI) -> tuple[int, dict[str, list[tuple[str, Any]]], int]:
+    """manifest 主路径：读 apps/*/app.yaml 真扫描装配。"""
+    global _ASSEMBLY_SOURCE
+    modules, override_map = load_manifest_assembly()
+    registered_count, domain_groups = _register_modules(app, modules, override_map)
+    _ASSEMBLY_SOURCE = "manifest"
+    _ASSEMBLY_STATS["source"] = _ASSEMBLY_SOURCE
+    return registered_count, domain_groups, len(modules)
+
+
+def register_routers(app: FastAPI) -> None:
+    """注册所有路由到 FastAPI 应用。
+
+    I04（2026-09-26）：优先从 manifest（apps/*/app.yaml）装配；manifest 缺失/解析失败时
+    回退 import-scan（旧硬编码表）并打印明确 WARNING —— 保证中断安全
+    （manifest 丢了也不至于路由全空）。两条路径共用 _discover_routers_in_module，
+    注册结果逐一对等（verify_manifest 已证 diff=0；i04 对拍脚本复验）。
+    """
+
+    try:
+        registered_count, domain_groups, n_modules = _register_via_manifest(app)
+        source = "manifest"
+    except ManifestUnavailable as exc:
+        logger.warning("[RouterRegistry] manifest 不可用（%s），回退 import-scan 装配（中断安全）", exc)
+        registered_count, domain_groups, n_modules = _register_via_import_scan(app)
+        source = "import-scan(fallback)"
+
+    # 注册可选的 Realtime 路由（env 条件，与装配源无关，仍按旧逻辑懒加载）
     if _ENABLES_MOCK_REALTIME:
         try:
             from backend.src.apps.market_data.api.realtime_controller import (
@@ -525,15 +659,17 @@ def register_routers(app: FastAPI) -> None:
             app.include_router(realtime_router)
             registered_count += 1
             domain_groups.setdefault("MarketData", []).append(("realtime_router", realtime_router))
+            _mark_imported("backend.src.apps.market_data.api.realtime_controller")
         except Exception as exc:
             logger.warning("[RouterRegistry] Failed to register realtime_router: %s", exc)
 
     logger.info(
-        "[RouterRegistry] Registered %d routers from %d modules (%d domains) with API version %s",
+        "[RouterRegistry] Registered %d routers from %d modules (%d domains) with API version %s [source=%s]",
         registered_count,
-        len(all_modules),
+        n_modules,
         len(domain_groups),
         API_VERSION,
+        source,
     )
 
 
