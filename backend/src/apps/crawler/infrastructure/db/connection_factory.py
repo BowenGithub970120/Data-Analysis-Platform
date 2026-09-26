@@ -24,6 +24,7 @@
 import sqlite3
 from pathlib import Path
 
+from backend.src.shared.core.db_conn_mode import THREADED, get_conn_mode
 from backend.src.shared.core.metrics import install_slow_query_trace, mark_sql_coverage
 
 
@@ -36,7 +37,20 @@ def connect(db_path: str | Path, *, timeout: float = 30.0) -> sqlite3.Connection
 
     Returns:
         已配置并发安全 PRAGMA 的 sqlite3.Connection
+
+    连接模型（ADR-035 / D01-D04）：
+    - ``DB_CONN_MODE=static``（默认）：返回原生连接（**行为不变**，本函数历史语义）。
+    - ``DB_CONN_MODE=threaded``：返回 :class:`_RoutedConnection` 代理（per-thread 读 +
+      全局单写者，D03/D04）。代理透明路由读写，**调用方零改动**。回滚 = 切回 static 重启。
     """
+    # 覆盖率记账只看"走了本工厂"这一事实，与模式无关。
+    _mark_instrumented(db_path)
+
+    if get_conn_mode() == THREADED:
+        from backend.src.shared.core.connection_router import routed_connection
+
+        return routed_connection(str(db_path))
+
     conn = sqlite3.connect(str(db_path), timeout=timeout)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
@@ -45,7 +59,6 @@ def connect(db_path: str | Path, *, timeout: float = 30.0) -> sqlite3.Connection
     # ADR-041 慢 SQL 插桩：仅覆盖走本工厂的连接。
     # ⚠️ 全仓仍有大量裸 sqlite3.connect()，因此 sql_metrics_coverage_ratio
     #    会自曝真实覆盖率 —— 不要凭本指标读数断言"全系统没有慢查询"。
-    _mark_instrumented(db_path)
     install_slow_query_trace(conn, db_path)
     return conn
 

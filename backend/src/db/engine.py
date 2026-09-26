@@ -38,7 +38,7 @@ from sqlalchemy.pool import QueuePool, StaticPool
 
 from backend.src.db.base import Base
 from backend.src.shared.core.config import settings
-from backend.src.shared.core.db_conn_mode import STATIC, resolve
+from backend.src.shared.core.db_conn_mode import STATIC, THREADED, resolve
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +82,8 @@ _pool_class = QueuePool  # 默认连接池
 # 一个 .env 拼错就让服务起不来，代价远大于收益。关键是**不静默**（见 db_conn_mode.py）。
 _conn_mode = resolve()
 
-if _is_sqlite and _conn_mode != STATIC:
-    # 只有 static 已实现（见 db_conn_mode.IMPLEMENTED_MODES）。走到这里 = 有人把新模式
+if _is_sqlite and _conn_mode not in (STATIC, THREADED):
+    # 只有 static / threaded 已实现（见 db_conn_mode.IMPLEMENTED_MODES）。走到这里 = 有人把新模式
     # 标成「已实现」却没在本文件加分支 —— 这是**代码**不一致（不是配置错），
     # 宁可响亮失败，也不要静默用错连接模型（那是数据损坏级别的错误）。
     raise RuntimeError(
@@ -92,12 +92,20 @@ if _is_sqlite and _conn_mode != STATIC:
     )
 
 if _is_sqlite:
-    # D03/D04 要在这里按 _conn_mode 分叉：
-    #   static   → StaticPool（现状：全进程一条连接，下面这几行）
-    #   threaded → per-thread 读连接 + 全局单写者（落地时同步改 db_conn_mode.IMPLEMENTED_MODES）
+    # 连接模型（D01/D03/D04，ADR-035）：
+    #   static   → StaticPool（现状：全进程一条连接，下面这几行）。
+    #   threaded → ORM 引擎**同样用 StaticPool**（单事件循环 asyncio 下 ORM 仍是单连接，
+    #              本来就该是单连接）；per-thread 读连接 + 全局单写者只作用于**裸 /
+    #              仓库层连接**，由 connection_factory.connect 经 connection_router 路由。
+    #              所以 threaded 模式下 ORM 路径与 static 完全一致，无需分叉。
     _connect_args["check_same_thread"] = False
     _pool_class = StaticPool  # SQLite 单连接复用（替代 NullPool 的每次新建）
-    logger.info("[SyncDB] Using SQLite with StaticPool（DB_CONN_MODE=%s）", _conn_mode)
+    if _conn_mode == THREADED:
+        logger.info(
+            "[SyncDB] Using SQLite with StaticPool；raw/repository 连接走 D03/D04 路由器（DB_CONN_MODE=threaded）"
+        )
+    else:
+        logger.info("[SyncDB] Using SQLite with StaticPool（DB_CONN_MODE=%s）", _conn_mode)
     engine = create_engine(
         DATABASE_URL,
         connect_args=_connect_args,

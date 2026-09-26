@@ -212,7 +212,10 @@ def check_ddl(files: list[Path]) -> list[Violation]:
 
 def check_commit(files: list[Path]) -> list[Violation]:
     """规则 4：非 UoW / 非 migration 的 .commit()。ADR-037：事务边界上移。"""
-    allow_name = {"unit_of_work.py", "uow.py", "migration", "migrate"}
+    # connection_router（ADR-035/D03/D04）：per-thread 读 + 全局单写者的基础设施层，
+    # 其 .commit()/rollback() 是对「唯一写连接」的集中 flush（等价于 UoW 的事务边界下沉到连接层），
+    # 不是散落在 domain/application 的业务事务 —— 故与 uow.py 同等对待，不计入违规。
+    allow_name = {"unit_of_work.py", "uow.py", "migration", "migrate", "connection_router"}
     out = []
     for p in files:
         if not is_production(p):

@@ -17,7 +17,7 @@ ADR-035 的连接模型改造（D03 per-thread 读连接 + D04 全局单写者�
 | 值 | 含义 | 状态 |
 |---|---|---|
 | ``static``（**默认**） | 现状：SQLAlchemy ``StaticPool`` 全进程一条连接（``backend/src/db/engine.py``） | 已实现 |
-| ``threaded`` | 目标：per-thread 读连接 + 全局单写者 | **未实现（D03/D04 才做）** |
+| ``threaded`` | 目标：per-thread 读连接 + 全局单写者 | **已实现（D03/D04，见 ``shared/core/connection_router.py``）** |
 
 1. **未设 / 空白 / ``static``** → ``static``，**零行为变化**（默认值永不改变）。
 2. **``threaded``** → 合法但**未实现**：生效仍为 ``static``，但必须**响亮**——
@@ -83,8 +83,9 @@ THREADED: Final[str] = "threaded"
 VALID_MODES: Final[tuple[str, ...]] = (STATIC, THREADED)
 
 #: 已**真正实现**的模式。
-#: ⚠️ D03/D04 落地后把 THREADED 加进来 —— 这是全仓唯一需要改的收口点。
-IMPLEMENTED_MODES: Final[tuple[str, ...]] = (STATIC,)
+#: ⚠️ D03/D04 落地后（2026-09-27）THREADED 已加入 —— 这是全仓唯一需要改的收口点，
+#: 回到「只 static 已实现」只需把它从本元组移出（engine.py 的 RuntimeError 守卫会立刻响亮失败）。
+IMPLEMENTED_MODES: Final[tuple[str, ...]] = (STATIC, THREADED)
 
 #: 默认值。**永不改变**：改它等于改变所有现网行为的默认语义。
 DEFAULT_MODE: Final[str] = STATIC
@@ -193,18 +194,19 @@ def _report_invalid(raw: str | None) -> None:
 
 
 def _report_degraded(raw: str) -> None:
-    """``threaded`` 未实现的降级告警：**一次进程只喊一次**，但必须足够刺眼。"""
+    """某合法取值**未实现**的降级告警：**一次进程只喊一次**，但必须足够刺眼。
+
+    注：THREADED 已于 2026-09-27 在 D03/D04 落地，本函数现在只是防御性安全网 ——
+    仅当有人把某个 VALID 取值标成「已实现」却没在 engine.py / connection_factory 加分支时才触发。
+    """
     global _warned_unimplemented
     if _warned_unimplemented:
         return
     _warned_unimplemented = True
     logger.error(
-        "[DBConnMode] %s=%r 尚未实现（ADR-035 的 D03/D04），**已降级为 %s 继续运行**。"
-        "这不是故障但不达预期：读连接不能并发（StaticPool 全进程一条连接），"
-        "且**大量裸 `sqlite3.connect` 调用点没有 busy_timeout**（默认 0，遇锁即抛）——"
-        "并发写仍会表现为 `database is locked` 或长时间等待。"
-        "（注：SQLAlchemy 引擎路径本身设了 busy_timeout=30000，所以症状是「最长 30 秒的等待」"
-        "而不是立刻报错；两条路径的症状不同，排障时别混。）",
+        "[DBConnMode] %s=%r 对应模式尚未真正实现，**已降级为 %s 继续运行**。"
+        "这不是故障但不达预期：请确认该模式在 engine.py / connection_factory 已落地分支，"
+        "否则连接模型不会按预期工作。",
         ENV_KEY,
         raw.strip(),
         DEFAULT_MODE,

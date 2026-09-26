@@ -4,8 +4,9 @@
 ----------
 1. **默认值 = 现状**：未设 / 空白 / ``static`` 一律得到 ``static``，零行为变化。
    这是本开关唯一不能出错的性质 —— 一旦默认值漂移，全仓行为静默改变。
-2. **``threaded`` 安全但刺眼**：合法取值但当前未实现 → 降级为 ``static`` +
-   ERROR 日志 + ``db_conn_mode_degraded`` 指标 + ``/health`` 可见（D01 的判据是"进程照起"）。
+2. **``threaded`` 已实现（D03/D04，2026-09-27）**：合法取值且已落地 → 按开关生效为
+   ``threaded``（per-thread 读 + 全局单写者，见 ``shared/core/connection_router.py``），
+   回滚只需 ``DB_CONN_MODE=static`` 重启。
 3. **非法值响亮降级**：配错**不中止启动**（与 STRICT_BOOT/EVENTBUS_STRICT 成例一致），
    但必须同时留下三处信号：ERROR 日志 + ``db_conn_mode_invalid_total`` + ``/health.valid=false``。
    静默降级会让开关**说谎**（你以为翻了开关，其实没有），这是回滚开关最不能有的性质。
@@ -15,8 +16,8 @@
 
 ``parse_conn_mode`` 是**纯函数**：全部取值分支都用它测，不依赖 setenv 往返（MUST-05）。
 
-D03/D04 落地时：``IMPLEMENTED_MODES`` 会加上 ``threaded``，届时
-:class:`TestThreadedUnimplemented` 里"降级"的断言需要改成"生效"。
+D03/D04 已于 2026-09-27 落地：``IMPLEMENTED_MODES`` 已加入 ``threaded``，
+原 :class:`TestThreadedUnimplemented` 整体改为 :class:`TestThreadedImplemented`（断言"生效"而非"降级"）。
 """
 
 from __future__ import annotations
@@ -171,10 +172,9 @@ class TestFreezeSemantics:
         assert resolve() == STATIC
         clean_env.setenv(ENV_KEY, THREADED)
         assert get_conn_mode() == STATIC, "冻结后不得跟随 env 变化（否则模式是薛定谔）"
-        if THREADED in IMPLEMENTED_MODES:  # pragma: no cover
-            assert resolve() == THREADED
-        else:
-            assert resolve() == STATIC
+        # 冻结后 resolve() 仍返回冻结值（不再重读 env）；threaded 已实现的语义是
+        # 「下次启动按 env 生效」，不是「运行中热切换」。
+        assert resolve() == STATIC
 
     def test_health_reports_frozen_value(self, client, clean_env):
         resolve()
@@ -184,31 +184,27 @@ class TestFreezeSemantics:
         assert body["resolved"] is True
 
 
-class TestThreadedUnimplemented:
-    def test_degrades_to_static(self, clean_env):
-        clean_env.setenv(ENV_KEY, THREADED)
-        assert resolve() == (THREADED if THREADED in IMPLEMENTED_MODES else STATIC)
+class TestThreadedImplemented:
+    """D03/D04 落地后：``threaded`` 已真正实现，按开关生效（不再是降级）。
 
-    def test_emits_error_log_once(self, clean_env, caplog):
-        if THREADED in IMPLEMENTED_MODES:  # pragma: no cover
-            pytest.skip("threaded 已实现，降级告警不再适用")
+    原 ``TestThreadedUnimplemented`` 在 D03/D04 落地时整体改为本类（见测试文件头部注释 §D03/D04）。
+    """
+
+    def test_effective_is_threaded(self, clean_env):
+        clean_env.setenv(ENV_KEY, THREADED)
+        assert resolve() == THREADED
+
+    def test_no_false_degraded_alarm(self, clean_env, caplog):
+        """QA 复核 F-01 的延续：threaded 已实现后，请求它**不得**发降级 ERROR，
+        也不得再写「无 busy_timeout / 5s 即抛」那种会误导排障的旧文案。"""
         clean_env.setenv(ENV_KEY, THREADED)
         with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
-            resolve()
-            resolve()
+            assert resolve() == THREADED
         errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
-        assert len(errors) == 1, "降级告警必须刺眼但只喊一次（避免日志刷屏）"
-
-    def test_degraded_log_does_not_claim_missing_busy_timeout(self, clean_env, caplog):
-        """QA 复核 F-01 回归：引擎路径**确实**设了 busy_timeout=30000，
-        所以日志不得再断言「无 busy_timeout / 5s 即抛」——那会把人引向错误的排障结论。"""
-        clean_env.setenv(ENV_KEY, THREADED)
-        with caplog.at_level(logging.ERROR, logger="backend.src.shared.core.db_conn_mode"):
-            resolve()
+        assert errors == [], "threaded 已实现，不应再发降级告警"
         text = caplog.text
         assert "无 busy_timeout" not in text
         assert "5s 后抛" not in text
-        assert "busy_timeout=30000" in text
 
 
 class TestDescribe:
@@ -229,12 +225,12 @@ class TestDescribe:
             "default",
         )
 
-    def test_threaded_snapshot_is_degraded(self, clean_env):
+    def test_threaded_snapshot_is_effective(self, clean_env):
         clean_env.setenv(ENV_KEY, THREADED)
         info = dcm.describe()
         assert info["requested"] == THREADED
-        assert info["effective"] == STATIC
-        assert info["degraded"] is (THREADED not in IMPLEMENTED_MODES)
+        assert info["effective"] == THREADED
+        assert info["degraded"] is False
 
 
 class TestInvariants:
@@ -290,7 +286,7 @@ class TestHealthAndFeaturesAgree:
         features_val = client.get("/features").json()["db_conn_mode"]
         assert health_val == features_val
         assert health_val["requested"] == THREADED
-        assert health_val["effective"] == STATIC
+        assert health_val["effective"] == THREADED
 
     def test_invalid_value_does_not_break_probes(self, client, clean_env):
         """配置错必须**被看到**，但探针不能因此挂 —— 否则重启循环里看不到原因。"""
