@@ -58,7 +58,9 @@ ADR-035 的连接模型改造（D03 per-thread 读连接 + D04 全局单写者�
 
 - ``STRICT_BOOT``（``bootstrap/router_registry.py``）：装配失败是否中止启动。
 - ``SQLITE_INSTRUMENTATION``（``shared/core/sqlite_instrumentation.py``）：全局锁等待插桩的逃生口。
-- 本开关只管**连接模型**，与 PRAGMA 无关（统一 PRAGMA 是 D02，独立任务、单独验证，MUST-07）。
+- 本开关只管**连接模型**，与 PRAGMA 无关（统一 PRAGMA 是 D02，已于
+  ``shared/core/sqlite_pragmas.py`` 落地，与 ``DB_CONN_MODE`` 正交、独立逃生口
+  ``SQLITE_PRAGMA=0``，MUST-07）。
 """
 
 from __future__ import annotations

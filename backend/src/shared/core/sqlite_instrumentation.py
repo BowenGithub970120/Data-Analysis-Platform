@@ -22,9 +22,10 @@
 
 ## 边界（明确不做的事）
 
-- **不改任何 PRAGMA**。统一 PRAGMA（WAL / busy_timeout=30000 / synchronous=NORMAL）
-  是 ADR-035 / 任务 D02 的内容，需要单独验证后再上；本模块只做**观测**，
-  不改行为。所以这里不会"顺手把锁修好"，只是让锁**能被看见**。
+- **不改任何 PRAGMA**。统一 PRAGMA 是 ADR-035 / 任务 D02 的内容，现已落地在
+  ``shared/core/sqlite_pragmas.py``，并在 ``bootstrap/lifespan.py`` 中**装在 C02b 之后**
+  包裹本模块（见该模块 docstring 的安装顺序约定）。本模块仍只做**观测**，不改行为；
+  D02 模块负责"让锁能被看见"之外的 baseline PRAGMA 注入。两者叠加、互不替换。
 - **默认不装 trace 回调**（逐语句回调有可观开销）。慢 SQL 计数仍只在
   `connection_factory` 路径上，覆盖率单独以
   `sql_metrics_coverage_ratio{scope="connection_factory"}` 自曝。

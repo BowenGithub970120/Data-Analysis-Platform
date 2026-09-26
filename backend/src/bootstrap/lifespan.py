@@ -139,6 +139,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as _exc:  # pragma: no cover - 插桩失败不得阻断启动
         logger.warning("SQLite 全局插桩未启用: %s", _exc)
 
+    # ── D02 统一 baseline PRAGMA（ADR-035）：让全仓所有裸 sqlite3.connect 连接也拿到
+    # busy_timeout / foreign_keys / cache_size，scheduler.db 强制 WAL。
+    # ⚠️ **必须装在 C02b 之后**：本模块包裹（非替换）C02b 的插桩 connect；
+    # 若装在 C02b 之前，C02b 后装会覆写 sqlite3.connect、把本模块挤出链路。
+    # 不动 synchronous、保留其它库 journal_mode。逃生口 SQLITE_PRAGMA=0（与
+    # SQLITE_INSTRUMENTATION=0 正交）。
+    try:
+        from backend.src.shared.core.sqlite_pragmas import install as _install_sqlite_pragma
+
+        _install_sqlite_pragma()
+    except Exception as _exc:  # pragma: no cover - 注入失败不得阻断启动
+        logger.warning("统一 baseline PRAGMA 未启用: %s", _exc)
+
     # ── ADR-041 启动期断言：三强制指标必须已注册 ─────────────────────────
     # 锁等待 / 慢 SQL / 写事务耗时是"能不能排查线上问题"的前提（架构蓝图链条 A：
     # 锁不可观测 → 随机 500 无法归因 → 只能重启）。若它们因重构被漏掉，
