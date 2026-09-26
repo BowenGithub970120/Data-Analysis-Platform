@@ -20,6 +20,21 @@
 1. ~~**D01 取值口径收紧**（§8.1：大小写敏感、不 trim）~~ ✅ **已完成**：仅精确小写 `static`/`threaded` 合法；`STATIC`/`Static`/`Threaded`/`" threaded "`/`1`/`true`/`on` 一律非法（ERROR + 计数 + 回落 static）。 **未设 ≠ 设空**：`raw is None`（未设）→ 合法默认、静默；`""`/`"  "`（显式设空）→ **非法 + ERROR**。实测 7 档（真起进程）全符合；`test_db_conn_mode.py` 46 条。附带修掉一个被该改动**暴露出来的真 bug**：冻结标志原用 `_frozen_raw is None` 判断，而 `None` 是"未设置"的合法值 → 撞车会让冻结语义失效（describe 会去读运行时 env）。改用独立 `_resolved` 标志。
 2. ~~**runner 版本权威护栏**（MUST-14 增补）~~ ✅ **已完成**： `_foreign_version_authority()` 检测 `alembic_version` / 非零 `PRAGMA user_version` → `plan_db` 报 issue 阻断、`apply_db` 写前再查一次（纵深防御）。`TestVersionAuthorityGuard` 4 条。
 
+### 🧭 G04 入口门 · 四问已拍板（2026-09-26，依据 `docs/migrations/g04-decision-package-2026-09-26.md`）
+
+| 问 | 裁决 | 影响 |
+| --- | --- | --- |
+| **Q1 同名表** | **按库建表** | 真冲突只有 `products`(4 库 4 形)/`prices`(2)/`articles`(3)，分属主数据/站点价格/资讯/CMS 四种语义；零数据风险、删迁移目录即回滚 |
+| **Q2 动态表** | **白名单冻结 + 漂移探测** | "241 张无建表点"是**静态扫描假象**（参数化 f-string DDL 建的：`brazil_ipea.py:62`、`australia_mla.py:955` 等 14+ 处，表名可从常量字典枚举）；冻结后**第 3 批危险度由「高」降「中」** |
+| **Q3 `fetch_state`** | 全量 v1→v2 改造，但**排到 G04 之后独立做** | v1/v2 是**两张键结构不同的表**（v1: source,dataset,slice_key｜v2: source,report_id,from_date,to_date），v2 仅 `australia_mla`、**v1 昨夜仍在写**；`fetch_state*` 出现在 **40 个文件**，属 🔴 类改动 → 隔离成独立任务，含对拍验收 + 备份 + 键映射文档 |
+| **Q4 8 个 0 字节库** | **移出 `data/` 归档**（只移 7 个 orphan；`data/app/data_sources.db` 保留原位） | 执行 5 步安全流程；⚠️ 两个硬约束见下 |
+
+**Q4 执行要点（两个必须先知道的坑）**
+
+1. **归档目录名必须含 `backups`/`_backups`**：`db_layout_check` 规则 2 会扫**全仓** `.db`，只跳过目录名在 `BACKUP_DIRS={backups,_backups}` 里的 → 目标定为 `database/backups/_orphans-2026-09-26/`。
+2. **移完必须重跑 `backend/scripts/scan_db_catalog.py`**：规则 3 比对 `data/db_catalog.json` 与磁盘，不移目录就会报"目录含已不存在"而**门禁红**。
+3. 备份清单：`deliverables/gstack/_backups/orphans-2026-09-26/MANIFEST.md`（8 个文件 sha256 + 哪个移哪个留）。
+
 ### ⏳ 剩下的 G02.5（G03 的**硬性入口门**，安全官 §8.3 裁定；约 0.5 人日）
 
 3. **`alembic_version` 清单化**（SHOULD-07）：加一个**只读**盘点脚本，遍历 `data/**/*.db` 报告每个库的版本权威（`alembic_version` / `schema_migrations` / `user_version`）。护栏已就位，但**这份清单还没有**。
