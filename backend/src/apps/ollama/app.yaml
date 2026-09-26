@@ -2,5 +2,5 @@
 app: ollama
 kind: ddd
 routers:
-  - module: backend.src.apps.ollama.api.controllers
+- module: backend.src.apps.ollama.api.controllers
 skip: []

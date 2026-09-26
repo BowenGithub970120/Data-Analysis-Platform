@@ -3,3 +3,6 @@
 /src/main.ts
 src/views/quant-analysis/live-trading/index.vue
 src/views/system/gen-codes/**
+# I01 生成物必须字节稳定（generate_app_manifest.py --check 依赖）
+backend/src/apps/*/app.yaml
+backend/src/apps/_root.yaml

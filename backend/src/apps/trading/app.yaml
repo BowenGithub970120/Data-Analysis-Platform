@@ -2,8 +2,8 @@
 app: trading
 kind: ddd
 routers:
-  - module: backend.src.apps.trading.api.controllers
-  - module: backend.src.apps.trading.api.exchange_router
-  - module: backend.src.apps.trading.api.paper_trade_router
-  - module: backend.src.apps.trading.api.risk_manager_router
+- module: backend.src.apps.trading.api.controllers
+- module: backend.src.apps.trading.api.exchange_router
+- module: backend.src.apps.trading.api.paper_trade_router
+- module: backend.src.apps.trading.api.risk_manager_router
 skip: []

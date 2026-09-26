@@ -2,5 +2,5 @@
 app: code_generator
 kind: ddd
 routers:
-  - module: backend.src.apps.code_generator.api.controllers
+- module: backend.src.apps.code_generator.api.controllers
 skip: []

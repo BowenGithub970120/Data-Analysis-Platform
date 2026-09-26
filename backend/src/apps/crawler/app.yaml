@@ -2,6 +2,6 @@
 app: crawler
 kind: ddd
 routers:
-  - module: backend.src.apps.crawler.api.controllers
-  - module: backend.src.apps.crawler.cattle_global.api.router
+- module: backend.src.apps.crawler.api.controllers
+- module: backend.src.apps.crawler.cattle_global.api.router
 skip: []

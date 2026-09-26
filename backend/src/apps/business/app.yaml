@@ -2,5 +2,5 @@
 app: business
 kind: ddd
 routers:
-  - module: backend.src.apps.business.api.controllers
+- module: backend.src.apps.business.api.controllers
 skip: []

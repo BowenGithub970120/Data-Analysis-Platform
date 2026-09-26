@@ -2,5 +2,5 @@
 app: crm
 kind: ddd
 routers:
-  - module: backend.src.apps.crm.api.controllers
+- module: backend.src.apps.crm.api.controllers
 skip: []

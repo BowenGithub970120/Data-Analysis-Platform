@@ -2,12 +2,12 @@
 app: backtest
 kind: ddd
 routers:
-  - module: backend.src.apps.backtest.api.controllers
-  - module: backend.src.apps.backtest.api.backtrader_router
-  - module: backend.src.apps.backtest.api.comparison_router
-  - module: backend.src.apps.backtest.api.experiment_router
-  - module: backend.src.apps.backtest.api.performance_router
-  - module: backend.src.apps.backtest.api.regime_router
+- module: backend.src.apps.backtest.api.controllers
+- module: backend.src.apps.backtest.api.backtrader_router
+- module: backend.src.apps.backtest.api.comparison_router
+- module: backend.src.apps.backtest.api.experiment_router
+- module: backend.src.apps.backtest.api.performance_router
+- module: backend.src.apps.backtest.api.regime_router
 skip:
-  - backend.src.apps.backtest.api.backtrader_execution
-  - backend.src.apps.backtest.api.backtrader_schemas
+- backend.src.apps.backtest.api.backtrader_execution
+- backend.src.apps.backtest.api.backtrader_schemas

@@ -2,6 +2,6 @@
 app: workflow
 kind: ddd
 routers:
-  - module: backend.src.apps.workflow.api.workflow_router
+- module: backend.src.apps.workflow.api.workflow_router
 skip:
-  - backend.src.apps.workflow.api.node_registry_router
+- backend.src.apps.workflow.api.node_registry_router

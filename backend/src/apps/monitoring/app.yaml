@@ -2,5 +2,5 @@
 app: monitoring
 kind: ddd
 routers:
-  - module: backend.src.apps.monitoring.api.alert_router
+- module: backend.src.apps.monitoring.api.alert_router
 skip: []

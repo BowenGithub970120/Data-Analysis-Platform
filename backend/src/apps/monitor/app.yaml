@@ -2,7 +2,7 @@
 app: monitor
 kind: ddd
 routers:
-  - module: backend.src.apps.monitor.api.controllers
-  - module: backend.src.apps.monitor.api.ip_whitelist_controller
-  - module: backend.src.apps.monitor.api.notification_router
+- module: backend.src.apps.monitor.api.controllers
+- module: backend.src.apps.monitor.api.ip_whitelist_controller
+- module: backend.src.apps.monitor.api.notification_router
 skip: []

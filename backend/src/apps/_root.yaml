@@ -1,4 +1,4 @@
 # 全局 skip（不属于任何单一 app）。由 generate_app_manifest.py 生成。
 skip_global:
-  - backend.routers
-  - backend.src.apps
+- backend.routers
+- backend.src.apps

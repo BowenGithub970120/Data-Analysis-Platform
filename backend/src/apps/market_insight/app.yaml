@@ -2,6 +2,6 @@
 app: market_insight
 kind: ddd
 routers:
-  - module: backend.src.apps.market_insight.api.routers.market_insight_router
-  - module: backend.src.apps.market_insight.api.routers.market_insight_ws_router
+- module: backend.src.apps.market_insight.api.routers.market_insight_router
+- module: backend.src.apps.market_insight.api.routers.market_insight_ws_router
 skip: []

@@ -2,7 +2,7 @@
 app: performance
 kind: ddd
 routers:
-  - module: backend.src.apps.performance.api.break_even_router
-  - module: backend.src.apps.performance.api.performance_router
-  - module: backend.src.apps.performance.api.report_router
+- module: backend.src.apps.performance.api.break_even_router
+- module: backend.src.apps.performance.api.performance_router
+- module: backend.src.apps.performance.api.report_router
 skip: []

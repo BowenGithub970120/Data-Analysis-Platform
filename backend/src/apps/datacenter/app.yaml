@@ -2,6 +2,6 @@
 app: datacenter
 kind: ddd
 routers:
-  - module: backend.src.apps.datacenter.api.controllers
-  - module: backend.src.apps.datacenter.api.data_center_router
+- module: backend.src.apps.datacenter.api.controllers
+- module: backend.src.apps.datacenter.api.data_center_router
 skip: []

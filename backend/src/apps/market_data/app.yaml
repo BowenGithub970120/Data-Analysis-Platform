@@ -2,18 +2,18 @@
 app: market_data
 kind: ddd
 routers:
-  - module: backend.src.apps.market_data.api.controllers
-  - module: backend.src.apps.market_data.api.market_price_controller
-  - module: backend.src.apps.market_data.api.macro_data_controller
-  - module: backend.src.apps.market_data.api.product_catalog_controller
-  - module: backend.src.apps.market_data.api.minerva_index_controller
-  - module: backend.src.apps.market_data.api.sktime_controller
-  - module: backend.src.apps.market_data.api.beef.article_crawler
-  - module: backend.src.apps.market_data.api.beef.articles
-  - module: backend.src.apps.market_data.api.beef.cifer_monitor
-  - module: backend.src.apps.market_data.api.beef.filter
-  - module: backend.src.apps.market_data.api.beef.meat_import
-  - module: backend.src.apps.market_data.api.beef.system_router
-  - module: backend.src.apps.market_data.api.beef.translate
-  - module: backend.src.apps.market_data.api.beef.wechat
+- module: backend.src.apps.market_data.api.controllers
+- module: backend.src.apps.market_data.api.market_price_controller
+- module: backend.src.apps.market_data.api.macro_data_controller
+- module: backend.src.apps.market_data.api.product_catalog_controller
+- module: backend.src.apps.market_data.api.minerva_index_controller
+- module: backend.src.apps.market_data.api.sktime_controller
+- module: backend.src.apps.market_data.api.beef.article_crawler
+- module: backend.src.apps.market_data.api.beef.articles
+- module: backend.src.apps.market_data.api.beef.cifer_monitor
+- module: backend.src.apps.market_data.api.beef.filter
+- module: backend.src.apps.market_data.api.beef.meat_import
+- module: backend.src.apps.market_data.api.beef.system_router
+- module: backend.src.apps.market_data.api.beef.translate
+- module: backend.src.apps.market_data.api.beef.wechat
 skip: []
