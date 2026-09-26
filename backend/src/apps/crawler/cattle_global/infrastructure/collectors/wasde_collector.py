@@ -30,6 +30,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +106,7 @@ class WasdeCollector(BaseCollector):
 
         async def _fetch_one(commodity: str, region: str):
             async with _sem:
-                return await asyncio.to_thread(
+                return await job_to_thread(
                     fetch_usda_wasde,
                     commodity=commodity,
                     region=region,

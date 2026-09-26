@@ -12,6 +12,7 @@ APScheduler 调度引擎（精简版）
 
 import gzip
 import logging
+import os
 import shutil
 import time
 from collections.abc import Callable
@@ -23,9 +24,55 @@ from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MI
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from backend.src.shared.core.paths import BACKEND_DIR
+from backend.src.shared.core.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
+
+#: K01：调度器 jobstore 开关（memory = 现状进程内；sqlalchemy = 持久化到 scheduler.db）。
+#: 语义与 process_role/jobs.backend 同构：大小写敏感、None 合法默认、非法响亮降级。
+JOBSTORE_ENV_KEY = "SCHEDULER_JOBSTORE"
+JOBSTORE_MEMORY = "memory"
+JOBSTORE_SQLALCHEMY = "sqlalchemy"
+
+
+def parse_jobstore(raw: str | None) -> tuple[str, bool]:
+    """纯函数：None → (memory, True)；精确 token 合法；其余（含 ""）→ (memory, False)。"""
+    if raw is None:
+        return JOBSTORE_MEMORY, True
+    if raw in (JOBSTORE_MEMORY, JOBSTORE_SQLALCHEMY):
+        return raw, True
+    return JOBSTORE_MEMORY, False
+
+
+def _resolve_jobstore() -> str:
+    raw = os.environ.get(JOBSTORE_ENV_KEY)
+    store_kind, valid = parse_jobstore(raw)
+    if not valid:
+        logger.error(
+            "[Scheduler] %s 取值非法：%r —— 合法取值只有 memory | sqlalchemy。已回落 memory。",
+            JOBSTORE_ENV_KEY,
+            raw,
+        )
+    return store_kind
+
+
+def _build_jobstores() -> dict | None:
+    """sqlalchemy 模式返回 jobstore 字典；memory 模式返回 None（= 现状）。
+
+    持久化目标 = data/scheduler/scheduler.db（与 worker_jobs 同库不同表，
+    表 apscheduler_jobs 由 APScheduler 自建自管 —— 该表**不**走 migrations/，
+    因为它的 DDL 归第三方库所有；ddl_drift_check 不受审它）。
+    """
+    if _resolve_jobstore() != JOBSTORE_SQLALCHEMY:
+        return None
+    from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
+
+    url = f"sqlite:///{(DATA_DIR / 'scheduler' / 'scheduler.db').as_posix()}"
+    logger.info("[Scheduler] jobstore=sqlalchemy（%s）—— 任务跨重启持久化", url)
+    return {"default": SQLAlchemyJobStore(url=url)}
+
+
+from backend.src.shared.core.paths import BACKEND_DIR  # noqa: E402
 
 
 class APSchedulerEngine:
@@ -34,8 +81,10 @@ class APSchedulerEngine:
     _instance: "APSchedulerEngine | None" = None
 
     def __init__(self):
+        self._jobstores = _build_jobstores()  # K01：None = memory（现状）；dict = 持久化
         self._scheduler = AsyncIOScheduler(
             timezone="Asia/Shanghai",
+            jobstores=self._jobstores,
             job_defaults={
                 "coalesce": True,
                 "max_instances": 1,

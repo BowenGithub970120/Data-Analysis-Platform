@@ -44,11 +44,11 @@ def yf_call(fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
 
     用法示例（配合 asyncio.to_thread 使用）：:
 
-        ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
-        df = await asyncio.to_thread(
+        ticker = await job_to_thread(yf_call, yf.Ticker, symbol)
+        df = await job_to_thread(
             yf_call, ticker.history, start=start_date, auto_adjust=False
         )
-        ticker_info = await asyncio.to_thread(yf_call, lambda: ticker.info)
+        ticker_info = await job_to_thread(yf_call, lambda: ticker.info)
 
     Args:
         fn: 需要串行化的可调用对象（yfinance 相关调用）。
@@ -73,7 +73,7 @@ def set_yfinance_proxy(proxy: str | None) -> None:
     旧版 ``YfData(proxy=...)`` 在 1.5.x 已移除（会抛 TypeError），勿再使用。
     配置对象是进程内全局单例，写入必须与其它 yfinance 调用串行化，
     避免 fetch-all 并行时配置写入与请求并发。调用方应通过
-    ``await asyncio.to_thread(yf_call, set_yfinance_proxy, proxy)`` 使用。
+    ``await job_to_thread(yf_call, set_yfinance_proxy, proxy)`` 使用。
 
     Args:
         proxy: 代理 URL（如 ``http://127.0.0.1:17891``），None 表示直连。

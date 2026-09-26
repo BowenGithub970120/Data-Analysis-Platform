@@ -31,6 +31,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ async def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
     }
     try:
         # 同步 requests 调用放到线程池，避免阻塞 asyncio 事件循环
-        resp = await asyncio.to_thread(
+        resp = await job_to_thread(
             requests.get, guard_url(ALPHA_VANTAGE_URL), params=params, timeout=30
         )
         resp.raise_for_status()
@@ -215,7 +216,7 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     )
 
     if _yf_proxy:
-        await asyncio.to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
+        await job_to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
 
     total_inserted = 0
     total_skipped = 0
@@ -293,15 +294,15 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             # （否则会误触发 08-29 静默掉数据守卫的 FAILED 假红）。统一转
             # Alpha Vantage 回退；若仍无数据则计为 skipped。
             try:
-                ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
-                df = await asyncio.to_thread(
+                ticker = await job_to_thread(yf_call, yf.Ticker, symbol)
+                df = await job_to_thread(
                     yf_call, ticker.history, start=start_date, auto_adjust=False
                 )
 
                 if not df.empty:
                     # yfinance 有数据，获取市值信息（ticker.info 内部有网络请求）
                     try:
-                        ticker_info = await asyncio.to_thread(yf_call, lambda: ticker.info)
+                        ticker_info = await job_to_thread(yf_call, lambda: ticker.info)
                         market_cap = ticker_info.get("marketCap", None)
                     except Exception:
                         market_cap = None

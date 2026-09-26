@@ -41,6 +41,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
     should_skip_api_call,
 )
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -557,7 +558,7 @@ async def _fetch_fas_public_ers(
 
     只传路径与溯源文案，不传 sqlite 连接 —— 连接由线程函数内部创建。
     """
-    return await asyncio.to_thread(_fetch_fas_public_ers_sync, db_path, source_detail)
+    return await job_to_thread(_fetch_fas_public_ers_sync, db_path, source_detail)
 
 
 async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> tuple[bool, str]:

@@ -17,6 +17,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from backend.src.shared.core.executors import job_to_thread
 from backend.src.shared.core.paths import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
@@ -219,7 +220,7 @@ class JobManager:
                 )
                 conn.commit()
 
-        await asyncio.to_thread(_do_save)
+        await job_to_thread(_do_save)
 
     # ── 公共 API ────────────────────────────────────────────────────────────
 

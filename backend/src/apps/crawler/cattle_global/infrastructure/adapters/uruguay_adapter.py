@@ -39,6 +39,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -3014,7 +3015,7 @@ async def _fetch_ine_ipc(conn: sqlite3.Connection) -> tuple[int, int, int]:
     # 解析是 CPU 密集且可能抛异常；conn 绝不能进线程（sqlite 主线程连接会报
     # ProgrammingError），故线程内只做 bytes → list[dict] 的纯计算。
     try:
-        rows = await asyncio.to_thread(_parse_ine_ipc_xlsx, data)
+        rows = await job_to_thread(_parse_ine_ipc_xlsx, data)
     except Exception as exc:
         logger.warning("INE IPC: 解析失败: %s", exc)
         return 0, 0, 1

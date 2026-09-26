@@ -74,6 +74,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -607,7 +608,7 @@ async def fetch_brazil_b3_futures_monthly(
     try:
         # R 抽取含网络 I/O + CPU，放入线程避免阻塞事件循环；subprocess 自身 3600s 上限
         # （覆盖后台一次性回补的近 ~2 年窗口；增量仅 7 天远小于此）。
-        proc = await asyncio.to_thread(
+        proc = await job_to_thread(
             subprocess.run,
             [rscript, str(script_path), start_str, end_str, tmp_csv],
             capture_output=True,

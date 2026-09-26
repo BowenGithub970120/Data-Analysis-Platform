@@ -156,11 +156,12 @@ class TestWasdeStaticContract:
         )
 
     def test_fetch_external_uses_to_thread(self) -> None:
-        """_fetch_external 必须出现 asyncio.to_thread(...)（修复已接入的明确信号）。"""
+        """_fetch_external 必须出现线程池包装器（asyncio.to_thread 或 job_to_thread，
+        E01b 起 —— 后者 = shared.core.executors 的 job 专用池，语义等价）。"""
         blanked = _fetch_external_blanked()
-        assert re.search(r"asyncio\.to_thread\s*\(", blanked), (
-            "_fetch_external 中未出现 asyncio.to_thread(...) —— 同步 fetch_usda_wasde "
-            "仍会在 event loop 里裸跑（code-reviewer 修复进行中）"
+        assert re.search(r"(?:asyncio\.to_thread|job_to_thread)\s*\(", blanked), (
+            "_fetch_external 中未出现线程池包装器（asyncio.to_thread / job_to_thread）—— "
+            "同步 fetch_usda_wasde 仍会在 event loop 里裸跑（code-reviewer 修复进行中）"
         )
 
     def test_every_fetch_usda_wasde_call_wrapped_in_to_thread(self) -> None:

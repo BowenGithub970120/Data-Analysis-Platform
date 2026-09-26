@@ -49,6 +49,8 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     should_skip_api_call,
 )
 
+from backend.src.shared.core.executors import job_to_thread
+
 logger = logging.getLogger(__name__)
 
 # ━━━ 数据源配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -156,7 +158,7 @@ async def fetch_ers_feed_grains(source_db_path: str, full_refresh: bool = False)
         # 使用 requests 而非 aiohttp：aiohttp 在此 ERS 服务器上持续超时
         # curl 和 requests 均可在 6-7 秒内完成下载
         try:
-            csv_text = await asyncio.to_thread(_download_csv_sync, csv_url, HTTP_TIMEOUT)
+            csv_text = await job_to_thread(_download_csv_sync, csv_url, HTTP_TIMEOUT)
             logger.info("ERS Feed Grains: downloaded CSV (%d chars)", len(csv_text))
         except Exception as exc:
             logger.warning("ERS Feed Grains: HTTP error downloading CSV: %s", exc)

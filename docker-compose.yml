@@ -132,6 +132,86 @@ services:
       retries: 3
       start_period: 15s
 
+  # ━━━ 三进程拆分（J04，profile=microservices）━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  # 与单体 backend 服务**互斥启用**（同时起 = 两份 API）。启用方式：
+  #   docker compose --profile microservices up -d api scheduler worker
+  # 依据 J01 的 PROCESS_ROLE 开关与 J03 的 JOB_BACKEND=db + 原子认领 ——
+  # 认领在单个 BEGIN IMMEDIATE 事务内完成，worker 与 API 内消费线程同时跑也不会双执行。
+  api:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: art-api
+    restart: unless-stopped
+    profiles:
+      - microservices
+    ports:
+      - '${BACKEND_PORT:-8002}:8002'
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - PYTHONUNBUFFERED=1
+      - PROCESS_ROLE=api
+      - JOB_BACKEND=${JOB_BACKEND:-db}
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  scheduler:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: art-scheduler
+    restart: unless-stopped
+    profiles:
+      - microservices
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - PYTHONUNBUFFERED=1
+      - PROCESS_ROLE=scheduler
+      - JOB_BACKEND=${JOB_BACKEND:-db}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/backend:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: art-worker
+    restart: unless-stopped
+    profiles:
+      - microservices
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - PYTHONUNBUFFERED=1
+      - PROCESS_ROLE=worker
+      - JOB_BACKEND=${JOB_BACKEND:-db}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
   # ━━━ 前端静态服务 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   frontend:
     image: ghcr.io/${GITHUB_REPOSITORY:-scarcity/art-platform}/frontend:${IMAGE_TAG:-latest}

@@ -26,6 +26,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
+from backend.src.shared.core.executors import job_to_thread
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,7 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     )
 
     if _yf_proxy:
-        await asyncio.to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
+        await job_to_thread(yf_call, set_yfinance_proxy, _yf_proxy)
 
     total_inserted = 0
     total_skipped = 0
@@ -140,8 +141,8 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
 
             # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
             # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
-            ticker = await asyncio.to_thread(yf_call, yf.Ticker, symbol)
-            df = await asyncio.to_thread(
+            ticker = await job_to_thread(yf_call, yf.Ticker, symbol)
+            df = await job_to_thread(
                 yf_call, ticker.history, start=start_date, auto_adjust=False
             )
 

@@ -48,16 +48,22 @@ def main() -> int:
     configure_logging()
     logger = __import__("logging").getLogger("backend.worker_main")
 
+    from backend.src.shared.core.jobs import consumer
+    from backend.src.shared.core.jobs.backend import DB, get_backend
+    from backend.src.shared.core.jobs.handlers_builtin import register_builtin_handlers
     from backend.src.shared.core.process_role import get_role
 
     role = get_role()
     if role not in ("all", "worker"):
         logger.warning("[ProcessRole] 角色=%s 与 worker 入口不匹配（期望 all/worker），继续启动", role)
 
-    logger.warning(
-        "[Worker] 造壳模式：job 消费者由 J02/J03 实现，当前进程空转（心跳 %ds）。",
-        HEARTBEAT_SECONDS,
-    )
+    backend = get_backend()
+    if backend != DB:
+        logger.warning(
+            "[Worker] JOB_BACKEND=memory：worker 消费循环只在 JOB_BACKEND=db 时启动（J03 语义），当前以心跳壳模式空转。"
+        )
+
+    register_builtin_handlers()
 
     stop = {"flag": False}
 
@@ -68,6 +74,27 @@ def main() -> int:
     signal.signal(signal.SIGINT, _handle)
     signal.signal(signal.SIGTERM, _handle)
 
+    if backend == DB:
+        # J03：真正的消费循环（原子认领 → 执行 → 完成/重试），SIGINT/SIGTERM 优雅退出
+        import threading
+
+        stop_event = threading.Event()
+
+        def _watch():
+            while not stop["flag"]:
+                time.sleep(0.2)
+            stop_event.set()
+
+        threading.Thread(target=_watch, name="signal-watch", daemon=True).start()
+        consumer.run_consumer_loop("worker-main", stop_event=stop_event)
+        logger.info("[OK] worker 进程已退出")
+        return 0
+
+    # 造壳模式：进程照起、心跳、优雅退出（JOB_BACKEND 未切到 db 时的默认形态）
+    logger.warning(
+        "[Worker] 造壳模式：job 消费需 JOB_BACKEND=db 才启用，当前进程空转（心跳 %ds）。",
+        HEARTBEAT_SECONDS,
+    )
     beats = 0
     while not stop["flag"]:
         time.sleep(HEARTBEAT_SECONDS)

@@ -126,17 +126,20 @@ def _match_paren(s: str, open_idx: int) -> int:
     return -1
 
 
-_TO_THREAD_YF_CALL = re.compile(r"asyncio\.to_thread\s*\(\s*yf_call\b")
+# E01b：线程池包装器是 `asyncio.to_thread`（默认池）或 `job_to_thread`（job 池，
+# backend.src.shared.core.executors —— 采集线程与 API 线程隔离）。两者对 yfinance
+# 互斥保护完全等价：yf_call 都在 guard 互斥下于工作线程内执行。
+_THREAD_WRAP_YF_CALL = re.compile(r"(?:asyncio\.to_thread|job_to_thread)\s*\(\s*yf_call\b")
 
 
 def _mask_guarded_calls(code: str) -> str:
-    """把 `asyncio.to_thread(yf_call, ...)` 整体抹成等长空格。
+    """把 `asyncio.to_thread(yf_call, ...)` / `job_to_thread(yf_call, ...)` 整体抹成等长空格。
 
     抹掉后剩余代码中若仍出现 yfinance 调用模式，即为「裸调用 / 未加锁」。
     """
     masked = code
     while True:
-        m = _TO_THREAD_YF_CALL.search(masked)
+        m = _THREAD_WRAP_YF_CALL.search(masked)
         if not m:
             break
         open_idx = masked.find("(", m.start())
@@ -287,8 +290,9 @@ class TestYfinanceGuardStaticContract:
         """grain_futures_adapter.py 的所有 yfinance 调用必须包在 yf_call 内。"""
         self._assert_adapter_guarded("grain_futures_adapter.py")
 
-    def test_every_yf_call_is_inside_asyncio_to_thread(self) -> None:
-        """每个 yf_call 都必须包在 asyncio.to_thread(...) 内（不得在事件循环里裸跑同步 yfinance）。"""
+    def test_every_yf_call_is_inside_a_thread_pool_wrap(self) -> None:
+        """每个 yf_call 都必须包在线程池包装器内（asyncio.to_thread 或 job_to_thread，
+        E01b 起 —— 不得在事件循环里裸跑同步 yfinance）。"""
         violations: list[str] = []
         for fname in YF_ADAPTERS:
             path = os.path.join(ADAPTERS_DIR, fname)
@@ -298,7 +302,7 @@ class TestYfinanceGuardStaticContract:
             for m in re.finditer(r"yf_call\s*\(", blanked):
                 pos = m.start()
                 inside = False
-                for tm in re.finditer(r"asyncio\.to_thread\s*\(", blanked):
+                for tm in re.finditer(r"(?:asyncio\.to_thread|job_to_thread)\s*\(", blanked):
                     if tm.start() > pos:
                         break
                     open_idx = blanked.find("(", tm.start())
@@ -308,7 +312,7 @@ class TestYfinanceGuardStaticContract:
                         break
                 if not inside:
                     lineno = src.count("\n", 0, pos) + 1
-                    violations.append(f"{fname}:{lineno}: yf_call 未包在 asyncio.to_thread(...) 内")
+                    violations.append(f"{fname}:{lineno}: yf_call 未包在线程池包装器内")
         assert not violations, "存在脱离线程池的 yf_call 调用:\n  " + "\n  ".join(violations)
 
 

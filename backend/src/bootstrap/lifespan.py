@@ -158,6 +158,23 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as _exc:  # pragma: no cover - 指标模块不可用不得阻断启动
         logger.warning("强制指标自检未能执行: %s", _exc)
 
+    # ── JOB_BACKEND=db 时：API 进程内也起 job 消费线程（J03）─────────────────
+    # 认领是原子的（BEGIN IMMEDIATE），即使 worker 进程同时在跑也**不会双执行** ——
+    # 两边只是抢同一条队列。stop event 在 shutdown 段置位。
+    _job_consumer_stop = None
+    try:
+        from backend.src.shared.core.jobs.backend import DB, get_backend
+        from backend.src.shared.core.jobs.handlers_builtin import register_builtin_handlers
+
+        if get_backend() == DB:
+            register_builtin_handlers()
+            from backend.src.shared.core.jobs.consumer import start_background_consumer
+
+            _job_consumer_stop = start_background_consumer(f"api-{os.getpid()}")
+            logger.info("[OK] 进程内 job 消费线程已启动（JOB_BACKEND=db）")
+    except Exception as _job_exc:  # noqa: BLE001 - 消费线程起不来不得阻断启动
+        logger.error("job 消费线程启动失败：%s", _job_exc)
+
     # ── 遗留调度线程（beef_crawler 等外部爬虫，已禁用自动启动）────────
     # start_legacy_schedulers()  # ← 已禁用，避免后端启动时自动拉起 Chrome 浏览器自动化
     _legacy_schedulers_started = False
@@ -168,6 +185,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # 关闭流程
     logger.info("🛑 Shutting down...")
+
+    # job 消费线程停止（先于其他关闭步骤，避免关闭中还在认领任务）
+    if _job_consumer_stop is not None:
+        _job_consumer_stop.set()
 
     # APScheduler 关闭
     if _scheduler_engine is not None:
