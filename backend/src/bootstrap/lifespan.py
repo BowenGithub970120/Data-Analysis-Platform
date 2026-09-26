@@ -116,6 +116,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if os.environ.get("EVENTBUS_STRICT") == "1":
             raise
 
+    # ── SQLite 全局插桩（C02b）：让锁等待在**全仓**可见 ─────────────────
+    # connection_factory 只覆盖 15% 的连接；其余 304 处裸 sqlite3.connect
+    # 此前完全无指标。没有锁等待指标就无法归因随机 500（见 ADR-041 / ADR-035）。
+    # 只做观测，不改 PRAGMA（统一 PRAGMA 是 D02 的独立任务，需单独验证）。
+    try:
+        from backend.src.shared.core.sqlite_instrumentation import install as _install_sqlite_probe
+
+        _install_sqlite_probe()
+    except Exception as _exc:  # pragma: no cover - 插桩失败不得阻断启动
+        logger.warning("SQLite 全局插桩未启用: %s", _exc)
+
     # ── ADR-041 启动期断言：三强制指标必须已注册 ─────────────────────────
     # 锁等待 / 慢 SQL / 写事务耗时是"能不能排查线上问题"的前提（架构蓝图链条 A：
     # 锁不可观测 → 随机 500 无法归因 → 只能重启）。若它们因重构被漏掉，

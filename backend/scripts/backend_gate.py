@@ -168,6 +168,11 @@ def check_commit(files: list[Path]) -> list[str]:
             continue
         for i, line in code_lines(p):
             if COMMIT_RE.search(line):
+                # `super().commit()` 是**委派**，不是新开启一个事务边界
+                # （典型场景：连接包装器，如 shared/core/sqlite_instrumentation.py）。
+                # 不计入违规 —— 否则会逼着人往基线里加白，反而稀释这条规则的信号。
+                if "super().commit" in line.replace(" ", ""):
+                    continue
                 out.append(f"{rel(p)}:{i}")
     return sorted(out)
 
