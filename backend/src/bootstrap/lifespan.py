@@ -71,22 +71,34 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as _exc:
         logger.warning("Insight 模型注册器预加载失败（不影响启动）: %s", _exc)
 
-    # ── APScheduler 统一调度器 ──────────────────────────────────────────────
-    from backend.src.bootstrap.scheduler_engine import APSchedulerEngine, register_builtin_tasks
+    # ── APScheduler 统一调度器（J01 PROCESS_ROLE 门）────────────────────────
+    # 默认角色 all = 现状（API 进程内启动调度器，逐行等价）；
+    # 角色为 api 时跳过 —— 调度由独立进程（python -m backend.scheduler_main）承担。
+    from backend.src.shared.core.process_role import get_role, should_start_scheduler_in_api
 
-    # 注册预定义任务函数
-    _scheduler_engine = APSchedulerEngine.get_instance()
-    register_builtin_tasks(_scheduler_engine)
+    _process_role = get_role()
+    if should_start_scheduler_in_api(_process_role):
+        from backend.src.bootstrap.scheduler_engine import APSchedulerEngine, register_builtin_tasks
 
-    # 注册旧版调度任务（爬虫、健康检查）到 APScheduler
-    _register_legacy_tasks(_scheduler_engine)
+        # 注册预定义任务函数
+        _scheduler_engine = APSchedulerEngine.get_instance()
+        register_builtin_tasks(_scheduler_engine)
 
-    # 启动调度器
-    _scheduler_engine.start()
-    logger.info("[OK] APScheduler 调度器已启动")
+        # 注册旧版调度任务（爬虫、健康检查）到 APScheduler
+        _register_legacy_tasks(_scheduler_engine)
 
-    # 存入 app.state 供其他模块使用
-    app.state.scheduler_engine = _scheduler_engine
+        # 启动调度器
+        _scheduler_engine.start()
+        logger.info("[OK] APScheduler 调度器已启动（角色=%s）", _process_role)
+
+        # 存入 app.state 供其他模块使用
+        app.state.scheduler_engine = _scheduler_engine
+    else:
+        logger.warning(
+            "[ProcessRole] 角色=%s：本进程不启动调度器（由独立调度进程承担）——若没有调度进程在跑，定时任务将不会执行！",
+            _process_role,
+        )
+        app.state.scheduler_engine = None
 
     # ── 后台任务队列 ──────────────────────────────────────────────────────────
     from backend.src.shared.core.tasks.task_runner import start_task_workers

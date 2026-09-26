@@ -20,6 +20,7 @@ from backend.src.apps.monitor.infrastructure.health_service import health_servic
 from backend.src.shared.core.app_state import get_cache_manager
 from backend.src.shared.core.cache import CacheManager
 from backend.src.shared.core.db_conn_mode import describe as describe_conn_mode
+from backend.src.shared.core.process_role import describe as describe_process_role
 
 router = APIRouter(tags=["health"])
 
@@ -68,6 +69,7 @@ def liveness():
         "features": {
             "cattle_global_ddd_mode": ddd_mode_enabled(),
             "db_conn_mode": describe_conn_mode(),
+            "process_role": describe_process_role(),
         },
     }
 
@@ -186,5 +188,6 @@ def feature_flags():
     return {
         "cattle_global_ddd_mode": ddd_mode_enabled(),
         "db_conn_mode": describe_conn_mode(),
+        "process_role": describe_process_role(),
         "env": os.getenv("APP_ENV") or os.getenv("ENV", "development"),
     }

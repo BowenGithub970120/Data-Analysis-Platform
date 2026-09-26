@@ -1,0 +1,80 @@
+"""API 进程入口（J01 三进程拆分 / ADR）。
+
+用法（项目根目录）::
+
+    python -m backend.api_main            # PROCESS_ROLE=api 语义：不启动进程内调度器
+    python -m backend.api_main --port 8002
+
+与现状的关系：
+- ``python -m backend.api_main`` 且未设 PROCESS_ROLE → 角色解析为 all，
+  行为与 ``python -m uvicorn backend.main:app`` **完全一致**（进程内调度器照起）。
+- 配合拆分：``PROCESS_ROLE=api python -m backend.api_main`` +
+  ``PROCESS_ROLE=scheduler python -m backend.scheduler_main`` 两个进程各自承担。
+
+uvicorn 的 --reload 等开发参数请继续用 ``python -m uvicorn backend.main:app``，
+本入口面向进程拆分后的部署形态。
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+sys.dont_write_bytecode = True
+
+import os  # noqa: E402
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_BACKEND = os.path.dirname(os.path.abspath(__file__))
+for _p in (_ROOT, _BACKEND):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(os.path.join(_BACKEND, ".env.local"), override=True)
+    load_dotenv(os.path.join(_BACKEND, ".env"), override=False)
+    load_dotenv(os.path.join(_ROOT, ".env.local"), override=True)
+    load_dotenv(os.path.join(_ROOT, ".env"), override=False)
+except ImportError:  # pragma: no cover
+    import warnings
+
+    warnings.warn("python-dotenv 未安装，无法加载 .env 文件")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="API 进程入口（三进程拆分）")
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8002)
+    ap.add_argument("--workers", type=int, default=1)
+    args = ap.parse_args()
+
+    from backend.src.shared.core.process_role import get_role, should_start_scheduler_in_api
+    from backend.src.shared.core.structured_logging import configure_logging
+
+    configure_logging()
+    role = get_role()
+    if role not in ("all", "api"):
+        import logging
+
+        logging.getLogger(__name__).error(
+            "[ProcessRole] 角色=%s 与 API 入口不匹配（期望 all/api）——"
+            "调度器行为以 lifespan 内的开关为准，此提示仅防止误配。",
+            role,
+        )
+    if not should_start_scheduler_in_api(role):
+        import logging
+
+        logging.getLogger(__name__).info(
+            "[ProcessRole] API 进程（无进程内调度器）。请确保 scheduler 进程在跑：python -m backend.scheduler_main"
+        )
+
+    import uvicorn
+
+    uvicorn.run("backend.main:app", host=args.host, port=args.port, workers=args.workers)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

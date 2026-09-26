@@ -224,6 +224,18 @@ DB_CONN_MODE_INVALID_TOTAL = Counter(
     ["reason"],  # reason: unknown_token（枚举，绝不放原始值）
 )
 
+PROCESS_ROLE = Gauge(
+    "process_role",
+    "Effective process role (1 = active). Roles: all|api|scheduler|worker",
+    ["role", "source"],  # source: env|default（枚举，绝不放原始值）
+)
+
+PROCESS_ROLE_INVALID_TOTAL = Counter(
+    "process_role_invalid_total",
+    "Times PROCESS_ROLE was set to an unrecognized value (fallback: all)",
+    ["reason"],  # reason: unknown_token
+)
+
 # ── 外部 API 指标（Phase 1 新增）─────────────────────────────────────────────
 
 EXTERNAL_API_DURATION_SECONDS = Histogram(
@@ -466,6 +478,13 @@ def record_conn_mode(*, mode: str, source: str, degraded: bool) -> None:
 def record_conn_mode_invalid(reason: str) -> None:
     """记录一次非法的 ``DB_CONN_MODE`` 取值（``reason`` 必须是枚举字面量）。"""
     DB_CONN_MODE_INVALID_TOTAL.labels(reason=reason).inc()
+
+
+def record_process_role(*, role: str, source: str, invalid: bool) -> None:
+    """发布进程角色状态（J01：生效角色 / 来源 / 是否非法回落）。"""
+    PROCESS_ROLE.labels(role=role, source=source).set(1)
+    if invalid:
+        PROCESS_ROLE_INVALID_TOTAL.labels(reason="unknown_token").inc()
 
 
 def record_slow_query(db_path: object, duration: float) -> None:
