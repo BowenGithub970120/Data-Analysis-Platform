@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Request
 from backend.src.apps.monitor.infrastructure.health_service import health_service
 from backend.src.shared.core.app_state import get_cache_manager
 from backend.src.shared.core.cache import CacheManager
+from backend.src.shared.core.db_conn_mode import describe as describe_conn_mode
 
 router = APIRouter(tags=["health"])
 
@@ -62,7 +63,12 @@ def liveness():
         "status": "ok",
         "service": "art-quant-api",
         # P2-4: 运行时 Feature Flag — 前端可据此切换 DDD 模式
-        "features": {"cattle_global_ddd_mode": ddd_mode_enabled()},
+        # D01: 连接模型开关快照（requested/effective/degraded）—— 只在 /health 与 /features
+        #      两处同时暴露，否则会出现"两个端点给出矛盾开关"的老问题。
+        "features": {
+            "cattle_global_ddd_mode": ddd_mode_enabled(),
+            "db_conn_mode": describe_conn_mode(),
+        },
     }
 
 
@@ -173,10 +179,12 @@ def feature_flags():
     示例响应:
         {
             "cattle_global_ddd_mode": true,
+            "db_conn_mode": {"requested": "static", "effective": "static", "degraded": false},
             "env": "production"
         }
     """
     return {
         "cattle_global_ddd_mode": ddd_mode_enabled(),
+        "db_conn_mode": describe_conn_mode(),
         "env": os.getenv("APP_ENV") or os.getenv("ENV", "development"),
     }

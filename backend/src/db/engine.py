@@ -38,6 +38,7 @@ from sqlalchemy.pool import QueuePool, StaticPool
 
 from backend.src.db.base import Base
 from backend.src.shared.core.config import settings
+from backend.src.shared.core.db_conn_mode import STATIC, conn_mode
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,8 @@ _is_postgres = DATABASE_URL.startswith("postgresql")
 # SQLite 走 StaticPool —— 全进程复用**一条连接**，因此并发写会互相等待；
 # 且当前 connect_args 未设置 busy_timeout，SQLite 默认 5s 后即抛 "database is locked"。
 # 这正是 ADR-035（per-thread 读连接 + 全局单写者 + 统一 PRAGMA）要解决的问题，改动见任务 D01-D04。
+# D01 已落地**回滚开关** `DB_CONN_MODE`（默认 `static` = 现状、零行为变化，见 db_conn_mode.py）；
+# 真正改连接模型的是 D03/D04，届时在下方按 _conn_mode 分叉即可。
 # 统一从 settings 读取
 _pool_size = settings.DATABASE_POOL_SIZE
 _max_overflow = settings.DATABASE_MAX_OVERFLOW
@@ -64,10 +67,29 @@ _pool_recycle = settings.DATABASE_POOL_RECYCLE  # 连接复用超时（秒）
 _connect_args: dict = {}
 _pool_class = QueuePool  # 默认连接池
 
+# ── 连接模型开关（D01 造壳 / ADR-035）────────────────────────────────────────
+# 目的只有一个：让 D03/D04（per-thread 读连接 + 全局单写者）出问题时的回滚，
+# 从「跨多文件 revert（天级）」变成「`DB_CONN_MODE=static` 重启（分钟级）」。
+# 本项目**没有 git 远端**，没有「回滚到上一个发布 tag」这条路，所以这个开关比常规项目更值钱。
+# 非法取值在此 fail-closed（配置错误必须在进程起来之前炸掉，否则开关会说谎）。
+_conn_mode = conn_mode()
+
+if _is_sqlite and _conn_mode != STATIC:
+    # 只有 static 已实现（见 db_conn_mode.IMPLEMENTED_MODES）。
+    # 走到这里 = 有人把新模式标成「已实现」却没在本文件加分支 ——
+    # 这种情况下宁可响亮失败，也不要静默用错连接模型（那是数据损坏级别的错误）。
+    raise RuntimeError(
+        f"连接模式 {_conn_mode!r} 已标记为实现，但 {__name__} 尚未实现对应分支；"
+        "请在此处按 _conn_mode 分支建引擎，或把它从 IMPLEMENTED_MODES 移回未实现列表。"
+    )
+
 if _is_sqlite:
+    # D03/D04 要在这里按 _conn_mode 分叉：
+    #   static   → StaticPool（现状：全进程一条连接，下面这几行）
+    #   threaded → per-thread 读连接 + 全局单写者（落地时同步改 db_conn_mode.IMPLEMENTED_MODES）
     _connect_args["check_same_thread"] = False
     _pool_class = StaticPool  # SQLite 单连接复用（替代 NullPool 的每次新建）
-    logger.info("[SyncDB] Using SQLite with StaticPool")
+    logger.info("[SyncDB] Using SQLite with StaticPool（DB_CONN_MODE=%s）", _conn_mode)
     engine = create_engine(
         DATABASE_URL,
         connect_args=_connect_args,
