@@ -157,34 +157,49 @@ def init_cattle_global_scheduler(scheduler) -> None:
         scheduler: APSchedulerEngine 实例
     """
 
+    import asyncio
+    import sys
+
     from apscheduler.triggers.cron import CronTrigger
 
     async def _cattle_global_daily_fetch() -> None:
-        """Cattle Global 每日全量采集任务（fire-and-forget）。"""
-        try:
-            from backend.src.apps.crawler.cattle_global.application.handlers import (
-                FetchAllHandler,
-                build_service,
-            )
-            from backend.src.db.engine import SessionLocal
+        """Cattle Global 每日全量采集任务（E02b：subprocess 调独立采集入口）。
 
-            db = SessionLocal()
-            try:
-                service = build_service(db)
-                handler = FetchAllHandler(service)
-                job_id, total = await handler.handle_async(
-                    ws_broadcast_fn=None,
-                    full_refresh=False,
-                )
-                logger.info(
-                    "Cattle Global 每日定时采集已触发 (job_id=%s, total_sources=%d)",
-                    job_id,
-                    total,
-                )
-            finally:
-                db.close()
+        旧实现：直接在本进程内调 ``FetchAllHandler.handle_async``（采集与 API 进程
+        耦合，占用 API 线程池/事件循环，且采集异常会拖垮 API 进程）。
+
+        新实现（E02b）：通过 ``asyncio.create_subprocess_exec`` 拉起
+        ``python -m backend.src.apps.crawler.cattle_global`` —— 即 E02a 造壳的
+        「独立采集入口」。该入口与 API 内的 fetch-all **严格同源**（同一
+        ``FetchAllHandler`` / 同一 ``job_manager`` / 同一 ``build_service``），
+        只是跑在独立子进程里、把这一轮跑完。
+
+        行为等价性（E02c 对拍）：子进程与旧进程内路径走的是**同一套编排代码**，
+        采集的数据源集合、job 状态语义完全一致；并发互斥仍由子进程内
+        ``is_any_running(kind="fetch_all")`` 的 409 拦截保证，不会双跑。
+        API 进程只负责拉起子进程、读返回码、记日志，不再承载采集本身。
+        """
+        cmd = [sys.executable, "-m", "backend.src.apps.crawler.cattle_global"]
+        logger.info("[cattle_global] 定时采集触发：subprocess 调独立采集入口 %s", " ".join(cmd))
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+            )
+            stdout, _ = await proc.communicate()
+            log = (stdout or b"").decode("utf-8", "replace").strip()
+            if log:
+                for line in log.splitlines():
+                    logger.info("[cattle_global][subprocess] %s", line)
+            if proc.returncode == 0:
+                logger.info("Cattle Global 每日定时采集（subprocess）完成 (exit=0)")
+            else:
+                logger.error("Cattle Global 每日定时采集 subprocess 异常 exit=%s", proc.returncode)
+        except FileNotFoundError:
+            logger.error("Cattle Global 每日定时采集失败：找不到 python 解释器 %s", sys.executable)
         except Exception:
-            logger.exception("Cattle Global 每日定时采集任务执行失败")
+            logger.exception("Cattle Global 每日定时采集 subprocess 执行失败")
 
     try:
         scheduler._scheduler.add_job(  # noqa: SLF001
