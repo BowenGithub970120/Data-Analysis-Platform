@@ -1,0 +1,15 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: strategies
+kind: ddd
+routers:
+  - module: backend.src.apps.strategies.api.controllers
+  - module: backend.src.apps.strategies.api.factor_router
+  - module: backend.src.apps.strategies.api.scoring_router
+  - module: backend.src.apps.strategies.api.strategy_router
+  - module: backend.src.apps.strategies.api.strategy_template_router
+  - module: backend.src.apps.strategies.api.strategy_version_router
+    overrides:
+      - router: strategy_version_protected_router
+        domain: Quant
+skip:
+  - backend.src.apps.strategies.api.factor_schemas

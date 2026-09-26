@@ -1,0 +1,13 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: backtest
+kind: ddd
+routers:
+  - module: backend.src.apps.backtest.api.controllers
+  - module: backend.src.apps.backtest.api.backtrader_router
+  - module: backend.src.apps.backtest.api.comparison_router
+  - module: backend.src.apps.backtest.api.experiment_router
+  - module: backend.src.apps.backtest.api.performance_router
+  - module: backend.src.apps.backtest.api.regime_router
+skip:
+  - backend.src.apps.backtest.api.backtrader_execution
+  - backend.src.apps.backtest.api.backtrader_schemas

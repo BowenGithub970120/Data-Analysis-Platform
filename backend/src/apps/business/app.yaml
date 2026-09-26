@@ -1,0 +1,6 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: business
+kind: ddd
+routers:
+  - module: backend.src.apps.business.api.controllers
+skip: []

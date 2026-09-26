@@ -1,0 +1,7 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: market_insight
+kind: ddd
+routers:
+  - module: backend.src.apps.market_insight.api.routers.market_insight_router
+  - module: backend.src.apps.market_insight.api.routers.market_insight_ws_router
+skip: []

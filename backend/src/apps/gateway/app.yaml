@@ -1,0 +1,15 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: gateway
+kind: ddd
+routers:
+  - module: backend.src.apps.gateway.api.gateway_router
+    overrides:
+      - router: gateway_protected_router
+        prefix: /api/v1/gateway
+        domain: Gateway
+  - module: backend.src.apps.gateway.api.gateway_ws
+    overrides:
+      - router: router
+        prefix: /ws/gateway
+        domain: Gateway
+skip: []

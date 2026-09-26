@@ -1,0 +1,41 @@
+# 由 backend/scripts/generate_app_manifest.py 生成（I01）；I03 起作为装配源。勿手改。
+app: system
+kind: ddd
+routers:
+  - module: backend.src.apps.system.api.base_data_router
+  - module: backend.src.apps.system.api.cache
+    overrides:
+      - router: public_router
+        domain: Health
+      - router: protected_router
+        prefix: /api/v1/cache
+        domain: System
+  - module: backend.src.apps.system.api.dict_router
+  - module: backend.src.apps.system.api.easyxt
+  - module: backend.src.apps.system.api.health
+    overrides:
+      - router: router
+        domain: Health
+  - module: backend.src.apps.system.api.log_viewer
+    overrides:
+      - router: router
+        prefix: /api/v1/log-viewer
+        domain: System
+  - module: backend.src.apps.system.api.logs_router
+    overrides:
+      - router: logs_protected_router
+        domain: System
+  - module: backend.src.apps.system.api.metrics_router
+    overrides:
+      - router: router
+        domain: System
+  - module: backend.src.apps.system.api.quant_bridge_router
+  - module: backend.src.apps.system.api.upload_router
+skip:
+  - backend.src.apps.system.api.easyxt.analysis
+  - backend.src.apps.system.api.easyxt.derivatives
+  - backend.src.apps.system.api.easyxt.financial
+  - backend.src.apps.system.api.easyxt.helpers
+  - backend.src.apps.system.api.easyxt.market
+  - backend.src.apps.system.api.easyxt.paper
+  - backend.src.apps.system.api.easyxt.trade
