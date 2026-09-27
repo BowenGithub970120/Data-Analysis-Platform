@@ -12,7 +12,7 @@
 - **当前处于**：**五条造壳/收敛线全部到达"可切换"状态** —— 只剩各线的 🔴 切换动作（J05/I04/E02b/E02c/Q3 本体），全部等你连续投入：
   - **J 线 🟡 准备就绪，切换未执行**（2026-09-26 22:05）：`worker_jobs` 表（migration 0002）+ 幂等键 UNIQUE + 原子认领（BEGIN IMMEDIATE 单事务）+ `JOB_BACKEND=memory|db` + worker_main 真消费循环 + compose `microservices` profile。**本轮额外清掉 4 个 🔴**（详见下线KB）：①`consumer.py:133` 补 `except sqlite3.Error`（否则锁竞争时 OperationalError 穿透 → worker 进程整个崩）②`worker_main.py:110` 进循环前 `recover_stale()` 启动自愈（否则硬杀留孤儿没人回收）③`scheduler_engine.py:59` `jobstores=None`→`{}`（否则调度进程一行都跑不起来）④`j05_canary_daily.cmd` CRLF+退出码透传（否则日检「显示成功却静默空跑」）。**并发认领生死线已实证**（100作业/10进程 0 重复；故意非原子的负对照 FALSIFIED）。
   - **I 线 ✅ diff=0**：`verify_manifest.py` 导入闭包分类（转手注册 35 / 聚合 2 / 条件注册 1 全部如实可见）+ 7 条真未注册裁决（realtime_controller 实为 env 条件注册；6 条进 skip 带理由）。**I04 前置校验达成**。`1df81f74`
-  - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。**E02b subprocess 路径 ✅ 已落地并即活跃采集器**（`706b9aed`：`scheduler_init.py` 02:00 全量作业改 subprocess，随 `test_e02b_scheduler_subprocess.py` 6 例验证 argv/40 源 diff=0）。**核对结论**：`scheduler.py` 的按源进程内作业（`run_crawler_scheduler` task func）全仓无 `add_job` 周期触发 → 休眠未调度，**无活跃双采集**，E02b「切换」实质上已完成。剩两处松紧：A 路径缺 `enabled` 门控 + B 路径为遗留死代码（见剩余队列 #3，🟡 非紧急）。
+  - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。**E02b subprocess 路径 ✅ 已落地并即活跃采集器**（`706b9aed`：`scheduler_init.py` 02:00 全量作业改 subprocess，随 `test_e02b_scheduler_subprocess.py` 6 例验证 argv/40 源 diff=0）。**核对结论**：`scheduler.py` 的按源进程内作业（`run_crawler_scheduler` task func）全仓无 `add_job` 周期触发 → 休眠未调度，**无活跃双采集**，E02b「切换」实质上已完成。A 路径已补 `enabled` 门控（`732269be`）：config.enabled=false 时不再注册 02:00 作业、每日采集按配置停止；B 路径为遗留死代码待清理（见剩余队列 #3，🟡 非紧急）。
   - **H01 ✅**：`SqliteUoW`（显式事务上下文）+ 真实试点（jobs.store 的 claim_next/recover_stale 已迁移，21 条测试对拍通过）。`3a5b66f3`
   - **K01 ✅**：`SCHEDULER_JOBSTORE=memory|sqlalchemy` 开关（默认 memory=现状；切换前需核对 job func 可序列化——已注释在案）。
   - **Q3 🟡 准备完成，本体未执行**：`deliverables/gstack/q3-v2-migration-plan-2026-09-26.md`（键映射表 + 14 文件清单 + 七步对拍协议 + 回滚预案）。**本体需要你本人在场的连续 2–3 人日**——改 22 个在跑采集器的增量状态语义，中间态丢数据。
@@ -31,7 +31,7 @@
 | --- | --- | --- | --- |
 | 1 | **J05** 三进程切换（用户 OS 动作） | — | 🟡 准备已完成：①拍板巡检任务 LogonType（`Interactive`=锁屏不跑，S4U 改法见 `release-j05-three-process-2026-09-26.md` §5.2.2）②按 SOP 一次性起三进程（先杀孤儿 python）。7 天观察：`j05_canary_check.py` + `ART-J05-Canary` 每日 21:00 |
 | 2 | **Q3 本体** fetch_state v1→v2（14 文件，七步协议逐 adapter） | 2–3 🔴 | 准备包 ✅，但**需你本人在场连续 2–3 人日**（改 22 个在跑采集器增量态语义，中间态丢数据） |
-| 3 | 🟡 cattle_global 调度器对账（非紧急） | 0.3 🟡 | 见下「🟡 调度器对账」段：A(subprocess 02:00 全量) 活跃、B(按源进程内) 休眠未调度，**无活跃双采集**；A 缺 `enabled` 门控、B 为遗留死代码，可择机清理 |
+| 3 | 🟡 cattle_global 调度器对账（门控已收口） | 0.3 🟡 | ✅ `732269be`：A 已补 `enabled` 门控，config.enabled=false 时不再注册 02:00 作业、每日采集按配置停止；B(按源进程内) 休眠死代码**待清理**（非紧急，不影响运行） |
 | 4 | **unified.db::test_items** 污染表清理（用户决策） | 0.1 | I04 提交里 #9 不变量测试本机合法 FAIL，因该表被污染；清表后即 PASS（非代码问题） |
 
 **已完成（此前误列待办）**：~~I04~~ ✅ `188c1ae5`（manifest 默认 + import-scan 兜底）／ ~~E02b subprocess 路径~~ ✅ `706b9aed`（active @02:00 + `test_e02b_scheduler_subprocess.py` 6 例 diff=0）／ ~~E02c 对拍~~ ✅ 已并入 E02b 验证（argv 等价 + 40 源集合等价，无独立交付）／ ~~4 测试改不变量~~ ✅ `188c1ae5`（#7/#8/#9/#15，仅 #9 因 test_items 污染本机 FAIL）／ ~~D02~~ ✅ `dfe1b30b`／ ~~D03+D4~~ ✅ `e956c56a`+`c02912d0`
@@ -43,9 +43,9 @@
 - **A. `init_cattle_global_scheduler`**（`scheduler_init.py:205`）：APScheduler 每天 **02:00 全量**采集，**subprocess** 调 `python -m backend.src.apps.crawler.cattle_global`（E02b 已落地 `706b9aed`）。**这是当前实际活跃的采集器。**
 - **B. `_crawler_scheduler_task` → `setup_cattle_global_jobs`**（`scheduler.py:915`，位于 `lifespan.py:256` 内）：按 `config.json` per-source 日程（daily/weekly/monthly）**进程内**逐源采集。该 task func 被 `register_task_func("run_crawler_scheduler")` 注册，但**全仓无 `add_job` 把它挂上周期触发** → B 路径实际**休眠**，不会与 A 双跑。
 
-结论：**不存在活跃的双采集**。E02b「切换」实质上已完成（subprocess 即活跃路径）。剩余松紧（均非阻塞）：
+结论：**不存在活跃的双采集**。E02b「切换」实质上已完成（subprocess 即活跃路径）。收口进展（2026-09-27，`732269be`）：
 
-- ① A 路径**无 `enabled` 门控**——即使 `cattle_global.enabled=false` 也会在 02:00 跑全量（B 有门控却休眠，逻辑倒置）。建议给 A 补 `enabled` 门控，与 B 一致。
+- ① ✅ A 路径已补 `enabled` 门控（`init_cattle_global_scheduler` 读 `config.cattle_global.enabled`，默认 False，禁用则跳过注册）。**行为变更**：此前 config=false 仍每天 02:00 实跑，现已尊重配置停止采集（用户确认"尊重配置，停采集"）。
 - ② B 路径为休眠遗留代码（dead code），可择机清理（删 `setup_cattle_global_jobs` 的 cattle*global 注册 + 仅服务它的 `_run_cattle_job`/`_run_cattle_async`/`\_run_shipping*\*` 方法），不影响运行。
 - 验证建议：核对 `data/cattle_global/*.db` 的 `crawl_log`，确认每日仅 A 路径写入（02:00 一条），佐证 B 确休眠。
 
