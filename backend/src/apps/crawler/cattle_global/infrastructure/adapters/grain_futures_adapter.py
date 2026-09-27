@@ -19,11 +19,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sqlite3
 
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
+)
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.shared.core.executors import job_to_thread
@@ -103,27 +106,10 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     """)
     conn.commit()
 
-    # 确保 fetch_state 表
-    # 统一为 7 列形态（含 last_data_date），与下方 INSERT 的 7 值显式列清单对齐——
-    # 否则独立库/先于此 adapter 建表时，DDL 6 列 + INSERT 7 列会在运行时报
-    # "table fetch_state has 7 columns but 6 values were supplied"（#3 修复）。
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
-    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
-    try:
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
-        if "last_data_date" not in cols:
-            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
-            conn.commit()
-            logger.info("Grain futures: migrated fetch_state to add last_data_date column")
-    except sqlite3.OperationalError:
-        pass
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
+    conn.commit()
 
     for symbol, name in FUTURES_SYMBOLS.items():
         try:
@@ -142,9 +128,7 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
             # yfinance 无原生 async，同步调用放到线程池避免阻塞事件循环；
             # 经 yf_call 全局互斥锁串行化，保护进程内单例 cookie jar。
             ticker = await job_to_thread(yf_call, yf.Ticker, symbol)
-            df = await job_to_thread(
-                yf_call, ticker.history, start=start_date, auto_adjust=False
-            )
+            df = await job_to_thread(yf_call, ticker.history, start=start_date, auto_adjust=False)
 
             if df.empty:
                 logger.warning("Grain futures %s: no data returned", symbol)
@@ -182,11 +166,16 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
                 except Exception as exc:
                     logger.debug("Grain futures %s insert %s: %s", symbol, date_str, exc)
 
-            conn.execute(
-                "INSERT OR REPLACE INTO fetch_state "
-                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                "VALUES (?, ?, ?, 1, ?, datetime('now'), NULL)",
-                (SOURCE, symbol, "latest", count),
+            # v2（Q3）：追加型窗口 from_date=to_date=last_data_date（占位空串）
+            write_fetch_state_v2(
+                conn,
+                SOURCE,
+                report_id=symbol,
+                from_date="",
+                to_date="",
+                completed=1,
+                row_count=count,
+                last_data_date=None,
             )
             conn.commit()
             total_inserted += count
@@ -202,7 +191,8 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
 
     conn.close()
