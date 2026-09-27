@@ -9,14 +9,17 @@ import csv
 import io
 import logging
 import sqlite3
-from datetime import date
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +64,10 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
+
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
+
     result = {"inserted_weekly": 0, "inserted_monthly": 0, "errors": 0}
 
     try:
@@ -102,7 +109,7 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
 
         # 7. 更新增量 checkpoint
         max_end_dt = max(r["end_dt"] for r in rows)
-        _update_fetch_state(conn, max_end_dt)
+        _update_fetch_state(source_db_path, max_end_dt, weekly_inserted)
 
         conn.commit()
         logger.info(
@@ -127,7 +134,8 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -135,10 +143,10 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
 
 
 def _get_last_end_dt(conn: sqlite3.Connection) -> str | None:
-    """从 fetch_state 表读取上次采集的最大 end_dt（存在 last_data_date 列）。"""
+    """从 fetch_state_v2 表读取上次采集的最大 end_dt（last_data_date 列）。"""
     try:
         row = conn.execute(
-            "SELECT last_data_date FROM fetch_state WHERE source='canada' AND dataset='slaughter'"
+            "SELECT last_data_date FROM fetch_state_v2 WHERE source='canada' AND report_id='slaughter'"
         ).fetchone()
         return row[0] if row and row[0] else None
     except sqlite3.OperationalError:
@@ -253,14 +261,14 @@ def _insert_weekly(conn: sqlite3.Connection, rows: list[dict]) -> int:
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
     return count
 
 
 def _aggregate_monthly(conn: sqlite3.Connection) -> int:
-    """从周度表聚合生成月度数据。"""
-    conn.execute("DELETE FROM canada_federal_slaughter_monthly")
+    """从周度表聚合生成月度数据（幂等 upsert，不再 DELETE 清空月度表，满足 Q3 红线「重拉 ≠ 清表」）。"""
     cur = conn.execute("""
         INSERT INTO canada_federal_slaughter_monthly
             (month, commodity_en, category_en, head_count, week_count)
@@ -272,17 +280,22 @@ def _aggregate_monthly(conn: sqlite3.Connection) -> int:
             COUNT(DISTINCT end_dt) AS week_count
         FROM canada_federal_slaughter_weekly
         GROUP BY month, commodity_en, category_en
+        ON CONFLICT(month, commodity_en, category_en) DO UPDATE SET
+            head_count=excluded.head_count,
+            week_count=excluded.week_count
     """)
     return cur.rowcount
 
 
-def _update_fetch_state(conn: sqlite3.Connection, last_end_dt: str) -> None:
-    """更新 fetch_state 增量 checkpoint（兼容 StatCan adapter 创建的 schema）。"""
-    conn.execute(
-        """INSERT OR REPLACE INTO fetch_state
-           (source, dataset, slice_key, completed, row_count, updated_at, last_data_date)
-           VALUES ('canada', 'slaughter', 'full', 1,
-                   (SELECT COUNT(*) FROM canada_federal_slaughter_weekly),
-                   ?, ?)""",
-        (date.today().isoformat(), last_end_dt),
+def _update_fetch_state(source_db_path: str, last_end_dt: str, row_count: int) -> None:
+    """更新 fetch_state_v2 增量 checkpoint（Q3 v2：经公共层幂等 upsert，report_id=slaughter）。"""
+    write_fetch_state_v2(
+        source_db_path,
+        "canada",
+        report_id="slaughter",
+        from_date="",
+        to_date="",
+        completed=1,
+        row_count=row_count,
+        last_data_date=last_end_dt,
     )
