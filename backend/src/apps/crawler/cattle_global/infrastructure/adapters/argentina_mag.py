@@ -372,10 +372,9 @@ async def fetch_argentina_mag(
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
-    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
-    migrate_fetch_state(conn)
-    conn.commit()
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
 
     # 回溯游标表（缺口自愈用）：记录已处理到的日期，支持跨轮续跑
     conn.execute("""
@@ -446,7 +445,7 @@ async def fetch_argentina_mag(
                             # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
                             # v2（Q3）：追加型窗口，last_data_date 占位空串（from_date=to_date）
                             write_fetch_state_v2(
-                                conn,
+                                source_db_path,
                                 SOURCE,
                                 report_id=key,
                                 from_date="",
@@ -455,7 +454,6 @@ async def fetch_argentina_mag(
                                 row_count=0,
                                 last_data_date="",
                             )
-                            conn.commit()
                             total_skipped += 1
                             continue
 
@@ -470,7 +468,7 @@ async def fetch_argentina_mag(
                         # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
                         last_date = _extract_last_date(rows)
                         write_fetch_state_v2(
-                            conn,
+                            source_db_path,
                             SOURCE,
                             report_id=key,
                             from_date=last_date or "",
