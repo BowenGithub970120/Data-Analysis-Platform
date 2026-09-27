@@ -162,6 +162,20 @@ def init_cattle_global_scheduler(scheduler) -> None:
 
     from apscheduler.triggers.cron import CronTrigger
 
+    # 🔧 E02b 收口（2026-09-27）：补 enabled 门控，与 business_crawler 的
+    # setup_cattle_global_jobs 一致——config.cattle_global.enabled=false 时跳过注册，
+    # 真正尊重配置。此前该路径无视开关，配置关了仍每天 02:00 实跑全量采集。
+    try:
+        from backend.src.apps.business_crawler.infrastructure.config import load_config
+
+        _cg_enabled = bool(load_config().get("cattle_global", {}).get("enabled", False))
+    except Exception:
+        logger.exception("读取 cattle_global 配置失败，默认禁用 02:00 全量调度")
+        _cg_enabled = False
+    if not _cg_enabled:
+        logger.info("[cattle_global] 调度已禁用（config cattle_global.enabled=false），跳过 02:00 全量采集注册")
+        return
+
     async def _cattle_global_daily_fetch() -> None:
         """Cattle Global 每日全量采集任务（E02b：subprocess 调独立采集入口）。
 
