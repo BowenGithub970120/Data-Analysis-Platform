@@ -24,12 +24,16 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -155,25 +159,11 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
     except Exception:
         pass
 
-    slice_key = "all"
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
 
-    # 检查增量
-    if not full_refresh:
-        cur = conn.execute(
-            "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-            (SOURCE, DATASET_HS6, slice_key),
-        )
-        row = cur.fetchone()
-        if row and row[0]:
-            logger.info("Eurostat Comext: already fetched, skipping")
-            conn.close()
-            return {"inserted": 0, "skipped": 0, "errors": 0}
-    else:
-        conn.execute(
-            "DELETE FROM fetch_state WHERE source=? AND dataset=?",
-            (SOURCE, DATASET_HS6),
-        )
-        conn.commit()
+    # 统一全量刷新（Q3 v2）：每次均重拉该 dataset 并幂等 upsert，
+    # 不再依赖 v1 completed 增量门，也不再清空 v1 fetch_state。
 
     # 确保数据表存在
     _ensure_comext_table(conn, source_db_path)
@@ -231,12 +221,17 @@ async def fetch_eurostat_comext(source_db_path: str, full_refresh: bool = False)
                 except Exception as exc:
                     logger.error("Eurostat Comext fallback failed: %s", exc)
 
-            # 仅当实际写入数据时才标记 completed=1
+            # 仅当实际写入数据时才标记 completed=1（统一全量刷新：report_id=dataset）
             if count > 0:
-                conn.execute(
-                    "INSERT OR REPLACE INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-                    "VALUES(?,?,?,1,?,datetime('now'))",
-                    (SOURCE, DATASET_HS6, slice_key, count),
+                write_fetch_state_v2(
+                    source_db_path,
+                    SOURCE,
+                    report_id=DATASET_HS6,
+                    from_date="",
+                    to_date="",
+                    completed=1,
+                    row_count=count,
+                    last_data_date=None,
                 )
             else:
                 logger.warning("Eurostat Comext: 0 rows fetched, NOT marking as completed")
@@ -402,16 +397,20 @@ def _get_dim_label(
     return cats[dim_id].get(idx, idx)
 
 
-def _batch_insert(conn: sqlite3.Connection, table: str, cols: list[str], rows: list[tuple]) -> None:
+def _batch_insert(conn: sqlite3.Connection, table: str, cols: list[str], rows: list[tuple], replace: bool = False) -> None:
     """批量插入并立即提交。
 
     大响应解析可能耗时数十秒，若进程在解析中途崩溃，
     不提交会导致已解析的数据全部丢失。每批提交确保增量持久化。
+
+    ``replace=True`` 时改用 INSERT OR REPLACE（幂等 upsert，按表唯一键覆盖窗口内行）；
+    统一全量刷新场景下使用，满足 Q3 红线「重拉 ≠ 清表」。
     """
+    mode = "OR REPLACE" if replace else "OR IGNORE"
     quoted = ", ".join(f'"{c}"' for c in cols)
     placeholders = ", ".join("?" for _ in cols)
     conn.executemany(
-        f'INSERT OR IGNORE INTO "{table}" ({quoted}) VALUES ({placeholders})',
+        f'INSERT {mode} INTO "{table}" ({quoted}) VALUES ({placeholders})',
         rows,
     )
     conn.commit()
@@ -596,6 +595,9 @@ async def fetch_eurostat_comext_beef(source_db_path: str, full_refresh: bool = F
     except Exception:
         pass
 
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
+
     _ensure_beef_table(conn, source_db_path)
 
     # 已入库的完整年（time 列为年份字符串，如 "2025"）
@@ -608,9 +610,8 @@ async def fetch_eurostat_comext_beef(source_db_path: str, full_refresh: bool = F
     current_year = now.year
 
     if full_refresh:
-        # 全量重拉：清空后重写所有完整年（上游可能修订历史值）
-        conn.execute("DELETE FROM euro_beef_trade")
-        conn.commit()
+        # 统一全量刷新：重拉最近 60 个月；业务数据走幂等 upsert（INSERT OR REPLACE），
+        # 不再 DELETE 清空历史（窗口外历史行完全不动，满足 Q3 红线）。
         last_period = 60
         logger.info("Eurostat Comext Beef: full_refresh — 重拉最近 %s 个月", last_period)
     else:
@@ -709,12 +710,19 @@ async def fetch_eurostat_comext_beef(source_db_path: str, full_refresh: bool = F
                 PARTNER_WORLD,
             )
         )
-    _batch_insert(conn, "euro_beef_trade", _TABLE_COLUMNS_BEEF, rows)
+    # 统一全量刷新：euro_beef_trade 带唯一索引 uq_euro_beef，INSERT OR REPLACE 幂等
+    # 覆盖本次窗口覆盖的行，窗口外历史行完全不动（满足 Q3 红线：重拉 ≠ 清表）。
+    _batch_insert(conn, "euro_beef_trade", _TABLE_COLUMNS_BEEF, rows, replace=True)
     count = len(rows)
-    conn.execute(
-        "INSERT OR REPLACE INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,1,?,datetime('now'))",
-        (SOURCE_BEEF, DATASET_BEEF, "all", count),
+    write_fetch_state_v2(
+        source_db_path,
+        SOURCE_BEEF,
+        report_id=DATASET_BEEF,
+        from_date="",
+        to_date="",
+        completed=1,
+        row_count=count,
+        last_data_date=None,
     )
     conn.commit()
     try:

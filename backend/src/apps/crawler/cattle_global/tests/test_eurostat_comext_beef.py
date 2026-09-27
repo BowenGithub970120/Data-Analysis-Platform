@@ -20,6 +20,33 @@ from datetime import datetime
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters import (
     eurostat_comext as mod,
 )
+from backend.src.shared.core.paths import PROJECT_ROOT
+
+# 借 migrations/ 的建表 SQL 在临时库上建 fetch_state_v2（Q3 v2：写入走公共层，
+# 不再内联建 v1 fetch_state）。不自己算跨 app 路径，规避架构门禁「路径推算·越界」。
+_MIGRATION_SQL = (
+    PROJECT_ROOT
+    / "backend"
+    / "src"
+    / "db"
+    / "migrations"
+    / "cattle_global"
+    / "cattle_europe"
+    / "0002_fetch_state_v2.sql"
+)
+
+
+def _apply_v2_migration(db_path: str) -> None:
+    sql = _MIGRATION_SQL.read_text(encoding="utf-8")
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        for stmt in sql.split(";"):
+            if stmt.strip():
+                conn.execute(stmt)
+        conn.execute("COMMIT")
+    finally:
+        conn.close()
 
 
 def _build_payload():
@@ -120,6 +147,7 @@ def test_fetch_beef_404_honest_empty(monkeypatch, tmp_path):
     """404（或不可达）时诚实返回空，不降级到食品大类。"""
     monkeypatch.setattr(mod.aiohttp, "ClientSession", lambda *a, **k: _FakeSession(_FakeResp(404)))
     db = str(tmp_path / "europe.db")
+    _apply_v2_migration(db)
     result = asyncio.run(mod.fetch_eurostat_comext_beef(db, full_refresh=True))
 
     assert result["errors"] == 1, result
@@ -187,6 +215,7 @@ def test_beef_incremental_skip_when_latest_year(monkeypatch, tmp_path):
     monkeypatch.setattr(mod.aiohttp, "ClientSession", _RaiseSession)
 
     db = str(tmp_path / "europe.db")
+    _apply_v2_migration(db)
     _seed_euro_beef(db, [("0201", "1", "2025", 1.0, "百万 EUR", "EU27", "WORLD")])
 
     result = asyncio.run(mod.fetch_eurostat_comext_beef(db, full_refresh=False))
@@ -212,6 +241,7 @@ def test_beef_incremental_inserts_only_new_year(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "_fetch_one_payload", _fake_fetch)
 
     db = str(tmp_path / "europe.db")
+    _apply_v2_migration(db)
     _seed_euro_beef(db, [("0201", "1", existing_year, 1.0, "百万 EUR", "EU27", "WORLD")])
 
     result = asyncio.run(mod.fetch_eurostat_comext_beef(db, full_refresh=False))
