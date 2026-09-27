@@ -6,13 +6,13 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-09-27 08:35
+**最后更新**：2026-09-27 10:52
 
 - **HEAD**：见 `git log -1`（本会话累计 30 次提交；最近两轮：**G04 全量三批 → 契约测试分诊 → I01+I02+I03 → J01→J02+J02b+J03+J04 → E01a/E01b/E02a → H01 → K01 → Q3 准备包**）
 - **当前处于**：**五条造壳/收敛线全部到达"可切换"状态** —— 只剩各线的 🔴 切换动作（J05/I04/E02b/E02c/Q3 本体），全部等你连续投入：
   - **J 线 🟡 准备就绪，切换未执行**（2026-09-26 22:05）：`worker_jobs` 表（migration 0002）+ 幂等键 UNIQUE + 原子认领（BEGIN IMMEDIATE 单事务）+ `JOB_BACKEND=memory|db` + worker_main 真消费循环 + compose `microservices` profile。**本轮额外清掉 4 个 🔴**（详见下线KB）：①`consumer.py:133` 补 `except sqlite3.Error`（否则锁竞争时 OperationalError 穿透 → worker 进程整个崩）②`worker_main.py:110` 进循环前 `recover_stale()` 启动自愈（否则硬杀留孤儿没人回收）③`scheduler_engine.py:59` `jobstores=None`→`{}`（否则调度进程一行都跑不起来）④`j05_canary_daily.cmd` CRLF+退出码透传（否则日检「显示成功却静默空跑」）。**并发认领生死线已实证**（100作业/10进程 0 重复；故意非原子的负对照 FALSIFIED）。
   - **I 线 ✅ diff=0**：`verify_manifest.py` 导入闭包分类（转手注册 35 / 聚合 2 / 条件注册 1 全部如实可见）+ 7 条真未注册裁决（realtime_controller 实为 env 条件注册；6 条进 skip 带理由）。**I04 前置校验达成**。`1df81f74`
-  - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。**E02b subprocess 路径 ✅ 已落地并即活跃采集器**（`706b9aed`：`scheduler_init.py` 02:00 全量作业改 subprocess，随 `test_e02b_scheduler_subprocess.py` 6 例验证 argv/40 源 diff=0）。**核对结论**：`scheduler.py` 的按源进程内作业（`run_crawler_scheduler` task func）全仓无 `add_job` 周期触发 → 休眠未调度，**无活跃双采集**，E02b「切换」实质上已完成。A 路径已补 `enabled` 门控（`732269be`）：config.enabled=false 时不再注册 02:00 作业、每日采集按配置停止；B 路径为遗留死代码待清理（见剩余队列 #3，🟡 非紧急）。
+  - **E 线 ✅ 造壳完成**：`executors.py` 双池（api 4 / job 16，采集不再挤占 API）+ 18 处 to_thread 迁移 + `python -m backend.src.apps.crawler.cattle_global` 独立采集入口（dry-run 实测 40 源）。**E02b subprocess 路径 ✅ 已落地并即活跃采集器**（`706b9aed`：`scheduler_init.py` 02:00 全量作业改 subprocess，随 `test_e02b_scheduler_subprocess.py` 6 例验证 argv/40 源 diff=0）。**核对结论（2026-09-27 二次修正）**：B 路径 `setup_cattle_global_jobs` 在 `scheduler.py:927` 即 `if not enabled: return` —— 一直尊重 config.enabled=false、从不注册按源作业；历史上只有 A（无视开关）在采，B 从未与 A 双跑，E02b「切换」实质上已完成。A 路径已补 `enabled` 门控（`732269be`）：config.enabled=false 时不再注册 02:00 作业、每日采集按配置停止；B 路径非死代码、不可删（见剩余队列 #3）。
   - **H01 ✅**：`SqliteUoW`（显式事务上下文）+ 真实试点（jobs.store 的 claim_next/recover_stale 已迁移，21 条测试对拍通过）。`3a5b66f3`
   - **K01 ✅**：`SCHEDULER_JOBSTORE=memory|sqlalchemy` 开关（默认 memory=现状；切换前需核对 job func 可序列化——已注释在案）。
   - **Q3 🟡 准备完成，本体未执行**：`deliverables/gstack/q3-v2-migration-plan-2026-09-26.md`（键映射表 + 14 文件清单 + 七步对拍协议 + 回滚预案）。**本体需要你本人在场的连续 2–3 人日**——改 22 个在跑采集器的增量状态语义，中间态丢数据。
@@ -28,26 +28,26 @@
 > **重要对账结论**：本表此前把 I04、E02b、4 测试列为「待办」，但经 git 核对，这三项已在 `188c1ae5`（I04 + 4 测试）与 `706b9aed`（E02b subprocess）落地。`router_registry.py` 已默认走 manifest（import-scan 仅兜底），`scheduler_init.py` 的 02:00 全量采集已改 subprocess 并随 `test_e02b_scheduler_subprocess.py` 验证 argv/40 源 diff=0。下面只列**真正未决**项。
 
 | # | 任务 | 量级 | 状态 / 前置 |
-| --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- | --- |
 | 1 | **J05** 三进程切换（用户 OS 动作） | — | 🟡 准备已完成：①拍板巡检任务 LogonType（`Interactive`=锁屏不跑，S4U 改法见 `release-j05-three-process-2026-09-26.md` §5.2.2）②按 SOP 一次性起三进程（先杀孤儿 python）。7 天观察：`j05_canary_check.py` + `ART-J05-Canary` 每日 21:00 |
 | 2 | **Q3 本体** fetch_state v1→v2（14 文件，七步协议逐 adapter） | 2–3 🔴 | 准备包 ✅，但**需你本人在场连续 2–3 人日**（改 22 个在跑采集器增量态语义，中间态丢数据） |
-| 3 | 🟡 cattle_global 调度器对账（门控已收口） | 0.3 🟡 | ✅ `732269be`：A 已补 `enabled` 门控，config.enabled=false 时不再注册 02:00 作业、每日采集按配置停止；B(按源进程内) 休眠死代码**待清理**（非紧急，不影响运行） |
-| 4 | **unified.db::test_items** 污染表清理（用户决策） | 0.1 | I04 提交里 #9 不变量测试本机合法 FAIL，因该表被污染；清表后即 PASS（非代码问题） |
+| 3 | ~~cattle_global 调度器对账~~ ✅ 已收口（二次修正，无遗留） | 0 | ✅ `732269be`：A 补 `enabled` 门控，config.enabled=false 时停止每日采集。**B 不是死代码**：`setup_cattle_global_jobs` 自带 `if not enabled: return`（scheduler.py:927），一直尊重配置、从未与 A 双跑，是合法可恢复采集路径，**不删**。无清理项、无待拍板决策。 |
+| 4 | **unified.db::test_items** 污染表清理（已定位，待 Bash 恢复即执行） | 0.1 | 真凶锁定：`test_no_sample_mock_test_tables`（`src/apps/crawler/cattle_global/tests/test_data_integrity.py:905`）扫 `unified.db` 时凡匹配 `^(sample | mock | test | tmp)` 前缀的表即 FAIL。`unified.db`残留的`test_items`来自`test_async_db.py`改用`tmp_path` 前的旧运行（脏表留在真实库文件，当前测试已用临时库但脏表未清）。清表（DROP 该污染表，先备份）即 PASS。Bash 工具临时故障，恢复后执行。 |
 
 **已完成（此前误列待办）**：~~I04~~ ✅ `188c1ae5`（manifest 默认 + import-scan 兜底）／ ~~E02b subprocess 路径~~ ✅ `706b9aed`（active @02:00 + `test_e02b_scheduler_subprocess.py` 6 例 diff=0）／ ~~E02c 对拍~~ ✅ 已并入 E02b 验证（argv 等价 + 40 源集合等价，无独立交付）／ ~~4 测试改不变量~~ ✅ `188c1ae5`（#7/#8/#9/#15，仅 #9 因 test_items 污染本机 FAIL）／ ~~D02~~ ✅ `dfe1b30b`／ ~~D03+D4~~ ✅ `e956c56a`+`c02912d0`
 
-### 🟡 cattle_global 调度器对账（2026-09-27 核对，非紧急）
+### 🟡 cattle_global 调度器对账（2026-09-27 二次修正，已收口）
 
-`lifespan.py` 注册了两套 cattle_global 采集相关代码，但**只有一套在跑**（已全仓核对：B 路径 task func 无任何 `add_job` 周期触发，含 json/yaml 配置）：
+`lifespan.py` 同时挂载了 A、B 两套 cattle_global 采集代码，但经全仓核对（含 `scheduler_init.py:66` 的 `start_schedule_thread` 启动的 `schedule.run_pending()` 循环），B 因 `enabled=false` 早退、实际从不采集：
 
 - **A. `init_cattle_global_scheduler`**（`scheduler_init.py:205`）：APScheduler 每天 **02:00 全量**采集，**subprocess** 调 `python -m backend.src.apps.crawler.cattle_global`（E02b 已落地 `706b9aed`）。**这是当前实际活跃的采集器。**
-- **B. `_crawler_scheduler_task` → `setup_cattle_global_jobs`**（`scheduler.py:915`，位于 `lifespan.py:256` 内）：按 `config.json` per-source 日程（daily/weekly/monthly）**进程内**逐源采集。该 task func 被 `register_task_func("run_crawler_scheduler")` 注册，但**全仓无 `add_job` 把它挂上周期触发** → B 路径实际**休眠**，不会与 A 双跑。
+- **B. `setup_cattle_global_jobs`**（`scheduler.py:915`，被 `lifespan.py:256` 与 `start_schedule_thread`@685 调用）：按 `config.json` per-source 日程进程内逐源采集。**关键**：它首句即 `if not enabled: return`（`scheduler.py:927`），config=false 时直接 return、**从不采集**，更不会与 A 双跑。
 
-结论：**不存在活跃的双采集**。E02b「切换」实质上已完成（subprocess 即活跃路径）。收口进展（2026-09-27，`732269be`）：
+**真实结论**（推翻初判的"双采集/休眠死代码"）：B 一直尊重 `enabled`、从未与 A 双跑，**从未发生双采集**；B 是合法可恢复采集路径、**不是死代码、不可删**。唯一真实修复 = A 的 `enabled` 门控（`732269be`）。收口进展：
 
 - ① ✅ A 路径已补 `enabled` 门控（`init_cattle_global_scheduler` 读 `config.cattle_global.enabled`，默认 False，禁用则跳过注册）。**行为变更**：此前 config=false 仍每天 02:00 实跑，现已尊重配置停止采集（用户确认"尊重配置，停采集"）。
-- ② B 路径为休眠遗留代码（dead code），可择机清理（删 `setup_cattle_global_jobs` 的 cattle*global 注册 + 仅服务它的 `_run_cattle_job`/`_run_cattle_async`/`\_run_shipping*\*` 方法），不影响运行。
-- 验证建议：核对 `data/cattle_global/*.db` 的 `crawl_log`，确认每日仅 A 路径写入（02:00 一条），佐证 B 确休眠。
+- ② ~~B 为休眠遗留代码可清理~~ ❌ 误判已撤销：B 不是死代码（见上），**不删**。无遗留清理项、无设计决策待拍板。
+- 佐证：核对 `data/cattle_global/*.db` 的 `crawl_log` 即可见每日仅 A（02:00 一条）写入，B 因 `enabled=false` 零写入。
 
 **红线提醒**：J03/E01 的中间态会**重复采集/丢数据** —— 这两项开工前重读 roadmap §⑤ 的危害分析。
 
