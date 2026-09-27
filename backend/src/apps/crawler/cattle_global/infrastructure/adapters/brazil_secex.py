@@ -24,6 +24,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -175,6 +179,10 @@ async def fetch_brazil_secex(
     """)
     conn.commit()
 
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
+
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
@@ -285,12 +293,18 @@ async def fetch_brazil_secex(
                             _upsert_row(conn, "secex_trade", record)
                             n += 1
 
-                        conn.execute(
-                            "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-                            "VALUES(?,?,?,1,?,datetime('now')) "
-                            "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET completed=1,row_count=?,updated_at=datetime('now')",
-                            ("secex_brazil", "general", slice_key, n, n),
+                        # Q3 v2：状态追踪改走公共层 write_fetch_state_v2（fetch_state_v2 表，UoW 自提交）。
+                        write_fetch_state_v2(
+                            source_db_path,
+                            source="secex_brazil",
+                            report_id="general",
+                            from_date="",
+                            to_date="",
+                            completed=1 if n > 0 else 0,
+                            row_count=n,
+                            last_data_date=None,
                         )
+                        # 业务写入靠此 commit 落盘；v1 fetch_state 已迁移到 v2，不再直写。
                         conn.commit()
                         total_inserted += n
                         consecutive_failures = 0
