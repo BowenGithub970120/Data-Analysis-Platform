@@ -30,6 +30,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -135,15 +139,10 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表（7 列，与 argentina_mag.py 保持一致）
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
+    conn.commit()
 
     headers = {
         "User-Agent": (
@@ -221,9 +220,16 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                     if not rows:
                         logger.warning("MAGyP %s: no data rows parsed (source may not have updated yet)", key)
                         # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,0,datetime('now'),'')",
-                            (SOURCE, key, "latest"),
+                        # v2（Q3）：追加型窗口占位空串
+                        write_fetch_state_v2(
+                            conn,
+                            SOURCE,
+                            report_id=key,
+                            from_date="",
+                            to_date="",
+                            completed=0,
+                            row_count=0,
+                            last_data_date="",
                         )
                         continue
 
@@ -248,9 +254,16 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
 
                     # 写入数据
                     success, errors = _insert_rows(conn, table_name, rows)
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),'')",
-                        (SOURCE, key, "latest", success),
+                    # v2（Q3）：追加型窗口占位空串（MAGyP 不追踪单 date 列）
+                    write_fetch_state_v2(
+                        conn,
+                        SOURCE,
+                        report_id=key,
+                        from_date="",
+                        to_date="",
+                        completed=1,
+                        row_count=success,
+                        last_data_date="",
                     )
                     total_inserted += success
                     total_errors += errors
@@ -268,11 +281,14 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     finally:
         try:
             _last = get_last_date(conn, "magyp_industry_indicators", "year")
-            record_fetch_meta(conn, "argentina_magyp", last_date=str(_last) if _last else None, row_count=total_inserted)
+            record_fetch_meta(
+                conn, "argentina_magyp", last_date=str(_last) if _last else None, row_count=total_inserted
+            )
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -311,15 +327,11 @@ async def update_comparison_tables(source_db_path: str) -> dict:
         conn = _sqlite3.connect(source_db_path)
         for tbl, expect_rows in frozen_tables.items():
             try:
-                cnt, max_period = conn.execute(
-                    f"SELECT COUNT(*), MAX(period) FROM {tbl!r}"
-                ).fetchone()
+                cnt, max_period = conn.execute(f"SELECT COUNT(*), MAX(period) FROM {tbl!r}").fetchone()
             except _sqlite3.OperationalError:
                 cnt, max_period = None, None
             if cnt != expect_rows or max_period != "2025-12":
-                guard_errors.append(
-                    f"{tbl}: rows={cnt} (期望 {expect_rows}), MAX(period)={max_period} (期望 2025-12)"
-                )
+                guard_errors.append(f"{tbl}: rows={cnt} (期望 {expect_rows}), MAX(period)={max_period} (期望 2025-12)")
         conn.close()
     except Exception as exc:  # 连接失败不阻塞主流程，仅告警
         logger.warning("update_comparison_tables: 冻结守卫检查异常: %s", exc)
@@ -329,9 +341,7 @@ async def update_comparison_tables(source_db_path: str) -> dict:
         logger.error(msg)
         return {"frozen": False, "error": msg, "tables": list(frozen_tables)}
 
-    logger.info(
-        "update_comparison_tables: MAGyP 对比表冻结状态校验通过（132 行/表，MAX=2025-12），跳过续更"
-    )
+    logger.info("update_comparison_tables: MAGyP 对比表冻结状态校验通过（132 行/表，MAX=2025-12），跳过续更")
     return {
         "frozen": True,
         "tables": ["magyp_mercosur_price", "magyp_international_price"],
@@ -388,13 +398,8 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     # 若上游增删列 → 数量断言失败会大声报错，不再静默漂移）。
     # 注意：dropna(axis=1) 已剔除全空的第 0 列，剩余列对应文件位置 1..16，
     # 故用 i+1 对齐 _MAGYP_CONTRACT_COLUMNS。
-    data.columns = [
-        _MAGYP_CONTRACT_COLUMNS.get(i + 1, f"col_{i + 1}")
-        for i in range(len(data.columns))
-    ]
-    if len(data.columns) != len(_MAGYP_CONTRACT_COLUMNS) or any(
-        str(c).startswith("col_") for c in data.columns
-    ):
+    data.columns = [_MAGYP_CONTRACT_COLUMNS.get(i + 1, f"col_{i + 1}") for i in range(len(data.columns))]
+    if len(data.columns) != len(_MAGYP_CONTRACT_COLUMNS) or any(str(c).startswith("col_") for c in data.columns):
         # 上游改版（列数/列名漂移）属硬性契约破坏：显式抛出，使 fetch 循环记入 error、
         # magyp_industry_indicators 停更可被 freshness_scan（已纳入 CORE_TABLES）及时 CRIT，
         # 不再静默 return [] 导致 C1 Novillos 主图无声停更。
@@ -456,7 +461,8 @@ def _parse_excel(path: str, source_key: str) -> list[dict[str, Any]]:
     if len(rows) != n_before:
         logger.debug(
             "MAGyP %s: dropped %d non-period summary row(s) lacking year/month",
-            source_key, n_before - len(rows),
+            source_key,
+            n_before - len(rows),
         )
 
     return rows
