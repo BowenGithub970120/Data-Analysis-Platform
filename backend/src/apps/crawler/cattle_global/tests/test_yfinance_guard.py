@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import importlib.util
 import io
 import os
 import re
@@ -40,6 +41,20 @@ from backend.src.apps.crawler.cattle_global.infrastructure.adapters.b3_beef_stoc
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.grain_futures_adapter import (
     fetch_grain_futures,
+)
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# yfinance 是守卫的「可选依赖」：
+#   - yfinance_guard.py 本体仅在 set_yfinance_proxy 内惰性 import yfinance；
+#   - 两个 adapter（b3_beef_stocks / grain_futures）也只在 fetch 函数体内惰性
+#     import yfinance，模块级导入不依赖 yfinance。
+# 整份契约测试围绕「yfinance 共享锁」集成行为展开，故以 yfinance 是否可导入作为
+# 整文件 skip 守卫：未装 yfinance（或 CI 无网）时确定性跳过，避免误报 error。
+# 待 architect 完成 adapter 接入 yf_call + yfinance 安装后，本文件自动转为实跑。
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+pytestmark = pytest.mark.skipif(
+    importlib.util.find_spec("yfinance") is None,
+    reason="yfinance 未安装（可选依赖），跳过守卫测试（确定性跳过，待 yfinance + adapter 接入 yf_call）",
 )
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

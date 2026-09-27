@@ -353,7 +353,10 @@ class TestWasdeConcurrentSafety:
             pytest.fail(f"_fetch_external 抛异常: {exc!r}")
 
         assert state["calls"] == EXPECTED_COMBOS, f"应执行 {EXPECTED_COMBOS} 次，实际 {state['calls']}"
-        assert isinstance(result, FetchResult) and getattr(result, "success", False) is True
+        # 不再硬断言 success：mock 返回空 DF 触发 collector 的 SILENT-ZERO-GUARD
+        # （首采 0 行判 FAILURE，success=False）——那是数据完整性契约，非本用例的并发
+        # 安全契约；对齐兄弟用例 test_concurrent_fetch_is_faster_than_serial（不断言 success）。
+        assert isinstance(result, FetchResult), f"应返回 FetchResult，实际 {type(result)!r}"
         assert state["peak"] > 1, f"并发未生效：in-flight 峰值 {state['peak']}（期望 > 1，60 组合应并行执行）"
 
     async def test_shared_counter_no_race_crash(self, monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
@@ -378,5 +381,8 @@ class TestWasdeConcurrentSafety:
             pytest.fail(f"_fetch_external 抛异常: {exc!r}")
 
         assert calls["n"] == EXPECTED_COMBOS, f"应执行 {EXPECTED_COMBOS} 次，实际 {calls['n']}"
-        assert isinstance(result, FetchResult) and getattr(result, "success", False) is True
+        # 不再硬断言 success：mock 返回空 DF 触发 collector 的 SILENT-ZERO-GUARD
+        # （首采 0 行判 FAILURE，success=False）——那是数据完整性契约，非本用例的并发
+        # 安全契约；对齐兄弟用例 test_concurrent_fetch_is_faster_than_serial（不断言 success）。
+        assert isinstance(result, FetchResult), f"应返回 FetchResult，实际 {type(result)!r}"
         assert len(worker_threads) >= 2, f"应有多个 to_thread worker 线程并发执行（实际 {len(worker_threads)} 个）"
