@@ -23,6 +23,11 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    is_completed,
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -112,24 +117,9 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
-    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
-    try:
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
-        if "last_data_date" not in cols:
-            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
-            conn.commit()
-            logger.info("FAO: migrated fetch_state to add last_data_date column")
-    except Exception:
-        pass
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
     conn.commit()
 
     timeout = aiohttp.ClientTimeout(total=FAO_HTTP_TIMEOUT)
@@ -151,12 +141,8 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
 
                 # 检查增量（full_refresh 时跳过）
                 if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, domain_code, "latest"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
+                    # v2（Q3）：report_id = dataset（domain_code）
+                    if is_completed(conn, SOURCE, domain_code):
                         logger.debug("FAO %s: already fetched, skip", domain_code)
                         total_skipped += 1
                         continue
@@ -172,11 +158,16 @@ async def fetch_fao(source_db_path: str, full_refresh: bool = False) -> dict:
 
                     _ensure_table_dynamic(conn, table_name, rows[0])
                     count = _insert_rows(conn, table_name, rows)
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state "
-                        "(source, dataset, slice_key, completed, row_count, updated_at) "
-                        "VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, domain_code, "latest", count),
+                    # v2（Q3）：追加型窗口 from_date=to_date=last_data_date（占位空串）
+                    write_fetch_state_v2(
+                        conn,
+                        SOURCE,
+                        report_id=domain_code,
+                        from_date="",
+                        to_date="",
+                        completed=1,
+                        row_count=count,
+                        last_data_date=None,
                     )
                     conn.commit()
                     total_inserted += count
