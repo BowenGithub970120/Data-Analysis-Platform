@@ -106,10 +106,9 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
     """)
     conn.commit()
 
-    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
-    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
-    migrate_fetch_state(conn)
-    conn.commit()
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
 
     for symbol, name in FUTURES_SYMBOLS.items():
         try:
@@ -168,7 +167,7 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
 
             # v2（Q3）：追加型窗口 from_date=to_date=last_data_date（占位空串）
             write_fetch_state_v2(
-                conn,
+                source_db_path,
                 SOURCE,
                 report_id=symbol,
                 from_date="",
