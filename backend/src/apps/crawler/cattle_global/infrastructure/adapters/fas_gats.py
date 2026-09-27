@@ -15,7 +15,6 @@ v2 全量采集（2026-08-05 重构）：
 
 from __future__ import annotations
 
-import asyncio
 import csv
 import io
 import json
@@ -30,7 +29,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from backend.src.shared.core.ssrf import guard_request
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.comtrade_adapter import (
     TARGETS,
 )
@@ -41,7 +39,12 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     record_fetch_meta,
     should_skip_api_call,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.shared.core.executors import job_to_thread
+from backend.src.shared.core.ssrf import guard_request
 
 logger = logging.getLogger(__name__)
 
@@ -220,6 +223,10 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
     try:
         _migrate_schema(conn)
 
+        # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+        # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+        migrate_fetch_state(str(db_path))
+
         # 增量检查：12h 间隔跳过
         if not full_refresh:
             if should_skip_api_call(conn, SOURCE, min_interval_hours=12):
@@ -242,16 +249,17 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
             request_years = list(range(max(last_year_val, _MIN_YEAR), current_year + 1))
 
         if full_refresh:
-            # 全量重采：备份 + 清 fetch_state 断点（爬取状态元数据）。
-            # 数据表 fas_gats_beef_trade 不清空 —— 写入路径已按
+            # 全量重采：仅备份业务库。数据表 fas_gats_beef_trade 不清空 —— 写入路径已按
             # UNIQUE(date, reporter_code, partner_code, hs_code, flow) 做
             # ON CONFLICT DO UPDATE / DO NOTHING（幂等 upsert），
             # 避免灌数失败时 5348 行 ERS/FAS 数据被清空。
+            # v1 fetch_state 清增量逻辑已废弃（Q3 v2 改走 fetch_state_v2 幂等 upsert，
+            # 无需先删）；v1 表保留不 DROP。
             backup_db(str(db_path), "fas_gats_full_refresh")
-            conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
-            conn.commit()
             logger.info(
-                "FAS GATS: full_refresh — reset fetch_state, upsert overwrite years=%d..%d", _MIN_YEAR, current_year
+                "FAS GATS: full_refresh — upsert overwrite (fetch_state v2 idempotent), years=%d..%d",
+                _MIN_YEAR,
+                current_year,
             )
 
         api_key = _os.environ.get("USDA_FAS_API_KEY")
@@ -681,14 +689,33 @@ def _slice_done(conn: sqlite3.Connection, source: str, slice_key: str) -> bool:
     return bool(cur and cur[0])
 
 
+def _source_db_path(conn) -> str:
+    """从已打开的连接推导源 DB 文件路径（Q3 v2：公共层 write_fetch_state_v2 需 db_path）。
+
+    子采集函数只持有 ``conn`` 而不持有 ``source_db_path``，故由此推导，避免改动
+    其签名导致既有单测断裂。内存库返回空串（测试均用临时文件库，不会触发）。
+    """
+    for _seq, name, file in conn.execute("PRAGMA database_list").fetchall():
+        if name == "main":
+            return file
+    return ""
+
+
 def _mark_slice(conn: sqlite3.Connection, source: str, slice_key: str, row_count: int) -> None:
-    conn.execute(
-        "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,1,?,datetime('now')) "
-        "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-        "completed=1, row_count=?, updated_at=datetime('now')",
-        (source, SOURCE, slice_key, row_count, row_count),
+    # Q3 v2：状态追踪改走公共层 write_fetch_state_v2（fetch_state_v2 表，UoW 自提交；
+    # 运行期不再直写 v1 fetch_state）。db_path 由 conn 推导（避免改签名导致单测断裂）。
+    # report_id 取原 v1 dataset 值（SOURCE）；completed 沿用原语义（恒 1，由调用方保证有数据）。
+    write_fetch_state_v2(
+        _source_db_path(conn),
+        source=source,
+        report_id=SOURCE,
+        from_date="",
+        to_date="",
+        completed=1,
+        row_count=row_count,
+        last_data_date=None,
     )
+    # 业务写入靠此 commit 落盘；v1 fetch_state 已迁移到 v2，此处不再直写。
     conn.commit()
 
 

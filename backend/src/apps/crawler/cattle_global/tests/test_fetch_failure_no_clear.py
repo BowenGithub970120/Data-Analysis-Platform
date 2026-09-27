@@ -90,6 +90,23 @@ def _seed_fas_gats(db_path: str, rows: list[tuple]) -> None:
     conn = sqlite3.connect(db_path)
     try:
         _migrate_schema(conn)
+        # Q3 v2：fetch_state 状态追踪已迁到 fetch_state_v2，补建该表供 write_fetch_state_v2 写入
+        # （与 backend/src/db/migrations/cattle_global/cattle_usa/0002_fetch_state_v2.sql 同构）。
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fetch_state_v2 (
+                source TEXT NOT NULL,
+                report_id TEXT NOT NULL,
+                from_date TEXT,
+                to_date TEXT,
+                completed INTEGER DEFAULT 0,
+                row_count INTEGER DEFAULT 0,
+                last_data_date TEXT,
+                updated_at TEXT,
+                PRIMARY KEY (source, report_id, from_date, to_date)
+            )
+            """
+        )
         conn.executemany(
             """
             INSERT INTO fas_gats_beef_trade
