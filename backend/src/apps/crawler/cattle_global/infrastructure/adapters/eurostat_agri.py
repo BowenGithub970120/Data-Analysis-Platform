@@ -16,6 +16,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +164,10 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
         pass
     conn.commit()
 
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
+
     SOURCE = "europe_agri"
     total_inserted = 0
     total_skipped = 0
@@ -178,13 +186,10 @@ async def fetch_eurostat_agri(source_db_path: str, full_refresh: bool = False) -
     ]
 
     for ds, table, ltp in datasets:
-        # full_refresh: 先清除增量状态（必须在 _slice_done 检查之前），再继续正常流程
+        # full_refresh: 原「清除 v1 fetch_state 增量状态」已废弃（Q3 v2 改走 fetch_state_v2
+        # 幂等 upsert，v1 表保留不 DROP）；full_refresh 仅使下方 _slice_done 检查被跳过。
         if full_refresh:
-            conn.execute(
-                "DELETE FROM fetch_state WHERE source=? AND dataset=?",
-                (SOURCE, ds),
-            )
-            conn.commit()
+            logger.info("eurostat_agri %s: full_refresh enabled, upsert overwrite", ds)
 
         if not full_refresh and _slice_done(conn, SOURCE, ds, ds):
             logger.debug("eurostat %s: skip", ds)
@@ -452,14 +457,33 @@ def _slice_done(conn, source: str, dataset: str, slice_key: str, ttl_days: int =
     return (datetime.now() - updated_dt).days < ttl_days
 
 
+def _source_db_path(conn) -> str:
+    """从已打开的连接推导源 DB 文件路径（Q3 v2：公共层 write_fetch_state_v2 需 db_path）。
+
+    子采集函数只持有 ``conn`` 而不持有 ``source_db_path``，故由此推导，避免改动
+    其签名导致既有单测断裂。内存库返回空串（测试均用临时文件库，不会触发）。
+    """
+    for _seq, name, file in conn.execute("PRAGMA database_list").fetchall():
+        if name == "main":
+            return file
+    return ""
+
+
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
-    conn.execute(
-        "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,1,?,datetime('now')) "
-        "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-        "completed=1, row_count=?, updated_at=datetime('now')",
-        (source, dataset, slice_key, row_count, row_count),
+    # Q3 v2：状态追踪改走公共层 write_fetch_state_v2（fetch_state_v2 表，UoW 自提交；
+    # 运行期不再直写 v1 fetch_state）。db_path 由 conn 推导（避免改签名导致单测断裂）。
+    # _mark_slice 仅在有数据时被调用，completed 记 1；幂等 upsert。
+    write_fetch_state_v2(
+        _source_db_path(conn),
+        source=source,
+        report_id=dataset,
+        from_date="",
+        to_date="",
+        completed=1 if row_count > 0 else 0,
+        row_count=row_count,
+        last_data_date=None,
     )
+    # 业务写入靠此 commit 落盘；v1 fetch_state 已迁移到 v2，此处不再直写。
     conn.commit()
 
 
