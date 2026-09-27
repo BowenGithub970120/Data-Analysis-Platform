@@ -22,6 +22,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -680,14 +684,15 @@ async def fetch_comtrade(
     total_skipped = 0
     total_errors = 0
 
-    # full_refresh: 清空 fetch_state 强制重新拉取全量；数据表不清空——
-    # 写入路径按 row_hash/PK 做 INSERT OR IGNORE（幂等 upsert），
-    # 避免清表后灌数失败导致 comtrade_trade 数据丢失。
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
+
+    # full_refresh: 全量重采仅备份业务库；v1 fetch_state 清增量逻辑已废弃
+    # （Q3 v2 改走 fetch_state_v2 幂等 upsert，无需先删）；v1 表保留不 DROP。
     if full_refresh:
         backup_db(source_db_path, "comtrade_full_refresh")
-        conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
-        conn.commit()
-        logger.info("Comtrade: full_refresh enabled, reset fetch_state (upsert overwrite)")
+        logger.info("Comtrade: full_refresh enabled, upsert overwrite (fetch_state v2 idempotent)")
 
     from datetime import datetime as _dt
 
@@ -862,6 +867,10 @@ async def fetch_comtrade_by_partner(
     total_skipped = 0
     total_errors = 0
 
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
+
     targets = TARGETS if countries is None else [t for t in TARGETS if t[0] in countries]
     # 2026-09-14: 与 fetch_comtrade 同理改为批量。by-partner 口径返回行数远大于
     # 聚合口径（每 HS × 流向 × 贸易伙伴 一行），11 个 HS 一次性全量过大易触发
@@ -991,30 +1000,40 @@ def _resolve_comtrade_years(year: int | None, years: list[int] | None) -> list[i
     return [y, y - 1, y - 2]
 
 
+def _source_db_path(conn) -> str:
+    """从已打开的连接推导源 DB 文件路径（Q3 v2：公共层 write_fetch_state_v2 需 db_path）。
+
+    子采集函数只持有 ``conn`` 而不持有 ``source_db_path``，故由此推导，避免改动
+    其签名导致既有单测断裂。内存库返回空串（测试均用临时文件库，不会触发）。
+    """
+    for _seq, name, file in conn.execute("PRAGMA database_list").fetchall():
+        if name == "main":
+            return file
+    return ""
+
+
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
-    """标记某切片为已完成。
+    """标记某切片为已完成（Q3 v2：改走公共层 write_fetch_state_v2，fetch_state_v2 表）。
 
     关键修复（数据准确性）：row_count==0（如当年数据尚未发布）时**不**标记
     completed=1，使其保持 pending，下次调度重试即可自动补数；仅在确有数据时
     落库为完成态。避免「当年未出数却被标记完成 → 永远补不上」的永久缺口。
     """
-    if row_count > 0:
-        conn.execute(
-            "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-            "VALUES(?,?,?,1,?,datetime('now')) "
-            "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-            "completed=1, row_count=?, updated_at=datetime('now')",
-            (source, dataset, slice_key, row_count, row_count),
-        )
-    else:
-        # 0 行：数据尚未发布（如当前年未出数），不标记完成，留待下次重试。
-        conn.execute(
-            "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-            "VALUES(?,?,?,0,0,datetime('now')) "
-            "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-            "completed=0, row_count=0, updated_at=datetime('now')",
-            (source, dataset, slice_key),
-        )
+    completed = 1 if row_count > 0 else 0
+    # Q3 v2：状态追踪改走公共层 write_fetch_state_v2（fetch_state_v2 表，UoW 自提交；
+    # 运行期不再直写 v1 fetch_state）。db_path 由 conn 推导（避免改签名导致单测断裂）。
+    write_fetch_state_v2(
+        _source_db_path(conn),
+        source=source,
+        report_id=dataset,
+        from_date="",
+        to_date="",
+        completed=completed,
+        row_count=row_count,
+        last_data_date=None,
+    )
+    # 业务写入（INSERT OR IGNORE / INSERT OR REPLACE）靠此 commit 落盘；
+    # v1 fetch_state 已迁移到 v2，此处不再直写 v1。
     conn.commit()
 
 
