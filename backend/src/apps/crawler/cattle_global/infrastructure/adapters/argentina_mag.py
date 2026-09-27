@@ -34,6 +34,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -180,6 +184,7 @@ def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
     if all(c.isalnum() or c == "_" for c in cleaned):
         return cleaned
     return fallback
+
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 11 个 MAG 数据源配置
@@ -367,15 +372,9 @@ async def fetch_argentina_mag(
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表（与 IPCVA/MAGyP 共用）
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
     conn.commit()
 
     # 回溯游标表（缺口自愈用）：记录已处理到的日期，支持跨轮续跑
@@ -445,9 +444,16 @@ async def fetch_argentina_mag(
                         if not rows:
                             logger.warning("MAG %s: no data rows parsed (source may not have updated yet)", key)
                             # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
-                            conn.execute(
-                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,0,datetime('now'),'')",
-                                (SOURCE, key, "latest"),
+                            # v2（Q3）：追加型窗口，last_data_date 占位空串（from_date=to_date）
+                            write_fetch_state_v2(
+                                conn,
+                                SOURCE,
+                                report_id=key,
+                                from_date="",
+                                to_date="",
+                                completed=0,
+                                row_count=0,
+                                last_data_date="",
                             )
                             conn.commit()
                             total_skipped += 1
@@ -461,10 +467,17 @@ async def fetch_argentina_mag(
 
                         # 记录采集状态（不标记 completed=1，下次增量始终重试）
                         # INSERT OR IGNORE + row_hash 保证幂等，重复抓取安全
+                        # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
                         last_date = _extract_last_date(rows)
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,0,?,datetime('now'),?)",
-                            (SOURCE, key, "latest", count, last_date or ""),
+                        write_fetch_state_v2(
+                            conn,
+                            SOURCE,
+                            report_id=key,
+                            from_date=last_date or "",
+                            to_date=last_date or "",
+                            completed=0,
+                            row_count=count,
+                            last_data_date=last_date,
                         )
                         conn.commit()
                         total_inserted += count
@@ -484,7 +497,8 @@ async def fetch_argentina_mag(
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -890,7 +904,7 @@ def _strip_cotas_prefix(cleaned: str) -> str:
     避免误伤其它 'cotas_' 普通列（如 'cotas_otra_col' 保持原样）。
     """
     if cleaned.startswith("cotas_p_r_e_c_i_o_s"):
-        return cleaned[len("cotas_"):]
+        return cleaned[len("cotas_") :]
     return cleaned
 
 
@@ -996,9 +1010,7 @@ def _extract_mag_headers(trs, header_start: int) -> list[str]:
     # 硬化：折叠混合表头重复父级产生的翻倍列名（如 p_r_e_c_i_o_s_p_r_e_c_i_o_s_prom），
     # 再规范到库内稳定列名（如 p_r_e_c_i_o_s_prom / p_r_e_c_i_o_s_máximo）。
     return [
-        _canonical_mag_price_header(
-            _collapse_doubled_prefix(_strip_cotas_prefix(_clean_col_name(h)))
-        )
+        _canonical_mag_price_header(_collapse_doubled_prefix(_strip_cotas_prefix(_clean_col_name(h))))
         for h in final_headers
     ]
 
@@ -1216,10 +1228,7 @@ def _ensure_table_dynamic(conn, table_name: str, sample: dict) -> None:
     # row_hash 主键，此项为防御性兜底，防止旧表在 INSERT OR IGNORE 时报 no column）。
     if "row_hash" not in existing:
         conn.execute(f'ALTER TABLE "{table_name}" ADD COLUMN row_hash TEXT')
-        conn.execute(
-            f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_row_hash" '
-            f'ON "{table_name}" ("row_hash")'
-        )
+        conn.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS "idx_{table_name}_row_hash" ON "{table_name}" ("row_hash")')
         existing.add("row_hash")
         logger.info("MAG %s: added row_hash column + unique index for legacy table", table_name)
     added = []
