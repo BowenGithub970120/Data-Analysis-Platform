@@ -449,10 +449,9 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
-    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
-    migrate_fetch_state(conn)
-    conn.commit()
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
 
     timeout = aiohttp.ClientTimeout(total=TIMEOUT)
 
@@ -580,7 +579,7 @@ async def fetch_climate(source_db_path: str, full_refresh: bool = False) -> dict
                     # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
                     # （climate 用 year/month 无单 date 列，last_data_date 为最大日期占位，不崩）
                     write_fetch_state_v2(
-                        conn,
+                        source_db_path,
                         SOURCE,
                         report_id=key,
                         from_date=last_data_date,
