@@ -113,10 +113,9 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
-    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
-    migrate_fetch_state(conn)
-    conn.commit()
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
 
     timeout = aiohttp.ClientTimeout(total=120)
 
@@ -176,7 +175,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                             logger.warning("Stats NZ %s: HTTP %d", df_id, resp2.status)
                             # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
                             write_fetch_state_v2(
-                                conn,
+                                source_db_path,
                                 SOURCE,
                                 report_id=df_id,
                                 from_date="",
@@ -185,7 +184,6 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                                 row_count=0,
                                 last_data_date="",
                             )
-                            conn.commit()
                             continue
 
                         j: dict[str, Any] = await resp2.json()
@@ -194,7 +192,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         logger.warning("Stats NZ %s: API error %s", df_id, j["errors"])
                         # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
                         write_fetch_state_v2(
-                            conn,
+                            source_db_path,
                             SOURCE,
                             report_id=df_id,
                             from_date="",
@@ -203,7 +201,6 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                             row_count=0,
                             last_data_date="",
                         )
-                        conn.commit()
                         continue
 
                     # SDMX JSON 响应结构: {data: {structures, dataSets}}
@@ -273,7 +270,7 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
                     # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
                     write_fetch_state_v2(
-                        conn,
+                        source_db_path,
                         SOURCE,
                         report_id=df_id,
                         from_date="",
