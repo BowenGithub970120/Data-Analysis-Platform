@@ -20,6 +20,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -78,6 +82,10 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
         pass
     conn.commit()
 
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
+
     SOURCE = "australia_abs"
     total_inserted = 0
     total_skipped = 0
@@ -86,10 +94,10 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
     # 写入路径按 row_hash 做 INSERT OR IGNORE（幂等 upsert），
     # 避免清表后灌数失败丢数据。
     if full_refresh:
+        # 全量重采：仅备份业务库。v1 fetch_state 清增量逻辑已废弃（Q3 v2 改走
+        # fetch_state_v2 幂等 upsert，无需先删）；v1 表保留不 DROP。
         backup_db(source_db_path, "australia_abs_full_refresh")
-        conn.execute("DELETE FROM fetch_state WHERE source=?", (SOURCE,))
-        conn.commit()
-        logger.info("ABS: full_refresh enabled, cleared fetch_state (upsert overwrite)")
+        logger.info("ABS: full_refresh enabled, upsert overwrite (fetch_state v2 idempotent)")
 
     for df_id, tname, desc in CATTLE_FLOWS:
         # 检查是否已完成（full_refresh 时跳过）
@@ -356,19 +364,38 @@ def _slice_done(conn, source: str, dataset: str, slice_key: str) -> bool:
     return False
 
 
+def _source_db_path(conn) -> str:
+    """从已打开的连接推导源 DB 文件路径（Q3 v2：公共层 write_fetch_state_v2 需 db_path）。
+
+    子采集函数只持有 ``conn`` 而不持有 ``source_db_path``，故由此推导，避免改动
+    其签名导致既有单测断裂。内存库返回空串（测试均用临时文件库，不会触发）。
+    """
+    for _seq, name, file in conn.execute("PRAGMA database_list").fetchall():
+        if name == "main":
+            return file
+    return ""
+
+
 def _mark_slice(conn, source: str, dataset: str, slice_key: str, row_count: int) -> None:
     # 2026-08-29 修复：此前无条件 completed=1（注释却声称"空数据不标记"），
     # 解析/上游异常导致 0 行时会把切片永久标记完成 → 后续调度永远 skip →
     # aus_slaughter_v2 / aus_meat_prod_v2 恒 0 行。现与 comtrade 08-28 修复对齐：
     # 仅 row_count > 0 才标记完成；0 行保持 pending，下轮自动重试。
+    # Q3 v2：状态追踪改走公共层 write_fetch_state_v2（fetch_state_v2 表，UoW 自提交；
+    # 运行期不再直写 v1 fetch_state）。db_path 由 conn 推导（避免改签名导致单测断裂）。
     completed = 1 if row_count > 0 else 0
-    conn.execute(
-        "INSERT INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) "
-        "VALUES(?,?,?,?,?,datetime('now')) "
-        "ON CONFLICT(source,dataset,slice_key) DO UPDATE SET "
-        "completed=excluded.completed, row_count=excluded.row_count, updated_at=datetime('now')",
-        (source, dataset, slice_key, completed, row_count),
+    write_fetch_state_v2(
+        _source_db_path(conn),
+        source=source,
+        report_id=dataset,
+        from_date="",
+        to_date="",
+        completed=completed,
+        row_count=row_count,
+        last_data_date=None,
     )
+    # 业务写入（_upsert_row）按 row_hash 幂等 upsert，此处 commit 仅落盘业务行；
+    # 不再触碰 v1 fetch_state（已迁移到 v2，v1 表保留不 DROP）。
     conn.commit()
 
 
