@@ -73,6 +73,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.shared.core.executors import job_to_thread
 
@@ -496,21 +500,27 @@ async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = Fals
             )
         conn.close()
 
-    # 写 fetch_state（标记完成）
+    # 写 fetch_state_v2（标记完成，Q3 迁移）
     try:
         conn2 = connect(source_db_path)
         try:
-            conn2.execute(
-                """INSERT OR REPLACE INTO fetch_state
-                   (source, dataset, slice_key, completed, row_count, updated_at, last_data_date)
-                   VALUES (?, ?, ?, 1, ?, datetime('now'), ?)""",
-                ("brazil_cepea", "b3_bgi_futures_continuous", "latest", total_inserted, end_str),
+            migrate_fetch_state(conn2)
+            # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
+            write_fetch_state_v2(
+                conn2,
+                SOURCE,
+                report_id="b3_bgi_futures_continuous",
+                from_date=end_str,
+                to_date=end_str,
+                completed=1,
+                row_count=total_inserted,
+                last_data_date=end_str,
             )
             conn2.commit()
         finally:
             conn2.close()
     except Exception:
-        logger.debug("B3 BGIc1: fetch_state write failed", exc_info=True)
+        logger.debug("B3 BGIc1: fetch_state_v2 write failed", exc_info=True)
 
     logger.info(
         "B3 BGIc1: done — %d inserted/updated, %d errors",
@@ -690,21 +700,27 @@ async def fetch_brazil_b3_futures_monthly(
         if os.path.exists(tmp_csv):
             os.remove(tmp_csv)
 
-    # 写 fetch_state（标记完成）
+    # 写 fetch_state_v2（标记完成，Q3 迁移）
     try:
         conn2 = connect(source_db_path)
         try:
-            conn2.execute(
-                """INSERT OR REPLACE INTO fetch_state
-                   (source, dataset, slice_key, completed, row_count, updated_at, last_data_date)
-                   VALUES (?, ?, ?, 1, ?, datetime('now'), ?)""",
-                ("brazil_cepea", "b3_bgi_futures_monthly", "latest", inserted, end_str),
+            migrate_fetch_state(conn2)
+            # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
+            write_fetch_state_v2(
+                conn2,
+                SOURCE,
+                report_id="b3_bgi_futures_monthly",
+                from_date=end_str,
+                to_date=end_str,
+                completed=1,
+                row_count=inserted,
+                last_data_date=end_str,
             )
             conn2.commit()
         finally:
             conn2.close()
     except Exception:
-        logger.debug("B3 monthly futures: fetch_state write failed", exc_info=True)
+        logger.debug("B3 monthly futures: fetch_state_v2 write failed", exc_info=True)
 
     logger.info(
         "B3 monthly futures (rb3): done — %d upserted, %d errors",
