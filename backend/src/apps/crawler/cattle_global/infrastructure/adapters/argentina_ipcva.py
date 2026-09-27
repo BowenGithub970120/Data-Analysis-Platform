@@ -33,6 +33,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 
 logger = logging.getLogger(__name__)
@@ -64,6 +68,7 @@ def _safe_identifier(name: Any, *, fallback: str = "col") -> str:
     if all(c.isalnum() or c == "_" for c in cleaned):
         return cleaned
     return fallback
+
 
 # IPCVA Agrositio 基础 URL
 IPCVA_BASE_URL = "https://ipcva.agrositio.com"
@@ -104,15 +109,9 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
     conn.commit()
 
     headers = {
@@ -146,9 +145,16 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
 
                     if not rows:
                         logger.warning("IPCVA %s: no data rows parsed", table_name)
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
-                            (SOURCE, table_name, "latest"),
+                        # v2（Q3）：追加型窗口占位空串
+                        write_fetch_state_v2(
+                            conn,
+                            SOURCE,
+                            report_id=table_name,
+                            from_date="",
+                            to_date="",
+                            completed=1,
+                            row_count=0,
+                            last_data_date="",
                         )
                         conn.commit()
                         total_skipped += 1
@@ -177,9 +183,16 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
                     last_date = _extract_last_date(rows)
                     # 只有当 last_date 非空时才标记 completed=1，否则下次仍会重试
                     completed = 1 if last_date else 0
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,?,?,datetime('now'),?)",
-                        (SOURCE, table_name, "latest", completed, count, last_date or ""),
+                    # v2（Q3）：追加型窗口 from_date=to_date=last_data_date
+                    write_fetch_state_v2(
+                        conn,
+                        SOURCE,
+                        report_id=table_name,
+                        from_date=last_date or "",
+                        to_date=last_date or "",
+                        completed=completed,
+                        row_count=count,
+                        last_data_date=last_date,
                     )
                     conn.commit()
                     total_inserted += count
@@ -196,7 +209,8 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -212,6 +226,7 @@ async def fetch_argentina_ipcva(source_db_path: str, full_refresh: bool = False)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # POST 参数构造
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 def _build_post_params(table_name: str) -> dict[str, Any]:
     """根据表名构造 IPCVA 表单 POST 参数。
@@ -255,9 +270,34 @@ def _build_post_params(table_name: str) -> dict[str, Any]:
     if table_name == "ipcva_consumer_prices":
         # 消费者价格：月度范围 1990-01 到当前年底，全选 28 种产品
         all_productos = [
-            "10", "70", "15", "71", "72", "12", "86", "73", "14", "74",
-            "16", "75", "76", "77", "87", "13", "78", "11", "79", "80",
-            "81", "82", "17", "83", "88", "84", "89", "85",
+            "10",
+            "70",
+            "15",
+            "71",
+            "72",
+            "12",
+            "86",
+            "73",
+            "14",
+            "74",
+            "16",
+            "75",
+            "76",
+            "77",
+            "87",
+            "13",
+            "78",
+            "11",
+            "79",
+            "80",
+            "81",
+            "82",
+            "17",
+            "83",
+            "88",
+            "84",
+            "89",
+            "85",
         ]
         return {
             "mes_desde": "01-01",
@@ -373,6 +413,7 @@ def _extract_last_date(rows: list[dict[str, Any]]) -> str | None:
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 页面下载
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 
 async def _fetch_page(
     session: aiohttp.ClientSession,
@@ -495,17 +536,19 @@ def _parse_data_table(html_text: str, table_name: str) -> list[dict[str, Any]]:
     def _tiebreaker_key(item):
         score, t = item
         # 检查 table 中是否有超过 100 个 cell 的行
-        has_outlier = any(
-            len(tr.find_all(["td", "th"])) > 100
-            for tr in t.find_all("tr")
-        )
+        has_outlier = any(len(tr.find_all(["td", "th"])) > 100 for tr in t.find_all("tr"))
         return (score[0], not has_outlier, score[1])
 
     best_table = max(candidates, key=_tiebreaker_key)[1]
     all_trs = best_table.find_all("tr")
 
-    logger.debug("IPCVA %s: data table has %d rows (of %d total tables, score=%d)",
-                 table_name, len(all_trs), len(all_tables), _table_score(best_table)[0])
+    logger.debug(
+        "IPCVA %s: data table has %d rows (of %d total tables, score=%d)",
+        table_name,
+        len(all_trs),
+        len(all_tables),
+        _table_score(best_table)[0],
+    )
 
     # ── 定位表头行 ──
     # IPCVA 数据 table 结构（多种模式）：
@@ -616,14 +659,19 @@ def _parse_data_table(html_text: str, table_name: str) -> list[dict[str, Any]]:
     header_n = len(header_cells)
     first_data_cells = all_trs[first_data_idx].find_all(["td", "th"]) if first_data_idx < len(all_trs) else []
     first_data_texts = [c.get_text(strip=True) for c in first_data_cells]
-    if (header_n < most_common_n * 0.5
-            and len(first_data_cells) == most_common_n
-            and _is_header_candidate(first_data_texts)):
+    if (
+        header_n < most_common_n * 0.5
+        and len(first_data_cells) == most_common_n
+        and _is_header_candidate(first_data_texts)
+    ):
         # 提升 first_data_idx 为 header
         logger.debug(
-            "IPCVA %s: promoting first_data_idx %d (%d cells) to header, "
-            "overriding header_idx %d (%d cells)",
-            table_name, first_data_idx, len(first_data_cells), header_idx, header_n,
+            "IPCVA %s: promoting first_data_idx %d (%d cells) to header, overriding header_idx %d (%d cells)",
+            table_name,
+            first_data_idx,
+            len(first_data_cells),
+            header_idx,
+            header_n,
         )
         header_idx = first_data_idx
         first_data_idx = header_idx + 1
@@ -707,10 +755,22 @@ def _parse_data_table(html_text: str, table_name: str) -> list[dict[str, Any]]:
 
 # ── period_norm 辅助：DD-mon-YY → YYYY-MM ──
 _MONTH_ABBR_MAP: dict[str, int] = {
-    "ene": 1, "jan": 1, "feb": 2, "mar": 3,
-    "abr": 4, "apr": 4, "may": 5, "jun": 6,
-    "jul": 7, "ago": 8, "aug": 8, "sep": 9,
-    "oct": 10, "nov": 11, "dic": 12, "dec": 12,
+    "ene": 1,
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "abr": 4,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "ago": 8,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dic": 12,
+    "dec": 12,
 }
 
 
@@ -735,6 +795,8 @@ def _compute_period_norm(date_str: str) -> str | None:
         return None
     year = 2000 + yy if yy < 100 else yy
     return f"{year:04d}-{month:02d}"
+
+
 # ──────────────────────────────────────────
 
 
@@ -861,14 +923,16 @@ def _insert_rows(conn: sqlite3.Connection, table: str, rows: list[dict]) -> int:
                 first_err = exc
                 logger.warning(
                     "IPCVA %s: insert row failed (%d/%d): %s | cols=%s",
-                    table, errors, len(rows), exc, cols,
+                    table,
+                    errors,
+                    len(rows),
+                    exc,
+                    cols,
                 )
 
     conn.commit()
     if errors:
-        raise ValueError(
-            f"{table}: {errors}/{len(rows)} rows failed to insert; first error: {first_err}"
-        )
+        raise ValueError(f"{table}: {errors}/{len(rows)} rows failed to insert; first error: {first_err}")
     if inserted == 0 and rows:
         logger.info("IPCVA %s: no new rows (up to date, %d rows re-checked)", table, len(rows))
     return inserted
