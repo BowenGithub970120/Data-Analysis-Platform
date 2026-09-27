@@ -34,16 +34,33 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.shared.core.executors import job_to_thread
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
 SOURCE = "uruguay"
+
+
+def _source_db_path(conn: sqlite3.Connection) -> str:
+    """从已打开的连接推导源 DB 文件路径（Q3 v2：公共层 write_fetch_state_v2 需 db_path）。
+
+    子采集函数只持有 ``conn`` 而不持有 ``source_db_path``，故由此推导，避免改动
+    其签名导致既有单测断裂。内存库返回空串（测试均用临时文件库，不会触发）。
+    """
+    for _seq, name, file in conn.execute("PRAGMA database_list").fetchall():
+        if name == "main":
+            return file
+    return ""
+
 
 # SQL 标识符白名单（审计 #21 列名净化）：
 # 拒绝引号/分号/反引号/空白/连字符等注入字符；允许 ASCII 与 unicode 单词字符。
@@ -291,6 +308,11 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
     except sqlite3.OperationalError:
         pass
 
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
+
+    # 统一全量刷新（Q3 v2）：各采集段改为经公共层 write_fetch_state_v2 幂等 upsert，
+    # report_id=f"{dataset}#{slice}"，不再依赖 v1 completed 增量门，也不再清空 v1 fetch_state。
     total_inserted = 0
     total_skipped = 0
     total_errors = 0
@@ -362,11 +384,16 @@ async def fetch_uruguay(source_db_path: str, full_refresh: bool = False) -> dict
         )
         # 元数据写入放编排层（与 _fetch_powerbi 一致）——采集函数本身不依赖 fetch_state，
         # 便于单测直接对内存/临时库调用。
-        conn.execute(
-            "INSERT OR REPLACE INTO fetch_state "
-            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-            (SOURCE, "INE_IPC", "latest", ine_inserted),
+        # Q3 v2：report_id=f"{dataset}#{slice}"，幂等 upsert 整段窗口（重拉 ≠ 清表）。
+        write_fetch_state_v2(
+            source_db_path,
+            SOURCE,
+            report_id="INE_IPC#latest",
+            from_date="",
+            to_date="",
+            completed=0,
+            row_count=ine_inserted,
+            last_data_date=None,
         )
         conn.commit()
     except Exception as exc:
@@ -722,11 +749,15 @@ async def _fetch_weekly_xlsx(conn: sqlite3.Connection) -> int:
                     logger.exception("INAC weekly %s: upsert failed (old data kept)", table_name)
                     continue
 
-                conn.execute(
-                    "INSERT OR REPLACE INTO fetch_state "
-                    "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                    "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                    (SOURCE, table_name, sheet_name.lower().replace(" ", "_"), count),
+                write_fetch_state_v2(
+                    _source_db_path(conn),
+                    SOURCE,
+                    report_id=f"{table_name}#{sheet_name.lower().replace(' ', '_')}",
+                    from_date="",
+                    to_date="",
+                    completed=0,
+                    row_count=count,
+                    last_data_date=None,
                 )
                 conn.commit()
                 total += count
@@ -1566,11 +1597,15 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                         logger.warning(
                             "INAC %s: unavailable (%s)", panel_key, cfg.get("unavailable_reason", "no reason")
                         )
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state "
-                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                            "VALUES (?, ?, ?, 0, 0, datetime('now'), NULL)",
-                            (SOURCE, panel_key, "latest"),
+                        write_fetch_state_v2(
+                            _source_db_path(conn),
+                            SOURCE,
+                            report_id=f"{panel_key}#latest",
+                            from_date="",
+                            to_date="",
+                            completed=0,
+                            row_count=0,
+                            last_data_date=None,
                         )
                         conn.commit()
                         skipped += 1
@@ -1587,11 +1622,15 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
                         merged = _filter_future_periods(merged)
                         _ensure_panel_table(conn, table_name, merged[0])
                         count = _insert_rows(conn, table_name, merged, replace=cfg.get("replace", False))
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state "
-                            "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                            "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                            (SOURCE, panel_key, "latest", count),
+                        write_fetch_state_v2(
+                            _source_db_path(conn),
+                            SOURCE,
+                            report_id=f"{panel_key}#latest",
+                            from_date="",
+                            to_date="",
+                            completed=0,
+                            row_count=count,
+                            last_data_date=None,
                         )
                         conn.commit()
                         inserted += count
@@ -1655,11 +1694,15 @@ async def _fetch_panel_http(conn: sqlite3.Connection) -> tuple[int, int, int]:
 
                     _ensure_panel_table(conn, table_name, rows[0])
                     count = _insert_rows(conn, table_name, rows, replace=cfg.get("replace", False))
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state "
-                        "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                        "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                        (SOURCE, panel_key, "latest", count),
+                    write_fetch_state_v2(
+                        _source_db_path(conn),
+                        SOURCE,
+                        report_id=f"{panel_key}#latest",
+                        from_date="",
+                        to_date="",
+                        completed=0,
+                        row_count=count,
+                        last_data_date=None,
                     )
                     conn.commit()
                     inserted += count
@@ -2895,11 +2938,15 @@ async def _fetch_powerbi(conn: sqlite3.Connection) -> tuple[int, int, int]:
                         logger.info("INAC %s: %d 候选行全部已存在（数据已最新）", label, candidate)
                     else:
                         inserted += count
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state "
-                        "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                        "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                        (SOURCE, label, "latest", count),
+                    write_fetch_state_v2(
+                        _source_db_path(conn),
+                        SOURCE,
+                        report_id=f"{label}#latest",
+                        from_date="",
+                        to_date="",
+                        completed=0,
+                        row_count=count,
+                        last_data_date=None,
                     )
                     conn.commit()
                 except Exception as exc:
@@ -3357,11 +3404,15 @@ async def _fetch_annual_faena_xlsx(conn: sqlite3.Connection) -> tuple[int, int, 
             count = _insert_rows(conn, table, out_rows, replace=False)
             inserted += count
             skipped += len(out_rows) - count
-            conn.execute(
-                "INSERT OR REPLACE INTO fetch_state "
-                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                "VALUES (?, ?, ?, 0, ?, datetime('now'), NULL)",
-                (SOURCE, "annual_faena", table, count),
+            write_fetch_state_v2(
+                _source_db_path(conn),
+                SOURCE,
+                report_id=f"annual_faena#{table}",
+                from_date="",
+                to_date="",
+                completed=0,
+                row_count=count,
+                last_data_date=None,
             )
             conn.commit()
             logger.info(

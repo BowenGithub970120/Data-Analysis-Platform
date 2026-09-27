@@ -96,29 +96,41 @@ def fixture_rows() -> list[dict]:
 
 
 @pytest.fixture
-def temp_annual_db() -> sqlite3.Connection:
-    """用真实 DB 的建表 DDL 在内存库复刻 3 张年度表（无 row_hash），供 upsert 测试。"""
+def temp_annual_db(tmp_path: Path) -> sqlite3.Connection:
+    """用真实 DB 的建表 DDL 在临时文件库复刻 3 张年度表（无 row_hash），供 upsert 测试。
+
+    Q3 v2：另应用 cattle_uruguay/0002_fetch_state_v2.sql 建 fetch_state_v2，
+    使 _fetch_annual_faena_xlsx 经公共层 write_fetch_state_v2 写入落库
+    （公共层自开连接写 v2，故须用文件库而非 :memory:，且 v2 表须先建好）。
+    """
     real = sqlite3.connect(str(REAL_DB))
-    temp = sqlite3.connect(":memory:")
+    db_path = tmp_path / "u_annual.db"
+    temp = sqlite3.connect(str(db_path))
     temp.execute("PRAGMA foreign_keys=ON")
     try:
         for table in ANNUAL_TABLES:
             sql = real.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]
             temp.execute(sql)
-        # fetch_state：fetch_uruguay 会在调用前建好；本测试在内存库复刻，供 fetcher 写元数据
-        temp.execute(
-            """
-            CREATE TABLE IF NOT EXISTS fetch_state (
-                source TEXT, dataset TEXT, slice_key TEXT,
-                completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-                updated_at TEXT, last_data_date TEXT DEFAULT '',
-                PRIMARY KEY (source, dataset, slice_key)
-            )
-            """
-        )
     finally:
         real.close()
     temp.commit()
+
+    # Q3 v2：建 fetch_state_v2（公共层写入目标），经迁移 SQL 而非内联 DDL。
+    migration_sql = (
+        PROJECT_ROOT
+        / "backend"
+        / "src"
+        / "db"
+        / "migrations"
+        / "cattle_global"
+        / "cattle_uruguay"
+        / "0002_fetch_state_v2.sql"
+    )
+    for stmt in migration_sql.read_text(encoding="utf-8").split(";"):
+        if stmt.strip():
+            temp.execute(stmt)
+    temp.commit()
+
     yield temp
     temp.close()
 
