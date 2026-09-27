@@ -30,6 +30,10 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.shared.core.executors import job_to_thread
 
@@ -94,9 +98,7 @@ async def _fetch_from_alpha_vantage(av_symbol: str) -> list[dict]:
     }
     try:
         # 同步 requests 调用放到线程池，避免阻塞 asyncio 事件循环
-        resp = await job_to_thread(
-            requests.get, guard_url(ALPHA_VANTAGE_URL), params=params, timeout=30
-        )
+        resp = await job_to_thread(requests.get, guard_url(ALPHA_VANTAGE_URL), params=params, timeout=30)
         resp.raise_for_status()
         data = resp.json()
     except Exception as exc:
@@ -245,29 +247,10 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     )
     conn.commit()
 
-    # 确保 fetch_state 表
-    # 统一为 7 列形态（含 last_data_date），与下方 INSERT 的 7 值显式列清单对齐——
-    # 否则独立库/先于此 adapter 建表时，DDL 6 列 + INSERT 7 列会在运行时报
-    # "table fetch_state has 7 columns but 6 values were supplied"。
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """
-    )
-    # 幂等迁移：旧库 fetch_state 可能为 6 列（缺 last_data_date），补列对齐 7 列形态。
-    try:
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(fetch_state)").fetchall()]
-        if "last_data_date" not in cols:
-            conn.execute("ALTER TABLE fetch_state ADD COLUMN last_data_date TEXT DEFAULT ''")
-            conn.commit()
-            logger.info("B3 beef stocks: migrated fetch_state to add last_data_date column")
-    except Exception:
-        pass
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
+    conn.commit()
 
     for symbol, name in BEEF_STOCK_SYMBOLS.items():
         try:
@@ -277,9 +260,7 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             if full_refresh:
                 start_date = "2020-01-01"
             else:
-                cur = conn.execute(
-                    "SELECT MAX(date) FROM b3_beef_stocks WHERE symbol=?", (symbol,)
-                )
+                cur = conn.execute("SELECT MAX(date) FROM b3_beef_stocks WHERE symbol=?", (symbol,))
                 last_date = cur.fetchone()[0]
                 start_date = last_date or "2020-01-01"
 
@@ -295,9 +276,7 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             # Alpha Vantage 回退；若仍无数据则计为 skipped。
             try:
                 ticker = await job_to_thread(yf_call, yf.Ticker, symbol)
-                df = await job_to_thread(
-                    yf_call, ticker.history, start=start_date, auto_adjust=False
-                )
+                df = await job_to_thread(yf_call, ticker.history, start=start_date, auto_adjust=False)
 
                 if not df.empty:
                     # yfinance 有数据，获取市值信息（ticker.info 内部有网络请求）
@@ -318,20 +297,17 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                                 "volume": float(row.get("Volume", 0)) if row.get("Volume") else None,
                             }
                         )
-                    logger.info(
-                        "B3 beef stocks %s: yfinance returned %d rows", symbol, len(stock_rows)
-                    )
+                    logger.info("B3 beef stocks %s: yfinance returned %d rows", symbol, len(stock_rows))
                 else:
                     logger.warning(
-                        "B3 beef stocks %s: yfinance returned empty df, "
-                        "will try Alpha Vantage fallback",
+                        "B3 beef stocks %s: yfinance returned empty df, will try Alpha Vantage fallback",
                         symbol,
                     )
             except Exception as yf_exc:
                 logger.warning(
-                    "B3 beef stocks %s: yfinance unavailable (%s); "
-                    "will try Alpha Vantage fallback",
-                    symbol, yf_exc,
+                    "B3 beef stocks %s: yfinance unavailable (%s); will try Alpha Vantage fallback",
+                    symbol,
+                    yf_exc,
                 )
 
             # ── Fallback：Alpha Vantage（yfinance 空/异常时）──
@@ -346,14 +322,11 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                         await asyncio.sleep(ALPHA_VANTAGE_SLEEP_SECONDS)
                 elif av_symbol and not _get_alpha_vantage_api_key():
                     logger.warning(
-                        "B3 beef stocks %s: ALPHA_VANTAGE_API_KEY not set, "
-                        "skipping Alpha Vantage fallback",
+                        "B3 beef stocks %s: ALPHA_VANTAGE_API_KEY not set, skipping Alpha Vantage fallback",
                         symbol,
                     )
                 else:
-                    logger.warning(
-                        "B3 beef stocks %s: no Alpha Vantage symbol mapping", symbol
-                    )
+                    logger.warning("B3 beef stocks %s: no Alpha Vantage symbol mapping", symbol)
 
             if not stock_rows:
                 # 退市/限流等上游不可用：数据未丢失（其他标的正常、历史数据保留），
@@ -368,11 +341,16 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
             # 写入数据库（UPSERT）
             count = _upsert_stock_rows(conn, stock_rows, symbol, name, market_cap)
 
-            conn.execute(
-                "INSERT OR REPLACE INTO fetch_state "
-                "(source, dataset, slice_key, completed, row_count, updated_at, last_data_date) "
-                "VALUES (?, ?, ?, 1, ?, datetime('now'), NULL)",
-                (SOURCE, f"b3_beef_stocks_{symbol}", "latest", count),
+            # v2（Q3）：追加型窗口 from_date=to_date=last_data_date（占位空串）
+            write_fetch_state_v2(
+                conn,
+                SOURCE,
+                report_id=f"b3_beef_stocks_{symbol}",
+                from_date="",
+                to_date="",
+                completed=1,
+                row_count=count,
+                last_data_date=None,
             )
             conn.commit()
             total_inserted += count
@@ -389,7 +367,8 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
     except Exception as _e:
         logger.warning(
             "Swallowed exception (non-fatal, observability added): %s",
-            _e, exc_info=True,
+            _e,
+            exc_info=True,
         )
 
     conn.close()
