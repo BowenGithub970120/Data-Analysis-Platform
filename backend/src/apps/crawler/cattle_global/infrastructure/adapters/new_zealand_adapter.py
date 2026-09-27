@@ -30,6 +30,11 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    is_completed,
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +48,7 @@ BASE_URL = "https://api.data.stats.govt.nz/rest/"
 V1_BASE_URL = "https://api.data.stats.govt.nz/rest/v1/"
 # Stats NZ Cloudflare Bot Management 拦截非浏览器 UA
 _BROWSER_UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
 # 牛/畜牧相关关键词（用于从 SDMX catalog 中筛选数据流）
@@ -110,15 +113,10 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
     conn.execute("PRAGMA synchronous=OFF")
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # 确保元数据表
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key)
-        )
-    """)
+    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
+    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
+    migrate_fetch_state(conn)
+    conn.commit()
 
     timeout = aiohttp.ClientTimeout(total=120)
 
@@ -163,12 +161,8 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                 # 年度普查源（_ANNUAL_DATASETS）每次增量都重查新年份：
                 # completed=1 不再跳过，写入走 INSERT OR IGNORE（幂等）。
                 if not full_refresh and df_id not in _ANNUAL_DATASETS:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, df_id, "v1"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
+                    # v2（Q3）：report_id = dataset（df_id）
+                    if is_completed(conn, SOURCE, df_id):
                         logger.debug("Stats NZ %s: already fetched, skip", df_id)
                         continue
 
@@ -180,9 +174,16 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     async with session.get(url) as resp2:
                         if resp2.status != 200:
                             logger.warning("Stats NZ %s: HTTP %d", df_id, resp2.status)
-                            conn.execute(
-                                "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
-                                (SOURCE, df_id, "v1"),
+                            # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
+                            write_fetch_state_v2(
+                                conn,
+                                SOURCE,
+                                report_id=df_id,
+                                from_date="",
+                                to_date="",
+                                completed=1,
+                                row_count=0,
+                                last_data_date="",
                             )
                             conn.commit()
                             continue
@@ -191,9 +192,16 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
                     if j.get("errors"):
                         logger.warning("Stats NZ %s: API error %s", df_id, j["errors"])
-                        conn.execute(
-                            "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,0,datetime('now'),'')",
-                            (SOURCE, df_id, "v1"),
+                        # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
+                        write_fetch_state_v2(
+                            conn,
+                            SOURCE,
+                            report_id=df_id,
+                            from_date="",
+                            to_date="",
+                            completed=1,
+                            row_count=0,
+                            last_data_date="",
                         )
                         conn.commit()
                         continue
@@ -263,9 +271,16 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     if batch:
                         _batch_insert(conn, tname, col_order, batch)
 
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state VALUES(?,?,?,1,?,datetime('now'),'')",
-                        (SOURCE, df_id, "v1", count),
+                    # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
+                    write_fetch_state_v2(
+                        conn,
+                        SOURCE,
+                        report_id=df_id,
+                        from_date="",
+                        to_date="",
+                        completed=1,
+                        row_count=count,
+                        last_data_date="",
                     )
                     conn.commit()
                     total_inserted += count
@@ -284,12 +299,13 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
 
     finally:
         try:
-            _last = get_last_date(conn, "fetch_state", "updated_at")
+            _last = get_last_date(conn, "fetch_state_v2", "updated_at")
             record_fetch_meta(conn, "new_zealand", last_date=_last, row_count=total_inserted)
         except Exception as _e:
             logger.warning(
                 "Swallowed exception (non-fatal, observability added): %s",
-                _e, exc_info=True,
+                _e,
+                exc_info=True,
             )
         conn.close()
 
@@ -329,9 +345,7 @@ _NZMB_MAX_CONSECUTIVE_GAPS = 12
 _NZMB_MAX_BACKFILL = 60
 
 
-async def _nzmb_fetch_csv(
-    session: aiohttp.ClientSession, period_id: int
-) -> list[dict[str, str]] | None:
+async def _nzmb_fetch_csv(session: aiohttp.ClientSession, period_id: int) -> list[dict[str, str]] | None:
     """抓取指定 period id 的 CSV 并解析为行字典列表。
 
     Returns:
@@ -393,26 +407,18 @@ def _nzmb_ensure_table(conn: sqlite3.Connection) -> None:
     故必须先建唯一索引。建索引前清理无业务含义的全空占位行（season 为空），
     否则重复的全空键会让 CREATE UNIQUE INDEX 失败。
     """
-    conn.execute(
-        f'CREATE TABLE IF NOT EXISTS "{NZMB_TABLE}" ('
-        + ", ".join(f'"{c}" TEXT' for c in _NZMB_COLUMNS)
-        + ")"
-    )
+    conn.execute(f'CREATE TABLE IF NOT EXISTS "{NZMB_TABLE}" (' + ", ".join(f'"{c}" TEXT' for c in _NZMB_COLUMNS) + ")")
     existing = {r[1] for r in conn.execute(f'PRAGMA table_info("{NZMB_TABLE}")').fetchall()}
     for col in _NZMB_COLUMNS:
         if col not in existing:
             conn.execute(f'ALTER TABLE "{NZMB_TABLE}" ADD COLUMN "{col}" TEXT')
 
     idx_name = f"idx_{NZMB_TABLE}_unique"
-    has_idx = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (idx_name,)
-    ).fetchone()
+    has_idx = conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (idx_name,)).fetchone()
     if has_idx:
         return
 
-    deleted = conn.execute(
-        f'DELETE FROM "{NZMB_TABLE}" WHERE season IS NULL OR TRIM(season) = \'\''
-    ).rowcount
+    deleted = conn.execute(f"DELETE FROM \"{NZMB_TABLE}\" WHERE season IS NULL OR TRIM(season) = ''").rowcount
     if deleted:
         logger.info("NZMB: removed %d blank placeholder rows before unique index", deleted)
     cols = ", ".join(f'"{c}"' for c in _NZMB_UNIQUE_COLS)
@@ -420,9 +426,7 @@ def _nzmb_ensure_table(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-async def fetch_nz_weekly_slaughter(
-    source_db_path: str, full_refresh: bool = False
-) -> dict[str, int]:
+async def fetch_nz_weekly_slaughter(source_db_path: str, full_refresh: bool = False) -> dict[str, int]:
     """从 New Zealand Meat Board 拉取周度出口屠宰数据。
 
     策略：从主页发现最新 period id，向下递减遍历抓 CSV，命中库内已有统计周即停
@@ -441,8 +445,7 @@ async def fetch_nz_weekly_slaughter(
     try:
         _nzmb_ensure_table(conn)
         have_weeks: set[tuple[str, str]] = {
-            (str(s), str(w))
-            for s, w in conn.execute(f'SELECT DISTINCT season, week FROM "{NZMB_TABLE}"').fetchall()
+            (str(s), str(w)) for s, w in conn.execute(f'SELECT DISTINCT season, week FROM "{NZMB_TABLE}"').fetchall()
         }
         logger.info("NZMB: %d statistical weeks already in DB", len(have_weeks))
 
@@ -485,7 +488,11 @@ async def fetch_nz_weekly_slaughter(
                 skipped += len(rows) - got
                 logger.info(
                     "NZMB pid=%d %s w%s: inserted=%d skipped=%d",
-                    pid, key[0], key[1], got, len(rows) - got,
+                    pid,
+                    key[0],
+                    key[1],
+                    got,
+                    len(rows) - got,
                 )
                 have_weeks.add(key)
                 pid -= 1
@@ -502,12 +509,20 @@ async def fetch_nz_weekly_slaughter(
 
     logger.info(
         "NZMB weekly slaughter complete: inserted=%d, skipped=%d, errors=%d",
-        inserted, skipped, errors,
+        inserted,
+        skipped,
+        errors,
     )
     return {"inserted": inserted, "skipped": skipped, "errors": errors}
 
 
-def _ensure_table(conn: sqlite3.Connection, table_name: str, columns: list[str], full_refresh: bool = False, source_db_path: str | None = None) -> None:
+def _ensure_table(
+    conn: sqlite3.Connection,
+    table_name: str,
+    columns: list[str],
+    full_refresh: bool = False,
+    source_db_path: str | None = None,
+) -> None:
     """确保表存在，列 schema 正确。
 
     full_refresh 时 DROP 旧表重建（破坏性写前备份）。DROP 不在本函数内提交：
