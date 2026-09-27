@@ -17,11 +17,15 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +79,11 @@ async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) 
     except Exception:
         pass
 
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
+
+    # 统一全量刷新（Q3 v2）：每次均重拉各 dataset 并幂等 upsert，
+    # 不再依赖 v1 completed 增量门，也不再清空 v1 fetch_state。
     total_inserted = 0
     total_errors = 0
     timeout = aiohttp.ClientTimeout(total=600)
@@ -84,17 +93,7 @@ async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) 
             for code, info in DATASETS.items():
                 tname = info["name"]
 
-                # 检查增量（full_refresh 时跳过）
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, code, "all"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("Eurostat herds %s: already fetched, skip", code)
-                        continue
-
+                # 统一全量刷新（Q3 v2）：不再依赖 v1 completed 增量门，每次都重拉。
                 logger.info("Eurostat herds: fetching %s (%s)", code, info["desc"])
                 url = f"{API_BASE}/{code}"
 
@@ -145,11 +144,17 @@ async def fetch_eurostat_herds(source_db_path: str, full_refresh: bool = False) 
                     if batch:
                         _batch_insert(conn, tname, col_order, batch)
 
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state "
-                        "(source, dataset, slice_key, completed, row_count, updated_at) "
-                        "VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, code, "all", count),
+                    # 统一全量刷新：report_id=dataset（apro_mt_lscatl / apro_mt_lspig），
+                    # 幂等 upsert 整份报告窗口，满足 Q3 红线「重拉 ≠ 清表」。
+                    write_fetch_state_v2(
+                        source_db_path,
+                        SOURCE,
+                        report_id=code,
+                        from_date="",
+                        to_date="",
+                        completed=1,
+                        row_count=count,
+                        last_data_date=None,
                     )
                     conn.commit()
                     total_inserted += count
