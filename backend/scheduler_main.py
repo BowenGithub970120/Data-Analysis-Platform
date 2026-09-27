@@ -15,6 +15,7 @@ legacy 任务注册）**原样**搬到独立进程。注册内容与 lifespan �
 
 from __future__ import annotations
 
+import asyncio
 import signal
 import sys
 
@@ -69,9 +70,15 @@ def main() -> int:
     engine = APSchedulerEngine.get_instance()
     register_builtin_tasks(engine)
     _register_legacy_tasks(engine)
-    engine.start()
-    logger.info("[OK] 调度进程已启动（角色=%s）。Ctrl+C 停止。", role)
+    # 引擎内部用 AsyncIOScheduler，其 start() 必须在「运行中的事件循环」里调用
+    # （AsyncIOScheduler.start() → asyncio.get_running_loop()，否则抛
+    # RuntimeError: no running event loop）。独立调度进程是同步入口，没有现成循环，
+    # 因此用 asyncio.run 拉起一个事件循环来承载调度器（与 API/lifespan 路径互不干扰）。
+    return asyncio.run(_serve(engine, role))
 
+
+async def _serve(engine, role) -> int:
+    logger = __import__("logging").getLogger("backend.scheduler_main")
     stop = {"flag": False}
 
     def _handle(signum, _frame):
@@ -85,17 +92,15 @@ def main() -> int:
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, _handle)
 
+    engine.start()  # 此刻 asyncio.run 已提供运行中的事件循环，AsyncIOScheduler.start() 不再抛错
+    logger.info("[OK] 调度进程已启动（角色=%s）。Ctrl+C 停止。", role)
+
     try:
         while not stop["flag"]:
-            signal.pause()  # Unix-only；Windows 走下面的 AttributeError 兜底
-    except AttributeError:  # Windows：signal.pause 不可用（3.13 仍无），用 sleep 轮询
-        import time
-
-        while not stop["flag"]:
-            time.sleep(1)
-
-    engine.shutdown(wait=True)
-    logger.info("[OK] 调度进程已退出")
+            await asyncio.sleep(1)
+    finally:
+        engine.shutdown(wait=True)
+        logger.info("[OK] 调度进程已退出")
     return 0
 
 
