@@ -17,7 +17,6 @@ import zipfile
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     request_fallback,
 )
@@ -26,6 +25,11 @@ from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_ut
     get_last_date,
     record_fetch_meta,
 )
+from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
+    migrate_fetch_state,
+    write_fetch_state_v2,
+)
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -189,6 +193,11 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
     except Exception:
         pass
 
+    # v1 → v2 只读迁移（幂等；v1 fetch_state 保留不 DROP）。经 UoW 自提交。
+    migrate_fetch_state(source_db_path)
+
+    # 统一全量刷新（Q3 v2）：每次均重拉各 PID 并幂等 upsert，
+    # 不再依赖 v1 completed 增量门，也不再清空 v1 fetch_state。
     connector = aiohttp.TCPConnector(limit=3)
     timeout = aiohttp.ClientTimeout(total=120)
 
@@ -201,17 +210,7 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
             for pid, info in TABLES.items():
                 tname = info["name"]
 
-                # 检查增量完成标记（full_refresh 时跳过）
-                if not full_refresh:
-                    cur = conn.execute(
-                        "SELECT completed FROM fetch_state WHERE source=? AND dataset=? AND slice_key=?",
-                        (SOURCE, str(pid), "full"),
-                    )
-                    row = cur.fetchone()
-                    if row and row[0]:
-                        logger.debug("StatCan %s (%s): already fetched, skipping", tname, info["desc"])
-                        continue
-
+                # 统一全量刷新（Q3 v2）：不再依赖 v1 completed 增量门，每次都重拉。
                 logger.info("StatCan %s (%s): fetching PID=%d", tname, info["desc"], pid)
                 url = f"{BASE_URL}/{pid}-eng.zip"
 
@@ -279,10 +278,16 @@ async def fetch_canada(source_db_path: str, full_refresh: bool = False) -> dict:
                         for r in batch:
                             _insert_row(conn, tname, r)
 
-                    # 标记完成
-                    conn.execute(
-                        "INSERT OR REPLACE INTO fetch_state(source,dataset,slice_key,completed,row_count,updated_at) VALUES(?,?,?,1,?,datetime('now'))",
-                        (SOURCE, str(pid), "full", count),
+                    # 统一全量刷新：report_id=dataset（PID），幂等 upsert 整份报告窗口（重拉 ≠ 清表）。
+                    write_fetch_state_v2(
+                        source_db_path,
+                        SOURCE,
+                        report_id=str(pid),
+                        from_date="",
+                        to_date="",
+                        completed=1,
+                        row_count=count,
+                        last_data_date=None,
                     )
                     conn.commit()
                     total_inserted += count
