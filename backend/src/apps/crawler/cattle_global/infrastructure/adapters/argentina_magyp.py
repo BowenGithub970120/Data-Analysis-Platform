@@ -139,10 +139,9 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
     conn = connect(source_db_path)
     conn.execute("PRAGMA foreign_keys=ON")
 
-    # v2 迁移（Q3）：从 v1 fetch_state 只读迁移到 fetch_state_v2
-    # （rename-backup + 全量拷贝，保留 v1 表不 DROP）。幂等，提交由调用方控制。
-    migrate_fetch_state(conn)
-    conn.commit()
+    # v2 迁移（Q3）：v1 fetch_state 只读拷贝到 fetch_state_v2（幂等；
+    # 运行期不再 ALTER RENAME，v1 表保留不 DROP；迁移经 UoW 自提交）。
+    migrate_fetch_state(source_db_path)
 
     headers = {
         "User-Agent": (
@@ -222,7 +221,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                         # 不标记 completed=1：空数据可能是源未更新或临时故障，下次增量应重试
                         # v2（Q3）：追加型窗口占位空串
                         write_fetch_state_v2(
-                            conn,
+                            source_db_path,
                             SOURCE,
                             report_id=key,
                             from_date="",
@@ -256,7 +255,7 @@ async def fetch_argentina_magyp(source_db_path: str, full_refresh: bool = False)
                     success, errors = _insert_rows(conn, table_name, rows)
                     # v2（Q3）：追加型窗口占位空串（MAGyP 不追踪单 date 列）
                     write_fetch_state_v2(
-                        conn,
+                        source_db_path,
                         SOURCE,
                         report_id=key,
                         from_date="",
