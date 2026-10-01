@@ -1,0 +1,335 @@
+########## DIFF src/apps/crawler/cattle_global/application/job_manager.py ##########
+diff --git a/backend/src/apps/crawler/cattle_global/application/job_manager.py b/backend/src/apps/crawler/cattle_global/application/job_manager.py
+index 092d5cbd..9c1d9611 100644
+--- a/backend/src/apps/crawler/cattle_global/application/job_manager.py
++++ b/backend/src/apps/crawler/cattle_global/application/job_manager.py
+@@ -99,30 +99,11 @@ class JobManager:
+         _data_dir = _project_root / "data"
+         _data_dir.mkdir(parents=True, exist_ok=True)
+         self._db_path = str(_data_dir / "cattle_global_jobs.db")
+-        # 同步初始化：SQLite 建表 + 加载已有 jobs
+-        self._init_db()
++        # 同步初始化：加载已有 jobs（schema 由 migrations/cattle_global_jobs/0001_init.sql 接管）
+         self._load_jobs()
+ 
+     # ── SQLite 持久化 ──────────────────────────────────────────────────────
+ 
+-    def _init_db(self) -> None:
+-        """创建 jobs 表（同步调用，仅在 __init__ 中使用）。"""
+-        with sqlite3.connect(self._db_path) as conn:
+-            conn.execute("""
+-                CREATE TABLE IF NOT EXISTS jobs (
+-                    job_id TEXT PRIMARY KEY,
+-                    status TEXT NOT NULL DEFAULT 'running',
+-                    total INTEGER NOT NULL DEFAULT 0,
+-                    succeeded INTEGER NOT NULL DEFAULT 0,
+-                    failed INTEGER NOT NULL DEFAULT 0,
+-                    completed INTEGER NOT NULL DEFAULT 0,
+-                    started_at TEXT,
+-                    completed_at TEXT,
+-                    sources_json TEXT DEFAULT '{}'
+-                )
+-            """)
+-            conn.commit()
+-
+     def _load_jobs(self) -> None:
+         """从 SQLite 恢复所有 jobs 到内存（同步调用，仅在 __init__ 中使用）。
+ 
+
+########## DIFF src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py ##########
+diff --git a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py
+index d818e722..bc87dcf0 100644
+--- a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py
++++ b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py
+@@ -23,78 +23,15 @@ def init_monitor_db():
+     conn = sqlite3.connect(DB_PATH)
+     c = conn.cursor()
+ 
+-    c.executescript("""
+-        -- Monitor enterprises table (CIFER + Meat import list)
+-        CREATE TABLE IF NOT EXISTS monitor_enterprises (
+-            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+-            source              TEXT NOT NULL,
+-            enterprise_name     TEXT NOT NULL,
+-            register_no         TEXT,
+-            country             TEXT,
+-            region              TEXT,
+-            product_category    TEXT,
+-            product_types       TEXT,
+-            status              TEXT,
+-            note                TEXT,
+-            url                 TEXT,
+-            publish_time        TEXT,
+-            crawl_time          TEXT DEFAULT (datetime('now','localtime')),
+-            UNIQUE(source, enterprise_name, register_no, product_category)
+-        );
+-        CREATE INDEX IF NOT EXISTS idx_monitor_source ON monitor_enterprises(source);
+-        CREATE INDEX IF NOT EXISTS idx_monitor_country ON monitor_enterprises(country);
+-        CREATE INDEX IF NOT EXISTS idx_monitor_status ON monitor_enterprises(status);
+-
+-        -- Monitor progress table (track crawl progress for 3 sources)
+-        CREATE TABLE IF NOT EXISTS monitor_progress (
+-            id              INTEGER PRIMARY KEY CHECK (id = 1),
+-            cifer_running   INTEGER DEFAULT 0,
+-            cifer_progress  REAL DEFAULT 0,
+-            cifer_current_page INTEGER DEFAULT 0,
+-            cifer_total_pages INTEGER DEFAULT 0,
+-            meat_running    INTEGER DEFAULT 0,
+-            meat_progress   REAL DEFAULT 0,
+-            meat_current_page INTEGER DEFAULT 0,
+-            meat_total_pages INTEGER DEFAULT 0,
+-            suspended_running INTEGER DEFAULT 0,
+-            suspended_progress REAL DEFAULT 0,
+-            suspended_current_page INTEGER DEFAULT 0,
+-            suspended_total_pages INTEGER DEFAULT 0,
+-            updated_at      TEXT DEFAULT (datetime('now','localtime'))
+-        );
+-        INSERT OR IGNORE INTO monitor_progress(id) VALUES(1);
+-
+-        -- Monitor change records table
+-        CREATE TABLE IF NOT EXISTS monitor_change_records (
+-            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+-            source              TEXT NOT NULL,
+-            enterprise_name     TEXT NOT NULL,
+-            register_no         TEXT,
+-            change_type         TEXT NOT NULL,
+-            old_status          TEXT,
+-            new_status          TEXT,
+-            detected_at         TEXT DEFAULT (datetime('now','localtime'))
+-        );
+-        CREATE INDEX IF NOT EXISTS idx_monitor_changes_time ON monitor_change_records(detected_at DESC);
+-        CREATE INDEX IF NOT EXISTS idx_monitor_change_type ON monitor_change_records(change_type);
+-
+-        -- Monitor schedule config (supports 3 independent data sources)
+-        CREATE TABLE IF NOT EXISTS monitor_schedule_config (
+-            id       INTEGER PRIMARY KEY CHECK (id = 1),
+-            enabled  INTEGER DEFAULT 1,
+-            interval_hours REAL DEFAULT 24,
+-            cifer_interval_hours REAL DEFAULT 24,
+-            meat_interval_hours REAL DEFAULT 24,
+-            suspended_interval_hours REAL DEFAULT 24,
+-            cifer_enabled INTEGER DEFAULT 1,
+-            meat_enabled INTEGER DEFAULT 1,
+-            suspended_enabled INTEGER DEFAULT 1,
+-            cifer_categories TEXT DEFAULT '["0101"]',
+-            updated_at TEXT DEFAULT (datetime('now','localtime'))
+-        );
+-        INSERT OR IGNORE INTO monitor_schedule_config(id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories)
+-        VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '["0101"]');
+-    """)
++    # C3 收口：monitor_* 表由 migrations/crawler/beef_cattle_articles 接管（0001_init.sql），
++    # 此处仅写入默认行（表已存在）。
++    c.execute("INSERT OR IGNORE INTO monitor_progress(id) VALUES(1)")
++    c.execute(
++        "INSERT OR IGNORE INTO monitor_schedule_config("
++        "id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, "
++        "suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories) "
++        "VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '[\"0101\"]')"
++    )
+     conn.commit()
+     # 安全迁移：为已有数据库添加 cifer_categories 列（列已存在则跳过）
+     try:
+
+########## DIFF src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py ##########
+diff --git a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py
+index ed9d7c8a..0ea16e30 100644
+--- a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py
++++ b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py
+@@ -70,78 +70,18 @@ def init_system_db() -> None:
+     conn = sqlite3.connect(DB_PATH)
+     c = conn.cursor()
+ 
+-    # ── db_meta 元数据表（记录迁移版本，必须最先创建）────────────────
+-    c.execute("""
+-        CREATE TABLE IF NOT EXISTS db_meta (
+-            key   TEXT PRIMARY KEY,
+-            value TEXT NOT NULL
+-        )
+-    """)
+-
++    # C3 收口：db_meta 等表由 migrations/crawler/beef_cattle_articles 接管（0001_init.sql）。
+     current_version = _get_db_version(c)
+     logger.debug(f"[system_db] 当前 schema 版本: {current_version}, 目标版本: {_SYSTEM_DB_VERSION}")
+ 
+-    # ── v1：基础建表 ─────────────────────────────────────────────────
++    # ── v1：基础默认行（表已由 migration 创建）──────────────────────
+     if current_version < 1:
+-        logger.info("[system_db] 执行迁移 v1: 创建基础表")
+-        c.executescript("""
+-            CREATE TABLE IF NOT EXISTS scheduler_config (
+-                id                    INTEGER PRIMARY KEY CHECK (id = 1),
+-                enabled               INTEGER DEFAULT 0,
+-                interval_hours        INTEGER DEFAULT 6,
+-                global_limit          INTEGER DEFAULT 30,
+-                per_spider_limits     TEXT    DEFAULT '{}',
+-                show_limit_settings   INTEGER DEFAULT 0,
+-                show_spider_schedules INTEGER DEFAULT 0,
+-                proxy_enabled         INTEGER DEFAULT 0,
+-                proxy_url             TEXT    DEFAULT '',
+-                updated_at            TEXT    DEFAULT (datetime('now','localtime'))
+-            );
+-            INSERT OR IGNORE INTO scheduler_config(id, enabled, interval_hours, global_limit)
+-                VALUES(1, 0, 6, 30);
+-
+-            CREATE TABLE IF NOT EXISTS crawl_logs (
+-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+-                started_at TEXT,
+-                ended_at   TEXT,
+-                status     TEXT,
+-                total_new  INTEGER DEFAULT 0,
+-                detail     TEXT
+-            );
+-
+-            CREATE TABLE IF NOT EXISTS spider_schedule (
+-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+-                spider_name     TEXT UNIQUE NOT NULL,
+-                spider_title    TEXT NOT NULL,
+-                enabled         INTEGER DEFAULT 1,
+-                interval_hours  INTEGER DEFAULT 6,
+-                last_run_time   TEXT,
+-                next_run_time   TEXT,
+-                created_at      TEXT DEFAULT (datetime('now','localtime')),
+-                updated_at      TEXT DEFAULT (datetime('now','localtime'))
+-            );
+-
+-            CREATE TABLE IF NOT EXISTS crawl_progress (
+-                id                INTEGER PRIMARY KEY CHECK (id = 1),
+-                running           INTEGER DEFAULT 0,
+-                current_spider    TEXT    DEFAULT '',
+-                total_spiders     INTEGER DEFAULT 0,
+-                completed_spiders INTEGER DEFAULT 0,
+-                spider_progress   TEXT    DEFAULT '{}',
+-                start_time        TEXT,
+-                updated_at        TEXT    DEFAULT (datetime('now','localtime'))
+-            );
+-            INSERT OR IGNORE INTO crawl_progress(id) VALUES(1);
+-
+-            CREATE TABLE IF NOT EXISTS spider_crawl_state (
+-                spider_name       TEXT PRIMARY KEY,
+-                last_crawl_time   TEXT,
+-                last_article_date TEXT,
+-                total_articles    INTEGER DEFAULT 0,
+-                new_articles      INTEGER DEFAULT 0,
+-                updated_at        TEXT    DEFAULT (datetime('now','localtime'))
+-            );
+-        """)
++        logger.info("[system_db] 写入默认行（表由 migration 接管）")
++        c.execute(
++            "INSERT OR IGNORE INTO scheduler_config(id, enabled, interval_hours, global_limit) "
++            "VALUES(1, 0, 6, 30)"
++        )
++        c.execute("INSERT OR IGNORE INTO crawl_progress(id) VALUES(1)")
+ 
+     # ── v2：scheduler_config 补充列（旧库升级）──────────────────────
+     if current_version < 2:
+
+########## DIFF src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py ##########
+diff --git a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py
+index f6aaae76..5826492f 100644
+--- a/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py
++++ b/backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py
+@@ -12,34 +12,21 @@ logger = logging.getLogger(__name__)
+ 
+ 
+ def init_wechat_db():
+-    """初始化微信公众号相关表结构"""
++    """初始化微信公众号相关表结构。
++
++    C3 收口：建表由 migrations/crawler/beef_cattle_articles 接管（0001_init.sql），
++    此处仅负责写入默认数据（表已存在）。
++    """
+     from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH
+ 
+     conn = sqlite3.connect(DB_PATH)
+     c = conn.cursor()
+ 
+-    c.executescript("""
+-        CREATE TABLE IF NOT EXISTS wechat_config (
+-            id         INTEGER PRIMARY KEY CHECK (id = 1),
+-            cookie     TEXT DEFAULT '',
+-            token      TEXT DEFAULT '',
+-            appmsg_token TEXT DEFAULT '',
+-            fakeid     TEXT DEFAULT '',
+-            note       TEXT DEFAULT '',
+-            updated_at TEXT DEFAULT (datetime('now','localtime'))
+-        );
+-        INSERT OR IGNORE INTO wechat_config(id, cookie, token, note)
+-            VALUES(1, '', '', '登录 https://mp.weixin.qq.com 后获取 Cookie 和 Token');
+-
+-        CREATE TABLE IF NOT EXISTS wechat_accounts (
+-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+-            account_name    TEXT NOT NULL,
+-            account_id      TEXT NOT NULL UNIQUE,
+-            enabled         INTEGER DEFAULT 1,
+-            last_crawl_time TEXT DEFAULT '',
+-            created_at      TEXT DEFAULT (datetime('now','localtime'))
+-        );
+-    """)
++    # 写入内置配置（表已由 migration 创建；仅当缺失时插入）
++    c.execute(
++        "INSERT OR IGNORE INTO wechat_config(id, cookie, token, note) "
++        "VALUES(1, '', '', '登录 https://mp.weixin.qq.com 后获取 Cookie 和 Token')"
++    )
+ 
+     # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
+     count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
+
+########## DIFF src/apps/market_insight/infrastructure/data_sources/history_table_sync.py ##########
+diff --git a/backend/src/apps/market_insight/infrastructure/data_sources/history_table_sync.py b/backend/src/apps/market_insight/infrastructure/data_sources/history_table_sync.py
+index b4d1890a..2371334c 100644
+--- a/backend/src/apps/market_insight/infrastructure/data_sources/history_table_sync.py
++++ b/backend/src/apps/market_insight/infrastructure/data_sources/history_table_sync.py
+@@ -41,41 +41,19 @@ def _get_market_insight_db_path() -> Path:
+ 
+ 
+ def _ensure_long_table(conn: sqlite3.Connection) -> None:
+-    """确保长表 schema 存在，并对旧库做字段/索引补齐。"""
+-    conn.executescript("""
+-CREATE TABLE IF NOT EXISTS market_import_monthly (
+-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+-    date        TEXT NOT NULL,
+-    source      TEXT NOT NULL,
+-    product_category TEXT,
+-    metric_name TEXT,
+-    caliber     TEXT,
+-    trade_mode  TEXT DEFAULT '',
+-    region_name TEXT,
+-    region_scope TEXT DEFAULT '',
+-    value       REAL,
+-    unit        TEXT DEFAULT '吨',
+-    field_name  TEXT DEFAULT '',
+-    UNIQUE(date, source, product_category, metric_name, caliber, trade_mode, region_name)
+-);
+-CREATE INDEX IF NOT EXISTS idx_import_date ON market_import_monthly(date);
+-CREATE INDEX IF NOT EXISTS idx_import_source ON market_import_monthly(source);
+-CREATE INDEX IF NOT EXISTS idx_import_region ON market_import_monthly(region_name);
+-CREATE INDEX IF NOT EXISTS idx_import_product ON market_import_monthly(product_category);
+-CREATE INDEX IF NOT EXISTS idx_import_metric ON market_import_monthly(metric_name);
+-CREATE INDEX IF NOT EXISTS idx_import_trade_mode ON market_import_monthly(trade_mode);
+-CREATE INDEX IF NOT EXISTS idx_import_region_scope ON market_import_monthly(region_scope);
+-""")
++    """确保长表向后兼容（补齐旧库可能缺失的列）。
++
++    C3 收口：表与索引的创建已交由 migrations/app/market_insight/0001_init.sql，
++    此处仅保留对「旧库缺 trade_mode 列」的补齐；经迁移的库本分支为 no-op。
++    """
+     cols = {row[1] for row in conn.execute("PRAGMA table_info(market_import_monthly)").fetchall()}
+     if "trade_mode" not in cols:
+-        _LONG_TABLE_ALTER_COLUMNS = [
+-            "ALTER TABLE market_import_monthly ADD COLUMN trade_mode TEXT DEFAULT ''",
+-        ]
+-        for stmt in _LONG_TABLE_ALTER_COLUMNS:
+-            try:
+-                conn.execute(stmt)
+-            except sqlite3.OperationalError:
+-                pass
++        try:
++            conn.execute(
++                "ALTER TABLE market_import_monthly ADD COLUMN trade_mode TEXT DEFAULT ''"
++            )
++        except sqlite3.OperationalError:
++            pass
+ 
+ 
+ def _normalize_series_dates(series: pd.Series) -> pd.Series:
+
