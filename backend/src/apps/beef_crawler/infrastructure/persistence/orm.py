@@ -173,15 +173,14 @@ class SpiderCrawlState(Base):
 
 
 class WechatAccount(Base):
-    """微信公众号账号"""
+    """微信公众号账号（列名与 migrations/crawler/beef_cattle_articles/0001_init.sql 对齐）"""
 
     __tablename__ = "wechat_accounts"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    account_name = Column(String, nullable=False)
-    account_id = Column(String, default="")
+    name = Column(String, nullable=False)
+    gh_id = Column(String, nullable=False)
     enabled = Column(Integer, default=1)
-    last_crawl_time = Column(String, default="")
     created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 

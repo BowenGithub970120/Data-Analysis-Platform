@@ -199,6 +199,7 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.system.api.metrics_router",
     "backend.src.apps.system.api.quant_bridge_router",
     "backend.src.apps.system.api.upload_router",
+    "backend.src.apps.system.api.jobs_router",  # C8：失败作业只读查询端点
     # Sktime 子域（ADR-032：legacy routers/sktime/market_sktime_router 物理迁入，prefix /api/v1/market-sktime 不变）
     "backend.src.apps.market_data.api.sktime_controller",
     # Beef 子域（2026-09-22：legacy routers/beef 物理迁入，模块名 + prefix + 行为零改动，爬虫逻辑未动）

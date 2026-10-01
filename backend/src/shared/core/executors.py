@@ -21,14 +21,27 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import functools
+import os
 from collections.abc import Callable
 from typing import Any
 
-#: API 路径线程池（小）：鉴权/字典/配置类短任务
-api_executor = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="api-worker")
+from backend.src.shared.core.prometheus_metrics import EXECUTOR_QUEUE_DEPTH
 
-#: 采集/批量 job 线程池（大）：cattle_global 的 to_thread 全部走这里
-job_executor = concurrent.futures.ThreadPoolExecutor(max_workers=16, thread_name_prefix="job-worker")
+#: API 路径线程池（小）：鉴权/字典/配置类短任务（池大小可配，默认 4）
+api_executor = concurrent.futures.ThreadPoolExecutor(
+    max_workers=int(os.getenv("API_EXECUTOR_WORKERS", "4")), thread_name_prefix="api-worker"
+)
+
+#: 采集/批量 job 线程池（大）：cattle_global 的 to_thread 全部走这里（池大小可配，默认 16）
+job_executor = concurrent.futures.ThreadPoolExecutor(
+    max_workers=int(os.getenv("JOB_EXECUTOR_WORKERS", "16")), thread_name_prefix="job-worker"
+)
+
+
+def report_executor_metrics() -> None:
+    """C9：把两个池的待处理任务数同步到 executor_queue_depth 指标。"""
+    EXECUTOR_QUEUE_DEPTH.labels(pool="api").set(api_executor._work_queue.qsize())
+    EXECUTOR_QUEUE_DEPTH.labels(pool="job").set(job_executor._work_queue.qsize())
 
 
 async def job_to_thread(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
@@ -40,7 +53,9 @@ async def job_to_thread(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) ->
     if kwargs:
         fn = functools.partial(fn, **kwargs)
     loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(job_executor, fn, *args)
+    fut = loop.run_in_executor(job_executor, fn, *args)
+    report_executor_metrics()
+    return await fut
 
 
 def shutdown_executors(wait: bool = False) -> None:

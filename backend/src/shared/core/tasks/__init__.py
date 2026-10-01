@@ -1,32 +1,44 @@
 """
-后台任务模块
+后台任务模块（⚠️ 已弃用 / DEPRECATED）
 
-提供基于 asyncio 的后台任务队列，用于异步执行耗时操作（回测、爬虫、报告生成等）。
+.. deprecated::
+    本模块（基于 asyncio.Queue 的 TaskQueue + TaskRunner）与 ``shared.core.jobs``
+    职责重叠。架构决策（见优化清单 C2）：``jobs`` 是**唯一**的异步执行通道，
+    本 ``tasks`` 模块进入退役流程。
 
-核心组件：
-- TaskQueue: 任务队列（基于 asyncio.Queue）
-- TaskRunner: Worker 消费循环（lifespan 管理）
-- @background_task: 装饰器（将函数注册为后台任务）
-- Task / TaskStatus / TaskResult: 任务数据模型
+迁移目标：``backend.src.shared.core.jobs``（持久化 job 队列表 + 原子认领 +
+幂等键 + 自愈，跨进程/可重试）。
 
-设计原则：
-- 进程内 asyncio.Queue（适合模块化单体）
-- 接口兼容 Celery/ARQ 迁移
-- 失败自动重试 + 超时控制
-- Prometheus 指标集成
-- 事件总线集成（任务完成/失败自动发事件）
+退役步骤（不破坏启动）：
+1. ✅ 本 ``__init__`` 在导入即发出 ``DeprecationWarning``（已在导入链路上显式告警）。
+2. ⏳ 调用点逐个迁到 ``jobs``（当前仅 ``bootstrap/lifespan.py`` 的
+   ``start_task_workers`` / ``stop_task_workers`` 两处生产调用 + 个别测试桩）。
+3. ⏳ 全迁完后再删除本模块（C2 验收：``grep -rn "shared.core.tasks"`` → 0）。
 
-用法：
+注意：第 2 步是把「进程内 asyncio 队列」换成「DB 持久化 job 消费」——执行模型变了，
+必须随 ``JOB_BACKEND=db`` + migrations 一起灰度，不能静默替换。因此本步只做显式弃用标记，
+真实迁移留作独立、受控的灰度，不在本次批量改动范围内。
+
+历史用法（仅作迁移参考）：
     from backend.src.shared.core.tasks import task_queue, background_task
 
     @background_task(max_retries=3, timeout=300)
     async def run_backtest(params: dict) -> dict:
-        # 回测逻辑
         return {"return": 0.15}
 
-    # 入队
     task_id = await task_queue.enqueue(run_backtest, params={"strategy": "MA"})
-
-    # 查询结果
     result = await task_queue.get_result(task_id)
 """
+
+import warnings
+
+# 导入即告警：任何 import backend.src.shared.core.tasks 的调用链都会收到，
+# 让运维与开发者在启动/开发期就看到弃用信号。
+warnings.warn(
+    "shared.core.tasks 已弃用，请迁移到 shared.core.jobs（唯一异步执行通道）。"
+    "详见 shared/core/tasks/__init__.py 的迁移说明。",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
+__all__ = ["task_queue", "background_task", "start_task_workers", "stop_task_workers"]

@@ -53,27 +53,9 @@ class SQLiteDataSourceRepository(DataSourceRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "datacenter.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS data_sources (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                type TEXT NOT NULL,
-                config TEXT,
-                description TEXT,
-                ownerId TEXT NOT NULL,
-                isActive INTEGER DEFAULT 1,
-                lastSyncTime TEXT,
-                createTime TEXT NOT NULL,
-                updateTime TEXT NOT NULL
-            )
-        """)
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_sources_owner ON data_sources(ownerId)")
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_sources_name ON data_sources(name)")
-        self._conn.commit()
+        # Schema is owned by migrations/app/datacenter (applied via
+        # `python -m backend.src.db.migrations.runner --db data/app/datacenter.db --apply`).
+        # Inline CREATE TABLE removed in C3 consolidation.
 
     def _row_to_entity(self, row: sqlite3.Row) -> DataSource:
         """将数据库行转换为实体"""
@@ -231,27 +213,7 @@ class SQLiteDataTableRepository(DataTableRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "datacenter.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS data_tables (
-                id TEXT PRIMARY KEY,
-                sourceId TEXT NOT NULL,
-                name TEXT NOT NULL,
-                schemaName TEXT,
-                columns TEXT,
-                rowCount INTEGER DEFAULT 0,
-                sizeBytes INTEGER DEFAULT 0,
-                status TEXT DEFAULT 'active',
-                lastAnalyzed TEXT,
-                createTime TEXT NOT NULL,
-                updateTime TEXT NOT NULL
-            )
-        """)
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tables_source ON data_tables(sourceId)")
-        self._conn.commit()
+        # Schema owned by migrations/app/datacenter; see DataSourceRepository.__init__.
 
     def _row_to_entity(self, row: sqlite3.Row) -> DataTable:
         """将数据库行转换为实体"""
@@ -400,28 +362,7 @@ class SQLiteDataSyncTaskRepository(DataSyncTaskRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "datacenter.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS data_sync_tasks (
-                id TEXT PRIMARY KEY,
-                sourceId TEXT NOT NULL,
-                tableName TEXT NOT NULL,
-                syncConfig TEXT,
-                status TEXT DEFAULT 'pending',
-                recordsSynced INTEGER DEFAULT 0,
-                errorMessage TEXT,
-                startTime TEXT,
-                endTime TEXT,
-                createTime TEXT NOT NULL,
-                updateTime TEXT NOT NULL
-            )
-        """)
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_source ON data_sync_tasks(sourceId)")
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_tasks_status ON data_sync_tasks(status)")
-        self._conn.commit()
+        # Schema owned by migrations/app/datacenter; see DataSourceRepository.__init__.
 
     def _row_to_entity(self, row: sqlite3.Row) -> DataSyncTask:
         """将数据库行转换为实体"""

@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,7 @@ class SqliteUoW:
         self._timeout = timeout
         self.conn: sqlite3.Connection | None = None
         self._completed = False
+        self._started_at = 0.0
 
     def __enter__(self) -> SqliteUoW:
         if not self._db_path.exists():
@@ -56,6 +58,7 @@ class SqliteUoW:
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.execute("BEGIN IMMEDIATE")
         self._completed = False
+        self._started_at = time.perf_counter()
         return self
 
     def commit(self) -> None:
@@ -78,6 +81,7 @@ class SqliteUoW:
         return self.conn.execute(sql, params)
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        elapsed = 0.0
         try:
             if self.conn is None:
                 return
@@ -86,7 +90,20 @@ class SqliteUoW:
                     self.conn.execute("ROLLBACK")
             elif not self._completed:
                 self.conn.execute("COMMIT")
+            elapsed = time.perf_counter() - self._started_at
         finally:
             if self.conn is not None:
                 self.conn.close()
                 self.conn = None
+        # ADR-041 三强制指标之二、之三：写事务耗时 + 锁等待计数。
+        # 纯观察，绝不改变事务语义；任何插桩异常都吞掉，不影响业务提交/回滚。
+        try:
+            from sqlite3 import OperationalError
+
+            from backend.src.shared.core.metrics import record_lock_wait, record_write_txn
+
+            if exc_type is not None and isinstance(exc, OperationalError) and "locked" in str(exc).lower():
+                record_lock_wait(self._db_path)
+            record_write_txn(self._db_path, elapsed)
+        except Exception:
+            pass

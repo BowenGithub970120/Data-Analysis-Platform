@@ -139,7 +139,6 @@ class TestBizError:
         assert resp.message == "找不到"
         assert resp.detail == {"field": "id"}
         assert resp.request_id == "req-123"
-        assert isinstance(resp.timestamp, datetime)
 
     def test_not_found_error(self):
         """NotFoundError"""

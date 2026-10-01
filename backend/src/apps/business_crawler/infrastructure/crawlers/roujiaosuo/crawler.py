@@ -427,19 +427,8 @@ class RoujiaosuoCrawler:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=30000")
         cur = conn.cursor()
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS products (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                厂号 TEXT, 产品名称 TEXT, 产品分类 TEXT, 供货类型 TEXT, 产地 TEXT,
-                价格 TEXT, 价格单位 TEXT, 价格_元_吨 REAL,
-                数量 TEXT, 数量单位 TEXT, 数量_吨 REAL,
-                仓库 TEXT, 更新时间 TEXT, 链接 TEXT, 爬取时间 TEXT,
-                UNIQUE(厂号, 产品名称, 产品分类, 供货类型, 产地, 价格, 价格单位, 数量, 数量单位, 仓库, 更新时间)
-            )
-        """)
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_pname ON products(产品名称)")
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_cat ON products(产品分类)")
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_utime ON products(更新时间)")
+        # products 表的 schema 由迁移 `crawler/roujiaosuo_products` 负责（C3 收口）：
+        # 运行期依赖迁移已 apply 到 roujiaosuo_products.db，此处不再内联建表/建索引。
         scraped_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         inserted = 0
         for p in products:

@@ -55,12 +55,21 @@ def main() -> int:
         register_builtin_tasks,
     )
     from backend.src.db.db_init import register_all_databases
+    from backend.src.shared.core.config_validation import (
+        ConfigValidationError,
+        validate_startup_config,
+    )
     from backend.src.shared.core.logs import install_system_log_handler
     from backend.src.shared.core.process_role import get_role
 
+    # C12：启动期校验关键开关组合，非法组合响亮失败（非零退出）而非静默回落
+    try:
+        validate_startup_config("scheduler")
+    except ConfigValidationError as exc:
+        logger.error("[ConfigValidation] %s", exc)
+        return 2
+
     role = get_role()
-    if role not in ("all", "scheduler"):
-        logger.warning("[ProcessRole] 角色=%s 与调度入口不匹配（期望 all/scheduler），继续启动", role)
 
     # 与 API lifespan 相同的初始化顺序：DB → 日志 handler → 引擎 → 内置任务 → legacy 任务 → start
     init_all_databases()

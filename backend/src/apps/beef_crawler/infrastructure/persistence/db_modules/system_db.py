@@ -10,9 +10,11 @@ import sqlite3
 from datetime import datetime
 
 try:
-    from backend.src.shared.common.sql_helpers import safe_identifier
+    from backend.src.shared.common.sql_helpers import (
+        safe_identifier,  # noqa: F401 (探测 Scrapy 子进程 fallback 的模块可用性)
+    )
 except ModuleNotFoundError:
-    from utils.sql_helpers import safe_identifier  # Scrapy 子进程 fallback (PYTHONPATH=backend/)
+    pass  # Scrapy 子进程 fallback (PYTHONPATH=backend/)
 from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules import get_conn
 
 logger = logging.getLogger(__name__)
@@ -65,122 +67,28 @@ def init_system_db() -> None:
       v3 — 无新增字段（预留，版本号对齐）
       v4 — scheduler_config 新增 proxy_enabled / proxy_url
     """
-    from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH
+    # C3 收口：db_meta 等表由 migrations/crawler/beef_cattle_articles/0001_init.sql 接管（ADR-036）。
+    # 使用 get_conn()（带重试的基础设施连接），其上下文管理器在干净退出时自动提交。
+    with get_conn() as conn:
+        c = conn.cursor()
 
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
+        current_version = _get_db_version(c)
+        logger.debug(f"[system_db] 当前 schema 版本: {current_version}, 目标版本: {_SYSTEM_DB_VERSION}")
 
-    # ── db_meta 元数据表（记录迁移版本，必须最先创建）────────────────
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS db_meta (
-            key   TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        )
-    """)
+        # ── v1：基础默认行（表已由 migration 创建）──────────────────────
+        if current_version < 1:
+            logger.info("[system_db] 写入默认行（表由 migration 接管）")
+            c.execute(
+                "INSERT OR IGNORE INTO scheduler_config(id, enabled, interval_hours, global_limit) VALUES(1, 0, 6, 30)"
+            )
+            c.execute("INSERT OR IGNORE INTO crawl_progress(id) VALUES(1)")
 
-    current_version = _get_db_version(c)
-    logger.debug(f"[system_db] 当前 schema 版本: {current_version}, 目标版本: {_SYSTEM_DB_VERSION}")
+        # ── v2/v4：scheduler_config 补充列（global_limit 等 / proxy_*）已由
+        #    migration 0001_init.sql 创建，运行时不再执行 ALTER（迁移即 schema 唯一来源）。
+        #    版本号仍写入 db_meta，保证后续增量迁移可识别。
 
-    # ── v1：基础建表 ─────────────────────────────────────────────────
-    if current_version < 1:
-        logger.info("[system_db] 执行迁移 v1: 创建基础表")
-        c.executescript("""
-            CREATE TABLE IF NOT EXISTS scheduler_config (
-                id                    INTEGER PRIMARY KEY CHECK (id = 1),
-                enabled               INTEGER DEFAULT 0,
-                interval_hours        INTEGER DEFAULT 6,
-                global_limit          INTEGER DEFAULT 30,
-                per_spider_limits     TEXT    DEFAULT '{}',
-                show_limit_settings   INTEGER DEFAULT 0,
-                show_spider_schedules INTEGER DEFAULT 0,
-                proxy_enabled         INTEGER DEFAULT 0,
-                proxy_url             TEXT    DEFAULT '',
-                updated_at            TEXT    DEFAULT (datetime('now','localtime'))
-            );
-            INSERT OR IGNORE INTO scheduler_config(id, enabled, interval_hours, global_limit)
-                VALUES(1, 0, 6, 30);
-
-            CREATE TABLE IF NOT EXISTS crawl_logs (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                started_at TEXT,
-                ended_at   TEXT,
-                status     TEXT,
-                total_new  INTEGER DEFAULT 0,
-                detail     TEXT
-            );
-
-            CREATE TABLE IF NOT EXISTS spider_schedule (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                spider_name     TEXT UNIQUE NOT NULL,
-                spider_title    TEXT NOT NULL,
-                enabled         INTEGER DEFAULT 1,
-                interval_hours  INTEGER DEFAULT 6,
-                last_run_time   TEXT,
-                next_run_time   TEXT,
-                created_at      TEXT DEFAULT (datetime('now','localtime')),
-                updated_at      TEXT DEFAULT (datetime('now','localtime'))
-            );
-
-            CREATE TABLE IF NOT EXISTS crawl_progress (
-                id                INTEGER PRIMARY KEY CHECK (id = 1),
-                running           INTEGER DEFAULT 0,
-                current_spider    TEXT    DEFAULT '',
-                total_spiders     INTEGER DEFAULT 0,
-                completed_spiders INTEGER DEFAULT 0,
-                spider_progress   TEXT    DEFAULT '{}',
-                start_time        TEXT,
-                updated_at        TEXT    DEFAULT (datetime('now','localtime'))
-            );
-            INSERT OR IGNORE INTO crawl_progress(id) VALUES(1);
-
-            CREATE TABLE IF NOT EXISTS spider_crawl_state (
-                spider_name       TEXT PRIMARY KEY,
-                last_crawl_time   TEXT,
-                last_article_date TEXT,
-                total_articles    INTEGER DEFAULT 0,
-                new_articles      INTEGER DEFAULT 0,
-                updated_at        TEXT    DEFAULT (datetime('now','localtime'))
-            );
-        """)
-
-    # ── v2：scheduler_config 补充列（旧库升级）──────────────────────
-    if current_version < 2:
-        logger.info("[system_db] 执行迁移 v2: scheduler_config 补充列")
-        _migrations_v2 = [
-            ("global_limit", "INTEGER", "30"),
-            ("per_spider_limits", "TEXT", "'{}'"),
-            ("show_limit_settings", "INTEGER", "0"),
-            ("show_spider_schedules", "INTEGER", "0"),
-        ]
-        for col, col_type, default in _migrations_v2:
-            try:
-                c.execute(
-                    f"ALTER TABLE scheduler_config ADD COLUMN {safe_identifier(col)} {col_type} DEFAULT {default}"
-                )
-                logger.debug(f"[system_db] v2: 新增列 scheduler_config.{col}")
-            except sqlite3.OperationalError:
-                pass  # 列已存在，跳过
-
-    # ── v4：scheduler_config 代理配置列（旧库升级）──────────────────────
-    if current_version < 4:
-        logger.info("[system_db] 执行迁移 v4: scheduler_config 代理配置补充列")
-        _migrations_v4 = [
-            ("proxy_enabled", "INTEGER", "0"),
-            ("proxy_url", "TEXT", "''"),
-        ]
-        for col, col_type, default in _migrations_v4:
-            try:
-                c.execute(
-                    f"ALTER TABLE scheduler_config ADD COLUMN {safe_identifier(col)} {col_type} DEFAULT {default}"
-                )
-                logger.debug(f"[system_db] v4: 新增列 scheduler_config.{col}")
-            except sqlite3.OperationalError:
-                pass  # 列已存在，跳过
-
-    # ── 更新版本号 ───────────────────────────────────────────────────
-    _set_db_version(c, _SYSTEM_DB_VERSION)
-    conn.commit()
-    conn.close()
+        # ── 更新版本号 ───────────────────────────────────────────────────
+        _set_db_version(c, _SYSTEM_DB_VERSION)
     logger.debug(f"[system_db] schema 已更新至 v{_SYSTEM_DB_VERSION}")
 
 

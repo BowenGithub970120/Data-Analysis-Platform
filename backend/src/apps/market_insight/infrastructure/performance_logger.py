@@ -23,24 +23,6 @@ from ..domain.constants import MARKET_INSIGHT_DB_FILE, ModelResult
 
 logger = logging.getLogger(__name__)
 
-_CREATE_TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS model_performance_log (
-    id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    model_key        TEXT    NOT NULL,
-    sheet_name       TEXT    NOT NULL DEFAULT '',
-    target_col       TEXT    NOT NULL,
-    backtest_mape    REAL,
-    backtest_rmse    REAL,
-    data_points      INTEGER,
-    seasonal_strength REAL,
-    trend_strength   REAL,
-    run_at           TEXT    NOT NULL,
-    runtime_config_hash TEXT NOT NULL,
-    created_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    UNIQUE(model_key, runtime_config_hash)
-)
-"""
-
 _INSERT_SQL = """
 INSERT OR REPLACE INTO model_performance_log
     (model_key, sheet_name, target_col, backtest_mape, backtest_rmse,
@@ -52,23 +34,13 @@ VALUES
 
 
 def _get_conn() -> sqlite3.Connection:
-    """获取数据库连接并初始化表结构。
+    """获取数据库连接（schema 由 migrations/app/market_insight/0001_init.sql 提供）。
 
     调用方应使用 with 语句管理连接生命周期，或在使用后手动关闭。
     """
     db_path = Path(MARKET_INSIGHT_DB_FILE)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
-    conn.execute(_CREATE_TABLE_SQL)
-    # 兼容旧表：确保 UNIQUE 约束存在（SQLite 不支持 ALTER TABLE ADD CONSTRAINT UNIQUE）
-    try:
-        conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_mp_log_unique "
-            "ON model_performance_log(model_key, runtime_config_hash)"
-        )
-    except sqlite3.OperationalError:
-        pass
-    conn.commit()
     return conn
 
 

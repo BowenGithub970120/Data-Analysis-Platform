@@ -28,3 +28,6 @@
 | 2026-09-26 21:58 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0 |
 | 2026-09-27 18:57 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=2 scheduler=2 worker=2; P2:重复进程=api=2 scheduler=2 |
 | 2026-09-27 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=2 scheduler=2 worker=2; P2:重复进程=api=2 scheduler=2 |
+| 2026-09-28 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=4 worker=2; P2:重复进程=api=0 scheduler=4 |
+| 2026-09-29 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=4 worker=2; P2:重复进程=api=0 scheduler=4 |
+| 2026-10-01 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0 |

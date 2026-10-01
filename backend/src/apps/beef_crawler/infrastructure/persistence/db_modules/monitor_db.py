@@ -5,7 +5,6 @@
 
 import json
 import logging
-import sqlite3
 
 try:
     from backend.src.shared.common.sql_helpers import safe_identifier
@@ -17,96 +16,28 @@ logger = logging.getLogger(__name__)
 
 
 def init_monitor_db():
-    """初始化监听相关表结构"""
-    from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH
+    """初始化监听相关表结构。
 
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
+    C3 收口：monitor_* 表与全部列（含 cifer_categories、UNIQUE 约束）已由
+    migrations/crawler/beef_cattle_articles/0001_init.sql 独占定义（ADR-036）。
+    本函数仅写入默认行；运行时不再执行任何 CREATE/ALTER（迁移即 schema 唯一来源）。
+    使用 get_conn()（带重试的基础设施连接），其上下文管理器在干净退出时自动提交。
+    """
+    with get_conn() as conn:
+        c = conn.cursor()
 
-    c.executescript("""
-        -- Monitor enterprises table (CIFER + Meat import list)
-        CREATE TABLE IF NOT EXISTS monitor_enterprises (
-            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-            source              TEXT NOT NULL,
-            enterprise_name     TEXT NOT NULL,
-            register_no         TEXT,
-            country             TEXT,
-            region              TEXT,
-            product_category    TEXT,
-            product_types       TEXT,
-            status              TEXT,
-            note                TEXT,
-            url                 TEXT,
-            publish_time        TEXT,
-            crawl_time          TEXT DEFAULT (datetime('now','localtime')),
-            UNIQUE(source, enterprise_name, register_no, product_category)
-        );
-        CREATE INDEX IF NOT EXISTS idx_monitor_source ON monitor_enterprises(source);
-        CREATE INDEX IF NOT EXISTS idx_monitor_country ON monitor_enterprises(country);
-        CREATE INDEX IF NOT EXISTS idx_monitor_status ON monitor_enterprises(status);
+        # 写入默认行（表已由 migration 创建）
+        c.execute("INSERT OR IGNORE INTO monitor_progress(id) VALUES(1)")
+        c.execute(
+            "INSERT OR IGNORE INTO monitor_schedule_config("
+            "id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, "
+            "suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories) "
+            "VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '[\"0101\"]')"
+        )
 
-        -- Monitor progress table (track crawl progress for 3 sources)
-        CREATE TABLE IF NOT EXISTS monitor_progress (
-            id              INTEGER PRIMARY KEY CHECK (id = 1),
-            cifer_running   INTEGER DEFAULT 0,
-            cifer_progress  REAL DEFAULT 0,
-            cifer_current_page INTEGER DEFAULT 0,
-            cifer_total_pages INTEGER DEFAULT 0,
-            meat_running    INTEGER DEFAULT 0,
-            meat_progress   REAL DEFAULT 0,
-            meat_current_page INTEGER DEFAULT 0,
-            meat_total_pages INTEGER DEFAULT 0,
-            suspended_running INTEGER DEFAULT 0,
-            suspended_progress REAL DEFAULT 0,
-            suspended_current_page INTEGER DEFAULT 0,
-            suspended_total_pages INTEGER DEFAULT 0,
-            updated_at      TEXT DEFAULT (datetime('now','localtime'))
-        );
-        INSERT OR IGNORE INTO monitor_progress(id) VALUES(1);
-
-        -- Monitor change records table
-        CREATE TABLE IF NOT EXISTS monitor_change_records (
-            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-            source              TEXT NOT NULL,
-            enterprise_name     TEXT NOT NULL,
-            register_no         TEXT,
-            change_type         TEXT NOT NULL,
-            old_status          TEXT,
-            new_status          TEXT,
-            detected_at         TEXT DEFAULT (datetime('now','localtime'))
-        );
-        CREATE INDEX IF NOT EXISTS idx_monitor_changes_time ON monitor_change_records(detected_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_monitor_change_type ON monitor_change_records(change_type);
-
-        -- Monitor schedule config (supports 3 independent data sources)
-        CREATE TABLE IF NOT EXISTS monitor_schedule_config (
-            id       INTEGER PRIMARY KEY CHECK (id = 1),
-            enabled  INTEGER DEFAULT 1,
-            interval_hours REAL DEFAULT 24,
-            cifer_interval_hours REAL DEFAULT 24,
-            meat_interval_hours REAL DEFAULT 24,
-            suspended_interval_hours REAL DEFAULT 24,
-            cifer_enabled INTEGER DEFAULT 1,
-            meat_enabled INTEGER DEFAULT 1,
-            suspended_enabled INTEGER DEFAULT 1,
-            cifer_categories TEXT DEFAULT '["0101"]',
-            updated_at TEXT DEFAULT (datetime('now','localtime'))
-        );
-        INSERT OR IGNORE INTO monitor_schedule_config(id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories)
-        VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '["0101"]');
-    """)
-    conn.commit()
-    # 安全迁移：为已有数据库添加 cifer_categories 列（列已存在则跳过）
-    try:
-        conn.execute("ALTER TABLE monitor_schedule_config ADD COLUMN cifer_categories TEXT DEFAULT '[\"0101\"]'")
-        conn.commit()
-    except sqlite3.OperationalError:
-        pass  # 列已存在，静默跳过
-
-    # 安全迁移：UNIQUE 约束增加 product_category（支持同企业注册多产品类别）
-    _migrate_unique_with_product_category(conn)
-
-    conn.close()
+        # 旧库 UNIQUE 约束迁移（新库已由 migration 保证 (source, enterprise_name, register_no, product_category)），
+        # 失败不影响现有功能。
+        _migrate_unique_with_product_category(conn)
 
 
 def _migrate_unique_with_product_category(conn):
@@ -176,7 +107,6 @@ def _migrate_unique_with_product_category(conn):
         conn.execute("CREATE INDEX IF NOT EXISTS idx_monitor_status ON monitor_enterprises(status)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_monitor_category ON monitor_enterprises(product_category)")
 
-        conn.commit()
         logger.info("[MonitorDB] UNIQUE 约束迁移完成")
     except Exception as e:
         logger.warning(f"[MonitorDB] UNIQUE 约束迁移失败（不影响现有功能）: {e}")
@@ -420,7 +350,6 @@ def clear_monitor_enterprises_by_source(source: str) -> int:
     with get_conn() as conn:
         cursor = conn.execute("DELETE FROM monitor_enterprises WHERE source = ?", (source,))
         deleted = cursor.rowcount
-        conn.commit()
         logger.info(f"[MonitorDB] 清空数据源 {source}，删除 {deleted} 条记录")
         return deleted
 
@@ -444,7 +373,6 @@ def clear_monitor_enterprises_by_source_and_categories(source: str, categories: 
             [source] + list(categories),
         )
         deleted = cursor.rowcount
-        conn.commit()
         logger.info(f"[MonitorDB] 按类别清空数据源 {source}，categories={categories}，删除 {deleted} 条记录")
         return deleted
 
@@ -658,7 +586,6 @@ def batch_delete_monitor_enterprises(ids: list) -> int:
             ids,
         )
         deleted = cursor.rowcount
-        conn.commit()
         logger.info(f"[MonitorDB] 批量删除 {deleted} 条企业记录")
         return deleted
 

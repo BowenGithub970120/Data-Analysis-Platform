@@ -23,6 +23,71 @@ logger = logging.getLogger(__name__)
 # 429 专用退避基数（秒）：配额型限流需分钟级冷却，与 5xx 的秒级退避区分
 RATE_LIMIT_BACKOFF_FACTOR: float = 30.0
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 熔断保护（C1）：复用 circuit_breaker_manager 已注册的 "crawler" 熔断器
+#
+# 设计取舍：
+#   - 只做"薄封装"：请求前 check-open（快速失败），请求后记录成败；
+#     不改变现有重试 / 代理回退 / SSL-EOF 容错语义。
+#   - 全部包在 try/except 里：CB 不可用 / 抛异常时静默降级为"无熔断"，
+#     绝不拖累采集主链路（与 safe_http.py 的容错基调一致）。
+#   - 环境变量 CRAWLER_CB_ENABLED=0 可整开关闭（应急回退开关）。
+#   - 注意：已注册的 "crawler" 熔断器 failure_threshold=0.5，按当前窗口口径
+#     单次失败即开闸（1/1=100%）；这是配置问题，不在 C1 改动范围，
+#     见执行记录"待调优"项。
+# ─────────────────────────────────────────────────────────────────────────────
+
+try:
+    from backend.src.shared.core.circuit_breaker import CircuitOpenError
+    from backend.src.shared.core.circuit_breaker_manager import get_circuit_breaker
+
+    _CB_AVAILABLE = True
+except Exception:  # pragma: no cover - CB 基础设施缺失时降级
+    _CB_AVAILABLE = False
+    CircuitOpenError = RuntimeError  # type: ignore[assignment, misc]
+
+    def get_circuit_breaker(_name: str):  # type: ignore[no-redef]
+        return None
+
+
+CRAWLER_CB_NAME = "crawler"
+CRAWLER_CB_ENABLED = _os.environ.get("CRAWLER_CB_ENABLED", "1") != "0"
+
+
+class CrawlerCircuitOpenError(RuntimeError):
+    """采集熔断器开启：上游持续失败，快速失败而非继续打它（被 job 层当作硬失败→退避）。"""
+
+
+def _crawler_breaker() -> Any | None:
+    if not (_CB_AVAILABLE and CRAWLER_CB_ENABLED):
+        return None
+    try:
+        return get_circuit_breaker(CRAWLER_CB_NAME)
+    except Exception:
+        return None
+
+
+def _cb_check_open() -> None:
+    """请求前调用：熔断器已开则快速失败。"""
+    cb = _crawler_breaker()
+    if cb is not None and cb.is_open:
+        raise CrawlerCircuitOpenError(f"[crawler] circuit '{CRAWLER_CB_NAME}' OPEN; 跳过本次请求以避免持续打失败的上游")
+
+
+def _cb_record(success: bool, exc: Exception | None = None) -> None:
+    """请求后调用：记录成败到熔断器（单逻辑请求计一次，而非每次重试）。"""
+    cb = _crawler_breaker()
+    if cb is None:
+        return
+    try:
+        cb._total_calls += 1  # 与 safe_http.py 同口径：每次逻辑请求 +1
+        if success:
+            cb._on_success()
+        elif exc is not None:
+            cb._on_failure(exc)
+    except Exception:
+        pass
+
 
 class TransientError(Exception):
     """可重试的临时错误（429/5xx）。"""
@@ -184,6 +249,7 @@ class HttpClient:
         429/5xx 等非直连层错误只在当前策略内退避重试，不切换代理。
         """
         guard_url(url)  # SSRF 守卫：禁止内网/保留地址与危险协议
+        _cb_check_open()  # C1: 熔断器已开则快速失败，不再持续打失败的上游
         last_err: Exception | None = None
 
         for proxy in self._strategies():
@@ -204,6 +270,7 @@ class HttpClient:
                         raise ValueError(f"Unsupported method: {method}")
 
                     await asyncio.sleep(self.delay)
+                    _cb_record(True)
                     return body
 
                 except (aiohttp.ClientError, TransientError, asyncio.TimeoutError) as e:
@@ -240,6 +307,7 @@ class HttpClient:
             # 当前策略内重试耗尽（非直连层错误，或已是最后一个策略）→ 终止
             break
 
+        _cb_record(False, last_err)
         if isinstance(last_err, RateLimitError):
             raise RateLimitError(f"Rate limited after {self.max_retries} retries: {url}; last={last_err}")
         raise RuntimeError(f"Failed after {self.max_retries} retries: {url}; last={last_err}")
@@ -335,6 +403,7 @@ async def fetch_bytes(
         RuntimeError: 所有策略与重试均失败。
     """
     guard_url(url)
+    _cb_check_open()  # C1: 熔断器已开则快速失败
     effective_proxy = proxy if proxy is not None else discover_proxy()
     strategies: list[str | None] = [None, effective_proxy] if effective_proxy else [None]
 
@@ -353,6 +422,7 @@ async def fetch_bytes(
                             # 4xx/5xx 交由调用方按业务语义处理：这里直接带状态码抛出
                             raise RuntimeError(f"HTTP {resp.status} for {url}")
                         body = await resp.text() if as_text else await resp.read()
+                _cb_record(True)
                 return body
             except Exception as exc:  # noqa: BLE001 - 需要捕获所有传输层异常以切换策略
                 last_err = exc
@@ -376,6 +446,7 @@ async def fetch_bytes(
                     logger.warning(
                         "[robust-get] 直连 %s 失败(%s)；切换代理重试", url, _is_ssl_eof(exc) and "TLS EOF" or exc
                     )
+    _cb_record(False, last_err)
     raise RuntimeError(f"robust GET failed for {url}; last={last_err}")
 
 

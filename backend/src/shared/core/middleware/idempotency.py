@@ -23,11 +23,17 @@ import json
 import logging
 import threading
 import time
+import uuid
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from backend.src.shared.core.config import settings
+from backend.src.shared.core.errors.codes import ErrorCode
+from backend.src.shared.core.middleware.idempotency_policy import (
+    is_enforcement_enabled,
+    is_idempotency_required,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +131,26 @@ class IdempotencyMiddleware:
 
         request = Request(scope, receive)
         idem_key = request.headers.get("X-Idempotency-Key")
-        if not idem_key or request.method not in _IDEMPOTENT_METHODS:
+        is_write = request.method in _IDEMPOTENT_METHODS
+
+        if not idem_key:
+            # 缺键：命中必带清单且强制开关开启 → 400；否则零开销透传（保持现状）
+            if is_write and is_idempotency_required(request.method, request.url.path) and is_enforcement_enabled():
+                resp = JSONResponse(
+                    status_code=400,
+                    content={
+                        "code": ErrorCode.IDEMPOTENCY_KEY_REQUIRED.value,
+                        "message": "该写接口必须携带 X-Idempotency-Key 请求头（防止重复提交）",
+                        "detail": {"header": "X-Idempotency-Key"},
+                        "request_id": getattr(request.state, "request_id", "") or uuid.uuid4().hex,
+                    },
+                )
+                await resp(scope, receive, send)
+                return
+            await self.app(scope, receive, send)
+            return
+
+        if not is_write:
             await self.app(scope, receive, send)
             return
 

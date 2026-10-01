@@ -12,49 +12,34 @@ logger = logging.getLogger(__name__)
 
 
 def init_wechat_db():
-    """初始化微信公众号相关表结构"""
-    from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH
+    """初始化微信公众号相关表结构。
 
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
+    C3 收口：建表由 migrations/crawler/beef_cattle_articles 接管（0001_init.sql），
+    此处仅负责写入默认数据（表已存在）。
+    """
+    # C3 收口：建表已由 migrations/crawler/beef_cattle_articles/0001_init.sql 接管，
+    # 此处仅负责写入默认数据（表已存在）。使用 get_conn()（带重试的基础设施连接），
+    # 其上下文管理器在干净退出时自动提交，无需显式提交。
+    with get_conn() as conn:
+        c = conn.cursor()
 
-    c.executescript("""
-        CREATE TABLE IF NOT EXISTS wechat_config (
-            id         INTEGER PRIMARY KEY CHECK (id = 1),
-            cookie     TEXT DEFAULT '',
-            token      TEXT DEFAULT '',
-            appmsg_token TEXT DEFAULT '',
-            fakeid     TEXT DEFAULT '',
-            note       TEXT DEFAULT '',
-            updated_at TEXT DEFAULT (datetime('now','localtime'))
-        );
-        INSERT OR IGNORE INTO wechat_config(id, cookie, token, note)
-            VALUES(1, '', '', '登录 https://mp.weixin.qq.com 后获取 Cookie 和 Token');
-
-        CREATE TABLE IF NOT EXISTS wechat_accounts (
-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
-            account_name    TEXT NOT NULL,
-            account_id      TEXT NOT NULL UNIQUE,
-            enabled         INTEGER DEFAULT 1,
-            last_crawl_time TEXT DEFAULT '',
-            created_at      TEXT DEFAULT (datetime('now','localtime'))
-        );
-    """)
-
-    # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
-    count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
-    if count == 0:
+        # 写入内置配置（表已由 migration 创建；仅当缺失时插入）
         c.execute(
-            "INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)",
-            ("领鲜云冻品", "gh_370c168b9fae"),
-        )
-        c.execute(
-            "INSERT OR IGNORE INTO wechat_accounts(account_name, account_id) VALUES(?, ?)",
-            ("鸿鹏供应链", "gh_931181052074"),
+            "INSERT OR IGNORE INTO wechat_config(id, cookie, token, note) "
+            "VALUES(1, '', '', '登录 https://mp.weixin.qq.com 后获取 Cookie 和 Token')"
         )
 
-    conn.commit()
-    conn.close()
+        # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
+        count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
+        if count == 0:
+            c.execute(
+                "INSERT OR IGNORE INTO wechat_accounts(name, gh_id) VALUES(?, ?)",
+                ("领鲜云冻品", "gh_370c168b9fae"),
+            )
+            c.execute(
+                "INSERT OR IGNORE INTO wechat_accounts(name, gh_id) VALUES(?, ?)",
+                ("鸿鹏供应链", "gh_931181052074"),
+            )
 
 
 # ─────────────────────────────────────────────

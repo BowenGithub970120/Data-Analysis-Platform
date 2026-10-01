@@ -68,6 +68,7 @@ class ErrorCode(_StrEnumBase):
     CONFIG_INVALID = "4006"
     FILE_NOT_FOUND = "4007"
     EXPORT_FAILED = "4008"
+    IDEMPOTENCY_KEY_REQUIRED = "4009"
 
     # ── 监控域 5xxx ────────────────────────────────────────────────────
     ALERT_NOT_FOUND = "5001"
@@ -113,6 +114,7 @@ _ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.CONFIG_INVALID: "配置无效",
     ErrorCode.FILE_NOT_FOUND: "文件不存在",
     ErrorCode.EXPORT_FAILED: "导出失败",
+    ErrorCode.IDEMPOTENCY_KEY_REQUIRED: "写接口必须携带 X-Idempotency-Key 请求头",
     ErrorCode.ALERT_NOT_FOUND: "告警规则不存在",
     ErrorCode.ALERT_ALREADY_EXISTS: "告警规则已存在",
     ErrorCode.NOTIFICATION_FAILED: "通知发送失败",

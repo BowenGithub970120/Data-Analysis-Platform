@@ -21,6 +21,7 @@ FastAPI 全局异常处理器 — 统一异常处理入口
 """
 
 import logging
+import uuid
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -35,8 +36,19 @@ logger = logging.getLogger(__name__)
 
 
 def _get_request_id(request: Request) -> str:
-    """从请求中获取 request_id。"""
-    return getattr(request.state, "request_id", "")
+    """从请求中获取 request_id；若链路未注入，则就地生成一个，保证信封永远可排障。
+
+    契约要求响应信封携带非空 request_id（前端/日志据此关联单次请求），
+    因此即使入口缺少 request-id 中间件也必须兜底，而非返回空串。
+    """
+    rid = getattr(request.state, "request_id", "") or ""
+    if not rid:
+        rid = uuid.uuid4().hex
+        try:
+            request.state.request_id = rid
+        except Exception:  # pragma: no cover - 极端情况下 state 不可写
+            pass
+    return rid
 
 
 def _build_response(request_id: str, code: str, message: str, status_code: int, detail: Any = None) -> JSONResponse:

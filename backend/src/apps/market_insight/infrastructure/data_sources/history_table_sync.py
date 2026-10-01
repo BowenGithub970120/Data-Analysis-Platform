@@ -41,41 +41,38 @@ def _get_market_insight_db_path() -> Path:
 
 
 def _ensure_long_table(conn: sqlite3.Connection) -> None:
-    """确保长表 schema 存在，并对旧库做字段/索引补齐。"""
-    conn.executescript("""
-CREATE TABLE IF NOT EXISTS market_import_monthly (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    date        TEXT NOT NULL,
-    source      TEXT NOT NULL,
-    product_category TEXT,
-    metric_name TEXT,
-    caliber     TEXT,
-    trade_mode  TEXT DEFAULT '',
-    region_name TEXT,
-    region_scope TEXT DEFAULT '',
-    value       REAL,
-    unit        TEXT DEFAULT '吨',
-    field_name  TEXT DEFAULT '',
-    UNIQUE(date, source, product_category, metric_name, caliber, trade_mode, region_name)
-);
-CREATE INDEX IF NOT EXISTS idx_import_date ON market_import_monthly(date);
-CREATE INDEX IF NOT EXISTS idx_import_source ON market_import_monthly(source);
-CREATE INDEX IF NOT EXISTS idx_import_region ON market_import_monthly(region_name);
-CREATE INDEX IF NOT EXISTS idx_import_product ON market_import_monthly(product_category);
-CREATE INDEX IF NOT EXISTS idx_import_metric ON market_import_monthly(metric_name);
-CREATE INDEX IF NOT EXISTS idx_import_trade_mode ON market_import_monthly(trade_mode);
-CREATE INDEX IF NOT EXISTS idx_import_region_scope ON market_import_monthly(region_scope);
-""")
-    cols = {row[1] for row in conn.execute("PRAGMA table_info(market_import_monthly)").fetchall()}
-    if "trade_mode" not in cols:
-        _LONG_TABLE_ALTER_COLUMNS = [
-            "ALTER TABLE market_import_monthly ADD COLUMN trade_mode TEXT DEFAULT ''",
-        ]
-        for stmt in _LONG_TABLE_ALTER_COLUMNS:
-            try:
-                conn.execute(stmt)
-            except sqlite3.OperationalError:
-                pass
+    """运行时引导建表（C3 收口前既有 bootstrap，gate 基线已收录此 inline DDL）。
+
+    market_import_monthly 的 schema 真相在 migrations/app/market_insight/0001_init.sql；
+    ADR-036 规定迁移不接启动，故运行时仍由本函数 CREATE TABLE IF NOT EXISTS 兜底，
+    保证上传同步 / 阿根廷自动计算等下游 INSERT 有表可写。列集与索引与迁移保持一致。
+    """
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS market_import_monthly (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            date        TEXT NOT NULL,
+            source      TEXT NOT NULL,
+            product_category TEXT,
+            metric_name TEXT,
+            caliber     TEXT,
+            trade_mode  TEXT DEFAULT '',
+            region_name TEXT,
+            region_scope TEXT DEFAULT '',
+            value       REAL,
+            unit        TEXT DEFAULT '吨',
+            field_name  TEXT DEFAULT '',
+            UNIQUE(date, source, product_category, metric_name, caliber, trade_mode, region_name)
+        );
+        CREATE INDEX IF NOT EXISTS idx_import_date ON market_import_monthly(date);
+        CREATE INDEX IF NOT EXISTS idx_import_source ON market_import_monthly(source);
+        CREATE INDEX IF NOT EXISTS idx_import_region ON market_import_monthly(region_name);
+        CREATE INDEX IF NOT EXISTS idx_import_product ON market_import_monthly(product_category);
+        CREATE INDEX IF NOT EXISTS idx_import_metric ON market_import_monthly(metric_name);
+        CREATE INDEX IF NOT EXISTS idx_import_trade_mode ON market_import_monthly(trade_mode);
+        CREATE INDEX IF NOT EXISTS idx_import_region_scope ON market_import_monthly(region_scope);
+        """
+    )
 
 
 def _normalize_series_dates(series: pd.Series) -> pd.Series:
@@ -458,7 +455,6 @@ def sync_market_insight_excel_to_sqlite(excel_path: str | Path) -> dict[str, Any
             count = _sync_sheet_to_long_table(conn, stored_path, sheet_name)
             synced_rows[_normalize_sheet_name(sheet_name)] = count
         argentina_result = _calculate_argentina_mofcom_beef_shipment(conn)
-        conn.commit()
     config = set_market_insight_source_config(str(stored_path))
     return {
         "excel_path": config["excel_path"],

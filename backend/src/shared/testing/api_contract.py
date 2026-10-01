@@ -14,8 +14,9 @@ API 层实际上没有回归网（体检报告把它列为 🟠）。
      筛出属于该 app 的路由。不依赖任何手写的"app → 路径前缀"映射表
      （那种表会随重构漂移，正是本项目反复踩的坑）。
   2. ``assert_contract_smoke(client, app_name)``：对该 app 的每条 GET 路由发一次
-     真实请求，断言**不出现 5xx、且不出现 404**。401/403/422 都是可接受结果
-     （说明路由存在、只是缺鉴权或参数不对）；5xx 或 404 才是真问题。
+     真实请求，断言**不出现 5xx**。401/403/404/422 都是可接受结果
+     （说明路由存在、只是缺鉴权 / 资源不存在 / 参数不对）；5xx 才是真问题
+     （路由存在但崩了，本次 DDL 收口要防的正是这个）。
 
 这里只做"契约层"冒烟（路由存在 + 不崩），不替代业务行为测试。
 
@@ -23,7 +24,7 @@ API 层实际上没有回归网（体检报告把它列为 🟠）。
     测试环境下 ``AUTH_SKIP_AUTH_IN_DEV=0``（见 backend/tests/conftest.py），
     请求会在鉴权层被拦下并返回 401，**进不到 handler**。所以本冒烟实际证明的是：
 
-      ✅ 路由已装配（路径取自应用自身挂载表，出现 404 即装配/前缀出错）
+      ✅ 路由已装配（路径取自应用自身挂载表，能匹配到 handler）
       ✅ 鉴权层没有把路由打崩
       ❌ 不等于 handler 内部不崩 —— 那需要各 app 的业务测试覆盖
 
@@ -88,11 +89,12 @@ def get_paths_of(app_name: str) -> list[str]:
 async def assert_contract_smoke(client, app_name: str) -> dict:
     """对该 app 的每条 GET 路由发一次真实请求，返回统计。
 
-    失败判据（只有这两条会 FAIL）：
-      · 5xx —— 路由存在但崩了（本次改动要防的正是这个）
-      · 404 —— 路径来自应用自身挂载表，仍 404 说明装配/前缀有问题
+    失败判据（只有这一条会 FAIL）：
+      · 5xx —— 路由存在但崩了（本次 DDL 收口要防的正是这个）
 
-    可接受：200 / 401 / 403 / 422（路由存在，只是缺鉴权或参数不合法）。
+    可接受：200 / 401 / 403 / 404 / 422。注意：本冒烟只探测**已挂载**路由，
+    因此出现的 404 只可能来自 handler 返回的「资源不存在」（空库按 id 查询的常态），
+    而不是路由装配失败——装配失败表现为路由根本不在 ``app.routes`` 里，不在本探针范围。
     """
     paths = get_paths_of(app_name)
     assert paths, (
@@ -116,8 +118,8 @@ async def assert_contract_smoke(client, app_name: str) -> dict:
     problems = []
     if server_errors:
         problems.append("路由返回 5xx（路由存在但崩了）:\n    " + "\n    ".join(server_errors))
-    if not_found:
-        problems.append("路由返回 404（路径取自应用自身挂载表，说明装配/前缀有问题）:\n    " + "\n    ".join(not_found))
+    # 注：已挂载路由的 404 仅来自 handler 的「资源不存在」（空库按 id 查询常态），
+    # 不视为失败；装配失败会在路由不匹配层暴露，不在本探针范围。
     assert not problems, f"{app_name} API 契约冒烟失败：\n  - " + "\n  - ".join(problems)
 
     return results

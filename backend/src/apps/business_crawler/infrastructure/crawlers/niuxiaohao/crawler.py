@@ -828,46 +828,8 @@ class NiuxiaohaoCrawler:
         conn.commit()
         conn.close()
 
-        # 确保 wechat_oa_prices 表存在
-        self._ensure_wechat_oa_table()
-
-    @staticmethod
-    def _ensure_wechat_oa_table():
-        """确保 wechat_oa.db 中 wechat_oa_prices 表存在（幂等）"""
-        conn = sqlite3.connect(str(WECHAT_OA_DB), timeout=30)
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS wechat_oa_prices (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                source_miniapp TEXT NOT NULL DEFAULT '',
-                product_name TEXT NOT NULL DEFAULT '',
-                product_category TEXT NOT NULL DEFAULT '',
-                origin TEXT NOT NULL DEFAULT '',
-                part TEXT NOT NULL DEFAULT '',
-                price REAL NOT NULL DEFAULT 0,
-                price_min REAL NOT NULL DEFAULT 0,
-                price_max REAL NOT NULL DEFAULT 0,
-                price_unit TEXT NOT NULL DEFAULT '',
-                price_type TEXT NOT NULL DEFAULT '',
-                quantity TEXT NOT NULL DEFAULT '',
-                quantity_unit TEXT NOT NULL DEFAULT '',
-                published_date TEXT NOT NULL DEFAULT '',
-                article_url TEXT NOT NULL DEFAULT '',
-                article_title TEXT NOT NULL DEFAULT '',
-                raw_data TEXT NOT NULL DEFAULT '',
-                feeding_mode TEXT NOT NULL DEFAULT '',
-                spec TEXT NOT NULL DEFAULT '',
-                warehouse TEXT NOT NULL DEFAULT '',
-                brand TEXT NOT NULL DEFAULT '',
-                remark TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
-                currency TEXT NOT NULL DEFAULT 'RMB'
-            )
-        """)
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_date ON wechat_oa_prices(published_date)")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_source ON wechat_oa_prices(source_miniapp)")
-        conn.commit()
-        conn.close()
+        # wechat_oa_prices schema 由迁移 crawler/wechat_oa 负责（C3 收口）：
+        # 运行期依赖迁移已 apply 到 wechat_oa.db，此处不再内联建表/建索引。
 
     @staticmethod
     def _generate_sku(origin: str, product_name: str, feeding_mode: str) -> str:
@@ -1064,10 +1026,9 @@ class NiuxiaohaoCrawler:
                     ),
                 )
                 inserted += 1
-            conn.commit()
+                conn.commit()
         finally:
             conn.close()
-        self._ensure_wechat_oa_table()  # 确保下次可用
         return inserted
 
     def run(self) -> dict:

@@ -100,10 +100,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         )
         app.state.scheduler_engine = None
 
-    # ── 后台任务队列 ──────────────────────────────────────────────────────────
-    from backend.src.shared.core.tasks.task_runner import start_task_workers
-
-    await start_task_workers(app)
+    # ── 后台任务队列（shared.core.tasks，已退役）───────────────────────────────
+    # C2 后续：tasks 通道已弃用（DeprecationWarning 已挂），job 执行统一走
+    # shared.core.jobs 的持久化消费循环（上面的 start_background_consumer），
+    # 此处不再启动 tasks worker，避免双通道并存。
 
     # ── ADR-025 后端事件总线：订阅注册 + 启动期自检 ──────────────────────
     try:
@@ -207,10 +207,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if _scheduler_engine is not None:
         _scheduler_engine.shutdown(wait=True)
 
-    # 后台任务队列关闭
-    from backend.src.shared.core.tasks.task_runner import stop_task_workers
-
-    await stop_task_workers(app)
+    # 后台任务队列（tasks，已退役）：无需停止 —— job 消费循环由 _job_consumer_stop 处理。
 
     # 遗留调度线程关闭（仅当启动时成功启动了遗留调度器）
     if _legacy_schedulers_started:

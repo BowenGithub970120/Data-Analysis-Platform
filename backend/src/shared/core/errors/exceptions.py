@@ -11,7 +11,6 @@
     └── ConflictError
 """
 
-from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel
@@ -19,21 +18,18 @@ from pydantic import BaseModel
 from backend.src.shared.core.errors.codes import ErrorCode, get_error_message
 
 # ── 统一错误响应模型 ──────────────────────────────────────────────────────────
+# 对外契约信封固定为 4 个键：code / message / detail / request_id。
+# 与 shared/core/exceptions.py 的旧 ErrorResponse 形状保持一致，且不在 JSON
+# 线上增加会随版本漂移的字段（timestamp 等），前端据此按 code 匹配。
 
 
 class ErrorResponse(BaseModel):
-    """统一错误响应格式（与现有 exceptions.py 的 ErrorResponse 兼容扩展）。"""
+    """统一错误响应格式（与现有 exceptions.py 的 ErrorResponse 兼容）。"""
 
     code: str
     message: str
     detail: Any = None
     request_id: str = ""
-    timestamp: datetime = None
-
-    def __init__(self, **data: Any) -> None:
-        if "timestamp" not in data or data["timestamp"] is None:
-            data["timestamp"] = datetime.now(timezone.utc)
-        super().__init__(**data)
 
 
 # ── 异常类 ──────────────────────────────────────────────────────────────────

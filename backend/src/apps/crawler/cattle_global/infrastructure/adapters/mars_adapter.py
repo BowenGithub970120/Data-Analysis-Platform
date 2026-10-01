@@ -858,8 +858,8 @@ CREATE TABLE IF NOT EXISTS usda_weekly_meat_production (
     beef_million_lbs REAL,
     pork_million_lbs REAL,
     red_meat_total_million_lbs REAL,
-    cattle_slaughter_head INTEGER DEFAULT 0,
     raw_report TEXT,
+    cattle_slaughter_head INTEGER DEFAULT 0,
     UNIQUE(week_ending)
 )
 """

@@ -147,15 +147,27 @@ def test_annual_dataset_re_fetched_in_incremental_and_idempotent(tmp_path):
     """
     db = str(tmp_path / "nz_annual_test.db")
     c = sqlite3.connect(db)
+    # 与 migrations/cattle_global/cattle_new_zealand/0002_fetch_state_v2.sql 对齐：
+    # 生产代码（state_store.is_completed / write_fetch_state_v2）自 Q3 起只读写 fetch_state_v2，
+    # v1 fetch_state 仅由 migrate_fetch_state 做一次性只读迁移且要求 v2 已存在。
+    # 故测试直接建 fetch_state_v2 并预置 completed=1（与旧 v1 语义一致）。
     c.execute(
-        """CREATE TABLE fetch_state (
-            source TEXT, dataset TEXT, slice_key TEXT,
-            completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
-            updated_at TEXT, last_data_date TEXT DEFAULT '',
-            PRIMARY KEY (source, dataset, slice_key))"""
+        """CREATE TABLE fetch_state_v2 (
+            source TEXT NOT NULL, report_id TEXT NOT NULL, from_date TEXT,
+            to_date TEXT, completed INTEGER DEFAULT 0, row_count INTEGER DEFAULT 0,
+            last_data_date TEXT, updated_at TEXT,
+            PRIMARY KEY (source, report_id, from_date, to_date))"""
     )
-    c.execute("INSERT INTO fetch_state VALUES('new_zealand','AGR_AGR_003','v1',1,19626,datetime('now'),'')")
-    c.execute("INSERT INTO fetch_state VALUES('new_zealand','AGR_AGR_999','v1',1,10,datetime('now'),'')")
+    c.execute(
+        "INSERT INTO fetch_state_v2 "
+        "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "
+        "VALUES('new_zealand','AGR_AGR_003','','',1,19626,'',datetime('now'))"
+    )
+    c.execute(
+        "INSERT INTO fetch_state_v2 "
+        "(source, report_id, from_date, to_date, completed, row_count, last_data_date, updated_at) "
+        "VALUES('new_zealand','AGR_AGR_999','','',1,10,'',datetime('now'))"
+    )
     c.commit()
     c.close()
 

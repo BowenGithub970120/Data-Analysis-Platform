@@ -51,26 +51,6 @@ class SQLiteUserRepository(UserRepository):
         db_path = self._DB_DIR / "iam.db"
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS iam_users (
-                id TEXT PRIMARY KEY,
-                username TEXT UNIQUE NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password_hash TEXT NOT NULL,
-                salt TEXT NOT NULL,
-                is_active INTEGER DEFAULT 1,
-                is_superuser INTEGER DEFAULT 0,
-                roles TEXT DEFAULT '[]',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                last_login TEXT
-            )
-        """)
-        self._conn.commit()
 
     def _row_to_user(self, row: sqlite3.Row) -> User:
         """将数据库行转换为用户实体"""
@@ -250,23 +230,6 @@ class SQLiteRoleRepository(RoleRepository):
         db_path = self._DB_DIR / "iam.db"
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS iam_roles (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                code TEXT UNIQUE NOT NULL,
-                description TEXT,
-                permissions TEXT DEFAULT '[]',
-                is_system INTEGER DEFAULT 0,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
 
     def _row_to_role(self, row: sqlite3.Row) -> Role:
         """将数据库行转换为角色实体"""
@@ -388,24 +351,6 @@ class SQLitePermissionRepository(PermissionRepository):
         db_path = self._DB_DIR / "iam.db"
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS iam_permissions (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                code TEXT UNIQUE NOT NULL,
-                description TEXT,
-                resource TEXT,
-                action TEXT,
-                scope TEXT DEFAULT 'own',
-                is_system INTEGER DEFAULT 0,
-                created_at TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
 
     def _row_to_permission(self, row: sqlite3.Row) -> Permission:
         """将数据库行转换为权限实体"""
@@ -524,24 +469,6 @@ class SQLiteFieldPermRepository(FieldPermRepository):
         db_path = self._DB_DIR / "iam.db"
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS iam_field_perms (
-                id TEXT PRIMARY KEY,
-                resource TEXT NOT NULL,
-                field_name TEXT NOT NULL,
-                field_label TEXT DEFAULT '',
-                role_id TEXT NOT NULL,
-                perm_type INTEGER DEFAULT 2,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                UNIQUE(resource, field_name, role_id)
-            )
-        """)
-        self._conn.commit()
 
     def _row_to_field_perm(self, row: sqlite3.Row) -> FieldPerm:
         """将数据库行转换为字段权限实体"""
@@ -734,24 +661,6 @@ class SQLiteFieldRepository(FieldRepository):
         db_path = self._DB_DIR / "iam.db"
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS iam_fields (
-                id TEXT PRIMARY KEY,
-                resource TEXT NOT NULL,
-                name TEXT NOT NULL,
-                label TEXT NOT NULL,
-                data_type TEXT DEFAULT 'string',
-                is_required INTEGER DEFAULT 0,
-                is_system INTEGER DEFAULT 0,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
 
     def _row_to_field(self, row: sqlite3.Row) -> Field:
         """将数据库行转换为字段实体"""

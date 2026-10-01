@@ -329,8 +329,8 @@ def _faostat_trade_ddl() -> str:
         import_tonnes REAL DEFAULT 0,
         export_tonnes REAL DEFAULT 0,
         source TEXT NOT NULL DEFAULT 'FAOSTAT',
-        is_aggregate INTEGER DEFAULT 0,
         inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+        is_aggregate INTEGER DEFAULT 0,
         UNIQUE(country_code, date, source)
     )
     """

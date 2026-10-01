@@ -53,22 +53,9 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "profit_analysis.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS business_records (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                userId TEXT NOT NULL,
-                userEmail TEXT,
-                userName TEXT,
-                businessData TEXT,
-                createTime TEXT NOT NULL,
-                updateTime TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
+        # Schema is owned by migrations/app/profit_analysis (applied via
+        # `python -m backend.src.db.migrations.runner --db data/app/profit_analysis.db --apply`).
+        # Inline CREATE TABLE removed in C3 consolidation.
 
     def list_records(
         self,
@@ -188,20 +175,9 @@ class SQLiteDraftRepository(DraftRepository):
     def __init__(self) -> None:
         self._conn = sqlite3.connect(self._DB_DIR / "profit_analysis.db", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._init_db()
-
-    def _init_db(self) -> None:
-        """初始化数据库"""
-        self._conn.execute("""
-            CREATE TABLE IF NOT EXISTS drafts (
-                userId TEXT PRIMARY KEY,
-                email TEXT,
-                draftData TEXT,
-                currentStep INTEGER DEFAULT 0,
-                updateTime TEXT NOT NULL
-            )
-        """)
-        self._conn.commit()
+        # Schema is owned by migrations/app/profit_analysis (applied via
+        # `python -m backend.src.db.migrations.runner --db data/app/profit_analysis.db --apply`).
+        # Inline CREATE TABLE removed in C3 consolidation.
 
     def get_draft(self, user_id: str) -> Draft | None:
         """获取草稿"""

@@ -218,6 +218,49 @@ def split_statements(sql: str) -> list[str]:
     return statements
 
 
+def _statement_semicolon_count(sql: str) -> int:
+    """统计 sql 中**顶层**语句终止分号的数量（忽略字符串字面量 / 注释内的分号）。
+
+    用于防御：一条语句块里塞了多条 SQL 时，sqlite3 的 ``execute`` 只会静默执行第一条、
+    丢弃其余——属于"静默半完成"的最坏迁移失败。这里在真正执行前显式拦下并响亮报错。
+    """
+    count = 0
+    in_single = in_double = False
+    i, n = 0, len(sql)
+    while i < n:
+        ch = sql[i]
+        if in_single:
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+        if ch == "'":
+            in_single = True
+        elif ch == '"':
+            in_double = True
+        elif ch == "-":
+            if i + 1 < n and sql[i + 1] == "-":
+                while i < n and sql[i] != "\n":
+                    i += 1
+                continue
+        elif ch == "/":
+            if i + 1 < n and sql[i + 1] == "*":
+                i += 2
+                while i + 1 < n and not (sql[i] == "*" and sql[i + 1] == "/"):
+                    i += 1
+                i += 2
+                continue
+        elif ch == ";":
+            count += 1
+        i += 1
+    return count
+
+
 def _read_sql(p: Path) -> str:
     return p.read_text(encoding="utf-8-sig")
 
@@ -408,6 +451,15 @@ def _apply_one(conn: sqlite3.Connection, m: Migration, db_path: Path, applied_by
             logger.info("[migrate] 跳过（锁内复检发现已应用）：%s -> %s", m.label, db_path)
             return -1
         for stmt in split_statements(m.sql):
+            semicolons = _statement_semicolon_count(stmt)
+            if semicolons > 1:
+                # 一行里塞了多条语句 → 切分器把它们当成了一个块。宁可报清楚的错，
+                # 也不要只执行一半（静默半完成是迁移最坏的失败方式）。sqlite3 的 execute
+                # 本身不会为这种块报错（只跑第一条、丢弃其余），故在此显式拦截。
+                raise MigrationError(
+                    f"{m.label}：一条语句块里出现了多条 SQL（检测到 {semicolons} 个分号）—— "
+                    f"迁移文件请每条语句单独成行、以分号结尾"
+                )
             try:
                 conn.execute(stmt)
             except sqlite3.ProgrammingError as exc:

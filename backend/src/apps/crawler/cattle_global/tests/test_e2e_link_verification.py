@@ -719,22 +719,22 @@ class TestApiRouteMigration:
         assert "is_forecast" in d
 
     def test_psd_raw_table_has_is_forecast_column(self) -> None:
-        """验证 psd_raw 表 schema 包含 is_forecast 列。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
-            SCHEMA_SQL,
+        """验证 psd_raw 表 schema 包含 is_forecast 列（C3 收口后由 migration 提供）。"""
+        migration_sql = (
+            _BACKEND_ROOT / "src" / "db" / "migrations" / "app" / "global_psd" / "0001_init.sql"
+        ).read_text(encoding="utf-8")
+        assert "psd_raw" in migration_sql and "is_forecast" in migration_sql, (
+            "psd_raw migration should include is_forecast column"
         )
-
-        psd_raw_sql = next(s for s in SCHEMA_SQL if "psd_raw" in s)
-        assert "is_forecast" in psd_raw_sql, "psd_raw table schema should include is_forecast column"
 
     def test_psd_countries_table_has_data_source_column(self) -> None:
-        """验证 psd_countries 表 schema 包含 data_source 列。"""
-        from backend.src.apps.crawler.cattle_global.infrastructure.db.global_psd_db import (
-            SCHEMA_SQL,
+        """验证 psd_countries 表 schema 包含 data_source 列（C3 收口后由 migration 提供）。"""
+        migration_sql = (
+            _BACKEND_ROOT / "src" / "db" / "migrations" / "app" / "global_psd" / "0001_init.sql"
+        ).read_text(encoding="utf-8")
+        assert "psd_countries" in migration_sql and "data_source" in migration_sql, (
+            "psd_countries migration should include data_source column"
         )
-
-        countries_sql = next(s for s in SCHEMA_SQL if "psd_countries" in s)
-        assert "data_source" in countries_sql, "psd_countries table schema should include data_source column"
 
     def test_usda_psd_target_countries_includes_ch(self) -> None:
         """验证 usda_psd.py TARGET_COUNTRIES 包含 CH。"""

@@ -44,6 +44,54 @@ def classify(rel: str) -> tuple[str, str]:
     return "unknown", ""
 
 
+# --- Phase 2 (ADR-047) 扩展：owner / 温冷 / 读写模式 -------------------------
+APPS_DIR = REPO / "backend" / "src" / "apps"
+APPS = {y.parent.name for y in APPS_DIR.glob("*/app.yaml")}
+
+# 跨域库归属显式纠偏表（启发式不够时在这里补）
+_EXPLICIT_OWNER = {
+    "cattle_global_jobs.db": "cattle_global",
+    "scheduler.db": "scheduler",
+}
+
+
+def resolve_owner(rel: str, data_class: str, stem: str) -> str:
+    """把库路径解析到 owner app / 域。启发式，可经 app 配置显式回填。"""
+    if stem in _EXPLICIT_OWNER:
+        return _EXPLICIT_OWNER[stem]
+    if data_class == "app":
+        return stem if stem in APPS else "platform"
+    if data_class in ("cattle_global", "crawler_raw", "data_other"):
+        return data_class
+    return data_class or "unknown"
+
+
+def derive_temperature(mtime_iso: str, size_mb: float, stem: str) -> str:
+    """hot=近7天改或>200MB或热点名；warm=近30天改或>50MB；cold=其余。"""
+    try:
+        mt = datetime.fromisoformat(mtime_iso)
+        age_days = (datetime.now() - mt).days
+    except Exception:
+        age_days = 9999
+    hot_names = {
+        "cattle_global",
+        "market_prices",
+        "market_insight",
+        "unified",
+        "logs",
+        "market_data",
+    }
+    if age_days <= 7 or size_mb >= 200 or stem in hot_names:
+        return "hot"
+    if age_days <= 30 or size_mb >= 50:
+        return "warm"
+    return "cold"
+
+
+def derive_rw_mode(rel: str) -> str:
+    return "ro" if "cache" in rel.lower() else "rw"
+
+
 def probe(db: Path) -> dict:
     info = {
         "path": db.relative_to(REPO).as_posix(),
@@ -121,16 +169,30 @@ def main() -> int:
         e = probe(db)
         e["data_class"] = dc
         e["owner_hint"] = owner
+        e["owner_app"] = resolve_owner(rel, dc, db.stem)
+        e["temperature"] = derive_temperature(e["mtime"], e["size_mb"], db.stem)
+        e["rw_mode"] = derive_rw_mode(rel)
         entries.append(e)
 
     by_class: dict[str, list] = {}
     for e in entries:
         by_class.setdefault(e["data_class"], []).append(e)
 
+    by_temperature: dict[str, int] = {}
+    for e in entries:
+        by_temperature[e["temperature"]] = by_temperature.get(e["temperature"], 0) + 1
+
     catalog = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "repo_root": str(REPO),
         "scan_seconds": round(time.time() - t0, 1),
+        "notes": {
+            "live_vs_backup": "本目录仅含活库；database/backups/** 与 deliverables/gstack/_backups/** 为备份副本，由备份机制单独管理，不计入此处（故实际活库约 41-43 个，而非全仓 85 个含副本）。",
+            "owner_app": "启发式：data/app/<app>.db 归属同名 app，其余归 platform/cattle_global/crawler/scheduler 域；精确归属可在 app 配置中显式声明后回填 _EXPLICIT_OWNER。",
+            "temperature": "hot=近7天改或>200MB或热点名；warm=近30天改或>50MB；cold=其余。",
+            "rw_mode": "rw=默认单写者可写；ro=缓存类。写并发由连接模型单写者纪律保证（ADR-034/048）。",
+        },
+        "by_temperature": by_temperature,
         "totals": {
             "db_count": len(entries),
             "size_bytes": sum(e["size_bytes"] for e in entries),

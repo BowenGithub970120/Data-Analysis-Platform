@@ -5,7 +5,6 @@
 
 import json
 import logging
-import sqlite3
 
 from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules import get_conn
 
@@ -13,39 +12,11 @@ logger = logging.getLogger(__name__)
 
 
 def init_filter_db():
-    """初始化过滤规则相关表，并写入默认数据"""
+    """初始化过滤规则相关表，并写入默认数据。
 
-    from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH
-
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.executescript("""
-        CREATE TABLE IF NOT EXISTS keyword_groups (
-            id          INTEGER PRIMARY KEY AUTOINCREMENT,
-            name        TEXT UNIQUE NOT NULL,
-            description TEXT DEFAULT '',
-            keywords    TEXT DEFAULT '[]',   -- JSON 数组
-            weight      INTEGER DEFAULT 2,   -- 命中加分（排除词组用负值）
-            is_exclude  INTEGER DEFAULT 0,   -- 1=排除词组
-            enabled     INTEGER DEFAULT 1,
-            created_at  TEXT DEFAULT (datetime('now','localtime')),
-            updated_at  TEXT DEFAULT (datetime('now','localtime'))
-        );
-
-        CREATE TABLE IF NOT EXISTS spider_filter_config (
-            id           INTEGER PRIMARY KEY AUTOINCREMENT,
-            spider_name  TEXT UNIQUE NOT NULL,
-            spider_title TEXT NOT NULL DEFAULT '',
-            enabled      INTEGER DEFAULT 1,   -- 0=跳过过滤直接通过
-            min_score    INTEGER DEFAULT 1,   -- 通过阈值
-            group_ids    TEXT DEFAULT '[]',   -- 引用的 keyword_groups.id 列表（JSON）
-            created_at   TEXT DEFAULT (datetime('now','localtime')),
-            updated_at   TEXT DEFAULT (datetime('now','localtime'))
-        );
-    """)
-    conn.commit()
-    conn.close()
-
+    C3 收口：建表由 migrations/crawler/beef_cattle_articles 接管（0001_init.sql），
+    此处仅负责写入默认数据（表已存在）。
+    """
     _seed_defaults()
 
 

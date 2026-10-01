@@ -15,11 +15,14 @@
 import os
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse
 
 from backend.src.apps.monitor.infrastructure.health_service import health_service
+from backend.src.apps.system.infrastructure.backup_probe import compute_backup_freshness
 from backend.src.shared.core.app_state import get_cache_manager
 from backend.src.shared.core.cache import CacheManager
 from backend.src.shared.core.db_conn_mode import describe as describe_conn_mode
+from backend.src.shared.core.paths import BACKEND_DIR
 from backend.src.shared.core.process_role import describe as describe_process_role
 
 router = APIRouter(tags=["health"])
@@ -71,6 +74,9 @@ def liveness():
             "db_conn_mode": describe_conn_mode(),
             "process_role": describe_process_role(),
         },
+        # ADR-050 / Phase 1: 暴露数据库备份新鲜度(RPO 可观测)。
+        # 当前无集中备份 → status=unknown，这是要被"看见"的缺口，而非假装健康。
+        "backup": compute_backup_freshness(),
     }
 
 
@@ -163,6 +169,8 @@ def full_health(request: Request, cache: CacheManager = Depends(get_cache_manage
             "cache": cache_status,
             "circuit_breaker": circuit_status,
             "scheduler": scheduler_status,
+            # ADR-050 / Phase 1: 备份新鲜度纳入完整健康组件
+            "backup": compute_backup_freshness(),
         },
     }
 
@@ -191,3 +199,19 @@ def feature_flags():
         "process_role": describe_process_role(),
         "env": os.getenv("APP_ENV") or os.getenv("ENV", "development"),
     }
+
+
+# ── P1 看板：本地指标页面（公开，无鉴权）────────────────────────────────────────
+# 与 /health 同源公开，避免浏览器跨域 + Token 门槛；Prometheus 明细由页面内填 Token 后拉取。
+_DASHBOARD_HTML = BACKEND_DIR / "dashboards" / "local-metrics.html"
+
+
+@router.get("/dashboard/metrics", include_in_schema=False)
+def metrics_dashboard():
+    """P1 看板脚手架：返回本地指标 HTML 页面（进程角色 / 连接模型 / 备份 / 锁等待等）。
+
+    仅做文件透传，无业务逻辑、无 DB 访问，纯静态资产。
+    """
+    if _DASHBOARD_HTML.exists():
+        return FileResponse(str(_DASHBOARD_HTML), media_type="text/html")
+    return {"error": "dashboard html not found at " + str(_DASHBOARD_HTML)}

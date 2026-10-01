@@ -50,22 +50,25 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
 
+    import logging
+
+    from backend.src.shared.core.config_validation import (
+        ConfigValidationError,
+        validate_startup_config,
+    )
     from backend.src.shared.core.process_role import get_role, should_start_scheduler_in_api
     from backend.src.shared.core.structured_logging import configure_logging
 
     configure_logging()
+    # C12：启动期校验关键开关组合，非法组合响亮失败（非零退出）而非静默回落
+    try:
+        validate_startup_config("api")
+    except ConfigValidationError as exc:
+        logging.getLogger(__name__).error("[ConfigValidation] %s", exc)
+        return 2
+
     role = get_role()
-    if role not in ("all", "api"):
-        import logging
-
-        logging.getLogger(__name__).error(
-            "[ProcessRole] 角色=%s 与 API 入口不匹配（期望 all/api）——"
-            "调度器行为以 lifespan 内的开关为准，此提示仅防止误配。",
-            role,
-        )
     if not should_start_scheduler_in_api(role):
-        import logging
-
         logging.getLogger(__name__).info(
             "[ProcessRole] API 进程（无进程内调度器）。请确保 scheduler 进程在跑：python -m backend.scheduler_main"
         )

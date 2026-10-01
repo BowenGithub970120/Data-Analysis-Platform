@@ -12,11 +12,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import sqlite3
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from backend.src.apps.crawler.cattle_global.infrastructure.job_store import JobStore
 from backend.src.shared.core.executors import job_to_thread
 from backend.src.shared.core.paths import PROJECT_ROOT
 
@@ -99,40 +99,25 @@ class JobManager:
         _data_dir = _project_root / "data"
         _data_dir.mkdir(parents=True, exist_ok=True)
         self._db_path = str(_data_dir / "cattle_global_jobs.db")
-        # 同步初始化：SQLite 建表 + 加载已有 jobs
-        self._init_db()
+        # 持久层收口（C3）：SQLite I/O 全部委托给基础设施层 JobStore，
+        # application 层不再直接持有 sqlite3 连接（ADR-036/037）。
+        self._store = JobStore(self._db_path)
+        # 同步初始化：加载已有 jobs（schema 由 migrations/cattle_global_jobs/0001_init.sql 接管）
         self._load_jobs()
 
     # ── SQLite 持久化 ──────────────────────────────────────────────────────
-
-    def _init_db(self) -> None:
-        """创建 jobs 表（同步调用，仅在 __init__ 中使用）。"""
-        with sqlite3.connect(self._db_path) as conn:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS jobs (
-                    job_id TEXT PRIMARY KEY,
-                    status TEXT NOT NULL DEFAULT 'running',
-                    total INTEGER NOT NULL DEFAULT 0,
-                    succeeded INTEGER NOT NULL DEFAULT 0,
-                    failed INTEGER NOT NULL DEFAULT 0,
-                    completed INTEGER NOT NULL DEFAULT 0,
-                    started_at TEXT,
-                    completed_at TEXT,
-                    sources_json TEXT DEFAULT '{}'
-                )
-            """)
-            conn.commit()
 
     def _load_jobs(self) -> None:
         """从 SQLite 恢复所有 jobs 到内存（同步调用，仅在 __init__ 中使用）。
 
         ``status='running'`` 的 job 在重启后没有关联的 ``background_task``
         （asyncio.Task 不可序列化），因此无法继续执行，需标记为 interrupted。
+
+        C3 收口：SQLite I/O 全部委托给 ``self._store``（基础设施层 JobStore），
+        application 层不直接持有 sqlite3 连接（ADR-036/037）。
         """
         try:
-            with sqlite3.connect(self._db_path) as conn:
-                conn.row_factory = sqlite3.Row
-                rows = conn.execute("SELECT * FROM jobs").fetchall()
+            rows = self._store.load_all_jobs()
             interrupted_job_ids: list[str] = []
             for row in rows:
                 job_id = row["job_id"]
@@ -168,14 +153,9 @@ class JobManager:
                 # skipped 未单独持久化列，从 sources 各源状态推导（SKIPPED 独立状态）
                 job.skipped = sum(1 for s in sources.values() if s.status == "skipped")
                 self._jobs[job_id] = job
-            # 将 interrupted job 的状态写回 SQLite
+            # 将 interrupted job 的状态写回 SQLite（JobStore 用 with 上下文自动提交）
             if interrupted_job_ids:
-                with sqlite3.connect(self._db_path) as conn:
-                    conn.executemany(
-                        "UPDATE jobs SET status = 'interrupted' WHERE job_id = ?",
-                        [(jid,) for jid in interrupted_job_ids],
-                    )
-                    conn.commit()
+                self._store.mark_interrupted(interrupted_job_ids)
                 logger.info(
                     "Interrupted %d running job(s): %s",
                     len(interrupted_job_ids),
@@ -187,38 +167,34 @@ class JobManager:
             logger.exception("Failed to load jobs from %s", self._db_path)
 
     async def _save_job(self, job: JobState) -> None:
-        """将 job 状态持久化到 SQLite（用 asyncio.to_thread 包装同步 I/O）。"""
+        """将 job 状态持久化到 SQLite（用 asyncio.to_thread 包装同步 I/O）。
+
+        C3 收口：具体的 SQLite 写操作委托给 ``self._store``（基础设施层 JobStore），
+        application 层不再直接持有连接或散落 ``.commit()``（ADR-036/037）。
+        事务边界由 JobStore 的 ``with`` 上下文管理器保证（干净退出自动提交）。
+        """
+        sources_dict: dict[str, dict[str, str]] = {}
+        for sn, sp in job.sources.items():
+            sources_dict[sn] = {
+                "source_name": sp.source_name,
+                "status": sp.status,
+                "message": sp.message,
+                "timestamp": sp.timestamp,
+            }
+        sources_json = json.dumps(sources_dict, ensure_ascii=False)
 
         def _do_save() -> None:
-            sources_dict: dict[str, dict[str, str]] = {}
-            for sn, sp in job.sources.items():
-                sources_dict[sn] = {
-                    "source_name": sp.source_name,
-                    "status": sp.status,
-                    "message": sp.message,
-                    "timestamp": sp.timestamp,
-                }
-            with sqlite3.connect(self._db_path) as conn:
-                conn.execute(
-                    """
-                    INSERT OR REPLACE INTO jobs
-                        (job_id, status, total, succeeded, failed, completed,
-                         started_at, completed_at, sources_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        job.job_id,
-                        job.status,
-                        job.total,
-                        job.succeeded,
-                        job.failed,
-                        job.completed,
-                        job.started_at,
-                        job.completed_at,
-                        json.dumps(sources_dict, ensure_ascii=False),
-                    ),
-                )
-                conn.commit()
+            self._store.save_job(
+                job_id=job.job_id,
+                status=job.status,
+                total=job.total,
+                succeeded=job.succeeded,
+                failed=job.failed,
+                completed=job.completed,
+                started_at=job.started_at,
+                completed_at=job.completed_at,
+                sources_json=sources_json,
+            )
 
         await job_to_thread(_do_save)
 

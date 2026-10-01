@@ -268,6 +268,11 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                     if batch:
                         _batch_insert(conn, tname, col_order, batch)
 
+                    # 释放 conn 写锁：write_fetch_state_v2 经 SqliteUoW 另开连接写 fetch_state_v2，
+                    # 若 conn 仍持有 BEGIN IMMEDIATE（annual 增量）或隐式写事务会触发 database is locked。
+                    # 数据表（nz_livestock）的 DELETE+重插已在本事务内完成，此刻提交即原子落盘。
+                    conn.commit()
+
                     # v2（Q3）：追加型窗口（v1 哨兵 → 占位空串）
                     write_fetch_state_v2(
                         source_db_path,
@@ -279,7 +284,6 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         row_count=count,
                         last_data_date="",
                     )
-                    conn.commit()
                     total_inserted += count
                     logger.info("Stats NZ %s: done, %d rows", tname, count)
 

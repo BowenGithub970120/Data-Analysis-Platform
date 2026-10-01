@@ -52,8 +52,8 @@ CREATE TABLE IF NOT EXISTS mexico_slaughter (
     head_count INTEGER DEFAULT 0,
     carcass_weight_kg REAL,
     unit TEXT NOT NULL DEFAULT 'HEAD',
-    source TEXT NOT NULL DEFAULT 'FAOSTAT',
     inserted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    source TEXT NOT NULL DEFAULT 'FAOSTAT',
     UNIQUE(date, state, species, category, source)
 )
 """

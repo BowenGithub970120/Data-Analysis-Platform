@@ -48,14 +48,21 @@ def main() -> int:
     configure_logging()
     logger = __import__("logging").getLogger("backend.worker_main")
 
+    from backend.src.shared.core.config_validation import (
+        ConfigValidationError,
+        validate_startup_config,
+    )
+
+    # C12：启动期校验关键开关组合，非法组合响亮失败（非零退出）而非静默回落
+    try:
+        validate_startup_config("worker")
+    except ConfigValidationError as exc:
+        logger.error("[ConfigValidation] %s", exc)
+        return 2
+
     from backend.src.shared.core.jobs import consumer
     from backend.src.shared.core.jobs.backend import DB, get_backend
     from backend.src.shared.core.jobs.handlers_builtin import register_builtin_handlers
-    from backend.src.shared.core.process_role import get_role
-
-    role = get_role()
-    if role not in ("all", "worker"):
-        logger.warning("[ProcessRole] 角色=%s 与 worker 入口不匹配（期望 all/worker），继续启动", role)
 
     backend = get_backend()
     if backend != DB:

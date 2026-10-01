@@ -1,0 +1,39 @@
+# CODEOWNERS — Phase 3 模块边界硬化（ADR-049）配套。
+# 作用：为「可能加人」提前建立评审归属；第二人加入时只需改对应行的 @handle。
+# 当前为单人开发，全部归 @Scarcity；接入 GitHub/GitLab 后把 @Scarcity 换成真实账号或团队。
+# 语法：<路径模式> <@owner>，详见各平台 CODEOWNERS 文档。
+
+# 默认兜底：未显式列出的都归总 owner
+* @Scarcity
+
+# 各 DDD app 边界（改这里的代码会触发对应 owner 评审）
+backend/src/apps/backtest/ @Scarcity
+backend/src/apps/backtrader_engine/ @Scarcity
+backend/src/apps/beef_crawler/ @Scarcity
+backend/src/apps/business/ @Scarcity
+backend/src/apps/business_crawler/ @Scarcity
+backend/src/apps/code_generator/ @Scarcity
+backend/src/apps/crawler/ @Scarcity
+backend/src/apps/crm/ @Scarcity
+backend/src/apps/dashboard/ @Scarcity
+backend/src/apps/data/ @Scarcity
+backend/src/apps/datacenter/ @Scarcity
+backend/src/apps/futures_discount/ @Scarcity
+backend/src/apps/gateway/ @Scarcity
+backend/src/apps/iam/ @Scarcity
+backend/src/apps/llm_settings/ @Scarcity
+backend/src/apps/macro_analysis/ @Scarcity
+backend/src/apps/market_data/ @Scarcity
+backend/src/apps/market_insight/ @Scarcity
+backend/src/apps/monitor/ @Scarcity
+backend/src/apps/monitoring/ @Scarcity
+backend/src/apps/ollama/ @Scarcity
+backend/src/apps/performance/ @Scarcity
+backend/src/apps/strategies/ @Scarcity
+backend/src/apps/system/ @Scarcity
+backend/src/apps/trading/ @Scarcity
+backend/src/apps/workflow/ @Scarcity
+
+# 架构门禁脚本与迁移工具（改动影响全局，归总 owner）
+backend/scripts/ @Scarcity
+backend/src/db/migrations/ @Scarcity

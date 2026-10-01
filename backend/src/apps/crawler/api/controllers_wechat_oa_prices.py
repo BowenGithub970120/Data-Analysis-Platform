@@ -30,50 +30,8 @@ from backend.src.apps import ROUTER_PREFIX
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"], dependencies=[Depends(get_current_user)])
 
 
-def _ensure_wechat_oa_price_table(conn: sqlite3.Connection) -> None:
-    """确保 wechat_oa_prices 表存在（幂等）"""
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS wechat_oa_prices (
-            id              INTEGER PRIMARY KEY AUTOINCREMENT,
-            source_miniapp  TEXT DEFAULT '',
-            product_name    TEXT DEFAULT '',
-            product_category TEXT DEFAULT '',
-            origin          TEXT DEFAULT '',
-            part            TEXT DEFAULT '',
-            price           REAL,
-            price_min       REAL,
-            price_max       REAL,
-            price_unit      TEXT DEFAULT '',
-            price_type      TEXT DEFAULT '',
-            quantity        TEXT DEFAULT '',
-            quantity_unit   TEXT DEFAULT '',
-            published_date  TEXT DEFAULT '',
-            article_url     TEXT DEFAULT '',
-            article_title   TEXT DEFAULT '',
-            raw_data        TEXT DEFAULT '',
-            feeding_mode    TEXT DEFAULT '',
-            spec            TEXT DEFAULT '',
-            warehouse       TEXT DEFAULT '',
-            brand           TEXT DEFAULT '',
-            remark          TEXT DEFAULT '',
-            currency        TEXT DEFAULT 'RMB',
-            created_at      TEXT DEFAULT (datetime('now','localtime'))
-        )
-        """
-    )
-    conn.execute(
-        """
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_wechat_oa_prices_uniq
-        ON wechat_oa_prices (
-            source_miniapp, product_name, product_category, origin, part,
-            price, price_type, published_date
-        )
-        """
-    )
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_prices_published_date ON wechat_oa_prices(published_date)")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_wechat_oa_prices_created_at ON wechat_oa_prices(created_at)")
-    conn.commit()
+# wechat_oa_prices 的 schema 由迁移 `crawler/wechat_oa` 负责（C3 收口）：
+# 本模块不再内联建表/建索引，运行期依赖迁移已 apply 到 wechat_oa.db。
 
 
 # ==================== 查询 ====================
@@ -257,7 +215,6 @@ def _import_wechat_oa_prices_sync(file_bytes: bytes, default_source: str, sheet_
 
     conn = sqlite3.connect(WECHAT_OA_DB, timeout=30)
     conn.row_factory = sqlite3.Row
-    _ensure_wechat_oa_price_table(conn)
 
     total = 0
     inserted = 0

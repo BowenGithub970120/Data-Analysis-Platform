@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ART 本地指标看板 (P1 scaffold)</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f9;
+        --card: #fff;
+        --line: #e3e6ea;
+        --ink: #1f2933;
+        --muted: #69727d;
+        --ok: #1a7f37;
+        --warn: #b54708;
+        --bad: #b42318;
+        --accent: #3b5bdb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 -apple-system,
+          Segoe UI,
+          Roboto,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      header {
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header h1 {
+        font-size: 16px;
+        margin: 0;
+      }
+      header .sub {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .toolbar {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      input[type='text'] {
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        width: 240px;
+      }
+      button {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      #status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      main {
+        padding: 16px 20px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .card h2 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin: 0 0 10px;
+      }
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        border-bottom: 1px dashed var(--line);
+      }
+      .kv:last-child {
+        border-bottom: none;
+      }
+      .kv .k {
+        color: var(--muted);
+      }
+      .kv .v {
+        font-weight: 600;
+      }
+      .v.ok {
+        color: var(--ok);
+      }
+      .v.warn {
+        color: var(--warn);
+      }
+      .v.bad {
+        color: var(--bad);
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
+      .empty {
+        color: var(--muted);
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>ART 本地指标看板</h1>
+        <div class="sub">P1 看板脚手架 · 公开面板始终可读，Prometheus 面板填 Token 后启用</div>
+      </div>
+      <div class="toolbar">
+        <input id="token" type="text" placeholder="可选 Bearer Token（解锁 /metrics）" />
+        <button id="refresh">刷新</button>
+        <span id="status">就绪</span>
+      </div>
+    </header>
+    <main>
+      <section class="card">
+        <h2>进程角色 (flip 后校验)</h2>
+        <div id="role" class="empty">—</div>
+      </section>
+      <section class="card">
+        <h2>连接模型 (D01)</h2>
+        <div id="conn" class="empty">—</div>
+      </section>
+      <section class="card">
+        <h2>备份新鲜度 (RPO)</h2>
+        <div id="backup" class="empty">—</div>
+      </section>
+      <section class="card">
+        <h2>特性开关</h2>
+        <div id="feat" class="empty">—</div>
+      </section>
+      <section class="card">
+        <h2>SQLite 锁 / 写事务 (需 Token)</h2>
+        <div id="db" class="empty">填 Token 后显示</div>
+      </section>
+      <section class="card">
+        <h2>请求负载 (需 Token)</h2>
+        <div id="http" class="empty">填 Token 后显示</div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const BASE = '' // 同源：看板由后端 /dashboard/metrics 提供
+
+      async function getJSON(path) {
+        const r = await fetch(BASE + path, { headers: { Accept: 'application/json' } })
+        if (!r.ok) throw new Error(path + ' -> ' + r.status)
+        return r.json()
+      }
+      async function getText(path, token) {
+        const h = {}
+        if (token) h['Authorization'] = 'Bearer ' + token
+        const r = await fetch(BASE + path, { headers: h })
+        if (!r.ok) throw new Error(path + ' -> ' + r.status)
+        return r.text()
+      }
+
+      // 极简 Prometheus 文本解析：返回 {name: [{labels, value}]}
+      function parseProm(text) {
+        const out = {}
+        for (const raw of text.split('\n')) {
+          const line = raw.trim()
+          if (!line || line.startsWith('#')) continue
+          const m = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(\{([^}]*)\})?\s+([-0-9.eE]+)$/)
+          if (!m) continue
+          const name = m[1],
+            labels = m[3] || '',
+            value = parseFloat(m[4])
+          ;(out[name] ||= []).push({ labels, value })
+        }
+        return out
+      }
+      function sumOf(prom, name, filterLabels) {
+        const arr = prom[name] || []
+        return arr
+          .filter((e) => !filterLabels || filterLabels(e.labels))
+          .reduce((s, e) => s + e.value, 0)
+      }
+      function valOf(prom, name, filterLabels) {
+        const arr = prom[name] || []
+        const hit = arr.find((e) => !filterLabels || filterLabels(e.labels)) || arr[0]
+        return hit ? hit.value : null
+      }
+      // 从 Histogram 的 _bucket/_sum/_count 推算 P95 与均值（指标是 Histogram，没有 quantile 标签）
+      function histoSummary(prom, name) {
+        const sum = valOf(prom, name + '_sum')
+        const count = valOf(prom, name + '_count')
+        const buckets = (prom[name + '_bucket'] || [])
+          .map((e) => {
+            const le = (e.labels.match(/le="([^"]*)"/) || [])[1]
+            return { le, value: e.value }
+          })
+          .filter((b) => b.le !== undefined)
+        if (!count || count === 0) return null
+        const inf = buckets.find((b) => b.le === '+Inf')
+        const total = inf ? inf.value : count
+        const sorted = buckets
+          .filter((b) => b.le !== '+Inf')
+          .sort((a, b) => parseFloat(a.le) - parseFloat(b.le))
+        let p95 = null,
+          target = total * 0.95
+        for (const b of sorted) {
+          if (b.value >= target) {
+            p95 = parseFloat(b.le)
+            break
+          }
+        }
+        if (p95 === null && sorted.length) p95 = parseFloat(sorted[sorted.length - 1].le)
+        const avg = sum != null ? sum / count : null
+        return { p95, avg, count }
+      }
+
+      function setKV(el, k, v, cls) {
+        const d = document.createElement('div')
+        d.className = 'kv'
+        const a = document.createElement('span')
+        a.className = 'k'
+        a.textContent = k
+        const b = document.createElement('span')
+        b.className = 'v' + (cls ? ' ' + cls : '')
+        b.textContent = v
+        d.append(a, b)
+        el.appendChild(d)
+      }
+      function clear(el) {
+        el.innerHTML = ''
+      }
+
+      async function load() {
+        const token = $('token').value.trim()
+        $('status').textContent = '加载中…'
+        try {
+          const h = await getJSON('/health')
+          // 进程角色
+          clear($('role'))
+          const pr = h.features?.process_role
+          const role = pr?.role ?? '?'
+          setKV($('role'), '当前角色', role, role === 'all' ? 'warn' : 'ok')
+          setKV($('role'), '是否非法回落', pr?.invalid ? '是 ⚠' : '否', pr?.invalid ? 'bad' : 'ok')
+          setKV($('role'), '已解析', pr?.resolved ? '是' : '否')
+          // 连接模型
+          clear($('conn'))
+          const cm = h.features?.db_conn_mode
+          setKV($('conn'), '请求/生效', `${cm?.requested ?? '?'} / ${cm?.effective ?? '?'}`)
+          setKV($('conn'), '是否降级', cm?.degraded ? '是 ⚠' : '否', cm?.degraded ? 'bad' : 'ok')
+          // 备份
+          clear($('backup'))
+          const bk = h.backup || {}
+          setKV($('backup'), '状态', bk.status ?? '?', bk.status === 'ok' ? 'ok' : 'warn')
+          setKV($('backup'), '最近快照', bk.latest_backup ?? '—')
+          setKV($('backup'), 'RPO', bk.rpo_hours != null ? bk.rpo_hours + 'h' : '—')
+          // 特性
+          clear($('feat'))
+          setKV($('feat'), 'cattle_global_ddd', h.features?.cattle_global_ddd_mode ? '开' : '关')
+          setKV($('feat'), 'db_conn_mode', cm?.effective ?? '?')
+        } catch (e) {
+          $('status').textContent = 'health 失败: ' + e.message
+        }
+
+        if (token) {
+          try {
+            const txt = await getText('/metrics', token)
+            const prom = parseProm(txt)
+            // SQLite 写事务 / 锁等待（ADR-041 三强制指标）
+            clear($('db'))
+            setKV($('db'), '锁等待总次数', sumOf(prom, 'sqlite_lock_wait_total'))
+            const wt = histoSummary(prom, 'db_write_txn_duration_seconds')
+            setKV($('db'), '写事务 P95(s)', wt && wt.p95 != null ? wt.p95.toFixed(3) : '—')
+            setKV($('db'), '写事务均值(s)', wt && wt.avg != null ? wt.avg.toFixed(3) : '—')
+            setKV($('db'), '慢查询总数', sumOf(prom, 'sql_slow_query_total'))
+            setKV(
+              $('db'),
+              'SQL 埋点覆盖率',
+              (valOf(prom, 'sql_metrics_coverage_ratio') ?? 0).toFixed(2)
+            )
+            // 请求负载（app_ 前缀，来自 RequestTimingMiddleware；旧的 http_ 前缀中间件已关闭）
+            clear($('http'))
+            setKV($('http'), '活跃请求', valOf(prom, 'active_requests') ?? '—')
+            setKV($('http'), '请求总数', sumOf(prom, 'app_request_count_total'))
+            const lat = histoSummary(prom, 'app_request_latency_seconds')
+            setKV($('http'), '请求 P95(s)', lat && lat.p95 != null ? lat.p95.toFixed(3) : '—')
+            setKV(
+              $('http'),
+              '慢请求(warn)',
+              sumOf(prom, 'app_slow_requests_total', (l) => l.includes('severity="warn"'))
+            )
+          } catch (e) {
+            $('status').textContent = 'metrics 失败(可能 Token 无效): ' + e.message
+          }
+        } else {
+          clear($('db'))
+          $('db').innerHTML = '<div class="empty">填 Token 后显示</div>'
+          clear($('http'))
+          $('http').innerHTML = '<div class="empty">填 Token 后显示</div>'
+        }
+        $('status').textContent = '更新于 ' + new Date().toLocaleTimeString()
+      }
+
+      $('refresh').addEventListener('click', load)
+      load()
+      setInterval(load, 10000)
+    </script>
+  </body>
+</html>

@@ -325,21 +325,42 @@ class TestAdapterInternalErrorCounting:
             mock_session.__aexit__ = AsyncMock(return_value=None)
 
             with patch("aiohttp.ClientSession", return_value=mock_session):
-                with patch(
-                    "backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter.connect"
-                ) as mock_connect:
-                    import sqlite3
+                import sqlite3
+                import tempfile
+                from pathlib import Path as _Path
 
-                    # 使用真实的 in-memory SQLite 连接
-                    real_conn = sqlite3.connect(":memory:")
-                    mock_connect.return_value = real_conn
+                # 用临时文件库替代 :memory: —— :memory: 是「每连接独立」的，而
+                # migrate_fetch_state 经 SqliteUoW(db_path) 自行开连接，:memory: 会让
+                # fetch_state_v2 迁移表对 SqliteUoW 不可见（此前测试失败的根因）。
+                # 临时文件库可被多个连接共享，且能正常应用 cattle_climate 迁移。
+                with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as _tmp:
+                    _tmp_path = _tmp.name
+                try:
+                    _real_conn = sqlite3.connect(_tmp_path)
+                    # 应用 cattle_global/cattle_climate 迁移（0001_init + 0002_fetch_state_v2）。
+                    from backend.src.db.migrations import runner as _mrunner
 
-                    single_index = [test_index]
+                    _mig_dir = _mrunner.MIGRATIONS_ROOT / "cattle_global" / "cattle_climate"
+                    for _sql_file in sorted(_mig_dir.glob("*.sql")):
+                        _real_conn.executescript(_sql_file.read_text(encoding="utf-8-sig"))
+                    _real_conn.commit()
+                    _real_conn.close()
+
+                    with patch(
+                        "backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter.connect"
+                    ) as mock_connect:
+                        # connect 始终返回指向同一临时文件库的连接，使 adapter 与
+                        # SqliteUoW 看到同一份已迁移 schema。
+                        mock_connect.side_effect = lambda path: sqlite3.connect(_tmp_path)
+
+                        single_index = [test_index]
                     with patch(
                         "backend.src.apps.crawler.cattle_global.infrastructure.adapters.climate_adapter.CLIMATE_INDICES",
                         single_index,
                     ):
-                        result = await fetch_climate(":memory:", full_refresh=True)
+                        result = await fetch_climate(_tmp_path, full_refresh=True)
+                finally:
+                    _Path(_tmp_path).unlink(missing_ok=True)
 
             return result
 

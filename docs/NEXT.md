@@ -252,3 +252,35 @@ schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Use
 | `deliverables/gstack/roadmap-reschedule-variable-effort-2026-09-25.md` | 按"每周不定时间"重排的执行计划（Wave A–L 原子任务表） |
 | `docs/architecture/health-audit-2026-09-25.md` | 现状六维度体检（每条结论附 file:line） |
 | `C:\Users\Scarcity\Desktop\Data-analysis_waveA_backup_2026-09-25\` | 本批改动前的备份 + HEAD sha（已从项目内移到桌面） |
+
+## 🔗 架构演进路线（2026-09-28 新增，软件架构师产出）
+
+> 本轮架构评估/ADR/路线图已落地，**建在 09-25 蓝图之上、不另起炉灶**（结论对齐：不拆微服务 / SQLite 继续为真相源）。首期动作（Phase 0）与本文件剩余队列完全一致，开工前仍重读本文件三条约束与红线。
+>
+> - `docs/ARCHITECTURE-ASSESSMENT.md` —— 现状快照 + 四类压力根因 + 为什么不能一次性全解
+> - `docs/ADR/ADR-047~050` —— 演进决策（数据扩展 / 并发进程 / 模块硬化 / 可观测性地基），编号避开 09-25 蓝图预留的 035-046
+> - `docs/ROADMAP.md` —— Phase 0 收口 → P1 可逆性地基 → P2 并发读隔离 → P3 模块硬化(为加人) → P4 数据毕业(按需)
+>
+> **下一步三件事（与 Phase 0 对齐）**：① 排 J05 切换的 OS 窗口（LogonType + SOP）；② 锁 2-3 人日连续窗口做 Q3 本体；③ 备份回放演练已落地脚本 `backend/scripts/backup_replay_drill.py`（verify 默认只读扫 data/+database/，--replay 做真正恢复模拟）；**先把 `ART_DB_BACKUP_DIR` 指向真实备份目录**，/health 的 `backup` 字段才会从 unknown 变 ok（当前全仓无集中 DB 备份，这是要先补的洞）。
+
+## ✅ Phase 0 未做项已收口（2026-09-28 下午，软件架构师执行）
+
+> 原"下一步三件事"已全部落地（A/D/B交付物/C准备）。仅 B 的 flip 与 C 的本体执行需用户 OS/时间窗口。开工新任务前仍读本文件三条约束与红线。
+>
+> - **A 85 库离盘备份**：`db_snapshot.py` 首次全量→ OneDrive（`ART_DB_BACKUP_DIR=C:/Users/Scarcity/OneDrive/ART-db-backups`，85 库/6.4GB/RTO 3.67s）；`backup_replay_drill.py` verify 85/85 通过；`/health` 的 `backup` 已 unknown→**ok**。
+> - **D test_items 污染表**：`test_no_sample_mock_test_tables` 现 PASS（unified.db 已无 test_items，记忆 FAIL 状态过时），无需清表。
+> - **B J05 三进程**：`docs/J05-THREE-PROCESS-SOP.md` + `backend/scripts/launch_{api,scheduler,worker}.cmd` + `setup_j05_tasks.cmd`（均 CRLF）。最终 flip（注册任务+切 PROCESS_ROLE）待用户管理员+密码的 OS 窗口。
+> - **C Q3 v1→v2**：准备包已齐（`deliverables/gstack/q3-v2-migration-plan-2026-09-26.md`，state_store/fetch_state_v2 已存在、**main** 入口在）；预检绿；本体执行门禁于用户连续 2-3 人日窗口，按 §5 七步逐 adapter 对拍。
+> - 备份工具链位置见项目长期记忆 `MEMORY.md`「SQLite 备份/可恢复性工具链」。
+> - **口径更正**：`db_snapshot.py` 首次"85 库"是把活库与 `database/backups/app/` 既有备份副本一起扫了；**真实活库约 43 个（≈3.18GB/488 表/8.7M 行）**，几乎全在 `data/`。`database/` 41 个 .db 全是备份副本，非活数据。详见 `docs/PHASE2-4-PROGRESS.md` 与 `MEMORY.md`「活库口径」。
+
+## 🏗️ Phase 2–4 已启动可逆部分（2026-09-28 傍晚，软件架构师执行）
+
+> 仅做了**不依赖用户 OS 动作、纯增量可回退**的部分。P2 读写隔离完整收益门禁于 B flip；P4 热层条件触发（压测未撞天花板则不启动）。
+>
+> - **P2-1 DATA-CATALOG 扩写**：`scan_db_catalog.py` 增 `owner_app`/`temperature`/`rw_mode`，重生成 `data/db_catalog.json`（41 活库）。
+> - **P2-2 单写者压测**：`single_writer_stress_test.py` 复现 SQLite 单写者天花板（1 写者~186k/s → 16 写者~86k/s），作 P4 判据工具。
+> - **P3-2 CODEOWNERS**：根 `CODEOWNERS` 26 app + 兜底 + 脚本规则，评审门零成本生效。
+> - **P3-1 预备**：`contract_inventory.py` → `docs/contract-inventory.md`（26 app/66 router/17 skip 的 api/ 暴露面基线）。
+> - 进度/门禁/可复跑命令见 `docs/PHASE2-4-PROGRESS.md`。
+> - **仍须用户动作**：B flip（管理员跑 `setup_j05_tasks.cmd`+切 PROCESS_ROLE）；C Q3 本体（连续 2-3 人日）；P4 不盲迁。
