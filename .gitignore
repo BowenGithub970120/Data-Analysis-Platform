@@ -213,6 +213,10 @@ test/
 /e2e-audit-report/
 /cattle-global-pagination-truncation_20260731.md
 
+# Closure health-check artifacts (generated snapshots, regenerated on each gate run — not source)
+backend/_full_diffs.txt
+backend/gate_report.json
+
 # Temp run scripts
 /run-monitor-tests.ps1
 /run-tests.cjs
