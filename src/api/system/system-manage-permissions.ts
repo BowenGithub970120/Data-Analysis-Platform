@@ -1,4 +1,4 @@
-/**
+﻿/**
  * system-manage-permissions API
  *
  * 角色分配按钮权限对话框所需的后端交互层。
@@ -10,7 +10,7 @@
  * 注：saveRoleButtonPermissions / getRoleButtonPermissions 在
  *  system-manage-menus.ts 已有定义，本文件 re-export 避免重复实现。
  */
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import { createApi } from '@/utils/http/api-base'
 import {
   saveRoleButtonPermissions as _saveRoleButtonPermissions,

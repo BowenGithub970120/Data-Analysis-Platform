@@ -52,6 +52,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
@@ -148,7 +150,7 @@
           name: '牛肉生产者价格(USD/吨)',
           type: 'bar',
           data: priceData,
-          itemStyle: { color: '#3b82f6' },
+          itemStyle: { color: getCssVar('--art-info') || '#3b82f6' },
           barMaxWidth: 40,
           emphasis: {
             itemStyle: { color: '#2563eb' }

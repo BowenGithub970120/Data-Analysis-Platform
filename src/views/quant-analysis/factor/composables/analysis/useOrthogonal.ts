@@ -2,6 +2,7 @@
 // 因子正交化分析 composable（状态 + 操作 + 图表）
 // =============================================================================
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, reactive, computed, nextTick, watch } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import { ElMessage } from '@/utils/element'
@@ -150,7 +151,7 @@ function renderResidualChart() {
         data: chartData.values,
         smooth: true,
         areaStyle: { color: 'rgba(99,102,241,0.15)' },
-        lineStyle: { color: '#6366f1', width: 1.5 },
+        lineStyle: { color: getCssVar('--chart-8') || '#6366f1', width: 1.5 },
         symbol: 'none',
         markLine: {
           silent: true,

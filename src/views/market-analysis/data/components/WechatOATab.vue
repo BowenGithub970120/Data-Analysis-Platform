@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <ElCard class="art-table-card" shadow="never" :class="{ 'dark-filter-theme': isDark }">
     <div v-show="showFilters" class="filter-section">
       <div class="filter-section__header">
@@ -241,7 +241,7 @@
   // 审计#9批次3: 类型错误已修复
   import { ref, computed } from 'vue'
   import dayjs from 'dayjs'
-  import { useButtonPermission } from '@/hooks'
+  import { useButtonPermission } from '@/composables'
   import { useDataTab, type ColumnConfig } from '../composables/useDataTab'
   import { API_PREFIX } from '@/config/app.config'
 

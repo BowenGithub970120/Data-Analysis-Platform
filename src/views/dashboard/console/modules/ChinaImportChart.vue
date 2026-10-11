@@ -12,6 +12,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'ChinaImportChart' })
 
   import { ref, onMounted, onBeforeUnmount } from 'vue'
@@ -61,10 +63,6 @@
       { offset: 1, color: c2 }
     ]
   }))
-
-  function getCssVar(name: string, fallback: string): string {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
-  }
 
   async function fetchData() {
     try {
@@ -188,8 +186,8 @@
           symbol: 'circle',
           symbolSize: 5,
           showSymbol: false,
-          lineStyle: { width: 2, color: '#378add' },
-          itemStyle: { color: '#378add' },
+          lineStyle: { width: 2, color: getCssVar('--chart-1') || '#378add' },
+          itemStyle: { color: getCssVar('--chart-1') || '#378add' },
           areaStyle: {
             color: {
               type: 'linear',
@@ -240,8 +238,8 @@
     gap: 8px;
 
     &__content {
-      flex: 1;
       display: flex;
+      flex: 1;
       gap: 8px;
       min-height: 180px;
     }

@@ -1,4 +1,18 @@
-"""经营分析上下文 - 仓储实现"""
+"""经营分析上下文 - 仓储实现
+
+⚠️ 数据库命名现状（2026-10-03 审计标记）：
+  本模块使用 profit_analysis.db 中的 camelCase 命名表（business_records, drafts），
+  而数据库中还存在一套 snake_case 命名的表（profit_records），是未启用的新版设计。
+
+  当前在用表：business_records（列: userId, userEmail, userName, businessData, createTime, updateTime）
+              drafts（列: userId, email, draftData, currentStep, updateTime）
+  废弃/待迁移表：profit_records（列: user_id, user_email, user_name, business_data, created_at, updated_at）
+
+  建议：
+    - 新表统一使用 snake_case（项目 ORM 模型标准）
+    - 择机将 business_records/drafts 迁移到 snake_case 版本
+    - 迁移方案：数据迁移 + 仓储层切换，双写验证后再删旧表
+"""
 
 import ast
 import sqlite3

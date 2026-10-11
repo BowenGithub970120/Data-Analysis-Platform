@@ -57,6 +57,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, onMounted, onUnmounted, watch } from 'vue'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
   import { echarts } from '@/plugins/echarts'
@@ -133,7 +135,7 @@
           avoidLabelOverlap: false,
           itemStyle: {
             borderRadius: 10,
-            borderColor: '#fff',
+            borderColor: getCssVar('--art-gray-900') || '#fff',
             borderWidth: 2
           },
           label: {

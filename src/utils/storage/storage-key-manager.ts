@@ -29,6 +29,7 @@
  * @module utils/storage/storage-key-manager
  */
 import { StorageConfig } from '@/utils/storage'
+import { logger } from '@/utils/logger'
 
 /**
  * 存储键名管理器
@@ -70,7 +71,7 @@ export class StorageKeyManager {
         // 数据已迁移
       }
     } catch (error) {
-      console.warn(`[Storage] 数据迁移失败: ${fromKey}`, error)
+      logger.warn(`[Storage] 数据迁移失败: ${fromKey}`, error)
     }
   }
 

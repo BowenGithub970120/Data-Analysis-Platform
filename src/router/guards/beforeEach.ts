@@ -32,7 +32,7 @@ import { setPageTitle } from '@/utils/router'
 import { RoutesAlias } from '../routesAlias'
 import { staticRoutes } from '../routes/staticRoutes'
 import { loadingService } from '@/utils/ui'
-import { useCommon } from '@/hooks/core/useCommon'
+import { useCommon } from '@/composables/useCommon'
 import { getRouteRegistry } from '@/utils/navigation/preload'
 import { logger } from '@/utils/logger'
 

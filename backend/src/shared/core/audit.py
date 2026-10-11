@@ -25,10 +25,11 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from backend.src.shared.core.config import settings
 
 _AUDIT_LOGGER_NAME = "audit"
 
@@ -39,7 +40,7 @@ def _get_audit_logger() -> logging.Logger:
     logger = logging.getLogger(_AUDIT_LOGGER_NAME)
     if not logger.handlers:
         # 独立文件通道：logs/audit.log（相对 backend 运行目录）
-        log_dir = Path(os.getenv("AUDIT_LOG_DIR", "logs"))
+        log_dir = Path(settings.AUDIT_LOG_DIR)
         try:
             log_dir.mkdir(parents=True, exist_ok=True)
             handler: logging.Handler = logging.FileHandler(log_dir / "audit.log", encoding="utf-8")

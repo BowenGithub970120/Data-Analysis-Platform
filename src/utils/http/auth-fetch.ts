@@ -13,6 +13,7 @@
  */
 
 import { supabase as supabaseClient } from '@/plugins/supabase'
+import { logger } from '@/utils/logger'
 
 // ── Global Error Handler ────────────────────────────────────────────────────────
 export type GlobalErrorHandler = (
@@ -81,7 +82,7 @@ async function safeRefreshSession() {
     if (isNetworkError(err)) {
       return null // 网络错误，稍后重试
     }
-    console.warn('[authFetch] 认证刷新失败:', err)
+    logger.warn('[authFetch] 认证刷新失败:', err)
     return null
   }
 }
@@ -175,7 +176,7 @@ export async function authFetch(
       try {
         res = await doFetch(token)
       } catch (error: unknown) {
-        console.error('[auth-fetch->refreshedToken] error:', error)
+        logger.error('[auth-fetch->refreshedToken] error:', error)
       }
     }
   }
@@ -188,7 +189,7 @@ export async function authFetch(
         res = await doFetch(token)
         if (res.ok) break
       } catch (error: unknown) {
-        console.error('[auth-fetch->attempt] error:', error)
+        logger.error('[auth-fetch->attempt] error:', error)
       }
     }
   }

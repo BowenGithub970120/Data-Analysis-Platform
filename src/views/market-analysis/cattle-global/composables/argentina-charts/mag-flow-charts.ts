@@ -5,6 +5,7 @@
  *       MAG-2 六大品类均价、MAG-3 牛只流动堆积、MAG-4 省份入场饼图、
  *       MAG-6 按委托商入场分布（绝对值 / 占比）。
  */
+import { getCssVar } from '@/utils/ui/colors'
 import { computed } from 'vue'
 import type { PriceSeries } from '@/types/cattle-global'
 import type { ArgentinaDashboardData } from '@/utils/cattle-global/argentina-data'
@@ -171,8 +172,8 @@ export function useArgentinaMagFlowCharts(
           connectNulls: true,
           symbol: 'none',
           sampling: 'lttb',
-          lineStyle: { width: 2, color: '#5B8DEF' },
-          itemStyle: { color: '#5B8DEF' },
+          lineStyle: { width: 2, color: getCssVar('--art-primary') || '#5b8def' },
+          itemStyle: { color: getCssVar('--art-primary') || '#5b8def' },
           emphasis: { focus: 'series', scale: false }
         },
         {
@@ -183,8 +184,8 @@ export function useArgentinaMagFlowCharts(
           connectNulls: true,
           symbol: 'none',
           sampling: 'lttb',
-          lineStyle: { width: 2, color: '#ef4444' },
-          itemStyle: { color: '#ef4444' },
+          lineStyle: { width: 2, color: getCssVar('--art-error') || '#ef4444' },
+          itemStyle: { color: getCssVar('--art-error') || '#ef4444' },
           emphasis: { focus: 'series', scale: false }
         }
       ],

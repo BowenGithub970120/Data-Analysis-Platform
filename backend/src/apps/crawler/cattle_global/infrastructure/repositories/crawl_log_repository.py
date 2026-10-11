@@ -4,6 +4,8 @@
 - save_log(): 保存单条采集日志
 - get_recent_logs(): 获取数据源最近的采集日志
 - get_health_stats(): 获取数据源健康统计
+
+实现领域层的 CrawlLogRepository 接口（backend.src.apps.crawler.cattle_global.domain.repositories.CrawlLogRepository）。
 """
 
 from __future__ import annotations
@@ -15,6 +17,8 @@ from typing import Any
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
+from backend.src.apps.crawler.cattle_global.domain.repositories import CrawlLogRepository as CrawlLogRepositoryABC
+from backend.src.apps.crawler.cattle_global.domain.value_objects import CrawlLogStatus
 from backend.src.db.models.crawl_log import CrawlLogORM, CrawlStatus
 
 logger = logging.getLogger(__name__)
@@ -22,18 +26,24 @@ logger = logging.getLogger(__name__)
 # 健康状态窗口：最近 7 天的日志用于计算成功率
 _HEALTH_WINDOW_DAYS = 7
 
+# domain 层 CrawlLogStatus → DB 层 CrawlStatus 映射
+_STATUS_MAP: dict[CrawlLogStatus, CrawlStatus] = {
+    CrawlLogStatus.SUCCESS: CrawlStatus.SUCCESS,
+    CrawlLogStatus.FAILED: CrawlStatus.FAILED,
+    CrawlLogStatus.SKIPPED: CrawlStatus.SKIPPED,
+}
 
-class CrawlLogRepository:
-    """采集日志仓储。
 
-    使用 SQLAlchemy Session 读写 crawl_log 表。
+def _to_db_status(status: CrawlLogStatus) -> CrawlStatus:
+    """将领域层的 CrawlLogStatus 转换为 DB 层的 CrawlStatus。"""
+    return _STATUS_MAP.get(status, CrawlStatus.SUCCESS)
+
+
+class CrawlLogRepository(CrawlLogRepositoryABC):
+    """采集日志仓储（SQLAlchemy 实现）。
+
+    使用 SQLAlchemy Session 读写 crawl_log 表，实现领域层 CrawlLogRepository 接口。
     用于调度器记录采集结果和健康检查 API 查询。
-
-    Usage:
-        repo = CrawlLogRepository(session)
-        await repo.save_log("brazil", "all", CrawlStatus.SUCCESS, rows_inserted=500)
-        recent = await repo.get_recent_logs("brazil", limit=10)
-        stats = await repo.get_health_stats("brazil")
     """
 
     def __init__(self, session: Session) -> None:
@@ -43,7 +53,7 @@ class CrawlLogRepository:
         self,
         source_name: str,
         table_name: str = "all",
-        status: CrawlStatus = CrawlStatus.SUCCESS,
+        status: CrawlLogStatus = CrawlLogStatus.SUCCESS,
         rows_inserted: int = 0,
         error_message: str | None = None,
         started_at: datetime | None = None,
@@ -60,7 +70,7 @@ class CrawlLogRepository:
         Args:
             source_name: 数据源名称
             table_name: 表名，默认 "all"
-            status: 采集状态
+            status: 采集状态（领域层枚举）
             rows_inserted: 本次插入行数
             error_message: 错误信息（仅 failed 时填写）
             started_at: 采集开始时间
@@ -76,10 +86,11 @@ class CrawlLogRepository:
             保存后的 CrawlLogORM 实例
         """
         now = datetime.now(timezone.utc)
+        db_status = _to_db_status(status)
         log_entry = CrawlLogORM(
             source_name=source_name,
             table_name=table_name,
-            status=status,
+            status=db_status,
             rows_inserted=rows_inserted,
             error_message=error_message,
             started_at=started_at or now,

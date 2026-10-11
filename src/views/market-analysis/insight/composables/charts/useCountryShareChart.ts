@@ -2,6 +2,7 @@
  * useCountryShareChart.ts
  * 国别份额堆叠柱图配置构建器
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type { MarketInsightChartRow as _MarketInsightChartRow } from '@/api/market/market-insight'
 import {
@@ -262,7 +263,7 @@ export function buildCountryShareChartOption(
             label: {
               show: true,
               formatter: '分界线',
-              color: '#ffffff',
+              color: getCssVar('--default-box-color') || '#ffffff',
               backgroundColor: 'rgba(64, 158, 255, 0.85)',
               borderColor: 'rgba(64, 158, 255, 1)',
               borderWidth: 1,

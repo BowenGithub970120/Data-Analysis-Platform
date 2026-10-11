@@ -3,9 +3,12 @@
 from ..domain.entities import Order, OrderStatus, Position
 from ..domain.repositories import OrderRepository, PositionRepository
 from ..domain.services import TradingService
+from ..infrastructure.exchange_service import ExchangeService
 from .queries import (
+    GetExchangePositionsQuery,
     GetOrderQuery,
     GetPositionQuery,
+    ListExchangeAccountsQuery,
     ListOrdersQuery,
     ListPositionsQuery,
 )
@@ -37,3 +40,24 @@ class TradingQueryHandler:
     def handle_list_positions(self, query: ListPositionsQuery) -> list[Position]:
         """处理获取持仓列表"""
         return self._service.get_all_positions()
+
+
+# ── 交易所查询处理器 ────────────────────────────────
+
+
+class ExchangeQueryHandler:
+    """交易所查询处理器
+
+    编排交易所查询用例，委托给基础设施层的 ExchangeService。
+    """
+
+    def __init__(self, exchange_service: ExchangeService | None = None):
+        self._svc = exchange_service or ExchangeService()
+
+    async def handle_list_accounts(self, query: ListExchangeAccountsQuery) -> dict:
+        """处理查询交易所账户列表"""
+        return await self._svc.list_accounts(query.user_id)
+
+    async def handle_get_positions(self, query: GetExchangePositionsQuery) -> dict:
+        """处理查询交易所持仓"""
+        return await self._svc.get_positions(query.user_id, query.account_id)

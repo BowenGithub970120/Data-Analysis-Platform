@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useBacktestCharts
  * 职责：回测图表的可视化数据序列计算；渲染逻辑委托给 useMultiChart
  */
@@ -8,7 +8,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { BacktestResult } from '@/types/quant-analysis'
 import type { Trade } from '@/api/quant/backtrader'
 import { useQuantSharedStore } from '@/store/modules/quant-shared'
-import { useMultiChart } from '@/hooks'
+import { useMultiChart } from '@/composables'
 
 // 图表名称常量
 const CHART_NAMES = [
@@ -280,7 +280,7 @@ export function useBacktestCharts(
             smooth: true,
             data: values,
             areaStyle: { color: 'rgba(59,130,246,0.15)' },
-            lineStyle: { color: '#3b82f6' }
+            lineStyle: { color: getCssVar('--art-info') || '#3b82f6' }
           }
         ]
       },
@@ -302,7 +302,11 @@ export function useBacktestCharts(
             radius: ['48%', '72%'],
             label: { color: '#64748b' },
             data: [
-              { name: '买入', value: buy, itemStyle: { color: '#22c55e' } },
+              {
+                name: '买入',
+                value: buy,
+                itemStyle: { color: getCssVar('--art-success') || '#22c55e' }
+              },
               { name: '卖出', value: sell, itemStyle: { color: '#f97316' } }
             ]
           }
@@ -332,7 +336,7 @@ export function useBacktestCharts(
           {
             type: 'bar',
             data: xData.map((k) => counts.get(k) || 0),
-            itemStyle: { color: '#8b5cf6' }
+            itemStyle: { color: getCssVar('--chart-4') || '#8b5cf6' }
           }
         ]
       },

@@ -50,10 +50,12 @@ class Prompt:
 
     name: str
     content: str
-    id: str | None = None
+    id: int | None = None
     category: str = "通用"
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    is_builtin: bool = False
+    sort_order: int = 0
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 @dataclass

@@ -61,11 +61,11 @@ _LEGACY_FROZEN = True  # ADR-002: 所有新功能必须在 DDD 应用中实现
 
 import importlib
 import logging
-import os
 from typing import Any
 
 from fastapi import APIRouter, FastAPI
 
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.paths import BACKEND_SRC_DIR
 
 logger = logging.getLogger(__name__)
@@ -378,7 +378,7 @@ def strict_boot_enabled() -> bool:
     翻默认值前先确认：① /ready 的 routers 统计已在被观察（F02 已就绪）；
     ② 连续 ≥7 天 `router_import_failures_total` = 0（F04 的观察期）。
     """
-    return os.environ.get("STRICT_BOOT", "").strip().lower() in ("1", "true", "yes")
+    return settings.STRICT_BOOT
 
 
 def _record_import_failure(module_name: str, kind: str, detail: str | None = None) -> None:
@@ -485,7 +485,7 @@ def _discover_routers_in_module(
 
 # ── 可选 Realtime 路由 ───────────────────────────────────────────────────────
 
-_ENABLES_MOCK_REALTIME = os.getenv("ENABLE_MOCK_REALTIME", "false").lower() == "true"
+_ENABLES_MOCK_REALTIME = settings.ENABLE_MOCK_REALTIME
 
 
 # ── 路由注册 ─────────────────────────────────────────────────────────────────

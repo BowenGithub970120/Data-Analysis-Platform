@@ -1,8 +1,8 @@
-/**
+﻿/**
  * 安全相关 API
  * IP 白名单校验、密码策略等
  */
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import type { Database, Json } from '@/types/database.generated'
 import { appConfig } from '@/config/app.config'
 

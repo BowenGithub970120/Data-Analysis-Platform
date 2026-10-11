@@ -64,6 +64,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -130,7 +132,7 @@
         {
           type: 'line',
           data: lineData,
-          lineStyle: { color: '#6366f1', width: 1.5 },
+          lineStyle: { color: getCssVar('--chart-8') || '#6366f1', width: 1.5 },
           symbol: 'none',
           smooth: true,
           areaStyle: { color: 'rgba(99,102,241,0.08)' },
@@ -138,8 +140,8 @@
             silent: true,
             data: cps.map((cp) => ({
               xAxis: cp,
-              lineStyle: { color: '#ef4444', type: 'solid', width: 2 },
-              label: { formatter: 'CP', fontSize: 10, color: '#ef4444' }
+              lineStyle: { color: getCssVar('--art-error') || '#ef4444', type: 'solid', width: 2 },
+              label: { formatter: 'CP', fontSize: 10, color: getCssVar('--art-error') || '#ef4444' }
             })),
             symbol: 'none'
           }

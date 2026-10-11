@@ -480,7 +480,7 @@
         {
           yAxis: 0,
           label: { formatter: '盈亏线', position: 'insideEndBottom', fontSize: 11 },
-          lineStyle: { color: '#ef4444', type: 'dashed', width: 1 }
+          lineStyle: { color: getCssVar('--art-error') || '#ef4444', type: 'dashed', width: 1 }
         }
       ]
       if (p.breakEvenN > 0 && p.breakEvenN <= max) {

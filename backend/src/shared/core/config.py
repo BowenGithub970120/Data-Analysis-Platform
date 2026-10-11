@@ -554,8 +554,159 @@ class _Settings(BaseSettings):
         description="AI Pipeline early stop score threshold",
     )
 
+    # ━━━ 消息队列 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    RABBITMQ_URL: str = Field(
+        default="amqp://guest:guest@localhost:5672/",
+        description="RabbitMQ 连接 URL",
+    )
+
+    # ━━━ 线程执行器 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    API_EXECUTOR_WORKERS: int = Field(
+        default=4,
+        ge=1,
+        description="API 路径线程池大小（鉴权/字典/配置类短任务）",
+    )
+    JOB_EXECUTOR_WORKERS: int = Field(
+        default=16,
+        ge=1,
+        description="采集/批量 job 线程池大小",
+    )
+
+    # ━━━ SSRF 安全防护 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SSRF_ALLOW_PRIVATE_IPS: str | None = Field(
+        default=None,
+        description='是否允许内网/回环地址："1"/"true"/"yes"/"on" 表示允许；None 表示按环境自动判定（非 production 允许）',
+    )
+    SSRF_ALLOWED_DOMAINS: str = Field(
+        default="",
+        description="SSRF 域名白名单（逗号分隔）；为空表示不限制公网域名",
+    )
+
+    # ━━━ 审计日志 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    AUDIT_LOG_DIR: str = Field(
+        default="logs",
+        description="审计日志目录（相对 backend 运行目录）",
+    )
+
+    # ━━━ 启动期严格模式开关 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    STRICT_BOOT: bool = Field(
+        default=False,
+        description="启动期严格模式：关键组件缺失时中止启动（而非仅记日志继续）",
+    )
+    EVENTBUS_STRICT: bool = Field(
+        default=False,
+        description="事件总线严格模式：必要订阅缺失时中止启动",
+    )
+
+    # ━━━ API Key 加密 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    LLM_KEY_ENCRYPTION_KEY: str = Field(
+        default="",
+        description="LLM API Key 加密主密钥（64 个十六进制字符，32 字节）",
+    )
+
+    # ━━━ SQLite 调优 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SQLITE_PRAGMA_ENABLED: bool = Field(
+        default=True,
+        description="是否启用统一 SQLite baseline PRAGMA（busy_timeout/foreign_keys/cache_size）",
+    )
+    SQL_SLOW_QUERY_TRACE: bool = Field(
+        default=False,
+        description="是否启用慢查询追踪（输出到日志）",
+    )
+    SQLITE_INSTRUMENTATION_ENABLED: bool = Field(
+        default=True,
+        description="是否启用 SQLite 全局插桩（锁等待/慢查询/写事务耗时指标）",
+    )
+
+    # ━━━ 幂等性中间件 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    IDEMPOTENCY_ENFORCE: bool = Field(
+        default=False,
+        description="是否强制要求幂等性 Token（写接口必须携带 Idempotency-Key）",
+    )
+
+    # ━━━ 审计写入中间件 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    AUDIT_WRITE_MIDDLEWARE: bool = Field(
+        default=True,
+        description="是否启用审计写入中间件（默认启用，设为 false/0 关闭）",
+    )
+
+    # ━━━ 调度器 JobStore ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SCHEDULER_JOBSTORE: str = Field(
+        default="memory",
+        description="调度器 jobstore 类型：memory（内存，默认） | sqlalchemy（持久化）",
+    )
+
+    # ━━━ 日志保留期清理 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    LOGS_RETENTION_ENABLED: bool = Field(
+        default=True,
+        description="是否启用 logs.db 保留期自动清理",
+    )
+    LOGS_RETENTION_DAYS: int | None = Field(
+        default=None,
+        description="日志保留天数（None 表示使用脚本默认值）",
+    )
+    LOGS_RETENTION_KEEP_BACKUPS: int | None = Field(
+        default=None,
+        description="日志备份保留份数（None 表示使用脚本默认值）",
+    )
+
     # ━━━ 爬虫 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     BEEF_CRAWLER_PORT: int = Field(default=5000, gt=0, le=65535)
+
+    # ━━━ 爬虫凭证（敏感配置，从环境变量读取）━━━━━━━━━━━━━
+    # 牛小号
+    NIUXIAOHAO_PHONE: str = Field(default="", description="牛小号爬虫登录手机号")
+    NIUXIAOHAO_PASSWORD: str = Field(default="", description="牛小号爬虫登录密码")
+
+    # 必孚（beeftochina）
+    BEEFTOCHINA_RESOLVE_IP: str = Field(
+        default="140.249.145.113",
+        description="beeftochina 网站 DNS 强制解析 IP（解决 DNS 劫持问题）",
+    )
+    BEEF_TO_CHINA_USERNAME: str = Field(default="", description="必孚网站登录用户名")
+    BEEF_TO_CHINA_PASSWORD: str = Field(default="", description="必孚网站登录密码")
+
+    # 爬虫 SSL 校验
+    CRAWLER_VERIFY_SSL: bool = Field(
+        default=False,
+        description="爬虫请求是否验证 SSL 证书（反爬场景可能需要关闭）",
+    )
+
+    # USDA FAS API
+    USDA_FAS_API_KEY: str = Field(default="", description="USDA FAS API Key")
+
+    # ━━━ SMTP / 邮件通知 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SMTP_HOST: str = Field(default="smtp.qq.com", description="SMTP 服务器地址")
+    SMTP_PORT: int = Field(default=587, gt=0, le=65535, description="SMTP 服务器端口")
+    SMTP_USER: str = Field(default="", description="SMTP 登录用户名")
+    SMTP_PASSWORD: str = Field(
+        default="",
+        validation_alias="SMTP_PASS",
+        description="SMTP 登录密码（兼容 SMTP_PASS 环境变量）",
+    )
+    SMTP_FROM: str = Field(default="", description="SMTP 发件人地址（默认使用 SMTP_USER）")
+    SMTP_USE_TLS: bool = Field(default=True, description="SMTP 是否使用 TLS")
+    SMTP_USE_SSL: bool = Field(default=False, description="SMTP 是否使用 SSL")
+
+    # ━━━ 通知渠道 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    WECHAT_WEBHOOK_URL: str = Field(default="", description="企业微信机器人 Webhook URL")
+    SMS_API_URL: str = Field(default="", description="SMS 短信 API URL")
+
+    # ━━━ Twilio ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    TWILIO_ACCOUNT_SID: str = Field(default="", description="Twilio Account SID")
+    TWILIO_AUTH_TOKEN: str = Field(default="", description="Twilio Auth Token")
+    TWILIO_FROM_NUMBER: str = Field(default="", description="Twilio 发信号码")
+
+    # ━━━ 信号通知 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    SIGNAL_NOTIFY_TIMEOUT_SEC: float = Field(
+        default=6.0,
+        ge=1.0,
+        description="信号通知请求超时时间（秒）",
+    )
+    SIGNAL_WEBHOOK_SIGNING_SECRET: str = Field(
+        default="",
+        description="信号 Webhook 签名密钥（用于验证请求来源）",
+    )
 
     # ━━━ 工具方法 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     def get_db_path(self, filename: str) -> Path:

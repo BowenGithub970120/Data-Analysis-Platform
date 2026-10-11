@@ -1,12 +1,13 @@
 """RabbitMQ 消息队列实现"""
 
 import json
-import os
 from collections.abc import Callable
 from typing import Any
 
 from aio_pika import DeliveryMode, Message, connect_robust
 from aio_pika.abc import AbstractChannel, AbstractConnection
+
+from backend.src.shared.core.config import settings
 
 
 class MessageQueue:
@@ -17,7 +18,7 @@ class MessageQueue:
     """
 
     def __init__(self, url: str | None = None, exchange_name: str = "art_exchange", queue_prefix: str = "art_queue"):
-        self.url = url or os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
+        self.url = url or settings.RABBITMQ_URL
         self.exchange_name = exchange_name
         self.queue_prefix = queue_prefix
         self._connection: AbstractConnection | None = None

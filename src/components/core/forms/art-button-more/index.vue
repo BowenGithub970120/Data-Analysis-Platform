@@ -1,4 +1,4 @@
-<!-- 更多按钮 -->
+﻿<!-- 更多按钮 -->
 <template>
   <div>
     <ElDropdown v-if="hasAnyAuthItem">
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useAuth } from '@/hooks'
+  import { useAuth } from '@/composables'
 
   defineOptions({ name: 'ArtButtonMore' })
 

@@ -3,6 +3,7 @@
  * 图表共享工具函数 + 类型定义
  * 被 useInsightCharts.ts 和 3 个图表模块共用
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type {
   MarketInsightChartRow,
@@ -373,8 +374,8 @@ export function buildReconciliationLines(
       name: `调和拟合值 (${algoLabel})`,
       type: 'line',
       data: fittedData,
-      lineStyle: { color: '#10b981', width: 2, type: 'dashed' },
-      itemStyle: { color: '#10b981' },
+      lineStyle: { color: getCssVar('--chart-2') || '#10b981', width: 2, type: 'dashed' },
+      itemStyle: { color: getCssVar('--chart-2') || '#10b981' },
       symbol: 'none',
       smooth: false,
       showInLegend: true,

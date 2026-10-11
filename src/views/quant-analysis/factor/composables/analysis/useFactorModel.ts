@@ -3,6 +3,7 @@
 // 负责调用后端 /api/v1/factor/suitability、/loadings、/score 端点
 // =============================================================================
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, computed, shallowRef, nextTick } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { factorApi } from '@/api/quant/factor'
@@ -375,7 +376,11 @@ function renderAttributionChart(attrData: { factor_names: string[]; contribution
           radius: ['35%', '65%'],
           center: ['40%', '50%'],
           avoidLabelOverlap: true,
-          itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+          itemStyle: {
+            borderRadius: 6,
+            borderColor: getCssVar('--art-gray-900') || '#fff',
+            borderWidth: 2
+          },
           label: { show: true, formatter: '{b}: {d}%', fontSize: 11 },
           data: pieData
         }

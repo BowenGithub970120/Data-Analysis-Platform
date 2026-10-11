@@ -4,6 +4,7 @@
  * buildTreemapChart
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, TradePartnerItem } from '@/types/cattle-global'
 import { buildTitle } from './common'
@@ -41,7 +42,7 @@ export function buildTreemapChart(
         type: 'treemap',
         data: treeData,
         label: { show: true, formatter: '{b}' },
-        itemStyle: { borderColor: '#fff', borderWidth: 1 }
+        itemStyle: { borderColor: getCssVar('--art-gray-900') || '#fff', borderWidth: 1 }
       }
     ]
   }

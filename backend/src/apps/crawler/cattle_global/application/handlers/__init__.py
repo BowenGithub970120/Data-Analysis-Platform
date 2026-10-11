@@ -36,6 +36,7 @@ from backend.src.apps.crawler.cattle_global.domain.services import (
     _resolve_source_name,
 )
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
+    CrawlLogRepository,
     SqlCrawlCheckpointRepository,
     SqlDataQueryRepository,
     SqlDataSourceRepository,
@@ -72,7 +73,8 @@ def build_service(
 ) -> CattleGlobalDomainService:
     """从 Session 构建完整的领域服务。
 
-    注入 4 个仓储实现，注册 WebSocket 进度回调。
+    注入 5 个仓储实现（DataSource / FetchTask / CrawlCheckpoint / DataQuery / CrawlLog），
+    注册 WebSocket 进度回调。
 
     SqlDataQueryRepository 不再需要 Session 参数用于数据查询
     （改为 sqlite3 直连源 DB），但保留 Session 用于 get_stats()
@@ -89,13 +91,15 @@ def build_service(
     task_repo = SqlFetchTaskRepository(session)
     checkpoint_repo = SqlCrawlCheckpointRepository(session)
     query_repo = SqlDataQueryRepository(session=session)
+    crawl_log_repo = CrawlLogRepository(session)
 
     service = CattleGlobalDomainService(
-        session=session,
         source_repo=source_repo,
         task_repo=task_repo,
         checkpoint_repo=checkpoint_repo,
         query_repo=query_repo,
+        crawl_log_repo=crawl_log_repo,
+        _collector_session=session,
     )
 
     # 注册 WebSocket 进度推送(如果提供了回调)

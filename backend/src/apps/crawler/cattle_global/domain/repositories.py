@@ -5,9 +5,11 @@
 """
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 from typing import Any
 
 from backend.src.apps.crawler.cattle_global.domain.entities import CrawlCheckpoint, DataSource, FetchTask
+from backend.src.apps.crawler.cattle_global.domain.value_objects import CrawlLogStatus
 
 
 class DataSourceRepository(ABC):
@@ -196,5 +198,40 @@ class DataQueryRepository(ABC):
 
         Raises:
             ValueError: 数据源不存在或未配置路径
+        """
+        ...
+
+
+class CrawlLogRepository(ABC):
+    """采集日志仓储接口 —— 记录采集结果与健康状态。
+
+    领域层定义契约，基础设施层负责具体实现（SQLAlchemy / 内存 / 其他）。
+    """
+
+    @abstractmethod
+    async def save_log(
+        self,
+        source_name: str,
+        table_name: str = "all",
+        status: CrawlLogStatus = CrawlLogStatus.SUCCESS,
+        rows_inserted: int = 0,
+        error_message: str | None = None,
+        started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+        level: str = "INFO",
+        duration_ms: int | None = None,
+    ) -> None:
+        """保存一条采集日志。
+
+        Args:
+            source_name: 数据源名称
+            table_name: 表名
+            status: 采集状态（领域枚举）
+            rows_inserted: 本次插入行数
+            error_message: 错误信息
+            started_at: 采集开始时间
+            completed_at: 采集完成时间
+            level: 日志级别 (INFO/WARN/ERROR)
+            duration_ms: 采集耗时（毫秒）
         """
         ...

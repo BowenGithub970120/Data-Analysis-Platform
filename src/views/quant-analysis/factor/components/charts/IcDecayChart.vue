@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
 
@@ -77,7 +79,7 @@
         {
           type: 'bar',
           data: decayValues,
-          itemStyle: { color: '#8b5cf6' }
+          itemStyle: { color: getCssVar('--chart-4') || '#8b5cf6' }
         }
       ]
     })

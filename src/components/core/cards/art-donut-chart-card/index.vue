@@ -1,4 +1,4 @@
-<!-- 环型图卡片 -->
+﻿<!-- 环型图卡片 -->
 <template>
   <div class="art-card overflow-hidden" :style="{ height: `${height}rem` }">
     <div class="flex box-border h-full p-5 pr-2">
@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
   import { type EChartsCoreOption } from '@/plugins/echarts'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
 
   defineOptions({ name: 'ArtDonutChartCard' })
 

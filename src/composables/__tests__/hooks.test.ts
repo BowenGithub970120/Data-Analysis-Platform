@@ -67,9 +67,9 @@ function withSetup<T>(composable: () => T): { result: T; unmount: () => void } {
 }
 
 // ── 导入被测模块 ──────────────────────────────────────────────────────────────
-import { useBreakpoints, BREAKPOINTS } from '../core/useBreakpoints'
-import { useAppMode } from '../core/useAppMode'
-import { useFastEnter } from '../core/useFastEnter'
+import { useBreakpoints, BREAKPOINTS } from '../useBreakpoints'
+import { useAppMode } from '../useAppMode'
+import { useFastEnter } from '../useFastEnter'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // useBreakpoints

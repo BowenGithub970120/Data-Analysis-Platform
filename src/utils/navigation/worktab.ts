@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 工作标签页管理模块
  *
  * 提供工作标签页（Worktab）的自动管理功能
@@ -25,7 +25,7 @@ import { type RouteLocationNormalized } from 'vue-router'
 import { isIframe } from './route'
 import { useSettingStore } from '@/store/modules/setting'
 import { IframeRouteManager } from '@/router/core'
-import { useCommon } from '@/hooks'
+import { useCommon } from '@/composables'
 
 /**
  * 根据当前路由信息设置工作标签页（worktab）

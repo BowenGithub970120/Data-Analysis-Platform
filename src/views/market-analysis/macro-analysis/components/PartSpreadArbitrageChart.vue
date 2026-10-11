@@ -248,6 +248,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { usePartSpreadArbitrage } from '../composables/usePartSpreadArbitrage'
@@ -335,7 +337,11 @@
       ElMessage.warning('图表尚未初始化')
       return
     }
-    const url = targetInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    const url = targetInstance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
     const link = document.createElement('a')
     link.href = url
     link.download = `部位价差套利图_${dayjs().format('YYYYMMDD_HHmmss')}.png`

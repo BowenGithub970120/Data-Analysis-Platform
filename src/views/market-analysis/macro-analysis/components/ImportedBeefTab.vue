@@ -41,6 +41,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { defineAsyncComponent, ref } from 'vue'
   import dayjs from 'dayjs'
   import html2canvas from 'html2canvas'
@@ -78,7 +80,7 @@
       const canvas = await html2canvas(containerEl, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: getCssVar('--default-box-color') || '#ffffff',
         logging: false
       })
       return canvas

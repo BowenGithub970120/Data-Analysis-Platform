@@ -1,4 +1,4 @@
-<!-- 布局内容 -->
+﻿<!-- 布局内容 -->
 <template>
   <div class="layout-content" :class="{ 'overflow-auto': isFullPage }" :style="containerStyle">
     <div id="app-content-header">
@@ -67,7 +67,7 @@
   import type { CSSProperties } from 'vue'
   import { useRoute } from 'vue-router'
   import ArtResponsivePage from './ArtResponsivePage.vue'
-  import { useAutoLayoutHeight } from '@/hooks'
+  import { useAutoLayoutHeight } from '@/composables'
   import { useSettingStore } from '@/store/modules/setting'
   import { useWorktabStore } from '@/store/modules/worktab'
 

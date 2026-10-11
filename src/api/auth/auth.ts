@@ -1,11 +1,11 @@
-/**
+﻿/**
  * 认证相关 API
  * 基于 Supabase Auth 实现登录、注册、登出等功能
  *
  * 所有 supabase.auth.* 调用通过 authService 统一封装，本文件不再直接调用 supabase.auth。
  */
 import type { Session } from '@supabase/supabase-js'
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import type { Database } from '@/types/database.generated'
 import type { User } from '@supabase/supabase-js'
 import {

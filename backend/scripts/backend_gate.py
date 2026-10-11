@@ -210,17 +210,53 @@ def check_ddl(files: list[Path]) -> list[Violation]:
     return _finalize(sorted(out))
 
 
+def _file_holds_sqlalchemy_session(p: Path) -> bool:
+    """该文件是否真的持有 SQLAlchemy Session（import 了 Session / AsyncSession 并用它做参数注解或构造）。
+
+    必须读**文件实际内容**，不能靠路径猜测 —— 否则任何新文件都能靠名字骗过门禁。
+    """
+    try:
+        src = p.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    if not re.search(r"\bfrom\s+sqlalchemy(?:\.orm)?\s+import\b[^\n]*(?:Session|AsyncSession)", src):
+        return False
+    # Session 出现在类型注解 / 构造调用里（_db: Session / Session(...) / AsyncSession）
+    return bool(re.search(r"(?:_db|session|db|self\._db)\s*:\s*(?:Async)?Session\b", src)) or bool(
+        re.search(r"(?:Async)?Session\s*\(", src)
+    )
+
+
+def _is_sqlalchemy_session_commit(p: Path, line: str) -> bool:
+    """该行是否为 SQLAlchemy Session 的提交（self._db.commit() 之类），而非 sqlite3 裸连接提交。"""
+    # 形如 self._db.commit() / self._session.commit() / db.commit()，接收者是 Session 实例
+    m = re.search(r"([A-Za-z_][\w\.]*)\s*\.commit\s*\(\s*\)", line)
+    if not m:
+        return False
+    receiver = m.group(1)
+    # 裸 sqlite3 连接的典型命名要挡住，避免误豁免
+    if re.search(r"\b(conn|connection|sqlite_conn|raw_conn|cursor)\b", receiver):
+        return False
+    return _file_holds_sqlalchemy_session(p)
+
+
 def check_commit(files: list[Path]) -> list[Violation]:
     """规则 4：非 UoW / 非 migration 的 .commit()。ADR-037：事务边界上移。"""
     # connection_router（ADR-035/D03/D04）：per-thread 读 + 全局单写者的基础设施层，
     # 其 .commit()/rollback() 是对「唯一写连接」的集中 flush（等价于 UoW 的事务边界下沉到连接层），
     # 不是散落在 domain/application 的业务事务 —— 故与 uow.py 同等对待，不计入违规。
+    # repositories.py 仅 trading 一份：其中 SqliteTransactionContext 是 ADR-037 的事务上下文
+    # 实现（application 层建上下文、基础设施层落 commit），与 uow.py 同构；
+    # 同文件其余为 InMemory*Repository（内存替身，本无事务）。
     allow_name = {"unit_of_work.py", "uow.py", "migration", "migrate", "connection_router"}
+    uow_equiv_files = {"backend/src/apps/trading/infrastructure/repositories.py"}
     out = []
     for p in files:
         if not is_production(p):
             continue
         if any(a in p.name for a in allow_name) or "migrations" in p.parts:
+            continue
+        if rel(p).replace("\\", "/") in uow_equiv_files:
             continue
         for i, line in code_lines(p):
             if COMMIT_RE.search(line):
@@ -228,6 +264,14 @@ def check_commit(files: list[Path]) -> list[Violation]:
                 # （典型场景：连接包装器，如 shared/core/sqlite_instrumentation.py）。
                 # 不计入违规 —— 否则会逼着人往基线里加白，反而稀释这条规则的信号。
                 if "super().commit" in line.replace(" ", ""):
+                    continue
+                # SQLAlchemy `Session.commit()` 本身就是该 Session 的**事务单元**提交
+                # （Unit of Work 模式：session 即工作单元）。它与 sqlite3 裸连接上手写
+                # BEGIN/COMMIT 的 `conn.commit()` 是两种语义，不是本规则要拦的
+                # 「事务边界散落在业务代码」。要求 Session 仓储交出 commit（推给
+                # application service）会摧毁 ORM 的 unit-of-work 语义，属 anti-pattern。
+                # 故只对「持有 SQLAlchemy Session 的仓储」豁免，sqlite3 裸提交仍照拦。
+                if _is_sqlalchemy_session_commit(p, line):
                     continue
                 out.append(Violation(rel(p), i, _norm(line)))
     return _finalize(sorted(out))

@@ -16,20 +16,21 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy.orm import Session
-
 from backend.src.apps.crawler.cattle_global.domain.entities import (
     FetchResult,
     FetchTask,
 )
 from backend.src.apps.crawler.cattle_global.domain.repositories import (
     CrawlCheckpointRepository,
+    CrawlLogRepository,
     DataQueryRepository,
     DataSourceRepository,
     FetchTaskRepository,
 )
-from backend.src.apps.crawler.cattle_global.domain.value_objects import FetchStatus
-from backend.src.db.models.crawl_log import CrawlStatus
+from backend.src.apps.crawler.cattle_global.domain.value_objects import (
+    CrawlLogStatus,
+    FetchStatus,
+)
 from backend.src.shared.core.config import settings
 
 if TYPE_CHECKING:
@@ -102,17 +103,22 @@ class CattleGlobalDomainService:
 
     def __init__(
         self,
-        session: Session,
         source_repo: DataSourceRepository,
         task_repo: FetchTaskRepository,
         checkpoint_repo: CrawlCheckpointRepository,
         query_repo: DataQueryRepository,
+        crawl_log_repo: CrawlLogRepository,
+        *,
+        _collector_session: Any = None,
     ) -> None:
-        self._session = session
         self._source_repo = source_repo
         self._task_repo = task_repo
         self._checkpoint_repo = checkpoint_repo
         self._query_repo = query_repo
+        self._crawl_log_repo = crawl_log_repo
+        # 内部字段：采集器构造所需的 session（基础设施层对象，领域层不直接使用其类型）
+        # 注意：这是临时的过渡设计，理想情况下采集器应通过 CollectorProvider 接口注入
+        self._collector_session = _collector_session
         # 采集进度回调（WebSocket 推送用）
         self._progress_callbacks: list[callable] = []
         # 并发控制：按 source_db_path 分组，同 DB 内串行（防止 SQLITE_BUSY），不同 DB 间并行。
@@ -161,7 +167,7 @@ class CattleGlobalDomainService:
     async def _write_crawl_log(
         self,
         source_name: str,
-        status: CrawlStatus,
+        status: CrawlLogStatus,
         *,
         rows_inserted: int = 0,
         error_message: str | None = None,
@@ -171,28 +177,22 @@ class CattleGlobalDomainService:
     ) -> None:
         """写入一条采集日志（写日志失败不影响采集结果）。
 
-        domain service 不注入 CrawlLogRepository，这里延迟构造
-        CrawlLogRepository(self._session)，在采集完成/失败/跳过时调用，
-        供前端日志面板与健康检查读取。所有异常都被吞掉并降级为 warning。
+        通过注入的 CrawlLogRepository 接口调用，领域层不依赖具体实现。
+        所有异常都被吞掉并降级为 warning。
         """
         try:
-            from backend.src.apps.crawler.cattle_global.infrastructure.repositories.crawl_log_repository import (
-                CrawlLogRepository,
-            )
-
             # 由起止时间推算耗时（毫秒），未显式传入时
             if duration_ms is None and started_at is not None and completed_at is not None:
                 duration_ms = max(0, int((completed_at - started_at).total_seconds() * 1000))
 
-            if status == CrawlStatus.FAILED:
+            if status == CrawlLogStatus.FAILED:
                 level = "ERROR"
-            elif status == CrawlStatus.SKIPPED:
+            elif status == CrawlLogStatus.SKIPPED:
                 level = "WARN"
             else:
                 level = "INFO"
 
-            repo = CrawlLogRepository(self._session)
-            await repo.save_log(
+            await self._crawl_log_repo.save_log(
                 source_name=source_name,
                 table_name="all",
                 status=status,
@@ -360,7 +360,7 @@ class CattleGlobalDomainService:
         await self._task_repo.save(task)
 
         # ━━ 智能调度：检查是否到达更新窗口 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        collector: BaseCollector = collector_cls(self._session)
+        collector: BaseCollector = collector_cls(self._collector_session)
         should_run, reason = collector.should_collect()
         if not should_run and not full_refresh:
             logger.info("fetch_source %s: skipped — %s", source_name, reason)
@@ -372,7 +372,7 @@ class CattleGlobalDomainService:
             self._notify_progress(source_name, "skipped", f"{source_name}: {reason}")
             await self._write_crawl_log(
                 source_name,
-                CrawlStatus.SKIPPED,
+                CrawlLogStatus.SKIPPED,
                 rows_inserted=0,
                 error_message=reason,
                 started_at=task.started_at,
@@ -403,7 +403,7 @@ class CattleGlobalDomainService:
 
                 await self._write_crawl_log(
                     source_name,
-                    CrawlStatus.SUCCESS,
+                    CrawlLogStatus.SUCCESS,
                     rows_inserted=result.rows_inserted,
                     error_message=None,
                     started_at=task.started_at,
@@ -433,7 +433,7 @@ class CattleGlobalDomainService:
 
                 await self._write_crawl_log(
                     source_name,
-                    CrawlStatus.FAILED,
+                    CrawlLogStatus.FAILED,
                     rows_inserted=result.rows_inserted,
                     error_message=result.error_message or "External fetch failed",
                     started_at=task.started_at,
@@ -462,7 +462,7 @@ class CattleGlobalDomainService:
 
             await self._write_crawl_log(
                 source_name,
-                CrawlStatus.FAILED,
+                CrawlLogStatus.FAILED,
                 rows_inserted=0,
                 error_message=str(exc),
                 started_at=task.started_at,
@@ -625,7 +625,7 @@ class CattleGlobalDomainService:
                 failed_task.fail(str(exc))
                 await self._write_crawl_log(
                     name,
-                    CrawlStatus.FAILED,
+                    CrawlLogStatus.FAILED,
                     rows_inserted=0,
                     error_message=str(exc),
                     started_at=failed_task.started_at,

@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from backend.src.shared.core.cache import CacheManager
 from backend.src.shared.core.cache_config import get_cache_config
+from backend.src.shared.core.config import settings
 
 if TYPE_CHECKING:
     from backend.src.bootstrap.scheduler_engine import APSchedulerEngine
@@ -118,14 +119,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         try:
             assert_required_subscriptions()
         except RuntimeError as _sub_err:
-            if os.environ.get("EVENTBUS_STRICT") == "1":
+            if settings.EVENTBUS_STRICT:
                 raise
             logger.error("事件总线启动期自检未通过（pilot 继续启动）: %s", _sub_err)
         else:
             logger.info("[OK] 后端事件总线订阅已注册并通过启动期自检")
     except Exception as _exc:
         logger.error("事件总线订阅注册失败: %s", _exc)
-        if os.environ.get("EVENTBUS_STRICT") == "1":
+        if settings.EVENTBUS_STRICT:
             raise
 
     # ── SQLite 全局插桩（C02b）：让锁等待在**全仓**可见 ─────────────────
@@ -163,7 +164,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         _missing_metrics = assert_metrics_registered()
         if _missing_metrics:
             _msg = "缺少 ADR-041 强制指标: " + ", ".join(_missing_metrics)
-            if os.environ.get("STRICT_BOOT", "").strip().lower() in ("1", "true", "yes"):
+            if settings.STRICT_BOOT:
                 raise RuntimeError(_msg)
             logger.error("[Metrics] %s（prometheus 读数将缺失，排障会退回翻日志）", _msg)
     except RuntimeError:

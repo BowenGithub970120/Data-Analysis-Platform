@@ -7,7 +7,7 @@
  * ```vue
  * <script setup>
  * import { reactive } from 'vue'
- * import { useFormFieldPerm } from '@/hooks/core/formFieldPerm'
+ * import { useFormFieldPerm } from '@/composables/use-field-perm'
  *
  * const formItems = reactive([
  *   { key: 'username', label: '用户名', type: 'input' },

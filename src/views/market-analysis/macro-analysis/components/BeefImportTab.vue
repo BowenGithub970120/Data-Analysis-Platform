@@ -292,6 +292,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'BeefImportTab' })
 
   import { ref, onMounted, watch } from 'vue'
@@ -399,7 +401,7 @@
       const canvas = await html2canvas(containerEl, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: getCssVar('--default-box-color') || '#ffffff',
         logging: false
       })
       return canvas

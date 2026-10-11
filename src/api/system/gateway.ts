@@ -4,7 +4,7 @@
  * 使用 /api/v1/ 前缀走 Vite 透传规则，不依赖兜底 rewrite
  */
 
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
 const GATEWAY_ENGINE_UNAVAILABLE_MESSAGE = '服务端明确提示引擎不可用'
@@ -97,102 +97,67 @@ function normalizeGatewayErrorMessage(message: string, status: number) {
   return message
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await authFetch(url, init)
-  const contentType = res.headers.get('content-type') || ''
-  const isJson = contentType.includes('application/json')
-  const data = isJson ? await res.json().catch(() => null) : null
-  if (!res.ok) {
-    const detail = data?.detail
-    const message = data?.message
-    const rawMessage = String(detail || message || '').trim()
-    const normalizedMessage = normalizeGatewayErrorMessage(rawMessage, res.status)
-    throw new Error(normalizedMessage || `HTTP ${res.status}`)
+// 使用 createApi + 自定义 extractError，自动提取 data 字段
+const api = createApi({
+  basePath: '/api/v1/gateway',
+  extractError: (result, status) => {
+    const rawMessage = String(result?.detail || result?.message || '').trim()
+    return normalizeGatewayErrorMessage(rawMessage, status)
   }
-  if (!isJson) {
-    throw new Error('接口返回了非 JSON 内容，请检查代理或路由配置')
-  }
-  if (data && typeof data === 'object' && 'data' in data) {
-    return data.data as T
-  }
-  return data as T
-}
+})
 
 export const gatewayApi = {
   listHealth() {
-    return request<GatewayHealthResponse>('/api/v1/gateway/health')
+    return api.get<GatewayHealthResponse>('/health')
   },
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
   connect(payload: { exchange_type: string; credentials: Record<string, any> }) {
-    return request<{ gateway_key: string; message: string; state: string; account_id: string }>(
-      '/api/v1/gateway/connect',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
+    return api.post<{ gateway_key: string; message: string; state: string; account_id: string }>(
+      '/connect',
+      payload
     )
   },
 
   disconnect(gatewayKey: string) {
-    return request<{ gateway_key: string; message: string }>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/disconnect`,
-      { method: 'POST' }
+    return api.post<{ gateway_key: string; message: string }>(
+      `/${encodeURIComponent(gatewayKey)}/disconnect`
     )
   },
 
   getOrders(gatewayKey: string) {
-    return request<unknown[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders`)
+    return api.get<unknown[]>(`/${encodeURIComponent(gatewayKey)}/orders`)
   },
 
   getAccount(gatewayKey: string) {
-    return request<Record<string, unknown>>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/account`
-    )
+    return api.get<Record<string, unknown>>(`/${encodeURIComponent(gatewayKey)}/account`)
   },
 
   getPositions(gatewayKey: string) {
-    return request<unknown[]>(`/api/v1/gateway/${encodeURIComponent(gatewayKey)}/positions`)
+    return api.get<unknown[]>(`/${encodeURIComponent(gatewayKey)}/positions`)
   },
 
   submitOrder(gatewayKey: string, payload: GatewayOrderPayload) {
-    return request<Record<string, unknown>>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
-    )
+    return api.post<Record<string, unknown>>(`/${encodeURIComponent(gatewayKey)}/orders`, payload)
   },
 
   cancelOrder(gatewayKey: string, orderId: string | number) {
-    return request<{ cancelled: boolean }>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/orders/${encodeURIComponent(String(orderId))}`,
-      { method: 'DELETE' }
+    return api.del(
+      `/${encodeURIComponent(gatewayKey)}/orders/${encodeURIComponent(String(orderId))}`
     )
   },
 
   submitStopLoss(gatewayKey: string, payload: GatewayStopOrderPayload) {
-    return request<{ condition_id: string }>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/stop-loss`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
+    return api.post<{ condition_id: string }>(
+      `/${encodeURIComponent(gatewayKey)}/stop-loss`,
+      payload
     )
   },
 
   submitStopProfit(gatewayKey: string, payload: GatewayStopOrderPayload) {
-    return request<{ condition_id: string }>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/stop-profit`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
+    return api.post<{ condition_id: string }>(
+      `/${encodeURIComponent(gatewayKey)}/stop-profit`,
+      payload
     )
   },
 
@@ -202,16 +167,15 @@ export const gatewayApi = {
   },
 
   getConditionOrders(gatewayKey: string, symbol?: string) {
-    const query = symbol ? `?symbol=${encodeURIComponent(symbol)}` : ''
-    return request<GatewayConditionOrder[]>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/condition-orders${query}`
+    return api.get<GatewayConditionOrder[]>(
+      `/${encodeURIComponent(gatewayKey)}/condition-orders`,
+      symbol ? { symbol } : undefined
     )
   },
 
   cancelConditionOrder(gatewayKey: string, conditionId: string | number) {
-    return request<{ cancelled: boolean }>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/condition-orders/${encodeURIComponent(String(conditionId))}`,
-      { method: 'DELETE' }
+    return api.del(
+      `/${encodeURIComponent(gatewayKey)}/condition-orders/${encodeURIComponent(String(conditionId))}`
     )
   },
 
@@ -219,21 +183,12 @@ export const gatewayApi = {
 
   /** 获取网关风控参数 */
   getRiskParams(gatewayKey: string) {
-    return request<RiskParamsResponse>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/risk-params`
-    )
+    return api.get<RiskParamsResponse>(`/${encodeURIComponent(gatewayKey)}/risk-params`)
   },
 
   /** 更新网关风控参数 */
   updateRiskParams(gatewayKey: string, params: Partial<RiskParams>) {
-    return request<RiskParamsResponse>(
-      `/api/v1/gateway/${encodeURIComponent(gatewayKey)}/risk-params`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params)
-      }
-    )
+    return api.post<RiskParamsResponse>(`/${encodeURIComponent(gatewayKey)}/risk-params`, params)
   }
 }
 

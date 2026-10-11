@@ -1,4 +1,4 @@
-<!-- 散点图 -->
+﻿<!-- 散点图 -->
 <template>
   <div
     ref="chartRef"
@@ -13,7 +13,7 @@
   // 审计#9: 类型错误已修复
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import { getCssVar } from '@/utils/ui'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import type { ScatterChartProps } from '@/types/component/chart'
 
   defineOptions({ name: 'ArtScatterChart' })

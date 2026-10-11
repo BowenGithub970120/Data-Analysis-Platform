@@ -253,6 +253,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useSameFactoryPart } from '../composables/useSameFactoryPart'
@@ -344,7 +346,11 @@
       ElMessage.warning('图表尚未初始化')
       return
     }
-    const url = targetInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    const url = targetInstance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
     const link = document.createElement('a')
     link.href = url
     link.download = `${SAME_FACTORY_PART_CHART_TITLE}_${dayjs().format('YYYYMMDD_HHmmss')}.png`

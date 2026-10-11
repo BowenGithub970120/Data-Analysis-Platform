@@ -93,6 +93,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChainSection from '../../components/charts/ChainSection.vue'
@@ -123,9 +125,9 @@
   type IndicatorKey = 'gwetprof' | 'evland' | 't2m'
 
   const indicatorConfig: Record<IndicatorKey, { label: string; unit: string; color: string }> = {
-    gwetprof: { label: '土壤湿度', unit: 'm³/m³', color: '#3b82f6' },
-    evland: { label: '蒸散', unit: 'mm/day', color: '#10b981' },
-    t2m: { label: '2m 温度', unit: '°C', color: '#ef4444' }
+    gwetprof: { label: '土壤湿度', unit: 'm³/m³', color: getCssVar('--art-info') || '#3b82f6' },
+    evland: { label: '蒸散', unit: 'mm/day', color: getCssVar('--chart-2') || '#10b981' },
+    t2m: { label: '2m 温度', unit: '°C', color: getCssVar('--art-error') || '#ef4444' }
   }
 
   const activeIndicators = ref<IndicatorKey[]>(['gwetprof', 'evland', 't2m'])

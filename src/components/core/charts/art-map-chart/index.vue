@@ -1,4 +1,4 @@
-<!-- 地图图表组件 - 支持中国地图展示和区域交互 -->
+﻿<!-- 地图图表组件 - 支持中国地图展示和区域交互 -->
 <template>
   <div
     ref="chartRef"
@@ -9,9 +9,11 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   // 审计#9: 类型错误已修复
   import { echarts, type EChartsCoreOption } from '@/plugins/echarts'
-  import { useChart, useChartComponent } from '@/hooks'
+  import { useChart, useChartComponent } from '@/composables'
   import type { MapChartProps } from '@/types/component/chart'
   import chinaMapJson from '@/mock/json/chinaMap.json'
 
@@ -106,7 +108,7 @@
           label: { show: props.showLabels },
           itemStyle: {
             areaColor: 'rgba(82,180,255,0.9)',
-            borderColor: '#fff',
+            borderColor: getCssVar('--art-gray-900') || '#fff',
             borderWidth: 3
           }
         },
@@ -127,7 +129,7 @@
           zoom: 1,
           label: {
             show: props.showLabels,
-            color: '#fff',
+            color: getCssVar('--art-gray-900') || '#fff',
             fontSize: 10
           },
           itemStyle: {
@@ -151,24 +153,24 @@
           emphasis: {
             label: {
               show: true,
-              color: '#fff',
+              color: getCssVar('--art-gray-900') || '#fff',
               fontSize: 12
             },
             itemStyle: {
               areaColor: 'rgba(82,180,255,0.9)',
-              borderColor: '#fff',
+              borderColor: getCssVar('--art-gray-900') || '#fff',
               borderWidth: 3
             }
           },
           select: {
             label: {
               show: true,
-              color: '#fff',
+              color: getCssVar('--art-gray-900') || '#fff',
               fontWeight: 'bold'
             },
             itemStyle: {
               areaColor: '#4FAEFB',
-              borderColor: '#fff',
+              borderColor: getCssVar('--art-gray-900') || '#fff',
               borderWidth: 2
             }
           },

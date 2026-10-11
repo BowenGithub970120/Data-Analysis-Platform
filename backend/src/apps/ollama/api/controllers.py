@@ -1,21 +1,28 @@
-"""Ollama AI 聊天 API 控制器"""
+"""Ollama AI 聊天 API 控制器
+
+架构：API → Application(Command Handler) → Domain → Infrastructure
+使用日志写入通过 Application 层的 CommandHandler 完成，不直接接触 DB。
+"""
 
 import json
 import logging
 from collections.abc import AsyncIterator
+from datetime import datetime, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.permissions import require_perm_async
 
+from ..application.command_handlers import OllamaCommandHandler
+from ..application.commands import LogUsageCommand
+from ..infrastructure.repositories import SQLUsageLogRepository
 from .schemas import ChatRequest, ChatResponse, ModelActionRequest, ModelInfo, ModelsResponse
 
 logger = logging.getLogger(__name__)
-
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/ollama", tags=["Ollama"], dependencies=[Depends(get_current_user)])
 
@@ -34,32 +41,33 @@ def _log_usage_sync(
     status: str = "success",
     error_msg: str = "",
 ) -> None:
-    """同步写入使用日志（从异步端点调用无问题 — SQLite WAL 模式支持）"""
+    """同步写入使用日志（从异步端点调用无问题 — SQLite WAL 模式支持）
+
+    通过 Application 层的 CommandHandler 写入，API 层不直接接触 DB。
+    """
     try:
         from backend.src.db.engine import SessionLocal
-        from backend.src.db.models.llm_usage_log import LLMUsageLog
 
         db = SessionLocal()
         try:
-            log = LLMUsageLog(
-                provider_slug=provider_slug,
-                provider_name=provider_name,
-                model=model,
-                request_type=request_type,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                latency_ms=latency_ms,
-                status=status,
-                error_msg=error_msg,
-                created_at=datetime.now(timezone.utc).isoformat(),
+            repo = SQLUsageLogRepository(db)
+            handler = OllamaCommandHandler(repo)
+            handler.handle_log_usage(
+                LogUsageCommand(
+                    provider_slug=provider_slug,
+                    provider_name=provider_name,
+                    model=model,
+                    request_type=request_type,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    latency_ms=latency_ms,
+                    status=status,
+                    error_msg=error_msg,
+                )
             )
-            db.add(log)
-            db.commit()
         finally:
             db.close()
     except Exception:
-        logger.exception("Unexpected error in controllers")
-
         logger.warning("写入使用日志失败", exc_info=True)
 
 

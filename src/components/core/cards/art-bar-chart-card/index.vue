@@ -1,4 +1,4 @@
-<!-- 柱状图卡片 -->
+﻿<!-- 柱状图卡片 -->
 <template>
   <div class="art-card relative overflow-hidden" :style="{ height: `${height}rem` }">
     <div class="mb-5 flex-b items-start px-5 pt-5">
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import { type EChartsCoreOption } from '@/plugins/echarts'
 
   defineOptions({ name: 'ArtBarChartCard' })

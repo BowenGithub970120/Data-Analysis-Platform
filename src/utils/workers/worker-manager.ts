@@ -2,6 +2,7 @@
  * Web Worker 管理器
  * 用于管理和调度 Web Worker
  */
+import { logger } from '@/utils/logger'
 
 type WorkerRecord = Record<string, unknown>
 type WorkerParams = Record<string, unknown>
@@ -60,7 +61,7 @@ class WorkerManager {
         if (success) {
           task.resolve(result)
         } else {
-          console.error(`❌ Worker 处理失败: ${task.operation}, 错误: ${error ?? '未知错误'}`)
+          logger.error(`Worker 处理失败: ${task.operation}, 错误: ${error ?? '未知错误'}`)
           task.reject(new Error(error ?? 'Worker 执行失败'))
         }
 
@@ -72,7 +73,7 @@ class WorkerManager {
       }
 
       this.worker.onerror = (error) => {
-        console.error('❌ Worker 错误:', error)
+        logger.error('Worker 错误:', error)
         this.taskQueue.forEach((task) => {
           task.reject(new Error('Worker 执行错误'))
         })
@@ -80,7 +81,7 @@ class WorkerManager {
         this.isProcessing = false
       }
     } catch (error) {
-      console.error('❌ Web Worker 初始化失败:', error)
+      logger.error('Web Worker 初始化失败:', error)
     }
   }
 
@@ -117,7 +118,7 @@ class WorkerManager {
 
     if (!this.worker) {
       // Worker 不可用，降级到主线程
-      console.warn('⚠️ Worker 不可用，降级到主线程处理')
+      logger.warn('Worker 不可用，降级到主线程处理')
       return this.processInMainThread(operation, data, params) as T
     }
 

@@ -1,9 +1,9 @@
-/**
+﻿/**
  * system-manage 菜单/权限/同步 API
  */
 import { ElMessage } from '@/utils/element'
 import { logger } from '@/utils/logger'
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import { getUser as getAuthUser } from '@/services/auth/auth-service'
 import { routeModules } from '@/router/modules'
 import {

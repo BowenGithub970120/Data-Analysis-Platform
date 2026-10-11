@@ -2,7 +2,7 @@
  * 基础数据 API
  * 利润分析统一通过 Python 后端访问基础数据，走项目内稳定的 `/api/v1` 代理方式。
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import type { BankFeeInfo } from '@/views/business-analysis/profit-analysis/utils/types'
 
 // 路径格式：${BASE_DATA_API}/base-data/xxx → /api/v1/base-data/xxx（匹配后端路由）
@@ -15,22 +15,26 @@ function normalizeBaseDataPath(path: string): string {
   return `/base-data${path.startsWith('/') ? path : `/${path}`}`
 }
 
+// 底层使用 createRawApi（返回原始响应，便于后续格式适配），GET 带重试
+const rawApi = createRawApi({
+  basePath: BASE_DATA_API,
+  retries: 2,
+  retryDelay: 1000
+})
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 async function baseDataGet<T = any>(
   path: string,
   query?: Record<string, string | number | null | undefined>
 ): Promise<T> {
-  const qs = new URLSearchParams()
+  const normalizedPath = normalizeBaseDataPath(path)
+  const params: Record<string, unknown> = {}
   Object.entries(query || {}).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
-      qs.set(key, String(value))
+      params[key] = value
     }
   })
-
-  const url = `${BASE_DATA_API}${normalizeBaseDataPath(path)}${qs.toString() ? `?${qs.toString()}` : ''}`
-  const res = await authFetch(url, { retries: 2, retryDelay: 1000 })
-  if (!res.ok) throw new Error(`base-data HTTP ${res.status}: ${path}`)
-  return res.json()
+  return rawApi.get<T>(normalizedPath, Object.keys(params).length > 0 ? params : undefined)
 }
 
 function normalizeRows<T = unknown>(data: unknown): T[] {

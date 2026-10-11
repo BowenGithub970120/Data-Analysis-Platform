@@ -14,6 +14,9 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_playwright_manager import (
+    is_interruption_error,
+)
 from backend.src.shared.common.db_path import get_db_path
 
 logger = logging.getLogger(__name__)
@@ -191,8 +194,15 @@ async def is_login_page(page) -> bool:
         try:
             if await page.locator(sel).count() > 0:
                 return True
+        except asyncio.CancelledError:
+            raise
         except Exception as _exc:
-            logger.exception("Suppressed error in mooket_auth")
+            # 浏览器/页面被关掉（用户停止、超时清理）时无需再遍历剩余选择器，
+            # 直接判定「不是登录页」，由上层按中断处理；其余情况也不打堆栈。
+            if is_interruption_error(_exc):
+                logger.debug("检测登录页时页面已失效 [%s]: %s", sel, _exc)
+                return False
+            logger.debug("检测登录页选择器失败 [%s]: %s", sel, _exc)
             continue
     return False
 
@@ -208,8 +218,10 @@ async def has_market_content(page) -> bool:
         try:
             if await page.locator(sel).count() > 0:
                 return True
+        except asyncio.CancelledError:
+            raise
         except Exception as _exc:
-            logger.exception("Suppressed error in mooket_auth")
+            logger.debug("检测行情内容选择器失败 [%s]: %s", sel, _exc)
             continue
     return False
 

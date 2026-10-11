@@ -20,6 +20,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'MacroIndicatorPanel' })
 
   import { ref, onMounted } from 'vue'
@@ -40,9 +42,27 @@
   }
 
   const indicators = ref<Indicator[]>([
-    { key: 'bdi', label: 'BDI', displayValue: '--', barWidth: 0, color: '#378add' },
-    { key: 'cme', label: 'CME', displayValue: '--', barWidth: 0, color: '#10b981' },
-    { key: 'cpi', label: 'CPI', displayValue: '--', barWidth: 0, color: '#f59e0b' }
+    {
+      key: 'bdi',
+      label: 'BDI',
+      displayValue: '--',
+      barWidth: 0,
+      color: getCssVar('--chart-1') || '#378add'
+    },
+    {
+      key: 'cme',
+      label: 'CME',
+      displayValue: '--',
+      barWidth: 0,
+      color: getCssVar('--chart-2') || '#10b981'
+    },
+    {
+      key: 'cpi',
+      label: 'CPI',
+      displayValue: '--',
+      barWidth: 0,
+      color: getCssVar('--art-warning') || '#f59e0b'
+    }
   ])
 
   async function fetchBdi() {
@@ -60,7 +80,7 @@
           label: 'BDI',
           displayValue: val.toFixed(0),
           barWidth: Math.min(100, (val / 3000) * 100),
-          color: '#378add'
+          color: getCssVar('--chart-1') || '#378add'
         }
       }
     } catch {
@@ -86,7 +106,7 @@
             label: 'CME',
             displayValue: val.toFixed(1),
             barWidth: Math.min(100, (val / 300) * 100),
-            color: '#10b981'
+            color: getCssVar('--chart-2') || '#10b981'
           }
         }
       }
@@ -109,7 +129,7 @@
           label: 'CPI',
           displayValue: val.toFixed(1) + '%',
           barWidth: Math.min(100, Math.abs(val) * 50),
-          color: '#f59e0b'
+          color: getCssVar('--art-warning') || '#f59e0b'
         }
       }
     } catch {

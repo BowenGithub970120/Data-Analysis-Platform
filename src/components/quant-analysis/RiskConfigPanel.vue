@@ -33,7 +33,7 @@
         ><span class="legend-dot" style="background: var(--art-warning)"></span> 波动率</div
       >
       <div class="legend-item"
-        ><span class="legend-dot" style="background: var(--art-purple, #8b5cf6)"></span> Beta</div
+        ><span class="legend-dot" style="background: var(--chart-4, #8b5cf6)"></span> Beta</div
       >
     </div>
   </aside>

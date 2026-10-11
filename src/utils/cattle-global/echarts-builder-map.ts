@@ -13,6 +13,7 @@
  *
  * 抽离动机：避免 echarts-builder.ts 主文件继续膨胀成巨石。
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from 'echarts/core'
 
 /** 数值格式化（千分位，自适应精度） */
@@ -97,7 +98,7 @@ export function buildMapChart(params: BuildMapChartParams): EChartsCoreOption {
         borderWidth: 0.6
       },
       emphasis: {
-        label: { show: true, color: '#fff' },
+        label: { show: true, color: getCssVar('--art-gray-900') || '#fff' },
         itemStyle: { areaColor: 'var(--art-primary, #5B8DEF)' }
       }
     },

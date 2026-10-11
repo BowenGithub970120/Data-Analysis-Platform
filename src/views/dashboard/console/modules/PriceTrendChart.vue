@@ -12,6 +12,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'PriceTrendChart' })
 
   import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
@@ -25,15 +27,11 @@
   const macroApi = createRawApi('/api/v1/market-data/macro')
 
   const COUNTRY_FACTORS: { country: string; label: string; color: string }[] = [
-    { country: '巴西', label: '巴西', color: '#378add' },
-    { country: '阿根廷', label: '阿根廷', color: '#10b981' },
-    { country: '美国', label: '美国', color: '#f59e0b' },
-    { country: '澳洲', label: '澳洲', color: '#8b5cf6' }
+    { country: '巴西', label: '巴西', color: getCssVar('--chart-1') || '#378add' },
+    { country: '阿根廷', label: '阿根廷', color: getCssVar('--chart-2') || '#10b981' },
+    { country: '美国', label: '美国', color: getCssVar('--art-warning') || '#f59e0b' },
+    { country: '澳洲', label: '澳洲', color: getCssVar('--chart-4') || '#8b5cf6' }
   ]
-
-  function getCssVar(name: string, fallback: string): string {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
-  }
 
   async function fetchData() {
     try {

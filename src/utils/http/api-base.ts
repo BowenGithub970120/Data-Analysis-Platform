@@ -23,6 +23,15 @@ export interface ApiClientConfig {
 
   /** 自定义错误消息提取函数，默认从 result.message / result.error 中取 */
   extractError?: (result: Record<string, unknown>, status: number) => string
+
+  /** 是否附带鉴权 Token（默认 true），公开接口可设为 false */
+  withAuth?: boolean
+
+  /** GET 请求网络错误重试次数（默认 0） */
+  retries?: number
+
+  /** 重试间隔 ms（默认 2000） */
+  retryDelay?: number
 }
 
 /**
@@ -30,6 +39,9 @@ export interface ApiClientConfig {
  */
 export function createApi(config: string | ApiClientConfig) {
   const basePath: string = typeof config === 'string' ? config : config.basePath
+  const withAuth: boolean = typeof config === 'object' ? (config.withAuth ?? true) : true
+  const retries: number = typeof config === 'object' ? (config.retries ?? 0) : 0
+  const retryDelay: number = typeof config === 'object' ? (config.retryDelay ?? 2000) : 2000
   const extractErr =
     typeof config === 'object' && config.extractError
       ? config.extractError
@@ -43,6 +55,7 @@ export function createApi(config: string | ApiClientConfig) {
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: 'POST',
+      withAuth,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined
     })
@@ -59,7 +72,7 @@ export function createApi(config: string | ApiClientConfig) {
       : ''
     const qs = search ? `?${search}` : ''
     const url = `${basePath}${path}${qs}`
-    const res = await authFetch(url)
+    const res = await authFetch(url, { withAuth, retries, retryDelay })
     return await parseResponse<T>(res, extractErr)
   }
 
@@ -68,6 +81,7 @@ export function createApi(config: string | ApiClientConfig) {
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: 'PUT',
+      withAuth,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined
     })
@@ -76,17 +90,24 @@ export function createApi(config: string | ApiClientConfig) {
 
   async function del(path: string): Promise<void> {
     const url = `${basePath}${path}`
-    const res = await authFetch(url, { method: 'DELETE' })
+    const res = await authFetch(url, { method: 'DELETE', withAuth })
     return await parseResponse(res, extractErr)
   }
 
   async function req<T>(
     path: string,
-    options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}
+    options: {
+      method?: string
+      body?: unknown
+      headers?: Record<string, string>
+      withAuth?: boolean
+    } = {}
   ): Promise<T> {
+    const effectiveWithAuth = options.withAuth ?? withAuth
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: options.method || 'GET',
+      withAuth: effectiveWithAuth,
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers
@@ -159,17 +180,21 @@ export interface RawApiClientConfig {
   retries?: number
   /** 重试间隔 ms（默认 2000） */
   retryDelay?: number
+  /** 是否附带鉴权 Token（默认 true），公开接口可设为 false */
+  withAuth?: boolean
 }
 
 export function createRawApi(config: string | RawApiClientConfig) {
   const basePath: string = typeof config === 'string' ? config : config.basePath
   const retries: number = typeof config === 'object' ? (config.retries ?? 0) : 0
   const retryDelay: number = typeof config === 'object' ? (config.retryDelay ?? 2000) : 2000
+  const withAuth: boolean = typeof config === 'object' ? (config.withAuth ?? true) : true
 
   async function post<T>(path: string, body?: unknown): Promise<T> {
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: 'POST',
+      withAuth,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined
     })
@@ -186,17 +211,24 @@ export function createRawApi(config: string | RawApiClientConfig) {
       : ''
     const qs = search ? `?${search}` : ''
     const url = `${basePath}${path}${qs}`
-    const res = await authFetch(url, { retries, retryDelay })
+    const res = await authFetch(url, { retries, retryDelay, withAuth })
     return parseRawResponse<T>(res)
   }
 
   async function req<T>(
     path: string,
-    options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}
+    options: {
+      method?: string
+      body?: unknown
+      headers?: Record<string, string>
+      withAuth?: boolean
+    } = {}
   ): Promise<T> {
+    const effectiveWithAuth = options.withAuth ?? withAuth
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: options.method || 'GET',
+      withAuth: effectiveWithAuth,
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers
@@ -210,6 +242,7 @@ export function createRawApi(config: string | RawApiClientConfig) {
     const url = `${basePath}${path}`
     const res = await authFetch(url, {
       method: 'PUT',
+      withAuth,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined
     })
@@ -218,7 +251,7 @@ export function createRawApi(config: string | RawApiClientConfig) {
 
   async function del(path: string): Promise<void> {
     const url = `${basePath}${path}`
-    const res = await authFetch(url, { method: 'DELETE' })
+    const res = await authFetch(url, { method: 'DELETE', withAuth })
     return parseRawResponse(res)
   }
 

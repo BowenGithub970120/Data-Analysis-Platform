@@ -17,7 +17,7 @@
   import { systemUpgrade } from './utils/sys'
   import { toggleTransition } from './utils/ui/animation'
   import { checkStorageCompatibility } from './utils/storage'
-  import { initializeTheme } from './hooks/core/useTheme'
+  import { initializeTheme } from '@/composables/useTheme'
   import { useMenuBadge } from './composables/useMenuBadge'
   import type { Session } from '@supabase/supabase-js'
 

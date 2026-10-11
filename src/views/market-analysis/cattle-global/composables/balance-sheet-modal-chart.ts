@@ -10,6 +10,7 @@
  *   - downloadBalanceSheetModalPNG / downloadBalanceSheetModalCSV：四件套的
  *     导出 PNG / 导出 CSV 能力（与 macro-analysis ChartTableCard 弹窗一致）。
  */
+import { getCssVar } from '@/utils/ui/colors'
 import dayjs from 'dayjs'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { PricePoint } from '@/types/cattle-global'
@@ -49,7 +50,11 @@ export function downloadBalanceSheetModalPNG(
 ): void {
   if (!chartInstance) return
   try {
-    const url = chartInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    const url = chartInstance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
     const a = document.createElement('a')
     a.download = `${title || '图表'}_${dayjs().format('YYYYMMDD_HHmmss')}.png`
     a.href = url

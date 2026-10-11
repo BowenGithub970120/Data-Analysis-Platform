@@ -112,6 +112,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, onMounted, computed } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from '@/utils/element'
@@ -431,7 +433,7 @@
         scale: 2,
         useCORS: true,
         logging: false,
-        backgroundColor: '#ffffff'
+        backgroundColor: getCssVar('--default-box-color') || '#ffffff'
       })
 
       // 移除临时容器

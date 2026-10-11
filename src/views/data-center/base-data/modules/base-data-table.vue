@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="base-data-table">
     <ArtTableHeader v-model:columns="columnChecks" :loading="loading" @refresh="getData">
       <template #left>
@@ -122,7 +122,7 @@
 
 <script setup lang="tsx">
   import { ref, computed, h } from 'vue'
-  import { useTable } from '@/hooks'
+  import { useTable } from '@/composables'
   import { fetchBaseData } from '@/api/other/data-center'
   import { authFetch } from '@/utils/http/auth-fetch'
   import { API_PREFIX } from '@/config/app.config'

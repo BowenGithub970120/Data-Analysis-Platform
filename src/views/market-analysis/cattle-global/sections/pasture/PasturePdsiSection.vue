@@ -81,6 +81,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed } from 'vue'
   import type { EChartsCoreOption } from 'echarts/core'
   import ChartTableCard from '@/views/market-analysis/_shared/ChartTableCard.vue'
@@ -236,7 +238,7 @@
         {
           yAxis: -2,
           label: { formatter: '中度干旱 -2', position: 'start' },
-          lineStyle: { color: '#ef4444' }
+          lineStyle: { color: getCssVar('--art-error') || '#ef4444' }
         },
         {
           yAxis: 0,
@@ -246,7 +248,7 @@
         {
           yAxis: 2,
           label: { formatter: '中度湿润 +2', position: 'start' },
-          lineStyle: { color: '#22c55e' }
+          lineStyle: { color: getCssVar('--art-success') || '#22c55e' }
         },
         {
           yAxis: 4,

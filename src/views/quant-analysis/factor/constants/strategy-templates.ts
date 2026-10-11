@@ -1,3 +1,5 @@
+import { getCssVar } from '@/utils/ui/colors'
+
 // ── strategy-templates.ts ─────────────────────────────────────────────────────
 // 因子策略模板数据（C1）
 // 内置 12 个经典因子策略模板，一键填充因子组合 + 参数
@@ -226,16 +228,16 @@ export const STRATEGY_TEMPLATES: StrategyTemplate[] = [
 
 /** 分类标签 */
 export const TEMPLATE_CATEGORIES = [
-  { value: 'value', label: '价值型', color: '#22c55e' },
-  { value: 'momentum', label: '动量型', color: '#3b82f6' },
+  { value: 'value', label: '价值型', color: getCssVar('--art-success') || '#22c55e' },
+  { value: 'momentum', label: '动量型', color: getCssVar('--art-info') || '#3b82f6' },
   { value: 'quality', label: '质量型', color: '#a855f7' },
-  { value: 'volatility', label: '波动型', color: '#f59e0b' },
-  { value: 'composite', label: '复合型', color: '#ef4444' }
+  { value: 'volatility', label: '波动型', color: getCssVar('--art-warning') || '#f59e0b' },
+  { value: 'composite', label: '复合型', color: getCssVar('--art-error') || '#ef4444' }
 ] as const
 
 /** 难度标签 */
 export const DIFFICULTY_LABELS = {
-  beginner: { label: '入门', color: '#22c55e' },
-  intermediate: { label: '进阶', color: '#3b82f6' },
-  advanced: { label: '高级', color: '#ef4444' }
+  beginner: { label: '入门', color: getCssVar('--art-success') || '#22c55e' },
+  intermediate: { label: '进阶', color: getCssVar('--art-info') || '#3b82f6' },
+  advanced: { label: '高级', color: getCssVar('--art-error') || '#ef4444' }
 } as const

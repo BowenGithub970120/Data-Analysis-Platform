@@ -95,6 +95,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { echarts } from '@/plugins/echarts'
@@ -354,7 +356,7 @@
           },
           emphasis: {
             itemStyle: {
-              borderColor: '#fff',
+              borderColor: getCssVar('--art-gray-900') || '#fff',
               borderWidth: 1
             }
           }

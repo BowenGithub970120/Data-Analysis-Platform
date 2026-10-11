@@ -472,11 +472,7 @@ export async function fetchAllPages(
         `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length} expected=${totalExpected}`
     )
   } else if (table === 'us_pdsi_state' || table === 'fao_prices') {
-    // eslint-disable-next-line no-console
-    console.log(
-      `[fetchAllPages] ${table}: total=${total} pageSize=${defaultPageSize} ` +
-        `effectiveMaxPages=${effectiveMaxPages} fetched=${allRows.length}`
-    )
+    // 特定表的分页信息日志已移除，如需调试可临时添加
   }
 
   return { columns, rows: allRows, truncated, totalExpected: total }
@@ -654,12 +650,6 @@ export async function fetchCrossSourceData(
         4,
         opts,
         pageSizeOverride
-      )
-      // 跨国源分页截断诊断
-      // eslint-disable-next-line no-console
-      console.log(
-        `[fetchCrossSourceData] ${filter.sourceDb}/${filter.tableName} ` +
-          `fetched=${rows.length} maxPages=4 pageSizeOverride=${pageSizeOverride} hasFilter=${!!filter.column}`
       )
       const records = rowsToRecords(columns, rows)
       const cleaned = applyCleaning(filter.sourceDb, filter.tableName, records)

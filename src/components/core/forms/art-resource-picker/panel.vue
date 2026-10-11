@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="resource-panel h-full flex flex-col">
     <div class="flex flex-col justify-between gap-y-1 md:flex-row">
       <div>
@@ -185,7 +185,7 @@
   import { deleteResource, fetchGetResourceList } from '@/api/other/data-center'
   import useResourceStore from '@/store/modules/resource'
   import { pageInfoHandler } from '@utils/table/table-utils'
-  import { useImageViewer } from '@/hooks'
+  import { useImageViewer } from '@/composables'
 
   defineOptions({ name: 'ArtSourcePanel' })
 

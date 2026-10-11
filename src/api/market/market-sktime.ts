@@ -1,9 +1,11 @@
 import { getErrorMessage } from '@/utils/error'
 import { authFetch } from '@/utils/http/auth-fetch'
+import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { logger } from '@/utils/logger'
 
-const SKTIME_BASE = API_PREFIX.MARKET_SKTIME
+// 统一封装：响应格式为 { data: T }，createApi 自动提取 data 字段
+const api = createApi(API_PREFIX.MARKET_SKTIME)
 
 export interface ForecastVersionPayload {
   version_id: string
@@ -653,18 +655,25 @@ interface ApiResult<T> {
   error: string | null
 }
 
+/**
+ * 统一请求封装（底层使用 createApi → authFetch，自动鉴权 + 401 重试）。
+ * 响应格式约定为 { data: T }，createApi 自动提取 data 字段。
+ */
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  // path 为相对路径（如 /health），自动拼接统一前缀
-  const url = path.startsWith('http') ? path : `${SKTIME_BASE}${path}`
-  const response = await authFetch(url, init)
-  if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`)
+  const method = init?.method || 'GET'
+  const body = init?.body ? JSON.parse(init.body as string) : undefined
+
+  if (method === 'GET') {
+    return api.get<T>(path)
   }
-  const payload = (await response.json()) as T | { data?: T }
-  if (payload && typeof payload === 'object' && 'data' in payload) {
-    return (payload as { data?: T }).data as T
+  if (method === 'POST') {
+    return api.post<T>(path, body)
   }
-  return payload as T
+  if (method === 'PUT') {
+    return api.put<T>(path, body)
+  }
+  // PATCH / DELETE 等其他方法走通用 req
+  return api.req<T>(path, { method, body })
 }
 
 async function wrapRequest<T>(label: string, runner: () => Promise<T>): Promise<ApiResult<T>> {

@@ -122,312 +122,67 @@ def set_market_insight_runtime_config(runtime_config: dict[str, Any]) -> dict[st
     return merged_runtime_config
 
 
-def _get_forecast_version_rows() -> list[dict[str, Any]]:
-    """从 SQLite 加载 forecast_versions，按 created_at 倒序"""
-    try:
-        from backend.src.db.engine import get_sync_session
-        from backend.src.db.models.market_insight import MarketInsightForecastVersion
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# 预测版本仓储（领域接口 + 延迟注入基础设施实现）
+#
+# 遵循 DDD 依赖倒置原则：
+# - 领域层定义 ForecastVersionRepository 接口
+# - 基础设施层（SqliteForecastVersionRepository）提供具体实现
+# - 此处通过延迟 import 注入默认实现，避免模块级反向依赖
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-        with get_sync_session() as session:
-            rows = (
-                session.query(MarketInsightForecastVersion)
-                .order_by(MarketInsightForecastVersion.created_at.desc())
-                .all()
-            )
-            return [
-                {
-                    "version_id": row.version_id,
-                    "version_label": row.version_label or "",
-                    "target_month": row.target_month or "",
-                    "model_name": row.model_name or "",
-                    "model_mode": row.model_mode or "auto",
-                    "data_cutoff_date": row.data_cutoff_date or "",
-                    "point_forecast": row.point_forecast or 0.0,
-                    "lower_bound": row.lower_bound,
-                    "upper_bound": row.upper_bound,
-                    "confidence_level": row.confidence_level or 0.9,
-                    "backtest_mape": row.backtest_mape,
-                    "sample_size": row.sample_size,
-                    "is_autoregressive": bool(row.is_autoregressive),
-                    "adopted": bool(row.adopted),
-                    "note": row.note or "",
-                    "extra": json.loads(row.extra_json or "{}"),
-                    "created_at": row.created_at,
-                    "updated_at": row.updated_at,
-                }
-                for row in rows
-            ]
-    except Exception as _exc:
-        logger.exception("Suppressed error in config")
-        return []
+_forecast_version_repo: Any = None  # 延迟初始化
 
 
-def _migrate_json_to_sqlite() -> None:
-    """一次性迁移：JSON → SQLite（幂等）"""
-    if not FORECAST_VERSION_FILE.exists():
-        return
-    try:
-        content = FORECAST_VERSION_FILE.read_text(encoding="utf-8")
-        if not content.strip():
-            return
-        rows = json.loads(content)
-        if not isinstance(rows, list) or not rows:
-            return
-    except Exception as _exc:
-        logger.exception("Suppressed error in config")
-        return
+def _get_forecast_repo():
+    """获取预测版本仓储实例（延迟初始化）。
 
-    # 检查是否已迁移（SQLite 有数据则跳过）
-    existing = _get_forecast_version_rows()
-    if existing:
-        return  # 已迁移
+    首次调用时从 infrastructure 层导入默认实现并构造实例。
+    领域层不直接依赖基础设施类型，仅通过 ForecastVersionRepository 接口交互。
+    """
+    global _forecast_version_repo
+    if _forecast_version_repo is None:
+        from backend.src.apps.market_insight.infrastructure.repositories.forecast_version_repository import (
+            SqliteForecastVersionRepository,
+        )
 
-    try:
-        from backend.src.db.engine import get_sync_session
-        from backend.src.db.models.market_insight import MarketInsightForecastVersion
-
-        with get_sync_session() as session:
-            for row in rows:
-                extra = {
-                    k: v
-                    for k, v in row.items()
-                    if k
-                    not in (
-                        "version_id",
-                        "version_label",
-                        "target_month",
-                        "model_name",
-                        "model_mode",
-                        "data_cutoff_date",
-                        "point_forecast",
-                        "lower_bound",
-                        "upper_bound",
-                        "confidence_level",
-                        "backtest_mape",
-                        "sample_size",
-                        "is_autoregressive",
-                        "adopted",
-                        "note",
-                        "created_at",
-                        "updated_at",
-                    )
-                }
-                session.add(
-                    MarketInsightForecastVersion(
-                        version_id=str(row.get("version_id", "")),
-                        version_label=str(row.get("version_label", "")),
-                        target_month=str(row.get("target_month", "")),
-                        model_name=str(row.get("model_name", "")),
-                        model_mode=str(row.get("model_mode", "auto")),
-                        data_cutoff_date=str(row.get("data_cutoff_date", "")),
-                        point_forecast=float(row.get("point_forecast", 0.0)),
-                        lower_bound=float(row["lower_bound"]) if row.get("lower_bound") is not None else None,
-                        upper_bound=float(row["upper_bound"]) if row.get("upper_bound") is not None else None,
-                        confidence_level=float(row.get("confidence_level", 0.9)),
-                        backtest_mape=float(row["backtest_mape"]) if row.get("backtest_mape") is not None else None,
-                        sample_size=int(row["sample_size"]) if row.get("sample_size") is not None else None,
-                        is_autoregressive=1 if row.get("is_autoregressive") else 0,
-                        adopted=1 if row.get("adopted", True) else 0,
-                        note=str(row.get("note", "")),
-                        extra_json=json.dumps(extra),
-                        created_at=str(row.get("created_at", "")),
-                        updated_at=str(row.get("updated_at") or ""),
-                    )
-                )
-        # 迁移成功后备份 JSON
-        backup = FORECAST_VERSION_FILE.with_suffix(".json.bak")
-        FORECAST_VERSION_FILE.rename(backup)
-    except Exception as _exc:
-        logger.exception("Suppressed error in config")
-        pass  # 迁移失败不影响正常运行（下次启动再试）
+        _forecast_version_repo = SqliteForecastVersionRepository(
+            forecast_version_file=FORECAST_VERSION_FILE,
+            default_runtime_config=DEFAULT_RUNTIME_CONFIG,
+        )
+    return _forecast_version_repo
 
 
 def load_forecast_versions() -> list[dict[str, Any]]:
-    """加载预测版本（SQLite 优先，自动迁移 JSON）"""
-    _migrate_json_to_sqlite()
-    return _get_forecast_version_rows()
+    """加载预测版本（SQLite 优先，自动迁移 JSON）
+
+    通过 ForecastVersionRepository 接口调用，领域层不依赖具体 DB 实现。
+    """
+    return _get_forecast_repo().load_all()
 
 
 def save_forecast_versions(rows: list[dict[str, Any]]) -> None:
-    """保留接口：批量写入 SQLite（幂等）"""
-    try:
-        from backend.src.db.engine import get_sync_session
-        from backend.src.db.models.market_insight import MarketInsightForecastVersion
+    """保留接口：批量写入 SQLite（幂等）
 
-        with get_sync_session() as session:
-            for row in rows:
-                version_id = str(row.get("version_id") or "")
-                if not version_id:
-                    continue
-                existing = session.query(MarketInsightForecastVersion).filter_by(version_id=version_id).first()
-                if existing:
-                    continue
-                extra = {
-                    k: v
-                    for k, v in row.items()
-                    if k
-                    not in (
-                        "version_id",
-                        "version_label",
-                        "target_month",
-                        "model_name",
-                        "model_mode",
-                        "data_cutoff_date",
-                        "point_forecast",
-                        "lower_bound",
-                        "upper_bound",
-                        "confidence_level",
-                        "backtest_mape",
-                        "sample_size",
-                        "is_autoregressive",
-                        "adopted",
-                        "note",
-                        "created_at",
-                        "updated_at",
-                    )
-                }
-                session.add(
-                    MarketInsightForecastVersion(
-                        version_id=version_id,
-                        version_label=str(row.get("version_label", "")),
-                        target_month=str(row.get("target_month", "")),
-                        model_name=str(row.get("model_name", "")),
-                        model_mode=str(row.get("model_mode", "auto")),
-                        data_cutoff_date=str(row.get("data_cutoff_date", "")),
-                        point_forecast=float(row.get("point_forecast", 0.0)),
-                        lower_bound=float(row["lower_bound"]) if row.get("lower_bound") is not None else None,
-                        upper_bound=float(row["upper_bound"]) if row.get("upper_bound") is not None else None,
-                        confidence_level=float(row.get("confidence_level", 0.9)),
-                        backtest_mape=float(row["backtest_mape"]) if row.get("backtest_mape") is not None else None,
-                        sample_size=int(row["sample_size"]) if row.get("sample_size") is not None else None,
-                        is_autoregressive=1 if row.get("is_autoregressive") else 0,
-                        adopted=1 if row.get("adopted", True) else 0,
-                        note=str(row.get("note", "")),
-                        extra_json=json.dumps(extra),
-                        created_at=str(row.get("created_at", "")),
-                        updated_at=str(row.get("updated_at") or ""),
-                    )
-                )
-    except Exception as _exc:
-        logger.exception("Suppressed error in config")
-        pass  # SQLite 不可用时静默忽略
+    通过 ForecastVersionRepository 接口调用。
+    """
+    _get_forecast_repo().save_all(rows)
 
 
 def save_market_insight_forecast_version(version: dict[str, Any]) -> dict[str, Any]:
-    """保存/更新单个预测版本（upsert）"""
-    version_id = str(version.get("version_id") or "").strip()
-    if not version_id:
-        raise ValueError("version_id 不能为空")
-    runtime_config = get_market_insight_runtime_config()
-    retention_limit = int(
-        runtime_config.get("version_retention_limit") or DEFAULT_RUNTIME_CONFIG["version_retention_limit"]
-    )
+    """保存/更新单个预测版本（upsert）
 
-    try:
-        from backend.src.db.engine import get_sync_session
-        from backend.src.db.models.market_insight import MarketInsightForecastVersion
-
-        with get_sync_session() as session:
-            # 软删除旧版本（mark adopted=False）
-            session.query(MarketInsightForecastVersion).filter_by(version_id=version_id).update({"adopted": 0})
-            # 插入新版本
-            extra = {
-                k: v
-                for k, v in version.items()
-                if k
-                not in (
-                    "version_id",
-                    "version_label",
-                    "target_month",
-                    "model_name",
-                    "model_mode",
-                    "data_cutoff_date",
-                    "point_forecast",
-                    "lower_bound",
-                    "upper_bound",
-                    "confidence_level",
-                    "backtest_mape",
-                    "sample_size",
-                    "is_autoregressive",
-                    "adopted",
-                    "note",
-                    "created_at",
-                    "updated_at",
-                )
-            }
-            new_row = MarketInsightForecastVersion(
-                version_id=version_id,
-                version_label=str(version.get("version_label", "")),
-                target_month=str(version.get("target_month", "")),
-                model_name=str(version.get("model_name", "")),
-                model_mode=str(version.get("model_mode", "auto")),
-                data_cutoff_date=str(version.get("data_cutoff_date", "")),
-                point_forecast=float(version.get("point_forecast", 0.0)),
-                lower_bound=float(version["lower_bound"]) if version.get("lower_bound") is not None else None,
-                upper_bound=float(version["upper_bound"]) if version.get("upper_bound") is not None else None,
-                confidence_level=float(version.get("confidence_level", 0.9)),
-                backtest_mape=float(version["backtest_mape"]) if version.get("backtest_mape") is not None else None,
-                sample_size=int(version["sample_size"]) if version.get("sample_size") is not None else None,
-                is_autoregressive=1 if version.get("is_autoregressive") else 0,
-                adopted=1,
-                note=str(version.get("note", "")),
-                extra_json=json.dumps(extra),
-                created_at=str(version.get("created_at", "")),
-                updated_at=None,
-            )
-            session.add(new_row)
-            # 保留最新 N 条
-            all_rows = (
-                session.query(MarketInsightForecastVersion)
-                .order_by(MarketInsightForecastVersion.created_at.desc())
-                .all()
-            )
-            if len(all_rows) > retention_limit:
-                for old_row in all_rows[retention_limit:]:
-                    session.delete(old_row)
-        saved_version = _json_safe({**version, "adopted": True})
-    except Exception as _exc:
-        # SQLite 不可用时 fallback 到内存
-        logger.exception("Suppressed error in config")
-        saved_version = {**version, "adopted": True}
-
-    versions = load_forecast_versions()
-    return {"saved_version": saved_version, "versions": versions[:retention_limit]}
+    通过 ForecastVersionRepository 接口调用，领域层不依赖具体 DB 实现。
+    """
+    return _get_forecast_repo().upsert(version)
 
 
 def delete_market_insight_forecast_version(version_id: str) -> dict[str, Any]:
-    """删除预测版本"""
-    normalized_version_id = str(version_id or "").strip()
-    if not normalized_version_id:
-        raise ValueError("version_id 不能为空")
-    try:
-        from backend.src.db.engine import get_sync_session
-        from backend.src.db.models.market_insight import MarketInsightForecastVersion
+    """删除预测版本
 
-        with get_sync_session() as session:
-            count = session.query(MarketInsightForecastVersion).filter_by(version_id=normalized_version_id).delete()
-            if count == 0:
-                raise ValueError("未找到要删除的预测版本")
-        versions = load_forecast_versions()
-        return {
-            "deleted_version_id": normalized_version_id,
-            "versions": versions,
-            "draft_version": versions[0] if versions else None,
-        }
-    except ValueError:
-        raise
-    except Exception as _exc:
-        # SQLite 不可用时 fallback
-        logger.exception("Suppressed error in config")
-        versions = load_forecast_versions()
-        retained = [v for v in versions if str(v.get("version_id")) != normalized_version_id]
-        if len(retained) == len(versions):
-            raise ValueError("未找到要删除的预测版本") from None
-        return {
-            "deleted_version_id": normalized_version_id,
-            "versions": retained,
-            "draft_version": retained[0] if retained else None,
-        }
+    通过 ForecastVersionRepository 接口调用，领域层不依赖具体 DB 实现。
+    """
+    return _get_forecast_repo().delete(version_id)
 
 
 def get_market_insight_source_config() -> dict[str, str | list]:

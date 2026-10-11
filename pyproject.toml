@@ -54,6 +54,10 @@ exclude = [
 # 重复 import logging（原模块已有 import，脚本误加；不影响运行时）
 "backend/src/apps/gateway/api/gateway_ws.py" = ["F821"]
 "backend/services/sktime_integration/repository.py" = ["F821"]
+# 脚本式测试：必须先 sys.path.insert 再 import 项目模块（已用 E402 noqa 标注）。
+# isort 在 ruff 0.12/0.15 对带 noqa 的延迟导入块排序判定不一致，导致 I001 随 ruff 版本
+# 反复翻转（同一文件两版一过一不过）。此处按文件豁免 I001，消除版本依赖。
+"backend/tests/test_logs_shrink_contract.py" = ["I001"]
 # 实时 bug（非本次修复范围，需领域知识）
 "backend/modules/factor_engine/operators/level1_apply.py" = ["F821"]
 "backend/src/apps/ollama/api/controllers.py" = ["F821"]

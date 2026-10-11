@@ -3,6 +3,7 @@
 // 从 CostAnalysisPanel.vue 拆出：5 个图表 ref + 实例 + 渲染器 + resize + dispose
 // =============================================================================
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, nextTick } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import type { factorApi } from '@/api/quant/factor'
@@ -63,7 +64,7 @@ function renderTurnoverChart(result: CostResult) {
       {
         type: 'bar',
         data: series,
-        itemStyle: { color: '#3b82f6', borderRadius: [3, 3, 0, 0] }
+        itemStyle: { color: getCssVar('--art-info') || '#3b82f6', borderRadius: [3, 3, 0, 0] }
       }
     ]
   })
@@ -95,8 +96,8 @@ function renderNetReturnChart(result: CostResult) {
       {
         type: 'bar',
         data: [
-          { value: gross, itemStyle: { color: '#6366f1' } },
-          { value: cost, itemStyle: { color: '#ef4444' } },
+          { value: gross, itemStyle: { color: getCssVar('--chart-8') || '#6366f1' } },
+          { value: cost, itemStyle: { color: getCssVar('--art-error') || '#ef4444' } },
           { value: net, itemStyle: { color: net >= 0 ? '#22c55e' : '#ef4444' } }
         ],
         barWidth: '40%',
@@ -190,13 +191,23 @@ function renderRebalanceChart(result: CostResult) {
     xAxis: { type: 'category', data: labels },
     yAxis: { type: 'value', axisLabel: { formatter: (v: number) => `${(v * 100).toFixed(1)}%` } },
     series: [
-      { name: '毛收益', type: 'bar', data: grossData, itemStyle: { color: '#6366f1' } },
-      { name: '成本', type: 'bar', data: costData, itemStyle: { color: '#ef4444' } },
+      {
+        name: '毛收益',
+        type: 'bar',
+        data: grossData,
+        itemStyle: { color: getCssVar('--chart-8') || '#6366f1' }
+      },
+      {
+        name: '成本',
+        type: 'bar',
+        data: costData,
+        itemStyle: { color: getCssVar('--art-error') || '#ef4444' }
+      },
       {
         name: '净收益',
         type: 'bar',
         data: netData,
-        itemStyle: { color: '#22c55e' },
+        itemStyle: { color: getCssVar('--art-success') || '#22c55e' },
         label: {
           show: true,
           position: 'top',
@@ -231,7 +242,7 @@ function renderCapacityChart(result: CostResult) {
       {
         type: 'bar',
         data: [
-          { value: capital, itemStyle: { color: '#3b82f6' } },
+          { value: capital, itemStyle: { color: getCssVar('--art-info') || '#3b82f6' } },
           { value: capacity, itemStyle: { color: '#a855f7' } }
         ],
         barWidth: '35%',

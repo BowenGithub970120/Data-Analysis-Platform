@@ -255,6 +255,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, watch, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefImportKline, type KlineItem } from '../composables/useBeefImportKline'
@@ -459,7 +461,11 @@
       ElMessage.warning('图表尚未初始化')
       return
     }
-    const url = targetInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    const url = targetInstance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
     const link = document.createElement('a')
     link.href = url
     link.download = `牛肉价格走势_${dayjs().format('YYYYMMDD_HHmmss')}.png`
@@ -493,7 +499,11 @@
 
   async function getDataURL(): Promise<string | null> {
     if (!chartInstance) return null
-    return chartInstance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    return chartInstance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
   }
 
   defineExpose({ getDataURL })

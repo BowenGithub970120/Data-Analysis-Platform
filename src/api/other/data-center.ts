@@ -1,8 +1,8 @@
-/**
+﻿/**
  * 数据中心 API
  * 包含字典管理、SQL控制台、资源管理、附件、基础数据等
  */
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import { SUPABASE_CONFIG } from '@/config/supabase.config'
 import { createRawApi } from '@/utils/http/api-base'
 import { getAccessToken } from '@/services/auth/auth-service'

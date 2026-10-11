@@ -1,4 +1,4 @@
-<!-- 折线图卡片 -->
+﻿<!-- 折线图卡片 -->
 <template>
   <div class="art-card relative overflow-hidden" :style="{ height: `${height}rem` }">
     <div class="mb-2.5 flex-b items-start p-5">
@@ -33,7 +33,7 @@
 <script setup lang="ts">
   import { graphic, type EChartsCoreOption } from '@/plugins/echarts'
   import { getCssVar, hexToRgba } from '@/utils/ui'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
 
   defineOptions({ name: 'ArtLineChartCard' })
 

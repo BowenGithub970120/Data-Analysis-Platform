@@ -4,6 +4,7 @@
  * 单模型诊断图表 ECharts option 构建函数（9个）
  * 纯函数，无副作用，不依赖 Store
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type {
   ModelDiagnosticsData,
@@ -389,7 +390,7 @@ export function buildBootstrapBandOption(data: BootstrapBandData): EChartsCoreOp
         type: 'line',
         data: lower,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: '#fff', opacity: 1 },
+        areaStyle: { color: getCssVar('--art-gray-900') || '#fff', opacity: 1 },
         showSymbol: false,
         stack: 'band',
         silent: true

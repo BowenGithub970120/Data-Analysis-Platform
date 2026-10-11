@@ -1,4 +1,4 @@
-<!-- 折线图，支持多组数据，支持阶梯式动画效果 -->
+﻿<!-- 折线图，支持多组数据，支持阶梯式动画效果 -->
 <template>
   <div
     ref="chartRef"
@@ -12,7 +12,7 @@
 <script setup lang="ts">
   import { graphic, type EChartsCoreOption } from '@/plugins/echarts'
   import { getCssVar, hexToRgba } from '@/utils/ui'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import type { LineChartProps, LineDataItem } from '@/types/component/chart'
 
   defineOptions({ name: 'ArtLineChart' })

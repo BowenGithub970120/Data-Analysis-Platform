@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <ElCard class="art-table-card" shadow="never" :class="{ 'dark-filter-theme': isDark }">
     <!-- 筛选区 -->
     <div v-show="showFilters" class="filter-section">
@@ -435,7 +435,7 @@
     ElMessage
   } from 'element-plus'
   import dayjs from 'dayjs'
-  import { useButtonPermission } from '@/hooks'
+  import { useButtonPermission } from '@/composables'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
   import { useMarketPriceTab } from '../composables/useMarketPriceTab'

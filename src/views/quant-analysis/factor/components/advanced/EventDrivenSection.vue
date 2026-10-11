@@ -96,6 +96,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, nextTick, onBeforeUnmount } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -153,7 +155,7 @@
           name: '正向事件',
           type: 'line',
           data: pos,
-          lineStyle: { color: '#ef4444', width: 1.5 },
+          lineStyle: { color: getCssVar('--art-error') || '#ef4444', width: 1.5 },
           symbol: 'none',
           smooth: true
         },
@@ -161,7 +163,7 @@
           name: '负向事件',
           type: 'line',
           data: neg,
-          lineStyle: { color: '#22c55e', width: 1.5 },
+          lineStyle: { color: getCssVar('--art-success') || '#22c55e', width: 1.5 },
           symbol: 'none',
           smooth: true
         },
@@ -169,7 +171,7 @@
           name: '全部事件',
           type: 'line',
           data: all,
-          lineStyle: { color: '#6366f1', width: 2, type: 'dashed' },
+          lineStyle: { color: getCssVar('--chart-8') || '#6366f1', width: 2, type: 'dashed' },
           symbol: 'none',
           smooth: true
         }

@@ -2,6 +2,7 @@
  * useCombinedChart.ts
  * 进口量走势图（combined chart）配置构建器
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import {
   SERIES_LABELS,
@@ -254,7 +255,7 @@ export function buildCombinedChartOption(
                 label: {
                   show: true,
                   formatter: '分界线',
-                  color: '#ffffff',
+                  color: getCssVar('--default-box-color') || '#ffffff',
                   backgroundColor: 'rgba(64, 158, 255, 0.85)',
                   borderColor: 'rgba(64, 158, 255, 1)',
                   borderWidth: 1,

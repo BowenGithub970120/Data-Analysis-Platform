@@ -2,6 +2,7 @@
  * useTradingFrequencyChart.ts — 交易频次分析图表 composable
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, computed, watch, type ComputedRef } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import {
@@ -219,7 +220,7 @@ export function useTradingFrequencyChart(
         {
           yAxis: 0,
           label: { formatter: '盈亏线', position: 'insideEndBottom' },
-          lineStyle: { color: '#ef4444', type: 'dashed', width: 1 }
+          lineStyle: { color: getCssVar('--art-error') || '#ef4444', type: 'dashed', width: 1 }
         }
       ]
       if (p.breakEvenN > 0 && p.breakEvenN <= maxN) {

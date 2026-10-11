@@ -1,4 +1,4 @@
-<!-- 设置操作按钮 -->
+﻿<!-- 设置操作按钮 -->
 <template>
   <div
     class="mt-10 flex gap-8 border-t border-[var(--default-border)] bg-[var(--art-bg-color)] pt-5"
@@ -19,7 +19,7 @@
   import { useClipboard } from '@vueuse/core'
   import { useI18n } from 'vue-i18n'
   import { MenuThemeEnum } from '@/enums/appEnum'
-  import { useTheme } from '@/hooks'
+  import { useTheme } from '@/composables'
 
   defineOptions({ name: 'SettingActions' })
 

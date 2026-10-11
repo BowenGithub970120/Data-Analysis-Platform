@@ -3,6 +3,7 @@
 // 从 useMultiFactor 拆出：8 个图表 ref + 实例管理 + 渲染器 + resize + dispose
 // =============================================================================
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, nextTick } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import { safeInitChart } from '../core/useFactorFormatters'
@@ -74,7 +75,7 @@ export function renderAlphaIcChart(
         data: data.map((d) => d.value),
         smooth: true,
         areaStyle: { color: 'rgba(99,102,241,0.2)' },
-        lineStyle: { color: '#6366f1', width: 1.5 },
+        lineStyle: { color: getCssVar('--chart-8') || '#6366f1', width: 1.5 },
         symbol: 'none',
         markLine: {
           silent: true,
@@ -237,7 +238,7 @@ export function renderAlphaFACChart(
         data: data.timeseries.map((d: { autocorr: number }) => d.autocorr),
         smooth: true,
         areaStyle: { color: 'rgba(236,72,153,0.15)' },
-        lineStyle: { color: '#ec4899', width: 1.5 },
+        lineStyle: { color: getCssVar('--chart-7') || '#ec4899', width: 1.5 },
         symbol: 'none',
         markLine: {
           silent: true,
@@ -349,7 +350,7 @@ export function renderCorrelationHeatmap(matrix: number[][] | undefined, labels:
         },
         emphasis: {
           itemStyle: {
-            borderColor: '#fff',
+            borderColor: getCssVar('--art-gray-900') || '#fff',
             borderWidth: 1
           }
         }

@@ -132,6 +132,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, reactive, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -195,7 +197,7 @@
         {
           type: 'line',
           data,
-          lineStyle: { color: '#6366f1', width: 1.5 },
+          lineStyle: { color: getCssVar('--chart-8') || '#6366f1', width: 1.5 },
           symbol: 'none',
           smooth: true,
           areaStyle: { color: 'rgba(99,102,241,0.08)' }
@@ -233,16 +235,21 @@
           name: 'IC 均值',
           type: 'bar',
           data: icMeans,
-          itemStyle: { color: '#6366f1' },
+          itemStyle: { color: getCssVar('--chart-8') || '#6366f1' },
           barGap: '10%'
         },
-        { name: 'ICIR', type: 'bar', data: icirs, itemStyle: { color: '#f59e0b' } },
+        {
+          name: 'ICIR',
+          type: 'bar',
+          data: icirs,
+          itemStyle: { color: getCssVar('--art-warning') || '#f59e0b' }
+        },
         {
           name: 'IC 胜率',
           type: 'line',
           yAxisIndex: 1,
           data: winRates,
-          itemStyle: { color: '#22c55e' },
+          itemStyle: { color: getCssVar('--art-success') || '#22c55e' },
           symbol: 'circle',
           symbolSize: 8
         }
@@ -271,10 +278,15 @@
           name: 'IC 均值',
           type: 'bar',
           data: icMeans,
-          itemStyle: { color: '#6366f1' },
+          itemStyle: { color: getCssVar('--chart-8') || '#6366f1' },
           barGap: '10%'
         },
-        { name: 'ICIR', type: 'bar', data: icirs, itemStyle: { color: '#f59e0b' } }
+        {
+          name: 'ICIR',
+          type: 'bar',
+          data: icirs,
+          itemStyle: { color: getCssVar('--art-warning') || '#f59e0b' }
+        }
       ]
     })
   }

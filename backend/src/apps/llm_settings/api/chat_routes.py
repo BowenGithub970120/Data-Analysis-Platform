@@ -1,4 +1,8 @@
-"""LLM 统一聊天路由（流式 + 非流式）"""
+"""LLM 统一聊天路由（流式 + 非流式）
+
+架构：API → Application(Query Handler) → Domain → Infrastructure
+Provider 配置查找通过 Application 层，不直接接触 DB。
+"""
 
 import json as _json
 import logging
@@ -7,22 +11,42 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.src.apps import ROUTER_PREFIX
-from backend.src.db.engine import SessionLocal
-from backend.src.db.models.llm_provider import LLMProvider
+from backend.src.db.engine import get_db
 from backend.src.shared.common import DECRYPT_FAILED_MSG as _DECRYPT_FAILED_MSG
 from backend.src.shared.common import decrypt_api_key
+from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.permissions import require_perm_async
 
+from ..application.queries import ListProvidersQuery
+from ..application.query_handlers import ProviderQueryHandler
+from ..infrastructure.repositories import SQLProviderRepository
 from ._shared import _api_url
 
 logger = logging.getLogger(__name__)
 
-from backend.src.shared.core.auth import get_current_user
-
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/llm", tags=["LLM Providers"], dependencies=[Depends(get_current_user)])
+
+
+def _get_enabled_provider_by_slug(db: Session, slug: str):
+    """通过 Application Query Handler 查找已启用的 Provider
+
+    替代直接 DB 查询，保持架构分层正确。
+    返回 (provider_domain_obj, api_key_plain) 或 (None, "")
+    """
+    repo = SQLProviderRepository(db)
+    query_handler = ProviderQueryHandler(repo)
+    providers = query_handler.handle_list(ListProvidersQuery(enabled_only=True))
+    for p in providers:
+        if p.slug == slug:
+            api_key = decrypt_api_key(p.api_key_encrypted or "")
+            if api_key == _DECRYPT_FAILED_MSG:
+                api_key = ""
+                logger.warning(f"Provider '{p.name}' chat API Key 解密失败")
+            return p, api_key
+    return None, ""
 
 
 class UnifiedChatRequest(BaseModel):
@@ -39,16 +63,10 @@ class UnifiedChatRequest(BaseModel):
 
 @router.post("/chat/stream", summary="统一流式聊天（自动路由到对应 Provider）")
 @require_perm_async("llm_settings:api:unified")
-async def unified_chat_stream(req: UnifiedChatRequest):
-    """根据 provider_slug 查 DB 配置，自动路由到 Ollama/OpenAI/Anthropic"""
+async def unified_chat_stream(req: UnifiedChatRequest, db: Session = Depends(get_db)):
+    """根据 provider_slug 查配置，自动路由到 Ollama/OpenAI/Anthropic"""
 
-    db = SessionLocal()
-    try:
-        p = db.execute(
-            select(LLMProvider).where(LLMProvider.slug == req.provider_slug, LLMProvider.is_enabled == 1)
-        ).scalar_one_or_none()
-    finally:
-        db.close()
+    p, api_key = _get_enabled_provider_by_slug(db, req.provider_slug)
 
     if not p:
 
@@ -58,10 +76,6 @@ async def unified_chat_stream(req: UnifiedChatRequest):
 
         return StreamingResponse(_err(), media_type="text/event-stream")
 
-    api_key = decrypt_api_key(p.api_key_encrypted or "")
-    if api_key == _DECRYPT_FAILED_MSG:
-        api_key = ""
-        logger.warning(f"Provider '{p.name}' chat/stream API Key 解密失败")
     base = p.base_url.rstrip("/")
 
     if p.provider_type != "ollama" and not api_key:
@@ -75,7 +89,8 @@ async def unified_chat_stream(req: UnifiedChatRequest):
     if p.provider_type == "ollama":
         return await _ollama_stream(base, req)
     elif p.provider_type == "openai_compat":
-        return await _openai_compat_stream(base, req, api_key, p.extra_headers)
+        extra_headers_str = _json.dumps(p.extra_headers) if p.extra_headers else ""
+        return await _openai_compat_stream(base, req, api_key, extra_headers_str)
     else:
 
         async def _err():
@@ -195,23 +210,13 @@ async def _openai_compat_stream(base: str, req: UnifiedChatRequest, api_key: str
 
 @router.post("/chat", summary="统一非流式聊天")
 @require_perm_async("llm_settings:api:unified")
-async def unified_chat(req: UnifiedChatRequest):
+async def unified_chat(req: UnifiedChatRequest, db: Session = Depends(get_db)):
     """非流式统一路由"""
-    db = SessionLocal()
-    try:
-        p = db.execute(
-            select(LLMProvider).where(LLMProvider.slug == req.provider_slug, LLMProvider.is_enabled == 1)
-        ).scalar_one_or_none()
-    finally:
-        db.close()
+    p, api_key = _get_enabled_provider_by_slug(db, req.provider_slug)
 
     if not p:
         raise HTTPException(status_code=400, detail=f"Provider {req.provider_slug} 不存在或未启用")
 
-    api_key = decrypt_api_key(p.api_key_encrypted or "")
-    if api_key == _DECRYPT_FAILED_MSG:
-        api_key = ""
-        logger.warning(f"Provider '{p.name}' chat API Key 解密失败")
     base = p.base_url.rstrip("/")
 
     if p.provider_type != "ollama" and not api_key:

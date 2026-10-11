@@ -1,4 +1,4 @@
-<!-- k线图表 -->
+﻿<!-- k线图表 -->
 <template>
   <div
     ref="chartRef"
@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
   import type { EChartsCoreOption } from '@/plugins/echarts'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import type { KLineChartProps } from '@/types/component/chart'
 
   defineOptions({ name: 'ArtKLineChart' })

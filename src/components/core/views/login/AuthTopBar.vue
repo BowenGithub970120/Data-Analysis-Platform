@@ -1,4 +1,4 @@
-<!-- 授权页右上角组件 -->
+﻿<!-- 授权页右上角组件 -->
 <template>
   <div
     class="absolute w-full flex-cb top-4.5 z-10 flex-c !justify-end max-[1180px]:!justify-between"
@@ -79,7 +79,7 @@
   import { useI18n } from 'vue-i18n'
   import { useSettingStore } from '@/store/modules/setting'
   import { useUserStore } from '@/store/modules/user'
-  import { useHeaderBar } from '@/hooks'
+  import { useHeaderBar } from '@/composables'
   import { themeAnimation } from '@/utils/ui/animation'
   import { languageOptions } from '@/locales'
   import { type LanguageEnum } from '@/enums/appEnum'

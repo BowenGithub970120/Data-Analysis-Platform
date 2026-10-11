@@ -52,6 +52,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   /**
    * LazyChart — 支持懒加载的 ECharts 图表组件（共享版）
    *
@@ -253,7 +255,7 @@
       const url = modalChart.getDataURL({
         type: 'png',
         pixelRatio: 2,
-        backgroundColor: '#fff'
+        backgroundColor: getCssVar('--default-box-color') || '#fff'
       })
       const link = document.createElement('a')
       link.download = `图表_${dayjs().format('YYYYMMDD_HHmmss')}.png`
@@ -306,7 +308,7 @@
     return chart.getDataURL({
       type: 'png',
       pixelRatio,
-      backgroundColor: '#fff'
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
     })
   }
 

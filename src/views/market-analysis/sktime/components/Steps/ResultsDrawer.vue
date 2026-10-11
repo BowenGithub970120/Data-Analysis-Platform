@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-drawer
     v-model="visible"
     title="📊 完整结果面板"
@@ -187,7 +187,7 @@
   import { computed, ref, watch } from 'vue'
   import { Download } from '@element-plus/icons-vue'
   import { ElMessage } from '@/utils/element'
-  import { useChart } from '@/hooks'
+  import { useChart } from '@/composables'
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import { useMarketSktimeExecutionStore } from '@/store/modules/market-sktime'
   import type { SktimeLeaderboardRow } from '@/api/market/market-sktime'

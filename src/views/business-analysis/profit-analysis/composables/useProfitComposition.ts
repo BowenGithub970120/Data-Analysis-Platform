@@ -2,6 +2,7 @@
  * useProfitComposition.ts — 总利润构成分析图表 composable
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, computed, type ComputedRef } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { echarts } from '@/plugins/echarts'
@@ -74,14 +75,14 @@ export function useProfitComposition(businessData: ComputedRef<BusinessTableRow>
             actualProfit !== 0
               ? ((clientServiceFeeRevenue / actualProfit) * 100).toFixed(2)
               : '0.00',
-          color: '#10b981',
+          color: getCssVar('--chart-2') || '#10b981',
           description: '按资金占用计息'
         },
         {
           name: '资金成本',
           amount: (-fundCost).toFixed(2),
           percentage: actualProfit !== 0 ? ((-fundCost / actualProfit) * 100).toFixed(2) : '0.00',
-          color: '#ef4444',
+          color: getCssVar('--art-error') || '#ef4444',
           description: '资金占用成本'
         },
         {
@@ -122,7 +123,7 @@ export function useProfitComposition(businessData: ComputedRef<BusinessTableRow>
           name: '净利润',
           amount: netProfit.toFixed(2),
           percentage: actualProfit !== 0 ? ((netProfit / actualProfit) * 100).toFixed(2) : '0.00',
-          color: '#3b82f6',
+          color: getCssVar('--art-info') || '#3b82f6',
           description: '销售收入 - 总成本'
         },
         {
@@ -246,7 +247,7 @@ export function useProfitComposition(businessData: ComputedRef<BusinessTableRow>
           data: profitCompositionTimeSeriesData.value.map(
             (item) => item.clientServiceFeeRevenue || 0
           ),
-          itemStyle: { color: '#10b981' },
+          itemStyle: { color: getCssVar('--chart-2') || '#10b981' },
           showSymbol: false,
           smooth: true
         },
@@ -256,7 +257,7 @@ export function useProfitComposition(businessData: ComputedRef<BusinessTableRow>
           stack: 'Total',
           areaStyle: {},
           data: profitCompositionTimeSeriesData.value.map((item) => -item.fundCost),
-          itemStyle: { color: '#ef4444' },
+          itemStyle: { color: getCssVar('--art-error') || '#ef4444' },
           showSymbol: false,
           smooth: true
         },

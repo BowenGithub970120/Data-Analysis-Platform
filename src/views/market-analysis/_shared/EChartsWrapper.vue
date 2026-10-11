@@ -7,6 +7,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   /**
    * EChartsWrapper — 市场分析共享 ECharts 容器
    *
@@ -280,7 +282,11 @@
   async function getDataURL(pixelRatio = 2): Promise<string | null> {
     await ensureLoaded()
     if (!chart) return null
-    return chart.getDataURL({ type: 'png', pixelRatio, backgroundColor: '#fff' })
+    return chart.getDataURL({
+      type: 'png',
+      pixelRatio,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
   }
 
   defineExpose({ ensureLoaded, getDataURL })
@@ -291,6 +297,7 @@
     position: relative;
     width: 100%;
   }
+
   .mac-echarts__placeholder {
     position: absolute;
     inset: 0;

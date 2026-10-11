@@ -24,6 +24,8 @@ import os
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from backend.src.shared.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 _ENV_KEY_NAME = "LLM_KEY_ENCRYPTION_KEY"
@@ -38,17 +40,19 @@ DECRYPT_FAILED_MSG = "__DECRYPT_FAILED__"
 def _get_or_generate_key() -> bytes:
     """获取加密密钥（进程级缓存，未配置时自动生成并警告）。
 
-    每次调用都会从 os.getenv 读取，确保 .env 延迟加载场景下也能获取到环境变量。
+    从统一配置模块 settings.LLM_KEY_ENCRYPTION_KEY 读取，
+    确保 .env 延迟加载场景下也能获取到环境变量。
     """
     global _cached_key
     if _cached_key is not None:
         return _cached_key
 
-    key = os.getenv(_ENV_KEY_NAME, "")
+    key = settings.LLM_KEY_ENCRYPTION_KEY
     if not key:
-        key = os.urandom(32).hex()
+        import os
         import warnings
 
+        key = os.urandom(32).hex()
         warnings.warn(
             f"环境变量 {_ENV_KEY_NAME} 未设置，已自动生成临时密钥（重启后加密数据不可解密）。\n"
             f"生产环境请在 .env 中设置: LLM_KEY_ENCRYPTION_KEY={key}",

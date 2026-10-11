@@ -1,4 +1,4 @@
-<!-- 返回顶部按钮 -->
+﻿<!-- 返回顶部按钮 -->
 <template>
   <Transition
     enter-active-class="tad-300 ease-out"
@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useCommon } from '@/hooks'
+  import { useCommon } from '@/composables'
 
   defineOptions({ name: 'ArtBackToTop' })
 

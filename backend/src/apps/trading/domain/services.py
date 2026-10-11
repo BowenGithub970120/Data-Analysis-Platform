@@ -1,32 +1,22 @@
 """交易上下文 - 领域服务"""
 
-import sqlite3
 from collections.abc import Callable
 
 from .entities import Order, OrderSide, OrderStatus, OrderType, Position
-from .repositories import OrderRepository, PositionRepository
+from .repositories import OrderRepository, PositionRepository, TransactionContext
 
 
-class _TransactionConnection:
-    """事务连接包装器，兼容内存和数据库实现。"""
-
-    def __init__(self, db_path: str | None = None):
-        self._conn = sqlite3.connect(db_path) if db_path else None
-        self._in_transaction = False
+class _NoOpTransactionContext:
+    """无操作事务上下文 —— 内存模式下的默认实现，无实际事务控制。"""
 
     def execute(self, sql: str) -> None:
-        if self._conn:
-            self._conn.execute(sql)
+        pass  # 内存模式无需事务控制
 
     def commit(self) -> None:
-        if self._conn:
-            self._conn.commit()
-        self._in_transaction = False
+        pass
 
     def rollback(self) -> None:
-        if self._conn:
-            self._conn.rollback()
-        self._in_transaction = False
+        pass
 
 
 class TradingService:
@@ -36,17 +26,17 @@ class TradingService:
         self,
         order_repo: OrderRepository,
         position_repo: PositionRepository,
-        get_connection: Callable[[], _TransactionConnection] | None = None,
+        get_connection: Callable[[], TransactionContext] | None = None,
     ):
         self._order_repo = order_repo
         self._position_repo = position_repo
         self._get_connection_fn = get_connection
 
-    def _get_connection(self) -> _TransactionConnection:
-        """获取事务连接"""
+    def _get_connection(self) -> TransactionContext:
+        """获取事务连接（领域层只依赖 TransactionContext 接口）"""
         if self._get_connection_fn:
             return self._get_connection_fn()
-        return _TransactionConnection()
+        return _NoOpTransactionContext()
 
     def create_order(
         self,

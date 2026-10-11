@@ -10,8 +10,8 @@ Supabase Storage 上传工具（使用 service_role key 绕过 RLS）
 """
 
 import logging
-import os
 
+from backend.src.shared.core.config import settings
 from supabase import Client, create_client
 
 logger = logging.getLogger(__name__)
@@ -21,8 +21,8 @@ _BUCKET = "attachments"
 
 def get_service_supabase() -> Client | None:
     """使用 service_role key 创建 Supabase 客户端（绕过 RLS）。"""
-    url = os.getenv("SUPABASE_URL", "")
-    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    url = settings.SUPABASE_URL
+    key = settings.SUPABASE_SERVICE_KEY
     if not url or not key:
         logger.warning("[SupabaseStorage] SUPABASE_URL 或 SUPABASE_SERVICE_ROLE_KEY 未配置")
         return None

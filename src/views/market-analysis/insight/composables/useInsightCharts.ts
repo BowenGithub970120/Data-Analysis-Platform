@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useInsightCharts
  * 行情洞察页：ECharts 图表配置、双图联动、watch 触发重绘
  *
@@ -6,7 +6,7 @@
  * 图表配置构建器拆分到 charts/ 子目录
  */
 import { nextTick, ref, watch, computed } from 'vue'
-import { useChart } from '@/hooks'
+import { useChart } from '@/composables'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import { useMarketInsightStore } from '@/store/modules/market-insight'
 import { COUNTRY_KEYS } from './useInsightState'

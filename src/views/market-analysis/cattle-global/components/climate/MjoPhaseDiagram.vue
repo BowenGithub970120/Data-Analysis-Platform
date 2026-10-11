@@ -118,6 +118,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'MjoPhaseDiagram' })
 
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
@@ -237,7 +239,11 @@
   function downloadModalImage() {
     if (!modalChart) return
     try {
-      const url = modalChart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+      const url = modalChart.getDataURL({
+        type: 'png',
+        pixelRatio: 2,
+        backgroundColor: getCssVar('--default-box-color') || '#fff'
+      })
       const a = document.createElement('a')
       a.download = `MJO_RMM_相位空间_${new Date().toISOString().slice(0, 10)}.png`
       a.href = url

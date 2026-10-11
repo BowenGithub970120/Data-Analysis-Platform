@@ -451,6 +451,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, watch, onMounted, onBeforeUnmount, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useBeefSetArbitrage, type SetConfig } from '../composables/useBeefSetArbitrage'
@@ -549,7 +551,7 @@
     const url = modalChart.getDataURL({
       type: 'png',
       pixelRatio: 2,
-      backgroundColor: '#fff'
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
     })
     const a = document.createElement('a')
     a.href = url

@@ -1,4 +1,4 @@
-<!-- 水平柱状图 -->
+﻿<!-- 水平柱状图 -->
 <template>
   <div
     ref="chartRef"
@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import { getCssVar } from '@/utils/ui'
   import { graphic, type EChartsCoreOption } from '@/plugins/echarts'
   import type { BarChartProps, BarDataItem } from '@/types/component/chart'

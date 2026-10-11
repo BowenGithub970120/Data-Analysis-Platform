@@ -139,9 +139,9 @@ class DataSourceService:
 # ── 爬虫进程管理服务 ─────────────────────────────────────────────────────────
 
 
-# CrawlerProcessService 已迁至 infrastructure/process_service.py（进程管理属基础设施
-# 职责，非纯领域逻辑；ADR-029 WARN 治理）。此处保留 re-export 供既有调用方使用。
-from backend.src.apps.crawler.infrastructure.process_service import CrawlerProcessService  # noqa: E402, F401
+# CrawlerProcessService 位于 infrastructure/process_service.py（进程管理属基础设施
+# 职责，非纯领域逻辑；ADR-029 WARN 治理）。
+# 历史上曾在此处 re-export，现已移除。请从 crawler.infrastructure.process_service 导入。
 
 _MOOKET_API_BASE = "https://gateway.mujidigital.com"
 _MOOKET_SCAN_URL = "https://web.mooket.com/login"

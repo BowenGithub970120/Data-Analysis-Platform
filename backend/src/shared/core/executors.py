@@ -21,20 +21,20 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import functools
-import os
 from collections.abc import Callable
 from typing import Any
 
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.prometheus_metrics import EXECUTOR_QUEUE_DEPTH
 
 #: API 路径线程池（小）：鉴权/字典/配置类短任务（池大小可配，默认 4）
 api_executor = concurrent.futures.ThreadPoolExecutor(
-    max_workers=int(os.getenv("API_EXECUTOR_WORKERS", "4")), thread_name_prefix="api-worker"
+    max_workers=settings.API_EXECUTOR_WORKERS, thread_name_prefix="api-worker"
 )
 
 #: 采集/批量 job 线程池（大）：cattle_global 的 to_thread 全部走这里（池大小可配，默认 16）
 job_executor = concurrent.futures.ThreadPoolExecutor(
-    max_workers=int(os.getenv("JOB_EXECUTOR_WORKERS", "16")), thread_name_prefix="job-worker"
+    max_workers=settings.JOB_EXECUTOR_WORKERS, thread_name_prefix="job-worker"
 )
 
 

@@ -4,6 +4,7 @@
  * buildCandlestickChart / buildB3ContinuousChart
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartMeta, PricePoint, OHLCPoint, B3ContinuousByMonth } from '@/types/cattle-global'
 import {
@@ -389,11 +390,11 @@ export function buildB3TermStructureChart(
   if (spot != null && !Number.isNaN(spot)) {
     series[0].markLine = {
       symbol: 'none',
-      lineStyle: { type: 'dashed', width: 1.5, color: cssVar('--art-warn', '#e0a000') },
+      lineStyle: { type: 'dashed', width: 1.5, color: cssVar('--art-warning', '#f59e0b') },
       label: {
         formatter: `现货 ${Number(spot).toFixed(1)}`,
         position: 'insideEndTop',
-        color: cssVar('--art-warn', '#e0a000'),
+        color: cssVar('--art-warning', '#f59e0b'),
         fontSize: 11
       },
       data: [{ yAxis: spot }]
@@ -947,7 +948,7 @@ export function buildFuturesMatrixHeatmap(
         type: 'heatmap',
         data: diagData,
         label: { show: true, fontSize: 11, fontWeight: 'bold' },
-        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderColor: getCssVar('--art-gray-900') || '#fff', borderWidth: 2 },
         emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.3)' } }
       },
       {
@@ -963,7 +964,7 @@ export function buildFuturesMatrixHeatmap(
             return v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2)
           }
         },
-        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderColor: getCssVar('--art-gray-900') || '#fff', borderWidth: 2 },
         emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.3)' } }
       },
       {
@@ -972,7 +973,7 @@ export function buildFuturesMatrixHeatmap(
         data: emptyData,
         itemStyle: {
           color: 'rgba(0,0,0,0.04)',
-          borderColor: '#fff',
+          borderColor: getCssVar('--art-gray-900') || '#fff',
           borderWidth: 2
         },
         emphasis: { disabled: true },

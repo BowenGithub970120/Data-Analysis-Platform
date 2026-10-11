@@ -32,6 +32,7 @@
 import type { FormItemRule } from '@/utils/element'
 import { debounce } from 'lodash-es'
 import { checkUnique } from '@/api/system/common'
+import { logger } from '@/utils/logger'
 
 const getErrorMessage = (error: unknown): string => {
   if (error instanceof Error) return error.message
@@ -256,7 +257,7 @@ export function validateURL(value: string): boolean {
     new URL(value.trim())
     return true
   } catch (error: unknown) {
-    console.error('[validator->validateURL] error:', error)
+    logger.error('[validator->validateURL] error:', error)
     return false
   }
 }

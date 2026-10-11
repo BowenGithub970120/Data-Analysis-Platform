@@ -21,8 +21,18 @@ class ProviderRepository(ABC):
         ...
 
     @abstractmethod
+    def update_by_id(self, provider_id: str, provider: Provider) -> Provider | None:
+        """更新已有 Provider（按 ID 匹配）"""
+        ...
+
+    @abstractmethod
     def delete(self, slug: str) -> bool:
         """删除 Provider（按 slug 匹配）"""
+        ...
+
+    @abstractmethod
+    def delete_by_id(self, provider_id: str) -> bool:
+        """删除 Provider（按 ID 匹配）"""
         ...
 
     @abstractmethod
@@ -50,23 +60,28 @@ class PromptRepository(ABC):
         ...
 
     @abstractmethod
-    def update(self, id: str, prompt: Prompt) -> Prompt | None:
-        """更新已有 Prompt 模板"""
+    def update(self, prompt_id: int, prompt: Prompt) -> Prompt | None:
+        """更新已有 Prompt 模板（按 ID 匹配）"""
         ...
 
     @abstractmethod
-    def delete(self, id: str) -> bool:
-        """删除 Prompt 模板"""
+    def delete(self, prompt_id: int) -> bool:
+        """删除 Prompt 模板（按 ID 匹配）"""
         ...
 
     @abstractmethod
-    def get_by_id(self, id: str) -> Prompt | None:
+    def get_by_id(self, prompt_id: int) -> Prompt | None:
         """按 ID 获取 Prompt 模板"""
         ...
 
     @abstractmethod
     def list_all(self) -> list[Prompt]:
         """列出所有 Prompt 模板"""
+        ...
+
+    @abstractmethod
+    def seed_builtin(self) -> int:
+        """首次启动时注入内置 Prompt 模板，返回注入数量"""
         ...
 
 
@@ -77,19 +92,40 @@ class LLMUsageRepository(ABC):
     def log_usage(
         self,
         provider_slug: str,
+        provider_name: str,
         model: str,
+        request_type: str,
         prompt_tokens: int,
         completion_tokens: int,
-        user_id: str | None = None,
+        latency_ms: int,
+        status: str = "success",
+        error_msg: str = "",
     ) -> None:
         """记录一次 LLM 调用用量"""
         ...
 
     @abstractmethod
-    def get_stats(
+    def get_summary_today(self) -> dict:
+        """获取今日消耗概览"""
+        ...
+
+    @abstractmethod
+    def get_by_provider(self, days: int = 7) -> list[dict]:
+        """按 Provider 统计使用量（近 N 天）"""
+        ...
+
+    @abstractmethod
+    def get_by_model(self, days: int = 7) -> list[dict]:
+        """按模型统计使用量（近 N 天）"""
+        ...
+
+    @abstractmethod
+    def get_logs(
         self,
-        days: int = 30,
-        provider_slug: str | None = None,
-    ) -> list[dict]:
-        """获取用量统计数据"""
+        page: int = 1,
+        page_size: int = 20,
+        provider: str = "",
+        model: str = "",
+    ) -> tuple[int, list[dict]]:
+        """分页查询使用日志，返回 (total_count, logs)"""
         ...

@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
 
@@ -60,7 +62,7 @@
         {
           type: 'bar',
           data: bins,
-          itemStyle: { color: '#6366f1' }
+          itemStyle: { color: getCssVar('--chart-8') || '#6366f1' }
         }
       ]
     })

@@ -13,6 +13,7 @@
  * 切换后连线粗细、Top N 排序、tooltip 数值均跟随主指标。
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from 'echarts/core'
 
 /** 桑基图数据点（reporter/partner/value_usd 即可，年份筛选在调用方完成） */
@@ -167,8 +168,14 @@ export function buildTradeSankeyOption(
     .filter((p) => !reporterSet.has(p))
     .sort()
   const nodes = [
-    ...reporters.map((name) => ({ name, itemStyle: { color: '#3b82f6' } })),
-    ...partnersOnly.map((name) => ({ name, itemStyle: { color: '#10b981' } }))
+    ...reporters.map((name) => ({
+      name,
+      itemStyle: { color: getCssVar('--art-info') || '#3b82f6' }
+    })),
+    ...partnersOnly.map((name) => ({
+      name,
+      itemStyle: { color: getCssVar('--chart-2') || '#10b981' }
+    }))
   ]
 
   const links = Array.from(acyclicEdges.entries()).map(([key, edge]) => {

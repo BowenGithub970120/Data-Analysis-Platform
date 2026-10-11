@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 工作标签页逻辑 Composable
  *
  * 提供多标签页功能的完整状态管理逻辑（不含 Pinia 持久化）
@@ -10,7 +10,7 @@ import { ref, computed } from 'vue'
 import { router } from '@/router'
 import { type LocationQueryRaw, type Router } from 'vue-router'
 import { type WorkTab } from '@/types'
-import { useCommon } from '@/hooks'
+import { useCommon } from '@/composables'
 import { logger } from '@/utils/logger'
 
 export interface WorktabState {
@@ -417,7 +417,7 @@ export const validateWorktabs = (routerInstance: Router): void => {
         }
         return false
       } catch (error: unknown) {
-        console.error('[useWorktabLogic->resolved] error:', error)
+        logger.error('[useWorktabLogic->resolved] error:', error)
         return false
       }
     }

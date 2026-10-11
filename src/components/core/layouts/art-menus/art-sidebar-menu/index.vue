@@ -1,4 +1,4 @@
-<!-- 左侧菜单 或 双列菜单 -->
+﻿<!-- 左侧菜单 或 双列菜单 -->
 <template>
   <div
     v-if="showLeftMenu || isDualMenu"
@@ -137,7 +137,7 @@
   import { isIframe } from '@/utils/navigation'
   import { handleMenuJump } from '@/utils/navigation'
   import SidebarSubmenu from './widget/SidebarSubmenu.vue'
-  import { useCommon } from '@/hooks'
+  import { useCommon } from '@/composables'
   import { useWindowSize, useTimeoutFn } from '@vueuse/core'
   import type { AppRouteRecord } from '@/types/router'
 

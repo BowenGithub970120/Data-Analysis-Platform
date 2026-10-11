@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 菜单处理器
  *
  * 负责菜单数据的获取、过滤和处理
@@ -9,7 +9,7 @@
 import type { AppRouteRecord } from '@/types/router'
 import { useUserStore } from '@/store/modules/user'
 import { useMenuStore } from '@/store/modules/menu'
-import { useAppMode } from '@/hooks'
+import { useAppMode } from '@/composables'
 import { fetchCurrentUserMenu } from '@/api/system/system-manage'
 import { asyncRoutes } from '../routes/asyncRoutes'
 import { RoutesAlias } from '../routesAlias'

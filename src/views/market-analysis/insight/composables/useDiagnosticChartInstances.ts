@@ -1,8 +1,8 @@
-/**
+﻿/**
  * useDiagnosticChartInstances
  * 统一管理 9 个诊断图表 useChart 实例，返回所有 ref / init / getter。
  */
-import { useChart } from '@/hooks'
+import { useChart } from '@/composables'
 
 export function useDiagnosticChartInstances() {
   const h = useChart() // P0-1a: 残差直方图

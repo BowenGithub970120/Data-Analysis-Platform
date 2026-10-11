@@ -12,7 +12,6 @@ APScheduler 调度引擎（精简版）
 
 import gzip
 import logging
-import os
 import shutil
 import time
 from collections.abc import Callable
@@ -24,6 +23,7 @@ from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, EVENT_JOB_MI
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ def parse_jobstore(raw: str | None) -> tuple[str, bool]:
 
 
 def _resolve_jobstore() -> str:
-    raw = os.environ.get(JOBSTORE_ENV_KEY)
+    raw = settings.SCHEDULER_JOBSTORE
     store_kind, valid = parse_jobstore(raw)
     if not valid:
         logger.error(

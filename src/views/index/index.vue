@@ -24,7 +24,7 @@
   import { computed, watch, onMounted, onBeforeUnmount } from 'vue'
   import { useRoute } from 'vue-router'
   import { useSettingStore } from '@/store/modules/setting'
-  import { useBreakpoints } from '@/hooks/core/useBreakpoints'
+  import { useBreakpoints } from '@/composables/useBreakpoints'
 
   defineOptions({ name: 'AppLayout' })
 

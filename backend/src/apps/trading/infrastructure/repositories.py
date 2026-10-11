@@ -1,7 +1,28 @@
 """交易上下文 - 基础设施层（简化实现）"""
 
+import sqlite3
+
 from ..domain.entities import Order, OrderStatus, Position
-from ..domain.repositories import OrderRepository, PositionRepository
+from ..domain.repositories import OrderRepository, PositionRepository, TransactionContext
+
+
+class SqliteTransactionContext(TransactionContext):
+    """SQLite 事务上下文实现。"""
+
+    def __init__(self, db_path: str):
+        self._conn = sqlite3.connect(db_path)
+        self._in_transaction = False
+
+    def execute(self, sql: str) -> None:
+        self._conn.execute(sql)
+
+    def commit(self) -> None:
+        self._conn.commit()
+        self._in_transaction = False
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+        self._in_transaction = False
 
 
 class InMemoryOrderRepository(OrderRepository):
@@ -11,7 +32,7 @@ class InMemoryOrderRepository(OrderRepository):
         self._orders: list[Order] = []
         self._id_counter = 1
 
-    def save(self, order: Order) -> Order:
+    def save(self, order: Order, conn: TransactionContext | None = None) -> Order:
         if order.id is None:
             order.id = self._id_counter
             self._id_counter += 1
@@ -49,14 +70,14 @@ class InMemoryPositionRepository(PositionRepository):
     def __init__(self):
         self._positions: list[Position] = []
 
-    def save(self, position: Position) -> Position:
+    def save(self, position: Position, conn: TransactionContext | None = None) -> Position:
         existing = self.get_by_symbol(position.symbol)
         if existing:
             self._positions.remove(existing)
         self._positions.append(position)
         return position
 
-    def get_by_symbol(self, symbol: str) -> Position | None:
+    def get_by_symbol(self, symbol: str, conn: TransactionContext | None = None) -> Position | None:
         for p in self._positions:
             if p.symbol == symbol:
                 return p

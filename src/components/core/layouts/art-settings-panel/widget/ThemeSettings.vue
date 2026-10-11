@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <SectionTitle :title="$t('setting.theme.title')" />
   <div class="setting-box-wrap">
     <div
@@ -19,7 +19,7 @@
   import SectionTitle from './SectionTitle.vue'
   import { useSettingStore } from '@/store/modules/setting'
   import { useSettingsConfig } from '../composables/useSettingsConfig'
-  import { useTheme } from '@/hooks'
+  import { useTheme } from '@/composables'
 
   const settingStore = useSettingStore()
   const { systemThemeMode } = storeToRefs(settingStore)

@@ -2,6 +2,7 @@
  * useFundRateChart.ts — 资金利润率分析图表 composable
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import { ref, computed, type ComputedRef } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { echarts } from '@/plugins/echarts'
@@ -233,7 +234,7 @@ export function useFundRateChart(businessData: ComputedRef<BusinessTableRow>) {
           smooth: true,
           showSymbol: false,
           symbol: 'none',
-          itemStyle: { color: '#f59e0b' },
+          itemStyle: { color: getCssVar('--art-warning') || '#f59e0b' },
           lineStyle: { width: 2, type: 'dashed' },
           emphasis: { focus: 'series' }
         },
@@ -245,7 +246,7 @@ export function useFundRateChart(businessData: ComputedRef<BusinessTableRow>) {
           smooth: true,
           showSymbol: false,
           symbol: 'none',
-          itemStyle: { color: '#10b981' },
+          itemStyle: { color: getCssVar('--chart-2') || '#10b981' },
           lineStyle: { width: 2, type: 'dashed' },
           emphasis: { focus: 'series' }
         },

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import threading
 import uuid as _uuid_lib
 from dataclasses import dataclass
@@ -27,6 +28,24 @@ if TYPE_CHECKING:
     from playwright.async_api import BrowserContext as AsyncBrowserContext
     from playwright.async_api import Page as AsyncPage
     from playwright.async_api import Playwright as AsyncPlaywright
+
+logger = logging.getLogger(__name__)
+
+
+def _drain_task_exception(task: asyncio.Task) -> None:
+    """消费清理任务的异常。
+
+    不消费的话 asyncio 会在任务被 GC 时打印 "Task exception was never retrieved"，
+    成为牧集扫码登录中断后最常见的噪音来源。
+    """
+    if task.cancelled():
+        return
+    try:
+        exc = task.exception()
+    except Exception:  # noqa: BLE001 — 任务被取消时 exception() 自身会抛
+        return
+    if exc is not None:
+        logger.debug("牧集登录会话资源清理异常（已忽略）: %s", exc)
 
 
 @dataclass
@@ -52,6 +71,9 @@ class MooketLoginSessionManager:
     def __init__(self) -> None:
         self._sessions: dict[str, MooketLoginSession] = {}
         self._lock = threading.Lock()
+        # 保存正在运行的清理任务引用：只有 fire-and-forget 被 GC 后才会报
+        # "Task was destroyed but it is pending!"
+        self._pending_closes: set[asyncio.Task] = set()
 
     def create_session(
         self,
@@ -112,15 +134,24 @@ class MooketLoginSessionManager:
                 with contextlib.suppress(Exception):
                     await session.playwright.stop()
 
+        # 先判断是否已经在事件循环中：不能先 `asyncio.run(_close())` 再靠 RuntimeError 兜底——
+        # asyncio.run() 在检测到运行中 loop 时会立刻抛错，而传入的协程对象已经创建却从未被
+        # await，GC 时会打印 "RuntimeWarning: coroutine ... was never awaited"。
         try:
-            asyncio.run(_close())
+            loop = asyncio.get_running_loop()
         except RuntimeError:
-            # asyncio.run() 嵌套时降级处理
-            try:
-                loop = asyncio.get_running_loop()
-                loop.create_task(_close())
-            except RuntimeError:
-                asyncio.run(_close())
+            # 没有运行中的 loop：同步跑完（asyncio.run 会自建 loop 并回收）
+            asyncio.run(_close())
+            return
+
+        if loop.is_closed():
+            logger.warning("事件循环已关闭，牧集登录会话资源无法异步清理")
+            return
+        task = loop.create_task(_close())
+        # 强引用 + 取回异常，避免任务在清理完成前被 GC 或漏掉异常
+        self._pending_closes.add(task)
+        task.add_done_callback(self._pending_closes.discard)
+        task.add_done_callback(_drain_task_exception)
 
 
 # 模块级单例

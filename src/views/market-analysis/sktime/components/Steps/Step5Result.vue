@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="sktime-step-content">
     <!-- 核心指标 -->
     <div class="art-custom-card">
@@ -152,7 +152,7 @@
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { ArrowLeft, RefreshRight } from '@element-plus/icons-vue'
-  import { useChart } from '@/hooks'
+  import { useChart } from '@/composables'
   import type { EChartsCoreOption } from '@/plugins/echarts'
   import ResultsDrawer from './ResultsDrawer.vue'
   import {

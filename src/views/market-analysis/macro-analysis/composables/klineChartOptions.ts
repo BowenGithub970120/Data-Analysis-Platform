@@ -10,6 +10,7 @@
  * 防止未来插入新轴（如主图右轴）再次破坏 grid/xAxis/yAxis/series 的索引一致性。
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import { echarts } from '@/plugins/echarts'
 import {
   calcMA,
@@ -275,7 +276,7 @@ export function buildKlineOption(
           { offset: 0, color: 'rgba(59,130,246,0.85)' },
           { offset: 1, color: 'rgba(59,130,246,0.3)' }
         ]),
-        borderColor: '#3b82f6',
+        borderColor: getCssVar('--art-info') || '#3b82f6',
         borderWidth: 0.5
       }
     },
@@ -285,7 +286,7 @@ export function buildKlineOption(
       data: medians,
       symbol: 'diamond',
       symbolSize: 8,
-      itemStyle: { color: '#f59e0b' },
+      itemStyle: { color: getCssVar('--art-warning') || '#f59e0b' },
       z: 5
     },
     {
@@ -294,7 +295,7 @@ export function buildKlineOption(
       data: averages,
       symbol: 'circle',
       symbolSize: 7,
-      itemStyle: { color: '#8b5cf6' },
+      itemStyle: { color: getCssVar('--chart-4') || '#8b5cf6' },
       z: 5
     },
     {
@@ -326,7 +327,7 @@ export function buildKlineOption(
       data: laRatios,
       symbol: 'none',
       smooth: true,
-      lineStyle: { width: 1.3, color: '#10b981' },
+      lineStyle: { width: 1.3, color: getCssVar('--chart-2') || '#10b981' },
       yAxisIndex: 1
     }
   )

@@ -1,10 +1,10 @@
-<!-- 柱状图 -->
+﻿<!-- 柱状图 -->
 <template>
   <div ref="chartRef" v-loading="props.loading" :style="{ height: props.height }"> </div>
 </template>
 
 <script setup lang="ts">
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import { getCssVar } from '@/utils/ui'
   import { graphic, type EChartsCoreOption } from '@/plugins/echarts'
   import type { BarChartProps, BarDataItem } from '@/types/component/chart'

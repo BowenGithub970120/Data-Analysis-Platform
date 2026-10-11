@@ -1,8 +1,8 @@
-// 审计#9批次2: 类型错误已修复
+﻿// 审计#9批次2: 类型错误已修复
 import { nextTick, ref, reactive, computed, h } from 'vue'
 import DictTag from '@/components/common/DictTag.vue'
 import { formatMenuTitle } from '@/utils/router'
-import { useTableColumns, useAppMode } from '@/hooks'
+import { useTableColumns, useAppMode } from '@/composables'
 import type { AppRouteRecord } from '@/types/router'
 import TreeUtils from '@/utils/tree'
 import { ElMessage, ElMessageBox } from 'element-plus'

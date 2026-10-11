@@ -15,6 +15,10 @@ import routeNameConvention from './eslint-local-rules/route-name-convention.js'
 import requireRouteMetaFields from './eslint-local-rules/require-route-meta-fields.js'
 import noHardcodedApiInRoute from './eslint-local-rules/no-hardcoded-api-in-route.js'
 import routeOrderUnique from './eslint-local-rules/route-order-unique.js'
+// 架构守护规则
+import noHooksImport from './eslint-local-rules/no-hooks-import.js'
+import noApiInView from './eslint-local-rules/no-api-in-view.js'
+import noHardcodedColors from './eslint-local-rules/no-hardcoded-colors.js'
 
 // 使用 import.meta.url 获取当前模块的路径
 const __filename = fileURLToPath(import.meta.url)
@@ -144,6 +148,31 @@ export default [
       'local-rules/no-hardcoded-api-in-route': 'error',
       'local-rules/route-order-unique': 'error',
       'local-rules/route-name-convention': 'warn'
+    }
+  },
+  // ── 架构守护规则 ──────────────────────────────────────────────────────
+  // 全局架构守护插件（只在此处定义一次）
+  {
+    files: ['src/**/*.{js,ts,vue}'],
+    plugins: {
+      'arch-guard': {
+        rules: {
+          'no-hooks-import': noHooksImport,
+          'no-api-in-view': noApiInView,
+          'no-hardcoded-colors': noHardcodedColors
+        }
+      }
+    },
+    rules: {
+      'arch-guard/no-hooks-import': 'warn',
+      'arch-guard/no-hardcoded-colors': 'warn'
+    }
+  },
+  // views 层专属规则（插件已在上方定义，此处只设级别）
+  {
+    files: ['src/views/**/*.{js,ts,vue}'],
+    rules: {
+      'arch-guard/no-api-in-view': 'warn'
     }
   },
   // prettier 配置

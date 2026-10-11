@@ -4,6 +4,7 @@
  * 多模型叠加诊断图表 ECharts option 构建函数（9个 Multi-*）
  * 纯函数，无副作用，不依赖 Store
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type { ModelDiagnosticsMap } from '@/api/market/market-insight'
 import {
@@ -445,7 +446,7 @@ export function buildMultiBootstrapBandOption(
         data: months.map((m, i) => [idxMap.get(m) ?? 0, lower[i]]),
         showSymbol: false,
         lineStyle: { opacity: 0 },
-        areaStyle: { color: '#fff', opacity: 1 },
+        areaStyle: { color: getCssVar('--art-gray-900') || '#fff', opacity: 1 },
         stack: `band-${key}`,
         silent: true
       })

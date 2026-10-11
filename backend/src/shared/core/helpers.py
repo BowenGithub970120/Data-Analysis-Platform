@@ -140,9 +140,7 @@ def extract_user_id(request: Request) -> str:
     if uid:
         return uid
 
-    import os
-
-    dev_fallback_uid = os.getenv("DEV_USER_ID") or settings.DEV_USER_ID
+    dev_fallback_uid = settings.DEV_USER_ID
     logger.warning("请求缺少 user_id，已降级使用开发用户: %s", dev_fallback_uid)
     return dev_fallback_uid
 

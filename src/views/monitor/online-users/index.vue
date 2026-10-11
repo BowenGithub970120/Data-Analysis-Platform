@@ -1,4 +1,4 @@
-<!-- 在线用户管理页面 -->
+﻿<!-- 在线用户管理页面 -->
 <template>
   <div class="art-full-height">
     <OnlineUserSearch v-model="form" @search="getData" />
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="tsx">
-  import { useTable } from '@/hooks'
+  import { useTable } from '@/composables'
   import OnlineUserSearch from './modules/online-user-search.vue'
   import { fetchOnlineUsersList, forceUserOffline, type OnlineUser } from '@/api/system/monitor'
   import ArtButtonTable from '@/components/core/forms/art-button-table/index.vue'

@@ -23,10 +23,11 @@ from __future__ import annotations
 
 import ipaddress
 import logging
-import os
 import socket
 from typing import Any
 from urllib.parse import urlparse
+
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +48,14 @@ def _allow_private_ips() -> bool:
 
     生产判定与 config.py 对齐：优先 APP_ENV（应用规范变量），兼容 ENV。
     """
-    explicit = os.getenv("SSRF_ALLOW_PRIVATE_IPS")
+    explicit = settings.SSRF_ALLOW_PRIVATE_IPS
     if explicit is not None:
         return explicit.strip() in ("1", "true", "yes", "on")
-    env = (os.getenv("APP_ENV") or os.getenv("ENV") or "development").lower()
-    return env not in ("production", "prod")
+    return not settings.IS_PRODUCTION
 
 
 def _allowed_domains() -> set[str]:
-    raw = os.getenv("SSRF_ALLOWED_DOMAINS", "").strip()
+    raw = settings.SSRF_ALLOWED_DOMAINS.strip()
     if not raw:
         return set()
     return {d.strip().lower() for d in raw.split(",") if d.strip()}

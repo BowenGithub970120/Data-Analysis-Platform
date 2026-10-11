@@ -28,6 +28,7 @@
  * @module composables/useStorage
  */
 import { ref, type Ref } from 'vue'
+import { logger } from '@/utils/logger'
 
 export interface UseStorageOptions {
   /** 使用 sessionStorage 替代 localStorage（默认 false） */
@@ -66,7 +67,7 @@ export function useStorage<T>(
       if (raw === null) return defaultValue
       return JSON.parse(raw) as T
     } catch (error: unknown) {
-      console.error('[useStorage->raw] error:', error)
+      logger.error('[useStorage->raw] error:', error)
       // JSON 解析失败（损坏数据）→ 降级返回默认值
       return defaultValue
     }
@@ -83,7 +84,7 @@ export function useStorage<T>(
         storage.setItem(key, JSON.stringify(newValue))
       }
     } catch (error: unknown) {
-      console.error('[useStorage->write] error:', error)
+      logger.error('[useStorage->write] error:', error)
       // 存储空间不足或无权限 → 静默忽略，value 仍更新
     }
   }

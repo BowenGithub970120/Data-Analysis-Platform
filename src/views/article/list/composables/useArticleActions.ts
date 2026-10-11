@@ -1,6 +1,7 @@
 /**
  * useArticleActions — 新增/编辑/删除/状态切换/批量导出 PDF
  */
+import { getCssVar } from '@/utils/ui/colors'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import DOMPurify from 'dompurify'
 import { router } from '@/router'
@@ -180,7 +181,7 @@ export function useArticleActions(
             scale: 2,
             useCORS: true,
             logging: false,
-            backgroundColor: '#ffffff'
+            backgroundColor: getCssVar('--default-box-color') || '#ffffff'
           })
           document.body.removeChild(tempContainer)
 

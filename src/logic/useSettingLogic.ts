@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 系统设置逻辑 Composable
  *
  * 提供完整的系统设置状态管理逻辑（不含 Pinia 持久化）
@@ -16,7 +16,7 @@ import {
   type ContainerWidthEnum
 } from '@/enums/appEnum'
 import { setElementThemeColor } from '@/utils/ui'
-import { useCeremony } from '@/hooks'
+import { useCeremony } from '@/composables'
 import { StorageConfig } from '@/utils'
 import { SETTING_DEFAULT_CONFIG } from '@/config/setting'
 

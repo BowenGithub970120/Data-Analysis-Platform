@@ -5,13 +5,13 @@
 
 import json
 import logging
-import os
 from typing import Any
 
 import requests
 import urllib3
 
 from backend.src.apps.business_crawler.infrastructure.anti_crawl import AntiCrawlSession, DelayScheduler
+from backend.src.shared.core.config import settings
 
 from .base_crawler import BaseMiniProgramCrawler
 
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 # 升级为可配置开关（默认关闭校验，保留反爬兼容能力）：
 #   CRAWLER_VERIFY_SSL=true  → 启用证书校验
 #   CRAWLER_VERIFY_SSL=false → 禁用证书校验（默认，向后兼容）
-_CRAWLER_VERIFY_SSL = os.environ.get("CRAWLER_VERIFY_SSL", "").lower() in ("1", "true", "yes")
+_CRAWLER_VERIFY_SSL = settings.CRAWLER_VERIFY_SSL
 
 
 class AbaguiCrawler(BaseMiniProgramCrawler):

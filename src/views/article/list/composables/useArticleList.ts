@@ -1,8 +1,8 @@
-/**
+﻿/**
  * useArticleList — 文章列表数据、分页、分类映射
  */
 import { ElMessage } from '@/utils/element'
-import { useCommon } from '@/hooks'
+import { useCommon } from '@/composables'
 import { useUserStore } from '@/store/modules/user'
 import { fetchArticleList, fetchArticleCategories, type Article } from '@/api/beef/article-sqlite'
 

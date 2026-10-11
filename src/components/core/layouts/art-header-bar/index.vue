@@ -1,4 +1,4 @@
-<!-- 顶部栏 -->
+﻿<!-- 顶部栏 -->
 <template>
   <div
     class="w-full bg-[var(--default-bg-color)]"
@@ -174,7 +174,7 @@
   import { languageOptions } from '@/locales'
   import { mittBus } from '@/utils/sys'
   import { themeAnimation } from '@/utils/ui/animation'
-  import { useCommon, useHeaderBar } from '@/hooks'
+  import { useCommon, useHeaderBar } from '@/composables'
   import ArtUserMenu from './widget/ArtUserMenu.vue'
 
   defineOptions({ name: 'ArtHeaderBar' })

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useAppMode hook 单元测试
  *
  * 测试 VITE_ACCESS_MODE 环境变量不同值时的响应式状态
@@ -20,7 +20,7 @@ describe('useAppMode — frontend 模式', () => {
     vi.stubEnv('VITE_ACCESS_MODE', 'frontend')
     vi.resetModules()
 
-    const { useAppMode } = await import('@/hooks/core/useAppMode')
+    const { useAppMode } = await import('@/composables/useAppMode')
     const { isFrontendMode, isBackendMode, currentMode } = withSetup(() => useAppMode())
 
     expect(isFrontendMode.value).toBe(true)
@@ -36,7 +36,7 @@ describe('useAppMode — backend 模式', () => {
     vi.stubEnv('VITE_ACCESS_MODE', 'backend')
     vi.resetModules()
 
-    const { useAppMode } = await import('@/hooks/core/useAppMode')
+    const { useAppMode } = await import('@/composables/useAppMode')
     const { isFrontendMode, isBackendMode, currentMode } = withSetup(() => useAppMode())
 
     expect(isFrontendMode.value).toBe(false)
@@ -52,7 +52,7 @@ describe('useAppMode — 未设置模式', () => {
     vi.stubEnv('VITE_ACCESS_MODE', '')
     vi.resetModules()
 
-    const { useAppMode } = await import('@/hooks/core/useAppMode')
+    const { useAppMode } = await import('@/composables/useAppMode')
     const { isFrontendMode, isBackendMode } = withSetup(() => useAppMode())
 
     expect(isFrontendMode.value).toBe(false)

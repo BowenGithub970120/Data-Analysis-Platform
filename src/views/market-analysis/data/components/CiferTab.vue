@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <ElCard class="art-table-card" shadow="never" :class="{ 'dark-filter-theme': isDark }">
     <!-- 高级筛选 -->
     <div v-show="showFilters" class="filter-section">
@@ -121,7 +121,7 @@
 <script setup lang="ts">
   // 审计#9批次3: 类型错误已修复
   import { ref, reactive, computed, onMounted } from 'vue'
-  import { useButtonPermission } from '@/hooks'
+  import { useButtonPermission } from '@/composables'
   import { useSettingStore } from '@/store/modules/setting'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'

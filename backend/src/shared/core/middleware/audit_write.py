@@ -17,13 +17,13 @@
 from __future__ import annotations
 
 import logging
-import os
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
 from backend.src.shared.core.audit import audit_from_request
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +32,7 @@ _DENY_STATUSES = {401, 403}
 
 
 def _audit_write_enabled() -> bool:
-    raw = os.getenv("AUDIT_WRITE_MIDDLEWARE")
-    if raw is None:
-        return True
-    return raw.strip().lower() not in ("0", "false", "no", "off")
+    return settings.AUDIT_WRITE_MIDDLEWARE
 
 
 def _result_for(status: int) -> str:

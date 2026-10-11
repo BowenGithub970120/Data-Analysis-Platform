@@ -12,7 +12,6 @@ import hmac
 import html
 import json
 import logging
-import os
 import smtplib
 import time
 from datetime import datetime, timezone
@@ -20,6 +19,8 @@ from email.message import EmailMessage
 from typing import Any
 
 import requests
+
+from backend.src.shared.core.config import settings
 
 from .notifier_utils import (
     _adapt_payload_for_dialect,
@@ -42,27 +43,19 @@ class SignalNotifier:
     """Notify signal events across channels."""
 
     def __init__(self) -> None:
-        try:
-            self.timeout_sec = float(os.getenv("SIGNAL_NOTIFY_TIMEOUT_SEC") or "6")
-        except Exception as _exc:
-            logger.exception("Suppressed error in notifier")
-            self.timeout_sec = 6.0
+        self.timeout_sec = settings.SIGNAL_NOTIFY_TIMEOUT_SEC
 
-        self.smtp_host = (os.getenv("SMTP_HOST") or "").strip()
-        try:
-            self.smtp_port = int(os.getenv("SMTP_PORT") or "587")
-        except Exception as _exc:
-            logger.exception("Suppressed error in notifier")
-            self.smtp_port = 587
-        self.smtp_user = (os.getenv("SMTP_USER") or "").strip()
-        self.smtp_password = (os.getenv("SMTP_PASSWORD") or "").strip()
-        self.smtp_from = (os.getenv("SMTP_FROM") or self.smtp_user or "").strip()
-        self.smtp_use_tls = (os.getenv("SMTP_USE_TLS") or "true").strip().lower() == "true"
-        self.smtp_use_ssl = (os.getenv("SMTP_USE_SSL") or "").strip().lower() == "true"
+        self.smtp_host = settings.SMTP_HOST.strip()
+        self.smtp_port = settings.SMTP_PORT
+        self.smtp_user = settings.SMTP_USER.strip()
+        self.smtp_password = settings.SMTP_PASSWORD.strip()
+        self.smtp_from = (settings.SMTP_FROM or settings.SMTP_USER).strip()
+        self.smtp_use_tls = settings.SMTP_USE_TLS
+        self.smtp_use_ssl = settings.SMTP_USE_SSL
 
-        self.twilio_sid = (os.getenv("TWILIO_ACCOUNT_SID") or "").strip()
-        self.twilio_token = (os.getenv("TWILIO_AUTH_TOKEN") or "").strip()
-        self.twilio_from = (os.getenv("TWILIO_FROM_NUMBER") or "").strip()
+        self.twilio_sid = settings.TWILIO_ACCOUNT_SID.strip()
+        self.twilio_token = settings.TWILIO_AUTH_TOKEN.strip()
+        self.twilio_from = settings.TWILIO_FROM_NUMBER.strip()
 
     def notify_signal(
         self,
@@ -454,9 +447,7 @@ class SignalNotifier:
         if tok and dialect == "generic" and "Authorization" not in headers:
             headers["Authorization"] = f"Bearer {tok}"
 
-        signing_secret = (
-            str(signing_secret_override or "").strip() or (os.getenv("SIGNAL_WEBHOOK_SIGNING_SECRET") or "").strip()
-        )
+        signing_secret = str(signing_secret_override or "").strip() or settings.SIGNAL_WEBHOOK_SIGNING_SECRET.strip()
 
         post_url = url
         post_body_bytes: bytes | None = None

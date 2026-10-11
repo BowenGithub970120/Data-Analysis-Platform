@@ -48,6 +48,12 @@ from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_pag
 )
 from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_playwright_manager import (
     PlaywrightManager,  # noqa: E402
+    describe_exception,  # noqa: E402
+    is_interruption_error,  # noqa: E402
+    safe_close,  # noqa: E402
+)
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_qrcode_login import (
+    MooketQrcodeLogin,  # noqa: E402
 )
 from backend.src.apps.business_crawler.infrastructure.stealth_utils import (  # noqa: E402
     STEALTH_INIT_SCRIPT,
@@ -64,8 +70,18 @@ from backend.src.shared.common.db_path import get_db_path  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
-# 牧集 API 基础地址
-_MOOKET_API_BASE = "https://gateway.mujidigital.com"
+
+def _drain_close_future(future) -> None:
+    """消费 `asyncio.run_coroutine_threadsafe(...)` 返回的 Future。
+
+    不消费的话，close() 抛出的异常会被静默丢弃（且服务端的行为变得难以排查）。
+    """
+    try:
+        exc = future.exception()
+    except Exception:  # noqa: BLE001 — Future 已被取消时 exception() 自身会抛
+        return
+    if exc is not None:
+        logger.debug("浏览器异步关闭返回异常（已忽略）: %s", describe_exception(exc))
 
 
 class MooketCrawler(MooketPageCrawlerMixin):
@@ -111,6 +127,14 @@ class MooketCrawler(MooketPageCrawlerMixin):
         self._browser = None
         self._playwright = None
         self._async_loop = None
+        # 中断时的阶段性结果快照：爬虫被用户停止后没有完成计数，
+        # 用它向调度器返回「已经入库多少」而不是抛异常。
+        self._partial_result: dict = {
+            "products_inserted": 0,
+            "prices_inserted": 0,
+            "products_total": 0,
+            "prices_total": 0,
+        }
         # Playwright 生命周期管理器（加固：复用 ProactorEventLoop + 进程级清理）
         self._pw_manager = PlaywrightManager(log_fn=self._log)
         init_db(self.products_db_path, self.prices_db_path)
@@ -119,6 +143,10 @@ class MooketCrawler(MooketPageCrawlerMixin):
         logger.info(msg)
         if self.log_callback:
             self.log_callback(msg)
+
+    def _is_interrupted(self, exc: BaseException | None = None) -> bool:
+        """是否处于中断状态：已收到停止请求，或异常本身来自浏览器/页面被关闭。"""
+        return self.stop_flag or is_interruption_error(exc)
 
     # ── DB 操作（委托给 mooket_db 模块）─────────────────────────────────────
 
@@ -157,10 +185,19 @@ class MooketCrawler(MooketPageCrawlerMixin):
         for i in range(tries):
             try:
                 return await coro_factory()
+            except asyncio.CancelledError:
+                raise
             except Exception as e:
                 last_error = e
+                # 用户已请求停止（或浏览器已被关掉）：继续重试只会刷出一串
+                # "Browser has been closed"，直接放弃并让上层按中断处理。
+                if self._is_interrupted(e):
+                    self._log(f"{action_name}中断，停止重试: {describe_exception(e)}")
+                    raise
                 self._log(f"{action_name}失败，第{i + 1}/{tries}次重试: {e}")
                 await asyncio.sleep(1.0 * (i + 1))
+        if last_error is None:
+            raise RuntimeError(f"{action_name}失败：未执行任何尝试（tries={tries}）")
         raise last_error
 
     # ── 主爬取流程 ───────────────────────────────────────────────────────────
@@ -229,10 +266,14 @@ class MooketCrawler(MooketPageCrawlerMixin):
                 base_url = "https://web.mooket.com"
                 try:
                     await page.goto(base_url, wait_until="domcontentloaded", timeout=20000)
-                except Exception:
-                    logger.exception("Unexpected error in mooket_crawler")
-
-                    pass  # 主页可能重定向，忽略超时
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    if self._is_interrupted(e):
+                        self._log("打开主页时已收到停止信号，跳过导航")
+                    else:
+                        # 主页可能重定向/超时，属预期情况，记 WARNING 而非打印堆栈
+                        logger.warning("打开牧集主页失败（忽略，继续后续流程）: %s", describe_exception(e))
 
                 # ── Step 2: 注入已保存的认证数据
                 auth_injected = await inject_auth(page, context, self._log)
@@ -336,11 +377,18 @@ class MooketCrawler(MooketPageCrawlerMixin):
                     self._log(f"[去重] 清理异常: {e}")
 
             finally:
+                # 中断时也要把已完成阶段的计数留下来，供 run() 返回阶段性结果
+                self._partial_result = {
+                    "products_inserted": products_inserted,
+                    "prices_inserted": prices_inserted,
+                    "products_total": len(products),
+                    "prices_total": len(prices),
+                }
                 self._browser = None
                 self._playwright = None
                 self._async_loop = None
-                if browser:
-                    await browser.close()
+                # stop() 可能已经从另一个线程关掉了浏览器，这里必须容忍二次关闭
+                await safe_close(browser, "浏览器", self._log)
         finally:
             await self._pw_manager.stop_playwright()
 
@@ -362,28 +410,84 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
     def run(self) -> dict:
         self.stop_flag = False
+        # 先在专用 loop 上判断是否已经在事件循环中：只让这一句进 try，
+        # 避免把 ThreadPoolExecutor/future.result 也裹进来——
+        # 那些位置抛出的 RuntimeError（如解释器关闭时 "cannot schedule new
+        # futures after shutdown"）会导致同一个协程被第二次 run_until_complete，
+        # 报 "coroutine is being awaited already" / "attached to a different loop"。
         try:
             asyncio.get_running_loop()
-            import concurrent.futures
-
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                future = pool.submit(self._run_with_proactor_loop, self._run_async())
-                return future.result(timeout=3600)  # 全量采集超时: 1h
         except RuntimeError:
-            return self._run_with_proactor_loop(self._run_async())
+            return self._run_guarded(self._run_async())
+
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(self._run_guarded, self._run_async())
+            return future.result(timeout=3600)  # 全量采集超时: 1h
+
+    def _run_guarded(self, coro) -> dict:
+        """执行爬取协程，并把「中断」降级为正常返回而不是抛异常。
+
+        用户点击停止 / 浏览器在中断后失效，都会让 _run_async 抛出 target-closed
+        一类异常（Target closed、Browser has been closed…）。这些都是**预期路径**，
+        按异常上抛会让调度器当成故障打印整段 traceback。
+        """
+        try:
+            return self._run_with_proactor_loop(coro)
+        except (asyncio.CancelledError, KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException as exc:  # noqa: BLE001 — 中断路径统一在此判定后降级
+            if self.stop_flag:
+                # 用户真的点了停止：预期路径，一行 INFO 足够
+                self._log(f"已停止牧集爬虫（{describe_exception(exc)}），返回中断前的阶段性结果")
+                result = dict(self._partial_result)
+                result["stopped"] = True
+                return result
+            if is_interruption_error(exc):
+                # 浏览器/页面**自己**崩了：不是用户操作，必须留下 WARNING 级别痕迹，
+                # 且用 crashed 而非 stopped 标记，避免真实故障被显示成「已被停止」。
+                logger.warning("牧集爬虫被中断（非用户停止）: %s", describe_exception(exc))
+                self._log(f"爬虫被浏览器异常中断（{describe_exception(exc)}），返回中断前的阶段性结果")
+                result = dict(self._partial_result)
+                result["crashed"] = True
+                return result
+            raise
 
     def stop(self):
+        """请求停止：置停止标志，并尽最大努力从外部关闭浏览器以打断阻塞中的等待。
+
+        幂等：重复调用不会重复下发关闭指令；浏览器/事件循环处于「未初始化」或
+        「已关闭」状态时也不抛错，只是退化为「在下一个检查点退出」。
+        """
+        if self.stop_flag:
+            self._log("停止信号已发送，等待当前步骤退出")
+            return
         self.stop_flag = True
-        self._log("收到停止请求")
-        if self._browser and self._async_loop and not self._async_loop.is_closed():
-            try:
-                asyncio.run_coroutine_threadsafe(self._browser.close(), self._async_loop)
-                self._log("已发送浏览器关闭指令")
-            except Exception as e:
-                self._log(f"关闭浏览器失败（将在循环检查点退出）: {e}")
+
+        browser = self._browser
+        loop = self._async_loop
+        # 先摘引用，避免 _run_async 的 finally 与这里竞争同一批对象
         self._browser = None
         self._playwright = None
         self._async_loop = None
+
+        self._log("收到停止请求")
+        if browser is None or loop is None:
+            self._log("浏览器尚未就绪，将在下一个检查点退出")
+            return
+        if loop.is_closed():
+            self._log("事件循环已关闭，跳过远程关闭浏览器")
+            return
+
+        try:
+            future = asyncio.run_coroutine_threadsafe(browser.close(), loop)
+        except RuntimeError as e:
+            self._log(f"关闭浏览器失败（将在循环检查点退出）: {describe_exception(e)}")
+            return
+        # 取回回调里的异常，避免其在 Future 中无人消费
+        future.add_done_callback(_drain_close_future)
+        self._log("已发送浏览器关闭指令")
 
     def _build_launch_options(self) -> dict:
         launch_opts = {
@@ -410,48 +514,50 @@ class MooketCrawler(MooketPageCrawlerMixin):
     async def _create_login_session_and_request_sms_async(self, phone: str) -> str:
         pw = await self._pw_manager.start_playwright()
         browser = await pw.chromium.launch(**self._build_launch_options())
-        ctx_opts = build_stealth_context_opts()
-        context = await browser.new_context(**ctx_opts)
-        await context.add_init_script(STEALTH_INIT_SCRIPT)
-        page = await context.new_page()
+        try:
+            ctx_opts = build_stealth_context_opts()
+            context = await browser.new_context(**ctx_opts)
+            await context.add_init_script(STEALTH_INIT_SCRIPT)
+            page = await context.new_page()
 
-        with contextlib.suppress(Exception):
-            await page.goto("https://web.mooket.com", wait_until="domcontentloaded", timeout=30000)
-        await asyncio.sleep(jitter(1.5, 0.5))
+            with contextlib.suppress(Exception):
+                await page.goto("https://web.mooket.com", wait_until="domcontentloaded", timeout=30000)
+            await asyncio.sleep(jitter(1.5, 0.5))
 
-        phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"], input[name*="phone"]').first
-        if await phone_input.count() > 0:
-            await phone_input.fill(phone)
-        else:
-            await context.close()
-            await browser.close()
+            phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"], input[name*="phone"]').first
+            if await phone_input.count() > 0:
+                await phone_input.fill(phone)
+            else:
+                await context.close()
+                raise RuntimeError("未找到手机号输入框")
+
+            clicked = False
+            for selector in [
+                'button:has-text("获取验证码")',
+                'button:has-text("发送验证码")',
+                '.arco-btn:has-text("获取验证码")',
+                '.arco-btn:has-text("发送验证码")',
+                "text=获取验证码",
+                "text=发送验证码",
+            ]:
+                btn = page.locator(selector).first
+                if await btn.count() > 0:
+                    await human_click(page, selector)
+                    clicked = True
+                    break
+
+            if not clicked:
+                await context.close()
+                raise RuntimeError("未找到获取验证码按钮")
+
+            await asyncio.sleep(jitter(1.0, 0.3))
+            session_id = mooket_login_session_manager.create_session(browser, context, page, phone, playwright=pw)
+            return session_id
+        except Exception:
+            # 中断/失败时不要把 browser 留在现场（浏览器一旦泄漏会一直挂着 Chromium 进程）
+            await safe_close(browser, "登录浏览器", self._log)
             await self._pw_manager.stop_playwright()
-            raise RuntimeError("未找到手机号输入框")
-
-        clicked = False
-        for selector in [
-            'button:has-text("获取验证码")',
-            'button:has-text("发送验证码")',
-            '.arco-btn:has-text("获取验证码")',
-            '.arco-btn:has-text("发送验证码")',
-            "text=获取验证码",
-            "text=发送验证码",
-        ]:
-            btn = page.locator(selector).first
-            if await btn.count() > 0:
-                await human_click(page, selector)
-                clicked = True
-                break
-
-        if not clicked:
-            await context.close()
-            await browser.close()
-            await self._pw_manager.stop_playwright()
-            raise RuntimeError("未找到获取验证码按钮")
-
-        await asyncio.sleep(jitter(1.0, 0.3))
-        session_id = mooket_login_session_manager.create_session(browser, context, page, phone, playwright=pw)
-        return session_id
+            raise
 
     def create_login_session_and_request_sms(self, phone: str) -> str:
         return self._run_with_proactor_loop(self._create_login_session_and_request_sms_async(phone))
@@ -561,9 +667,14 @@ class MooketCrawler(MooketPageCrawlerMixin):
                             if await page.locator(sel).count() > 0:
                                 need_login = True
                                 break
-                        except Exception:
-                            logger.exception("Unexpected error in mooket_crawler")
-
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as e:
+                            # 选择器未命中是常规分支（页面结构差异 / 页面已失效），不打堆栈
+                            if self._is_interrupted(e):
+                                _log(f"登录页面已失效（{describe_exception(e)}），中止登录检测")
+                                break
+                            _log(f"检测登录选择器 [{sel}] 失败: {describe_exception(e)}")
                             continue
 
                     if not need_login:
@@ -618,7 +729,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
                     return {"success": True, "message": "登录成功"}
 
                 finally:
-                    await browser.close()
+                    await safe_close(browser, "浏览器", _log)
                     await self._pw_manager.stop_playwright()
             except MooketReloginRequired:
                 await self._pw_manager.stop_playwright()
@@ -642,122 +753,22 @@ class MooketCrawler(MooketPageCrawlerMixin):
             logger.exception("login_and_save_auth 异常: %s", e)
             raise MooketReloginRequired("MOOKET_RELOGIN_REQUIRED")
 
-    # ── 微信扫码登录 API ─────────────────────────────────────────────────────
+    # ── 微信扫码登录（实现在 mooket_qrcode_login 模块）──────────────────────
 
-    async def _api_qrcode_create(self) -> dict:
-        import httpx
-
-        async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.post(
-                f"{_MOOKET_API_BASE}/uac/api/login/qrcode",
-                json={},
-                headers={
-                    "Content-Type": "application/json",
-                    "Referer": "https://web.mooket.com/",
-                    "Origin": "https://web.mooket.com",
-                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
-                    "Sec-Ch-Ua-Mobile": "?0",
-                    "Sec-Ch-Ua-Platform": '"Windows"',
-                },
-            )
-            data = resp.json()
-            if data.get("code") == 200:
-                return data.get("result", {})
-            raise Exception(f"生成二维码失败: {data}")
-
-    async def _api_qrcode_status(self, uuid: str) -> dict:
-        import httpx
-
-        async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.get(
-                f"{_MOOKET_API_BASE}/uac/api/login/qrcode/{uuid}/scanInfo",
-                headers={
-                    "Referer": "https://web.mooket.com/",
-                    "Origin": "https://web.mooket.com",
-                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
-                    "Sec-Ch-Ua-Mobile": "?0",
-                    "Sec-Ch-Ua-Platform": '"Windows"',
-                },
-            )
-            return resp.json()
-
-    async def _api_qrcode_confirm(self, uuid: str) -> dict:
-        import httpx
-
-        async with httpx.AsyncClient(timeout=15) as client:
-            resp = await client.post(
-                f"{_MOOKET_API_BASE}/uac/api/login/qrcode/{uuid}/confirm",
-                json={},
-                headers={
-                    "Content-Type": "application/json",
-                    "Referer": "https://web.mooket.com/",
-                    "Origin": "https://web.mooket.com",
-                    "Sec-Ch-Ua": '"Chromium";v="126", "Google Chrome";v="126", "Not?A_Brand";v="99"',
-                    "Sec-Ch-Ua-Mobile": "?0",
-                    "Sec-Ch-Ua-Platform": '"Windows"',
-                },
-            )
-            return resp.json()
+    def _qrcode_login(self) -> MooketQrcodeLogin:
+        return MooketQrcodeLogin(pw_manager=self._pw_manager, log_fn=self._log)
 
     def create_qrcode_session(self) -> dict:
-        """生成微信扫码登录二维码，返回扫码 URL。"""
-
-        async def _do():
-            result = await self._api_qrcode_create()
-            uuid = result.get("uuid", "")
-            scan_url = result.get("link", "")
-            pw = await self._pw_manager.start_playwright()
-            browser = await pw.chromium.launch(headless=False, args=["--no-sandbox"])
-            page = await browser.new_page()
-            await page.goto(scan_url, wait_until="domcontentloaded", timeout=30000)
-            await asyncio.sleep(1)
-            session_id = mooket_login_session_manager.create_session(
-                browser=browser, context=None, page=page, phone="", playwright=pw
-            )
-            session = mooket_login_session_manager.get_session(session_id)
-            if session:
-                session.uuid = uuid
-            return {"session_id": session_id, "scan_url": scan_url, "uuid": uuid}
-
-        return self._run_with_proactor_loop(_do())
+        """生成微信扫码登录二维码，返回 session_id / scan_url / uuid。"""
+        return self._run_with_proactor_loop(self._qrcode_login().create_session())
 
     def poll_qrcode_status(self, session_id: str) -> dict:
         """轮询扫码状态。"""
-        session = mooket_login_session_manager.get_session(session_id)
-        if not session:
-            return {"status": -1, "message": "session 不存在或已过期", "logged_in": False}
-
-        uuid = getattr(session, "uuid", "")
-        if not uuid:
-            return {"status": -1, "message": "uuid 不存在", "logged_in": False}
-
-        async def _poll():
-            info = await self._api_qrcode_status(uuid)
-            status = info.get("result", 0)
-            messages = {0: "请用微信扫码", 1: "已扫码，请在微信中确认", 2: "登录成功", 3: "二维码已过期"}
-            result = {
-                "status": status,
-                "message": messages.get(status, f"未知状态: {status}"),
-                "logged_in": status == 2,
-                "raw": info,
-            }
-            if status == 2:
-                try:
-                    await self._api_qrcode_confirm(uuid)
-                    page = session.page
-                    context = session.context
-                    if page and context:
-                        await capture_auth_after_login(page, context, self._log)
-                    result["message"] = "登录成功，认证数据已保存"
-                except Exception as e:
-                    result["message"] = f"登录成功但保存失败: {e}"
-            return result
-
-        return self._run_with_proactor_loop(_poll())
+        return self._run_with_proactor_loop(self._qrcode_login().poll_status(session_id))
 
     def close_qrcode_session(self, session_id: str):
         """关闭扫码登录浏览器会话"""
-        mooket_login_session_manager.close_session(session_id)
+        MooketQrcodeLogin.close_session(session_id)
 
 
 if __name__ == "__main__":

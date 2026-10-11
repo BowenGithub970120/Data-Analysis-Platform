@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="fd-chart-container">
     <!-- 浮动面板 -->
     <div class="chart-floating-panel">
@@ -41,8 +41,10 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { computed, watch, onMounted, nextTick } from 'vue'
-  import { useChart } from '@/hooks'
+  import { useChart } from '@/composables'
   import { useFuturesDiscountStore } from '@/store/modules/futures-discount/main'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
   import { useFuturesDiscount } from '../composables/useFuturesDiscount'
@@ -63,7 +65,11 @@
   async function getDataURL() {
     const instance = getChartInstance()
     if (!instance) return null
-    return instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+    return instance.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: getCssVar('--default-box-color') || '#fff'
+    })
   }
 
   defineExpose({ getDataURL })

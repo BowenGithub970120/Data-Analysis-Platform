@@ -1,36 +1,18 @@
 /**
  * 文章管理 API（Python 后端端口 8002）
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createApi, createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
 // 此文件路径约定：path 参数均以 /beef/articles 开头，拼接后即为完整 /api/v1/beef/articles/...
 // 对应后端路由 APIRouter(prefix="/api/v1/beef/articles")
 const BASE = '/api/v1'
 
-const DEFAULT_RETRY = 3
-const RETRY_DELAY = 2000
+// 标准响应（{ data: T }）：createApi 自动提取 data
+const api = createApi({ basePath: BASE, retries: 3, retryDelay: 2000 })
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  // 统一走 authFetch：自动处理 Token 获取、401 重试、refreshSession 兜底
-  const isGet = method === 'GET'
-  const options: RequestInit = {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-    // GET 请求失败重试 DEFAULT_RETRY 次，网络抖动也能自愈
-    ...(isGet ? { retries: DEFAULT_RETRY, retryDelay: RETRY_DELAY } : {})
-  }
-
-  const res = await authFetch(`${BASE}${path}`, options)
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-  return res.json() as Promise<T>
-}
-
-const get = <T>(path: string) => request<T>('GET', path)
-const post = <T>(path: string, body?: unknown) => request<T>('POST', path, body)
-const put = <T>(path: string, body?: unknown) => request<T>('PUT', path, body)
-const del = <T>(path: string) => request<T>('DELETE', path)
+// 原始响应（用于 fetchArticleList 等需要适配多种返回格式的场景）
+const rawApi = createRawApi({ basePath: BASE, retries: 3, retryDelay: 2000 })
 
 export interface Article {
   id?: string
@@ -71,18 +53,20 @@ export interface ArticleListResult {
   total: number
 }
 
-/** 获取文章列表 */
+/** 获取文章列表（响应格式不统一，需手动适配） */
 export async function fetchArticleList(params: ArticleListParams = {}): Promise<ArticleListResult> {
-  const qs = new URLSearchParams()
-  if (params.page) qs.set('current', String(params.page))
-  if (params.pageSize) qs.set('size', String(params.pageSize))
-  if (params.title) qs.set('title', params.title)
-  if (params.category) qs.set('category', params.category)
-  if (params.status) qs.set('status', params.status)
-  if (params.categories?.length) qs.set('category', params.categories[0])
-  const res = await get<{
+  const queryParams: Record<string, unknown> = {}
+  if (params.page) queryParams.current = params.page
+  if (params.pageSize) queryParams.size = params.pageSize
+  if (params.title) queryParams.title = params.title
+  if (params.category) queryParams.category = params.category
+  if (params.status) queryParams.status = params.status
+  if (params.categories?.length) queryParams.category = params.categories[0]
+
+  const res = await rawApi.get<{
     data?: { data?: Article[]; list?: Article[]; records?: Article[]; total?: number } | Article[]
-  }>(`/beef/articles/?${qs}`)
+  }>('/beef/articles/', queryParams)
+
   const d = res?.data ?? res
   const items: Article[] = Array.isArray(d)
     ? d
@@ -96,41 +80,37 @@ export async function fetchArticleList(params: ArticleListParams = {}): Promise<
 
 /** 获取文章详情 */
 export async function fetchArticleDetail(id: string): Promise<Article> {
-  const res = await get<ApiResponse<Article>>(`/beef/articles/${id}`)
-  return res.data
+  return api.get<Article>(`/beef/articles/${id}`)
 }
 
 /** 创建文章 */
 export async function createArticle(articleData: Omit<Article, 'id'>): Promise<Article> {
-  const res = await post<ApiResponse<Article>>('/beef/articles', articleData)
-  return res.data
+  return api.post<Article>('/beef/articles', articleData)
 }
 
 /** 更新文章 */
 export async function updateArticle(id: string, articleData: Partial<Article>): Promise<Article> {
-  const res = await put<ApiResponse<Article>>(`/beef/articles/${id}`, articleData)
-  return res.data
+  return api.put<Article>(`/beef/articles/${id}`, articleData)
 }
 
 /** 删除文章（移到回收站）*/
 export async function deleteArticle(id: string): Promise<void> {
-  await del(`/beef/articles/${id}`)
+  await api.del(`/beef/articles/${id}`)
 }
 
 /** 永久删除文章 */
 export async function permanentDeleteArticle(id: string): Promise<void> {
-  await del(`/beef/articles/trash/${id}`)
+  await api.del(`/beef/articles/trash/${id}`)
 }
 
 /** 恢复已删除文章 */
 export async function restoreArticle(id: string): Promise<void> {
-  await post(`/beef/articles/trash/${id}/restore`)
+  await api.post(`/beef/articles/trash/${id}/restore`)
 }
 
 /** 获取文章分类列表 */
 export async function fetchArticleCategories(): Promise<{ id: string; name: string }[]> {
-  const res = await get<ApiResponse<{ id: string; name: string }[]>>('/beef/articles/categories')
-  const data = res.data
+  const data = await api.get<{ id: string; name: string }[]>('/beef/articles/categories')
   return Array.isArray(data) ? data : []
 }
 
@@ -140,8 +120,9 @@ export async function fetchFilterOptions(): Promise<{
   authors: string[]
   sources: string[]
 }> {
-  const res = await get<ApiResponse<FilterOptionData>>('/beef/articles/filter-options')
-  const data = res.data
+  const data = await api.get<{ years?: string[]; authors?: string[]; sources?: string[] }>(
+    '/beef/articles/filter-options'
+  )
   return {
     years: data?.years ?? [],
     authors: data?.authors ?? [],
@@ -167,20 +148,18 @@ export interface ArticleCategory {
 }
 
 export async function createCategory(data: Omit<ArticleCategory, 'id'>): Promise<ArticleCategory> {
-  const res = await post<ApiResponse<ArticleCategory>>('/beef/articles/categories', data)
-  return res.data
+  return api.post<ArticleCategory>('/beef/articles/categories', data)
 }
 
 export async function updateCategory(
   id: string,
   data: Partial<ArticleCategory>
 ): Promise<ArticleCategory> {
-  const res = await put<ApiResponse<ArticleCategory>>(`/beef/articles/categories/${id}`, data)
-  return res.data
+  return api.put<ArticleCategory>(`/beef/articles/categories/${id}`, data)
 }
 
 export async function deleteCategory(id: string): Promise<void> {
-  await del(`/beef/articles/categories/${id}`)
+  await api.del(`/beef/articles/categories/${id}`)
 }
 
 // ─── 文章标签 CRUD ───────────────────────────────────────────────────────────
@@ -197,23 +176,20 @@ export interface ArticleTag {
 }
 
 export async function fetchArticleTags(): Promise<ArticleTag[]> {
-  const res = await get<ApiResponse<ArticleTag[]>>('/beef/articles/tags')
-  const data = res.data
+  const data = await api.get<ArticleTag[]>('/beef/articles/tags')
   return Array.isArray(data) ? data : []
 }
 
 export async function createTag(data: Omit<ArticleTag, 'id'>): Promise<ArticleTag> {
-  const res = await post<ApiResponse<ArticleTag>>('/beef/articles/tags', data)
-  return res.data
+  return api.post<ArticleTag>('/beef/articles/tags', data)
 }
 
 export async function updateTag(id: string, data: Partial<ArticleTag>): Promise<ArticleTag> {
-  const res = await put<ApiResponse<ArticleTag>>(`/beef/articles/tags/${id}`, data)
-  return res.data
+  return api.put<ArticleTag>(`/beef/articles/tags/${id}`, data)
 }
 
 export async function deleteTag(id: string): Promise<void> {
-  await del(`/beef/articles/tags/${id}`)
+  await api.del(`/beef/articles/tags/${id}`)
 }
 
 // ─── 文章评论 ─────────────────────────────────────────────────────────────────
@@ -232,37 +208,34 @@ export interface ArticleComment {
 }
 
 export async function fetchArticleComments(articleId: string): Promise<ArticleComment[]> {
-  const res = await get<ApiResponse<ArticleComment[]>>(`/beef/articles/comments/${articleId}`)
-  const data = res.data
+  const data = await api.get<ArticleComment[]>(`/beef/articles/comments/${articleId}`)
   return Array.isArray(data) ? data : []
 }
 
 export async function createComment(data: Omit<ArticleComment, 'id'>): Promise<ArticleComment> {
-  const res = await post<ApiResponse<ArticleComment>>('/beef/articles/comments', {
+  return api.post<ArticleComment>('/beef/articles/comments', {
     articleId: data.articleId ?? data.article_id,
     content: data.content,
     author: data.author,
     authorName: data.author,
     isAnonymous: false
   })
-  return res.data
 }
 
 export async function deleteComment(id: string): Promise<void> {
-  await del(`/beef/articles/comments/${id}`)
+  await api.del(`/beef/articles/comments/${id}`)
 }
 
 // ─── 回收站 ───────────────────────────────────────────────────────────────────
 
 export async function fetchRecycleBin(_params: ArticleListParams = {}): Promise<ArticleListResult> {
-  const res = await get<ApiResponse<Article[]>>('/beef/articles/trash')
-  const data = res.data
+  const data = await api.get<Article[]>('/beef/articles/trash')
   const list = Array.isArray(data) ? data : []
   return { list, total: list.length }
 }
 
 export async function clearRecycleBin(): Promise<void> {
-  await del('/beef/articles/trash')
+  await api.del('/beef/articles/trash')
 }
 
 export { permanentDeleteArticle as permanentlyDeleteArticle }
@@ -277,16 +250,9 @@ export interface ArticleStatistics {
   deleted: number
 }
 
-interface FilterOptionData {
-  years?: string[]
-  authors?: string[]
-  sources?: string[]
-}
-
 export async function fetchArticleStatistics(): Promise<ArticleStatistics> {
   try {
-    const res = await get<ApiResponse<ArticleStatistics>>('/beef/articles/stats')
-    const d = res.data
+    const d = await api.get<ArticleStatistics>('/beef/articles/stats')
     return {
       total: d?.total ?? 0,
       published: d?.published ?? 0,
@@ -300,9 +266,9 @@ export async function fetchArticleStatistics(): Promise<ArticleStatistics> {
 }
 
 export async function updateArticleAuthor(oldAuthor: string, newAuthor: string): Promise<void> {
-  await post('/beef/articles/update-author', { oldAuthor, newAuthor })
+  await api.post('/beef/articles/update-author', { oldAuthor, newAuthor })
 }
 
 export async function updateCommentAuthor(oldAuthor: string, newAuthor: string): Promise<void> {
-  await post('/beef/articles/comments/update-author', { oldAuthor, newAuthor })
+  await api.post('/beef/articles/comments/update-author', { oldAuthor, newAuthor })
 }

@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
 
@@ -69,13 +71,13 @@
         {
           type: 'line',
           data: new Array(lags.length).fill(confidence),
-          lineStyle: { color: '#f59e0b', type: 'dashed', width: 1 },
+          lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', type: 'dashed', width: 1 },
           symbol: 'none'
         },
         {
           type: 'line',
           data: new Array(lags.length).fill(-confidence),
-          lineStyle: { color: '#f59e0b', type: 'dashed', width: 1 },
+          lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', type: 'dashed', width: 1 },
           symbol: 'none'
         }
       ]

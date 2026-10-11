@@ -30,3 +30,21 @@ class ListPositionsQuery:
     """获取持仓列表查询"""
 
     pass
+
+
+# ── 交易所账户查询 ──────────────────────────────────
+
+
+@dataclass
+class ListExchangeAccountsQuery:
+    """查询交易所账户列表"""
+
+    user_id: str
+
+
+@dataclass
+class GetExchangePositionsQuery:
+    """查询交易所持仓"""
+
+    user_id: str
+    account_id: str

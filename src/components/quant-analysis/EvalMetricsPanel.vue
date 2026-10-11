@@ -116,6 +116,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
@@ -316,7 +318,7 @@
           data: equity,
           smooth: true,
           symbol: 'none',
-          lineStyle: { color: '#3b82f6', width: 2 },
+          lineStyle: { color: getCssVar('--art-info') || '#3b82f6', width: 2 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: 'rgba(59,130,246,0.3)' },
@@ -367,7 +369,7 @@
           data: drawdowns,
           smooth: true,
           symbol: 'none',
-          lineStyle: { color: '#ef4444', width: 1.5 },
+          lineStyle: { color: getCssVar('--art-error') || '#ef4444', width: 1.5 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: 'rgba(239,68,68,0.4)' },
@@ -419,7 +421,7 @@
           data: rolling,
           smooth: true,
           symbol: 'none',
-          lineStyle: { color: '#8b5cf6', width: 1.5 }
+          lineStyle: { color: getCssVar('--chart-4') || '#8b5cf6', width: 1.5 }
         }
       ],
       dataZoom: buildZoomOptions()

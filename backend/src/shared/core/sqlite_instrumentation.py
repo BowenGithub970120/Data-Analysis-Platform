@@ -37,8 +37,9 @@
 from __future__ import annotations
 
 import logging
-import os
 import sqlite3
+
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +114,7 @@ def _instrumented_connect(*args, **kwargs):
     # 时开启：开启后**所有**连接（含读路径）的慢语句都计入 sql_slow_query_total。
     # 这把 metrics.py 里已写好但一直未接线的 install_slow_query_trace 真正用起来，
     # 让"读路径慢查询画像"从不可观测变为可归因。任何插桩异常都吞掉，不影响业务连接。
-    if os.environ.get("SQL_SLOW_QUERY_TRACE", "").strip() == "1":
+    if settings.SQL_SLOW_QUERY_TRACE:
         try:
             from backend.src.shared.core.metrics import install_slow_query_trace
 
@@ -138,8 +139,8 @@ def install() -> bool:
     global _installed
     if _installed:
         return True
-    if os.environ.get("SQLITE_INSTRUMENTATION", "").strip().lower() in ("0", "false", "no"):
-        logger.info("[SQLite] 全局锁等待插桩已按 SQLITE_INSTRUMENTATION=0 关闭")
+    if not settings.SQLITE_INSTRUMENTATION_ENABLED:
+        logger.info("[SQLite] 全局锁等待插桩已按 SQLITE_INSTRUMENTATION_ENABLED=False 关闭")
         return False
 
     sqlite3.connect = _instrumented_connect  # type: ignore[assignment]

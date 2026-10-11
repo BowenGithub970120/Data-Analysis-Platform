@@ -112,6 +112,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, onMounted, shallowRef, nextTick, defineAsyncComponent, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
@@ -403,7 +405,7 @@
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: getCssVar('--default-box-color') || '#ffffff',
         logging: false
       })
       return canvas

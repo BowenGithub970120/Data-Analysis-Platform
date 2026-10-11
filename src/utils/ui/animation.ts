@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 主题动画工具模块
  *
  * 提供主题切换的视觉动画效果
@@ -26,7 +26,7 @@
  *
  * @module utils/theme/animation
  */
-import { useCommon, useTheme } from '@/hooks'
+import { useCommon, useTheme } from '@/composables'
 import { SystemThemeEnum } from '@/enums/appEnum'
 import { useSettingStore } from '@/store/modules/setting'
 const { LIGHT, DARK } = SystemThemeEnum

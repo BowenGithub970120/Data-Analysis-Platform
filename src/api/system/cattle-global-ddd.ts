@@ -1,4 +1,4 @@
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 import type {
   CGDDDTableStatus,
@@ -52,6 +52,9 @@ export type {
 
 export const CG_DDD_BASE = '/api/v1/cattle-global'
 
+// 统一封装：底层走 authFetch（自动鉴权、401 重试）
+const rawApi = createRawApi(CG_DDD_BASE)
+
 /** 把单条采集日志格式化为 UI 文本行（供老 getCattleGlobalLogs 返回 string[]）。 */
 export function formatCrawlLogLine(item: CGDDDCrawlLogItem): string {
   const ts = item.startedAt ?? item.completedAt ?? ''
@@ -64,30 +67,32 @@ export function formatCrawlLogLine(item: CGDDDCrawlLogItem): string {
 
 // ── DDD API 辅助函数 ──
 
+/**
+ * 统一请求封装（保留原有错误格式，兼容下游对 err.response / err.status 的依赖）。
+ * 底层使用 createRawApi → authFetch，自动获得鉴权、401 刷新、session 缓存等能力。
+ */
 export async function fetchCGDDDJSON<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await authFetch(`${CG_DDD_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  })
-  if (!res.ok) {
-    let data: Record<string, unknown> = {}
-    let detail = ''
-    try {
-      data = await res.json()
-      detail = (data?.detail as string) || JSON.stringify(data)
-    } catch (error) {
-      console.error('[cg-ddd-api] request failed:', error)
-      detail = await res.text().catch(() => '')
-    }
-    const err = new Error(`[cg-ddd-api] ${res.status} ${path}: ${detail}`) as Error & {
+  try {
+    return await rawApi.req<T>(path, {
+      method: options?.method,
+      headers: options?.headers as Record<string, string> | undefined,
+      body: options?.body ? JSON.parse(options.body as string) : undefined
+    })
+  } catch (err) {
+    // 保留原有错误扩展格式，兼容下游代码对 err.response / err.status 的依赖
+    const message = err instanceof Error ? err.message : String(err)
+    const statusMatch = message.match(/HTTP (\d+)/)
+    const status = statusMatch ? Number(statusMatch[1]) : 0
+    const enhancedErr = new Error(
+      `[cg-ddd-api] ${status || 'error'} ${path}: ${message}`
+    ) as Error & {
       response: ApiResponse<Record<string, unknown>>
       status: number
     }
-    err.response = { code: res.status, message: detail, data }
-    err.status = res.status
-    throw err
+    enhancedErr.response = { code: status, message, data: {} }
+    enhancedErr.status = status
+    throw enhancedErr
   }
-  return res.json()
 }
 
 // ── DDD API 函数 ──
@@ -95,6 +100,64 @@ export async function fetchCGDDDJSON<T>(path: string, options?: RequestInit): Pr
 /** DDD: 获取所有数据源状态 */
 export async function fetchCGDDDSources(): Promise<CGDDDAllStatus> {
   return fetchCGDDDJSON<CGDDDAllStatus>('/sources')
+}
+
+// ── 多源对比看板：健康状态 & 统计概览 ──
+
+/** GET /stats 响应（StatsResponse，未包 ApiResponse） */
+export interface SourceStats {
+  totalSources: number
+  totalTables: number
+  totalRows: number
+  lastUpdated: string | null
+  error?: string | null
+}
+
+/** GET /sources/health 单源健康条目 */
+export interface SourceHealthItem {
+  name: string
+  /** healthy / degraded / failed / unknown */
+  status: string
+  latest_date?: string | null
+  rows_total?: number
+  last_collect_at?: string | null
+  recent_success_rate?: number | null
+  errors?: string[]
+}
+
+/** GET /sources/health data 载荷 */
+export interface SourcesHealthData {
+  sources: SourceHealthItem[]
+  summary: {
+    healthy: number
+    degraded: number
+    failed: number
+    unknown: number
+  }
+}
+
+/**
+ * 获取各数据源健康状态。
+ * 失败时返回 null（健康列降级为 "—"，不阻塞页面主数据）。
+ */
+export async function fetchSourcesHealth(): Promise<SourcesHealthData | null> {
+  try {
+    const res = await fetchCGDDDJSON<{ success: boolean; data: SourcesHealthData | null }>(
+      '/sources/health'
+    )
+    return res.data ?? null
+  } catch {
+    return null
+  }
+}
+
+/** 获取统计概览。失败时返回 null（顶部统计条降级为按 /sources 数据计算）。 */
+export async function fetchSourcesStats(): Promise<SourceStats | null> {
+  try {
+    return await fetchCGDDDJSON<SourceStats>('/stats')
+  } catch {
+    return null
+  }
 }
 
 /** DDD: 获取海运各数据源状态（独立 shipping 模块，合并进 DDD 状态面板）。 */
@@ -202,6 +265,7 @@ export function isCGDDDMode(): boolean {
  *
  * 应在应用初始化时调用一次，结果缓存到 _dddModeCache。
  * 后端不可达时静默回退到编译时常量。
+ * （保留原生 fetch 调用 /health，因该接口为公开健康检查，无需鉴权。）
  */
 export async function initCGDDDMode(): Promise<boolean> {
   try {

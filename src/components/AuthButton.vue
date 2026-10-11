@@ -39,7 +39,7 @@
   import { computed } from 'vue'
   import { useRoute } from 'vue-router'
   import { ElButton } from 'element-plus'
-  import { useButtonPermission } from '@/hooks/core/useButtonPermission'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
 
   const props = withDefaults(
     defineProps<{

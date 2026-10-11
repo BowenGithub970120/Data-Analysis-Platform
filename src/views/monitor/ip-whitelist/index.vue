@@ -1,4 +1,4 @@
-<!-- IP 白名单管理页面 -->
+﻿<!-- IP 白名单管理页面 -->
 <template>
   <div class="art-full-height">
     <IPWhitelistSearch v-model="form" @search="handleSearch" />
@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="tsx">
-  import { useTable } from '@/hooks'
+  import { useTable } from '@/composables'
 
   type SwitchValue = string | number | boolean
   import IPWhitelistSearch from './modules/ip-whitelist-search.vue'

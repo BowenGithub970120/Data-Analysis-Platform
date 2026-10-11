@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <ElCard class="art-table-card" shadow="never" :class="{ 'dark-filter-theme': isDark }">
     <div v-show="showFilters" class="filter-section">
       <div class="filter-section__header">
@@ -147,7 +147,7 @@
 <script setup lang="ts">
   // 审计#9批次3: 类型错误已修复
   import { computed } from 'vue'
-  import { useButtonPermission } from '@/hooks'
+  import { useButtonPermission } from '@/composables'
   import ArtDictTag from '@/components/core/dict/art-dict-tag/index.vue'
   import dayjs from 'dayjs'
   import {

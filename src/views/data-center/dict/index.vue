@@ -1,4 +1,4 @@
-<!-- 左树右表示例页面 -->
+﻿<!-- 左树右表示例页面 -->
 <template>
   <div class="art-full-height">
     <div class="box-border flex gap-4 h-full max-md:block max-md:gap-0 max-md:h-auto">
@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="tsx">
-  import { useTable } from '@/hooks'
+  import { useTable } from '@/composables'
   import DictSearch from './modules/dict-search.vue'
   import TypeTree from './modules/type-tree.vue'
   import DictDialog from './modules/dict-dialog.vue'

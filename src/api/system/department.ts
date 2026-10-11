@@ -1,8 +1,8 @@
-/**
+﻿/**
  * 部门管理 API
  * 通过 Supabase 直连操作 departments 表
  */
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 
 function getSupabase() {
   return useSupabase()

@@ -18,8 +18,9 @@
 
 from __future__ import annotations
 
-import os
 import urllib.parse
+
+from backend.src.shared.core.config import settings
 
 # 显式必带幂等键的路由前缀（按「重复创建/重复提交代价高」挑选的写重接口）。
 # 前缀匹配："/api/orders" 同时命中 "/api/orders" 与 "/api/orders/123/cancel"。
@@ -39,7 +40,7 @@ _WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 def is_enforcement_enabled() -> bool:
     """强制开关：默认关，开启后缺失键的必带写接口直接 400。"""
-    return os.environ.get("IDEMPOTENCY_ENFORCE", "").strip().lower() in {"1", "true", "yes"}
+    return settings.IDEMPOTENCY_ENFORCE
 
 
 def is_idempotency_required(method: str, path: str) -> bool:

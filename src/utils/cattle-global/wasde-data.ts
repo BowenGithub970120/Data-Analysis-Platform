@@ -4,6 +4,7 @@
  * 品种/指标标签映射、ECharts 颜色、数值格式化、图表 series 构建。
  */
 
+import { getCssVar } from '@/utils/ui/colors'
 import type { WasdeDataPoint, WasdeStockToUsePoint } from '@/types/cattle-global/wasde'
 import type { EChartsCoreOption } from 'echarts/core'
 import { PALETTE, ZOOM_GRID, createDataZoom } from '@/utils/cattle-global/echarts/common'
@@ -245,8 +246,12 @@ export function buildStockToUseOption(
         markLine: {
           silent: true,
           symbol: 'none',
-          lineStyle: { type: 'dashed', color: '#ef4444', width: 1 },
-          label: { formatter: '10% 警戒线', fontSize: 10, color: '#ef4444' },
+          lineStyle: { type: 'dashed', color: getCssVar('--art-error') || '#ef4444', width: 1 },
+          label: {
+            formatter: '10% 警戒线',
+            fontSize: 10,
+            color: getCssVar('--art-error') || '#ef4444'
+          },
           data: [{ yAxis: 10 }]
         }
       }

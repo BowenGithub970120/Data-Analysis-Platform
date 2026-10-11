@@ -49,7 +49,7 @@
             class="factor-fill"
             :style="{
               width: Math.min(100, riskMetrics.tailRatio * 50) + '%',
-              background: 'var(--art-purple, #8b5cf6)'
+              background: 'var(--chart-4, #8b5cf6)'
             }"
           ></div>
         </div>

@@ -152,6 +152,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, nextTick } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -328,20 +330,20 @@
           name: 'IC 均值',
           type: 'bar',
           data: results.value.map((r) => r.icMean),
-          itemStyle: { color: '#6366f1' }
+          itemStyle: { color: getCssVar('--chart-8') || '#6366f1' }
         },
         {
           name: 'ICIR',
           type: 'bar',
           data: results.value.map((r) => r.icir),
-          itemStyle: { color: '#8b5cf6' }
+          itemStyle: { color: getCssVar('--chart-4') || '#8b5cf6' }
         },
         {
           name: '因子评分',
           type: 'line',
           yAxisIndex: 1,
           data: results.value.map((r) => r.qualityScore),
-          lineStyle: { color: '#f59e0b', width: 2 },
+          lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', width: 2 },
           symbol: 'circle',
           symbolSize: 8
         }

@@ -51,6 +51,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { ElMessage } from '@/utils/element'
@@ -114,14 +116,14 @@
     if (ciLower != null) {
       markLineData.push({
         xAxis: ciLower.toFixed(3),
-        lineStyle: { color: '#f59e0b', type: 'dashed', width: 1 },
+        lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', type: 'dashed', width: 1 },
         label: { formatter: 'CI下界', fontSize: 9 }
       })
     }
     if (ciUpper != null) {
       markLineData.push({
         xAxis: ciUpper.toFixed(3),
-        lineStyle: { color: '#f59e0b', type: 'dashed', width: 1 },
+        lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', type: 'dashed', width: 1 },
         label: { formatter: 'CI上界', fontSize: 9 }
       })
     }
@@ -139,7 +141,7 @@
         {
           type: 'bar',
           data: yData,
-          itemStyle: { color: '#6366f1', borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: getCssVar('--chart-8') || '#6366f1', borderRadius: [3, 3, 0, 0] },
           markLine: { silent: true, data: markLineData, symbol: 'none' }
         }
       ]

@@ -43,3 +43,17 @@ class FetchStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     SKIPPED = "skipped"
+
+
+class CrawlLogStatus(str, Enum):
+    """采集日志状态枚举（领域层定义，与基础设施解耦）。
+
+    Attributes:
+        SUCCESS: 采集成功
+        FAILED: 采集失败
+        SKIPPED: 未达更新窗口而跳过
+    """
+
+    SUCCESS = "success"
+    FAILED = "failed"
+    SKIPPED = "skipped"

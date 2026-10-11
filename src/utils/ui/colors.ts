@@ -55,10 +55,11 @@ interface RgbaResult {
 /**
  * 获取CSS变量值（别名函数）
  * @param name CSS变量名
- * @returns CSS变量值
+ * @param fallback 变量缺失/为空时的回退色值
+ * @returns CSS变量值（始终 trim；缺失时返回 fallback）
  */
-export function getCssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name)
+export function getCssVar(name: string, fallback = ''): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
 
 /**

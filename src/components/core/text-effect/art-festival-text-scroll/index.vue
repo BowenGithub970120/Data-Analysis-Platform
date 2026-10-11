@@ -1,4 +1,4 @@
-<!-- 节日文本滚动 -->
+﻿<!-- 节日文本滚动 -->
 <template>
   <div
     class="overflow-hidden transition-[height] duration-600 ease-in-out"
@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
   import { useSettingStore } from '@/store/modules/setting'
-  import { useCeremony } from '@/hooks'
+  import { useCeremony } from '@/composables'
 
   defineOptions({ name: 'ArtFestivalTextScroll' })
 

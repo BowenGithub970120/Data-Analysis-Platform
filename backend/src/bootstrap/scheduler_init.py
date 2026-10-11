@@ -324,13 +324,14 @@ def init_logs_retention_scheduler(scheduler) -> None:
         scheduler: APSchedulerEngine 实例
     """
     import asyncio
-    import os
     import sys
 
     from apscheduler.triggers.cron import CronTrigger
 
-    if os.getenv(LOGS_RETENTION_ENABLED_ENV, "true").strip().lower() != "true":
-        logger.info("[SKIP] logs.db 保留期清理已禁用（%s != true）", LOGS_RETENTION_ENABLED_ENV)
+    from backend.src.shared.core.config import settings
+
+    if not settings.LOGS_RETENTION_ENABLED:
+        logger.info("[SKIP] logs.db 保留期清理已禁用（LOGS_RETENTION_ENABLED != true）")
         return
 
     script = BACKEND_DIR / "scripts" / "prune_logs.py"
@@ -339,12 +340,10 @@ def init_logs_retention_scheduler(scheduler) -> None:
     async def _run_logs_retention() -> None:
         """logs.db 保留期清理（子进程执行，不阻塞事件循环）。"""
         cmd = [_py, str(script), "--apply", "--vacuum"]
-        days = os.getenv(LOGS_RETENTION_DAYS_ENV, "").strip()
-        if days:
-            cmd += ["--days", days]
-        keep = os.getenv(LOGS_RETENTION_KEEP_BACKUPS_ENV, "").strip()
-        if keep:
-            cmd += ["--keep-backups", keep]
+        if settings.LOGS_RETENTION_DAYS is not None:
+            cmd += ["--days", str(settings.LOGS_RETENTION_DAYS)]
+        if settings.LOGS_RETENTION_KEEP_BACKUPS is not None:
+            cmd += ["--keep-backups", str(settings.LOGS_RETENTION_KEEP_BACKUPS)]
 
         try:
             proc = await asyncio.create_subprocess_exec(

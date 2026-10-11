@@ -1,3 +1,5 @@
+import { getCssVar } from '@/utils/ui/colors'
+
 /**
  * useInsightState — 纯常量模块
  * 行情洞察页：静态常量定义（零副作用）
@@ -73,9 +75,17 @@ export const VALID_SECTIONS = sectionTabs.map((t) => t.value)
 
 /** 调和算法配置 */
 export const RECONCILIATION_ALGORITHMS = {
-  proportional: { label: '比例校准', color: '#10b981', darkColor: '#059669' },
-  ols: { label: 'OLS 最优调和', color: '#10b981', darkColor: '#059669' },
-  mint: { label: 'MinT 最小迹调和', color: '#10b981', darkColor: '#059669' }
+  proportional: {
+    label: '比例校准',
+    color: getCssVar('--chart-2') || '#10b981',
+    darkColor: '#059669'
+  },
+  ols: { label: 'OLS 最优调和', color: getCssVar('--chart-2') || '#10b981', darkColor: '#059669' },
+  mint: {
+    label: 'MinT 最小迹调和',
+    color: getCssVar('--chart-2') || '#10b981',
+    darkColor: '#059669'
+  }
 } as const
 
 export type ReconciliationAlgorithm = keyof typeof RECONCILIATION_ALGORITHMS

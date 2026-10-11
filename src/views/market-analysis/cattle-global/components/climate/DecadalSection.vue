@@ -61,6 +61,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   /**
    * DecadalSection — 年代际背景诊断（PDO/AMO + 全球温度 + 大西洋 SST）
    * 1 张诊断卡 + 8 张图
@@ -183,20 +185,20 @@
           data: jones,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: '#ef4444' },
-          itemStyle: { color: '#ef4444' },
+          lineStyle: { width: 2, color: getCssVar('--art-error') || '#ef4444' },
+          itemStyle: { color: getCssVar('--art-error') || '#ef4444' },
           markLine: {
             symbol: 'none',
             silent: true,
             data: [
               {
                 yAxis: 1.0,
-                lineStyle: { color: '#f59e0b', type: 'dashed' },
+                lineStyle: { color: getCssVar('--art-warning') || '#f59e0b', type: 'dashed' },
                 label: { formatter: '+1.0℃' }
               },
               {
                 yAxis: 1.5,
-                lineStyle: { color: '#dc2626', type: 'dashed' },
+                lineStyle: { color: getCssVar('--art-danger') || '#dc2626', type: 'dashed' },
                 label: { formatter: '+1.5℃' }
               }
             ]
@@ -208,8 +210,8 @@
           data: dn,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: '#3b82f6' },
-          itemStyle: { color: '#3b82f6' }
+          lineStyle: { width: 2, color: getCssVar('--art-info') || '#3b82f6' },
+          itemStyle: { color: getCssVar('--art-info') || '#3b82f6' }
         }
       ],
       grid: { left: 60, right: 20, top: 40, bottom: 60, containLabel: true }

@@ -1,0 +1,73 @@
+{
+  "$schema": "架构规则配置 v1.0",
+  "description": "DDD 分层依赖门禁规则。所有规则均基于 import 语句静态扫描。",
+  "scan_root": "backend/src/apps",
+  "skip_dirs": ["__pycache__", "tests", ".pytest_cache"],
+  "rules": [
+    {
+      "id": "DOM-001",
+      "name": "domain 层禁止直接依赖持久化框架",
+      "severity": "critical",
+      "description": "Domain 层是纯业务核心，不应依赖任何 ORM / 数据库驱动。应通过 Repository 接口（Port）隔离。",
+      "source_pattern": "*/domain/**/*.py",
+      "forbidden_imports": [
+        "sqlalchemy",
+        "sqlite3",
+        "psycopg",
+        "asyncpg",
+        "pymysql",
+        "django.db",
+        "tortoise"
+      ],
+      "forbidden_import_patterns": [
+        "backend\\.src\\.apps\\.\\w+\\.infrastructure\\.(db|persistence|models|orm)",
+        "backend\\.src\\.shared\\.infrastructure\\.db",
+        "^db\\.models"
+      ],
+      "allowlist": []
+    },
+    {
+      "id": "API-001",
+      "name": "api/interfaces 层禁止直接依赖 infrastructure 实现",
+      "severity": "critical",
+      "description": "API 层必须经过 Application 层（CQRS handlers 或 application services）调用，不得直连 repository / engine / service 等基础设施实现。",
+      "source_pattern": "*/{api,interfaces}/**/*.py",
+      "forbidden_import_patterns": [
+        "backend\\.src\\.apps\\.\\w+\\.infrastructure\\.(repositories|services|engines|persistence|db|orm)"
+      ],
+      "forbidden_module_keywords": [],
+      "allowlist": [],
+      "allowlist_note": "允许引用 infrastructure 的模型/schema 定义（DTO 映射场景），禁止引用仓库/服务/引擎实现"
+    },
+    {
+      "id": "CROSS-001",
+      "name": "跨模块禁止 infrastructure 层直连",
+      "severity": "major",
+      "description": "模块间交互应走 Application 层（事件总线 / 门面 / 命令查询），不得直接 import 对方 infrastructure。",
+      "source_pattern": "*/infrastructure/**/*.py",
+      "forbidden_cross_app_layer": "infrastructure",
+      "allowlist_note": "与 architecture_check.py 的 ALLOWED_CROSS_APP_DEPS 互补，本规则专门检查 infra→infra 直连"
+    },
+    {
+      "id": "REV-001",
+      "name": "禁止 domain 层反向依赖 api 层",
+      "severity": "major",
+      "description": "依赖方向必须是 api → application → domain，domain 层绝对不能反向引用 api 层。",
+      "source_pattern": "*/domain/**/*.py",
+      "forbidden_import_patterns": [
+        "backend\\.src\\.apps\\.\\w+\\.api\\.",
+        "backend\\.src\\.apps\\.\\w+\\.interfaces\\."
+      ],
+      "allowlist": []
+    },
+    {
+      "id": "CFG-001",
+      "name": "禁止直接使用 os.getenv，应通过 settings 统一管理",
+      "severity": "minor",
+      "description": "配置读取应统一走 backend.src.shared.core.config / settings，散落在各处的 os.getenv 会导致配置来源不可控。",
+      "source_pattern": "**/*.py",
+      "forbidden_patterns": ["os\\.getenv\\(", "os\\.environ\\["],
+      "allowlist_note": "文件名含 settings/config/environment 的定义文件自动豁免"
+    }
+  ]
+}

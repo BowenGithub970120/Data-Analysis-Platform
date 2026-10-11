@@ -4,8 +4,10 @@
  * 端点前缀：/api/v1/realtime
  * 融合来源：backtrader_web-master realtime_data.py
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
+
+const rawApi = createRawApi('/api/v1/realtime')
 
 export interface TickData {
   symbol: string
@@ -45,22 +47,12 @@ export const realtimeApi = {
     brokerId: string,
     symbols: string[]
   ): Promise<{ status: string; message: string }> {
-    const res = await authFetch('/api/v1/realtime/ticks/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ broker_id: brokerId, symbols })
-    })
-    return res.json()
+    return rawApi.post('/ticks/subscribe', { broker_id: brokerId, symbols })
   },
 
   /** 取消订阅 */
   async unsubscribe(brokerId: string, symbols: string[]): Promise<{ status: string }> {
-    const res = await authFetch('/api/v1/realtime/ticks/unsubscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ broker_id: brokerId, symbols })
-    })
-    return res.json()
+    return rawApi.post('/ticks/unsubscribe', { broker_id: brokerId, symbols })
   },
 
   /** 获取最新行情（单个或全部已订阅） */
@@ -68,20 +60,15 @@ export const realtimeApi = {
     brokerId?: string
     symbol?: string
   }): Promise<{ tick?: TickData; ticks?: Record<string, TickData> }> {
-    const params = new URLSearchParams()
-    if (options?.brokerId) params.set('broker_id', options.brokerId)
-    if (options?.symbol) params.set('symbol', options.symbol)
-    const qs = params.toString()
-    const res = await authFetch(`/api/v1/realtime/ticks${qs ? `?${qs}` : ''}`)
-    return res.json()
+    const params: Record<string, unknown> = {}
+    if (options?.brokerId) params.broker_id = options.brokerId
+    if (options?.symbol) params.symbol = options.symbol
+    return rawApi.get('/ticks', params)
   },
 
   /** 批量获取 */
   async getBatchTicks(brokerId: string, symbols: string[]): Promise<{ ticks: TickData[] }> {
-    const res = await authFetch(
-      `/api/v1/realtime/ticks/batch?broker_id=${encodeURIComponent(brokerId)}&symbols=${encodeURIComponent(symbols.join(','))}`
-    )
-    return res.json()
+    return rawApi.get('/ticks/batch', { broker_id: brokerId, symbols: symbols.join(',') })
   },
 
   /** 历史K线数据 */
@@ -92,14 +79,13 @@ export const realtimeApi = {
     frequency?: string
     brokerId?: string
   }): Promise<HistoricalDataResponse> {
-    const p = new URLSearchParams({
+    const queryParams: Record<string, unknown> = {
       symbol: params.symbol,
       start_date: params.startDate,
       end_date: params.endDate,
-      frequency: params.frequency || '1d',
-      ...(params.brokerId ? { broker_id: params.brokerId } : {})
-    })
-    const res = await authFetch(`/api/v1/realtime/ticks/historical?${p.toString()}`)
-    return res.json()
+      frequency: params.frequency || '1d'
+    }
+    if (params.brokerId) queryParams.broker_id = params.brokerId
+    return rawApi.get('/ticks/historical', queryParams)
   }
 }

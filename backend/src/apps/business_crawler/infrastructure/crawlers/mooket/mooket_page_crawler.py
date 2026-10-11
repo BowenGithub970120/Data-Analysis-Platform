@@ -7,6 +7,10 @@ _extract_tree_products、_extract_current_table_prices、_crawl_prices_by_produc
 import asyncio
 import logging
 
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_playwright_manager import (
+    describe_exception,
+    is_interruption_error,
+)
 from backend.src.apps.business_crawler.infrastructure.stealth_utils import human_click, jitter
 
 logger = logging.getLogger(__name__)
@@ -18,6 +22,17 @@ class MooketPageCrawlerMixin:
     self.stop_flag, self.CATEGORY_FULL_MAP, self._clean_text(), self._to_float(),
     self._normalize_mmdd(), self._split_feeding_product().
     """
+
+    def _is_interrupted(self, exc: BaseException | None = None) -> bool:
+        """是否处于中断状态：已收到停止信号，或异常本身来自浏览器/页面被关闭。
+
+        中断后继续在一个已失效的 page 上反复 evaluate/click，只会刷出一串
+        `Target closed` 错误行，因此各循环的兜底逻辑据此提前收尾。
+        """
+        return bool(getattr(self, "stop_flag", False)) or is_interruption_error(exc)
+
+    def _log_interrupted(self, stage: str, exc: BaseException | None = None) -> None:
+        self._log(f"[{stage}] 检测到爬虫已中断（{describe_exception(exc) or '已收到停止信号'}），停止后续页面操作")
 
     async def _ensure_category_tab(self, page):
         """
@@ -32,6 +47,11 @@ class MooketPageCrawlerMixin:
 
         target = self.product_category.strip()
         self._log(f"准备切换到分类: {target}")
+
+        # 已请求停止时不再触碰 page：此时浏览器可能已经被 stop() 关掉了
+        if self.stop_flag:
+            self._log_interrupted("切换分类")
+            return
 
         tab_clicked = False
 
@@ -72,7 +92,14 @@ class MooketPageCrawlerMixin:
                 except Exception as e:
                     self._log(f"点击 Tab [{tab_text}] 失败: {e}")
         except Exception as e:
+            if self._is_interrupted(e):
+                self._log_interrupted("切换分类", e)
+                return
             self._log(f"查找分类 Tab 失败: {e}")
+
+        if self.stop_flag:
+            self._log_interrupted("切换分类")
+            return
 
         # ── 策略2：点击树中的分类节点（level=0）────────────────────
         if not tab_clicked:
@@ -98,8 +125,14 @@ class MooketPageCrawlerMixin:
                         self._log(f"已点击树分类节点 [{m['text']}]（第{m['index']}个）")
                         tab_clicked = True
                         break
+                    except asyncio.CancelledError:
+                        raise
                     except Exception as _exc:
-                        logger.exception("Suppressed error in mooket_page_crawler")
+                        # 页面已失效（中断）时停止逐个重试，否则每个节点都会刷一条堆栈
+                        if self._is_interrupted(_exc):
+                            self._log_interrupted("点击树分类节点", _exc)
+                            break
+                        logger.debug("点击树分类节点失败: %s", _exc)
                         continue
             except Exception as e:
                 self._log(f"点击树分类节点失败: {e}")
@@ -307,6 +340,10 @@ class MooketPageCrawlerMixin:
             return list(unique.values())
 
         except Exception as e:
+            if self._is_interrupted(e):
+                # 中断属正常路径：不再记 "失败"，直接带着已抓到的部分返回
+                self._log_interrupted("产地产品", e)
+                return all_products
             self._log(f"获取产地产品失败: {e}")
             return []
 
@@ -383,9 +420,20 @@ class MooketPageCrawlerMixin:
         """读取树节点，按 data-level 顺序恢复'产地 -> SKU叶子节点'关系"""
         try:
             await page.wait_for_selector(".detail-left .arco-tree-node", timeout=10000)
+        except asyncio.CancelledError:
+            raise
         except Exception as _exc:
-            logger.exception("Suppressed error in mooket_page_crawler")
+            if self._is_interrupted(_exc):
+                self._log_interrupted("提取树产品", _exc)
+                return []
+            # 树没渲染出来是页面常态差异，记 debug 而不是 ERROR 堆栈
+            logger.debug("等待树节点超时: %s", _exc)
             self._log("警告: 等待树节点超时")
+
+        if self._is_interrupted():
+            # wait_for_selector 超时后不应再对可能已失效的 page 做 evaluate
+            self._log_interrupted("提取树产品")
+            return []
 
         nodes = await page.evaluate(
             """
@@ -516,6 +564,11 @@ class MooketPageCrawlerMixin:
         origins = list(by_origin.keys())
         self._log(f"价格爬取：{len(origins)} 个产地，产品分布: {[(k, len(v)) for k, v in by_origin.items()]}")
 
+        # 已请求停止 / 页面已失效时直接返回，避免对着死页面反复 evaluate
+        if self._is_interrupted():
+            self._log_interrupted("价格抓取")
+            return all_prices
+
         origin_nodes = await page.evaluate(
             """
             () => {
@@ -567,6 +620,9 @@ class MooketPageCrawlerMixin:
                         break
                 await asyncio.sleep(jitter(0.5, 0.2))
             except Exception as e:
+                if self._is_interrupted(e):
+                    self._log_interrupted("切换产地", e)
+                    return all_prices
                 self._log(f"  切换产地 '{origin_name}' 失败: {e}")
                 continue
 
@@ -609,6 +665,9 @@ class MooketPageCrawlerMixin:
                     # SKU 间随机等待，模拟正常用户浏览节奏（2~6 秒）
                     await asyncio.sleep(jitter(4.0, 2.0))
                 except Exception as e:
+                    if self._is_interrupted(e):
+                        self._log_interrupted("SKU价格", e)
+                        return all_prices
                     self._log(f"SKU={sku_code} 抓取失败，已跳过: {e}")
 
         return all_prices

@@ -26,7 +26,6 @@ for _p in (BACKEND_DIR, BACKEND_DIR / "scripts"):
         sys.path.insert(0, str(_p))
 
 import shrink_logs  # noqa: E402
-
 from src.shared.core.logs import (  # noqa: E402
     MAX_LOGGED_BODY_CHARS,
     TRUNCATION_MARKER_PREFIX,

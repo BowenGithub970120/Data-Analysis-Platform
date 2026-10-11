@@ -30,7 +30,7 @@
  */
 import { storeToRefs } from '@/store'
 import { useUserStore } from '@/store/modules/user'
-import { useAppMode } from '@/hooks/core/useAppMode'
+import { useAppMode } from './useAppMode'
 import type { AppRouteRecord } from '@/types/router'
 import { useMenuStore } from '@/store/modules/menu'
 

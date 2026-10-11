@@ -107,14 +107,14 @@
   import dayjs from 'dayjs'
   import { Refresh } from '@element-plus/icons-vue'
   import { ElMessage } from 'element-plus'
-  import { fetchCGDDDSources } from '@/api/system/cattle-global-ddd'
-  import type { CGDDDSourceStatus } from '@/types/cattle-global'
   import {
+    fetchCGDDDSources,
     fetchSourcesHealth,
     fetchSourcesStats,
     type SourceHealthItem,
     type SourceStats
-  } from './api'
+  } from '@/api/system/cattle-global-ddd'
+  import type { CGDDDSourceStatus } from '@/types/cattle-global'
 
   /** 停更判定阈值：最近更新时间早于该天数视为停更 */
   const STALE_DAYS = 14

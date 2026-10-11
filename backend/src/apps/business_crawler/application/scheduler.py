@@ -30,6 +30,9 @@ from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_mac
     MooketMacroAuthError,
     MooketMacroSyncService,
 )
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_playwright_manager import (
+    is_interruption_error,
+)
 from backend.src.apps.business_crawler.infrastructure.crawlers.roujiaosuo.crawler import RoujiaosuoCrawler
 
 logger = logging.getLogger(__name__)
@@ -334,11 +337,32 @@ class CrawlerScheduler:
                 import traceback as _tb
 
                 _tb_str = _tb.format_exc()
-                logger.exception("牧集爬虫异常")
-                self._append_log("mooket", f"爬虫异常: {type(e).__name__}: {e}")
-                # 输出完整 traceback 到前端日志，方便定位
-                for _line in _tb_str.strip().split("\n")[-8:]:
-                    self._append_log("mooket", f"  TRACE: {_line}")
+                if crawler.stop_flag:
+                    # 用户点了停止 —— 属于预期路径，
+                    # 打印 traceback 只会让用户以为「停止」操作失败了。
+                    logger.info("牧集爬虫已被用户中断: %s", e)
+                    self._append_log("mooket", "爬虫已被停止，正在清理资源")
+                    with self._status_lock:
+                        self._status["mooket"]["last_result"] = {
+                            "stopped": True,
+                            "reason": str(e) or type(e).__name__,
+                        }
+                elif is_interruption_error(e):
+                    # 浏览器/页面自行崩溃（用户没点停止）：不能伪装成用户停止，
+                    # 记 WARNING 并用 crashed 标记，保证真实故障可观测。
+                    logger.warning("牧集爬虫被中断（非用户停止）: %s", e)
+                    self._append_log("mooket", f"爬虫被浏览器异常中断: {type(e).__name__}: {e}")
+                    with self._status_lock:
+                        self._status["mooket"]["last_result"] = {
+                            "crashed": True,
+                            "reason": str(e) or type(e).__name__,
+                        }
+                else:
+                    logger.exception("牧集爬虫异常")
+                    self._append_log("mooket", f"爬虫异常: {type(e).__name__}: {e}")
+                    # 输出完整 traceback 到前端日志，方便定位
+                    for _line in _tb_str.strip().split("\n")[-8:]:
+                        self._append_log("mooket", f"  TRACE: {_line}")
             finally:
                 with self._status_lock:
                     self._status["mooket"]["running"] = False
@@ -368,8 +392,12 @@ class CrawlerScheduler:
                 # 发送验证码流程结束后会回到登录态检查，这里视为正常
                 pass
             except Exception as e:
-                logger.exception("牧集验证码请求异常")
-                self._append_log("mooket", f"验证码请求异常: {type(e).__name__}: {e}")
+                if is_interruption_error(e):
+                    logger.info("牧集验证码请求被中断: %s", e)
+                    self._append_log("mooket", "验证码请求已中断")
+                else:
+                    logger.exception("牧集验证码请求异常")
+                    self._append_log("mooket", f"验证码请求异常: {type(e).__name__}: {e}")
 
         thread = threading.Thread(target=_run, daemon=True, name="mooket-sms-request")
         thread.start()

@@ -10,6 +10,7 @@ import { router } from '@/router'
 import { useMenuStore } from '@/store/modules/menu'
 import type { RouteRegistry } from '@/router/core'
 import type { AppRouteRecord } from '@/types'
+import { logger } from '@/utils/logger'
 
 // 路由注册器实例（与 beforeEach 守卫共享）
 let routeRegistry: RouteRegistry | null = null
@@ -68,7 +69,7 @@ export async function preloadRoutes(): Promise<void> {
     // 8. 验证工作标签页
     useWorktabStore().validateWorktabs(router)
   } catch (error) {
-    console.error('[PreloadRoutes] 路由预加载失败:', error)
+    logger.error('[PreloadRoutes] 路由预加载失败:', error)
     // 不抛出错误，让路由守卫处理
   }
 }

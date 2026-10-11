@@ -1,4 +1,4 @@
-<!-- 顶部快速入口面板 -->
+﻿<!-- 顶部快速入口面板 -->
 <template>
   <ElPopover
     ref="popoverRef"
@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useFastEnter } from '@/hooks'
+  import { useFastEnter } from '@/composables'
   import type { FastEnterApplication, FastEnterQuickLink } from '@/types/config'
 
   defineOptions({ name: 'ArtFastEnter' })

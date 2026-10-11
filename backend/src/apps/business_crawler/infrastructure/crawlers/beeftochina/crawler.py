@@ -5,7 +5,6 @@
 import contextlib
 import json
 import logging
-import os
 import re
 import sqlite3
 import subprocess
@@ -14,6 +13,8 @@ import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
+
+from backend.src.shared.core.config import settings
 
 try:
     from chinese_calendar import is_workday
@@ -69,14 +70,13 @@ logging.basicConfig(
 # 必孚(www.beeftochina.com.cn)在本机被 DNS 劫持：本地解析器返回错误 IP(如 1.194.31.46)，
 # 该节点对 TLS ClientHello 直接回 fatal alert internal_error，导致 Chrome 报
 # ERR_SSL_PROTOCOL_ERROR。这里用 Chrome 的 host-resolver 规则强制解析到正确的阿里云 CDN
-# 节点（可用 114.114.114.114 / 223.5.5.5 查询）。若 CDN 更换节点，改下面的默认值，或用
-# 环境变量 BEEFTOCHINA_RESOLVE_IP 覆盖即可，无需改代码。
-_BEEFTOCHINA_DEFAULT_IP = "140.249.145.113"
+# 节点（可用 114.114.114.114 / 223.5.5.5 查询）。若 CDN 更换节点，
+# 设置环境变量 BEEFTOCHINA_RESOLVE_IP 覆盖即可，无需改代码。
 
 
 def _beeftochina_resolve_rules() -> str:
     """返回 Chrome --host-resolver-rules 的值；未配置 IP 时返回空串。"""
-    ip = os.environ.get("BEEFTOCHINA_RESOLVE_IP", _BEEFTOCHINA_DEFAULT_IP).strip()
+    ip = settings.BEEFTOCHINA_RESOLVE_IP.strip()
     if not ip:
         return ""
     return f"MAP www.beeftochina.com.cn {ip}"
@@ -111,8 +111,8 @@ class BeefToChinaCrawler:
     def __init__(
         self,
         db_path: str,
-        username: str = os.getenv("BEEF_TO_CHINA_USERNAME", ""),
-        password: str = os.getenv("BEEF_TO_CHINA_PASSWORD", ""),
+        username: str = "",
+        password: str = "",
         use_proxy: bool = False,
         proxy_address: str = "",
         page_timeout: int = 30,
@@ -120,8 +120,8 @@ class BeefToChinaCrawler:
         log_callback: Callable[[str], None] | None = None,
     ):
         self.db_path = db_path
-        self.username = username
-        self.password = password
+        self.username = username or settings.BEEF_TO_CHINA_USERNAME
+        self.password = password or settings.BEEF_TO_CHINA_PASSWORD
         self.use_proxy = use_proxy
         self.proxy_address = proxy_address
         self.page_timeout = max(10, min(page_timeout, 120))

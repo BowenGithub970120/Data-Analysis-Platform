@@ -16,6 +16,7 @@ import {
   type StrategyAssetScope
 } from '@/strategies'
 import type { LibraryStrategy } from '@/api/quant/backtrader'
+import { logger } from '@/utils/logger'
 
 // ── 常量映射 ──────────────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ export const normalizeStrategyParams = (params: unknown): StrategyParameterField
             const parsed = JSON.parse(params)
             return Array.isArray(parsed) ? (parsed as StrategyParameterField[]) : []
           } catch (error: unknown) {
-            console.error('[strategyNormalization->parsed] error:', error)
+            logger.error('[strategyNormalization->parsed] error:', error)
             return []
           }
         })()

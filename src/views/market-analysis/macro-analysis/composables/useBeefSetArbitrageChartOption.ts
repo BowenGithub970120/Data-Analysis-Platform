@@ -4,6 +4,7 @@
  * 从 BeefSetArbitrageChart.vue（1072 行）外提的 getChartOption 函数，
  * 将 ECharts option 构建逻辑独立为 composable。
  */
+import { getCssVar } from '@/utils/ui/colors'
 import type { ComputedRef } from 'vue'
 
 export interface ArbitrageChartRow {
@@ -118,8 +119,8 @@ export function useBeefSetArbitrageChartOption(
           data: setPrices,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: '#3b82f6' },
-          itemStyle: { color: '#3b82f6' },
+          lineStyle: { width: 2, color: getCssVar('--art-info') || '#3b82f6' },
+          itemStyle: { color: getCssVar('--art-info') || '#3b82f6' },
           connectNulls: true
         },
         {
@@ -128,8 +129,8 @@ export function useBeefSetArbitrageChartOption(
           data: synthPrices,
           smooth: true,
           symbol: 'none',
-          lineStyle: { width: 2, color: '#f59e0b' },
-          itemStyle: { color: '#f59e0b' },
+          lineStyle: { width: 2, color: getCssVar('--art-warning') || '#f59e0b' },
+          itemStyle: { color: getCssVar('--art-warning') || '#f59e0b' },
           connectNulls: true
         }
       ]

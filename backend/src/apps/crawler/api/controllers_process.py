@@ -17,7 +17,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 from backend.src.shared.core.auth import extract_ws_bearer_token, get_current_user, validate_websocket_token_or_raise
 from backend.src.shared.core.permissions import require_perm
 
-from ..domain.services import CrawlerProcessService, MooketAuthService
+from ..domain.services import MooketAuthService
+from ..infrastructure.process_service import CrawlerProcessService
 from .schemas import (
     VALID_CRAWLER_NAMES,
     ConfigUpdateRequest,

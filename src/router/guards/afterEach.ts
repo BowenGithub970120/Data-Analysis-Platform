@@ -1,8 +1,8 @@
-import { nextTick } from 'vue'
+﻿import { nextTick } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
 import { type Router } from 'vue-router'
 import NProgress from 'nprogress'
-import { useCommon } from '@/hooks'
+import { useCommon } from '@/composables'
 import { loadingService } from '@/utils/ui'
 import { getPendingLoading, resetPendingLoading } from './beforeEach'
 

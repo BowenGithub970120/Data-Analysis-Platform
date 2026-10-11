@@ -68,7 +68,7 @@ export function useMenuBadge() {
       // 应用角标到菜单列表
       menuStore.applyBadgesToMenu()
     } catch (error) {
-      console.error('[useMenuBadge] 刷新告警角标失败:', error)
+      logger.error('[useMenuBadge] 刷新告警角标失败:', error)
     }
   }
 

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="page-content !border-0 !bg-transparent min-h-screen flex-cc">
     <div class="flex-cc max-md:!block max-md:text-center">
       <ThemeSvg :src="data.imgUrl" size="100%" class="!w-100" />
@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-  import { useCommon } from '@/hooks'
+  import { useCommon } from '@/composables'
 
   const router = useRouter()
 

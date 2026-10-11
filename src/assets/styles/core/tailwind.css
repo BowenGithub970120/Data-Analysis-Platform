@@ -263,6 +263,16 @@
   /* Code Editor */
   --code-bg-color: #1e1e1e;
   --code-font-color: #d4d4d4;
+
+  /* Chart Palette (与 variables.scss $chart-* 同步) */
+  --chart-1: #378add;
+  --chart-2: #1d9e75;
+  --chart-3: var(--art-warning);
+  --chart-4: #8b5cf6;
+  --chart-5: var(--art-error);
+  --chart-6: #06b6d4;
+  --chart-7: #ec4899;
+  --chart-8: #6366f1;
 }
 
 /* 文字色 - 暗色模式下自动反转 */

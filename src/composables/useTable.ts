@@ -21,11 +21,7 @@ import { useWindowSize } from '@vueuse/core'
 import { logger as appLogger } from '@/utils/logger'
 import { useTableColumns } from './useTableColumns'
 import type { ColumnOption } from '@/types/component'
-import {
-  TableCache,
-  CacheInvalidationStrategy,
-  type ApiResponse
-} from '../../utils/table/table-cache'
+import { TableCache, CacheInvalidationStrategy, type ApiResponse } from '../utils/table/table-cache'
 import {
   type TableError,
   defaultResponseAdapter,
@@ -33,8 +29,8 @@ import {
   updatePaginationFromResponse,
   createSmartDebounce,
   createErrorHandler
-} from '../../utils/table/table-utils'
-import { tableConfig } from '../../utils/table/table-config'
+} from '../utils/table/table-utils'
+import { tableConfig } from '../utils/table/table-config'
 import { useFieldPermStore } from '@/store/modules/field-perm'
 import type { PermType } from '@/api/iam/field-perm'
 
@@ -585,7 +581,7 @@ function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promis
     try {
       return await fetchData(params)
     } catch (error: unknown) {
-      console.error('[useTable->getData] error:', error)
+      appLogger.error('[useTable->getData] error:', error)
       // 错误已在 fetchData 中处理
       return Promise.resolve()
     }
@@ -602,7 +598,7 @@ function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promis
     try {
       return await fetchData(params, false) // 搜索时不使用缓存
     } catch (error: unknown) {
-      console.error('[useTable->getDataByPage] error:', error)
+      appLogger.error('[useTable->getDataByPage] error:', error)
       // 错误已在 fetchData 中处理
       return Promise.resolve()
     }
@@ -923,6 +919,6 @@ function useTableImpl<TApiFn extends (params: Record<string, unknown>) => Promis
 }
 
 // 重新导出类型和枚举，方便使用
-export { CacheInvalidationStrategy } from '../../utils/table/table-cache'
-export type { ApiResponse, CacheItem } from '../../utils/table/table-cache'
-export type { BaseRequestParams, TableError } from '../../utils/table/table-utils'
+export { CacheInvalidationStrategy } from '../utils/table/table-cache'
+export type { ApiResponse, CacheItem } from '../utils/table/table-cache'
+export type { BaseRequestParams, TableError } from '../utils/table/table-utils'

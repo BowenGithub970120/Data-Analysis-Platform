@@ -1,4 +1,4 @@
-// 审计#9批次4: 类型错误已修复
+﻿// 审计#9批次4: 类型错误已修复
 import { ref, computed, watch } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
 import { storeToRefs } from '@/store'
@@ -6,7 +6,7 @@ import { useBreakpoints } from '@vueuse/core'
 import AppConfig from '@/config'
 import { SystemThemeEnum, MenuTypeEnum } from '@/enums/appEnum'
 import { mittBus } from '@/utils/sys'
-import { useTheme, useCeremony } from '@/hooks'
+import { useTheme, useCeremony } from '@/composables'
 import { useSettingsState } from './useSettingsState'
 import { useSettingsHandlers } from './useSettingsHandlers'
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * useCountryLineChart.ts
  * 多国进口量走势图 composable
  *
@@ -9,9 +9,10 @@
  *
  * 接入点：Phase 3 → InsightOverviewTab.vue 替换旧 combined chart
  */
+import { getCssVar } from '@/utils/ui/colors'
 import { nextTick, watch, onUnmounted, type Ref } from 'vue'
 import type { EChartsCoreOption } from '@/plugins/echarts'
-import { useChart } from '@/hooks'
+import { useChart } from '@/composables'
 import { SERIES_LABELS, COUNTRY_KEYS, type TooltipParam } from './chartUtils'
 import {
   buildSeriesTimeline,
@@ -240,7 +241,7 @@ export function useCountryLineChart(
                   label: {
                     show: true,
                     formatter: '分界线',
-                    color: '#ffffff',
+                    color: getCssVar('--default-box-color') || '#ffffff',
                     backgroundColor: 'rgba(64, 158, 255, 0.85)',
                     borderColor: 'rgba(64, 158, 255, 1)',
                     borderWidth: 1,

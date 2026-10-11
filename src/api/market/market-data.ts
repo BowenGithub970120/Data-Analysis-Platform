@@ -422,7 +422,7 @@ export async function exportProducts(
         const errBody = await response.json()
         if (errBody?.detail) detail = errBody.detail
       } catch (error) {
-        console.error('[market-data->errBody] request failed:', error)
+        logger.error('[market-data->errBody] request failed:', error)
         /* 响应体非 JSON，使用默认信息 */
       }
       throw new Error(detail)

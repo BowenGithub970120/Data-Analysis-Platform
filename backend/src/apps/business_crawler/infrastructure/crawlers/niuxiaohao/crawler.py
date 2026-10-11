@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 import hashlib
 import json
 import logging
-import os
 import re
 import sqlite3
 import sys
@@ -30,6 +29,7 @@ from backend.src.apps.business_crawler.infrastructure.anti_crawl import (
     DelayScheduler,
     RequestBudget,
 )
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.masking import mask_phone
 
 # 牛小号: 单次任务对每个子分类最多翻 2 页（40 条）— 远低于"全量"，符合风控预期
@@ -44,8 +44,6 @@ MAX_NIUXIAOHAO_REQUESTS = 60
 BASE_URL = "https://mini.cokuai.com/api"
 WECHAT_APP_ID = "wx4b773f859b1e84ad"
 
-from backend.src.shared.core.config import settings
-
 # 项目根目录（backend/crawlers/niuxiaohao/ → backend/crawlers/ → backend/ → 项目根）
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 DATA_DIR = settings.DB_DIR_APP
@@ -58,9 +56,9 @@ DB_PATH = DATA_DIR / "market_prices.db"
 WECHAT_OA_DB = DATA_DIR / "wechat_oa.db"
 
 # 账号池（游客账号列表 — 按需添加/禁用）
-# 凭据从环境变量读取，禁止硬编码到源码
-_NIUXIAOHAO_PHONE = os.environ.get("NIUXIAOHAO_PHONE", "")
-_NIUXIAOHAO_PASSWORD = os.environ.get("NIUXIAOHAO_PASSWORD", "")
+# 凭据从统一配置模块读取，禁止硬编码到源码
+_NIUXIAOHAO_PHONE = settings.NIUXIAOHAO_PHONE
+_NIUXIAOHAO_PASSWORD = settings.NIUXIAOHAO_PASSWORD
 
 if not _NIUXIAOHAO_PHONE or not _NIUXIAOHAO_PASSWORD:
     logger.warning("环境变量 NIUXIAOHAO_PHONE 或 NIUXIAOHAO_PASSWORD 未设置，牛小号爬虫将无可用账号")

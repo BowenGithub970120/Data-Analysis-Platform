@@ -1,9 +1,9 @@
-/**
+﻿/**
  * system-manage 用户管理 API
  */
 import { ElMessage } from '@/utils/element'
 import { logger } from '@/utils/logger'
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import { getErrorMessage } from '@/utils/error'
 import { authEventBus } from '@/logic/authEventManager'
 import { getAccessToken, signUp as authSignUp } from '@/services/auth/auth-service'

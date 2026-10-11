@@ -130,6 +130,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   /**
    * TropicalSection — 热带主驱动诊断（ENSO + IOD 联合）
    * 3 张诊断卡（ENSO/IOD/叠加态）+ 9 张图（ONI/SOI/MEI/Niño SST 月/Niño SST 周/DMI/TNI/BOM Niño-3.4）
@@ -377,7 +379,7 @@
           xAxisIndex: 0,
           yAxisIndex: 1,
           data: allDates.map((d) => cpcMap.get(d) ?? null),
-          color: '#3b82f6',
+          color: getCssVar('--art-info') || '#3b82f6',
           smooth: true,
           symbol: 'none',
           lineStyle: { width: 1.5 }

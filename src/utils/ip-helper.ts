@@ -42,7 +42,7 @@ class IPHelper {
             }
           }
         } catch (error: unknown) {
-          console.error('[ip-helper->ip] error:', error)
+          logger.error('[ip-helper->ip] error:', error)
           // 单个服务失败，尝试下一个
         }
       }

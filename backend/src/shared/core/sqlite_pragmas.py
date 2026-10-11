@@ -54,6 +54,8 @@ import logging
 import os
 import sqlite3
 
+from backend.src.shared.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 #: 进程级原生 connect，模块导入时捕获一次。uninstall / 测试复位的最终兜底。
@@ -134,8 +136,8 @@ def install() -> bool:
     global INSTALLED, _WRAPPED_CONNECT
     if INSTALLED:
         return True
-    if os.environ.get("SQLITE_PRAGMA", "").strip().lower() in ("0", "false", "no"):
-        logger.info("[SQLite] 统一 baseline PRAGMA 已按 SQLITE_PRAGMA=0 关闭")
+    if not settings.SQLITE_PRAGMA_ENABLED:
+        logger.info("[SQLite] 统一 baseline PRAGMA 已按 SQLITE_PRAGMA_ENABLED=False 关闭")
         return False
 
     # 捕获"当前"的 sqlite3.connect（可能是 C02b 插桩版，也可能仍是原生版），包裹它。

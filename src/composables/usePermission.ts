@@ -8,7 +8,7 @@
 import { computed, ref } from 'vue'
 import type { DirectiveBinding } from 'vue'
 import { fetchCurrentUserMenu } from '@/api/system/system-manage-menus'
-import { useSupabase } from '@/hooks/core/useSupabase'
+import { useSupabase } from './useSupabase'
 import { getSession as getAuthSession } from '@/services/auth/auth-service'
 import { RoleCode, isAdmin, hasRole, hasPermission } from '@/config/supabase.config'
 import type { AppUser, Role, Menu } from '@/types/supabase'

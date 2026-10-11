@@ -1,4 +1,4 @@
-<!-- 部门管理页面 -->
+﻿<!-- 部门管理页面 -->
 <template>
   <div class="art-full-height">
     <DepartmentSearch v-model="form" @search="getData" />
@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="tsx">
-  import { useTable } from '@/hooks'
+  import { useTable } from '@/composables'
   import DepartmentSearch from './modules/department-search.vue'
   import DepartmentDialog from './modules/department-dialog.vue'
   import { fetchDepartmentsList, deleteDepartment, type Department } from '@/api/system/department'

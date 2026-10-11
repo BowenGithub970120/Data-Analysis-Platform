@@ -7,6 +7,7 @@
 // STRATEGY_CATEGORIES / STRATEGY_DIFFICULTY_LABELS）保持不变。
 // =============================================================================
 
+import { getCssVar } from '@/utils/ui/colors'
 import type { StrategyCodeTemplate } from './templates/template-types'
 import {
   DUAL_MA_TEMPLATE,
@@ -51,15 +52,15 @@ export const STRATEGY_CODE_TEMPLATES: StrategyCodeTemplate[] = [
 
 /** 分类标签 */
 export const STRATEGY_CATEGORIES = [
-  { value: 'trend', label: '趋势跟踪', color: '#3b82f6' },
-  { value: 'mean-reversion', label: '均值回归', color: '#22c55e' },
-  { value: 'arbitrage', label: '套利/网格', color: '#f59e0b' },
+  { value: 'trend', label: '趋势跟踪', color: getCssVar('--art-info') || '#3b82f6' },
+  { value: 'mean-reversion', label: '均值回归', color: getCssVar('--art-success') || '#22c55e' },
+  { value: 'arbitrage', label: '套利/网格', color: getCssVar('--art-warning') || '#f59e0b' },
   { value: 'multi-factor', label: '多因子', color: '#a855f7' }
 ] as const
 
 /** 难度标签 */
 export const STRATEGY_DIFFICULTY_LABELS: Record<string, { label: string; color: string }> = {
-  beginner: { label: '入门', color: '#22c55e' },
-  intermediate: { label: '进阶', color: '#3b82f6' },
-  advanced: { label: '高级', color: '#ef4444' }
+  beginner: { label: '入门', color: getCssVar('--art-success') || '#22c55e' },
+  intermediate: { label: '进阶', color: getCssVar('--art-info') || '#3b82f6' },
+  advanced: { label: '高级', color: getCssVar('--art-error') || '#ef4444' }
 }

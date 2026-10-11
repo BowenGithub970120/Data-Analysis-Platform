@@ -11,7 +11,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { ref, effectScope } from 'vue'
-import { useTableHeight } from '@/hooks/core/useTableHeight'
+import { useTableHeight } from '../useTableHeight'
 
 /** 辅助：在 setup 上下文中执行 composable */
 function withSetup<T>(setup: () => T): T {

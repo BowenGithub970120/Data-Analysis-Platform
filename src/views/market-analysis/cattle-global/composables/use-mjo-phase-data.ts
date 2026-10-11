@@ -7,6 +7,7 @@
  * - CSV 下载逻辑
  * - 弹窗图表生命周期管理
  */
+import { getCssVar } from '@/utils/ui/colors'
 import { computed } from 'vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ClimateData } from '@/types/cattle-global'
@@ -185,16 +186,26 @@ export function useMjoPhaseData(data: () => ClimateData) {
           data: scatterData,
           symbolSize: 6,
           z: 2,
-          emphasis: { scale: 2, itemStyle: { borderColor: '#fff', borderWidth: 2 } }
+          emphasis: {
+            scale: 2,
+            itemStyle: { borderColor: getCssVar('--art-gray-900') || '#fff', borderWidth: 2 }
+          }
         },
         // 当前点高亮
         {
           type: 'scatter',
           data: highlightData,
           symbolSize: 14,
-          itemStyle: { color: '#c084fc', borderColor: '#fff', borderWidth: 2 },
+          itemStyle: {
+            color: '#c084fc',
+            borderColor: getCssVar('--art-gray-900') || '#fff',
+            borderWidth: 2
+          },
           z: 3,
-          emphasis: { scale: 2.5, itemStyle: { borderColor: '#fff', borderWidth: 3 } }
+          emphasis: {
+            scale: 2.5,
+            itemStyle: { borderColor: getCssVar('--art-gray-900') || '#fff', borderWidth: 3 }
+          }
         }
       ]
     }

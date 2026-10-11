@@ -61,18 +61,18 @@ export const useChartOps = (): ChartThemeConfig => ({
   /** 字体大小 */
   fontSize: 13,
   /** 字体颜色 */
-  fontColor: '#999',
+  fontColor: getCssVar('--art-gray-500') || '#949eb7',
   /** 主题颜色 */
   themeColor: getCssVar('--art-primary'),
-  /** 颜色组 - 使用设计系统配色 */
+  /** 颜色组 - 使用设计系统 Chart Palette */
   colors: [
-    '#378add', // 蓝色 - 主色
-    '#10b981', // 绿色 - 上涨/盈利
-    '#f59e0b', // 橙色 - 警告
-    '#8b5cf6', // 紫色
-    '#ef4444', // 红色 - 下跌/亏损
-    '#06b6d4', // 青色
-    '#ec4899' // 粉色
+    getCssVar('--chart-1') || '#378add', // 蓝色 - 主系列
+    getCssVar('--chart-2') || '#1d9e75', // 绿色
+    getCssVar('--chart-3') || '#f59e0b', // 橙色
+    getCssVar('--chart-4') || '#8b5cf6', // 紫色
+    getCssVar('--chart-5') || '#ef4444', // 红色
+    getCssVar('--chart-6') || '#06b6d4', // 青色
+    getCssVar('--chart-7') || '#ec4899' // 粉色
   ]
 })
 
@@ -230,7 +230,7 @@ export function useChart(options: UseChartOptions = {}) {
     if (!styleCache.axisLine) {
       styleCache.axisLine = {
         show,
-        lineStyle: createLineStyle(isDarkValue() ? '#444' : '#EDEDED')
+        lineStyle: createLineStyle(getCssVar('--art-gray-300') || '#e6eaeb')
       }
     }
     return styleCache.axisLine
@@ -244,7 +244,7 @@ export function useChart(options: UseChartOptions = {}) {
     if (!styleCache.splitLine) {
       styleCache.splitLine = {
         show,
-        lineStyle: createLineStyle(isDarkValue() ? '#444' : '#EDEDED', 1, 'dashed')
+        lineStyle: createLineStyle(getCssVar('--art-gray-300') || '#e6eaeb', 1, 'dashed')
       }
     }
     return styleCache.splitLine
@@ -285,10 +285,10 @@ export function useChart(options: UseChartOptions = {}) {
   ) => ({
     trigger,
     backgroundColor: isDarkValue() ? 'rgba(0, 0, 0, 0.8)' : 'rgba(255, 255, 255, 0.9)',
-    borderColor: isDarkValue() ? '#333' : '#ddd',
+    borderColor: getCssVar('--art-gray-300') || '#e6eaeb',
     borderWidth: 1,
     textStyle: {
-      color: isDarkValue() ? '#fff' : '#333'
+      color: getCssVar('--text-primary') || getCssVar('--art-gray-900') || '#323251'
     },
     ...customOptions
   })
@@ -300,7 +300,7 @@ export function useChart(options: UseChartOptions = {}) {
   ) => {
     const baseConfig = {
       textStyle: {
-        color: isDarkValue() ? '#fff' : '#333'
+        color: getCssVar('--text-secondary') || getCssVar('--art-gray-700') || '#4d5875'
       },
       itemWidth: 12,
       itemHeight: 12,
@@ -501,7 +501,7 @@ export function useChart(options: UseChartOptions = {}) {
         align-items: center;
         justify-content: center;
         font-size: 12px;
-        color: ${isDarkValue() ? '#555555' : '#B3B2B2'};
+        color: ${getCssVar('--art-gray-500') || '#949eb7'};
         background: transparent;
         z-index: 10;
       `
@@ -527,7 +527,7 @@ export function useChart(options: UseChartOptions = {}) {
 
     updateStyle: () => {
       if (emptyStateDiv) {
-        emptyStateDiv.style.color = isDarkValue() ? '#666' : '#999'
+        emptyStateDiv.style.color = getCssVar('--art-gray-500') || '#949eb7'
       }
     }
   }

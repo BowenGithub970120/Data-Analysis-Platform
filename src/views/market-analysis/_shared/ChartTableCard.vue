@@ -234,6 +234,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   /**
    * ChartTableCard — 市场分析共享图表卡片
    *
@@ -450,7 +452,11 @@
   function downloadModalImage() {
     if (!modalChart) return
     try {
-      const url = modalChart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' })
+      const url = modalChart.getDataURL({
+        type: 'png',
+        pixelRatio: 2,
+        backgroundColor: getCssVar('--default-box-color') || '#fff'
+      })
       const a = document.createElement('a')
       a.download = `${props.title || '图表'}_${dayjs().format('YYYYMMDD_HHmmss')}.png`
       a.href = url

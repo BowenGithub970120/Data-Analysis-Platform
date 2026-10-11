@@ -531,6 +531,16 @@ class _FakeQueryRepo:
         return str(settings.DB_PATHS.get(source_name, "unknown"))
 
 
+class _FakeCrawlLogRepo:
+    """Fake CrawlLogRepository —— 仅记录调用，不实际写库。"""
+
+    def __init__(self) -> None:
+        self.logs: list[dict] = []
+
+    async def save_log(self, **kwargs: Any) -> None:  # noqa: D401
+        self.logs.append(kwargs)
+
+
 def _make_fake_collector(
     should_run: bool,
     reason: str,
@@ -570,11 +580,11 @@ def _build_fetch_service(
     )
     monkeypatch.setitem(COLLECTOR_REGISTRY, source_name, collector_cls)
     return CattleGlobalDomainService(
-        session=None,
         source_repo=_FakeSourceRepo(ds),
         task_repo=_FakeTaskRepo(),
         checkpoint_repo=_FakeCheckpointRepo(),
         query_repo=_FakeQueryRepo(),
+        crawl_log_repo=_FakeCrawlLogRepo(),
     )
 
 

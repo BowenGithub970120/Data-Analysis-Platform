@@ -1,10 +1,11 @@
 /**
  * 代码生成器 API
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
-const BASE_URL = ''
+// 代码生成器为公开接口，无需鉴权
+const rawApi = createRawApi({ basePath: '/api/v1/code-gen', withAuth: false })
 
 // ==================== 类型定义 ====================
 
@@ -70,56 +71,32 @@ export interface BuildResult {
   message?: string
 }
 
-// ==================== 内部辅助函数 ====================
-
-async function get<T = unknown>(path: string, params?: Record<string, unknown>): Promise<T> {
-  const url = params
-    ? `${BASE_URL}${path}?${new URLSearchParams(
-        Object.entries(params).map(([k, v]) => [k, String(v)])
-      )}`
-    : `${BASE_URL}${path}`
-  const res = await authFetch(url, { withAuth: false })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.json() as Promise<T>
-}
-
-async function post<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const res = await authFetch(`${BASE_URL}${path}`, {
-    method: 'POST',
-    withAuth: false,
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.json() as Promise<T>
-}
-
 // ==================== API 方法 ====================
 
 /** 获取下拉选项 */
 export async function getSelects() {
-  return get<
+  return rawApi.get<
     ApiResponse<{
       genTypes: GenType[]
       formTypes: { value: string; label: string }[]
       templates: Record<string, string[]>
     }>
-  >('/api/v1/code-gen/selects')
+  >('/selects')
 }
 
 /** 获取表列表 */
 export async function getTableSelect(keyword?: string) {
-  return get<ApiResponse<TableInfo[]>>('/api/v1/code-gen/table-select', { keyword })
+  return rawApi.get<ApiResponse<TableInfo[]>>('/table-select', { keyword })
 }
 
 /** 获取字段列表 */
 export async function getColumnList(tableName: string) {
-  return get<ApiResponse<ColumnInfo[]>>('/api/v1/code-gen/column-list', { tableName })
+  return rawApi.get<ApiResponse<ColumnInfo[]>>('/column-list', { tableName })
 }
 
 /** 获取配置列表 */
 export async function getConfigList(keyword?: string, page = 1, pageSize = 20) {
-  return get<ApiResponse<{ data: GenConfig[]; total: number }>>('/api/v1/code-gen/list', {
+  return rawApi.get<ApiResponse<{ data: GenConfig[]; total: number }>>('/list', {
     keyword,
     page,
     pageSize
@@ -128,12 +105,12 @@ export async function getConfigList(keyword?: string, page = 1, pageSize = 20) {
 
 /** 获取配置详情 */
 export async function getConfigView(id: string) {
-  return get<ApiResponse<GenConfig>>('/api/v1/code-gen/view', { id })
+  return rawApi.get<ApiResponse<GenConfig>>('/view', { id })
 }
 
 /** 保存配置 */
 export async function saveConfig(data: Partial<GenConfig>) {
-  return post<ApiResponse<GenConfig>>('/api/v1/code-gen/edit', {
+  return rawApi.post<ApiResponse<GenConfig>>('/edit', {
     tableName: data.table_name,
     tableComment: data.table_comment,
     className: data.class_name,
@@ -148,12 +125,12 @@ export async function saveConfig(data: Partial<GenConfig>) {
 
 /** 删除配置 */
 export async function deleteConfig(id: string) {
-  return post<ApiResponse<{ success: boolean }>>('/api/v1/code-gen/delete', { id })
+  return rawApi.post<ApiResponse<{ success: boolean }>>('/delete', { id })
 }
 
 /** 预览代码 */
 export async function previewCode(tableName: string, templateType: 'fastapi' | 'vue') {
-  return post<ApiResponse<CodePreview>>('/api/v1/code-gen/preview', {
+  return rawApi.post<ApiResponse<CodePreview>>('/preview', {
     tableName,
     templateType
   })
@@ -161,7 +138,7 @@ export async function previewCode(tableName: string, templateType: 'fastapi' | '
 
 /** 生成代码 */
 export async function buildCode(tableName: string, templateType: 'fastapi' | 'vue') {
-  return post<ApiResponse<BuildResult>>('/api/v1/code-gen/build', {
+  return rawApi.post<ApiResponse<BuildResult>>('/build', {
     tableName,
     templateType
   })
@@ -173,7 +150,7 @@ export async function createTable(data: {
   tableComment?: string
   columns: ColumnInfo[]
 }) {
-  return post<ApiResponse<{ success: boolean }>>('/api/v1/code-gen/create-table', {
+  return rawApi.post<ApiResponse<{ success: boolean }>>('/create-table', {
     tableName: data.tableName,
     tableComment: data.tableComment,
     columns: data.columns
@@ -182,14 +159,14 @@ export async function createTable(data: {
 
 /** 同步字段 */
 export async function syncFields(tableName: string) {
-  return post<ApiResponse<{ columns: ColumnInfo[] }>>('/api/v1/code-gen/sync-fields', {
+  return rawApi.post<ApiResponse<{ columns: ColumnInfo[] }>>('/sync-fields', {
     tableName
   })
 }
 
 /** 执行 DDL */
 export async function executeDDL(ddl: string) {
-  return post<ApiResponse<{ success: boolean }>>('/api/v1/code-gen/execute-ddl', { ddl })
+  return rawApi.post<ApiResponse<{ success: boolean }>>('/execute-ddl', { ddl })
 }
 
 // 默认导出

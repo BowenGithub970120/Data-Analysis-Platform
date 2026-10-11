@@ -12,6 +12,8 @@
 </template>
 
 <script setup lang="ts">
+  import { getCssVar } from '@/utils/ui/colors'
+
   defineOptions({ name: 'GlobalCattleMap' })
 
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
@@ -48,10 +50,6 @@
         console.error('[GlobalCattleMap] Failed to load world map')
       }
     }
-  }
-
-  function getCssVar(name: string, fallback: string): string {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
   }
 
   function buildScatterData() {
@@ -165,7 +163,7 @@
           showEffectOn: 'render',
           itemStyle: {
             opacity: 0.85,
-            borderColor: '#fff',
+            borderColor: getCssVar('--art-gray-900') || '#fff',
             borderWidth: 1.5,
             shadowBlur: 10,
             shadowColor: 'rgba(59,130,246,0.4)'

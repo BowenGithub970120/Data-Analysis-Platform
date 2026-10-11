@@ -9,12 +9,13 @@ Author: AI Assistant
 from __future__ import annotations
 
 import logging
-import os
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import httpx
+
+from backend.src.shared.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -24,14 +25,14 @@ class Notifier:
 
     def __init__(self):
         # 邮件配置
-        self.smtp_host = os.getenv("SMTP_HOST", "smtp.qq.com")
-        self.smtp_port = int(os.getenv("SMTP_PORT", "587"))
-        self.smtp_user = os.getenv("SMTP_USER", "")
-        self.smtp_pass = os.getenv("SMTP_PASS", "")
-        self.smtp_from = os.getenv("SMTP_FROM", self.smtp_user)
+        self.smtp_host = settings.SMTP_HOST
+        self.smtp_port = settings.SMTP_PORT
+        self.smtp_user = settings.SMTP_USER
+        self.smtp_pass = settings.SMTP_PASSWORD
+        self.smtp_from = settings.SMTP_FROM or settings.SMTP_USER
 
         # 微信企业机器人 webhook
-        self.wechat_webhook = os.getenv("WECHAT_WEBHOOK_URL", "")
+        self.wechat_webhook = settings.WECHAT_WEBHOOK_URL
 
     async def send(self, channels: list[str], message: str, title: str = "量化告警"):
         """向指定渠道发送告警消息。"""
@@ -115,7 +116,7 @@ class Notifier:
 
     async def _send_sms(self, message: str):
         """SMS 发送（预留接口，需配置短信服务商 API）。"""
-        sms_api_url = os.getenv("SMS_API_URL", "")
+        sms_api_url = settings.SMS_API_URL
         if not sms_api_url:
             return {"ok": False, "error": "未配置 SMS API"}
         # 预留实现位置

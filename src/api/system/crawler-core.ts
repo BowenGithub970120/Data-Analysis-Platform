@@ -4,7 +4,7 @@
  * 使用原生 fetch 走 Vite 代理 /api/v1/crawler → http://127.0.0.1:8002
  * 不使用 axios（axios baseURL 指向 Supabase，会绕过 Vite 代理）
  */
-import { authFetch } from '@/utils/http/auth-fetch'
+import { createApi, createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
 export type CrawlerName =
@@ -165,52 +165,41 @@ interface ArticleCrawlerStatsResponse {
 export const BASE = '/api/v1/crawler/process'
 const ARTICLE_BASE = '/api/v1'
 
+// 爬虫主 API - 返回原始响应（后端格式不统一），保留自定义错误格式
+const rawApi = createRawApi(BASE)
+
+// 文章相关 API - 响应有 data 字段，自动提取
+const articleApi = createApi(ARTICLE_BASE)
+
 export async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await authFetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  })
-  if (!res.ok) {
-    // 临时存储响应体解析结果，类型取决于服务器返回格式
-    let data: Record<string, unknown> = {}
-    let detail = ''
-    try {
-      data = await res.json()
-      detail = (data?.detail as string) || JSON.stringify(data)
-    } catch (error) {
-      console.error('[crawler-manage->detail] request failed:', error)
-      detail = await res.text().catch(() => '')
-    }
-    // 给 Error 扩展 HTTP 响应字段
-    const err = new Error(`[crawler-api] ${res.status} ${path}: ${detail}`) as Error & {
+  try {
+    return await rawApi.req<T>(path, {
+      method: options?.method,
+      headers: options?.headers as Record<string, string> | undefined,
+      body: options?.body ? JSON.parse(options.body as string) : undefined
+    })
+  } catch (err) {
+    // 保留原有错误扩展格式，兼容下游代码对 err.response / err.status 的依赖
+    const message = err instanceof Error ? err.message : String(err)
+    const statusMatch = message.match(/HTTP (\d+)/)
+    const status = statusMatch ? Number(statusMatch[1]) : 0
+    const enhancedErr = new Error(`[crawler-api] ${status} ${path}: ${message}`) as Error & {
       response: ApiResponse<Record<string, unknown>>
       status: number
     }
-    err.response = { code: res.status, message: detail, data }
-    err.status = res.status
-    throw err
+    enhancedErr.response = { code: status, message, data: {} }
+    enhancedErr.status = status
+    throw enhancedErr
   }
-  return res.json()
 }
 
 async function fetchArticleJSON<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await authFetch(`${ARTICLE_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  })
-  if (!res.ok) {
-    let detail = ''
-    try {
-      const data = await res.json()
-      detail = data?.msg || data?.detail || JSON.stringify(data)
-    } catch (error) {
-      console.error('[crawler-manage->data] request failed:', error)
-      detail = await res.text().catch(() => '')
-    }
-    throw new Error(`[article-api] ${res.status} ${path}: ${detail}`)
+  const method = options?.method || 'GET'
+  const body = options?.body ? JSON.parse(options.body as string) : undefined
+  if (method === 'GET') {
+    return articleApi.get<T>(path)
   }
-  const json = await res.json()
-  return (json.data ?? json) as T
+  return articleApi.post<T>(path, body)
 }
 
 export async function getCrawlerConfig(): Promise<CrawlerConfig> {

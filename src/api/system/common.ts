@@ -1,8 +1,8 @@
-/**
+﻿/**
  * 公共 API
  * 提供唯一性校验等通用接口
  */
-import { useSupabase } from '@/hooks'
+import { useSupabase } from '@/composables'
 import { authFetch } from '@/utils/http/auth-fetch'
 
 const { supabase } = useSupabase()

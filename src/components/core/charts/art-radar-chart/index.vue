@@ -1,4 +1,4 @@
-<!-- 雷达图 -->
+﻿<!-- 雷达图 -->
 <template>
   <div
     ref="chartRef"
@@ -11,7 +11,7 @@
 <script setup lang="ts">
   // 审计#9: 类型错误已修复
   import type { EChartsCoreOption } from '@/plugins/echarts'
-  import { useChartOps, useChartComponent } from '@/hooks'
+  import { useChartOps, useChartComponent } from '@/composables'
   import type { RadarChartProps } from '@/types/component/chart'
 
   defineOptions({ name: 'ArtRadarChart' })

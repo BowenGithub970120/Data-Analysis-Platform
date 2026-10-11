@@ -1,4 +1,4 @@
-<!-- 文章发布页面 -->
+﻿<!-- 文章发布页面 -->
 <template>
   <div class="art-full-height overflow-y-auto">
     <div>
@@ -71,7 +71,7 @@
   import { useUserStore } from '@/store/modules/user'
   import EmojiText from '@/utils/ui/emojo'
   import { PageModeEnum } from '@/enums/formEnum'
-  import { useCommon } from '@/hooks'
+  import { useCommon } from '@/composables'
   import {
     fetchArticleDetail,
     createArticle,
