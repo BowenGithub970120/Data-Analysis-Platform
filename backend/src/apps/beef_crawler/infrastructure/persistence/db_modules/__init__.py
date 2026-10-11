@@ -23,6 +23,36 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────
 
 
+class _CompatRow(dict):
+    """sqlite3.Row 风格的行对象：同时支持**列名**与**下标**访问。
+
+    为什么不能直接返回 dict 或 tuple：
+      - 返回 dict → ``fetchone()[0]`` 抛 KeyError: 0（sqlite3 的下标风格全废，
+        wechat_db / article_db / article_stats_mv 共 5 处依赖它）。
+      - 返回 tuple → 列名访问 ``row["cifer_running"]`` 全废，且 ``dict(row)``
+        在纯 tuple 上直接报错（system_db:212 / wechat_db:109 依赖 dict(row)）。
+
+    sqlite3 官方提供的 ``sqlite3.Row`` 正是这个"两种访问都支持"的语义，
+    且它同时支持 ``dict(row)`` 与 ``keys()``。这里继承 dict 以保留 dict(row)
+    可用性，再叠加下标访问，等价于 sqlite3.Row。
+    """
+
+    __slots__ = ("_values",)
+
+    def __init__(self, mapping):
+        super().__init__(mapping)
+        self._values = tuple(mapping.values())
+
+    def __getitem__(self, key):
+        # 下标（含负数）→ 按列顺序取值，sqlite3 语义
+        if isinstance(key, int):
+            return self._values[key]
+        # slice 也要走下标语义
+        if isinstance(key, slice):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
 class _FakeCursor:
     """模拟 sqlite3.Cursor 接口"""
 
@@ -69,12 +99,14 @@ class _FakeCursor:
         self._session.commit()
 
     def fetchone(self):
+        # sqlite3.Cursor.fetchone() 无行时返回 None（不是空 tuple），
+        # 调用方普遍写 `if row:` / `int(row[0]) if row else 0`，故保持 None。
         row = self._result.fetchone() if self._result else None
-        return dict(row._mapping) if row else None
+        return _CompatRow(row._mapping) if row is not None else None
 
     def fetchall(self):
         rows = self._result.fetchall() if self._result else []
-        return [dict(r._mapping) for r in rows]
+        return [_CompatRow(r._mapping) for r in rows]
 
     def close(self):
         pass
