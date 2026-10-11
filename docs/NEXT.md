@@ -27,6 +27,55 @@
 
 **⚠️ 遗留既存问题（非本次引入，已用 stash 基线对照实证）**：`backend/tests/` 有 **49 failed**，集中在 `test_ssrf_guard`(14) / `test_alert_engine`(11) / `test_logs_retention_scheduler`(6) / `test_crawler_services_coverage`(4) / `test_audit_log`(3) 等。回退本次全部改动后**同样失败**，属 10-01 记录的存量债，**不在本批范围**。前端 `system-api-modules-b.test.ts` 单文件跑报 `useSupabase is not a function`（缺全局 setup），同样回退后依旧失败。
 
+### 🔴 `test_items` 污染生产库的**根治**（后续两提交）
+
+上表 #2 只是 DROP 了一次，**表会复活** —— 全量 `pytest backend/tests/` 跑完又出现（63 表），让数据政策门禁 `test_no_sample_mock_test_tables` 变红，形成永久红-绿循环。
+
+**真正的根因（不在某个测试文件，在配置层）**： `backend/src/shared/core/config.py:35-37` 的三个库目录此前是**写死的模块级常量、无任何环境变量出口**：
+
+```python
+_DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
+```
+
+测试进程与生产进程因此解析到**同一个 `data/` 目录**。任何走 `settings.DB_DIR` / 默认引擎的代码**必然**指向生产库，与它是被哪个测试导入的无关。ORM `Base.metadata.create_all` 建出 `test_items` 只是这个根因的**表征**，不是病本身。所以「找到并修掉那个调用点」是治标 —— 调用点有几个、在哪，都不影响它的必然性。
+
+**修法（两层，已落地）**：
+
+| 层 | 位置 | 作用 |
+| --- | --- | --- |
+| **治本** | `config.py` 三个目录改走 `_data_dir()`，读新环境变量 `ART_DATA_DIR`；`backend/tests/conftest.py` 在**导入任何项目模块之前**把它指向 `tempfile.mkdtemp()` | 测试**根本无法写生产库** |
+| **兜底** | `backend/tests/conftest.py` 的 `_guard_production_db`（session 级，会话前+后会各清一次） | 防绕过 `config` 直连文件的路径 |
+
+**决定性验证**：把兜底层**停用**、只靠治本层，全量 6826 用例跑完 → 生产库 `test_items` **不存在**、62 表不变，紧接 `test_data_integrity.py` **16 passed 全绿**。默认路径回归：`settings.DB_DIR` 仍为 `Data-analysis\data\app`，生产行为零变化。
+
+> ⚠️ **写测试的新约定（务必遵守）**
+>
+> - `ART_DATA_DIR` 是**测试进程专用**的库根目录重定向开关。未设置时行为与从前完全一致。
+> - 新增测试若要真实文件，**用 `tmp_path`**，不要自己拼 `PROJECT_ROOT/data/...` 绝对路径 —— 拼绝对路径会绕过 `config`，只能被兜底层接住。
+> - 想临时连真库调试：显式 `ART_DATA_DIR=<真实路径> pytest ...`，**仅限排查，不要提交**。
+
+---
+
+## 🔴 待你决策：三进程已停摆（2026-10-11 发现，非本次引入）
+
+`docs/health-log.md` 由 `ART-J05-Canary` 每日 21:00 自动追加（该计划任务**在正常运行**）。但日志显示 **自 2026-10-01 起连续 11 天，进程拓扑恒为 `api=0 scheduler=0 worker=0`**：
+
+| 日期                 | 拓扑                                                 |
+| -------------------- | ---------------------------------------------------- |
+| 09-27~09-29          | `api=2 scheduler=4 worker=2`（有重复进程，已知问题） |
+| **10-01 起 → 10-11** | **`api=0 scheduler=0 worker=0`（每天都是 0）**       |
+
+用 psutil 全量扫进程**复核确认**：当前无任何 `start_simple` / `scheduler_main` / `worker_main` 进程在跑（只扫到排查命令自身）。
+
+**含义**：J05 三进程切换（`de433626`，PROCESS*ROLE=api|scheduler|worker）虽已 flip，但**运行态已停摆 11 天** —— 每日 02:00 cattle_global 采集与作业消费都没在跑。启动脚本齐全（`backend/scripts/j05_launch*{api,scheduler,worker}.cmd`），只是没被拉起。
+
+**需你确认**（属于 OS 层运行态决策，我未擅自拉起）：
+
+1. 是有意停的（比如不想在非工作时段跑采集）？—— 那 health-log 的 0/0/0 属正常，但建议在 `config.cattle_global.enabled` 层面表达意图，而不是靠"进程没起"隐式表达；
+2. 还是意外停了？—— 若是，按 `docs/J05-THREE-PROCESS-SOP.md` 一次性拉起三进程，并复核 `j05_canary_check.py` 转绿。
+
+> 提醒：`LogonType=Interactive` 的计划任务**锁屏不跑且不报错**（见 J05 SOP §5.2.2）。若三进程原计划由计划任务拉起，锁屏期间会静默不执行 —— 这可能就是停摆的直接原因，需改用 S4U（`j05_register_s4u_tasks.ps1`，已就位于 `deliverables/gstack/`）。
+
 ---
 
 ## 📍 历史状态（截至 2026-09-27，已滞后）
