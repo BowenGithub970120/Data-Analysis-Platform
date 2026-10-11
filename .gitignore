@@ -243,6 +243,13 @@ backend/htmlcov/
 /*审查*.md
 /*修复报告*.md
 
+# === English-named implementation/audit records dropped at repo root ===
+# 上面的中文 glob 抓不到英文名文件；此类「实现过程记录」是可重新生成/已归档的产物，
+# 不属于源码。与 docs/deliverables-migrated/ 同性质。
+/*implementation_*.md
+/*-implementation-*.md
+/*implementation.md
+
 # === Backend audit artifacts (baseline drift reports, workspace audits) ===
 backend/audit/
 
