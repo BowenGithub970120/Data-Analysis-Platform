@@ -152,6 +152,10 @@ def main() -> int:
                 # 备份目录：有意排除（ADR-046），备份不是业务库
                 "backups",
                 "_backups",
+                # 2026-10-11 增补：db_snapshot.py 未显式传 --target 时的**默认**备份根。
+                # 与 db_layout_check.py 的 BACKUP_DIRS 必须同步维护（同一缺陷的两处副本），
+                # 否则跑完备份再扫描会把 42 个备份库当成业务库写进联邦目录。
+                ".db_backups",
                 "_tmp",
             )
         ]

@@ -88,10 +88,21 @@ export function createApi(config: string | ApiClientConfig) {
     return await parseResponse<T>(res, extractErr)
   }
 
-  async function del(path: string): Promise<void> {
+  /**
+   * DELETE 请求。
+   *
+   * 泛型默认 `void`（2026-10-11）：DELETE 多数场景确实无响应体，保持既有调用点
+   * 行为不变；但部分接口（如撤单）会返回业务字段，需在调用侧显式标注类型，
+   * 例如 `api.del<{ cancelled?: boolean }>(path)`。
+   *
+   * 此前本方法签名是 `del(path: string): Promise<void>`（无泛型），而同文件
+   * post/get/put 均为泛型版 —— 导致 `api.del()` 的返回值被推断为 `void`，
+   * 调用侧访问 `data?.xxx` 时 TS 报 TS2339（属性不存在于 never）。
+   */
+  async function del<T = void>(path: string): Promise<T> {
     const url = `${basePath}${path}`
     const res = await authFetch(url, { method: 'DELETE', withAuth })
-    return await parseResponse(res, extractErr)
+    return await parseResponse<T>(res, extractErr)
   }
 
   async function req<T>(
@@ -249,10 +260,11 @@ export function createRawApi(config: string | RawApiClientConfig) {
     return parseRawResponse<T>(res)
   }
 
-  async function del(path: string): Promise<void> {
+  /** DELETE 请求（raw 变体，不提取 data 字段）。泛型默认 void，理由同createApi 的 del。 */
+  async function del<T = void>(path: string): Promise<T> {
     const url = `${basePath}${path}`
     const res = await authFetch(url, { method: 'DELETE', withAuth })
-    return parseRawResponse(res)
+    return parseRawResponse<T>(res)
   }
 
   return { post, get, put, del, req }

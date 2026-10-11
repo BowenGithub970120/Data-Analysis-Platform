@@ -124,4 +124,23 @@ if [ -f "package.json" ]; then
   }
 fi
 
+# ---- 前端类型检查（vue-tsc 全量）----
+# 2026-10-11 接入：本检查此前**从未在门禁里接线**（pre-commit 中 vue-tsc/tsc/typecheck
+# 匹配数为 0），`package.json` 有 type-check 脚本却无人调用 ——
+# 于是 TS 错误可一路穿过 pre-commit 落库，与 I04「门禁绿灯 ≠ 合规」同类。
+# 实测该缺口曾放过 useGatewayTrading.ts 两处 TS2339（根因是 api-base 的 del 漏泛型）。
+#
+# 只在**暂存区含前端源文件**时执行：全量 vue-tsc 实测约 60s，无条件执行会拖慢
+# 每次提交（且纯后端提交与前端类型无关）。纯后端提交请靠后端五道门禁把关。
+if git diff --cached --name-only | grep -qE '\.(ts|vue|tsx|mts)$'; then
+  echo "  → vue-tsc type check (staged 前端变更触发)..."
+  npx vue-tsc --noEmit || {
+    echo "❌ 前端类型检查失败：vue-tsc 报出类型错误"
+    echo "   修法：pnpm type-check查看完整错误列表"
+    exit 1
+  }
+else
+  echo "  → vue-tsc skipped (暂存区无前端源文件)"
+fi
+
 echo "✅ All pre-commit checks passed!"

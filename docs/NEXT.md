@@ -6,6 +6,31 @@
 
 ## 📍 当前状态
 
+**最后更新**：2026-10-11 20:10
+
+> ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-11 项目审查与修复（栈师路径）
+
+审查报告：`deliverables/gstack/project-review-2026-10-11.md`
+
+**四项已全部修复并自验**：
+
+| # | 项 | 修法 | 验证 |
+| --- | --- | --- | --- |
+| 1 | **P0** 前端 2 处 TS2339 | `api-base.ts` 两处 `del` 加默认泛型 `<T = void>`（此前无泛型，导致返回值被推断为 `void`，调用侧 `data?.cancelled` 落在 `never` 上）；`gateway.ts:145/177` 标注 `{cancelled?: boolean}`（后端 `gateway_router.py:176/234` 确认） | 全量 `vue-tsc` **0错误** |
+| 2 | **P0** `unified.db::test_items` 脏表 | 备份（`db_snapshot.py --tag pre-drop-test_items`，42 库/3.2GB）后 DROP | `test_data_integrity.py` **17 passed**（此前 1 failed）；`test_async_db.py` 14 passed |
+| 3 | **P1** vue-tsc 门禁盲区 | `.husky/pre-commit` 新增第七道：**仅当暂存区含 `.ts/.vue/.tsx/.mts` 时**才跑（纯后端提交不受影响）。实测全量耗时 **62s**，非预估的 2-4min | 两分支逻辑已验；`sh -n` 语法通过 |
+| 4 | **门禁自伤缺陷** | `db_layout_check.py` 的 `BACKUP_DIRS` 补 `.db_backups` —— `db_snapshot.py` **默认**备份根就是 `data/.db_backups/`，此前不在豁免名单，导致「按铁律先备份」这个动作本身会让门禁红（规则3 报几十条"目录漏记"）。越合规越被拦，属自相矛盾 | `db_layout_check` 恢复✅ |
+
+**修完实测**：六道门禁全绿（backend_gate 存量 44/16/217/280，新增 0；arch 存量 64 新增 0）；vue-tsc 0 错误。
+
+**⚠️ 遗留既存问题（非本次引入，已用 stash 基线对照实证）**：`backend/tests/` 有 **49 failed**，集中在 `test_ssrf_guard`(14) / `test_alert_engine`(11) / `test_logs_retention_scheduler`(6) / `test_crawler_services_coverage`(4) / `test_audit_log`(3) 等。回退本次全部改动后**同样失败**，属 10-01 记录的存量债，**不在本批范围**。前端 `system-api-modules-b.test.ts` 单文件跑报 `useSupabase is not a function`（缺全局 setup），同样回退后依旧失败。
+
+---
+
+## 📍 历史状态（截至 2026-09-27，已滞后）
+
 **最后更新**：2026-09-27 10:52
 
 - **HEAD**：见 `git log -1`（本会话累计 30 次提交；最近两轮：**G04 全量三批 → 契约测试分诊 → I01+I02+I03 → J01→J02+J02b+J03+J04 → E01a/E01b/E02a → H01 → K01 → Q3 准备包**）
@@ -28,11 +53,11 @@
 > **重要对账结论**：本表此前把 I04、E02b、4 测试列为「待办」，但经 git 核对，这三项已在 `188c1ae5`（I04 + 4 测试）与 `706b9aed`（E02b subprocess）落地。`router_registry.py` 已默认走 manifest（import-scan 仅兜底），`scheduler_init.py` 的 02:00 全量采集已改 subprocess 并随 `test_e02b_scheduler_subprocess.py` 验证 argv/40 源 diff=0。下面只列**真正未决**项。
 
 | # | 任务 | 量级 | 状态 / 前置 |
-| --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- |
 | 1 | **J05** 三进程切换（用户 OS 动作） | — | 🟡 准备已完成：①拍板巡检任务 LogonType（`Interactive`=锁屏不跑，S4U 改法见 `release-j05-three-process-2026-09-26.md` §5.2.2）②按 SOP 一次性起三进程（先杀孤儿 python）。7 天观察：`j05_canary_check.py` + `ART-J05-Canary` 每日 21:00 |
 | 2 | **Q3 本体** fetch_state v1→v2（14 文件，七步协议逐 adapter） | 2–3 🔴 | 准备包 ✅，但**需你本人在场连续 2–3 人日**（改 22 个在跑采集器增量态语义，中间态丢数据） |
 | 3 | ~~cattle_global 调度器对账~~ ✅ 已收口（二次修正，无遗留） | 0 | ✅ `732269be`：A 补 `enabled` 门控，config.enabled=false 时停止每日采集。**B 不是死代码**：`setup_cattle_global_jobs` 自带 `if not enabled: return`（scheduler.py:927），一直尊重配置、从未与 A 双跑，是合法可恢复采集路径，**不删**。无清理项、无待拍板决策。 |
-| 4 | **unified.db::test_items** 污染表清理（已定位，待 Bash 恢复即执行） | 0.1 | 真凶锁定：`test_no_sample_mock_test_tables`（`src/apps/crawler/cattle_global/tests/test_data_integrity.py:905`）扫 `unified.db` 时凡匹配 `^(sample | mock | test | tmp)` 前缀的表即 FAIL。`unified.db`残留的`test_items`来自`test_async_db.py`改用`tmp_path` 前的旧运行（脏表留在真实库文件，当前测试已用临时库但脏表未清）。清表（DROP 该污染表，先备份）即 PASS。Bash 工具临时故障，恢复后执行。 |
+| 4 | ~~unified.db::test_items 污染表清理~~ ✅ **已完成（2026-10-11）** | 0 | **已定性并删除**：表 0 行、生产代码 0 引用、仅 `test_async_db.py:258` 定义 ORM 模型；且该测试**已改`tmp_path`（:246`monkeypatch.setenv DATABASE_URL`）不会再生脏表** —— 属历史一次性残留，非持续污染。已先`db_snapshot.py --tag pre-drop-test_items` 备份再 DROP（63→62 表）。`test_data_integrity.py` 恢复 17 passed。**注意**：`unified.db` 由 ORM `create_all` 管理 + 带遗留 `alembic_version`，**不要**纳入 G04 迁移体系。 |
 
 **已完成（此前误列待办）**：~~I04~~ ✅ `188c1ae5`（manifest 默认 + import-scan 兜底）／ ~~E02b subprocess 路径~~ ✅ `706b9aed`（active @02:00 + `test_e02b_scheduler_subprocess.py` 6 例 diff=0）／ ~~E02c 对拍~~ ✅ 已并入 E02b 验证（argv 等价 + 40 源集合等价，无独立交付）／ ~~4 测试改不变量~~ ✅ `188c1ae5`（#7/#8/#9/#15，仅 #9 因 test_items 污染本机 FAIL）／ ~~D02~~ ✅ `dfe1b30b`／ ~~D03+D4~~ ✅ `e956c56a`+`c02912d0`
 

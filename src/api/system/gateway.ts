@@ -142,7 +142,8 @@ export const gatewayApi = {
   },
 
   cancelOrder(gatewayKey: string, orderId: string | number) {
-    return api.del(
+    // 后端 gateway_router.py:176 → {"cancelled": bool}
+    return api.del<{ cancelled?: boolean }>(
       `/${encodeURIComponent(gatewayKey)}/orders/${encodeURIComponent(String(orderId))}`
     )
   },
@@ -174,7 +175,8 @@ export const gatewayApi = {
   },
 
   cancelConditionOrder(gatewayKey: string, conditionId: string | number) {
-    return api.del(
+    // 后端 gateway_router.py:234 → {"cancelled": bool}
+    return api.del<{ cancelled?: boolean }>(
       `/${encodeURIComponent(gatewayKey)}/condition-orders/${encodeURIComponent(String(conditionId))}`
     )
   },

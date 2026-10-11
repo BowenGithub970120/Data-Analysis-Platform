@@ -60,7 +60,13 @@ SKIP_DIRS = {"node_modules", ".git", "__pycache__", "htmlcov", ".pytest_cache"}
 # 理由：备份库若落在 data/ 下，会被规则 4（每个库必须有 data_class）判为未归类，
 # 也会被联邦目录当成"真实业务库"收录——而它是可丢弃的产物。
 # 因此备份目录必须在规则 2（全库集中在 data/）中被排除，且不被规则 3 收录。
-BACKUP_DIRS = {"backups", "_backups"}
+#
+# 2026-10-11 增补 `.db_backups`：db_snapshot.py 的**默认**备份根就是
+# `data/.db_backups/`（未显式传 --target 时），此前不在本名单内，导致
+# 「按铁律先备份」这个动作本身会让门禁变红（规则 3 报几十条"目录漏记"）——
+# 越合规的操作反而被拦，属自相矛盾。备份产物本就与真实业务库无关，
+# 与 backups/_backups 同性质，故一并豁免。
+BACKUP_DIRS = {"backups", "_backups", ".db_backups"}
 
 
 def find_dbs(root: Path, include_tmp: bool = False) -> list[Path]:
