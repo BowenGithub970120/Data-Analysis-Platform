@@ -58,6 +58,86 @@ def _reset_auth_env():
     _os.environ.pop("AUTH_SKIP_AUTH_IN_DEV", None)
 
 
+# ── 生产库写入守卫（2026-10-11）───────────────────────────────────────────────
+#
+# 背景：`data/app/unified.db::test_items` 曾多次"复活"。逐项排查结论：
+#   - 该表 0 行、生产代码 0 引用，定义只出现在 backend/tests/test_async_db.py:258
+#     的测试 ORM 模型里；
+#   - 单跑 test_async_db.py / 单跑 data_integrity / 分批跑全部 test_*.py /
+#     单跑 apps|integration|services 三个子目录 —— **均不复活**；
+#   - 只有**全量** `pytest backend/tests/`（6800+ 用例同进程）才复现。
+# 说明它不是某个文件的孤立副作用，而是跨文件的会话级污染：某些用例通过
+# ORM `Base.metadata.create_all` 把**全部已注册模型**（含 test_async_db 定义的
+# TestItem）建进了真实 unified.db。create_all 是全局注册表操作，谁先跑谁建全套，
+# 与具体调用方的 tmp_path 无关 —— 所以"每个测试自己隔离"堵不住这个洞。
+#
+# 后果：污染 `data/app/unified.db`（生产真相源），并让数据政策门禁
+# `test_no_sample_mock_test_tables` 在全量跑后变红。
+#
+# 本守卫在会话**开始前**与**结束后**各做一次「测试污染特征表」清理：
+#   - 开始前清：兜住此前遗留的污染。实测这是第一版守卫的漏洞 ——
+#     只比"本次新增"时，跑之前就存在的脏表不会被清理，守卫等于没生效；
+#   - 结束后清：兜住本次全量跑新造成的污染。
+# 两次都只 DROP 匹配 ^(sample|mock|test|tmp)[_0-9]? 的表，其余表一律不动，
+# 避免误删生产表（误删生产表的后果远大于测试污染本身）。
+@pytest.fixture(scope="session", autouse=True)
+def _guard_production_db():
+    """会话级：兜住 pytest 全量跑时对真实库的结构污染（前清 + 后清）。"""
+    import re as _re
+    import sqlite3
+
+    db_path = _project_root / "data" / "app" / "unified.db"
+    if not db_path.exists():
+        yield
+        return
+
+    _pollution = _re.compile(r"^(sample|mock|test|tmp)[_0-9]?", _re.IGNORECASE)
+
+    def _tables() -> set[str]:
+        try:
+            conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+            try:
+                return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return set()
+
+    def _sweep(phase: str) -> None:
+        """清理当前库中所有匹配测试污染特征的表。"""
+        victims = sorted(t for t in _tables() if _pollution.match(t))
+        if not victims:
+            return
+        try:
+            conn = sqlite3.connect(str(db_path))
+            try:
+                for t in victims:
+                    conn.execute(f'DROP TABLE IF EXISTS "{t}"')
+                conn.commit()
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:  # pragma: no cover - 清理失败不应让测试红
+            print(f"[conftest] 警告：{phase} 清理测试污染表失败：{exc}")
+            return
+        print(f"[conftest] 生产库守卫（{phase}）：已清理测试污染表 {victims}")
+
+    # 会话前：清掉历史遗留
+    _sweep("会话开始前")
+
+    before = _tables()
+    yield
+
+    # 会话后：清掉本次新增
+    _sweep("会话结束后")
+
+    added = _tables() - before
+    if added:
+        print(
+            f"[conftest] 生产库守卫：本次会话新增 {len(added)} 张表（非测试特征，已保留，"
+            f"需人工确认是否为业务变更）：{sorted(added)}"
+        )
+
+
 @pytest.fixture
 def test_client():
     """创建测试客户端"""
