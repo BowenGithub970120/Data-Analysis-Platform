@@ -31,3 +31,8 @@
 | 2026-09-28 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=4 worker=2; P2:重复进程=api=0 scheduler=4 |
 | 2026-09-29 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=4 worker=2; P2:重复进程=api=0 scheduler=4 |
 | 2026-10-01 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0 |
+| 2026-10-03 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0; G1:四道 Python 门禁=后端规则 |
+| 2026-10-05 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0; G1:四道 Python 门禁=后端规则 |
+| 2026-10-08 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0; G1:四道 Python 门禁=后端规则 |
+| 2026-10-09 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0; G1:四道 Python 门禁=后端规则 |
+| 2026-10-10 21:00 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=0 worker=0; G1:四道 Python 门禁=后端规则 |
