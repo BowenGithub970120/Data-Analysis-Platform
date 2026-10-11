@@ -31,10 +31,37 @@ from sqlalchemy.engine import URL
 # 任何需要 PROJECT_ROOT / BACKEND_DIR 的新代码，一律从 paths 导入，禁止自行推算。
 from backend.src.shared.core.paths import PROJECT_ROOT as _PROJECT_ROOT  # 单一路径锚点
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# 数据库目录：支持 ART_DATA_DIR 重定向（2026-10-11）
+# ───────────────────────────────────────────────────────────────────────────────
+# 背景：此前这三个目录是**写死的模块级常量、没有任何环境变量出口**，导致
+# 测试进程与生产进程解析到**同一个** data/ 目录。于是任何在测试进程里走
+# settings.DB_DIR / 默认引擎的代码，都会把表建进生产库 —— 实测
+# `data/app/unified.db::test_items` 会被 ORM `Base.metadata.create_all` 建出来
+# （create_all 操作的是全局注册表，会连带建出所有已注册模型，含测试模型）。
+# 该污染只有「全量 pytest」才复现：单跑任一测试文件都不触发，因为触发条件是
+# 某个测试模块被导入时注册了测试模型 + 另一个用例对真库调了 create_all。
+#
+# 修法（治本，而非事后清理）：给出 `ART_DATA_DIR` 环境变量出口。测试进程在
+# conftest 里把它设到 tmp 目录，于是**测试根本无法写生产库** —— 不再依赖
+# 「找到并修掉那个调用点」，调用方数量与位置都不影响。
+#
+# 未设置 ART_DATA_DIR 时行为与之前完全一致（仍指向 PROJECT_ROOT/data/*），
+# 生产路径零变化。
+_DATA_ROOT_ENV = "ART_DATA_DIR"
+
+
+def _data_dir(*parts: str) -> Path:
+    """解析数据目录：ART_DATA_DIR 有值时以其为根，否则用仓库内data/。"""
+    override = os.environ.get(_DATA_ROOT_ENV, "").strip()
+    root = Path(override).expanduser().resolve() if override else _PROJECT_ROOT / "data"
+    return root.joinpath(*parts)
+
+
 # 数据库目录分层（阶段三：物理重组完成）
-_DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"  # 应用业务数据库
-_DATABASE_DIR_CRAWLER = _PROJECT_ROOT / "data" / "crawler"  # 爬虫原始数据
-_DATABASE_DIR_CATTLE_GLOBAL = _PROJECT_ROOT / "data" / "cattle_global"  # 全球活牛数据源
+_DATABASE_DIR_APP = _data_dir("app")  # 应用业务数据库
+_DATABASE_DIR_CRAWLER = _data_dir("crawler")  # 爬虫原始数据
+_DATABASE_DIR_CATTLE_GLOBAL = _data_dir("cattle_global")  # 全球活牛数据源
 
 # 向后兼容别名（阶段二过渡期使用）
 _DATABASE_DIR = _DATABASE_DIR_APP

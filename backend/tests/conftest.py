@@ -1,10 +1,27 @@
 """后端测试配置
 
-在 pytest 加载任何模块之前设置正确的 Python 路径。
+在 pytest 加载任何模块之前设置正确的 Python 路径，并把数据目录重定向到临时区。
 """
 
+import os
 import sys
+import tempfile
 from pathlib import Path
+
+# ── 数据目录重定向（必须在导入任何项目模块之前）───────────────────────────────
+# 2026-10-11（治本）：此前 backend/src/shared/core/config.py 的三个库目录是
+# 写死的模块级常量、无环境变量出口，测试进程与生产进程解析到**同一个** data/ 目录。
+# 于是任何走 settings.DB_DIR / 默认引擎的代码都会把表建进生产库 ——
+# 实测 ORM `Base.metadata.create_all` 会把 `test_items` 这样的测试模型建进
+# `data/app/unified.db`（create_all 操作全局注册表，会连带建出所有已注册模型）。
+# 该污染只在「全量 pytest」复现（单跑任一文件都不触发），极难定位到具体调用点。
+#
+# 这里在**导入任何项目模块之前**设 ART_DATA_DIR，使测试进程的所有库路径
+# 指向临时目录 —— 测试从此**根本无法写生产库**，而不是事后清理。
+# 详见下方 _guard_production_db：它是第二道防线（防止绕过 config 直连文件）。
+if not os.environ.get("ART_DATA_DIR"):
+    _test_data_root = Path(tempfile.mkdtemp(prefix="art_test_data_"))
+    os.environ["ART_DATA_DIR"] = str(_test_data_root)
 
 # ── 路径设置（必须在导入任何项目模块之前）────────────────────────────────────
 # backend/tests/conftest.py → parent = backend/ → parent = 项目根目录
