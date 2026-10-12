@@ -265,7 +265,9 @@ class SQLPromptRepository(PromptRepository):
 
     def seed_builtin(self) -> int:
         """首次启动时注入内置 Prompt 模板，返回注入数量"""
-        existing = self._db.execute(select(PromptTemplateORM).where(PromptTemplateORM.is_builtin == 1)).scalar_first()
+        existing = (
+            self._db.execute(select(PromptTemplateORM).where(PromptTemplateORM.is_builtin == 1)).scalars().first()
+        )
         if existing:
             return 0
 

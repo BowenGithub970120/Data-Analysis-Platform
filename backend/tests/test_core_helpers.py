@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from backend.src.shared.core import helpers
 from backend.src.shared.core.helpers import (
     build_multi_value_condition,
     extract_user_id,
@@ -74,7 +75,8 @@ class TestExtractUserId:
         assert uid == "user-123"
 
     def test_returns_fallback_in_dev(self, monkeypatch):
-        monkeypatch.delenv("DEV_USER_ID", raising=False)
+        # settings 是导入时固化的单例（config.py:754），须 patch 属性而非环境变量
+        monkeypatch.setattr(helpers.settings, "DEV_USER_ID", "dev-user")
         request = MagicMock(spec=[])
         request.state = MagicMock(spec=[])
         type(request.state).user_id = MagicMock(property=True)
@@ -84,7 +86,8 @@ class TestExtractUserId:
         assert uid == "dev-user"
 
     def test_fallback_uses_dev_user_id_env(self, monkeypatch):
-        monkeypatch.setenv("DEV_USER_ID", "test-dev-user")
+        # 同上：setenv 够不到已实例化的 settings，必须 patch settings 属性
+        monkeypatch.setattr(helpers.settings, "DEV_USER_ID", "test-dev-user")
         request = MagicMock(spec=[])
         request.state = MagicMock(spec=[])
         object.__setattr__(request.state, "user_id", None)

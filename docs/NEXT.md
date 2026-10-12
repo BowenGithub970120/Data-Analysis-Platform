@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-12 23:30
+**最后更新**：2026-10-13 00:55
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
 
@@ -66,9 +66,33 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 
 **元测试防的是什么**：B08a（116 条引用、规则覆盖 0）+ B08b（整类顶层符号导入被放行）两次"门禁绿灯 ≠ 合规"事故。`backend/tests/test_architecture_gate_coverage.py` 锁死四件事：每种 import 写法（含括号跨行/星号/整包）有确定性判定、真实树扫描计数 ≥ 地板 20、B08b 洞在真实数据上闭合、ALLOWLIST 语义不变。
 
-**⚠️ 遗留既存失败（非本次引入，stash 对照实证）**：`backend/tests/test_core_helpers.py::TestExtractUserId::test_fallback_uses_dev_user_id_env` 单跑即红，回退本次全部改动后同样红，属存量债，不在本批范围。
+**⚠️ 遗留既存失败（非本次引入，stash 对照实证）**：`backend/tests/test_core_helpers.py::TestExtractUserId::test_fallback_uses_dev_user_id_env` 单跑即红，回退本次全部改动后同样红，属存量债，不在本批范围。**✅ 已于 2026-10-13 修复**（settings 单例在导入时固化，`monkeypatch.setenv` 够不到它，改为 patch `helpers.settings` 属性；兄弟测试 `test_returns_fallback_in_dev` 同步硬化）。
 
 **下一步**：① 契约测试按 monitor 模式推广到其余 app（P3-1 基线 `docs/contract-inventory.md`：26 app / 66 router）；② R2 读切换、热库画像仍门禁于用户连续窗口，不无人值守启动。
+
+### 🆕 2026-10-13 Phase 2 硬化·续（契约测试推广 13 app + 存量测试修复 + 实证修复）
+
+| # | 项 | 交付 | 验证 |
+| --- | --- | --- | --- |
+| 1 | **存量失败修复** | `test_fallback_uses_dev_user_id_env`：根因是 `config.py:754` 的 `settings = _Settings()` 导入时固化，`setenv` 改不到它；改为 `monkeypatch.setattr(helpers.settings, "DEV_USER_ID", ...)` 保持测试意图，兄弟测试同步去环境耦合 | test_core_helpers.py 24 passed |
+| 2 | **契约测试推广 12 个 app** | monitor 之外新增：business / crm / futures_discount / monitoring / iam / workflow / dashboard / datacenter / code_generator / macro_analysis / market_insight / llm_settings / crawler（13 个文件，130 用例）。harness 增两能力：`assert_handler_smoke(exclude_substr=)`（流式/重计算端点排除）、`get_paths_of(path_prefix=)`（app 内多路由面按 URL 收窄） | 13 文件 130 passed / 42s；相关 app 全量回归 350 passed |
+| 3 | **实证修复：llm /prompts 必 500** | `PromptRepository.seed_builtin` 调用 SQLAlchemy 不存在的 `.scalar_first()`（探针在真实数据目录复现，非测试环境假象），改 `.scalars().first()`（与同文件 `list_all` 同风格） | 修复后契约锁死 `{templates}` 信封 |
+| 4 | **重计算端点排除（3 处，均实测计时）** | workflow `/run/{id}/progress`（SSE，httpx 全缓冲挂死）；macro `/report`（SARIMAX 网格搜索）；market_insight `/analyze`（16.3s Excel 分析）+ `/report`（89.5s SARIMAX）。装配由路由表保证，行为由 app 自有测试覆盖 | 排除后 13 文件从 228s 降至 42s |
+| 5 | **crawler 契约范围收窄** | 只覆盖 DDD `/api/v1/crawler/*`；legacy `cattle_global` 面（116 GET）排除——探针实测该面存在真缺陷与外网依赖（见下方发现清单） | DDD 面 48 路由基线 + 5 端点信封 |
+
+**本轮探针实证发现（均为开发环境真缺陷，非本次引入，未修，建议单列任务）**：
+
+| # | 缺陷 | 证据（2026-10-13 探针，真实数据目录） | 建议 |
+| --- | --- | --- | --- |
+| F1 | `GET /api/v1/crawler/tasks` 必 500 | `OperationalError: no such table: crawl_tasks`——crawl_tasks 表 DDL 全仓不存在（只有 INSERT），正确修法是迁移框架建表（inline DDL 会撞 backend_gate） | 补 G 系列迁移 |
+| F2 | `GET /api/v1/crawler/process/stats` 必 500 | `NameError: name 'os' is not defined`，位于 legacy `backend/services/` 更深处（business_crawler_facade 链） | 补 import，legacy 面单独跟踪 |
+| F3 | legacy cattle_global 面多处 500 | `/usa/inventory/clean` 500；`/canada/*` 七个端点 `TypeError: _query() missing 1 required positional argument: 'params'`；`/sources` `no such table: data_sources` | legacy 面整体排诊 |
+| F4 | `GET /api/v1/crawler/process/mooket/qrcode-*` 发真实外网请求 | 探针日志实测打到 `gateway.mujidigital.com` | 测试/CI 环境需可关闭 |
+| F5 | 存量失败 `test_crypto.py::TestGetOrGenerateKey::test_uses_os_getenv_at_call_time` | 单跑即红，stash 对照同样红（与 F 批次同款 env-at-call-time 模式） | 同 test_core_helpers 修法 |
+
+**⚠️ 操作教训（已写入记忆）**：探针脚本若在 pytest 外运行，**必须先设 `ART_DATA_DIR`**——本轮首个探针未设，crawler 仓储在真实数据目录建了个 0 字节空库 `data/app/crawl_tasks.db`，触发 db_layout 门禁红；已清除（0 字节 0 表，无数据损失），门禁恢复。后续探针一律 `os.environ.setdefault("ART_DATA_DIR", tempfile.mkdtemp())`。
+
+**下一步**：① 契约覆盖剩 13 个 app（backtest 6 / market_data 14 / system 10 / strategies 6 / trading 4 / performance 3 / gateway 2 / crawler.cattle_global legacy 面——后两者分别因 WS/外网/存量缺陷需专门设计）；② R2 读切换、热库画像仍门禁于用户连续窗口；③ F1–F5 五项实证缺陷待立项。
 
 ---
 

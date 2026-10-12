@@ -78,8 +78,13 @@ def _path_with_probe_params(path: str) -> str:
     return re.sub(r"\{[^}]+\}", "1", path)
 
 
-def get_paths_of(app_name: str) -> list[str]:
-    """该 app 所有 GET 路由的可请求路径（已替换路径参数），去重排序。"""
+def get_paths_of(app_name: str, path_prefix: str = "") -> list[str]:
+    """该 app 所有 GET 路由的可请求路径（已替换路径参数），去重排序。
+
+    ``path_prefix`` 非空时只保留该前缀的路径——用于 app 内多路由面
+    按 URL 空间收窄契约范围（如 crawler 的 DDD ``/api/v1/crawler/``
+    与 legacy cattle_global 面分离）。
+    """
     paths = set()
     for route in app_routes_of(app_name):
         methods = getattr(route, "methods", None) or set()
@@ -87,6 +92,8 @@ def get_paths_of(app_name: str) -> list[str]:
             continue
         path = getattr(route, "path", None)
         if not path:
+            continue
+        if path_prefix and not path.startswith(path_prefix):
             continue
         paths.add(_path_with_probe_params(path))
     return sorted(paths)
@@ -224,6 +231,7 @@ async def assert_handler_smoke(
     allowed: tuple[int, ...] = (200, 404, 422),
     forbidden: tuple[int, ...] = (401, 403),
     envelope_keys: dict[str, list[str]] | None = None,
+    exclude_substr: tuple[str, ...] = (),
 ) -> dict[str, int]:
     """对该 app 每条 GET 路由发**已过鉴权**的真实请求，返回 {path: status}。
 
@@ -231,6 +239,11 @@ async def assert_handler_smoke(
       · ``forbidden`` 内的状态码 —— 请求没打进 handler（鉴权绕过失效）；
       · 5xx —— handler 崩溃（DDL 收口/重构要防的正是这个）；
       · 200 且路径在 ``envelope_keys`` 里 —— 信封缺键（schema 漂移）。
+
+    ``exclude_substr``：路径包含任一子串则跳过探测。用于 SSE/流式端点——
+    httpx ``ASGITransport`` 全缓冲响应体，遇不结束的流会挂死测试；
+    其装配正确性由路由表保证（在 ``app.routes`` 里即已挂载），
+    行为由 app 自有测试覆盖。workflow 的 ``/run/{id}/progress`` 即此例。
     """
     paths = get_paths_of(app_name)
     assert paths, (
@@ -241,6 +254,8 @@ async def assert_handler_smoke(
     envelope_keys = envelope_keys or {}
     results: dict[str, int] = {}
     for path in paths:
+        if any(s in path for s in exclude_substr):
+            continue
         resp = await client.get(path)
         results[path] = resp.status_code
         assert resp.status_code not in forbidden, (
