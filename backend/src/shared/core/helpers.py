@@ -21,6 +21,9 @@ logger = logging.getLogger(__name__)
 class _NullSupabaseResult:
     def __init__(self, data=None):
         self.data = data if data is not None else []
+        # supabase-py 的 APIResponse 暴露 count；分页查询读 resp.count，
+        # 缺属性会让降级路径 AttributeError → 500（2026-10-12 契约测试实证）。
+        self.count = 0
 
 
 class _NullSupabaseQuery:
@@ -41,6 +44,9 @@ class _NullSupabaseQuery:
     def eq(self, *args, **kwargs):
         return self
 
+    def ilike(self, *args, **kwargs):
+        return self
+
     def in_(self, *args, **kwargs):
         return self
 
@@ -54,6 +60,12 @@ class _NullSupabaseQuery:
         return self
 
     def single(self, *args, **kwargs):
+        self._single = True
+        return self
+
+    def maybe_single(self, *args, **kwargs):
+        # maybe_single 与 single 的差别只在「零行时是否报错」；降级客户端
+        # 一律返回空结果，不存在报错路径（2026-10-12 契约测试实证缺此方法）。
         self._single = True
         return self
 

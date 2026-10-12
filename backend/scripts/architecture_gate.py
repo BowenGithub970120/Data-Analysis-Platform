@@ -197,11 +197,133 @@ def check_path_derivation() -> list[str]:
     return violations
 
 
-def _classify_cross_app(sub: str) -> str | None:
-    """判定跨 app 引用是否越界。返回违规类别；None = 允许（走公共面）。"""
+# ── 2b. 顶层符号导入（正则第二组为空的第三种形态）────────────────────────────
+#
+# B08b（2026-10-12）：`_CROSS_IMPORT` 的第二组 `([\w.]*)` 对
+# `from backend.src.apps.<x> import <name>`（模块路径后直接是 import 符号）
+# 捕获为空，旧实现 `if not segs: return None` **整类放行** —— 与 B08a 同款
+# 失效：规则还在跑，但这整类写法从未被检查过。真实存量 5 处
+# （backtest → backtrader_engine，含一处括号跨行形态），全部落在 ALLOWLIST
+# 第一条上；补强只堵未来的暗渠，不改变存量门禁输出。
+#
+# 判定策略（保守优先：解析不了按违规处理，逃生通道是 ALLOWLIST 评审）：
+#   · from 形态：符号是目标 app 顶层模块/子包 → 按层名判定（api 放行，其余违规）
+#   · from 形态：符号非顶层模块 → 查目标 app __init__.py 再导出来源层判定
+#   · import 整包形态：__init__.py 再导出只要含非 api 来源即违规
+_TOP_NAMES_CACHE: dict[str, set[str]] = {}
+_INIT_REEXPORT_CACHE: dict[str, dict[str, str]] = {}
+
+
+def _app_top_level_names(app: str) -> set[str]:
+    """目标 app 的顶层模块/子包名（文件系统实查，不猜）。"""
+    if app in _TOP_NAMES_CACHE:
+        return _TOP_NAMES_CACHE[app]
+    names: set[str] = set()
+    app_dir = APPS_DIR / app
+    if app_dir.is_dir():
+        for child in app_dir.iterdir():
+            if child.name in SKIP_DIRS:
+                continue
+            if child.is_dir() and (child / "__init__.py").exists():
+                names.add(child.name)
+            elif child.suffix == ".py":
+                names.add(child.stem)
+    _TOP_NAMES_CACHE[app] = names
+    return names
+
+
+def _load_init_reexports(app: str) -> dict[str, str]:
+    """目标 app ``__init__.py`` 的再导出表：``{符号: 来源模块}``（相对 app 的点分路径）。"""
+    if app in _INIT_REEXPORT_CACHE:
+        return _INIT_REEXPORT_CACHE[app]
+    out: dict[str, str] = {}
+    init_py = APPS_DIR / app / "__init__.py"
+    if init_py.is_file():
+        try:
+            text = init_py.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            text = ""
+        for m in re.finditer(
+            r"^\s*from\s+(?:\.([\w.]*)|backend\.src\.apps\.\w+\.([\w.]*))\s+import\s+([^#\n]+)",
+            text,
+            re.M,
+        ):
+            origin = (m.group(1) or m.group(2) or "").strip(".")
+            clause = m.group(3)
+            if clause.strip().startswith("("):
+                clause = clause.strip().strip("()")
+            for part in clause.split(","):
+                part = part.strip()
+                if not part:
+                    continue
+                if " as " in part:
+                    out[part.split(" as ")[0].strip()] = origin
+                else:
+                    out[part] = origin
+    _INIT_REEXPORT_CACHE[app] = out
+    return out
+
+
+def _layer_of(origin: str) -> str:
+    """再导出来源的第一段层名（``api.routes`` → ``api``）。"""
+    segs = [s for s in origin.split(".") if s]
+    return segs[0] if segs else ""
+
+
+def _classify_package_import(target: str) -> str | None:
+    """``import backend.src.apps.<x>`` 整包形态：``__init__`` 再导出含非 api 来源即违规。"""
+    for _sym, origin in _load_init_reexports(target).items():
+        layer = _layer_of(origin)
+        if layer and layer not in _PUBLIC_FACES:
+            return f"顶层符号再导出（来源 {origin}，非 api/）"
+    return None
+
+
+def _classify_symbol_import(target: str, names: list[str] | None) -> str | None:
+    """``from backend.src.apps.<x> import <names>`` 形态。
+
+    ``names=None`` 表示无法静态解析（星号 / 括号不配对），按违规处理。
+    """
+    if names is None:
+        return "无法静态解析的顶层符号导入（应走 api/ 或 ALLOWLIST）"
+    top = _app_top_level_names(target)
+    reexports = _load_init_reexports(target)
+    worst: str | None = None
+    for name in names:
+        if name == "*":
+            return "顶层符号 *（星号导入无法静态判定）"
+        if name in top:
+            if name in _PUBLIC_FACES:
+                continue
+            if name in _PRIVATE_LAYERS or name in _PERSISTENCE_SEGMENTS:
+                return f"私有层/持久层模块 {name}"
+            worst = worst or f"顶层模块 {name}（非 api/ 公共面）"
+            continue
+        origin = reexports.get(name)
+        if origin is None:
+            worst = worst or f"未登记顶层符号 {name}（应走 api/ 或 ALLOWLIST）"
+            continue
+        layer = _layer_of(origin)
+        if not layer:
+            worst = worst or f"顶层符号 {name} 来源不可判定"
+        elif layer in _PUBLIC_FACES:
+            continue
+        elif layer in _PRIVATE_LAYERS or layer in _PERSISTENCE_SEGMENTS:
+            return f"私有层/持久层再导出 {name}（来源 {origin}）"
+        else:
+            worst = worst or f"非公共面再导出 {name}（来源 {origin}）"
+    return worst
+
+
+def _classify_cross_app(sub: str, target: str, names: list[str] | None) -> str | None:
+    """判定跨 app 引用是否越界。返回违规类别；None = 允许（走公共面）。
+
+    ``names`` 仅用于 ``sub`` 为空的 from 导入形态（见 ``_classify_symbol_import``）；
+    ``sub`` 非空时传 None 即可。
+    """
     segs = [s for s in sub.split(".") if s]
     if not segs:
-        return None  # `from backend.src.apps.<x> import ...`，由 api/__init__ 决定
+        return _classify_symbol_import(target, names)
     if segs[0] in _PUBLIC_FACES:
         return None  # api/ 是 app 的公共面
     for s in segs:
@@ -210,6 +332,76 @@ def _classify_cross_app(sub: str) -> str | None:
     if any(s in _PRIVATE_LAYERS for s in segs):
         return "领域/应用层实现"
     return "非公共面（应走 api/ 或 Port）"
+
+
+def _extract_import_names(src: str, pos: int) -> list[str] | None:
+    """提取 ``from <module> import ...`` 的符号名（支持括号跨行与 ``as`` 别名）。
+
+    ``pos`` = 模块路径匹配结束处（``_CROSS_IMPORT`` 第二组之后）。
+    返回 None = 无法静态解析（星号 / 括号不配对 / 非 from 形态），
+    调用方按违规处理（B08b：保守优先，不猜）。
+    """
+    rest = src[pos:]
+    m = re.match(r"\s+import\s+", rest)
+    if not m:
+        return None
+    clause = rest[m.end() :]
+    if clause.lstrip().startswith("("):
+        depth = 0
+        end = -1
+        for i, ch in enumerate(clause):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        if end < 0:
+            return None  # 括号不配对，无法静态判定
+        clause = clause[: end + 1].strip()[1:-1]
+    else:
+        clause = clause.split("\n", 1)[0].split("#", 1)[0]
+    names: list[str] = []
+    for part in clause.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if part == "*":
+            return None  # 星号导入无法静态判定
+        names.append(part.split(" as ")[0].strip())
+    return names or None
+
+
+def _scan_source(owner: str, rel: str, src: str) -> list[str]:
+    """单文件跨 app 引用扫描（纯函数：元测试用合成源码直查判定能力）。"""
+    violations = []
+    for m in _CROSS_IMPORT.finditer(src):
+        target = m.group(1)
+        sub = m.group(2)
+        if target == owner:
+            continue
+        if sub:
+            kind = _classify_cross_app(sub, target, None)
+        else:
+            line_start = src.rfind("\n", 0, m.start()) + 1
+            line_end = src.find("\n", m.end())
+            line = src[line_start : len(src) if line_end < 0 else line_end]
+            if line.lstrip().startswith("from"):
+                kind = _classify_symbol_import(target, _extract_import_names(src, m.end()))
+            else:
+                kind = _classify_package_import(target)
+        if kind is None:
+            continue
+        # ALLOWLIST 支持按 (源 app, 目标 app) 或 (源 app, 目标 app, 路径前缀) 豁免
+        if (owner, target, "") in ALLOWLIST:
+            continue
+        prefix = ".".join([s for s in sub.split(".") if s][:1])
+        if (owner, target, prefix) in ALLOWLIST:
+            continue
+        line_no = src[: m.start()].count("\n") + 1
+        violations.append(f"[跨 app 引用·{kind}] {owner} → {target}.{sub}  ({rel}:{line_no})")
+    return violations
 
 
 def check_cross_context_persistence() -> list[str]:
@@ -221,22 +413,7 @@ def check_cross_context_persistence() -> list[str]:
             src = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for m in _CROSS_IMPORT.finditer(src):
-            target = m.group(1)
-            sub = m.group(2)
-            if target == owner:
-                continue
-            kind = _classify_cross_app(sub)
-            if kind is None:
-                continue
-            # ALLOWLIST 支持按 (源 app, 目标 app) 或 (源 app, 目标 app, 路径前缀) 豁免
-            if (owner, target, "") in ALLOWLIST:
-                continue
-            prefix = ".".join([s for s in sub.split(".") if s][:1])
-            if (owner, target, prefix) in ALLOWLIST:
-                continue
-            line_no = src[: m.start()].count("\n") + 1
-            violations.append(f"[跨 app 引用·{kind}] {owner} → {target}.{sub}  ({rel}:{line_no})")
+        violations.extend(_scan_source(owner, rel, src))
     return violations
 
 

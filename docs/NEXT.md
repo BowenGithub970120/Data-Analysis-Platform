@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-11 20:10
+**最后更新**：2026-10-12 23:30
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
 
@@ -53,6 +53,22 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 > - `ART_DATA_DIR` 是**测试进程专用**的库根目录重定向开关。未设置时行为与从前完全一致。
 > - 新增测试若要真实文件，**用 `tmp_path`**，不要自己拼 `PROJECT_ROOT/data/...` 绝对路径 —— 拼绝对路径会绕过 `config`，只能被兜底层接住。
 > - 想临时连真库调试：显式 `ART_DATA_DIR=<真实路径> pytest ...`，**仅限排查，不要提交**。
+
+### 🆕 2026-10-12 Phase 2 硬化（契约测试 + 门禁补强，ADR-049 决策 1）
+
+按 `docs/ROADMAP.md` Phase 2（模块硬化，为"敢加第二人"铺路）执行的两件编码项 + 一件实证修复：
+
+| # | 项 | 交付 | 验证 |
+| --- | --- | --- | --- |
+| 1 | **architecture_gate B08b 补强** | `_classify_cross_app` 对 `from backend.src.apps.<x> import <name>`（`_CROSS_IMPORT` 第二组为空）不再放行：符号按目标 app 顶层模块名 / `__init__.py` 再导出**来源层**判定（保守优先，解析不了按违规，逃生通道=ALLOWLIST）；抽出 `_scan_source` 纯函数供元测试 | 存量 64 处**零新增**（5 处真实顶层 import 全在 ALLOWLIST 边上，豁免语义不变）；元测试 26 条 |
+| 2 | **api/ 契约测试 harness + monitor 试点** | `shared/testing/api_contract.py` 新增 handler 级契约层：`open_contract_client`（patch 模块级 `_SKIP_AUTH_IN_DEV` + 127.0.0.1 Host 头，与 pnpm dev 同一条豁免路径，请求真正打进 handler）/ `assert_contract_response`（状态码 + 信封键，漂移即红）/ `assert_handler_smoke`；monitor 首个试点（4 端点信封契约 + 全部 GET 探达 + 路由数基线） | harness 自证 13 条（含"缺键必红"正反对照）+ 试点 12 条；全消费方回归 75 passed |
+| 3 | **实证修复：降级客户端缺方法** | `_NullSupabaseResult` 补 `count`、`_NullSupabaseQuery` 补 `ilike`/`maybe_single` —— 契约测试首跑抓到的真缺陷：Supabase 未配置时 `GET /ip-whitelist/config` 与带 keyword 的 `/ip-whitelist` 必 500（违背其 docstring「读操作返回空结果」） | 修复后契约全绿；纯加法，已配置环境零行为变化 |
+
+**元测试防的是什么**：B08a（116 条引用、规则覆盖 0）+ B08b（整类顶层符号导入被放行）两次"门禁绿灯 ≠ 合规"事故。`backend/tests/test_architecture_gate_coverage.py` 锁死四件事：每种 import 写法（含括号跨行/星号/整包）有确定性判定、真实树扫描计数 ≥ 地板 20、B08b 洞在真实数据上闭合、ALLOWLIST 语义不变。
+
+**⚠️ 遗留既存失败（非本次引入，stash 对照实证）**：`backend/tests/test_core_helpers.py::TestExtractUserId::test_fallback_uses_dev_user_id_env` 单跑即红，回退本次全部改动后同样红，属存量债，不在本批范围。
+
+**下一步**：① 契约测试按 monitor 模式推广到其余 app（P3-1 基线 `docs/contract-inventory.md`：26 app / 66 router）；② R2 读切换、热库画像仍门禁于用户连续窗口，不无人值守启动。
 
 ---
 
@@ -253,7 +269,7 @@ python backend/scripts/weekly_check.py        # 一条命令：4 门禁 + 备份
 > 计划内的 🟢 已**全部完成**：A01（用户决定不做）、A02–A07、B05–B10、H02、W01、C01/C02b/C03/C04/C05/C06、F01/F02/F03、L05、L06。下面只剩两天以上的活，以及需要你决策的项。
 
 1. **app 层 22 个失败测试的分诊**（见 `docs/testing/known-failing-integration-tests-2026-09-26.md`）—— **优先修"契约类" 6 个**（`test_wasde_async_contract` 3 个 + `test_whitelist_auto_expire` 3 个），它们最可能指向真实的接口漂移而不是测试本身的问题。另外 4 个是"与机器环境耦合"的断言（数据新鲜度、加速比性能），应改成不变量或降级为人工巡检。
-2. **手工补 `supabase` 测试替身**，让 L05 的契约冒烟能真正打进 handler（现在只能证明"路由装配正确 + 鉴权层没打崩"，见 `backend/src/shared/testing/api_contract.py` 的局限说明）。
+2. ~~**手工补 `supabase` 测试替身，让 L05 的契约冒烟能真正打进 handler**~~ ✅ **已完成（2026-10-12）**：`shared/testing/api_contract.py` 的 `open_contract_client` 用与 pnpm dev 同一条豁免路径（`_SKIP_AUTH_IN_DEV` + localhost Host）让请求以 R_SUPER 打进 handler；外部依赖由各 app 契约测试自行打桩（monitor 试点含 Supabase 桩）。见上方 2026-10-12 批次记录。
 3. **`docker-compose.yml` 残留具名卷清理**（若历史上跑过 PG 容器）： `docker volume rm art-timescaledb-data`
 
 ### 🟢 1-2 天 → **继续造壳，不要开 🔴**
