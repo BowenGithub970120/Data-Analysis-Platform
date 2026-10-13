@@ -13,6 +13,7 @@ from backend.src.shared.testing.api_contract import (
     get_paths_of,
     open_contract_client,
 )
+from backend.src.shared.testing.schema import ensure_test_schema
 
 APP_NAME = "crm"
 
@@ -33,6 +34,7 @@ class TestHandlerContract:
 
     @pytest.fixture
     async def client(self):
+        ensure_test_schema()
         async with open_contract_client() as ac:
             yield ac
 

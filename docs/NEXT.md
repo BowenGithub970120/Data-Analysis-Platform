@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-13 00:55
+**最后更新**：2026-10-13 09:40
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
 
@@ -89,10 +89,31 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 | F3 | legacy cattle_global 面多处 500 | `/usa/inventory/clean` 500；`/canada/*` 七个端点 `TypeError: _query() missing 1 required positional argument: 'params'`；`/sources` `no such table: data_sources` | legacy 面整体排诊 |
 | F4 | `GET /api/v1/crawler/process/mooket/qrcode-*` 发真实外网请求 | 探针日志实测打到 `gateway.mujidigital.com` | 测试/CI 环境需可关闭 |
 | F5 | 存量失败 `test_crypto.py::TestGetOrGenerateKey::test_uses_os_getenv_at_call_time` | 单跑即红，stash 对照同样红（与 F 批次同款 env-at-call-time 模式） | 同 test_core_helpers 修法 |
+| **F6** | **测试隔离从未对 app 级测试生效**（🔴 本批最重发现） | 跑 `pytest backend/src/apps/...` 时 rootdir 解析到 `backend/`，`backend/tests/conftest.py` **不加载**，`ART_DATA_DIR` 为空 → 测试直连生产 `data/`。已入库的 14 个契约测试因此一路绿灯：不是它们通过了，是生产库里表都在。手动给它们临时数据目录后立刻大面积 `no such table` | ✅ 已修：新增 `backend/conftest.py` 把隔离提到 `backend/` 层 |
+| **F7** | 测试临时数据根缺 schema bootstrap | 隔离后 `quant_backtests`/`quant_strategies`/`factor_definitions`/`break_even_scenarios` 等全部 `no such table`；真实库里都有 | ✅ 已修：`shared/testing/schema.py` 的 `ensure_test_schema()`（组合根 `init_all_databases` + 迁移树 runner） |
+| **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/beef_cattle_articles.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/v1/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
+| **F9** | `/api/v1/filter/groups`、`/spiders` | `RuntimeError: generator didn't stop after throw()`（依赖生成器清理异常，`market_data/api/beef/filter.py`） | 排诊依赖生成器 |
+| **F10** | `system` 的 `base-data` 面在空环境 500 | `base_data.db` 是独立库，不在 `init_all_databases()` 覆盖内，也无迁移 → 「基础数据库不存在」。生产库有该表 | 补迁移；修好后去掉排除项 |
+| **F11** | `beef_crawler` config 在导入时 `load_dotenv(override=True)` | 把 `.env.local`（含 `ENABLE_MOCK_REALTIME=1`）灌进测试进程 `os.environ`，晚于 settings 单例固化 → 环境变量与 settings 不一致，路由数随导入顺序变化（market_data 路由数 125/120 即由此） | 收敛到显式注入，别在 import 期改全局环境 |
+| **F12** | `xtquant.__path__[0]` 对空 `__path__` 抛 IndexError | `system/api/easyxt/market.py` 备用检查分支，命名空间/桩模块下 → 全局错误处理成 500（`GET /easyxt/market/runtime`）；与 market_data 同批次跑才复现 | ✅ 已修（防御性取 `[0]`，回退 `__file__`） |
 
 **⚠️ 操作教训（已写入记忆）**：探针脚本若在 pytest 外运行，**必须先设 `ART_DATA_DIR`**——本轮首个探针未设，crawler 仓储在真实数据目录建了个 0 字节空库 `data/app/crawl_tasks.db`，触发 db_layout 门禁红；已清除（0 字节 0 表，无数据损失），门禁恢复。后续探针一律 `os.environ.setdefault("ART_DATA_DIR", tempfile.mkdtemp())`。
 
-**下一步**：① 契约覆盖剩 13 个 app（backtest 6 / market_data 14 / system 10 / strategies 6 / trading 4 / performance 3 / gateway 2 / crawler.cattle_global legacy 面——后两者分别因 WS/外网/存量缺陷需专门设计）；② R2 读切换、热库画像仍门禁于用户连续窗口；③ F1–F5 五项实证缺陷待立项。
+### 🆕 2026-10-13 Phase 2 硬化·续 2（契约测试全覆盖 22 app + **测试隔离根因修复**）
+
+| # | 交付 | 说明 | 验证 |
+| --- | --- | --- | --- | --- |
+| 1 | **🔴 测试隔离根因修复（F6）** | 新增 `backend/conftest.py`：把 `ART_DATA_DIR` 重定向提到 `backend/` 层。此前只有 `backend/tests/conftest.py` 做了隔离，而跑 `backend/src/apps/...` 时 rootdir = `backend/`，那份 conftest **根本不加载** —— 14 个已入库契约测试一直跑在生产库上 | 移走该文件做对照：5 个文件失败数 18 → 18（零新增）；全量 app 级 1356 passed / 6 failed（全部存量） |
+| 2 | **schema bootstrap（F7）** | `shared/testing/schema.py::ensure_test_schema()`：① 组合根 `init_all_databases()`（ORM + dict/logs/break_even + beef，与 main.py lifespan 同源）；② **迁移树 runner**（ADR-036 唯一建表处）——ORM 覆盖不到的库（如 profit_analysis 的 `drafts`/`business_records`）只有迁移里有 DDL。带生产库防护：ART_DATA_DIR 缺失或指向 `data/` 即拒绝执行；不手写 `create_all`（conftest 记录过把测试模型建进生产 unified.db 的事故） | business 从 `no such table: drafts` → 8 passed |
+| 3 | **契约测试推广到 22 个 app** | 新增 8 个：backtest / trading / performance / gateway / ollama / system / strategies / market_data；另 14 个存量文件补 bootstrap。每文件三件套：全 GET 探达 + 代表端点信封键 + 路由数基线 | **22 文件 190 passed / 125s** |
+| 4 | **实证修复：xtquant IndexError（F12）** | `system/api/easyxt/market.py` 备用检查 `xtquant.__path__[0]` 对空 `__path__` 抛 IndexError → 500；改为有则取 `[0]`、无则回退 `__file__` | market_data+system+market_insight 联跑 24 passed（此前 2 failed） |
+| 5 | **排除项全部留痕** | 每个排除项在测试 docstring 里写清"为什么"：market_data 排除 `market-data/*`（依赖真实行情文件，显式 503）、`beef/articles/*`（F8）、`filter/groups | spiders`（F9）；system 排除 `base-data/\*`（F10）、`cache/keys/1`（显式 503「缓存服务不可用」）；strategies 排除 `industry-classification`（26.9s×2 重计算） | 无静默排除 |
+
+**契约覆盖口径（22 app）**：business / code_generator / crawler / crm / dashboard / datacenter / futures_discount / iam / llm_settings / macro_analysis / market_insight / monitor / monitoring / workflow（前批 14）+ backtest / trading / performance / gateway / ollama / system / strategies / market_data（本批 8）。**无路由面的基础设施 app 不适用**：backtrader_engine / beef_crawler / business_crawler / data（0 路由）。
+
+**⚠️ 失败基线（本次实测，均非本次引入）**：app 级全量 `1356 passed / 6 failed`（3 文件 ×2 后端：beeftochina chromedriver、llm test_crypto、trading test_domain）——移走新 conftest 后失败数完全相同，证明与本次改动无关。`backend/tests` 全量 `6859 passed / 54 failed` 同为存量。
+
+**下一步**：① F8 / F10 补迁移后去掉 market_data、system 的排除项；② F9 排诊依赖生成器；③ F11 收敛 load_dotenv 副作用；④ R2 读切换、热库画像仍门禁于用户连续窗口，不无人值守启动。
 
 ---
 

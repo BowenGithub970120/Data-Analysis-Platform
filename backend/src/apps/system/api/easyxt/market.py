@@ -188,7 +188,10 @@ async def detect_qmt():
             import xtquant
 
             xtquant_installed = True
-            xtquant_path = xtquant.__path__[0]
+            # 契约测试实证（2026-10-13）：命名空间包/桩模块的 __path__ 可能是空的，
+            # 直接 [0] 会抛 IndexError 并被全局错误处理成 500（GET /easyxt/market/runtime）。
+            _paths = list(getattr(xtquant, "__path__", None) or [])
+            xtquant_path = _paths[0] if _paths else getattr(xtquant, "__file__", None)
         except ImportError:
             pass
 
