@@ -1,10 +1,22 @@
 """Crawler 领域 - 服务测试"""
 
+import asyncio
+import json
+import sys
+import types
 import unittest
 from datetime import datetime
+from pathlib import Path
+from unittest import mock
 
+from backend.src.apps.crawler.domain import services as crawler_services
 from backend.src.apps.crawler.domain.entities import Article, CrawlTask, DataSource
-from backend.src.apps.crawler.domain.services import ArticleFilterService, CrawlTaskService, DataSourceService
+from backend.src.apps.crawler.domain.services import (
+    ArticleFilterService,
+    CrawlTaskService,
+    DataSourceService,
+    MooketAuthService,
+)
 from backend.src.apps.crawler.domain.value_objects import FilterCriteria
 
 
@@ -162,6 +174,290 @@ class TestDataSourceService(unittest.TestCase):
 
         source.enabled = False
         self.assertFalse(DataSourceService.is_enabled(source))
+
+
+class TestMooketAuthService(unittest.TestCase):
+    """牧集认证服务测试"""
+
+    def test_start_manual_browser_login_returns_and_writes_running_status(self):
+        """manual-login：后台线程启动浏览器（测试打桩 Thread），立即返回成功并写入 running 状态。
+
+        回归 case：该端点曾直接调用 manual_sms_login(phone, "")，把空验证码
+        发给牧集 verify API，必然 400「验证码错误」。
+        """
+        with mock.patch.object(crawler_services.threading, "Thread") as thread_cls:
+            result = MooketAuthService.start_manual_browser_login("13800000000")
+
+        self.assertTrue(result["success"])
+        # 浏览器必须在后台线程启动，请求立即返回不阻塞
+        thread_cls.assert_called_once()
+        self.assertTrue(thread_cls.call_args.kwargs.get("daemon"))
+
+        status = MooketAuthService.get_qrcode_status()
+        self.assertTrue(status["running"])
+        self.assertEqual(status["status"], "running")
+
+    def test_start_manual_browser_login_does_not_call_sms_verify_api(self):
+        """manual-login 不得再走空验证码的 SMS verify API 路径。"""
+        with (
+            mock.patch.object(crawler_services.threading, "Thread"),
+            mock.patch.object(MooketAuthService, "manual_sms_login") as sms_mock,
+        ):
+            result = MooketAuthService.start_manual_browser_login("")
+
+        self.assertTrue(result["success"])
+        sms_mock.assert_not_called()
+
+
+class _FakeSyncLocator:
+    def count(self):
+        return 0
+
+
+class _FakeSyncPage:
+    """打桩 Playwright 同步 page。类属性 token/storage 可由用例覆载，
+    模拟站点不同 token 键名（MUJI_access_token / MUJI_ERP_access_token）。"""
+
+    token = "tok-abc123"
+    storage = {"MUJI_access_token": "tok-abc123", "MUJI_ERP_userID": "42"}
+
+    def __init__(self):
+        self.url = "https://web.mooket.com/login"
+        self.evaluate_calls = []
+
+    @property
+    def locator(self):
+        return _FakeSyncLocator()
+
+    def goto(self, *args, **kwargs):
+        pass
+
+    def evaluate(self, script, arg=None):
+        self.evaluate_calls.append(script)
+        # 注意：全量捕获脚本里同样含 localStorage.getItem(key)，
+        # 必须先用 key(i) 遍历特征区分「全量捕获」与「token 探测」
+        if "sessionStorage.key" in script:
+            return {"skey": "sval"}
+        if "localStorage.key" in script:
+            return dict(self.storage)
+        if "getItem" in script:
+            return self.token
+        return None
+
+
+class _FakeSyncContext:
+    def __init__(self):
+        self.page = _FakeSyncPage()
+
+    def new_page(self):
+        return self.page
+
+    def cookies(self):
+        return [{"name": "c1", "value": "v1", "domain": ".mooket.com", "path": "/"}]
+
+    def storage_state(self):
+        return {
+            "cookies": [{"name": "session", "value": "sess-xyz", "domain": ".mooket.com", "path": "/"}],
+            "origins": [
+                {
+                    "origin": "https://web.mooket.com",
+                    "localStorage": [{"name": "MUJI_ERP_isLogin", "value": "1"}],
+                },
+                {
+                    "origin": "https://evil.example.com",
+                    "localStorage": [{"name": "SHOULD_NOT_APPEAR", "value": "x"}],
+                },
+            ],
+        }
+
+
+class _FakeSyncBrowser:
+    def new_context(self, **kwargs):
+        return _FakeSyncContext()
+
+    def close(self):
+        pass
+
+
+class _FakeChromium:
+    def launch(self, **kwargs):
+        return _FakeSyncBrowser()
+
+
+class _FakePlaywright:
+    chromium = _FakeChromium()
+
+
+class _FakeSyncPlaywrightCM:
+    def __enter__(self):
+        return _FakePlaywright()
+
+    def __exit__(self, *args):
+        return False
+
+
+class _SyncThread:
+    """测试专用：start() 同步执行 target，不起真后台线程"""
+
+    def __init__(self, target=None, daemon=None, name=None, args=(), kwargs=None):
+        self._target = target
+        self._args = args
+        self._kwargs = kwargs or {}
+        self.started = False
+
+    def start(self):
+        self.started = True
+        if self._target:
+            self._target(*self._args, **self._kwargs)
+
+    def join(self, timeout=None):
+        pass
+
+
+class _FakeAsyncContext:
+    def __init__(self):
+        self.added_cookies = None
+
+    async def add_cookies(self, cookies):
+        self.added_cookies = cookies
+
+
+class _FakeAsyncLocator:
+    def __init__(self, count=0):
+        self._count = count
+
+    async def count(self):
+        return self._count
+
+
+class _FakeAsyncPage:
+    def __init__(self):
+        # 非登录页 URL：inject_auth 末尾的 is_login_page 探测（2026-10-19）
+        # 命中 /login 即判认证失效，这里必须给一个登录后的地址
+        self.url = "https://web.mooket.com/home"
+        self.stored = {}
+        self.context = _FakeAsyncContext()
+
+    @property
+    def locator(self):
+        return _FakeAsyncLocator(0)
+
+    async def goto(self, *args, **kwargs):
+        pass
+
+    async def wait_for_timeout(self, ms):
+        pass
+
+    async def evaluate(self, script, items=None):
+        if items is not None:
+            self.stored.update(items)
+        return None
+
+
+class TestMooketManualBrowserLoginPersistence(unittest.TestCase):
+    """手动浏览器登录的认证数据保存链路（全打桩，不起真浏览器）
+
+    验证「用户在弹出浏览器里完成登录后，认证数据能否正确保存并被爬虫消费」：
+    捕获 → 合并 storage_state origins → access_token 兼容补齐 → 写
+    mooket_auth.json → 状态 completed → 爬虫端 inject_auth 原样读回使用。
+    """
+
+    def _stub_manual_login(self):
+        """打桩 playwright.sync_api（services 内函数级 import）+ 同步线程。
+        返回需 with 的 patch 上下文；测试环境无需安装 playwright 包。"""
+        fake_pw = types.ModuleType("playwright")
+        fake_sync_api = types.ModuleType("playwright.sync_api")
+        fake_sync_api.sync_playwright = lambda: _FakeSyncPlaywrightCM()
+        fake_pw.sync_api = fake_sync_api
+        return (
+            mock.patch(
+                "backend.src.apps.crawler.domain.services.threading",
+                types.SimpleNamespace(Thread=_SyncThread),
+            ),
+            mock.patch.dict(sys.modules, {"playwright": fake_pw, "playwright.sync_api": fake_sync_api}),
+        )
+
+    def test_auth_data_persisted_and_consumable_by_crawler(self):
+        from backend.src.shared.common.db_path import get_db_path
+
+        thread_patch, pw_patch = self._stub_manual_login()
+        with thread_patch, pw_patch:
+            result = MooketAuthService.start_manual_browser_login("22644212509")
+
+        self.assertTrue(result["success"])
+
+        # 1. 认证文件落盘
+        auth_file = Path(get_db_path("mooket_auth.json"))
+        self.assertTrue(auth_file.exists(), f"认证文件未写入: {auth_file}")
+        auth = json.loads(auth_file.read_text(encoding="utf-8"))
+
+        # 2. 结构与爬虫消费端 mooket_auth.inject_auth 期望的三键一致
+        for key in ("cookies", "localStorage", "sessionStorage", "captured_at"):
+            self.assertIn(key, auth)
+        self.assertEqual(auth["phone"], "22644212509")
+        self.assertEqual(auth["method"], "manual_browser")
+
+        # 3. localStorage 捕获 + origins 合并 + 跨域 origin 过滤
+        self.assertEqual(auth["localStorage"]["MUJI_access_token"], "tok-abc123")
+        self.assertEqual(auth["localStorage"]["MUJI_ERP_userID"], "42")
+        self.assertIn("MUJI_ERP_isLogin", auth["localStorage"])
+        self.assertNotIn("SHOULD_NOT_APPEAR", auth["localStorage"])
+        # MUJI_access_token 兼容补齐
+        self.assertEqual(auth["localStorage"]["access_token"], "tok-abc123")
+        self.assertEqual(auth["sessionStorage"], {"skey": "sval"})
+        self.assertEqual(auth["cookies"][0]["name"], "session")
+
+        # 4. 状态文件 completed
+        status = MooketAuthService.get_qrcode_status()
+        self.assertEqual(status["status"], "completed")
+        self.assertIn("已保存", status["message"])
+
+        # 5. 爬虫消费端 round-trip：load_auth + inject_auth 原样消费
+        # （跨 app 引用统一走 facade，见 ADR-016 / architecture_gate）
+        from backend.services.business_crawler_facade import inject_auth, load_auth
+
+        loaded = load_auth()
+        self.assertIsNotNone(loaded)
+        self.assertEqual(loaded["localStorage"]["MUJI_ERP_userID"], "42")
+
+        page = _FakeAsyncPage()
+        ctx = _FakeAsyncContext()
+        ok = asyncio.run(inject_auth(page, ctx, lambda _m: None))
+        self.assertTrue(ok)
+        self.assertEqual(ctx.added_cookies[0]["name"], "session")
+        self.assertEqual(page.stored.get("MUJI_ERP_userID"), "42")
+        self.assertEqual(page.stored.get("access_token"), "tok-abc123")
+        self.assertEqual(page.stored.get("MUJI_ERP_isLogin"), "1")
+        self.assertNotIn("SHOULD_NOT_APPEAR", page.stored)
+
+    def test_legacy_erp_token_key_also_detected_and_persisted(self):
+        """站点旧键名 MUJI_ERP_access_token（2026-04 抓包实测的键名）也要能：
+        登录态探测命中 → access_token 兼容补齐 → 正常落盘 completed。"""
+        from backend.src.shared.common.db_path import get_db_path
+
+        thread_patch, pw_patch = self._stub_manual_login()
+        with (
+            thread_patch,
+            pw_patch,
+            mock.patch.object(_FakeSyncPage, "token", "tok-erp"),
+            mock.patch.object(
+                _FakeSyncPage,
+                "storage",
+                {"MUJI_ERP_access_token": "tok-erp", "MUJI_ERP_userID": "42"},
+            ),
+        ):
+            result = MooketAuthService.start_manual_browser_login("22644212509")
+
+        self.assertTrue(result["success"])
+
+        auth_file = Path(get_db_path("mooket_auth.json"))
+        self.assertTrue(auth_file.exists(), f"认证文件未写入: {auth_file}")
+        auth = json.loads(auth_file.read_text(encoding="utf-8"))
+        self.assertEqual(auth["localStorage"]["MUJI_ERP_access_token"], "tok-erp")
+        self.assertEqual(auth["localStorage"]["access_token"], "tok-erp")
+
+        status = MooketAuthService.get_qrcode_status()
+        self.assertEqual(status["status"], "completed")
 
 
 if __name__ == "__main__":

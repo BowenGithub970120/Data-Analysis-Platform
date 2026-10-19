@@ -24,19 +24,64 @@ logger = logging.getLogger(__name__)
 # 认证文件存储在 data/crawler/ 目录（与 DB 同目录，便于持久化）
 _AUTH_FILE: Path = Path(get_db_path("mooket_auth.json"))
 
+# 已知 token 键名（站点历史键名，见 mooket_macro_data.py 的双键读取：
+# 2026-04 抓包实测为 MUJI_ERP_access_token，早期/部分接口为 MUJI_access_token）
+_KNOWN_TOKEN_KEYS = (
+    "MUJI_access_token",
+    "MUJI_ERP_access_token",
+    "access_token",
+    "Mooket_access_token",
+    "token",
+)
+
+
+def _has_usable_credentials(auth_data: dict) -> bool:
+    """最小完整集校验：localStorage 有任一已知 token 键且非空，或 cookies 非空。
+
+    2026-10-19 新增：网站改为自动退出登录后，暴露出多条登录路径会写入
+    {"localStorage": {"token": ...}} 之类的残格式（无 cookies、无站点用户
+    信息键），注入后服务端不认，却把此前有效的认证文件静默覆盖，导致
+    「重新登录后注入仍然失败」的死循环。此处作为统一出口的守门员。
+    """
+    local_storage = auth_data.get("localStorage") or {}
+    if any(local_storage.get(key) for key in _KNOWN_TOKEN_KEYS):
+        return True
+    return bool(auth_data.get("cookies"))
+
 
 class MooketReloginRequired(Exception):
     """牧集站点要求重新登录"""
 
 
-def save_auth(auth_data: dict) -> None:
-    """保存登录认证数据（localStorage + cookies）到本地 JSON 文件"""
+def save_auth(auth_data: dict) -> bool:
+    """保存登录认证数据（localStorage + cookies）到本地 JSON 文件。
+
+    统一出口（2026-10-19 收敛）：所有登录路径（CLI 脚本、扫码轮询、DOM
+    监听、手动浏览器、session 登录、capture_auth_after_login）都必须经由
+    此函数落盘，schema 统一为 cookies/localStorage/sessionStorage/
+    captured_at/phone/method。
+
+    最小完整集校验：无已知 token 键且无 cookies 时视为残格式，拒绝覆盖
+    已有文件（保住上次的有效认证），并返回 False 让调用方把状态标记为
+    失败而非 completed。
+
+    Returns:
+        True=已保存；False=校验未过或写盘失败（旧文件未被触动）。
+    """
     try:
+        if not _has_usable_credentials(auth_data):
+            logger.warning(
+                "认证数据不完整（无已知 token 键且无 cookies），拒绝覆盖已有认证文件；"
+                f"localStorage keys={list((auth_data.get('localStorage') or {}).keys())}"
+            )
+            return False
         _AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
         _AUTH_FILE.write_text(json.dumps(auth_data, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.info(f"认证数据已保存: {_AUTH_FILE}")
+        return True
     except Exception as e:
-        logger.info(f"保存认证数据失败: {e}")
+        logger.warning(f"保存认证数据失败: {e}")
+        return False
 
 
 def load_auth() -> dict | None:
@@ -122,6 +167,18 @@ async def inject_auth(page, context, log_fn) -> bool:
             f"localStorage={len(inject_data)}, "
             f"sessionStorage={len(session_storage)}"
         )
+
+        # 注入后轻量探测（2026-10-19）：网站改为自动退出登录后，旧认证
+        # 注入后访问根域会被重定向到 /login。不探测会把「注入了一份死
+        # 认证」伪装成注入成功，失效发现时机拖到详情页加载 + confirm
+        # 超时之后；此处直接判负，让调用方尽早走重新登录流程。
+        try:
+            if await is_login_page(page):
+                log_fn("注入的认证数据已被服务端拒绝（页面被重定向到登录页），需要重新登录")
+                return False
+        except Exception as e:
+            # 探测失败不阻断注入结果（页面瞬态错误不该判死刑）
+            logger.debug("注入后登录态探测失败（忽略）: %s", e)
         return True
     except Exception as e:
         log_fn(f"注入认证数据失败: {e}")
@@ -256,7 +313,10 @@ async def ensure_logged_in(page, context, log_fn, phone="", sms_code="", request
 
     if not need_login:
         if not await confirm_logged_in(page):
-            log_fn("页面未展示登录框，但也未检测到行情内容，判定为需要重新登录")
+            log_fn(
+                "注入的认证数据未通过服务端校验（页面既无登录框也无行情内容）——"
+                "多为网站已自动退出登录/认证过期，请重新登录"
+            )
             raise MooketReloginRequired("MOOKET_RELOGIN_REQUIRED")
         return
 

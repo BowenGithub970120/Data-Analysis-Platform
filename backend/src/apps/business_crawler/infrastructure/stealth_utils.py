@@ -348,3 +348,25 @@ def build_stealth_launch_args() -> list:
         # 禁用自动化相关的事件监听器（降低 Playwright 特征）
         "--disable-automation",
     ]
+
+
+# ── 登录场景的 stealth 上下文初始化 ──────────────────────────────────────────
+# 2026-10-19 修复断链：crawler 域的 services.py（DOM 监听扫码 / 扫码浏览器）
+# 经 business_crawler_facade 引用此符号，此前 facade 无映射、函数也不存在，
+# import 即 AttributeError，前端「扫码登录」主路径全瘫。薄封装
+# build_stealth_context_opts + STEALTH_INIT_SCRIPT，与 mooket_crawler 的
+# 既有初始化模式（new_context(**opts) + add_init_script）保持一致。
+
+
+async def init_stealth_browser_context(browser):
+    """用 stealth 配置创建浏览器上下文（async 版，配 async_playwright）。"""
+    context = await browser.new_context(**build_stealth_context_opts())
+    await context.add_init_script(STEALTH_INIT_SCRIPT)
+    return context
+
+
+def init_stealth_browser_context_sync(browser):
+    """用 stealth 配置创建浏览器上下文（sync 版，配 sync_playwright）。"""
+    context = browser.new_context(**build_stealth_context_opts())
+    context.add_init_script(STEALTH_INIT_SCRIPT)
+    return context

@@ -353,19 +353,28 @@ class MooketAuthService:
 
     @staticmethod
     def request_sms(phone: str) -> dict:
-        """请求发送短信验证码"""
+        """请求发送短信验证码（session 机制：有头浏览器走站点真实登录流程）。
+
+        2026-10-19 重写：此前直接调 /uac/api/login/sms/send 且**不返回
+        session_id**——前端 verify 时拿空 sessionId 调 verify API，必然
+        「验证码错误」（用户最初报障的制度性根因）；且 crawler 内联的
+        request_sms 分支「点完获取验证码立即 raise」，码白发直至过期。
+        现改为经 MooketCrawler 的 session 机制：有头浏览器打开登录页 →
+        填手机号 → 点「获取验证码」→ 返回 session_id；用户凭码调用
+        verify_sms_login(session_id, code) 完成登录并自动保存认证。
+        """
         try:
-            with guarded_httpx_client(timeout=15) as client:
-                resp = client.post(
-                    f"{_MOOKET_API_BASE}/uac/api/login/sms/send",
-                    json={"mobile": phone},
-                    headers={"Content-Type": "application/json"},
-                )
-                result = resp.json()
-            if result.get("code") == 0 or result.get("success"):
-                return {"success": True, "message": "验证码已发送"}
-            return {"success": False, "message": result.get("msg") or "发送失败"}
+            from backend.services.business_crawler_facade import MooketCrawler
+
+            crawler = MooketCrawler(log_callback=lambda msg: logger.info(f"[mooket-sms] {msg}"))
+            session_id = crawler.create_login_session_and_request_sms((phone or "").strip())
+            return {
+                "success": True,
+                "session_id": session_id,
+                "message": "验证码已发送，请在浏览器中查看并输入验证码",
+            }
         except Exception as e:
+            logger.warning(f"请求短信验证码失败: {e}")
             return {"success": False, "message": f"请求失败: {e}"}
 
     # ── DOM 扫码登录 ────────────────────────────────────────────────────────
@@ -404,58 +413,92 @@ class MooketAuthService:
 
     @staticmethod
     def _start_dom_listener(uuid: str) -> None:
-        """后台启动 DOM 监听器"""
+        """后台启动 DOM 监听器（扫码登录：用户在浏览器完成扫码后自动捕获认证）
+
+        2026-10-19 修复：
+        1. import 断链 —— 此前 `init_stealth_browser_context` 在 facade 与
+           business_crawler 均不存在，监听器线程启动即挂，扫码主路径全瘫；
+        2. token 键名 —— 站点实际键为 MUJI_access_token / MUJI_ERP_access_token
+           （2026-04 抓包实测），旧代码只探 'token'，扫完码也检测不到；
+        3. 残格式落盘 —— 旧代码只写 {"localStorage": {"token": ...}}，
+           无 cookies/用户信息键，注入后服务端不认且会静默覆盖有效认证；
+           现改为完整捕获并经统一出口 save_auth 落盘（完整集校验）。
+        """
 
         def _run():
             try:
                 import os as _os2
 
                 _os2.environ.pop("NODE_OPTIONS", None)  # Playwright node.exe 不支持 --use-system-ca
-                from pathlib import Path as _Path
-
                 from playwright.sync_api import sync_playwright
 
-                from backend.services.business_crawler_facade import init_stealth_browser_context
-                from backend.src.shared.common.db_path import get_db_path as _get_db_path
+                from backend.services.business_crawler_facade import (
+                    init_stealth_browser_context_sync,
+                    save_auth,
+                )
 
                 scan_url = f"{_MOOKET_SCAN_URL}?redirect=/marketTrends/index&uuid={uuid}"
+                # 多键探测：覆盖站点历史键名（见 mooket_macro_data.py 双键读取）
+                token_probe_js = (
+                    "() => localStorage.getItem('MUJI_access_token')"
+                    " || localStorage.getItem('MUJI_ERP_access_token')"
+                    " || localStorage.getItem('access_token')"
+                    " || localStorage.getItem('token')"
+                    " || sessionStorage.getItem('token')"
+                )
+                capture_js = """() => {
+                    const localData = {};
+                    const sessionData = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        localData[key] = localStorage.getItem(key);
+                    }
+                    for (let i = 0; i < sessionStorage.length; i++) {
+                        const key = sessionStorage.key(i);
+                        sessionData[key] = sessionStorage.getItem(key);
+                    }
+                    return { localData, sessionData };
+                }"""
 
                 with sync_playwright() as p:
                     browser = p.chromium.launch(headless=False)
-                    ctx = init_stealth_browser_context(browser)
+                    ctx = init_stealth_browser_context_sync(browser)
                     page = ctx.new_page()
                     page.goto(scan_url, wait_until="networkidle", timeout=30000)
 
-                    # 轮询 DOM 直到检测到登录成功或超时
-                    from datetime import datetime as _dt
-
                     timeout = 300
                     elapsed = 0
+                    saved = False
                     while elapsed < timeout:
                         try:
-                            token = page.evaluate(
-                                "() => localStorage.getItem('token') || sessionStorage.getItem('token')"
-                            )
-                            page.evaluate("() => document.cookie")
-                            if token:
-                                # 捕获认证数据
+                            if page.evaluate(token_probe_js):
+                                # 完整捕获：localStorage + sessionStorage + cookies
+                                storage = page.evaluate(capture_js)
+                                storage_state = ctx.storage_state()
                                 auth_data = {
-                                    "localStorage": {"token": token},
-                                    "captured_at": _dt.now().isoformat(),
+                                    "cookies": storage_state.get("cookies", []),
+                                    "localStorage": storage.get("localData") or {},
+                                    "sessionStorage": storage.get("sessionData") or {},
+                                    "captured_at": datetime.now().isoformat(),
+                                    "method": "dom_listener",
                                 }
-                                auth_file = _Path(_get_db_path("mooket_auth.json"))
-                                auth_file.parent.mkdir(parents=True, exist_ok=True)
-                                auth_file.write_text(_json.dumps(auth_data, ensure_ascii=False), encoding="utf-8")
-                                MooketAuthService._write_qrcode_status("logged_in", "登录成功", uuid)
+                                if save_auth(auth_data):
+                                    MooketAuthService._write_qrcode_status(
+                                        "completed", "登录成功！认证数据已保存", uuid
+                                    )
+                                else:
+                                    MooketAuthService._write_qrcode_status("error", "认证数据不完整，保存被拒绝", uuid)
+                                saved = True
                                 break
                         except Exception as _exc:
-                            logger.exception("Suppressed error in services")
-                            pass
+                            logger.info(f"DOM 监听轮询异常（继续等待）: {_exc}")
                         import time
 
                         time.sleep(5)
                         elapsed += 5
 
+                    if not saved:
+                        MooketAuthService._write_qrcode_status("timeout", "扫码超时（5分钟）", uuid)
                     browser.close()
             except Exception as e:
                 logger.error(f"DOM 监听器异常: {e}")
@@ -467,8 +510,174 @@ class MooketAuthService:
     # ── 手动浏览器登录 ───────────────────────────────────────────────────────
 
     @staticmethod
+    def start_manual_browser_login(phone: str = "") -> dict:
+        """
+        打开有头浏览器，让用户在浏览器中手动完成短信验证码登录。
+
+        对应前端「短信验证码登录 — 在浏览器中输入手机号和验证码」流程：
+        1. 立即返回，后台线程启动 Playwright 有头浏览器打开牧集登录页；
+        2. 轮询登录态（localStorage token / 离开登录页且登录表单消失且有 cookie /
+           行情内容节点出现）；
+        3. 登录成功后捕获 localStorage + sessionStorage + cookies，写入
+           mooket_auth.json（格式与 mooket_auth.inject_auth 消费端一致）；
+        4. 全程状态写入 mooket_qrcode_status.json，前端轮询 qrcode-status 展示。
+
+        状态机：running → completed | timeout | error
+        """
+        MooketAuthService._write_qrcode_status("running", "浏览器启动中，请在浏览器中输入手机号和验证码完成登录", "")
+
+        def _run():
+            import contextlib
+            import os as _os
+            import time as _time
+
+            _os.environ.pop("NODE_OPTIONS", None)  # Playwright node.exe 不支持 --use-system-ca
+
+            login_url = "https://web.mooket.com/login"
+            timeout_seconds = 300  # 5 分钟
+
+            try:
+                from playwright.sync_api import sync_playwright
+
+                with sync_playwright() as p:
+                    browser = p.chromium.launch(
+                        headless=False,
+                        args=[
+                            "--disable-blink-features=AutomationControlled",
+                            "--disable-dev-shm-usage",
+                            "--no-sandbox",
+                        ],
+                    )
+                    ctx = browser.new_context(
+                        viewport={"width": 1280, "height": 800},
+                        user_agent=(
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                            "AppleWebKit/537.36 (KHTML, like Gecko) "
+                            "Chrome/124.0.0.0 Safari/537.36"
+                        ),
+                    )
+                    page = ctx.new_page()
+                    with contextlib.suppress(Exception):
+                        page.goto(login_url, wait_until="domcontentloaded", timeout=30000)
+
+                    logger.info("[INFO] 牧集手动登录浏览器已打开，等待用户完成登录...")
+
+                    deadline = _time.time() + timeout_seconds
+                    logged_in = False
+                    while _time.time() < deadline:
+                        try:
+                            current_url = (page.url or "").lower()
+                            token = page.evaluate(
+                                "() => localStorage.getItem('MUJI_access_token')"
+                                " || localStorage.getItem('MUJI_ERP_access_token')"
+                                " || localStorage.getItem('access_token')"
+                                " || sessionStorage.getItem('token')"
+                                " || sessionStorage.getItem('MUJI_access_token')"
+                                " || sessionStorage.getItem('MUJI_ERP_access_token')"
+                            )
+                            if token:
+                                logged_in = True
+                                break
+                            # 离开登录页 + 登录表单消失 + 有 cookie → 判定登录成功
+                            login_form_count = page.locator(
+                                'input[placeholder*="手机号"], input[type="tel"], input[placeholder*="验证码"]'
+                            ).count()
+                            if "/login" not in current_url and login_form_count == 0 and len(ctx.cookies()) > 0:
+                                logged_in = True
+                                break
+                            # 行情内容节点出现 → 判定登录成功
+                            if page.locator(".detail-left .arco-tree").count() > 0:
+                                logged_in = True
+                                break
+                        except Exception as _exc:
+                            # 页面/浏览器被用户关闭
+                            logger.info(f"[INFO] 登录浏览器已关闭，停止等待: {_exc}")
+                            MooketAuthService._write_qrcode_status("timeout", "浏览器已关闭，登录未完成", "")
+                            with contextlib.suppress(Exception):
+                                browser.close()
+                            return
+                        _time.sleep(2)
+
+                    if not logged_in:
+                        MooketAuthService._write_qrcode_status("timeout", "登录超时（5分钟），请重新点击登录", "")
+                        with contextlib.suppress(Exception):
+                            browser.close()
+                        return
+
+                    # ── 捕获认证数据（与 mooket_auth.capture_auth_after_login 同格式） ──
+                    local_storage = page.evaluate(
+                        """() => {
+                            const data = {};
+                            for (let i = 0; i < localStorage.length; i++) {
+                                const key = localStorage.key(i);
+                                data[key] = localStorage.getItem(key);
+                            }
+                            return data;
+                        }"""
+                    )
+                    session_storage = page.evaluate(
+                        """() => {
+                            const data = {};
+                            for (let i = 0; i < sessionStorage.length; i++) {
+                                const key = sessionStorage.key(i);
+                                data[key] = sessionStorage.getItem(key);
+                            }
+                            return data;
+                        }"""
+                    )
+                    storage_state = ctx.storage_state()
+                    for origin_item in storage_state.get("origins", []):
+                        if not (origin_item.get("origin") or "").startswith("https://web.mooket.com"):
+                            continue
+                        for item in origin_item.get("localStorage", []):
+                            if item.get("name") is not None:
+                                local_storage[item["name"]] = item.get("value")
+
+                    # 兼容 inject_auth：access_token 与站点 token 键成对存在。
+                    # 站点历史上用过 MUJI_access_token / MUJI_ERP_access_token 两种键名
+                    # （见 mooket_macro_data.py 的双键读取），此处两种都认。
+                    if not local_storage.get("access_token"):
+                        for _tk in ("MUJI_access_token", "MUJI_ERP_access_token"):
+                            if local_storage.get(_tk):
+                                local_storage["access_token"] = local_storage[_tk]
+                                break
+
+                    auth_data = {
+                        "cookies": storage_state.get("cookies", []),
+                        "localStorage": local_storage,
+                        "sessionStorage": session_storage,
+                        "captured_at": datetime.now().isoformat(),
+                        "phone": phone,
+                        "method": "manual_browser",
+                    }
+                    from backend.services.business_crawler_facade import save_auth as _save_auth_unified
+
+                    if _save_auth_unified(auth_data):
+                        logger.info(
+                            f"[OK] 手动登录成功，认证已保存: "
+                            f"localStorage={len(local_storage)}, cookies={len(auth_data['cookies'])}"
+                        )
+                        MooketAuthService._write_qrcode_status("completed", "登录成功！认证数据已保存", "")
+                    else:
+                        logger.warning("[WARNING] 手动登录捕获的认证数据不完整，拒绝覆盖已有文件")
+                        MooketAuthService._write_qrcode_status("error", "认证数据不完整，保存被拒绝", "")
+                    with contextlib.suppress(Exception):
+                        browser.close()
+            except Exception as e:
+                logger.error(f"手动登录浏览器异常: {e}")
+                MooketAuthService._write_qrcode_status("error", f"登录失败: {e}", "")
+
+        t = threading.Thread(target=_run, daemon=True, name="mooket-manual-login")
+        t.start()
+        logger.info("已启动牧集手动登录浏览器（后台线程）")
+        return {
+            "success": True,
+            "message": "已打开牧集登录页面，请在浏览器中输入手机号和验证码完成登录",
+        }
+
+    @staticmethod
     def manual_sms_login(phone: str, sms_code: str) -> dict:
-        """手动浏览器+短信验证码登录"""
+        """手动浏览器+短信验证码登录（API 直登，保留兼容）"""
         try:
             with guarded_httpx_client(timeout=15) as client:
                 resp = client.post(
@@ -481,15 +690,21 @@ class MooketAuthService:
             if result.get("code") == 0 or result.get("success"):
                 token = (result.get("result") or {}).get("token") or ""
                 if token:
-                    from pathlib import Path as _Path
+                    from backend.services.business_crawler_facade import save_auth as _save_auth_unified
 
-                    from backend.src.shared.common.db_path import get_db_path as _get_db_path
-
-                    auth_data = {"localStorage": {"token": token}, "captured_at": datetime.now().isoformat()}
-                    auth_file = _Path(_get_db_path("mooket_auth.json"))
-                    auth_file.parent.mkdir(parents=True, exist_ok=True)
-                    auth_file.write_text(_json.dumps(auth_data, ensure_ascii=False), encoding="utf-8")
-                    return {"success": True, "message": "登录成功"}
+                    # 站点真实 token 键名为 MUJI_access_token（与 access_token 成对，
+                    # inject_auth 依赖该键做补齐）；不再写 {"token": ...} 残格式
+                    auth_data = {
+                        "cookies": [],
+                        "localStorage": {"MUJI_access_token": token, "access_token": token},
+                        "sessionStorage": {},
+                        "captured_at": datetime.now().isoformat(),
+                        "phone": phone,
+                        "method": "sms_api_direct",
+                    }
+                    if _save_auth_unified(auth_data):
+                        return {"success": True, "message": "登录成功"}
+                    return {"success": False, "message": "认证数据不完整，保存被拒绝"}
                 return {"success": False, "message": "未获取到 token"}
             return {"success": False, "message": result.get("msg") or "验证码错误"}
         except Exception as e:
@@ -497,18 +712,21 @@ class MooketAuthService:
 
     @staticmethod
     def verify_sms_login(session_id: str, sms_code: str) -> dict:
-        """验证 SMS 登录（带会话 ID）"""
-        try:
-            with guarded_httpx_client(timeout=15) as client:
-                resp = client.post(
-                    f"{_MOOKET_API_BASE}/uac/api/login/sms/verify",
-                    json={"sessionId": session_id, "code": sms_code},
-                    headers={"Content-Type": "application/json"},
-                )
-                result = resp.json()
+        """验证 SMS 登录（session 机制：填码 → 登录 → 捕获保存认证）。
 
-            if result.get("code") == 0 or result.get("success"):
-                return {"success": True, "message": "验证成功"}
-            return {"success": False, "message": result.get("msg") or "验证码错误"}
+        2026-10-19 重写：此前拿 sessionId 直调 /uac/api/login/sms/verify，
+        而 request_sms 从不返回 session_id（空值必失败，「验证码错误」
+        即此断裂的产物）；现改为经 MooketCrawler.complete_login_session
+        在 create 时建立的有头浏览器里填码提交，登录成功后
+        capture_auth_after_login 落盘（统一出口 save_auth）。
+        """
+        try:
+            from backend.services.business_crawler_facade import MooketCrawler
+
+            crawler = MooketCrawler(log_callback=lambda msg: logger.info(f"[mooket-sms] {msg}"))
+            return crawler.complete_login_session(session_id, sms_code)
+        except KeyError:
+            return {"success": False, "message": "登录会话不存在或已过期，请重新获取验证码"}
         except Exception as e:
+            logger.warning(f"验证短信登录失败: {e}")
             return {"success": False, "message": f"验证失败: {e}"}

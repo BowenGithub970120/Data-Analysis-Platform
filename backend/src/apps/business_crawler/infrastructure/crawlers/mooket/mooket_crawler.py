@@ -55,6 +55,9 @@ from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_pla
 from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_qrcode_login import (
     MooketQrcodeLogin,  # noqa: E402
 )
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_sms_login import (
+    MooketSmsLogin,  # noqa: E402
+)
 from backend.src.apps.business_crawler.infrastructure.stealth_utils import (  # noqa: E402
     STEALTH_INIT_SCRIPT,
     build_stealth_context_opts,
@@ -489,116 +492,33 @@ class MooketCrawler(MooketPageCrawlerMixin):
         future.add_done_callback(_drain_close_future)
         self._log("已发送浏览器关闭指令")
 
-    def _build_launch_options(self) -> dict:
-        launch_opts = {
-            "headless": True,
-            "args": [
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage",
-                "--no-sandbox",
-            ],
-        }
-        if self.use_proxy and self.proxy_address:
-            server = self.proxy_address.split("@")[-1] if "@" in self.proxy_address else self.proxy_address
-            launch_opts["proxy"] = {"server": server}
-            if "@" in self.proxy_address and "://" in self.proxy_address:
-                creds = self.proxy_address.split("://", 1)[1].split("@", 1)[0]
-                if ":" in creds:
-                    uname, pwd = creds.split(":", 1)
-                    launch_opts["proxy"]["username"] = uname
-                    launch_opts["proxy"]["password"] = pwd
-        return launch_opts
+    # ── SMS 登录会话（实现拆至 mooket_sms_login.py，2026-10-19：
+    # mooket_crawler.py 逼近 backend_gate 800 行红线，按 mooket_qrcode_login
+    # 的既有拆分模式摘出独立调用链） ─────────────────────────────────────────
 
-    # ── SMS 登录会话 ─────────────────────────────────────────────────────────
-
-    async def _create_login_session_and_request_sms_async(self, phone: str) -> str:
-        pw = await self._pw_manager.start_playwright()
-        browser = await pw.chromium.launch(**self._build_launch_options())
-        try:
-            ctx_opts = build_stealth_context_opts()
-            context = await browser.new_context(**ctx_opts)
-            await context.add_init_script(STEALTH_INIT_SCRIPT)
-            page = await context.new_page()
-
-            with contextlib.suppress(Exception):
-                await page.goto("https://web.mooket.com", wait_until="domcontentloaded", timeout=30000)
-            await asyncio.sleep(jitter(1.5, 0.5))
-
-            phone_input = page.locator('input[placeholder*="手机号"], input[type="tel"], input[name*="phone"]').first
-            if await phone_input.count() > 0:
-                await phone_input.fill(phone)
-            else:
-                await context.close()
-                raise RuntimeError("未找到手机号输入框")
-
-            clicked = False
-            for selector in [
-                'button:has-text("获取验证码")',
-                'button:has-text("发送验证码")',
-                '.arco-btn:has-text("获取验证码")',
-                '.arco-btn:has-text("发送验证码")',
-                "text=获取验证码",
-                "text=发送验证码",
-            ]:
-                btn = page.locator(selector).first
-                if await btn.count() > 0:
-                    await human_click(page, selector)
-                    clicked = True
-                    break
-
-            if not clicked:
-                await context.close()
-                raise RuntimeError("未找到获取验证码按钮")
-
-            await asyncio.sleep(jitter(1.0, 0.3))
-            session_id = mooket_login_session_manager.create_session(browser, context, page, phone, playwright=pw)
-            return session_id
-        except Exception:
-            # 中断/失败时不要把 browser 留在现场（浏览器一旦泄漏会一直挂着 Chromium 进程）
-            await safe_close(browser, "登录浏览器", self._log)
-            await self._pw_manager.stop_playwright()
-            raise
+    def _sms_login(self) -> MooketSmsLogin:
+        return MooketSmsLogin(pw_manager=self._pw_manager, log_fn=self._log)
 
     def create_login_session_and_request_sms(self, phone: str) -> str:
-        return self._run_with_proactor_loop(self._create_login_session_and_request_sms_async(phone))
+        """创建 SMS 登录会话：有头浏览器打开登录页、填手机号、点获取验证码。
 
-    async def _complete_login_session_async(self, session_id: str, sms_code: str) -> dict:
-        session = mooket_login_session_manager.get_session(session_id)
-        if not session:
-            raise KeyError(session_id)
-
-        page = session.page
-        context = session.context
-        browser = session.browser
-
-        try:
-            code_input = page.locator('input[placeholder*="验证码"], input[name*="code"]').first
-            if await code_input.count() == 0:
-                raise MooketReloginRequired("MOOKET_RELOGIN_REQUIRED")
-            await code_input.fill(sms_code)
-
-            login_btn = page.locator('button:has-text("登录"), .arco-btn:has-text("登录")').first
-            if await login_btn.count() > 0:
-                await human_click(page, 'button:has-text("登录"), .arco-btn:has-text("登录")')
-            await asyncio.sleep(jitter(2.5, 0.5))
-
-            if await page.locator(".detail-left .arco-tree").count() == 0:
-                raise MooketReloginRequired("MOOKET_RELOGIN_REQUIRED")
-
-            await capture_auth_after_login(page, context, self._log)
-            return {"success": True, "message": "登录成功"}
-        finally:
-            mooket_login_session_manager.pop_session(session_id)
-            with contextlib.suppress(Exception):
-                await page.close()
-            with contextlib.suppress(Exception):
-                await context.close()
-            with contextlib.suppress(Exception):
-                await browser.close()
-            await self._pw_manager.stop_playwright()
+        2026-10-19：改走 session manager 的持久 worker loop——此前经
+        _run_with_proactor_loop，其 finally 的 shutdown() 会关掉本次 loop
+        并丢弃 Playwright driver 引用，complete 时拿到的 session 页面对象
+        已绑定死 loop，driver 子进程也随每次调用泄漏一个。
+        （该机制此前无任何路由调用，问题从未暴露。）
+        """
+        return mooket_login_session_manager.run_on_worker(
+            self._sms_login().create_session(
+                phone, use_proxy=self.use_proxy, proxy_address=self.proxy_address
+            )
+        )
 
     def complete_login_session(self, session_id: str, sms_code: str) -> dict:
-        return self._run_with_proactor_loop(self._complete_login_session_async(session_id, sms_code))
+        """提交验证码完成 SMS 登录并保存认证（持久 worker loop，见上）。"""
+        return mooket_login_session_manager.run_on_worker(
+            self._sms_login().complete_session(session_id, sms_code)
+        )
 
     # ── 登录并保存认证 ───────────────────────────────────────────────────────
 

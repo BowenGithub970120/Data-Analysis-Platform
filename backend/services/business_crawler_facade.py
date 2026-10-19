@@ -33,6 +33,17 @@ _LAZY_SYMBOLS = {
     # 登录能力
     "MooketMacroAuthError": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_macro_data",
     "start_qrcode_background": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_login",
+    # 认证统一出口（2026-10-19：所有登录路径经 save_auth 落盘 + 完整集校验）
+    "save_auth": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth",
+    "load_auth": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth",
+    "inject_auth": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth",
+    # 扫码登录的 stealth 上下文初始化（2026-10-19 修复断链：此前 facade 无此符号，
+    # services.py 的 DOM 监听/扫码路径 import 即 AttributeError，主路径全瘫）
+    "init_stealth_browser_context": "backend.src.apps.business_crawler.infrastructure.stealth_utils",
+    "init_stealth_browser_context_sync": "backend.src.apps.business_crawler.infrastructure.stealth_utils",
+    # SMS 验证码登录 session 机制（2026-10-19 接线：create→complete 闭环）
+    "MooketCrawler": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_crawler",
+    "mooket_login_session_manager": "backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_login_session",
 }
 
 # 可用属性名来源单一化（_LAZY_SYMBOLS）：惰性符号经 PEP 562 __getattr__ 解析，

@@ -333,10 +333,20 @@ class MooketLoginConfirmResponse(BaseModel):
 
 
 class MooketSmsResponse(BaseModel):
-    """牧集短信响应"""
+    """牧集短信响应
+
+    2026-10-19：补 session_id / expires_at / ttl_seconds——此前只返回
+    success/message，前端 TS 类型（src/api/system/mooket-auth.ts
+    MooketSmsResponse）却按 session_id 设计，verify 时传空 sessionId
+    给后端，「验证码错误」即此契约断裂的产物。现 request-sms 走
+    有头浏览器 session 机制，返回真实 session_id 供 login-verify 使用。
+    """
 
     success: bool = True
     message: str = ""
+    session_id: str = ""
+    expires_at: int | None = None
+    ttl_seconds: int | None = None
 
 
 class MooketQrcodeLoginResponse(BaseModel):

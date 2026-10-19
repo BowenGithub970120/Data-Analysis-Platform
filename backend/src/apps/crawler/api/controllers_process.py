@@ -261,10 +261,10 @@ def qrcode_login(user: dict = Depends(get_current_user)):
 @router.post("/process/mooket/manual-login", response_model=MooketManualLoginResponse)
 @require_perm("crawler:api:manual")
 def manual_login(body: MooketManualLoginRequest, user: dict = Depends(get_current_user)):
-    """手动浏览器+短信验证码登录"""
-    result = MooketAuthService.manual_sms_login(body.phone, "")
+    """手动浏览器登录：打开有头浏览器，用户在浏览器中完成短信验证码登录后自动捕获认证"""
+    result = MooketAuthService.start_manual_browser_login(body.phone)
     if not result.get("success"):
-        raise HTTPException(status_code=400, detail=result.get("message"))
+        raise HTTPException(status_code=500, detail=result.get("message"))
     return result
 
 

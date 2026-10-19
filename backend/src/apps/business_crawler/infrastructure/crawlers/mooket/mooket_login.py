@@ -318,15 +318,18 @@ async def _poll_and_capture(uuid: str):
                                 "method": "qrcode_api",
                                 "uuid": uuid,
                             }
-                            AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-                            AUTH_FILE.write_text(
-                                json.dumps(final_auth, ensure_ascii=False, indent=2),
-                                encoding="utf-8",
+                            from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth import (
+                                save_auth as _save_auth_unified,
                             )
-                            print(
-                                f"[INFO] [OK] 认证数据已保存: localStorage={list(final_ls.keys())}, cookies={len(cookies)}"
-                            )
-                            _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
+
+                            if _save_auth_unified(final_auth):
+                                print(
+                                    f"[INFO] [OK] 认证数据已保存: localStorage={list(final_ls.keys())}, cookies={len(cookies)}"
+                                )
+                                _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
+                            else:
+                                logger.warning("[ERROR] 认证数据未通过完整集校验，未覆盖已有文件")
+                                _update_qrcode_status("error", "认证数据不完整，保存被拒绝", uuid)
                             return
                         else:
                             logger.info("[WARNING] 未能从 Playwright 捕获到认证数据")
@@ -351,13 +354,15 @@ async def _poll_and_capture(uuid: str):
                         "method": "qrcode_confirm_api",
                         "uuid": uuid,
                     }
-                    AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-                    AUTH_FILE.write_text(
-                        json.dumps(final_auth, ensure_ascii=False, indent=2),
-                        encoding="utf-8",
+                    from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth import (
+                        save_auth as _save_auth_unified,
                     )
-                    logger.info("[INFO] [OK] 兜底：已用 confirm token 保存认证数据")
-                    _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
+
+                    if _save_auth_unified(final_auth):
+                        logger.info("[INFO] [OK] 兜底：已用 confirm token 保存认证数据")
+                        _update_qrcode_status("completed", "登录成功！认证已保存", uuid)
+                    else:
+                        _update_qrcode_status("error", "认证数据不完整，保存被拒绝", uuid)
                     return
 
                 # 所有策略都失败
@@ -374,7 +379,7 @@ async def _poll_and_capture(uuid: str):
 
 
 async def _save_auth_from_context(context, phone: str = "") -> dict:
-    """从 Playwright context 提取认证数据并保存（无头模式专用）"""
+    """从 Playwright context 提取认证数据并保存（统一出口 save_auth）"""
     local_storage = {}
     session_storage = {}
     origins = [LOGIN_URL]
@@ -415,10 +420,14 @@ async def _save_auth_from_context(context, phone: str = "") -> dict:
         "sessionStorage": session_storage,
         "captured_at": datetime.now().isoformat(),
         "phone": phone,
+        "method": "headless_context",
     }
 
-    AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-    AUTH_FILE.write_text(json.dumps(auth_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth import (
+        save_auth as _save_auth_unified,
+    )
+
+    _save_auth_unified(auth_data)
     return auth_data
 
 
@@ -797,6 +806,12 @@ async def _capture_auth_from_context(context, origins: list[str]) -> tuple[dict,
 
 
 async def _save_auth(context, phone: str = "") -> dict:
+    """从 Playwright context 提取认证数据并经统一出口 save_auth 落盘。
+
+    Returns:
+        auth_data 字典；若被 save_auth 拒绝（残格式），返回的字典带
+        ``_rejected=True`` 标记，调用方不得将状态标记为 completed。
+    """
     origins = [LOGIN_URL]
     local_storage, session_storage, http_cookies = await _capture_auth_from_context(context, origins)
 
@@ -806,10 +821,15 @@ async def _save_auth(context, phone: str = "") -> dict:
         "sessionStorage": session_storage,
         "captured_at": datetime.now().isoformat(),
         "phone": phone,
+        "method": "cli_manual",
     }
 
-    AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-    AUTH_FILE.write_text(json.dumps(auth_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_auth import (
+        save_auth as _save_auth_unified,
+    )
+
+    if not _save_auth_unified(auth_data):
+        auth_data["_rejected"] = True
     return auth_data
 
 
@@ -996,15 +1016,19 @@ async def manual_login(phone: str = "", mode: str = "sms"):
         with contextlib.suppress(Exception):
             tree_count = await page.locator(".detail-left .arco-tree").count()
 
-        if tree_count > 0:
+        if auth_data.get("_rejected"):
+            logger.warning("[WARNING] 认证数据未通过完整集校验，已有认证文件未被覆盖")
+            _update_qrcode_status("error", "认证数据不完整，保存被拒绝", "")
+        elif tree_count > 0:
             logger.info("[OK] 登录验证成功（检测到产品树）")
+            # 更新状态为完成
+            _update_qrcode_status("completed", "认证数据已保存", "")
         elif local_storage or session_storage or http_cookies:
             logger.info("[OK] 已捕获到认证数据，即使当前页未显示产品树，也可用于后续注入登录态")
+            _update_qrcode_status("completed", "认证数据已保存", "")
         else:
             logger.info("[WARNING] 未捕获到有效认证数据，可能登录未真正完成")
-
-        # 更新状态为完成
-        _update_qrcode_status("completed", "认证数据已保存", "")
+            _update_qrcode_status("error", "未捕获到有效认证数据", "")
 
         await browser.close()
         return True
