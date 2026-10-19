@@ -191,7 +191,7 @@ def main() -> int:
         "repo_root": str(REPO),
         "scan_seconds": round(time.time() - t0, 1),
         "notes": {
-            "live_vs_backup": "本目录仅含活库；database/backups/** 与 deliverables/gstack/_backups/** 为备份副本，由备份机制单独管理，不计入此处（故实际活库约 41-43 个，而非全仓 85 个含副本）。",
+            "live_vs_backup": "本目录仅含活库；$ART_DB_BACKUP_DIR（默认 ~/Desktop/ART-db-backups，2026-10-19 已迁出仓库）与 deliverables/gstack/_backups/** 为备份副本，由备份机制单独管理，不计入此处（故实际活库约 41-43 个，而非全仓 85 个含副本）。",
             "owner_app": "启发式：data/app/<app>.db 归属同名 app，其余归 platform/cattle_global/crawler/scheduler 域；精确归属可在 app 配置中显式声明后回填 _EXPLICIT_OWNER。",
             "temperature": "hot=近7天改或>200MB或热点名；warm=近30天改或>50MB；cold=其余。",
             "rw_mode": "rw=默认单写者可写；ro=缓存类。写并发由连接模型单写者纪律保证（ADR-034/048）。",

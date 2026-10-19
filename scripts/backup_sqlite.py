@@ -27,15 +27,17 @@ SQLite 数据库定期备份脚本
   - 使用 SQLite .backup API 确保一致性
 
 恢复说明（从备份恢复数据库）：
-  1. 找到目标备份文件：ls database/backups/<subdir>/<db_name>/<db_name>_YYYYMMDD_HHMMSS.db
+  0. 备份根目录 = $ART_DB_BACKUP_DIR（默认 ~/Desktop/ART-db-backups，2026-10-19 已迁出仓库）
+  1. 找到目标备份文件：ls $ART_DB_BACKUP_DIR/<subdir>/<db_name>/<db_name>_YYYYMMDD_HHMMSS.db
   2. 停止应用进程（确保无写入）：pkill -f "backend/start_simple.py"
-  3. 复制备份覆盖原库：cp database/backups/app/unified/unified_20250101_120000.db data/app/unified.db
+  3. 复制备份覆盖原库：cp $ART_DB_BACKUP_DIR/app/unified/unified_20250101_120000.db data/app/unified.db
   4. 重启应用：pnpm dev
   5. 恢复后立即执行一次健康检查确认数据完整性
 """
 
 import argparse
 import logging
+import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -46,7 +48,15 @@ log = logging.getLogger(__name__)
 # 项目根目录
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = PROJECT_ROOT / "data"
-BACKUP_DIR = PROJECT_ROOT / "database" / "backups"
+
+# 备份根目录（2026-10-19 迁出仓库）
+# 原为 <repo>/database/backups，该目录已迁到桌面 ART-db-backups ——
+# 备份是**副本**而非真相源，放在仓库内会撑大工作区、污染扫描口径，
+# 且极易被误当活库纳入备份/迁移范围。
+# 现默认读环境变量 ART_DB_BACKUP_DIR，与 backend/scripts/db_snapshot.py 同名同义，
+# 保证「写备份」与「快照/演练」两端指向同一处，不会各写各的。
+DEFAULT_BACKUP_DIR = Path.home() / "Desktop" / "ART-db-backups"
+BACKUP_DIR = Path(os.environ.get("ART_DB_BACKUP_DIR") or DEFAULT_BACKUP_DIR)
 
 # 要扫描的数据库子目录（相对于 data/）
 DB_SUBDIRS = ["app", "crawler", "cattle_global", "scheduler"]
@@ -148,7 +158,7 @@ def run_backup(dbs: list[str] | None = None) -> dict:
         all_db_files = discover_all_databases()
 
     for db_path in all_db_files:
-        # 备份到 database/backups/<db_name>/ 下，用相对路径前缀区分不同子目录
+        # 备份到 $ART_DB_BACKUP_DIR/<db_name>/ 下，用相对路径前缀区分不同子目录
         # 找到 db_path 相对于 data/ 的父目录名
         relative_parent = db_path.parent.name  # e.g., "app", "crawler", etc.
         backup_subdir = BACKUP_DIR / relative_parent / db_path.stem

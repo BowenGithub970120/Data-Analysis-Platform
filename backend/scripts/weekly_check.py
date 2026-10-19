@@ -8,7 +8,7 @@
 
 它检查什么：
     1. 四道门禁（数据布局 / 架构 / DDL 漂移 / 后端规则）
-    2. 备份新鲜度（database/backups 下最新文件距今多少小时）
+    2. 备份新鲜度（$ART_DB_BACKUP_DIR 下最新文件距今多少小时）
     3. 数据体积（data/ 合计）
     4. 可选：`--tests` 跑一次 pytest --no-cov（约 3-5 分钟，默认不开）
 
@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -30,7 +31,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "backend"
 SCRIPTS = BACKEND / "scripts"
-BACKUP_ROOT = REPO / "database" / "backups"
+# 备份根（2026-10-19 迁出仓库）：与 scripts/backup_sqlite.py / restore_drill.py 同源。
+# 不跟着改会让「备份新鲜度」永远报缺失 —— 一个恒红的巡检等于没有巡检。
+BACKUP_ROOT = Path(os.environ.get("ART_DB_BACKUP_DIR") or (Path.home() / "Desktop" / "ART-db-backups"))
 DATA = REPO / "data"
 HEALTH_LOG = REPO / "docs" / "health-log.md"
 
@@ -111,7 +114,7 @@ def main() -> int:
     print("\n── 备份 ──")
     age = newest_backup_age_hours()
     if age is None:
-        print("  ❌ 未找到任何备份文件（database/backups/ 为空）")
+        print(f"  ❌ 未找到任何备份文件（{BACKUP_ROOT} 为空或不存在）")
         problems.append("无任何备份")
     else:
         ok = age <= BACKUP_MAX_AGE_HOURS

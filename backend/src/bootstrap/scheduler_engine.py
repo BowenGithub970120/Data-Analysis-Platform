@@ -12,6 +12,7 @@ APScheduler 调度引擎（精简版）
 
 import gzip
 import logging
+import os
 import shutil
 import time
 from collections.abc import Callable
@@ -300,9 +301,11 @@ def backup_database() -> str:
     """数据库备份任务"""
     logger.info("执行: 数据库备份")
     try:
-        project_root = _get_project_root()
-        backup_dir = project_root / "database" / "backups"
-        backup_dir.mkdir(exist_ok=True)
+        # 备份根（2026-10-19 迁出仓库）：与 backup_sqlite.py 同源读 ART_DB_BACKUP_DIR。
+        # 硬编码 <repo>/database/backups 会在备份已迁走后于项目内重建同名目录，
+        # 使「仓库内无备份」这条约定失效（备份又回流进工作区）。
+        backup_dir = Path(os.environ.get("ART_DB_BACKUP_DIR") or (Path.home() / "Desktop" / "ART-db-backups"))
+        backup_dir.mkdir(parents=True, exist_ok=True)
         today = datetime.now().strftime("%Y%m%d")
         backups = []
 

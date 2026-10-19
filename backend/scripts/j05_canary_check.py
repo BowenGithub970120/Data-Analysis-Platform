@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -48,7 +49,9 @@ if str(ROOT) not in sys.path:
 
 JOBS_DB = ROOT / "data" / "scheduler" / "scheduler.db"
 DATA_DIR = ROOT / "data"
-BACKUP_ROOT = ROOT / "database" / "backups"
+# 备份根（2026-10-19 迁出仓库）：与 backup_sqlite.py / weekly_check.py 同源，
+# 否则日检会每天报「备份缺失」，一个恒红的检查项等于没有检查。
+BACKUP_ROOT = Path(os.environ.get("ART_DB_BACKUP_DIR") or (Path.home() / "Desktop" / "ART-db-backups"))
 HEALTH_LOG = ROOT / "docs" / "health-log.md"
 BASELINE_DIR = ROOT / "deliverables" / "gstack" / "_evidence"
 

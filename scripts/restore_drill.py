@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sqlite3
 import sys
@@ -33,7 +34,10 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_ROOT = PROJECT_ROOT / "data"
-BACKUP_ROOT = PROJECT_ROOT / "database" / "backups"
+# 备份根（2026-10-19 迁出仓库）：与 scripts/backup_sqlite.py 读同一个环境变量，
+# 避免「写备份」与「恢复演练」两端指向不同目录 —— 那会让演练永远报「无备份可演」，
+# 灾备命脉静默失效（比演练失败更危险）。
+BACKUP_ROOT = Path(os.environ.get("ART_DB_BACKUP_DIR") or (Path.home() / "Desktop" / "ART-db-backups"))
 RUNBOOK_DIR = PROJECT_ROOT / "docs" / "runbook"
 
 SCAN_EXCLUDE_DIRS = {"_tmp", "_backups", "backups", "cache", "training_locks"}
@@ -55,7 +59,7 @@ def discover_databases() -> list[Path]:
 
 
 def find_latest_backup(db_path: Path) -> Path | None:
-    """在 database/backups/<源子目录>/<stem>/ 下找该库的最新一份备份。
+    """在 $ART_DB_BACKUP_DIR/<源子目录>/<stem>/ 下找该库的最新一份备份。
 
     ⚠️ 必须带上源子目录：本项目存在同名库（data/app/unified.db 有 62 张表，
     data/cattle_global/unified.db 是 0 张表的空库；cattle_fao.db 亦有两份）。
@@ -98,6 +102,20 @@ def integrity_check(db_file: Path) -> str:
         conn.close()
 
 
+def _display_path(path: Path) -> str:
+    """路径转报告可读形式。
+
+    2026-10-19：备份迁出仓库后，原 `backup.relative_to(PROJECT_ROOT)` 在备份位于
+    仓库外时抛 ValueError —— 演练**找到了备份却在报告阶段崩掉**，
+    等于灾备命脉在最需要它的时刻（真实演练）失效。
+    改为：仓库内转相对路径（报告更短），仓库外保留绝对路径。
+    """
+    try:
+        return path.relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def drill_one(db_path: Path) -> dict:
     started = time.perf_counter()
     backup = find_latest_backup(db_path)
@@ -124,7 +142,7 @@ def drill_one(db_path: Path) -> dict:
         return {
             "db": db_path.name,
             "ok": ok,
-            "backup": backup.relative_to(PROJECT_ROOT).as_posix(),
+            "backup": _display_path(backup),
             "backup_size_mb": backup.stat().st_size / 1048576,
             "backup_mtime": datetime.fromtimestamp(backup.stat().st_mtime).strftime("%Y-%m-%d %H:%M"),
             "integrity": integrity,
