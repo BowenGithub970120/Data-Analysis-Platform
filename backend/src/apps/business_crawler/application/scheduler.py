@@ -262,19 +262,19 @@ class CrawlerScheduler:
                     self._status["beeftochina"]["running"] = False
                 return
 
-            crawler = BeefToChinaCrawler(
-                db_path=MARKET_PRICES_DB,
-                username=username,
-                password=password,
-                use_proxy=proxy_cfg.get("enabled", False),
-                proxy_address=proxy_cfg.get("address", ""),
-                page_timeout=cfg.get("page_timeout", 30),
-                implicit_wait=cfg.get("implicit_wait", 10),
-                log_callback=lambda msg: self._append_log("beeftochina", msg),
-            )
-            with self._status_lock:
-                self._crawlers["beeftochina"] = crawler
             try:
+                crawler = BeefToChinaCrawler(
+                    db_path=MARKET_PRICES_DB,
+                    username=username,
+                    password=password,
+                    use_proxy=proxy_cfg.get("enabled", False),
+                    proxy_address=proxy_cfg.get("address", ""),
+                    page_timeout=cfg.get("page_timeout", 30),
+                    implicit_wait=cfg.get("implicit_wait", 10),
+                    log_callback=lambda msg: self._append_log("beeftochina", msg),
+                )
+                with self._status_lock:
+                    self._crawlers["beeftochina"] = crawler
                 result = crawler.run(start_date=effective_start_date, end_date=effective_end_date)
                 with self._status_lock:
                     self._status["beeftochina"]["last_result"] = result

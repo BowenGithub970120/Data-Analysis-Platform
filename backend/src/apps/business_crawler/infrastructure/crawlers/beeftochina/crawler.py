@@ -5,6 +5,7 @@
 import contextlib
 import json
 import logging
+import os
 import re
 import sqlite3
 import subprocess
@@ -564,6 +565,10 @@ class BeefToChinaCrawler:
         from pathlib import Path as _Path
 
         from selenium.webdriver.chrome.service import Service
+        from selenium.common.exceptions import (
+            SessionNotCreatedException,
+            WebDriverException,
+        )
 
         # 1) 探测 Chrome 主版本号（options.binary_location 已在 _create_driver 中确定）
         chrome_major = self._detect_chrome_major_version(getattr(options, "binary_location", None))
@@ -601,13 +606,33 @@ class BeefToChinaCrawler:
                 )
             else:
                 logger.warning("[BeefToChina] 无法探测 Chrome 版本，回退 SeleniumManager")
-            # Selenium 4.6+ 内置 Selenium Manager 会按浏览器版本自动解析并下载匹配 chromedriver，
-            # 下载后也会缓存到上述目录，后续运行可继续走缓存路径。
-            return webdriver.Chrome(options=options)
+            return self._launch_via_selenium_manager(options)
 
+        # 5) 命中缓存 -> 用该 chromedriver 启动。
+        #    若因版本探测偏差（注册表/二进制版本不一致、Chrome 自动更新滞后等）选错缓存版本，
+        #    导致 SessionNotCreatedException，则回退 SeleniumManager 按真实浏览器版本重新解析，
+        #    避免“ChromeDriver only supports Chrome version X”类失败卡死。
         service = Service(executable_path=selected)
         logger.info(f"[BeefToChina] ChromeDriver: {selected}")
-        return webdriver.Chrome(service=service, options=options)
+        try:
+            return webdriver.Chrome(service=service, options=options)
+        except (SessionNotCreatedException, WebDriverException) as e:
+            logger.warning(
+                f"[BeefToChina] 缓存 chromedriver 启动失败({type(e).__name__})，"
+                f"回退 SeleniumManager 自动下载匹配版本: {e}"
+            )
+            return self._launch_via_selenium_manager(options)
+
+    def _launch_via_selenium_manager(self, options):
+        """回退路径：交给 Selenium 4.6+ 内置 Selenium Manager，按真实浏览器版本自动解析并下载匹配 chromedriver。"""
+        from selenium.common.exceptions import WebDriverException
+
+        logger.info("[BeefToChina] 使用 SeleniumManager 自动解析 chromedriver")
+        try:
+            return webdriver.Chrome(options=options)
+        except WebDriverException as e:
+            logger.error(f"[BeefToChina] SeleniumManager 启动失败: {e}")
+            raise
 
     def _save_cookies(self, driver):
         cookies = driver.get_cookies()
