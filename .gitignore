@@ -256,3 +256,148 @@ backend/audit/
 # === Gate/closure health-check artifacts ===
 backend/_full_diffs.txt
 backend/gate_report.json
+
+# =============================================================================
+#  AI-generated artifacts — 全部收容到 artifacts/ 目录，禁止散落在根目录
+# =============================================================================
+
+# 统一收容目录（AI 生成的过程文件、审计报告、覆盖率、日志、临时脚本全部放这里）
+artifacts/
+
+# --- 根目录散落防护：以下模式的文件如果出现在根目录，直接忽略 ---
+
+# 各种报告/审计（中英文）
+/*audit*.md
+/*review*.md
+/*report*.md
+/*analysis*.md
+/*findings*.md
+/*check*.md
+/*scan*.md
+/*inspection*.md
+
+# 覆盖率相关
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.eslintcache
+
+# 日志类（根目录不允许有 .log）
+/*.log
+
+# 自动生成的配置文件
+.auto-import.json
+components.d.ts
+
+# 临时脚本（根目录的一次性脚本 — 下划线/ tmp/fix/scan/probe 前缀）
+/_*.py
+/_*.ps1
+/_*.sh
+/tmp_*.py
+/fix_*.py
+/scan_*.py
+/probe_*.py
+/check_*.py
+/debug_*.py
+/verify_*.py
+/run-*.ps1
+/run-*.cjs
+
+# 临时数据文件（明确的临时/输出文件）
+/_*.json
+/_*.csv
+/_*.xlsx
+/_*.xls
+/tmp_*.xlsx
+/tmp_*.xls
+
+# 图片/截图（根目录散落的 — 非项目 logo）
+/*.png
+/*.jpg
+/*.jpeg
+/*.gif
+!pandaai-*.png
+!backend/cifer_category_18.png
+
+# 文档草稿
+/*draft*.md
+/*草稿*.md
+/*todo*.md
+/*笔记*.md
+/*notes*.md
+/*plan*.md
+/*方案*.md
+/*设计*.md
+
+# 输出/结果文件
+/*output*.md
+/*result*.md
+/*summary*.md
+/*总结*.md
+/*成果*.md
+
+# --- backend/ 下散落的过程文件 ---
+backend/.coverage
+backend/coverage.json
+backend/.pytest_cache/
+backend/htmlcov/
+
+# --- frontend 下散落的过程文件 ---
+src/types/import/auto-imports.d.ts
+src/types/import/components.d.ts
+
+# --- 全项目子目录过程文件防护（高置信度模式，避免误伤业务代码） ---
+# 命名特征非常明确的临时/调试/废弃文件，在任何子目录都忽略
+
+# _ 前缀 + 明确过程语义的文件（任何子目录）
+**/_tmp_*
+**/_temp_*
+**/_debug_*
+**/_probe_*
+**/_scan_*
+**/_fix_*
+**/_verify_*
+**/_check_*
+**/_draft_*
+**/_deprecated_*
+**/_deprecated.*
+**/_old_*
+**/_old.*
+**/_backup_*
+**/_backup.*
+**/_bak_*
+**/_bak.*
+
+# 明确的备份/废弃扩展名
+**/*.bak
+**/*.old
+**/*.orig
+**/*.backup
+
+# 缓存目录（任何层级）
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+
+# 覆盖率文件（任何层级）
+**/.coverage
+**/.coverage.*
+**/coverage.xml
+**/coverage.json
+
+# =============================================================================
+#  数据库备份副本（2026-10-19）
+#  database/backups/ 是 db_snapshot.py / backup_sqlite.py 产出的**副本**，非真相源。
+#  实测约 32GB / 408 文件；*.db 已被上方规则忽略，但 SQLite 的 -journal / -shm / -wal
+#  边车文件不在其中，会被误提交（-journal 是事务回滚日志，二进制、随进程生死）。
+#  真相源在 data/（ADR-034），备份不入库。
+database/backups/
+**/*.db-journal
+
+# =============================================================================
+
