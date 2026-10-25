@@ -24,6 +24,14 @@ Accepted（2026-10-25，Q0-4 已执行第一/三类处置）
 3. **500 行铁律**：19 个超标文件分 Q-P1/Q-P2 两批消化（backtest-hub / factor 优先），纳入 pre-commit 监控。
 4. **后端模板路由本期保留**：`strategy_template_router`（`/api/v1/strategy-templates`）受 strategies 契约测试保护（`test_api_contract.py:42`），旧视图删除后前端零调用，成为孤儿面——连同 `src/api/quant/strategy-templates.ts` 客户端（仅剩其自有测试消费）留 Q-P1 评估下线，届时同步改契约基线。本期不动，保持 Q-P0 可逆性与契约稳定。
 
+### 复审修正（2026-10-25 晚，架构审计 v2 / P0-1）
+
+决策 1 第三类"取消 workflow/experiment 的 isHide"所依据的前提——**"workflow 30 节点是真实生产能力"——被审计 v2 证伪**：生产装配下 `GET /api/v1/workflow/nodes` 返回 `data: []`，41 个节点实现（≈4,780 行）因**无人 import 节点模块 + node_loader 指向不存在的目录**而完全不可达，可视化编排实际处于不可用状态（ADR-055 决策化）。
+
+处置：**保留 un-hide 决定，但加前置条件**——先做 Q-P0.5 修好注册表（1 文件 + 1 条断言节点数的契约测试），再让 workflow 进入菜单；否则等于把空功能推到用户面前。ADR-055 同时要求加载器"扫描为空必须 raise"，把这类断裂从运行期搬到启动期。
+
+**同时修正本 ADR 的量级表述**：决策 2 说"9 个 store 全部经 repository"不准确——9 个 store 中 **4 个经 repository、4 个是纯本地状态（无远端数据，仓储层不适用）、1 个（quant-strategy）经 `@/logic` 旁路直连 api**；真正的破口只有 quant-strategy 一处，但"3 个 store 无测试"的表述**严重低估**：真实缺口是 **70 个 composable 零行为测试**、3 个 store 仅"导出存在"冒烟断言。Q-P1 第 2 项据此重排。
+
 ## Consequences
 
 - **正面**：菜单即真实功能面（workflow/experiment 恢复可见）；Q-P0 批删除 −1,711 行死代码（915 + 796）；数据流"哪来哪去"可预测（Q-P1 后）。

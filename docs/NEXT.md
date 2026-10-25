@@ -6,9 +6,23 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-25 23:10
+**最后更新**：2026-10-25 23:30
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-25 晚 · 架构审计 v2（Q-P0 后复审）：发现两个比 v1 更重的问题
+
+审计报告：`deliverables/gstack/quant-architecture-audit-v2-2026-10-25.md`（含全部证据链与复现命令）｜新 ADR 草案：**ADR-055**（workflow 节点注册表装配契约）、**ADR-056**（执行域资金安全基线）——均 **Proposed，待 owner 评审**。
+
+**🔴 P0-1 workflow 节点注册表在生产运行时为空**（最重）：`GET /api/v1/workflow/nodes` → 200 + `data: []`（完整装配 app 实证）。根因链：`nodes/__init__.py` 无 import → 无人 import 36 个节点模块；`node_loader.py:22` 扫的是不存在的 `backend/modules/work_nodes`（真实在 `apps/workflow/infrastructure/nodes/`），且失败时**建空目录静默 return**。后果：41 节点/4,780 行不可达、可视化编排实际不可用、4 个存量工作流校验必失败、执行期"未知节点跳过"会"成功但什么都没跑"。契约测试因只断言信封仍判绿。 **⚠️ 这证伪了 ADR-054 un-hide workflow 的前提**（"30 节点是真实生产能力"）——已加前置：先 Q-P0.5 修装配，再让 workflow 进菜单。
+
+**🔴 P0-2 执行域风控全链路未接入**：实盘下单路径完整贯通（Binance/Bitget/OKX/Bybit 实盘 API），但①风控规则存进程内 dict 且 `place_order` **零引用**（配了 BLOCK 也不拦）②新账户默认 `is_testnet=False` → **默认实盘** ③无任何金额/数量上限 ④下单无幂等 ⑤风控规则全局共享跨用户可改 ⑥失败返回 HTTP 200 + `code:1` ⑦报价失败按 base_qty 下单（现货量差倍数）⑧`live_trading/` 3,996 行零测试。
+
+**🔴 P0-3/4/5**：多标的回测走 **mock 行情**（`data_feed.py:111`）；假数据残留三处（`command_handlers.py:52-61` 恒定 `sharpe=1.5` 休眠路径、workflow 回测节点返回随机 uuid、dashboard 聚合失败返回 `avg_sharpe:0.0`）；因子批量扫描 `error:None` **把失败计为成功**（`factor_router_advanced.py:297` + `:322`）。
+
+**🟠 其他**：54 处 async 端点内同步阻塞（0 处线程池包装）；70 个 composable **零行为测试**（v1 说"3 store 无测试"严重低估）；`formatPercent` 11 处重复且 `AccountPanel.vue:204` **不乘 100**（量纲冲突）；IC 计算 3 套/正交化 3 套/Alpha001-010 三处并存；i18n 缺 `dashboard`/`trading` 两键（zh+en 双缺）→ 两个 P0 菜单标题不可解析。
+
+**已同步**：ADR-054 加复审修正（un-hide 前置 + store 分层量级修正）；`docs/QUANT-EVOLUTION.md` 增 §2.5 —— 新增 Q-P0.5~Q-P0.8 四期热修，Q-P1 优先级重排（**先问功能是不是真的在跑，再谈结构好不好**：backtest 三子域重组与 >500 行拆分双双降级，阻塞收敛/关键 composable 测试/口径统一升级）。
 
 ### 🆕 2026-10-25 量化域 Q-P0 清障（commit 2751c1bf，ADR-051~054 已接受）
 

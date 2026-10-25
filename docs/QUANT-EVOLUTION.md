@@ -55,6 +55,32 @@
 
 ---
 
+## 2.5 v2 复审修订（2026-10-25 晚，架构审计 v2）
+
+> 依据：`deliverables/gstack/quant-architecture-audit-v2-2026-10-25.md`（Q-P0 后复审）｜ADR-055（workflow 装配契约）/ ADR-056（执行域资金安全基线，均 Proposed）
+
+复审推翻了"Q-P0 收工即进入结构改造"的排序假设：**先问功能是不是真的在跑，再谈结构好不好**。新增四期热修，Q-P1 优先级重排。
+
+| # | 动作 | 依据 | 规模 | 可回滚 |
+| --- | --- | --- | --- | --- |
+| **Q-P0.5** | **workflow 节点注册表装配修复**：`nodes/__init__.py` 显式导入全部节点模块（或修正 node_loader 指向真实目录，二选一）；加载器扫描为空必须 raise；契约测试加"节点数 ≥ 30"断言 | P0-1：生产端点返回 `data:[]`，41 节点/4,780 行不可达，4 个存量工作流卡死 | 1 文件 + 1 测试 | 是 |
+| **Q-P0.6** | **执行域资金安全基线**：实盘显式 opt-in + 风控接入下单路径（BLOCK 级） + 限额必填（fail-closed） + 下单幂等 + 失败改 5xx + 报价失败拒单 + live_trading 补 mock 测试 | P0-2：风控 0 引用、默认实盘、无上限、无幂等、失败 200+code:1 | 中（破坏性变更，需 owner 决策） | 需设计 |
+| **Q-P0.7** | **mock 行情显式化**：多标的回测接真实行情或响应加 `data_source=mock` 红标；删/改 `command_handlers` 的臆造回测与空实现优化 | P0-3 / P0-4 | 小-中 | 是 |
+| **Q-P0.8** | **默认值不再伪装测量值**：dashboard 聚合失败改 `data_unavailable` 显式态；因子批量扫描失败时 `error` 正确置位（不再 `error:None`） | P0-4 / P0-5 | 小 | 是 |
+
+**Q-P1 优先级重排**（原顺序 = 结构优先，新顺序 = 可信度优先）：
+
+1. ⬆️ **54 处 async 端点内同步阻塞收敛**（workflow_service 16 / exchange_service 6 / experiment_service 7 等，无一线程池包装）
+2. ⬆️ **关键 composable 补行为测试**（70 个 composable 零覆盖，先补 10 个核心路径）
+3. ⬆️ **口径统一**：`formatPercent` 11 处收敛为 1（**`AccountPanel.vue:204` 不乘 100 的量纲冲突必须先修**）、IC 分级 2 套合并
+4. ➡️ backtest 三子域重组（原 Q1-1，**降级**——结构问题后置）
+5. ➡️ `shared/ports/` 三协议端口化（原 Q1-2，不变）
+6. ➡️ 前端分层统一（原 Q1-3，quant-strategy 的 `@/logic` 旁路破口 + barrel + quant-shared 拆分）
+7. ➡️ BC 地图进门禁（原 Q1-4，不变）
+8. ⬇️ >500 行文件拆分（原 Q1-5，**降级**——全口径 27 个，口径含 `components/quant-analysis`）
+
+---
+
 ## 3. Q-P1 — 可逆性地基（M1-3）
 
 | # | 任务 | 说明 | 退出判据 |
