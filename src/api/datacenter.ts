@@ -3,8 +3,9 @@
  * 对接后端 /api/v1/datacenter/* 路由
  */
 import { createApi } from '@/utils/http/api-base'
+import { API_PREFIX } from '@/config/app.config'
 
-const { req } = createApi('/api/v1/datacenter')
+const { req } = createApi(API_PREFIX.DATA_CENTER)
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 

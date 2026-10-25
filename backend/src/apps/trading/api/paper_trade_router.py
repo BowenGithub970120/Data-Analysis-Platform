@@ -12,6 +12,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.trading.infrastructure import paper_trade_service as svc
 from backend.src.shared.core.audit import audit_from_request
 from backend.src.shared.core.auth import get_current_user
@@ -19,7 +20,7 @@ from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/paper", tags=["模拟交易"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/paper", tags=["模拟交易"], dependencies=[Depends(get_current_user)])
 
 # 重新导出 init_paper_trade_db 供 main.py 调用
 init_paper_trade_db = svc.init_paper_trade_db

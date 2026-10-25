@@ -26,12 +26,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/risk", tags=["风控管理"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/risk", tags=["风控管理"], dependencies=[Depends(get_current_user)])
 
 # ── 声明式注册元信息 ──────────────────────────────────────────────────────
 __router_meta__ = {"router": {"domain": "Quant", "prefix": "/api/v1/risk", "tags": ["风控管理"]}}

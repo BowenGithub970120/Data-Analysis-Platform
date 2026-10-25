@@ -102,8 +102,8 @@ def run_single_tear_sheet(
     """
     单标的因子回测：自动拉取同市场对标标的构建截面，走标准 Alphalens 管线。
     """
-    from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensError, get_alphalens_engine
     from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
+    from backend.src.shared.core.alphalens_engine import AlphalensError, get_alphalens_engine
 
     source = source or "akshare"
 
@@ -335,7 +335,7 @@ def run_multi_factor_analysis(
     zero_aware: bool,
 ) -> dict[str, Any]:
     """多因子组合分析。"""
-    from backend.src.apps.backtest.infrastructure.alphalens_engine import _alphalens_available, get_alphalens_engine
+    from backend.src.shared.core.alphalens_engine import _alphalens_available, get_alphalens_engine
 
     if not _alphalens_available:
         raise RuntimeError("Alphalens 库未安装，多因子分析不可用")

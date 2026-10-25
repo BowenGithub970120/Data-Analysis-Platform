@@ -9,6 +9,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.market_data.infrastructure.system.base_data_service import (
     GENERIC_TABLE_CONFIG,
     build_generic_records,
@@ -25,7 +26,7 @@ from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/base-data", tags=["基础数据"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/base-data", tags=["基础数据"], dependencies=[Depends(get_current_user)])
 
 
 # ── Pydantic 模型 ──────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@
  */
 
 import { createApi } from '@/utils/http/api-base'
+import { API_PREFIX } from '@/config/app.config'
 
 // ── 枚举 ──────────────────────────────────────────────────────────────────────
 
@@ -103,9 +104,7 @@ export const RISK_STATUS_LABELS: Record<RiskRuleStatus, string> = {
 
 // ── API ───────────────────────────────────────────────────────────────────────
 
-const RISK_PREFIX = '/api/v1/risk'
-
-const { get, post, put, del } = createApi(RISK_PREFIX)
+const { get, post, put, del } = createApi(API_PREFIX.RISK_MANAGER)
 
 export const riskManagerApi = {
   /** 获取风控总览 */

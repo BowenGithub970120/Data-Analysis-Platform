@@ -17,6 +17,7 @@ EasyXT API 路由入口
 
 from fastapi import APIRouter, Depends
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.system.api.easyxt.analysis import router as analysis_router
 from backend.src.apps.system.api.easyxt.derivatives import router as derivatives_router
 from backend.src.apps.system.api.easyxt.financial import router as financial_router
@@ -25,7 +26,7 @@ from backend.src.apps.system.api.easyxt.paper import router as paper_router
 from backend.src.apps.system.api.easyxt.trade import router as trade_router
 from backend.src.shared.core.auth import get_current_user
 
-router = APIRouter(prefix="/api/v1/easyxt", tags=["EasyXT 量化工具"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/easyxt", tags=["EasyXT 量化工具"], dependencies=[Depends(get_current_user)])
 
 router.include_router(market_router)
 router.include_router(trade_router)

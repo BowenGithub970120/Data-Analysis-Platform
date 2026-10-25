@@ -12,6 +12,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService, get_strategy_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
@@ -25,7 +26,7 @@ from backend.src.shared.schemas.strategy import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/strategy", tags=["量化策略管理"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/strategy", tags=["量化策略管理"], dependencies=[Depends(get_current_user)])
 
 
 # ── 路由端点（使用 Service 层）──────────────────────────────────

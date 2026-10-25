@@ -84,7 +84,7 @@ class FactorService:
 
     def get_engine_status(self) -> dict[str, Any]:
         """检查 Alphalens 引擎是否可用"""
-        from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, _alphalens_available
+        from backend.src.shared.core.alphalens_engine import AlphalensEngine, _alphalens_available
 
         try:
             engine = AlphalensEngine()
@@ -99,7 +99,7 @@ class FactorService:
 
     def get_demo_data(self, n_assets: int = 20, n_dates: int = 250) -> dict[str, Any]:
         """生成演示用截面因子数据"""
-        from backend.src.apps.backtest.infrastructure.alphalens_engine import get_alphalens_engine
+        from backend.src.shared.core.alphalens_engine import get_alphalens_engine
 
         engine = get_alphalens_engine()
         if not engine.available:
@@ -135,7 +135,7 @@ class FactorService:
         group_adjust: bool = False,
         zero_aware: bool = False,
     ) -> dict[str, Any]:
-        from backend.src.apps.backtest.infrastructure.alphalens_engine import get_alphalens_engine
+        from backend.src.shared.core.alphalens_engine import get_alphalens_engine
 
         engine = get_alphalens_engine(quantiles=quantiles, periods=periods)
         return engine.run_full_tear_sheet(

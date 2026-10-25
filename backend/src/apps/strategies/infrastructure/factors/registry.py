@@ -324,7 +324,7 @@ class UnifiedFactorRegistry:
 
         # ② alphalens 内置
         try:
-            from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
+            from backend.src.shared.core.alphalens_engine import compute_builtin_factor
 
             result = compute_builtin_factor(df, factor_name)
             if isinstance(result, pd.Series):

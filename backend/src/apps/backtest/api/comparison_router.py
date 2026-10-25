@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtest.infrastructure.comparison_repository import get_comparison_repository
 from backend.src.db import get_db
 from backend.src.db.models.comparison import Comparison as ComparisonModel
@@ -23,7 +24,7 @@ from backend.src.shared.core.auth import get_current_user
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/api/v1/comparison",
+    prefix=f"{ROUTER_PREFIX}/comparison",
     tags=["comparison"],
     dependencies=[Depends(get_current_user)],
 )

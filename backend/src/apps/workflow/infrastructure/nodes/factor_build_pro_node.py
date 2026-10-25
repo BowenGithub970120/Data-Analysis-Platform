@@ -21,14 +21,13 @@ import logging
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from backend.src.apps.strategies.infrastructure.factor_engine.generate import (
+from backend.src.apps.strategies.api.factor_engine_port import (
     BUILTIN_FACTOR_REGISTRY,
+    FULL_REGISTRY,
     ASTSandboxError,
     FactorBase,
     FactorGenerator,
     FormulaEngine,
-)
-from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import (
     check_class_code,
     check_formula,
 )
@@ -52,7 +51,7 @@ def _instantiate_class_code(code: str, namespace: dict | None = None) -> type[Fa
     ns = dict(namespace or {})
     ns["FactorBase"] = FactorBase
     # 注入常用算子到命名空间（类代码可能用到 RANK/MA 等）
-    from backend.src.apps.strategies.infrastructure.factor_engine.operators.registry import FULL_REGISTRY
+    # FULL_REGISTRY 已在文件顶部 import
 
     for _name, _fn in FULL_REGISTRY.items():
         if _name not in ns:
@@ -256,7 +255,7 @@ class FactorBuildProControl(BaseWorkNode):
             raise ValueError("公式为空")
 
         # AST 安全检查
-        from backend.src.apps.strategies.infrastructure.factor_engine.operators.registry import FULL_REGISTRY
+        # FULL_REGISTRY 已在文件顶部 import
 
         try:
             check_formula(formula, allowed_names=set(FULL_REGISTRY.keys()))

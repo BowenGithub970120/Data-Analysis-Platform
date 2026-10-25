@@ -17,6 +17,7 @@ import logging
 
 from fastapi import APIRouter, Depends
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.strategies.api.factor_router_advanced import router as advanced_router
 from backend.src.apps.strategies.api.factor_router_analysis import router as analysis_router
 from backend.src.apps.strategies.api.factor_router_editor import router as editor_router
@@ -26,7 +27,7 @@ from backend.src.shared.core.auth import get_current_user
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/api/v1/factor",
+    prefix=f"{ROUTER_PREFIX}/factor",
     tags=["因子分析（factor_engine + Alphalens 引擎）"],
     dependencies=[Depends(get_current_user)],
 )

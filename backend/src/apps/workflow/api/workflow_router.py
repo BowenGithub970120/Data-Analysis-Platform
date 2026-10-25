@@ -28,6 +28,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.workflow.infrastructure.workflow_service import WorkflowService
 from backend.src.shared.common.sse import SSEStreamManager, create_sse_stream_response, format_sse_event
 from backend.src.shared.core.auth import get_current_user
@@ -35,7 +36,7 @@ from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/workflow", tags=["工作流"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/workflow", tags=["工作流"], dependencies=[Depends(get_current_user)])
 
 _svc = WorkflowService()
 

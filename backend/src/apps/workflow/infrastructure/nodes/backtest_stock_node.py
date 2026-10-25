@@ -96,7 +96,7 @@ def _run_backtest_bridge(
     logger.info("股票回测桥接: backtest_id=%s, 参数已构造完成", backtest_id)
 
     try:
-        from backend.src.apps.backtest.infrastructure.experiment.backtrader_adapter import BacktraderAdapter
+        from backend.src.apps.backtest.api.experiment_port import BacktraderAdapter
 
         runner = BacktraderAdapter()
         result = runner.run_strategy_snapshot(snapshot, start_date, end_date)

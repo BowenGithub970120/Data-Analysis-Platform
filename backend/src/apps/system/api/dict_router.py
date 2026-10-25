@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.market_data.infrastructure.dict_service import DictService, get_dict_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.logs import (
@@ -19,7 +20,7 @@ from backend.src.shared.schemas.logs import (
     DictTypeUpdate,
 )
 
-router = APIRouter(prefix="/api/v1/dict", tags=["dict"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/dict", tags=["dict"], dependencies=[Depends(get_current_user)])
 
 
 # ── 字典类型（静态路由） ────────────────────────────────────────────────────

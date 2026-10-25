@@ -4,9 +4,10 @@
  */
 
 import { createApi } from '@/utils/http/api-base'
+import { API_PREFIX } from '@/config/app.config'
 
 // API 客户端 - 连接后端监控模块
-const api = createApi('/api/v1/monitor')
+const api = createApi(API_PREFIX.MONITOR)
 
 // ==================== 类型定义 ====================
 

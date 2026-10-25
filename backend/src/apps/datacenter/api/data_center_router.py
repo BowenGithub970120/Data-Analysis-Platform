@@ -5,7 +5,9 @@ from datetime import datetime
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/api/v1/datacenter", tags=["datacenter"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/datacenter", tags=["datacenter"])
 
 
 # ── Pydantic models ──

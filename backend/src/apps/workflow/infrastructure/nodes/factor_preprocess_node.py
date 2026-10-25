@@ -16,7 +16,7 @@ import logging
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
-from backend.src.apps.strategies.infrastructure.factor_engine.preprocess import quick_preprocess
+from backend.src.apps.strategies.api.factor_engine_port import quick_preprocess
 from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNode
 from backend.src.apps.workflow.infrastructure.engine.ui_control import ui
 from backend.src.apps.workflow.infrastructure.engine.work_node_registry import work_node

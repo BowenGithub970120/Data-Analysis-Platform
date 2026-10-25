@@ -24,6 +24,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
 from backend.src.shared.common.sse import (
     SSEStreamManager,
@@ -153,7 +154,7 @@ class CancelResponse(BaseModel):
 
 # 创建路由
 router = APIRouter(
-    prefix="/api/v1/backtrader",
+    prefix=f"{ROUTER_PREFIX}/backtrader",
     tags=["Backtrader 回测"],
     dependencies=[Depends(get_current_user)],
 )

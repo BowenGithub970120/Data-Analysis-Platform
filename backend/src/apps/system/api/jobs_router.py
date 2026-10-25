@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.jobs import store
 
 router = APIRouter(
-    prefix="/api/v1/system/jobs",
+    prefix=f"{ROUTER_PREFIX}/system/jobs",
     tags=["jobs"],
     dependencies=[Depends(get_current_user)],
 )

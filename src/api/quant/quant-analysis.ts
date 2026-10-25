@@ -18,6 +18,9 @@ const BASE = API_PREFIX.EASYXT // /api/v1/easyxt — Vite /api/v1 透传规则�
 
 const { post: apiPost, get: apiGet } = createApi(BASE)
 
+// 兼容桥接：历史调用仍走正式 Backtrader API（/api/v1/backtrader/*，无需鉴权）
+const { req: btReq } = createApi({ basePath: API_PREFIX.BACKTRADER, withAuth: false })
+
 const withNormalizedSource = <T extends Record<string, unknown>>(payload: T): T => {
   if ('source' in payload) {
     const source = payload.source
@@ -252,30 +255,24 @@ export const easyxtApi = {
   },
   // ── 兼容桥接：历史调用仍走正式 Backtrader API ─────────────────────
   async getBacktestStrategies() {
-    const res = await authFetch('/api/v1/backtrader/strategies', { withAuth: false })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }))
-      throw new Error(err.message || `HTTP ${res.status}`)
-    }
-    const result = await res.json()
-    const list = Array.isArray(result?.data) ? result.data : []
-    return list.map(
-      (s: {
+    const list = await btReq<
+      Array<{
         id?: string
         name?: string
         params?: Array<{ name: string; label: string; default: unknown }>
-      }) => ({
-        name: s.id || s.name,
-        display: s.name || s.id,
-        params: Array.isArray(s.params)
-          ? s.params.map((p) => ({
-              key: p.name,
-              label: p.label,
-              default: p.default
-            }))
-          : []
-      })
-    ) as { name: string; display: string; params?: unknown }[]
+      }>
+    >('/strategies')
+    return (Array.isArray(list) ? list : []).map((s) => ({
+      name: s.id || s.name,
+      display: s.name || s.id,
+      params: Array.isArray(s.params)
+        ? s.params.map((p) => ({
+            key: p.name,
+            label: p.label,
+            default: p.default
+          }))
+        : []
+    })) as { name: string; display: string; params?: unknown }[]
   },
   async runBacktest(req: {
     strategy: string
@@ -304,21 +301,12 @@ export const easyxtApi = {
       params: req.strategy_params || {}
     })
 
-    const res = await authFetch('/api/v1/backtrader/run', {
-      withAuth: false,
+    const bt = await btReq<Record<string, unknown>>('/run', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: payload
     })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }))
-      throw new Error(err.message || `HTTP ${res.status}`)
-    }
-    const result = await res.json()
-    if (result?.error) throw new Error(result.message || '请求失败')
 
-    const bt = result?.data || {}
-    const summary = bt.summary || {}
+    const summary = (bt?.summary as Record<string, unknown>) || {}
     const toNumber = (v: unknown) =>
       Number(
         String(v ?? '')
@@ -335,13 +323,13 @@ export const easyxtApi = {
         win_rate: toNumber(summary.win_rate),
         total_trades: Number(summary.total_trades) || 0
       },
-      equity_curve: Array.isArray(bt.equity_curve)
-        ? bt.equity_curve.map((x: { value?: number; [key: string]: unknown }) => ({
+      equity_curve: Array.isArray(bt?.equity_curve)
+        ? (bt.equity_curve as Array<{ value?: number; [key: string]: unknown }>).map((x) => ({
             ...x,
             equity: x.value
           }))
         : [],
-      trades: Array.isArray(bt.trades) ? bt.trades : []
+      trades: Array.isArray(bt?.trades) ? (bt.trades as unknown[]) : []
     }
   },
 

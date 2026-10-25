@@ -28,7 +28,7 @@ import logging
 import pandas as pd
 from pydantic import BaseModel, Field
 
-from backend.src.apps.strategies.infrastructure.factor_engine.analysis.chart_serializer import (
+from backend.src.apps.strategies.api.factor_engine_port import (
     serialize_group_return,
     serialize_ic_autocorr,
     serialize_ic_decay,

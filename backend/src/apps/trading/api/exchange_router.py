@@ -13,6 +13,7 @@ import logging
 
 from fastapi import APIRouter, Depends, Request
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 
@@ -28,7 +29,7 @@ from ..application.query_handlers import ExchangeQueryHandler
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/exchange", tags=["交易所"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/exchange", tags=["交易所"], dependencies=[Depends(get_current_user)])
 
 
 def _get_exchange_handlers() -> tuple[ExchangeCommandHandler, ExchangeQueryHandler]:

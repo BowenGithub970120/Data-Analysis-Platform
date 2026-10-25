@@ -17,7 +17,7 @@ import logging
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
-from backend.src.apps.strategies.infrastructure.factor_engine.analysis import (
+from backend.src.apps.strategies.api.factor_engine_port import (
     calc_ic_decay,
     calc_ic_series,
     calc_ic_summary,

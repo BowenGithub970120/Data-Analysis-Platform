@@ -95,7 +95,7 @@ def get_factor_engine_and_api(source: str | None = None):
                 logger.debug("[FactorEngineShim] 用户因子 %s 查询/执行失败: %s", name, e)
 
             # ④ 回退到 alphalens_engine 内置因子
-            from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
+            from backend.src.shared.core.alphalens_engine import compute_builtin_factor
 
             try:
                 series = compute_builtin_factor(df, factor_name)
@@ -120,7 +120,7 @@ def get_factor_engine_and_api(source: str | None = None):
                 logger.debug("[FactorEngineShim] 统一注册表获取失败，回退旧逻辑: %s", e)
 
             # ② 回退：旧三源合并
-            from backend.src.apps.backtest.infrastructure.alphalens_engine import get_builtin_factor_catalog
+            from backend.src.shared.core.alphalens_engine import get_builtin_factor_catalog
 
             catalog: list[dict[str, Any]] = []
 

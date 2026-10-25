@@ -25,6 +25,7 @@ import pandas as pd
 from fastapi import APIRouter, Body, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtrader_engine.advanced import (
     aggregate_ticks_to_ohlcv,
     get_deployment_manager,
@@ -39,7 +40,7 @@ from backend.src.apps.backtrader_engine.advanced.deployment import DeploymentSta
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/backtest-advanced", tags=["backtest-advanced"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/backtest-advanced", tags=["backtest-advanced"])
 
 
 # ── Pydantic 请求模型 ──────────────────────────────────────────

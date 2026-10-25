@@ -21,7 +21,7 @@ import logging
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
-from backend.src.apps.strategies.infrastructure.factor_engine.generate import (
+from backend.src.apps.strategies.api.factor_engine_port import (
     BUILTIN_FACTOR_REGISTRY,
     ASTSandboxError,
     FactorGenerator,
@@ -117,8 +117,7 @@ class FactorBuildControl(BaseWorkNode):
                 )
 
         # ── 安全检查公式 ──────────────────────────────────────────────
-        from backend.src.apps.strategies.infrastructure.factor_engine.generate.ast_sandbox import check_formula
-        from backend.src.apps.strategies.infrastructure.factor_engine.operators.registry import FULL_REGISTRY
+        from backend.src.apps.strategies.api.factor_engine_port import FULL_REGISTRY, check_formula
 
         safe_formulas = []
         skip_formulas = []

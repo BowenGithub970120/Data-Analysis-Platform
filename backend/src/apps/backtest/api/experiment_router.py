@@ -13,13 +13,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtest.infrastructure.experiment_service import ExperimentService
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/experiment", tags=["实验管道"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/experiment", tags=["实验管道"], dependencies=[Depends(get_current_user)])
 
 _svc = ExperimentService()
 

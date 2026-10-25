@@ -6,7 +6,9 @@
 
 from fastapi import APIRouter
 
+from backend.src.apps import ROUTER_PREFIX
+
 # 占位控制器：不挂载，避免与 gateway_router 重复注册（router_registry 硬编码列表不含本文件）。
-controllers = APIRouter(prefix="/api/v1/gateway", tags=["gateway"])
+controllers = APIRouter(prefix=f"{ROUTER_PREFIX}/gateway", tags=["gateway"])
 
 __all__ = ["controllers"]

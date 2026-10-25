@@ -15,6 +15,7 @@
 import { fetchServerMetrics, type ServerMetrics } from '@/api/system/monitor'
 import { fetchDashboardMetrics, type DashboardMetricsResponse } from '@/api/monitor/prometheus'
 import { createApi, createRawApi } from '@/utils/http/api-base'
+import { API_PREFIX } from '@/config/app.config'
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 
@@ -84,11 +85,11 @@ export interface DashboardData {
 
 // ─── API 客户端 ─────────────────────────────────────────────────────────────
 
-const strategyApi = createApi('/api/v1/strategies')
-const backtestApi = createApi('/api/v1/backtest')
-const datacenterApi = createApi('/api/v1/datacenter')
-const factorRaw = createRawApi('/api/v1/factor')
-const alertsRaw = createRawApi('/api/v1/alerts')
+const strategyApi = createApi(API_PREFIX.STRATEGIES)
+const backtestApi = createApi(API_PREFIX.BACKTEST)
+const datacenterApi = createApi(API_PREFIX.DATA_CENTER)
+const factorRaw = createRawApi(API_PREFIX.FACTOR)
+const alertsRaw = createRawApi(API_PREFIX.ALERTS)
 
 // ─── 数据获取函数 ───────────────────────────────────────────────────────────
 

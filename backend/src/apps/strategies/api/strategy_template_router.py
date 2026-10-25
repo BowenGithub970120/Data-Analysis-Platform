@@ -9,7 +9,9 @@ import uuid
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/api/v1/strategy-templates", tags=["strategy-templates"])
+from backend.src.apps import ROUTER_PREFIX
+
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/strategy-templates", tags=["strategy-templates"])
 
 
 class CloneRequest(BaseModel):

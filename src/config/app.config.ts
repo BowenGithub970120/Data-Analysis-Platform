@@ -62,6 +62,12 @@ export const appConfig = {
 export const API_PREFIX = {
   /** 回测引擎 */
   BACKTRADER: '/api/v1/backtrader',
+  /** 回测管理（DDD 轨道：CRUD 端点） */
+  BACKTEST: '/api/v1/backtest',
+  /** 高级回测分析（Walk-Forward / Monte Carlo / Vector） */
+  BACKTEST_ADVANCED: '/api/v1/backtest-advanced',
+  /** 风控管理 */
+  RISK_MANAGER: '/api/v1/risk',
   /** 因子分析 */
   FACTOR: '/api/v1/factor',
   /** 模拟交易 */
@@ -70,8 +76,10 @@ export const API_PREFIX = {
   DATA_CENTER: '/api/v1/datacenter',
   /** 策略模板库 */
   STRATEGY_TEMPLATE: '/api/v1/strategy-templates',
-  /** 策略管理 */
+  /** 策略管理（Legacy 轨道：registry/code/library 端点） */
   STRATEGY: '/api/v1/strategy',
+  /** 策略管理（DDD 轨道：CRUD 列表端点） */
+  STRATEGIES: '/api/v1/strategies',
   /** 绩效分析 */
   PERFORMANCE: '/api/v1/performance',
   /** 量化告警 */

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.monitor.infrastructure.alert_service import AlertService, get_alert_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
@@ -21,7 +22,7 @@ from backend.src.shared.schemas.alert import (
     AlertRuleUpdate,
 )
 
-router = APIRouter(prefix="/api/v1/alerts", tags=["量化监控告警"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/alerts", tags=["量化监控告警"], dependencies=[Depends(get_current_user)])
 
 
 # ── 路由端点 ────────────────────────────────────────────────────────────────

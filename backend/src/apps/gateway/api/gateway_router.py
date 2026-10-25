@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.trading.infrastructure.gateway_service import GatewayService, get_gateway_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.gateway import (
@@ -24,9 +25,9 @@ from backend.src.shared.schemas.gateway import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/gateway", tags=["gateway"])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/gateway", tags=["gateway"])
 gateway_protected_router = APIRouter(
-    prefix="/api/v1/gateway", tags=["gateway"], dependencies=[Depends(get_current_user)]
+    prefix=f"{ROUTER_PREFIX}/gateway", tags=["gateway"], dependencies=[Depends(get_current_user)]
 )
 
 

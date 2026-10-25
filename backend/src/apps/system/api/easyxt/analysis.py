@@ -59,8 +59,8 @@ async def analyze_risk(request: RiskAnalysisRequest):
 async def compute_factor(request: FactorComputeRequest):
     """计算因子值及IC分析"""
     try:
-        from backend.src.apps.backtest.infrastructure.alphalens_engine import compute_builtin_factor
         from backend.src.apps.market_data.infrastructure.easyxt.core import DataAPI
+        from backend.src.shared.core.alphalens_engine import compute_builtin_factor
 
         # ── CSV 路径优先：直接读取本地 CSV 文件 ──────────────────────
         if request.csv_path:

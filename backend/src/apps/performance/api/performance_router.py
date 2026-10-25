@@ -12,6 +12,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtest.infrastructure.performance_service import PerformanceService, get_performance_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.profit import (
@@ -23,7 +24,7 @@ from backend.src.shared.schemas.profit import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/performance", tags=["量化绩效分析"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix=f"{ROUTER_PREFIX}/performance", tags=["量化绩效分析"], dependencies=[Depends(get_current_user)])
 
 
 @router.post("/report")

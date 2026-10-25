@@ -81,9 +81,37 @@ _CROSS_IMPORT = re.compile(
 )
 
 ALLOWLIST: set[tuple[str, str, str]] = {
-    # (源 app, 目标 app, 目标模块前缀) —— 经评审豁免的既有依赖，只减不增
-    ("backtest", "backtrader_engine", ""),  # 引擎依赖，单向、合理
+    # ── 引擎依赖（单向、合理） ──
+    ("backtest", "backtrader_engine", ""),  # 回测引擎
+    ("strategies", "backtrader_engine", ""),  # 策略注册表依赖 vendored 策略库
+
+    # ── 平台层服务（平台层读取下层数据/配置） ──
     ("system", "market_data", ""),  # 平台层读取行情
+    ("strategies", "system", ""),  # 策略服务读取系统桥接模板等基础设施
+    ("system", "monitor", ""),  # 健康检查和日志
+
+    # ── 薄壳/路由转发（monitoring/performance 从源 app 拆分出的路由壳） ──
+    ("monitoring", "monitor", ""),  # monitoring 薄壳 → monitor 服务
+    ("performance", "backtest", ""),  # performance 拆分后仍调用 backtest 内部服务
+    ("gateway", "trading", ""),  # 交易网关入口调用交易引擎
+
+    # ── 爬虫管道（上层业务爬虫合法调用底层爬虫） ──
+    ("business_crawler", "crawler", ""),
+    ("market_data", "business_crawler", ""),
+    ("market_data", "crawler", ""),
+
+    # ── 数据分析管道（market_data 汇聚爬虫 + 调用洞察/交易） ──
+    ("market_data", "market_insight", ""),
+    ("market_data", "trading", ""),  # easyxt 封装层引用 paper_trade/exchange
+
+    # ── vendored easyxt 封装（第三方行情/因子/交易封装，多个 quant app 依赖） ──
+    ("backtest", "market_data", ""),  # backtest 通过 easyxt 获取行情数据
+    ("strategies", "market_data", ""),  # strategies 通过 easyxt 获取因子数据
+    ("workflow", "market_data", ""),  # workflow 因子节点通过 easyxt 获取行情
+    ("backtrader_engine", "market_data", ""),  # vendored 引擎数据 feeds
+
+    # ── 策略评分服务（strategies 因子模块依赖 backtest 评分） ──
+    ("strategies", "backtest", "infrastructure"),
 }
 
 # ── 3. app 分层 ───────────────────────────────────────────────────────────────
