@@ -5,14 +5,12 @@ APScheduler 调度引擎（精简版）
 等仅服务于 CRUD API 的领域层依赖。仅保留:
 - APSchedulerEngine: 调度器引擎核心
 - register_builtin_tasks: 预置任务函数注册
-- cleanup_old_data / send_daily_report / sync_external_data / backup_database / health_check
+- cleanup_old_data / send_daily_report / sync_external_data / health_check
 
 用于 lifespan.py 和 scheduler_init.py 的爬虫调度、健康检查等实际业务需求。
 """
 
-import gzip
 import logging
-import os
 import shutil
 import time
 from collections.abc import Callable
@@ -297,42 +295,6 @@ def sync_external_data() -> str:
     return "同步完成: 无操作（已迁移至 DDD 域）"
 
 
-def backup_database() -> str:
-    """数据库备份任务"""
-    logger.info("执行: 数据库备份")
-    try:
-        # 备份根（2026-10-19 迁出仓库）：与 backup_sqlite.py 同源读 ART_DB_BACKUP_DIR。
-        # 硬编码 <repo>/database/backups 会在备份已迁走后于项目内重建同名目录，
-        # 使「仓库内无备份」这条约定失效（备份又回流进工作区）。
-        backup_dir = Path(os.environ.get("ART_DB_BACKUP_DIR") or (Path.home() / "Desktop" / "ART-db-backups"))
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        today = datetime.now().strftime("%Y%m%d")
-        backups = []
-
-        scheduler_db = _get_project_root() / "data" / "scheduler" / "scheduler.db"
-        if scheduler_db.exists():
-            gz_path = backup_dir / f"scheduler_{today}.db.gz"
-            with open(scheduler_db, "rb") as f_in:
-                with gzip.open(gz_path, "wb", compresslevel=6) as f_out:
-                    shutil.copyfileobj(f_in, f_out)
-            backups.append(gz_path.name)
-            logger.info("已备份: %s", gz_path.name)
-
-        unified_db = _get_project_root() / "data" / "app" / "unified.db"
-        if unified_db.exists():
-            gz_path = backup_dir / f"unified_{today}.db.gz"
-            with open(unified_db, "rb") as f_in:
-                with gzip.open(gz_path, "wb", compresslevel=6) as f_out:
-                    shutil.copyfileobj(f_in, f_out)
-            backups.append(gz_path.name)
-            logger.info("已备份: %s", gz_path.name)
-
-        return f"备份完成: {len(backups)} 个数据库已压缩备份"
-    except Exception as e:
-        logger.error("备份失败: %s", e)
-        return f"备份失败: {e}"
-
-
 def health_check() -> str:
     """健康检查任务"""
     logger.info("执行: 健康检查")
@@ -374,7 +336,6 @@ def register_builtin_tasks(engine: "APSchedulerEngine | None" = None) -> None:
     engine.register_task_func("cleanup_old_data", cleanup_old_data)
     engine.register_task_func("send_daily_report", send_daily_report)
     engine.register_task_func("sync_external_data", sync_external_data)
-    engine.register_task_func("backup_database", backup_database)
     engine.register_task_func("health_check", health_check)
 
 
