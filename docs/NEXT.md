@@ -6,9 +6,21 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-13 09:40
+**最后更新**：2026-10-25 23:10
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-25 量化域 Q-P0 清障（commit 2751c1bf，ADR-051~054 已接受）
+
+设计：`docs/QUANT-EVOLUTION.md`（Q-P0~Q-P4 阶段设计 + 执行记录）｜地图：`docs/architecture/quant-bc-map.md`｜ADR-051~054 落盘 `docs/ADR/`｜审计报告：`deliverables/gstack/backtest-dual-track-audit-2026-10-25.md`（只读工具 `backend/scripts/audit_backtest_dual_track.py` 可重跑）。
+
+**已完成（Q-P0 四项全清）**：① performance 双注册收口——删 backtest mock performance_router（239 行硬编码假数据，`/attribution` 影子覆盖修复），manifest/registry/契约清单/契约测试同步（路由 45→41）；② 路由悬空——删 advanced_router（670 行 WIP）+ node_registry_router（37 行重复面）；③ 前端遗留——删 strategy-template（915 行）+ strategy-workbench 壳（796 行），workflow/experiment 取消 isHide；④ 双轨审计——**B 轨 44 行全为测试夹具残留，A 轨为唯一生产写读路径，ADR-052 默认方案强化**（Q2-1 前置：真跑一次回测实证 A 轨落库 + 修 store 静默降级）。
+
+**本批顺带修复的三个存量破损**（均干净 HEAD 复证，不修则 pre-commit 拦截）：`dced6cc1` 误删的 `db_layout_check.py`/`scan_db_catalog.py` 已恢复（实测通过）；`a1f1533c` 搬 alphalens_engine 未同步 gate_baseline 路径已修（44→44）；8 个存量 ruff format 漂移已修（纯格式）。
+
+**🔴 存量红（非本批引入，待后续修）**：`TestHealthRouter`×3 + `system.api.health` 导入链缺 `backup_probe`（dced6cc1 删文件未删引用，backend_gate/测试红）；前端 vitest 全量 65 failed（auth/system/market/beef/cattle-global/ui 域）；`backend/tests/` 另有约 49 failed（10-11 记录在案）。**⚠️ `db_snapshot.py`（带 tag 备份）已随 dced6cc1 归档到桌面——Q2-1"备份先行"前须先确认等效备份机制。**
+
+**下一步（Q-P1，M1-3）**：backtest 三子域重组 → shared/ports 三协议端口化 → 前端分层统一（quant-shared 拆 4 + repository 补齐）→ BC 地图进门禁 → >500 行文件第一批。Q2-1 入口条件：Q0-2 审计报告 + A 轨端到端落库实证 + 备份机制就位。
 
 ### 🆕 2026-10-11 项目审查与修复（栈师路径）
 
