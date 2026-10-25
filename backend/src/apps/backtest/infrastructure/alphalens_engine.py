@@ -8,6 +8,7 @@ Alphalens 因子分析引擎——薄代理（真实实现已迁 shared/core）
 本文件保留为 backtest app 内的向后兼容代理。
 使用显式 re-export 而非 ``import *``，确保下划线前缀的内部函数也能透传。
 """
+
 from backend.src.shared.core.alphalens_engine import (  # noqa: F401,F403
     BACKEND_DIR,
     FACTOR_CATALOG,

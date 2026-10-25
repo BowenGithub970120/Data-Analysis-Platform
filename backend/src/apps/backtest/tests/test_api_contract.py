@@ -5,8 +5,10 @@
 测试进程临时数据根无表 → fixture 先 ``ensure_test_schema()``（组合根
 ``init_all_databases``，与生产同一 bootstrap 路径，幂等）。
 
-探测基线（2026-10-13 实测）：18 条 GET —— 列表类 200，按 id 查询在空库
+探测基线（2026-10-25 实测）：16 条 GET —— 列表类 200，按 id 查询在空库
 404（handler 未崩），library-strategies/{id}/code 404，无 5xx。
+（2026-10-25 Q0-1：删除 backtest/api/performance_router.py 假数据面，
+总路由 45→41、GET 18→16，ADR-053。）
 """
 
 import pytest
@@ -22,14 +24,14 @@ from backend.src.shared.testing.schema import ensure_test_schema
 APP_NAME = "backtest"
 
 # 路由数基线（只增不减，与 contract-inventory 同口径）。
-MIN_ROUTES = 45
+# 2026-10-25 Q0-1（ADR-053）：45→41（删 backtest mock performance_router 4 端点）。
+MIN_ROUTES = 41
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
     "/api/v1/backtest/": ["items", "page", "page_size", "total"],
     "/api/v1/comparison/": ["items", "total"],
     "/api/v1/backtrader/history": ["data", "page", "page_size", "total"],
-    "/api/v1/performance/summary": ["code", "data", "message"],
     "/api/v1/experiment/list": ["code", "data", "message"],
 }
 

@@ -95,7 +95,6 @@ _SKIP_MODULES: set[str] = {
     "backend.src.apps.backtest.api.backtrader_schemas",
     "backend.src.apps.backtest.api.backtrader_execution",
     "backend.src.apps.strategies.api.factor_schemas",
-    "backend.src.apps.workflow.api.node_registry_router",
     "backend.src.apps.system.api.easyxt.helpers",
     "backend.src.apps.system.api.easyxt.analysis",
     "backend.src.apps.system.api.easyxt.financial",
@@ -110,7 +109,6 @@ _SKIP_MODULES: set[str] = {
     # 这些模块都定义了 APIRouter 但不在任何 registry 模块的导入闭包内，即端点当前
     # **并未被服务**；加 skip 是把"沉默的未接线"变成"显式的有据不注册"。
     # 要启用任何一个：从本清单移到 _DDD_ROUTER_MODULES 并确认前端/调用方契约。
-    "backend.src.apps.backtest.api.advanced_router",  # WIP：/api/v1/backtest-advanced，前端零引用
     "backend.src.apps.data.api.controllers",  # worker 型 app 的空聚合 router，无端点
     "backend.src.apps.gateway.api.controllers",  # 与已注册 gateway_router 同前缀的旧聚合，防路由冲突
     "backend.src.apps.monitoring.api.controllers",  # 空聚合；alert_router 已单独注册
@@ -181,7 +179,6 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.strategies.api.factor_router",
     "backend.src.apps.monitor.api.notification_router",
     "backend.src.apps.trading.api.paper_trade_router",
-    "backend.src.apps.backtest.api.performance_router",
     "backend.src.apps.backtest.api.regime_router",
     "backend.src.apps.trading.api.risk_manager_router",
     "backend.src.apps.strategies.api.scoring_router",

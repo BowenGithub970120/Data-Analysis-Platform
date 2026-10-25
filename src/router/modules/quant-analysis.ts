@@ -7,18 +7,19 @@ import { type AppRouteRecord } from '@/types/router'
 // ── ① 策略研发 ──
 //   数据中心 / 策略研究（抽屉内嵌模板库）/ 因子研究 / 市场环境
 // ── ② 回测验证 ──
-//   策略回测（Tab: 回测|优化|批量） / 策略工作台 / 绩效分析
+//   策略回测（Tab: 回测|优化|批量） / 绩效分析
 // ── ③ 实盘执行 ──
 //   交易管理（Tab: 模拟|实盘|风控） / 告警与通知
 //
 // 📊 量化总览: Dashboard 入口（新增 P0）
 //
-// 软隐藏策略：
-// - workflow（工作流编辑器）→ isHide: true
-// - experiment（实验管道）→ isHide: true
+// 遗留处置记录（ADR-054，2026-10-25）：
+// - workflow / experiment 已取消 isHide：可视化编排与批量实验是独立有效功能，
+//   恢复菜单可见（原 strategy-workbench 壳宣称"替代"但实际跳转回旧路由，已删）
+// - strategy-template 已删：能力已被 strategy 抽屉内 TemplatesTab 吸收
+// 仍软隐藏（留待 Q-P2 核对 trading 能力覆盖后处置）：
 // - live-trading（旧实盘交易）→ isHide: true（合并到交易管理）
 // - paper-trade（旧模拟交易）→ isHide: true（合并到交易管理）
-// - strategy-template（旧模板库）→ isHide: true（内嵌到策略研究抽屉）
 // ============================================================
 
 export const quantAnalysisRoutes: AppRouteRecord = {
@@ -65,22 +66,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       }
     },
     // ── ① 策略研发 ─────────────────────────
-    // P1-3: 策略模板库（软隐藏：内嵌到策略研究抽屉）
-    {
-      path: 'strategy-template',
-      name: 'QuantStrategyTemplate',
-      component: () => import('@/views/quant-analysis/strategy-template/index.vue'),
-      meta: {
-        title: 'menus.quantAnalysis.strategyTemplate',
-        icon: 'ri:file-code-line',
-        order: 0.5,
-        group: 'research',
-        isHide: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        keepAlive: false,
-        authMark: 'quant-analysis:strategy-template'
-      }
-    },
     {
       path: 'strategy',
       name: 'QuantStrategy',
@@ -156,7 +141,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri-flow-chart',
         order: 5,
         group: 'validation',
-        isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
@@ -172,7 +156,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri-test-tube-line',
         order: 6,
         group: 'validation',
-        isHide: true,
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
@@ -192,21 +175,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
         authMark: 'quant-analysis:performance'
-      }
-    },
-    // P2-1: 策略工作台（替代 workflow + experiment）
-    {
-      path: 'strategy-workbench',
-      name: 'QuantStrategyWorkbench',
-      component: () => import('@/views/quant-analysis/strategy-workbench/index.vue'),
-      meta: {
-        title: 'menus.quantAnalysis.strategyWorkbench',
-        icon: 'ri:apps-2-line',
-        order: 5.5,
-        group: 'validation',
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        keepAlive: false,
-        authMark: 'quant-analysis:strategy-workbench'
       }
     },
     // ── ③ 实盘执行 ─────────────────────────

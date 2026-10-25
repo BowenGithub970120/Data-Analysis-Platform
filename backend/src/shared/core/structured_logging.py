@@ -308,7 +308,17 @@ def configure_logging() -> None:
 
     # 开发环境：抑制第三方 DEBUG
     if not _IS_PRODUCTION:
-        for _lib in ("uvicorn", "httpx", "apscheduler", "watchfiles", "httpcore", "asyncio", "urllib3", "h11", "socketserver"):
+        for _lib in (
+            "uvicorn",
+            "httpx",
+            "apscheduler",
+            "watchfiles",
+            "httpcore",
+            "asyncio",
+            "urllib3",
+            "h11",
+            "socketserver",
+        ):
             logging.getLogger(_lib).setLevel(logging.INFO)
 
     # SQLAlchemy 整体压到 WARNING：mapper/engine/pool/dialects 的 INFO 在开发环境全是噪音

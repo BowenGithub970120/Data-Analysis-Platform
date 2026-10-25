@@ -2,11 +2,12 @@
 
 > 由 `backend/scripts/contract_inventory.py` 自动生成（Phase 3 动作 1 预备，ADR-049）。这是「跨 app 契约测试」的原材料：每个 app 的 `api/` 暴露面（routers）即其对外契约边界。架构门禁 `architecture_gate` 已强制 app 间只能 import 对方 `api/`，本清单把该边界显式化、可 diff。
 
-共 26 个 app，66 个 router 模块，17 个显式 skip。
+共 27 个 app，66 个 router 模块，15 个显式 skip。
 
 | app               | routers | skip |
 | ----------------- | ------- | ---- |
-| backtest          | 6       | 3    |
+| backend           | 0       | 0    |
+| backtest          | 5       | 2    |
 | backtrader_engine | 0       | 0    |
 | beef_crawler      | 0       | 0    |
 | business          | 1       | 0    |
@@ -29,11 +30,13 @@
 | ollama            | 1       | 0    |
 | performance       | 3       | 1    |
 | strategies        | 6       | 1    |
-| system            | 10      | 8    |
+| system            | 11      | 8    |
 | trading           | 4       | 0    |
-| workflow          | 1       | 1    |
+| workflow          | 1       | 0    |
 
 ## 各 app router 明细
+
+### backend
 
 ### backtest
 
@@ -43,12 +46,10 @@ routers:
 - `{'module': 'backend.src.apps.backtest.api.backtrader_router'}`
 - `{'module': 'backend.src.apps.backtest.api.comparison_router'}`
 - `{'module': 'backend.src.apps.backtest.api.experiment_router'}`
-- `{'module': 'backend.src.apps.backtest.api.performance_router'}`
 - `{'module': 'backend.src.apps.backtest.api.regime_router'}`
 
 skip:
 
-- `backend.src.apps.backtest.api.advanced_router`
 - `backend.src.apps.backtest.api.backtrader_execution`
 - `backend.src.apps.backtest.api.backtrader_schemas`
 
@@ -229,6 +230,7 @@ routers:
 - `{'module': 'backend.src.apps.system.api.metrics_router', 'overrides': [{'router': 'router', 'domain': 'System'}]}`
 - `{'module': 'backend.src.apps.system.api.quant_bridge_router'}`
 - `{'module': 'backend.src.apps.system.api.upload_router'}`
+- `{'module': 'backend.src.apps.system.api.jobs_router'}`
 
 skip:
 
@@ -255,7 +257,3 @@ routers:
 routers:
 
 - `{'module': 'backend.src.apps.workflow.api.workflow_router'}`
-
-skip:
-
-- `backend.src.apps.workflow.api.node_registry_router`

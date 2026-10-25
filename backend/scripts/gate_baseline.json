@@ -4,7 +4,7 @@
   "generated_at": "2026-09-27T17:55:12",
   "rules": {
     "GiantFile": [
-      "backend/src/apps/backtest/infrastructure/alphalens_engine.py::giant-file>800#1",
+      "backend/src/shared/core/alphalens_engine.py::giant-file>800#1",
       "backend/src/apps/backtest/infrastructure/experiment/runner.py::giant-file>800#1",
       "backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py::giant-file>800#1",
       "backend/src/apps/beef_crawler/infrastructure/spiders/beef_project/spiders/cifer_query.py::giant-file>800#1",

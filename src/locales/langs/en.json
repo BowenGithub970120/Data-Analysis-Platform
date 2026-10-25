@@ -280,9 +280,7 @@
       "regime": "Market Regime",
       "dataCenter": "Data Center",
       "performance": "Performance",
-      "strategyTemplate": "Strategy Templates",
-      "paperTrade": "Paper Trade",
-      "strategyWorkbench": "Strategy Workbench"
+      "paperTrade": "Paper Trade"
     },
     "exception": {
       "title": "Exception",

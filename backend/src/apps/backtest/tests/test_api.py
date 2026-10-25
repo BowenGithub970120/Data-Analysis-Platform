@@ -9,7 +9,8 @@ API 层实际上没有回归网。
 现在改为对本 app **真实挂载的每条 GET 路由**发一次请求，断言不出现 5xx / 404。
 401/403/422 都算合格（路由存在，只是缺鉴权或参数不合法）。
 
-基线：当前 backtest 挂载 45 条路由，其中 18 条 GET。
+基线：当前 backtest 挂载 41 条路由，其中 16 条 GET。
+（2026-10-25 Q0-1 / ADR-053：删 backtest mock performance_router 4 端点，45→41。）
 MIN_ROUTES 只增不减 —— 它防的是"某次重构把整个 app 的路由弄丢了"。
 """
 
@@ -25,7 +26,8 @@ from backend.src.shared.testing.api_contract import (
 APP_NAME = "backtest"
 
 # 路由数基线（只增不减）。下降说明有路由整体消失，需先解释再改这个数字。
-MIN_ROUTES = 45
+# 2026-10-25 Q0-1（ADR-053）：45→41（删 backtest mock performance_router 4 端点）。
+MIN_ROUTES = 41
 
 
 @pytest.mark.anyio

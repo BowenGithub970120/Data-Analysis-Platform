@@ -24,7 +24,9 @@ from backend.src.shared.schemas.profit import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/performance", tags=["量化绩效分析"], dependencies=[Depends(get_current_user)])
+router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/performance", tags=["量化绩效分析"], dependencies=[Depends(get_current_user)]
+)
 
 
 @router.post("/report")

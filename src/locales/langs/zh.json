@@ -290,9 +290,7 @@
       "regime": "市场环境",
       "dataCenter": "数据中心",
       "performance": "绩效分析",
-      "strategyTemplate": "策略模板库",
-      "paperTrade": "模拟交易",
-      "strategyWorkbench": "策略工作台"
+      "paperTrade": "模拟交易"
     },
     "exception": {
       "title": "异常页面",

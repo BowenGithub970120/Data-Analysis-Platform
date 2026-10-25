@@ -15,7 +15,9 @@ from backend.src.apps.backtest.infrastructure.break_even_service import BreakEve
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.break_even import CalculationParams, ScenarioCreate, ScenarioUpdate
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/break-even", tags=["break-even-analysis"], dependencies=[Depends(get_current_user)])
+router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/break-even", tags=["break-even-analysis"], dependencies=[Depends(get_current_user)]
+)
 
 
 @router.post("/calculate")

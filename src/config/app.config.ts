@@ -64,8 +64,6 @@ export const API_PREFIX = {
   BACKTRADER: '/api/v1/backtrader',
   /** 回测管理（DDD 轨道：CRUD 端点） */
   BACKTEST: '/api/v1/backtest',
-  /** 高级回测分析（Walk-Forward / Monte Carlo / Vector） */
-  BACKTEST_ADVANCED: '/api/v1/backtest-advanced',
   /** 风控管理 */
   RISK_MANAGER: '/api/v1/risk',
   /** 因子分析 */

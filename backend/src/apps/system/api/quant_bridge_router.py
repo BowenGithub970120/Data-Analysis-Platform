@@ -21,7 +21,9 @@ from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.system.infrastructure.quant_bridge.template_loader import get_template, list_templates
 from backend.src.shared.core.auth import get_current_user
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/quant-bridge", tags=["quant-bridge"], dependencies=[Depends(get_current_user)])
+router = APIRouter(
+    prefix=f"{ROUTER_PREFIX}/quant-bridge", tags=["quant-bridge"], dependencies=[Depends(get_current_user)]
+)
 
 
 @router.get("/templates")
