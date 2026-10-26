@@ -398,7 +398,7 @@ class TestAlphalensEngineAPI:
         """alphalens 不可用时抛出异常"""
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             engine = AlphalensEngine()
             with pytest.raises(Exception, match="未正确安装"):
                 engine.prepare(
@@ -410,7 +410,7 @@ class TestAlphalensEngineAPI:
         """IC分析需要alphalens"""
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             engine = AlphalensEngine()
             with pytest.raises(Exception, match="未正确安装"):
                 engine.analyze_ic(
@@ -422,7 +422,7 @@ class TestAlphalensEngineAPI:
         """收益分析需要alphalens"""
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             engine = AlphalensEngine()
             with pytest.raises(Exception, match="未正确安装"):
                 engine.analyze_returns(
@@ -434,7 +434,7 @@ class TestAlphalensEngineAPI:
         """无效价格数据抛出 AlphalensError"""
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", True):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", True):
             engine = AlphalensEngine()
             # 空数据
             with pytest.raises(Exception):  # AlphalensError or ValueError
@@ -444,7 +444,7 @@ class TestAlphalensEngineAPI:
         """资产不足时抛出异常"""
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", True):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", True):
             engine = AlphalensEngine()
             with pytest.raises(Exception):
                 engine.prepare(

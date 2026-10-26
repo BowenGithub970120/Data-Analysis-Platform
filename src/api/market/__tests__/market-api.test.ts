@@ -498,10 +498,13 @@ describe('api/market 模块', () => {
 
   // ── base-data.ts ──────────────────────────────────────────────────────────
   describe('base-data', () => {
+    // 2026-10-26：base-data.ts 实现迁移到 createRawApi（rawApi.get），
+    // 断言从 mockAuthFetch 改为 mockClient.get。
     it('getCountries 解包 country_name 字段', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse([{ country_name: 'Brazil' }, { country_name: 'Argentina' }])
-      )
+      mockClient.get.mockResolvedValueOnce([
+        { country_name: 'Brazil' },
+        { country_name: 'Argentina' }
+      ])
       const res = await baseData.getCountries()
       expect(res).toEqual([
         { name: 'Brazil', enabled: true },
@@ -510,13 +513,13 @@ describe('api/market 模块', () => {
     })
 
     it('getCountryPaymentDays 失败时返回 0', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse(null, { ok: false, status: 500 }))
+      mockClient.get.mockRejectedValueOnce(new Error('HTTP 500'))
       const res = await baseData.getCountryPaymentDays('Brazil')
       expect(res).toBe(0)
     })
 
     it('getCountryPaymentDays 读取 default_payment_days', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ default_payment_days: 30 }))
+      mockClient.get.mockResolvedValueOnce({ default_payment_days: 30 })
       const res = await baseData.getCountryPaymentDays('Brazil')
       expect(res).toBe(30)
     })

@@ -48,8 +48,11 @@ def _cleanup(db: str) -> None:
 
 def test_trace_installed_when_flag_set(monkeypatch, reset_c02b):
     """SQL_SLOW_QUERY_TRACE=1 时，新连接应被装上慢 SQL trace。"""
-    monkeypatch.setenv("SQL_SLOW_QUERY_TRACE", "1")
-    monkeypatch.setenv("SQLITE_INSTRUMENTATION", "1")
+    # install() 读 settings 单例，setenv 对单例无效，须直接 patch 字段
+    from backend.src.shared.core.config import settings
+
+    monkeypatch.setattr(settings, "SQL_SLOW_QUERY_TRACE", True)
+    monkeypatch.setattr(settings, "SQLITE_INSTRUMENTATION_ENABLED", True)
     sentinel = {"called": []}
     monkeypatch.setattr(
         metrics_mod,

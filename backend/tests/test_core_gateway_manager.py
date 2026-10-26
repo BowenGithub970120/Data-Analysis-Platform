@@ -36,6 +36,11 @@ def mock_easyxt():
     easyxt.get_condition_orders.return_value = []
     easyxt.cancel_condition_order.return_value = True
     easyxt.init_trade.return_value = True
+    # ADR-056 决策 7：submit_order 须过限额校验（fail-closed），mock 需提供风控参数
+    easyxt.get_risk_params.return_value = {
+        "max_single_order_value": 1_000_000,
+        "max_daily_order_value": 10_000_000,
+    }
     return easyxt
 
 

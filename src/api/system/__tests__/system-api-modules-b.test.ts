@@ -41,10 +41,19 @@ const {
   mockResponseHandle: vi.fn(async () => ({ data: [], error: null, total: 0 }))
 }))
 
-vi.mock('@/utils/http/api-base', () => ({
-  createApi: vi.fn(() => mockClient),
-  createRawApi: vi.fn(() => mockClient)
-}))
+// 2026-10-26：api-base mock 拆分——
+//  - createApi 保留**真实实现**：gateway.ts 依赖真实 createApi 的 extractError
+//    错误归一化（如 503 → “服务端明确提示引擎不可用”），mock 掉就无法覆盖该逻辑。
+//    真实 createApi 内部调用 authFetch（已在下方 mock），响应为 makeResponse 形态。
+//  - createRawApi 返回 mockClient：cattle-global-ddd 等模块走 rawApi.req。
+vi.mock('@/utils/http/api-base', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/http/api-base')>()
+  return {
+    ...actual,
+    createApi: actual.createApi,
+    createRawApi: vi.fn(() => mockClient)
+  }
+})
 
 // ── mock authFetch ─────────────────────────────────────────────────────────────
 function makeResponse(body: unknown, init: { ok?: boolean; status?: number } = {}) {
@@ -167,10 +176,12 @@ describe('api/system 模块', () => {
   })
 
   describe('gateway', () => {
+    // createApi 保留真实实现（见文件头说明），内部经 authFetch 发请求，
+    // GET 会附带 { withAuth, retries, retryDelay } 选项对象（而非 undefined）。
     it('listHealth 调用 GET /api/v1/gateway/health', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: [], gateways: [] }))
       await gatewayApi.listHealth()
-      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/gateway/health', undefined)
+      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/gateway/health', expect.any(Object))
     })
 
     it('connect 调用 POST /api/v1/gateway/connect', async () => {
@@ -223,14 +234,17 @@ describe('api/system 模块', () => {
       await gatewayApi.getConditionOrders('g1', 'BTC')
       expect(mockAuthFetch).toHaveBeenCalledWith(
         '/api/v1/gateway/g1/condition-orders?symbol=BTC',
-        undefined
+        expect.any(Object)
       )
     })
 
     it('getRiskParams 调用 GET /risk-params', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { max_daily_loss: 1000 } }))
       await gatewayApi.getRiskParams('g1')
-      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/gateway/g1/risk-params', undefined)
+      expect(mockAuthFetch).toHaveBeenCalledWith(
+        '/api/v1/gateway/g1/risk-params',
+        expect.any(Object)
+      )
     })
 
     it('updateRiskParams 调用 POST /risk-params', async () => {
@@ -289,59 +303,56 @@ describe('api/system 模块', () => {
   })
 
   // ── cattle-global-ddd.ts ──────────────────────────────────────────────────
+  // 2026-10-26：实现迁移到 createRawApi（fetchCGDDDJSON → rawApi.req），
+  // 断言从 mockAuthFetch 改为 mockClient.req（path 不含 CG_DDD_BASE 前缀）。
   describe('cattle-global-ddd', () => {
     it('fetchCGDDDSources 调用 GET /sources', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, data: [] }))
+      mockClient.req.mockResolvedValueOnce({ success: true, data: [] })
       await cgDdd.fetchCGDDDSources()
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/sources',
-        expect.objectContaining({ headers: { 'Content-Type': 'application/json' } })
-      )
+      expect(mockClient.req).toHaveBeenCalledWith('/sources', expect.any(Object))
     })
 
     it('fetchCGDDDSourceStatus 对 sourceName 做 encodeURIComponent', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ source: 'eu', status: 'idle' }))
+      mockClient.req.mockResolvedValueOnce({ source: 'eu', status: 'idle' })
       await cgDdd.fetchCGDDDSourceStatus('eu/rope')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/sources/eu%2Frope',
-        expect.any(Object)
-      )
+      expect(mockClient.req).toHaveBeenCalledWith('/sources/eu%2Frope', expect.any(Object))
     })
 
     it('startCGDDDFetch 调用 POST /fetch/{source}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, status: 'started' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, status: 'started' })
       await cgDdd.startCGDDDFetch('europe')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/fetch/europe',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/fetch/europe')
+      expect(options).toMatchObject({ method: 'POST' })
+      expect(options.body).toEqual({ sourceName: 'europe', fullRefresh: false })
     })
 
     it('startCGDDDFetchAll 调用 POST /fetch-all', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ status: 'started', jobId: 'j1', totalSources: 5 })
-      )
+      mockClient.req.mockResolvedValueOnce({
+        status: 'started',
+        jobId: 'j1',
+        totalSources: 5
+      })
       await cgDdd.startCGDDDFetchAll(['europe', 'canada'])
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body).toEqual({ sourceNames: ['europe', 'canada'] })
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/fetch-all')
+      expect(options).toMatchObject({ method: 'POST' })
+      // fetchCGDDDJSON 已将 options.body JSON.parse 为对象后传给 rawApi.req
+      expect(options.body).toEqual({ sourceNames: ['europe', 'canada'] })
     })
 
     it('getFetchAllStatus 调用 GET /fetch-all/status/{jobId}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ status: 'running' }))
+      mockClient.req.mockResolvedValueOnce({ status: 'running' })
       await cgDdd.getFetchAllStatus('job1')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/fetch-all/status/job1',
-        expect.any(Object)
-      )
+      expect(mockClient.req).toHaveBeenCalledWith('/fetch-all/status/job1', expect.any(Object))
     })
 
     it('stopCGDDDFetch 调用 POST /stop/{source}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await cgDdd.stopCGDDDFetch('europe')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/stop/europe',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/stop/europe')
+      expect(options).toMatchObject({ method: 'POST' })
     })
 
     it('isCGDDDMode 读取 Vite 环境变量', () => {
@@ -364,22 +375,25 @@ describe('api/system 模块', () => {
   })
 
   // ── cattle-global-scripts.ts ──────────────────────────────────────────────
+  // 2026-10-26：cgScripts 委托 cgDdd（→ rawApi.req → mockClient.req）。
   describe('cattle-global-scripts', () => {
     it('startCattleGlobalScript 聚合类调用 fetch-all', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ status: 'started', jobId: 'j1', totalSources: 10 })
-      )
+      mockClient.req.mockResolvedValueOnce({
+        status: 'started',
+        jobId: 'j1',
+        totalSources: 10
+      })
       const result = await cgScripts.startCattleGlobalScript('run_all')
+      expect(mockClient.req).toHaveBeenCalledWith('/fetch-all', expect.any(Object))
       expect(result.success).toBe(true)
     })
 
     it('startCattleGlobalScript 单源调用 fetch/{source}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, status: 'started' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, status: 'started' })
       const result = await cgScripts.startCattleGlobalScript('europe')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/fetch/europe',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/fetch/europe')
+      expect(options).toMatchObject({ method: 'POST' })
       expect(result.success).toBe(true)
     })
 
@@ -394,12 +408,11 @@ describe('api/system 模块', () => {
     })
 
     it('stopCattleGlobalScript 单源调用 stop/{source}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await cgScripts.stopCattleGlobalScript('europe')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/cattle-global/stop/europe',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/stop/europe')
+      expect(options).toMatchObject({ method: 'POST' })
     })
 
     it('getCattleGlobalLogs 未知脚本抛错', async () => {

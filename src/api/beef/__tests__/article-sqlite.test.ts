@@ -1,18 +1,19 @@
 /**
  * src/api/beef 模块 API 测试
  *
- * 覆盖：beef-cattle, beef-crawler, beefo-data, article-sqlite
+ * 覆盖：article-sqlite
  *
  * 策略：
  *  - mock @/utils/http/api-base 的 createApi / createRawApi，返回同一个 mock 客户端
- *  - mock @/utils/http/auth-fetch 的 authFetch，返回 mock Response
+ *    （2026-10-26 更新：article-sqlite.ts 实现已迁移到 createApi/createRawApi 封装，
+ *    不再直接调用 authFetch —— 断言相应从 mockAuthFetch 改为 mockClient.*）
  *  - mock 辅助工具（logger / getErrorMessage）
  *  - 验证请求构造（method + path + params + body）和响应处理
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ── 共享 mock 客户端（必须用 vi.hoisted 提升，避免 vi.mock 工厂引用未初始化变量）──
-const { mockClient, mockAuthFetch } = vi.hoisted(() => {
+const { mockClient } = vi.hoisted(() => {
   const mockClient = {
     get: vi.fn(),
     post: vi.fn(),
@@ -20,38 +21,12 @@ const { mockClient, mockAuthFetch } = vi.hoisted(() => {
     del: vi.fn(),
     req: vi.fn()
   }
-  const mockAuthFetch = vi.fn()
-  return { mockClient, mockAuthFetch }
+  return { mockClient }
 })
 
 vi.mock('@/utils/http/api-base', () => ({
   createApi: vi.fn(() => mockClient),
   createRawApi: vi.fn(() => mockClient)
-}))
-
-// ── mock authFetch ─────────────────────────────────────────────────────────────
-function makeResponse(
-  body: unknown,
-  init: { ok?: boolean; status?: number; statusText?: string } = {}
-) {
-  const ok = init.ok ?? true
-  const status = init.status ?? 200
-  const statusText = init.statusText ?? 'OK'
-  return {
-    ok,
-    status,
-    statusText,
-    headers: {
-      get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null)
-    },
-    json: async () => body,
-    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
-    blob: async () => new Blob([JSON.stringify(body)])
-  } as unknown as Response
-}
-
-vi.mock('@/utils/http/auth-fetch', () => ({
-  authFetch: mockAuthFetch
 }))
 
 // ── mock 辅助工具 ─────────────────────────────────────────────────────────────
@@ -74,38 +49,40 @@ describe('article-sqlite.ts', () => {
   describe('fetchArticleList', () => {
     it('无参数调用并解析 data.data 数组', async () => {
       const articles = [{ id: '1', title: 'test' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { data: articles, total: 1 } }))
+      // rawApi.get 返回原始 JSON（不自动解包 data），实现内部自行适配
+      mockClient.get.mockResolvedValueOnce({ data: { data: articles, total: 1 } })
       const result = await articleSqlite.fetchArticleList()
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/', {})
       expect(result.list).toEqual(articles)
       expect(result.total).toBe(1)
     })
 
-    it('有参数时构造 query string', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { list: [], total: 0 } }))
+    it('有参数时构造 query 参数对象', async () => {
+      mockClient.get.mockResolvedValueOnce({ data: { list: [], total: 0 } })
       await articleSqlite.fetchArticleList({
         page: 2,
         pageSize: 10,
         title: '牛',
         status: 'published'
       })
-      expect(mockAuthFetch).toHaveBeenCalledTimes(1)
-      const calledUrl = mockAuthFetch.mock.calls[0][0] as string
-      expect(calledUrl).toContain('current=2')
-      expect(calledUrl).toContain('size=10')
-      expect(calledUrl).toContain('title=')
-      expect(calledUrl).toContain('status=published')
+      expect(mockClient.get).toHaveBeenCalledTimes(1)
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/', {
+        current: 2,
+        size: 10,
+        title: '牛',
+        status: 'published'
+      })
     })
 
     it('categories[0] 映射为 category 参数', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { list: [], total: 0 } }))
+      mockClient.get.mockResolvedValueOnce({ data: { list: [], total: 0 } })
       await articleSqlite.fetchArticleList({ categories: ['市场分析'] })
-      const calledUrl = mockAuthFetch.mock.calls[0][0] as string
-      expect(calledUrl).toContain('category=')
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/', { category: '市场分析' })
     })
 
     it('直接返回数组时自动包装', async () => {
       const articles = [{ id: '1', title: 'test' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse(articles))
+      mockClient.get.mockResolvedValueOnce(articles)
       const result = await articleSqlite.fetchArticleList()
       expect(result.list).toEqual(articles)
       expect(result.total).toBe(1)
@@ -115,10 +92,11 @@ describe('article-sqlite.ts', () => {
   describe('fetchArticleDetail', () => {
     it('调用 GET /beef/articles/:id', async () => {
       const article = { id: '1', title: 'test' }
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: article }))
+      // createApi 自动提取 data，mockClient.get 直接返回解包后的值
+      mockClient.get.mockResolvedValueOnce(article)
       const result = await articleSqlite.fetchArticleDetail('1')
-      expect(mockAuthFetch).toHaveBeenCalledTimes(1)
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/1')
+      expect(mockClient.get).toHaveBeenCalledTimes(1)
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/1')
       expect(result).toEqual(article)
     })
   })
@@ -126,69 +104,62 @@ describe('article-sqlite.ts', () => {
   describe('createArticle', () => {
     it('调用 POST /beef/articles', async () => {
       const article = { title: 'new', content: 'content' }
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', ...article } }))
+      mockClient.post.mockResolvedValueOnce({ id: '1', ...article })
       const result = await articleSqlite.createArticle(article)
-      expect(mockAuthFetch).toHaveBeenCalledTimes(1)
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledTimes(1)
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles', article)
       expect(result.title).toBe('new')
     })
   })
 
   describe('updateArticle', () => {
     it('调用 PUT /beef/articles/:id', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', title: 'updated' } }))
+      mockClient.put.mockResolvedValueOnce({ id: '1', title: 'updated' })
       const result = await articleSqlite.updateArticle('1', { title: 'updated' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'PUT' })
+      expect(mockClient.put).toHaveBeenCalledWith('/beef/articles/1', { title: 'updated' })
       expect(result.title).toBe('updated')
     })
   })
 
   describe('deleteArticle', () => {
     it('调用 DELETE /beef/articles/:id', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.deleteArticle('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/1')
     })
 
     it('HTTP 错误时抛出异常', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({}, { ok: false, status: 404, statusText: 'Not Found' })
-      )
+      mockClient.del.mockRejectedValueOnce(new Error('HTTP 404'))
       await expect(articleSqlite.deleteArticle('1')).rejects.toThrow('HTTP 404')
     })
   })
 
   describe('permanentDeleteArticle', () => {
     it('调用 DELETE /beef/articles/trash/:id', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.permanentDeleteArticle('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/trash/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/trash/1')
     })
   })
 
   describe('restoreArticle', () => {
     it('调用 POST /beef/articles/trash/:id/restore', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.post.mockResolvedValueOnce(undefined)
       await articleSqlite.restoreArticle('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/trash/1/restore')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles/trash/1/restore')
     })
   })
 
   describe('fetchArticleCategories', () => {
     it('返回数组', async () => {
       const cats = [{ id: '1', name: '市场分析' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: cats }))
+      mockClient.get.mockResolvedValueOnce(cats)
       const result = await articleSqlite.fetchArticleCategories()
       expect(result).toEqual(cats)
     })
 
     it('非数组时返回空数组', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: null }))
+      mockClient.get.mockResolvedValueOnce(null)
       const result = await articleSqlite.fetchArticleCategories()
       expect(result).toEqual([])
     })
@@ -196,9 +167,11 @@ describe('article-sqlite.ts', () => {
 
   describe('fetchFilterOptions', () => {
     it('返回 years/authors/sources', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { years: ['2024'], authors: ['张三'], sources: ['来源'] } })
-      )
+      mockClient.get.mockResolvedValueOnce({
+        years: ['2024'],
+        authors: ['张三'],
+        sources: ['来源']
+      })
       const result = await articleSqlite.fetchFilterOptions()
       expect(result.years).toEqual(['2024'])
       expect(result.authors).toEqual(['张三'])
@@ -206,7 +179,7 @@ describe('article-sqlite.ts', () => {
     })
 
     it('无数据时返回空数组', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: null }))
+      mockClient.get.mockResolvedValueOnce(null)
       const result = await articleSqlite.fetchFilterOptions()
       expect(result.years).toEqual([])
       expect(result.authors).toEqual([])
@@ -216,106 +189,102 @@ describe('article-sqlite.ts', () => {
 
   describe('文章分类 CRUD', () => {
     it('createCategory 调用 POST', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', name: 'cat' } }))
+      mockClient.post.mockResolvedValueOnce({ id: '1', name: 'cat' })
       const result = await articleSqlite.createCategory({ name: 'cat' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/categories')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles/categories', { name: 'cat' })
       expect(result.name).toBe('cat')
     })
 
     it('updateCategory 调用 PUT', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', name: 'updated' } }))
+      mockClient.put.mockResolvedValueOnce({ id: '1', name: 'updated' })
       await articleSqlite.updateCategory('1', { name: 'updated' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/categories/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'PUT' })
+      expect(mockClient.put).toHaveBeenCalledWith('/beef/articles/categories/1', {
+        name: 'updated'
+      })
     })
 
     it('deleteCategory 调用 DELETE', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.deleteCategory('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/categories/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/categories/1')
     })
   })
 
   describe('文章标签 CRUD', () => {
     it('fetchArticleTags 返回数组', async () => {
       const tags = [{ id: '1', name: '标签' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: tags }))
+      mockClient.get.mockResolvedValueOnce(tags)
       const result = await articleSqlite.fetchArticleTags()
       expect(result).toEqual(tags)
     })
 
     it('createTag 调用 POST', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', name: 'tag' } }))
+      mockClient.post.mockResolvedValueOnce({ id: '1', name: 'tag' })
       const result = await articleSqlite.createTag({ name: 'tag' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/tags')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles/tags', { name: 'tag' })
       expect(result.name).toBe('tag')
     })
 
     it('updateTag 调用 PUT', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', name: 'updated' } }))
+      mockClient.put.mockResolvedValueOnce({ id: '1', name: 'updated' })
       await articleSqlite.updateTag('1', { name: 'updated' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/tags/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'PUT' })
+      expect(mockClient.put).toHaveBeenCalledWith('/beef/articles/tags/1', { name: 'updated' })
     })
 
     it('deleteTag 调用 DELETE', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.deleteTag('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/tags/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/tags/1')
     })
   })
 
   describe('文章评论', () => {
     it('fetchArticleComments 返回数组', async () => {
       const comments = [{ id: '1', content: 'good' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: comments }))
+      mockClient.get.mockResolvedValueOnce(comments)
       const result = await articleSqlite.fetchArticleComments('art1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/comments/art1')
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/comments/art1')
       expect(result).toEqual(comments)
     })
 
     it('createComment 调用 POST', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { id: '1', content: 'good' } }))
+      mockClient.post.mockResolvedValueOnce({ id: '1', content: 'good' })
       await articleSqlite.createComment({ content: 'good', author: '张三' })
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/comments')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith(
+        '/beef/articles/comments',
+        expect.objectContaining({ content: 'good' })
+      )
     })
 
     it('deleteComment 调用 DELETE', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.deleteComment('1')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/comments/1')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/comments/1')
     })
   })
 
   describe('回收站', () => {
     it('fetchRecycleBin 返回列表和总数', async () => {
       const articles = [{ id: '1', title: 'deleted' }]
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: articles }))
+      mockClient.get.mockResolvedValueOnce(articles)
       const result = await articleSqlite.fetchRecycleBin()
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/trash')
       expect(result.list).toEqual(articles)
       expect(result.total).toBe(1)
     })
 
     it('clearRecycleBin 调用 DELETE', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.del.mockResolvedValueOnce(undefined)
       await articleSqlite.clearRecycleBin()
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/trash')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'DELETE' })
+      expect(mockClient.del).toHaveBeenCalledWith('/beef/articles/trash')
     })
   })
 
   describe('fetchArticleStatistics', () => {
     it('返回统计数据', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { total: 100, published: 80, draft: 15, archived: 5 } })
-      )
+      mockClient.get.mockResolvedValueOnce({ total: 100, published: 80, draft: 15, archived: 5 })
       const result = await articleSqlite.fetchArticleStatistics()
+      expect(mockClient.get).toHaveBeenCalledWith('/beef/articles/stats')
       expect(result.total).toBe(100)
       expect(result.published).toBe(80)
       expect(result.draft).toBe(15)
@@ -324,9 +293,7 @@ describe('article-sqlite.ts', () => {
     })
 
     it('异常时返回全零', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({}, { ok: false, status: 500, statusText: 'Server Error' })
-      )
+      mockClient.get.mockRejectedValueOnce(new Error('HTTP 500'))
       const result = await articleSqlite.fetchArticleStatistics()
       expect(result.total).toBe(0)
       expect(result.published).toBe(0)
@@ -335,23 +302,23 @@ describe('article-sqlite.ts', () => {
 
   describe('updateArticleAuthor', () => {
     it('调用 POST /beef/articles/update-author', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.post.mockResolvedValueOnce(undefined)
       await articleSqlite.updateArticleAuthor('old', 'new')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/update-author')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles/update-author', {
+        oldAuthor: 'old',
+        newAuthor: 'new'
+      })
     })
   })
 
   describe('updateCommentAuthor', () => {
     it('调用 POST /beef/articles/comments/update-author', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({}))
+      mockClient.post.mockResolvedValueOnce(undefined)
       await articleSqlite.updateCommentAuthor('old', 'new')
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/beef/articles/comments/update-author')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith('/beef/articles/comments/update-author', {
+        oldAuthor: 'old',
+        newAuthor: 'new'
+      })
     })
   })
 })
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// beef-cattle.ts（authFetch 直接调用）
-// ═══════════════════════════════════════════════════════════════════════════════

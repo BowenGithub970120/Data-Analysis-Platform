@@ -20,6 +20,29 @@ vi.stubGlobal('h', h)
 vi.stubGlobal('storeToRefs', () => ({}))
 
 // ── Mock @/hooks ──────────────────────────────────────────────────────────────
+// LogsView 实际从 @/composables 导入 useTable（非 @/hooks），挂同一受控桩
+// （否则拿到全局 setup 桩，缺 columns/data/pagination 等字段，挂载即抛
+//  "Cannot read properties of undefined (reading 'value')"）。
+vi.mock('@/composables', () => ({
+  useTable: () => ({
+    columns: ref([]),
+    columnChecks: ref([]),
+    data: ref([]),
+    loading: ref(false),
+    pagination: ref({ current: 1, size: 10, total: 0 }),
+    getData: vi.fn(),
+    refreshData: vi.fn(),
+    handleSizeChange: vi.fn(),
+    handleCurrentChange: vi.fn(),
+    handleSelectionChange: vi.fn()
+  }),
+  useAuth: () => ({
+    isAdmin: ref(false),
+    hasPerm: vi.fn(() => true)
+  }),
+  useSupabase: () => ({ supabase: null, responseHandle: vi.fn() })
+}))
+
 vi.mock('@/hooks', () => ({
   useTable: () => ({
     columns: ref([]),

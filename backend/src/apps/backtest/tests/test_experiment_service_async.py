@@ -23,8 +23,12 @@ class _FakeRunner:
     def __init__(self, tune_result=None, ai_result=None):
         self._tune = tune_result if tune_result is not None else {"pnl": 1.0, "trades": 3}
         self._ai = ai_result if ai_result is not None else {"pnl": 2.0, "rounds": 5}
+        self.tune_calls = 0
+        self.last_tune_args = None
 
     def run_structured_tune(self, user_id, payload):
+        self.tune_calls += 1
+        self.last_tune_args = {"user_id": user_id, "payload": payload}
         return dict(self._tune)
 
     async def run_ai_pipeline(self, user_id, payload, on_progress=None):
@@ -48,7 +52,9 @@ def mock_session(monkeypatch):
 @pytest.fixture(autouse=True)
 def fake_runner(monkeypatch):
     """把 _get_runner 打桩为返回 _FakeRunner，避免真实 kline/网络。"""
-    monkeypatch.setattr(svc_mod, "_get_runner", lambda: _FakeRunner())
+    instance = _FakeRunner()
+    monkeypatch.setattr(svc_mod, "_get_runner", lambda: instance)
+    return instance
 
 
 # ── get_experiment ─────────────────────────────────────────────────────────────
@@ -118,11 +124,16 @@ async def test_delete_experiment_success(mock_session):
 
 
 @pytest.mark.anyio
-async def test_run_experiment_structured(mock_session):
-    # 默认 fake_runner 提供 run_structured_tune
+async def test_run_experiment_structured(mock_session, fake_runner):
+    # 默认 fake_runner 提供 run_structured_tune；经 E1 offload 后在事件循环外执行
     result = await ExperimentService().run_experiment("u1", {"mode": "structured", "base": {"strategyId": "s1"}})
     assert result["code"] == 0
     assert "experimentId" in result["data"]  # persist 段已写入
+    # E1 契约：structured 模式必须真正调用 run_structured_tune（并经 run_in_threadpool offload）
+    assert fake_runner.tune_calls == 1
+    assert fake_runner.last_tune_args["user_id"] == "u1"
+    assert fake_runner.last_tune_args["payload"]["mode"] == "structured"
+    assert result["data"]["pnl"] == 1.0  # 返回的是 tune 结果
 
 
 @pytest.mark.anyio

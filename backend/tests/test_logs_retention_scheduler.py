@@ -19,6 +19,7 @@ from backend.src.bootstrap.scheduler_init import (
     LOGS_RETENTION_KEEP_BACKUPS_ENV,
     init_logs_retention_scheduler,
 )
+from backend.src.shared.core.config import settings
 
 
 class _FakeAPScheduler:
@@ -100,15 +101,18 @@ class TestRegistration:
         assert fields["hour"] == "4"
         assert fields["minute"] == "0"
 
-    @pytest.mark.parametrize("raw", ["false", "FALSE", "0", "no", ""])
-    def test_can_be_disabled(self, clean_env, engine, raw):
-        clean_env.setenv(LOGS_RETENTION_ENABLED_ENV, raw)
+    def test_can_be_disabled(self, clean_env, engine, monkeypatch):
+        """运维底线：一句话停掉「自动删日志」。
+
+        settings 单例在导入期固化（pydantic，env 字符串在实例化时解析为 bool），
+        运行期 setenv 不生效——按项目已知陷阱 patch 属性注入。
+        """
+        monkeypatch.setattr(settings, "LOGS_RETENTION_ENABLED", False)
         init_logs_retention_scheduler(engine)
         assert engine._scheduler.jobs == []
 
-    @pytest.mark.parametrize("raw", ["true", "TRUE", "True"])
-    def test_enabled_variants(self, clean_env, engine, raw):
-        clean_env.setenv(LOGS_RETENTION_ENABLED_ENV, raw)
+    def test_enabled_when_flag_true(self, clean_env, engine, monkeypatch):
+        monkeypatch.setattr(settings, "LOGS_RETENTION_ENABLED", True)
         init_logs_retention_scheduler(engine)
         assert len(engine._scheduler.jobs) == 1
 
@@ -146,8 +150,9 @@ class TestJobCommand:
     async def test_env_overrides_are_forwarded(self, clean_env, engine, monkeypatch):
         sink: dict = {}
         self._patch_subprocess(monkeypatch, sink)
-        clean_env.setenv(LOGS_RETENTION_DAYS_ENV, "45")
-        clean_env.setenv(LOGS_RETENTION_KEEP_BACKUPS_ENV, "2")
+        # settings 单例导入期固化（pydantic，env 在实例化时解析为 int|None）——patch 属性注入
+        monkeypatch.setattr(settings, "LOGS_RETENTION_DAYS", 45)
+        monkeypatch.setattr(settings, "LOGS_RETENTION_KEEP_BACKUPS", 2)
         init_logs_retention_scheduler(engine)
         await engine._scheduler.jobs[0]["func"]()
 

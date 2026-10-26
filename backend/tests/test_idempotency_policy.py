@@ -11,6 +11,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.errors.codes import ErrorCode
 from backend.src.shared.core.middleware.idempotency import IdempotencyMiddleware
 from backend.src.shared.core.middleware.idempotency_policy import (
@@ -48,14 +49,15 @@ def test_policy_prefix_and_method():
 
 
 def test_enforcement_flag(monkeypatch):
-    monkeypatch.delenv("IDEMPOTENCY_ENFORCE", raising=False)
+    # settings \u5355\u4f8b\u5bfc\u5165\u671f\u56fa\u5316\uff08pydantic\uff09\uff0csetenv \u4e0d\u751f\u6548\u2014\u2014patch \u5c5e\u6027\uff08\u9879\u76ee\u5df2\u77e5\u9677\u9631\uff09
+    monkeypatch.setattr(settings, "IDEMPOTENCY_ENFORCE", False)
     assert is_enforcement_enabled() is False
-    monkeypatch.setenv("IDEMPOTENCY_ENFORCE", "1")
+    monkeypatch.setattr(settings, "IDEMPOTENCY_ENFORCE", True)
     assert is_enforcement_enabled() is True
 
 
 def test_required_path_missing_key_returns_400_when_enforced(monkeypatch):
-    monkeypatch.setenv("IDEMPOTENCY_ENFORCE", "1")
+    monkeypatch.setattr(settings, "IDEMPOTENCY_ENFORCE", True)
     client = TestClient(_make_app())
     resp = client.post("/api/orders", json={})
     assert resp.status_code == 400

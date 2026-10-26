@@ -97,8 +97,8 @@ class TestFactorServiceClass:
         service = FactorService()
 
         with (
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine") as mock_engine_class,
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", True),
+            patch("backend.src.shared.core.alphalens_engine.AlphalensEngine") as mock_engine_class,
+            patch("backend.src.shared.core.alphalens_engine._alphalens_available", True),
         ):
             mock_engine = MagicMock()
             mock_engine.available = True
@@ -115,8 +115,8 @@ class TestFactorServiceClass:
         service = FactorService()
 
         with (
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine") as mock_engine_class,
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False),
+            patch("backend.src.shared.core.alphalens_engine.AlphalensEngine") as mock_engine_class,
+            patch("backend.src.shared.core.alphalens_engine._alphalens_available", False),
         ):
             mock_engine = MagicMock()
             mock_engine.available = False
@@ -132,7 +132,7 @@ class TestFactorServiceClass:
 
         service = FactorService()
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine") as mock_engine_class:
+        with patch("backend.src.shared.core.alphalens_engine.AlphalensEngine") as mock_engine_class:
             mock_engine_class.side_effect = Exception("Init failed")
 
             result = service.get_engine_status()
@@ -146,7 +146,7 @@ class TestFactorServiceClass:
 
         service = FactorService()
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_get_engine:
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine") as mock_get_engine:
             mock_engine = MagicMock()
             mock_engine.available = False
             mock_get_engine.return_value = mock_engine

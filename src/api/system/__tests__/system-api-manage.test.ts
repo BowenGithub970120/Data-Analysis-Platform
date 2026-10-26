@@ -23,7 +23,8 @@ const {
   mockLogsGet,
   mockLogsRequest,
   mockGetBalanceSheetStatus,
-  mockResponseHandle
+  mockResponseHandle,
+  buildUseSupabaseStub
 } = vi.hoisted(() => ({
   mockClient: {
     get: vi.fn(),
@@ -38,7 +39,40 @@ const {
   mockLogsRequest: vi.fn(),
   mockGetBalanceSheetStatus: vi.fn(),
   // Supabase useSupabase().responseHandle 的共享 mock（默认返回空，单测可覆盖）
-  mockResponseHandle: vi.fn(async () => ({ data: [], error: null, total: 0 }))
+  mockResponseHandle: vi.fn(async () => ({ data: [], error: null, total: 0 })),
+  // 可控 supabase 桩工厂：@/hooks 与 @/composables 各调用一次（system-manage-permissions
+  // 实际从 @/composables 导入 useSupabase，断言经由共享的 mockResponseHandle 控制）
+  buildUseSupabaseStub: () => {
+    const mockResult = { data: null, error: null, count: null }
+    const chain: Record<string, unknown> = {
+      select: vi.fn(() => chain),
+      insert: vi.fn(() => chain),
+      update: vi.fn(() => chain),
+      delete: vi.fn(() => chain),
+      upsert: vi.fn(() => chain),
+      eq: vi.fn(() => chain),
+      neq: vi.fn(() => chain),
+      ilike: vi.fn(() => chain),
+      like: vi.fn(() => chain),
+      in: vi.fn(() => chain),
+      filter: vi.fn(() => chain),
+      order: vi.fn(() => chain),
+      range: vi.fn(() => chain),
+      single: vi.fn(() => Promise.resolve(mockResult)),
+      maybeSingle: vi.fn(() => Promise.resolve(mockResult)),
+      then: vi.fn((resolve: (v: unknown) => unknown) => Promise.resolve(mockResult).then(resolve))
+    }
+    const supabase = {
+      from: vi.fn(() => chain),
+      rpc: vi.fn(() => chain),
+      functions: { invoke: vi.fn(() => Promise.resolve({ data: null, error: null })) }
+    }
+    return () => ({
+      supabase,
+      keysToSnakeDeep: vi.fn((obj: unknown) => obj),
+      responseHandle: mockResponseHandle
+    })
+  }
 }))
 
 vi.mock('@/utils/http/api-base', () => ({
@@ -77,39 +111,15 @@ vi.mock('@/api/market/global-balance', () => ({
 }))
 
 // ── mock @/hooks（useSupabase）──────────────────────────────────────────────────
-vi.mock('@/hooks', () => {
-  const mockResult = { data: null, error: null, count: null }
-  const chain: Record<string, unknown> = {
-    select: vi.fn(() => chain),
-    insert: vi.fn(() => chain),
-    update: vi.fn(() => chain),
-    delete: vi.fn(() => chain),
-    upsert: vi.fn(() => chain),
-    eq: vi.fn(() => chain),
-    neq: vi.fn(() => chain),
-    ilike: vi.fn(() => chain),
-    like: vi.fn(() => chain),
-    in: vi.fn(() => chain),
-    filter: vi.fn(() => chain),
-    order: vi.fn(() => chain),
-    range: vi.fn(() => chain),
-    single: vi.fn(() => Promise.resolve(mockResult)),
-    maybeSingle: vi.fn(() => Promise.resolve(mockResult)),
-    then: vi.fn((resolve: (v: unknown) => unknown) => Promise.resolve(mockResult).then(resolve))
-  }
-  const supabase = {
-    from: vi.fn(() => chain),
-    rpc: vi.fn(() => chain),
-    functions: { invoke: vi.fn(() => Promise.resolve({ data: null, error: null })) }
-  }
-  return {
-    useSupabase: () => ({
-      supabase,
-      keysToSnakeDeep: vi.fn((obj: unknown) => obj),
-      responseHandle: mockResponseHandle
-    })
-  }
-})
+vi.mock('@/hooks', () => ({
+  useSupabase: buildUseSupabaseStub()
+}))
+
+// system-manage-permissions.ts 实际从 @/composables 导入 useSupabase（非 @/hooks），
+// 挂同一受控桩（断言经由共享的 mockResponseHandle 控制）。
+vi.mock('@/composables', () => ({
+  useSupabase: buildUseSupabaseStub()
+}))
 
 // ── mock 其他依赖 ──────────────────────────────────────────────────────────────
 vi.mock('@/utils/element', () => ({

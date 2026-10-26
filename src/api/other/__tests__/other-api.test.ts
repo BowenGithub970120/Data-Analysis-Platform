@@ -116,6 +116,12 @@ vi.mock('@/hooks', () => ({
   useSupabase: () => ({ supabase: mockSupabase, responseHandle: mockResponseHandle })
 }))
 
+// data-center.ts 实际从 @/composables 导入 useSupabase（非 @/hooks），
+// 须挂同一受控桩，否则拿到全局 setup 的 supabaseMock 导致断言失败。
+vi.mock('@/composables', () => ({
+  useSupabase: () => ({ supabase: mockSupabase, responseHandle: mockResponseHandle })
+}))
+
 vi.mock('@/services/auth/auth-service', () => ({
   getAccessToken: mockGetAccessToken
 }))
@@ -570,113 +576,111 @@ describe('realtime.ts', () => {
     vi.clearAllMocks()
   })
 
+  // 2026-10-26：realtime.ts 实现迁移到 createRawApi（rawApi.get/post），
+  // 断言从 mockAuthFetch 改为 mockClient.*（path 不含 '/api/v1/realtime' 前缀）。
   describe('subscribe', () => {
-    it('调用 POST /realtime/ticks/subscribe', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ status: 'ok', message: 'subscribed' }))
+    it('调用 POST /ticks/subscribe', async () => {
+      mockClient.post.mockResolvedValueOnce({ status: 'ok', message: 'subscribed' })
       const result = await realtimeApi.subscribe('broker1', ['BTC', 'ETH'])
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/realtime/ticks/subscribe')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
-      const body = JSON.parse(mockAuthFetch.mock.calls[0][1].body)
-      expect(body.broker_id).toBe('broker1')
-      expect(body.symbols).toEqual(['BTC', 'ETH'])
+      expect(mockClient.post).toHaveBeenCalledWith('/ticks/subscribe', {
+        broker_id: 'broker1',
+        symbols: ['BTC', 'ETH']
+      })
       expect(result.status).toBe('ok')
     })
   })
 
   describe('unsubscribe', () => {
-    it('调用 POST /realtime/ticks/unsubscribe', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ status: 'ok' }))
+    it('调用 POST /ticks/unsubscribe', async () => {
+      mockClient.post.mockResolvedValueOnce({ status: 'ok' })
       const result = await realtimeApi.unsubscribe('broker1', ['BTC'])
-      expect(mockAuthFetch.mock.calls[0][0]).toContain('/realtime/ticks/unsubscribe')
-      expect(mockAuthFetch.mock.calls[0][1]).toMatchObject({ method: 'POST' })
-      const body = JSON.parse(mockAuthFetch.mock.calls[0][1].body)
-      expect(body.broker_id).toBe('broker1')
-      expect(body.symbols).toEqual(['BTC'])
+      expect(mockClient.post).toHaveBeenCalledWith('/ticks/unsubscribe', {
+        broker_id: 'broker1',
+        symbols: ['BTC']
+      })
       expect(result.status).toBe('ok')
     })
   })
 
   describe('getTicks', () => {
-    it('无参数时调用 GET /realtime/ticks', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ ticks: {} }))
+    it('无参数时调用 GET /ticks', async () => {
+      mockClient.get.mockResolvedValueOnce({ ticks: {} })
       await realtimeApi.getTicks()
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('/realtime/ticks')
-      expect(url).not.toContain('?')
+      expect(mockClient.get).toHaveBeenCalledWith('/ticks', {})
     })
 
-    it('有 brokerId + symbol 时构造 query', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ tick: { symbol: 'BTC', price: 50000 } }))
+    it('有 brokerId + symbol 时构造 query 参数', async () => {
+      mockClient.get.mockResolvedValueOnce({ tick: { symbol: 'BTC', price: 50000 } })
       await realtimeApi.getTicks({ brokerId: 'b1', symbol: 'BTC' })
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('broker_id=b1')
-      expect(url).toContain('symbol=BTC')
+      expect(mockClient.get).toHaveBeenCalledWith('/ticks', { broker_id: 'b1', symbol: 'BTC' })
     })
   })
 
   describe('getBatchTicks', () => {
-    it('调用 GET /realtime/ticks/batch 并传入 broker_id + symbols', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ ticks: [{ symbol: 'BTC' }] }))
+    it('调用 GET /ticks/batch 并传入 broker_id + symbols', async () => {
+      mockClient.get.mockResolvedValueOnce({ ticks: [{ symbol: 'BTC' }] })
       const result = await realtimeApi.getBatchTicks('b1', ['BTC', 'ETH'])
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('/realtime/ticks/batch')
-      expect(url).toContain('broker_id=b1')
-      expect(url).toContain('symbols=')
+      expect(mockClient.get).toHaveBeenCalledWith('/ticks/batch', {
+        broker_id: 'b1',
+        symbols: 'BTC,ETH'
+      })
       expect(result.ticks).toHaveLength(1)
     })
   })
 
   describe('getHistorical', () => {
     it('构造 query 并返回历史K线', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({
-          code: 200,
-          data: {
-            symbol: 'BTC',
-            frequency: '1d',
-            start_date: '2024-01-01',
-            end_date: '2024-06-01',
-            ticks: []
-          },
-          total: 0
-        })
-      )
+      mockClient.get.mockResolvedValueOnce({
+        code: 200,
+        data: {
+          symbol: 'BTC',
+          frequency: '1d',
+          start_date: '2024-01-01',
+          end_date: '2024-06-01',
+          ticks: []
+        },
+        total: 0
+      })
       const result = await realtimeApi.getHistorical({
         symbol: 'BTC',
         startDate: '2024-01-01',
         endDate: '2024-06-01'
       })
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('/realtime/ticks/historical')
-      expect(url).toContain('symbol=BTC')
-      expect(url).toContain('start_date=2024-01-01')
-      expect(url).toContain('end_date=2024-06-01')
-      expect(url).toContain('frequency=1d')
+      expect(mockClient.get).toHaveBeenCalledWith('/ticks/historical', {
+        symbol: 'BTC',
+        start_date: '2024-01-01',
+        end_date: '2024-06-01',
+        frequency: '1d'
+      })
       expect(result.code).toBe(200)
     })
 
     it('有 brokerId 时传入 broker_id', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: null, total: 0 }))
+      mockClient.get.mockResolvedValueOnce({ code: 200, data: null, total: 0 })
       await realtimeApi.getHistorical({
         symbol: 'BTC',
         startDate: '2024-01-01',
         endDate: '2024-06-01',
         brokerId: 'b1'
       })
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('broker_id=b1')
+      expect(mockClient.get).toHaveBeenCalledWith(
+        '/ticks/historical',
+        expect.objectContaining({ broker_id: 'b1' })
+      )
     })
 
     it('自定义 frequency', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: null, total: 0 }))
+      mockClient.get.mockResolvedValueOnce({ code: 200, data: null, total: 0 })
       await realtimeApi.getHistorical({
         symbol: 'BTC',
         startDate: '2024-01-01',
         endDate: '2024-06-01',
         frequency: '1h'
       })
-      const url = mockAuthFetch.mock.calls[0][0] as string
-      expect(url).toContain('frequency=1h')
+      expect(mockClient.get).toHaveBeenCalledWith(
+        '/ticks/historical',
+        expect.objectContaining({ frequency: '1h' })
+      )
     })
   })
 })

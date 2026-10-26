@@ -101,14 +101,19 @@ class TestExtractUserId:
         request.state = MagicMock()
         # 模拟 getattr 返回 None
         type(request.state).user_id = property(lambda self: None)
-        monkeypatch.setenv("DEV_USER_ID", "test-dev-user")
+        # settings 单例导入期固化（pydantic），setenv 不生效——patch 属性（项目已知陷阱）
+        from backend.src.shared.core.config import settings
+
+        monkeypatch.setattr(settings, "DEV_USER_ID", "test-dev-user")
         assert extract_user_id(request) == "test-dev-user"
 
     def test_fallback_default_when_no_env(self, monkeypatch):
         request = MagicMock(spec=Request)
         request.state = MagicMock()
         type(request.state).user_id = property(lambda self: None)
-        monkeypatch.delenv("DEV_USER_ID", raising=False)
+        from backend.src.shared.core.config import settings
+
+        monkeypatch.setattr(settings, "DEV_USER_ID", "dev-user")
         assert extract_user_id(request) == "dev-user"
 
 

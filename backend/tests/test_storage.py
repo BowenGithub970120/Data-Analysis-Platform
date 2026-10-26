@@ -13,13 +13,15 @@ from backend.src.shared.common.storage import (
     get_service_supabase,
     upload_to_storage,
 )
+from backend.src.shared.core.config import settings
 
 
 class TestGetServiceSupabase:
     @patch("backend.src.shared.common.storage.create_client")
     def test_success(self, mock_create, monkeypatch):
-        monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
-        monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-role-key")
+        # get_service_supabase 读 pydantic settings 单例，setenv 对单例无效，须直接 patch 字段
+        monkeypatch.setattr(settings, "SUPABASE_URL", "https://test.supabase.co")
+        monkeypatch.setattr(settings, "SUPABASE_SERVICE_KEY", "test-role-key")
         mock_client = MagicMock()
         mock_create.return_value = mock_client
         client = get_service_supabase()

@@ -14,12 +14,14 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 from backend.src.shared.core import audit as audit_mod
+from backend.src.shared.core.config import settings
 
 
 @pytest.fixture
 def audit_module(tmp_path, monkeypatch):
     """在临时目录初始化审计模块（reload 以重建独立 handler）。"""
-    monkeypatch.setenv("AUDIT_LOG_DIR", str(tmp_path))
+    # audit.py 读 settings.AUDIT_LOG_DIR 单例（非 os.getenv），setenv 无效，须直接 patch 字段
+    monkeypatch.setattr(settings, "AUDIT_LOG_DIR", str(tmp_path))
 
     importlib.reload(audit_mod)
     yield audit_mod

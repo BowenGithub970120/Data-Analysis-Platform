@@ -64,6 +64,7 @@ class TestDatabaseConfig:
 
         import backend.src.shared.core.config
 
+        _original_settings = backend.src.shared.core.config.settings
         importlib.reload(backend.src.shared.core.config)
 
         from backend.src.shared.core.config import settings
@@ -76,8 +77,8 @@ class TestDatabaseConfig:
             assert "localhost" in url
             assert "testdb" in url
         finally:
-            # 恢复原始配置
-            importlib.reload(backend.src.shared.core.config)
+            # 恢复原始 settings 单例（避免 reload 生成的新实例污染后续测试）
+            backend.src.shared.core.config.settings = _original_settings
 
     def test_database_url_from_env_override(self, monkeypatch):
         """测试环境变量 DATABASE_URL 优先级"""
@@ -113,6 +114,7 @@ class TestDatabaseConfig:
 
         import backend.src.shared.core.config
 
+        _original_settings = backend.src.shared.core.config.settings
         importlib.reload(backend.src.shared.core.config)
 
         from backend.src.shared.core.config import settings
@@ -122,8 +124,8 @@ class TestDatabaseConfig:
             # 同步 URL 应该是 postgresql:// 而不是 postgresql+asyncpg://
             assert url.startswith("postgresql://")
         finally:
-            # 恢复原始配置
-            importlib.reload(backend.src.shared.core.config)
+            # 恢复原始 settings 单例（避免 reload 生成的新实例污染后续测试）
+            backend.src.shared.core.config.settings = _original_settings
 
 
 # ━━━ 测试：异步引擎 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -28,6 +28,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_re
     normalize_column_name,
     normalize_columns,
 )
+from backend.src.shared.core.config import settings
 
 _DB_PATH = Path(__file__).resolve().parents[2] / "data" / "cattle_global" / "cattle_argentina.db"
 
@@ -173,12 +174,17 @@ def test_table_expected_keys_exist_in_their_table():
 REPO_E2E_TABLES = ("magyp_industry_indicators", "magyp_cattle_slaughter")
 
 
-async def test_repo_get_table_schema_matches_normalized_columns():
+async def test_repo_get_table_schema_matches_normalized_columns(monkeypatch):
     """get_table_schema 列名 == normalize_columns(PRAGMA 真实列)，无大写/重音泄漏。
 
     若未来有人绕过 normalize_columns 直接输出原始列名（如 'Mes/Año' / 'TRANSFORMACIÓN'），
     该断言立即失败，锁死后端输出层 schema 入口仍走归一化。
     """
+    # 仓储经 settings.DB_PATHS 取库路径；测试环境 ART_DATA_DIR 可能重定向数据根，
+    # 这里把 argentina 指向真实 DB（与直接用 sqlite3 读 _DB_PATH 的用例保持一致）。
+    # DB_PATHS 是 property（非 pydantic 字段），实例级 setattr 会 AttributeError。
+    # 在 class 层替换描述符，monkeypatch 会在 teardown 还原原 property。
+    monkeypatch.setattr(type(settings), "DB_PATHS", {**settings.DB_PATHS, "argentina": _DB_PATH})
     repo = SqlDataQueryRepository()
     conn = sqlite3.connect(str(_DB_PATH))
     try:
@@ -200,12 +206,15 @@ async def test_repo_get_table_schema_matches_normalized_columns():
         conn.close()
 
 
-async def test_repo_query_table_row_keys_match_schema():
+async def test_repo_query_table_row_keys_match_schema(monkeypatch):
     """query_table 每行键集合 == schema 列名集合（两入口键一致）。
 
     锁死前端 rowObj[col.name] 链路：get_table_schema 与 query_table 必须套同一套
     normalize_columns 键；一旦某入口漏套 / 少套，行键与 schema 列名即出现对称差并失败。
     """
+    # DB_PATHS 是 property（非 pydantic 字段），实例级 setattr 会 AttributeError。
+    # 在 class 层替换描述符，monkeypatch 会在 teardown 还原原 property。
+    monkeypatch.setattr(type(settings), "DB_PATHS", {**settings.DB_PATHS, "argentina": _DB_PATH})
     repo = SqlDataQueryRepository()
     conn = sqlite3.connect(str(_DB_PATH))
     try:
@@ -236,8 +245,11 @@ SCHEMA_FIDELITY_KEYS: dict[str, list[str]] = {
 }
 
 
-async def test_repo_schema_preserves_multi_space_and_newline():
+async def test_repo_schema_preserves_multi_space_and_newline(monkeypatch):
     """schema 列名逐字保留多空格与 \n 换行（空格/换行不被吞）。"""
+    # DB_PATHS 是 property（非 pydantic 字段），实例级 setattr 会 AttributeError。
+    # 在 class 层替换描述符，monkeypatch 会在 teardown 还原原 property。
+    monkeypatch.setattr(type(settings), "DB_PATHS", {**settings.DB_PATHS, "argentina": _DB_PATH})
     repo = SqlDataQueryRepository()
     for table, keys in SCHEMA_FIDELITY_KEYS.items():
         names = [c["name"] for c in (await repo.get_table_schema("argentina", table))["columns"]]

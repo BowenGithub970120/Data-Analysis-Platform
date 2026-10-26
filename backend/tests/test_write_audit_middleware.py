@@ -13,12 +13,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from backend.src.shared.core import audit as audit_mod
+from backend.src.shared.core.config import settings
 
 
 @pytest.fixture
 def audit_module(tmp_path, monkeypatch):
     """在临时目录初始化审计模块（reload 以重建独立 handler）。"""
-    monkeypatch.setenv("AUDIT_LOG_DIR", str(tmp_path))
+    # audit.py 读 settings.AUDIT_LOG_DIR 单例（非 os.getenv），setenv 无效，须直接 patch 字段
+    monkeypatch.setattr(settings, "AUDIT_LOG_DIR", str(tmp_path))
     # 清掉其他测试残留的 handler（"audit" logger 是全局单例，handler 会在首次写时绑定旧目录）
     lg = logging.getLogger("audit")
     for h in list(lg.handlers):
@@ -90,7 +92,8 @@ def test_write_result_mapping(audit_module, tmp_path):
 
 
 def test_audit_write_middleware_can_be_disabled(audit_module, tmp_path, monkeypatch):
-    monkeypatch.setenv("AUDIT_WRITE_MIDDLEWARE", "0")
+    # 中间件读 settings.AUDIT_WRITE_MIDDLEWARE 单例（非 os.getenv），须直接 patch 字段
+    monkeypatch.setattr(settings, "AUDIT_WRITE_MIDDLEWARE", False)
     client = TestClient(_build_app())
     assert client.post("/echo").status_code == 200
     assert _events(tmp_path) == []

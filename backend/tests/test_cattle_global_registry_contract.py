@@ -32,8 +32,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.collectors import (
 from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
     _base_repositories as repos,
 )
-from backend.src.shared.core.config import settings
-from backend.src.shared.core.paths import DATA_DIR
+from backend.src.shared.core.config import _data_dir, settings
 
 
 @pytest.fixture(scope="module")
@@ -95,8 +94,8 @@ def test_db_paths_stay_inside_data_dir():
     导致该 bridge 静默失效——数据在仓库根，代码却去源码树里找。
     """
     allowed_dirs = {
-        (DATA_DIR / "cattle_global").resolve(),
-        (DATA_DIR / "app").resolve(),
+        _data_dir("cattle_global").resolve(),
+        _data_dir("app").resolve(),
     }
     for name, path in settings.DB_PATHS.items():
         resolved = path.resolve()

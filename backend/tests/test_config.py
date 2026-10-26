@@ -19,17 +19,19 @@ class TestConfigSettings:
 
     def test_custom_port_from_env(self, monkeypatch):
         """从环境变量覆盖端口"""
-        monkeypatch.setenv("BACKEND_PORT", "9000")
-        # 重新构造类以读取新的环境变量
         import importlib
 
         import backend.src.shared.core.config as cfg_mod
 
+        monkeypatch.setenv("BACKEND_PORT", "9000")
+        # 重新构造类以读取新的环境变量
+        _original_settings = cfg_mod.settings
         importlib.reload(cfg_mod)
-        assert cfg_mod.settings.PORT == 9000
-        # 恢复
-        monkeypatch.delenv("BACKEND_PORT", raising=False)
-        importlib.reload(cfg_mod)
+        try:
+            assert cfg_mod.settings.PORT == 9000
+        finally:
+            # 恢复原始 settings 单例（避免 reload 生成的新实例污染后续测试）
+            cfg_mod.settings = _original_settings
 
     def test_db_dir_is_path(self):
         """DB_DIR 是 Path 对象"""
@@ -61,17 +63,19 @@ class TestConfigSettings:
 
     def test_cors_origins_from_env(self, monkeypatch):
         """CORS 从环境变量读取"""
-        monkeypatch.setenv("CORS_ORIGINS", "https://a.com,https://b.com")
         import importlib
 
         import backend.src.shared.core.config as cfg_mod
 
+        monkeypatch.setenv("CORS_ORIGINS", "https://a.com,https://b.com")
+        _original_settings = cfg_mod.settings
         importlib.reload(cfg_mod)
-        assert "https://a.com" in cfg_mod.settings.CORS_ORIGINS
-        assert "https://b.com" in cfg_mod.settings.CORS_ORIGINS
-        # 恢复
-        monkeypatch.delenv("CORS_ORIGINS", raising=False)
-        importlib.reload(cfg_mod)
+        try:
+            assert "https://a.com" in cfg_mod.settings.CORS_ORIGINS
+            assert "https://b.com" in cfg_mod.settings.CORS_ORIGINS
+        finally:
+            # 恢复原始 settings 单例（避免 reload 生成的新实例污染后续测试）
+            cfg_mod.settings = _original_settings
 
     def test_mock_realtime_default_false(self, monkeypatch):
         """ENABLE_MOCK_REALTIME 默认 false"""

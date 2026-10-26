@@ -336,7 +336,7 @@ class TestAlphalensEngine:
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.prepare([], [])
 
@@ -344,7 +344,7 @@ class TestAlphalensEngine:
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_ic([], [])
 
@@ -352,7 +352,7 @@ class TestAlphalensEngine:
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_returns([], [])
 
@@ -360,7 +360,7 @@ class TestAlphalensEngine:
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.analyze_turnover([], [])
 
@@ -368,7 +368,7 @@ class TestAlphalensEngine:
         from backend.src.apps.backtest.infrastructure.alphalens_engine import AlphalensEngine, AlphalensError
 
         engine = AlphalensEngine()
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False):
+        with patch("backend.src.shared.core.alphalens_engine._alphalens_available", False):
             with pytest.raises(AlphalensError, match="未正确安装"):
                 engine.run_full_tear_sheet([], [])
 

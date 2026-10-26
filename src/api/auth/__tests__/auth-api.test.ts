@@ -27,27 +27,37 @@ const {
   mockSupabaseResult,
   mockFunctionsInvoke,
   mockAuthGetSession,
-  mockResponseHandle
-} = vi.hoisted(() => ({
-  mockAuthSignIn: vi.fn(),
-  mockAuthSignUp: vi.fn(),
-  mockAuthGetUser: vi.fn(),
-  mockAuthSignOut: vi.fn(),
-  mockAuthRefreshSession: vi.fn(),
-  mockAuthResetPassword: vi.fn(),
-  mockAuthUpdateUser: vi.fn(),
-  mockGetAccessToken: vi.fn(),
-  mockLogsGet: vi.fn(),
-  mockLogsRequest: vi.fn(),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-  mockSupabaseResult: { data: null as any, error: null as any, count: null as any },
-  mockFunctionsInvoke: vi.fn(),
-  mockAuthGetSession: vi.fn(),
-  mockResponseHandle: vi.fn()
-}))
+  mockResponseHandle,
+  useSupabaseShared
+} = vi.hoisted(() => {
+  const mockAuthSignIn = vi.fn()
+  const mockAuthSignUp = vi.fn()
+  const mockAuthGetUser = vi.fn()
+  const mockAuthSignOut = vi.fn()
+  const mockAuthRefreshSession = vi.fn()
+  const mockAuthResetPassword = vi.fn()
+  const mockAuthUpdateUser = vi.fn()
+  const mockGetAccessToken = vi.fn()
+  const mockLogsGet = vi.fn()
+  const mockLogsRequest = vi.fn()
 
-// ── mock @/hooks ──────────────────────────────────────────────────────────────
-vi.mock('@/hooks', () => {
+  // 测试可控的 Supabase 查询结果（单测注入 data/error，运行时结构未知 → any，ADR-003 动态边界）
+  const mockSupabaseResult: {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    data: any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    error: any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+    count: any
+  } = { data: null, error: null, count: null }
+  const mockFunctionsInvoke = vi.fn()
+  const mockAuthGetSession = vi.fn()
+  const mockResponseHandle = vi.fn()
+
+  // 可控 supabase 桩：同时挂到 @/hooks 与 @/composables（auth.ts/security.ts 实际从
+  // @/composables 导入 useSupabase，见 vitest.setup.ts 的循环依赖说明）。
+  // 必须在 vi.hoisted 内构建（ES import 求值早于模块体，工厂运行时才不会 TDZ），
+  // 且只构建一次并共享同一 supabase 实例，保证 from/functions 断言指向同一批 vi.fn。
   const chain: Record<string, unknown> = {
     select: vi.fn(() => chain),
     insert: vi.fn(() => chain),
@@ -74,14 +84,40 @@ vi.mock('@/hooks', () => {
     functions: { invoke: mockFunctionsInvoke },
     auth: { getSession: mockAuthGetSession }
   }
+  const useSupabaseShared = () => ({
+    supabase,
+    keysToSnakeDeep: vi.fn((obj: unknown) => obj),
+    responseHandle: mockResponseHandle
+  })
+
   return {
-    useSupabase: () => ({
-      supabase,
-      keysToSnakeDeep: vi.fn((obj: unknown) => obj),
-      responseHandle: mockResponseHandle
-    })
+    mockAuthSignIn,
+    mockAuthSignUp,
+    mockAuthGetUser,
+    mockAuthSignOut,
+    mockAuthRefreshSession,
+    mockAuthResetPassword,
+    mockAuthUpdateUser,
+    mockGetAccessToken,
+    mockLogsGet,
+    mockLogsRequest,
+    mockSupabaseResult,
+    mockFunctionsInvoke,
+    mockAuthGetSession,
+    mockResponseHandle,
+    useSupabaseShared
   }
 })
+
+// ── mock @/hooks ──────────────────────────────────────────────────────────────
+vi.mock('@/hooks', () => ({
+  useSupabase: useSupabaseShared
+}))
+
+// ── mock @/composables（与 @/hooks 同一受控桩实例）─────────────────────────────
+vi.mock('@/composables', () => ({
+  useSupabase: useSupabaseShared
+}))
 
 // ── mock auth-service ─────────────────────────────────────────────────────────
 vi.mock('@/services/auth/auth-service', () => ({

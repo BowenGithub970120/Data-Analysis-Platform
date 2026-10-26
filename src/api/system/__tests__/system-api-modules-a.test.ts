@@ -402,217 +402,207 @@ describe('api/system 模块', () => {
   })
 
   // ── crawler-core.ts ───────────────────────────────────────────────────────
+  // 2026-10-26：实现已迁移到 createRawApi 封装（fetchJSON → rawApi.req），
+  // 断言从 mockAuthFetch 改为 mockClient.req（path 不再含 BASE 前缀）。
   describe('crawler-core', () => {
     it('getCrawlerConfig 调用 GET /config', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ roujiaosuo: { enabled: true } }))
+      mockClient.req.mockResolvedValueOnce({ roujiaosuo: { enabled: true } })
       const result = await crawlerCore.getCrawlerConfig()
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/config',
-        expect.objectContaining({ headers: { 'Content-Type': 'application/json' } })
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/config',
+        expect.objectContaining({ method: undefined })
       )
       expect(result).toMatchObject({ roujiaosuo: { enabled: true } })
     })
 
     it('updateCrawlerConfig 调用 POST /config', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true }))
+      mockClient.req.mockResolvedValueOnce({ success: true })
       await crawlerCore.updateCrawlerConfig({} as never)
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/config',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/config')
+      expect(options).toMatchObject({ method: 'POST' })
+      // fetchJSON 已将 options.body JSON.parse 为对象后传给 rawApi.req
+      expect(options.body).toEqual({ config: {} })
     })
 
     it('startCrawler 调用 POST /start/{name}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await crawlerCore.startCrawler('roujiaosuo', { max_pages: 5 })
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/start/roujiaosuo',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/start/roujiaosuo')
+      expect(options).toMatchObject({ method: 'POST' })
+      expect(options.body).toEqual({ max_pages: 5 })
     })
 
     it('stopCrawler 带 miniapp_id 拼接 query', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await crawlerCore.stopCrawler('mooket', 'wx123')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/stop/mooket?miniapp_id=wx123',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/stop/mooket?miniapp_id=wx123')
+      expect(options).toMatchObject({ method: 'POST' })
     })
 
     it('getAllCrawlerStatus 提取 res.data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { roujiaosuo: { running: true, last_result: null } } })
-      )
+      mockClient.req.mockResolvedValueOnce({
+        data: { roujiaosuo: { running: true, last_result: null } }
+      })
       const result = await crawlerCore.getAllCrawlerStatus()
       expect(result).toEqual({ roujiaosuo: { running: true, last_result: null } })
     })
 
     it('getCrawlerStatus 提取 res.data', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ data: { running: false, last_result: null } })
-      )
+      mockClient.req.mockResolvedValueOnce({ data: { running: false, last_result: null } })
       const result = await crawlerCore.getCrawlerStatus('mooket')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/status/mooket',
-        expect.any(Object)
-      )
+      expect(mockClient.req).toHaveBeenCalledWith('/status/mooket', expect.any(Object))
       expect(result).toEqual({ running: false, last_result: null })
     })
 
     it('getCrawlerLogs 带 limit 拼接 query', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: ['log1', 'log2'] }))
+      mockClient.req.mockResolvedValueOnce({ data: ['log1', 'log2'] })
       const result = await crawlerCore.getCrawlerLogs('roujiaosuo', 50)
+      expect(mockClient.req).toHaveBeenCalledWith('/logs/roujiaosuo?limit=50', expect.any(Object))
       expect(result).toEqual(['log1', 'log2'])
     })
 
     it('clearCrawlerLogs 调用 DELETE /logs/{name}', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true }))
+      mockClient.req.mockResolvedValueOnce({ success: true })
       await crawlerCore.clearCrawlerLogs('mooket')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/logs/mooket',
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/logs/mooket',
         expect.objectContaining({ method: 'DELETE' })
       )
     })
 
     it('fetchJSON 非 ok 时抛出带 status 的错误', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ detail: 'Not found' }, { ok: false, status: 404 })
-      )
-      await expect(crawlerCore.getCrawlerConfig()).rejects.toThrow()
+      mockClient.req.mockRejectedValueOnce(new Error('HTTP 404 Not found'))
+      await expect(crawlerCore.getCrawlerConfig()).rejects.toThrow(/404/)
     })
   })
 
   // ── mooket-auth.ts ────────────────────────────────────────────────────────
+  // 2026-10-26：mooket-auth 复用 crawler-core 的 fetchJSON（→ rawApi.req）。
   describe('mooket-auth', () => {
     it('getMooketAuthStatus 调用 GET /mooket/auth-status', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ has_auth: true, captured_at: '2024-01-01' })
-      )
+      mockClient.req.mockResolvedValueOnce({ has_auth: true, captured_at: '2024-01-01' })
       const result = await mooketAuth.getMooketAuthStatus()
+      expect(mockClient.req).toHaveBeenCalledWith('/mooket/auth-status', expect.any(Object))
       expect(result).toMatchObject({ has_auth: true })
     })
 
     it('deleteMooketAuth 调用 DELETE /mooket/auth', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await mooketAuth.deleteMooketAuth()
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/mooket/auth',
+      expect(mockClient.req).toHaveBeenCalledWith(
+        '/mooket/auth',
         expect.objectContaining({ method: 'DELETE' })
       )
     })
 
     it('getMooketQrcodeImage 调用 GET /mooket/qrcode-image', async () => {
-      mockAuthFetch.mockResolvedValueOnce(
-        makeResponse({ success: true, qrcode_image: 'img', uuid: 'u1' })
-      )
+      mockClient.req.mockResolvedValueOnce({ success: true, qrcode_image: 'img', uuid: 'u1' })
       const result = await mooketAuth.getMooketQrcodeImage()
+      expect(mockClient.req).toHaveBeenCalledWith('/mooket/qrcode-image', expect.any(Object))
       expect(result.success).toBe(true)
     })
 
     it('requestMooketSms 调用 POST /mooket/request-sms', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, session_id: 's1' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, session_id: 's1' })
       await mooketAuth.requestMooketSms('13800138000')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/mooket/request-sms',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/mooket/request-sms')
+      expect(options).toMatchObject({ method: 'POST' })
+      expect(options.body).toEqual({ phone: '13800138000' })
     })
 
     it('startMooketManualLogin 传递 phone 和 login_mode', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await mooketAuth.startMooketManualLogin('13800138000', 'sms')
-      const call = mockAuthFetch.mock.calls[0]
-      const body = JSON.parse((call[1] as RequestInit).body as string)
-      expect(body).toEqual({ phone: '13800138000', login_mode: 'sms' })
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/mooket/manual-login')
+      expect(options.body).toEqual({ phone: '13800138000', login_mode: 'sms' })
     })
 
     it('verifyMooketLogin 传递 session_id 和 sms_code', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await mooketAuth.verifyMooketLogin('session1', '1234')
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body).toEqual({ session_id: 'session1', sms_code: '1234' })
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/mooket/login-verify')
+      expect(options.body).toEqual({ session_id: 'session1', sms_code: '1234' })
     })
 
     it('confirmMooketQrcodeLogin 调用 POST /mooket/login-confirm', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ success: true, message: 'ok' }))
+      mockClient.req.mockResolvedValueOnce({ success: true, message: 'ok' })
       await mooketAuth.confirmMooketQrcodeLogin()
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/crawler/process/mooket/login-confirm',
-        expect.objectContaining({ method: 'POST' })
-      )
+      const [path, options] = mockClient.req.mock.calls[0]
+      expect(path).toBe('/mooket/login-confirm')
+      expect(options).toMatchObject({ method: 'POST' })
     })
   })
 
   // ── code-generator.ts ─────────────────────────────────────────────────────
+  // 2026-10-26：实现已迁移到 createRawApi（rawApi.get/post），断言改为 mockClient.*。
   describe('code-generator', () => {
-    it('getSelects 调用 GET /api/v1/code-gen/selects', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { genTypes: [] } }))
+    it('getSelects 调用 GET /selects', async () => {
+      mockClient.get.mockResolvedValueOnce({ code: 200, data: { genTypes: [] } })
       await codeGenerator.getSelects()
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/code-gen/selects',
-        expect.objectContaining({ withAuth: false })
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/selects')
     })
 
     it('getTableSelect 带 keyword 参数', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: [] }))
+      mockClient.get.mockResolvedValueOnce({ code: 200, data: [] })
       await codeGenerator.getTableSelect('user')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/code-gen/table-select?keyword=user',
-        expect.objectContaining({ withAuth: false })
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/table-select', { keyword: 'user' })
     })
 
     it('getColumnList 带 tableName 参数', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: [] }))
+      mockClient.get.mockResolvedValueOnce({ code: 200, data: [] })
       await codeGenerator.getColumnList('app_users')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/code-gen/column-list?tableName=app_users',
-        expect.objectContaining({ withAuth: false })
-      )
+      expect(mockClient.get).toHaveBeenCalledWith('/column-list', { tableName: 'app_users' })
     })
 
-    it('saveConfig 调用 POST /api/v1/code-gen/edit', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: {} }))
+    it('saveConfig 调用 POST /edit（snake_case → camelCase）', async () => {
+      mockClient.post.mockResolvedValueOnce({ code: 200, data: {} })
       await codeGenerator.saveConfig({
         table_name: 't1',
         class_name: 'T1',
         template_type: 'fastapi'
       })
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body.tableName).toBe('t1')
-      expect(body.templateType).toBe('fastapi')
-    })
-
-    it('deleteConfig 调用 POST /api/v1/code-gen/delete', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { success: true } }))
-      await codeGenerator.deleteConfig('c1')
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body).toEqual({ id: 'c1' })
-    })
-
-    it('previewCode 传递 tableName 和 templateType', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { files: {} } }))
-      await codeGenerator.previewCode('t1', 'vue')
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body).toEqual({ tableName: 't1', templateType: 'vue' })
-    })
-
-    it('buildCode 调用 POST /api/v1/code-gen/build', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { success: true } }))
-      await codeGenerator.buildCode('t1', 'fastapi')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/code-gen/build',
-        expect.objectContaining({ method: 'POST' })
+      expect(mockClient.post).toHaveBeenCalledWith(
+        '/edit',
+        expect.objectContaining({ tableName: 't1', templateType: 'fastapi' })
       )
     })
 
+    it('deleteConfig 调用 POST /delete', async () => {
+      mockClient.post.mockResolvedValueOnce({ code: 200, data: { success: true } })
+      await codeGenerator.deleteConfig('c1')
+      expect(mockClient.post).toHaveBeenCalledWith('/delete', { id: 'c1' })
+    })
+
+    it('previewCode 传递 tableName 和 templateType', async () => {
+      mockClient.post.mockResolvedValueOnce({ code: 200, data: { files: {} } })
+      await codeGenerator.previewCode('t1', 'vue')
+      expect(mockClient.post).toHaveBeenCalledWith('/preview', {
+        tableName: 't1',
+        templateType: 'vue'
+      })
+    })
+
+    it('buildCode 调用 POST /build', async () => {
+      mockClient.post.mockResolvedValueOnce({ code: 200, data: { success: true } })
+      await codeGenerator.buildCode('t1', 'fastapi')
+      expect(mockClient.post).toHaveBeenCalledWith('/build', {
+        tableName: 't1',
+        templateType: 'fastapi'
+      })
+    })
+
     it('executeDDL 传递 ddl 字符串', async () => {
-      mockAuthFetch.mockResolvedValueOnce(makeResponse({ code: 200, data: { success: true } }))
+      mockClient.post.mockResolvedValueOnce({ code: 200, data: { success: true } })
       await codeGenerator.executeDDL('CREATE TABLE t1 (id INT)')
-      const body = JSON.parse((mockAuthFetch.mock.calls[0][1] as RequestInit).body as string)
-      expect(body).toEqual({ ddl: 'CREATE TABLE t1 (id INT)' })
+      expect(mockClient.post).toHaveBeenCalledWith('/execute-ddl', {
+        ddl: 'CREATE TABLE t1 (id INT)'
+      })
     })
   })
 

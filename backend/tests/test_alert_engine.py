@@ -1,5 +1,5 @@
 """
-单元测试: backend/modules/alert_engine/
+单元测试: backend/src/apps/monitor/infrastructure/alert_engine/notifier.py
 
 覆盖要点：
 - Notifier 初始化和配置
@@ -11,8 +11,11 @@
 注：量化告警调度器（AlertScheduler）已于 2026-05-21 迁移至 APScheduler，
     原 TestAlertScheduler 测试类已移除。
     告警调度相关测试请参阅 tests/apps/scheduler/ 目录。
+    notifier 配置自重构后改读 settings 单例（pydantic，导入期固化）——
+    patch os.getenv 不再生效，必须 patch settings 属性（项目已知陷阱）。
 """
 
+import contextlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -21,22 +24,36 @@ import pytest
 
 
 class TestNotifier:
+    # 测试用旧 env 键名 → settings 字段名映射（SMTP_PASS 等历史命名）
+    _ENV_TO_FIELD = {
+        "SMTP_HOST": "SMTP_HOST",
+        "SMTP_PORT": "SMTP_PORT",
+        "SMTP_USER": "SMTP_USER",
+        "SMTP_PASS": "SMTP_PASSWORD",
+        "SMTP_FROM": "SMTP_FROM",
+        "WECHAT_WEBHOOK_URL": "WECHAT_WEBHOOK_URL",
+        "SMS_API_URL": "SMS_API_URL",
+    }
+
     def _make_notifier(self, **env_overrides):
-        """Create notifier with mocked env vars"""
+        """构造 Notifier：patch settings 字段注入测试配置（仅在构造期生效，
+        Notifier.__init__ 会把配置拷进实例属性）。"""
         defaults = {
             "SMTP_HOST": "smtp.test.com",
-            "SMTP_PORT": "587",
+            "SMTP_PORT": 587,
             "SMTP_USER": "test@test.com",
-            "SMTP_PASS": "test-pass",
+            "SMTP_PASSWORD": "test-pass",
             "SMTP_FROM": "noreply@test.com",
             "WECHAT_WEBHOOK_URL": "https://hooks.example.com/wechat",
         }
-        defaults.update(env_overrides)
+        for key, value in env_overrides.items():
+            defaults[self._ENV_TO_FIELD.get(key, key)] = value
 
-        def mock_getenv(key, default=""):
-            return defaults.get(key, default)
+        from backend.src.shared.core.config import settings
 
-        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+        with contextlib.ExitStack() as stack:
+            for field, value in defaults.items():
+                stack.enter_context(patch.object(settings, field, value))
             from backend.src.apps.monitor.infrastructure.alert_engine.notifier import Notifier
 
             return Notifier()
@@ -64,19 +81,13 @@ class TestNotifier:
     async def test_send_sms_no_config(self):
         notifier = self._make_notifier()
 
-        async def mock_getenv(key, default=""):
-            if key == "SMS_API_URL":
-                return ""
-            return ""
+        from backend.src.shared.core.config import settings
 
-        with patch("os.getenv", side_effect=mock_getenv):
-            with patch(
-                "backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv
-            ):
-                # Just test the SMS path directly
-                result = await notifier._send_sms("test message")
-        # SMS is a placeholder, should return ok
-        assert result.get("ok") is True
+        # SMS 未配置 API → 诚实失败（Q-P0.8：不把未配置伪装成成功）
+        with patch.object(settings, "SMS_API_URL", ""):
+            result = await notifier._send_sms("test message")
+        assert result.get("ok") is False
+        assert "未配置" in result.get("error", "")
 
     @pytest.mark.asyncio
     async def test_send_email_success(self):
@@ -154,14 +165,18 @@ class TestNotifier:
         assert len(results) == 1
 
     def test_notifier_defaults(self):
-        defaults = {}
-        for key in ["SMTP_USER", "SMTP_PASS", "SMTP_FROM", "WECHAT_WEBHOOK_URL"]:
-            defaults[key] = ""
+        from backend.src.shared.core.config import settings
 
-        def mock_getenv(key, default=""):
-            return defaults.get(key, default)
-
-        with patch("backend.src.apps.monitor.infrastructure.alert_engine.notifier.os.getenv", side_effect=mock_getenv):
+        with contextlib.ExitStack() as stack:
+            for field, value in {
+                "SMTP_HOST": "smtp.qq.com",
+                "SMTP_PORT": 587,
+                "SMTP_USER": "",
+                "SMTP_PASSWORD": "",
+                "SMTP_FROM": "",
+                "WECHAT_WEBHOOK_URL": "",
+            }.items():
+                stack.enter_context(patch.object(settings, field, value))
             from backend.src.apps.monitor.infrastructure.alert_engine.notifier import Notifier
 
             n = Notifier()

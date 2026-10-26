@@ -204,6 +204,29 @@ vi.mock('@/hooks', () => ({
   useScroll: () => ({ y: ref(0) })
 }))
 
+vi.mock('@/composables', () => ({
+  useCommon: () => ({ scrollToTop: vi.fn() }),
+  useFastEnter: () => ({
+    enabledApplications: ref([
+      {
+        name: '应用1',
+        description: '描述1',
+        icon: 'ri:app1',
+        iconColor: '#409EFF',
+        routeName: 'app1'
+      }
+    ]),
+    enabledQuickLinks: ref([{ name: '链接1', routeName: 'link1' }])
+  }),
+  useSupabase: () => ({ supabase: {} }),
+  useCeremony: () => ({
+    currentFestivalData: ref(null)
+  }),
+  useScroll: () => ({ y: ref(0) })
+}))
+
+// 布局组件实际从 @/composables 导入 useFastEnter/useCommon（非 @/hooks），
+// 挂同一受控桩（覆盖全局 setup 桩的空 fastEnterList）。
 // ── Mock @/store/modules/user ────────────────────────────────────────────────
 vi.mock('@/store/modules/user', () => ({
   useUserStore: () => ({

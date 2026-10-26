@@ -144,6 +144,110 @@ vi.mock('@/hooks', () => {
   }
 })
 
+vi.mock('@/hooks', () => {
+  const noop = () => undefined
+  const makeChartOps = () => ({
+    chartHeight: '16rem',
+    fontSize: 13,
+    fontColor: '#999',
+    themeColor: '#378add',
+    colors: ['#378add', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899']
+  })
+  const baseChart = {
+    chartRef: mockChartRef,
+    isDark: mockIsDark,
+    initChart: vi.fn(noop),
+    updateChart: vi.fn(noop),
+    handleResize: vi.fn(noop),
+    destroyChart: vi.fn(noop),
+    getChartInstance: vi.fn(() => null),
+    isChartInitialized: vi.fn(() => false),
+    emptyStateManager: {
+      create: vi.fn(noop),
+      remove: vi.fn(noop),
+      updateStyle: vi.fn(noop)
+    },
+    getAxisLineStyle: vi.fn(() => ({ show: true, lineStyle: { color: '#EDEDED' } })),
+    getSplitLineStyle: vi.fn(() => ({ show: true, lineStyle: { color: '#EDEDED' } })),
+    getAxisLabelStyle: vi.fn(() => ({ show: true, color: '#999', fontSize: 13 })),
+    getAxisTickStyle: vi.fn(() => ({ show: false })),
+    getAnimationConfig: vi.fn(() => ({ animationDelay: 0, animationDuration: 0 })),
+    getTooltipStyle: vi.fn(() => ({ trigger: 'axis' })),
+    getLegendStyle: vi.fn(() => ({ bottom: 0 })),
+    getGridWithLegend: vi.fn(() => ({ top: 15, right: 15, bottom: 8, left: 0 })),
+    useChartOps: makeChartOps
+  }
+  return {
+    useChartOps: makeChartOps,
+    useChart: () => baseChart,
+    useChartComponent: () => ({
+      ...baseChart,
+      isEmpty: ref(false),
+      updateChart: vi.fn(noop),
+      handleChartVisible: vi.fn(noop)
+    }),
+    // auth.ts 等传递性导入需要 useSupabase（测试级 mock 覆盖全局 setup 桩后须自带）
+    useSupabase: () => ({
+      supabase: {},
+      responseHandle: vi.fn(async () => ({ data: null, error: null })),
+      keysToSnakeDeep: vi.fn((v: unknown) => v)
+    })
+  }
+})
+
+// 图表组件实际从 @/composables 导入 useChartOps/useChartComponent（非 @/hooks），
+// 挂同一受控桩（否则拿到全局 setup 桩，缺 getGridWithLegend 等方法）。
+vi.mock('@/composables', () => {
+  const noop = () => undefined
+  const makeChartOps = () => ({
+    chartHeight: '16rem',
+    fontSize: 13,
+    fontColor: '#999',
+    themeColor: '#378add',
+    colors: ['#378add', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899']
+  })
+  const baseChart = {
+    chartRef: mockChartRef,
+    isDark: mockIsDark,
+    initChart: vi.fn(noop),
+    updateChart: vi.fn(noop),
+    handleResize: vi.fn(noop),
+    destroyChart: vi.fn(noop),
+    getChartInstance: vi.fn(() => null),
+    isChartInitialized: vi.fn(() => false),
+    emptyStateManager: {
+      create: vi.fn(noop),
+      remove: vi.fn(noop),
+      updateStyle: vi.fn(noop)
+    },
+    getAxisLineStyle: vi.fn(() => ({ show: true, lineStyle: { color: '#EDEDED' } })),
+    getSplitLineStyle: vi.fn(() => ({ show: true, lineStyle: { color: '#EDEDED' } })),
+    getAxisLabelStyle: vi.fn(() => ({ show: true, color: '#999', fontSize: 13 })),
+    getAxisTickStyle: vi.fn(() => ({ show: false })),
+    getAnimationConfig: vi.fn(() => ({ animationDelay: 0, animationDuration: 0 })),
+    getTooltipStyle: vi.fn(() => ({ trigger: 'axis' })),
+    getLegendStyle: vi.fn(() => ({ bottom: 0 })),
+    getGridWithLegend: vi.fn(() => ({ top: 15, right: 15, bottom: 8, left: 0 })),
+    useChartOps: makeChartOps
+  }
+  return {
+    useChartOps: makeChartOps,
+    useChart: () => baseChart,
+    useChartComponent: () => ({
+      ...baseChart,
+      isEmpty: ref(false),
+      updateChart: vi.fn(noop),
+      handleChartVisible: vi.fn(noop)
+    }),
+    // auth.ts 等传递性导入需要 useSupabase（测试级 mock 覆盖全局 setup 桩后须自带）
+    useSupabase: () => ({
+      supabase: {},
+      responseHandle: vi.fn(async () => ({ data: null, error: null })),
+      keysToSnakeDeep: vi.fn((v: unknown) => v)
+    })
+  }
+})
+
 // ── Mock @/plugins/echarts：graphic + echarts 注册接口 ─────────────────────────
 vi.mock('@/plugins/echarts', () => {
   class LinearGradientMock {

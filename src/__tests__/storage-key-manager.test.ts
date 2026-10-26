@@ -95,7 +95,9 @@ describe('utils/storage/storage-key-manager — StorageKeyManager', () => {
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       expect(() => manager.getStorageKey('E')).not.toThrow()
+      // 实现经 logger.warn 输出（格式：[App] [时间] WARN, 消息, 错误）
       expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
         expect.stringContaining('[Storage] 数据迁移失败'),
         expect.anything()
       )

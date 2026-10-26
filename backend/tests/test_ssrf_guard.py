@@ -1,16 +1,19 @@
-"""SSRF 防护单元测试 — backend/core/ssrf.py"""
+"""SSRF 防护单元测试 — backend/src/shared/core/ssrf.py"""
 
 from __future__ import annotations
 
 import pytest
 
+from backend.src.shared.core.config import settings
 from backend.src.shared.core.ssrf import SSRFBlockedError, validate_url_security
 
 
 @pytest.fixture
 def block_private(monkeypatch):
-    monkeypatch.setenv("SSRF_ALLOW_PRIVATE_IPS", "0")
-    monkeypatch.delenv("SSRF_ALLOWED_DOMAINS", raising=False)
+    # settings 单例在导入期固化（pydantic），monkeypatch.setenv 不生效——
+    # 必须 patch settings 属性（项目已知陷阱，同 test_fallback_uses_dev_user_id_env）。
+    monkeypatch.setattr(settings, "SSRF_ALLOW_PRIVATE_IPS", "0", raising=False)
+    monkeypatch.setattr(settings, "SSRF_ALLOWED_DOMAINS", "", raising=False)
 
 
 # ── 协议白名单 ────────────────────────────────────────────────────────────
@@ -59,7 +62,7 @@ def test_allows_public_ip_literal(block_private):
 
 
 def test_private_allowed_when_env_set(monkeypatch):
-    monkeypatch.setenv("SSRF_ALLOW_PRIVATE_IPS", "1")
+    monkeypatch.setattr(settings, "SSRF_ALLOW_PRIVATE_IPS", "1", raising=False)
     url = "http://127.0.0.1:8002/healthz"
     assert validate_url_security(url) == url
 
@@ -68,8 +71,8 @@ def test_private_allowed_when_env_set(monkeypatch):
 
 
 def test_domain_whitelist(monkeypatch):
-    monkeypatch.setenv("SSRF_ALLOW_PRIVATE_IPS", "0")
-    monkeypatch.setenv("SSRF_ALLOWED_DOMAINS", "api.data.gov,downloads.example.org")
+    monkeypatch.setattr(settings, "SSRF_ALLOW_PRIVATE_IPS", "0", raising=False)
+    monkeypatch.setattr(settings, "SSRF_ALLOWED_DOMAINS", "api.data.gov,downloads.example.org", raising=False)
     # 白名单命中（DNS 失败时保守放行到 HTTP 层处理，不抛 SSRF）
     assert validate_url_security("https://api.data.gov/v1/x")
     # 子域命中
@@ -140,13 +143,14 @@ def test_guard_request_blocks_private(block_private):
 
 def test_production_blocks_private_by_default(monkeypatch):
     """APP_ENV=production 且未显式配置时，内网必须被强制拦截。"""
-    monkeypatch.delenv("SSRF_ALLOW_PRIVATE_IPS", raising=False)
-    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setattr(settings, "SSRF_ALLOW_PRIVATE_IPS", None, raising=False)
+    # IS_PRODUCTION 是类级 @property，须在类上 patch（pydantic 实例不允许写非字段属性）
+    monkeypatch.setattr(type(settings), "IS_PRODUCTION", property(lambda self: True))
     with pytest.raises(SSRFBlockedError):
         validate_url_security("http://127.0.0.1:8000/api")
 
 
 def test_development_allows_private_by_default(monkeypatch):
-    monkeypatch.delenv("SSRF_ALLOW_PRIVATE_IPS", raising=False)
-    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setattr(settings, "SSRF_ALLOW_PRIVATE_IPS", None, raising=False)
+    monkeypatch.setattr(type(settings), "IS_PRODUCTION", property(lambda self: False))
     assert validate_url_security("http://127.0.0.1:8000/api") == "http://127.0.0.1:8000/api"

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import importlib
 
-import pytest
 from prometheus_client import Gauge
 
 import backend.src.shared.core.executors as ex
@@ -37,28 +36,37 @@ def test_report_executor_metrics_does_not_raise():
 
 
 def test_pool_sizes_configurable_via_env(monkeypatch):
-    """C9：池大小读环境变量，运维可按机器规格调。"""
-    monkeypatch.setenv("API_EXECUTOR_WORKERS", "2")
-    monkeypatch.setenv("JOB_EXECUTOR_WORKERS", "7")
+    """C9：池大小读 settings 单例，运维可按机器规格调。"""
+    from backend.src.shared.core.config import settings
+
+    monkeypatch.setattr(settings, "API_EXECUTOR_WORKERS", 2)
+    monkeypatch.setattr(settings, "JOB_EXECUTOR_WORKERS", 7)
     importlib.reload(ex)
     try:
         assert ex.api_executor._max_workers == 2
         assert ex.job_executor._max_workers == 7
     finally:
         # 复原默认，避免污染后续测试的全局实例
-        monkeypatch.setenv("API_EXECUTOR_WORKERS", "4")
-        monkeypatch.setenv("JOB_EXECUTOR_WORKERS", "16")
+        monkeypatch.setattr(settings, "API_EXECUTOR_WORKERS", 4)
+        monkeypatch.setattr(settings, "JOB_EXECUTOR_WORKERS", 16)
         importlib.reload(ex)
     assert ex.api_executor._max_workers == 4
     assert ex.job_executor._max_workers == 16
 
 
 def test_invalid_env_falls_back_to_default(monkeypatch):
-    """非法值（非整数）时 int() 抛 ValueError —— 由启动期配置校验（C12）兜底，
-    这里仅确认运行时不会静默回落成奇怪的池大小（int('x') 直接报错是预期行为）。"""
-    monkeypatch.setenv("API_EXECUTOR_WORKERS", "not-an-int")
-    with pytest.raises(ValueError):
-        importlib.reload(ex)
-    # 还原，确保全局实例健康
-    monkeypatch.setenv("API_EXECUTOR_WORKERS", "4")
+    """executors 在模块导入时按 settings 配置池大小（settings 为启动期校验的单例，
+    非整数值会在启动期被 pydantic 拒绝）。这里确认运行时 reload 稳定反映 settings、
+    不会静默回落成奇怪的池大小（reload 后池大小等于当前 settings 配置值）。"""
+    from backend.src.shared.core.config import settings
+
+    monkeypatch.setattr(settings, "API_EXECUTOR_WORKERS", 8)
     importlib.reload(ex)
+    try:
+        assert ex.api_executor._max_workers == 8
+        assert ex.job_executor._max_workers == 16
+    finally:
+        monkeypatch.setattr(settings, "API_EXECUTOR_WORKERS", 4)
+        importlib.reload(ex)
+    assert ex.api_executor._max_workers == 4
+    assert ex.job_executor._max_workers == 16

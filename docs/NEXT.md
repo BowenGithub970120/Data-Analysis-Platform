@@ -6,9 +6,28 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-26 15:55（**Q-P1 第一批已提交 commit 78633606**：阻塞收敛 0 处 + composable 测试 + 口径统一，后端 108 passed 真机全绿）
+**最后更新**：2026-10-26 23:55（**B3/E1/B2 测试清零批已完成**：后端 pytest 6919 passed / 0 failed；E1 run_structured_tune 移出事件循环；前端 vitest **152 文件 / 3413 passed / 0 failed**——65 failed 全清。详见下节）
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-26 深夜 · B3/E1/B2 测试清零批完成（后端 6919 passed / 前端 vitest 3413 passed，双零失败）
+
+按「逐项全做完」收口三个任务。**B3（后端 78 失败 → 0）**：
+
+- 根因一：`test_async_db.py` / `test_config.py` 的 `importlib.reload(config)` 原地重建模块并生成**新 `settings` 单例**，收集期绑定的旧实例与消费者脱节 → 顺序相关污染（audit_log/d02/helpers/logs_retention/sqlite_slow_query_trace/write_audit_middleware 单跑绿全跑红）。修复：reload 前捕获 `_original_settings`，`finally` 还原原始单例。
+- 根因二：`test_argentina_normalize_contract.py` 对 `settings.DB_PATHS`（**`@property` 非 pydantic 字段**）实例级 `setattr` 报 `AttributeError` → 改 class 层 `monkeypatch.setattr(type(settings), "DB_PATHS", ...)`。
+- 真机全量 `pytest backend/tests` = **6919 passed / 0 failed**。
+- 附带：恢复 `backend/src/apps/system/infrastructure/backup_probe.py`（dced6cc1 误删未删引用，TestHealthRouter×3 + health 导入链随之修复）+ 若干测试加固（见 git log）。
+
+**E1（run_structured_tune 移出事件循环）**：`experiment_service.run_experiment` 的 structured 分支改 `await run_in_threadpool(runner.run_structured_tune, ...)`（CPU 密集参数搜索不再阻塞事件循环）；`test_experiment_service_async.py` 18 例全绿（补 tune_calls/参数透传断言）。`detect_regime`/`score_strategy` 为轻量纯内存计算，按 Q-P1.1 口径有意保留。
+
+**B2（前端 vitest 65 failed → 0，152 文件 / 3413 passed）**——三层修复：
+
+1. **vitest.setup.ts 根因重构**：真正病根是**循环依赖** `@/composables → usePermission → auth-service → auth.ts → @/composables`（auth.ts:21 顶层 `useSupabase()` 在环上拿到 undefined）。实证排除两条歧路（`importOriginal` 展开真实索引=触发环；仅 mock 子模块=索引 re-export 不继承 mock）。最终方案：`vi.hoisted` 共享 supabaseMock 桩 + **整体桩化 @/composables 索引**（覆盖全部运行时导出，打破循环）+ 全局 mock `@/plugins/supabase`（import 期 createClient 抛错的上游根因）。
+2. **测试/实现漂移修线**：`article-sqlite` / `crawler-core` / `mooket-auth` / `code-generator` / `cattle-global-ddd` / `cattle-global-scripts` / `realtime` / `base-data` 等模块实现已迁 `createApi`/`createRawApi`，测试仍断言旧 `mockAuthFetch` → 全部改断 `mockClient.*`；`gateway` 保留**真实 createApi**（`importOriginal`）以覆盖 503 错误归一化。
+3. **hooks→composables 导入漂移**：ui-extra / charts / layout-components / monitor-views / system-api-manage / auth-api / other-api 的组件与模块实际从 `@/composables` 导入，测试只 mock 了 `@/hooks` → 逐一补挂同一受控桩（注意：测试级 mock 覆盖全局桩后须自带 `useSupabase`）。另修 dayjs 桩缺 `extend`、storage-key-manager 断言未跟 logger.warn 3 参格式。
+
+- **教训（两次"全绿"宣称被实证打脸的延续）**：① vitest `mockResolvedValueOnce` 队列不被 `mockClear` 清空——测试 mock 错目标时 once 值残留队列、被后续测试消费，失败点远离根因文件；② 诊断 mock 失效先做最小对照实验（去掉 importOriginal → 立即定位），别在错误假设上叠补丁。
 
 ### 🆕 2026-10-26 下午 · Q-P1 第一批完成（按审计 v2 重排优先级：阻塞收敛 → 关键 composable 测试 → 口径统一）
 

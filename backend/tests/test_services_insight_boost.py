@@ -72,8 +72,8 @@ class TestFactorServiceGetEngineStatus:
         mock_instance.available = True
         mock_engine_cls.return_value = mock_instance
         with (
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine", mock_engine_cls),
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", True),
+            patch("backend.src.shared.core.alphalens_engine.AlphalensEngine", mock_engine_cls),
+            patch("backend.src.shared.core.alphalens_engine._alphalens_available", True),
         ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
@@ -88,8 +88,8 @@ class TestFactorServiceGetEngineStatus:
         mock_instance.available = False
         mock_engine_cls.return_value = mock_instance
         with (
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine", mock_engine_cls),
-            patch("backend.src.apps.backtest.infrastructure.alphalens_engine._alphalens_available", False),
+            patch("backend.src.shared.core.alphalens_engine.AlphalensEngine", mock_engine_cls),
+            patch("backend.src.shared.core.alphalens_engine._alphalens_available", False),
         ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
@@ -99,7 +99,7 @@ class TestFactorServiceGetEngineStatus:
 
     def test_engine_init_exception(self):
         with patch(
-            "backend.src.apps.backtest.infrastructure.alphalens_engine.AlphalensEngine",
+            "backend.src.shared.core.alphalens_engine.AlphalensEngine",
             side_effect=RuntimeError("fail"),
         ):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
@@ -118,9 +118,7 @@ class TestFactorServiceGetDemoData:
             [{"date": "2024-01", "asset": "A", "close": 10.0}],
             [{"date": "2024-01", "asset": "A", "factor": 0.5}],
         )
-        with patch(
-            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
-        ):
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -131,9 +129,7 @@ class TestFactorServiceGetDemoData:
     def test_raises_when_engine_unavailable(self):
         mock_engine = MagicMock()
         mock_engine.available = False
-        with patch(
-            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
-        ):
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()
@@ -160,9 +156,7 @@ class TestFactorServiceRunTearSheet:
         fake_result = {"ic": 0.05}
         mock_engine = MagicMock()
         mock_engine.run_full_tear_sheet.return_value = fake_result
-        with patch(
-            "backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine", return_value=mock_engine
-        ):
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine", return_value=mock_engine):
             from backend.src.apps.strategies.infrastructure.factor_service import FactorService
 
             svc = FactorService()

@@ -276,6 +276,8 @@
     },
     "quantAnalysis": {
       "title": "量化分析",
+      "dashboard": "量化总览",
+      "trading": "交易管理",
       "groupOverview": "📊 量化总览",
       "groupResearch": "① 策略研发",
       "groupValidation": "② 回测验证",

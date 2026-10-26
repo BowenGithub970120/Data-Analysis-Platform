@@ -16,6 +16,13 @@ vi.mock('@/hooks', () => ({
   useCommon: () => ({ refresh: mockRefresh, homePath: mockHomePath })
 }))
 
+// utils/ui/animation.ts 实际从 @/composables 导入 useTheme/useCommon（非 @/hooks），
+// 挂同一受控桩（测试级 mock 优先于 vitest.setup.ts 的全局 @/composables 桩）。
+vi.mock('@/composables', () => ({
+  useTheme: () => ({ switchThemeStyles: mockSwitchThemeStyles }),
+  useCommon: () => ({ refresh: mockRefresh, homePath: mockHomePath })
+}))
+
 // store
 vi.mock('@/store/modules/setting', () => ({
   useSettingStore: () => ({ systemThemeType: 'LIGHT', isDark: false })

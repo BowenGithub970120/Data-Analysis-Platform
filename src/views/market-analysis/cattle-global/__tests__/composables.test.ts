@@ -10,16 +10,21 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 
 // ── Mock 依赖 ──────────────────────────────────────────────────────────────────
-// Mock dayjs 以保证文件名时间戳稳定
+// Mock dayjs 以保证文件名时间戳稳定。
+// 注意：@/utils/time/format.ts 在模块顶层调用 dayjs.extend(utc/timezone)，
+// 桩必须带 extend 方法，否则该测试文件收集期即抛 "default.extend is not a function"。
 vi.mock('dayjs', () => {
-  const mockDayjs = () => ({
-    format: (fmt: string) => {
-      if (fmt === 'YYYY-MM-DD') return '2024-01-15'
-      if (fmt === 'YYYYMMDD_HHmmss') return '20240115_120000'
-      if (fmt === 'YYYY-MM-DD HH:mm:ss') return '2024-01-15 12:00:00'
-      return '2024-01-15'
-    }
-  })
+  const mockDayjs = Object.assign(
+    () => ({
+      format: (fmt: string) => {
+        if (fmt === 'YYYY-MM-DD') return '2024-01-15'
+        if (fmt === 'YYYYMMDD_HHmmss') return '20240115_120000'
+        if (fmt === 'YYYY-MM-DD HH:mm:ss') return '2024-01-15 12:00:00'
+        return '2024-01-15'
+      }
+    }),
+    { extend: () => undefined }
+  )
   return { default: mockDayjs }
 })
 

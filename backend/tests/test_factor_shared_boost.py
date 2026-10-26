@@ -1612,7 +1612,7 @@ class TestFactorServiceExtended:
 
         service = FactorService()
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_engine:
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine") as mock_engine:
             engine = MagicMock()
             engine.available = True
             engine.generate_demo_data.return_value = (
@@ -1631,7 +1631,7 @@ class TestFactorServiceExtended:
 
         service = FactorService()
 
-        with patch("backend.src.apps.backtest.infrastructure.alphalens_engine.get_alphalens_engine") as mock_engine:
+        with patch("backend.src.shared.core.alphalens_engine.get_alphalens_engine") as mock_engine:
             engine = MagicMock()
             engine.run_full_tear_sheet.return_value = {"ic_summary": {}}
             mock_engine.return_value = engine

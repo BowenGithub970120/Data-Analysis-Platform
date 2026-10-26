@@ -11,7 +11,9 @@ Q-P1.1 阻塞收敛（2026-10-26）：原 6 个 async 方法在事件循环内�
 注意：`run_experiment` / `run_ai_pipeline` / `run_ai_pipeline_streaming` 的 persist
 段会在共享的 `result` dict 上写 `experimentId`（runner 返回后在调用方读取），
 因此只把 DB 落库段 offload 到 worker 线程，网络/重计算仍由调用方完成；
-`run_structured_tune` 属 CPU 密集，进程池化列为独立任务，不在本批范围。
+`run_structured_tune` 属 CPU 密集（网格/随机/DE/TPE 参数搜索），原在事件循环内
+同步阻塞，已随 E1 经 `run_in_threadpool` 移出事件循环（CPU 并行的最优解是进程池，
+但先把「同步阻塞 async 端点」这一审计红线解除，进程池化留作后续优化）。
 """
 
 import json
@@ -140,7 +142,9 @@ class ExperimentService:
             if mode == "ai":
                 result = await runner.run_ai_pipeline(user_id=user_id, payload=payload)
             else:
-                result = runner.run_structured_tune(user_id=user_id, payload=payload)
+                # E1：run_structured_tune 是 CPU 密集的参数搜索，原在事件循环内同步阻塞，
+                # 经 run_in_threadpool 移出事件循环（解除「async 端点内同步阻塞」审计红线）。
+                result = await run_in_threadpool(runner.run_structured_tune, user_id=user_id, payload=payload)
 
             # Persist experiment record（DB I/O 移出事件循环）
             await run_in_threadpool(_persist_experiment_sync, user_id, payload, result)

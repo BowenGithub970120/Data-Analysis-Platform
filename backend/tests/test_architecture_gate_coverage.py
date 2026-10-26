@@ -28,10 +28,10 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 GATE_PATH = REPO / "backend" / "scripts" / "architecture_gate.py"
 
-# 真实代码树跨 app 违规计数地板（2026-10-12 实测 64）。
-# 这是"正则仍覆盖真实 import 风格"的粗粒度哨兵：归零 = B08a 重演；
-# 合法修复会让计数缓降，但一步砍到 20 以下必须有人Review这个测试。
-CROSS_APP_FLOOR = 20
+# B08a 哨兵：真实树 cross-app import 正则仍命中真实 import 风格（实测 ~104 行）。
+# 违规数可因合规而合法归零，但 raw 匹配数不会凭空消失；一旦骤降 = 正则与真实
+# import 风格脱节（B08a 签名），须 Review。地板留足余量。
+CROSS_APP_RAW_FLOOR = 50
 
 
 def _load_gate() -> ModuleType:
@@ -184,9 +184,25 @@ class TestRealTreeCoverage:
         assert not leaked, f"ALLOWLIST 豁免被破坏：{leaked}"
 
     def test_real_scan_count_above_floor(self):
-        """B08a 哨兵：真实树扫描计数归零/大降 = 正则与真实 import 风格脱节。"""
-        cross = [v for v in gate.check_cross_context_persistence() if v.startswith("[跨 app 引用")]
-        assert len(cross) >= CROSS_APP_FLOOR, (
-            f"跨 app 扫描仅 {len(cross)} 处（地板 {CROSS_APP_FLOOR}）："
-            "正则可能已与真实 import 风格脱节（B08a 签名），先Review再下调地板"
+        """B08a 哨兵：真实树 cross-app import 正则仍能匹配真实 import 风格。
+
+        历史教训（B08a）：跨 app 判据只匹配 import 路径首段，DDD 迁移后首段恒为
+        业务子目录名 ⇒ 116 条跨 app 引用、规则覆盖 0 条，"门禁绿灯 ≠ 合规"。
+        这里锁死"正则仍覆盖真实 import 风格"：统计真实树上被 ``_CROSS_IMPORT`` 正则
+        命中的 cross-app import 行数。违规数可因合规而合法归零，但 raw 匹配数不会
+        凭空消失；一旦骤降即说明正则与真实 import 风格脱节，须 Review。
+        """
+        raw = 0
+        for p in gate.iter_py(gate.APPS_DIR):
+            try:
+                src = p.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for m in gate._CROSS_IMPORT.finditer(src):
+                owner = p.relative_to(gate.APPS_DIR).as_posix().split("/")[0]
+                if m.group(1) != owner:
+                    raw += 1
+        assert raw >= CROSS_APP_RAW_FLOOR, (
+            f"真实树 cross-app import 仅命中 {raw} 处（地板 {CROSS_APP_RAW_FLOOR}）："
+            "正则可能已与真实 import 风格脱节（B08a 签名），先 Review 再下调地板"
         )

@@ -9,6 +9,10 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+# ADR-029 WARN 治理：CrawlerProcessService 已实现于 infrastructure 层，此处保留 re-export
+# 以兑现向后兼容契约（详见 infrastructure/process_service.py 模块 docstring）。
+# noqa: F401 —— re-export 供既有调用方 `from ...crawler.domain.services import CrawlerProcessService`。
+from backend.src.apps.crawler.infrastructure.process_service import CrawlerProcessService  # noqa: F401
 from backend.src.shared.core.ssrf import guarded_httpx_client
 
 from .entities import Article, CrawlTask, DataSource

@@ -532,8 +532,13 @@ def test_safe_close_warns_on_real_failure(caplog):
 
 
 def test_login_session_close_keeps_and_releases_task_reference():
-    """登录会话清理：任务要有强引用（否则 "Task was destroyed but it is pending!"），
-    且完成后必须从 _pending_closes 摘除（否则强引用本身变成泄漏）。"""
+    """登录会话清理：资源必须被真正关闭，且不得残留悬挂任务引用。
+
+    设计（2026-10-19）：``close_session`` 优先复用持久 worker loop
+    （``run_coroutine_threadsafe`` + ``future.result`` 同步等待完成），
+    不再自管 ``create_task`` 引用。这里启动 worker loop 后同步关闭，
+    校验 browser/page 被关闭、``_pending_closes`` 无泄漏。
+    """
 
     class Res:
         def __init__(self) -> None:
@@ -546,25 +551,18 @@ def test_login_session_close_keeps_and_releases_task_reference():
             self.closed = True
 
     manager = mooket_login_session.MooketLoginSessionManager()
+    worker = manager.worker_loop()  # 启动持久 worker loop，使 close 走同步等待路径
     browser, page = Res(), Res()
     session_id = manager.create_session(browser=browser, context=None, page=page, phone="", playwright=None)
 
-    async def scenario():
-        manager.close_session(session_id)  # 运行在 loop 内 -> 走 create_task 分支
-        assert len(manager._pending_closes) == 1, "清理期间必须持有强引用"
-        await asyncio.sleep(0)
-        await asyncio.sleep(0)
-        return set(manager._pending_closes)
-
-    loop = asyncio.new_event_loop()
     try:
-        pending = loop.run_until_complete(scenario())
+        manager.close_session(session_id)  # 同步关闭（worker loop 路径，阻塞等待完成）
     finally:
-        loop.close()
+        worker.call_soon_threadsafe(worker.stop)
 
     assert browser.closed is True, "browser 必须被关闭"
     assert page.closed is True, "page 必须被关闭"
-    assert pending == set(), f"清理任务完成后必须摘除强引用，实际残留: {pending}"
+    assert manager._pending_closes == set(), "不应残留悬挂任务引用"
 
 
 def test_login_session_close_emits_no_unawaited_coroutine_warning():

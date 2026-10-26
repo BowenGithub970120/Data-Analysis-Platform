@@ -161,7 +161,10 @@ class TestSynchronousUntouched:
 
 class TestEscapeHatch:
     def test_sqlite_pragma_0_disables(self, reset_connect, monkeypatch):
-        monkeypatch.setenv("SQLITE_PRAGMA", "0")
+        # install() 读 settings.SQLITE_PRAGMA_ENABLED 单例（非 os.getenv），须直接 patch 字段
+        from backend.src.shared.core.config import settings
+
+        monkeypatch.setattr(settings, "SQLITE_PRAGMA_ENABLED", False)
         assert d02.install() is False
         assert sqlite3.connect is d02._ORIGINAL_CONNECT  # 未替换
         # 未被注入：D02 关闭时，连接拿到的是原生默认 busy_timeout（本环境 5000，非 0）

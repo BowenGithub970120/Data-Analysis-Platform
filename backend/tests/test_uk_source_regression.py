@@ -34,7 +34,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.repositories._base_re
     SqlDataQueryRepository,
     SqlDataSourceRepository,
 )
-from backend.src.shared.core.config import settings
+from backend.src.shared.core.config import _data_dir, settings
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 1. 代码结构验证
@@ -94,12 +94,10 @@ class TestDBPathsConfig:
         assert settings.DB_PATHS["uk"] == settings.DB_PATH_UK, "DB_PATHS['uk'] 与 DB_PATH_UK property 不一致"
 
     def test_db_path_uk_absolute(self):
-        """DB_PATH_UK 返回的路径包含 data/cattle_global/cattle_uk.db。"""
+        """DB_PATH_UK = <数据根>/cattle_global/cattle_uk.db（数据根可被 ART_DATA_DIR 重定向，故用同一解析器断言）。"""
         uk_path = settings.DB_PATH_UK
-        path_str = str(uk_path).replace("\\", "/")
-        assert path_str.endswith("data/cattle_global/cattle_uk.db"), (
-            f"路径不以 data/cattle_global/cattle_uk.db 结尾: {path_str}"
-        )
+        expected = _data_dir("cattle_global") / "cattle_uk.db"
+        assert uk_path == expected, f"路径异常: {uk_path} (期望 {expected})"
 
 
 class TestAllowedSources:
@@ -133,10 +131,10 @@ class TestDataPath:
     """
 
     def test_cattle_uk_db_path_resolves_correctly(self):
-        """cattle_uk.db 路径指向 data/cattle_global/cattle_uk.db（注册无 cattle_ 前缀则前缀补齐）。"""
+        """cattle_uk.db 路径指向 <数据根>/cattle_global/cattle_uk.db（注册无 cattle_ 前缀则前缀补齐）。"""
         uk_path = settings.DB_PATH_UK
-        path_str = str(uk_path).replace("\\", "/")
-        assert path_str.endswith("data/cattle_global/cattle_uk.db"), f"路径异常: {path_str}"
+        expected = _data_dir("cattle_global") / "cattle_uk.db"
+        assert uk_path == expected, f"路径异常: {uk_path} (期望 {expected})"
 
     def test_cattle_uk_db_exists(self):
         """cattle_uk.db 文件存在于文件系统中（未采集时跳过）。"""
