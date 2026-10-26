@@ -27,34 +27,80 @@
     <template v-else-if="overview">
       <!-- 第一行：4 个核心统计卡片 -->
       <div class="dash-stats-grid">
+        <!--
+          Q-P0.8：分区不可用（available=false）时显示"—"而不是 0。
+          0 会被读成"测得 0"，"—"才表示"没有测量值"。
+        -->
         <StatCard
           icon="ri-flashlight-line"
           label="策略总数"
-          :value="overview.strategies?.total ?? 0"
-          :sub="`${overview.strategies?.active ?? 0} 运行中`"
+          :value="
+            overview.strategies?.available === false
+              ? UNAVAILABLE
+              : (overview.strategies?.total ?? UNAVAILABLE)
+          "
+          :sub="
+            overview.strategies?.available === false
+              ? UNAVAILABLE
+              : `${overview.strategies?.active ?? 0} 运行中`
+          "
           tone="default"
         />
         <StatCard
           icon="ri-exchange-dollar-line"
           label="模拟账户"
-          :value="overview.paper_trading?.account_count ?? 0"
-          :sub="`${overview.paper_trading?.active_accounts ?? 0} 活跃`"
+          :value="
+            overview.paper_trading?.available === false
+              ? UNAVAILABLE
+              : (overview.paper_trading?.account_count ?? UNAVAILABLE)
+          "
+          :sub="
+            overview.paper_trading?.available === false
+              ? UNAVAILABLE
+              : `${overview.paper_trading?.active_accounts ?? 0} 活跃`
+          "
           tone="success"
-          :trend="(overview.paper_trading?.total_pnl_percent ?? 0) * 100"
+          :trend="
+            overview.paper_trading?.available === false
+              ? undefined
+              : (overview.paper_trading?.total_pnl_percent ?? 0) * 100
+          "
         />
         <StatCard
           icon="ri-bar-chart-grouped-line"
           label="回测总数"
-          :value="overview.backtest?.total_runs ?? 0"
-          :sub="`夏普均值 ${overview.backtest?.avg_sharpe?.toFixed(2) || '-'}`"
+          :value="
+            overview.backtest?.available === false
+              ? UNAVAILABLE
+              : (overview.backtest?.total_runs ?? UNAVAILABLE)
+          "
+          :sub="
+            overview.backtest?.available === false
+              ? UNAVAILABLE
+              : `夏普均值 ${overview.backtest?.avg_sharpe?.toFixed(2) || UNAVAILABLE}`
+          "
           tone="default"
         />
         <StatCard
           icon="ri-alarm-warning-line"
           label="告警规则"
-          :value="`${overview.alerts?.enabled_rules ?? 0}/${overview.alerts?.total_rules ?? 0}`"
-          :sub="`今日 ${overview.alerts?.today_alerts ?? 0} 次`"
-          :tone="(overview.alerts?.today_alerts ?? 0) > 0 ? 'warning' : 'default'"
+          :value="
+            overview.alerts?.available === false
+              ? UNAVAILABLE
+              : `${overview.alerts?.enabled_rules ?? 0}/${overview.alerts?.total_rules ?? 0}`
+          "
+          :sub="
+            overview.alerts?.available === false
+              ? UNAVAILABLE
+              : `今日 ${overview.alerts?.today_alerts ?? 0} 次`
+          "
+          :tone="
+            overview.alerts?.available === false
+              ? 'default'
+              : (overview.alerts?.today_alerts ?? 0) > 0
+                ? 'warning'
+                : 'default'
+          "
         />
       </div>
 
@@ -99,6 +145,9 @@
   defineOptions({ name: 'QuantDashboard' })
 
   const { overview, loading, error, fetchOverview } = useDashboard()
+
+  /** Q-P0.8：分区不可用时的占位符（与 0 区分：0=测得 0，—=没有测量值） */
+  const UNAVAILABLE = '—'
 </script>
 
 <style lang="scss" scoped>

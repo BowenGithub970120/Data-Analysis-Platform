@@ -28,13 +28,52 @@ async def get_dashboard_overview(user_id: str) -> dict:
     - recent_alerts: RecentAlert[]
     - system_health: { cpu_percent, memory_percent, disk_percent, backend_uptime_seconds }
     """
+    # Q-P0.8：每个分区都带 available / error 标记。
+    # 初始值为 None（= 尚无测量值），而不是 0（= 假装测得 0）。
     overview: dict[str, object] = {
-        "strategies": {"total": 0, "active": 0, "paused": 0, "draft": 0, "items": []},
-        "paper_trading": {"account_count": 0, "total_pnl": 0.0, "total_pnl_percent": 0.0, "active_accounts": 0},
-        "backtest": {"total_runs": 0, "recent_runs": 0, "avg_sharpe": 0.0, "avg_win_rate": 0.0, "best_strategy": ""},
-        "alerts": {"total_rules": 0, "enabled_rules": 0, "today_alerts": 0, "active_breakers": 0},
+        "strategies": {
+            "total": None,
+            "active": None,
+            "paused": None,
+            "draft": None,
+            "items": [],
+            "available": False,
+            "error": None,
+        },
+        "paper_trading": {
+            "account_count": None,
+            "total_pnl": None,
+            "total_pnl_percent": None,
+            "active_accounts": None,
+            "available": False,
+            "error": None,
+        },
+        "backtest": {
+            "total_runs": None,
+            "recent_runs": None,
+            "avg_sharpe": None,
+            "avg_win_rate": None,
+            "best_strategy": "",
+            "available": False,
+            "error": None,
+        },
+        "alerts": {
+            "total_rules": None,
+            "enabled_rules": None,
+            "today_alerts": None,
+            "active_breakers": None,
+            "available": False,
+            "error": None,
+        },
         "recent_alerts": [],
-        "system_health": {"cpu_percent": 0.0, "memory_percent": 0.0, "disk_percent": 0.0, "backend_uptime_seconds": 0},
+        "system_health": {
+            "cpu_percent": None,
+            "memory_percent": None,
+            "disk_percent": None,
+            "backend_uptime_seconds": None,
+            "available": False,
+            "error": None,
+        },
     }
 
     # ── 策略统计 ──
@@ -49,9 +88,16 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "paused": status_counts.get("paused", 0),
             "draft": status_counts.get("draft", 0),
             "items": _summarize_strategies(strategies[:5]),
+            "available": True,
+            "error": None,
         }
-    except Exception:
+    except Exception as exc:
         logger.warning("Dashboard: 策略统计失败", exc_info=True)
+        overview["strategies"] = {
+            **overview["strategies"],  # type: ignore[dict-item]
+            "available": False,
+            "error": f"策略统计失败: {exc}",
+        }
 
     # ── 模拟交易统计 ──
     try:
@@ -63,9 +109,16 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "total_pnl": round(total_pnl, 2),
             "total_pnl_percent": round(total_pnl / 100000 * 100, 2) if total_pnl else 0.0,  # 估算百分比
             "active_accounts": active_accounts,
+            "available": True,
+            "error": None,
         }
-    except Exception:
+    except Exception as exc:
         logger.warning("Dashboard: 模拟交易统计失败", exc_info=True)
+        overview["paper_trading"] = {
+            **overview["paper_trading"],  # type: ignore[dict-item]
+            "available": False,
+            "error": f"模拟交易统计失败: {exc}",
+        }
 
     # ── 回测统计 ──
     try:
@@ -88,9 +141,16 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "avg_sharpe": round(avg_sharpe, 2),
             "avg_win_rate": round(avg_win_rate, 2),
             "best_strategy": best.get("strategy_name", ""),
+            "available": True,
+            "error": None,
         }
-    except Exception:
+    except Exception as exc:
         logger.warning("Dashboard: 回测统计失败", exc_info=True)
+        overview["backtest"] = {
+            **overview["backtest"],  # type: ignore[dict-item]
+            "available": False,
+            "error": f"回测统计失败: {exc}",
+        }
 
     # ── 告警统计 ──
     try:
@@ -103,9 +163,16 @@ async def get_dashboard_overview(user_id: str) -> dict:
             "enabled_rules": enabled,
             "today_alerts": 0,  # 今日告警数需额外查询信号日志
             "active_breakers": 0,
+            "available": True,
+            "error": None,
         }
-    except Exception:
+    except Exception as exc:
         logger.warning("Dashboard: 告警统计失败", exc_info=True)
+        overview["alerts"] = {
+            **overview["alerts"],  # type: ignore[dict-item]
+            "available": False,
+            "error": f"告警统计失败: {exc}",
+        }
 
     return overview
 

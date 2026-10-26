@@ -61,7 +61,7 @@
       <AccountPanel
         :selected-gateway-key="selectedGatewayKey"
         :exchange-loading="exchangeStore.loading"
-        :exchange-accounts="(exchangeStore.accounts as Array<{ id: string; exchange: string; label: string; status: string; testnet: boolean }>)"
+        :exchange-accounts="(exchangeStore.accounts as Array<{ id: string; exchange_id: string; label: string; status: string; is_testnet: boolean }>)"
         :positions="(positions as Record<string, unknown>[])"
         :account-info="accountInfo"
         @refresh-account="trading.loadAccountAndPositions()"
@@ -256,25 +256,62 @@ async function loadRiskParams() {
 // ── Exchange account ──
 const accountDialogVisible = ref(false)
 const savingAccount = ref(false)
-const accountForm = ref({ exchange: '', label: '', api_key: '', api_secret: '', passphrase: '', testnet: false })
+// 字段名与后端 wire format 一致（ADR-056）：exchange_id / secret / is_testnet
+const accountForm = ref({
+  exchange_id: '',
+  label: '',
+  api_key: '',
+  secret: '',
+  passphrase: '',
+  is_testnet: true,
+  max_order_amount: 1000,
+  max_daily_amount: 5000
+})
 
 const connectedCount = computed(() => exchangeStore.accounts.filter((a) => a.status === 'connected').length)
-const testnetCount = computed(() => exchangeStore.accounts.filter((a) => a.testnet).length)
+const testnetCount = computed(() => exchangeStore.accounts.filter((a) => a.is_testnet).length)
 const activeStrategies = computed(() => {
   const ids = new Set(exchangeStore.accounts.map((a) => a.strategy_id).filter(Boolean))
   return ids.size
 })
 
 function openAccountDialog() {
-  accountForm.value = { exchange: '', label: '', api_key: '', api_secret: '', passphrase: '', testnet: false }
+  accountForm.value = {
+    exchange_id: '',
+    label: '',
+    api_key: '',
+    secret: '',
+    passphrase: '',
+    is_testnet: true,
+    max_order_amount: 1000,
+    max_daily_amount: 5000
+  }
   accountDialogVisible.value = true
 }
 
 async function submitAccount() {
   savingAccount.value = true
   try {
-    await exchangeStore.addAccount(accountForm.value)
+    const form = accountForm.value
+    // 实盘账户限额必填（ADR-056）：随账户配置一起下发，缺失则后端一律拒单
+    const config_json = form.is_testnet
+      ? '{}'
+      : JSON.stringify({
+          max_order_amount: Number(form.max_order_amount) || 0,
+          max_daily_amount: Number(form.max_daily_amount) || 0
+        })
+    await exchangeStore.addAccount({
+      exchange_id: form.exchange_id,
+      api_key: form.api_key,
+      secret: form.secret,
+      passphrase: form.passphrase,
+      label: form.label,
+      is_testnet: form.is_testnet,
+      config_json
+    })
     accountDialogVisible.value = false
+  } catch {
+    // 错误提示已在 store 层给出，这里保持对话框打开以便修正后重试
   } finally { savingAccount.value = false }
 }
 

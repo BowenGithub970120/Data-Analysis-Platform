@@ -285,16 +285,19 @@ async def batch_scan_factors(
                         "qualityGrade": quality_grade,
                         "error": None,
                     }
+                # Q-P0.8：IC 分析结果为空 ≠ 成功。
+                # 历史实现这里写 "error": None，于是"因子没算出 IC"被计入
+                # successCount，界面显示成一次正常扫描。改为显式失败原因。
                 return {
                     "factorName": fname,
                     "label": factor_info.get("label", fname),
                     "category": factor_info.get("category", "其他"),
-                    "icMean": 0,
-                    "icir": 0,
-                    "icWinRate": 0,
-                    "qualityScore": 0,
-                    "qualityGrade": "D",
-                    "error": None,
+                    "icMean": None,
+                    "icir": None,
+                    "icWinRate": None,
+                    "qualityScore": None,
+                    "qualityGrade": None,
+                    "error": "IC 分析结果为空（数据不足或该因子未产出 IC）",
                 }
             except Exception as e:
                 return {

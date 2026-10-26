@@ -1,12 +1,19 @@
 """
-动态节点加载器
-===============
+动态节点加载器（**插件路径**，非内置节点注册路径）
+==================================================
 
-移植自 panda_plugins.utils.work_node_loader.py
-改动：
-  - 修改默认扫描路径为 backend/modules/work_nodes/
-  - 移除 common.logging.system_logger 依赖，改用 logging.getLogger
-  - 移除 setup_logging() 调用
+⚠️ 装配契约（ADR-055）：**内置节点的注册路径是
+``infrastructure/nodes/__init__.py`` 的显式 import**（触发 ``@work_node`` 装饰器）。
+本模块只负责**外部插件目录**的可选扫描，两者不并存、不互相替代。
+
+历史故障（2026-10-25 架构审计 v2 P0-1）：本模块曾被当作内置节点注册路径，
+但它扫描的目录 ``backend/modules/work_nodes`` 早已不存在，且失败时
+"建空目录 + warning + return"——于是注册表恒空、41 个节点不可达，
+而端点仍返回 HTTP 200 + 空列表，契约测试判绿。
+
+现在的行为：
+- 插件目录不存在 → info 日志后返回（**不再往源码树里建空目录**）
+- 插件目录存在但一个模块都没加载成功 → raise（目录在却全坏 = 装配问题，必须暴露）
 """
 
 import importlib.util
@@ -17,24 +24,21 @@ import sys
 
 logger = logging.getLogger(__name__)
 
-# 默认扫描的节点目录（相对于项目根目录）
+# 外部插件节点目录（相对项目根目录）。内置节点不在这里，见 ADR-055。
 _WORK_NODES_REL = "backend/modules/work_nodes"
 
 
 def load_all_nodes() -> None:
-    """从默认节点目录加载所有工作节点
-
-    扫描 backend/modules/work_nodes/ 目录下的所有 .py 文件，
-    动态导入并注册到 ALL_WORK_NODES。
-    """
-    # 解析项目根目录
+    """从插件目录加载外部工作节点（内置节点见 nodes/__init__.py）"""
     current_file = pathlib.Path(__file__).resolve()
-    project_root = current_file.parent.parent.parent.parent  # backend/modules/workflow_engine/ → project root
+    project_root = current_file.parent.parent.parent.parent
     nodes_folder = os.path.join(str(project_root), _WORK_NODES_REL)
 
     if not os.path.exists(nodes_folder):
-        logger.warning("NodeLoader: nodes folder does not exist: %s", nodes_folder)
-        os.makedirs(nodes_folder, exist_ok=True)
+        logger.info(
+            "NodeLoader: 插件节点目录不存在，跳过（内置节点由 infrastructure/nodes 显式注册）: %s",
+            nodes_folder,
+        )
         return
 
     load_all_nodes_from_folder(nodes_folder)
@@ -48,6 +52,9 @@ def load_all_nodes_from_folder(folder_path: str) -> None:
 
     Args:
         folder_path: 节点文件所在目录路径
+
+    Raises:
+        RuntimeError: 目录存在但一个模块都未加载成功（装配问题必须暴露）
     """
     loaded_count = 0
     failed_count = 0
@@ -81,3 +88,9 @@ def load_all_nodes_from_folder(folder_path: str) -> None:
                     logger.error("NodeLoader: failed to load %s from %s: %s", modulename, fpath, e)
 
     logger.info("NodeLoader: from %s — loaded %d nodes, failed %d nodes", folder_path, loaded_count, failed_count)
+
+    if loaded_count == 0 and failed_count > 0:
+        raise RuntimeError(
+            f"NodeLoader: 插件节点目录 {folder_path} 存在但全部 {failed_count} 个模块加载失败——"
+            "插件装配断裂，必须修复（不再静默跳过）"
+        )

@@ -554,7 +554,8 @@ describe('api/quant 模块', () => {
   describe('exchange', () => {
     it('createAccount 走 POST /accounts', async () => {
       mockClient.post.mockResolvedValueOnce({ id: 'a1' })
-      await createAccount({ exchange: 'binance', api_key: 'k' })
+      // ADR-056：字段名与后端 wire format 一致（exchange_id / secret / is_testnet）
+      await createAccount({ exchange_id: 'binance', api_key: 'k', secret: 's', is_testnet: true })
       expect(mockClient.post).toHaveBeenCalledWith('/accounts', expect.any(Object))
     })
 
@@ -572,7 +573,15 @@ describe('api/quant 模块', () => {
 
     it('placeOrder 走 POST /order', async () => {
       mockClient.post.mockResolvedValueOnce({})
-      await placeOrder({ account_id: 'a1', symbol: 'BTC', side: 'buy', volume: 1 })
+      // ADR-056：signal_type / amount / biz_req_no（幂等键必填）/ live_ack（实盘确认）
+      await placeOrder({
+        account_id: 'a1',
+        symbol: 'BTCUSDT',
+        signal_type: 'open_long',
+        amount: 1,
+        market_type: 'swap',
+        biz_req_no: 'b-1'
+      })
       expect(mockClient.post).toHaveBeenCalledWith('/order', expect.any(Object))
     })
   })

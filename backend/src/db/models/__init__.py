@@ -36,7 +36,11 @@ from backend.src.db.models.backtest_ddd import Backtest, BacktestOrder, Backtest
 from backend.src.db.models.cattle_global.checkpoint import CrawlCheckpointORM  # noqa: F401
 from backend.src.db.models.comparison import Comparison  # noqa: F401
 from backend.src.db.models.crawl_log import CrawlLogORM  # noqa: F401
-from backend.src.db.models.exchange import ExchangeAccountORM  # noqa: F401
+from backend.src.db.models.exchange import (  # noqa: F401
+    ExchangeAccountORM,
+    ExchangeOrderORM,
+    RiskRuleORM,
+)
 from backend.src.db.models.experiment import ExperimentORM, ExperimentResultORM  # noqa: F401
 from backend.src.db.models.live_trade import QuantStrategyPosition, QuantStrategyTrade  # noqa: F401
 from backend.src.db.models.llm_provider import LLMProvider  # noqa: F401

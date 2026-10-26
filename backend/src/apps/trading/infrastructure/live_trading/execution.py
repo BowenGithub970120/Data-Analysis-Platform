@@ -55,26 +55,32 @@ def _signal_to_sides(signal_type: str) -> tuple[str, str, bool]:
 
 
 def _quote_amount_from_base_qty(client: BaseRestClient, *, symbol: str, base_qty: float) -> float:
+    """把 base 数量换算成 quote 数量（现货买入用）。
+
+    ADR-056 决策 6（fail-closed）：取不到价格就**拒绝下单**。
+    历史行为：报价失败时回退成"用 base 数量当 quote 数量下单"——现货买入量因此
+    相差 base/quote 倍数（买 1 BTC 会按 1 USDT 的量下单），是真实的资金损失路径。
+    """
     if float(base_qty or 0.0) <= 0:
-        return 0.0
+        raise LiveTradingError("Invalid base quantity")
     if not hasattr(client, "get_ticker"):
-        return float(base_qty or 0.0)
+        raise LiveTradingError(f"Client {type(client).__name__} 不支持取价，无法换算下单数量")
     try:
         ticker = client.get_ticker(symbol=symbol)
-    except Exception as _exc:
-        logger.exception("Suppressed error in execution")
-        return float(base_qty or 0.0)
+    except Exception as exc:
+        logger.error("[execution] 取价失败（拒绝下单）: %s", exc, exc_info=True)
+        raise LiveTradingError(f"取价失败，拒绝下单: {exc}") from exc
     if not isinstance(ticker, dict):
-        return float(base_qty or 0.0)
+        raise LiveTradingError(f"取价返回格式异常，拒绝下单: {type(ticker).__name__}")
     try:
         price = float(
             ticker.get("last") or ticker.get("lastPr") or ticker.get("lastPrice") or ticker.get("price") or 0.0
         )
-    except Exception as _exc:
-        logger.exception("Suppressed error in execution")
-        price = 0.0
+    except (TypeError, ValueError) as exc:
+        logger.error("[execution] 价格解析失败（拒绝下单）: %s", exc)
+        raise LiveTradingError(f"价格解析失败，拒绝下单: {exc}") from exc
     if price <= 0:
-        return float(base_qty or 0.0)
+        raise LiveTradingError("取价结果为 0，拒绝下单")
     return float(base_qty or 0.0) * price
 
 

@@ -193,12 +193,11 @@ class TestBacktestCommandHandler:
 
     # ── handle_run_backtest ────────────────────────────────────
 
-    def test_handle_run_backtest_success(self, handler, mock_repo):
-        """运行回测：完成并保存"""
+    def test_handle_run_backtest_success(self, handler, mock_repo, monkeypatch):
+        """运行回测：委托真实引擎并用引擎返回的结果完成回测"""
         bt = Backtest(id=1, name="测试", initial_capital=1000000.0)
         mock_repo.get_by_id = MagicMock(return_value=bt)
 
-        # Mock service: complete_backtest 直接设置状态，避免 _extract_metrics 格式不匹配
         def _mock_start(b):
             b.start()
             return b
@@ -212,13 +211,43 @@ class TestBacktestCommandHandler:
         handler._backtest_service.start_backtest = MagicMock(side_effect=_mock_start)
         handler._backtest_service.complete_backtest = MagicMock(side_effect=_mock_complete)
 
-        cmd = RunBacktestCommand(backtest_id=1)
+        # 拦截真实引擎调用（避免真跑 backtrader）
+        engine_calls = []
+
+        def _fake_execute(request):
+            engine_calls.append(request)
+            return {"summary": {"total_return": 0.1234, "sharpe_ratio": 1.21, "max_drawdown": 0.05}}
+
+        monkeypatch.setattr(
+            "backend.src.apps.backtest.infrastructure.backtest_execution.execute_backtest_sync",
+            _fake_execute,
+        )
+
+        cmd = RunBacktestCommand(backtest_id=1, symbol="000001.SZ", strategy="MACross")
         result = handler.handle_run_backtest(cmd)
 
         assert result.status == BacktestStatus.COMPLETED
         assert result.completed_at is not None
         # save 被调用至少 2 次（start 和 complete）
         assert mock_repo.save.call_count >= 2
+        # 真实引擎被调用了一次，且收到的是调用方给的策略与标的
+        assert len(engine_calls) == 1
+        assert engine_calls[0].symbol == "000001.SZ"
+        assert engine_calls[0].strategy == "MACross"
+
+    def test_handle_run_backtest_without_strategy_is_rejected(self, handler, mock_repo):
+        """缺执行参数时必须明确拒绝，且**不得产生任何回测结果**（Q-P0.7 删臆造）"""
+        bt = Backtest(id=1, name="测试")
+        mock_repo.get_by_id = MagicMock(return_value=bt)
+        handler._backtest_service = MagicMock()
+
+        cmd = RunBacktestCommand(backtest_id=1)
+        result = handler.handle_run_backtest(cmd)
+
+        # 回测被标记为失败，而不是"完成"
+        handler._backtest_service.fail_backtest.assert_called_once()
+        handler._backtest_service.complete_backtest.assert_not_called()
+        assert result.result is None or "error" in (result.result or {})
 
     def test_handle_run_backtest_not_found(self, handler, mock_repo):
         """回测不存在时抛出 ValueError"""
@@ -278,15 +307,42 @@ class TestBacktestCommandHandler:
 
     # ── handle_optimize_backtest ───────────────────────────────
 
-    def test_handle_optimize_backtest(self, handler, mock_repo):
-        """优化回测命令返回回测对象"""
+    def test_handle_optimize_backtest(self, handler, mock_repo, monkeypatch):
+        """优化回测：委托真实优化器（Q-P0.7：不再是空实现）"""
+        bt = Backtest(id=1, name="测试")
+        mock_repo.get_by_id = MagicMock(return_value=bt)
+
+        optimize_calls = []
+
+        def _fake_optimize(body):
+            optimize_calls.append(body)
+            return {"best_params": {"fast": 10}, "objective": "sharpe_ratio"}
+
+        monkeypatch.setattr(
+            "backend.src.apps.backtest.infrastructure.backtest_execution.build_optimization_results",
+            _fake_optimize,
+        )
+
+        cmd = OptimizeBacktestCommand(
+            backtest_id=1,
+            param_grid={"fast": [5, 10, 20]},
+            symbol="000001.SZ",
+            strategy="MACross",
+        )
+        result = handler.handle_optimize_backtest(cmd)
+
+        assert result is bt
+        assert len(optimize_calls) == 1
+        assert optimize_calls[0].param_grid == {"fast": [5, 10, 20]}
+
+    def test_handle_optimize_backtest_without_strategy_is_rejected(self, handler, mock_repo):
+        """缺执行参数时必须明确拒绝，不再返回"什么都没做"的回测对象"""
         bt = Backtest(id=1, name="测试")
         mock_repo.get_by_id = MagicMock(return_value=bt)
 
         cmd = OptimizeBacktestCommand(backtest_id=1, param_grid={"fast": [5, 10, 20]})
-        result = handler.handle_optimize_backtest(cmd)
-
-        assert result is bt
+        with pytest.raises(ValueError, match="缺少策略或标的"):
+            handler.handle_optimize_backtest(cmd)
 
     def test_handle_optimize_backtest_not_found(self, handler, mock_repo):
         """优化不存在的回测"""

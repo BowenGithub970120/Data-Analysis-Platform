@@ -166,6 +166,8 @@ class AdvancedTradeAPI:
         """默认风控参数"""
         return {
             "max_single_order_value": 100000,  # 单笔最大金额
+            # 日累计委托金额上限（ADR-056 决策 7：gateway 下单路径真正执行限额）
+            "max_daily_order_value": 1000000,
             "max_daily_loss": 5000,  # 日最大亏损
             "max_position_pct": 0.3,  # 单只股票最大仓位占比
             "allow_market_open": True,  # 允许开盘下单

@@ -6,9 +6,27 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-25 23:30
+**最后更新**：2026-10-26 10:40
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-26 · Q-P0.5~Q-P0.8 热修批次完成（ADR-055/056 已 Accepted）
+
+owner 批准口径：接受 ADR-055/056；实盘按「显式 opt-in + 限额必填即拒单」收紧；下单破坏性变更同批改前端与契约测试。执行记录见 `docs/QUANT-EVOLUTION.md` §9。
+
+**Q-P0.5 workflow 装配修复**：`GET /api/v1/workflow/nodes` 由 200+`data:[]` 变为 **31~33** 个节点（nodes/**init**.py 显式导入 + 装配期自检 + loader 不再静默 return + 契约测试锁节点数下限 ≥30）。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏未注册。
+
+**Q-P0.6 执行域资金安全基线**（两条真钱路径都收紧）：
+
+- 交易所路径：默认测试网 + 实盘需 `live_ack`；风控规则落表 `quant_risk_rule`（按 user 隔离）并**在下单前真实执行**；`biz_req_no` 幂等（新表 `quant_exchange_order`）；失败改 400/403/404/502；报价失败拒单（不再按 base_qty 下单）。
+- **Gateway(QMT) 路径（本批新发现的第二条真钱路径）**：`TradeAPI._place_order` → `xtquant.order_stock` 原**零限额校验**（风控参数只在 AdvancedTradeAPI，两者互不相干）→ 已接线 `guard_gateway_order()`，市价单取不到实时价即拒单。
+- 前端同步：字段与 wire format 全线对齐（`exchange_id`/`secret`/`is_testnet`/`signal_type`/`amount`/`biz_req_no`/`live_ack`）——**原字段全线错位，UI 建账户与下单必然失败且失败被静默吞掉**；实盘限额输入；加载失败改显式提示。
+
+**Q-P0.7 mock 行情显式化 + 删臆造回测**：mock 数据源不再标成 "akshare"（原实现写反，等于把假数据冒充真数据）；删除 `command_handlers` 的恒定 `sharpe=1.5` 臆造回测与空实现优化，改为委托唯一真实引擎（参数缺失即明确拒绝）；workflow 期货节点不再返回随机 uuid，股票节点返回真实结果。
+
+**Q-P0.8 默认值不再伪装测量值**：dashboard 各分区带 `available`/`error`，失败时测量值为 null（不是 0），前端显示"—"；因子批量扫描 IC 为空不再算成功。
+
+**本批验证**：1155 passed（新增 live_trading mock-HTTP 28 例 + gateway 守门 20 例 + 节点数下限 1 例）；vitest 与干净 HEAD 基线逐项一致（32 文件/65 测试/2702 通过，零回归）；vue-tsc 0 错误；八道门禁全绿。附带完成 `backtest_execution.py` 拆分（801→574 + 新模块 269 行，消 GiantFile 门禁）。
 
 ### 🆕 2026-10-25 晚 · 架构审计 v2（Q-P0 后复审）：发现两个比 v1 更重的问题
 

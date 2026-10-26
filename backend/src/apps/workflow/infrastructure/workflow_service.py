@@ -18,14 +18,29 @@ from collections import defaultdict
 from collections.abc import Callable
 from datetime import datetime
 
+from backend.src.apps.workflow.infrastructure import nodes as _builtin_nodes  # noqa: F401
 from backend.src.apps.workflow.infrastructure.engine.executor import WorkflowExecutor
 from backend.src.apps.workflow.infrastructure.engine.node_loader import load_all_nodes
-from backend.src.apps.workflow.infrastructure.engine.work_node_registry import ALL_WORK_NODES
+from backend.src.apps.workflow.infrastructure.engine.work_node_registry import (
+    ALL_WORK_NODES,
+    ensure_nodes_registered,
+)
 from backend.src.db.engine import get_sync_session
 from backend.src.db.models.workflow import WorkflowNodeOutputORM, WorkflowORM, WorkflowRunORM
 from backend.src.db.models.workflow_log import WorkflowLogORM
 
 logger = logging.getLogger(__name__)
+
+# 装配期自检（ADR-055）：内置节点由 nodes 包的显式 import 注册；注册表为空 → 启动失败。
+# 历史故障：注册表恒空导致 41 个节点全部不可达，而端点仍返回 200 + data: []。
+_REGISTERED_NODE_COUNT = ensure_nodes_registered()
+if _builtin_nodes.FAILED_NODE_MODULES:
+    logger.error(
+        "[workflow] %d 个内置节点模块加载失败（对应节点不可用）: %s",
+        len(_builtin_nodes.FAILED_NODE_MODULES),
+        ", ".join(sorted(_builtin_nodes.FAILED_NODE_MODULES)),
+    )
+logger.info("[workflow] 已注册内置工作流节点 %d 个", _REGISTERED_NODE_COUNT)
 
 # 模块级单例
 _executor = WorkflowExecutor()

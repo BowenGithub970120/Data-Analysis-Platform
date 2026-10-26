@@ -64,7 +64,33 @@ class StockBacktestInputModel(BaseModel):
 
 
 class StockBacktestOutputModel(BaseModel):
+    """股票回测输出模型
+
+    Q-P0.7：历史实现只回填一个随机 uuid（backtest_id），把真实回测结果丢弃，
+    调用方无法判断回测成败与收益。现补充真实指标与完整结果。
+    """
+
     backtest_id: str = Field(default="error", title="回测id")
+    status: str = Field(default="unknown", title="执行状态")
+    total_return: float = Field(default=0.0, title="总收益率")
+    sharpe_ratio: float = Field(default=0.0, title="夏普比率")
+    max_drawdown: float = Field(default=0.0, title="最大回撤")
+    result: dict = Field(default_factory=dict, title="完整回测结果")
+
+
+def _to_float(value: object, default: float = 0.0) -> float:
+    """把引擎返回的指标安全转成 float（兼容 "10.00%" 这类字符串）。"""
+    if value is None:
+        return default
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip().replace("%", "").replace("¥", "").replace(",", "")
+    if not text:
+        return default
+    try:
+        return float(text)
+    except ValueError:
+        return default
 
 
 def _run_backtest_bridge(
@@ -122,8 +148,10 @@ class StockBacktestControl(BaseWorkNode):
         return StockBacktestOutputModel
 
     def run(self, input: BaseModel) -> BaseModel:
+        # backtest_id 在此处是**本次运行的关联号**（用于日志串联），
+        # 真实回测指标来自桥接函数的返回结果。
         backtest_id = uuid.uuid4().hex[:12]
-        _run_backtest_bridge(
+        result = _run_backtest_bridge(
             backtest_id=backtest_id,
             code=input.code,
             start_date=input.start_date,
@@ -134,4 +162,13 @@ class StockBacktestControl(BaseWorkNode):
             commission_rate=input.commission_rate,
             df_factor=input.factors,
         )
-        return StockBacktestOutputModel(backtest_id=str(backtest_id))
+        summary = result.get("summary") if isinstance(result, dict) else None
+        summary = summary if isinstance(summary, dict) else {}
+        return StockBacktestOutputModel(
+            backtest_id=str(backtest_id),
+            status=str((result or {}).get("status") or "completed") if isinstance(result, dict) else "unknown",
+            total_return=_to_float(summary.get("total_return")),
+            sharpe_ratio=_to_float(summary.get("sharpe_ratio")),
+            max_drawdown=_to_float(summary.get("max_drawdown")),
+            result=result if isinstance(result, dict) else {},
+        )

@@ -8,7 +8,6 @@
 """
 
 import logging
-import uuid
 
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -80,17 +79,15 @@ def _backtest_future_bridge(
     Returns:
         backtest_id: 回测任务标识
     """
-    backtest_id = uuid.uuid4().hex[:12]
-    logger.info(
-        "期货回测桥接: backtest_id=%s, capital=%d, start=%s, end=%s, frequency=%s",
-        backtest_id,
+    # Q-P0.7：panda_backtest 尚未接入。历史实现返回随机 uuid 冒充 backtest_id，
+    # 调用方会以为回测已受理并拿到任务号——现在明确失败，不制造假任务。
+    logger.error(
+        "期货回测桥接: panda_backtest 尚未接入，无法执行期货回测（capital=%d, start=%s, end=%s）",
         start_future_capital,
         start_date,
         end_date,
-        frequency,
     )
-    logger.warning("期货回测桥接: panda_backtest 尚未接入，返回模拟 backtest_id")
-    return backtest_id
+    raise NotImplementedError("期货回测尚未接入回测引擎（panda_backtest 未移植）：拒绝返回模拟 backtest_id")
 
 
 @ui(

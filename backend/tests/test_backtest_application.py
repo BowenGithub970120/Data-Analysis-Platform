@@ -174,9 +174,9 @@ class TestBacktestCommandHandler:
         )
         mock_repo.save.assert_called_once()
 
-    def test_handle_run_backtest_success(self, handler, mock_repo, mock_service):
-        """测试处理运行回测命令（成功）"""
-        cmd = RunBacktestCommand(backtest_id=1)
+    def test_handle_run_backtest_success(self, handler, mock_repo, mock_service, monkeypatch):
+        """测试处理运行回测命令（成功）—— Q-P0.7：委托真实引擎，不再臆造结果"""
+        cmd = RunBacktestCommand(backtest_id=1, symbol="000001.SZ", strategy="MACross")
 
         mock_backtest = Backtest(
             id=1,
@@ -190,11 +190,44 @@ class TestBacktestCommandHandler:
         mock_repo.get_by_id.return_value = mock_backtest
         mock_repo.save.return_value = mock_backtest
 
+        engine_calls = []
+
+        def _fake_execute(request):
+            engine_calls.append(request)
+            return {"summary": {"total_return": 0.08, "sharpe_ratio": 1.1, "max_drawdown": 0.04}}
+
+        monkeypatch.setattr(
+            "backend.src.apps.backtest.infrastructure.backtest_execution.execute_backtest_sync",
+            _fake_execute,
+        )
+
         result = handler.handle_run_backtest(cmd)
 
         assert result.id == 1
         mock_service.start_backtest.assert_called_once_with(mock_backtest)
         mock_service.complete_backtest.assert_called_once()
+        assert len(engine_calls) == 1
+        assert engine_calls[0].symbol == "000001.SZ"
+
+    def test_handle_run_backtest_without_strategy_is_rejected(self, handler, mock_repo, mock_service):
+        """缺执行参数 → 标记失败，绝不产生臆造结果（Q-P0.7）"""
+        cmd = RunBacktestCommand(backtest_id=1)
+
+        mock_backtest = Backtest(
+            id=1,
+            strategy_id=1,
+            name="测试回测",
+            start_date=date(2024, 1, 1),
+            end_date=date(2024, 12, 31),
+            status=BacktestStatus.PENDING,
+        )
+        mock_repo.get_by_id.return_value = mock_backtest
+        mock_repo.save.return_value = mock_backtest
+
+        handler.handle_run_backtest(cmd)
+
+        mock_service.fail_backtest.assert_called_once()
+        mock_service.complete_backtest.assert_not_called()
 
     def test_handle_run_backtest_not_found(self, handler, mock_repo):
         """测试处理运行回测命令（回测不存在）"""
@@ -250,11 +283,13 @@ class TestBacktestCommandHandler:
         with pytest.raises(ValueError, match="回测不存在"):
             handler.handle_cancel_backtest(cmd)
 
-    def test_handle_optimize_backtest(self, handler, mock_repo):
-        """测试处理优化回测命令"""
+    def test_handle_optimize_backtest(self, handler, mock_repo, monkeypatch):
+        """测试处理优化回测命令—— Q-P0.7：委托真实优化器，不再是空实现"""
         cmd = OptimizeBacktestCommand(
             backtest_id=1,
             param_grid={"fast_period": [5, 10]},
+            symbol="000001.SZ",
+            strategy="MACross",
         )
 
         mock_backtest = Backtest(
@@ -266,10 +301,43 @@ class TestBacktestCommandHandler:
             status=BacktestStatus.COMPLETED,
         )
         mock_repo.get_by_id.return_value = mock_backtest
+        mock_repo.save.return_value = mock_backtest
+
+        optimize_calls = []
+
+        def _fake_optimize(body):
+            optimize_calls.append(body)
+            return {"best_params": {"fast_period": 5}}
+
+        monkeypatch.setattr(
+            "backend.src.apps.backtest.infrastructure.backtest_execution.build_optimization_results",
+            _fake_optimize,
+        )
 
         result = handler.handle_optimize_backtest(cmd)
 
         assert result.id == 1
+        assert len(optimize_calls) == 1
+
+    def test_handle_optimize_backtest_without_strategy_is_rejected(self, handler, mock_repo):
+        """缺执行参数 → 明确拒绝（Q-P0.7：不再返回"什么都没做"的回测）"""
+        cmd = OptimizeBacktestCommand(
+            backtest_id=1,
+            param_grid={"fast_period": [5, 10]},
+        )
+
+        mock_backtest = Backtest(
+            id=1,
+            strategy_id=1,
+            name="测试回测",
+            start_date=date(2024, 1, 1),
+            end_date=date(2024, 12, 31),
+            status=BacktestStatus.PENDING,
+        )
+        mock_repo.get_by_id.return_value = mock_backtest
+
+        with pytest.raises(ValueError, match="缺少策略或标的"):
+            handler.handle_optimize_backtest(cmd)
 
 
 class TestBacktestQueryHandler:

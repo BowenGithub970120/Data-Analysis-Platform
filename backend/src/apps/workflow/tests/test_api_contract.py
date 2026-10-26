@@ -26,6 +26,25 @@ APP_NAME = "workflow"
 # 路由数基线（只增不减，与 contract-inventory 同口径：1 router）。
 MIN_ROUTES = 18
 
+# 内置节点注册数量下限（ADR-055）：内置节点 38 个模块；下限只作"批量断裂"兜底，
+# 因为部分 ML 节点依赖 torch/lightgbm/tensorflow，在缺依赖的环境里本就不该计入。
+MIN_REGISTERED_NODES = 25
+
+# 核心节点类型（语义下限）：这些节点不依赖任何 ML 重依赖，必须恒在注册表里。
+# 比纯数量断言更强——少装/漏装某个核心节点会立刻暴露。
+CORE_NODE_TYPES = frozenset(
+    {
+        "FactorBuildControl",
+        "FactorAnalysisControl",
+        "FactorICCalculationControl",
+        "StockBacktestControl",
+        "FutureBacktestControl",
+        "CodeControl",
+        "ReadCSVNode",
+        "SaveCSVNode",
+    }
+)
+
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
     "/api/v1/workflow/list": ["code", "data", "message"],
@@ -79,6 +98,30 @@ class TestHandlerContract:
         )
         assert body["code"] == 0
         assert isinstance(body["data"], list)
+
+    async def test_nodes_registry_not_empty(self, client):
+        """节点注册表必须非空且含核心节点（ADR-055 回归锁）。
+
+        历史故障：内置节点无人 import，注册表恒空 → 端点仍返回 200 + data: []，
+        本文件其余断言（只看信封/路由数）全部照绿——即"门禁在跑≠有覆盖"。
+        故此处必须断言**数量下限 + 核心节点语义**，否则同一断裂会再次静默通过。
+        """
+        from backend.src.apps.workflow.infrastructure.engine.work_node_registry import ALL_WORK_NODES
+
+        resp = await client.get("/api/v1/workflow/nodes")
+        body = assert_contract_response(
+            resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
+        )
+        count = len(body["data"])
+        assert count >= MIN_REGISTERED_NODES, (
+            f"workflow 节点注册表只有 {count} 个（期望 ≥{MIN_REGISTERED_NODES}）："
+            "内置节点装配断裂（见 ADR-055），先查 infrastructure/nodes/__init__.py 的显式导入"
+        )
+        assert len(ALL_WORK_NODES) == count, (
+            f"注册表内存数 {len(ALL_WORK_NODES)} 与端点返回 {count} 不一致——端点未读注册表"
+        )
+        missing = CORE_NODE_TYPES - set(ALL_WORK_NODES)
+        assert not missing, f"核心节点类型缺失: {sorted(missing)}（内置节点装配不完整）"
 
     async def test_templates_envelope(self, client):
         """/templates 信封 code/data/message 稳定。"""

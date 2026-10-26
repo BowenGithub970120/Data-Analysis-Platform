@@ -19,8 +19,10 @@ export const useQuantExchangeStore = defineStore(
       loading.value = true
       try {
         accounts.value = await repo.listAccounts()
-      } catch (_error: unknown) {
+      } catch (e: unknown) {
+        // 不再静默吞错：账户列表拉不到 ≠ "没有账户"（ADR-056 前端同步）
         accounts.value = []
+        ElMessage.warning(`账户列表加载失败：${e instanceof Error ? e.message : '未知错误'}`)
       } finally {
         loading.value = false
       }
@@ -31,6 +33,9 @@ export const useQuantExchangeStore = defineStore(
       try {
         await repo.createAccount(data)
         await fetchAccounts()
+      } catch (e: unknown) {
+        ElMessage.error(`添加账户失败：${e instanceof Error ? e.message : '未知错误'}`)
+        throw e
       } finally {
         loading.value = false
       }
@@ -60,8 +65,9 @@ export const useQuantExchangeStore = defineStore(
     async function fetchPositions(accountId: string) {
       try {
         positions.value[accountId] = await repo.getPositions(accountId)
-      } catch (_error: unknown) {
+      } catch (e: unknown) {
         positions.value[accountId] = []
+        ElMessage.warning(`持仓加载失败：${e instanceof Error ? e.message : '未知错误'}`)
       }
     }
 

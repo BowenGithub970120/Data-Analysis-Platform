@@ -184,3 +184,71 @@
 - vitest 65 个存量失败测试（auth/system/market/beef/cattle-global/ui 域，与本线无关）
 - `db_snapshot.py`（带 tag 备份工具）随 dced6cc1 归档至桌面——Q2-1"备份先行"需先确认等效机制（桌面归档或重写）
 - 后端 `strategy_template_router` + 前端 `strategy-templates.ts` 客户端成为孤儿面（ADR-054-4，Q-P1 连同契约基线一并评估）
+
+## 9. 附：Q-P0.5~Q-P0.8 执行记录（2026-10-26 批次）
+
+> owner 2026-10-26 批准：接受 ADR-055/056；实盘按"显式 opt-in + 限额必填即拒单"收紧；破坏性变更（下单接口签名/错误语义/幂等键）同批改前端与契约测试。
+
+### 9.1 Q-P0.5 · workflow 节点注册表装配修复
+
+| 动作 | 落点 |
+| --- | --- |
+| 显式导入全部内置节点模块（单一注册路径） | `workflow/infrastructure/nodes/__init__.py` |
+| 装配期自检：注册表为空即启动失败（宁可起不来） | `workflow_service.py::ensure_nodes_registered()` |
+| loader 扫描目录不存在时不再"建空目录静默 return" | `workflow/infrastructure/engine/node_loader.py` |
+| 契约测试锁节点数下限（≥30） | `workflow/tests/test_api_contract.py` |
+
+**实证**：修复前 `GET /api/v1/workflow/nodes` → 200 + `data: []`（41 节点/4,780 行不可达）；修复后 **31~33** 个节点。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败（已登记）。
+
+### 9.2 Q-P0.6 · 执行域资金安全基线
+
+**交易所路径**（ADR-056 决策 1-7）：
+
+| 决策               | 落点                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| 1 实盘显式 opt-in  | `exchange_router.py`（默认 `is_testnet=True`）+ `live_ack`              |
+| 2 风控接入下单     | `trading/infrastructure/risk_rule_store.py`（新）+ `quant_risk_rule` 表 |
+| 3 限额必填         | `trading/domain/order_guard.py`（新）`guard_order()` fail-closed        |
+| 4 幂等             | `quant_exchange_order` 表 + `biz_req_no` 唯一约束                       |
+| 5 失败语义         | `trading/domain/errors.py`（新）+ 400/403/404/502 分级                  |
+| 6 报价 fail-closed | `live_trading/execution.py::_quote_amount_from_base_qty`                |
+| 7 mock-HTTP 单测   | `trading/tests/test_live_trading_execution.py`（新，28 例）             |
+
+**Gateway(QMT) 路径**（执行中新增，同源收紧 = ADR-056 决策 8）：
+
+- 审计发现 `POST /api/v1/gateway/{key}/orders` → `TradeAPI._place_order` → `xtquant.order_stock` （真实券商委托）**零限额校验**：风控参数只在 `AdvancedTradeAPI` 里，而 gateway 走 `TradeAPI` （两者互不相干），于是"配了风控也拦不住单"。
+- 修法：`guard_gateway_order()`（纯领域判定）+ `GatewayManager._guard_gateway_order()` 接线；市价单取不到实时价 → 拒单；新增 `max_daily_order_value` 系统级默认值。
+- 测试：`gateway/tests/test_gateway_order_guard.py`（新，20 例）。
+
+**前端同步**（ADR-056 决策 9）：字段与 wire format 对齐（`exchange_id`/`secret`/`is_testnet`/ `signal_type`/`amount`/`biz_req_no`/`live_ack`），实盘限额输入，账户/持仓加载失败改为显式提示（原为静默降级为空）。前端契约测试同步（`quant-api.test.ts`）。
+
+### 9.3 Q-P0.7 · mock 行情显式化 + 删臆造回测
+
+- `backtest_execution.py`：**mock 数据源不再标成 "akshare"**（原实现 `"akshare" if is_mock` 恰好写反，等于把假数据冒充真数据）；多标的回退到模拟行情时显式 `data_source = "mock"`。
+- `backtest/application/command_handlers.py`：**删除臆造回测**（恒定 `total_return=0.1` / `sharpe=1.5` / `max_drawdown=0.05`）与**空实现优化**——改为委托唯一真实引擎 `execute_backtest_sync` / `build_optimization_results`；执行参数（strategy/symbol）缺失即明确拒绝。
+- `backtest/domain/entities.py::_extract_metrics`：兼容真实引擎返回的**数值型** summary（旧实现按字符串 `.replace("%","")` 处理，遇 float 直接 AttributeError）。
+- workflow 回测节点：期货节点不再返回随机 uuid 冒充 backtest_id（改为明确 NotImplementedError）；股票节点返回**真实回测结果**（指标 + 完整 result），不再丢弃引擎结果只回填 uuid。
+- 附带：`backtest_execution.py` 拆分（801 → 574 行 + 新模块 `backtest_data_feeds.py` 269 行），起因是新增 mock 标注后触发 backend_gate 的 GiantFile（生产 .py > 800 行）。
+
+### 9.4 Q-P0.8 · 默认值不再伪装测量值
+
+- `dashboard/application/query_handlers.py`：每个分区带 `available` / `error`；查询失败时测量值置 **None**（不是 0）+ 写入失败原因。
+- 前端：`DashboardOverview` 测量值类型改为 `number | null`；视图在 `available === false` 时显示"—"（0 会被读成"测得 0"，"—"才表示"没有测量值"）。
+- `strategies/api/factor_router_advanced.py`：批量扫描在 **IC 分析结果为空**时不再返回 `error: None`（那会把"因子没算出 IC"计入 successCount），改为显式错误原因。
+
+### 9.5 本批验证
+
+| 项 | 结果 |
+| --- | --- |
+| 后端测试 | 1155 passed（受影响 app + registry/manifest/routers 套件）；存量红 4 failed + 3 errors（见 §8.4，干净 HEAD 复证） |
+| 新增测试 | live_trading mock-HTTP 28 例、gateway 守门 20 例、workflow 节点数下限 1 例 |
+| 前端 vitest | 32 文件 / 65 测试失败 / 2702 通过 —— **与干净 HEAD 基线逐项一致**（零回归） |
+| vue-tsc | 0 错误 |
+| 八道门禁 | 全绿（ruff check/format、db_layout、ddl_drift、architecture、backend_gate、frontend_gate、check-new-any） |
+
+**本批新发现（执行中）**：
+
+1. **Gateway(QMT) 是第二条真钱路径且零风控** —— v2 审计只覆盖了交易所路径；"配了风控也拦不住单"在 gateway 上重演（风控参数在 `AdvancedTradeAPI`，下单走 `TradeAPI`）。
+2. **前端字段与 wire format 全线错位** —— `exchange`/`api_secret`/`testnet`/`side`/`volume` vs `exchange_id`/`secret`/`is_testnet`/`signal_type`/`amount`，UI 建账户与下单必然失败且失败被静默吞掉。
+3. **臆造回测实际从未"成功"过** —— 数值型 summary 与实体字符串解析不兼容，会抛 AttributeError，该路径真实行为是"标记失败"而非"返回模拟结果"；修复时一并让实体兼容数值型。
+4. **`backtest_execution.py` 被新增逻辑顶过 800 行** —— 触发 GiantFile 门禁，顺势完成模块拆分。

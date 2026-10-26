@@ -5,20 +5,20 @@
     width="460px"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <el-form :model="accountForm" label-width="100px" size="default">
+    <el-form :model="accountForm" label-width="110px" size="default">
       <el-form-item label="交易所" required>
         <el-select
-          :model-value="accountForm.exchange"
+          :model-value="accountForm.exchange_id"
           style="width: 100%"
           placeholder="选择交易所"
           @update:model-value="
-            $emit('update:accountForm', { ...accountForm, exchange: $event as string })
+            $emit('update:accountForm', { ...accountForm, exchange_id: $event as string })
           "
         >
           <el-option label="Binance" value="binance" />
           <el-option label="OKX" value="okx" />
           <el-option label="Bybit" value="bybit" />
-          <el-option label="Gate.io" value="gate" />
+          <el-option label="Bitget" value="bitget" />
         </el-select>
       </el-form-item>
       <el-form-item label="标签">
@@ -41,12 +41,12 @@
       </el-form-item>
       <el-form-item label="Secret" required>
         <el-input
-          :model-value="accountForm.api_secret"
+          :model-value="accountForm.secret"
           type="password"
           show-password
           placeholder="输入 API Secret"
           @update:model-value="
-            $emit('update:accountForm', { ...accountForm, api_secret: $event as string })
+            $emit('update:accountForm', { ...accountForm, secret: $event as string })
           "
         />
       </el-form-item>
@@ -63,12 +63,45 @@
       </el-form-item>
       <el-form-item label="测试网">
         <el-switch
-          :model-value="accountForm.testnet"
+          :model-value="accountForm.is_testnet"
           @update:model-value="
-            $emit('update:accountForm', { ...accountForm, testnet: $event as boolean })
+            $emit('update:accountForm', { ...accountForm, is_testnet: $event as boolean })
           "
         />
+        <span class="lt-hint">默认测试网；关闭即实盘账户</span>
       </el-form-item>
+
+      <!-- ADR-056：实盘账户限额必填，缺失则下单一律被拒 -->
+      <template v-if="!accountForm.is_testnet">
+        <el-form-item label="单笔限额" required>
+          <el-input-number
+            :model-value="accountForm.max_order_amount"
+            :step="100"
+            :min="0"
+            style="width: 100%"
+            @update:model-value="
+              $emit('update:accountForm', { ...accountForm, max_order_amount: $event as number })
+            "
+          />
+        </el-form-item>
+        <el-form-item label="日累计限额" required>
+          <el-input-number
+            :model-value="accountForm.max_daily_amount"
+            :step="1000"
+            :min="0"
+            style="width: 100%"
+            @update:model-value="
+              $emit('update:accountForm', { ...accountForm, max_daily_amount: $event as number })
+            "
+          />
+        </el-form-item>
+        <el-alert
+          type="warning"
+          :closable="false"
+          show-icon
+          title="实盘账户：限额为必填项，未配置将拒绝一切下单；下单还需在请求中显式确认（live_ack）。"
+        />
+      </template>
     </el-form>
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">取消</el-button>
@@ -78,31 +111,34 @@
 </template>
 
 <script setup lang="ts">
+  interface AccountForm {
+    exchange_id: string
+    label: string
+    api_key: string
+    secret: string
+    passphrase: string
+    is_testnet: boolean
+    max_order_amount: number
+    max_daily_amount: number
+  }
+
   defineProps<{
     modelValue: boolean
-    accountForm: {
-      exchange: string
-      label: string
-      api_key: string
-      api_secret: string
-      passphrase: string
-      testnet: boolean
-    }
+    accountForm: AccountForm
     saving: boolean
   }>()
 
   defineEmits<{
     'update:modelValue': [value: boolean]
-    'update:accountForm': [
-      form: {
-        exchange: string
-        label: string
-        api_key: string
-        api_secret: string
-        passphrase: string
-        testnet: boolean
-      }
-    ]
+    'update:accountForm': [form: AccountForm]
     submit: []
   }>()
 </script>
+
+<style scoped lang="scss">
+  .lt-hint {
+    margin-left: 10px;
+    font-size: 12px;
+    color: var(--quant-text-muted, var(--art-gray-600));
+  }
+</style>

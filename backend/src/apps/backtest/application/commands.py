@@ -18,9 +18,20 @@ class CreateBacktestCommand:
 
 @dataclass
 class RunBacktestCommand:
-    """执行回测命令"""
+    """执行回测命令
+
+    真实引擎（backtrader_engine）按**策略名**与**标的代码**解析输入，
+    而聚合根只持有 strategy_id(int)。因此执行参数必须由调用方带齐，
+    否则拒绝执行——**不再返回任何模拟结果**（ADR-055 / Q-P0.7）。
+    """
 
     backtest_id: int
+    symbol: str = ""
+    strategy: str = ""
+    period: str = "1d"
+    data_source: str | None = None
+    asset_type: str | None = None
+    strategy_params: dict | None = None
 
 
 @dataclass
@@ -32,8 +43,14 @@ class CancelBacktestCommand:
 
 @dataclass
 class OptimizeBacktestCommand:
-    """优化回测命令"""
+    """优化回测命令（执行参数同 RunBacktestCommand，缺失即拒绝执行）"""
 
     backtest_id: int
     param_grid: dict
     optimization_metric: str = "sharpe_ratio"
+    symbol: str = ""
+    strategy: str = ""
+    period: str = "1d"
+    data_source: str | None = None
+    asset_type: str | None = None
+    strategy_params: dict | None = None

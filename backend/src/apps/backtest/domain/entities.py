@@ -106,18 +106,48 @@ class Backtest:
         if self.status in (BacktestStatus.PENDING, BacktestStatus.RUNNING):
             self.status = BacktestStatus.CANCELLED
 
+    @staticmethod
+    def _to_float(value: Any, default: float = 0.0) -> float:
+        """把引擎返回的指标转成 float。
+
+        真实引擎（backtrader_engine）返回的是**数值**（如 total_return=0.1523），
+        而旧实现按字符串处理（.replace("%","")），遇到数值直接 AttributeError。
+        这里同时兼容两种形态：
+          - 数值 → 原样使用
+          - 字符串 → 去掉货币符号、千分位、百分号；带 % 的按百分数换算
+        """
+        if value is None:
+            return default
+        if isinstance(value, (int, float)):
+            return float(value)
+        text = str(value).strip().replace("¥", "").replace(",", "").replace(" ", "")
+        if not text:
+            return default
+        is_percent = text.endswith("%")
+        if is_percent:
+            text = text[:-1]
+        try:
+            number = float(text)
+        except ValueError:
+            return default
+        return number / 100.0 if is_percent else number
+
     def _extract_metrics(self, result: dict[str, Any]) -> None:
         """从结果中提取关键指标"""
         if "summary" in result:
-            summary = result["summary"]
-            self.final_value = float(summary.get("final_value", "0").replace("¥", "").replace(",", ""))
-            self.total_return = float(summary.get("total_return", "0%").replace("%", "")) / 100
-            self.annual_return = float(summary.get("annual_return", "0%").replace("%", "")) / 100
-            self.sharpe_ratio = float(summary.get("sharpe_ratio", "0"))
-            self.max_drawdown = float(summary.get("max_drawdown", "0%").replace("%", "")) / 100
+            summary = result["summary"] or {}
+            self.final_value = self._to_float(summary.get("final_value"))
+            total_return = self._to_float(summary.get("total_return"))
+            self.total_return = total_return / 100.0 if total_return > 1 else total_return
+            annual_return = self._to_float(summary.get("annual_return"))
+            self.annual_return = annual_return / 100.0 if annual_return > 1 else annual_return
+            self.sharpe_ratio = self._to_float(summary.get("sharpe_ratio"))
+            max_drawdown = self._to_float(summary.get("max_drawdown"))
+            self.max_drawdown = max_drawdown / 100.0 if max_drawdown > 1 else max_drawdown
             self.max_drawdown_duration = summary.get("max_drawdown_duration", 0)
-            self.win_rate = float(summary.get("win_rate", "0%").replace("%", "")) / 100
-            self.profit_loss_ratio = float(summary.get("profit_loss_ratio", "0"))
+            win_rate = self._to_float(summary.get("win_rate"))
+            self.win_rate = win_rate / 100.0 if win_rate > 1 else win_rate
+            self.profit_loss_ratio = self._to_float(summary.get("profit_loss_ratio"))
             self.total_trades = summary.get("total_trades", 0)
 
     def to_dict(self) -> dict[str, Any]:

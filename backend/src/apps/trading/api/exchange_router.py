@@ -11,9 +11,15 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.apps.trading.domain.errors import (
+    AccountNotFoundError,
+    ExchangeExecutionError,
+    OrderRejectedError,
+    OrderRequestError,
+)
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 
@@ -53,7 +59,8 @@ async def add_account(request: Request, payload: dict = None):
         secret=str(payload.get("secret") or "").strip(),
         passphrase=str(payload.get("passphrase") or "").strip(),
         label=str(payload.get("label") or ""),
-        is_testnet=bool(payload.get("is_testnet")),
+        # 默认测试网：只有显式 is_testnet=False 才建实盘账户（ADR-056 决策 1）
+        is_testnet=bool(payload.get("is_testnet", True)),
         config_json=str(payload.get("config_json") or "{}"),
     )
     return await cmd_handler.handle_add_account(cmd)
@@ -98,10 +105,22 @@ async def test_connection_payload(request: Request, payload: dict = None):
 
 @router.post("/order")
 async def place_order(request: Request, payload: dict = None):
-    """下单"""
+    """下单（ADR-056：守门 + 幂等 + 留痕；失败按语义返回 4xx/5xx）
+
+    失败不再返回 HTTP 200 + code:1 —— 前端只看状态码会把"下单失败"当成功。
+    """
     uid = _user_id(request)
     cmd_handler, _ = _get_exchange_handlers()
-    return await cmd_handler.handle_place_order(PlaceExchangeOrderCommand(user_id=uid, payload=payload or {}))
+    try:
+        return await cmd_handler.handle_place_order(PlaceExchangeOrderCommand(user_id=uid, payload=payload or {}))
+    except AccountNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except OrderRequestError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OrderRejectedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ExchangeExecutionError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/positions/{account_id}")

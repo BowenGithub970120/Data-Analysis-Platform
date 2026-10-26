@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from backend.src.apps.market_data.infrastructure.easyxt.core.api import EasyXT
+from backend.src.apps.trading.domain.order_guard import guard_gateway_order
 from backend.src.shared.core.gateway_maturity import (
     StrategyMaturityError,
     get_maturity_validator,
@@ -17,6 +18,16 @@ from backend.src.shared.core.gateway_maturity import (
 logger = logging.getLogger(__name__)
 
 GATEWAY_ENGINE_UNAVAILABLE_MESSAGE = "服务端明确提示引擎不可用"
+
+
+@dataclass
+class GatewayGuardOutcome:
+    """Gateway 下单守门结果（附带算出的委托金额）。"""
+
+    allowed: bool
+    code: str = ""
+    reason: str = ""
+    order_value: float | None = None
 
 
 @dataclass
@@ -33,6 +44,9 @@ class GatewaySession:
     last_heartbeat: float = field(default_factory=time.time)
     tick_count: int = 0
     order_count: int = 0
+    # 当日累计委托金额（ADR-056 决策 7：日累计限额校验用；跨日自动归零）
+    daily_order_value: float = 0.0
+    daily_order_date: str = ""
     market_connection: str = "disconnected"
     trade_connection: str = "disconnected"
     symbols: list[str] = field(default_factory=list)
@@ -230,12 +244,29 @@ class GatewayManager:
         cls, gateway_key: str, symbol: str, volume: int, side: str, price: float = 0.0, order_type: str = "MARKET"
     ) -> dict[str, Any]:
         session = cls._require_connected_session(gateway_key)
+
+        # ADR-056 决策 7：真钱路径必须有限额校验（fail-closed）。
+        # 历史实现直接调 easyxt.buy/sell → xtquant.order_stock，无任何拦截。
+        decision = cls._guard_gateway_order(session, symbol=symbol, volume=volume, price=price)
+        if not decision.allowed:
+            logger.warning(
+                "[GatewayManager] 委托被拒（%s）: gateway=%s symbol=%s side=%s",
+                decision.code,
+                gateway_key,
+                symbol,
+                side,
+            )
+            raise ValueError(f"委托被风控拒绝（{decision.code}）：{decision.reason}")
+
         if side == "buy":
             order_id = session.easyxt.buy(symbol=symbol, volume=volume, price=price, order_type=order_type)
         else:
             order_id = session.easyxt.sell(symbol=symbol, volume=volume, price=price, order_type=order_type)
         session.order_count += 1 if order_id else 0
         session.last_heartbeat = time.time()
+        if order_id:
+            # 仅在真正成交/受理后计入当日累计
+            session.daily_order_value += float(decision.order_value or 0.0)
         return {
             "order_id": order_id,
             "side": side,
@@ -243,7 +274,73 @@ class GatewayManager:
             "volume": volume,
             "price": price,
             "success": bool(order_id),
+            "order_value": decision.order_value,
         }
+
+    @classmethod
+    def _guard_gateway_order(
+        cls, session: GatewaySession, *, symbol: str, volume: int, price: float
+    ) -> GatewayGuardOutcome:
+        """计算委托金额并做限额校验（纯判定，I/O 只用于取价）。"""
+        unit_price = cls._resolve_unit_price(session, symbol=symbol, price=price)
+        order_value = None if unit_price is None else float(unit_price) * float(volume)
+
+        risk_params = {}
+        try:
+            risk_params = session.easyxt.get_risk_params() or {}
+        except Exception as exc:  # 取不到风控参数 → fail-closed（下面按"未配置"处理）
+            logger.error("[GatewayManager] 读取风控参数失败（按未配置处理）: %s", exc)
+
+        cls._reset_daily_order_value_if_new_day(session)
+
+        decision = guard_gateway_order(
+            order_value=order_value,
+            max_single_order_value=risk_params.get("max_single_order_value"),
+            max_daily_order_value=risk_params.get("max_daily_order_value"),
+            today_order_value=session.daily_order_value,
+        )
+        return GatewayGuardOutcome(
+            allowed=decision.allowed,
+            code=decision.code,
+            reason=decision.reason,
+            order_value=order_value,
+        )
+
+    @classmethod
+    def _resolve_unit_price(cls, session: GatewaySession, *, symbol: str, price: float) -> float | None:
+        """确定委托单价：限价单用给定价；市价单取实时价，取不到返回 None（→ 拒单）。"""
+        try:
+            given = float(price or 0.0)
+        except (TypeError, ValueError):
+            given = 0.0
+        if given > 0:
+            return given
+
+        try:
+            quote = session.easyxt.data.get_realtime_quote(symbol) or {}
+        except Exception as exc:
+            logger.error("[GatewayManager] 取实时价失败（拒绝下单）: %s", exc)
+            return None
+        if not isinstance(quote, dict):
+            return None
+        for key in ("price", "last", "lastPrice", "close", "open"):
+            raw_value = quote.get(key)
+            if raw_value in (None, ""):
+                continue
+            try:
+                value = float(raw_value)
+            except (TypeError, ValueError):
+                continue
+            if value > 0:
+                return value
+        return None
+
+    @staticmethod
+    def _reset_daily_order_value_if_new_day(session: GatewaySession) -> None:
+        today = time.strftime("%Y-%m-%d")
+        if session.daily_order_date != today:
+            session.daily_order_date = today
+            session.daily_order_value = 0.0
 
     @classmethod
     def cancel_order(cls, gateway_key: str, order_id: str | int) -> bool:

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed（2026-10-25 复审产出，待 owner 评审；作为 Q-P0.5 热修依据）
+**Accepted**（2026-10-26 owner 批准并执行；实现见 Q-P0.5）
 
 > **与既有规划的关系**：本 ADR 是《quant_analysis 架构审计 v2》P0-1 的决策化。审计同时证伪了 ADR-054 决策(b) 中"workflow 30 节点是真实生产能力"这一前提——代码在，但能力没接线。
 
@@ -33,3 +33,16 @@ Proposed（2026-10-25 复审产出，待 owner 评审；作为 Q-P0.5 热修依�
 - **负面**：节点模块 import 期会引入其依赖（pandas/sklearn/lightgbm 等）→ 启动变慢、依赖面变大（需评估是否改为惰性注册 + 显式清单）；存量 4 个工作流"复活"后可能暴露新的数据问题（它们从未真正跑过）。
 - **可逆性**：纯装配层改动，git revert 即回；无数据面。
 - **不做**：不改节点业务逻辑、不重写 36 个节点、不动节点协议。
+
+## 执行结果（2026-10-26，Q-P0.5）
+
+| 动作 | 落点 |
+| --- | --- |
+| 显式导入全部内置节点模块（单一注册路径） | `backend/src/apps/workflow/infrastructure/nodes/__init__.py` |
+| 装配期自检：注册表为空即启动失败 | `workflow_service.py`（`ensure_nodes_registered()`） |
+| 动态 loader 扫描目录不存在时**不再建空目录静默 return** | `infrastructure/engine/node_loader.py` |
+| 契约测试锁**节点数下限**（≥30），不再只看信封 | `workflow/tests/test_api_contract.py::test_nodes_registry_not_empty` |
+
+**实证**：修复前 `GET /api/v1/workflow/nodes` → 200 + `data: []`；修复后返回 **31~33** 个节点（5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败，已在节点模块清单中登记）。
+
+**门禁形态**：契约测试必须断言**数量下限**。只看信封的契约测试会让"注册表恒空"这类断裂静默通过——这与 B08a「门禁在跑≠有覆盖」是同款教训。

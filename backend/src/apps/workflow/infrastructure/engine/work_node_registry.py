@@ -16,6 +16,30 @@ from backend.src.apps.workflow.infrastructure.engine.base_node import BaseWorkNo
 # 全局注册表：节点类名 → 节点类
 ALL_WORK_NODES: dict[str, type[BaseWorkNode]] = {}
 
+# 装配契约（ADR-055）：注册表为空 = 装配断裂，必须在启动期暴露而不是运行期让用户
+# 对着空画布发呆。历史故障：生产运行时注册表恒空（41 个节点/4,780 行不可达），
+# 而端点仍返回 HTTP 200 + data: []，契约测试只看信封故判绿。
+MIN_REGISTERED_NODES = 1
+
+
+class NodeRegistryEmptyError(RuntimeError):
+    """节点注册表为空——装配断裂（ADR-055 决策 2：宁可启动失败）"""
+
+
+def ensure_nodes_registered(min_count: int = MIN_REGISTERED_NODES) -> int:
+    """校验节点注册表已装配；为空则 raise。返回当前注册节点数。
+
+    在应用装配期（workflow_service import）调用一次：注册表为空即启动失败，
+    避免"接口 200 + 空列表"这种无声的功能消失。
+    """
+    count = len(ALL_WORK_NODES)
+    if count < min_count:
+        raise NodeRegistryEmptyError(
+            f"工作流节点注册表为空（期望 ≥{min_count}，实际 {count}）——"
+            "内置节点装配断裂，请检查 infrastructure/nodes/__init__.py 的显式导入"
+        )
+    return count
+
 
 def work_node(
     name: str | None,

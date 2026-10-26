@@ -75,7 +75,7 @@
       <el-table v-else :data="exchangeAccounts" size="small" stripe>
         <el-table-column label="交易所" min-width="100">
           <template #default="{ row }">
-            <strong>{{ exchangeLabel(row.exchange) }}</strong>
+            <strong>{{ exchangeLabel(row.exchange_id) }}</strong>
           </template>
         </el-table-column>
         <el-table-column label="标签" min-width="100">
@@ -90,7 +90,7 @@
         </el-table-column>
         <el-table-column label="测试网" width="80" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.testnet" type="warning" size="small">测试</el-tag>
+            <el-tag v-if="row.is_testnet" type="warning" size="small">测试</el-tag>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -162,10 +162,10 @@
     exchangeLoading: boolean
     exchangeAccounts: {
       id: string
-      exchange: string
+      exchange_id: string
       label: string
       status: string
-      testnet: boolean
+      is_testnet: boolean
     }[]
     positions: Record<string, unknown>[]
     accountInfo: {

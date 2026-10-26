@@ -7,7 +7,9 @@
 
 __architecture_pattern__ = "engine"
 
-# 路由位置说明（ADR-002 legacy 冻结）：workflow 的 HTTP 路由保留在
-# backend/routers/quant/workflow_router.py 与 node_registry_router.py，
-# 未收编到 apps/workflow/api/。legacy 路由已冻结（仅允许 Bug 修复），
-# 此处正式接受该位置，暂不迁移。
+# 路由位置说明（ADR-002 legacy 冻结）：workflow 的 HTTP 路由**已随 ADR-032 迁入**
+# backend/src/apps/workflow/api/（workflow_router.py），legacy backend/routers/quant/
+# 已于 2026-09-22 归档至桌面备份。本说明此前仍指向 legacy 路径，属陈旧描述。
+#
+# 节点装配（ADR-055）：内置节点由 infrastructure/nodes/__init__.py 显式 import 注册；
+# 注册表为空将在装配期 raise（宁可启动失败，也不要功能静默消失）。
