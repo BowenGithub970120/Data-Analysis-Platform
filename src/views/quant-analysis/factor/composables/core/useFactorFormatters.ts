@@ -30,13 +30,15 @@ export function safeInitChart(
   return existing
 }
 
-export function getICClass(ic: number | string): string {
-  const val = typeof ic === 'string' ? parseFloat(ic) : ic
+export function getICClass(ic: number | string | null | undefined): string {
+  const val = ic == null ? NaN : typeof ic === 'string' ? parseFloat(ic) : ic
+  if (Number.isNaN(val)) return ''
   return Math.abs(val) > 0.03 ? 'text-green-500 font-bold' : 'text-yellow-500'
 }
 
-export function getICIRClass(icir: number | string): string {
-  const val = typeof icir === 'string' ? parseFloat(icir) : icir
+export function getICIRClass(icir: number | string | null | undefined): string {
+  const val = icir == null ? NaN : typeof icir === 'string' ? parseFloat(icir) : icir
+  if (Number.isNaN(val)) return ''
   return Math.abs(val) > 0.5 ? 'text-green-500 font-bold' : 'text-yellow-500'
 }
 

@@ -70,6 +70,7 @@
 
 <script setup lang="ts">
   import type { BacktestResult } from '@/types/quant-analysis'
+  import { formatPercent } from '@/utils/format'
 
   export interface BatchResultsOverviewProps {
     batchResultList: BacktestResult[]
@@ -90,8 +91,4 @@
   defineEmits<{
     'focus-result': [row: BacktestResult]
   }>()
-
-  const formatPercent = (value: number): string => {
-    return (value * 100).toFixed(2) + '%'
-  }
 </script>

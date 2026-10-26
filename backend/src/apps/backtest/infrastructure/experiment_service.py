@@ -3,10 +3,21 @@
 ==============
 
 薄服务层，桥接 experiment_router 和 ExperimentRunner 模块。
+
+Q-P1.1 阻塞收敛（2026-10-26）：原 6 个 async 方法在事件循环内直接调
+`get_sync_session()` 做同步 DB I/O，会阻塞整个 worker。本批把 DB I/O 抽成
+`_xxx_sync` 同步辅助，经 `run_in_threadpool` 移出事件循环。
+
+注意：`run_experiment` / `run_ai_pipeline` / `run_ai_pipeline_streaming` 的 persist
+段会在共享的 `result` dict 上写 `experimentId`（runner 返回后在调用方读取），
+因此只把 DB 落库段 offload 到 worker 线程，网络/重计算仍由调用方完成；
+`run_structured_tune` 属 CPU 密集，进程池化列为独立任务，不在本批范围。
 """
 
 import json
 import logging
+
+from starlette.concurrency import run_in_threadpool
 
 from backend.src.apps.backtest.infrastructure.experiment.runner import ExperimentRunnerService
 from backend.src.apps.backtest.infrastructure.experiment.scoring import StrategyScoringService
@@ -33,6 +44,90 @@ def _get_runner() -> ExperimentRunnerService:
     return ExperimentRunnerService(kline_fetcher=_kline_fetcher)
 
 
+def _persist_experiment_sync(
+    user_id: str,
+    payload: dict,
+    result: dict,
+    strategy_name: str = "Experiment",
+) -> None:
+    """把实验结果落库（在 worker 线程执行，避免阻塞事件循环）。
+
+    result 为可变 dict，落库后写入 experimentId；网络/重计算已在调用方完成。
+    result_json 在构造 ORM 时即序列化（此时 result 尚未含 experimentId），与原实现
+    顺序一致。
+    """
+    try:
+        with get_sync_session() as db:
+            exp = ExperimentORM(
+                user_id=user_id,
+                strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
+                strategy_name=str(payload.get("base", {}).get("strategyName") or strategy_name),
+                config_json=json.dumps(payload, ensure_ascii=False, default=str),
+                status="completed",
+                result_json=json.dumps(result, ensure_ascii=False, default=str),
+            )
+            db.add(exp)
+            result["experimentId"] = exp.id
+    except Exception as exc:
+        logger.warning("Failed to persist experiment record: %s", exc)
+
+
+def _get_experiment_sync(user_id: str, experiment_id: str) -> dict:
+    try:
+        with get_sync_session() as db:
+            exp = (
+                db.query(ExperimentORM)
+                .filter(
+                    ExperimentORM.id == experiment_id,
+                    ExperimentORM.user_id == user_id,
+                )
+                .first()
+            )
+            if not exp:
+                return {"code": 404, "data": None, "message": "not found"}
+            return {"code": 0, "data": exp.to_dict(), "message": "ok"}
+    except Exception as e:
+        logger.error("ExperimentService.get_experiment failed: %s", e)
+        return {"code": 1, "data": None, "message": str(e)}
+
+
+def _list_experiments_sync(user_id: str, limit: int, offset: int) -> dict:
+    try:
+        with get_sync_session() as db:
+            query = (
+                db.query(ExperimentORM)
+                .filter(ExperimentORM.user_id == user_id)
+                .order_by(ExperimentORM.created_at.desc())
+            )
+            total = query.count()
+            rows = query.offset(offset).limit(limit).all()
+            return {"code": 0, "data": {"total": total, "items": [r.to_dict() for r in rows]}, "message": "ok"}
+    except Exception as e:
+        logger.error("ExperimentService.list_experiments failed: %s", e)
+        return {"code": 1, "data": None, "message": str(e)}
+
+
+def _delete_experiment_sync(user_id: str, experiment_id: str) -> dict:
+    try:
+        with get_sync_session() as db:
+            exp = (
+                db.query(ExperimentORM)
+                .filter(
+                    ExperimentORM.id == experiment_id,
+                    ExperimentORM.user_id == user_id,
+                )
+                .first()
+            )
+            if not exp:
+                return {"code": 404, "data": None, "message": "not found"}
+            db.delete(exp)
+            db.commit()
+            return {"code": 0, "data": None, "message": "ok"}
+    except Exception as e:
+        logger.error("ExperimentService.delete_experiment failed: %s", e)
+        return {"code": 1, "data": None, "message": str(e)}
+
+
 class ExperimentService:
     """实验管道服务"""
 
@@ -47,21 +142,8 @@ class ExperimentService:
             else:
                 result = runner.run_structured_tune(user_id=user_id, payload=payload)
 
-            # Persist experiment record
-            try:
-                with get_sync_session() as db:
-                    exp = ExperimentORM(
-                        user_id=user_id,
-                        strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
-                        strategy_name=str(payload.get("base", {}).get("strategyName") or "Experiment"),
-                        config_json=json.dumps(payload, ensure_ascii=False, default=str),
-                        status="completed",
-                        result_json=json.dumps(result, ensure_ascii=False, default=str),
-                    )
-                    db.add(exp)
-                    result["experimentId"] = exp.id
-            except Exception as exc:
-                logger.warning("Failed to persist experiment record: %s", exc)
+            # Persist experiment record（DB I/O 移出事件循环）
+            await run_in_threadpool(_persist_experiment_sync, user_id, payload, result)
 
             return {"code": 0, "data": result, "message": "ok"}
         except NotImplementedError:
@@ -73,61 +155,17 @@ class ExperimentService:
     async def get_experiment(self, user_id: str, experiment_id: str) -> dict:
         """获取实验详情"""
         logger.info("ExperimentService.get_experiment: user_id=%s, experiment_id=%s", user_id, experiment_id)
-        try:
-            with get_sync_session() as db:
-                exp = (
-                    db.query(ExperimentORM)
-                    .filter(
-                        ExperimentORM.id == experiment_id,
-                        ExperimentORM.user_id == user_id,
-                    )
-                    .first()
-                )
-                if not exp:
-                    return {"code": 404, "data": None, "message": "not found"}
-                return {"code": 0, "data": exp.to_dict(), "message": "ok"}
-        except Exception as e:
-            logger.error("ExperimentService.get_experiment failed: %s", e)
-            return {"code": 1, "data": None, "message": str(e)}
+        return await run_in_threadpool(_get_experiment_sync, user_id, experiment_id)
 
     async def list_experiments(self, user_id: str, limit: int = 50, offset: int = 0) -> dict:
         """列出用户的实验"""
         logger.info("ExperimentService.list_experiments: user_id=%s", user_id)
-        try:
-            with get_sync_session() as db:
-                query = (
-                    db.query(ExperimentORM)
-                    .filter(ExperimentORM.user_id == user_id)
-                    .order_by(ExperimentORM.created_at.desc())
-                )
-                total = query.count()
-                rows = query.offset(offset).limit(limit).all()
-                return {"code": 0, "data": {"total": total, "items": [r.to_dict() for r in rows]}, "message": "ok"}
-        except Exception as e:
-            logger.error("ExperimentService.list_experiments failed: %s", e)
-            return {"code": 1, "data": None, "message": str(e)}
+        return await run_in_threadpool(_list_experiments_sync, user_id, limit, offset)
 
     async def delete_experiment(self, user_id: str, experiment_id: str) -> dict:
         """删除实验"""
         logger.info("ExperimentService.delete_experiment: user_id=%s, experiment_id=%s", user_id, experiment_id)
-        try:
-            with get_sync_session() as db:
-                exp = (
-                    db.query(ExperimentORM)
-                    .filter(
-                        ExperimentORM.id == experiment_id,
-                        ExperimentORM.user_id == user_id,
-                    )
-                    .first()
-                )
-                if not exp:
-                    return {"code": 404, "data": None, "message": "not found"}
-                db.delete(exp)
-                db.commit()
-                return {"code": 0, "data": None, "message": "ok"}
-        except Exception as e:
-            logger.error("ExperimentService.delete_experiment failed: %s", e)
-            return {"code": 1, "data": None, "message": str(e)}
+        return await run_in_threadpool(_delete_experiment_sync, user_id, experiment_id)
 
     async def detect_regime(self, user_id: str, payload: dict) -> dict:
         """检测市场环境"""
@@ -159,21 +197,14 @@ class ExperimentService:
             runner = _get_runner()
             result = await runner.run_ai_pipeline(user_id=user_id, payload=payload)
 
-            # Persist experiment record
-            try:
-                with get_sync_session() as db:
-                    exp = ExperimentORM(
-                        user_id=user_id,
-                        strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
-                        strategy_name=str(payload.get("base", {}).get("strategyName") or "AI Pipeline Experiment"),
-                        config_json=json.dumps(payload, ensure_ascii=False, default=str),
-                        status="completed",
-                        result_json=json.dumps(result, ensure_ascii=False, default=str),
-                    )
-                    db.add(exp)
-                    result["experimentId"] = exp.id
-            except Exception as exc:
-                logger.warning("Failed to persist AI pipeline experiment record: %s", exc)
+            # Persist experiment record（DB I/O 移出事件循环）
+            await run_in_threadpool(
+                _persist_experiment_sync,
+                user_id,
+                payload,
+                result,
+                "AI Pipeline Experiment",
+            )
 
             return {"code": 0, "data": result, "message": "ok"}
         except Exception as e:
@@ -204,20 +235,13 @@ class ExperimentService:
             on_progress=on_progress,
         )
 
-        # Persist experiment record
-        try:
-            with get_sync_session() as db:
-                exp = ExperimentORM(
-                    user_id=user_id,
-                    strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
-                    strategy_name=str(payload.get("base", {}).get("strategyName") or "AI Pipeline Experiment"),
-                    config_json=json.dumps(payload, ensure_ascii=False, default=str),
-                    status="completed",
-                    result_json=json.dumps(result, ensure_ascii=False, default=str),
-                )
-                db.add(exp)
-                result["experimentId"] = exp.id
-        except Exception as exc:
-            logger.warning("Failed to persist AI pipeline experiment record: %s", exc)
+        # Persist experiment record（DB I/O 移出事件循环）
+        await run_in_threadpool(
+            _persist_experiment_sync,
+            user_id,
+            payload,
+            result,
+            "AI Pipeline Experiment",
+        )
 
         return result

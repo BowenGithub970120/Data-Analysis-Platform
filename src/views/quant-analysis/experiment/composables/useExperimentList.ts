@@ -9,6 +9,7 @@ import { listWorkflows } from '@/api/quant/workflow'
 import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
 import type { Experiment, CreateExperimentPayload, ExperimentResult } from '../types'
 import type { Workflow } from '@/views/quant-analysis/workflow/types'
+import { formatPercent } from '@/utils/format'
 
 export function useExperimentList() {
   const store = useQuantExperimentStore()
@@ -227,11 +228,6 @@ export function useExperimentList() {
     if (score >= 80) return 'success'
     if (score >= 50) return 'warning'
     return 'danger'
-  }
-
-  function formatPercent(v: number): string {
-    if (v == null) return '-'
-    return `${(v * 100).toFixed(2)}%`
   }
 
   function formatMetric(v: number): string {

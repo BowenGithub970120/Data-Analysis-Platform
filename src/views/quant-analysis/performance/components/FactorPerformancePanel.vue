@@ -103,6 +103,7 @@
 <script setup lang="ts">
   import { ref, computed } from 'vue'
   import type { FactorPerformance } from '../types'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'FactorPerformancePanel' })
 
@@ -137,11 +138,6 @@
       return order === 'ascending' ? aVal - bVal : bVal - aVal
     })
   })
-
-  /** 格式化百分比 */
-  function formatPercent(value: number): string {
-    return `${(value * 100).toFixed(2)}%`
-  }
 
   /** 周期切换 */
   function handlePeriodChange(): void {

@@ -118,7 +118,8 @@
   import RiskConfigPanel from './RiskConfigPanel.vue'
   import RiskAdviceCard from './RiskAdviceCard.vue'
   import RiskFactorBreakdown from './RiskFactorBreakdown.vue'
-  import { useRiskMetrics, formatPercent } from './useRiskMetrics'
+  import { useRiskMetrics } from './useRiskMetrics'
+  import { formatPercent } from '@/utils/format'
   import { useRiskDrawdownChart } from './useRiskDrawdownChart'
 
   defineOptions({ name: 'RiskMetricsPanel' })

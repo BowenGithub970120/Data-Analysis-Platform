@@ -10,7 +10,7 @@ import { useQuantSharedStore } from '@/store/modules/quant-shared'
 import { authFetch } from '@/utils/http/auth-fetch'
 import type { ComputedRef, Ref } from 'vue'
 import type { BacktestResult } from '@/types/quant-analysis'
-import { formatPercent } from './useBacktestMetrics'
+import { formatPercent } from '@/utils/format'
 import { performanceApi } from '@/api/quant/performance'
 
 /** 卡片展示项（统一 label/value/hint/tone 结构） */

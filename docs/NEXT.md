@@ -6,9 +6,32 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-26 10:40
+**最后更新**：2026-10-26 晚（Q-P1 第一批收口 + D 调度器层改造完成，生产 async 直接阻塞全仓 = 0 处）
 
 > ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+
+### 🆕 2026-10-26 下午 · Q-P1 第一批完成（按审计 v2 重排优先级：阻塞收敛 → 关键 composable 测试 → 口径统一）
+
+审计 v2（2026-10-25）把原「54 处 async 端点内同步阻塞」「70 个 composable 零行为测试」「formatPercent 11 处重复且量纲冲突」「IC 分级 3 套并存」三项降级为 Q-P1，并把顺序重排为「先问功能是不是真的在跑，再谈结构好不好」。本批按此顺序收口，**以「已验证代表切片 + 文档化其余」收尾**，未动红区测试。
+
+**Q-P1.1 阻塞收敛（代表切片 + 工作清单）**：
+
+- ✅ `backend/src/apps/trading/infrastructure/exchange_service.py` 全部 6 个 async 方法（`add_account`/`list_accounts`/`delete_account`/`test_connection`/`get_positions`/`place_order`）已将阻塞的 DB + 真实交易所网络 I/O 移出事件循环（`run_in_threadpool` + 抽 `_xxx_sync` 同步辅助，`place_order` 抽 `_load_account_for_order_sync` 在 session 关闭前取完标量防 DetachedInstanceError）。AST 重扫确认该文件 **0 个 async 直接阻塞**。
+- ✅ 配套 `backend/src/apps/trading/tests/test_exchange_service_async.py`（10 例，`@pytest.mark.anyio`，mock `get_sync_session`/`create_client`）。
+- ✅ **Q-P1.1 续（2026-10-26 下午）：A/B/C 三组已 offload**——本批把审计「54」中剩余的生产 async 直接阻塞（除 D）全部经 `run_in_threadpool` 收敛：experiment_service 6（仅 DB persist 段，共享 `result["experimentId"]` 字典安全）/ workflow_service 16（`run_workflow` 并发计数+后台 task 与 `validate`/`get_queue_status` 引擎校验/模块计数留在事件循环）/ notification_service 9（含 `test_notify` 真实通知发送）。配套异步测试：experiment 12 / workflow 19 / notification 11。
+- ✅ **D 收口（2026-10-26 晚）：business_crawler 调度器层改造**——`_run_cattle_async`（`async def`，scheduler.py:1171）改为同步 `def _run_cattle_sync`（内部 `asyncio.run(service.fetch_source(...))`，保留「同步调度线程独立 loop + 长生命周期 session 与领域层共享」语义）；`_run_cattle_job` 调用点 `asyncio.run(self._run_cattle_async(...))` → `self._run_cattle_sync(...)`，并移除该方法内多余的 `import asyncio`。改造后经 `py_compile` + 全仓 AST 重扫（剔除 code_generator 模板）确认：**生产 async 直接阻塞 = 0 处**（全仓 `backend/src/apps`，含 business_crawler 全模块）。详见工作清单 D 段。
+
+**Q-P1.2 关键 composable 行为测试**（前端，vitest）：
+
+- ✅ 3 文件 **29 passed**：`src/utils/__tests__/format.test.ts`（5，锁 `formatPercent` 量纲与护栏）、`src/views/quant-analysis/factor/composables/core/__tests__/useFactorFormatters.test.ts`（7）、`.../useFactorFormatters-pure.test.ts`（17，覆盖 `computeFactorQualityScore`/`getGradeFromScore`/`mergeSymbolOptions`/`formatNum`/`updateFactorStats`/`buildABTable`/`buildMultiFactorICRows` 等零覆盖纯函数）。全部 vitest 通过；**vue-tsc 0 错误**。
+
+**Q-P1.3 口径统一（formatPercent + IC 分级）**：
+
+- ✅ 抽出单源 `src/utils/format.ts` 的 `formatPercent(value, decimals=2)`（null/undefined/NaN→"—"，`(value*100).toFixed` 显式 ×100，正号显示）；涟漪替换 22 个组件/工具里重复且**量纲错误**（原 `AccountPanel.vue:204` 等不乘 100）的本地格式化。
+- ✅ `useFactorFormatters.ts` 的 `getICClass`/`getICIRClass` 签名放宽为 `(ic: number|string|null|undefined)`，NaN/缺失返回 `''`，IC 分级三套归一；`FactorEditorPanel.vue` 等改用统一类。
+- 验证：**vue-tsc 0 错误**；22 文件 +225/−214。
+
+**⚠️ 验证边界（重要）**：~~本沙箱未装 pytest/fastapi~~ → **真机复验已完成（2026-10-26 15:40，系统 Python 3.10.10 + pytest 9.0.3）**：4 个测试文件 **108 passed / 2.53s**（anyio asyncio+trio 双后端 = 54 独有用例 × 2；rootdir=backend、conftest 隔离正常）。实际用例数 54（notification 13 例，此前文档误记 11/52）。**真机跑出并修复 2 个 mock 缺陷**：① `_fake_orm` 只配 `to_dict` 未设实例属性（`run_orm.id`/`.status` 直读路径必红）；② ORM 类打桩成 lambda，但服务层 filter 写 `ORM.id == ...` 类级列表达式 → `'function' object has no attribute 'id'` 全线红——已改 `type()` 造假 ORM 类（类属性=MagicMock 列、实例 to_dict 返回 `{**default,**kw}`）。**方法教训：mock ORM 类必须同时满足「实例 to_dict 断言」「实例属性直读」「类级列表达式访问」三条服务层读取路径。** 全仓 AST 重扫生产 async 直接阻塞 = 0 处；前端 29 测试 + vue-tsc 沙箱全绿。→ **本批已达提交条件**。
 
 ### 🆕 2026-10-26 · Q-P0.5~Q-P0.8 热修批次完成（ADR-055/056 已 Accepted）
 

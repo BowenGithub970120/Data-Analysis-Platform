@@ -3,6 +3,7 @@
  */
 
 import type { BreakEvenFormData, CalculationResults } from './types'
+import { formatPercent } from '@/utils/format'
 
 export function performCalculations(formData: BreakEvenFormData): CalculationResults {
   const { goodsInfo, baseParams, costParams } = formData
@@ -40,8 +41,4 @@ export function performCalculations(formData: BreakEvenFormData): CalculationRes
 
 export function formatMoney(value: number): string {
   return value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-export function formatPercent(value: number): string {
-  return `${(value * 100).toFixed(2)}%`
 }

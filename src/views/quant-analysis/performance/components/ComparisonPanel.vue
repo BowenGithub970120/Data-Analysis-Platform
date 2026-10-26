@@ -101,6 +101,7 @@
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import * as echarts from 'echarts'
   import type { ComparisonItem } from '../types'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'ComparisonPanel' })
 
@@ -121,11 +122,6 @@
   const equityChartRef = ref<HTMLDivElement | null>(null)
   let equityChart: echarts.ECharts | null = null
   let resizeObserver: ResizeObserver | null = null
-
-  /** 格式化百分比 */
-  function formatPercent(value: number): string {
-    return `${(value * 100).toFixed(2)}%`
-  }
 
   /** 触发对比 */
   function handleCompare(): void {

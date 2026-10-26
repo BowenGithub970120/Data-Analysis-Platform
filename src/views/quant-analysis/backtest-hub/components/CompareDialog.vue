@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
   import type { BacktestResult } from '@/types/quant-analysis'
-  import { formatPercent } from '../composables/useBacktestMetrics'
+  import { formatPercent } from '@/utils/format'
 
   const props = defineProps<{
     modelValue: boolean

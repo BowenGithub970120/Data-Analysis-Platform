@@ -122,6 +122,7 @@
   import { echarts } from '@/plugins/echarts'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import QuantEmptyState from './QuantEmptyState.vue'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'EvalMetricsPanel' })
 
@@ -261,11 +262,6 @@
   let rollingChart: echarts.ECharts | null = null
   let drawdownChart: echarts.ECharts | null = null
   let distributionChart: echarts.ECharts | null = null
-
-  const formatPercent = (v: number) => {
-    const sign = v >= 0 ? '+' : ''
-    return `${sign}${(v * 100).toFixed(2)}%`
-  }
 
   const getChartBaseOption = () => ({
     backgroundColor: 'transparent',

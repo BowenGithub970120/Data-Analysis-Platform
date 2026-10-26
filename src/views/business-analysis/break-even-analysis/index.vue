@@ -295,7 +295,8 @@
   import { ref, computed, onMounted, watch } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import { Plus, Delete, Check, RefreshRight, Download } from '@element-plus/icons-vue'
-  import { performCalculations, formatMoney, formatPercent } from './utils/calculations'
+  import { performCalculations, formatMoney } from './utils/calculations'
+  import { formatPercent } from '@/utils/format'
   import { DEFAULT_FORM_DATA, type BreakEvenFormData, type BreakEvenScenario } from './utils/types'
   import {
     getScenarios,

@@ -107,6 +107,7 @@
   import FactorTestResult from './FactorTestResult.vue'
   import FactorEditRules from './FactorEditRules.vue'
   import SavedFactorList from './SavedFactorList.vue'
+  import { getICClass, getICIRClass } from '../composables/core/useFactorFormatters'
 
   const {
     codeEditorRef,
@@ -289,16 +290,6 @@
       console.error('[FactorEditorPanel->factorDef] error:', error)
       ElMessage.error('复制失败，请手动复制')
     }
-  }
-
-  function getICClass(v?: number) {
-    if (v == null) return ''
-    return v > 0.03 ? 'ic-good' : v > 0.01 ? 'ic-ok' : 'ic-weak'
-  }
-
-  function getICIRClass(v?: number) {
-    if (v == null) return ''
-    return v > 1.5 ? 'icir-good' : v > 0.5 ? 'icir-ok' : 'icir-weak'
   }
 
   // ── 生命周期 ────────────────────────────────────────────────────────────────

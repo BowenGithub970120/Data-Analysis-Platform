@@ -272,7 +272,8 @@
     mapStrategyAsset,
     inferTradeTabDisabled
   } from './composables/useBacktestExecution'
-  import { useBacktestMetrics, formatPercent } from './composables/useBacktestMetrics'
+  import { useBacktestMetrics } from './composables/useBacktestMetrics'
+  import { formatPercent } from '@/utils/format'
   import { useBacktestCharts } from './composables/useBacktestCharts'
   import { useBacktestOptimizer } from './composables/useBacktestOptimizer'
   import { useBacktestExport } from './composables/useBacktestExport'

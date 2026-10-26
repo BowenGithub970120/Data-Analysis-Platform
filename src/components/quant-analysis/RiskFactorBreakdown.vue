@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-  import { formatPercent } from './useRiskMetrics'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'RiskFactorBreakdown' })
 

@@ -16,7 +16,7 @@ import type {
   SharedBacktestParams
 } from '@/types/quant-analysis'
 import type { Trade } from '@/api/quant/backtrader'
-import { formatPercent } from './useBacktestMetrics'
+import { formatPercent } from '@/utils/format'
 import {
   createOptimizerRow,
   estimateRowCount,

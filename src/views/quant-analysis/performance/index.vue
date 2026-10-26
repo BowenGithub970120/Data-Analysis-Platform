@@ -149,6 +149,7 @@
   import type { BacktestResult } from '@/types/quant-analysis'
   import type { ComparisonItem as LocalComparisonItem } from './types'
   import { formatQuantTime } from '../quant-common'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'QuantPerformance' })
 
@@ -222,11 +223,6 @@
     } finally {
       loadingComparison.value = false
     }
-  }
-
-  /** 格式化百分比 */
-  function formatPercent(value: number): string {
-    return `${(value * 100).toFixed(2)}%`
   }
 
   function formatTime(t: string): string {
@@ -317,8 +313,8 @@
 
   /* ── 已保存对比记录 ── */
   .pf-saved-section {
-    margin-top: 20px;
     padding-top: 16px;
+    margin-top: 20px;
     border-top: 1px solid var(--el-border-color-lighter);
 
     &__title h4 {

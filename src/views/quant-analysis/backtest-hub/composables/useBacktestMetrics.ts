@@ -8,6 +8,7 @@ import { useQuantBacktestStore } from '@/store/modules/quant-backtest'
 import type { Ref, ComputedRef } from 'vue'
 import type { BacktestResult, SharedBacktestParams } from '@/types/quant-analysis'
 import type { Trade } from '@/types/quant-trade'
+import { formatPercent } from '@/utils/format'
 
 /** 引擎返回的原始字段（蛇形命名），用于兼容性访问 */
 type RawResult = BacktestResult & {
@@ -15,11 +16,6 @@ type RawResult = BacktestResult & {
   kline?: Array<{ date?: string; time?: string }>
   meta?: Record<string, unknown>
   summary?: Record<string, unknown>
-}
-
-export const formatPercent = (value: number) => {
-  const sign = value >= 0 ? '+' : ''
-  return `${sign}${(value * 100).toFixed(2)}%`
 }
 
 const getMedian = (list: number[]) => {

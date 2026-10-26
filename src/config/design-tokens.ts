@@ -263,17 +263,6 @@ export function formatCurrency(value: number, currency = 'CNY'): string {
 }
 
 /**
- * 格式化百分比（带正负号）
- * @param value 数值
- * @param decimals 小数位数
- * @returns 格式化后的百分比字符串
- */
-export function formatPercent(value: number, decimals = 2): string {
-  const sign = value >= 0 ? '+' : ''
-  return `${sign}${value.toFixed(decimals)}%`
-}
-
-/**
  * 格式化数字（千分位）
  * @param value 数值
  * @returns 格式化后的字符串

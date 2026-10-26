@@ -163,6 +163,7 @@
     type SubmitOrderPayload
   } from '@/api/quant/paper-trade'
   import type { BacktestResult } from '@/types/quant-analysis'
+  import { formatPercent } from '@/utils/format'
 
   defineOptions({ name: 'ForwardTestPanel' })
 
@@ -288,11 +289,6 @@
   function formatMoney(val?: number): string {
     if (val == null) return '-'
     return `¥${val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-
-  function formatPercent(val?: number): string {
-    if (val == null) return '-'
-    return `${(val * 100).toFixed(2)}%`
   }
 
   // ── 生命周期 ──

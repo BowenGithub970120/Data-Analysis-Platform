@@ -113,109 +113,142 @@ class ExchangeService:
 
     # ── 业务方法 ─────────────────────────────────────────────────────
 
+    @staticmethod
+    def _add_account_sync(user_id: str, payload: dict) -> dict:
+        """同步实现：添加交易所账户（在 worker 线程执行，避免阻塞事件循环）。"""
+        exchange_id = str(payload.get("exchange_id") or "").strip()
+        api_key = str(payload.get("api_key") or "").strip()
+        secret = str(payload.get("secret") or "").strip()
+        passphrase = str(payload.get("passphrase") or "").strip()
+        if not exchange_id or not api_key or not secret:
+            raise OrderRequestError("exchange_id, api_key, secret are required", code="missing_credentials")
+
+        # 默认测试网：只有显式传 is_testnet=False 才建实盘账户
+        is_testnet = 0 if payload.get("is_testnet") is False else 1
+
+        with get_sync_session() as db:
+            account = ExchangeAccountORM(
+                user_id=user_id,
+                exchange_id=exchange_id,
+                label=str(payload.get("label") or ""),
+                api_key_encrypted=_crypto.encrypt(api_key),
+                secret_encrypted=_crypto.encrypt(secret),
+                passphrase_encrypted=_crypto.encrypt(passphrase) if passphrase else None,
+                is_testnet=is_testnet,
+                config_json=str(payload.get("config_json") or "{}"),
+            )
+            db.add(account)
+            db.flush()
+            return {"code": 0, "data": account.to_dict(), "message": "ok"}
+
     async def add_account(self, user_id: str, payload: dict) -> dict:
-        """添加交易所账户（ADR-056 决策 1：默认测试网，实盘需显式关闭）"""
+        """添加交易所账户（ADR-056 决策 1：默认测试网，实盘需显式关闭）
+
+        同步阻塞的 DB + 加解密工作移出事件循环（run_in_threadpool），
+        不再阻塞整个 worker（Q-P1.1 阻塞收敛）。
+        """
         logger.info("ExchangeService.add_account: user_id=%s", user_id)
         try:
-            exchange_id = str(payload.get("exchange_id") or "").strip()
-            api_key = str(payload.get("api_key") or "").strip()
-            secret = str(payload.get("secret") or "").strip()
-            passphrase = str(payload.get("passphrase") or "").strip()
-            if not exchange_id or not api_key or not secret:
-                raise OrderRequestError("exchange_id, api_key, secret are required", code="missing_credentials")
-
-            # 默认测试网：只有显式传 is_testnet=False 才建实盘账户
-            is_testnet = 0 if payload.get("is_testnet") is False else 1
-
-            with get_sync_session() as db:
-                account = ExchangeAccountORM(
-                    user_id=user_id,
-                    exchange_id=exchange_id,
-                    label=str(payload.get("label") or ""),
-                    api_key_encrypted=_crypto.encrypt(api_key),
-                    secret_encrypted=_crypto.encrypt(secret),
-                    passphrase_encrypted=_crypto.encrypt(passphrase) if passphrase else None,
-                    is_testnet=is_testnet,
-                    config_json=str(payload.get("config_json") or "{}"),
-                )
-                db.add(account)
-                db.flush()
-                return {"code": 0, "data": account.to_dict(), "message": "ok"}
+            return await run_in_threadpool(self._add_account_sync, user_id, payload)
         except OrderRequestError:
             raise
         except Exception as e:
             logger.error("ExchangeService.add_account failed: %s", e)
             raise OrderRequestError(str(e), code="add_account_failed") from e
 
+    @staticmethod
+    def _list_accounts_sync(user_id: str) -> dict:
+        """同步实现：列出用户的交易所账户（在 worker 线程执行）。"""
+        with get_sync_session() as db:
+            accounts = db.query(ExchangeAccountORM).filter(ExchangeAccountORM.user_id == user_id).all()
+            return {"code": 0, "data": [a.to_dict() for a in accounts], "message": "ok"}
+
     async def list_accounts(self, user_id: str) -> dict:
-        """列出用户的交易所账户"""
+        """列出用户的交易所账户
+
+        同步阻塞的 DB 查询移出事件循环（run_in_threadpool，Q-P1.1 阻塞收敛）。
+        """
         logger.info("ExchangeService.list_accounts: user_id=%s", user_id)
         try:
-            with get_sync_session() as db:
-                accounts = db.query(ExchangeAccountORM).filter(ExchangeAccountORM.user_id == user_id).all()
-                return {"code": 0, "data": [a.to_dict() for a in accounts], "message": "ok"}
+            return await run_in_threadpool(self._list_accounts_sync, user_id)
         except Exception as e:
             logger.error("ExchangeService.list_accounts failed: %s", e)
             return {"code": 1, "data": None, "message": str(e)}
 
+    @staticmethod
+    def _delete_account_sync(user_id: str, account_id: str) -> dict:
+        """同步实现：删除交易所账户（在 worker 线程执行）。"""
+        with get_sync_session() as db:
+            account = (
+                db.query(ExchangeAccountORM)
+                .filter(
+                    ExchangeAccountORM.id == account_id,
+                    ExchangeAccountORM.user_id == user_id,
+                )
+                .first()
+            )
+            if not account:
+                return {"code": 404, "data": None, "message": "not found"}
+            db.delete(account)
+        return {"code": 0, "data": None, "message": "deleted"}
+
     async def delete_account(self, user_id: str, account_id: str) -> dict:
-        """删除交易所账户"""
+        """删除交易所账户
+
+        同步阻塞的 DB 删除移出事件循环（run_in_threadpool，Q-P1.1 阻塞收敛）。
+        """
         logger.info("ExchangeService.delete_account: user_id=%s, account_id=%s", user_id, account_id)
         try:
-            with get_sync_session() as db:
-                account = (
-                    db.query(ExchangeAccountORM)
-                    .filter(
-                        ExchangeAccountORM.id == account_id,
-                        ExchangeAccountORM.user_id == user_id,
-                    )
-                    .first()
-                )
-                if not account:
-                    return {"code": 404, "data": None, "message": "not found"}
-                db.delete(account)
-            return {"code": 0, "data": None, "message": "deleted"}
+            return await run_in_threadpool(self._delete_account_sync, user_id, account_id)
         except Exception as e:
             logger.error("ExchangeService.delete_account failed: %s", e)
             return {"code": 1, "data": None, "message": str(e)}
 
+    @staticmethod
+    def _test_connection_sync(user_id: str, account_id: str) -> dict:
+        """同步实现：测试交易所连接（在 worker 线程执行，网络 I/O 不再阻塞事件循环）。"""
+        with get_sync_session() as db:
+            account = (
+                db.query(ExchangeAccountORM)
+                .filter(
+                    ExchangeAccountORM.id == account_id,
+                    ExchangeAccountORM.user_id == user_id,
+                )
+                .first()
+            )
+            if not account:
+                return {"code": 404, "data": None, "message": "not found"}
+
+            api_key = _crypto.decrypt(account.api_key_encrypted)
+            secret = _crypto.decrypt(account.secret_encrypted)
+            passphrase = _crypto.decrypt(account.passphrase_encrypted) if account.passphrase_encrypted else ""
+
+            exchange_config = {
+                "exchange_id": account.exchange_id,
+                "api_key": api_key,
+                "secret_key": secret,
+                "passphrase": passphrase,
+                "is_testnet": account.is_testnet,
+            }
+        # 网络 I/O 在 worker 线程内执行，不阻塞事件循环
+        client = create_client(exchange_config)
+        if hasattr(client, "get_balance"):
+            balance = client.get_balance()
+        elif hasattr(client, "get_ticker"):
+            balance = client.get_ticker(symbol="BTC/USDT")
+        else:
+            balance = "connected"
+
+        return {"code": 0, "data": {"connected": True, "balance": str(balance)}, "message": "ok"}
+
     async def test_connection(self, user_id: str, account_id: str) -> dict:
-        """测试交易所连接"""
+        """测试交易所连接
+
+        DB + 网络 I/O 整体移出事件循环（run_in_threadpool，Q-P1.1 阻塞收敛）。
+        """
         logger.info("ExchangeService.test_connection: user_id=%s, account_id=%s", user_id, account_id)
         try:
-            with get_sync_session() as db:
-                account = (
-                    db.query(ExchangeAccountORM)
-                    .filter(
-                        ExchangeAccountORM.id == account_id,
-                        ExchangeAccountORM.user_id == user_id,
-                    )
-                    .first()
-                )
-                if not account:
-                    return {"code": 404, "data": None, "message": "not found"}
-
-                api_key = _crypto.decrypt(account.api_key_encrypted)
-                secret = _crypto.decrypt(account.secret_encrypted)
-                passphrase = _crypto.decrypt(account.passphrase_encrypted) if account.passphrase_encrypted else ""
-
-                exchange_config = {
-                    "exchange_id": account.exchange_id,
-                    "api_key": api_key,
-                    "secret_key": secret,
-                    "passphrase": passphrase,
-                    "is_testnet": account.is_testnet,
-                }
-                client = create_client(exchange_config)
-                # Try a simple API call
-                if hasattr(client, "get_balance"):
-                    balance = client.get_balance()
-                elif hasattr(client, "get_ticker"):
-                    balance = client.get_ticker(symbol="BTC/USDT")
-                else:
-                    balance = "connected"
-
-                return {"code": 0, "data": {"connected": True, "balance": str(balance)}, "message": "ok"}
+            return await run_in_threadpool(self._test_connection_sync, user_id, account_id)
         except LiveTradingError as e:
             return {"code": 1, "data": {"connected": False}, "message": str(e)}
         except Exception as e:
@@ -317,21 +350,9 @@ class ExchangeService:
                 row.response_json = json.dumps(response_payload, ensure_ascii=False, default=str)
             _commit(db)
 
-    async def place_order(self, user_id: str, payload: dict) -> dict:
-        """下单（ADR-056：守门 → 幂等 → 留痕 → 真实下单；失败即抛）"""
-        logger.info("ExchangeService.place_order: user_id=%s", user_id)
-        payload = payload or {}
-        account_id = str(payload.get("account_id") or "").strip()
-        biz_req_no = str(payload.get("biz_req_no") or "").strip()
-        symbol = str(payload.get("symbol") or "").strip()
-        signal_type = str(payload.get("signal_type") or "").strip()
-        market_type = str(payload.get("market_type") or "swap")
-        try:
-            amount = float(payload.get("amount") or 0)
-        except (TypeError, ValueError) as exc:
-            raise OrderRequestError(f"下单数量非法: {payload.get('amount')!r}", code="invalid_amount") from exc
-
-        # ① 账户（只认本人的）
+    @staticmethod
+    def _load_account_for_order_sync(user_id: str, account_id: str):
+        """同步实现：为下单加载账户标量（在 worker 线程执行，避免阻塞事件循环）。"""
         with get_sync_session() as db:
             account = (
                 db.query(ExchangeAccountORM)
@@ -352,15 +373,41 @@ class ExchangeService:
             api_key = _crypto.decrypt(account.api_key_encrypted)
             secret = _crypto.decrypt(account.secret_encrypted)
             passphrase = _crypto.decrypt(account.passphrase_encrypted) if account.passphrase_encrypted else ""
+        return is_testnet_flag, is_live, account_limits, exchange_id, api_key, secret, passphrase
 
-        # ② 幂等：重复提交不重复下单
-        existing = self._find_existing_order(account_id, biz_req_no)
+    async def place_order(self, user_id: str, payload: dict) -> dict:
+        """下单（ADR-056：守门 → 幂等 → 留痕 → 真实下单；失败即抛）"""
+        logger.info("ExchangeService.place_order: user_id=%s", user_id)
+        payload = payload or {}
+        account_id = str(payload.get("account_id") or "").strip()
+        biz_req_no = str(payload.get("biz_req_no") or "").strip()
+        symbol = str(payload.get("symbol") or "").strip()
+        signal_type = str(payload.get("signal_type") or "").strip()
+        market_type = str(payload.get("market_type") or "swap")
+        try:
+            amount = float(payload.get("amount") or 0)
+        except (TypeError, ValueError) as exc:
+            raise OrderRequestError(f"下单数量非法: {payload.get('amount')!r}", code="invalid_amount") from exc
+
+        # ① 账户（只认本人的）—— 同步 DB 查询移出事件循环（run_in_threadpool，Q-P1.1）
+        (
+            is_testnet_flag,
+            is_live,
+            account_limits,
+            exchange_id,
+            api_key,
+            secret,
+            passphrase,
+        ) = await run_in_threadpool(self._load_account_for_order_sync, user_id, account_id)
+
+        # ② 幂等：重复提交不重复下单（DB 查询移出事件循环，Q-P1.1）
+        existing = await run_in_threadpool(self._find_existing_order, account_id, biz_req_no)
         if existing is not None:
             logger.info("[ExchangeService] 幂等命中，返回既有订单 %s (biz_req_no=%s)", existing.get("id"), biz_req_no)
             return {"code": 0, "data": existing, "message": "ok", "idempotent_replay": True}
 
-        # ③ 今日统计（限额 + 日交易次数）
-        today_count, today_amount = self._today_stats(user_id, account_id)
+        # ③ 今日统计（限额 + 日交易次数）—— DB 查询移出事件循环（Q-P1.1）
+        today_count, today_amount = await run_in_threadpool(self._today_stats, user_id, account_id)
 
         # ④ 下单时风控规则（DB 持久化、按 user 隔离）
         blocked, risk_reason, risk_rule_id = risk_rule_store.check_order_time_rules(
@@ -380,7 +427,8 @@ class ExchangeService:
             risk_rule_id=risk_rule_id,
         )
         if not decision.allowed:
-            self._record_order(
+            await run_in_threadpool(
+                self._record_order,
                 user_id=user_id,
                 account_id=account_id,
                 exchange_id=exchange_id,
@@ -405,7 +453,8 @@ class ExchangeService:
             "passphrase": passphrase,
             "is_testnet": is_testnet_flag,
         }
-        order_id = self._record_order(
+        order_id = await run_in_threadpool(
+            self._record_order,
             user_id=user_id,
             account_id=account_id,
             exchange_id=exchange_id,
@@ -436,15 +485,62 @@ class ExchangeService:
             )
         except Exception as exc:
             logger.error("ExchangeService.place_order failed: %s", exc, exc_info=True)
-            self._update_order(order_id, status="failed", response_payload={"error": str(exc)})
+            await run_in_threadpool(self._update_order, order_id, status="failed", response_payload={"error": str(exc)})
             raise ExchangeExecutionError(f"交易所下单失败: {exc}") from exc
 
         response_payload = dict(result.__dict__) if hasattr(result, "__dict__") else {"result": str(result)}
-        self._update_order(order_id, status="succeeded", response_payload=response_payload)
+        await run_in_threadpool(self._update_order, order_id, status="succeeded", response_payload=response_payload)
         return {"code": 0, "data": response_payload, "message": "ok", "order_id": order_id}
+
+    @staticmethod
+    def _get_positions_sync(user_id: str, account_id: str) -> dict:
+        """同步实现：获取持仓（在 worker 线程执行，DB + 网络 I/O 不再阻塞事件循环）。"""
+        with get_sync_session() as db:
+            account = (
+                db.query(ExchangeAccountORM)
+                .filter(
+                    ExchangeAccountORM.id == account_id,
+                    ExchangeAccountORM.user_id == user_id,
+                )
+                .first()
+            )
+            if not account:
+                return {"code": 404, "data": None, "message": "account not found"}
+
+            api_key = _crypto.decrypt(account.api_key_encrypted)
+            secret = _crypto.decrypt(account.secret_encrypted)
+            passphrase = _crypto.decrypt(account.passphrase_encrypted) if account.passphrase_encrypted else ""
+
+        exchange_config = {
+            "exchange_id": account.exchange_id,
+            "api_key": api_key,
+            "secret_key": secret,
+            "passphrase": passphrase,
+            "is_testnet": account.is_testnet,
+        }
+        # 网络 I/O 在 worker 线程内执行，不阻塞事件循环
+        client = create_client(exchange_config, market_type="swap")
+
+        positions = []
+        if hasattr(client, "get_positions"):
+            raw = client.get_positions()
+            # 不同交易所返回格式不同，统一为 list[dict]
+            if isinstance(raw, list):
+                for item in raw:
+                    if hasattr(item, "__dict__"):
+                        positions.append(item.__dict__)
+                    elif isinstance(item, dict):
+                        positions.append(item)
+            elif isinstance(raw, dict):
+                # 某些交易所返回 {"data": [...]} 格式
+                positions = raw.get("data", []) if "data" in raw else [raw]
+
+        return {"code": 0, "data": positions, "message": "ok"}
 
     async def get_positions(self, user_id: str, account_id: str) -> dict:
         """获取持仓
+
+        DB + 网络 I/O 整体移出事件循环（run_in_threadpool，Q-P1.1 阻塞收敛）。
 
         根据交易所类型分派调用不同 client 的 get_positions 接口。
         - Binance/Bitget: 加密货币期货持仓
@@ -452,46 +548,7 @@ class ExchangeService:
         """
         logger.info("ExchangeService.get_positions: user_id=%s, account_id=%s", user_id, account_id)
         try:
-            with get_sync_session() as db:
-                account = (
-                    db.query(ExchangeAccountORM)
-                    .filter(
-                        ExchangeAccountORM.id == account_id,
-                        ExchangeAccountORM.user_id == user_id,
-                    )
-                    .first()
-                )
-                if not account:
-                    return {"code": 404, "data": None, "message": "account not found"}
-
-                api_key = _crypto.decrypt(account.api_key_encrypted)
-                secret = _crypto.decrypt(account.secret_encrypted)
-                passphrase = _crypto.decrypt(account.passphrase_encrypted) if account.passphrase_encrypted else ""
-
-            exchange_config = {
-                "exchange_id": account.exchange_id,
-                "api_key": api_key,
-                "secret_key": secret,
-                "passphrase": passphrase,
-                "is_testnet": account.is_testnet,
-            }
-            client = create_client(exchange_config, market_type="swap")
-
-            positions = []
-            if hasattr(client, "get_positions"):
-                raw = client.get_positions()
-                # 不同交易所返回格式不同，统一为 list[dict]
-                if isinstance(raw, list):
-                    for item in raw:
-                        if hasattr(item, "__dict__"):
-                            positions.append(item.__dict__)
-                        elif isinstance(item, dict):
-                            positions.append(item)
-                elif isinstance(raw, dict):
-                    # 某些交易所返回 {"data": [...]} 格式
-                    positions = raw.get("data", []) if "data" in raw else [raw]
-
-            return {"code": 0, "data": positions, "message": "ok"}
+            return await run_in_threadpool(self._get_positions_sync, user_id, account_id)
         except LiveTradingError as e:
             return {"code": 1, "data": None, "message": str(e)}
         except Exception as e:

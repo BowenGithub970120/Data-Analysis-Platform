@@ -513,7 +513,7 @@
   import { computed, ref } from 'vue'
   import type { UseBacktestOptimizerReturn } from '../composables/useBacktestOptimizer'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-  import { formatPercent } from '../composables/useBacktestMetrics'
+  import { formatPercent } from '@/utils/format'
   import type { BacktestResult } from '@/types/quant-analysis'
 
   const props = defineProps<{

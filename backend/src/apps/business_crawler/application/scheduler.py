@@ -1111,12 +1111,10 @@ class CrawlerScheduler:
 
         流程：
         1. 记录开始日志
-        2. asyncio.run(domain_service.fetch_source(source_name))
+        2. 调用同步采集函数 _run_cattle_sync（内部以 asyncio.run 执行领域层 fetch_source）
         3. 记录结束日志 + 写入 crawl_log
         4. 异常时 logging.ERROR + 写入 crawl_log (status=failed)
         """
-        import asyncio
-
         started_at = datetime.utcnow()
         self._append_log(f"cattle_global:{source_name}", f"Starting fetch for {source_name}")
         logger.info("Cattle Global: starting fetch for %s", source_name)
@@ -1126,8 +1124,8 @@ class CrawlerScheduler:
         status = "success"
 
         try:
-            # 需要在新的事件循环中运行异步代码
-            result = asyncio.run(self._run_cattle_async(source_name))
+            # 同步采集函数（内部以 asyncio.run 执行领域层 fetch_source）
+            result = self._run_cattle_sync(source_name)
             rows_inserted = result.get("rows_inserted", 0)
             status = result.get("status", "success")
             error_message = result.get("error")
@@ -1168,10 +1166,11 @@ class CrawlerScheduler:
         except Exception as exc:
             logger.warning("Cattle Global: failed to save crawl_log for %s: %s", source_name, exc)
 
-    async def _run_cattle_async(self, source_name: str) -> dict:
-        """异步执行 Cattle Global 数据采集。
+    def _run_cattle_sync(self, source_name: str) -> dict:
+        """同步执行 Cattle Global 数据采集。
 
-        在独立线程中通过 asyncio.run() 调用此方法。
+        由 schedule 库的专属同步线程经 _run_cattle_job 调用，
+        内部以 asyncio.run() 执行领域层 CattleGlobalDomainService.fetch_source。
         需要创建独立的 DB Session 和领域服务。
 
         Args:
@@ -1180,6 +1179,8 @@ class CrawlerScheduler:
         Returns:
             {"status": str, "rows_inserted": int, "error": str | None}
         """
+        import asyncio
+
         from backend.src.apps.crawler.cattle_global.domain.services import CattleGlobalDomainService
         from backend.src.apps.crawler.cattle_global.infrastructure.repositories import (
             SqlCrawlCheckpointRepository,
@@ -1204,7 +1205,7 @@ class CrawlerScheduler:
                 query_repo=query_repo,
             )
 
-            task = await service.fetch_source(source_name)
+            task = asyncio.run(service.fetch_source(source_name))
 
             rows_inserted = task.rows_fetched
             status = "success" if task.status.value == "completed" else "failed"

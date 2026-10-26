@@ -7,6 +7,7 @@
 
 import { computed, ref } from 'vue'
 import { useQuantSharedStore } from '@/store/modules/quant-shared'
+import { formatPercent } from '@/utils/format'
 
 export interface RiskMetricValue {
   var95: number
@@ -23,12 +24,6 @@ export interface RiskMetricValue {
   stability: number
   maxConsecutiveLoss: number
   infoRatio: number
-}
-
-/** 百分比格式化（带正负号） */
-export function formatPercent(v: number): string {
-  const sign = v >= 0 ? '+' : ''
-  return `${sign}${(v * 100).toFixed(2)}%`
 }
 
 interface KlineItem {
