@@ -12,7 +12,7 @@
 | `market_insight_router.py` | 28 | `apps/market_insight/api/routers/`（第一步） |
 | `market_insight_ws_router.py` | 1 | 同上 |
 | `market_data_v2_router.py` | 11 | `apps/market_data/api/product_catalog_controller.py`（第二步试点，路径前缀不变） |
-| `minerva_router.py` | 5 | `apps/market_data/api/minerva_index_controller.py`（定域 market_data index 子域，prefix `/api/v1/minerva-price` 内联） |
+| `minerva_router.py` | 5 | `apps/market_data/api/minerva_index_controller.py`（定域 market_data index 子域，prefix `/api/minerva-price` 内联） |
 | `realtime_router.py` | 5 | `apps/market_data/api/realtime_controller.py`（定域 market_data realtime 子域，沿用 ENABLE_MOCK_REALTIME 开关门控） |
 
 **`backend/routers/market/` 目录已删除。** legacy 路由域仅剩永久保留的 beef + sktime。

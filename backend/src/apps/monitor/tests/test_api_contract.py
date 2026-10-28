@@ -34,10 +34,10 @@ MIN_ROUTES = 26
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/monitor/alerts": [],  # list[AlertResponse] 裸列表，键断言走 expect_type
-    "/api/v1/monitor/quant-summary": ["success", "data"],
-    "/api/v1/notification/configs": ["code", "data", "message"],
-    "/api/v1/monitor/ip-whitelist": ["data"],
+    "/api/monitor/alerts": [],  # list[AlertResponse] 裸列表，键断言走 expect_type
+    "/api/monitor/quant-summary": ["success", "data"],
+    "/api/notification/configs": ["code", "data", "message"],
+    "/api/monitor/ip-whitelist": ["data"],
 }
 
 
@@ -128,23 +128,23 @@ class TestHandlerContract:
 
     async def test_alerts_envelope(self, client, stub_supabase):
         """/alerts 返回 AlertResponse 列表（裸列表，无信封）。"""
-        resp = await client.get("/api/v1/monitor/alerts")
+        resp = await client.get("/api/monitor/alerts")
         assert_contract_response(resp, allowed=(200,), expect_type=list, app_name=APP_NAME)
 
     async def test_quant_summary_envelope(self, client, stub_supabase):
         """/quant-summary 信封键 success/data 稳定。"""
-        resp = await client.get("/api/v1/monitor/quant-summary")
+        resp = await client.get("/api/monitor/quant-summary")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["success", "data"], app_name=APP_NAME)
         assert body["success"] is True
 
     async def test_notification_configs_envelope(self, client, stub_supabase):
         """/notification/configs 信封键 code/data/message 稳定。"""
-        resp = await client.get("/api/v1/notification/configs")
+        resp = await client.get("/api/notification/configs")
         assert_contract_response(resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME)
 
     async def test_ip_whitelist_envelope(self, client, stub_supabase):
         """/ip-whitelist 信封 data.records/total/current/size 稳定（桩数据）。"""
-        resp = await client.get("/api/v1/monitor/ip-whitelist?page=1&size=20")
+        resp = await client.get("/api/monitor/ip-whitelist?page=1&size=20")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)
         assert set(body["data"]) >= {"records", "total", "current", "size"}, (
             f"ip-whitelist data 子结构漂移：实际键 {sorted(body['data'])}"

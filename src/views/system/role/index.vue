@@ -93,7 +93,7 @@
    * 角色管理主页
    *
    * 关键设计：
-   *  - 列表接口：GET /api/v1/system/roles/list
+   *  - 列表接口：GET /api/system/roles/list
    *  - 4 个动作：编辑 / 分配菜单 / 分配按钮 / 分配用户（全部走 AuthButton）
    *  - 删除走二次确认
    */

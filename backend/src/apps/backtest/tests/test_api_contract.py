@@ -29,10 +29,10 @@ MIN_ROUTES = 41
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/backtest/": ["items", "page", "page_size", "total"],
-    "/api/v1/comparison/": ["items", "total"],
-    "/api/v1/backtrader/history": ["data", "page", "page_size", "total"],
-    "/api/v1/experiment/list": ["code", "data", "message"],
+    "/api/backtest/": ["items", "page", "page_size", "total"],
+    "/api/comparison/": ["items", "total"],
+    "/api/backtrader/history": ["data", "page", "page_size", "total"],
+    "/api/experiment/list": ["code", "data", "message"],
 }
 
 
@@ -63,7 +63,7 @@ class TestHandlerContract:
 
     async def test_backtest_list_envelope(self, client):
         """/backtest/ 分页信封稳定（items/page/page_size/total）。"""
-        resp = await client.get("/api/v1/backtest/")
+        resp = await client.get("/api/backtest/")
         body = assert_contract_response(
             resp,
             allowed=(200,),

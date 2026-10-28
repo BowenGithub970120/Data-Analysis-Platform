@@ -1,7 +1,7 @@
 """workflow 工作流 API 契约测试（handler 级，ADR-049 决策 1）。
 
 与同目录测试的分工：那些覆盖 domain/nodes/service；本文件经
-``open_contract_client`` 以 dev 用户打进 ``/api/v1/workflow``
+``open_contract_client`` 以 dev 用户打进 ``/api/workflow``
 GET handler，断言可达、不崩、信封稳定。底层为 SQLAlchemy
 sync session（SQLite），无需外部打桩。
 
@@ -47,10 +47,10 @@ CORE_NODE_TYPES = frozenset(
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/workflow/list": ["code", "data", "message"],
-    "/api/v1/workflow/nodes": ["code", "data", "message"],
-    "/api/v1/workflow/templates": ["code", "data", "message"],
-    "/api/v1/workflow/queue/status": ["code", "data", "message"],
+    "/api/workflow/list": ["code", "data", "message"],
+    "/api/workflow/nodes": ["code", "data", "message"],
+    "/api/workflow/templates": ["code", "data", "message"],
+    "/api/workflow/queue/status": ["code", "data", "message"],
 }
 
 
@@ -83,7 +83,7 @@ class TestHandlerContract:
 
     async def test_list_envelope(self, client):
         """/list 信封 code/data/message 稳定，data 含 total/items。"""
-        resp = await client.get("/api/v1/workflow/list?limit=50&offset=0")
+        resp = await client.get("/api/workflow/list?limit=50&offset=0")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )
@@ -92,7 +92,7 @@ class TestHandlerContract:
 
     async def test_nodes_envelope(self, client):
         """/nodes 信封 code/data/message 稳定，data 为节点信息列表。"""
-        resp = await client.get("/api/v1/workflow/nodes")
+        resp = await client.get("/api/workflow/nodes")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )
@@ -108,7 +108,7 @@ class TestHandlerContract:
         """
         from backend.src.apps.workflow.infrastructure.engine.work_node_registry import ALL_WORK_NODES
 
-        resp = await client.get("/api/v1/workflow/nodes")
+        resp = await client.get("/api/workflow/nodes")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )
@@ -125,7 +125,7 @@ class TestHandlerContract:
 
     async def test_templates_envelope(self, client):
         """/templates 信封 code/data/message 稳定。"""
-        resp = await client.get("/api/v1/workflow/templates?limit=50&offset=0")
+        resp = await client.get("/api/workflow/templates?limit=50&offset=0")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )
@@ -133,7 +133,7 @@ class TestHandlerContract:
 
     async def test_queue_status_envelope(self, client):
         """/queue/status 信封 code/data/message 稳定，data.user 含并发计数。"""
-        resp = await client.get("/api/v1/workflow/queue/status")
+        resp = await client.get("/api/workflow/queue/status")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )

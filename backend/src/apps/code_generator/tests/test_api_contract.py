@@ -24,9 +24,9 @@ MIN_ROUTES = 12
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/code-gen/selects": ["data", "success"],
-    "/api/v1/code-gen/table-select": ["data", "success"],
-    "/api/v1/code-gen/list": ["data", "page", "pageSize", "success", "total"],
+    "/api/code-gen/selects": ["data", "success"],
+    "/api/code-gen/table-select": ["data", "success"],
+    "/api/code-gen/list": ["data", "page", "pageSize", "success", "total"],
 }
 
 
@@ -57,20 +57,20 @@ class TestHandlerContract:
 
     async def test_selects_envelope(self, client):
         """/selects 信封 data/success 稳定（静态选项，无 IO）。"""
-        resp = await client.get("/api/v1/code-gen/selects")
+        resp = await client.get("/api/code-gen/selects")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
 
     async def test_table_select_envelope(self, client):
         """/table-select 信封 data/success 稳定（库不可用时回退 mock 表）。"""
-        resp = await client.get("/api/v1/code-gen/table-select")
+        resp = await client.get("/api/code-gen/table-select")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
         assert isinstance(body["data"], list)
 
     async def test_list_envelope(self, client):
         """/list 信封 data/page/pageSize/success/total 稳定（分页结构）。"""
-        resp = await client.get("/api/v1/code-gen/list?page=1&pageSize=20")
+        resp = await client.get("/api/code-gen/list?page=1&pageSize=20")
         body = assert_contract_response(
             resp,
             allowed=(200,),
@@ -82,6 +82,6 @@ class TestHandlerContract:
 
     async def test_column_list_envelope(self, client):
         """/column-list?tableName= 信封 data/success 稳定（mock 库下返回推断列）。"""
-        resp = await client.get("/api/v1/code-gen/column-list?tableName=users")
+        resp = await client.get("/api/code-gen/column-list?tableName=users")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True

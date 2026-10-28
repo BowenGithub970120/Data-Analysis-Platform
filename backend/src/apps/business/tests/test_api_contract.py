@@ -24,8 +24,8 @@ MIN_ROUTES = 7
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/business/profit/records": ["records", "total", "success", "data"],
-    "/api/v1/business/profit/draft": ["data"],
+    "/api/business/profit/records": ["records", "total", "success", "data"],
+    "/api/business/profit/draft": ["data"],
 }
 
 
@@ -56,7 +56,7 @@ class TestHandlerContract:
 
     async def test_records_envelope(self, client):
         """/records 信封 records/total/success/data 稳定（BusinessQueryHandler.handle_list）。"""
-        resp = await client.get("/api/v1/business/profit/records?page=1&pageSize=20")
+        resp = await client.get("/api/business/profit/records?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["records", "total", "success", "data"], app_name=APP_NAME
         )
@@ -65,5 +65,5 @@ class TestHandlerContract:
 
     async def test_draft_envelope(self, client):
         """/draft 信封 data 稳定（无草稿时为 None，键仍在 = schema 未漂移）。"""
-        resp = await client.get("/api/v1/business/profit/draft")
+        resp = await client.get("/api/business/profit/draft")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)

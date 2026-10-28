@@ -11,7 +11,7 @@
 ```
 crm/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/crm）
+│   ├── controllers.py    — FastAPI 路由（router: /api/crm）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,11 +34,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/crm/customers` | 查询客户列表 |
-| POST | `/api/v1/crm/customers` | 创建客户 |
-| GET | `/api/v1/crm/customers/{customer_id}` | 获取客户详情 |
+| 方法 | 路径                               | 说明         |
+| ---- | ---------------------------------- | ------------ |
+| GET  | `/api/crm/customers`               | 查询客户列表 |
+| POST | `/api/crm/customers`               | 创建客户     |
+| GET  | `/api/crm/customers/{customer_id}` | 获取客户详情 |
 
 ## 数据库表
 

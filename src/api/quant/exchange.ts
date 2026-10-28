@@ -1,6 +1,6 @@
 /**
  * 交易所对接 API（前端客户端）
- * 对接后端 /api/v1/exchange/* 路由
+ * 对接后端 /api/exchange/* 路由
  *
  * ⚠️ 字段名必须与后端 wire format 一致（ADR-056）：
  * 历史版本这里写的是 exchange / api_secret / testnet / side / volume，

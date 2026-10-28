@@ -1,6 +1,6 @@
 /**
  * 工作流 API（前端客户端）
- * 对接后端 /api/v1/workflow/* 路由
+ * 对接后端 /api/workflow/* 路由
  * Tech-debt fix: 用类型化接口替代 Record<string, unknown>
  */
 
@@ -96,7 +96,7 @@ export interface WorkflowProgressController {
 /**
  * 订阅工作流运行进度（SSE）
  *
- * 后端端点：GET /api/v1/workflow/run/{runId}/progress
+ * 后端端点：GET /api/workflow/run/{runId}/progress
  * 事件格式：event: workflow_progress\ndata: {json}\n\n
  * 终端事件：workflow_complete / workflow_failed
  */

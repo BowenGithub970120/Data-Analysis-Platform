@@ -46,10 +46,10 @@ Phase 3 完成后，系统以单体模式运行在 `:8002` 端口。随着业务
 
 | 服务 | 端口 | 路由前缀 | 职责 |
 | --- | --- | --- | --- |
-| Quant Service | 8003 | `/api/v1/backtrader`, `/api/v1/strategy`, `/api/v1/factor` | 回测/策略/因子（CPU 密集） |
-| Market Service | 8004 | `/api/v1/market-data`, `/api/v1/market-insight` | 行情/洞察（I/O 密集） |
-| System Service | 8005 | `/api/v1/inventory`, `/api/v1/crawler`, `/api/v1/articles` | 库存/爬虫/文章 |
-| IAM Service | 8006 | `/api/v1/iam/*` | 独立认证服务 |
+| Quant Service | 8003 | `/api/backtrader`, `/api/strategy`, `/api/factor` | 回测/策略/因子（CPU 密集） |
+| Market Service | 8004 | `/api/market-data`, `/api/market-insight` | 行情/洞察（I/O 密集） |
+| System Service | 8005 | `/api/inventory`, `/api/crawler`, `/api/articles` | 库存/爬虫/文章 |
+| IAM Service | 8006 | `/api/iam/*` | 独立认证服务 |
 | Flask Crawler (5000) | 5000 | 爬虫专用端点 | Selenium/Playwright 浏览器自动化爬虫服务，独立进程 |
 
 3. **代码复用机制** — 所有服务共享同一代码库，通过环境变量选择加载哪些模块：

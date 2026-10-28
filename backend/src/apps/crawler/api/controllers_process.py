@@ -1,4 +1,4 @@
-"""爬虫领域 - 进程管理路由 /api/v1/crawler/process/*
+"""爬虫领域 - 进程管理路由 /api/crawler/process/*
 
 包含: config, status, stats, logs, start, stop, mooket auth, WebSocket, mini-program
 
@@ -373,7 +373,7 @@ def list_mini_programs(_: dict = Depends(get_current_user)):
 
 
 # ━━━ Cattle Global 老端点已删除（2026-07-10）━━━
-# 原 /api/v1/crawler/cattle_global/* 路由（start/stop/status/logs/clear/ws）
+# 原 /api/crawler/cattle_global/* 路由（start/stop/status/logs/clear/ws）
 # 已全部移除。前端 [crawler-manage.ts] 已迁移至 DDD 端点
-# /api/v1/cattle-global/*（含新补的 GET/DELETE /logs/{source_name}）。
+# /api/cattle-global/*（含新补的 GET/DELETE /logs/{source_name}）。
 # 详见 cattle-global-端到端审计报告.md P0-1 处置记录。

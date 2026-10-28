@@ -296,15 +296,15 @@ export async function fetchServerMetrics(): Promise<ServerMetrics> {
     loadAverage: [0, 0, 0]
   }
   try {
-    // 系统监控通过 Vite 代理同源访问：/api/monitor/metrics → /api/v1/monitor/metrics（DDD monitor_ddd_router）
+    // 系统监控通过 Vite 代理同源访问：/api/monitor/metrics → /api/monitor/metrics（DDD monitor_ddd_router）
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 12_000)
 
     let res: Response
     try {
       // authFetch 自动处理 Token 获取 + 401 刷新重试
-      // /api/v1/system/metrics 返回 {data: {cpu, memory, disk, disk_list, ...}} 格式
-      res = await authFetch(`/api/v1/system/metrics`, {
+      // /api/system/metrics 返回 {data: {cpu, memory, disk, disk_list, ...}} 格式
+      res = await authFetch(`/api/system/metrics`, {
         signal: controller.signal
       })
     } finally {

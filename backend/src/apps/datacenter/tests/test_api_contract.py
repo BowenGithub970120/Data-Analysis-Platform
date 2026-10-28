@@ -24,10 +24,10 @@ MIN_ROUTES = 27
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/datacenter/sources": ["data", "success", "total"],
-    "/api/v1/datacenter/sources/1/tables": ["data", "success", "total"],
-    "/api/v1/datacenter/tasks": ["data", "success", "total"],
-    "/api/v1/datacenter/quality/1/1": ["code", "data", "message"],
+    "/api/datacenter/sources": ["data", "success", "total"],
+    "/api/datacenter/sources/1/tables": ["data", "success", "total"],
+    "/api/datacenter/tasks": ["data", "success", "total"],
+    "/api/datacenter/quality/1/1": ["code", "data", "message"],
 }
 
 
@@ -58,7 +58,7 @@ class TestHandlerContract:
 
     async def test_sources_envelope(self, client):
         """/sources 信封 data/success/total 稳定（DDD DataSourceQueryHandler，实际被服务）。"""
-        resp = await client.get("/api/v1/datacenter/sources?page=1&pageSize=20")
+        resp = await client.get("/api/datacenter/sources?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "success", "total"], app_name=APP_NAME
         )
@@ -67,7 +67,7 @@ class TestHandlerContract:
 
     async def test_source_tables_envelope(self, client):
         """/sources/{id}/tables 信封 data/success/total 稳定（不存在 source 返回空列表）。"""
-        resp = await client.get("/api/v1/datacenter/sources/1/tables?page=1&pageSize=20")
+        resp = await client.get("/api/datacenter/sources/1/tables?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "success", "total"], app_name=APP_NAME
         )
@@ -75,7 +75,7 @@ class TestHandlerContract:
 
     async def test_tasks_envelope(self, client):
         """/tasks 信封 data/success/total 稳定（SyncTaskQueryHandler）。"""
-        resp = await client.get("/api/v1/datacenter/tasks?page=1&pageSize=20")
+        resp = await client.get("/api/datacenter/tasks?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "success", "total"], app_name=APP_NAME
         )
@@ -83,5 +83,5 @@ class TestHandlerContract:
 
     async def test_quality_envelope(self, client):
         """/quality/{source_id}/{table_name} 信封 code/data/message 稳定（legacy router 存活端点）。"""
-        resp = await client.get("/api/v1/datacenter/quality/1/1")
+        resp = await client.get("/api/datacenter/quality/1/1")
         assert_contract_response(resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME)

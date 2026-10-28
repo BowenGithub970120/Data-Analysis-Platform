@@ -244,7 +244,7 @@ sequenceDiagram
     participant Calc as china_beef_calculator.py
     participant Inputs as china_beef_inputs.py
 
-    Client->>API: GET /api/v1/cattle-global/china/table-data
+    Client->>API: GET /api/cattle-global/china/table-data
     API->>Bridge: build_hybrid_inputs(BASE_INPUTS)
     Bridge->>Repo: has_usda_data_for_china()
     Repo->>DB: SELECT COUNT(*) FROM psd_raw WHERE country_code='CH'

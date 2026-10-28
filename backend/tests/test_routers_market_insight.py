@@ -1,7 +1,7 @@
 """
 market_insight_router 测试
 ===========================
-测试 /api/v1/market-insight/* 端点，使用 dependency_overrides mock 服务层。
+测试 /api/market-insight/* 端点，使用 dependency_overrides mock 服务层。
 """
 
 import logging
@@ -80,12 +80,12 @@ def app_client(mock_user, mock_service):
     yield client
 
 
-# ── GET /api/v1/market-insight/source-config ─────────────────────────────────
+# ── GET /api/market-insight/source-config ─────────────────────────────────
 
 
 class TestSourceConfig:
     def test_get_source_config_returns_data(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/source-config")
+        resp = app_client.get("/api/market-insight/source-config")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -93,12 +93,12 @@ class TestSourceConfig:
         mock_service.get_source_config_public.assert_called_once()
 
 
-# ── GET /api/v1/market-insight/history-table ─────────────────────────────────
+# ── GET /api/market-insight/history-table ─────────────────────────────────
 
 
 class TestHistoryTable:
     def test_get_history_table(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/history-table")
+        resp = app_client.get("/api/market-insight/history-table")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -106,7 +106,7 @@ class TestHistoryTable:
         mock_service.get_history_table.assert_called_once()
 
     def test_history_table_pagination_params(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/history-table?page=2&page_size=50")
+        resp = app_client.get("/api/market-insight/history-table?page=2&page_size=50")
         assert resp.status_code == 200
         mock_service.get_history_table.assert_called_once()
         call_kwargs = mock_service.get_history_table.call_args.kwargs
@@ -114,31 +114,31 @@ class TestHistoryTable:
         assert call_kwargs["page_size"] == 50
 
     def test_history_table_with_sheet_name(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/history-table?sheet_name=Sheet1")
+        resp = app_client.get("/api/market-insight/history-table?sheet_name=Sheet1")
         assert resp.status_code == 200
         call_kwargs = mock_service.get_history_table.call_args.kwargs
         assert call_kwargs["sheet_name"] == "Sheet1"
 
     def test_history_table_with_keyword(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/history-table?keyword=牛肉")
+        resp = app_client.get("/api/market-insight/history-table?keyword=牛肉")
         assert resp.status_code == 200
         call_kwargs = mock_service.get_history_table.call_args.kwargs
         assert call_kwargs["keyword"] == "牛肉"
 
     def test_history_table_with_sort(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/history-table?sort_by=date&sort_order=asc")
+        resp = app_client.get("/api/market-insight/history-table?sort_by=date&sort_order=asc")
         assert resp.status_code == 200
         call_kwargs = mock_service.get_history_table.call_args.kwargs
         assert call_kwargs["sort_by"] == "date"
         assert call_kwargs["sort_order"] == "asc"
 
 
-# ── GET /api/v1/market-insight/runtime-config ────────────────────────────────
+# ── GET /api/market-insight/runtime-config ────────────────────────────────
 
 
 class TestRuntimeConfig:
     def test_get_runtime_config(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/runtime-config")
+        resp = app_client.get("/api/market-insight/runtime-config")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -146,19 +146,19 @@ class TestRuntimeConfig:
 
     def test_save_runtime_config(self, app_client, mock_service):
         payload = {"runtime_config": {"model_mode": "manual"}}
-        resp = app_client.post("/api/v1/market-insight/runtime-config", json=payload)
+        resp = app_client.post("/api/market-insight/runtime-config", json=payload)
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
         mock_service.set_runtime_config.assert_called_once_with({"model_mode": "manual"})
 
 
-# ── GET /api/v1/market-insight/factor-indicators ─────────────────────────────
+# ── GET /api/market-insight/factor-indicators ─────────────────────────────
 
 
 class TestFactorIndicators:
     def test_get_factor_indicators(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-indicators")
+        resp = app_client.get("/api/market-insight/factor-indicators")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -166,12 +166,12 @@ class TestFactorIndicators:
         mock_service.get_available_indicators.assert_called_once()
 
 
-# ── GET /api/v1/market-insight/factor-analysis ───────────────────────────────
+# ── GET /api/market-insight/factor-analysis ───────────────────────────────
 
 
 class TestFactorAnalysis:
     def test_factor_analysis_pca(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-analysis?variables=price,volume")
+        resp = app_client.get("/api/market-insight/factor-analysis?variables=price,volume")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -181,36 +181,36 @@ class TestFactorAnalysis:
         assert "price" in call_kwargs["variables"]
 
     def test_factor_analysis_famd(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-analysis?method=famd&variables=price,volume")
+        resp = app_client.get("/api/market-insight/factor-analysis?method=famd&variables=price,volume")
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate_factor_analysis.call_args.kwargs
         assert call_kwargs["method"] == "famd"
 
     def test_factor_analysis_empty_variables_returns_400(self, app_client):
-        resp = app_client.get("/api/v1/market-insight/factor-analysis?variables=")
+        resp = app_client.get("/api/market-insight/factor-analysis?variables=")
         # 空字符串 split 后得到 ['']，strip 后为 []，触发 HTTPException 400
         # May also be 500 if service call happens before validation
         assert resp.status_code in (400, 500)
 
     def test_factor_analysis_with_n_components(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-analysis?variables=price&n_components=5")
+        resp = app_client.get("/api/market-insight/factor-analysis?variables=price&n_components=5")
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate_factor_analysis.call_args.kwargs
         assert call_kwargs["n_components"] == 5
 
     def test_factor_analysis_with_history_window(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-analysis?variables=price&history_window=60")
+        resp = app_client.get("/api/market-insight/factor-analysis?variables=price&history_window=60")
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate_factor_analysis.call_args.kwargs
         assert call_kwargs["history_window"] == 60
 
 
-# ── GET /api/v1/market-insight/factor-data-quality ──────────────────────────
+# ── GET /api/market-insight/factor-data-quality ──────────────────────────
 
 
 class TestFactorDataQuality:
     def test_factor_data_quality(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-data-quality?variables=price,volume")
+        resp = app_client.get("/api/market-insight/factor-data-quality?variables=price,volume")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -219,24 +219,24 @@ class TestFactorDataQuality:
         assert "price" in call_kwargs["variables"]
 
     def test_factor_data_quality_empty_variables_returns_400(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-data-quality?variables=")
+        resp = app_client.get("/api/market-insight/factor-data-quality?variables=")
         # 空字符串 split 后得到 ['']，strip 后为 []，触发 HTTPException 400
         # May also be 500 if service call happens before validation
         assert resp.status_code in (400, 500)
 
     def test_factor_data_quality_with_history_window(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/factor-data-quality?variables=price&history_window=60")
+        resp = app_client.get("/api/market-insight/factor-data-quality?variables=price&history_window=60")
         assert resp.status_code == 200
         call_kwargs = mock_service.diagnose_factor_data.call_args.kwargs
         assert call_kwargs["history_window"] == 60
 
 
-# ── GET /api/v1/market-insight/report ───────────────────────────────────────
+# ── GET /api/market-insight/report ───────────────────────────────────────
 
 
 class TestReport:
     def test_report_defaults(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/report")
+        resp = app_client.get("/api/market-insight/report")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -248,7 +248,7 @@ class TestReport:
 
     def test_report_custom_params(self, app_client, mock_service):
         resp = app_client.get(
-            "/api/v1/market-insight/report?horizon=3&model_mode=manual&history_window=24&target_month=2024-06"
+            "/api/market-insight/report?horizon=3&model_mode=manual&history_window=24&target_month=2024-06"
         )
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate.call_args.kwargs
@@ -258,46 +258,46 @@ class TestReport:
         assert call_kwargs["target_month"] == "2024-06"
 
     def test_report_with_backcast_targets(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/report?backcast_targets=price,volume")
+        resp = app_client.get("/api/market-insight/report?backcast_targets=price,volume")
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate.call_args.kwargs
         assert call_kwargs["backcast_targets"] == ["price", "volume"]
 
     def test_report_with_seasonal_params(self, app_client, mock_service):
-        resp = app_client.get("/api/v1/market-insight/report?seasonal_period=6&seasonal_model=multiplicative")
+        resp = app_client.get("/api/market-insight/report?seasonal_period=6&seasonal_model=multiplicative")
         assert resp.status_code == 200
         call_kwargs = mock_service.calculate.call_args.kwargs
         assert call_kwargs["seasonal_period"] == 6
         assert call_kwargs["seasonal_model"] == "multiplicative"
 
 
-# ── POST /api/v1/market-insight/forecast-versions ────────────────────────────
+# ── POST /api/market-insight/forecast-versions ────────────────────────────
 
 
 class TestForecastVersions:
     def test_save_forecast_version(self, app_client, mock_service):
         payload = {"version": {"id": "v-001", "data": {"forecast": [1, 2, 3]}}}
-        resp = app_client.post("/api/v1/market-insight/forecast-versions", json=payload)
+        resp = app_client.post("/api/market-insight/forecast-versions", json=payload)
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
         mock_service.save_forecast_version.assert_called_once()
 
     def test_delete_forecast_version(self, app_client, mock_service):
-        resp = app_client.delete("/api/v1/market-insight/forecast-versions/v-001")
+        resp = app_client.delete("/api/market-insight/forecast-versions/v-001")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
         mock_service.delete_forecast_version.assert_called_once_with("v-001")
 
 
-# ── POST /api/v1/market-insight/upload-source ───────────────────────────────
+# ── POST /api/market-insight/upload-source ───────────────────────────────
 
 
 class TestUploadSource:
     def test_upload_source_rejects_non_excel(self, app_client):
         resp = app_client.post(
-            "/api/v1/market-insight/upload-source",
+            "/api/market-insight/upload-source",
             files={"file": ("data.txt", b"not excel", "text/plain")},
         )
         assert resp.status_code == 400
@@ -306,7 +306,7 @@ class TestUploadSource:
     def test_upload_source_rejects_large_file(self, app_client):
         large_content = b"x" * (11 * 1024 * 1024)  # > 10MB
         resp = app_client.post(
-            "/api/v1/market-insight/upload-source",
+            "/api/market-insight/upload-source",
             files={"file": ("data.xlsx", large_content, "application/vnd.ms-excel")},
         )
         assert resp.status_code == 400
@@ -330,7 +330,7 @@ class TestUploadSource:
         mock_service.sync_excel_to_sqlite.side_effect = raise_not_found
 
         resp = app_client.post(
-            "/api/v1/market-insight/upload-source",
+            "/api/market-insight/upload-source",
             files={
                 "file": ("test.xlsx", buf.read(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             },
@@ -338,13 +338,13 @@ class TestUploadSource:
         assert resp.status_code == 404
 
 
-# ── POST /api/v1/market-insight/analyze (upload mode) ───────────────────────
+# ── POST /api/market-insight/analyze (upload mode) ───────────────────────
 
 
 class TestAnalyzeUpload:
     def test_analyze_upload_rejects_non_excel(self, app_client):
         resp = app_client.post(
-            "/api/v1/market-insight/analyze",
+            "/api/market-insight/analyze",
             files={"file": ("data.csv", b"a,b,c", "text/csv")},
         )
         assert resp.status_code == 400
@@ -352,7 +352,7 @@ class TestAnalyzeUpload:
     def test_analyze_upload_rejects_large_file(self, app_client):
         large_content = b"x" * (11 * 1024 * 1024)  # > 10MB
         resp = app_client.post(
-            "/api/v1/market-insight/analyze",
+            "/api/market-insight/analyze",
             files={
                 "file": (
                     "data.xlsx",
@@ -365,16 +365,16 @@ class TestAnalyzeUpload:
         assert resp.status_code in (400, 500)
 
 
-# ── GET /api/v1/market-insight/analyze (configured mode) ─────────────────────
+# ── GET /api/market-insight/analyze (configured mode) ─────────────────────
 
 
 class TestAnalyzeConfigured:
     def test_analyze_configured_no_source_returns_404(self, app_client, mock_service):
         mock_service.get_source_config.return_value = {"excel_path": ""}
-        resp = app_client.get("/api/v1/market-insight/analyze")
+        resp = app_client.get("/api/market-insight/analyze")
         assert resp.status_code == 404
 
     def test_analyze_configured_file_not_found_returns_404(self, app_client, mock_service):
         mock_service.get_source_config.return_value = {"excel_path": "/nonexistent/file.xlsx"}
-        resp = app_client.get("/api/v1/market-insight/analyze")
+        resp = app_client.get("/api/market-insight/analyze")
         assert resp.status_code == 404

@@ -1,7 +1,7 @@
 // 审计#9批次8: 类型错误已修复
 /**
  * 量化策略管理 API（前端客户端）
- * 对接后端 /api/v1/strategy/* 路由
+ * 对接后端 /api/strategy/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

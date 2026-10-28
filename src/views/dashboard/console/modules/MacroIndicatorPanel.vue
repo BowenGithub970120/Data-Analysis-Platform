@@ -29,9 +29,9 @@
   import { createRawApi } from '@/utils/http/api-base'
 
   const router = useRouter()
-  const shippingApi = createRawApi('/api/v1/cattle-global/shipping')
-  const cmeApi = createRawApi('/api/v1/market-data/overseas/cepea')
-  const macroApi = createRawApi('/api/v1/macro-analysis')
+  const shippingApi = createRawApi('/api/cattle-global/shipping')
+  const cmeApi = createRawApi('/api/market-data/overseas/cepea')
+  const macroApi = createRawApi('/api/macro-analysis')
 
   interface Indicator {
     key: string

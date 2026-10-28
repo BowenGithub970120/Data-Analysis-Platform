@@ -1,13 +1,13 @@
 /**
  * 实时行情 API 客户端
  *
- * 端点前缀：/api/v1/realtime
+ * 端点前缀：/api/realtime
  * 融合来源：backtrader_web-master realtime_data.py
  */
 import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
-const rawApi = createRawApi('/api/v1/realtime')
+const rawApi = createRawApi('/api/realtime')
 
 export interface TickData {
   symbol: string

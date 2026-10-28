@@ -18,7 +18,7 @@
   const chartRef = ref<HTMLElement>()
   let chart: echarts.ECharts | null = null
 
-  const cattleApi = createRawApi('/api/v1/cattle-global')
+  const cattleApi = createRawApi('/api/cattle-global')
 
   const TOP_COUNTRIES = ['Brazil', 'United States', 'European Union', 'China', 'Argentina', 'India']
   const COUNTRY_LABELS: Record<string, string> = {

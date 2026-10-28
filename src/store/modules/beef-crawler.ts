@@ -3,12 +3,12 @@
  * 管理资讯爬虫（article spider）的运行状态、统计数据、日志、调度配置
  *
  * API 路由说明：
- *   /beef/articles/stats         → /api/v1/beef/articles/stats  (beef_articles_router)
- *   /article-crawler/crawl       → /api/v1/article-crawler/*  (beef_article_crawler_router)
- *   /article-crawler/schedule/config → /api/v1/article-crawler/schedule/config  (beef_article_crawler_router)
+ *   /beef/articles/stats         → /api/beef/articles/stats  (beef_articles_router)
+ *   /article-crawler/crawl       → /api/article-crawler/*  (beef_article_crawler_router)
+ *   /article-crawler/schedule/config → /api/article-crawler/schedule/config  (beef_article_crawler_router)
  *
  * 注意：价格爬虫 (roujiaosuo/beeftochina/mooket) 由 CrawlerManager.vue 直接通过
- * /api/v1/crawler/process/* 独立控制，不走此 store。
+ * /api/crawler/process/* 独立控制，不走此 store。
  */
 import { defineStore } from 'pinia'
 import { ref, reactive } from 'vue'

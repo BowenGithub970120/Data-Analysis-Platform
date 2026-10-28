@@ -11,7 +11,7 @@
 ```
 monitor/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/monitor）
+│   ├── controllers.py    — FastAPI 路由（router: /api/monitor）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,11 +34,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/monitor/alerts` | 创建告警 |
-| GET | `/api/v1/monitor/alerts` | 查询告警列表 |
-| POST | `/api/v1/monitor/metrics` | 上报监控指标 |
+| 方法 | 路径                   | 说明         |
+| ---- | ---------------------- | ------------ |
+| POST | `/api/monitor/alerts`  | 创建告警     |
+| GET  | `/api/monitor/alerts`  | 查询告警列表 |
+| POST | `/api/monitor/metrics` | 上报监控指标 |
 
 ## 数据库表
 

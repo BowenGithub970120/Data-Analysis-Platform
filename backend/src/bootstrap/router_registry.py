@@ -71,12 +71,12 @@ from backend.src.shared.core.paths import BACKEND_SRC_DIR
 logger = logging.getLogger(__name__)
 
 
-# ── API 版本配置 ───────────────────────────────────────────────────────────────
+# ── API 前缀配置 ───────────────────────────────────────────────────────────────
+# 版本段已移除（与 backend/src/apps/__init__.py 同批：前后端同发布，无独立 API 消费者）
 
-API_VERSION = "v1"
+API_VERSION = ""
 
-# 统一 API 前缀格式
-API_PREFIX = f"/api/{API_VERSION}"
+API_PREFIX = "/api"
 
 
 # ── 扫描路径配置 ─────────────────────────────────────────────────────────────
@@ -197,7 +197,7 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.system.api.quant_bridge_router",
     "backend.src.apps.system.api.upload_router",
     "backend.src.apps.system.api.jobs_router",  # C8：失败作业只读查询端点
-    # Sktime 子域（ADR-032：legacy routers/sktime/market_sktime_router 物理迁入，prefix /api/v1/market-sktime 不变）
+    # Sktime 子域（ADR-032：legacy routers/sktime/market_sktime_router 物理迁入，prefix /api/market-sktime 不变）
     "backend.src.apps.market_data.api.sktime_controller",
     # Beef 子域（2026-09-22：legacy routers/beef 物理迁入，模块名 + prefix + 行为零改动，爬虫逻辑未动）
     "backend.src.apps.market_data.api.beef.article_crawler",
@@ -216,9 +216,9 @@ _DDD_ROUTER_MODULES: list[str] = [
 # 格式: {(module_name, router_var_name): {"prefix": ..., "domain": ...}}
 
 _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
-    # gateway_router.gateway_protected_router: router 没有 prefix，需注入 /api/v1/gateway
+    # gateway_router.gateway_protected_router: router 没有 prefix，需注入 /api/gateway
     ("backend.src.apps.gateway.api.gateway_router", "gateway_protected_router"): {
-        "prefix": "/api/v1/gateway",
+        "prefix": "/api/gateway",
         "domain": "Gateway",
     },
     # gateway_ws: router 没有 prefix，需注入 /ws/gateway
@@ -232,12 +232,12 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     },
     # cache.protected_router (renamed from `router` in cache.py): 无 prefix
     ("backend.src.apps.system.api.cache", "protected_router"): {
-        "prefix": "/api/v1/cache",
+        "prefix": "/api/cache",
         "domain": "System",
     },
     # log_viewer: 无 prefix
     ("backend.src.apps.system.api.log_viewer", "router"): {
-        "prefix": "/api/v1/log-viewer",
+        "prefix": "/api/log-viewer",
         "domain": "System",
     },
     # health: 无 prefix
@@ -248,7 +248,7 @@ _ROUTER_OVERRIDES: dict[tuple[str, str], dict[str, str]] = {
     ("backend.src.apps.system.api.metrics_router", "router"): {
         "domain": "System",
     },
-    # logs_router.logs_protected_router: 已有 prefix /api/v1
+    # logs_router.logs_protected_router: 已有 prefix /api
     ("backend.src.apps.system.api.logs_router", "logs_protected_router"): {
         "domain": "System",
     },
@@ -662,11 +662,11 @@ def register_routers(app: FastAPI) -> None:
             logger.warning("[RouterRegistry] Failed to register realtime_router: %s", exc)
 
     logger.info(
-        "[RouterRegistry] Registered %d routers from %d modules (%d domains) with API version %s [source=%s]",
+        "[RouterRegistry] Registered %d routers from %d modules (%d domains) prefix=%s [source=%s]",
         registered_count,
         n_modules,
         len(domain_groups),
-        API_VERSION,
+        API_PREFIX,
         source,
     )
 

@@ -1,4 +1,4 @@
-"""爬虫领域 - 微信小程序价格数据路由 /api/v1/crawler/process/wechat-prices*"""
+"""爬虫领域 - 微信小程序价格数据路由 /api/crawler/process/wechat-prices*"""
 
 import asyncio
 import hashlib

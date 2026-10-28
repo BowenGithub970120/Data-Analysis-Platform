@@ -5,15 +5,15 @@
 
 排除项（均已在探针中定性，非 handler 崩溃）
 ------------------------------------------
-· ``/api/v1/market-data/*``：依赖**真实行情数据文件**（Excel/CSV），测试环境
+· ``/api/market-data/*``：依赖**真实行情数据文件**（Excel/CSV），测试环境
   无此文件 → handler 显式 503「市场数据文件不存在」，部分端点把 503 包成 500
   （如 ``/export`` 的「导出失败: 503」）。属环境依赖，非代码缺陷。
-· ``/api/v1/beef/articles/*``：**真实 schema 漂移** —— 生产
+· ``/api/beef/articles/*``：**真实 schema 漂移** —— 生产
   ``data/crawler/beef_cattle_articles.db`` 的 ``articles`` 表有 ``is_junk``
   列（实测 19 列），但 ORM 模型没有，于是 bootstrap 在空库建出的表缺列 →
   ``no such column: is_junk``。已记入 docs/NEXT.md 缺陷清单（F8）：
   新环境从零建库后这批端点必挂，属待修的真实缺陷，修好后应把排除项去掉。
-· ``/api/v1/filter/groups``、``/api/v1/filter/spiders``：依赖生成器清理异常
+· ``/api/filter/groups``、``/api/filter/spiders``：依赖生成器清理异常
   ``RuntimeError: generator didn't stop after throw()``（F9），待排诊。
 
 覆盖在契约内的稳定面：article-crawler / cifer-monitor / meat-import /
@@ -46,10 +46,10 @@ MIN_ROUTES = 120
 
 # 排除：环境依赖文件 / F8 缺列 / F9 依赖生成器异常（详见模块 docstring）。
 EXCLUDE = (
-    "/api/v1/market-data/",
-    "/api/v1/beef/articles/",
-    "/api/v1/filter/groups",
-    "/api/v1/filter/spiders",
+    "/api/market-data/",
+    "/api/beef/articles/",
+    "/api/filter/groups",
+    "/api/filter/spiders",
 )
 
 # 404 = 空库按 id 查不到资源，属契约内。
@@ -57,12 +57,12 @@ ALLOWED = (200, 404, 422)
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/market-sktime/health": ["data"],
-    "/api/v1/market-sktime/overview": ["data"],
-    "/api/v1/market-sktime/models": ["data"],
-    "/api/v1/minerva-price/data": ["data", "error"],
-    "/api/v1/article-crawler/status": ["code", "data", "message", "status", "timestamp", "trace_id"],
-    "/api/v1/cifer-monitor/status": ["code", "data", "message", "status", "timestamp", "trace_id"],
+    "/api/market-sktime/health": ["data"],
+    "/api/market-sktime/overview": ["data"],
+    "/api/market-sktime/models": ["data"],
+    "/api/minerva-price/data": ["data", "error"],
+    "/api/article-crawler/status": ["code", "data", "message", "status", "timestamp", "trace_id"],
+    "/api/cifer-monitor/status": ["code", "data", "message", "status", "timestamp", "trace_id"],
 }
 
 
@@ -99,5 +99,5 @@ class TestHandlerContract:
 
     async def test_sktime_health_envelope(self, client):
         """/market-sktime/health 信封 data 稳定。"""
-        resp = await client.get("/api/v1/market-sktime/health")
+        resp = await client.get("/api/market-sktime/health")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)

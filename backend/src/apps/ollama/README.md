@@ -11,7 +11,7 @@
 ```
 ollama/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/ollama）
+│   ├── controllers.py    — FastAPI 路由（router: /api/ollama）
 │   ├── openai_proxy.py   — OpenAI API 兼容代理
 │   └── schemas.py        — Pydantic DTO
 ├── application/
@@ -30,11 +30,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/ollama/models` | 获取已安装模型列表 |
-| POST | `/api/v1/ollama/chat` | 发送聊天消息（非流式） |
-| POST | `/api/v1/ollama/chat/stream` | 发送聊天消息（SSE 流式） |
+| 方法 | 路径                      | 说明                     |
+| ---- | ------------------------- | ------------------------ |
+| GET  | `/api/ollama/models`      | 获取已安装模型列表       |
+| POST | `/api/ollama/chat`        | 发送聊天消息（非流式）   |
+| POST | `/api/ollama/chat/stream` | 发送聊天消息（SSE 流式） |
 
 ## 数据库表
 

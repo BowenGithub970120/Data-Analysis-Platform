@@ -2,7 +2,7 @@
  * 回测对比 API 客户端
  *
  * 融合来源：backtrader_web-master 对比模块
- * 端点前缀：/api/v1/comparison
+ * 端点前缀：/api/comparison
  */
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'

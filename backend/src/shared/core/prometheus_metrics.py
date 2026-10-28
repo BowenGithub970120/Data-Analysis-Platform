@@ -12,7 +12,7 @@ Prometheus 监控指标注册表
         CACHE_MISSES_TOTAL,
     )
 
-    HTTP_REQUESTS_TOTAL.labels(method="GET", endpoint="/api/v1/users", status_code="200").inc()
+    HTTP_REQUESTS_TOTAL.labels(method="GET", endpoint="/api/users", status_code="200").inc()
 """
 
 from __future__ import annotations

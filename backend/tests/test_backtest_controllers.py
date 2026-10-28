@@ -120,7 +120,7 @@ class TestBacktestControllers:
     def test_create_backtest_success(self, client, mock_repo):
         """测试创建回测成功"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "Test Backtest",
@@ -142,7 +142,7 @@ class TestBacktestControllers:
     def test_create_backtest_minimal_fields(self, client, mock_repo):
         """测试创建最小字段的回测"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 2,
                 "name": "Minimal Backtest",
@@ -161,7 +161,7 @@ class TestBacktestControllers:
     def test_create_backtest_with_custom_capital(self, client, mock_repo):
         """测试创建自定义资金的回测"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "High Capital Backtest",
@@ -180,7 +180,7 @@ class TestBacktestControllers:
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_empty(self, client, mock_repo):
         """测试获取回测列表 - 空"""
-        response = client.get("/api/v1/backtest/")
+        response = client.get("/api/backtest/")
 
         assert response.status_code == 200
         data = response.json()
@@ -194,7 +194,7 @@ class TestBacktestControllers:
         """测试获取回测列表 - 有数据"""
         # 先创建回测
         client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "Backtest 1",
@@ -203,7 +203,7 @@ class TestBacktestControllers:
             },
         )
         client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 2,
                 "name": "Backtest 2",
@@ -212,7 +212,7 @@ class TestBacktestControllers:
             },
         )
 
-        response = client.get("/api/v1/backtest/")
+        response = client.get("/api/backtest/")
 
         assert response.status_code == 200
         data = response.json()
@@ -225,7 +225,7 @@ class TestBacktestControllers:
         # 创建3个回测
         for i in range(3):
             client.post(
-                "/api/v1/backtest/",
+                "/api/backtest/",
                 json={
                     "strategy_id": i + 1,
                     "name": f"Backtest {i}",
@@ -235,7 +235,7 @@ class TestBacktestControllers:
             )
 
         # 第一页，每页2条
-        response = client.get("/api/v1/backtest/?page=1&page_size=2")
+        response = client.get("/api/backtest/?page=1&page_size=2")
 
         assert response.status_code == 200
         data = response.json()
@@ -245,7 +245,7 @@ class TestBacktestControllers:
         assert data["page_size"] == 2
 
         # 第二页
-        response = client.get("/api/v1/backtest/?page=2&page_size=2")
+        response = client.get("/api/backtest/?page=2&page_size=2")
 
         assert response.status_code == 200
         data = response.json()
@@ -258,7 +258,7 @@ class TestBacktestControllers:
         # 创建不同策略的回测
         for strategy_id in [1, 1, 2]:
             client.post(
-                "/api/v1/backtest/",
+                "/api/backtest/",
                 json={
                     "strategy_id": strategy_id,
                     "name": f"Backtest for Strategy {strategy_id}",
@@ -267,7 +267,7 @@ class TestBacktestControllers:
                 },
             )
 
-        response = client.get("/api/v1/backtest/?strategy_id=1")
+        response = client.get("/api/backtest/?strategy_id=1")
 
         assert response.status_code == 200
         data = response.json()
@@ -279,7 +279,7 @@ class TestBacktestControllers:
         """测试按状态过滤"""
         # 创建回测（默认pending状态）
         client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "Pending Backtest",
@@ -288,7 +288,7 @@ class TestBacktestControllers:
             },
         )
 
-        response = client.get("/api/v1/backtest/?status=pending")
+        response = client.get("/api/backtest/?status=pending")
 
         assert response.status_code == 200
         data = response.json()
@@ -297,7 +297,7 @@ class TestBacktestControllers:
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_list_backtests_invalid_status(self, client, mock_repo):
         """测试无效状态过滤"""
-        response = client.get("/api/v1/backtest/?status=invalid_status")
+        response = client.get("/api/backtest/?status=invalid_status")
 
         assert response.status_code == 400
         assert "无效的状态" in response.json()["detail"]
@@ -307,7 +307,7 @@ class TestBacktestControllers:
         """测试获取回测详情"""
         # 先创建
         create_resp = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "Detail Test",
@@ -317,7 +317,7 @@ class TestBacktestControllers:
         )
         backtest_id = create_resp.json()["id"]
 
-        response = client.get(f"/api/v1/backtest/{backtest_id}")
+        response = client.get(f"/api/backtest/{backtest_id}")
 
         assert response.status_code == 200
         data = response.json()
@@ -327,7 +327,7 @@ class TestBacktestControllers:
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_get_backtest_not_found(self, client, mock_repo):
         """测试获取不存在的回测"""
-        response = client.get("/api/v1/backtest/999")
+        response = client.get("/api/backtest/999")
 
         assert response.status_code == 404
         assert "回测不存在" in response.json()["detail"]
@@ -337,7 +337,7 @@ class TestBacktestControllers:
         """测试删除回测成功"""
         # 先创建
         create_resp = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "To Delete",
@@ -347,19 +347,19 @@ class TestBacktestControllers:
         )
         backtest_id = create_resp.json()["id"]
 
-        response = client.delete(f"/api/v1/backtest/{backtest_id}")
+        response = client.delete(f"/api/backtest/{backtest_id}")
 
         assert response.status_code == 200
         assert response.json()["message"] == "删除成功"
 
         # 验证删除
-        get_resp = client.get(f"/api/v1/backtest/{backtest_id}")
+        get_resp = client.get(f"/api/backtest/{backtest_id}")
         assert get_resp.status_code == 404
 
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_delete_backtest_not_found(self, client, mock_repo):
         """测试删除不存在的回测"""
-        response = client.delete("/api/v1/backtest/999")
+        response = client.delete("/api/backtest/999")
 
         assert response.status_code == 404
 
@@ -368,7 +368,7 @@ class TestBacktestControllers:
         """测试取消回测成功"""
         # 先创建
         create_resp = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "To Cancel",
@@ -378,7 +378,7 @@ class TestBacktestControllers:
         )
         backtest_id = create_resp.json()["id"]
 
-        response = client.post(f"/api/v1/backtest/{backtest_id}/cancel")
+        response = client.post(f"/api/backtest/{backtest_id}/cancel")
 
         assert response.status_code == 200
         assert response.json()["status"] == "cancelled"
@@ -386,14 +386,14 @@ class TestBacktestControllers:
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_cancel_backtest_not_found(self, client, mock_repo):
         """测试取消不存在的回测"""
-        response = client.post("/api/v1/backtest/999/cancel")
+        response = client.post("/api/backtest/999/cancel")
 
         assert response.status_code == 404
 
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_not_found(self, client, mock_repo):
         """测试运行不存在的回测"""
-        response = client.post("/api/v1/backtest/999/run")
+        response = client.post("/api/backtest/999/run")
 
         assert response.status_code == 404
 
@@ -401,7 +401,7 @@ class TestBacktestControllers:
     def test_backtest_response_schema_fields(self, client, mock_repo):
         """测试回测响应schema包含所有必需字段"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "name": "Schema Test",
@@ -433,7 +433,7 @@ class TestBacktestControllers:
     def test_create_backtest_validation_missing_name(self, client, mock_repo):
         """测试创建回测验证 - 缺少名称"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": 1,
                 "start_date": "2024-01-01",
@@ -446,7 +446,7 @@ class TestBacktestControllers:
     def test_create_backtest_validation_missing_strategy_id(self, client, mock_repo):
         """测试创建回测验证 - 缺少策略ID"""
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "name": "Test",
                 "start_date": "2024-01-01",
@@ -462,7 +462,7 @@ class TestBacktestControllers:
         # 无效日期会抛出ValueError
         with pytest.raises(ValueError, match="does not match"):
             client.post(
-                "/api/v1/backtest/",
+                "/api/backtest/",
                 json={
                     "strategy_id": 1,
                     "name": "Test",
@@ -493,12 +493,12 @@ class TestBacktestControllers:
     def test_list_backtests_page_validation(self, client, mock_repo):
         """测试分页参数验证"""
         # page必须>=1
-        response = client.get("/api/v1/backtest/?page=0")
+        response = client.get("/api/backtest/?page=0")
         assert response.status_code == 422
 
         # page_size必须在1-100之间
-        response = client.get("/api/v1/backtest/?page_size=0")
+        response = client.get("/api/backtest/?page_size=0")
         assert response.status_code == 422
 
-        response = client.get("/api/v1/backtest/?page_size=101")
+        response = client.get("/api/backtest/?page_size=101")
         assert response.status_code == 422

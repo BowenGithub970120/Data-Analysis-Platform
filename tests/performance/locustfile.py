@@ -47,56 +47,56 @@ class PlatformUser(HttpUser):
     @task(2)
     def auth_me(self):
         """获取当前用户信息（可能返回 401）"""
-        self.client.get("/api/v1/auth/me", name="/api/v1/auth/me", headers=self.headers)
+        self.client.get("/api/auth/me", name="/api/auth/me", headers=self.headers)
 
     # ━━━ 权重: 市场数据查询（高频核心路径）━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     @task(5)
     def market_insight(self):
         symbol = random.choice(TEST_SYMBOLS)
         self.client.get(
-            f"/api/v1/market/insight?symbol={symbol}",
-            name="/api/v1/market/insight",
+            f"/api/market/insight?symbol={symbol}",
+            name="/api/market/insight",
         )
 
     @task(3)
     def market_kline(self):
         symbol = random.choice(TEST_SYMBOLS)
         self.client.get(
-            f"/api/v1/market/kline?symbol={symbol}&period=day&limit=60",
-            name="/api/v1/market/kline",
+            f"/api/market/kline?symbol={symbol}&period=day&limit=60",
+            name="/api/market/kline",
         )
 
     @task(2)
     def market_quote(self):
         symbols = ",".join(random.sample(TEST_SYMBOLS, 3))
         self.client.get(
-            f"/api/v1/market/quote?symbols={symbols}",
-            name="/api/v1/market/quote",
+            f"/api/market/quote?symbols={symbols}",
+            name="/api/market/quote",
         )
 
     # ━━━ 权重: 策略/回测 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     @task(2)
     def list_strategies(self):
-        self.client.get("/api/v1/strategies", name="/api/v1/strategies", headers=self.headers)
+        self.client.get("/api/strategies", name="/api/strategies", headers=self.headers)
 
     @task(1)
     def list_backtests(self):
         self.client.get(
-            "/api/v1/backtest/history?page=1&page_size=10",
-            name="/api/v1/backtest/history",
+            "/api/backtest/history?page=1&page_size=10",
+            name="/api/backtest/history",
             headers=self.headers,
         )
 
     # ━━━ 权重: 数据中心 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     @task(2)
     def dict_list(self):
-        self.client.get("/api/v1/dict/types", name="/api/v1/dict/types", headers=self.headers)
+        self.client.get("/api/dict/types", name="/api/dict/types", headers=self.headers)
 
     @task(1)
     def beef_articles(self):
         self.client.get(
-            "/api/v1/beef/articles?page=1&page_size=20",
-            name="/api/v1/beef/articles",
+            "/api/beef/articles?page=1&page_size=20",
+            name="/api/beef/articles",
         )
 
     # ━━━ 权重: 系统指标 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

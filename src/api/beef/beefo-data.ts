@@ -1,5 +1,5 @@
-// 必孚数据 API → 后端路由 /api/v1/beeftochina-data/*
-const SQLITE_API_URL = import.meta.env.VITE_BEEFO_DATA_API_URL || '/api/v1/beeftochina-data'
+// 必孚数据 API → 后端路由 /api/beeftochina-data/*
+const SQLITE_API_URL = import.meta.env.VITE_BEEFO_DATA_API_URL || '/api/beeftochina-data'
 
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'

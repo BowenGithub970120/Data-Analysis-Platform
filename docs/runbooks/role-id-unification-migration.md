@@ -375,7 +375,7 @@ curl -s https://cmrenqrorgrgebmbbcjr.supabase.co/rest/v1/rpc/get_menus_for_curre
   -H "Authorization: Bearer <jwt_token>"
 
 # 验证后端 IAM 角色 API
-curl -s http://localhost:8002/api/v1/iam/roles/list \
+curl -s http://localhost:8002/api/iam/roles/list \
   -H "Authorization: Bearer <jwt_token>"
 ```
 

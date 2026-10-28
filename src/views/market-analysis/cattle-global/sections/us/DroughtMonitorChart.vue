@@ -9,7 +9,7 @@
   - D0: 异常干燥 (Abnormally Dry)
   - None: 无干旱
 
-  数据源：后端 /api/v1/cattle-global/drought/monitor
+  数据源：后端 /api/cattle-global/drought/monitor
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>

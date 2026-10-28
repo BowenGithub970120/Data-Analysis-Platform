@@ -37,8 +37,8 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-- `market_data_router`: `/api/v1/market-data/data/*`
-- `market_product_router`: `/api/v1/market-data/products/*`
+- `market_data_router`: `/api/market-data/data/*`
+- `market_product_router`: `/api/market-data/products/*`
 - 宏观数据、市场价格、海外活牛各有独立 controller
 
 TODO: 列出各子路由的具体端点

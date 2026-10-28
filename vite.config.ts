@@ -39,43 +39,43 @@ export default ({ mode }: { mode: string }) => {
     // ═══════════════════════════════════════════════════════════════
     // Vite Proxy 规则 — prefix 统一后 8 条（原 11 条，-27%）
     //
-    // 所有 DDD 模块已统一为 /api/v1/<domain> 前缀，
-    // 被 /api/v1 透传规则自动覆盖，新增模块无需改此文件。
+    // 所有 DDD 模块已统一为 /api/<domain> 前缀，
+    // 被 /api 透传规则自动覆盖，新增模块无需改此文件。
     //
     // 核心设计：
     //   前端调用                 →   rewrite               →  后端实际路径
-    //   /api/python/api/xxx      →   /api/v1/xxx           （剥离双前缀）
-    //   /api/python/xxx          →   /api/v1/xxx
-    //   /api/v1/xxx              →   /api/v1/xxx           （透传，覆盖所有 DDD 模块）
-    //   /api/xxx                 →   /api/v1/xxx           （兜底通配）
+    //   /api/python/api/xxx      →   /api/xxx           （剥离双前缀）
+    //   /api/python/xxx          →   /api/xxx
+    //   /api/xxx              →   /api/xxx           （透传，覆盖所有 DDD 模块）
+    //   /api/xxx                 →   /api/xxx           （兜底通配）
     //
     // 特殊规则（覆盖通行则的少数情况）：
     //   保护规则      inventory/market-data  含 /v1 前缀，避免被剥离规则误改
-    //   复杂 rewrite  articles   query-string 特殊处理（→ /api/v1/beef/articles）
+    //   复杂 rewrite  articles   query-string 特殊处理（→ /api/beef/articles）
     //   SSE 处理     backtrader 事件流不缓冲
     //
-    // ⚠️ 新增 /api/v1/* 后端路由：无需改此文件，已被 /api/v1 透传规则覆盖
-    // ⚠️ 顺序敏感：保护 → python-api → python → 特殊 rewrite → /api/v1 → 兜底 /api
+    // ⚠️ 新增 /api/* 后端路由：无需改此文件，已被 /api 透传规则覆盖
+    // ⚠️ 顺序敏感：保护 → python-api → python → 特殊 rewrite → /api → 兜底 /api
     // ═══════════════════════════════════════════════════════════════
 
-    // ── 1. 保护规则：含 /v1 前缀的路径（必须排在剥离规则前，避免双 /v1）──
+    // ── 1. 保护规则：含 /v1 的 python 子路径（必须排在剥离规则前，避免误匹配）──
     '/api/python/v1/market-data': {
       target: pythonApiTarget,
       changeOrigin: true,
-      rewrite: (p: string) => p.replace(/^\/api\/python\/v1\/market-data\//, '/api/v1/market-data/')
+      rewrite: (p: string) => p.replace(/^\/api\/python\/v1\/market-data\//, '/api/market-data/')
     },
 
     // ── 2. Python API 代理（按路径长度排序）──
     '/api/python/api': {
       target: pythonApiTarget,
       changeOrigin: true,
-      rewrite: (p: string) => p.replace(/^\/api\/python\/api\//, '/api/v1/')
+      rewrite: (p: string) => p.replace(/^\/api\/python\/api\//, '/api/')
     },
     '/api/python': {
       target: pythonApiTarget,
       changeOrigin: true,
       ws: true,
-      rewrite: (p: string) => p.replace(/^\/api\/python\//, '/api/v1/')
+      rewrite: (p: string) => p.replace(/^\/api\/python\//, '/api/')
     },
 
     // ── 3. /api/* 复杂 rewrite ──
@@ -90,8 +90,8 @@ export default ({ mode }: { mode: string }) => {
         const qi = p.indexOf('?')
         const raw = qi >= 0 ? p.slice(0, qi) : p
         const qs = qi >= 0 ? p.slice(qi) : ''
-        let base = raw.replace(/^\/api\/articles/, '/api/v1/beef/articles')
-        // 确保以 / 结尾（FastAPI router 要求），且避免出现 /api/v1/?
+        let base = raw.replace(/^\/api\/articles/, '/api/beef/articles')
+        // 确保以 / 结尾（FastAPI router 要求），且避免出现 /api/?
         if (!base.endsWith('/')) base += '/'
         return qs ? `${base}?${qs.slice(1)}` : base
       }
@@ -108,10 +108,10 @@ export default ({ mode }: { mode: string }) => {
         const qi = p.indexOf('?')
         const raw = qi >= 0 ? p.slice(0, qi) : p
         const qs = qi >= 0 ? p.slice(qi) : ''
-        let base = raw.replace(/^\/api\/beef/, '/api/v1/beef')
-        // 路径以 router prefix 本身结尾（如 /api/v1/beef/articles、/api/v1/beef/cifer-monitor）
+        // 路径以 router prefix 本身结尾（如 /api/beef/articles、/api/beef/cifer-monitor）
         // 说明是 @get("/") 根路由，需要尾部斜杠
         // 否则是子路由（如 filter-options），不需要斜杠
+        let base = raw
         if (!base.endsWith('/') && !raw.match(/\/api\/beef\/[^/]+\/[^/]+$/)) {
           base += '/'
         }
@@ -121,7 +121,6 @@ export default ({ mode }: { mode: string }) => {
     '/api/backtrader': {
       target: pythonApiTarget,
       changeOrigin: true,
-      rewrite: (p: string) => p.replace(/^\/api\//, '/api/v1/'),
       configure: (proxy: ProxyOptions) => {
         proxy.on?.('proxyRes', (proxyRes: IncomingMessage, req: IncomingMessage) => {
           if ((req.headers['accept'] || '').includes('text/event-stream')) {
@@ -134,28 +133,21 @@ export default ({ mode }: { mode: string }) => {
       }
     },
 
-    // ── 4. /api/v1/* 透传（覆盖所有 DDD 模块，新增模块无需改此文件）──
-    // 必须在通用 /api 前，避免误 rewrite 为 /api/v1/v1/*
+    // ── 4. 通用兜底：覆盖所有未匹配的 /api/* 路由（新增模块无需改此文件）──
     // ws:true 支持爬虫等模块的 WebSocket 连接
-    '/api/v1': {
-      target: pythonApiTarget,
-      changeOrigin: true,
-      ws: true
-    },
-
-    // ── 5. 通用兜底：/api/XXX → /api/v1/XXX（覆盖所有未匹配的 /api/* 路由）──
     '/api': {
       target: pythonApiTarget,
       changeOrigin: true,
-      // FastAPI router 要求尾部斜杠，不加会 302 重定向导致 CORS
-      // 在 proxy 层直接补齐尾部斜杠，避免浏览器直连后端
+      ws: true,
+      // FastAPI @router.get("/") 要求根路径以单斜杠结尾，不加会 307 重定向导致 CORS
+      // 策略：仅对「根路径」（/api/<模块> 单段）补齐尾部斜杠；
+      // 多段子路径（/api/<模块>/<资源>/<id>）保持原样透传，避免 307 往返
       rewrite: (p: string) => {
         const qi = p.indexOf('?')
         const raw = qi >= 0 ? p.slice(0, qi) : p
         const qs = qi >= 0 ? p.slice(qi) : ''
-        let base = raw.replace(/^\/api\//, '/api/v1/')
-        // 确保以 / 结尾（FastAPI router 要求），且避免出现 /api/v1/?
-        if (!base.endsWith('/')) base += '/'
+        let base = raw
+        if (!base.endsWith('/') && /^\/api\/[^/]+$/.test(raw)) base += '/'
         return qs ? `${base}?${qs.slice(1)}` : base
       }
     }

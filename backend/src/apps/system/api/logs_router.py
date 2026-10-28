@@ -24,8 +24,8 @@ from backend.src.shared.schemas.logs import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1", tags=["logs"])
-logs_protected_router = APIRouter(prefix="/api/v1", tags=["logs"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api", tags=["logs"])
+logs_protected_router = APIRouter(prefix="/api", tags=["logs"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/logs/health")

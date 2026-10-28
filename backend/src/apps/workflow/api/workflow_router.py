@@ -2,7 +2,7 @@
 工作流 API 路由
 ================
 
-所有接口挂载于 /api/v1/workflow/*
+所有接口挂载于 /api/workflow/*
 认证：使用 get_current_user 依赖注入。
 
 路由注册顺序（CRITICAL，FastAPI 按注册顺序匹配）：

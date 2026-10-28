@@ -50,7 +50,7 @@
 │  └─ useOrthogonal.ts      (正交化状态+操作, P2)           │
 │  共享: types/factor.ts + constants/factor-ui.ts             │
 └───────────────────────────┬────────────────────────────────┘
-                            │ HTTP (Vite proxy /api/v1/factor/*)
+                            │ HTTP (Vite proxy /api/factor/*)
 ┌───────────────────────────▼────────────────────────────────┐
 │               后端 (FastAPI :8002)                           │
 │  factor_router.py — 薄路由层                                │
@@ -348,7 +348,7 @@ sequenceDiagram
 
     U->>SFP: 选择标的+因子, 点击"加载"
     SFP->>API: analyzeSingle({symbol, factor_name, ...})
-    API->>R: POST /api/v1/factor/single
+    API->>R: POST /api/factor/single
     R->>S: run_single_tear_sheet(...)
 
     par 时序分析
@@ -493,8 +493,8 @@ sequenceDiagram
 **验收标准**：
 
 - `from backend.easyxt_core.factor_analysis import get_engine` 在全项目中零引用
-- `POST /api/v1/factor/single` 返回与重构前相同的数据结构
-- `POST /api/v1/factor/orthogonal` 可正常调用（P2 允许返回 placeholder）
+- `POST /api/factor/single` 返回与重构前相同的数据结构
+- `POST /api/factor/orthogonal` 可正常调用（P2 允许返回 placeholder）
 - ruff 检查通过
 
 ---
@@ -617,7 +617,7 @@ sequenceDiagram
 ```
 # API 协议
 - 所有 API 响应格式: { data: T, error: null | string, message: string }
-- DDD 路由前缀: /api/v1/<domain>，因子域 = /api/v1/factor
+- DDD 路由前缀: /api/<domain>，因子域 = /api/factor
 - HTTP 状态码: 200=成功, 422=参数错误, 500=服务端异常
 
 # 前端工程规范

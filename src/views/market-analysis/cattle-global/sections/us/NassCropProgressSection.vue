@@ -6,7 +6,7 @@
   - "按州对比"：单阶段 × 多州折线图（Phase 1 逻辑）
   - "按阶段趋势"：多阶段 × 州均值折线图（从 PastureCropProgressSection 迁移）
 
-  数据源：后端 /api/v1/cattle-global/climate/nass-crop
+  数据源：后端 /api/cattle-global/climate/nass-crop
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 
   标准化改造：

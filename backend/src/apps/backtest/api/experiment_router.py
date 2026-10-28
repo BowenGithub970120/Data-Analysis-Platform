@@ -2,7 +2,7 @@
 实验管道 API 路由
 ==================
 
-所有接口挂载于 /api/v1/experiment/*
+所有接口挂载于 /api/experiment/*
 认证：使用 get_current_user 依赖注入。
 """
 

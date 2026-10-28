@@ -1,6 +1,6 @@
 /**
  * 策略评分 API（前端客户端）
- * 对接后端 /api/v1/scoring/* 路由
+ * 对接后端 /api/scoring/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

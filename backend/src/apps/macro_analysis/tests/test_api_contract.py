@@ -28,11 +28,11 @@ MIN_ROUTES = 9
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/macro-analysis/data-status": ["data", "error"],
-    "/api/v1/macro-analysis/cached-result": ["data", "error"],
-    "/api/v1/macro-analysis/source-config": ["data", "error"],
-    "/api/v1/macro-analysis/available-columns": ["data", "error"],
-    "/api/v1/macro-analysis/runtime-config": ["data", "error"],
+    "/api/macro-analysis/data-status": ["data", "error"],
+    "/api/macro-analysis/cached-result": ["data", "error"],
+    "/api/macro-analysis/source-config": ["data", "error"],
+    "/api/macro-analysis/available-columns": ["data", "error"],
+    "/api/macro-analysis/runtime-config": ["data", "error"],
 }
 
 
@@ -65,22 +65,22 @@ class TestHandlerContract:
 
     async def test_data_status_envelope(self, client):
         """/data-status 信封 data/error 稳定。"""
-        resp = await client.get("/api/v1/macro-analysis/data-status")
+        resp = await client.get("/api/macro-analysis/data-status")
         assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
 
     async def test_source_config_envelope(self, client):
         """/source-config 信封 data/error 稳定。"""
-        resp = await client.get("/api/v1/macro-analysis/source-config")
+        resp = await client.get("/api/macro-analysis/source-config")
         assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
 
     async def test_runtime_config_envelope(self, client):
         """/runtime-config 信封 data/error 稳定。"""
-        resp = await client.get("/api/v1/macro-analysis/runtime-config")
+        resp = await client.get("/api/macro-analysis/runtime-config")
         assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
 
     async def test_download_template_ok(self, client):
         """/download-template 返回 200 且为 xlsx 内容类型（FileResponse）。"""
-        resp = await client.get("/api/v1/macro-analysis/download-template")
+        resp = await client.get("/api/macro-analysis/download-template")
         assert resp.status_code == 200, f"download-template 期望 200，实际 {resp.status_code}"
         assert "spreadsheet" in resp.headers.get("content-type", ""), (
             f"download-template 内容类型漂移：{resp.headers.get('content-type')}"

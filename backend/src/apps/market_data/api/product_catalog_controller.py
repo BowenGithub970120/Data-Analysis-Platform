@@ -55,7 +55,7 @@ class _NoopCache:
 
 cache_manager = _cache if _cache is not None else _NoopCache()
 
-market_product_router = APIRouter(prefix="/api/v1/market-data", tags=["market-data"])
+market_product_router = APIRouter(prefix="/api/market-data", tags=["market-data"])
 
 # ── Response Schemas ────────────────────────────────────────────────────────────
 

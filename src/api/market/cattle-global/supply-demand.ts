@@ -23,7 +23,7 @@ interface FaoSupplyDemandResponse extends LegacyApiResponse<FaoSupplyDemandPoint
 
 /**
  * 获取 FAO 各国牛肉供需平衡数据
- * GET /api/v1/cattle-global/fao/supply-demand
+ * GET /api/cattle-global/fao/supply-demand
  *
  * @param params - 可选年份范围 { start_year?, end_year? }
  * @returns FaoSupplyDemandPoint 数组

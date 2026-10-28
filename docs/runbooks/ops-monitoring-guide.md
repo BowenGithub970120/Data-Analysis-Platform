@@ -17,7 +17,7 @@
 ✅ **健康检查端点**：
 
 - `/health`：基础健康检查
-- `/api/v1/monitor/health`：详细健康检查
+- `/api/monitor/health`：详细健康检查
 
 ✅ **结构化日志**：
 
@@ -129,7 +129,7 @@
 curl -i http://localhost:8002/health
 
 # 详细健康检查
-curl -i http://localhost:8002/api/v1/monitor/health
+curl -i http://localhost:8002/api/monitor/health
 ```
 
 ### 5.2 扩展健康检查建议

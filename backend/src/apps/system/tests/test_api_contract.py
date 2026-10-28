@@ -5,10 +5,10 @@
 
 排除项（均非 handler 缺陷，已在探针中定性）
 ------------------------------------------
-· ``/api/v1/base-data/*``（3 条）：``base_data.db`` 是独立库文件，不在组合根
+· ``/api/base-data/*``（3 条）：``base_data.db`` 是独立库文件，不在组合根
   ``init_all_databases()`` 的 bootstrap 覆盖内，测试环境无此文件 → 500
   「基础数据库不存在」。生产库存在该表，属测试环境缺口，不是 handler bug。
-· ``/api/v1/cache/keys/{key}``：缓存后端未启用时 handler **显式** 抛 503
+· ``/api/cache/keys/{key}``：缓存后端未启用时 handler **显式** 抛 503
   「缓存服务不可用」（system/api/cache.py:84 等），是设计响应而非崩溃；
   ``/cache/keys``（列表）与 ``/cache/stats`` 仍 200，覆盖在契约内。
 
@@ -33,8 +33,8 @@ MIN_ROUTES = 129
 
 # 排除：独立库未 bootstrap（base-data）+ 显式 503（缓存未启用）。
 EXCLUDE = (
-    "/api/v1/base-data/",
-    "/api/v1/cache/keys/1",
+    "/api/base-data/",
+    "/api/cache/keys/1",
 )
 
 # 400 = 缺必需查询参数（FastAPI 校验），属契约内。
@@ -42,11 +42,11 @@ ALLOWED = (200, 400, 404, 422)
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/dict/types": ["current", "records", "size", "total"],
-    "/api/v1/dict/items": ["current", "records", "size", "total"],
-    "/api/v1/cache/stats": ["message", "status"],
-    "/api/v1/cache/ttl-profiles": ["data", "status"],
-    "/api/v1/easyxt/market/sectors": ["count", "data", "error", "message"],
+    "/api/dict/types": ["current", "records", "size", "total"],
+    "/api/dict/items": ["current", "records", "size", "total"],
+    "/api/cache/stats": ["message", "status"],
+    "/api/cache/ttl-profiles": ["data", "status"],
+    "/api/easyxt/market/sectors": ["count", "data", "error", "message"],
     "/health": ["cache_enabled", "status"],
 }
 
@@ -84,7 +84,7 @@ class TestHandlerContract:
 
     async def test_dict_types_envelope(self, client):
         """/dict/types 分页信封稳定。"""
-        resp = await client.get("/api/v1/dict/types")
+        resp = await client.get("/api/dict/types")
         body = assert_contract_response(
             resp,
             allowed=(200,),

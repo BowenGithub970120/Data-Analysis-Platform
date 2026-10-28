@@ -1,8 +1,8 @@
 """市场数据上下文 - API 控制器
 
 命名约定：
-  - market_data_router: 市场数据 CRUD（/api/v1/market-data/data/*）
-  - 与 market_product_router（/api/v1/market-data/products/*）共享 prefix，路径不冲突
+  - market_data_router: 市场数据 CRUD（/api/market-data/data/*）
+  - 与 market_product_router（/api/market-data/products/*）共享 prefix，路径不冲突
 """
 
 # ── router 注册元信息（声明式配置，被 router_registry 消费）──

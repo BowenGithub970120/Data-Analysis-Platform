@@ -10,14 +10,14 @@ SECEX 爬虫采集巴西对外贸易秘书处(SECEX)发布的月度牛肉进出�
 
 ```bash
 # 通过 API 手动触发（推荐）
-curl -X POST "http://localhost:8002/api/v1/cattle-global/fetch/brazil" \
+curl -X POST "http://localhost:8002/api/cattle-global/fetch/brazil" \
   -H "Authorization: Bearer <token>"
 
 # 通过前端爬虫控制台触发
 # 导航到：爬虫管理 → Cattle Global → Brazil → 点击"采集"
 
 # 全量采集时自动包含 SECEX
-curl -X POST "http://localhost:8002/api/v1/cattle-global/fetch-all" \
+curl -X POST "http://localhost:8002/api/cattle-global/fetch-all" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"fullRefresh": false}'
@@ -120,17 +120,17 @@ sqlite3 data/cattle_global/cattle_brazil.db \
 
 ## API 端点
 
-| 端点                                                | 说明                   |
-| --------------------------------------------------- | ---------------------- |
-| `GET /api/v1/cattle-global/data/brazil/secex_trade` | 分页查询 SECEX 数据    |
-| `POST /api/v1/cattle-global/fetch/brazil`           | 手动触发巴西数据采集   |
-| `GET /api/v1/cattle-global/sources/brazil/health`   | 查看巴西数据源健康状态 |
-| `GET /api/v1/cattle-global/logs/brazil`             | 查看巴西采集日志       |
+| 端点                                             | 说明                   |
+| ------------------------------------------------ | ---------------------- |
+| `GET /api/cattle-global/data/brazil/secex_trade` | 分页查询 SECEX 数据    |
+| `POST /api/cattle-global/fetch/brazil`           | 手动触发巴西数据采集   |
+| `GET /api/cattle-global/sources/brazil/health`   | 查看巴西数据源健康状态 |
+| `GET /api/cattle-global/logs/brazil`             | 查看巴西采集日志       |
 
 ## 监控指标
 
-- **最近采集时间**: `GET /api/v1/cattle-global/sources/brazil` → `last_collect_at`
-- **健康状态**: `GET /api/v1/cattle-global/sources/brazil/health` → `status`
+- **最近采集时间**: `GET /api/cattle-global/sources/brazil` → `last_collect_at`
+- **健康状态**: `GET /api/cattle-global/sources/brazil/health` → `status`
 - **数据新鲜度**: SECEX 月度数据通常在次月 10-15 日发布
 
 ## 依赖

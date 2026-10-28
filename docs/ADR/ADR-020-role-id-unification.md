@@ -33,7 +33,7 @@
 
 | 组件 | 使用的 ID | 来源 |
 | --- | --- | --- |
-| 前端 `/system/role` 分配菜单 | `sys_role.id`（自生成 UUID） | 后端 FastAPI `/api/v1/iam/roles/*` |
+| 前端 `/system/role` 分配菜单 | `sys_role.id`（自生成 UUID） | 后端 FastAPI `/api/iam/roles/*` |
 | `sys_role_menu.role_id` 外键 | 指向 `auth.roles.id` | DDL 建表时定义 |
 | `sys_role_user.role_id` 外键 | 指向 `auth.roles.id` | DDL 建表时定义 |
 | `get_menus_for_current_user` RPC | 从 `sys_role_menu` 查 `role_id` | Supabase RPC |

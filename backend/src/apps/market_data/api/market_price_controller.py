@@ -1,7 +1,7 @@
 """综合价格数据上下文 - DDD API 控制器
 
 命名约定：
-  - market_price_router: 综合价格数据（/api/v1/market-data/prices/*）
+  - market_price_router: 综合价格数据（/api/market-data/prices/*）
 """
 
 from __future__ import annotations

@@ -578,9 +578,9 @@ except Exception:
 
 ### P3: API 路径依赖 Vite proxy 兜底 rewrite
 
-**案例**: Store 调用 `/api/stats`，proxy 兜底 rewrite 为 `/api/v1/stats`，但未来 proxy 规则修改后会 404
+**案例**: Store 调用 `/api/stats`，proxy 兜底 rewrite 为 `/api/stats`，但未来 proxy 规则修改后会 404
 
-**修复**: 前端路径必须精确匹配后端路由前缀，如 `backend/routers/stats.py` 中 `@router.get("/stats")` → 前端调用 `/api/v1/stats`
+**修复**: 前端路径必须精确匹配后端路由前缀，如 `backend/routers/stats.py` 中 `@router.get("/stats")` → 前端调用 `/api/stats`
 
 ### P4: 隐式 `any` 类型扩散
 

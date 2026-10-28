@@ -11,7 +11,7 @@
 ```
 futures_discount/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/futures-discount）
+│   ├── controllers.py    — FastAPI 路由（router: /api/futures-discount）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,10 +34,10 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/futures-discount/filter-options` | 获取筛选选项 |
-| GET | `/api/v1/futures-discount/filter-options/parts` | 获取筛选部件 |
+| 方法 | 路径                                         | 说明         |
+| ---- | -------------------------------------------- | ------------ |
+| GET  | `/api/futures-discount/filter-options`       | 获取筛选选项 |
+| GET  | `/api/futures-discount/filter-options/parts` | 获取筛选部件 |
 
 ## 数据库表
 

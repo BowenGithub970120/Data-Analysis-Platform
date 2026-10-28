@@ -8,7 +8,7 @@
 
 import { createApi } from '@/utils/http/api-base'
 
-const { req } = createApi('/api/v1/alerts')
+const { req } = createApi('/api/alerts')
 
 // ── 类型定义 ────────────────────────────────────────────────────
 

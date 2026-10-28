@@ -192,10 +192,10 @@ backend/
 | 服务 | 端口 | 主要路由前缀 |
 | --- | --- | --- |
 | API Gateway | 8001 | — |
-| Quant Service | 8003 | `/api/v1/backtrader`, `/api/v1/strategy`, `/api/v1/paper`, `/api/v1/factor`, `/api/v1/backtest` |
-| Market Service | 8004 | `/api/v1/market-data`, `/api/v1/market-insight`, `/api/v1/market-sktime` |
-| System Service | 8005 | `/api/v1/inventory`, `/api/v1/iam/*`, `/api/v1/crawler`, `/api/v1/articles`，及所有未匹配路由 |
-| IAM Service | 8006 | `/api/v1/iam/*`（IAM 独立服务） |
+| Quant Service | 8003 | `/api/backtrader`, `/api/strategy`, `/api/paper`, `/api/factor`, `/api/backtest` |
+| Market Service | 8004 | `/api/market-data`, `/api/market-insight`, `/api/market-sktime` |
+| System Service | 8005 | `/api/inventory`, `/api/iam/*`, `/api/crawler`, `/api/articles`，及所有未匹配路由 |
+| IAM Service | 8006 | `/api/iam/*`（IAM 独立服务） |
 
 ### 4.2 部署命令
 

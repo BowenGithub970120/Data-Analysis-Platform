@@ -1,5 +1,5 @@
 /**
- * Prometheus 监控数据 API - 连接后端 /api/v1/monitor/* 端点
+ * Prometheus 监控数据 API - 连接后端 /api/monitor/* 端点
  * 用于「应用监控」Tab 的 6 张图表
  */
 

@@ -152,7 +152,7 @@ export interface ChinaTableRow {
 
 /**
  * 中国 4 段公式表数据
- * 来自 /api/v1/cattle-global/china/table-data
+ * 来自 /api/cattle-global/china/table-data
  */
 export interface ChinaBeefTableData {
   years: string[]

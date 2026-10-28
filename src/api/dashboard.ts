@@ -7,7 +7,7 @@
  * 数据来源：
  *  - 系统监控: src/api/system/monitor.ts (fetchServerMetrics, fetchOnlineUsers)
  *  - Prometheus 监控: src/api/monitor/prometheus.ts (fetchDashboardMetrics)
- *  - 后端 DDD 路由: /api/v1/monitor/*, /api/v1/scheduler/*, /api/v1/strategies/*
+ *  - 后端 DDD 路由: /api/monitor/*, /api/scheduler/*, /api/strategies/*
  *
  * 所有查询函数均内置降级策略：API 不可用时返回合理的默认值，
  * 确保仪表盘不会因为部分后端服务不可用而整体白屏。
@@ -129,7 +129,7 @@ async function getBacktestCount(): Promise<number> {
 
 /**
  * 因子总数（通过统一因子注册表统计端点）
- * 后端路由: GET /api/v1/factor/registry-stats
+ * 后端路由: GET /api/factor/registry-stats
  */
 async function getFactorCount(): Promise<number> {
   try {
@@ -307,7 +307,7 @@ function formatUptime(seconds: number): string {
 import type { ConsoleSummary } from '@/views/dashboard/console/types'
 import { emptySummary } from '@/views/dashboard/console/types'
 
-const consoleApi = createRawApi('/api/v1/dashboard')
+const consoleApi = createRawApi('/api/dashboard')
 
 /**
  * 获取 Console 大屏摘要数据

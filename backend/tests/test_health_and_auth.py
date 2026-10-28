@@ -34,8 +34,8 @@ class TestHealthEndpoints:
 
     @pytest.mark.asyncio
     async def test_monitor_metrics_endpoint(self, client: AsyncClient):
-        """GET /api/v1/monitor/metrics 返回响应"""
-        resp = await client.get("/api/v1/monitor/metrics")
+        """GET /api/monitor/metrics 返回响应"""
+        resp = await client.get("/api/monitor/metrics")
         # 实际行为：401 — monitor 端点需要鉴权
         assert resp.status_code in (200, 401, 503)
 
@@ -65,34 +65,34 @@ class TestAuthRequired:
 
     @pytest.mark.asyncio
     async def test_strategy_redirects_without_auth(self, client: AsyncClient):
-        """GET /api/v1/strategy/list 无 Token - 开发模式跳过鉴权返回 200"""
-        resp = await client.get("/api/v1/strategy/list")
+        """GET /api/strategy/list 无 Token - 开发模式跳过鉴权返回 200"""
+        resp = await client.get("/api/strategy/list")
         # 开发模式: AUTH_SKIP_AUTH_IN_DEV=1 返回 200
         # 生产模式: 返回 401/403
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio
     async def test_strategy_list_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/strategy/bridge/library 无 Token"""
-        resp = await client.get("/api/v1/strategy/bridge/library")
+        """GET /api/strategy/bridge/library 无 Token"""
+        resp = await client.get("/api/strategy/bridge/library")
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio
     async def test_factor_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/factor/status 无 Token"""
-        resp = await client.get("/api/v1/factor/status")
+        """GET /api/factor/status 无 Token"""
+        resp = await client.get("/api/factor/status")
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio
     async def test_paper_trade_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/paper/accounts 无 Token"""
-        resp = await client.get("/api/v1/paper/accounts")
+        """GET /api/paper/accounts 无 Token"""
+        resp = await client.get("/api/paper/accounts")
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio
     async def test_alerts_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/alerts/rules 无 Token"""
-        resp = await client.get("/api/v1/alerts/rules")
+        """GET /api/alerts/rules 无 Token"""
+        resp = await client.get("/api/alerts/rules")
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio
@@ -104,14 +104,14 @@ class TestAuthRequired:
 
     @pytest.mark.asyncio
     async def test_performance_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/performance/metrics 无 Token"""
-        resp = await client.get("/api/v1/performance/metrics")
+        """GET /api/performance/metrics 无 Token"""
+        resp = await client.get("/api/performance/metrics")
         assert resp.status_code in (200, 401, 403, 404, 405)
 
     @pytest.mark.asyncio
     async def test_comparison_requires_auth(self, client: AsyncClient):
-        """GET /api/v1/comparison/ 无 Token"""
-        resp = await client.get("/api/v1/comparison/")
+        """GET /api/comparison/ 无 Token"""
+        resp = await client.get("/api/comparison/")
         assert resp.status_code in (200, 401, 403, 404)
 
     @pytest.mark.asyncio

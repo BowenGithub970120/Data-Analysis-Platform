@@ -111,7 +111,7 @@ export class Analytics {
   private static instance: Analytics | null = null
 
   /** 后端埋点接收端点 */
-  private readonly endpoint = '/api/v1/analytics/events'
+  private readonly endpoint = '/api/analytics/events'
 
   /** 事件队列（用于批量发送，预留扩展） */
   private eventQueue: AnalyticsPayload[] = []

@@ -91,7 +91,7 @@
 
 ## AMS LMR 端点与两表职责
 
-端点前缀：`/api/v1/cattle-global/ams-lmr/`
+端点前缀：`/api/cattle-global/ams-lmr/`
 
 | 端点 | 表 | 职责 |
 | --- | --- | --- |

@@ -11,7 +11,7 @@
 ```
 business/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/business/profit）
+│   ├── controllers.py    — FastAPI 路由（router: /api/business/profit）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,11 +34,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/business/profit/records` | 查询利润记录 |
-| POST | `/api/v1/business/profit/records` | 创建利润记录 |
-| PUT | `/api/v1/business/profit/records/{record_id}` | 更新利润记录 |
+| 方法 | 路径                                       | 说明         |
+| ---- | ------------------------------------------ | ------------ |
+| GET  | `/api/business/profit/records`             | 查询利润记录 |
+| POST | `/api/business/profit/records`             | 创建利润记录 |
+| PUT  | `/api/business/profit/records/{record_id}` | 更新利润记录 |
 
 ## 数据库表
 

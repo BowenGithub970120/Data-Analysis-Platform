@@ -1,8 +1,8 @@
 """crawler 爬虫管理 API 契约测试（handler 级，ADR-049 决策 1，DDD 面范围）。
 
-**范围**：只覆盖 DDD ``/api/v1/crawler/*`` 路由面。app 内另有
+**范围**：只覆盖 DDD ``/api/crawler/*`` 路由面。app 内另有
 legacy ``crawler.cattle_global.api.router``（116 个 GET 路径，
-挂载于 /api/v1/cattle-global/），本次显式排除——2026-10-13 探针
+挂载于 /api/cattle-global/），本次显式排除——2026-10-13 探针
 （真实数据目录）实测该面存在真实缺陷与外网依赖：
 
   · ``/usa/inventory/clean`` → 500；
@@ -35,8 +35,8 @@ from backend.src.shared.testing.schema import ensure_test_schema
 
 APP_NAME = "crawler"
 
-# DDD 路由面前缀（legacy cattle_global 面在 /api/v1/cattle-global/）。
-DDD_PREFIX = "/api/v1/crawler/"
+# DDD 路由面前缀（legacy cattle_global 面在 /api/cattle-global/）。
+DDD_PREFIX = "/api/crawler/"
 
 # DDD 面路由数基线（只增不减；legacy 面不计入）。
 MIN_ROUTES = 48
@@ -46,11 +46,11 @@ EXCLUDE_SUBSTR = ("/tasks", "/process/stats", "/qrcode")
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/crawler/articles": ["data", "page", "pageSize", "total"],
-    "/api/v1/crawler/articles/sources": ["data", "success"],
-    "/api/v1/crawler/articles/filter-options": ["data", "success"],
-    "/api/v1/crawler/articles/stats": ["data", "success"],
-    "/api/v1/crawler/process/status": ["data"],
+    "/api/crawler/articles": ["data", "page", "pageSize", "total"],
+    "/api/crawler/articles/sources": ["data", "success"],
+    "/api/crawler/articles/filter-options": ["data", "success"],
+    "/api/crawler/articles/stats": ["data", "success"],
+    "/api/crawler/process/status": ["data"],
 }
 
 
@@ -99,7 +99,7 @@ class TestHandlerContract:
 
     async def test_articles_envelope(self, client):
         """/articles 信封 data/page/pageSize/total 稳定（分页列表）。"""
-        resp = await client.get("/api/v1/crawler/articles?page=1&pageSize=20")
+        resp = await client.get("/api/crawler/articles?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "page", "pageSize", "total"], app_name=APP_NAME
         )
@@ -107,17 +107,17 @@ class TestHandlerContract:
 
     async def test_articles_sources_envelope(self, client):
         """/articles/sources 信封 data/success 稳定。"""
-        resp = await client.get("/api/v1/crawler/articles/sources")
+        resp = await client.get("/api/crawler/articles/sources")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
 
     async def test_articles_stats_envelope(self, client):
         """/articles/stats 信封 data/success 稳定。"""
-        resp = await client.get("/api/v1/crawler/articles/stats")
+        resp = await client.get("/api/crawler/articles/stats")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
 
     async def test_process_status_envelope(self, client):
         """/process/status 信封 data 稳定（进程状态字典）。"""
-        resp = await client.get("/api/v1/crawler/process/status")
+        resp = await client.get("/api/crawler/process/status")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)

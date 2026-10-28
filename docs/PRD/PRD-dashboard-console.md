@@ -88,7 +88,7 @@
 | **组件**   | `PriceTrendChart.vue`                                                 |
 | **图表**   | ECharts 多线折线图                                                    |
 | **数据**   | 巴西/阿根廷/美国/澳洲/乌拉圭 5 国活牛价格时间序列                     |
-| **API**    | `GET /api/v1/market-data/macro` (按 factor_name 筛选各国活牛价格)     |
+| **API**    | `GET /api/market-data/macro` (按 factor_name 筛选各国活牛价格)        |
 | **懒加载** | 通过 `EChartsWrapper` 的 `lazy: true` + IntersectionObserver          |
 | **跳转**   | 点击 → `/market-analysis/cattle-global?tab=brazil`                    |
 | **主题**   | 5 条线使用 `--chart-series-1` 至 `--chart-series-4` + `--chart-other` |
@@ -100,7 +100,7 @@
 | **组件**     | `GlobalCattleMap.vue`                                                        |
 | **图表**     | ECharts `world.json` 地图 + `scatter` 叠加层                                 |
 | **气泡数据** | 15 个主要产牛国：大小=产量，颜色=价格涨跌(绿↑红↓灰无数据)                    |
-| **API**      | `GET /api/v1/dashboard/console-summary` (后端新 API)                         |
+| **API**      | `GET /api/dashboard/console-summary` (后端新 API)                            |
 | **交互**     | 鼠标 hover 显示 tooltip（国名/产量/价格/同比）；点击气泡跳转该国 Tab         |
 | **跳转**     | 点击巴西气泡 → `/market-analysis/cattle-global?tab=brazil`                   |
 | **国家映射** | 使用 `TAB_KEYS` 常量映射国家 ID，确保与 cattle-global 页面 Tab 一致          |
@@ -158,7 +158,7 @@
 | **组件** | `ChinaImportChart.vue`                                        |
 | **图表** | 上：来源国结构饼图；下：月度进口量趋势折线                    |
 | **数据** | 饼图：巴西/阿根廷/澳洲/乌拉圭/其他 占比；折线：近 12 月进口量 |
-| **API**  | `GET /api/v1/market-data/macro` (factor 筛选进口相关指标)     |
+| **API**  | `GET /api/market-data/macro` (factor 筛选进口相关指标)        |
 | **跳转** | 点击 → `/market-analysis/macro-analysis?tab=beef-import`      |
 
 #### 4.3.3 右侧 — 快捷导航
@@ -179,7 +179,7 @@
 ### 5.1 新增 API — Console 摘要端点
 
 ```
-GET /api/v1/dashboard/console-summary
+GET /api/dashboard/console-summary
 ```
 
 **职责**：聚合 KPI 指标 + 地图气泡数据，返回轻量 JSON。图表详情数据由前端复用现有 API 懒加载获取。
@@ -274,7 +274,7 @@ export interface ConsoleSummary {
 }
 
 export async function fetchConsoleSummary(): Promise<ConsoleSummary> {
-  // 调用 GET /api/v1/dashboard/console-summary
+  // 调用 GET /api/dashboard/console-summary
   // 失败时返回带 null 值的默认结构
 }
 ```

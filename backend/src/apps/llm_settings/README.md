@@ -11,7 +11,7 @@
 ```
 llm_settings/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/llm）
+│   ├── controllers.py    — FastAPI 路由（router: /api/llm）
 │   ├── crypto.py         — API Key 加密/解密
 │   ├── model_prices.py   — 模型定价
 │   └── schemas.py        — Pydantic DTO
@@ -29,11 +29,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/llm/provider-types` | 获取可用的 Provider 协议类型 |
-| GET | `/api/v1/llm/providers` | 获取所有 Provider |
-| POST | `/api/v1/llm/providers` | 创建 Provider |
+| 方法 | 路径                      | 说明                         |
+| ---- | ------------------------- | ---------------------------- |
+| GET  | `/api/llm/provider-types` | 获取可用的 Provider 协议类型 |
+| GET  | `/api/llm/providers`      | 获取所有 Provider            |
+| POST | `/api/llm/providers`      | 创建 Provider                |
 
 ## 数据库表
 

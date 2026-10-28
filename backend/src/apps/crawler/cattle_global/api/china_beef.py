@@ -4,7 +4,7 @@
 - 公式引擎驱动的牛肉供需平衡表(2021-2029)
   (中国 PS&D 字段由公式引擎计算,不直接走 PS&D API)
 
-端点(父 router 前缀 /api/v1/cattle-global):
+端点(父 router 前缀 /api/cattle-global):
   GET /china/years                   → 中国平衡表年度列表
   GET /china/table-data              → 中国 4 段公式表(对应 BalanceTable)
   GET /china/kpi                     → 中国最新年度 KPI 卡片

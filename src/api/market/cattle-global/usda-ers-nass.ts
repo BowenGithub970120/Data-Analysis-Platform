@@ -86,7 +86,7 @@ export interface NassCattleInventoryResponse extends SharedApiResponse<
 
 /**
  * 获取 USDA ERS Feed Grains Yearbook 饲料谷物数据
- * GET /api/v1/cattle-global/ers-feed-grains/
+ * GET /api/cattle-global/ers-feed-grains/
  */
 export async function getErsFeedGrains(
   params: { commodity?: string; metric?: string; start_year?: number; end_year?: number } = {}
@@ -99,7 +99,7 @@ export async function getErsFeedGrains(
 
 /**
  * 获取 USDA ERS Livestock Outlook 牛肉展望数据
- * GET /api/v1/cattle-global/ers-livestock-outlook/
+ * GET /api/cattle-global/ers-livestock-outlook/
  */
 export async function getErsLivestockOutlook(
   params: {
@@ -118,7 +118,7 @@ export async function getErsLivestockOutlook(
 
 /**
  * 获取 USDA NASS Cattle Inventory 牛只存栏数据
- * GET /api/v1/cattle-global/nass-cattle-inventory/
+ * GET /api/cattle-global/nass-cattle-inventory/
  */
 export async function getNassCattleInventory(
   params: { start_year?: number; end_year?: number; statisticcat_desc?: string } = {}

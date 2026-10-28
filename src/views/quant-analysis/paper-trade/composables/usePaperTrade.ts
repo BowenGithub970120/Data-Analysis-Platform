@@ -2,14 +2,14 @@
  * 模拟交易 Composable — 封装所有 API 调用
  *
  * 后端路径（与 paper_trade_router.py 对齐）：
- *   GET    /api/v1/paper/accounts                     → list_accounts
- *   POST   /api/v1/paper/accounts                     → create_account
- *   DELETE /api/v1/paper/accounts/{account_id}        → delete_account
- *   GET    /api/v1/paper/accounts/{account_id}        → get_account
- *   GET    /api/v1/paper/orders?account_id=...        → list_orders
- *   POST   /api/v1/paper/orders                       → submit_order
- *   DELETE /api/v1/paper/orders/{order_id}?account_id=... → cancel_order
- *   GET    /api/v1/paper/positions?account_id=...     → get_positions
+ *   GET    /api/paper/accounts                     → list_accounts
+ *   POST   /api/paper/accounts                     → create_account
+ *   DELETE /api/paper/accounts/{account_id}        → delete_account
+ *   GET    /api/paper/accounts/{account_id}        → get_account
+ *   GET    /api/paper/orders?account_id=...        → list_orders
+ *   POST   /api/paper/orders                       → submit_order
+ *   DELETE /api/paper/orders/{order_id}?account_id=... → cancel_order
+ *   GET    /api/paper/positions?account_id=...     → get_positions
  */
 
 import { ref } from 'vue'

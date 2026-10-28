@@ -5,7 +5,7 @@
   - 图表1: Live Cattle — 净多持仓 + Spread + OI 面积图 + OI变化柱状图 + 集中度饼图
   - 图表2: Feeder Cattle — 同上
 
-  数据源：后端 /api/v1/cattle-global/climate/cftc-cot
+  数据源：后端 /api/cattle-global/climate/cftc-cot
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 
   C1 增强 (2026-07):

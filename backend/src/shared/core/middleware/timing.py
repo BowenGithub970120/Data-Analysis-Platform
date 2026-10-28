@@ -69,7 +69,7 @@ def normalize_endpoint(path: str) -> str:
     """归一化路径（将动态 ID 替换为占位符，减少 metric 基数）。
 
     规则: 将路径段中的纯数字/UUID 替换为 {id}。
-    例如: /api/v1/strategy/42 → /api/v1/strategy/{id}
+    例如: /api/strategy/42 → /api/strategy/{id}
     """
     import re
 

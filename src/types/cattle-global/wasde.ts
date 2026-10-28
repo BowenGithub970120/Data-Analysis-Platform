@@ -2,7 +2,7 @@
  * WASDE (USDA 月度供需报告) 类型定义
  *
  * 数据源：USDA WASDE 月度报告，覆盖玉米/大豆/豆粕/小麦。
- * 端点: /api/v1/cattle-global/wasde/*
+ * 端点: /api/cattle-global/wasde/*
  */
 
 /** WASDE 供需数据点 */

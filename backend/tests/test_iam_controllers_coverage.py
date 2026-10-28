@@ -91,34 +91,34 @@ class TestUserController:
     def test_create_user(self, client):
         """POST /create — 有效数据，mock 仓库不存在同名用户 → 200"""
         response = client.post(
-            "/api/v1/iam/users/create",
+            "/api/iam/users/create",
             json={"username": "testuser", "email": "test@example.com", "password": "Password123"},
         )
         assert response.status_code == 200
 
     def test_get_user_by_id(self, client):
         """GET /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
-        response = client.get("/api/v1/iam/users/user_1")
+        response = client.get("/api/iam/users/user_1")
         assert response.status_code == 404
 
     def test_list_users(self, client):
         """GET /list — 管理员列表查询，mock 返回空列表 → 200"""
-        response = client.get("/api/v1/iam/users/list")
+        response = client.get("/api/iam/users/list")
         assert response.status_code == 200
 
     def test_search_users(self, client):
         """GET /search?q=test — /search 匹配 /{user_id} 路由，mock 返回 None → 404"""
-        response = client.get("/api/v1/iam/users/search?q=test")
+        response = client.get("/api/iam/users/search?q=test")
         assert response.status_code == 404
 
     def test_update_user(self, client):
         """PUT /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
-        response = client.put("/api/v1/iam/users/user_1", json={"username": "updateduser"})
+        response = client.put("/api/iam/users/user_1", json={"username": "updateduser"})
         assert response.status_code == 404
 
     def test_delete_user(self, client):
         """DELETE /{user_id} — mock 仓库返回 None（用户不存在）→ 404"""
-        response = client.delete("/api/v1/iam/users/user_1")
+        response = client.delete("/api/iam/users/user_1")
         assert response.status_code == 404
 
 
@@ -143,19 +143,19 @@ class TestRoleController:
     def test_create_role(self, client):
         """POST /create — 有效数据（含 code），mock 仓库不存在同 code → 200"""
         response = client.post(
-            "/api/v1/iam/roles/create",
+            "/api/iam/roles/create",
             json={"name": "admin", "code": "R_TEST", "description": "Administrator"},
         )
         assert response.status_code == 200
 
     def test_get_role_by_id(self, client):
         """GET /{role_id} — mock 仓库返回 None（角色不存在）→ 404"""
-        response = client.get("/api/v1/iam/roles/role_1")
+        response = client.get("/api/iam/roles/role_1")
         assert response.status_code == 404
 
     def test_roles_with_query(self, client):
         """GET /list — 角色列表查询，mock 返回空列表 → 200"""
-        response = client.get("/api/v1/iam/roles/list")
+        response = client.get("/api/iam/roles/list")
         assert response.status_code == 200
 
 
@@ -179,19 +179,19 @@ class TestPermissionController:
     def test_create_permission(self, client):
         """POST /create — 有效数据（含 code），mock 仓库不存在同 code → 200"""
         response = client.post(
-            "/api/v1/iam/permissions/create",
+            "/api/iam/permissions/create",
             json={"name": "read_users", "code": "perm:read_users", "resource": "users", "action": "read"},
         )
         assert response.status_code == 200
 
     def test_get_permission_by_id(self, client):
         """GET /{permission_id} — mock 仓库返回 None（权限不存在）→ 404"""
-        response = client.get("/api/v1/iam/permissions/perm_1")
+        response = client.get("/api/iam/permissions/perm_1")
         assert response.status_code == 404
 
     def test_permissions_with_query(self, client):
         """GET /list — 权限列表查询，mock 返回空列表 → 200"""
-        response = client.get("/api/v1/iam/permissions/list")
+        response = client.get("/api/iam/permissions/list")
         assert response.status_code == 200
 
 
@@ -207,24 +207,24 @@ class TestAuthController:
     def test_login(self, client):
         """POST /login — 有效 LoginRequest，但 @require_perm 找不到 user 参数 → 403"""
         response = client.post(
-            "/api/v1/iam/auth/login",
+            "/api/iam/auth/login",
             json={"identifier": "testuser", "password": "password123"},
         )
         assert response.status_code == 403
 
     def test_logout(self, client):
         """POST /logout — 端点不存在 → 404"""
-        response = client.post("/api/v1/iam/auth/logout")
+        response = client.post("/api/iam/auth/logout")
         assert response.status_code == 404
 
     def test_refresh_token(self, client):
         """POST /refresh — 端点不存在 → 404"""
-        response = client.post("/api/v1/iam/auth/refresh")
+        response = client.post("/api/iam/auth/refresh")
         assert response.status_code == 404
 
     def test_verify_token(self, client):
         """GET /verify — 端点不存在 → 404"""
-        response = client.get("/api/v1/iam/auth/verify")
+        response = client.get("/api/iam/auth/verify")
         assert response.status_code == 404
 
 
@@ -248,7 +248,7 @@ class TestEdgeCases:
     def test_create_user_invalid_email(self, client):
         """POST /create — 邮箱不匹配正则 ^[^@]+@[^@]+\\.[^@]+$ → 422"""
         response = client.post(
-            "/api/v1/iam/users/create",
+            "/api/iam/users/create",
             json={"username": "test", "email": "invalid_email", "password": "Pass12345"},
         )
         assert response.status_code == 422
@@ -256,7 +256,7 @@ class TestEdgeCases:
     def test_create_user_short_password(self, client):
         """POST /create — 密码长度 < 8（min_length=8）→ 422"""
         response = client.post(
-            "/api/v1/iam/users/create",
+            "/api/iam/users/create",
             json={"username": "test", "email": "test@example.com", "password": "123"},
         )
         assert response.status_code == 422
@@ -264,7 +264,7 @@ class TestEdgeCases:
     def test_login_wrong_credentials(self, client):
         """POST /auth/login — auth_router 未挂载到 user_router client → 404"""
         response = client.post(
-            "/api/v1/iam/auth/login",
+            "/api/iam/auth/login",
             json={"identifier": "testuser", "password": "wrongpassword"},
         )
         assert response.status_code == 404

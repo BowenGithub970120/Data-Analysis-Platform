@@ -144,7 +144,7 @@ class TestAPIEndpointAlignment:
         """后端应有 editing-rules 路由"""
         from backend.src.apps.strategies.api.factor_router import router
 
-        # 路由包含前缀，路径格式为 /api/v1/factor/editing-rules
+        # 路由包含前缀，路径格式为 /api/factor/editing-rules
         routes = [route.path for route in router.routes]
         assert any("editing-rules" in r for r in routes)
 
@@ -163,10 +163,10 @@ class TestAPIEndpointAlignment:
         assert any("definitions" in r for r in routes)
 
     def test_router_prefix(self):
-        """路由前缀应为 /api/v1/factor"""
+        """路由前缀应为 /api/factor"""
         from backend.src.apps.strategies.api.factor_router import router
 
-        assert router.prefix == "/api/v1/factor"
+        assert router.prefix == "/api/factor"
 
 
 class TestCodeTypePropagation:

@@ -7,7 +7,7 @@
 - 查询某国 DB 概览(GET /admin/summary/{code})
 
 集成到 /system/crawler-console 菜单的 Cattle Global 数据源卡片:
-  后端路由: /api/v1/cattle-global/balance-sheet/admin/*
+  后端路由: /api/cattle-global/balance-sheet/admin/*
   前端卡片: CATTLE_GLOBAL_CARDS['usda_psd']
 
 DDD 分层: api → application/handlers → infrastructure

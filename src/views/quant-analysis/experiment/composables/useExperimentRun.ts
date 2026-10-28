@@ -3,7 +3,7 @@
  * 从 index.vue 拆出的 composable
  *
  * 策略：
- * 1. 优先尝试 SSE（EventSource）监听 /api/v1/experiment/run 端点
+ * 1. 优先尝试 SSE（EventSource）监听 /api/experiment/run 端点
  * 2. 若后端不支持 SSE（无 text/event-stream），回退到 setInterval 轮询
  * 3. 运行完成自动刷新列表
  */

@@ -1,4 +1,4 @@
-"""爬虫领域 - 微信公众号价格数据路由 /api/v1/crawler/process/wechat-oa-prices*
+"""爬虫领域 - 微信公众号价格数据路由 /api/crawler/process/wechat-oa-prices*
 
 独立表 wechat_oa_prices、独立 DB、独立端点，与微信小程序解耦。
 """

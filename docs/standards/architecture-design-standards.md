@@ -34,7 +34,7 @@
 - API 层只做协议适配，不承载复杂业务逻辑。
 - 业务规则放在 Service、Application 或 Domain 层，不写进 Vue 页面或 FastAPI 路由函数。
 - 数据访问必须经 Repository、数据服务或明确封装的客户端，不在控制器和组件中散落 SQL/表名。
-- 新增功能默认使用 `/api/v1/{domain}` 前缀。
+- 新增功能默认使用 `/api/{domain}` 前缀。
 - 新增敏感能力默认需要鉴权、审计和最小权限。
 
 禁止：
@@ -111,16 +111,16 @@ backend/src/apps/{domain}/
 新接口必须使用：
 
 ```text
-/api/v1/{domain}/{resource}
+/api/{domain}/{resource}
 ```
 
 示例：
 
 ```text
-/api/v1/market-data/products
-/api/v1/backtest/runs
-/api/v1/iam/users
-/api/v1/monitor/alerts
+/api/market-data/products
+/api/backtest/runs
+/api/iam/users
+/api/monitor/alerts
 ```
 
 例外：
@@ -224,7 +224,7 @@ src/types/        类型定义
 
 - 每个业务域使用独立 API 文件。
 - 优先使用统一请求封装，自动携带认证头。
-- API 路径与后端 `/api/v1/{domain}` 对齐。
+- API 路径与后端 `/api/{domain}` 对齐。
 
 禁止：
 
@@ -505,7 +505,7 @@ docs/architecture/adr/YYYY-MM-DD-title.md
 
 - 新增功能按本规范设计。
 - 不再扩大无边界 Legacy 代码。
-- 统一新增 API 到 `/api/v1/{domain}`。
+- 统一新增 API 到 `/api/{domain}`。
 - 高风险接口默认鉴权。
 
 ### 13.2 1-3 个月

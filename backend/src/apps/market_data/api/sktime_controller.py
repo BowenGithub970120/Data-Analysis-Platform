@@ -1,7 +1,7 @@
 """Sktime 市场时序预测子域 —— 路由（DDD）。
 
 自 legacy ``routers/sktime/market_sktime_router.py`` 物理迁入（ADR-032 精神）。
-路径前缀 ``/api/v1/market-sktime`` 与原 legacy 保持一致，前端调用零改动。
+路径前缀 ``/api/market-sktime`` 与原 legacy 保持一致，前端调用零改动。
 业务逻辑仍委托 ``market_data.infrastructure.market_sktime_service``（已 DDD）。
 """
 
@@ -27,7 +27,7 @@ from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.dependencies import check_sktime_permission, extract_request_context
 from backend.src.shared.core.safe_api import safe_api_call
 
-router = APIRouter(prefix="/api/v1/market-sktime", tags=["market-sktime"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/market-sktime", tags=["market-sktime"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/overview")

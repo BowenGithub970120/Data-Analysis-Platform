@@ -6,7 +6,7 @@
 **本机 ollama/openai 兼容服务**；服务未启动时 handler 返回 **502 网关错误**
 （实测 2026-10-13，耗时 ~2.3s）。502 是设计行为而非 handler 崩溃，因此不能
 套用 ``assert_handler_smoke`` 的「5xx 一律判红」；同时 ``exclude_substr``
-是子串匹配，``/api/v1/ollama/models`` 会连带排除 ``/models/all``，故改为
+是子串匹配，``/api/ollama/models`` 会连带排除 ``/models/all``，故改为
 显式逐条断言（更精确，也把"外部依赖"这件事写在测试里而不是藏在参数里）。
 
 契约口径：外部依赖端点允许 200/502；``/models/all`` 是本地聚合，必须 200
@@ -29,8 +29,8 @@ MIN_ROUTES = 12
 
 # 依赖外部 ollama 服务的端点：未启动时 502 是设计行为（网关层），非 handler 崩溃。
 EXTERNAL_DEPENDENT = (
-    "/api/v1/ollama/models",
-    "/api/v1/ollama/openai/models",
+    "/api/ollama/models",
+    "/api/ollama/openai/models",
 )
 
 
@@ -54,7 +54,7 @@ class TestHandlerContract:
 
     async def test_models_all_envelope(self, client):
         """/models/all 是本地聚合（不依赖外部服务），信封必须稳定。"""
-        resp = await client.get("/api/v1/ollama/models/all")
+        resp = await client.get("/api/ollama/models/all")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["ollama", "openai"], app_name=APP_NAME)
         assert isinstance(body["ollama"], list)
 

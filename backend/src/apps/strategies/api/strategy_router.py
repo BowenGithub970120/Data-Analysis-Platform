@@ -4,7 +4,7 @@
 
 分层架构版本 - 使用 Service 层。
 
-所有接口挂载于 /api/v1/strategy/*
+所有接口挂载于 /api/strategy/*
 认证：使用 request.state.user_id，缺失时自动降级到开发用户。
 """
 

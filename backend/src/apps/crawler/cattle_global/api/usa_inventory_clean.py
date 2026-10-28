@@ -29,8 +29,8 @@
   - Cattle on Feed .................... 13,400 head
 
 API 端点：
-  GET  /api/v1/cattle-global/usa/inventory/clean
-  POST /api/v1/cattle-global/usa/inventory/refresh  → 重新解析 usda_cattle_all_inventory
+  GET  /api/cattle-global/usa/inventory/clean
+  POST /api/cattle-global/usa/inventory/refresh  → 重新解析 usda_cattle_all_inventory
 """
 
 from __future__ import annotations

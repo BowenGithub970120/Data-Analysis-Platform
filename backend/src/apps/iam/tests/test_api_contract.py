@@ -25,9 +25,9 @@ MIN_ROUTES = 27
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/iam/users/list": ["data", "total", "page", "pageSize", "success"],
-    "/api/v1/iam/roles/list": ["data", "success"],
-    "/api/v1/iam/permissions/list": ["data", "success"],
+    "/api/iam/users/list": ["data", "total", "page", "pageSize", "success"],
+    "/api/iam/roles/list": ["data", "success"],
+    "/api/iam/permissions/list": ["data", "success"],
 }
 
 
@@ -58,7 +58,7 @@ class TestHandlerContract:
 
     async def test_users_list_envelope(self, client):
         """/users/list 信封 data/total/page/pageSize/success 稳定（Pydantic response_model）。"""
-        resp = await client.get("/api/v1/iam/users/list?page=1&pageSize=20")
+        resp = await client.get("/api/iam/users/list?page=1&pageSize=20")
         body = assert_contract_response(
             resp,
             allowed=(200,),
@@ -70,12 +70,12 @@ class TestHandlerContract:
 
     async def test_roles_list_envelope(self, client):
         """/roles/list 信封 data/success 稳定。"""
-        resp = await client.get("/api/v1/iam/roles/list")
+        resp = await client.get("/api/iam/roles/list")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
 
     async def test_permissions_list_envelope(self, client):
         """/permissions/list 信封 data/success 稳定。"""
-        resp = await client.get("/api/v1/iam/permissions/list")
+        resp = await client.get("/api/iam/permissions/list")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True

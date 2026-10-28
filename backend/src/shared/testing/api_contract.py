@@ -1,7 +1,7 @@
 """API 契约冒烟 —— 跨 app 复用的测试支撑代码（L05）。
 
 背景：14 个 app 的 ``tests/test_api.py`` 原本是一份 25 行的**同一份占位存根**：
-请求 ``/api/v1/health`` 并接受 ``200/401/404``。问题在于：
+请求 ``/api/health`` 并接受 ``200/401/404``。问题在于：
 
   · 它校验的是**全局健康端点**，与本 app 没有任何关系；
   · 它接受 ``404``，所以**即使本 app 的路由全部消失，这个测试照样通过**。
@@ -82,7 +82,7 @@ def get_paths_of(app_name: str, path_prefix: str = "") -> list[str]:
     """该 app 所有 GET 路由的可请求路径（已替换路径参数），去重排序。
 
     ``path_prefix`` 非空时只保留该前缀的路径——用于 app 内多路由面
-    按 URL 空间收窄契约范围（如 crawler 的 DDD ``/api/v1/crawler/``
+    按 URL 空间收窄契约范围（如 crawler 的 DDD ``/api/crawler/``
     与 legacy cattle_global 面分离）。
     """
     paths = set()

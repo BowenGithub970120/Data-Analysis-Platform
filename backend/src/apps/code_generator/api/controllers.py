@@ -1,6 +1,6 @@
 """代码生成器上下文 - API 控制器
 
-12 个端点，统一前缀 /api/v1/code-gen/
+12 个端点，统一前缀 /api/code-gen/
 """
 
 # ── router 注册元信息（声明式配置，被 router_registry 消费）──

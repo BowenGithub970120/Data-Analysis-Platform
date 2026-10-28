@@ -38,7 +38,7 @@
 | **P0-2** | 时间序列图表渲染 | ECharts 折线图/柱状图，X轴=时间，Y轴=数值，复用 `LazyChart.vue` |
 | **P0-3** | 图表交互四件套 | 放大弹窗（85%宽度）、下载 PNG、下载 CSV、图表↔表格切换 |
 | **P0-4** | 多源对比看板 | 独立页面，卡片网格展示 14 个源的核心指标对比图 |
-| **P0-5** | API 数据对接 | 调用 `/api/v1/cattle-global/data/{source}/{table}` + `/schema` 渲染图表 |
+| **P0-5** | API 数据对接 | 调用 `/api/cattle-global/data/{source}/{table}` + `/schema` 渲染图表 |
 
 #### P1 — 应该实现（体验增强）
 
@@ -68,9 +68,9 @@
 ### 3.3 数据流
 
 ```
-用户点击数据源 → GET /api/v1/cattle-global/tables?source=X → 获取该源所有表列表
-→ 用户选择表 → GET /api/v1/cattle-global/schema/{source}/{table} → 获取列结构
-→ 前端智能识别 date/time 列 + numeric 列 → GET /api/v1/cattle-global/data/{source}/{table}?page=1&pageSize=500
+用户点击数据源 → GET /api/cattle-global/tables?source=X → 获取该源所有表列表
+→ 用户选择表 → GET /api/cattle-global/schema/{source}/{table} → 获取列结构
+→ 前端智能识别 date/time 列 + numeric 列 → GET /api/cattle-global/data/{source}/{table}?page=1&pageSize=500
 → 将 rows 转换为 ECharts option → 渲染到 LazyChart
 ```
 

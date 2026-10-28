@@ -64,7 +64,7 @@ class TestBacktestAPISimple(unittest.TestCase):
         client = TestClient(self.app)
 
         response = client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": "strategy_001",
                 "name": "测试回测",
@@ -85,7 +85,7 @@ class TestBacktestAPISimple(unittest.TestCase):
         self.mock_repo.list.return_value = ([self.mock_backtest], 1)
         client = TestClient(self.app)
 
-        response = client.get("/api/v1/backtest/")
+        response = client.get("/api/backtest/")
 
         assert response.status_code != 500
 
@@ -96,7 +96,7 @@ class TestBacktestAPISimple(unittest.TestCase):
         self.mock_repo.get_by_id.return_value = self.mock_backtest
         client = TestClient(self.app)
 
-        response = client.get("/api/v1/backtest/1")
+        response = client.get("/api/backtest/1")
 
         assert response.status_code != 500
 

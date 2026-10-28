@@ -3,7 +3,7 @@
 
   展示冻肉库存月度柱状图，按商品类型（BEEF/PORK/TURKEYS/CHICKENS）分组。
 
-  数据源：后端 /api/v1/cattle-global/cold-storage/
+  数据源：后端 /api/cattle-global/cold-storage/
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>

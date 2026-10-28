@@ -61,7 +61,7 @@ python -m src.apps.crawler.infrastructure.wechat_price_crawler \
 
 - **调度器日志**: 通过 scheduler 的 `_append_log("wechat_price", msg)` 写入内存缓冲（最多 500 行）
 - **子进程 stdout**: 由 scheduler 实时捕获并追加到日志缓冲区
-- **前端查看**: `GET /api/v1/crawler/process/logs/wechat_price`
+- **前端查看**: `GET /api/crawler/process/logs/wechat_price`
 
 ## 输出位置
 

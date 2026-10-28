@@ -5,8 +5,8 @@
  * 本文件保留以避免破坏相对路径引用，新代码请直接从 @/api/system/cattle-global-ddd 导入。
  *
  * 端点映射：
- *   GET /api/v1/cattle-global/sources/health   → fetchSourcesHealth()
- *   GET /api/v1/cattle-global/stats            → fetchSourcesStats()
+ *   GET /api/cattle-global/sources/health   → fetchSourcesHealth()
+ *   GET /api/cattle-global/stats            → fetchSourcesStats()
  */
 
 export {

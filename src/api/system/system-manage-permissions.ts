@@ -18,7 +18,7 @@ import {
 } from './system-manage-menus'
 
 const { supabase, responseHandle } = useSupabase()
-const { req: iamReq } = createApi('/api/v1/iam')
+const { req: iamReq } = createApi('/api/iam')
 
 /** 权限条目（与后端 iam_permissions 表对齐） */
 export interface PermissionItem {
@@ -36,13 +36,13 @@ export interface PermissionItem {
  *
  * 数据源优先级：
  *  1. Supabase iam_permissions 表（plan-role-permission-2026-07-09.md T0.3）
- *  2. Fallback: 后端 /api/v1/iam/permissions/list
+ *  2. Fallback: 后端 /api/iam/permissions/list
  */
 export async function fetchAllPermissions() {
   // 数据源优先级：
   //  1. Supabase iam_permissions 表
   //  2. Supabase sys_role_button_permissions 表 (去重 button_key)
-  //  3. 后端 /api/v1/iam/permissions/list
+  //  3. 后端 /api/iam/permissions/list
   //  4. 空数组
 
   // 尝试 1: Supabase iam_permissions

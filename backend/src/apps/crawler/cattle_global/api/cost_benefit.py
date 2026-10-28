@@ -1,7 +1,7 @@
 """国内散养肉牛成本收益 —— API 路由。
 
 提供 RESTful 接口：
-  GET /api/v1/cattle-global/cost-benefit — 返回解析后的完整数据
+  GET /api/cattle-global/cost-benefit — 返回解析后的完整数据
 
 数据源：同花顺 iFinD 导出的 Excel 文件（49 个指标 × 19 年）。
 使用单例模式缓存解析结果，避免每次请求都重新读取 Excel。

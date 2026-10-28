@@ -69,7 +69,7 @@ class TestComparisonRouter:
     def test_create_comparison(self, comparison_app):
         """测试创建对比"""
         response = comparison_app.post(
-            "/api/v1/comparison/",
+            "/api/comparison/",
             json={
                 "name": "Test Comparison",
                 "description": "Test description",
@@ -87,7 +87,7 @@ class TestComparisonRouter:
 
     def test_create_comparison_minimal(self, comparison_app):
         """测试最小参数创建对比"""
-        response = comparison_app.post("/api/v1/comparison/", json={"name": "Minimal Comparison"})
+        response = comparison_app.post("/api/comparison/", json={"name": "Minimal Comparison"})
         assert response.status_code == 200
         data = response.json()
         assert data["name"] == "Minimal Comparison"
@@ -95,9 +95,9 @@ class TestComparisonRouter:
     def test_list_comparisons(self, comparison_app):
         """测试列表查询"""
         # 先创建一个
-        comparison_app.post("/api/v1/comparison/", json={"name": "List Test"})
+        comparison_app.post("/api/comparison/", json={"name": "List Test"})
         # 再列出
-        response = comparison_app.get("/api/v1/comparison/")
+        response = comparison_app.get("/api/comparison/")
         assert response.status_code == 200
         data = response.json()
         assert "total" in data
@@ -108,8 +108,8 @@ class TestComparisonRouter:
         """测试分页"""
         # 创建多个对比
         for i in range(5):
-            comparison_app.post("/api/v1/comparison/", json={"name": f"Compare {i}"})
-        response = comparison_app.get("/api/v1/comparison/?limit=2&offset=0")
+            comparison_app.post("/api/comparison/", json={"name": f"Compare {i}"})
+        response = comparison_app.get("/api/comparison/?limit=2&offset=0")
         assert response.status_code == 200
         data = response.json()
         assert len(data["items"]) <= 2
@@ -117,26 +117,26 @@ class TestComparisonRouter:
     def test_get_comparison(self, comparison_app):
         """测试获取单个对比"""
         # 创建
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Get Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Get Test"})
         cmp_id = create_resp.json()["id"]
         # 获取
-        response = comparison_app.get(f"/api/v1/comparison/{cmp_id}")
+        response = comparison_app.get(f"/api/comparison/{cmp_id}")
         assert response.status_code == 200
         assert response.json()["name"] == "Get Test"
 
     def test_get_comparison_not_found(self, comparison_app):
         """测试获取不存在的对比"""
-        response = comparison_app.get("/api/v1/comparison/non-existent-id")
+        response = comparison_app.get("/api/comparison/non-existent-id")
         assert response.status_code == 404
 
     def test_update_comparison(self, comparison_app):
         """测试更新对比"""
         # 创建
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Update Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Update Test"})
         cmp_id = create_resp.json()["id"]
         # 更新
         response = comparison_app.put(
-            f"/api/v1/comparison/{cmp_id}",
+            f"/api/comparison/{cmp_id}",
             json={"name": "Updated Name", "description": "New description"},
         )
         assert response.status_code == 200
@@ -144,83 +144,83 @@ class TestComparisonRouter:
 
     def test_update_comparison_not_found(self, comparison_app):
         """测试更新不存在的对比"""
-        response = comparison_app.put("/api/v1/comparison/non-existent", json={"name": "New Name"})
+        response = comparison_app.put("/api/comparison/non-existent", json={"name": "New Name"})
         assert response.status_code == 404
 
     def test_delete_comparison(self, comparison_app):
         """测试删除对比"""
         # 创建
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Delete Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Delete Test"})
         cmp_id = create_resp.json()["id"]
         # 删除
-        response = comparison_app.delete(f"/api/v1/comparison/{cmp_id}")
+        response = comparison_app.delete(f"/api/comparison/{cmp_id}")
         assert response.status_code == 200
         # 验证已删除
-        get_resp = comparison_app.get(f"/api/v1/comparison/{cmp_id}")
+        get_resp = comparison_app.get(f"/api/comparison/{cmp_id}")
         assert get_resp.status_code == 404
 
     def test_delete_comparison_not_found(self, comparison_app):
         """测试删除不存在的对比"""
-        response = comparison_app.delete("/api/v1/comparison/non-existent")
+        response = comparison_app.delete("/api/comparison/non-existent")
         assert response.status_code == 404
 
     def test_toggle_favorite(self, comparison_app):
         """测试切换收藏状态"""
         # 创建
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Favorite Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Favorite Test"})
         cmp_id = create_resp.json()["id"]
         # 切换收藏
-        response = comparison_app.post(f"/api/v1/comparison/{cmp_id}/toggle-favorite")
+        response = comparison_app.post(f"/api/comparison/{cmp_id}/toggle-favorite")
         assert response.status_code == 200
         assert response.json()["is_favorite"] is True
         # 再切换一次
-        response = comparison_app.post(f"/api/v1/comparison/{cmp_id}/toggle-favorite")
+        response = comparison_app.post(f"/api/comparison/{cmp_id}/toggle-favorite")
         assert response.json()["is_favorite"] is False
 
     def test_toggle_favorite_not_found(self, comparison_app):
         """测试切换不存在对比的收藏状态"""
-        response = comparison_app.post("/api/v1/comparison/non-existent/toggle-favorite")
+        response = comparison_app.post("/api/comparison/non-existent/toggle-favorite")
         assert response.status_code == 404
 
     def test_get_metrics_comparison(self, comparison_app):
         """测试获取指标对比数据"""
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": " Metrics Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": " Metrics Test"})
         cmp_id = create_resp.json()["id"]
-        response = comparison_app.get(f"/api/v1/comparison/{cmp_id}/metrics")
+        response = comparison_app.get(f"/api/comparison/{cmp_id}/metrics")
         assert response.status_code == 200
         assert "comparison_id" in response.json()
         assert "metrics_comparison" in response.json()
 
     def test_get_equity_comparison(self, comparison_app):
         """测试获取资金曲线对比"""
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Equity Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Equity Test"})
         cmp_id = create_resp.json()["id"]
-        response = comparison_app.get(f"/api/v1/comparison/{cmp_id}/equity")
+        response = comparison_app.get(f"/api/comparison/{cmp_id}/equity")
         assert response.status_code == 200
         assert "equity_comparison" in response.json()
 
     def test_get_trades_comparison(self, comparison_app):
         """测试获取交易记录对比"""
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Trades Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Trades Test"})
         cmp_id = create_resp.json()["id"]
-        response = comparison_app.get(f"/api/v1/comparison/{cmp_id}/trades")
+        response = comparison_app.get(f"/api/comparison/{cmp_id}/trades")
         assert response.status_code == 200
         assert "trades_comparison" in response.json()
 
     def test_get_drawdown_comparison(self, comparison_app):
         """测试获取回撤曲线对比"""
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Drawdown Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Drawdown Test"})
         cmp_id = create_resp.json()["id"]
-        response = comparison_app.get(f"/api/v1/comparison/{cmp_id}/drawdown")
+        response = comparison_app.get(f"/api/comparison/{cmp_id}/drawdown")
         assert response.status_code == 200
         assert "drawdown_comparison" in response.json()
 
     def test_sync_comparison_data(self, comparison_app):
         """测试同步对比数据"""
-        create_resp = comparison_app.post("/api/v1/comparison/", json={"name": "Sync Test"})
+        create_resp = comparison_app.post("/api/comparison/", json={"name": "Sync Test"})
         cmp_id = create_resp.json()["id"]
         response = comparison_app.put(
-            f"/api/v1/comparison/{cmp_id}/sync-data",
+            f"/api/comparison/{cmp_id}/sync-data",
             json={"metrics_comparison": {"key": "value"}},
         )
         assert response.status_code == 200
@@ -228,7 +228,7 @@ class TestComparisonRouter:
 
     def test_sync_comparison_data_not_found(self, comparison_app):
         """测试同步不存在对比的数据"""
-        response = comparison_app.put("/api/v1/comparison/non-existent/sync-data", json={})
+        response = comparison_app.put("/api/comparison/non-existent/sync-data", json={})
         assert response.status_code == 404
 
 
@@ -289,38 +289,38 @@ class TestStrategyRouter:
 
     def test_get_strategy_registry(self, strategy_app):
         """测试获取策略注册表"""
-        response = strategy_app.get("/api/v1/strategy/registry")
+        response = strategy_app.get("/api/strategy/registry")
         assert response.status_code == 200
 
     def test_get_strategy_registry_with_filters(self, strategy_app):
         """测试带过滤条件的策略注册表"""
-        response = strategy_app.get("/api/v1/strategy/registry?category=trend&source=builtin")
+        response = strategy_app.get("/api/strategy/registry?category=trend&source=builtin")
         assert response.status_code == 200
 
     def test_list_bridge_library_strategies(self, strategy_app):
         """测试获取桥接策略库"""
-        response = strategy_app.get("/api/v1/strategy/bridge/library")
+        response = strategy_app.get("/api/strategy/bridge/library")
         assert response.status_code == 200
 
     def test_get_bridge_library_strategy(self, strategy_app):
         """测试获取桥接策略详情"""
-        response = strategy_app.get("/api/v1/strategy/bridge/library/strategy-123")
+        response = strategy_app.get("/api/strategy/bridge/library/strategy-123")
         assert response.status_code == 200
 
     def test_list_strategies(self, strategy_app):
         """测试列出用户策略"""
-        response = strategy_app.get("/api/v1/strategy/list")
+        response = strategy_app.get("/api/strategy/list")
         assert response.status_code == 200
 
     def test_list_strategies_with_filters(self, strategy_app):
         """测试带过滤条件列出策略"""
-        response = strategy_app.get("/api/v1/strategy/list?status=active&asset_class=stock")
+        response = strategy_app.get("/api/strategy/list?status=active&asset_class=stock")
         assert response.status_code == 200
 
     def test_create_strategy(self, strategy_app):
         """测试创建策略"""
         response = strategy_app.post(
-            "/api/v1/strategy",
+            "/api/strategy",
             json={
                 "name": "New Strategy",
                 "description": "Test description",
@@ -331,31 +331,31 @@ class TestStrategyRouter:
 
     def test_get_strategy(self, strategy_app):
         """测试获取策略详情"""
-        response = strategy_app.get("/api/v1/strategy/strategy-123")
+        response = strategy_app.get("/api/strategy/strategy-123")
         assert response.status_code == 200
 
     def test_update_strategy(self, strategy_app):
         """测试更新策略"""
         response = strategy_app.put(
-            "/api/v1/strategy/strategy-123",
+            "/api/strategy/strategy-123",
             json={"name": "Updated Name", "description": "New description"},
         )
         assert response.status_code == 200
 
     def test_delete_strategy(self, strategy_app):
         """测试删除策略"""
-        response = strategy_app.delete("/api/v1/strategy/strategy-123")
+        response = strategy_app.delete("/api/strategy/strategy-123")
         assert response.status_code == 200
 
     def test_list_versions(self, strategy_app):
         """测试列出策略版本"""
-        response = strategy_app.get("/api/v1/strategy/strategy-123/versions")
+        response = strategy_app.get("/api/strategy/strategy-123/versions")
         assert response.status_code == 200
 
     def test_save_version(self, strategy_app):
         """测试保存策略版本"""
         response = strategy_app.post(
-            "/api/v1/strategy/strategy-123/versions",
+            "/api/strategy/strategy-123/versions",
             json={"version_name": "v1", "code": "# code", "params": {}},
         )
         assert response.status_code == 200
@@ -363,7 +363,7 @@ class TestStrategyRouter:
     def test_rollback_version(self, strategy_app):
         """测试回滚版本"""
         response = strategy_app.post(
-            "/api/v1/strategy/strategy-123/rollback",
+            "/api/strategy/strategy-123/rollback",
             json={"target_version_id": "version-1"},  # May need required fields
         )
         # May return 422 if schema requires additional fields
@@ -371,18 +371,18 @@ class TestStrategyRouter:
 
     def test_get_version_code(self, strategy_app):
         """测试获取版本代码"""
-        response = strategy_app.get("/api/v1/strategy/strategy-123/versions/version-456/code")
+        response = strategy_app.get("/api/strategy/strategy-123/versions/version-456/code")
         assert response.status_code == 200
 
     def test_delete_version(self, strategy_app):
         """测试删除版本"""
-        response = strategy_app.delete("/api/v1/strategy/strategy-123/versions/version-456")
+        response = strategy_app.delete("/api/strategy/strategy-123/versions/version-456")
         assert response.status_code == 200
 
     def test_compare_versions(self, strategy_app):
         """测试比较版本"""
         response = strategy_app.post(
-            "/api/v1/strategy/strategy-123/versions/compare",
+            "/api/strategy/strategy-123/versions/compare",
             json={"version_a": "v1", "version_b": "v2"},  # May need additional required fields
         )
         # May return 422 if schema requires more fields
@@ -445,22 +445,22 @@ class TestFactorRouter:
 
     def test_get_factor_catalog(self, factor_app):
         """测试获取因子目录"""
-        response = factor_app.get("/api/v1/factor/catalog")
+        response = factor_app.get("/api/factor/catalog")
         assert response.status_code == 200
 
     def test_get_status(self, factor_app):
         """测试获取引擎状态"""
-        response = factor_app.get("/api/v1/factor/status")
+        response = factor_app.get("/api/factor/status")
         assert response.status_code == 200
 
     def test_get_demo_data(self, factor_app):
         """测试获取演示数据"""
-        response = factor_app.get("/api/v1/factor/demo")
+        response = factor_app.get("/api/factor/demo")
         assert response.status_code == 200
 
     def test_unified_analyze_invalid_mode(self, factor_app):
         """测试统一入口 - 无效模式"""
-        response = factor_app.post("/api/v1/factor/analyze", json={"mode": "invalid_mode"})
+        response = factor_app.post("/api/factor/analyze", json={"mode": "invalid_mode"})
         # Returns 422 (validation error) or 400 (HTTP exception) - both indicate invalid mode
         assert response.status_code in [400, 422]
 
@@ -488,13 +488,13 @@ class TestPaperTradeRouter:
 
     def test_list_accounts(self, paper_app):
         """测试列出账户"""
-        response = paper_app.get("/api/v1/paper/accounts")
+        response = paper_app.get("/api/paper/accounts")
         assert response.status_code == 200
 
     def test_create_account(self, paper_app):
         """测试创建账户"""
         response = paper_app.post(
-            "/api/v1/paper/accounts",
+            "/api/paper/accounts",
             json={"name": "New Account", "initial_cash": 100000},
         )
         # 可能返回 200 或 400，取决于服务实现
@@ -502,20 +502,20 @@ class TestPaperTradeRouter:
 
     def test_delete_account(self, paper_app):
         """测试删除账户"""
-        response = paper_app.delete("/api/v1/paper/accounts/account-1")
+        response = paper_app.delete("/api/paper/accounts/account-1")
         # 可能返回 200 或 404
         assert response.status_code in [200, 404]
 
     def test_get_account(self, paper_app):
         """测试获取账户详情"""
-        response = paper_app.get("/api/v1/paper/accounts/account-1")
+        response = paper_app.get("/api/paper/accounts/account-1")
         # 可能返回 200 或 404
         assert response.status_code in [200, 404]
 
     def test_submit_order(self, paper_app):
         """测试提交订单"""
         response = paper_app.post(
-            "/api/v1/paper/orders",
+            "/api/paper/orders",
             json={
                 "account_id": "account-1",
                 "symbol": "000001.XSHE",
@@ -528,35 +528,35 @@ class TestPaperTradeRouter:
 
     def test_list_orders(self, paper_app):
         """测试列出订单"""
-        response = paper_app.get("/api/v1/paper/orders?account_id=account-1")
+        response = paper_app.get("/api/paper/orders?account_id=account-1")
         assert response.status_code in [200, 404]
 
     def test_cancel_order(self, paper_app):
         """测试取消订单"""
-        response = paper_app.delete("/api/v1/paper/orders/order-1?account_id=account-1")
+        response = paper_app.delete("/api/paper/orders/order-1?account_id=account-1")
         assert response.status_code in [200, 404]
 
     def test_update_prices(self, paper_app):
         """测试更新价格"""
         response = paper_app.post(
-            "/api/v1/paper/prices",
+            "/api/paper/prices",
             json={"account_id": "account-1", "prices": {"000001.XSHE": 10.5}},
         )
         assert response.status_code in [200, 404]
 
     def test_get_positions(self, paper_app):
         """测试获取持仓"""
-        response = paper_app.get("/api/v1/paper/positions?account_id=account-1")
+        response = paper_app.get("/api/paper/positions?account_id=account-1")
         assert response.status_code in [200, 404]
 
     def test_get_account_analysis(self, paper_app):
         """测试获取账户分析"""
-        response = paper_app.get("/api/v1/paper/accounts/account-1/analysis")
+        response = paper_app.get("/api/paper/accounts/account-1/analysis")
         assert response.status_code in [200, 404]
 
     def test_get_monthly_returns(self, paper_app):
         """测试获取月度收益"""
-        response = paper_app.get("/api/v1/paper/accounts/account-1/monthly-returns")
+        response = paper_app.get("/api/paper/accounts/account-1/monthly-returns")
         assert response.status_code in [200, 404]
 
 
@@ -601,38 +601,38 @@ class TestBacktraderRouter:
 
     def test_get_strategies(self, backtrader_app):
         """测试获取策略列表"""
-        response = backtrader_app.get("/api/v1/backtrader/strategies")
+        response = backtrader_app.get("/api/backtrader/strategies")
         assert response.status_code == 200
 
     def test_get_library_strategies(self, backtrader_app):
         """测试获取策略库"""
-        response = backtrader_app.get("/api/v1/backtrader/library-strategies")
+        response = backtrader_app.get("/api/backtrader/library-strategies")
         assert response.status_code == 200
 
     def test_get_library_strategy_code(self, backtrader_app):
         """测试获取策略代码"""
-        response = backtrader_app.get("/api/v1/backtrader/library-strategies/lib-1/code")
+        response = backtrader_app.get("/api/backtrader/library-strategies/lib-1/code")
         assert response.status_code == 200
 
     def test_get_backtest_history(self, backtrader_app):
         """测试获取回测历史"""
-        response = backtrader_app.get("/api/v1/backtrader/history")
+        response = backtrader_app.get("/api/backtrader/history")
         assert response.status_code == 200
 
     def test_get_indicators(self, backtrader_app):
         """测试获取指标列表"""
-        response = backtrader_app.get("/api/v1/backtrader/indicators")
+        response = backtrader_app.get("/api/backtrader/indicators")
         assert response.status_code == 200
 
     def test_cancel_backtest_stream_not_found(self, backtrader_app):
         """测试取消不存在的回测任务"""
-        response = backtrader_app.post("/api/v1/backtrader/cancel/non-existent-task")
+        response = backtrader_app.post("/api/backtrader/cancel/non-existent-task")
         assert response.status_code == 404
 
     def test_run_backtest_success(self, backtrader_app):
         """测试运行回测成功"""
         response = backtrader_app.post(
-            "/api/v1/backtrader/run",
+            "/api/backtrader/run",
             json={
                 "symbol": "000001.XSHE",
                 "strategy_name": "MA_Cross",
@@ -647,7 +647,7 @@ class TestBacktraderRouter:
     def test_run_batch_backtest(self, backtrader_app):
         """测试批量回测"""
         response = backtrader_app.post(
-            "/api/v1/backtrader/batch-run",
+            "/api/backtrader/batch-run",
             json={
                 "symbol_list": ["000001.XSHE"],
                 "base_request": {
@@ -662,7 +662,7 @@ class TestBacktraderRouter:
     def test_optimize_backtest(self, backtrader_app):
         """测试参数优化"""
         response = backtrader_app.post(
-            "/api/v1/backtrader/optimize",
+            "/api/backtrader/optimize",
             json={
                 "symbol": "000001.XSHE",
                 "strategy_name": "MA_Cross",

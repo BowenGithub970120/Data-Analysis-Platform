@@ -1,6 +1,6 @@
 """
 批量修改所有 router 文件的 prefix
-将 /api/xxx 改为 /api/v1/xxx
+将 /api/xxx 改为 /api/xxx
 """
 
 import os
@@ -28,10 +28,10 @@ def update_router_prefix(filepath):
 
     original = content
 
-    # 匹配 /api/ 但不是 /api/v1/ 或 /api/python/ 等已有版本的
+    # 匹配 /api/ 但不是 /api/ 或 /api/python/ 等已有版本的
     # 使用负向前瞻：确保不匹配已经包含 v1 的路径
     pattern = r'(prefix="/api/(?![v\d]|python|backtrader))'
-    replacement = r'prefix="/api/v1/'
+    replacement = r'prefix="/api/'
 
     content = re.sub(pattern, replacement, content)
 

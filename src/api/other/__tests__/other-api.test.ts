@@ -354,7 +354,7 @@ describe('ai-chat.ts', () => {
       })
       expect(mockFetch).toHaveBeenCalledTimes(1)
       const url = mockFetch.mock.calls[0][0] as string
-      expect(url).toContain('/api/v1/ollama/chat/stream')
+      expect(url).toContain('/api/ollama/chat/stream')
       expect(result).toBe(mockStream)
     })
 
@@ -577,7 +577,7 @@ describe('realtime.ts', () => {
   })
 
   // 2026-10-26：realtime.ts 实现迁移到 createRawApi（rawApi.get/post），
-  // 断言从 mockAuthFetch 改为 mockClient.*（path 不含 '/api/v1/realtime' 前缀）。
+  // 断言从 mockAuthFetch 改为 mockClient.*（path 不含 '/api/realtime' 前缀）。
   describe('subscribe', () => {
     it('调用 POST /ticks/subscribe', async () => {
       mockClient.post.mockResolvedValueOnce({ status: 'ok', message: 'subscribed' })

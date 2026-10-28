@@ -8,7 +8,7 @@
 
 ## Context
 
-`POST /api/v1/exchange/order` 是一条**完整贯通的真实资金路径**（exchange_router → exchange_service → live_trading/execution → Binance/Bitget/OKX/Bybit 实盘 API）。而围绕它的安全机制几乎全部只存在于界面上：
+`POST /api/exchange/order` 是一条**完整贯通的真实资金路径**（exchange_router → exchange_service → live_trading/execution → Binance/Bitget/OKX/Bybit 实盘 API）。而围绕它的安全机制几乎全部只存在于界面上：
 
 | # | 事实 | 证据 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 5. **失败语义**：`place_order` 失败改抛 **HTTP 4xx/5xx + 错误码**（不再 200 + `code:1`）；前端按状态码判定。分级：400 请求非法 / 403 被守门或风控拒绝 / 404 账户不存在 / 502 交易所执行失败。
 6. **报价失败 fail-closed**：取不到 ticker 时**拒绝下单**（现状按 base_qty 下单必须删除）。
 7. **最小测试底线**：`live_trading/` 4 个交易所客户端补 mock-HTTP 单测（不触真实 API），至少覆盖：签名生成、测试网/实盘 URL 选择、错误响应映射、幂等去重。
-8. **第二条真钱路径同源收紧**（执行中新增，2026-10-26）：Gateway（QMT / A股）下单路径 `POST /api/v1/gateway/{key}/orders` → `GatewayManager.submit_order` → `TradeAPI._place_order` → `xtquant.order_stock`（**真实券商委托**），**同样零限额校验**——风控参数只定义在 `AdvancedTradeAPI`，而 gateway 走的是 `TradeAPI`，两者互不相干（`TradeAPI` 不引用 advanced），于是"配了风控也拦不住单"。现把既有风控参数（`max_single_order_value` 等）**真正接到下单路径**，并新增 `max_daily_order_value`（系统级保守默认值）；市价单取不到实时价 → 拒绝。与交易所路径的差异：Gateway 限额是**系统级参数**（`EasyXT.set_risk_params`），故用默认值预置；交易所路径限额是**账户级配置**，故必填。
+8. **第二条真钱路径同源收紧**（执行中新增，2026-10-26）：Gateway（QMT / A股）下单路径 `POST /api/gateway/{key}/orders` → `GatewayManager.submit_order` → `TradeAPI._place_order` → `xtquant.order_stock`（**真实券商委托**），**同样零限额校验**——风控参数只定义在 `AdvancedTradeAPI`，而 gateway 走的是 `TradeAPI`，两者互不相干（`TradeAPI` 不引用 advanced），于是"配了风控也拦不住单"。现把既有风控参数（`max_single_order_value` 等）**真正接到下单路径**，并新增 `max_daily_order_value`（系统级保守默认值）；市价单取不到实时价 → 拒绝。与交易所路径的差异：Gateway 限额是**系统级参数**（`EasyXT.set_risk_params`），故用默认值预置；交易所路径限额是**账户级配置**，故必填。
 9. **前后端字段必须与 wire format 一致**（执行中新增，2026-10-26）：前端历史实现写的是 `exchange` / `api_secret` / `testnet` / `side` / `volume`，而后端读的是 `exchange_id` / `secret` / `is_testnet` / `signal_type` / `amount`——字段对不上导致UI 建账户与下单必然失败（且失败被 store 静默吞掉）。本批同步类型、表单、store 与契约测试，并把账户/持仓加载失败从"静默降级为空"改为**显式提示**。
 
 ## Consequences

@@ -5,14 +5,14 @@
  * 通过 authFetch 自动携带 JWT、401 重试、refreshSession 兜底。
  *
  * 端点映射：
- *   GET    /api/v1/cattle-global/shipping/routes          → getRoutes()
- *   GET    /api/v1/cattle-global/shipping/prices          → getPrices()
- *   GET    /api/v1/cattle-global/shipping/prices/latest   → getLatestPrices()
- *   GET    /api/v1/cattle-global/shipping/prices/ranking  → getRanking()
- *   POST   /api/v1/cattle-global/shipping/crawl/{source}  → triggerCrawl()
- *   GET    /api/v1/cattle-global/shipping/crawl/logs      → getCrawlLogs()
- *   GET    /api/v1/cattle-global/shipping/stats           → getStats()
- *   POST   /api/v1/cattle-global/shipping/init            → initShippingData()
+ *   GET    /api/cattle-global/shipping/routes          → getRoutes()
+ *   GET    /api/cattle-global/shipping/prices          → getPrices()
+ *   GET    /api/cattle-global/shipping/prices/latest   → getLatestPrices()
+ *   GET    /api/cattle-global/shipping/prices/ranking  → getRanking()
+ *   POST   /api/cattle-global/shipping/crawl/{source}  → triggerCrawl()
+ *   GET    /api/cattle-global/shipping/crawl/logs      → getCrawlLogs()
+ *   GET    /api/cattle-global/shipping/stats           → getStats()
+ *   POST   /api/cattle-global/shipping/init            → initShippingData()
  */
 
 import { createRawApi } from '@/utils/http/api-base'
@@ -72,7 +72,7 @@ function buildQuery(params: Record<string, unknown>): Record<string, string> {
 
 /**
  * 获取航线列表
- * GET /api/v1/cattle-global/shipping/routes?source=
+ * GET /api/cattle-global/shipping/routes?source=
  *
  * @param source - 可选，按数据源筛选（如 "scfi", "ccfi", "wci"）
  * @returns 航线数组（createRawApi 返回完整响应体，需自行提取 data）
@@ -87,7 +87,7 @@ export async function getRoutes(source?: string): Promise<ShippingRoute[]> {
 
 /**
  * 查询运价历史数据
- * GET /api/v1/cattle-global/shipping/prices?route_ids=&date_start=&date_end=&source=
+ * GET /api/cattle-global/shipping/prices?route_ids=&date_start=&date_end=&source=
  *
  * @param params - 查询参数
  * @returns 运价数据数组
@@ -105,7 +105,7 @@ export async function getPrices(params: PriceQueryParams = {}): Promise<Shipping
 
 /**
  * 获取最新运价（用于 KPI 卡片）
- * GET /api/v1/cattle-global/shipping/prices/latest
+ * GET /api/cattle-global/shipping/prices/latest
  *
  * @returns 最新运价数组
  */
@@ -116,7 +116,7 @@ export async function getLatestPrices(): Promise<LatestPrice[]> {
 
 /**
  * 获取涨跌幅排行
- * GET /api/v1/cattle-global/shipping/prices/ranking?limit=&sort=
+ * GET /api/cattle-global/shipping/prices/ranking?limit=&sort=
  *
  * @param params - 排行参数
  * @returns 排行数据数组
@@ -129,7 +129,7 @@ export async function getRanking(params: RankingQueryParams = {}): Promise<Lates
 
 /**
  * 手动触发数据采集
- * POST /api/v1/cattle-global/shipping/crawl/{source}
+ * POST /api/cattle-global/shipping/crawl/{source}
  *
  * @param source - 数据源标识（如 "scfi", "wci"）
  * @returns 采集结果
@@ -146,7 +146,7 @@ export async function triggerCrawl(
 
 /**
  * 获取采集日志
- * GET /api/v1/cattle-global/shipping/crawl/logs
+ * GET /api/cattle-global/shipping/crawl/logs
  *
  * @returns 采集日志数组
  */
@@ -157,7 +157,7 @@ export async function getCrawlLogs(): Promise<CrawlLog[]> {
 
 /**
  * 获取数据概览统计
- * GET /api/v1/cattle-global/shipping/stats
+ * GET /api/cattle-global/shipping/stats
  *
  * @returns 概览统计数据
  */
@@ -170,7 +170,7 @@ export async function getStats(): Promise<ShippingStats | null> {
 
 /**
  * 按Section查询运价数据
- * GET /api/v1/cattle-global/shipping/prices/section?section=&date_start=&date_end=
+ * GET /api/cattle-global/shipping/prices/section?section=&date_start=&date_end=
  *
  * @param section - Section标识
  * @param dateStart - 可选，起始日期 YYYY-MM-DD
@@ -191,7 +191,7 @@ export async function getShippingSectionData(
 
 /**
  * 获取SCFIS期货数据
- * GET /api/v1/cattle-global/shipping/scfis-futures?contract_type=&date_start=&date_end=
+ * GET /api/cattle-global/shipping/scfis-futures?contract_type=&date_start=&date_end=
  *
  * @param contractType - 合约类型，默认 'active'
  * @param dateStart - 可选，起始日期 YYYY-MM-DD
@@ -212,7 +212,7 @@ export async function getScfisFutures(
 
 /**
  * 上传Excel文件
- * POST /api/v1/cattle-global/shipping/upload
+ * POST /api/cattle-global/shipping/upload
  *
  * 使用 authFetch 直接发送 FormData（createRawApi 不支持 multipart/form-data）。
  *
@@ -240,7 +240,7 @@ export async function uploadShippingExcel(file: File): Promise<UploadResponse> {
 
 /**
  * 一键初始化/更新海运数据
- * POST /api/v1/cattle-global/shipping/init
+ * POST /api/cattle-global/shipping/init
  *
  * @returns 初始化结果
  */

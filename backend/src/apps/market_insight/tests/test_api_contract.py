@@ -32,11 +32,11 @@ MIN_ROUTES = 29
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/market-insight/models": ["data", "error"],
-    "/api/v1/market-insight/source-config": ["data"],
-    "/api/v1/market-insight/runtime-config": ["data"],
-    "/api/v1/market-insight/factor-indicators": ["data"],
-    "/api/v1/market-insight/history-table": ["data"],
+    "/api/market-insight/models": ["data", "error"],
+    "/api/market-insight/source-config": ["data"],
+    "/api/market-insight/runtime-config": ["data"],
+    "/api/market-insight/factor-indicators": ["data"],
+    "/api/market-insight/history-table": ["data"],
 }
 
 
@@ -69,20 +69,20 @@ class TestHandlerContract:
 
     async def test_models_envelope(self, client):
         """/models 信封 data/error 稳定（模型目录）。"""
-        resp = await client.get("/api/v1/market-insight/models")
+        resp = await client.get("/api/market-insight/models")
         assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
 
     async def test_source_config_envelope(self, client):
         """/source-config 信封 data 稳定（无配置时为 null/默认值，键仍在）。"""
-        resp = await client.get("/api/v1/market-insight/source-config")
+        resp = await client.get("/api/market-insight/source-config")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)
 
     async def test_runtime_config_envelope(self, client):
         """/runtime-config 信封 data 稳定。"""
-        resp = await client.get("/api/v1/market-insight/runtime-config")
+        resp = await client.get("/api/market-insight/runtime-config")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)
 
     async def test_factor_indicators_envelope(self, client):
         """/factor-indicators 信封 data 稳定。"""
-        resp = await client.get("/api/v1/market-insight/factor-indicators")
+        resp = await client.get("/api/market-insight/factor-indicators")
         assert_contract_response(resp, allowed=(200,), required_keys=["data"], app_name=APP_NAME)

@@ -1,6 +1,6 @@
 /**
  * 通知管理 API（前端客户端）
- * 对接后端 /api/v1/notification/* 路由
+ * 对接后端 /api/notification/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

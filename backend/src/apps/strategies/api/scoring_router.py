@@ -2,7 +2,7 @@
 策略评分 API 路由
 ==================
 
-所有接口挂载于 /api/v1/scoring/*
+所有接口挂载于 /api/scoring/*
 认证：使用 get_current_user 依赖注入。
 """
 

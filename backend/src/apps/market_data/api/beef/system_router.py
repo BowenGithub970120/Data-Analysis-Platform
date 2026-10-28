@@ -1,8 +1,8 @@
 """
 系统指标路由
 爬虫控制/调度/翻译端点已迁至：
-  - article_crawler.py (/api/v1/article-crawler)
-  - translate.py (/api/v1/translate)
+  - article_crawler.py (/api/article-crawler)
+  - translate.py (/api/translate)
 """
 
 # legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
@@ -16,7 +16,7 @@ from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/system", tags=["beef-system"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/system", tags=["beef-system"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/metrics")

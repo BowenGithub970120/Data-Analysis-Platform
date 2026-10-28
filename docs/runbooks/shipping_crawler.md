@@ -11,23 +11,23 @@
 ```bash
 # 通过 API 手动触发（推荐）
 # CICFI 中国进口集装箱运价指数
-curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/cicfi?triggered_by=manual" \
+curl -X POST "http://localhost:8002/api/cattle-global/shipping/crawl/cicfi?triggered_by=manual" \
   -H "Authorization: Bearer <token>"
 
 # SCFI 上海出口集装箱运价指数
-curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/scfi?triggered_by=manual" \
+curl -X POST "http://localhost:8002/api/cattle-global/shipping/crawl/scfi?triggered_by=manual" \
   -H "Authorization: Bearer <token>"
 
 # CCFI 中国出口集装箱运价指数
-curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/ccfi?triggered_by=manual" \
+curl -X POST "http://localhost:8002/api/cattle-global/shipping/crawl/ccfi?triggered_by=manual" \
   -H "Authorization: Bearer <token>"
 
 # BDI 波罗的海干散货指数
-curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/bdi?triggered_by=manual" \
+curl -X POST "http://localhost:8002/api/cattle-global/shipping/crawl/bdi?triggered_by=manual" \
   -H "Authorization: Bearer <token>"
 
 # BDTI 波罗的海原油油轮指数
-curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/bdti?triggered_by=manual" \
+curl -X POST "http://localhost:8002/api/cattle-global/shipping/crawl/bdti?triggered_by=manual" \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -92,7 +92,7 @@ curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/bdti?tri
 **恢复步骤**:
 
 1. 确认系统已自动降级到 L2 或 L3
-2. 查看采集日志确认降级级别: `GET /api/v1/cattle-global/shipping/crawl/logs`
+2. 查看采集日志确认降级级别: `GET /api/cattle-global/shipping/crawl/logs`
 3. 等待官方数据源恢复后，手动触发一次全量采集
 4. 如超过 24 小时未恢复，检查是否需要更换数据源 URL
 
@@ -131,7 +131,7 @@ curl -X POST "http://localhost:8002/api/v1/cattle-global/shipping/crawl/bdti?tri
 **恢复步骤**:
 
 1. 确认当天是否为交易日（周一至周五，节假日除外）
-2. 检查 `GET /api/v1/cattle-global/shipping/scfis-futures` 端点
+2. 检查 `GET /api/cattle-global/shipping/scfis-futures` 端点
 3. 如缺失数据，手动触发 SCFIS 采集
 
 ## 数据查询
@@ -152,23 +152,23 @@ sqlite3 data/app/shipping_freight.db \
 
 ## API 端点
 
-| 端点                                                 | 说明             |
-| ---------------------------------------------------- | ---------------- |
-| `GET /api/v1/cattle-global/shipping/routes`          | 航线列表         |
-| `GET /api/v1/cattle-global/shipping/prices`          | 运价查询         |
-| `GET /api/v1/cattle-global/shipping/prices/latest`   | 最新运价         |
-| `GET /api/v1/cattle-global/shipping/prices/ranking`  | 涨跌幅排行       |
-| `GET /api/v1/cattle-global/shipping/prices/section`  | Section 分组查询 |
-| `GET /api/v1/cattle-global/shipping/scfis-futures`   | SCFIS 期货数据   |
-| `POST /api/v1/cattle-global/shipping/crawl/{source}` | 手动触发采集     |
-| `GET /api/v1/cattle-global/shipping/crawl/logs`      | 采集日志         |
-| `GET /api/v1/cattle-global/shipping/stats`           | 数据概览         |
+| 端点                                              | 说明             |
+| ------------------------------------------------- | ---------------- |
+| `GET /api/cattle-global/shipping/routes`          | 航线列表         |
+| `GET /api/cattle-global/shipping/prices`          | 运价查询         |
+| `GET /api/cattle-global/shipping/prices/latest`   | 最新运价         |
+| `GET /api/cattle-global/shipping/prices/ranking`  | 涨跌幅排行       |
+| `GET /api/cattle-global/shipping/prices/section`  | Section 分组查询 |
+| `GET /api/cattle-global/shipping/scfis-futures`   | SCFIS 期货数据   |
+| `POST /api/cattle-global/shipping/crawl/{source}` | 手动触发采集     |
+| `GET /api/cattle-global/shipping/crawl/logs`      | 采集日志         |
+| `GET /api/cattle-global/shipping/stats`           | 数据概览         |
 
 ## 监控指标
 
-- **各数据源最新日期**: `GET /api/v1/cattle-global/shipping/stats` → `sources_summary[].latest_date`
+- **各数据源最新日期**: `GET /api/cattle-global/shipping/stats` → `sources_summary[].latest_date`
 - **航线覆盖率**: 102 条航线中多少有有效数据
-- **采集成功率**: `GET /api/v1/cattle-global/shipping/crawl/logs`
+- **采集成功率**: `GET /api/cattle-global/shipping/crawl/logs`
 - **降级告警**: 当 L1 降级到 L2/L3 时触发告警
 
 ## 依赖

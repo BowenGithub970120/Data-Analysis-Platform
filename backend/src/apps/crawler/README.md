@@ -11,7 +11,7 @@
 ```
 crawler/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/crawler）
+│   ├── controllers.py    — FastAPI 路由（router: /api/crawler）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -35,9 +35,9 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| — | `/api/v1/crawler/*` | 爬虫管理相关端点 |
+| 方法 | 路径             | 说明             |
+| ---- | ---------------- | ---------------- |
+| —    | `/api/crawler/*` | 爬虫管理相关端点 |
 
 TODO: 列出具体端点
 

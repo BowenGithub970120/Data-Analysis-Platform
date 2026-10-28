@@ -1,14 +1,14 @@
 /**
  * system-manage 角色管理 API
  *
- * 已从 Supabase 直连迁移到后端 /api/v1/iam/roles/* API
+ * 已从 Supabase 直连迁移到后端 /api/iam/roles/* API
  * 使用 createRawApi 以获取原始响应（create/update/delete 无 data 字段）
  */
 import { createRawApi } from '@/utils/http/api-base'
 import type { RoleItem, RoleMenuRow } from './system-manage.types'
 import type { ApiResponse } from '@/types/api'
 
-const { get, post, put, req } = createRawApi('/api/v1/iam/roles')
+const { get, post, put, req } = createRawApi('/api/iam/roles')
 
 // ─── 后端响应类型 ───────────────────────────────────────────────────────────
 

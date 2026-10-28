@@ -1,6 +1,6 @@
 /**
  * 仪表盘 API 客户端
- * 对接后端 /api/v1/quant/dashboard/*
+ * 对接后端 /api/quant/dashboard/*
  */
 
 import { createApi } from '@/utils/http/api-base'

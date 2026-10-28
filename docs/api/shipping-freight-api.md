@@ -1,28 +1,28 @@
 # Shipping Freight API 文档
 
-> 最后更新: 2026-07-25路由前缀: `/api/v1/cattle-global/shipping` 数据库: `shipping_freight.db` 认证: JWT (Bearer Token)
+> 最后更新: 2026-07-25路由前缀: `/api/cattle-global/shipping` 数据库: `shipping_freight.db` 认证: JWT (Bearer Token)
 
 ## 概述
 
-海运运价模块提供全球海运运价数据查询，覆盖 CICFI/SCFI/CCFI/BDI/BDTI 五大指数体系，支持航线查询、运价趋势、涨跌幅排行、Section 分组、SCFIS 期货等。路由从独立 `/api/v1/shipping` 迁移至 `/api/v1/cattle-global/shipping`。
+海运运价模块提供全球海运运价数据查询，覆盖 CICFI/SCFI/CCFI/BDI/BDTI 五大指数体系，支持航线查询、运价趋势、涨跌幅排行、Section 分组、SCFIS 期货等。路由从独立 `/api/shipping` 迁移至 `/api/cattle-global/shipping`。
 
 ## 端点列表
 
-| 方法 | 路径                                          | 说明                | 认证 |
-| ---- | --------------------------------------------- | ------------------- | ---- |
-| GET  | /api/v1/cattle-global/shipping/routes         | 获取航线列表        | JWT  |
-| GET  | /api/v1/cattle-global/shipping/prices         | 运价查询            | JWT  |
-| GET  | /api/v1/cattle-global/shipping/prices/latest  | 最新运价            | JWT  |
-| GET  | /api/v1/cattle-global/shipping/prices/ranking | 涨跌幅排行          | JWT  |
-| GET  | /api/v1/cattle-global/shipping/prices/section | 按 Section 查询运价 | JWT  |
-| GET  | /api/v1/cattle-global/shipping/scfis-futures  | SCFIS 欧线期货      | JWT  |
-| POST | /api/v1/cattle-global/shipping/crawl/{source} | 手动触发采集        | JWT  |
-| GET  | /api/v1/cattle-global/shipping/crawl/logs     | 采集日志            | JWT  |
-| GET  | /api/v1/cattle-global/shipping/stats          | 数据概览统计        | JWT  |
+| 方法 | 路径                                       | 说明                | 认证 |
+| ---- | ------------------------------------------ | ------------------- | ---- |
+| GET  | /api/cattle-global/shipping/routes         | 获取航线列表        | JWT  |
+| GET  | /api/cattle-global/shipping/prices         | 运价查询            | JWT  |
+| GET  | /api/cattle-global/shipping/prices/latest  | 最新运价            | JWT  |
+| GET  | /api/cattle-global/shipping/prices/ranking | 涨跌幅排行          | JWT  |
+| GET  | /api/cattle-global/shipping/prices/section | 按 Section 查询运价 | JWT  |
+| GET  | /api/cattle-global/shipping/scfis-futures  | SCFIS 欧线期货      | JWT  |
+| POST | /api/cattle-global/shipping/crawl/{source} | 手动触发采集        | JWT  |
+| GET  | /api/cattle-global/shipping/crawl/logs     | 采集日志            | JWT  |
+| GET  | /api/cattle-global/shipping/stats          | 数据概览统计        | JWT  |
 
 ## 请求/响应示例
 
-### GET /api/v1/cattle-global/shipping/routes
+### GET /api/cattle-global/shipping/routes
 
 获取航线列表，按数据来源筛选。
 
@@ -53,7 +53,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/prices
+### GET /api/cattle-global/shipping/prices
 
 运价数据查询，支持多条件组合筛选。
 
@@ -88,7 +88,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/prices/latest
+### GET /api/cattle-global/shipping/prices/latest
 
 获取每条航线最新一期的运价。
 
@@ -120,7 +120,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/prices/ranking
+### GET /api/cattle-global/shipping/prices/ranking
 
 获取涨跌幅排行，按 `change_pct` 排序。
 
@@ -151,7 +151,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/prices/section
+### GET /api/cattle-global/shipping/prices/section
 
 按 Section 分组获取运价数据，自动聚合该分组下所有数据来源。
 
@@ -206,7 +206,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/scfis-futures
+### GET /api/cattle-global/shipping/scfis-futures
 
 获取 SCFIS 欧线集装箱运价指数期货数据。
 
@@ -241,7 +241,7 @@
 
 ---
 
-### POST /api/v1/cattle-global/shipping/crawl/{source}
+### POST /api/cattle-global/shipping/crawl/{source}
 
 手动触发数据采集，使用 COLLECTOR_REGISTRY 执行。
 
@@ -275,7 +275,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/crawl/logs
+### GET /api/cattle-global/shipping/crawl/logs
 
 获取采集日志列表，按时间倒序。
 
@@ -307,7 +307,7 @@
 
 ---
 
-### GET /api/v1/cattle-global/shipping/stats
+### GET /api/cattle-global/shipping/stats
 
 获取数据概览统计。
 

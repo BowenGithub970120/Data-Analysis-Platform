@@ -2,7 +2,7 @@
 市场环境识别 API 路由
 =====================
 
-所有接口挂载于 /api/v1/regime/*
+所有接口挂载于 /api/regime/*
 认证：使用 get_current_user 依赖注入。
 """
 

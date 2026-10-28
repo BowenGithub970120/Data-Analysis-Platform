@@ -1,10 +1,10 @@
 /**
  * 字段权限 API module
- * 对接后端 /api/v1/iam/field-perms/* 路由
+ * 对接后端 /api/iam/field-perms/* 路由
  */
 import { createApi } from '@/utils/http/api-base'
 
-const { req } = createApi('/api/v1/iam/field-perms')
+const { req } = createApi('/api/iam/field-perms')
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 

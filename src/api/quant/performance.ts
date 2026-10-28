@@ -1,6 +1,6 @@
 /**
  * 绩效分析 API（前端客户端）
- * 对接后端 /api/v1/performance/* 路由（Pyfolio 集成）
+ * 对接后端 /api/performance/* 路由（Pyfolio 集成）
  */
 
 import { createApi } from '@/utils/http/api-base'

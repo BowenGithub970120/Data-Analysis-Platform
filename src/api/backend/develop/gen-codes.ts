@@ -1,6 +1,6 @@
 /**
  * 代码生成器 API - 连接 FastAPI 后端
- * 使用 createApi 模式调用 /api/v1/code-gen/* 端点
+ * 使用 createApi 模式调用 /api/code-gen/* 端点
  *
  * 重要：api-base.ts 会自动提取响应中的 data 字段
  * 如果后端返回 { data: [...], success: true }
@@ -10,7 +10,7 @@
 import { createApi } from '@/utils/http/api-base'
 
 // API 客户端 - 连接 FastAPI 后端
-const api = createApi('/api/v1/code-gen')
+const api = createApi('/api/code-gen')
 
 // ==================== 类型定义 ====================
 

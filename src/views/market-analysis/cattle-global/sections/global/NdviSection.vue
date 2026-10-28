@@ -4,7 +4,7 @@
   展示全球8大牧区的土壤湿度/旱情指标（土壤湿度 GWETPROF / 蒸散 EVLAND / 温度 T2M）。
   3 指标切换 + 区域选择器。
 
-  数据源：后端 /api/v1/cattle-global/climate/soil-moisture（NASA POWER 真实土壤湿度，非 NDVI 植被指数）
+  数据源：后端 /api/cattle-global/climate/soil-moisture（NASA POWER 真实土壤湿度，非 NDVI 植被指数）
 -->
 <template>
   <ChainSection

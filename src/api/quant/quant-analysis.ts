@@ -5,20 +5,20 @@
  * 回测能力已收敛到 `src/api/backtrader.ts`，避免多入口并存。
  *
  * Vite 代理链路：
- *   /api/v1/easyxt/* → 透传 → http://127.0.0.1:8002/api/v1/easyxt/*
+ *   /api/easyxt/* → 透传 → http://127.0.0.1:8002/api/easyxt/*
  */
 import { createApi } from '@/utils/http/api-base'
 import { authFetch } from '@/utils/http/auth-fetch'
 import { normalizeQuantDataSource } from '@/utils/quant-data-source'
 import { API_PREFIX } from '@/config/app.config'
 
-const BASE = API_PREFIX.EASYXT // /api/v1/easyxt — Vite /api/v1 透传规则自动转发
+const BASE = API_PREFIX.EASYXT // /api/easyxt — Vite /api 透传规则自动转发
 
 // ── 公共 HTTP 封装 ──────────────────────────────────────────────
 
 const { post: apiPost, get: apiGet } = createApi(BASE)
 
-// 兼容桥接：历史调用仍走正式 Backtrader API（/api/v1/backtrader/*，无需鉴权）
+// 兼容桥接：历史调用仍走正式 Backtrader API（/api/backtrader/*，无需鉴权）
 const { req: btReq } = createApi({ basePath: API_PREFIX.BACKTRADER, withAuth: false })
 
 const withNormalizedSource = <T extends Record<string, unknown>>(payload: T): T => {

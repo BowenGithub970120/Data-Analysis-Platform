@@ -119,9 +119,9 @@ def check_microservice(service_name: str, port: int) -> bool:
 
     # 关键路由检查
     key_routes = {
-        "market": ["/api/v1/beefo-data/products", "/api/v1/mooket-data/prices", "/api/v1/market-data/products"],
-        "quant": ["/api/v1/strategy/strategies", "/api/v1/backtest/backtests"],
-        "system": ["/api/v1/profit/summary", "/api/v1/monitor/alerts"],
+        "market": ["/api/beefo-data/products", "/api/mooket-data/prices", "/api/market-data/products"],
+        "quant": ["/api/strategy/strategies", "/api/backtest/backtests"],
+        "system": ["/api/profit/summary", "/api/monitor/alerts"],
     }
 
     print(f"\n{'=' * 60}")

@@ -4,7 +4,7 @@
   展示美国15州的 Palmer Drought Severity Index (PDSI) 干旱指数。
   热力图（state × month）或折线图 + 州选择器。
 
-  数据源：后端 /api/v1/cattle-global/climate/pdsi
+  数据源：后端 /api/cattle-global/climate/pdsi
 -->
 <template>
   <ChainSection

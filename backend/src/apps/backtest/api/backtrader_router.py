@@ -10,8 +10,8 @@ Backtrader API 路由（薄路由版 · Legacy 轨道）
   Router  → 本文件
 
 双轨制说明（见 ADR-005）：
-  本文件是 Legacy 轨道（prefix=/api/v1/backtrader），提供完整回测引擎功能。
-  DDD 轨道见 backend/src/apps/backtest/api/controllers.py（prefix=/api/v1/backtest），
+  本文件是 Legacy 轨道（prefix=/api/backtrader），提供完整回测引擎功能。
+  DDD 轨道见 backend/src/apps/backtest/api/controllers.py（prefix=/api/backtest），
   提供 CRUD 风格的回测管理。
   两者前缀不同、无冲突，Legacy 侧重批量运行/优化/SSE 流，DDD 侧重单个回测生命周期管理。
 """

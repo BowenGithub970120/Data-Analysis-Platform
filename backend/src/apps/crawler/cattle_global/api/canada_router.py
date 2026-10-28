@@ -4,14 +4,14 @@
 从 data/cattle_global/cattle_canada.db 读取已验证表，绝不触碰错位/未验证表。
 
 端点（统一返回 ApiResponse(success=True, data={"data": [...]})）：
-  GET /api/v1/cattle-global/canada/slaughter/weekly?date_start&date_end
-  GET /api/v1/cattle-global/canada/slaughter/monthly?date_start&date_end
-  GET /api/v1/cattle-global/canada/inventory
-  GET /api/v1/cattle-global/canada/farm-prices
-  GET /api/v1/cattle-global/canada/livestock-value
-  GET /api/v1/cattle-global/canada/supply-disposition
-  GET /api/v1/cattle-global/canada/farm-meat-production
-  GET /api/v1/cattle-global/canada/frozen-stocks
+  GET /api/cattle-global/canada/slaughter/weekly?date_start&date_end
+  GET /api/cattle-global/canada/slaughter/monthly?date_start&date_end
+  GET /api/cattle-global/canada/inventory
+  GET /api/cattle-global/canada/farm-prices
+  GET /api/cattle-global/canada/livestock-value
+  GET /api/cattle-global/canada/supply-disposition
+  GET /api/cattle-global/canada/farm-meat-production
+  GET /api/cattle-global/canada/frozen-stocks
 """
 
 from __future__ import annotations

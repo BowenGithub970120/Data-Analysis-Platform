@@ -21,7 +21,7 @@ router = APIRouter(tags=["market-insight-ws"])
 from backend.src.shared.core.auth import extract_ws_bearer_token, validate_websocket_token_or_raise  # noqa: E402
 
 
-@router.websocket("/api/v1/market-insight/ws/training-progress")
+@router.websocket("/api/market-insight/ws/training-progress")
 async def ws_training_progress(websocket: WebSocket):
     """WebSocket 端点：实时推送训练进度，替代 HTTP 轮询。
 

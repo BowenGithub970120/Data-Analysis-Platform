@@ -26,7 +26,7 @@ export interface DraftData {
 
 /**
  * 保存草稿（存在则更新，否则新增）
- * 后端路由：POST /api/v1/business/profit/draft
+ * 后端路由：POST /api/business/profit/draft
  */
 export async function saveDraft(
   data: Omit<DraftData, 'id' | 'createdAt' | 'updatedAt'>
@@ -43,7 +43,7 @@ export async function saveDraft(
 
 /**
  * 读取当前用户草稿
- * 后端路由：GET /api/v1/business/profit/draft
+ * 后端路由：GET /api/business/profit/draft
  */
 export async function fetchDraft(userId?: string): Promise<DraftData | null> {
   const params = userId ? { user_id: userId } : undefined
@@ -53,7 +53,7 @@ export async function fetchDraft(userId?: string): Promise<DraftData | null> {
 
 /**
  * 删除草稿
- * 后端路由：DELETE /api/v1/business/profit/draft
+ * 后端路由：DELETE /api/business/profit/draft
  */
 export async function deleteDraft(userId?: string): Promise<void> {
   const query = userId ? `?user_id=${encodeURIComponent(userId)}` : ''

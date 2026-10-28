@@ -71,7 +71,7 @@
 ```typescript
 // 标准模式 — 自动解包 data
 import { createApi } from '@/utils/http/api-base'
-const api = createApi('/api/v1/system')
+const api = createApi('/api/system')
 const users = await api.get<Api.Auth.UserInfo[]>('/users') // 直接拿到 data
 
 // 原始模式 — 返回完整 JSON
@@ -285,7 +285,7 @@ type EnableStatus = '1' | '2' // 1=启用 2=禁用
 
 ```typescript
 // API 返回枚举映射表
-GET /api/v1/system/dict/order-status
+GET /api/system/dict/order-status
 → {
   code: 200,
   data: {
@@ -317,9 +317,9 @@ GET /api/v1/system/dict/order-status
 
 ### 7.1 选型决策
 
-项目选择 **URL 路径版本**（`/api/v1/`），理由如下：
+项目选择 **URL 路径版本**（`/api/`），理由如下：
 
-| 维度 | URL 路径版本 (`/api/v1/`) | Header 版本 (`Accept-Version`) |
+| 维度 | URL 路径版本 (`/api/`) | Header 版本 (`Accept-Version`) |
 | --- | --- | --- |
 | **可见性** | ✅ URL 中直接可见，易于调试和文档化 | ❌ 对开发者不直观 |
 | **缓存友好** | ✅ 不同版本天然不同 URL，CDN 友好 | ❌ 需 Vary header 配合 |
@@ -332,14 +332,14 @@ GET /api/v1/system/dict/order-status
 
 ```typescript
 // vite.config.ts — proxy 规则（按路径前缀匹配）
-'/api/v1': {
+'/api': {
   target: pythonApiTarget,
   changeOrigin: true,
   ws: true
 }
 ```
 
-所有 `/api/v1/*` 请求直接透传到 Python 后端，新增模块无需修改代理配置。
+所有 `/api/*` 请求直接透传到 Python 后端，新增模块无需修改代理配置。
 
 ### 7.3 版本升级规则
 
@@ -354,12 +354,12 @@ GET /api/v1/system/dict/order-status
 
 ```python
 # 路径格式
-/api/v1/{domain}/{resource}
+/api/{domain}/{resource}
 
 # 示例
-/api/v1/market-data/products
-/api/v1/backtest/runs
-/api/v1/iam/users
+/api/market-data/products
+/api/backtest/runs
+/api/iam/users
 ```
 
 ---

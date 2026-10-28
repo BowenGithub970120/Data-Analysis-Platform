@@ -9,9 +9,9 @@ Accepted
 ADR-028 在起草时假设 legacy 轨道 `backend/routers/market/` 与 DDD 轨道 `backend/src/apps/market_data`、`backend/src/apps/market_insight` 是「同功能的新旧两版」，可经 strangler-fig **简单重定向**收敛（删 legacy → 前端自然落到 DDD 等价 handler）。2026-09-11 就「market 试点迁移」做端点级审计（AST 实测 + 两端 handler 逐行比对）后，该前提被**事实推翻**：
 
 1. **路径不对齐（非同 URL）**
-   - legacy `market_data_v2_router.py:58`：`market_product_router = APIRouter(prefix="/api/v1/market-data")`
-   - DDD `market_price_controller.py:33`：`market_price_router = APIRouter(prefix="/api/v1/market-data/prices")`
-   - 同名 `/products` 全路径分别为 `/api/v1/market-data/products` 与 `/api/v1/market-data/prices/products` —— 不同 URL，不能靠「删 legacy」自然收敛。
+   - legacy `market_data_v2_router.py:58`：`market_product_router = APIRouter(prefix="/api/market-data")`
+   - DDD `market_price_controller.py:33`：`market_price_router = APIRouter(prefix="/api/market-data/prices")`
+   - 同名 `/products` 全路径分别为 `/api/market-data/products` 与 `/api/market-data/prices/products` —— 不同 URL，不能靠「删 legacy」自然收敛。
 
 2. **端点非冗余（不同限界上下文）**
    - legacy `GET /products`（`market_data_v2_router.py:114`）参数含 `factoryNumber / warehouse / quantityMin / priceMin / location / category`，调 `backend.src.apps.market_data.infrastructure.market.ProductService`，返回产品主数据目录（`ProductListResponse`，含 `totalPages`）。
@@ -24,7 +24,7 @@ ADR-028 在起草时假设 legacy 轨道 `backend/routers/market/` 与 DDD 轨�
    - strangler-fig 依赖的「DDD 干净 api 层」目前不存在。
 
 4. **Legacy 仍被前端活跃调用（非死代码）**
-   - `src/api/market/market-data.ts:86,134` 直打 `/api/v1/market-data/products` 等（legacy）；
+   - `src/api/market/market-data.ts:86,134` 直打 `/api/market-data/products` 等（legacy）；
    - `market-price.ts` → `/prices`、`macro-data.ts` → `/macro` 已切 DDD。
    - 前端处于**混调**状态：prices/macro 走 DDD，products/export/statistics 仍走 legacy。
 

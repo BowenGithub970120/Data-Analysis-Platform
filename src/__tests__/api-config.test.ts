@@ -12,39 +12,39 @@ describe('config/app.config - API_PREFIX', () => {
   })
 
   it('should have BACKTRADER prefix', () => {
-    expect(API_PREFIX.BACKTRADER).toBe('/api/v1/backtrader')
+    expect(API_PREFIX.BACKTRADER).toBe('/api/backtrader')
   })
 
   it('should have FACTOR prefix', () => {
-    expect(API_PREFIX.FACTOR).toBe('/api/v1/factor')
+    expect(API_PREFIX.FACTOR).toBe('/api/factor')
   })
 
   it('should have STRATEGY prefix', () => {
-    expect(API_PREFIX.STRATEGY).toBe('/api/v1/strategy')
+    expect(API_PREFIX.STRATEGY).toBe('/api/strategy')
   })
 
   it('should have PAPER_TRADE prefix', () => {
-    expect(API_PREFIX.PAPER_TRADE).toBe('/api/v1/paper')
+    expect(API_PREFIX.PAPER_TRADE).toBe('/api/paper')
   })
 
   it('should have PERFORMANCE prefix', () => {
-    expect(API_PREFIX.PERFORMANCE).toBe('/api/v1/performance')
+    expect(API_PREFIX.PERFORMANCE).toBe('/api/performance')
   })
 
   it('should have MARKET_DATA prefix', () => {
-    expect(API_PREFIX.MARKET_DATA).toBe('/api/v1/market-data')
+    expect(API_PREFIX.MARKET_DATA).toBe('/api/market-data')
   })
 
   it('should have MONITOR prefix', () => {
-    expect(API_PREFIX.MONITOR).toBe('/api/v1/monitor')
+    expect(API_PREFIX.MONITOR).toBe('/api/monitor')
   })
 
   it('should have GATEWAY prefix', () => {
-    expect(API_PREFIX.GATEWAY).toBe('/api/v1/gateway')
+    expect(API_PREFIX.GATEWAY).toBe('/api/gateway')
   })
 
   it('should have EASYXT prefix', () => {
-    expect(API_PREFIX.EASYXT).toBe('/api/v1/easyxt')
+    expect(API_PREFIX.EASYXT).toBe('/api/easyxt')
   })
 
   it('should have all prefixes start with /api/', () => {
@@ -71,17 +71,17 @@ describe('config/api.config - API_CONFIG', () => {
   })
 
   it('should compute base correctly', () => {
-    expect(API_CONFIG.base).toBe('/api/v1')
+    expect(API_CONFIG.base).toBe('/api')
   })
 })
 
 describe('config/api.config - API_PATHS', () => {
   it('should compute base from API_CONFIG', () => {
-    expect(API_PATHS.base).toBe('/api/v1')
+    expect(API_PATHS.base).toBe('/api')
   })
 
   it('should detect proxy paths correctly', () => {
-    expect(API_PATHS.shouldUseProxy('/api/v1/factor')).toBe(true)
+    expect(API_PATHS.shouldUseProxy('/api/factor')).toBe(true)
     expect(API_PATHS.shouldUseProxy('/api/crawler')).toBe(true)
     expect(API_PATHS.shouldUseProxy('/api/backtrader')).toBe(true)
     expect(API_PATHS.shouldUseProxy('/other/path')).toBe(false)
@@ -89,15 +89,15 @@ describe('config/api.config - API_PATHS', () => {
   })
 
   it('should detect proxy path with leading slash', () => {
-    expect(API_PATHS.shouldUseProxy('/api/v1/monitor')).toBe(true)
+    expect(API_PATHS.shouldUseProxy('/api/monitor')).toBe(true)
   })
 
   it('should build URL correctly', () => {
-    expect(API_PATHS.buildUrl('/factor/analyze')).toBe('/api/v1/factor/analyze')
+    expect(API_PATHS.buildUrl('/factor/analyze')).toBe('/api/factor/analyze')
   })
 
   it('should build URL with query-like path', () => {
-    expect(API_PATHS.buildUrl('/strategy/list')).toBe('/api/v1/strategy/list')
+    expect(API_PATHS.buildUrl('/strategy/list')).toBe('/api/strategy/list')
   })
 })
 

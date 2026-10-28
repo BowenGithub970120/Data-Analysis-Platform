@@ -56,7 +56,7 @@
 
 owner 批准口径：接受 ADR-055/056；实盘按「显式 opt-in + 限额必填即拒单」收紧；下单破坏性变更同批改前端与契约测试。执行记录见 `docs/QUANT-EVOLUTION.md` §9。
 
-**Q-P0.5 workflow 装配修复**：`GET /api/v1/workflow/nodes` 由 200+`data:[]` 变为 **31~33** 个节点（nodes/**init**.py 显式导入 + 装配期自检 + loader 不再静默 return + 契约测试锁节点数下限 ≥30）。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏未注册。
+**Q-P0.5 workflow 装配修复**：`GET /api/workflow/nodes` 由 200+`data:[]` 变为 **31~33** 个节点（nodes/**init**.py 显式导入 + 装配期自检 + loader 不再静默 return + 契约测试锁节点数下限 ≥30）。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏未注册。
 
 **Q-P0.6 执行域资金安全基线**（两条真钱路径都收紧）：
 
@@ -74,7 +74,7 @@ owner 批准口径：接受 ADR-055/056；实盘按「显式 opt-in + 限额必�
 
 审计报告：`deliverables/gstack/quant-architecture-audit-v2-2026-10-25.md`（含全部证据链与复现命令）｜新 ADR 草案：**ADR-055**（workflow 节点注册表装配契约）、**ADR-056**（执行域资金安全基线）——均 **Proposed，待 owner 评审**。
 
-**🔴 P0-1 workflow 节点注册表在生产运行时为空**（最重）：`GET /api/v1/workflow/nodes` → 200 + `data: []`（完整装配 app 实证）。根因链：`nodes/__init__.py` 无 import → 无人 import 36 个节点模块；`node_loader.py:22` 扫的是不存在的 `backend/modules/work_nodes`（真实在 `apps/workflow/infrastructure/nodes/`），且失败时**建空目录静默 return**。后果：41 节点/4,780 行不可达、可视化编排实际不可用、4 个存量工作流校验必失败、执行期"未知节点跳过"会"成功但什么都没跑"。契约测试因只断言信封仍判绿。 **⚠️ 这证伪了 ADR-054 un-hide workflow 的前提**（"30 节点是真实生产能力"）——已加前置：先 Q-P0.5 修装配，再让 workflow 进菜单。
+**🔴 P0-1 workflow 节点注册表在生产运行时为空**（最重）：`GET /api/workflow/nodes` → 200 + `data: []`（完整装配 app 实证）。根因链：`nodes/__init__.py` 无 import → 无人 import 36 个节点模块；`node_loader.py:22` 扫的是不存在的 `backend/modules/work_nodes`（真实在 `apps/workflow/infrastructure/nodes/`），且失败时**建空目录静默 return**。后果：41 节点/4,780 行不可达、可视化编排实际不可用、4 个存量工作流校验必失败、执行期"未知节点跳过"会"成功但什么都没跑"。契约测试因只断言信封仍判绿。 **⚠️ 这证伪了 ADR-054 un-hide workflow 的前提**（"30 节点是真实生产能力"）——已加前置：先 Q-P0.5 修装配，再让 workflow 进菜单。
 
 **🔴 P0-2 执行域风控全链路未接入**：实盘下单路径完整贯通（Binance/Bitget/OKX/Bybit 实盘 API），但①风控规则存进程内 dict 且 `place_order` **零引用**（配了 BLOCK 也不拦）②新账户默认 `is_testnet=False` → **默认实盘** ③无任何金额/数量上限 ④下单无幂等 ⑤风控规则全局共享跨用户可改 ⑥失败返回 HTTP 200 + `code:1` ⑦报价失败按 base_qty 下单（现货量差倍数）⑧`live_trading/` 3,996 行零测试。
 
@@ -164,21 +164,21 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 | 2 | **契约测试推广 12 个 app** | monitor 之外新增：business / crm / futures_discount / monitoring / iam / workflow / dashboard / datacenter / code_generator / macro_analysis / market_insight / llm_settings / crawler（13 个文件，130 用例）。harness 增两能力：`assert_handler_smoke(exclude_substr=)`（流式/重计算端点排除）、`get_paths_of(path_prefix=)`（app 内多路由面按 URL 收窄） | 13 文件 130 passed / 42s；相关 app 全量回归 350 passed |
 | 3 | **实证修复：llm /prompts 必 500** | `PromptRepository.seed_builtin` 调用 SQLAlchemy 不存在的 `.scalar_first()`（探针在真实数据目录复现，非测试环境假象），改 `.scalars().first()`（与同文件 `list_all` 同风格） | 修复后契约锁死 `{templates}` 信封 |
 | 4 | **重计算端点排除（3 处，均实测计时）** | workflow `/run/{id}/progress`（SSE，httpx 全缓冲挂死）；macro `/report`（SARIMAX 网格搜索）；market_insight `/analyze`（16.3s Excel 分析）+ `/report`（89.5s SARIMAX）。装配由路由表保证，行为由 app 自有测试覆盖 | 排除后 13 文件从 228s 降至 42s |
-| 5 | **crawler 契约范围收窄** | 只覆盖 DDD `/api/v1/crawler/*`；legacy `cattle_global` 面（116 GET）排除——探针实测该面存在真缺陷与外网依赖（见下方发现清单） | DDD 面 48 路由基线 + 5 端点信封 |
+| 5 | **crawler 契约范围收窄** | 只覆盖 DDD `/api/crawler/*`；legacy `cattle_global` 面（116 GET）排除——探针实测该面存在真缺陷与外网依赖（见下方发现清单） | DDD 面 48 路由基线 + 5 端点信封 |
 
 **本轮探针实证发现（均为开发环境真缺陷，非本次引入，未修，建议单列任务）**：
 
 | # | 缺陷 | 证据（2026-10-13 探针，真实数据目录） | 建议 |
 | --- | --- | --- | --- |
-| F1 | `GET /api/v1/crawler/tasks` 必 500 | `OperationalError: no such table: crawl_tasks`——crawl_tasks 表 DDL 全仓不存在（只有 INSERT），正确修法是迁移框架建表（inline DDL 会撞 backend_gate） | 补 G 系列迁移 |
-| F2 | `GET /api/v1/crawler/process/stats` 必 500 | `NameError: name 'os' is not defined`，位于 legacy `backend/services/` 更深处（business_crawler_facade 链） | 补 import，legacy 面单独跟踪 |
+| F1 | `GET /api/crawler/tasks` 必 500 | `OperationalError: no such table: crawl_tasks`——crawl_tasks 表 DDL 全仓不存在（只有 INSERT），正确修法是迁移框架建表（inline DDL 会撞 backend_gate） | 补 G 系列迁移 |
+| F2 | `GET /api/crawler/process/stats` 必 500 | `NameError: name 'os' is not defined`，位于 legacy `backend/services/` 更深处（business_crawler_facade 链） | 补 import，legacy 面单独跟踪 |
 | F3 | legacy cattle_global 面多处 500 | `/usa/inventory/clean` 500；`/canada/*` 七个端点 `TypeError: _query() missing 1 required positional argument: 'params'`；`/sources` `no such table: data_sources` | legacy 面整体排诊 |
-| F4 | `GET /api/v1/crawler/process/mooket/qrcode-*` 发真实外网请求 | 探针日志实测打到 `gateway.mujidigital.com` | 测试/CI 环境需可关闭 |
+| F4 | `GET /api/crawler/process/mooket/qrcode-*` 发真实外网请求 | 探针日志实测打到 `gateway.mujidigital.com` | 测试/CI 环境需可关闭 |
 | F5 | 存量失败 `test_crypto.py::TestGetOrGenerateKey::test_uses_os_getenv_at_call_time` | 单跑即红，stash 对照同样红（与 F 批次同款 env-at-call-time 模式） | 同 test_core_helpers 修法 |
 | **F6** | **测试隔离从未对 app 级测试生效**（🔴 本批最重发现） | 跑 `pytest backend/src/apps/...` 时 rootdir 解析到 `backend/`，`backend/tests/conftest.py` **不加载**，`ART_DATA_DIR` 为空 → 测试直连生产 `data/`。已入库的 14 个契约测试因此一路绿灯：不是它们通过了，是生产库里表都在。手动给它们临时数据目录后立刻大面积 `no such table` | ✅ 已修：新增 `backend/conftest.py` 把隔离提到 `backend/` 层 |
 | **F7** | 测试临时数据根缺 schema bootstrap | 隔离后 `quant_backtests`/`quant_strategies`/`factor_definitions`/`break_even_scenarios` 等全部 `no such table`；真实库里都有 | ✅ 已修：`shared/testing/schema.py` 的 `ensure_test_schema()`（组合根 `init_all_databases` + 迁移树 runner） |
-| **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/beef_cattle_articles.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/v1/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
-| **F9** | `/api/v1/filter/groups`、`/spiders` | `RuntimeError: generator didn't stop after throw()`（依赖生成器清理异常，`market_data/api/beef/filter.py`） | 排诊依赖生成器 |
+| **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/beef_cattle_articles.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
+| **F9** | `/api/filter/groups`、`/spiders` | `RuntimeError: generator didn't stop after throw()`（依赖生成器清理异常，`market_data/api/beef/filter.py`） | 排诊依赖生成器 |
 | **F10** | `system` 的 `base-data` 面在空环境 500 | `base_data.db` 是独立库，不在 `init_all_databases()` 覆盖内，也无迁移 → 「基础数据库不存在」。生产库有该表 | 补迁移；修好后去掉排除项 |
 | **F11** | `beef_crawler` config 在导入时 `load_dotenv(override=True)` | 把 `.env.local`（含 `ENABLE_MOCK_REALTIME=1`）灌进测试进程 `os.environ`，晚于 settings 单例固化 → 环境变量与 settings 不一致，路由数随导入顺序变化（market_data 路由数 125/120 即由此） | 收敛到显式注入，别在 import 期改全局环境 |
 | **F12** | `xtquant.__path__[0]` 对空 `__path__` 抛 IndexError | `system/api/easyxt/market.py` 备用检查分支，命名空间/桩模块下 → 全局错误处理成 500（`GET /easyxt/market/runtime`）；与 market_data 同批次跑才复现 | ✅ 已修（防御性取 `[0]`，回退 `__file__`） |

@@ -1,7 +1,7 @@
 /**
  * 海运运价模块 — 前端 TypeScript 类型定义
  *
- * 对应后端 API: /api/v1/cattle-global/shipping/*
+ * 对应后端 API: /api/cattle-global/shipping/*
  * 响应格式: { success: boolean, data: T, error: string|null }
  */
 

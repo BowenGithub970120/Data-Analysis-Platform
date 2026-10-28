@@ -3,39 +3,39 @@
 提供 RESTful 接口 + WebSocket 实时进度推送。
 
 端点：
-  GET    /api/v1/cattle-global/sources                    — 所有数据源状态
-  GET    /api/v1/cattle-global/sources/{source_name}      — 单个数据源状态
-  POST   /api/v1/cattle-global/fetch/{source_name}        — 采集单个数据源
-  POST   /api/v1/cattle-global/fetch-all                  — 批量采集
-  POST   /api/v1/cattle-global/stop/{source_name}         — 停止采集
-  GET    /api/v1/cattle-global/data/{source}/{table}      — 查询数据
-  GET    /api/v1/cattle-global/schema/{source}/{table}    — 表结构
-  GET    /api/v1/cattle-global/tables                     — 列出所有表
-  GET    /api/v1/cattle-global/stats                      — 统计概览
-  GET    /api/v1/cattle-global/sources/health             — 所有源健康状态
-  GET    /api/v1/cattle-global/sources/{name}/health      — 单源健康详情
-  GET    /api/v1/cattle-global/logs/{source_name}         — 采集日志（前端爬虫控制台迁移 2026-07-10）
-  DELETE /api/v1/cattle-global/logs/{source_name}         — 清空采集日志
-  WS     /api/v1/cattle-global/ws/progress                — WebSocket 进度
+  GET    /api/cattle-global/sources                    — 所有数据源状态
+  GET    /api/cattle-global/sources/{source_name}      — 单个数据源状态
+  POST   /api/cattle-global/fetch/{source_name}        — 采集单个数据源
+  POST   /api/cattle-global/fetch-all                  — 批量采集
+  POST   /api/cattle-global/stop/{source_name}         — 停止采集
+  GET    /api/cattle-global/data/{source}/{table}      — 查询数据
+  GET    /api/cattle-global/schema/{source}/{table}    — 表结构
+  GET    /api/cattle-global/tables                     — 列出所有表
+  GET    /api/cattle-global/stats                      — 统计概览
+  GET    /api/cattle-global/sources/health             — 所有源健康状态
+  GET    /api/cattle-global/sources/{name}/health      — 单源健康详情
+  GET    /api/cattle-global/logs/{source_name}         — 采集日志（前端爬虫控制台迁移 2026-07-10）
+  DELETE /api/cattle-global/logs/{source_name}         — 清空采集日志
+  WS     /api/cattle-global/ws/progress                — WebSocket 进度
 
 CP2 新增 4 个采样接口（架构 §4.2 + 7.1）：
-  GET    /api/v1/cattle-global/usa/nass-cattle-data/sample
-  GET    /api/v1/cattle-global/europe/meat-prod/sample
-  GET    /api/v1/cattle-global/australia/mla-saleyard/sample
-  GET    /api/v1/cattle-global/uruguay/weekly-dressing/sample
+  GET    /api/cattle-global/usa/nass-cattle-data/sample
+  GET    /api/cattle-global/europe/meat-prod/sample
+  GET    /api/cattle-global/australia/mla-saleyard/sample
+  GET    /api/cattle-global/uruguay/weekly-dressing/sample
 
 2026-07-11 新增供需平衡表路由(USDA PS&D, 10 国 + 中国独立公式 = 11 市场):
-  GET    /api/v1/cattle-global/balance-sheet/countries          — 11 国列表
-  GET    /api/v1/cattle-global/balance-sheet/{code}             — 单国原始数据(无派生)
-  POST   /api/v1/cattle-global/balance-sheet/admin/pull         — 手动触发拉取
-  GET    /api/v1/cattle-global/balance-sheet/admin/status       — 拉取状态
-  GET    /api/v1/cattle-global/balance-sheet/admin/logs         — 拉取历史
-  GET    /api/v1/cattle-global/balance-sheet/admin/summary/{code} — 单国概览
+  GET    /api/cattle-global/balance-sheet/countries          — 11 国列表
+  GET    /api/cattle-global/balance-sheet/{code}             — 单国原始数据(无派生)
+  POST   /api/cattle-global/balance-sheet/admin/pull         — 手动触发拉取
+  GET    /api/cattle-global/balance-sheet/admin/status       — 拉取状态
+  GET    /api/cattle-global/balance-sheet/admin/logs         — 拉取历史
+  GET    /api/cattle-global/balance-sheet/admin/summary/{code} — 单国概览
 
 中国牛肉供需平衡表路由(从 /global/china/* 迁移):
-  GET    /api/v1/cattle-global/china/years                      — 中国平衡表年度
-  GET    /api/v1/cattle-global/china/table-data                 — 中国 4 段公式表
-  GET    /api/v1/cattle-global/china/kpi                        — 中国最新年度 KPI
+  GET    /api/cattle-global/china/years                      — 中国平衡表年度
+  GET    /api/cattle-global/china/table-data                 — 中国 4 段公式表
+  GET    /api/cattle-global/china/kpi                        — 中国最新年度 KPI
 """
 
 from __future__ import annotations
@@ -220,7 +220,7 @@ router.include_router(canada_router)
 router.include_router(fao_router)
 # D2: Agridata 奶制品端点
 router.include_router(agridata_extra_router)
-# T03: Shipping 海运运价路由（从独立 /api/v1/shipping 迁移至 /api/v1/cattle-global/shipping）
+# T03: Shipping 海运运价路由（从独立 /api/shipping 迁移至 /api/cattle-global/shipping）
 from backend.src.apps.crawler.cattle_global.shipping.api import excel_router as shipping_excel_router
 from backend.src.apps.crawler.cattle_global.shipping.api import router as shipping_router
 
@@ -857,7 +857,7 @@ async def get_crawl_logs(
 
     返回 crawl_log 表中 source_name 匹配的最近 N 条记录（按 started_at 降序）。
     用于前端爬虫控制台显示采集历史，等价于老架构的
-    `GET /api/v1/crawler/cattle_global/logs/{script_key}`。
+    `GET /api/crawler/cattle_global/logs/{script_key}`。
 
     Args:
         source_name: 数据源名称（必须为 ALL_SOURCES 之一）
@@ -909,7 +909,7 @@ async def clear_crawl_logs(
     """清空指定数据源的全部采集日志。
 
     等价于老架构的
-    `DELETE /api/v1/crawler/cattle_global/logs/{script_key}`。
+    `DELETE /api/crawler/cattle_global/logs/{script_key}`。
 
     Args:
         source_name: 数据源名称

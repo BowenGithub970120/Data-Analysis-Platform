@@ -1,7 +1,7 @@
 """IMF World Economic Outlook (WEO) 数据下载适配器。
 
 数据来源：IMF WEO API
-- Base URL: https://www.imf.org/external/datamapper/api/v1/
+- Base URL: https://www.imf.org/external/datamapper/api/
 - 无需认证，公开访问
 - 返回 JSON 格式
 
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 # ━━━ 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-IMF_WEO_BASE_URL: str = "https://www.imf.org/external/datamapper/api/v1"
+IMF_WEO_BASE_URL: str = "https://www.imf.org/external/datamapper/api"
 
 # WEO 指标代码 → 显示名称
 IMF_INDICATORS: dict[str, str] = {

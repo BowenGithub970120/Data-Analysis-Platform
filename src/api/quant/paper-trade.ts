@@ -1,6 +1,6 @@
 /**
  * 模拟交易 API（前端客户端）
- * 对接后端 /api/v1/paper/* 路由
+ * 对接后端 /api/paper/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

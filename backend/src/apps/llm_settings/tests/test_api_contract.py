@@ -26,12 +26,12 @@ MIN_ROUTES = 19
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/llm/providers": ["providers"],
-    "/api/v1/llm/provider-types": ["types"],
-    "/api/v1/llm/prompts": ["templates"],
-    "/api/v1/llm/usage/summary": ["avgLatency", "completionTokens", "estimatedCost", "promptTokens", "requests"],
-    "/api/v1/llm/usage/logs": ["logs", "page", "pageSize", "total"],
-    "/api/v1/llm/all-models": ["models", "providers"],
+    "/api/llm/providers": ["providers"],
+    "/api/llm/provider-types": ["types"],
+    "/api/llm/prompts": ["templates"],
+    "/api/llm/usage/summary": ["avgLatency", "completionTokens", "estimatedCost", "promptTokens", "requests"],
+    "/api/llm/usage/logs": ["logs", "page", "pageSize", "total"],
+    "/api/llm/all-models": ["models", "providers"],
 }
 
 
@@ -64,19 +64,19 @@ class TestHandlerContract:
 
     async def test_providers_envelope(self, client):
         """/providers 信封 providers 稳定（Pydantic response_model，Key 脱敏）。"""
-        resp = await client.get("/api/v1/llm/providers")
+        resp = await client.get("/api/llm/providers")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["providers"], app_name=APP_NAME)
         assert isinstance(body["providers"], list)
 
     async def test_prompts_envelope(self, client):
         """/prompts 信封 templates 稳定（曾因 scalar_first 必 500，见模块 docstring）。"""
-        resp = await client.get("/api/v1/llm/prompts")
+        resp = await client.get("/api/llm/prompts")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["templates"], app_name=APP_NAME)
         assert isinstance(body["templates"], list)
 
     async def test_usage_summary_envelope(self, client):
         """/usage/summary 信封五个统计键稳定。"""
-        resp = await client.get("/api/v1/llm/usage/summary")
+        resp = await client.get("/api/llm/usage/summary")
         assert_contract_response(
             resp,
             allowed=(200,),

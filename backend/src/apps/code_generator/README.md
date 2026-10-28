@@ -11,7 +11,7 @@
 ```
 code_generator/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（code_gen_router: /api/v1/code-gen）
+│   ├── controllers.py    — FastAPI 路由（code_gen_router: /api/code-gen）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -37,7 +37,7 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-- 路径前缀: `/api/v1/code-gen`（通过 `__router_meta__` 声明，domain: `CodeGen`）
+- 路径前缀: `/api/code-gen`（通过 `__router_meta__` 声明，domain: `CodeGen`）
 
 TODO: 列出主要端点
 

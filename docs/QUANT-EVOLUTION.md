@@ -30,18 +30,18 @@
 
 | # | 任务 | 决策依据 | 产出 | 验证 | 回滚 |
 | --- | --- | --- | --- | --- | --- |
-| Q0-1 | performance 双注册收口 | ADR-053 | 删 backtest mock performance_router（239 行）；manifest/registry/契约清单/契约测试同步 | `/api/v1/performance` 单注册；契约测试绿；verify_manifest diff=0 | git revert |
+| Q0-1 | performance 双注册收口 | ADR-053 | 删 backtest mock performance_router（239 行）；manifest/registry/契约清单/契约测试同步 | `/api/performance` 单注册；契约测试绿；verify_manifest diff=0 | git revert |
 | Q0-2 | 回测双轨审计 | ADR-052 | `backend/scripts/audit_backtest_dual_track.py` + 审计报告 | 只读查询生产 unified.db；报告含两表行数/调用面/只写不读清单 | 纯只读 |
 | Q0-3 | 路由悬空处置 | 审查报告 F4 | 删 advanced_router（670 行，前端零引用，能力经 backtrader_router 暴露）；删 node_registry_router（37 行，workflow_router 已服务 /nodes） | skip 清单与前端契约一致；contract-inventory 重生 | git revert |
 | Q0-4 | 前端遗留收敛 | ADR-054 | 删 strategy-template（915 行）+ strategy-workbench 壳（796 行）；workflow/experiment 取消 isHide；i18n/API_PREFIX 同步 | 全仓零引用（已核）；vitest + vue-tsc 绿 | git revert |
 
-**退出标准**：`/api/v1/performance` 单注册且无假数据端点；审计报告在手；skip 清单与前端契约一致；六道门禁 + 契约测试 + vue-tsc 全绿；git status 干净。
+**退出标准**：`/api/performance` 单注册且无假数据端点；审计报告在手；skip 清单与前端契约一致；六道门禁 + 契约测试 + vue-tsc 全绿；git status 干净。
 
 ### Q-P0 执行清单（2026-10-25 批次，全部完成）
 
 - [x] Q0-1a `router_registry.py`：`_DDD_ROUTER_MODULES` 移除 backtest performance_router 条目
 - [x] Q0-1b 删除 `backend/src/apps/backtest/api/performance_router.py`（239 行假数据面）
-- [x] Q0-1c `backtest/tests/test_api_contract.py`：删 `/api/v1/performance/summary` 信封断言，MIN_ROUTES 45→41（`test_api.py` 第二处基线同步）
+- [x] Q0-1c `backtest/tests/test_api_contract.py`：删 `/api/performance/summary` 信封断言，MIN_ROUTES 45→41（`test_api.py` 第二处基线同步）
 - [x] Q0-3a 删除 `backend/src/apps/backtest/api/advanced_router.py`（670 行，前端零引用，能力经 backtrader_router 暴露）+ 清 `_SKIP_MODULES` 条目
 - [x] Q0-3b 删除 `backend/src/apps/workflow/api/node_registry_router.py`（37 行，workflow_router 已服务 /nodes）+ 清 `_SKIP_MODULES` 条目
 - [x] Q0-1d/Q0-3c `generate_app_manifest.py` 重生 app.yaml → `verify_manifest.py` diff=0 → `contract_inventory.py` 重生契约清单（另补回存量漏登记的 `system.api.jobs_router`）
@@ -151,7 +151,7 @@
 | 面 | 文件 | 动作 |
 | --- | --- | --- |
 | 后端删除 | `backtest/api/performance_router.py`（239 行） | 删——四端点全硬编码假数据，前端零调用；`POST /attribution` 与 performance app 真实路由碰撞且按字母序**假数据胜出**（影子覆盖） |
-| 后端删除 | `backtest/api/advanced_router.py`（670 行） | 删——WIP 未注册（`/api/v1/backtest-advanced`），前端 `advanced.ts` 实际打 `API_PREFIX.BACKTRADER`，能力已由 backtrader_router 暴露 |
+| 后端删除 | `backtest/api/advanced_router.py`（670 行） | 删——WIP 未注册（`/api/backtest-advanced`），前端 `advanced.ts` 实际打 `API_PREFIX.BACKTRADER`，能力已由 backtrader_router 暴露 |
 | 后端删除 | `workflow/api/node_registry_router.py`（37 行） | 删——`workflow_router.py:83-89` 已服务同款 `/nodes`，纯重复模块（ADR-032 当年"保持 SKIP"的维持态终结） |
 | 后端修改 | `bootstrap/router_registry.py` | 三张表各清一条（2 skip + 1 DDD 模块） |
 | 后端修改 | `backtest/tests/test_api_contract.py`、`backtest/tests/test_api.py` | 删 mock 信封断言；两处 MIN_ROUTES 45→41（契约测试正确捕获路由下降） |
@@ -198,7 +198,7 @@
 | loader 扫描目录不存在时不再"建空目录静默 return" | `workflow/infrastructure/engine/node_loader.py` |
 | 契约测试锁节点数下限（≥30） | `workflow/tests/test_api_contract.py` |
 
-**实证**：修复前 `GET /api/v1/workflow/nodes` → 200 + `data: []`（41 节点/4,780 行不可达）；修复后 **31~33** 个节点。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败（已登记）。
+**实证**：修复前 `GET /api/workflow/nodes` → 200 + `data: []`（41 节点/4,780 行不可达）；修复后 **31~33** 个节点。5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败（已登记）。
 
 ### 9.2 Q-P0.6 · 执行域资金安全基线
 
@@ -216,7 +216,7 @@
 
 **Gateway(QMT) 路径**（执行中新增，同源收紧 = ADR-056 决策 8）：
 
-- 审计发现 `POST /api/v1/gateway/{key}/orders` → `TradeAPI._place_order` → `xtquant.order_stock` （真实券商委托）**零限额校验**：风控参数只在 `AdvancedTradeAPI` 里，而 gateway 走 `TradeAPI` （两者互不相干），于是"配了风控也拦不住单"。
+- 审计发现 `POST /api/gateway/{key}/orders` → `TradeAPI._place_order` → `xtquant.order_stock` （真实券商委托）**零限额校验**：风控参数只在 `AdvancedTradeAPI` 里，而 gateway 走 `TradeAPI` （两者互不相干），于是"配了风控也拦不住单"。
 - 修法：`guard_gateway_order()`（纯领域判定）+ `GatewayManager._guard_gateway_order()` 接线；市价单取不到实时价 → 拒单；新增 `max_daily_order_value` 系统级默认值。
 - 测试：`gateway/tests/test_gateway_order_guard.py`（新，20 例）。
 

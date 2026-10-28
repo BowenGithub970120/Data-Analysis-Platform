@@ -178,17 +178,17 @@ describe('api/system 模块', () => {
   describe('gateway', () => {
     // createApi 保留真实实现（见文件头说明），内部经 authFetch 发请求，
     // GET 会附带 { withAuth, retries, retryDelay } 选项对象（而非 undefined）。
-    it('listHealth 调用 GET /api/v1/gateway/health', async () => {
+    it('listHealth 调用 GET /api/gateway/health', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: [], gateways: [] }))
       await gatewayApi.listHealth()
-      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/gateway/health', expect.any(Object))
+      expect(mockAuthFetch).toHaveBeenCalledWith('/api/gateway/health', expect.any(Object))
     })
 
-    it('connect 调用 POST /api/v1/gateway/connect', async () => {
+    it('connect 调用 POST /api/gateway/connect', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { gateway_key: 'g1' } }))
       await gatewayApi.connect({ exchange_type: 'binance', credentials: { api_key: 'k' } })
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/connect',
+        '/api/gateway/connect',
         expect.objectContaining({ method: 'POST' })
       )
     })
@@ -197,7 +197,7 @@ describe('api/system 模块', () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { gateway_key: 'g/key' } }))
       await gatewayApi.disconnect('g/key')
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g%2Fkey/disconnect',
+        '/api/gateway/g%2Fkey/disconnect',
         expect.objectContaining({ method: 'POST' })
       )
     })
@@ -206,7 +206,7 @@ describe('api/system 模块', () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { order_id: 'o1' } }))
       await gatewayApi.submitOrder('g1', { symbol: 'BTC', price: 50000, volume: 1, side: 'buy' })
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/orders',
+        '/api/gateway/g1/orders',
         expect.objectContaining({ method: 'POST' })
       )
     })
@@ -215,7 +215,7 @@ describe('api/system 模块', () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { cancelled: true } }))
       await gatewayApi.cancelOrder('g1', 123)
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/orders/123',
+        '/api/gateway/g1/orders/123',
         expect.objectContaining({ method: 'DELETE' })
       )
     })
@@ -224,7 +224,7 @@ describe('api/system 模块', () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { condition_id: 'c1' } }))
       await gatewayApi.submitStopLoss('g1', { symbol: 'BTC', trigger_price: 40000, volume: 1 })
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/stop-loss',
+        '/api/gateway/g1/stop-loss',
         expect.objectContaining({ method: 'POST' })
       )
     })
@@ -233,7 +233,7 @@ describe('api/system 模块', () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: [] }))
       await gatewayApi.getConditionOrders('g1', 'BTC')
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/condition-orders?symbol=BTC',
+        '/api/gateway/g1/condition-orders?symbol=BTC',
         expect.any(Object)
       )
     })
@@ -241,17 +241,14 @@ describe('api/system 模块', () => {
     it('getRiskParams 调用 GET /risk-params', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { max_daily_loss: 1000 } }))
       await gatewayApi.getRiskParams('g1')
-      expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/risk-params',
-        expect.any(Object)
-      )
+      expect(mockAuthFetch).toHaveBeenCalledWith('/api/gateway/g1/risk-params', expect.any(Object))
     })
 
     it('updateRiskParams 调用 POST /risk-params', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ data: { max_daily_loss: 2000 } }))
       await gatewayApi.updateRiskParams('g1', { max_daily_loss: 2000 })
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/gateway/g1/risk-params',
+        '/api/gateway/g1/risk-params',
         expect.objectContaining({ method: 'POST' })
       )
     })
@@ -266,12 +263,12 @@ describe('api/system 模块', () => {
 
   // ── common.ts ─────────────────────────────────────────────────────────────
   describe('common', () => {
-    it('uploadAttachment 调用 POST /api/v1/upload/avatar', async () => {
+    it('uploadAttachment 调用 POST /api/upload/avatar', async () => {
       mockAuthFetch.mockResolvedValueOnce(makeResponse({ url: 'http://img', path: 'p1' }))
       const file = new File(['content'], 'test.png', { type: 'image/png' })
       const result = await common.uploadAttachment(file)
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/upload/avatar',
+        '/api/upload/avatar',
         expect.objectContaining({ method: 'POST', withAuth: true })
       )
       expect(result).toMatchObject({ url: 'http://img', objectName: 'p1', originName: 'test.png' })
@@ -291,7 +288,7 @@ describe('api/system 模块', () => {
         'http://example.com/storage/v1/object/public/attachments/img.png'
       )
       expect(mockAuthFetch).toHaveBeenCalledWith(
-        '/api/v1/upload/file?path=img.png',
+        '/api/upload/file?path=img.png',
         expect.objectContaining({ method: 'DELETE' })
       )
     })
@@ -518,7 +515,7 @@ describe('api/system 模块', () => {
 
   // ── monitor.ts (authFetch based) ──────────────────────────────────────────
   describe('monitor (server metrics)', () => {
-    it('fetchServerMetrics 调用 authFetch /api/v1/system/metrics', async () => {
+    it('fetchServerMetrics 调用 authFetch /api/system/metrics', async () => {
       mockAuthFetch.mockResolvedValueOnce(
         makeResponse({
           data: {
@@ -531,7 +528,7 @@ describe('api/system 模块', () => {
         })
       )
       const result = await monitor.fetchServerMetrics()
-      expect(mockAuthFetch).toHaveBeenCalledWith('/api/v1/system/metrics', expect.any(Object))
+      expect(mockAuthFetch).toHaveBeenCalledWith('/api/system/metrics', expect.any(Object))
       expect(result.cpu.usage).toBe(30)
       expect(result.loadAverage).toEqual([0.1, 0.2, 0.3])
     })

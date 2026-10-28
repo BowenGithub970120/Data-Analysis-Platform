@@ -1,7 +1,7 @@
 /**
  * Gateway API（前端客户端）
- * 对接后端 /api/v1/gateway/* 路由
- * 使用 /api/v1/ 前缀走 Vite 透传规则，不依赖兜底 rewrite
+ * 对接后端 /api/gateway/* 路由
+ * 使用 /api/ 前缀走 Vite 透传规则，不依赖兜底 rewrite
  */
 
 import { createApi } from '@/utils/http/api-base'
@@ -99,7 +99,7 @@ function normalizeGatewayErrorMessage(message: string, status: number) {
 
 // 使用 createApi + 自定义 extractError，自动提取 data 字段
 const api = createApi({
-  basePath: '/api/v1/gateway',
+  basePath: '/api/gateway',
   extractError: (result, status) => {
     const rawMessage = String(result?.detail || result?.message || '').trim()
     return normalizeGatewayErrorMessage(rawMessage, status)

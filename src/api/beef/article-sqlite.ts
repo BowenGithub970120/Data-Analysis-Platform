@@ -4,9 +4,9 @@
 import { createApi, createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
-// 此文件路径约定：path 参数均以 /beef/articles 开头，拼接后即为完整 /api/v1/beef/articles/...
-// 对应后端路由 APIRouter(prefix="/api/v1/beef/articles")
-const BASE = '/api/v1'
+// 此文件路径约定：path 参数均以 /beef/articles 开头，拼接后即为完整 /api/beef/articles/...
+// 对应后端路由 APIRouter(prefix="/api/beef/articles")
+const BASE = '/api'
 
 // 标准响应（{ data: T }）：createApi 自动提取 data
 const api = createApi({ basePath: BASE, retries: 3, retryDelay: 2000 })

@@ -112,7 +112,7 @@ function buildQuery(params: Record<string, unknown>): Record<string, string | nu
 /**
  * 获取 Agridata 牛肉价格数据（分页）。
  *
- * GET /api/v1/cattle-global/data/agridata/agridata_beef_prices
+ * GET /api/cattle-global/data/agridata/agridata_beef_prices
  *
  * @param params - 可选查询参数（成员国、类别、日期范围、分页）
  * @returns 牛肉价格数组
@@ -148,7 +148,7 @@ export async function getAgridataBeefPrices(
 /**
  * 获取 Agridata 谷物价格数据（分页）。
  *
- * GET /api/v1/cattle-global/data/agridata/agridata_cereals_prices
+ * GET /api/cattle-global/data/agridata/agridata_cereals_prices
  *
  * @param params - 可选查询参数（成员国、产品名、日期范围、分页）
  * @returns 谷物价格数组
@@ -250,7 +250,7 @@ interface DairyApiResponse {
 
 /**
  * 获取 Agridata 奶制品价格全量数据。
- * GET /api/v1/cattle-global/agridata/dairy-prices
+ * GET /api/cattle-global/agridata/dairy-prices
  */
 export async function getDairyPricesAll(maxPages: number = 4): Promise<AgridataDairyPrice[]> {
   const allRows: AgridataDairyPrice[] = []
@@ -273,7 +273,7 @@ export async function getDairyPricesAll(maxPages: number = 4): Promise<AgridataD
 
 /**
  * 获取 Agridata 原料奶价格全量数据。
- * GET /api/v1/cattle-global/agridata/raw-milk-prices
+ * GET /api/cattle-global/agridata/raw-milk-prices
  */
 export async function getRawMilkPricesAll(maxPages: number = 4): Promise<AgridataRawMilkPrice[]> {
   const allRows: AgridataRawMilkPrice[] = []

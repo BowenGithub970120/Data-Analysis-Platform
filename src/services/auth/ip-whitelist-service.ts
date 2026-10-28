@@ -53,7 +53,7 @@ export class IPWhitelistService {
     if (this.configLoaded) return
 
     try {
-      const res = await authFetch('/api/v1/monitor/ip-whitelist/config')
+      const res = await authFetch('/api/monitor/ip-whitelist/config')
       if (res.ok) {
         const json = await res.json()
         const data = json?.data ?? json
@@ -104,7 +104,7 @@ export class IPWhitelistService {
 
       // 2. 调用后端 API 检查 IP 是否在白名单中
       const res = await authFetch(
-        `/api/v1/monitor/ip-whitelist/check?ip=${encodeURIComponent(ipAddress)}`
+        `/api/monitor/ip-whitelist/check?ip=${encodeURIComponent(ipAddress)}`
       )
       if (!res.ok) {
         logger.error('IP白名单检查 API 调用失败，默认拒绝访问（failClosed策略）')
@@ -195,7 +195,7 @@ export class IPWhitelistService {
    */
   async setEnabled(enabled: boolean): Promise<void> {
     try {
-      const res = await authFetch('/api/v1/monitor/ip-whitelist/config', {
+      const res = await authFetch('/api/monitor/ip-whitelist/config', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled })

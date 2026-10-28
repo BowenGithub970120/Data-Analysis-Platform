@@ -50,7 +50,7 @@ export type {
   CGWSMessage
 }
 
-export const CG_DDD_BASE = '/api/v1/cattle-global'
+export const CG_DDD_BASE = '/api/cattle-global'
 
 // 统一封装：底层走 authFetch（自动鉴权、401 重试）
 const rawApi = createRawApi(CG_DDD_BASE)
@@ -189,7 +189,7 @@ export async function startCGDDDFetch(
  * DDD: 采集单个海运数据源（独立 shipping 模块路由）。
  *
  * 海运采集由 cattle_global 的 shipping 子模块承担，挂载于
- * `/api/v1/cattle-global/shipping/crawl/{source}`，与 cattle-global 的
+ * `/api/cattle-global/shipping/crawl/{source}`，与 cattle-global 的
  * `/fetch/{source}` 是两条不同路由（cattle-global 的 COLLECTOR_REGISTRY
  * 不含海运源）。采集控制台此前误将 5 个海运卡片映射到 'shipping' 中间源，
  * 走 /fetch/shipping 必 500；现显式指向真实路由。
@@ -304,7 +304,7 @@ export const WS_RECONNECT_DEFAULTS = {
 /**
  * 创建 Cattle Global 采集进度 WebSocket 连接。
  *
- * 连接后端 `/api/v1/cattle-global/ws/progress` 端点，
+ * 连接后端 `/api/cattle-global/ws/progress` 端点，
  * 自动解析消息并分发到 onProgress（单源进度）和 onAllCompleted（全部完成）。
  *
  * P1-5: 添加自动重连逻辑（指数退避，最多 3 次）。

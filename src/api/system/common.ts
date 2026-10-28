@@ -26,7 +26,7 @@ export async function uploadAttachment(
   formData.append('file', file, file.name)
 
   // 使用 authFetch（自动带 JWT token），不手动设置 Content-Type（浏览器自动处理 multipart boundary）
-  const res = await authFetch('/api/v1/upload/avatar', {
+  const res = await authFetch('/api/upload/avatar', {
     method: 'POST',
     body: formData,
     withAuth: true
@@ -77,7 +77,7 @@ export async function deleteAttachment(pathOrUrl: string): Promise<void> {
     }
   }
 
-  const res = await authFetch(`/api/v1/upload/file?path=${encodeURIComponent(objectName)}`, {
+  const res = await authFetch(`/api/upload/file?path=${encodeURIComponent(objectName)}`, {
     method: 'DELETE',
     withAuth: true
   })

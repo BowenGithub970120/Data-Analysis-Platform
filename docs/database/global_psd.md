@@ -95,17 +95,17 @@ USDA PSD 原始供需平衡表数据，包含11个市场的年度供需明细。
 
 ## API 端点
 
-| 方法 | 路径                                                       | 说明          |
-| ---- | ---------------------------------------------------------- | ------------- |
-| GET  | `/api/v1/cattle-global/balance-sheet/countries`            | 11 国列表     |
-| GET  | `/api/v1/cattle-global/balance-sheet/{code}`               | 单国供需数据  |
-| POST | `/api/v1/cattle-global/balance-sheet/admin/pull`           | 手动触发拉取  |
-| GET  | `/api/v1/cattle-global/balance-sheet/admin/status`         | 拉取状态      |
-| GET  | `/api/v1/cattle-global/balance-sheet/admin/logs`           | 拉取历史      |
-| GET  | `/api/v1/cattle-global/balance-sheet/admin/summary/{code}` | 单国概览      |
-| GET  | `/api/v1/cattle-global/china/years`                        | 中国年度列表  |
-| GET  | `/api/v1/cattle-global/china/table-data`                   | 中国4段公式表 |
-| GET  | `/api/v1/cattle-global/china/kpi`                          | 中国最新KPI   |
+| 方法 | 路径                                                    | 说明          |
+| ---- | ------------------------------------------------------- | ------------- |
+| GET  | `/api/cattle-global/balance-sheet/countries`            | 11 国列表     |
+| GET  | `/api/cattle-global/balance-sheet/{code}`               | 单国供需数据  |
+| POST | `/api/cattle-global/balance-sheet/admin/pull`           | 手动触发拉取  |
+| GET  | `/api/cattle-global/balance-sheet/admin/status`         | 拉取状态      |
+| GET  | `/api/cattle-global/balance-sheet/admin/logs`           | 拉取历史      |
+| GET  | `/api/cattle-global/balance-sheet/admin/summary/{code}` | 单国概览      |
+| GET  | `/api/cattle-global/china/years`                        | 中国年度列表  |
+| GET  | `/api/cattle-global/china/table-data`                   | 中国4段公式表 |
+| GET  | `/api/cattle-global/china/kpi`                          | 中国最新KPI   |
 
 ## 数据流
 

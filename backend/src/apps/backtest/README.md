@@ -11,7 +11,7 @@
 ```
 backtest/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/backtest）
+│   ├── controllers.py    — FastAPI 路由（router: /api/backtest）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -38,11 +38,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/backtest/` | 创建回测 |
-| GET | `/api/v1/backtest/` | 获取回测列表 |
-| GET | `/api/v1/backtest/{backtest_id}` | 获取回测详情 |
+| 方法 | 路径                          | 说明         |
+| ---- | ----------------------------- | ------------ |
+| POST | `/api/backtest/`              | 创建回测     |
+| GET  | `/api/backtest/`              | 获取回测列表 |
+| GET  | `/api/backtest/{backtest_id}` | 获取回测详情 |
 
 ## 数据库表
 

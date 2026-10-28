@@ -201,7 +201,7 @@ backend/repositories/
 新增 API 默认使用：
 
 ```text
-/api/v1/{domain}/{resource}
+/api/{domain}/{resource}
 ```
 
 必须：

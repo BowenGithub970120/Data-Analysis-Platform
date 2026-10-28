@@ -81,7 +81,7 @@ class TestMonitorControllers:
         """测试创建告警成功"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={
                     "name": "Test Alert",
                     "level": "warning",
@@ -106,7 +106,7 @@ class TestMonitorControllers:
         """测试创建最小字段的告警"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Minimal Alert"},
             )
 
@@ -121,7 +121,7 @@ class TestMonitorControllers:
         """测试创建带有预设字段的告警"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={
                     "name": "Critical Alert",
                     "level": "critical",
@@ -142,7 +142,7 @@ class TestMonitorControllers:
     def test_list_active_alerts_empty(self, client, alert_repo, metric_repo):
         """测试获取告警列表 - 空"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
-            response = client.get("/api/v1/monitor/alerts")
+            response = client.get("/api/monitor/alerts")
 
         assert response.status_code == 200
         assert response.json() == []
@@ -153,17 +153,17 @@ class TestMonitorControllers:
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             # 这个会触发 (85 > 80)
             client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Alert 1", "level": "warning", "metric_value": 85.0, "threshold": 80.0},
             )
             # 这个不会触发 (50 < 80)
             client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Alert 2", "level": "error", "metric_value": 50.0, "threshold": 80.0},
             )
 
             # 再查询
-            response = client.get("/api/v1/monitor/alerts")
+            response = client.get("/api/monitor/alerts")
 
         assert response.status_code == 200
         data = response.json()
@@ -175,16 +175,16 @@ class TestMonitorControllers:
         # 创建多个告警
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Warning Alert", "level": "warning", "metric_value": 85.0, "threshold": 80.0},
             )
             client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Error Alert", "level": "error", "metric_value": 50.0, "threshold": 80.0},
             )
 
             # 按warning级别过滤
-            response = client.get("/api/v1/monitor/alerts?level=warning")
+            response = client.get("/api/monitor/alerts?level=warning")
 
         assert response.status_code == 200
         data = response.json()
@@ -195,7 +195,7 @@ class TestMonitorControllers:
         """测试记录指标成功"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/metrics",
+                "/api/monitor/metrics",
                 json={
                     "name": "cpu_usage",
                     "value": 75.5,
@@ -214,7 +214,7 @@ class TestMonitorControllers:
         """测试记录最小字段的指标"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/metrics",
+                "/api/monitor/metrics",
                 json={
                     "name": "request_count",
                     "value": 1000,
@@ -234,7 +234,7 @@ class TestMonitorControllers:
         for unit in units:
             with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
                 response = client.post(
-                    "/api/v1/monitor/metrics",
+                    "/api/monitor/metrics",
                     json={
                         "name": f"metric_{unit}",
                         "value": 50.0,
@@ -256,7 +256,7 @@ class TestMonitorControllers:
         """测试告警响应schema包含所有必需字段"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/alerts",
+                "/api/monitor/alerts",
                 json={"name": "Schema Test", "level": "info", "metric_value": 0.0, "threshold": 100.0},
             )
 
@@ -277,7 +277,7 @@ class TestMonitorControllers:
         """测试指标响应schema包含所有必需字段"""
         with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
             response = client.post(
-                "/api/v1/monitor/metrics",
+                "/api/monitor/metrics",
                 json={"name": "test_metric", "value": 10.0},
             )
 
@@ -295,7 +295,7 @@ class TestMonitorControllers:
         for i, level in enumerate(levels):
             with patch("backend.src.apps.monitor.api.controllers.get_repos", return_value=(alert_repo, metric_repo)):
                 response = client.post(
-                    "/api/v1/monitor/alerts",
+                    "/api/monitor/alerts",
                     json={"name": f"Alert {i}", "level": level, "metric_value": 0.0, "threshold": 100.0},
                 )
 
@@ -314,7 +314,7 @@ class TestMonitorControllers:
         test_client = TestClient(app)
 
         response = test_client.post(
-            "/api/v1/monitor/alerts",
+            "/api/monitor/alerts",
             json={"level": "warning"},  # 缺少 name
         )
         # Pydantic验证应该失败
@@ -333,14 +333,14 @@ class TestMonitorControllers:
 
         # 缺少name
         response = test_client.post(
-            "/api/v1/monitor/metrics",
+            "/api/monitor/metrics",
             json={"value": 10.0},
         )
         assert response.status_code == 422
 
         # 缺少value
         response = test_client.post(
-            "/api/v1/monitor/metrics",
+            "/api/monitor/metrics",
             json={"name": "test"},
         )
         assert response.status_code == 422
@@ -400,7 +400,7 @@ class TestDashboardMetrics:
         """测试大盘指标返回正确的结构"""
         ctx, _ = self._mock_dashboard_deps()
         with ctx:
-            response = client.get("/api/v1/monitor/metrics")
+            response = client.get("/api/monitor/metrics")
 
         assert response.status_code == 200
         data = response.json()
@@ -416,7 +416,7 @@ class TestDashboardMetrics:
         custom_sys = {"cpu": 45.5, "memory": 62.3, "disk": 55.0, "network_in": 128.5, "network_out": 64.2}
         ctx, _ = self._mock_dashboard_deps(sys_data=custom_sys)
         with ctx:
-            response = client.get("/api/v1/monitor/metrics")
+            response = client.get("/api/monitor/metrics")
 
         data = response.json()
         assert data["system_resource"]["cpu"] == 45.5
@@ -427,13 +427,13 @@ class TestDashboardMetrics:
         """测试 Prometheus 数据正确解析"""
         prom_data = {
             "http_requests": [
-                {"method": "GET", "endpoint": "/api/v1/users", "status_code": "200", "count": 100},
+                {"method": "GET", "endpoint": "/api/users", "status_code": "200", "count": 100},
             ],
             "http_latencies": [
-                {"method": "GET", "endpoint": "/api/v1/users", "latency_sum": 5.0, "latency_count": 100},
+                {"method": "GET", "endpoint": "/api/users", "latency_sum": 5.0, "latency_count": 100},
             ],
             "slow_requests": [
-                {"method": "GET", "endpoint": "/api/v1/analytics", "severity": "warn", "count": 15},
+                {"method": "GET", "endpoint": "/api/analytics", "severity": "warn", "count": 15},
             ],
             "cache_hits": {"memory": 800, "redis": 950},
             "cache_misses": {"memory": 200, "redis": 50},
@@ -445,7 +445,7 @@ class TestDashboardMetrics:
         }
         ctx, _ = self._mock_dashboard_deps(prom_data=prom_data)
         with ctx:
-            response = client.get("/api/v1/monitor/metrics")
+            response = client.get("/api/monitor/metrics")
 
         data = response.json()
         # HTTP latency: avg = 5.0/100 * 1000 = 50ms
@@ -488,7 +488,7 @@ class TestDashboardMetrics:
         ]
         ctx, _ = self._mock_dashboard_deps(cb_data=cb_data)
         with ctx:
-            response = client.get("/api/v1/monitor/metrics")
+            response = client.get("/api/monitor/metrics")
 
         data = response.json()
         assert len(data["circuit_breaker"]) == 2
@@ -514,7 +514,7 @@ class TestDashboardMetrics:
         }
         ctx, _ = self._mock_dashboard_deps(prom_data=prom_data)
         with ctx:
-            response = client.get("/api/v1/monitor/slow-requests?limit=2")
+            response = client.get("/api/monitor/slow-requests?limit=2")
 
         assert response.status_code == 200
         data = response.json()
@@ -535,7 +535,7 @@ class TestDashboardMetrics:
                     "total_requests": 50,
                 }
             ]
-            response = client.get("/api/v1/monitor/circuit-breaker")
+            response = client.get("/api/monitor/circuit-breaker")
 
         assert response.status_code == 200
         data = response.json()
@@ -553,7 +553,7 @@ class TestDashboardMetrics:
                 "network_in": 100.0,
                 "network_out": 50.0,
             }
-            response = client.get("/api/v1/monitor/system-resources")
+            response = client.get("/api/monitor/system-resources")
 
         assert response.status_code == 200
         data = response.json()
@@ -584,7 +584,7 @@ class TestDashboardMetrics:
                     return_value=self.ZERO_SYS_RESOURCE,
                 )
             )
-            response = client.get("/api/v1/monitor/metrics")
+            response = client.get("/api/monitor/metrics")
 
         # Should still return 200 with empty data, not 500
         assert response.status_code == 200

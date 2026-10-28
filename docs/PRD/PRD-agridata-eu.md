@@ -52,7 +52,7 @@
 | P0-4 | 前端爬虫控制台新增 Agridata 卡片 | `CATTLE_GLOBAL_CARDS` 新增条目，key=`agridata`，group=`core`，order=3.5 |
 | P0-5 | 前端 CountryUpstreamSection 显示牛肉价格 | 修改 `v-if` 条件：EU 国家不再跳过价格图表，改为读取 `agridata_beef_prices` |
 | P0-6 | 新增数据提取器 `extractAgridataPrice()` | 从 `agridata_beef_prices` 表提取价格趋势，返回 ECharts 可用格式 |
-| P0-7 | 后端 API 端点暴露 Agridata 数据 | `GET /api/v1/cattle-global/data/europe/agridata_beef_prices` |
+| P0-7 | 后端 API 端点暴露 Agridata 数据 | `GET /api/cattle-global/data/europe/agridata_beef_prices` |
 | P0-8 | 数据清洗规则 | `dd/mm/yyyy` → `YYYY-MM-DD`，过滤 null price，"European Union" → "EU" |
 
 #### P1 — 应该实现（扩展品种采集 + 前端预留）
@@ -93,7 +93,7 @@ cattle_europe.db (SQLite)
   ├── agridata_milk_prices     (P2)
   └── agridata_dairy_prices    (P2)
         │
-        │  GET /api/v1/cattle-global/data/europe/agridata_beef_prices
+        │  GET /api/cattle-global/data/europe/agridata_beef_prices
         ▼
 extractAgridataPrice() → ECharts 折线图
         │

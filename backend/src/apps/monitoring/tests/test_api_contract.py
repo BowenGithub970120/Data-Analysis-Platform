@@ -2,7 +2,7 @@
 
 与同目录骨架测试的分工：骨架覆盖 domain/application 内存实现，
 本文件经 ``open_contract_client`` 以 R_SUPER dev 用户真正打进
-``/api/v1/alerts`` 全部 GET handler，断言可达、不崩、信封稳定。
+``/api/alerts`` 全部 GET handler，断言可达、不崩、信封稳定。
 底层为 SQLite（AlertRepository → SessionLocal），无需外部打桩。
 """
 
@@ -23,10 +23,10 @@ MIN_ROUTES = 13
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/alerts/rules": ["ok", "data", "total"],
-    "/api/v1/alerts/history": ["ok", "data", "total"],
-    "/api/v1/alerts/metrics/supported": ["ok", "data"],
-    "/api/v1/alerts/channel-settings": ["ok", "data"],
+    "/api/alerts/rules": ["ok", "data", "total"],
+    "/api/alerts/history": ["ok", "data", "total"],
+    "/api/alerts/metrics/supported": ["ok", "data"],
+    "/api/alerts/channel-settings": ["ok", "data"],
 }
 
 
@@ -57,26 +57,26 @@ class TestHandlerContract:
 
     async def test_rules_envelope(self, client):
         """GET /rules 信封 ok/data/total 稳定（AlertService.list_rules）。"""
-        resp = await client.get("/api/v1/alerts/rules")
+        resp = await client.get("/api/alerts/rules")
         body = assert_contract_response(resp, allowed=(200,), app_name=APP_NAME)
         assert body["ok"] is True
         assert isinstance(body["data"], list)
 
     async def test_history_envelope(self, client):
         """GET /history 信封 ok/data/total 稳定。"""
-        resp = await client.get("/api/v1/alerts/history")
+        resp = await client.get("/api/alerts/history")
         body = assert_contract_response(resp, allowed=(200,), app_name=APP_NAME)
         assert body["ok"] is True
         assert isinstance(body["data"], list)
 
     async def test_supported_metrics_envelope(self, client):
         """GET /metrics/supported 信封 ok/data 稳定（静态指标清单）。"""
-        resp = await client.get("/api/v1/alerts/metrics/supported")
+        resp = await client.get("/api/alerts/metrics/supported")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["ok", "data"], app_name=APP_NAME)
         assert body["ok"] is True
 
     async def test_channel_settings_envelope(self, client):
         """GET /channel-settings 信封 ok/data 稳定。"""
-        resp = await client.get("/api/v1/alerts/channel-settings")
+        resp = await client.get("/api/alerts/channel-settings")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["ok", "data"], app_name=APP_NAME)
         assert body["ok"] is True

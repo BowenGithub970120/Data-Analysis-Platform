@@ -123,7 +123,7 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 | 任务                                      | 状态 |
 | ----------------------------------------- | ---- |
-| DDD 模块 prefix 统一为 /api/v1/\<domain\> | ✅   |
+| DDD 模块 prefix 统一为 /api/\<domain\>    | ✅   |
 | Vite Proxy 瘦身（43→8 条规则）            | ✅   |
 | Legacy→DDD 双轨制 ADR 完善                | ✅   |
 | vue-tsc 预存技术债 11→7（4 个低难度已修） | ✅   |
@@ -145,7 +145,7 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 
 | 任务                 | 说明                                                               | 状态 |
 | -------------------- | ------------------------------------------------------------------ | ---- |
-| 定时任务管理 UI      | scheduler 模块前端界面（已完整对接 /api/v1/scheduler）             | ✅   |
+| 定时任务管理 UI      | scheduler 模块前端界面（已完整对接 /api/scheduler）                | ✅   |
 | 监控大屏             | server-monitor 双 Tab（系统资源+应用监控），暗色主题适配           | ✅   |
 | Lighthouse CI        | .lighthouserc.json + GitHub Actions workflow                       | ✅   |
 | 响应式优化           | mixin 系统完整，server-monitor 内联 @media → 统一 mixin            | ✅   |
@@ -266,7 +266,7 @@ Phase 5        Phase 6        Phase 7        Phase 8        Phase 9
 | ADR-009 | SSE 流式端点规范 | `docs/ADR/ADR-009-sse-streaming.md` |
 | ADR-010 | 架构模式变体声明机制 | `docs/ADR/ADR-010-architecture-pattern.md` |
 | ADR-011 | 前端 TypeScript Strict 模式 | `docs/ADR/ADR-011-ts-strict.md` |
-| ADR-012 | API 标准化（/api/v1/ 前缀） | `docs/ADR/ADR-012-api-standardization.md` |
+| ADR-012 | API 标准化（/api/ 前缀） | `docs/ADR/ADR-012-api-standardization.md` |
 | ADR-013 | 前端现代化（Vite Proxy 瘦身） | `docs/ADR/ADR-013-frontend-modernization.md` |
 | ADR-014 | 后端强化（Flask 爬虫 + 连接池） | `docs/ADR/ADR-014-backend-hardening.md` |
 | ADR-015 | 质量加固（测试 + 安全） | `docs/ADR/ADR-015-quality-hardening.md` |

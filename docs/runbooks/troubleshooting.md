@@ -452,7 +452,7 @@ class MyMiddleware(BaseHTTPMiddleware):
 
 **现象**：前端调用 API 报 404，Network 面板显示请求 URL 为 `http://localhost:8002/api/python/...`。
 
-**根因**：早期路由用 `/api/python/<domain>/...` 前缀，DDD 化后统一为 `/api/v1/<domain>/...`，但**部分文件漏改**。`app.config.ts` 的 `API_PREFIX` 是唯一真相源（`.workbuddy/memory/MEMORY.md` 工程铁律）。
+**根因**：早期路由用 `/api/python/<domain>/...` 前缀，DDD 化后统一为 `/api/<domain>/...`，但**部分文件漏改**。`app.config.ts` 的 `API_PREFIX` 是唯一真相源（`.workbuddy/memory/MEMORY.md` 工程铁律）。
 
 **修复**：
 

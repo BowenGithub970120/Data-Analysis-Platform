@@ -109,7 +109,7 @@ class TestLogsRouter:
 
     def test_health_check(self, logs_app):
         """测试健康检查端点"""
-        response = logs_app.get("/api/v1/logs/health")
+        response = logs_app.get("/api/logs/health")
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "ok"
@@ -117,18 +117,18 @@ class TestLogsRouter:
 
     def test_get_operation_logs(self, logs_app):
         """测试获取操作日志"""
-        response = logs_app.get("/api/v1/operation-logs")
+        response = logs_app.get("/api/operation-logs")
         assert response.status_code == 200
 
     def test_get_operation_logs_with_time_range(self, logs_app):
         """测试带时间范围的日志查询"""
-        response = logs_app.get("/api/v1/operation-logs?startTime=2024-01-01&endTime=2024-01-31")
+        response = logs_app.get("/api/operation-logs?startTime=2024-01-01&endTime=2024-01-31")
         assert response.status_code == 200
 
     def test_create_operation_log(self, logs_app):
         """测试创建操作日志"""
         response = logs_app.post(
-            "/api/v1/operation-logs",
+            "/api/operation-logs",
             json={
                 "user_email": "test@example.com",
                 "operation_type": "create",
@@ -139,18 +139,18 @@ class TestLogsRouter:
 
     def test_clear_operation_logs(self, logs_app):
         """测试清空操作日志"""
-        response = logs_app.delete("/api/v1/operation-logs")
+        response = logs_app.delete("/api/operation-logs")
         assert response.status_code == 200
 
     def test_get_system_logs(self, logs_app):
         """测试获取系统日志"""
-        response = logs_app.get("/api/v1/system-logs")
+        response = logs_app.get("/api/system-logs")
         assert response.status_code == 200
 
     def test_create_system_log(self, logs_app):
         """测试创建系统日志"""
         response = logs_app.post(
-            "/api/v1/system-logs",
+            "/api/system-logs",
             json={
                 "level": "INFO",
                 "type": "backtest",
@@ -161,24 +161,24 @@ class TestLogsRouter:
 
     def test_clear_system_logs(self, logs_app):
         """测试清空系统日志"""
-        response = logs_app.delete("/api/v1/system-logs")
+        response = logs_app.delete("/api/system-logs")
         assert response.status_code == 200
 
     def test_compact_logs_database(self, logs_app):
         """测试压缩日志数据库"""
-        response = logs_app.post("/api/v1/logs/compact")
+        response = logs_app.post("/api/logs/compact")
         assert response.status_code == 200
         assert "message" in response.json()
 
     def test_get_login_logs(self, logs_app):
         """测试获取登录日志"""
-        response = logs_app.get("/api/v1/login-logs")
+        response = logs_app.get("/api/login-logs")
         assert response.status_code == 200
 
     def test_create_login_log(self, logs_app):
         """测试创建登录日志"""
         response = logs_app.post(
-            "/api/v1/login-logs",
+            "/api/login-logs",
             json={
                 "user_email": "test@example.com",
                 "ip_address": "192.168.1.1",
@@ -189,18 +189,18 @@ class TestLogsRouter:
 
     def test_clear_login_logs(self, logs_app):
         """测试清空登录日志"""
-        response = logs_app.delete("/api/v1/login-logs")
+        response = logs_app.delete("/api/login-logs")
         assert response.status_code == 200
 
     def test_get_online_users(self, logs_app):
         """测试获取在线用户"""
-        response = logs_app.get("/api/v1/online-users")
+        response = logs_app.get("/api/online-users")
         assert response.status_code == 200
 
     def test_upsert_online_user(self, logs_app):
         """测试创建/更新在线用户"""
         response = logs_app.post(
-            "/api/v1/online-users",
+            "/api/online-users",
             json={
                 "session_id": "new-session-123",
                 "user_email": "test@example.com",
@@ -212,7 +212,7 @@ class TestLogsRouter:
     def test_upsert_online_user_empty_session_id(self, logs_app):
         """测试空 session_id 时忽略请求"""
         response = logs_app.post(
-            "/api/v1/online-users",
+            "/api/online-users",
             json={"session_id": "", "user_email": "test@example.com"},
         )
         assert response.status_code == 200
@@ -221,14 +221,14 @@ class TestLogsRouter:
     def test_update_online_user_status(self, logs_app):
         """测试更新在线用户状态"""
         response = logs_app.put(
-            "/api/v1/online-users/session-123",
+            "/api/online-users/session-123",
             json={"status": "idle"},
         )
         assert response.status_code == 200
 
     def test_force_offline(self, logs_app):
         """测试强制用户下线"""
-        response = logs_app.post("/api/v1/online-users/session-123/offline")
+        response = logs_app.post("/api/online-users/session-123/offline")
         assert response.status_code == 200
 
     @pytest.mark.asyncio
@@ -254,12 +254,12 @@ class TestLogsRouter:
         app.dependency_overrides[get_current_user] = lambda: mock_user
         app.dependency_overrides[get_logs_service] = mock_get_service
         client = TestClient(app)
-        response = client.post("/api/v1/online-users/non-existent/offline")
+        response = client.post("/api/online-users/non-existent/offline")
         assert response.status_code == 404
 
     def test_cleanup_offline_users(self, logs_app):
         """测试清理离线用户"""
-        response = logs_app.delete("/api/v1/online-users/cleanup")
+        response = logs_app.delete("/api/online-users/cleanup")
         assert response.status_code == 200
 
 

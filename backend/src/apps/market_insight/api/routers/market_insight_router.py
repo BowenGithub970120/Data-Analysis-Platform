@@ -47,7 +47,7 @@ _INSIGHT_UPLOAD_LIMIT_BYTES = 10 * 1024 * 1024  # 10MB
 _INSIGHT_UPLOAD_RATE_LIMIT = rate_limit_dependency(rate=5, burst=10, ttl=300)  # 5次/秒
 
 router = APIRouter(
-    prefix="/api/v1/market-insight",
+    prefix="/api/market-insight",
     tags=["market-insight"],
     dependencies=[Depends(get_current_user)],
 )

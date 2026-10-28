@@ -373,5 +373,5 @@ class MooketLoginVerifyResponse(BaseModel):
 
 
 # ━━ VALID_CATTLE_GLOBAL_SCRIPTS 已于 2026-07-10 移除 ━━
-# 原老架构 /api/v1/crawler/cattle_global/* 的脚本白名单已整体迁出。
-# 新 DDD 端点 /api/v1/cattle-global/* 使用 ALL_SOURCES（12 个 source_name）。
+# 原老架构 /api/crawler/cattle_global/* 的脚本白名单已整体迁出。
+# 新 DDD 端点 /api/cattle-global/* 使用 ALL_SOURCES（12 个 source_name）。

@@ -5,11 +5,11 @@
 
 排除项
 ------
-``industry-classification``（2 条：``/api/v1/factor/...`` 与无前缀重复挂载面）
+``industry-classification``（2 条：``/api/factor/...`` 与无前缀重复挂载面）
 单次 **26.9s**（实测），两条合计 ~53s，与 macro 的 ``/report`` 同属重计算端点，
 显式排除探测；装配由路由表保证，行为由 app 自有测试覆盖。
 
-补充事实：本 app 的路由存在**双挂载面**（``/api/v1/factor/*`` 与裸
+补充事实：本 app 的路由存在**双挂载面**（``/api/factor/*`` 与裸
 ``/definitions`` 等），两套路径都进了契约探测 —— 若未来下线旧面，路由数基线
 会掉，那正是这个测试要报的信号。
 """
@@ -34,12 +34,12 @@ EXCLUDE = ("industry-classification",)
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/factor/catalog": ["data", "error", "message"],
-    "/api/v1/factor/status": ["data", "error", "message"],
-    "/api/v1/factor/operators": ["operators", "total"],
-    "/api/v1/strategies/": ["items", "page", "page_size", "total", "total_pages"],
-    "/api/v1/strategy/registry": ["data", "ok", "sources", "total"],
-    "/api/v1/strategy-templates": ["code", "data", "message"],
+    "/api/factor/catalog": ["data", "error", "message"],
+    "/api/factor/status": ["data", "error", "message"],
+    "/api/factor/operators": ["operators", "total"],
+    "/api/strategies/": ["items", "page", "page_size", "total", "total_pages"],
+    "/api/strategy/registry": ["data", "ok", "sources", "total"],
+    "/api/strategy-templates": ["code", "data", "message"],
 }
 
 
@@ -75,7 +75,7 @@ class TestHandlerContract:
 
     async def test_strategies_list_envelope(self, client):
         """/strategies/ 分页信封稳定。"""
-        resp = await client.get("/api/v1/strategies/")
+        resp = await client.get("/api/strategies/")
         body = assert_contract_response(
             resp,
             allowed=(200,),

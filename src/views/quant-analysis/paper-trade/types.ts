@@ -2,14 +2,14 @@
  * 模拟交易页面类型定义
  *
  * 与后端 paper_trade_router.py 接口对齐：
- *   GET    /api/v1/paper/accounts
- *   POST   /api/v1/paper/accounts
- *   DELETE /api/v1/paper/accounts/{id}
- *   GET    /api/v1/paper/accounts/{id}
- *   GET    /api/v1/paper/orders
- *   POST   /api/v1/paper/orders
- *   DELETE /api/v1/paper/orders/{id}
- *   GET    /api/v1/paper/positions
+ *   GET    /api/paper/accounts
+ *   POST   /api/paper/accounts
+ *   DELETE /api/paper/accounts/{id}
+ *   GET    /api/paper/accounts/{id}
+ *   GET    /api/paper/orders
+ *   POST   /api/paper/orders
+ *   DELETE /api/paper/orders/{id}
+ *   GET    /api/paper/positions
  */
 
 /** 模拟账户 */

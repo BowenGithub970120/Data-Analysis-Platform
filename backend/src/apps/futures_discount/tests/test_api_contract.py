@@ -27,8 +27,8 @@ MIN_ROUTES = 5
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/futures-discount/filter-options": ["data", "error"],
-    "/api/v1/futures-discount/filter-options/data-sources": ["data", "error"],
+    "/api/futures-discount/filter-options": ["data", "error"],
+    "/api/futures-discount/filter-options/data-sources": ["data", "error"],
 }
 
 
@@ -59,20 +59,20 @@ class TestHandlerContract:
 
     async def test_filter_options_envelope(self, client):
         """/filter-options 信封 data/error 稳定，data.origins 为列表。"""
-        resp = await client.get("/api/v1/futures-discount/filter-options?supply_type=%E6%9C%9F%E8%B4%A7")
+        resp = await client.get("/api/futures-discount/filter-options?supply_type=%E6%9C%9F%E8%B4%A7")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
         assert isinstance(body["data"]["origins"], list)
 
     async def test_data_sources_envelope(self, client):
         """/filter-options/data-sources 信封 data/error 稳定，data.dataSources 为列表。"""
-        resp = await client.get("/api/v1/futures-discount/filter-options/data-sources?supply_type=%E6%9C%9F%E8%B4%A7")
+        resp = await client.get("/api/futures-discount/filter-options/data-sources?supply_type=%E6%9C%9F%E8%B4%A7")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
         assert isinstance(body["data"]["dataSources"], list)
 
     async def test_parts_envelope(self, client):
         """/filter-options/parts 信封 data/error 稳定（产地不存在时 parts 为空列表）。"""
         resp = await client.get(
-            "/api/v1/futures-discount/filter-options/parts?supply_type=%E7%8E%B0%E8%B4%A7&origin=%E5%B7%B4%E8%A5%BF"
+            "/api/futures-discount/filter-options/parts?supply_type=%E7%8E%B0%E8%B4%A7&origin=%E5%B7%B4%E8%A5%BF"
         )
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)
         assert isinstance(body["data"]["parts"], list)
@@ -80,7 +80,7 @@ class TestHandlerContract:
     async def test_factory_codes_envelope(self, client):
         """/filter-options/factory-codes 信封 data/error 稳定，data.factoryCodes 为列表。"""
         resp = await client.get(
-            "/api/v1/futures-discount/filter-options/factory-codes"
+            "/api/futures-discount/filter-options/factory-codes"
             "?supply_type=%E7%8E%B0%E8%B4%A7&origin=%E5%B7%B4%E8%A5%BF&part=%E5%89%8D%E8%82%A9"
         )
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "error"], app_name=APP_NAME)

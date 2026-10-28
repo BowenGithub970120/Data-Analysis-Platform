@@ -84,19 +84,19 @@ def is_covered(prefix: str, proxy_rules: list[str]) -> tuple[bool, str]:
     规则：
       - 精确匹配：prefix 完全等于某条 proxy rule
       - 前缀匹配：某条 proxy rule 是 prefix 的前缀
-      - /api/v1 透传：所有 /api/v1/* 被覆盖
-      - /api 兜底：所有 /api/* 被覆盖（rewrite 到 /api/v1/*）
+      - /api 透传：所有 /api/* 被覆盖
+      - /api 兜底：所有 /api/* 被覆盖（rewrite 到 /api/*）
     """
     for rule in proxy_rules:
         if prefix == rule or prefix.startswith(rule + "/"):
             return True, f"matched by rule '{rule}'"
 
-    # 逻辑覆盖：/api/v1 透传规则覆盖所有 /api/v1/*
-    if prefix.startswith("/api/v1/"):
-        if "/api/v1" in proxy_rules:
-            return True, "covered by /api/v1 transparent rule"
+    # 逻辑覆盖：/api 透传规则覆盖所有 /api/*
+    if prefix.startswith("/api/"):
+        if "/api" in proxy_rules:
+            return True, "covered by /api transparent rule"
 
-    # 逻辑覆盖：/api 兜底 rewrite 所有 /api/* → /api/v1/*
+    # 逻辑覆盖：/api 兜底 rewrite 所有 /api/* → /api/*
     if prefix.startswith("/api/") and "/api" in proxy_rules:
         return True, "covered by /api fallback rewrite"
 
@@ -146,7 +146,7 @@ def main():
         sys.exit(1)
     else:
         print("[OK] 所有后端路由前缀均已被 Vite Proxy 覆盖！")
-        print("新增 /api/v1/* 路由无需修改 vite.config.ts。")
+        print("新增 /api/* 路由无需修改 vite.config.ts。")
         sys.exit(0)
 
 

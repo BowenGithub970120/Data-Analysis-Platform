@@ -20,7 +20,7 @@ export interface SampleResponse extends SharedApiResponse<Array<Record<string, a
 }
 /**
  * 🇺🇸 美国 NASS 全美牛数据采样（42.3 万行）
- * GET /api/v1/cattle-global/usa/nass-cattle-data/sample
+ * GET /api/cattle-global/usa/nass-cattle-data/sample
  */
 export function sampleUsaNassCattleData(
   params: {

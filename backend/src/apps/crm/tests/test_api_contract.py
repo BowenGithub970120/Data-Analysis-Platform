@@ -22,9 +22,9 @@ MIN_ROUTES = 18
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/crm/customers": ["data", "total", "success"],
-    "/api/v1/crm/contacts": ["data", "total", "success"],
-    "/api/v1/crm/categories": ["data", "total", "success"],
+    "/api/crm/customers": ["data", "total", "success"],
+    "/api/crm/contacts": ["data", "total", "success"],
+    "/api/crm/categories": ["data", "total", "success"],
 }
 
 
@@ -55,7 +55,7 @@ class TestHandlerContract:
 
     async def test_customers_envelope(self, client):
         """/customers 信封 data/total/success 稳定（CustomerQueryHandler.handle_list）。"""
-        resp = await client.get("/api/v1/crm/customers?page=1&pageSize=20")
+        resp = await client.get("/api/crm/customers?page=1&pageSize=20")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "total", "success"], app_name=APP_NAME
         )
@@ -64,7 +64,7 @@ class TestHandlerContract:
 
     async def test_contacts_envelope(self, client):
         """/contacts 信封 data/total/success 稳定（ContactQueryHandler.handle_list）。"""
-        resp = await client.get("/api/v1/crm/contacts")
+        resp = await client.get("/api/crm/contacts")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "total", "success"], app_name=APP_NAME
         )
@@ -72,7 +72,7 @@ class TestHandlerContract:
 
     async def test_categories_envelope(self, client):
         """/categories 信封 data/total/success 稳定（CategoryQueryHandler.handle_list）。"""
-        resp = await client.get("/api/v1/crm/categories")
+        resp = await client.get("/api/crm/categories")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["data", "total", "success"], app_name=APP_NAME
         )

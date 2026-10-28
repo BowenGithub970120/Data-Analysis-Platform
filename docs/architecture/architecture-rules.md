@@ -1257,8 +1257,8 @@ jobs:
 ### 16.4 路由前缀约定
 
 ```
-/api/v1/{domain}              标准 DDD 路由
-/api/v1/{domain}/{sub}        子域路由（如 /api/v1/iam/auth）
+/api/{domain}              标准 DDD 路由
+/api/{domain}/{sub}        子域路由（如 /api/iam/auth）
 /api/{domain}                 非 v1 前缀（历史原因，不再新增）
 /metrics                      系统指标
 /ws/{domain}                  WebSocket

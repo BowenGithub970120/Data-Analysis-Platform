@@ -4,7 +4,7 @@
 
 **Goal:** 将 `/dashboard/console` 占位首页升级为全球肉牛产业全景概览大屏，含 KPI 指标条、世界地图气泡、价格走势图、宏观指标面板、供需平衡摘要、中国进口分析、快捷导航。
 
-**Architecture:** 方案 C 混合方案 — 后端新增 `GET /api/v1/dashboard/console-summary` 聚合 API（KPI + 地图数据，5 分钟缓存），前端 7 个模块组件复用 `EChartsWrapper` 懒加载现有 API 数据。
+**Architecture:** 方案 C 混合方案 — 后端新增 `GET /api/dashboard/console-summary` 聚合 API（KPI + 地图数据，5 分钟缓存），前端 7 个模块组件复用 `EChartsWrapper` 懒加载现有 API 数据。
 
 **Tech Stack:** Vue 3 + TypeScript + ECharts 6 + Element Plus + Tailwind CSS（前端）；FastAPI + SQLite（后端）
 
@@ -438,7 +438,7 @@ git commit -m "feat(dashboard): add console summary query handler with KPI and m
 ```python
 """Console 大屏 API 控制器
 
-提供 /api/v1/dashboard/console-summary 端点，
+提供 /api/dashboard/console-summary 端点，
 聚合 KPI 指标和地图气泡数据供前端大屏首屏使用。
 """
 
@@ -489,13 +489,13 @@ async def console_summary():
 
 - [ ] **Step 3: 验证路由注册无错误**
 
-Run: `python -c "from backend.src.apps.dashboard.api.console_controller import router; print(f'routes: {len(router.routes)}, prefix: {router.prefix}')"` Expected: `routes: 1, prefix: /api/v1/dashboard`
+Run: `python -c "from backend.src.apps.dashboard.api.console_controller import router; print(f'routes: {len(router.routes)}, prefix: {router.prefix}')"` Expected: `routes: 1, prefix: /api/dashboard`
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add backend/src/apps/dashboard/api/console_controller.py backend/core/router_registry.py
-git commit -m "feat(dashboard): add /api/v1/dashboard/console-summary endpoint and register route"
+git commit -m "feat(dashboard): add /api/dashboard/console-summary endpoint and register route"
 ```
 
 ---
@@ -588,7 +588,7 @@ export function emptySummary(): ConsoleSummary {
 import type { ConsoleSummary } from '@/views/dashboard/console/types'
 import { emptySummary } from '@/views/dashboard/console/types'
 
-const consoleApi = createRawApi('/api/v1/dashboard')
+const consoleApi = createRawApi('/api/dashboard')
 
 /**
  * 获取 Console 大屏摘要数据
@@ -1336,7 +1336,7 @@ git commit -m "feat(dashboard): add QuickNavGrid component with 4 navigation car
   const hasData = ref(false)
   let chart: echarts.ECharts | null = null
 
-  const macroApi = createRawApi('/api/v1/market-data/macro')
+  const macroApi = createRawApi('/api/market-data/macro')
 
   // 各国活牛价格 factor_name 关键词
   const COUNTRY_FACTORS: { country: string; label: string; color: string }[] = [
@@ -1518,9 +1518,9 @@ git commit -m "feat(dashboard): add PriceTrendChart with multi-country live catt
   import { createRawApi } from '@/utils/http/api-base'
 
   const router = useRouter()
-  const shippingApi = createRawApi('/api/v1/cattle-global/shipping')
-  const cmeApi = createRawApi('/api/v1/market-data/overseas/cepea')
-  const macroApi = createRawApi('/api/v1/macro-analysis')
+  const shippingApi = createRawApi('/api/cattle-global/shipping')
+  const cmeApi = createRawApi('/api/market-data/overseas/cepea')
+  const macroApi = createRawApi('/api/macro-analysis')
 
   interface Indicator {
     key: string
@@ -1724,7 +1724,7 @@ git commit -m "feat(dashboard): add MacroIndicatorPanel with BDI/CME/CPI mini ba
   const chartRef = ref<HTMLElement>()
   let chart: echarts.ECharts | null = null
 
-  const cattleApi = createRawApi('/api/v1/cattle-global')
+  const cattleApi = createRawApi('/api/cattle-global')
 
   const TOP_COUNTRIES = ['Brazil', 'United States', 'European Union', 'China', 'Argentina', 'India']
   const COUNTRY_LABELS: Record<string, string> = {
@@ -1892,7 +1892,7 @@ git commit -m "feat(dashboard): add BalanceSheetSummary with grouped bar chart f
   let pieChart: echarts.ECharts | null = null
   let lineChart: echarts.ECharts | null = null
 
-  const macroApi = createRawApi('/api/v1/market-data/macro')
+  const macroApi = createRawApi('/api/market-data/macro')
 
   // 来源国结构（近似值，后续由 API 数据替换）
   const DEFAULT_PIE = [

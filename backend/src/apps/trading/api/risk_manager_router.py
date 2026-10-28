@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/risk", tags=["风控管理"], dependencies=[Depends(get_current_user)])
 
 # ── 声明式注册元信息 ──────────────────────────────────────────────────────
-__router_meta__ = {"router": {"domain": "Quant", "prefix": "/api/v1/risk", "tags": ["风控管理"]}}
+__router_meta__ = {"router": {"domain": "Quant", "prefix": "/api/risk", "tags": ["风控管理"]}}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

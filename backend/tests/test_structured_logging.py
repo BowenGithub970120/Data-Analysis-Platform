@@ -165,11 +165,11 @@ class TestSensitiveFieldFiltering:
         """api_key 字段被屏蔽"""
         from backend.src.shared.core.structured_logging import _sensitive_filter
 
-        event = {"api_key": "key_abc123", "endpoint": "/api/v1"}
+        event = {"api_key": "key_abc123", "endpoint": "/api"}
         result = _sensitive_filter(None, None, event)
 
         assert result["api_key"] == "[REDACTED]"
-        assert result["endpoint"] == "/api/v1"
+        assert result["endpoint"] == "/api"
 
     def test_sensitive_filter_case_insensitive(self):
         """敏感字段过滤（大小写不敏感）"""

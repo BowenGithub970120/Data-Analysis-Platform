@@ -3,7 +3,7 @@
 原拆分文件 sample_usa_nass.py / sample_australia_mla.py / sample_europe_meat.py /
 sample_uruguay_dressing.py 已合并于此（2026-07-10 清理），4 个子 router 行为完全保留。
 
-端点（父 router 前缀 /api/v1/cattle-global）：
+端点（父 router 前缀 /api/cattle-global）：
   GET /usa/nass-cattle-data/sample        → NASS 牛数据采样
   GET /australia/mla-saleyard/sample      → MLA 交易市场采样
   GET /europe/meat-prod/sample            → EU 肉类产量采样

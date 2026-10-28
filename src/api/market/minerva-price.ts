@@ -3,7 +3,7 @@ import { authFetch } from '@/utils/http/auth-fetch'
 import { createRawApi } from '@/utils/http/api-base'
 import { logger } from '@/utils/logger'
 
-const _raw = createRawApi('/api/v1/minerva-price')
+const _raw = createRawApi('/api/minerva-price')
 
 // FormData 上传暂保留 authFetch（createRawApi 不支持 multipart/form-data）
 
@@ -45,7 +45,7 @@ export async function importMinervaExcel(file: File): Promise<MinervaActionResul
   try {
     const formData = new FormData()
     formData.append('file', file)
-    const res = await authFetch('/api/v1/minerva-price/import', {
+    const res = await authFetch('/api/minerva-price/import', {
       method: 'POST',
       body: formData
     })

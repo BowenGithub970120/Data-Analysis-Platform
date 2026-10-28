@@ -11,7 +11,7 @@
 ```
 datacenter/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/datacenter）
+│   ├── controllers.py    — FastAPI 路由（router: /api/datacenter）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,11 +34,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/api/v1/datacenter/sources` | 查询数据源列表 |
-| POST | `/api/v1/datacenter/sources` | 创建数据源 |
-| GET | `/api/v1/datacenter/sources/{source_id}` | 获取数据源详情 |
+| 方法 | 路径                                  | 说明           |
+| ---- | ------------------------------------- | -------------- |
+| GET  | `/api/datacenter/sources`             | 查询数据源列表 |
+| POST | `/api/datacenter/sources`             | 创建数据源     |
+| GET  | `/api/datacenter/sources/{source_id}` | 获取数据源详情 |
 
 ## 数据库表
 

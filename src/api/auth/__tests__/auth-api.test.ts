@@ -422,7 +422,7 @@ describe('api/auth 模块', () => {
       expect(result.error?.message).toContain('未登录')
     })
 
-    it('有 session 时调用 fetch /api/v1/iam/auth/refresh-perms', async () => {
+    it('有 session 时调用 fetch /api/iam/auth/refresh-perms', async () => {
       mockAuthGetSession.mockResolvedValueOnce({
         data: { session: { access_token: 'token123' } },
         error: null
@@ -433,7 +433,7 @@ describe('api/auth 模块', () => {
       } as Response)
       const result = await refreshUserButtonPermissions()
       expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/api/v1/iam/auth/refresh-perms'),
+        expect.stringContaining('/api/iam/auth/refresh-perms'),
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({

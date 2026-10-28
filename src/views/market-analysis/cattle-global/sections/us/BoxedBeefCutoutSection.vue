@@ -4,7 +4,7 @@
   展示 Choice/Select 等各分割部位的 cutout_value 价格趋势（$/cwt）。
   双折线图：Choice 在左轴，Select 在右轴（可选叠加其他 cutout）。
 
-  数据源：后端 /api/v1/cattle-global/boxed-beef/cutout (ERS Wholesale Prices)
+  数据源：后端 /api/cattle-global/boxed-beef/cutout (ERS Wholesale Prices)
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>

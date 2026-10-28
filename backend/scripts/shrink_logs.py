@@ -16,7 +16,7 @@
 ----------
 1. **截断超限的 ``request_body`` / ``response_body``**
    实测最刺眼的一条：200,781 行访问日志里只有 **7 行**的 ``request_body`` 超过
-   64KB，却占了 **22.1MB**（接近全库 15%），全部来自 ``/api/v1/market-insight/user-state``
+   64KB，却占了 **22.1MB**（接近全库 15%），全部来自 ``/api/market-insight/user-state``
    的整包状态同步。上限与 ``logs.py::MAX_LOGGED_BODY_CHARS`` 保持一致（单一真相点，
    由 ``test_logs_body_limit_contract.py`` 锁死）。截断标记里带原始长度，便于回捞。
 2. **DROP 冗余索引**

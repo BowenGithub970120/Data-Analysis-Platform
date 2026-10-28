@@ -11,7 +11,7 @@
 ```
 macro_analysis/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/macro-analysis）
+│   ├── controllers.py    — FastAPI 路由（router: /api/macro-analysis）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -46,10 +46,10 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/macro-analysis/upload-source` | 上传数据源 |
-| GET | `/api/v1/macro-analysis/data-status` | 查询数据状态 |
+| 方法 | 路径                                | 说明         |
+| ---- | ----------------------------------- | ------------ |
+| POST | `/api/macro-analysis/upload-source` | 上传数据源   |
+| GET  | `/api/macro-analysis/data-status`   | 查询数据状态 |
 
 ## 数据库表
 

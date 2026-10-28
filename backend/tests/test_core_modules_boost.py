@@ -1490,7 +1490,7 @@ class TestMetrics:
     def test_normalize_path_uuid(self):
         from backend.src.shared.core.metrics import _normalize_path
 
-        path = "/api/v1/users/123e4567-e89b-12d3-a456-426614174000/profile"
+        path = "/api/users/123e4567-e89b-12d3-a456-426614174000/profile"
         result = _normalize_path(path)
         assert "{id}" in result
         assert "123e4567" not in result
@@ -1498,39 +1498,39 @@ class TestMetrics:
     def test_normalize_path_numeric_id(self):
         from backend.src.shared.core.metrics import _normalize_path
 
-        result = _normalize_path("/api/v1/items/42")
-        assert result == "/api/v1/items/{id}" or "{id}" in result
+        result = _normalize_path("/api/items/42")
+        assert result == "/api/items/{id}" or "{id}" in result
 
     def test_normalize_path_unchanged(self):
         from backend.src.shared.core.metrics import _normalize_path
 
-        result = _normalize_path("/api/v1/health")
-        assert result == "/api/v1/health"
+        result = _normalize_path("/api/health")
+        assert result == "/api/health"
 
     def test_normalize_path_query_params(self):
         from backend.src.shared.core.metrics import _normalize_path
 
-        _normalize_path("/api/v1/users/abc123/details?page=1")
+        _normalize_path("/api/users/abc123/details?page=1")
         # Query params are NOT part of the path in the URL object, but let's test
         # that the path itself with UUID-like string stays normalized
         # Actually, let's test a numeric ID with query
-        _normalize_path("/api/v1/items/123?page=1")
+        _normalize_path("/api/items/123?page=1")
         # The ?page=1 won't be there since path comes from request.url.path
         # but let's test just the path
-        result_path = _normalize_path("/api/v1/items/123")
+        result_path = _normalize_path("/api/items/123")
         assert "{id}" in result_path
 
     def test_record_request(self):
         from backend.src.shared.core.metrics import record_request
 
         # Should not raise
-        record_request("GET", "/api/v1/test", 200, 0.05)
+        record_request("GET", "/api/test", 200, 0.05)
 
     def test_record_request_slow(self):
         from backend.src.shared.core.metrics import record_request
 
         # Should trigger slow request metrics
-        record_request("POST", "/api/v1/slow", 200, 2.5)
+        record_request("POST", "/api/slow", 200, 2.5)
 
     def test_record_cache_hit(self):
         from backend.src.shared.core.metrics import record_cache_hit
@@ -1592,7 +1592,7 @@ class TestRouterRegistry:
     def test_api_prefix(self):
         from backend.src.bootstrap.router_registry import get_api_prefix
 
-        assert get_api_prefix() == "/api/v1"
+        assert get_api_prefix() == "/api"
 
 
 # ══════════════════════════════════════════════════════════════════════════════

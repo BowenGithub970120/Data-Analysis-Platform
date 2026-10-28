@@ -1,7 +1,7 @@
 """
 因子分析路由 — 高级分析端点（Phase 0/1/2）
 ============================================
-路由前缀: /api/v1/factor
+路由前缀: /api/factor
 
 端点:
   POST /suitability           因子适合性检验（Bartlett + KMO）

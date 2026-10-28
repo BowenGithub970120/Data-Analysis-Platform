@@ -8,7 +8,7 @@
 
 ## Context
 
-`GET /api/v1/workflow/nodes` 在**完整装配的生产 app** 上返回 `{"code":0,"data":[],"message":"ok"}`（HTTP 200，节点数 0）。证据链：
+`GET /api/workflow/nodes` 在**完整装配的生产 app** 上返回 `{"code":0,"data":[],"message":"ok"}`（HTTP 200，节点数 0）。证据链：
 
 1. `ALL_WORK_NODES` 恒空：直接 import `work_node_registry` 或 import `workflow.api.workflow_router` 后均为 0。
 2. 无人 import 节点模块：`infrastructure/nodes/__init__.py` 只有 docstring；36 个节点实现（≈4,780 行）无任何生产模块 import。
@@ -23,7 +23,7 @@
    - 方案 A（推荐）：`infrastructure/nodes/__init__.py` 显式 import 全部节点模块，装配期一次性触发 `@work_node` 装饰器注册；
    - 方案 B：修正 `node_loader._WORK_NODES_REL` 指向真实目录并让其真正扫描。两套并存会造成"有时 36 个有时 0 个"的不确定性，不采纳。
 2. **加载器失败必须显式**：`node_loader` 在扫描目录不存在或扫描结果为 0 时 **raise**（禁止 warning + 建空目录 + 静默 return）。注册表为空是一种功能级断裂，必须在启动期炸出来，而不是运行期让人对着空画布发呆。
-3. **契约测试加数量断言**：`workflow/tests/test_api_contract.py` 新增断言 `GET /api/v1/workflow/nodes` 返回节点数 **≥ 30**（当前实现 36），防止回归再次静默。
+3. **契约测试加数量断言**：`workflow/tests/test_api_contract.py` 新增断言 `GET /api/workflow/nodes` 返回节点数 **≥ 30**（当前实现 36），防止回归再次静默。
 4. **节点目录与数量口径统一**：以 `infrastructure/nodes/` 为唯一事实源，任何文档/注释（含 `workflow/__init__.py` 自述"HTTP 路由保留在 backend/routers/quant/"的**陈旧说明**）同步更正。
 5. **节点契约不放松**：`validate_workflow` 的未知类型必须保持**报错**（不得与执行期"跳过"不一致）；执行期遇未知类型应**中止**而非跳过（现状"跳过 + 成功"是错误语义，单独在 Q-P1 处理）。
 
@@ -43,6 +43,6 @@
 | 动态 loader 扫描目录不存在时**不再建空目录静默 return** | `infrastructure/engine/node_loader.py` |
 | 契约测试锁**节点数下限**（≥30），不再只看信封 | `workflow/tests/test_api_contract.py::test_nodes_registry_not_empty` |
 
-**实证**：修复前 `GET /api/v1/workflow/nodes` → 200 + `data: []`；修复后返回 **31~33** 个节点（5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败，已在节点模块清单中登记）。
+**实证**：修复前 `GET /api/workflow/nodes` → 200 + `data: []`；修复后返回 **31~33** 个节点（5 个 ML 节点因本机缺 torch/lightgbm、TF DLL 损坏而加载失败，已在节点模块清单中登记）。
 
 **门禁形态**：契约测试必须断言**数量下限**。只看信封的契约测试会让"注册表恒空"这类断裂静默通过——这与 B08a「门禁在跑≠有覆盖」是同款教训。

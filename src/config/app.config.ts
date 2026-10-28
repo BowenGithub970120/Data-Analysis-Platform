@@ -61,91 +61,91 @@ export const appConfig = {
  */
 export const API_PREFIX = {
   /** 回测引擎 */
-  BACKTRADER: '/api/v1/backtrader',
+  BACKTRADER: '/api/backtrader',
   /** 回测管理（DDD 轨道：CRUD 端点） */
-  BACKTEST: '/api/v1/backtest',
+  BACKTEST: '/api/backtest',
   /** 风控管理 */
-  RISK_MANAGER: '/api/v1/risk',
+  RISK_MANAGER: '/api/risk',
   /** 因子分析 */
-  FACTOR: '/api/v1/factor',
+  FACTOR: '/api/factor',
   /** 模拟交易 */
-  PAPER_TRADE: '/api/v1/paper',
+  PAPER_TRADE: '/api/paper',
   /** 数据中心（顶层 data-center 菜单：DDD 数据源注册管理） */
-  DATA_CENTER: '/api/v1/datacenter',
+  DATA_CENTER: '/api/datacenter',
   /** 量化数据中心（quant-analysis/data-center 菜单：真实库浏览/预览/质检） */
-  QUANT_DATA_CENTER: '/api/v1/quant/datacenter',
+  QUANT_DATA_CENTER: '/api/quant/datacenter',
   /** 策略模板库 */
-  STRATEGY_TEMPLATE: '/api/v1/strategy-templates',
+  STRATEGY_TEMPLATE: '/api/strategy-templates',
   /** 策略管理（Legacy 轨道：registry/code/library 端点） */
-  STRATEGY: '/api/v1/strategy',
+  STRATEGY: '/api/strategy',
   /** 策略管理（DDD 轨道：CRUD 列表端点） */
-  STRATEGIES: '/api/v1/strategies',
+  STRATEGIES: '/api/strategies',
   /** 绩效分析 */
-  PERFORMANCE: '/api/v1/performance',
+  PERFORMANCE: '/api/performance',
   /** 量化告警 */
-  ALERTS: '/api/v1/alerts',
+  ALERTS: '/api/alerts',
   /** 回测对比 */
-  COMPARISON: '/api/v1/comparison',
+  COMPARISON: '/api/comparison',
   /** 报告导出 */
-  REPORTS: '/api/v1/reports',
+  REPORTS: '/api/reports',
   /** 实盘网关 */
-  GATEWAY: '/api/v1/gateway',
+  GATEWAY: '/api/gateway',
   /** 市场环境 */
-  REGIME: '/api/v1/regime',
+  REGIME: '/api/regime',
   /** 实盘交易 */
-  EXCHANGE: '/api/v1/exchange',
+  EXCHANGE: '/api/exchange',
   /** 实验管道 */
-  EXPERIMENT: '/api/v1/experiment',
+  EXPERIMENT: '/api/experiment',
   /** 工作流 */
-  WORKFLOW: '/api/v1/workflow',
+  WORKFLOW: '/api/workflow',
   /** 通知推送 */
-  NOTIFICATION: '/api/v1/notification',
+  NOTIFICATION: '/api/notification',
   /** 策略评分 */
-  SCORING: '/api/v1/scoring',
+  SCORING: '/api/scoring',
   /** EasyXT 统一 */
-  EASYXT: '/api/v1/easyxt',
+  EASYXT: '/api/easyxt',
   /** 仪表盘 */
-  DASHBOARD: '/api/v1/quant/dashboard',
+  DASHBOARD: '/api/quant/dashboard',
   /** 量化桥接 */
-  QUANT_BRIDGE: '/api/v1/quant-bridge',
+  QUANT_BRIDGE: '/api/quant-bridge',
   /** 市场洞察 */
-  MARKET_INSIGHT: '/api/v1/market-insight',
+  MARKET_INSIGHT: '/api/market-insight',
   /** 时间序列 */
-  MARKET_SKTIME: '/api/v1/market-sktime',
+  MARKET_SKTIME: '/api/market-sktime',
   /** 市场数据 */
-  MARKET_DATA: '/api/v1/market-data',
+  MARKET_DATA: '/api/market-data',
   /** 利润分析 */
-  PROFIT: '/api/v1/business/profit',
+  PROFIT: '/api/business/profit',
   /** 系统监控 */
-  MONITOR: '/api/v1/monitor',
+  MONITOR: '/api/monitor',
   /** 实时行情 */
-  REALTIME: '/api/v1/realtime',
+  REALTIME: '/api/realtime',
   /** 盈亏平衡 */
-  BREAK_EVEN: '/api/v1/break-even',
+  BREAK_EVEN: '/api/break-even',
   /** 字典管理 */
-  DICT: '/api/v1/dict',
+  DICT: '/api/dict',
   /** 基础数据 */
-  BASE_DATA: '/api/v1/base-data',
+  BASE_DATA: '/api/base-data',
   /** 牛肉文章管理（beef 域） */
-  BEEF_ARTICLES: '/api/v1/beef/articles',
+  BEEF_ARTICLES: '/api/beef/articles',
   /** 资讯爬虫（beef 域） */
-  ARTICLE_CRAWLER: '/api/v1/article-crawler',
+  ARTICLE_CRAWLER: '/api/article-crawler',
   /** 综合价格数据 */
-  MARKET_PRICES: '/api/v1/market-data/prices',
+  MARKET_PRICES: '/api/market-data/prices',
   /** 宏观数据 */
-  MACRO_DATA: '/api/v1/market-data/macro',
+  MACRO_DATA: '/api/market-data/macro',
   /** 宏观分析 */
-  MACRO_ANALYSIS: '/api/v1/macro-analysis',
+  MACRO_ANALYSIS: '/api/macro-analysis',
   /** 期货折价现货模型 */
-  FUTURES_DISCOUNT: '/api/v1/futures-discount',
+  FUTURES_DISCOUNT: '/api/futures-discount',
   /** Ollama AI 聊天 */
-  OLLAMA: '/api/v1/ollama',
+  OLLAMA: '/api/ollama',
   /** 大模型 API 设置 */
-  LLM: '/api/v1/llm',
+  LLM: '/api/llm',
   /** Cattle Global 数据查询 API（DDD 重构后的新接口） */
-  CATTLE_GLOBAL: '/api/v1/cattle-global',
+  CATTLE_GLOBAL: '/api/cattle-global',
   /** 海运运价数据采集与查询 API（挂载在 cattle-global 路由下） */
-  SHIPPING: '/api/v1/cattle-global/shipping',
+  SHIPPING: '/api/cattle-global/shipping',
   /** 爬虫进程管理 */
-  CRAWLER_PROCESS: '/api/v1/crawler/process'
+  CRAWLER_PROCESS: '/api/crawler/process'
 } as const

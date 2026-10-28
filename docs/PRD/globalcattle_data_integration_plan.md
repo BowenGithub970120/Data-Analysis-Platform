@@ -101,23 +101,23 @@
 
 **CPI 批处理：** 已在 router.py 中自动注册为数据源 `"cftc_cot"`，通过以下端点操作：
 
-| 方法   | 端点                                     | 说明     |
-| ------ | ---------------------------------------- | -------- |
-| `POST` | `/api/v1/cattle-global/fetch/cftc_cot`   | 触发采集 |
-| `GET`  | `/api/v1/cattle-global/sources/cftc_cot` | 查看状态 |
+| 方法   | 端点                                  | 说明     |
+| ------ | ------------------------------------- | -------- |
+| `POST` | `/api/cattle-global/fetch/cftc_cot`   | 触发采集 |
+| `GET`  | `/api/cattle-global/sources/cftc_cot` | 查看状态 |
 
 **新增业务查询 API：**
 
 ```
-GET /api/v1/cattle-global/cot/net-position
+GET /api/cattle-global/cot/net-position
   参数: commodity_code (str, 默认 "057"), lookback_weeks (int, 默认 52)
   返回: { dates[], live_net[], feeder_net[], managed_money_long[], managed_money_short[] }
 
-GET /api/v1/cattle-global/cot/sentiment
+GET /api/cattle-global/cot/sentiment
   参数: commodity_code (str, 默认 "057")
   返回: { dates[], sentiment_zscore[], spec_pressure[] }
 
-GET /api/v1/cattle-global/cot/latest
+GET /api/cattle-global/cot/latest
   参数: 无
   返回: { report_date, live: {net, long, short}, feeder: {net, long, short} }
 ```
@@ -239,23 +239,23 @@ export interface CftcLatestSnapshot {
 **新增业务查询 API：**
 
 ```
-GET /api/v1/cattle-global/grain-futures/ohlc
+GET /api/cattle-global/grain-futures/ohlc
   参数: symbols (str, CSV格式), start_date (str), end_date (str)
   返回: { [symbol]: { dates[], open[], high[], low[], close[], volume[] } }
 
-GET /api/v1/cattle-global/grain-futures/feed-index
+GET /api/cattle-global/grain-futures/feed-index
   参数: start_date (str), end_date (str)
   返回: { dates[], feed_index[], corn[], soymeal[], wheat[] }
 
-GET /api/v1/cattle-global/grain-futures/cattle-futures
+GET /api/cattle-global/grain-futures/cattle-futures
   参数: start_date (str), end_date (str)
   返回: { dates[], live_cattle[], feeder_cattle[], lean_hog[] }
 
-GET /api/v1/cattle-global/grain-futures/spreads
+GET /api/cattle-global/grain-futures/spreads
   参数: start_date (str), end_date (str)
   返回: { dates[], corn_live_ratio[], crush_spread_estimate[] }
 
-GET /api/v1/cattle-global/grain-futures/symbols
+GET /api/cattle-global/grain-futures/symbols
   参数: 无
   返回: { symbols: [{code, name, unit, category}] }
 ```
@@ -363,11 +363,11 @@ export interface CattleFuturesPoint {
 #### 后端 API
 
 ```
-GET /api/v1/cattle-global/cold-storage/series
+GET /api/cattle-global/cold-storage/series
   参数: commodity (str, 默认 "BEEF"), lookback_months (int, 默认 60)
   返回: { months[], beef_lb[], beef_yoy[], pork_lb[], total_red_meat_lb[] }
 
-GET /api/v1/cattle-global/cold-storage/latest
+GET /api/cattle-global/cold-storage/latest
   参数: 无
   返回: { latest_month, beef_mlb, beef_yoy, pork_mlb, pork_yoy, chicken_mlb }
 ```
@@ -417,11 +417,11 @@ GET /api/v1/cattle-global/cold-storage/latest
 #### 后端 API
 
 ```
-GET /api/v1/cattle-global/pasture/condition
+GET /api/cattle-global/pasture/condition
   参数: state (str, 默认 "US"), lookback_weeks (int), start_year (int)
   返回: { weeks[], pci[], vp_pct[], p_pct[], f_pct[], g_pct[], exc_pct[] }
 
-GET /api/v1/cattle-global/pasture/states
+GET /api/cattle-global/pasture/states
   参数: 无
   返回: { states: [{alpha, name, latest_pci, yoy_change}] }
 ```
@@ -483,11 +483,11 @@ DM 等级说明：
 #### 后端 API
 
 ```
-GET /api/v1/cattle-global/drought/series
+GET /api/cattle-global/drought/series
   参数: lookback_weeks (int, 默认 520)
   返回: { weeks[], none_pct[], d0_pct[], d1_pct[], d2_pct[], d3_pct[], d4_pct[], dsi[] }
 
-GET /api/v1/cattle-global/drought/latest
+GET /api/cattle-global/drought/latest
   参数: 无
   返回: { week_start, week_end, d1_d4_pct, d3_d4_pct, dsi, prev_week_d1_d4 }
 ```
@@ -545,8 +545,8 @@ API 路由：新建 `backend/src/apps/crawler/cattle_global/api/drought.py`
 **现有端点：**
 
 ```
-GET /api/v1/cattle-global/ers-feed-grains/summary
-GET /api/v1/cattle-global/ers-feed-grains/series
+GET /api/cattle-global/ers-feed-grains/summary
+GET /api/cattle-global/ers-feed-grains/series
   参数: commodity, metric, start_year, end_year
 ```
 
@@ -597,8 +597,8 @@ GET /api/v1/cattle-global/ers-feed-grains/series
 已存在 API 路由：`backend/src/apps/crawler/cattle_global/api/ers_livestock_outlook.py`
 
 ```
-GET /api/v1/cattle-global/ers-livestock-outlook/summary
-GET /api/v1/cattle-global/ers-livestock-outlook/series
+GET /api/cattle-global/ers-livestock-outlook/summary
+GET /api/cattle-global/ers-livestock-outlook/series
   参数: category, metric, start_year, end_year
 ```
 
@@ -668,10 +668,10 @@ class WasdeCollector(BaseCollector):
 **新建 API 路由：** `backend/src/apps/crawler/cattle_global/api/wasde.py`
 
 ```
-GET /api/v1/cattle-global/wasde/latest
+GET /api/cattle-global/wasde/latest
   返回: { report_date, commodities: [{name, metrics[]}] }
 
-GET /api/v1/cattle-global/wasde/series
+GET /api/cattle-global/wasde/series
   参数: commodity (str), metric (str), start_year (str)
   返回: { reports[], values[], forecasts[], unit }
 ```
@@ -713,8 +713,8 @@ GET /api/v1/cattle-global/wasde/series
 已存在 API 路由：`backend/src/apps/crawler/cattle_global/api/mars_market.py`
 
 ```
-GET /api/v1/cattle-global/mars/summary
-GET /api/v1/cattle-global/mars/series
+GET /api/cattle-global/mars/summary
+GET /api/cattle-global/mars/series
   参数: region, crop_type, indicator
 ```
 
@@ -779,11 +779,11 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
 **API 路由：** `backend/src/apps/crawler/cattle_global/api/exchange.py`
 
 ```
-GET /api/v1/cattle-global/exchange/series
+GET /api/cattle-global/exchange/series
   参数: pairs (str, CSV), start_date, end_date
   返回: { dates[], brlusd[], arsusd[], audusd[] }
 
-GET /api/v1/cattle-global/exchange/latest
+GET /api/cattle-global/exchange/latest
   返回: { date, brlusd, arsusd, audusd, nzdusd, eurusd }
 ```
 
@@ -845,11 +845,11 @@ Freightos Baltic Index (FBX) 为付费数据。替代方案：
 **API 路由：**
 
 ```
-GET /api/v1/cattle-global/freight/series
+GET /api/cattle-global/freight/series
   参数: route, start_date, end_date
   返回: { dates[], rates[], wow_changes[] }
 
-GET /api/v1/cattle-global/freight/latest
+GET /api/cattle-global/freight/latest
   返回: { date, routes: [{name, rate, wow}] }
 ```
 
@@ -915,11 +915,11 @@ url = f"https://api.worldbank.org/v2/country/{code}/indicator/NY.GDP.PCAP.CD?for
 **API 路由：**
 
 ```
-GET /api/v1/cattle-global/gdp/series
+GET /api/cattle-global/gdp/series
   参数: countries (str CSV), start_year, end_year
   返回: { years[], countries: {BR: [], CN: [], US: []...} }
 
-GET /api/v1/cattle-global/gdp/latest
+GET /api/cattle-global/gdp/latest
   返回: { year, countries: [{code, gdp_pcap, growth, population, urban}] }
 ```
 
@@ -982,10 +982,10 @@ CREATE TABLE IF NOT EXISTS asf_outbreaks (
 **API 路由：**
 
 ```
-GET /api/v1/cattle-global/asf/summary
+GET /api/cattle-global/asf/summary
   返回: { latest_outbreaks[], cumulative_by_country[], china_timeline[] }
 
-GET /api/v1/cattle-global/asf/china-impact
+GET /api/cattle-global/asf/china-impact
   返回: { dates[], outbreak_count[], pork_production_yoy[], beef_import_yoy[] }
 ```
 

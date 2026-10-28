@@ -24,7 +24,7 @@
   const hasData = ref(false)
   let chart: echarts.ECharts | null = null
 
-  const macroApi = createRawApi('/api/v1/market-data/macro')
+  const macroApi = createRawApi('/api/market-data/macro')
 
   const COUNTRY_FACTORS: { country: string; label: string; color: string }[] = [
     { country: '巴西', label: '巴西', color: getCssVar('--chart-1') || '#378add' },

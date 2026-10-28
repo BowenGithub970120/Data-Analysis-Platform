@@ -44,7 +44,7 @@ export interface ColdStorageResponse extends SharedApiResponse<
 
 /**
  * 获取 USDA NASS Cold Storage 冻肉库存月度数据
- * GET /api/v1/cattle-global/cold-storage/
+ * GET /api/cattle-global/cold-storage/
  */
 export async function getColdStorage(
   params: { start?: string; end?: string; commodity?: string } = {}
@@ -57,7 +57,7 @@ export async function getColdStorage(
 
 /**
  * 获取 CFTC COT 持仓报告数据
- * GET /api/v1/cattle-global/climate/cftc-cot
+ * GET /api/cattle-global/climate/cftc-cot
  */
 export async function getCftcCot(
   params: { commodity?: string; start?: string; end?: string } = {}
@@ -67,7 +67,7 @@ export async function getCftcCot(
 
 /**
  * 获取 NASS 作物进度数据
- * GET /api/v1/cattle-global/climate/nass-crop
+ * GET /api/cattle-global/climate/nass-crop
  */
 export async function getNassCropProgress(
   params: { commodity?: string; stage?: string; states?: string; start?: string; end?: string } = {}
@@ -97,7 +97,7 @@ const DROUGHT = {
 
 /**
  * 获取 US Drought Monitor 干旱监测数据（按日期透视）
- * GET /api/v1/cattle-global/us-drought/monitor
+ * GET /api/cattle-global/us-drought/monitor
  *
  * @param params - 可选日期范围 { start_date?, end_date? }
  * @returns DroughtMonitorRow 数组

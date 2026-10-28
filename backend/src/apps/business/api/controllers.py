@@ -238,7 +238,7 @@ def delete_draft(
 
 # ── 盈亏平衡路由 ───────────────────────────────────────────────────────────────
 # ADR-007: 盈亏平衡路由统一收敛到 Legacy performance/break_even_router
-# 原因：两套路由前缀相同（/api/v1/break-even）、端点完全对应，属于完全重叠。
+# 原因：两套路由前缀相同（/api/break-even）、端点完全对应，属于完全重叠。
 # DDD 版本曾通过 _SKIP_ROUTERS 跳过注册，现直接移除定义，消除僵尸代码。
 # Legacy 版本使用 Service 层模式，功能完整，无需双轨维护。
 # 如需迁移到 DDD，请先制定迁移计划并更新此 ADR。

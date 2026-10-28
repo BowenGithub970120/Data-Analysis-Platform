@@ -28,7 +28,7 @@ ALLOWED = (200, 400, 404, 422)
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/gateway/health": ["gateways"],
+    "/api/gateway/health": ["gateways"],
 }
 
 
@@ -57,6 +57,6 @@ class TestHandlerContract:
 
     async def test_health_envelope(self, client):
         """/gateway/health 信封 gateways 稳定。"""
-        resp = await client.get("/api/v1/gateway/health")
+        resp = await client.get("/api/gateway/health")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["gateways"], app_name=APP_NAME)
         assert isinstance(body["gateways"], (list, dict))

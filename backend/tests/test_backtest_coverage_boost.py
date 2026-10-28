@@ -390,7 +390,7 @@ class TestRunBacktestEndpoint:
         ] = lambda: mock_repo
 
         client = TestClient(app)
-        response = client.post("/api/v1/backtest/1/run")
+        response = client.post("/api/backtest/1/run")
         assert response.status_code == 400
         assert "执行中" in response.json()["detail"]
 
@@ -448,7 +448,7 @@ class TestRunBacktestEndpoint:
                         "backend.src.apps.backtest.api.controllers._get_strategy_class", return_value=(None, {})
                     ):
                         client = TestClient(app)
-                        response = client.post("/api/v1/backtest/1/run")
+                        response = client.post("/api/backtest/1/run")
                         assert response.status_code == 200
                         data = response.json()
                         assert data["status"] == "completed"
@@ -490,7 +490,7 @@ class TestRunBacktestEndpoint:
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
             client = TestClient(app)
-            response = client.post("/api/v1/backtest/1/run")
+            response = client.post("/api/backtest/1/run")
             assert response.status_code == 200
             data = response.json()
             # Should have failed because no symbols in strategy (only default code is returned)
@@ -536,7 +536,7 @@ class TestRunBacktestEndpoint:
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
             with patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=None):
                 client = TestClient(app)
-                response = client.post("/api/v1/backtest/1/run")
+                response = client.post("/api/backtest/1/run")
                 assert response.status_code == 200
                 data = response.json()
                 assert data["status"] == "failed"

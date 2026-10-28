@@ -64,7 +64,7 @@ class TestBacktestAPI(unittest.TestCase):
         self.mock_repo.save.return_value = self.mock_backtest
 
         response = self.client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={
                 "strategy_id": "strategy_001",
                 "name": "测试回测",
@@ -81,7 +81,7 @@ class TestBacktestAPI(unittest.TestCase):
     def test_create_backtest_validation_error(self):
         """测试创建回测参数验证失败"""
         response = self.client.post(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             json={"name": "测试回测"},  # 缺少必填字段
         )
 
@@ -91,7 +91,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试成功获取回测详情"""
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        response = self.client.get("/api/v1/backtest/1")
+        response = self.client.get("/api/backtest/1")
 
         assert response.status_code != 500
 
@@ -100,7 +100,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试回测不存在"""
         self.mock_repo.get_by_id.return_value = None
 
-        response = self.client.get("/api/v1/backtest/999")
+        response = self.client.get("/api/backtest/999")
 
         assert response.status_code == 404
 
@@ -108,7 +108,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试成功获取回测列表"""
         self.mock_repo.list.return_value = ([self.mock_backtest], 1)
 
-        response = self.client.get("/api/v1/backtest/")
+        response = self.client.get("/api/backtest/")
 
         assert response.status_code != 500
 
@@ -117,7 +117,7 @@ class TestBacktestAPI(unittest.TestCase):
         self.mock_repo.list.return_value = ([], 0)
 
         response = self.client.get(
-            "/api/v1/backtest/",
+            "/api/backtest/",
             params={"page": 1, "page_size": 10, "strategy_id": "strategy_001"},
         )
 
@@ -140,7 +140,7 @@ class TestBacktestAPI(unittest.TestCase):
             mock_adapter.run.return_value = {"summary": {"final_value": 1100000}}
             MockAdapter.return_value = mock_adapter
 
-            response = self.client.post("/api/v1/backtest/1/run")
+            response = self.client.post("/api/backtest/1/run")
 
             assert response.status_code != 500
 
@@ -149,7 +149,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试运行不存在的回测"""
         self.mock_repo.get_by_id.return_value = None
 
-        response = self.client.post("/api/v1/backtest/999/run")
+        response = self.client.post("/api/backtest/999/run")
 
         assert response.status_code == 404
 
@@ -157,7 +157,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试成功取消回测"""
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        response = self.client.post("/api/v1/backtest/1/cancel")
+        response = self.client.post("/api/backtest/1/cancel")
 
         assert response.status_code != 500
 
@@ -166,7 +166,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试取消不存在的回测"""
         self.mock_repo.get_by_id.return_value = None
 
-        response = self.client.post("/api/v1/backtest/999/cancel")
+        response = self.client.post("/api/backtest/999/cancel")
 
         assert response.status_code == 404
 
@@ -174,7 +174,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试成功获取交易记录"""
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        response = self.client.get("/api/v1/backtest/1/trades")
+        response = self.client.get("/api/backtest/1/trades")
 
         assert response.status_code != 500
 
@@ -182,7 +182,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试无交易记录"""
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        response = self.client.get("/api/v1/backtest/1/trades")
+        response = self.client.get("/api/backtest/1/trades")
 
         assert response.status_code != 500
 
@@ -190,14 +190,14 @@ class TestBacktestAPI(unittest.TestCase):
         """测试成功获取权益曲线"""
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        response = self.client.get("/api/v1/backtest/1/equity-curve")
+        response = self.client.get("/api/backtest/1/equity-curve")
 
         assert response.status_code != 500
 
     def test_compare_backtests_success(self):
         """测试对比回测（依赖注入成功）"""
         response = self.client.post(
-            "/api/v1/backtest/compare",
+            "/api/backtest/compare",
             json={"backtest_ids": [1, 2]},
         )
 
@@ -215,7 +215,7 @@ class TestBacktestAPI(unittest.TestCase):
             mock_adapter = MagicMock()
             MockAdapter.return_value = mock_adapter
 
-            response = self.client.post("/api/v1/backtest/1/optimize")
+            response = self.client.post("/api/backtest/1/optimize")
 
             assert response.status_code != 500
 
@@ -223,7 +223,7 @@ class TestBacktestAPI(unittest.TestCase):
         """测试优化不存在的回测"""
         self.mock_repo.get_by_id.return_value = None
 
-        response = self.client.post("/api/v1/backtest/999/optimize")
+        response = self.client.post("/api/backtest/999/optimize")
 
         assert response.status_code == 404
 

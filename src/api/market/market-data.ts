@@ -1,6 +1,6 @@
 // 市场数据 API（端口 8002）
-// 路径格式：${SQLITE_API_URL}/market-data/xxx → /api/v1/market-data/xxx（匹配后端路由）
-const SQLITE_API_URL = import.meta.env.VITE_MARKET_DATA_API_URL || '/api/v1'
+// 路径格式：${SQLITE_API_URL}/market-data/xxx → /api/market-data/xxx（匹配后端路由）
+const SQLITE_API_URL = import.meta.env.VITE_MARKET_DATA_API_URL || '/api'
 
 import { logger } from '@/utils/logger'
 import { getErrorMessage } from '@/utils/error'

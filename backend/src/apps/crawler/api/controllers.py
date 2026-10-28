@@ -1,12 +1,12 @@
 """爬虫领域 - FastAPI 控制器（聚合入口）
 
 @deprecated (2026-05-25): Articles endpoints 已迁至 market_data/api/beef/articles.py
-  原 /api/crawler/articles/* → /api/v1/beef/articles/*
-  DDD 桥接端点 manual/stop 已迁至 market_data/api/beef/article_crawler.py (/api/v1/article-crawler/ddd/*)
+  原 /api/crawler/articles/* → /api/beef/articles/*
+  DDD 桥接端点 manual/stop 已迁至 market_data/api/beef/article_crawler.py (/api/article-crawler/ddd/*)
 
 ⚠️ 2026-07-11 移除 6 个 include_router（tasks/sources/process/wechat/wechat_oa/cattle_global）：
-  原因：父 router prefix=/api/v1/crawler + 子 router 自带 prefix=/api/v1/crawler
-  导致 /api/v1/crawler/api/v1/crawler/* 共 57 条错误嵌套路径。
+  原因：父 router prefix=/api/crawler + 子 router 自带 prefix=/api/crawler
+  导致 /api/crawler/api/crawler/* 共 57 条错误嵌套路径。
   修复：依赖 RouterRegistry 自动发现（子 router 通过 controllers.py 模块属性
   被扫描，单独以正确 prefix 注册）。cattle_global_router 同样被
   backend.src.apps.crawler.cattle_global.api.router 直接发现。
@@ -84,8 +84,8 @@ router = APIRouter(prefix=f"{ROUTER_PREFIX}/crawler", tags=["爬虫管理"], dep
 
 
 # ==================== 文章路由 /api/crawler/articles/* ====================
-# [WARN] @deprecated: 已迁至 market_data/api/beef/articles.py → /api/v1/beef/articles/*
-# 保留此路由仅向后兼容，新代码请使用 /api/v1/beef/articles/*
+# [WARN] @deprecated: 已迁至 market_data/api/beef/articles.py → /api/beef/articles/*
+# 保留此路由仅向后兼容，新代码请使用 /api/beef/articles/*
 
 
 @router.get("/articles", response_model=ArticleListResponse)

@@ -39,7 +39,7 @@
 │       ↓ S1 (谷物)           │                     │
 │  ChartTableCard + buildStackedLineChart           │
 │       ↓ extractAgridataPrices()                   │
-│  /api/v1/cattle-global/data/agridata/*            │
+│  /api/cattle-global/data/agridata/*            │
 └──────────────────────┬──────────────────────────┘
                        │ HTTP
 ┌──────────────────────┴──────────────────────────┐
@@ -192,11 +192,11 @@ CREATE TABLE IF NOT EXISTS agridata_sheep_prices (
 所有 Agridata 数据通过现有 DDD 通用端点查询，无需新建专用路由：
 
 ```
-GET /api/v1/cattle-global/data/agridata/agridata_beef_prices
+GET /api/cattle-global/data/agridata/agridata_beef_prices
   ?page=1&page_size=500
   → { rows: [...], total: N, page: 1, pageSize: 500 }
 
-GET /api/v1/cattle-global/data/agridata/agridata_cereals_prices
+GET /api/cattle-global/data/agridata/agridata_cereals_prices
   ?page=1&page_size=500
   → { rows: [...], total: N, page: 1, pageSize: 500 }
 ```
@@ -204,13 +204,13 @@ GET /api/v1/cattle-global/data/agridata/agridata_cereals_prices
 #### 采集管理端点（已有，无需新建）
 
 ```
-POST /api/v1/cattle-global/fetch/agridata
+POST /api/cattle-global/fetch/agridata
   → { success: true, taskId: "...", sourceName: "agridata", status: "running" }
 
-GET  /api/v1/cattle-global/sources/agridata
+GET  /api/cattle-global/sources/agridata
   → { source: "agridata", country: "EU", status: "idle", tables: [...], totalRows: N }
 
-WS   /api/v1/cattle-global/ws/progress
+WS   /api/cattle-global/ws/progress
   → 实时推送采集进度（sourceName="agridata" 的消息）
 ```
 

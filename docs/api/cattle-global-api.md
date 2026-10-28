@@ -1,6 +1,6 @@
 # Cattle Global API 文档
 
-> 最后更新: 2026-07-25路由前缀: `/api/v1/cattle-global` 数据库: `cattle_global.db` (主库) + 17 个专用 DB: `cattle_brazil.db` / `cattle_usa.db` / `cattle_argentina.db` / `cattle_uruguay.db` / `cattle_australia.db` / `cattle_europe.db` / `cattle_china.db` / `cattle_climate.db` / `cattle_fao.db` / `cattle_secex.db` / `cattle_oecd.db` / `cattle_wasde.db` / `cattle_mars.db` / `cattle_ams.db` / `cattle_cold_storage.db` / `cattle_drought.db` / `cattle_agridata.db` 认证: JWT (Bearer Token)
+> 最后更新: 2026-07-25路由前缀: `/api/cattle-global` 数据库: `cattle_global.db` (主库) + 17 个专用 DB: `cattle_brazil.db` / `cattle_usa.db` / `cattle_argentina.db` / `cattle_uruguay.db` / `cattle_australia.db` / `cattle_europe.db` / `cattle_china.db` / `cattle_climate.db` / `cattle_fao.db` / `cattle_secex.db` / `cattle_oecd.db` / `cattle_wasde.db` / `cattle_mars.db` / `cattle_ams.db` / `cattle_cold_storage.db` / `cattle_drought.db` / `cattle_agridata.db` 认证: JWT (Bearer Token)
 
 ## 概述
 
@@ -10,47 +10,47 @@ Cattle Global 是全球牛肉产业链数据采集与分析平台，覆盖巴西
 
 ### 数据源状态
 
-| 方法 | 路径                                        | 说明           | 认证 |
-| ---- | ------------------------------------------- | -------------- | ---- |
-| GET  | /api/v1/cattle-global/sources               | 所有数据源状态 | JWT  |
-| GET  | /api/v1/cattle-global/sources/{name}        | 单个数据源状态 | JWT  |
-| GET  | /api/v1/cattle-global/sources/health        | 所有源健康状态 | JWT  |
-| GET  | /api/v1/cattle-global/sources/{name}/health | 单源健康详情   | JWT  |
+| 方法 | 路径                                     | 说明           | 认证 |
+| ---- | ---------------------------------------- | -------------- | ---- |
+| GET  | /api/cattle-global/sources               | 所有数据源状态 | JWT  |
+| GET  | /api/cattle-global/sources/{name}        | 单个数据源状态 | JWT  |
+| GET  | /api/cattle-global/sources/health        | 所有源健康状态 | JWT  |
+| GET  | /api/cattle-global/sources/{name}/health | 单源健康详情   | JWT  |
 
 ### 数据采集
 
-| 方法 | 路径                                            | 说明           | 认证 |
-| ---- | ----------------------------------------------- | -------------- | ---- |
-| POST | /api/v1/cattle-global/fetch/{source}            | 采集单个数据源 | JWT  |
-| POST | /api/v1/cattle-global/fetch-all                 | 一键全量采集   | JWT  |
-| POST | /api/v1/cattle-global/stop/{source}             | 停止采集       | JWT  |
-| GET  | /api/v1/cattle-global/fetch-all/status/{job_id} | 全量采集进度   | JWT  |
+| 方法 | 路径                                         | 说明           | 认证 |
+| ---- | -------------------------------------------- | -------------- | ---- |
+| POST | /api/cattle-global/fetch/{source}            | 采集单个数据源 | JWT  |
+| POST | /api/cattle-global/fetch-all                 | 一键全量采集   | JWT  |
+| POST | /api/cattle-global/stop/{source}             | 停止采集       | JWT  |
+| GET  | /api/cattle-global/fetch-all/status/{job_id} | 全量采集进度   | JWT  |
 
 ### 数据查询
 
-| 方法 | 路径                                          | 说明         | 认证 |
-| ---- | --------------------------------------------- | ------------ | ---- |
-| GET  | /api/v1/cattle-global/tables                  | 列出所有表   | JWT  |
-| GET  | /api/v1/cattle-global/data/{source}/{table}   | 分页查询数据 | JWT  |
-| GET  | /api/v1/cattle-global/schema/{source}/{table} | 表结构信息   | JWT  |
-| GET  | /api/v1/cattle-global/stats                   | 数据统计概览 | JWT  |
+| 方法 | 路径                                       | 说明         | 认证 |
+| ---- | ------------------------------------------ | ------------ | ---- |
+| GET  | /api/cattle-global/tables                  | 列出所有表   | JWT  |
+| GET  | /api/cattle-global/data/{source}/{table}   | 分页查询数据 | JWT  |
+| GET  | /api/cattle-global/schema/{source}/{table} | 表结构信息   | JWT  |
+| GET  | /api/cattle-global/stats                   | 数据统计概览 | JWT  |
 
 ### 采集日志
 
-| 方法   | 路径                                | 说明         | 认证 |
-| ------ | ----------------------------------- | ------------ | ---- |
-| GET    | /api/v1/cattle-global/logs/{source} | 采集日志     | JWT  |
-| DELETE | /api/v1/cattle-global/logs/{source} | 清空采集日志 | JWT  |
+| 方法   | 路径                             | 说明         | 认证 |
+| ------ | -------------------------------- | ------------ | ---- |
+| GET    | /api/cattle-global/logs/{source} | 采集日志     | JWT  |
+| DELETE | /api/cattle-global/logs/{source} | 清空采集日志 | JWT  |
 
 ### WebSocket
 
-| 协议 | 路径                              | 说明             |
-| ---- | --------------------------------- | ---------------- |
-| WS   | /api/v1/cattle-global/ws/progress | 实时采集进度推送 |
+| 协议 | 路径                           | 说明             |
+| ---- | ------------------------------ | ---------------- |
+| WS   | /api/cattle-global/ws/progress | 实时采集进度推送 |
 
 ## 子路由模块
 
-Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cattle-global` 下：
+Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/cattle-global` 下：
 
 | 子路由                  | 挂载路径                 | 说明                      |
 | ----------------------- | ------------------------ | ------------------------- |
@@ -84,7 +84,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ## 请求/响应示例
 
-### GET /api/v1/cattle-global/sources
+### GET /api/cattle-global/sources
 
 获取所有数据源状态。
 
@@ -115,7 +115,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### GET /api/v1/cattle-global/sources/{name}/health
+### GET /api/cattle-global/sources/{name}/health
 
 获取单个数据源健康详情，包含最近 10 条日志。
 
@@ -149,7 +149,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### POST /api/v1/cattle-global/fetch-all
+### POST /api/cattle-global/fetch-all
 
 一键全量采集（fire-and-forget），立即返回 job_id。
 
@@ -174,7 +174,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### GET /api/v1/cattle-global/fetch-all/status/{job_id}
+### GET /api/cattle-global/fetch-all/status/{job_id}
 
 轮询全量采集进度。
 
@@ -215,7 +215,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### GET /api/v1/cattle-global/data/{source}/{table}
+### GET /api/cattle-global/data/{source}/{table}
 
 分页查询数据。
 
@@ -249,7 +249,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### WebSocket /api/v1/cattle-global/ws/progress
+### WebSocket /api/cattle-global/ws/progress
 
 连接时需提供 Bearer Token (通过 `?token=` 查询参数)。
 
@@ -267,7 +267,7 @@ Cattle Global 主路由注册了 25+ 个子路由模块，挂载于 `/api/v1/cat
 
 ---
 
-### GET /api/v1/cattle-global/logs/{source_name}
+### GET /api/cattle-global/logs/{source_name}
 
 获取指定数据源的采集日志。
 

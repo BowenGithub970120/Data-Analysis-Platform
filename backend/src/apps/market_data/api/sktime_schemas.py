@@ -1,6 +1,6 @@
 """Sktime 市场时序预测 —— 请求/响应模型（自 legacy routers/sktime/sktime_schema 迁入 body，DDD 子域）。
 
-路径前缀 /api/v1/market-sktime 与原 legacy 路由保持一致，避免破坏前端调用。
+路径前缀 /api/market-sktime 与原 legacy 路由保持一致，避免破坏前端调用。
 """
 
 from __future__ import annotations

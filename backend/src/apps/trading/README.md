@@ -11,7 +11,7 @@
 ```
 trading/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/trading）
+│   ├── controllers.py    — FastAPI 路由（router: /api/trading）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -34,11 +34,11 @@ TODO: 列出主要的跨模块依赖
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/trading/orders` | 创建订单 |
-| GET | `/api/v1/trading/orders` | 查询订单列表 |
-| GET | `/api/v1/trading/positions` | 查询持仓列表 |
+| 方法 | 路径                     | 说明         |
+| ---- | ------------------------ | ------------ |
+| POST | `/api/trading/orders`    | 创建订单     |
+| GET  | `/api/trading/orders`    | 查询订单列表 |
+| GET  | `/api/trading/positions` | 查询持仓列表 |
 
 ## 数据库表
 

@@ -1,7 +1,7 @@
 import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
-const _raw = createRawApi('/api/v1/market-data/prices')
+const _raw = createRawApi('/api/market-data/prices')
 
 export interface MarketPriceRecord {
   id: number

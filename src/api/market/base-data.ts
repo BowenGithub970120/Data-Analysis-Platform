@@ -1,12 +1,12 @@
 /**
  * 基础数据 API
- * 利润分析统一通过 Python 后端访问基础数据，走项目内稳定的 `/api/v1` 代理方式。
+ * 利润分析统一通过 Python 后端访问基础数据，走项目内稳定的 `/api` 代理方式。
  */
 import { createRawApi } from '@/utils/http/api-base'
 import type { BankFeeInfo } from '@/views/business-analysis/profit-analysis/utils/types'
 
-// 路径格式：${BASE_DATA_API}/base-data/xxx → /api/v1/base-data/xxx（匹配后端路由）
-const BASE_DATA_API: string = import.meta.env?.VITE_BASE_DATA_API_URL || '/api/v1'
+// 路径格式：${BASE_DATA_API}/base-data/xxx → /api/base-data/xxx（匹配后端路由）
+const BASE_DATA_API: string = import.meta.env?.VITE_BASE_DATA_API_URL || '/api'
 
 function normalizeBaseDataPath(path: string): string {
   if (!path) return '/base-data'

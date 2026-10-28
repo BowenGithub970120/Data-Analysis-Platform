@@ -50,7 +50,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "login",
         "method": "POST",
-        "path": "/api/v1/iam/auth/login",
+        "path": "/api/iam/auth/login",
     },
     "iam:auth:refreshPerms": {
         "code": "iam:auth:refreshPerms",
@@ -58,7 +58,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "auth",
         "action": "refreshPerms",
         "method": "POST",
-        "path": "/api/v1/iam/auth/refresh-perms",
+        "path": "/api/iam/auth/refresh-perms",
     },
     "iam:field-perm:add": {
         "code": "iam:field-perm:add",
@@ -66,7 +66,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "field-perm",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/iam/field-permissions",
+        "path": "/api/iam/field-permissions",
     },
     "iam:field-perm:batchSave": {
         "code": "iam:field-perm:batchSave",
@@ -74,7 +74,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "field-perm",
         "action": "batchSave",
         "method": "POST",
-        "path": "/api/v1/iam/field-permissions/batch",
+        "path": "/api/iam/field-permissions/batch",
     },
     "iam:field-perm:delete": {
         "code": "iam:field-perm:delete",
@@ -82,7 +82,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "field-perm",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/iam/field-permissions",
+        "path": "/api/iam/field-permissions",
     },
     "iam:field-perm:edit": {
         "code": "iam:field-perm:edit",
@@ -90,7 +90,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "field-perm",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/iam/field-permissions",
+        "path": "/api/iam/field-permissions",
     },
     "iam:permission:add": {
         "code": "iam:permission:add",
@@ -98,7 +98,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "permission",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/iam/permissions",
+        "path": "/api/iam/permissions",
     },
     "iam:permission:delete": {
         "code": "iam:permission:delete",
@@ -106,7 +106,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "permission",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/iam/permissions",
+        "path": "/api/iam/permissions",
     },
     "iam:permission:edit": {
         "code": "iam:permission:edit",
@@ -114,7 +114,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "permission",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/iam/permissions",
+        "path": "/api/iam/permissions",
     },
     "iam:role:add": {
         "code": "iam:role:add",
@@ -122,7 +122,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "role",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/iam/roles",
+        "path": "/api/iam/roles",
     },
     "iam:role:assignPermissionToRole": {
         "code": "iam:role:assignPermissionToRole",
@@ -130,7 +130,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "role",
         "action": "assignPermissionToRole",
         "method": "POST",
-        "path": "/api/v1/iam/roles/assign-permission",
+        "path": "/api/iam/roles/assign-permission",
     },
     "iam:role:delete": {
         "code": "iam:role:delete",
@@ -138,7 +138,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "role",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/iam/roles",
+        "path": "/api/iam/roles",
     },
     "iam:role:edit": {
         "code": "iam:role:edit",
@@ -146,7 +146,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "role",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/iam/roles",
+        "path": "/api/iam/roles",
     },
     "iam:user:add": {
         "code": "iam:user:add",
@@ -154,7 +154,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "user",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/iam/users",
+        "path": "/api/iam/users",
     },
     "iam:user:assignRole": {
         "code": "iam:user:assignRole",
@@ -162,7 +162,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "user",
         "action": "assignRole",
         "method": "POST",
-        "path": "/api/v1/iam/users/assign-role",
+        "path": "/api/iam/users/assign-role",
     },
     "iam:user:delete": {
         "code": "iam:user:delete",
@@ -170,7 +170,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "user",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/iam/users",
+        "path": "/api/iam/users",
     },
     "iam:user:edit": {
         "code": "iam:user:edit",
@@ -178,7 +178,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "user",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/iam/users",
+        "path": "/api/iam/users",
     },
     # ── article 域（文章管理） ───────────────────────────────────────────────
     "article:article:add": {
@@ -187,7 +187,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "article",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/articles",
+        "path": "/api/articles",
     },
     "article:article:archive": {
         "code": "article:article:archive",
@@ -195,7 +195,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "article",
         "action": "archive",
         "method": "POST",
-        "path": "/api/v1/articles/archive",
+        "path": "/api/articles/archive",
     },
     "article:article:delete": {
         "code": "article:article:delete",
@@ -203,7 +203,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "article",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/articles",
+        "path": "/api/articles",
     },
     "article:article:edit": {
         "code": "article:article:edit",
@@ -211,7 +211,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "article",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/articles",
+        "path": "/api/articles",
     },
     "article:article:publish": {
         "code": "article:article:publish",
@@ -219,7 +219,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "article",
         "action": "publish",
         "method": "POST",
-        "path": "/api/v1/articles/publish",
+        "path": "/api/articles/publish",
     },
     "article:category:add": {
         "code": "article:category:add",
@@ -227,7 +227,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "category",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/article-categories",
+        "path": "/api/article-categories",
     },
     "article:category:delete": {
         "code": "article:category:delete",
@@ -235,7 +235,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "category",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/article-categories",
+        "path": "/api/article-categories",
     },
     "article:category:disable": {
         "code": "article:category:disable",
@@ -243,7 +243,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "category",
         "action": "disable",
         "method": "POST",
-        "path": "/api/v1/article-categories/disable",
+        "path": "/api/article-categories/disable",
     },
     "article:category:edit": {
         "code": "article:category:edit",
@@ -251,7 +251,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "category",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/article-categories",
+        "path": "/api/article-categories",
     },
     "article:category:enable": {
         "code": "article:category:enable",
@@ -259,7 +259,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "category",
         "action": "enable",
         "method": "POST",
-        "path": "/api/v1/article-categories/enable",
+        "path": "/api/article-categories/enable",
     },
     # ── backtest 域（回测） ──────────────────────────────────────────────────
     "backtest:backtest:add": {
@@ -268,7 +268,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "backtest",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/backtest",
+        "path": "/api/backtest",
     },
     "backtest:backtest:cancel": {
         "code": "backtest:backtest:cancel",
@@ -276,7 +276,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "backtest",
         "action": "cancel",
         "method": "POST",
-        "path": "/api/v1/backtest/cancel",
+        "path": "/api/backtest/cancel",
     },
     "backtest:backtest:delete": {
         "code": "backtest:backtest:delete",
@@ -284,7 +284,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "backtest",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/backtest",
+        "path": "/api/backtest",
     },
     "backtest:backtest:run": {
         "code": "backtest:backtest:run",
@@ -292,7 +292,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "backtest",
         "action": "run",
         "method": "POST",
-        "path": "/api/v1/backtest/run",
+        "path": "/api/backtest/run",
     },
     # ── business 域（业务管理） ──────────────────────────────────────────────
     "business:business:add": {
@@ -301,7 +301,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "business",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/business",
+        "path": "/api/business",
     },
     "business:business:delete": {
         "code": "business:business:delete",
@@ -309,7 +309,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "business",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/business",
+        "path": "/api/business",
     },
     "business:business:edit": {
         "code": "business:business:edit",
@@ -317,7 +317,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "business",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/business",
+        "path": "/api/business",
     },
     "business:draft:delete": {
         "code": "business:draft:delete",
@@ -325,7 +325,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "draft",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/business/draft",
+        "path": "/api/business/draft",
     },
     "business:draft:save": {
         "code": "business:draft:save",
@@ -333,7 +333,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "draft",
         "action": "save",
         "method": "POST",
-        "path": "/api/v1/business/draft",
+        "path": "/api/business/draft",
     },
     # ── code_generator 域（代码生成器） ──────────────────────────────────────
     "code_generator:api:add": {
@@ -342,7 +342,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/code-generator",
+        "path": "/api/code-generator",
     },
     "code_generator:api:build": {
         "code": "code_generator:api:build",
@@ -350,7 +350,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "build",
         "method": "POST",
-        "path": "/api/v1/code-generator/build",
+        "path": "/api/code-generator/build",
     },
     "code_generator:api:delete": {
         "code": "code_generator:api:delete",
@@ -358,7 +358,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/code-generator",
+        "path": "/api/code-generator",
     },
     "code_generator:api:executeDDL": {
         "code": "code_generator:api:executeDDL",
@@ -366,7 +366,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "executeDDL",
         "method": "POST",
-        "path": "/api/v1/code-generator/execute-ddl",
+        "path": "/api/code-generator/execute-ddl",
     },
     "code_generator:api:preview": {
         "code": "code_generator:api:preview",
@@ -374,7 +374,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "preview",
         "method": "POST",
-        "path": "/api/v1/code-generator/preview",
+        "path": "/api/code-generator/preview",
     },
     "code_generator:api:save": {
         "code": "code_generator:api:save",
@@ -382,7 +382,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "save",
         "method": "POST",
-        "path": "/api/v1/code-generator/save",
+        "path": "/api/code-generator/save",
     },
     "code_generator:api:syncFields": {
         "code": "code_generator:api:syncFields",
@@ -390,7 +390,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "syncFields",
         "method": "POST",
-        "path": "/api/v1/code-generator/sync-fields",
+        "path": "/api/code-generator/sync-fields",
     },
     # ── crawler 域（爬虫管理） ───────────────────────────────────────────────
     "crawler:api:add": {
@@ -399,7 +399,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/crawler",
+        "path": "/api/crawler",
     },
     "crawler:api:batchDelete": {
         "code": "crawler:api:batchDelete",
@@ -407,7 +407,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "batchDelete",
         "method": "POST",
-        "path": "/api/v1/crawler/batch-delete",
+        "path": "/api/crawler/batch-delete",
     },
     "crawler:api:capture": {
         "code": "crawler:api:capture",
@@ -415,7 +415,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "capture",
         "method": "POST",
-        "path": "/api/v1/crawler/capture",
+        "path": "/api/crawler/capture",
     },
     "crawler:api:delete": {
         "code": "crawler:api:delete",
@@ -423,7 +423,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/crawler",
+        "path": "/api/crawler",
     },
     "crawler:api:disable": {
         "code": "crawler:api:disable",
@@ -431,7 +431,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "disable",
         "method": "POST",
-        "path": "/api/v1/crawler/disable",
+        "path": "/api/crawler/disable",
     },
     "crawler:api:edit": {
         "code": "crawler:api:edit",
@@ -439,7 +439,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/crawler",
+        "path": "/api/crawler",
     },
     "crawler:api:enable": {
         "code": "crawler:api:enable",
@@ -447,7 +447,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "enable",
         "method": "POST",
-        "path": "/api/v1/crawler/enable",
+        "path": "/api/crawler/enable",
     },
     "crawler:api:import": {
         "code": "crawler:api:import",
@@ -455,7 +455,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "import",
         "method": "POST",
-        "path": "/api/v1/crawler/import",
+        "path": "/api/crawler/import",
     },
     "crawler:api:login": {
         "code": "crawler:api:login",
@@ -463,7 +463,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "login",
         "method": "POST",
-        "path": "/api/v1/crawler/login",
+        "path": "/api/crawler/login",
     },
     "crawler:api:manual": {
         "code": "crawler:api:manual",
@@ -471,7 +471,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "manual",
         "method": "POST",
-        "path": "/api/v1/crawler/manual",
+        "path": "/api/crawler/manual",
     },
     "crawler:api:openBrowser": {
         "code": "crawler:api:openBrowser",
@@ -479,7 +479,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "openBrowser",
         "method": "POST",
-        "path": "/api/v1/crawler/open-browser",
+        "path": "/api/crawler/open-browser",
     },
     "crawler:api:qrcode": {
         "code": "crawler:api:qrcode",
@@ -487,7 +487,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "qrcode",
         "method": "POST",
-        "path": "/api/v1/crawler/qrcode",
+        "path": "/api/crawler/qrcode",
     },
     "crawler:api:request": {
         "code": "crawler:api:request",
@@ -495,7 +495,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "request",
         "method": "POST",
-        "path": "/api/v1/crawler/request",
+        "path": "/api/crawler/request",
     },
     "crawler:api:start": {
         "code": "crawler:api:start",
@@ -503,7 +503,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "start",
         "method": "POST",
-        "path": "/api/v1/crawler/start",
+        "path": "/api/crawler/start",
     },
     "crawler:api:stop": {
         "code": "crawler:api:stop",
@@ -511,7 +511,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "stop",
         "method": "POST",
-        "path": "/api/v1/crawler/stop",
+        "path": "/api/crawler/stop",
     },
     # ── crm 域（客户关系管理） ───────────────────────────────────────────────
     "crm:api:add": {
@@ -520,7 +520,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/crm",
+        "path": "/api/crm",
     },
     "crm:api:delete": {
         "code": "crm:api:delete",
@@ -528,7 +528,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/crm",
+        "path": "/api/crm",
     },
     "crm:api:disable": {
         "code": "crm:api:disable",
@@ -536,7 +536,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "disable",
         "method": "POST",
-        "path": "/api/v1/crm/disable",
+        "path": "/api/crm/disable",
     },
     "crm:api:edit": {
         "code": "crm:api:edit",
@@ -544,7 +544,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/crm",
+        "path": "/api/crm",
     },
     "crm:api:enable": {
         "code": "crm:api:enable",
@@ -552,7 +552,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "enable",
         "method": "POST",
-        "path": "/api/v1/crm/enable",
+        "path": "/api/crm/enable",
     },
     # ── datacenter 域（数据中心） ────────────────────────────────────────────
     "datacenter:api:activate": {
@@ -561,7 +561,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "activate",
         "method": "POST",
-        "path": "/api/v1/datacenter/activate",
+        "path": "/api/datacenter/activate",
     },
     "datacenter:api:add": {
         "code": "datacenter:api:add",
@@ -569,7 +569,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/datacenter",
+        "path": "/api/datacenter",
     },
     "datacenter:api:complete": {
         "code": "datacenter:api:complete",
@@ -577,7 +577,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "complete",
         "method": "POST",
-        "path": "/api/v1/datacenter/complete",
+        "path": "/api/datacenter/complete",
     },
     "datacenter:api:deactivate": {
         "code": "datacenter:api:deactivate",
@@ -585,7 +585,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "deactivate",
         "method": "POST",
-        "path": "/api/v1/datacenter/deactivate",
+        "path": "/api/datacenter/deactivate",
     },
     "datacenter:api:delete": {
         "code": "datacenter:api:delete",
@@ -593,7 +593,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/datacenter",
+        "path": "/api/datacenter",
     },
     "datacenter:api:edit": {
         "code": "datacenter:api:edit",
@@ -601,7 +601,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/datacenter",
+        "path": "/api/datacenter",
     },
     "datacenter:api:fail": {
         "code": "datacenter:api:fail",
@@ -609,7 +609,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "fail",
         "method": "POST",
-        "path": "/api/v1/datacenter/fail",
+        "path": "/api/datacenter/fail",
     },
     "datacenter:api:start": {
         "code": "datacenter:api:start",
@@ -617,7 +617,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "start",
         "method": "POST",
-        "path": "/api/v1/datacenter/start",
+        "path": "/api/datacenter/start",
     },
     # ── futures_discount 域（期货贴水） ──────────────────────────────────────
     "futures_discount:api:calculate": {
@@ -626,7 +626,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "calculate",
         "method": "POST",
-        "path": "/api/v1/futures-discount/calculate",
+        "path": "/api/futures-discount/calculate",
     },
     # ── llm_settings 域（LLM 配置） ──────────────────────────────────────────
     "llm_settings:api:add": {
@@ -635,7 +635,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/llm-settings",
+        "path": "/api/llm-settings",
     },
     "llm_settings:api:delete": {
         "code": "llm_settings:api:delete",
@@ -643,7 +643,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/llm-settings",
+        "path": "/api/llm-settings",
     },
     "llm_settings:api:edit": {
         "code": "llm_settings:api:edit",
@@ -651,7 +651,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/llm-settings",
+        "path": "/api/llm-settings",
     },
     "llm_settings:api:test": {
         "code": "llm_settings:api:test",
@@ -659,7 +659,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "test",
         "method": "POST",
-        "path": "/api/v1/llm-settings/test",
+        "path": "/api/llm-settings/test",
     },
     "llm_settings:api:unified": {
         "code": "llm_settings:api:unified",
@@ -667,7 +667,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "unified",
         "method": "POST",
-        "path": "/api/v1/llm-settings/unified",
+        "path": "/api/llm-settings/unified",
     },
     # ── macro_analysis 域（宏观分析） ────────────────────────────────────────
     "macro_analysis:api:save": {
@@ -676,7 +676,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "save",
         "method": "POST",
-        "path": "/api/v1/macro-analysis/save",
+        "path": "/api/macro-analysis/save",
     },
     "macro_analysis:api:upload": {
         "code": "macro_analysis:api:upload",
@@ -684,7 +684,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "upload",
         "method": "POST",
-        "path": "/api/v1/macro-analysis/upload",
+        "path": "/api/macro-analysis/upload",
     },
     # ── market_data 域（行情数据） ───────────────────────────────────────────
     "market_data:api:add": {
@@ -693,7 +693,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/market-data",
+        "path": "/api/market-data",
     },
     # ── monitor 域（监控） ───────────────────────────────────────────────────
     "monitor:api:add": {
@@ -702,7 +702,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/monitor",
+        "path": "/api/monitor",
     },
     "monitor:api:record": {
         "code": "monitor:api:record",
@@ -710,7 +710,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "record",
         "method": "POST",
-        "path": "/api/v1/monitor/record",
+        "path": "/api/monitor/record",
     },
     # ── ollama 域（Ollama AI） ───────────────────────────────────────────────
     "ollama:api:chat": {
@@ -719,7 +719,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "chat",
         "method": "POST",
-        "path": "/api/v1/ollama/chat",
+        "path": "/api/ollama/chat",
     },
     "ollama:api:openai": {
         "code": "ollama:api:openai",
@@ -727,7 +727,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "openai",
         "method": "POST",
-        "path": "/api/v1/ollama/openai",
+        "path": "/api/ollama/openai",
     },
     "ollama:api:preload": {
         "code": "ollama:api:preload",
@@ -735,7 +735,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "preload",
         "method": "POST",
-        "path": "/api/v1/ollama/preload",
+        "path": "/api/ollama/preload",
     },
     "ollama:api:unload": {
         "code": "ollama:api:unload",
@@ -743,7 +743,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "api",
         "action": "unload",
         "method": "POST",
-        "path": "/api/v1/ollama/unload",
+        "path": "/api/ollama/unload",
     },
     # ── strategies 域（策略管理） ────────────────────────────────────────────
     "strategies:strategy:activate": {
@@ -752,7 +752,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "activate",
         "method": "POST",
-        "path": "/api/v1/strategies/activate",
+        "path": "/api/strategies/activate",
     },
     "strategies:strategy:add": {
         "code": "strategies:strategy:add",
@@ -760,7 +760,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/strategies",
+        "path": "/api/strategies",
     },
     "strategies:strategy:delete": {
         "code": "strategies:strategy:delete",
@@ -768,7 +768,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "delete",
         "method": "DELETE",
-        "path": "/api/v1/strategies",
+        "path": "/api/strategies",
     },
     "strategies:strategy:edit": {
         "code": "strategies:strategy:edit",
@@ -776,7 +776,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "edit",
         "method": "PUT",
-        "path": "/api/v1/strategies",
+        "path": "/api/strategies",
     },
     "strategies:strategy:pause": {
         "code": "strategies:strategy:pause",
@@ -784,7 +784,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "pause",
         "method": "POST",
-        "path": "/api/v1/strategies/pause",
+        "path": "/api/strategies/pause",
     },
     "strategies:strategy:promote": {
         "code": "strategies:strategy:promote",
@@ -792,7 +792,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "strategy",
         "action": "promote",
         "method": "POST",
-        "path": "/api/v1/strategies/promote",
+        "path": "/api/strategies/promote",
     },
     # ── trading 域（交易） ───────────────────────────────────────────────────
     "trading:order:add": {
@@ -801,7 +801,7 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "resource": "order",
         "action": "add",
         "method": "POST",
-        "path": "/api/v1/trading/orders",
+        "path": "/api/trading/orders",
     },
 }
 

@@ -12,7 +12,7 @@ backend.src.apps.workflow.infrastructure.nodes — 内置工作流节点
 历史故障（2026-10-25 架构审计 v2 P0-1）：此前本包只有 docstring、无任何 import，
 而 ``engine/node_loader.py`` 扫描的是早已不存在的 ``backend/modules/work_nodes``，
 于是生产运行时 ``ALL_WORK_NODES`` 恒为空——41 个节点实现（≈4,780 行）全部不可达，
-``GET /api/v1/workflow/nodes`` 返回 ``data: []``（HTTP 200，故契约测试仍判绿）。
+``GET /api/workflow/nodes`` 返回 ``data: []``（HTTP 200，故契约测试仍判绿）。
 本文件即为该断裂的修复点。
 
 容错策略（有意为之，权衡见 ADR-055 Consequences）

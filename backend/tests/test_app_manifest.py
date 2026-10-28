@@ -43,7 +43,7 @@ def _fake_registry():
         },
         _ROUTER_OVERRIDES={
             ("backend.src.apps.alpha.api.extra_router", "router"): {
-                "prefix": "/api/v1/extra",
+                "prefix": "/api/extra",
                 "domain": "Alpha",
             }
         },
@@ -65,7 +65,7 @@ class TestCollectFromRegistry:
     def test_overrides_attached_to_module(self):
         apps, _ = collect_from_registry(_fake_registry())
         entry = apps["alpha"].routers[1]
-        assert entry.overrides == [{"router": "router", "prefix": "/api/v1/extra", "domain": "Alpha"}]
+        assert entry.overrides == [{"router": "router", "prefix": "/api/extra", "domain": "Alpha"}]
         assert apps["alpha"].routers[0].overrides == []
 
     def test_app_level_skip_vs_global_skip(self):
@@ -92,7 +92,7 @@ class TestSerialize:
         data = yaml.safe_dump(apps["alpha"].to_yaml_dict(), allow_unicode=True, sort_keys=False)
         parsed = yaml.safe_load(data)
         assert parsed["app"] == "alpha"
-        assert parsed["routers"][1]["overrides"][0]["prefix"] == "/api/v1/extra"
+        assert parsed["routers"][1]["overrides"][0]["prefix"] == "/api/extra"
 
     def test_write_manifests(self, tmp_path):
         apps, root = collect_from_registry(_fake_registry())

@@ -1,6 +1,6 @@
 /**
  * AI 聊天 API（多 Provider 统一）
- * 对接后端 /api/v1/ollama 和 /api/v1/llm 端点
+ * 对接后端 /api/ollama 和 /api/llm 端点
  */
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
@@ -76,7 +76,7 @@ export async function sendUnifiedChatStream(
   signal?: AbortSignal
 ): Promise<ReadableStream> {
   const baseUrl = import.meta.env.VITE_PYTHON_API_URL || 'http://127.0.0.1:8002'
-  const url = `${baseUrl}/api/v1/llm/chat/stream`
+  const url = `${baseUrl}/api/llm/chat/stream`
 
   const resp = await fetch(url, {
     method: 'POST',
@@ -155,8 +155,8 @@ export async function sendChatMessageStream(
   const prefix = req.provider === 'openai' ? '/openai/chat/stream' : '/chat/stream'
   const path =
     req.enableRag && req.provider !== 'openai'
-      ? '/api/v1/ollama/chat/rag/stream'
-      : `/api/v1/ollama${prefix}`
+      ? '/api/ollama/chat/rag/stream'
+      : `/api/ollama${prefix}`
   const url = `${baseUrl}${path}`
 
   const resp = await fetch(url, {

@@ -273,7 +273,7 @@ class TestAuthMiddleware:
 
     def test_authenticated_path_requires_token(self):
         """需要认证的路径"""
-        auth_required_paths = ["/api/v1/strategy", "/api/v1/backtest"]
+        auth_required_paths = ["/api/strategy", "/api/backtest"]
         for path in auth_required_paths:
             assert path.startswith("/api/")
 
@@ -339,7 +339,7 @@ class TestAuthMiddlewareIntegration:
             "/health",
             "/api/monitor/health",
             "/docs",
-            "/api/v1/strategy",
+            "/api/strategy",
         ]
         for path in request_paths:
             is_public = any(path.startswith(prefix) for prefix in public_prefixes)

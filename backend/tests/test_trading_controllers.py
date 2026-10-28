@@ -125,7 +125,7 @@ class TestTradingControllers:
 
     def test_router_prefix(self):
         """测试路由器前缀"""
-        assert router.prefix == "/api/v1/trading"
+        assert router.prefix == "/api/trading"
 
     def test_router_tags(self):
         """测试路由器标签"""

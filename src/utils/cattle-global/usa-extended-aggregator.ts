@@ -2,7 +2,7 @@
  * USA 扩展数据聚合器（Phase 1 + MARS Phase 2 + P1 + Cold Storage）
  *
  * 为 USA Tab 提供 CFTC COT 持仓 + NASS 牧场/作物数据 + MARS 6 产品 + Cold Storage。
- * 从后端 /api/v1/cattle-global/climate/* 和 /api/v1/cattle-global/boxed-beef/* 等端点拉取。
+ * 从后端 /api/cattle-global/climate/* 和 /api/cattle-global/boxed-beef/* 等端点拉取。
  *
  * 使用方式：
  *   import { aggregateUSAData } from '@/utils/cattle-global/usa-extended-aggregator'

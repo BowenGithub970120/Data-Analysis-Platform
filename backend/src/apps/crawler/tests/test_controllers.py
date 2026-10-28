@@ -24,7 +24,7 @@ from backend.src.apps.crawler.api.schemas import (
 from backend.src.apps.crawler.domain.entities import Article, CrawlTask, DataSource
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 文章端点 (/api/v1/crawler/articles/*)
+# 文章端点 (/api/crawler/articles/*)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -233,7 +233,7 @@ class TestArticleEndpoints:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 数据源端点 (/api/v1/crawler/sources/*)
+# 数据源端点 (/api/crawler/sources/*)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 
@@ -399,7 +399,7 @@ class TestDataSourceEndpoints:
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 任务端点 (/api/v1/crawler/tasks/*)
+# 任务端点 (/api/crawler/tasks/*)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 

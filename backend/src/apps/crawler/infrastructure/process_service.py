@@ -386,7 +386,7 @@ class CrawlerProcessService:
     # ── Cattle Global 脚本管理（已迁移至 DDD 模块，2026-07-10 移除） ──
     # 6 个老方法（start_cattle_global/stop/get_status/get_all_status/get_logs/clear_logs）
     # 已彻底删除。前端 [crawler-manage.ts] 已迁移至 DDD 端点
-    # /api/v1/cattle-global/*（含新补的 GET/DELETE /logs/{source_name}）。
+    # /api/cattle-global/*（含新补的 GET/DELETE /logs/{source_name}）。
     # 若需重新启用老 manager，请从 .cleanup-backup-2026-07-10/07-old-cattle-manager/ 恢复
     # cattle_global_manager.py 并重新接入。
 

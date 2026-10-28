@@ -1,6 +1,6 @@
 /**
  * IP 白名单 API
- * 对接后端 /api/v1/monitor/ip-whitelist/* 路由
+ * 对接后端 /api/monitor/ip-whitelist/* 路由
  */
 import { createApi } from '@/utils/http/api-base'
 
@@ -29,7 +29,7 @@ export interface IPWhitelistConfigResponse {
   enabled: boolean
 }
 
-const api = createApi('/api/v1/monitor')
+const api = createApi('/api/monitor')
 
 export const ipWhitelistApi = {
   /** 分页查询 IP 白名单列表 */

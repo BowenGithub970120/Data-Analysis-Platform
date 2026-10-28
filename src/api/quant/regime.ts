@@ -1,6 +1,6 @@
 /**
  * 市场环境识别 API（前端客户端）
- * 对接后端 /api/v1/regime/* 路由
+ * 对接后端 /api/regime/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

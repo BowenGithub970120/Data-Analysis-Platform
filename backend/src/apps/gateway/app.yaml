@@ -5,7 +5,7 @@ routers:
 - module: backend.src.apps.gateway.api.gateway_router
   overrides:
   - router: gateway_protected_router
-    prefix: /api/v1/gateway
+    prefix: /api/gateway
     domain: Gateway
 - module: backend.src.apps.gateway.api.gateway_ws
   overrides:

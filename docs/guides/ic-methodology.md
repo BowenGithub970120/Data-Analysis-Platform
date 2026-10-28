@@ -122,7 +122,7 @@ mean_ic = _perf.mean_information_coefficient(
 ### Module 1 (Pearson IC)
 
 ```typescript
-// POST /api/v1/factor/single
+// POST /api/factor/single
 import { runSingleFactorAnalysis } from '@/api/quant/factor'
 const result = await runSingleFactorAnalysis({
   symbol: '000001.SZ',
@@ -136,7 +136,7 @@ const result = await runSingleFactorAnalysis({
 ### Module 4 (Spearman IC)
 
 ```typescript
-// POST /api/v1/factor/multi-factor
+// POST /api/factor/multi-factor
 import { runMultiFactorAnalysis } from '@/api/quant/factor'
 const result = await runMultiFactorAnalysis({
   prices: [...],
@@ -152,11 +152,11 @@ const result = await runMultiFactorAnalysis({
 
 ## 后端路由
 
-| 路由                          | 方法 | IC 类型            |
-| ----------------------------- | ---- | ------------------ |
-| `/api/v1/factor/single`       | POST | Pearson (滚动窗口) |
-| `/api/v1/factor/multi-factor` | POST | Spearman (截面)    |
-| `/api/v1/factor/tear-sheet`   | POST | Spearman (截面)    |
+| 路由                       | 方法 | IC 类型            |
+| -------------------------- | ---- | ------------------ |
+| `/api/factor/single`       | POST | Pearson (滚动窗口) |
+| `/api/factor/multi-factor` | POST | Spearman (截面)    |
+| `/api/factor/tear-sheet`   | POST | Spearman (截面)    |
 
 ---
 

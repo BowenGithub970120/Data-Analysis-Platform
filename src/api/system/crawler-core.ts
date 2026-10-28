@@ -1,7 +1,7 @@
 /**
  * 爬虫管理 API（肉交所 + 必孚 + 牧集）
- * 迁移到 DDD process_router: /api/v1/crawler/process/*
- * 使用原生 fetch 走 Vite 代理 /api/v1/crawler → http://127.0.0.1:8002
+ * 迁移到 DDD process_router: /api/crawler/process/*
+ * 使用原生 fetch 走 Vite 代理 /api/crawler → http://127.0.0.1:8002
  * 不使用 axios（axios baseURL 指向 Supabase，会绕过 Vite 代理）
  */
 import { createApi, createRawApi } from '@/utils/http/api-base'
@@ -162,8 +162,8 @@ interface ArticleCrawlerStatsResponse {
 }
 
 // BASE: DDD crawler process_router（迁移自旧版 /api/python/crawler）
-export const BASE = '/api/v1/crawler/process'
-const ARTICLE_BASE = '/api/v1'
+export const BASE = '/api/crawler/process'
+const ARTICLE_BASE = '/api'
 
 // 爬虫主 API - 返回原始响应（后端格式不统一），保留自定义错误格式
 const rawApi = createRawApi(BASE)

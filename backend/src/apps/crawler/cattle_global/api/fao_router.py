@@ -3,7 +3,7 @@
 提供 FAO 牛肉价格与生产数据查询接口。
 
 端点：
-  GET    /api/v1/cattle-global/fao/supply-demand  — 查询 FAO 牛肉供需平衡数据
+  GET    /api/cattle-global/fao/supply-demand  — 查询 FAO 牛肉供需平衡数据
 
 数据源：cattle_fao.db / fao_prices（75509 行）
 """

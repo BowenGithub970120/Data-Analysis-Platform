@@ -57,10 +57,10 @@ export interface SystemResourceData {
  */
 export function generateHttpLatencyData(): HttpLatencyData[] {
   const endpoints = [
-    '/api/v1/users',
-    '/api/v1/orders',
-    '/api/v1/products',
-    '/api/v1/analytics',
+    '/api/users',
+    '/api/orders',
+    '/api/products',
+    '/api/analytics',
     '/api/market/data',
     '/api/quant/backtest'
   ]
@@ -94,16 +94,16 @@ export function generateHttpLatencyData(): HttpLatencyData[] {
  */
 export function generateSlowRequestsData(): SlowRequestData[] {
   const endpoints = [
-    { endpoint: '/api/v1/analytics/summary', method: 'GET' },
-    { endpoint: '/api/v1/reports/generate', method: 'POST' },
+    { endpoint: '/api/analytics/summary', method: 'GET' },
+    { endpoint: '/api/reports/generate', method: 'POST' },
     { endpoint: '/api/quant/backtest/run', method: 'POST' },
-    { endpoint: '/api/v1/export/csv', method: 'GET' },
+    { endpoint: '/api/export/csv', method: 'GET' },
     { endpoint: '/api/market/history', method: 'GET' },
-    { endpoint: '/api/v1/users/batch', method: 'POST' },
+    { endpoint: '/api/users/batch', method: 'POST' },
     { endpoint: '/api/strategy/optimize', method: 'POST' },
-    { endpoint: '/api/v1/dashboard/stats', method: 'GET' },
+    { endpoint: '/api/dashboard/stats', method: 'GET' },
     { endpoint: '/api/cache/clear', method: 'POST' },
-    { endpoint: '/api/v1/search/full', method: 'GET' }
+    { endpoint: '/api/search/full', method: 'GET' }
   ]
 
   return endpoints

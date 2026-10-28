@@ -9,7 +9,7 @@
   - cattle_climate.db / pasture_spei     → SPEI 标准化降水蒸散指数
   - cattle_climate.db / pasture_soil_moisture     → 牧区土壤湿度/旱情 (NASA POWER GWETPROF, 真实)
 
-端点（父 router 前缀 /api/v1/cattle-global）：
+端点（父 router 前缀 /api/cattle-global）：
   GET /climate/cftc-cot       → CFTC COT 持仓数据
   GET /climate/nass-crop      → NASS 作物进度
   GET /climate/pdsi           → PDSI 干旱指数

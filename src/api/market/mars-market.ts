@@ -133,7 +133,7 @@ export interface FeedlotCostResponse extends ApiResponse<FeedlotCostItem[]> {
 
 /**
  * 获取 USDA MARS Boxed Beef Cutout 分割肉价格
- * GET /api/v1/cattle-global/boxed-beef/cutout
+ * GET /api/cattle-global/boxed-beef/cutout
  */
 export async function getBoxedBeefCutout(
   params: { start?: string; end?: string } = {}
@@ -146,7 +146,7 @@ export async function getBoxedBeefCutout(
 
 /**
  * 获取 USDA MARS Feeder Cattle 育肥牛拍卖价格
- * GET /api/v1/cattle-global/feeder-cattle/prices
+ * GET /api/cattle-global/feeder-cattle/prices
  */
 export async function getFeederCattlePrices(
   params: { start?: string; end?: string; weight_class?: string } = {}
@@ -160,7 +160,7 @@ export async function getFeederCattlePrices(
 
 /**
  * 获取 USDA MARS Weekly Slaughter 周度屠宰数据
- * GET /api/v1/cattle-global/weekly-slaughter
+ * GET /api/cattle-global/weekly-slaughter
  */
 export async function getWeeklySlaughter(
   params: { start?: string; end?: string } = {}
@@ -173,7 +173,7 @@ export async function getWeeklySlaughter(
 
 /**
  * 获取 USDA MARS Feedlot Cost 育肥成本数据
- * GET /api/v1/cattle-global/feedlot-cost
+ * GET /api/cattle-global/feedlot-cost
  */
 export async function getFeedlotCost(
   params: { start?: string; end?: string } = {}
@@ -238,7 +238,7 @@ export interface DailySummaryResponse {
 
 /**
  * 获取 USDA MARS Direct Slaughter 直销屠宰数据
- * GET /api/v1/cattle-global/direct-slaughter
+ * GET /api/cattle-global/direct-slaughter
  */
 export async function getDirectSlaughter(
   params: { start?: string; end?: string; category?: string } = {}
@@ -252,7 +252,7 @@ export async function getDirectSlaughter(
 
 /**
  * 获取 USDA MARS Daily Summary 每日汇总数据
- * GET /api/v1/cattle-global/daily-summary
+ * GET /api/cattle-global/daily-summary
  */
 export async function getDailySummary(
   params: { start?: string; end?: string; state?: string } = {}

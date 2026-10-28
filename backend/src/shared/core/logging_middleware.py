@@ -86,13 +86,13 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         # 不记录操作审计的路径（系统内部操作、敏感操作）
         self.exclude_operation_paths = [
-            "/api/v1/logs",  # 日志查询本身
-            "/api/v1/operation-logs",  # 操作日志查询
-            "/api/v1/system-logs",  # 系统日志查询
-            "/api/v1/login-logs",  # 登录日志查询
-            "/api/v1/online-users",  # 在线用户
-            "/api/v1/health",
-            "/api/v1/cache",  # 缓存操作
+            "/api/logs",  # 日志查询本身
+            "/api/operation-logs",  # 操作日志查询
+            "/api/system-logs",  # 系统日志查询
+            "/api/login-logs",  # 登录日志查询
+            "/api/online-users",  # 在线用户
+            "/api/health",
+            "/api/cache",  # 缓存操作
         ]
 
         # HTTP 方法到操作类型的映射
@@ -128,7 +128,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             "beef": "牛肉数据",
         }
 
-        # /api/v1/* 路径映射（DDD 模块）
+        # /api/* 路径映射（DDD 模块）
         self.path_to_module_v1 = {
             "market-data": "市场数据",
             "trading": "实盘交易",

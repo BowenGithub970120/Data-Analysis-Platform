@@ -65,7 +65,7 @@ function unwrapList<T>(res: LegacyApiResponse<{ items: T[] }>, fallback: T[] = [
 
 /**
  * 获取 AMS LMR 活牛价格数据
- * GET /api/v1/cattle-global/ams-lmr/cattle-prices
+ * GET /api/cattle-global/ams-lmr/cattle-prices
  *
  * @param params - 可选日期范围 { start_date?, end_date? }
  * @returns 活牛价格数据数组
@@ -82,7 +82,7 @@ export async function getAmsLmrCattlePrices(
 
 /**
  * 获取 AMS LMR 盒装牛肉价格数据
- * GET /api/v1/cattle-global/ams-lmr/boxed-beef
+ * GET /api/cattle-global/ams-lmr/boxed-beef
  *
  * @param params - 可选日期范围 { start_date?, end_date? }
  * @returns 盒装牛肉价格数据数组
@@ -104,7 +104,7 @@ export type AmsLmrBoxedBeefCutRow = AmsLmrBoxedBeefCutPoint
 
 /**
  * 获取 AMS LMR 盒装牛肉明细切块数据
- * GET /api/v1/cattle-global/ams-lmr/boxed-beef-cuts
+ * GET /api/cattle-global/ams-lmr/boxed-beef-cuts
  *
  * @param params - 可选日期范围与过滤 { start_date?, end_date?, section_name?, quality_grade? }
  * @returns 明细切块数据数组

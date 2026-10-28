@@ -20,7 +20,7 @@ from backend.src.shared.core.auth import get_current_user
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/realtime", tags=["realtime"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/realtime", tags=["realtime"], dependencies=[Depends(get_current_user)])
 
 # ── 内存态订阅表 ──────────────────────────────────────────────────────────
 

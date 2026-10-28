@@ -67,7 +67,7 @@ class UpdateArticleRequest(BaseModel):
 
 
 # ── FastAPI 路由 ───────────────────────────────────────────────────
-router = APIRouter(prefix="/api/v1/beef/articles", tags=["beef-articles"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/beef/articles", tags=["beef-articles"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/")

@@ -238,12 +238,12 @@ class TestNormalizeEndpoint:
         "input_path,expected",
         [
             ("/health", "/health"),
-            ("/api/v1/strategy/42", "/api/v1/strategy/{id}"),
-            ("/api/v1/backtest/550e8400-e29b-41d4-a716-446655440000/run", "/api/v1/backtest/{id}/run"),
-            ("/api/v1/user/550e8400-e29b-41d4-a716-446655440000", "/api/v1/user/{id}"),
-            ("/api/v1/data/2024/01/15", "/api/v1/data/{id}/{id}/{id}"),
+            ("/api/strategy/42", "/api/strategy/{id}"),
+            ("/api/backtest/550e8400-e29b-41d4-a716-446655440000/run", "/api/backtest/{id}/run"),
+            ("/api/user/550e8400-e29b-41d4-a716-446655440000", "/api/user/{id}"),
+            ("/api/data/2024/01/15", "/api/data/{id}/{id}/{id}"),
             ("/static/css/main.css", "/static/css/main.css"),
-            ("/api/v1/items/42/details", "/api/v1/items/{id}/details"),
+            ("/api/items/42/details", "/api/items/{id}/details"),
         ],
     )
     def test_normalize(self, input_path, expected):
@@ -279,7 +279,7 @@ class TestRequestTimingMiddleware:
         def health():
             return {"status": "ok"}
 
-        @app.get("/api/v1/item/42")
+        @app.get("/api/item/42")
         def item():
             return {"id": 42}
 
@@ -305,7 +305,7 @@ class TestRequestTimingMiddleware:
     def test_metrics_exported(self, client, timing_app):
         """请求后 Prometheus 指标已更新"""
         client.get("/test-fast")
-        client.get("/api/v1/item/42")
+        client.get("/api/item/42")
 
         # 验证指标存在（通过 /metrics 端点不会自动生效，检查计数器）
 

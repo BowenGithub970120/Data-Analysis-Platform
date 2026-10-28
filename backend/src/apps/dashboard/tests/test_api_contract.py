@@ -22,8 +22,8 @@ MIN_ROUTES = 2
 
 # 信封契约：200 响应必须包含的键（中间件还会附 status/timestamp/trace_id，不锁）。
 ENVELOPE_CONTRACT = {
-    "/api/v1/quant/dashboard/overview": ["code", "data", "message"],
-    "/api/v1/dashboard/console-summary": ["code", "data", "message"],
+    "/api/quant/dashboard/overview": ["code", "data", "message"],
+    "/api/dashboard/console-summary": ["code", "data", "message"],
 }
 
 
@@ -54,7 +54,7 @@ class TestHandlerContract:
 
     async def test_overview_envelope(self, client):
         """/quant/dashboard/overview 信封 code/data/message 稳定。"""
-        resp = await client.get("/api/v1/quant/dashboard/overview")
+        resp = await client.get("/api/quant/dashboard/overview")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )
@@ -62,7 +62,7 @@ class TestHandlerContract:
 
     async def test_console_summary_envelope(self, client):
         """/dashboard/console-summary 信封 code/data/message 稳定（失败也走 success 信封）。"""
-        resp = await client.get("/api/v1/dashboard/console-summary")
+        resp = await client.get("/api/dashboard/console-summary")
         body = assert_contract_response(
             resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME
         )

@@ -91,7 +91,7 @@ class TestMarketInsightRouter:
         """测试上传不支持的文件格式"""
         file_content = b"not an excel file"
         response = mi_app.post(
-            "/api/v1/market-insight/upload-source",
+            "/api/market-insight/upload-source",
             files={"file": ("test.txt", BytesIO(file_content), "text/plain")},
         )
         assert response.status_code == 400
@@ -99,36 +99,36 @@ class TestMarketInsightRouter:
 
     def test_get_source_config(self, mi_app):
         """测试获取数据源配置"""
-        response = mi_app.get("/api/v1/market-insight/source-config")
+        response = mi_app.get("/api/market-insight/source-config")
         assert response.status_code == 200
         assert "data" in response.json()
 
     def test_get_runtime_config(self, mi_app):
         """测试获取运行配置"""
-        response = mi_app.get("/api/v1/market-insight/runtime-config")
+        response = mi_app.get("/api/market-insight/runtime-config")
         assert response.status_code == 200
 
     def test_get_report(self, mi_app):
         """测试获取行情报告"""
-        response = mi_app.get("/api/v1/market-insight/report")
+        response = mi_app.get("/api/market-insight/report")
         assert response.status_code == 200
 
     def test_get_factor_indicators(self, mi_app):
         """测试获取因子指标列表"""
-        response = mi_app.get("/api/v1/market-insight/factor-indicators")
+        response = mi_app.get("/api/market-insight/factor-indicators")
         assert response.status_code == 200
 
     def test_get_factor_analysis_pca(self, mi_app):
         """测试 PCA 因子分析"""
-        response = mi_app.get("/api/v1/market-insight/factor-analysis?method=pca&variables=import_value,export_value")
+        response = mi_app.get("/api/market-insight/factor-analysis?method=pca&variables=import_value,export_value")
         assert response.status_code == 200
 
     def test_get_factor_analysis_famd(self, mi_app):
         """测试 FAMD 因子分析"""
-        response = mi_app.get("/api/v1/market-insight/factor-analysis?method=famd&variables=import_value")
+        response = mi_app.get("/api/market-insight/factor-analysis?method=famd&variables=import_value")
         assert response.status_code == 200
 
     def test_get_factor_data_quality(self, mi_app):
         """测试数据质量诊断"""
-        response = mi_app.get("/api/v1/market-insight/factor-data-quality?variables=import_value,export_value")
+        response = mi_app.get("/api/market-insight/factor-data-quality?variables=import_value,export_value")
         assert response.status_code == 200

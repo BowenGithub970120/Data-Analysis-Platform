@@ -1,11 +1,11 @@
 /**
  * 本地日志服务 HTTP 客户端
  * 统一封装对 Python 后端（端口 8002）的日志相关请求
- * 通过 Vite 代理 /api/v1/* → http://127.0.0.1:8002
+ * 通过 Vite 代理 /api/* → http://127.0.0.1:8002
  */
 import { authFetch } from '@/utils/http/auth-fetch'
 
-export const LOGS_API: string = import.meta.env?.VITE_LOGS_API_URL || '/api/v1'
+export const LOGS_API: string = import.meta.env?.VITE_LOGS_API_URL || '/api'
 
 function normalizeLogPath(path: string): string {
   if (!path) return ''

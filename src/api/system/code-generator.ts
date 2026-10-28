@@ -5,7 +5,7 @@ import { createRawApi } from '@/utils/http/api-base'
 import type { ApiResponse } from '@/types/api'
 
 // 代码生成器为公开接口，无需鉴权
-const rawApi = createRawApi({ basePath: '/api/v1/code-gen', withAuth: false })
+const rawApi = createRawApi({ basePath: '/api/code-gen', withAuth: false })
 
 // ==================== 类型定义 ====================
 

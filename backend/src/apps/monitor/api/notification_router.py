@@ -2,7 +2,7 @@
 通知配置 + 推送 API 路由
 ==========================
 
-所有接口挂载于 /api/v1/notification/*
+所有接口挂载于 /api/notification/*
 认证：使用 get_current_user 依赖注入。
 """
 

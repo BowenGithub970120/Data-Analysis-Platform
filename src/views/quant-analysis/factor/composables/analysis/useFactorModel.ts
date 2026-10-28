@@ -1,6 +1,6 @@
 // ── composables/useFactorModel.ts ───────────────────────────────────────────
 // 因子模型（PCA/EFA）状态管理（Phase 0 骨架，Phase 1 完善）
-// 负责调用后端 /api/v1/factor/suitability、/loadings、/score 端点
+// 负责调用后端 /api/factor/suitability、/loadings、/score 端点
 // =============================================================================
 
 import { getCssVar } from '@/utils/ui/colors'

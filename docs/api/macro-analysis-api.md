@@ -1,6 +1,6 @@
 # Macro Analysis API 文档
 
-> 最后更新: 2026-07-25路由前缀: `/api/v1/macro-analysis` 认证: JWT (Bearer Token)
+> 最后更新: 2026-07-25路由前缀: `/api/macro-analysis` 认证: JWT (Bearer Token)
 
 ## 概述
 
@@ -10,19 +10,19 @@
 
 | 方法 | 路径 | 说明 | 认证 | 权限 |
 | --- | --- | --- | --- | --- |
-| POST | /api/v1/macro-analysis/upload-source | 上传 Excel 数据源 | JWT | macro_analysis:api:upload |
-| GET | /api/v1/macro-analysis/data-status | 检查数据加载状态 | JWT | - |
-| GET | /api/v1/macro-analysis/cached-result | 获取缓存预测结果 | JWT | - |
-| GET | /api/v1/macro-analysis/source-config | 获取数据源配置 | JWT | - |
-| GET | /api/v1/macro-analysis/available-columns | 获取可用数据列 | JWT | - |
-| GET | /api/v1/macro-analysis/runtime-config | 获取运行时配置 | JWT | - |
-| POST | /api/v1/macro-analysis/runtime-config | 保存配置并执行预测 | JWT | macro_analysis:api:save |
-| GET | /api/v1/macro-analysis/report | 生成预测报告 | JWT | - |
-| GET | /api/v1/macro-analysis/download-template | 下载 Excel 数据模板 | JWT | - |
+| POST | /api/macro-analysis/upload-source | 上传 Excel 数据源 | JWT | macro_analysis:api:upload |
+| GET | /api/macro-analysis/data-status | 检查数据加载状态 | JWT | - |
+| GET | /api/macro-analysis/cached-result | 获取缓存预测结果 | JWT | - |
+| GET | /api/macro-analysis/source-config | 获取数据源配置 | JWT | - |
+| GET | /api/macro-analysis/available-columns | 获取可用数据列 | JWT | - |
+| GET | /api/macro-analysis/runtime-config | 获取运行时配置 | JWT | - |
+| POST | /api/macro-analysis/runtime-config | 保存配置并执行预测 | JWT | macro_analysis:api:save |
+| GET | /api/macro-analysis/report | 生成预测报告 | JWT | - |
+| GET | /api/macro-analysis/download-template | 下载 Excel 数据模板 | JWT | - |
 
 ## 请求/响应示例
 
-### POST /api/v1/macro-analysis/upload-source
+### POST /api/macro-analysis/upload-source
 
 上传 CPI 宏观数据 Excel 文件，持久化到磁盘和数据库。
 
@@ -55,7 +55,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/data-status
+### GET /api/macro-analysis/data-status
 
 检查数据是否已加载（前端刷新恢复状态）。优先从数据库读取，其次磁盘。
 
@@ -74,7 +74,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/cached-result
+### GET /api/macro-analysis/cached-result
 
 获取上一次缓存的预测结果（无需重新训练）。
 
@@ -116,7 +116,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/source-config
+### GET /api/macro-analysis/source-config
 
 获取数据源配置信息。
 
@@ -134,7 +134,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/available-columns
+### GET /api/macro-analysis/available-columns
 
 获取可用数据列名列表。
 
@@ -149,7 +149,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/runtime-config
+### GET /api/macro-analysis/runtime-config
 
 获取当前运行时配置（SARIMAX 参数、外生变量、预测步长等）。
 
@@ -171,7 +171,7 @@
 
 ---
 
-### POST /api/v1/macro-analysis/runtime-config
+### POST /api/macro-analysis/runtime-config
 
 保存运行时配置并执行 SARIMAX 预测。
 
@@ -209,7 +209,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/report
+### GET /api/macro-analysis/report
 
 使用默认配置执行预测并返回报告（快捷方式，无需配置）。
 
@@ -217,7 +217,7 @@
 
 ---
 
-### GET /api/v1/macro-analysis/download-template
+### GET /api/macro-analysis/download-template
 
 下载标准 Excel 数据模板。
 

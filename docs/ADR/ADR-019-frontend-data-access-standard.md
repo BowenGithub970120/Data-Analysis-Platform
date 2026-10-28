@@ -62,7 +62,7 @@ import type { BreakEvenParams, BreakEvenResult } from '@/types/api/business'
 
 export const breakEvenRepository = {
   async getBreakEvenAnalysis(params: BreakEvenParams): Promise<BreakEvenResult> {
-    const { data, error } = await apiClient.get('/api/v1/break-even', { params })
+    const { data, error } = await apiClient.get('/api/break-even', { params })
     if (error) throw new Error(error.message)
     return data
   }

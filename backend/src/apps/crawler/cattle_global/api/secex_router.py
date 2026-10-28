@@ -4,11 +4,11 @@
 从 data/cattle_global/cattle_brazil.db 的 secex_trade 表读取数据。
 
 端点:
-  GET /api/v1/cattle-global/secex/trade-summary       — 按 period, hs6, flow 聚合的贸易汇总
-  GET /api/v1/cattle-global/secex/trade-detail         — 贸易明细分页查询
-  GET /api/v1/cattle-global/secex/trade-by-transport   — 按运输方式×流向×月度聚合
-  GET /api/v1/cattle-global/secex/trade-by-customs     — 按海关口岸×月度聚合（Top 10 + Other）
-  GET /api/v1/cattle-global/secex/trade-freight-trend  — 运费 & 保险费月度趋势
+  GET /api/cattle-global/secex/trade-summary       — 按 period, hs6, flow 聚合的贸易汇总
+  GET /api/cattle-global/secex/trade-detail         — 贸易明细分页查询
+  GET /api/cattle-global/secex/trade-by-transport   — 按运输方式×流向×月度聚合
+  GET /api/cattle-global/secex/trade-by-customs     — 按海关口岸×月度聚合（Top 10 + Other）
+  GET /api/cattle-global/secex/trade-freight-trend  — 运费 & 保险费月度趋势
 """
 
 from __future__ import annotations

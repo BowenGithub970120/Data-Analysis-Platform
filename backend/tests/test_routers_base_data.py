@@ -1,7 +1,7 @@
 """
 base_data_service router 测试
 ==============================
-测试 /api/v1/base-data/* 端点，使用内存 SQLite + dependency_overrides。
+测试 /api/base-data/* 端点，使用内存 SQLite + dependency_overrides。
 """
 
 import sqlite3
@@ -158,12 +158,12 @@ def app_client(mock_user, db_factory):
         yield client
 
 
-# ── GET /api/v1/base-data/stats ─────────────────────────────────────────────
+# ── GET /api/base-data/stats ─────────────────────────────────────────────
 
 
 class TestBaseDataStats:
     def test_stats_returns_counts(self, app_client):
-        resp = app_client.get("/api/v1/base-data/stats")
+        resp = app_client.get("/api/base-data/stats")
         assert resp.status_code == 200
         body = resp.json()
         assert "data" in body
@@ -173,29 +173,29 @@ class TestBaseDataStats:
         assert stats["payment-banks"] == 2
 
 
-# ── GET /api/v1/base-data/{data_key} ────────────────────────────────────────
+# ── GET /api/base-data/{data_key} ────────────────────────────────────────
 
 
 class TestGenericList:
     def test_products_list(self, app_client):
-        resp = app_client.get("/api/v1/base-data/products")
+        resp = app_client.get("/api/base-data/products")
         assert resp.status_code == 200
         body = resp.json()
         assert body["total"] == 1
 
     def test_unknown_data_key_raises_404(self, app_client):
-        resp = app_client.get("/api/v1/base-data/unknown-xxx")
+        resp = app_client.get("/api/base-data/unknown-xxx")
         assert resp.status_code == 404
 
     def test_pagination(self, app_client):
-        resp = app_client.get("/api/v1/base-data/countries?current=1&size=1")
+        resp = app_client.get("/api/base-data/countries?current=1&size=1")
         assert resp.status_code == 200
         body = resp.json()
         assert body["total"] == 2
         assert len(body["records"]) == 1
 
 
-# ── GET /api/v1/base-data/countries ──────────────────────────────────────────
+# ── GET /api/base-data/countries ──────────────────────────────────────────
 
 
 class TestCountries:
@@ -203,7 +203,7 @@ class TestCountries:
         # NOTE: FastAPI matches routes in definition order; /{data_key} is defined before
         # /countries, so "countries" is routed to the generic handler which returns
         # {"records": [...], "total": N} format.
-        resp = app_client.get("/api/v1/base-data/countries")
+        resp = app_client.get("/api/base-data/countries")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
@@ -213,7 +213,7 @@ class TestCountries:
         assert "美国" in names
 
     def test_get_country_by_name(self, app_client):
-        resp = app_client.get("/api/v1/base-data/countries/澳大利亚")
+        resp = app_client.get("/api/base-data/countries/澳大利亚")
         assert resp.status_code == 200
         body = resp.json()
         assert body["country_name"] == "澳大利亚"
@@ -221,17 +221,17 @@ class TestCountries:
         assert body["has_trade_agreement"] == 1
 
     def test_get_country_not_found(self, app_client):
-        resp = app_client.get("/api/v1/base-data/countries/不存在国家")
+        resp = app_client.get("/api/base-data/countries/不存在国家")
         assert resp.status_code == 404
 
 
-# ── GET /api/v1/base-data/categories ─────────────────────────────────────────
+# ── GET /api/base-data/categories ─────────────────────────────────────────
 
 
 class TestCategories:
     def test_list_categories(self, app_client):
         # Routed via generic /{data_key} (defined before specific /categories)
-        resp = app_client.get("/api/v1/base-data/categories")
+        resp = app_client.get("/api/base-data/categories")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
@@ -240,13 +240,13 @@ class TestCategories:
         assert "猪肉" in names
 
 
-# ── GET /api/v1/base-data/payment-banks ─────────────────────────────────────
+# ── GET /api/base-data/payment-banks ─────────────────────────────────────
 
 
 class TestPaymentBanks:
     def test_list_payment_banks(self, app_client):
         # Routed via generic /{data_key}
-        resp = app_client.get("/api/v1/base-data/payment-banks")
+        resp = app_client.get("/api/base-data/payment-banks")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
@@ -254,18 +254,18 @@ class TestPaymentBanks:
         assert "中国银行" in names
 
     def test_banks_alias(self, app_client):
-        resp = app_client.get("/api/v1/base-data/banks")
+        resp = app_client.get("/api/base-data/banks")
         assert resp.status_code == 200
 
     def test_bank_alias(self, app_client):
         # FastAPI matches routes in definition order; /{data_key} is defined before /bank,
         # so "bank" hits the generic handler which returns 404 (bank not in config).
         # The specific handler exists but is shadowed. This is a router ordering issue.
-        resp = app_client.get("/api/v1/base-data/bank")
+        resp = app_client.get("/api/base-data/bank")
         assert resp.status_code == 404
 
     def test_get_bank_fee_info(self, app_client):
-        resp = app_client.get("/api/v1/base-data/payment-banks/中国银行")
+        resp = app_client.get("/api/base-data/payment-banks/中国银行")
         assert resp.status_code == 200
         body = resp.json()
         assert body["rate"] == 0.001
@@ -273,43 +273,43 @@ class TestPaymentBanks:
         assert body["max_fee"] == 500
 
     def test_get_bank_fee_info_not_found_returns_defaults(self, app_client):
-        resp = app_client.get("/api/v1/base-data/payment-banks/未知银行")
+        resp = app_client.get("/api/base-data/payment-banks/未知银行")
         assert resp.status_code == 200
         body = resp.json()
         assert body["rate"] == 0.001  # 默认值
         assert body["min_fee"] == 0
 
 
-# ── GET /api/v1/base-data/tax-rates ──────────────────────────────────────────
+# ── GET /api/base-data/tax-rates ──────────────────────────────────────────
 
 
 class TestTaxRates:
     def test_get_tax_rates(self, app_client):
         # Routed via generic /{data_key} (defined before specific /tax-rates)
-        resp = app_client.get("/api/v1/base-data/tax-rates?country=澳大利亚&category=牛肉")
+        resp = app_client.get("/api/base-data/tax-rates?country=澳大利亚&category=牛肉")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
         assert "total" in body
 
     def test_get_tax_rates_not_found_returns_defaults(self, app_client):
-        resp = app_client.get("/api/v1/base-data/tax-rates?country=未知&category=未知")
+        resp = app_client.get("/api/base-data/tax-rates?country=未知&category=未知")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
 
     def test_tax_rates_alias(self, app_client):
-        resp = app_client.get("/api/v1/base-data/tax_rates?country=澳大利亚&category=牛肉")
+        resp = app_client.get("/api/base-data/tax_rates?country=澳大利亚&category=牛肉")
         assert resp.status_code == 200
 
 
-# ── GET /api/v1/base-data/products ───────────────────────────────────────────
+# ── GET /api/base-data/products ───────────────────────────────────────────
 
 
 class TestBaseProducts:
     def test_list_products_no_param(self, app_client):
         # Routed via generic /{data_key}
-        resp = app_client.get("/api/v1/base-data/products")
+        resp = app_client.get("/api/base-data/products")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
@@ -317,13 +317,13 @@ class TestBaseProducts:
 
     def test_get_product_by_name(self, app_client):
         # Routed via generic /{data_key} (specific handler not matched due to route order)
-        resp = app_client.get("/api/v1/base-data/products?product_name=牛腩")
+        resp = app_client.get("/api/base-data/products?product_name=牛腩")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body
 
     def test_get_product_not_found_returns_default(self, app_client):
-        resp = app_client.get("/api/v1/base-data/products?product_name=未知产品")
+        resp = app_client.get("/api/base-data/products?product_name=未知产品")
         assert resp.status_code == 200
         body = resp.json()
         assert "records" in body

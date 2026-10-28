@@ -30,7 +30,7 @@ def safe_json_parse(value: Any, default=None) -> Any:
 # ── 请求/响应体落库上限（字符数）──────────────────────────────────────────
 # 设计依据（2026-09-24 实测 data/app/logs.db）：200,781 行访问日志里，只有 **7 行**
 # 的 request_body 超过 64KB，却占了 22.1MB —— 接近全库体积的 15%，且全部来自
-# /api/v1/market-insight/user-state 的整包状态同步；其余 5,710 行都在 8KB 以内。
+# /api/market-insight/user-state 的整包状态同步；其余 5,710 行都在 8KB 以内。
 # 上限远大于「正常报文」尺寸，只对异常大的整包同步生效，同时保留定位所需信息。
 MAX_LOGGED_BODY_CHARS = 2048
 

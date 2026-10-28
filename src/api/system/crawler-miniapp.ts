@@ -3,7 +3,7 @@
  */
 import { authFetch } from '@/utils/http/auth-fetch'
 
-const BASE = '/api/v1/crawler/process'
+const BASE = '/api/crawler/process'
 
 export interface MiniProgramInfo {
   id: string

@@ -3,7 +3,7 @@ EasyXT API 路由入口
 ===================
 提供所有 EasyXT 量化功能的 FastAPI 路由。
 
-路由前缀: /api/v1/easyxt
+路由前缀: /api/easyxt
 
 模块拆分（2026-05-22，原 __init__.py 1433行 → 8文件）：
 - helpers.py     — 客户端管理、数据源解析、运行时检测

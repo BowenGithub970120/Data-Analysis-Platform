@@ -52,21 +52,21 @@
 | 模块 | 路由前缀 | 控制器 | 架构模式 |
 | --- | --- | --- | --- |
 | article | `/api/articles` | `article/api/controllers.py` | standard |
-| backtest | `/api/v1/backtest` | `backtest/api/controllers.py` | standard |
-| business | `/api/v1/business/profit` | `business/api/controllers.py` | standard |
-| cattle_global | `/api/v1/cattle-global` | `cattle_global/api/controllers.py` | standard |
-| code_generator | `/api/v1/code-generator` | `code_generator/api/controllers.py` | standard |
+| backtest | `/api/backtest` | `backtest/api/controllers.py` | standard |
+| business | `/api/business/profit` | `business/api/controllers.py` | standard |
+| cattle_global | `/api/cattle-global` | `cattle_global/api/controllers.py` | standard |
+| code_generator | `/api/code-generator` | `code_generator/api/controllers.py` | standard |
 | crawler | `/api/crawler` | `crawler/api/controllers.py` | standard |
-| crm | `/api/v1/crm` | `crm/api/controllers.py` | standard |
-| datacenter | `/api/v1/datacenter` | `datacenter/api/controllers.py` | standard |
-| iam | `/api/v1/iam/*` | `iam/api/controllers.py` | standard |
-| inventory | `/api/v1/inventory` | `inventory/api/controllers.py` | standard |
-| market_data | `/api/v1/market-data` | `market_data/api/controllers.py` | standard |
-| monitor | `/api/v1/monitor` | `monitor/api/controllers.py` | standard |
+| crm | `/api/crm` | `crm/api/controllers.py` | standard |
+| datacenter | `/api/datacenter` | `datacenter/api/controllers.py` | standard |
+| iam | `/api/iam/*` | `iam/api/controllers.py` | standard |
+| inventory | `/api/inventory` | `inventory/api/controllers.py` | standard |
+| market_data | `/api/market-data` | `market_data/api/controllers.py` | standard |
+| monitor | `/api/monitor` | `monitor/api/controllers.py` | standard |
 | scheduler | （内部，无外部路由） | `scheduler/api/controllers.py` | service-only |
-| shipping_freight | `/api/v1/cattle-global/shipping` | `shipping_freight/api/controllers.py` | standard |
-| strategies | `/api/v1/strategies` | `strategies/api/controllers.py` | standard |
-| trading | `/api/v1/trading` | `trading/api/controllers.py` | standard |
+| shipping_freight | `/api/cattle-global/shipping` | `shipping_freight/api/controllers.py` | standard |
+| strategies | `/api/strategies` | `strategies/api/controllers.py` | standard |
+| trading | `/api/trading` | `trading/api/controllers.py` | standard |
 
 ---
 
@@ -95,10 +95,10 @@ register_routers(app)
 
 ```python
 _ROUTER_GROUPS = [
-    ("System", "/api/v1/cache", cache_router),
-    ("Quant", "/api/v1/backtrader", backtrader_router),
-    ("DDD", "/api/v1/backtest", backtest_ddd_router),
-    ("IAM", "/api/v1/iam/auth", iam_auth_router),
+    ("System", "/api/cache", cache_router),
+    ("Quant", "/api/backtrader", backtrader_router),
+    ("DDD", "/api/backtest", backtest_ddd_router),
+    ("IAM", "/api/iam/auth", iam_auth_router),
     ...
 ]
 ```
@@ -109,8 +109,8 @@ _ROUTER_GROUPS = [
 
 ```python
 _EXPECTED_PREFIXES = [
-    (cache_router, "/api/v1/cache", "System - Cache"),
-    (backtest_ddd_router, "/api/v1/backtest", "Quant - Backtest (DDD)"),
+    (cache_router, "/api/cache", "System - Cache"),
+    (backtest_ddd_router, "/api/backtest", "Quant - Backtest (DDD)"),
     ...
 ]
 ```
@@ -139,17 +139,17 @@ def register_routers(app: FastAPI) -> None:
 ### 3.1 统一 API 版本前缀
 
 ```
-/api/v1/{domain}[/sub-domain]
+/api/{domain}[/sub-domain]
 ```
 
-| 前缀模式                 | 示例                            | 说明                    |
-| ------------------------ | ------------------------------- | ----------------------- |
-| `/api/v1/{domain}`       | `/api/v1/backtest`              | 标准 DDD 路由           |
-| `/api/v1/{domain}/{sub}` | `/api/v1/iam/auth`              | 子域路由                |
-| `/api/{domain}`          | `/api/articles`, `/api/crawler` | 非 v1 前缀（历史原因）  |
-| `/metrics`               | `/metrics`                      | 系统指标（无 API 前缀） |
-| `/ws/{domain}`           | `/ws/gateway`                   | WebSocket 路由          |
-| `/health`                | `/health`                       | 健康检查                |
+| 前缀模式              | 示例                            | 说明                    |
+| --------------------- | ------------------------------- | ----------------------- |
+| `/api/{domain}`       | `/api/backtest`                 | 标准 DDD 路由           |
+| `/api/{domain}/{sub}` | `/api/iam/auth`                 | 子域路由                |
+| `/api/{domain}`       | `/api/articles`, `/api/crawler` | 非 v1 前缀（历史原因）  |
+| `/metrics`            | `/metrics`                      | 系统指标（无 API 前缀） |
+| `/ws/{domain}`        | `/ws/gateway`                   | WebSocket 路由          |
+| `/health`             | `/health`                       | 健康检查                |
 
 ### 3.2 前端代理规则
 
@@ -157,12 +157,12 @@ Vite 开发服务器将前端请求代理到后端，统一 rewrite 规则：
 
 ```
 前端路径                          →  后端路径
-/api/python/**                   →  /api/v1/**
-/api/python/api/**               →  /api/v1/**（精确匹配优先）
-/api/python/v1/market-data/**    →  /api/v1/market-data/**（v1 保留）
-/api/backtrader/**               →  /api/v1/backtrader/**
-/api/strategy/**                 →  /api/v1/strategy/**
-/api/inventory/**                →  /api/v1/inventory/**（无 rewrite）
+/api/python/**                   →  /api/**
+/api/python/api/**               →  /api/**（精确匹配优先）
+/api/python/v1/market-data/**    →  /api/market-data/**（v1 保留）
+/api/backtrader/**               →  /api/backtrader/**
+/api/strategy/**                 →  /api/strategy/**
+/api/inventory/**                →  /api/inventory/**（无 rewrite）
 ```
 
 **注意**：`/api/inventory` 路由在 FastAPI 中 inline 定义，无需 prefix rewrite。
@@ -176,7 +176,7 @@ Vite 开发服务器将前端请求代理到后端，统一 rewrite 规则：
 ```python
 from backend.core.auth import get_current_user
 
-@router.get("/api/v1/protected")
+@router.get("/api/protected")
 async def protected_endpoint(user: dict = Depends(get_current_user)):
     user_id = user.get("id")
     ...
@@ -187,7 +187,7 @@ async def protected_endpoint(user: dict = Depends(get_current_user)):
 ```python
 from backend.core.dependencies import check_sktime_permission
 
-@router.post("/api/v1/sktime/train")
+@router.post("/api/sktime/train")
 async def train_model(
     identity: dict = Depends(check_sktime_permission("sktime:train"))
 ):
@@ -199,7 +199,7 @@ async def train_model(
 ```python
 from backend.db.engine import get_db
 
-@router.get("/api/v1/backtest/list")
+@router.get("/api/backtest/list")
 async def list_backtests(db: Session = Depends(get_db)):
     repo = SQLAlchemyBacktestRepository(db=db)
     ...
@@ -211,7 +211,7 @@ async def list_backtests(db: Session = Depends(get_db)):
 def get_backtest_repo(db: Session = Depends(get_db)) -> SQLAlchemyBacktestRepository:
     return SQLAlchemyBacktestRepository(db=db)
 
-@router.post("/api/v1/backtest")
+@router.post("/api/backtest")
 async def create_backtest(
     cmd: BacktestCreate,
     repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo)
@@ -231,7 +231,7 @@ SSE 端点用于长时间运行的操作（回测、参数优化），返回 `te
 from fastapi import Request
 from fastapi.responses import StreamingResponse
 
-@router.post("/api/v1/backtrader/run-stream")
+@router.post("/api/backtrader/run-stream")
 async def run_backtest_stream(request: BacktestRequest, req: Request):
     async def event_generator():
         task_id = generate_task_id()
@@ -263,7 +263,7 @@ data: {"type": "error", "error": "错误信息"}\n\n
 ### 5.3 SSE 取消端点
 
 ```python
-@router.post("/api/v1/backtrader/cancel/{task_id}")
+@router.post("/api/backtrader/cancel/{task_id}")
 async def cancel_backtest(task_id: str):
     cancel_task(task_id)
     return {"status": "cancelled", "task_id": task_id}
@@ -306,7 +306,7 @@ SSE 流需要关闭代理缓冲：
 '/api/backtrader': {
   target: pythonApiTarget,
   changeOrigin: true,
-  rewrite: (path) => path.replace(/^\/api\//, '/api/v1/'),
+  rewrite: (path) => path.replace(/^\/api\//, '/api/'),
   configure: (proxy) => {
     proxy.on('proxyRes', (proxyRes, req) => {
       const accept = req.headers['accept'] || ''
@@ -388,7 +388,7 @@ const res = await authFetch('/api/backtrader/run-stream', { ... })
 ```python
 from backend.core.safe_api import safe_api_call
 
-@router.get("/api/v1/data")
+@router.get("/api/data")
 def get_data():
     return safe_api_call(
         lambda: my_service.get_data(),
@@ -420,8 +420,8 @@ Router (safe_api_call)
 
 | 服务 | 端口 | 路由前缀 |
 | --- | --- | --- |
-| Quant Service | 8003（规划中） | `/api/v1/backtrader`, `/api/v1/strategy`, `/api/v1/paper`, `/api/v1/factor`, `/api/v1/comparison`, `/api/v1/quant-bridge`, `/api/v1/backtest` |
-| Market Service | 8004（规划中） | `/api/v1/market-data`, `/api/v1/market-insight`, `/api/v1/market-sktime`, `/api/v1/beefo-data`, `/api/v1/mooket-data`, `/api/v1/cattle-global` |
-| System Service | 8005（规划中） | `/api/v1/inventory`, `/api/v1/cache`, `/api/v1/base-data`, `/api/v1/iam/*`, `/api/v1/crawler`, `/api/v1/articles`, `/api/v1/crawl`, 及所有未匹配路由 |
+| Quant Service | 8003（规划中） | `/api/backtrader`, `/api/strategy`, `/api/paper`, `/api/factor`, `/api/comparison`, `/api/quant-bridge`, `/api/backtest` |
+| Market Service | 8004（规划中） | `/api/market-data`, `/api/market-insight`, `/api/market-sktime`, `/api/beefo-data`, `/api/mooket-data`, `/api/cattle-global` |
+| System Service | 8005（规划中） | `/api/inventory`, `/api/cache`, `/api/base-data`, `/api/iam/*`, `/api/crawler`, `/api/articles`, `/api/crawl`, 及所有未匹配路由 |
 
-**默认规则**：未匹配 `/api/v1/*` 前缀的请求转发到 System Service。
+**默认规则**：未匹配 `/api/*` 前缀的请求转发到 System Service。

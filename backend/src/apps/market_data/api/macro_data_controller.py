@@ -1,7 +1,7 @@
 """宏观数据上下文 - DDD API 控制器
 
 命名约定：
-  - macro_data_router: 宏观数据（/api/v1/market-data/macro/*）
+  - macro_data_router: 宏观数据（/api/market-data/macro/*）
 """
 
 from __future__ import annotations

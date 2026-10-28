@@ -22,11 +22,11 @@ Accepted（2026-10-25，Q0-4 已执行第一/三类处置）
    - **产品决策（Q-P0 已执行推荐项）**：`workflow` / `experiment` **取消 isHide**。依据：后端 workflow app 9,989 行 + 30 个插件节点、experiment runner 929 行是真实生产能力，可视化编排编辑器是独立有效功能；隐藏它们只服务了一个并未发生的"替代"。
 2. **分层统一（Q-P1）**：9 个 store 全部经 repository（factor/strategy 域补齐，或写 ADR 豁免理由，二选一不留灰色）；`api/quant/` 按上下文重组三个 barrel（research / validation / execution）；`quant-shared` 按 ADR-008 拆 4 个（quant-bridge / quant-eval / quant-results / quant-regime）；3 个无测试 store 补测试。
 3. **500 行铁律**：19 个超标文件分 Q-P1/Q-P2 两批消化（backtest-hub / factor 优先），纳入 pre-commit 监控。
-4. **后端模板路由本期保留**：`strategy_template_router`（`/api/v1/strategy-templates`）受 strategies 契约测试保护（`test_api_contract.py:42`），旧视图删除后前端零调用，成为孤儿面——连同 `src/api/quant/strategy-templates.ts` 客户端（仅剩其自有测试消费）留 Q-P1 评估下线，届时同步改契约基线。本期不动，保持 Q-P0 可逆性与契约稳定。
+4. **后端模板路由本期保留**：`strategy_template_router`（`/api/strategy-templates`）受 strategies 契约测试保护（`test_api_contract.py:42`），旧视图删除后前端零调用，成为孤儿面——连同 `src/api/quant/strategy-templates.ts` 客户端（仅剩其自有测试消费）留 Q-P1 评估下线，届时同步改契约基线。本期不动，保持 Q-P0 可逆性与契约稳定。
 
 ### 复审修正（2026-10-25 晚，架构审计 v2 / P0-1）
 
-决策 1 第三类"取消 workflow/experiment 的 isHide"所依据的前提——**"workflow 30 节点是真实生产能力"——被审计 v2 证伪**：生产装配下 `GET /api/v1/workflow/nodes` 返回 `data: []`，41 个节点实现（≈4,780 行）因**无人 import 节点模块 + node_loader 指向不存在的目录**而完全不可达，可视化编排实际处于不可用状态（ADR-055 决策化）。
+决策 1 第三类"取消 workflow/experiment 的 isHide"所依据的前提——**"workflow 30 节点是真实生产能力"——被审计 v2 证伪**：生产装配下 `GET /api/workflow/nodes` 返回 `data: []`，41 个节点实现（≈4,780 行）因**无人 import 节点模块 + node_loader 指向不存在的目录**而完全不可达，可视化编排实际处于不可用状态（ADR-055 决策化）。
 
 处置：**保留 un-hide 决定，但加前置条件**——先做 Q-P0.5 修好注册表（1 文件 + 1 条断言节点数的契约测试），再让 workflow 进入菜单；否则等于把空功能推到用户面前。ADR-055 同时要求加载器"扫描为空必须 raise"，把这类断裂从运行期搬到启动期。
 

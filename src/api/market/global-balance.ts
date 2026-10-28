@@ -1,7 +1,7 @@
 /**
  * 全球供需平衡表 API 层
  * ======================
- * 封装后端 /api/v1/cattle-global/* 端点。
+ * 封装后端 /api/cattle-global/* 端点。
  *
  * 端点映射(2026-07-11 重构,URL 前缀从 /global/ 改回 /):
  *   GET  /balance-sheet/countries          → getBalanceSheetCountries()

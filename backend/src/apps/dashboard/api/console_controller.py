@@ -1,6 +1,6 @@
 """Console 大屏 API 控制器
 
-提供 /api/v1/dashboard/console-summary 端点，
+提供 /api/dashboard/console-summary 端点，
 聚合 KPI 指标和地图气泡数据供前端大屏首屏使用。
 """
 

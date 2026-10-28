@@ -1,9 +1,9 @@
 """Q0-2：回测结果双轨存储审计（只读，ADR-052 / Q2-1 的输入）。
 
 背景（2026-10-25 审查坐实）：
-  活路径 A（legacy）：/api/v1/backtrader/* → backtest_service.py →
+  活路径 A（legacy）：/api/backtrader/* → backtest_service.py →
       backend/src/db/backtest_history.py → ``backtest_history`` 表
-  活路径 B（DDD）：  /api/v1/backtest/* → backtest/api/controllers.py →
+  活路径 B（DDD）：  /api/backtest/* → backtest/api/controllers.py →
       SQLAlchemyBacktestRepository → ``quant_backtests`` 家族表
   两表同在 data/app/unified.db，两条写路径并存。
 

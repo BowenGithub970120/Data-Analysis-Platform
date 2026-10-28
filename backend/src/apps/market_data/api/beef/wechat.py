@@ -16,7 +16,7 @@ from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/wechat", tags=["beef-wechat"])
+router = APIRouter(prefix="/api/wechat", tags=["beef-wechat"])
 
 _exchange_svc = ExchangeService()
 

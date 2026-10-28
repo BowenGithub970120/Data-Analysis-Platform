@@ -30,7 +30,7 @@ from backend.src.shared.core.paths import BACKEND_SRC_DIR
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/api/v1/minerva-price",
+    prefix="/api/minerva-price",
     tags=["minerva-price"],
     dependencies=[Depends(get_current_user)],
 )

@@ -11,7 +11,7 @@
 ```
 strategies/
 ├── api/
-│   ├── controllers.py    — FastAPI 路由（router: /api/v1/strategies）
+│   ├── controllers.py    — FastAPI 路由（router: /api/strategies）
 │   └── schemas.py        — Pydantic DTO
 ├── application/
 │   ├── commands.py              — CQRS 命令定义
@@ -36,11 +36,11 @@ strategies/
 
 ## API 端点
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | `/api/v1/strategies/` | 创建策略 |
-| GET | `/api/v1/strategies/` | 获取策略列表 |
-| GET | `/api/v1/strategies/{strategy_id}` | 获取策略详情 |
+| 方法 | 路径                            | 说明         |
+| ---- | ------------------------------- | ------------ |
+| POST | `/api/strategies/`              | 创建策略     |
+| GET  | `/api/strategies/`              | 获取策略列表 |
+| GET  | `/api/strategies/{strategy_id}` | 获取策略详情 |
 
 ## 数据库表
 

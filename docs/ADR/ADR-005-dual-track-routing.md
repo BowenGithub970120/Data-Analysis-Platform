@@ -65,13 +65,13 @@
 
 ## Supplements
 
-### 2026-05-31: DDD 模块 prefix 统一为 /api/v1/<domain>
+### 2026-05-31: DDD 模块 prefix 统一为 /api/<domain>
 
-**背景**：crawler/scheduler/code-gen 三个 DDD 模块使用 `/api/<domain>` 前缀（无 /v1），其余 DDD 模块使用 `/api/v1/<domain>`。不一致导致 Vite proxy 需要为每个非标模块添加独立透传规则。
+**背景**：crawler/scheduler/code-gen 三个 DDD 模块使用 `/api/<domain>` 前缀（无 /v1），其余 DDD 模块使用 `/api/<domain>`。不一致导致 Vite proxy 需要为每个非标模块添加独立透传规则。
 
-**决策**：所有 DDD 模块统一使用 `/api/v1/<domain>` 前缀。理由：
+**决策**：所有 DDD 模块统一使用 `/api/<domain>` 前缀。理由：
 
-1. `/api/v1` 透传规则自动覆盖所有标准模块，新增模块无需改 vite.config.ts
+1. `/api` 透传规则自动覆盖所有标准模块，新增模块无需改 vite.config.ts
 2. 前端 API 路径与后端路由路径完全一致，降低调试成本
 3. Legacy 路由不受影响，继续使用各自的路径前缀
 
@@ -79,7 +79,7 @@
 
 - 后端：3 个 controller 的 `APIRouter(prefix=...)` 更新
 - 前端：4 个 API 文件的 base path 更新
-- Vite proxy：移除 3 条冗余透传规则（11→8 条），`/api/v1` 规则增加 `ws: true`
+- Vite proxy：移除 3 条冗余透传规则（11→8 条），`/api` 规则增加 `ws: true`
 
 ### 2026-09-11: Legacy 域清单与计数修正（ADR-028）
 

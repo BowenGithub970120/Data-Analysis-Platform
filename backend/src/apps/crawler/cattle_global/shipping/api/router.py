@@ -1,7 +1,7 @@
 """海运运价 API —— FastAPI 路由（挂载于 cattle_global）。
 
 从 backend/src/apps/shipping/api/router.py 迁移 7 个端点，
-挂载路径前缀：/api/v1/cattle-global/shipping（由父路由注入）。
+挂载路径前缀：/api/cattle-global/shipping（由父路由注入）。
 
 端点：
   GET    /routes              — 航线列表

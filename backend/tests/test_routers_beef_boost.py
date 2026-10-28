@@ -197,27 +197,27 @@ class TestCiferMonitorRouter:
         return _make_app(router, mock_user)
 
     def test_crawl_no_db(self, app):
-        r = app.post("/api/v1/cifer-monitor/crawl")
+        r = app.post("/api/cifer-monitor/crawl")
         assert r.status_code == 200
         # 无真实 DB 连接时会报错
         assert r.json()["code"] in (0, -1)
 
     def test_cancel_not_running(self, app):
-        r = app.post("/api/v1/cifer-monitor/cancel")
+        r = app.post("/api/cifer-monitor/cancel")
         assert r.status_code == 200
         assert r.json()["code"] == -1
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_progress")
     def test_status(self, mock_fn, app):
         mock_fn.return_value = {"running": False, "progress": 0, "current_page": 0, "total_pages": 0}
-        r = app.get("/api/v1/cifer-monitor/status")
+        r = app.get("/api/cifer-monitor/status")
         assert r.status_code == 200
         assert r.json()["code"] == 0
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_enterprises")
     def test_enterprises_empty(self, mock_fn, app):
         mock_fn.return_value = []
-        r = app.get("/api/v1/cifer-monitor/enterprises")
+        r = app.get("/api/cifer-monitor/enterprises")
         assert r.json()["data"]["stats"]["total_enterprises"] == 0
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_enterprises")
@@ -225,19 +225,19 @@ class TestCiferMonitorRouter:
         mock_fn.return_value = [
             _row_dict(source="海关总署CIFER查询", enterprise_name="A", status="正常", crawl_time="2026-05-01"),
         ]
-        d = app.get("/api/v1/cifer-monitor/enterprises").json()["data"]
+        d = app.get("/api/cifer-monitor/enterprises").json()["data"]
         assert d["stats"]["total_enterprises"] == 1
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_filter_options")
     def test_filter_options(self, mock_fn, app):
         mock_fn.return_value = {"country": ["Brazil"], "product_category": [], "status": []}
-        r = app.get("/api/v1/cifer-monitor/filter-options")
+        r = app.get("/api/cifer-monitor/filter-options")
         assert r.json()["code"] == 0
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_clear_monitor_change_records")
     def test_clear_records(self, mock_fn, app):
         mock_fn.return_value = 5
-        r = app.post("/api/v1/cifer-monitor/change-records/clear")
+        r = app.post("/api/cifer-monitor/change-records/clear")
         assert r.json()["data"]["deleted"] == 5
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_get_monitor_schedule_config")
@@ -248,13 +248,13 @@ class TestCiferMonitorRouter:
             "cifer_enabled": True,
             "cifer_interval_hours": 24,
         }
-        r = app.get("/api/v1/cifer-monitor/schedule/config")
+        r = app.get("/api/cifer-monitor/schedule/config")
         assert r.json()["data"]["enabled"] is True
 
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_save_monitor_schedule_config")
     def test_save_schedule_config(self, mock_fn, app):
         r = app.post(
-            "/api/v1/cifer-monitor/schedule/config",
+            "/api/cifer-monitor/schedule/config",
             json={
                 "enabled": True,
                 "interval_hours": 24,
@@ -266,7 +266,7 @@ class TestCiferMonitorRouter:
 
     def test_save_schedule_config_invalid_interval(self, app):
         r = app.post(
-            "/api/v1/cifer-monitor/schedule/config",
+            "/api/cifer-monitor/schedule/config",
             json={
                 "interval_hours": 99,
                 "cifer_interval_hours": 24,
@@ -277,11 +277,11 @@ class TestCiferMonitorRouter:
     @patch("backend.src.apps.market_data.api.beef.cifer_monitor._db_batch_delete_monitor_enterprises")
     def test_batch_delete(self, mock_fn, app):
         mock_fn.return_value = 3
-        r = app.post("/api/v1/cifer-monitor/enterprises/batch-delete", json={"ids": [1, 2, 3]})
+        r = app.post("/api/cifer-monitor/enterprises/batch-delete", json={"ids": [1, 2, 3]})
         assert r.json()["data"]["deleted"] == 3
 
     def test_batch_delete_no_ids(self, app):
-        r = app.post("/api/v1/cifer-monitor/enterprises/batch-delete", json={"ids": []})
+        r = app.post("/api/cifer-monitor/enterprises/batch-delete", json={"ids": []})
         assert r.json()["code"] == -1
 
 
@@ -307,43 +307,43 @@ class TestArticlesRouter:
     @patch("backend.src.apps.market_data.api.beef.articles.db_query_articles")
     def test_list_articles(self, mock_fn, app):
         mock_fn.return_value = {"total": 0, "page": 1, "page_size": 20, "items": []}
-        r = app.get("/api/v1/beef/articles/")
+        r = app.get("/api/beef/articles/")
         assert r.json()["code"] == 0
         mock_fn.assert_called_once()
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_query_articles")
     def test_list_articles_with_keyword(self, mock_fn, app):
         mock_fn.return_value = {"total": 1, "page": 1, "page_size": 20, "items": []}
-        r = app.get("/api/v1/beef/articles/?keyword=beef&page=2")
+        r = app.get("/api/beef/articles/?keyword=beef&page=2")
         assert r.status_code == 200
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_get_all_sources")
     def test_get_sources(self, mock_fn, app):
         mock_fn.return_value = ["source_a", "source_b"]
-        r = app.get("/api/v1/beef/articles/sources")
+        r = app.get("/api/beef/articles/sources")
         assert r.json()["data"] == ["source_a", "source_b"]
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_get_filter_options")
     def test_get_filter_options(self, mock_fn, app):
         mock_fn.return_value = {"source": [], "category": [], "product_type": []}
-        r = app.get("/api/v1/beef/articles/filter-options")
+        r = app.get("/api/beef/articles/filter-options")
         assert r.json()["code"] == 0
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_get_stats")
     def test_get_stats(self, mock_fn, app, cache):
         mock_fn.return_value = {"total": 10, "today_new": 2}
-        r = app.get("/api/v1/beef/articles/stats")
+        r = app.get("/api/beef/articles/stats")
         assert r.json()["data"]["total"] == 10
         mock_fn.assert_called_once_with(cache_manager=cache)
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_batch_delete_articles")
     def test_batch_delete_articles(self, mock_fn, app, cache):
         mock_fn.return_value = 2
-        r = app.post("/api/v1/beef/articles/batch-delete", json={"ids": [1, 2]})
+        r = app.post("/api/beef/articles/batch-delete", json={"ids": [1, 2]})
         assert r.json()["data"]["deleted"] == 2
 
     def test_batch_delete_articles_empty_ids(self, app):
-        r = app.post("/api/v1/beef/articles/batch-delete", json={"ids": []})
+        r = app.post("/api/beef/articles/batch-delete", json={"ids": []})
         assert r.json()["code"] == -1
 
     @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
@@ -351,20 +351,20 @@ class TestArticlesRouter:
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [_row_dict(name="cat1"), _row_dict(name="cat2")]
         mock_conn.return_value = conn
-        r = app.get("/api/v1/beef/articles/categories")
+        r = app.get("/api/beef/articles/categories")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 2
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_delete_article(self, mock_fn, app, cache):
         mock_fn.return_value = True
-        r = app.delete("/api/v1/beef/articles/1")
+        r = app.delete("/api/beef/articles/1")
         assert r.json()["data"]["deleted"] is True
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_delete_article_not_found(self, mock_fn, app, cache):
         mock_fn.return_value = False
-        r = app.delete("/api/v1/beef/articles/999")
+        r = app.delete("/api/beef/articles/999")
         assert r.json()["code"] == -1
 
     @patch("backend.src.apps.market_data.api.beef.articles._get_conn")
@@ -372,11 +372,11 @@ class TestArticlesRouter:
         conn, cur = _make_mock_conn()
         cur.fetchall.return_value = [_row_dict(name="tag1")]
         mock_conn.return_value = conn
-        r = app.get("/api/v1/beef/articles/tags")
+        r = app.get("/api/beef/articles/tags")
         assert r.json()["code"] == 0
 
     def test_get_trash(self, app):
-        r = app.get("/api/v1/beef/articles/trash")
+        r = app.get("/api/beef/articles/trash")
         assert r.json()["data"] == []
 
     # DELETE /trash is shadowed by DELETE /{article_id} — test the function directly
@@ -388,19 +388,19 @@ class TestArticlesRouter:
         assert result["data"]["deleted"] == 0
 
     def test_restore_article(self, app):
-        r = app.post("/api/v1/beef/articles/trash/42/restore")
+        r = app.post("/api/beef/articles/trash/42/restore")
         assert r.json()["data"]["restored"] is True
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_permanent_delete(self, mock_fn, app, cache):
         mock_fn.return_value = True
-        r = app.delete("/api/v1/beef/articles/trash/1")
+        r = app.delete("/api/beef/articles/trash/1")
         assert r.json()["code"] == 0
 
     @patch("backend.src.apps.market_data.api.beef.articles.db_delete_article")
     def test_permanent_delete_not_found(self, mock_fn, app, cache):
         mock_fn.return_value = False
-        r = app.delete("/api/v1/beef/articles/trash/999")
+        r = app.delete("/api/beef/articles/trash/999")
         assert r.json()["code"] == -1
 
 
@@ -422,7 +422,7 @@ class TestFilterRouter:
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].get_all_groups.return_value = [{"id": 1, "name": "g1"}]
-        r = app.get("/api/v1/filter/groups")
+        r = app.get("/api/filter/groups")
         assert r.json()["data"] == [{"id": 1, "name": "g1"}]
 
     def test_add_group(self, app, mock_beef_crawler_modules):
@@ -432,18 +432,18 @@ class TestFilterRouter:
             "id": 1,
             "name": "g1",
         }
-        r = app.post("/api/v1/filter/groups", json={"name": "test_group", "keywords": ["beef"]})
+        r = app.post("/api/filter/groups", json={"name": "test_group", "keywords": ["beef"]})
         assert r.json()["code"] == 200
 
     def test_add_group_empty_name(self, app):
-        r = app.post("/api/v1/filter/groups", json={"name": "  ", "keywords": []})
+        r = app.post("/api/filter/groups", json={"name": "  ", "keywords": []})
         assert r.json()["code"] == 400
 
     def test_add_group_duplicate(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].create_group.side_effect = Exception("UNIQUE constraint")
-        r = app.post("/api/v1/filter/groups", json={"name": "dup", "keywords": []})
+        r = app.post("/api/filter/groups", json={"name": "dup", "keywords": []})
         assert r.json()["code"] == 400
         assert "已存在" in r.json()["message"]
 
@@ -454,26 +454,26 @@ class TestFilterRouter:
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].get_all_groups.return_value = [{"id": 1, "name": "g1"}]
-        r = app.get("/api/v1/filter/spiders")
+        r = app.get("/api/filter/spiders")
         assert r.json()["code"] == 200
 
     def test_preview_filter(self, app, mock_beef_crawler_modules):
         cf = mock_beef_crawler_modules["backend.src.apps.beef_crawler.domain.services.processors.content_filter"]
         cf.filter_article.return_value = (True, "score ok")
         cf.calc_relevance_for_spider.return_value = (5, [{"keyword": "beef"}])
-        r = app.post("/api/v1/filter/preview", json={"title": "beef import news", "spider_name": "s1"})
+        r = app.post("/api/filter/preview", json={"title": "beef import news", "spider_name": "s1"})
         assert r.json()["code"] == 200
         assert r.json()["data"]["keep"] is True
 
     def test_preview_filter_empty_title(self, app):
-        r = app.post("/api/v1/filter/preview", json={"title": "  "})
+        r = app.post("/api/filter/preview", json={"title": "  "})
         assert r.json()["code"] == 400
 
     def test_ai_status(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.domain.services.ai_classifier"
         ].get_engine_status.return_value = {"any_configured": False}
-        r = app.get("/api/v1/filter/ai/status")
+        r = app.get("/api/filter/ai/status")
         assert r.json()["data"]["any_configured"] is False
 
     def test_save_ai_config(self, app, mock_beef_crawler_modules):
@@ -485,25 +485,25 @@ class TestFilterRouter:
             env_file.exists.return_value = True
             env_file.read_text.return_value = "EXISTING=1\n"
             mock_path_cls.return_value = env_file
-            r = app.post("/api/v1/filter/ai/config", json={"enabled": True, "engine": "gemini"})
+            r = app.post("/api/filter/ai/config", json={"enabled": True, "engine": "gemini"})
             assert r.json()["code"] == 200
 
     def test_ai_test(self, app, mock_beef_crawler_modules):
         ai = mock_beef_crawler_modules["backend.src.apps.beef_crawler.domain.services.ai_classifier"]
         ai.get_engine_status.return_value = {"any_configured": True}
         ai.classify_title.return_value = {"label": "relevant", "score": 0.9}
-        r = app.post("/api/v1/filter/ai/test", json={"title": "beef market update"})
+        r = app.post("/api/filter/ai/test", json={"title": "beef market update"})
         assert r.json()["code"] == 200
 
     def test_ai_test_no_key(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.domain.services.ai_classifier"
         ].get_engine_status.return_value = {"any_configured": False}
-        r = app.post("/api/v1/filter/ai/test", json={"title": "test"})
+        r = app.post("/api/filter/ai/test", json={"title": "test"})
         assert r.json()["code"] == 400
 
     def test_ai_test_empty_title(self, app):
-        r = app.post("/api/v1/filter/ai/test", json={"title": ""})
+        r = app.post("/api/filter/ai/test", json={"title": ""})
         assert r.json()["code"] == 400
 
     def test_edit_group(self, app, mock_beef_crawler_modules):
@@ -513,42 +513,42 @@ class TestFilterRouter:
             "id": 1,
             "name": "updated",
         }
-        r = app.put("/api/v1/filter/groups/1", json={"name": "updated"})
+        r = app.put("/api/filter/groups/1", json={"name": "updated"})
         assert r.json()["code"] == 200
 
     def test_edit_group_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_group.return_value = None
-        r = app.put("/api/v1/filter/groups/999", json={"name": "x"})
+        r = app.put("/api/filter/groups/999", json={"name": "x"})
         assert r.json()["code"] == 400
 
     def test_remove_group(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].delete_group.return_value = True
-        r = app.delete("/api/v1/filter/groups/1")
+        r = app.delete("/api/filter/groups/1")
         assert r.json()["data"]["deleted"] is True
 
     def test_remove_group_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].delete_group.return_value = False
-        r = app.delete("/api/v1/filter/groups/999")
+        r = app.delete("/api/filter/groups/999")
         assert r.json()["code"] == 400
 
     def test_edit_spider_config(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_spider_config.return_value = {"spider_name": "s1"}
-        r = app.put("/api/v1/filter/spiders/s1", json={"enabled": True, "min_score": 2, "group_ids": [1]})
+        r = app.put("/api/filter/spiders/s1", json={"enabled": True, "min_score": 2, "group_ids": [1]})
         assert r.json()["code"] == 200
 
     def test_edit_spider_config_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_spider_config.return_value = None
-        r = app.put("/api/v1/filter/spiders/missing", json={"enabled": True})
+        r = app.put("/api/filter/spiders/missing", json={"enabled": True})
         assert r.json()["code"] == 400
 
 
@@ -568,18 +568,18 @@ class TestCrawlRouter:
         return _make_app(router, mock_user)
 
     def test_manual_crawl_migration_notice(self, app):
-        r = app.post("/api/v1/article-crawler/ddd/manual")
+        r = app.post("/api/article-crawler/ddd/manual")
         assert r.json()["code"] in (0, -1)
 
     def test_stop_migration_notice(self, app):
-        r = app.post("/api/v1/article-crawler/ddd/stop")
+        r = app.post("/api/article-crawler/ddd/stop")
         assert r.json()["code"] in (0, -1)
 
     def test_crawl_status_idle(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
         ].get_status.return_value = {"running": False}
-        r = app.get("/api/v1/article-crawler/status")
+        r = app.get("/api/article-crawler/status")
         assert r.json()["data"]["running"] is False
 
     def test_crawl_status_with_data(self, app, mock_beef_crawler_modules):
@@ -592,7 +592,7 @@ class TestCrawlRouter:
             "total_spiders": 5,
             "completed_spiders": 2,
         }
-        r = app.get("/api/v1/article-crawler/status")
+        r = app.get("/api/article-crawler/status")
         assert r.json()["data"]["running"] is True
         assert r.json()["data"]["state"] == "running"
 
@@ -601,7 +601,7 @@ class TestCrawlRouter:
         conn, cur = _make_mock_conn()
         cur.fetchone.return_value = None
         mock_conn.return_value = conn
-        r = app.get("/api/v1/article-crawler/progress")
+        r = app.get("/api/article-crawler/progress")
         assert r.json()["data"]["running"] is False
 
     @patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn")
@@ -616,7 +616,7 @@ class TestCrawlRouter:
             spider_progress='{"s1": {"done": true}}',
         )
         mock_conn.return_value = conn
-        r = app.get("/api/v1/article-crawler/progress")
+        r = app.get("/api/article-crawler/progress")
         assert r.json()["data"]["spider_progress"]["s1"]["done"] is True
 
     @patch("backend.src.apps.market_data.api.beef.article_crawler._get_conn")
@@ -626,7 +626,7 @@ class TestCrawlRouter:
             _row_dict(id=1, started_at="2026-05-01", ended_at="2026-05-01", status="done", total_new=10, detail="ok"),
         ]
         mock_conn.return_value = conn
-        r = app.get("/api/v1/article-crawler/logs?limit=5")
+        r = app.get("/api/article-crawler/logs?limit=5")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
@@ -646,7 +646,7 @@ class TestSystemRouter:
         return _make_app(router, mock_user)
 
     def test_metrics(self, app):
-        r = app.get("/api/v1/system/metrics")
+        r = app.get("/api/system/metrics")
         # If psutil is installed, it returns 200; otherwise -1
         assert r.status_code == 200
 
@@ -672,56 +672,56 @@ class TestArticleCrawlerScheduleRouter:
             "enabled": True,
             "interval_hours": 6,
         }
-        r = app.get("/api/v1/article-crawler/schedule/config")
+        r = app.get("/api/article-crawler/schedule/config")
         assert r.json()["data"]["enabled"] is True
 
     def test_save_scheduler_config(self, app, mock_beef_crawler_modules):
-        r = app.post("/api/v1/article-crawler/schedule/config", json={"enabled": True, "interval_hours": 6})
+        r = app.post("/api/article-crawler/schedule/config", json={"enabled": True, "interval_hours": 6})
         assert r.json()["code"] == 200
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].save_scheduler_config.assert_called_once()
 
     def test_save_scheduler_config_invalid_interval(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/config", json={"interval_hours": 99})
+        r = app.post("/api/article-crawler/schedule/config", json={"interval_hours": 99})
         assert r.json()["code"] == 400
 
     def test_save_scheduler_config_invalid_global_limit(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/config", json={"global_limit": 0})
+        r = app.post("/api/article-crawler/schedule/config", json={"global_limit": 0})
         assert r.json()["code"] == 400
 
     def test_save_scheduler_config_proxy_no_url(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/config", json={"proxy_enabled": True, "proxy_url": ""})
+        r = app.post("/api/article-crawler/schedule/config", json={"proxy_enabled": True, "proxy_url": ""})
         assert r.json()["code"] == 400
 
     def test_save_scheduler_config_bad_proxy_url(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/config", json={"proxy_enabled": True, "proxy_url": "ftp://bad"})
+        r = app.post("/api/article-crawler/schedule/config", json={"proxy_enabled": True, "proxy_url": "ftp://bad"})
         assert r.json()["code"] == 400
 
     def test_get_spider_schedules(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].get_spider_schedules.return_value = [{"spider_name": "spider_a", "enabled": True}]
-        r = app.get("/api/v1/article-crawler/schedule/spiders")
+        r = app.get("/api/article-crawler/schedule/spiders")
         assert len(r.json()["data"]) == 1
 
     def test_init_spider_schedules(self, app, mock_beef_crawler_modules):
-        r = app.post("/api/v1/article-crawler/schedule/spiders/init", json={"default_interval_hours": 12})
+        r = app.post("/api/article-crawler/schedule/spiders/init", json={"default_interval_hours": 12})
         assert r.json()["code"] == 200
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].init_spider_schedules.assert_called_once_with(12)
 
     def test_update_spider_schedule(self, app, mock_beef_crawler_modules):
-        r = app.post("/api/v1/article-crawler/schedule/spiders/spider_a", json={"enabled": True, "interval_hours": 12})
+        r = app.post("/api/article-crawler/schedule/spiders/spider_a", json={"enabled": True, "interval_hours": 12})
         assert r.json()["code"] == 200
 
     def test_update_spider_schedule_not_article(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/spiders/unknown", json={"enabled": True})
+        r = app.post("/api/article-crawler/schedule/spiders/unknown", json={"enabled": True})
         assert r.json()["code"] == 400
 
     def test_update_spider_schedule_bad_interval(self, app):
-        r = app.post("/api/v1/article-crawler/schedule/spiders/spider_a", json={"interval_hours": 99})
+        r = app.post("/api/article-crawler/schedule/spiders/spider_a", json={"interval_hours": 99})
         assert r.json()["code"] == 400
 
 
@@ -746,7 +746,7 @@ class TestTranslateRouter:
             "any_configured": True,
             "baidu": True,
         }
-        r = app.get("/api/v1/translate/status")
+        r = app.get("/api/translate/status")
         assert r.json()["data"]["any_configured"] is True
 
     def test_translate_test(self, app, mock_beef_crawler_modules):
@@ -756,7 +756,7 @@ class TestTranslateRouter:
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.domain.services.translator"
         ].get_engine_status.return_value = {"engine": "baidu"}
-        r = app.post("/api/v1/translate/test", json={"text": "beef"})
+        r = app.post("/api/translate/test", json={"text": "beef"})
         assert r.json()["data"]["translated"] == "牛肉"
 
 
@@ -784,16 +784,16 @@ class TestWechatRouter:
             "cookie": "a" * 100,
             "updated_at": "2026-05-01",
         }
-        r = app.get("/api/v1/wechat/config")
+        r = app.get("/api/wechat/config")
         assert r.json()["data"]["configured"] is True
         assert "..." in r.json()["data"]["cookie_preview"]
 
     def test_save_config(self, app, mock_beef_crawler_modules):
-        r = app.post("/api/v1/wechat/config", json={"cookie": "ck=abc", "token": "tok"})
+        r = app.post("/api/wechat/config", json={"cookie": "ck=abc", "token": "tok"})
         assert r.json()["data"]["saved"] is True
 
     def test_save_config_missing_fields(self, app):
-        r = app.post("/api/v1/wechat/config", json={"cookie": "", "token": ""})
+        r = app.post("/api/wechat/config", json={"cookie": "", "token": ""})
         assert r.json()["code"] == -1
 
     def test_test_config_no_credentials(self, app, mock_beef_crawler_modules):
@@ -804,14 +804,14 @@ class TestWechatRouter:
             "cookie": "",
             "token": "",
         }
-        r = app.post("/api/v1/wechat/test", json={"cookie": "", "token": ""})
+        r = app.post("/api/wechat/test", json={"cookie": "", "token": ""})
         assert r.json()["code"] == -1
 
     def test_get_accounts(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].get_wechat_accounts.return_value = [{"id": 1, "name": "acc1"}]
-        r = app.get("/api/v1/wechat/accounts")
+        r = app.get("/api/wechat/accounts")
         assert len(r.json()["data"]) == 1
 
     def test_add_account(self, app, mock_beef_crawler_modules):
@@ -821,46 +821,46 @@ class TestWechatRouter:
             "id": 1,
             "name": "new_acc",
         }
-        r = app.post("/api/v1/wechat/accounts", json={"name": "new_acc", "gh_id": "gh_123"})
+        r = app.post("/api/wechat/accounts", json={"name": "new_acc", "gh_id": "gh_123"})
         assert r.json()["code"] == 0
 
     def test_add_account_missing_fields(self, app):
-        r = app.post("/api/v1/wechat/accounts", json={"name": "", "gh_id": ""})
+        r = app.post("/api/wechat/accounts", json={"name": "", "gh_id": ""})
         assert r.json()["code"] == -1
 
     def test_add_account_duplicate(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].add_wechat_account.side_effect = ValueError("已存在")
-        r = app.post("/api/v1/wechat/accounts", json={"name": "dup", "gh_id": "gh_1"})
+        r = app.post("/api/wechat/accounts", json={"name": "dup", "gh_id": "gh_1"})
         assert r.json()["code"] == -1
 
     def test_delete_account(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].delete_wechat_account.return_value = True
-        r = app.delete("/api/v1/wechat/accounts/1")
+        r = app.delete("/api/wechat/accounts/1")
         assert r.json()["data"]["deleted"] is True
 
     def test_delete_account_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].delete_wechat_account.return_value = False
-        r = app.delete("/api/v1/wechat/accounts/999")
+        r = app.delete("/api/wechat/accounts/999")
         assert r.json()["code"] == -1
 
     def test_toggle_account(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].update_wechat_account_enabled.return_value = True
-        r = app.post("/api/v1/wechat/accounts/1/toggle", json={"enabled": True})
+        r = app.post("/api/wechat/accounts/1/toggle", json={"enabled": True})
         assert r.json()["data"]["enabled"] is True
 
     def test_toggle_account_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
             "backend.src.apps.beef_crawler.infrastructure.persistence.database"
         ].update_wechat_account_enabled.return_value = False
-        r = app.post("/api/v1/wechat/accounts/999/toggle", json={"enabled": False})
+        r = app.post("/api/wechat/accounts/999/toggle", json={"enabled": False})
         assert r.json()["code"] == -1
 
 

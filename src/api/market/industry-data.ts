@@ -1,7 +1,7 @@
 /**
  * 行业数据 API 层
  * =================
- * 封装对 /api/v1/cattle-global/data/{source}/{table} 的数据查询接口。
+ * 封装对 /api/cattle-global/data/{source}/{table} 的数据查询接口。
  *
  * 使用项目现有的 createRawApi 模式，通过 authFetch 自动携带 JWT。
  *

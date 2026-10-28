@@ -54,4 +54,4 @@
 | 80→443 强制跳转 | server 80 → 301                                            |
 | HSTS            | Strict-Transport-Security（1 年，含子域）                  |
 | 响应头安全基线  | X-Frame-Options / X-Content-Type-Options / Referrer-Policy |
-| WebSocket 反代  | /api/v1/cattle-global/ws/progress Upgrade 头               |
+| WebSocket 反代  | /api/cattle-global/ws/progress Upgrade 头                  |

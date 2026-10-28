@@ -77,7 +77,7 @@ export interface ResearchStrategy extends StrategyLibraryMeta {
   templateSource?: string
   latestBacktestId?: string
   latestBacktestScore?: number
-  /** API 评分等级 A/B/C/D/E，由 /api/v1/scoring/evaluate 返回 */
+  /** API 评分等级 A/B/C/D/E，由 /api/scoring/evaluate 返回 */
   scoreGrade?: string
   latestEvaluation?: 'pass' | 'fail' | 'warning'
   passReason?: string

@@ -25,7 +25,7 @@ export interface SecexTradeSummaryResponse extends SharedApiResponse<SecexTradeR
 
 /**
  * 获取 SECEX 巴西月度贸易汇总数据
- * GET /api/v1/cattle-global/secex/trade-summary
+ * GET /api/cattle-global/secex/trade-summary
  */
 export async function getSecexTradeSummary(
   params: { country?: string; date_start?: string; date_end?: string } = {}
@@ -83,7 +83,7 @@ export interface SecexTradeDetailResponse {
 
 /**
  * 获取 SECEX 巴西贸易明细数据（分页、可筛选）
- * GET /api/v1/cattle-global/secex/trade-detail
+ * GET /api/cattle-global/secex/trade-detail
  */
 export async function getSecexTradeDetail(
   params: SecexTradeDetailParams = {}
@@ -120,7 +120,7 @@ export interface SecexTransportRow {
 
 /**
  * 获取 SECEX 按运输方式×流向×月度聚合的贸易额
- * GET /api/v1/cattle-global/secex/trade-by-transport
+ * GET /api/cattle-global/secex/trade-by-transport
  */
 export async function getSecexTradeByTransport(
   params: { country?: string; date_start?: string; date_end?: string } = {}
@@ -144,7 +144,7 @@ export interface SecexCustomsRow {
 
 /**
  * 获取 SECEX 按海关口岸×月度聚合的贸易额（Top 10 + Other）
- * GET /api/v1/cattle-global/secex/trade-by-customs
+ * GET /api/cattle-global/secex/trade-by-customs
  */
 export async function getSecexTradeByCustoms(
   params: { country?: string; date_start?: string; date_end?: string } = {}
@@ -168,7 +168,7 @@ export interface SecexFreightTrendRow {
 
 /**
  * 获取 SECEX 运费 & 保险费月度趋势
- * GET /api/v1/cattle-global/secex/trade-freight-trend
+ * GET /api/cattle-global/secex/trade-freight-trend
  */
 export async function getSecexTradeFreightTrend(
   params: { country?: string; date_start?: string; date_end?: string } = {}

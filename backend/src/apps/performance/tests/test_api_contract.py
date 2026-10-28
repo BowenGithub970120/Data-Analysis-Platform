@@ -26,7 +26,7 @@ MIN_ROUTES = 14
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/break-even/scenarios": ["data", "success"],
+    "/api/break-even/scenarios": ["data", "success"],
 }
 
 
@@ -57,7 +57,7 @@ class TestHandlerContract:
 
     async def test_scenarios_envelope(self, client):
         """/break-even/scenarios 信封 data/success 稳定。"""
-        resp = await client.get("/api/v1/break-even/scenarios")
+        resp = await client.get("/api/break-even/scenarios")
         body = assert_contract_response(resp, allowed=(200,), required_keys=["data", "success"], app_name=APP_NAME)
         assert body["success"] is True
         assert isinstance(body["data"], list)

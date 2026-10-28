@@ -114,7 +114,7 @@ routers:
 
 routers:
 
-- `{'module': 'backend.src.apps.gateway.api.gateway_router', 'overrides': [{'router': 'gateway_protected_router', 'prefix': '/api/v1/gateway', 'domain': 'Gateway'}]}`
+- `{'module': 'backend.src.apps.gateway.api.gateway_router', 'overrides': [{'router': 'gateway_protected_router', 'prefix': '/api/gateway', 'domain': 'Gateway'}]}`
 - `{'module': 'backend.src.apps.gateway.api.gateway_ws', 'overrides': [{'router': 'router', 'prefix': '/ws/gateway', 'domain': 'Gateway'}]}`
 
 skip:
@@ -221,11 +221,11 @@ skip:
 routers:
 
 - `{'module': 'backend.src.apps.system.api.base_data_router'}`
-- `{'module': 'backend.src.apps.system.api.cache', 'overrides': [{'router': 'public_router', 'domain': 'Health'}, {'router': 'protected_router', 'prefix': '/api/v1/cache', 'domain': 'System'}]}`
+- `{'module': 'backend.src.apps.system.api.cache', 'overrides': [{'router': 'public_router', 'domain': 'Health'}, {'router': 'protected_router', 'prefix': '/api/cache', 'domain': 'System'}]}`
 - `{'module': 'backend.src.apps.system.api.dict_router'}`
 - `{'module': 'backend.src.apps.system.api.easyxt'}`
 - `{'module': 'backend.src.apps.system.api.health', 'overrides': [{'router': 'router', 'domain': 'Health'}]}`
-- `{'module': 'backend.src.apps.system.api.log_viewer', 'overrides': [{'router': 'router', 'prefix': '/api/v1/log-viewer', 'domain': 'System'}]}`
+- `{'module': 'backend.src.apps.system.api.log_viewer', 'overrides': [{'router': 'router', 'prefix': '/api/log-viewer', 'domain': 'System'}]}`
 - `{'module': 'backend.src.apps.system.api.logs_router', 'overrides': [{'router': 'logs_protected_router', 'domain': 'System'}]}`
 - `{'module': 'backend.src.apps.system.api.metrics_router', 'overrides': [{'router': 'router', 'domain': 'System'}]}`
 - `{'module': 'backend.src.apps.system.api.quant_bridge_router'}`

@@ -1,4 +1,4 @@
-"""爬虫领域 - 爬取任务路由 /api/v1/crawler/tasks/*
+"""爬虫领域 - 爬取任务路由 /api/crawler/tasks/*
 
 2026-07-11：_task_repo 提升到父模块 controllers.py，
 本模块函数通过 late binding 访问 controllers._task_repo，

@@ -57,7 +57,7 @@ logger = logging.getLogger(__name__)
 # ━━━ MARS API 配置 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # v1.2 (需要 API Key)
-MARS_BASE_URL_V1: str = "https://mymarketnews.ams.usda.gov/api/v1"
+MARS_BASE_URL_V1: str = "https://mymarketnews.ams.usda.gov/api"
 
 # v3.1 public (无需 API Key)
 MARS_PUBLIC_BASE_URL: str = "https://marsapi.ams.usda.gov/services/v3.1/public"

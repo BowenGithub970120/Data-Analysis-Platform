@@ -169,7 +169,7 @@ class TestDecoratorBehavior:
     def test_场景C_超管r_super_调任意perm接口_应bypass(self, client):
         """场景 C：超管（r_super）调任意 perm 接口 → bypass。
 
-        实际 HTTP 调 POST /api/v1/iam/auth/refresh-perms（@require_perm('iam:auth:refreshPerms')）。
+        实际 HTTP 调 POST /api/iam/auth/refresh-perms（@require_perm('iam:auth:refreshPerms')）。
         注入 user dict 带 role=r_super → _is_super 应返回 True → 直接放行。
         """
         from backend.main import app
@@ -186,7 +186,7 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         try:
-            r = client.post("/api/v1/iam/auth/refresh-perms")
+            r = client.post("/api/iam/auth/refresh-perms")
             # 超管应通过：要么 200（refresh 成功），要么 401/422（无 token 鉴权）
             # 由于我们 override 了 get_current_user，鉴权被旁路，但要看权限装饰器放行
             assert r.status_code == 200, f"超管调用 refresh-perms 应 200，实际 {r.status_code}，body={r.text[:200]}"
@@ -228,7 +228,7 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         try:
-            r = client.post("/api/v1/iam/auth/refresh-perms")
+            r = client.post("/api/iam/auth/refresh-perms")
             assert r.status_code == 200, f"注册表内 perm 命中用户应 200，实际 {r.status_code}，body={r.text[:200]}"
         finally:
             perm_mod.set_supabase_client(None)
@@ -267,7 +267,7 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         try:
-            r = client.post("/api/v1/iam/auth/refresh-perms")
+            r = client.post("/api/iam/auth/refresh-perms")
             assert r.status_code == 403, f"注册表内 perm + 无权限用户应 403，实际 {r.status_code}，body={r.text[:200]}"
             # 验证响应 body 含权限码（detail 或 message 字段，取决于全局异常处理）
             body = r.json()
@@ -310,11 +310,11 @@ class TestDecoratorBehavior:
         """场景 C 广覆盖：超管调 5 个真实接口全部 bypass。
 
         覆盖 5 个真实接口：
-          1. POST /api/v1/iam/auth/refresh-perms
-          2. POST /api/v1/iam/users/create
-          3. POST /api/v1/iam/roles/create
-          4. POST /api/v1/iam/permissions/create
-          5. POST /api/v1/iam/field-perms/create
+          1. POST /api/iam/auth/refresh-perms
+          2. POST /api/iam/users/create
+          3. POST /api/iam/roles/create
+          4. POST /api/iam/permissions/create
+          5. POST /api/iam/field-perms/create
         """
         from backend.main import app
 
@@ -330,14 +330,14 @@ class TestDecoratorBehavior:
         perm_mod.clear_cache()
 
         endpoints = [
-            ("/api/v1/iam/auth/refresh-perms", {}),
-            ("/api/v1/iam/users/create", {"username": "x", "email": "x@x"}),
-            ("/api/v1/iam/roles/create", {"role_code": "r_x", "role_name": "X"}),
+            ("/api/iam/auth/refresh-perms", {}),
+            ("/api/iam/users/create", {"username": "x", "email": "x@x"}),
+            ("/api/iam/roles/create", {"role_code": "r_x", "role_name": "X"}),
             (
-                "/api/v1/iam/permissions/create",
+                "/api/iam/permissions/create",
                 {"code": "test:perm:add", "domain": "test", "resource": "perm", "action": "add"},
             ),
-            ("/api/v1/iam/field-perms/create", {"table_name": "t", "field_name": "f"}),
+            ("/api/iam/field-perms/create", {"table_name": "t", "field_name": "f"}),
         ]
         try:
             for path, payload in endpoints:
@@ -715,7 +715,7 @@ class TestCacheInvalidationChain:
     """缓存失效链路：前端 refreshUserButtonPermissions → 后端 /refresh-perms → 缓存清空。"""
 
     def test_后端refresh_perms路由_清空perm缓存(self):
-        """调 POST /api/v1/iam/auth/refresh-perms → 验证 _perm_cache 被清空。"""
+        """调 POST /api/iam/auth/refresh-perms → 验证 _perm_cache 被清空。"""
         from fastapi.testclient import TestClient
 
         from backend.main import app
@@ -734,7 +734,7 @@ class TestCacheInvalidationChain:
         }
         try:
             client = TestClient(app)
-            r = client.post("/api/v1/iam/auth/refresh-perms")
+            r = client.post("/api/iam/auth/refresh-perms")
             assert r.status_code == 200, f"超管 refresh-perms 应 200，实际 {r.status_code}：{r.text[:200]}"
             # 验证缓存被清空
             assert perm_mod._cache_get("test_role") is None, (
@@ -745,15 +745,15 @@ class TestCacheInvalidationChain:
             perm_mod.clear_cache()
 
     def test_前端auth_ts_导出refreshUserButtonPermissions(self):
-        """前端 auth.ts 必须导出 refreshUserButtonPermissions，URL 指向 /api/v1/iam/auth/refresh-perms。"""
+        """前端 auth.ts 必须导出 refreshUserButtonPermissions，URL 指向 /api/iam/auth/refresh-perms。"""
         auth_ts = _SRC / "api" / "auth" / "auth.ts"
         assert auth_ts.exists(), f"前端 auth.ts 缺失：{auth_ts}"
         text = auth_ts.read_text(encoding="utf-8")
         assert "export async function refreshUserButtonPermissions" in text, (
             "auth.ts 必须导出 refreshUserButtonPermissions 函数"
         )
-        assert "/api/v1/iam/auth/refresh-perms" in text, (
-            "refreshUserButtonPermissions 必须调 /api/v1/iam/auth/refresh-perms"
+        assert "/api/iam/auth/refresh-perms" in text, (
+            "refreshUserButtonPermissions 必须调 /api/iam/auth/refresh-perms"
         )
         # 必须用 Bearer token
         assert "Authorization" in text and "Bearer" in text, "refreshUserButtonPermissions 必须带 Bearer Authorization"
@@ -766,7 +766,7 @@ class TestCacheInvalidationChain:
         assert "buttonPermissions" in text, "user store 必须含 buttonPermissions 字段"
 
     def test_后端refresh_perms依赖装饰器(self):
-        """验证 POST /api/v1/iam/auth/refresh-perms 在源码中挂了装饰器。"""
+        """验证 POST /api/iam/auth/refresh-perms 在源码中挂了装饰器。"""
         ctrl = _PROJECT_ROOT / "backend" / "src" / "apps" / "iam" / "api" / "controllers.py"
         text = ctrl.read_text(encoding="utf-8")
         # 找 refresh-perms 路由块：从 @auth_router.post 开始到下一个 @ 或空行块结束

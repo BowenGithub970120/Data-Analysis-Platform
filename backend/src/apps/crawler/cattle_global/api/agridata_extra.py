@@ -5,7 +5,7 @@
 
 数据源：cattle_europe.db（通过 settings.DB_PATHS["agridata"] 查找）
 
-端点（父 router 前缀 /api/v1/cattle-global）：
+端点（父 router 前缀 /api/cattle-global）：
   GET /agridata/dairy-prices   → 奶制品价格
   GET /agridata/raw-milk-prices → 原料奶价格
 

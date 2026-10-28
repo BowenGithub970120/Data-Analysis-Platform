@@ -209,7 +209,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/create - 成功创建"""
+        """POST /api/iam/field-perms/create - 成功创建"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -238,7 +238,7 @@ class TestFieldPermRouterAPI:
             "role_id": "R_ADMIN",
             "perm_type": 2,
         }
-        response = client.post("/api/v1/iam/field-perms/create", json=payload)
+        response = client.post("/api/iam/field-perms/create", json=payload)
 
         assert response.status_code == 200, f"响应: {response.json()}"
         data = response.json()
@@ -252,7 +252,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/create - 无效权限类型"""
+        """POST /api/iam/field-perms/create - 无效权限类型"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -280,7 +280,7 @@ class TestFieldPermRouterAPI:
             "role_id": "R_ADMIN",
             "perm_type": 3,
         }
-        response = client.post("/api/v1/iam/field-perms/create", json=payload)
+        response = client.post("/api/iam/field-perms/create", json=payload)
 
         # 应返回 400 错误
         assert response.status_code == 400, f"响应: {response.json()}"
@@ -293,7 +293,7 @@ class TestFieldPermRouterAPI:
         normal_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/create - 普通用户被拒绝"""
+        """POST /api/iam/field-perms/create - 普通用户被拒绝"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -320,7 +320,7 @@ class TestFieldPermRouterAPI:
             "role_id": "R_ADMIN",
             "perm_type": 2,
         }
-        response = client.post("/api/v1/iam/field-perms/create", json=payload)
+        response = client.post("/api/iam/field-perms/create", json=payload)
 
         assert response.status_code == 403
 
@@ -331,7 +331,7 @@ class TestFieldPermRouterAPI:
         monkeypatch: pytest.MonkeyPatch,
     ):
         """
-        GET /api/v1/iam/field-perms/list - 成功查询列表
+        GET /api/iam/field-perms/list - 成功查询列表
 
         注：由于 patch 拦截 _get_field_perm_repo 在 FastAPI TestClient 上下文中
         行为不稳定，此测试改为直接测试 QueryHandler 层（已由
@@ -364,7 +364,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """GET /api/v1/iam/field-perms/list?resource=... - 按资源过滤"""
+        """GET /api/iam/field-perms/list?resource=... - 按资源过滤"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -390,7 +390,7 @@ class TestFieldPermRouterAPI:
 
         client = TestClient(app)
 
-        response = client.get("/api/v1/iam/field-perms/list?resource=inventory_item")
+        response = client.get("/api/iam/field-perms/list?resource=inventory_item")
 
         assert response.status_code == 200
         data = response.json()
@@ -402,7 +402,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """GET /api/v1/iam/field-perms/{id} - 获取单个字段权限"""
+        """GET /api/iam/field-perms/{id} - 获取单个字段权限"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -425,7 +425,7 @@ class TestFieldPermRouterAPI:
 
         client = TestClient(app)
 
-        response = client.get(f"/api/v1/iam/field-perms/{fp_id}")
+        response = client.get(f"/api/iam/field-perms/{fp_id}")
 
         assert response.status_code == 200
         data = response.json()
@@ -439,7 +439,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """GET /api/v1/iam/field-perms/{id} - 不存在的ID"""
+        """GET /api/iam/field-perms/{id} - 不存在的ID"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -460,7 +460,7 @@ class TestFieldPermRouterAPI:
         client = TestClient(app)
 
         fake_id = str(uuid.uuid4())
-        response = client.get(f"/api/v1/iam/field-perms/{fake_id}")
+        response = client.get(f"/api/iam/field-perms/{fake_id}")
 
         assert response.status_code == 404
 
@@ -470,7 +470,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/edit - 更新字段权限"""
+        """POST /api/iam/field-perms/edit - 更新字段权限"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -501,7 +501,7 @@ class TestFieldPermRouterAPI:
 
         # 更新为只读
         payload = {"perm_type": 1, "field_label": "SKU（只读）"}
-        response = client.post(f"/api/v1/iam/field-perms/edit?perm_id={fp_id}", json=payload)
+        response = client.post(f"/api/iam/field-perms/edit?perm_id={fp_id}", json=payload)
 
         assert response.status_code == 200, f"响应: {response.json()}"
         data = response.json()
@@ -519,7 +519,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/delete - 删除字段权限"""
+        """POST /api/iam/field-perms/delete - 删除字段权限"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -542,7 +542,7 @@ class TestFieldPermRouterAPI:
 
         client = TestClient(app)
 
-        response = client.post(f"/api/v1/iam/field-perms/delete?perm_id={fp_id}")
+        response = client.post(f"/api/iam/field-perms/delete?perm_id={fp_id}")
 
         assert response.status_code == 200, f"响应: {response.json()}"
         data = response.json()
@@ -557,7 +557,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """POST /api/v1/iam/field-perms/batch-save - 批量保存字段权限"""
+        """POST /api/iam/field-perms/batch-save - 批量保存字段权限"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -586,7 +586,7 @@ class TestFieldPermRouterAPI:
                 {"fieldName": "quantity", "fieldLabel": "数量", "permType": 0},
             ],
         }
-        response = client.post("/api/v1/iam/field-perms/batch-save", json=payload)
+        response = client.post("/api/iam/field-perms/batch-save", json=payload)
 
         assert response.status_code == 200, f"响应: {response.json()}"
         data = response.json()
@@ -604,7 +604,7 @@ class TestFieldPermRouterAPI:
         admin_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """GET /api/v1/iam/field-perms/mine - 超级用户返回全部可编辑"""
+        """GET /api/iam/field-perms/mine - 超级用户返回全部可编辑"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -624,7 +624,7 @@ class TestFieldPermRouterAPI:
 
         client = TestClient(app)
 
-        response = client.get("/api/v1/iam/field-perms/mine?resource=inventory_item")
+        response = client.get("/api/iam/field-perms/mine?resource=inventory_item")
 
         assert response.status_code == 200
         data = response.json()
@@ -641,7 +641,7 @@ class TestFieldPermRouterAPI:
         normal_user: dict,
         monkeypatch: pytest.MonkeyPatch,
     ):
-        """GET /api/v1/iam/field-perms/mine?resource=... - 普通用户合并权限"""
+        """GET /api/iam/field-perms/mine?resource=... - 普通用户合并权限"""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
@@ -677,7 +677,7 @@ class TestFieldPermRouterAPI:
 
         client = TestClient(app)
 
-        response = client.get("/api/v1/iam/field-perms/mine?resource=inventory_item")
+        response = client.get("/api/iam/field-perms/mine?resource=inventory_item")
 
         assert response.status_code == 200
         data = response.json()

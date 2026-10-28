@@ -1,7 +1,7 @@
 """量化数据中心路由 — 真实数据源浏览、预览与质量检查
 
-挂载前缀：/api/v1/quant/datacenter
-（独立于 DDD 管理的 /api/v1/datacenter，后者由 controllers.py 提供数据源注册 CRUD，
+挂载前缀：/api/quant/datacenter
+（独立于 DDD 管理的 /api/datacenter，后者由 controllers.py 提供数据源注册 CRUD，
  两者路径此前完全冲突；本路由专供 quant-analysis/data-center 菜单使用。）
 
 数据源 = 项目 data/ 下所有真实 SQLite 库（.db 文件）

@@ -345,7 +345,7 @@ quant-analysis:monitor:export       导出
 ```python
 from backend.core.permissions import require_perm
 
-@router.post("/api/v1/foo")
+@router.post("/api/foo")
 @require_perm("system:role:add")
 def add_role(payload: RoleIn, user = Depends(get_current_user)):
     ...
@@ -356,7 +356,7 @@ def add_role(payload: RoleIn, user = Depends(get_current_user)):
 ```python
 from backend.core.permissions import require_perm_async
 
-@router.post("/api/v1/foo")
+@router.post("/api/foo")
 @require_perm_async("system:role:add")
 async def add_role(payload: RoleIn, user = Depends(get_current_user)):
     ...
@@ -367,7 +367,7 @@ async def add_role(payload: RoleIn, user = Depends(get_current_user)):
 ```python
 from backend.core.permissions import require_perm_or_403
 
-@router.post("/api/v1/foo")
+@router.post("/api/foo")
 async def add_role(payload: RoleIn, user = Depends(get_current_user)):
     require_perm_or_403(user, "system:role:add")
     ...

@@ -1,6 +1,6 @@
 /**
  * 实验管道 API（前端客户端）
- * 对接后端 /api/v1/experiment/* 路由
+ * 对接后端 /api/experiment/* 路由
  */
 
 import { createApi } from '@/utils/http/api-base'

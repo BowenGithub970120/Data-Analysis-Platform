@@ -1,6 +1,6 @@
 """
 翻译配置路由
-从 system_router 迁出，独立为 /api/v1/translate
+从 system_router 迁出，独立为 /api/translate
 """
 
 # legacy: permanent — 永久保留，不迁移 DDD（ADR-005/028）
@@ -14,7 +14,7 @@ from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/translate", tags=["beef-translate"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/translate", tags=["beef-translate"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/status")

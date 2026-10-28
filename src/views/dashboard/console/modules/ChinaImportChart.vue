@@ -27,7 +27,7 @@
   let pieChart: echarts.ECharts | null = null
   let lineChart: echarts.ECharts | null = null
 
-  const macroApi = createRawApi('/api/v1/market-data/macro')
+  const macroApi = createRawApi('/api/market-data/macro')
 
   const DEFAULT_PIE = [
     { name: '巴西', value: 46 },

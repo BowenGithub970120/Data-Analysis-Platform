@@ -1,6 +1,6 @@
 /**
  * 策略模板库 API（前端客户端）
- * 对接后端 /api/v1/strategy-templates/* 路由
+ * 对接后端 /api/strategy-templates/* 路由
  *
  * 提供预置量化策略模板的查询、详情和克隆功能。
  */

@@ -16,7 +16,7 @@
  *   - /analyze 统一入口（可选使用）
  *
  * Vite 代理链路：
- *   /api/v1/factor/* → proxy → http://127.0.0.1:8002/api/v1/factor/*
+ *   /api/factor/* → proxy → http://127.0.0.1:8002/api/factor/*
  */
 
 import { createApi } from '@/utils/http/api-base'

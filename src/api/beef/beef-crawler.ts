@@ -2,8 +2,8 @@
  * Beef Crawler API — 资讯爬虫数据访问层
  *
  * 路由前缀：
- *   /api/v1/beef/articles/*     → BEEF_ARTICLES（统计类）
- *   /api/v1/article-crawler/*   → ARTICLE_CRAWLER（控制类）
+ *   /api/beef/articles/*     → BEEF_ARTICLES（统计类）
+ *   /api/article-crawler/*   → ARTICLE_CRAWLER（控制类）
  */
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'

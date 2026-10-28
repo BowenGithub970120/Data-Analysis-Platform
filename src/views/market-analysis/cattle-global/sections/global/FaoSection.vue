@@ -6,7 +6,7 @@
   填充进 production_tonnes 字段，global-aggregator 归一化为 price_usd_per_tonne。
   本组件只读取 price_usd_per_tonne（真实价格），不渲染任何"产量/存栏"代理字段。
 
-  数据源：后端 /api/v1/cattle-global/fao/supply-demand
+  数据源：后端 /api/cattle-global/fao/supply-demand
 -->
 <template>
   <ChainSection

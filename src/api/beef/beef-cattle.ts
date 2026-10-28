@@ -74,12 +74,12 @@ export interface CrawlerStatus {
   message?: string
 }
 
-/** 获取爬虫运行状态 → GET /api/v1/article-crawler/status */
+/** 获取爬虫运行状态 → GET /api/article-crawler/status */
 export async function fetchCrawlerStatus(): Promise<CrawlerStatus> {
   return get<CrawlerStatus>('/article-crawler/status')
 }
 
-/** 手动触发爬取 → POST /api/v1/article-crawler/crawl */
+/** 手动触发爬取 → POST /api/article-crawler/crawl */
 export async function startCrawler(
   _params?: Record<string, unknown>
 ): Promise<{ message: string }> {
@@ -89,7 +89,7 @@ export async function startCrawler(
   return { message: res.data?.msg ?? '已触发' }
 }
 
-/** 停止爬取 → POST /api/v1/article-crawler/stop */
+/** 停止爬取 → POST /api/article-crawler/stop */
 export async function stopCrawler(): Promise<{ message: string }> {
   const res = await post<{ code: number; data?: { stopped: boolean; msg: string } }>(
     '/article-crawler/stop'
@@ -97,12 +97,12 @@ export async function stopCrawler(): Promise<{ message: string }> {
   return { message: res.data?.msg ?? '已请求停止' }
 }
 
-/** 获取爬取进度详情 → GET /api/v1/article-crawler/progress */
+/** 获取爬取进度详情 → GET /api/article-crawler/progress */
 export async function getCrawlProgress(): Promise<unknown> {
   return get('/article-crawler/progress')
 }
 
-/** 获取爬取日志 → GET /api/v1/article-crawler/logs */
+/** 获取爬取日志 → GET /api/article-crawler/logs */
 export async function getCrawlLogs(limit = 10): Promise<unknown> {
   return get(`/article-crawler/logs?limit=${limit}`)
 }
@@ -200,7 +200,7 @@ export async function deleteWechatAccount(id: string | number): Promise<{ code: 
   }
 }
 
-/** 切换微信账号启用状态 → POST /api/v1/wechat/accounts/:id/toggle */
+/** 切换微信账号启用状态 → POST /api/wechat/accounts/:id/toggle */
 export async function toggleWechatAccount(id: number, enabled: boolean): Promise<{ code: number }> {
   try {
     return await post<ApiResponse>(`/wechat/accounts/${id}/toggle`, { enabled })
@@ -399,14 +399,14 @@ export async function fetchBeefArticles(params?: {
   return { list: d?.items ?? [], total: d?.total ?? 0 }
 }
 
-/** 删除单篇文章 → DELETE /api/v1/beef/articles/:id */
+/** 删除单篇文章 → DELETE /api/beef/articles/:id */
 export async function deleteBeefArticle(id: string | number): Promise<{ message: string }> {
   const res = await authFetch(`${BASE_URL}/beef/articles/${id}`, { method: 'DELETE' })
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
   return res.json()
 }
 
-/** 批量删除文章 → POST /api/v1/beef/articles/batch-delete */
+/** 批量删除文章 → POST /api/beef/articles/batch-delete */
 export async function batchDeleteArticles(
   ids: (string | number)[]
 ): Promise<{ code: number; data?: { deleted: number } }> {
@@ -417,7 +417,7 @@ export async function batchDeleteArticles(
   }
 }
 
-/** 获取筛选选项 → GET /api/v1/beef/articles/filter-options */
+/** 获取筛选选项 → GET /api/beef/articles/filter-options */
 export async function getFilterOptions(): Promise<{
   code: number
   data: { source: string[]; category: string[]; product_type: string[] }
@@ -458,107 +458,107 @@ export interface MonitorChangeRecord {
   [key: string]: unknown
 }
 
-/** 获取所有监听企业数据及统计 → GET /api/v1/cifer-monitor/enterprises */
+/** 获取所有监听企业数据及统计 → GET /api/cifer-monitor/enterprises */
 export async function getMonitorEnterprises(): Promise<ApiResponse<MonitorSpiderStatus[]>> {
   return get<ApiResponse<MonitorSpiderStatus[]>>('/cifer-monitor/enterprises')
 }
 
-/** 获取各爬虫运行状态 → GET /api/v1/cifer-monitor/status */
+/** 获取各爬虫运行状态 → GET /api/cifer-monitor/status */
 export async function getMonitorStatus(): Promise<
   ApiResponse<Record<string, MonitorSpiderStatus>>
 > {
   return get<ApiResponse<Record<string, MonitorSpiderStatus>>>('/cifer-monitor/status')
 }
 
-/** 获取定时配置 → GET /api/v1/cifer-monitor/schedule/config */
+/** 获取定时配置 → GET /api/cifer-monitor/schedule/config */
 export async function getMonitorScheduleConfig(): Promise<ApiResponse<MonitorScheduleConfig>> {
   return get<ApiResponse<MonitorScheduleConfig>>('/cifer-monitor/schedule/config')
 }
 
-/** 保存定时配置 → POST /api/v1/cifer-monitor/schedule/config */
+/** 保存定时配置 → POST /api/cifer-monitor/schedule/config */
 export async function saveMonitorScheduleConfig(
   config: Record<string, unknown>
 ): Promise<ApiResponse> {
   return post<ApiResponse>('/cifer-monitor/schedule/config', config)
 }
 
-/** 手动触发指定爬虫 → POST /api/v1/cifer-monitor/crawl */
+/** 手动触发指定爬虫 → POST /api/cifer-monitor/crawl */
 export async function triggerMonitor(spiderName?: string): Promise<ApiResponse> {
   return post<ApiResponse>('/cifer-monitor/crawl', spiderName ? { spider: spiderName } : {})
 }
 
-/** 取消正在运行的爬虫 → POST /api/v1/cifer-monitor/cancel */
+/** 取消正在运行的爬虫 → POST /api/cifer-monitor/cancel */
 export async function cancelMonitor(spiderName?: string): Promise<ApiResponse> {
   return post<ApiResponse>('/cifer-monitor/cancel', spiderName ? { spider: spiderName } : {})
 }
 
-/** 获取全库筛选选项 → GET /api/v1/cifer-monitor/filter-options */
+/** 获取全库筛选选项 → GET /api/cifer-monitor/filter-options */
 export async function getMonitorFilterOptions(): Promise<ApiResponse<Record<string, string[]>>> {
   return get<ApiResponse<Record<string, string[]>>>('/cifer-monitor/filter-options')
 }
 
-/** 批量删除监听企业记录 → POST /api/v1/cifer-monitor/enterprises/batch-delete */
+/** 批量删除监听企业记录 → POST /api/cifer-monitor/enterprises/batch-delete */
 export async function deleteMonitorEnterprises(ids: (string | number)[]): Promise<ApiResponse> {
   return post<ApiResponse>('/cifer-monitor/enterprises/batch-delete', { ids })
 }
 
-/** 清空变化记录 tab 数据 → POST /api/v1/cifer-monitor/change-records/clear */
+/** 清空变化记录 tab 数据 → POST /api/cifer-monitor/change-records/clear */
 export async function clearMonitorChangeRecords(source?: string): Promise<ApiResponse> {
   return post<ApiResponse>('/cifer-monitor/change-records/clear', source ? { source } : {})
 }
 
 // ─── 输华肉类（meat-import）─────────────────────────────────────────────
 
-/** 获取输华肉类企业数据及统计 → GET /api/v1/meat-import/enterprises */
+/** 获取输华肉类企业数据及统计 → GET /api/meat-import/enterprises */
 export async function getMeatMonitorEnterprises(): Promise<ApiResponse> {
   return get<ApiResponse>('/meat-import/enterprises')
 }
 
-/** 获取输华肉类爬虫运行状态 → GET /api/v1/meat-import/status */
+/** 获取输华肉类爬虫运行状态 → GET /api/meat-import/status */
 export async function getMeatMonitorStatus(): Promise<ApiResponse> {
   return get<ApiResponse>('/meat-import/status')
 }
 
-/** 手动触发输华肉类爬取 → POST /api/v1/meat-import/crawl */
+/** 手动触发输华肉类爬取 → POST /api/meat-import/crawl */
 export async function triggerMeatMonitor(): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/crawl')
 }
 
-/** 取消输华肉类爬取 → POST /api/v1/meat-import/cancel */
+/** 取消输华肉类爬取 → POST /api/meat-import/cancel */
 export async function cancelMeatMonitor(): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/cancel')
 }
 
-/** 获取输华肉类筛选选项 → GET /api/v1/meat-import/filter-options */
+/** 获取输华肉类筛选选项 → GET /api/meat-import/filter-options */
 export async function getMeatMonitorFilterOptions(): Promise<
   ApiResponse<Record<string, string[]>>
 > {
   return get<ApiResponse<Record<string, string[]>>>('/meat-import/filter-options')
 }
 
-/** 获取输华肉类定时配置 → GET /api/v1/meat-import/schedule/config */
+/** 获取输华肉类定时配置 → GET /api/meat-import/schedule/config */
 export async function getMeatScheduleConfig(): Promise<ApiResponse> {
   return get<ApiResponse>('/meat-import/schedule/config')
 }
 
-/** 保存输华肉类定时配置 → POST /api/v1/meat-import/schedule/config */
+/** 保存输华肉类定时配置 → POST /api/meat-import/schedule/config */
 export async function saveMeatScheduleConfig(
   config: Record<string, unknown>
 ): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/schedule/config', config)
 }
 
-/** 批量删除输华肉类记录 → POST /api/v1/meat-import/enterprises/batch-delete */
+/** 批量删除输华肉类记录 → POST /api/meat-import/enterprises/batch-delete */
 export async function deleteMeatMonitorEnterprises(ids: (string | number)[]): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/enterprises/batch-delete', { ids })
 }
 
-/** 清空输华肉类变化记录 → POST /api/v1/meat-import/change-records/clear */
+/** 清空输华肉类变化记录 → POST /api/meat-import/change-records/clear */
 export async function clearMeatMonitorChangeRecords(): Promise<ApiResponse> {
   return post<ApiResponse>('/meat-import/change-records/clear')
 }
 
-/** 获取爬虫定时配置列表 → GET /api/v1/article-crawler/schedule/spiders */
+/** 获取爬虫定时配置列表 → GET /api/article-crawler/schedule/spiders */
 export async function getSpiderSchedules(): Promise<{ code: number; data: SpiderConfig[] }> {
   try {
     const res = await get<ApiResponse<SpiderConfig[]>>('/article-crawler/schedule/spiders')
@@ -568,7 +568,7 @@ export async function getSpiderSchedules(): Promise<{ code: number; data: Spider
   }
 }
 
-/** 更新单个爬虫定时配置 → POST /api/v1/article-crawler/schedule/spiders/:name */
+/** 更新单个爬虫定时配置 → POST /api/article-crawler/schedule/spiders/:name */
 export async function updateSpiderSchedule(
   spiderName: string,
   enabled: boolean,
@@ -584,7 +584,7 @@ export async function updateSpiderSchedule(
   }
 }
 
-/** 初始化所有爬虫定时配置 → POST /api/v1/article-crawler/schedule/spiders/init */
+/** 初始化所有爬虫定时配置 → POST /api/article-crawler/schedule/spiders/init */
 export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: number }> {
   try {
     return await post<ApiResponse>('/article-crawler/schedule/spiders/init', {
@@ -595,7 +595,7 @@ export async function initSpiderSchedules(defaultHours = 6): Promise<{ code: num
   }
 }
 
-/** 获取翻译引擎配置状态 → GET /api/v1/translate/status */
+/** 获取翻译引擎配置状态 → GET /api/translate/status */
 export async function getTranslateStatus(): Promise<{
   code: number
   data?: { configured: boolean; baidu: boolean; tencent: boolean }
@@ -609,7 +609,7 @@ export async function getTranslateStatus(): Promise<{
   }
 }
 
-/** 获取翻译密钥配置 → GET /api/v1/translate/config */
+/** 获取翻译密钥配置 → GET /api/translate/config */
 export async function getTranslateConfig(): Promise<{
   code: number
   data?: {
@@ -635,7 +635,7 @@ export async function getTranslateConfig(): Promise<{
   }
 }
 
-/** 保存翻译密钥配置 → POST /api/v1/translate/config */
+/** 保存翻译密钥配置 → POST /api/translate/config */
 export async function saveTranslateConfig(
   data: Record<string, unknown>
 ): Promise<ApiResponse & { msg?: string }> {

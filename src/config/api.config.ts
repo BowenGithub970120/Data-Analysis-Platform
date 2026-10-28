@@ -23,11 +23,11 @@ export const API_CONFIG = {
  * 所有 /api/* 请求走 Vite 同源代理 → Python 后端（不经过 Supabase）
  *
  * Vite proxy 规则（vite.config.ts）全部 target pythonApiTarget:
- *   保护: /api/python/api/v1/*, /api/python/v1/*
+ *   保护: /api/python/api/*, /api/python/v1/*
  *   Python: /api/python/api, /api/python
  *   rewrite: /api/articles, /api/backtrader
- *   透传: /api/v1 (覆盖所有 DDD 模块)
- *   兜底: /api (→ /api/v1/)
+ *   透传: /api (覆盖所有 DDD 模块)
+ *   兜底: /api (→ /api/)
  */
 export const PROXY_PATHS = ['/api'] as const
 

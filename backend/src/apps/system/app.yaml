@@ -8,7 +8,7 @@ routers:
   - router: public_router
     domain: Health
   - router: protected_router
-    prefix: /api/v1/cache
+    prefix: /api/cache
     domain: System
 - module: backend.src.apps.system.api.dict_router
 - module: backend.src.apps.system.api.easyxt
@@ -19,7 +19,7 @@ routers:
 - module: backend.src.apps.system.api.log_viewer
   overrides:
   - router: router
-    prefix: /api/v1/log-viewer
+    prefix: /api/log-viewer
     domain: System
 - module: backend.src.apps.system.api.logs_router
   overrides:

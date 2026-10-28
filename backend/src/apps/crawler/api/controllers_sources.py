@@ -1,4 +1,4 @@
-"""爬虫领域 - 数据源路由 /api/v1/crawler/sources/*
+"""爬虫领域 - 数据源路由 /api/crawler/sources/*
 
 2026-07-11：_source_repo 提升到父模块 controllers.py，
 本模块函数通过 late binding 访问 controllers._source_repo，

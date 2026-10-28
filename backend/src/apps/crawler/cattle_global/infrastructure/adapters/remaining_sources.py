@@ -1,7 +1,7 @@
 """FAO 数据获取适配器。
 
 数据源状态：
-- FAOSTAT: cattle_fao.db 已填充，API: https://api-production.faostat.org/api/v1/en
+- FAOSTAT: cattle_fao.db 已填充，API: https://api-production.faostat.org/api/en
   （旧 fenixservices.fao.org 已永久停用 521；新端点启用 JS 反爬挑战，见 _faostat_get_json）
 
 迁移自 cattle_global/src/import/import_fao_*.py。
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 # FAO Adapter
 # ═══════════════════════════════════════════════════════════════════════════════
 
-FAO_BASE_URL = "https://api-production.faostat.org/api/v1/en"
+FAO_BASE_URL = "https://api-production.faostat.org/api/en"
 
 # FAOSTAT domain codes and their descriptions
 FAO_DOMAINS = {
@@ -320,7 +320,7 @@ async def _fetch_fao_domain(
     """拉取单个 FAOSTAT domain 的数据。
 
     使用 FAOSTAT API v1 分页接口：
-    GET /faostat/api/v1/en/{domain_code}/QA?area_cs=FAO&item_cs=FAO&year_cs=FAO
+    GET /faostat/api/en/{domain_code}/QA?area_cs=FAO&item_cs=FAO&year_cs=FAO
     &show_codes=true&show_unit=true&show_flags=true&null_values=false
     &output_type=json
 

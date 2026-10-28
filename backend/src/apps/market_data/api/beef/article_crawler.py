@@ -27,7 +27,7 @@ from backend.src.shared.core.responses import bad_request, success
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/api/v1/article-crawler", tags=["beef-article-crawler"], dependencies=[Depends(get_current_user)]
+    prefix="/api/article-crawler", tags=["beef-article-crawler"], dependencies=[Depends(get_current_user)]
 )
 
 

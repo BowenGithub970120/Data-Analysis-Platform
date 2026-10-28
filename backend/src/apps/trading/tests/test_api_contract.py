@@ -25,9 +25,9 @@ MIN_ROUTES = 28
 
 # 信封契约：200 响应必须包含的键。缺键 = schema 漂移，测试红。
 ENVELOPE_CONTRACT = {
-    "/api/v1/exchange/accounts": ["code", "data", "message"],
-    "/api/v1/paper/accounts": ["data"],
-    "/api/v1/risk/overview": ["active_rules", "rules", "total_rules", "triggered_rules"],
+    "/api/exchange/accounts": ["code", "data", "message"],
+    "/api/paper/accounts": ["data"],
+    "/api/risk/overview": ["active_rules", "rules", "total_rules", "triggered_rules"],
 }
 
 
@@ -58,7 +58,7 @@ class TestHandlerContract:
 
     async def test_risk_overview_envelope(self, client):
         """/risk/overview 四键信封稳定。"""
-        resp = await client.get("/api/v1/risk/overview")
+        resp = await client.get("/api/risk/overview")
         body = assert_contract_response(
             resp,
             allowed=(200,),

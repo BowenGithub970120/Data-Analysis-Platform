@@ -2,7 +2,7 @@
  * @deprecated 已委托 DDD API，仅保留兼容层。待后端旧路径下线后移除。
  *
  * 2026-07-10 清理：
- * - 老端点 /api/v1/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
+ * - 老端点 /api/crawler/cattle_global/* 已废弃（后端 services 抛 NotImplementedError）
  * - 以下 6 个老方法（startCattleGlobalScript/stop/getStatus/getAllStatus/getLogs/clearLogs
  *   ）改为内部调用 DDD API，保留同名签名供现有
  *   Vue 组件无修改使用。
@@ -931,6 +931,6 @@ export const CATTLE_GLOBAL_CARDS: CattleGlobalCardConfig[] = [
 
 // ═══════════════════════════════════════════════════════════════
 // Cattle Global DDD API（DDD 重构后的新接口）
-// 路由前缀: /api/v1/cattle-global
+// 路由前缀: /api/cattle-global
 // Feature Flag: VITE_CATTLE_GLOBAL_USE_DDD_MODE
 // ═══════════════════════════════════════════════════════════════

@@ -182,7 +182,7 @@ describe('api/system 模块', () => {
     it('fetchAllPermissions 在 Supabase 为空时回退到后端 IAM API', async () => {
       // Supabase attempts return empty (responseHandle mock returns { data: [] })
       // Falls through to iamReq. NOTE: system-manage-permissions uses createApi
-      // ('/api/v1/iam'), whose req() auto-unwraps result.data via parseResponse —
+      // ('/api/iam'), whose req() auto-unwraps result.data via parseResponse —
       // so at runtime iamReq returns the array itself, NOT { data: [...] }.
       mockClient.req.mockResolvedValueOnce([
         {
@@ -209,7 +209,7 @@ describe('api/system 模块', () => {
 
     it('fetchAllPermissions 在 Supabase iam_permissions 有值时直接返回，不回退 IAM', async () => {
       // Supabase 返回一条权限 → 数据源优先级 1 命中，应直接返回，
-      // 且不应调用后端 IAM（/api/v1/iam/permissions/list）。
+      // 且不应调用后端 IAM（/api/iam/permissions/list）。
       const row: PermissionItem = {
         code: 'iam:role:add',
         name: 'Add Role',

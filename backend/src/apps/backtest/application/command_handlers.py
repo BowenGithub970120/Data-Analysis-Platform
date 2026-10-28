@@ -69,7 +69,7 @@ class BacktestCommandHandler:
         if not command.strategy or not command.symbol:
             raise ValueError(
                 "回测执行缺少策略或标的（strategy / symbol 必填）："
-                "该命令不再返回模拟结果；请通过 /api/v1/backtrader/run 提交完整回测请求"
+                "该命令不再返回模拟结果；请通过 /api/backtrader/run 提交完整回测请求"
             )
 
         request = BacktestRequest(
@@ -109,7 +109,7 @@ class BacktestCommandHandler:
         if not command.strategy or not command.symbol:
             raise ValueError(
                 "参数优化缺少策略或标的（strategy / symbol 必填）："
-                "该命令不再返回空结果；请通过 /api/v1/backtrader/optimize 提交完整请求"
+                "该命令不再返回空结果；请通过 /api/backtrader/optimize 提交完整请求"
             )
 
         from backend.src.apps.backtest.infrastructure.backtest_execution import build_optimization_results

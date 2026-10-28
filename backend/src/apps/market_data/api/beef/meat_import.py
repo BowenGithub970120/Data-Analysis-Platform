@@ -22,7 +22,7 @@ from backend.src.shared.core.responses import bad_request, success
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/v1/meat-import", tags=["beef-meat-import"], dependencies=[Depends(get_current_user)])
+router = APIRouter(prefix="/api/meat-import", tags=["beef-meat-import"], dependencies=[Depends(get_current_user)])
 
 _SPIDER_NAME = "meat_import_list"
 _SPIDER_KEY = "meat"

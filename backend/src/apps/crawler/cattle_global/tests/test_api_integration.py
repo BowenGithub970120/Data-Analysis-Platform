@@ -4,10 +4,10 @@
 不依赖真实数据库 —— 通过 mock Repository/Service 层隔离。
 
 覆盖：
-  GET /api/v1/cattle-global/sources
-  GET /api/v1/cattle-global/data/{source}/{table}
-  GET /api/v1/cattle-global/schema/{source}/{table}
-  GET /api/v1/cattle-global/tables
+  GET /api/cattle-global/sources
+  GET /api/cattle-global/data/{source}/{table}
+  GET /api/cattle-global/schema/{source}/{table}
+  GET /api/cattle-global/tables
 """
 
 from __future__ import annotations
@@ -171,19 +171,19 @@ def _mock_stats_result() -> dict:
 
 
 class TestSourcesEndpoint:
-    """GET /api/v1/cattle-global/sources — 数据源列表。
+    """GET /api/cattle-global/sources — 数据源列表。
 
     测试端点可达性、响应格式、数据结构。
     """
 
     def test_get_all_sources_returns_200(self, client: TestClient) -> None:
         """GET /sources 返回 200 状态码。"""
-        resp = client.get("/api/v1/cattle-global/sources")
+        resp = client.get("/api/cattle-global/sources")
         assert resp.status_code == 200
 
     def test_get_all_sources_has_required_fields(self, client: TestClient) -> None:
         """GET /sources 响应包含 success/data/total 字段。"""
-        resp = client.get("/api/v1/cattle-global/sources")
+        resp = client.get("/api/cattle-global/sources")
         data = resp.json()
         assert "success" in data
         assert "data" in data
@@ -192,13 +192,13 @@ class TestSourcesEndpoint:
 
     def test_get_single_source_by_name_returns_200(self, client: TestClient) -> None:
         """GET /sources/{name} 返回 200 或 404（取决于 mock 结果）。"""
-        resp = client.get("/api/v1/cattle-global/sources/brazil")
+        resp = client.get("/api/cattle-global/sources/brazil")
         # mock session 下可能返回 200（空数据）或 404
         assert resp.status_code in (200, 404)
 
     def test_get_single_source_has_source_field(self, client: TestClient) -> None:
         """GET /sources/{name} 响应格式正确。"""
-        resp = client.get("/api/v1/cattle-global/sources/brazil")
+        resp = client.get("/api/cattle-global/sources/brazil")
         # 使用 mock session 时，repo 返回空数据，
         # handler 可能返回 200 with error 或 404
         assert resp.status_code in (200, 404)
@@ -208,7 +208,7 @@ class TestSourcesEndpoint:
 
     def test_invalid_source_returns_error(self, client: TestClient) -> None:
         """GET /sources/{name} 对不存在的源不返回 500。"""
-        resp = client.get("/api/v1/cattle-global/sources/__nonexistent__")
+        resp = client.get("/api/cattle-global/sources/__nonexistent__")
         # 不应返回 500 内部错误
         assert resp.status_code != 500
 
@@ -219,14 +219,14 @@ class TestSourcesEndpoint:
 
 
 class TestDataEndpoint:
-    """GET /api/v1/cattle-global/data/{source}/{table} — 分页数据查询。
+    """GET /api/cattle-global/data/{source}/{table} — 分页数据查询。
 
     测试端点可达性、分页参数、日期过滤、错误处理。
     """
 
     def test_query_data_endpoint_reachable(self, client: TestClient) -> None:
         """GET /data/{source}/{table} 端点可达（不返回 500）。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage")
         # mock session 下 query_repo 可能返回空或报错，但端点不应 500
         assert resp.status_code != 500
 
@@ -236,7 +236,7 @@ class TestDataEndpoint:
         验证 success/data/error 字段存在，
         以及 data 下的 rows/total/page/page_size 字段。
         """
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?page=1&page_size=10")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage?page=1&page_size=10")
         assert resp.status_code != 500
         if resp.status_code == 200:
             data = resp.json()
@@ -250,27 +250,27 @@ class TestDataEndpoint:
 
     def test_query_data_with_pagination_params(self, client: TestClient) -> None:
         """GET /data 接受分页参数 page 和 page_size。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?page=2&page_size=20")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage?page=2&page_size=20")
         assert resp.status_code != 500
 
     def test_query_data_with_date_filter(self, client: TestClient) -> None:
         """GET /data 接受 date_start 和 date_end 过滤参数。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?date_start=2024-01-01&date_end=2024-12-31")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage?date_start=2024-01-01&date_end=2024-12-31")
         assert resp.status_code != 500
 
     def test_query_data_with_filter_column(self, client: TestClient) -> None:
         """GET /data 接受 filter_column 和 filter_value 过滤参数。"""
-        resp = client.get("/api/v1/cattle-global/data/fao/meat_production?filter_column=area&filter_value=Brazil")
+        resp = client.get("/api/cattle-global/data/fao/meat_production?filter_column=area&filter_value=Brazil")
         assert resp.status_code != 500
 
     def test_invalid_table_returns_gracefully(self, client: TestClient) -> None:
         """GET /data 对不存在的表优雅返回（不崩溃）。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/__nonexistent_table__")
+        resp = client.get("/api/cattle-global/data/usa/__nonexistent_table__")
         assert resp.status_code != 500
 
     def test_invalid_source_returns_gracefully(self, client: TestClient) -> None:
         """GET /data 对不存在的源优雅返回。"""
-        resp = client.get("/api/v1/cattle-global/data/__nonexistent__/some_table")
+        resp = client.get("/api/cattle-global/data/__nonexistent__/some_table")
         assert resp.status_code != 500
 
 
@@ -280,19 +280,19 @@ class TestDataEndpoint:
 
 
 class TestSchemaEndpoint:
-    """GET /api/v1/cattle-global/schema/{source}/{table} — 表结构。
+    """GET /api/cattle-global/schema/{source}/{table} — 表结构。
 
     测试端点可达性、响应格式。
     """
 
     def test_get_schema_endpoint_reachable(self, client: TestClient) -> None:
         """GET /schema/{source}/{table} 端点可达。"""
-        resp = client.get("/api/v1/cattle-global/schema/usa/nass_cold_storage")
+        resp = client.get("/api/cattle-global/schema/usa/nass_cold_storage")
         assert resp.status_code != 500
 
     def test_get_schema_returns_columns_format(self, client: TestClient) -> None:
         """GET /schema 返回 columns 数组格式。"""
-        resp = client.get("/api/v1/cattle-global/schema/usa/nass_cold_storage")
+        resp = client.get("/api/cattle-global/schema/usa/nass_cold_storage")
         assert resp.status_code != 500
         if resp.status_code == 200:
             data = resp.json()
@@ -300,7 +300,7 @@ class TestSchemaEndpoint:
 
     def test_get_schema_invalid_source(self, client: TestClient) -> None:
         """GET /schema 对无效源不返回 500。"""
-        resp = client.get("/api/v1/cattle-global/schema/__nonexistent__/table")
+        resp = client.get("/api/cattle-global/schema/__nonexistent__/table")
         assert resp.status_code != 500
 
 
@@ -310,19 +310,19 @@ class TestSchemaEndpoint:
 
 
 class TestTablesEndpoint:
-    """GET /api/v1/cattle-global/tables — 表列表。
+    """GET /api/cattle-global/tables — 表列表。
 
     测试端点可达性、过滤参数。
     """
 
     def test_list_tables_returns_200(self, client: TestClient) -> None:
         """GET /tables 返回 200。"""
-        resp = client.get("/api/v1/cattle-global/tables")
+        resp = client.get("/api/cattle-global/tables")
         assert resp.status_code == 200
 
     def test_list_tables_has_tables_field(self, client: TestClient) -> None:
         """GET /tables 响应包含 tables 数组。"""
-        resp = client.get("/api/v1/cattle-global/tables")
+        resp = client.get("/api/cattle-global/tables")
         assert resp.status_code == 200
         data = resp.json()
         assert "tables" in data
@@ -330,12 +330,12 @@ class TestTablesEndpoint:
 
     def test_list_tables_filter_by_source(self, client: TestClient) -> None:
         """GET /tables?source_name=usa 过滤单个源。"""
-        resp = client.get("/api/v1/cattle-global/tables?source_name=usa")
+        resp = client.get("/api/cattle-global/tables?source_name=usa")
         assert resp.status_code == 200
 
     def test_list_tables_empty_source_name(self, client: TestClient) -> None:
         """GET /tables?source_name= 空过滤返回全部表。"""
-        resp = client.get("/api/v1/cattle-global/tables?source_name=")
+        resp = client.get("/api/cattle-global/tables?source_name=")
         assert resp.status_code == 200
 
 
@@ -345,19 +345,19 @@ class TestTablesEndpoint:
 
 
 class TestStatsEndpoint:
-    """GET /api/v1/cattle-global/stats — 统计概览。
+    """GET /api/cattle-global/stats — 统计概览。
 
     测试端点可达性、响应格式。
     """
 
     def test_get_stats_returns_200(self, client: TestClient) -> None:
         """GET /stats 返回 200。"""
-        resp = client.get("/api/v1/cattle-global/stats")
+        resp = client.get("/api/cattle-global/stats")
         assert resp.status_code == 200
 
     def test_get_stats_has_summary_fields(self, client: TestClient) -> None:
         """GET /stats 响应包含 totalSources/totalTables/totalRows 等字段。"""
-        resp = client.get("/api/v1/cattle-global/stats")
+        resp = client.get("/api/cattle-global/stats")
         assert resp.status_code == 200
         data = resp.json()
         assert "totalSources" in data
@@ -366,7 +366,7 @@ class TestStatsEndpoint:
 
     def test_get_stats_filter_by_source(self, client: TestClient) -> None:
         """GET /stats?source_name=usa 过滤单个源。"""
-        resp = client.get("/api/v1/cattle-global/stats?source_name=usa")
+        resp = client.get("/api/cattle-global/stats?source_name=usa")
         assert resp.status_code == 200
 
 
@@ -376,7 +376,7 @@ class TestStatsEndpoint:
 
 
 class TestHealthEndpoint:
-    """GET /api/v1/cattle-global/sources/health — 健康检查。
+    """GET /api/cattle-global/sources/health — 健康检查。
 
     测试端点可达性、响应格式。
     """
@@ -387,13 +387,13 @@ class TestHealthEndpoint:
         mock session 下 CrawlLogRepository 可能因缺少表结构而失败，
         但端点本身不应导致 500 内部错误。
         """
-        resp = client.get("/api/v1/cattle-global/sources/health")
+        resp = client.get("/api/cattle-global/sources/health")
         # mock session 下可能返回 404（缺少 crawl_log 表）或 200
         assert resp.status_code != 500
 
     def test_get_all_sources_health_response(self, client: TestClient) -> None:
         """GET /sources/health 响应格式验证。"""
-        resp = client.get("/api/v1/cattle-global/sources/health")
+        resp = client.get("/api/cattle-global/sources/health")
         assert resp.status_code != 500
         if resp.status_code == 200:
             data = resp.json()
@@ -402,12 +402,12 @@ class TestHealthEndpoint:
 
     def test_get_single_source_health(self, client: TestClient) -> None:
         """GET /sources/{name}/health 返回 200 或 404。"""
-        resp = client.get("/api/v1/cattle-global/sources/usa/health")
+        resp = client.get("/api/cattle-global/sources/usa/health")
         assert resp.status_code in (200, 404)
 
     def test_get_invalid_source_health_returns_404(self, client: TestClient) -> None:
         """GET /sources/{name}/health 对无效源返回 404。"""
-        resp = client.get("/api/v1/cattle-global/sources/__nonexistent__/health")
+        resp = client.get("/api/cattle-global/sources/__nonexistent__/health")
         assert resp.status_code == 404
 
 
@@ -421,22 +421,22 @@ class TestErrorScenarios:
 
     def test_empty_page_parameter(self, client: TestClient) -> None:
         """page=0 不会导致 500。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?page=0")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage?page=0")
         # FastAPI 参数校验可能返回 422，但不应该 500
         assert resp.status_code != 500
 
     def test_negative_page_size(self, client: TestClient) -> None:
         """page_size=-1 不会导致 500。"""
-        resp = client.get("/api/v1/cattle-global/data/usa/nass_cold_storage?page_size=-1")
+        resp = client.get("/api/cattle-global/data/usa/nass_cold_storage?page_size=-1")
         assert resp.status_code != 500
 
     def test_special_characters_in_source_name(self, client: TestClient) -> None:
         """特殊字符的 source_name 不会导致 500。"""
-        resp = client.get("/api/v1/cattle-global/data/%24%26%23/table")
+        resp = client.get("/api/cattle-global/data/%24%26%23/table")
         assert resp.status_code != 500
 
     def test_very_long_source_name(self, client: TestClient) -> None:
         """超长 source_name 不会导致 500。"""
         long_name = "a" * 500
-        resp = client.get(f"/api/v1/cattle-global/sources/{long_name}")
+        resp = client.get(f"/api/cattle-global/sources/{long_name}")
         assert resp.status_code != 500

@@ -26,7 +26,7 @@ class TestTradeRouter:
         from backend.src.apps.system.api.easyxt.trade import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     @pytest.fixture(autouse=True)
@@ -54,136 +54,136 @@ class TestTradeRouter:
 
     def test_init_trade_success(self, app, mock_client):
         mock_client.init_trade.return_value = True
-        r = app.post("/api/v1/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is True
 
     def test_init_trade_failure(self, app, mock_client):
         mock_client.init_trade.return_value = False
-        r = app.post("/api/v1/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is False
 
     def test_init_trade_exception(self, app, mock_client):
         mock_client.init_trade.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/init", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 500
 
     def test_connect_qmt_success(self, app, mock_client):
         mock_client.init_trade.return_value = True
-        r = app.post("/api/v1/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is True
 
     def test_connect_qmt_failure(self, app, mock_client):
         mock_client.init_trade.return_value = False
-        r = app.post("/api/v1/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is False
 
     def test_connect_qmt_exception(self, app, mock_client):
         mock_client.init_trade.side_effect = Exception("conn fail")
-        r = app.post("/api/v1/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
+        r = app.post("/api/easyxt/trade/connect", json={"path": "/qmt", "account_id": "ACC001"})
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is False
 
     def test_disconnect_qmt(self, app, mock_client):
-        r = app.post("/api/v1/easyxt/trade/disconnect")
+        r = app.post("/api/easyxt/trade/disconnect")
         assert r.status_code == 200
         assert r.json()["data"]["connected"] is False
 
     def test_disconnect_qmt_no_trade_attr(self, app, mock_client):
         del mock_client._trade
-        r = app.post("/api/v1/easyxt/trade/disconnect")
+        r = app.post("/api/easyxt/trade/disconnect")
         assert r.status_code == 200
 
     def test_simulation_default(self, app):
-        r = app.post("/api/v1/easyxt/trade/simulation")
+        r = app.post("/api/easyxt/trade/simulation")
         assert r.status_code == 200
         data = r.json()["data"]
         assert data["account_type"] == "simulation"
         assert data["available_cash"] == 1000000.0
 
     def test_simulation_with_capital(self, app):
-        r = app.post("/api/v1/easyxt/trade/simulation", json={"initial_capital": 500000.0})
+        r = app.post("/api/easyxt/trade/simulation", json={"initial_capital": 500000.0})
         assert r.status_code == 200
         assert r.json()["data"]["available_cash"] == 500000.0
 
     def test_get_account(self, app):
-        r = app.get("/api/v1/easyxt/trade/account")
+        r = app.get("/api/easyxt/trade/account")
         assert r.status_code == 200
         assert r.json()["data"]["cash"] == 100000
 
     def test_get_account_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/trade/account")
+        r = app.get("/api/easyxt/trade/account")
         assert r.status_code == 400
 
     def test_get_positions(self, app):
-        r = app.get("/api/v1/easyxt/trade/positions")
+        r = app.get("/api/easyxt/trade/positions")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
     def test_get_positions_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/trade/positions")
+        r = app.get("/api/easyxt/trade/positions")
         assert r.status_code == 400
 
     def test_buy_success(self, app):
-        r = app.post("/api/v1/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 200
         assert r.json()["data"]["order_id"] == "ORDER_001"
 
     def test_buy_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 400
 
     def test_buy_exception(self, app, mock_client):
         mock_client.buy.side_effect = Exception("buy fail")
-        r = app.post("/api/v1/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/buy", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 500
 
     def test_sell_success(self, app):
-        r = app.post("/api/v1/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 200
         assert r.json()["data"]["order_id"] == "ORDER_002"
 
     def test_sell_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 400
 
     def test_sell_exception(self, app, mock_client):
         mock_client.sell.side_effect = Exception("sell fail")
-        r = app.post("/api/v1/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
+        r = app.post("/api/easyxt/trade/sell", json={"symbol": "000001.SZ", "volume": 100})
         assert r.status_code == 500
 
     def test_batch_order_success(self, app):
-        r = app.post("/api/v1/easyxt/trade/batch", json={"orders": [{"symbol": "000001.SZ", "volume": 100}]})
+        r = app.post("/api/easyxt/trade/batch", json={"orders": [{"symbol": "000001.SZ", "volume": 100}]})
         assert r.status_code == 200
         assert len(r.json()["data"]["results"]) == 1
 
     def test_batch_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/trade/batch", json={"orders": []})
+        r = app.post("/api/easyxt/trade/batch", json={"orders": []})
         assert r.status_code == 400
 
     def test_cancel_order_success(self, app):
-        r = app.post("/api/v1/easyxt/trade/cancel/123")
+        r = app.post("/api/easyxt/trade/cancel/123")
         assert r.status_code == 200
         assert r.json()["data"]["success"] is True
 
     def test_cancel_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/trade/cancel/123")
+        r = app.post("/api/easyxt/trade/cancel/123")
         assert r.status_code == 400
 
     # ── 高级交易 ──────────────────────────────────────────────────────────
 
     def test_set_condition_order_stop_loss(self, app):
         r = app.post(
-            "/api/v1/easyxt/advanced/condition-order",
+            "/api/easyxt/advanced/condition-order",
             json={"symbol": "000001.SZ", "trigger_price": 10.0, "volume": 100, "condition_type": "stop_loss"},
         )
         assert r.status_code == 200
@@ -191,7 +191,7 @@ class TestTradeRouter:
 
     def test_set_condition_order_stop_profit(self, app):
         r = app.post(
-            "/api/v1/easyxt/advanced/condition-order",
+            "/api/easyxt/advanced/condition-order",
             json={"symbol": "000001.SZ", "trigger_price": 20.0, "volume": 100, "condition_type": "stop_profit"},
         )
         assert r.status_code == 200
@@ -199,7 +199,7 @@ class TestTradeRouter:
 
     def test_set_condition_order_trailing_stop(self, app):
         r = app.post(
-            "/api/v1/easyxt/advanced/condition-order",
+            "/api/easyxt/advanced/condition-order",
             json={
                 "symbol": "000001.SZ",
                 "trigger_price": 15.0,
@@ -213,7 +213,7 @@ class TestTradeRouter:
 
     def test_set_condition_order_invalid_type(self, app):
         r = app.post(
-            "/api/v1/easyxt/advanced/condition-order",
+            "/api/easyxt/advanced/condition-order",
             json={"symbol": "000001.SZ", "trigger_price": 10.0, "volume": 100, "condition_type": "invalid"},
         )
         assert r.status_code == 400
@@ -221,68 +221,68 @@ class TestTradeRouter:
     def test_set_condition_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
         r = app.post(
-            "/api/v1/easyxt/advanced/condition-order",
+            "/api/easyxt/advanced/condition-order",
             json={"symbol": "000001.SZ", "trigger_price": 10.0, "volume": 100},
         )
         assert r.status_code == 400
 
     def test_get_condition_orders(self, app):
-        r = app.get("/api/v1/easyxt/advanced/condition-orders")
+        r = app.get("/api/easyxt/advanced/condition-orders")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
     def test_get_condition_orders_with_symbol(self, app):
-        r = app.get("/api/v1/easyxt/advanced/condition-orders", params={"symbol": "000001.SZ"})
+        r = app.get("/api/easyxt/advanced/condition-orders", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
 
     def test_get_condition_orders_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/advanced/condition-orders")
+        r = app.get("/api/easyxt/advanced/condition-orders")
         assert r.status_code == 400
 
     def test_cancel_condition_order_success(self, app):
-        r = app.delete("/api/v1/easyxt/advanced/condition-order/c1")
+        r = app.delete("/api/easyxt/advanced/condition-order/c1")
         assert r.status_code == 200
         assert r.json()["data"]["success"] is True
 
     def test_cancel_condition_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.delete("/api/v1/easyxt/advanced/condition-order/c1")
+        r = app.delete("/api/easyxt/advanced/condition-order/c1")
         assert r.status_code == 400
 
     def test_get_account_detailed(self, app):
-        r = app.get("/api/v1/easyxt/advanced/account-detailed")
+        r = app.get("/api/easyxt/advanced/account-detailed")
         assert r.status_code == 200
         assert r.json()["data"]["details"] is True
 
     def test_get_account_detailed_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/advanced/account-detailed")
+        r = app.get("/api/easyxt/advanced/account-detailed")
         assert r.status_code == 400
 
     def test_get_positions_detailed(self, app):
-        r = app.get("/api/v1/easyxt/advanced/positions-detailed")
+        r = app.get("/api/easyxt/advanced/positions-detailed")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
     def test_get_positions_detailed_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/advanced/positions-detailed")
+        r = app.get("/api/easyxt/advanced/positions-detailed")
         assert r.status_code == 400
 
     def test_get_today_trades(self, app):
-        r = app.get("/api/v1/easyxt/advanced/today-trades")
+        r = app.get("/api/easyxt/advanced/today-trades")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
     def test_get_today_trades_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/advanced/today-trades")
+        r = app.get("/api/easyxt/advanced/today-trades")
         assert r.status_code == 400
 
     def test_set_risk_params(self, app):
         r = app.post(
-            "/api/v1/easyxt/advanced/risk-params",
+            "/api/easyxt/advanced/risk-params",
             params={"max_single_order_value": 200000, "max_daily_loss": 10000, "max_position_pct": 0.5},
         )
         assert r.status_code == 200
@@ -290,12 +290,12 @@ class TestTradeRouter:
 
     def test_set_risk_params_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/advanced/risk-params")
+        r = app.post("/api/easyxt/advanced/risk-params")
         assert r.status_code == 400
 
     def test_set_risk_params_exception(self, app, mock_client):
         mock_client.set_risk_params.side_effect = Exception("risk fail")
-        r = app.post("/api/v1/easyxt/advanced/risk-params")
+        r = app.post("/api/easyxt/advanced/risk-params")
         assert r.status_code == 500
 
     # ── 龙虎榜（延迟导入 mock） ───────────────────────────────────────────
@@ -307,7 +307,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             return_value=mock_dt,
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger")
+            r = app.get("/api/easyxt/market/dragon-tiger")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -318,7 +318,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             return_value=mock_dt,
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger", params={"date": "2025-01-01"})
+            r = app.get("/api/easyxt/market/dragon-tiger", params={"date": "2025-01-01"})
         assert r.status_code == 200
         assert r.json()["count"] == 0
 
@@ -327,7 +327,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger")
+            r = app.get("/api/easyxt/market/dragon-tiger")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -338,7 +338,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             return_value=mock_dt,
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/history", params={"symbol": "000001.SZ"})
+            r = app.get("/api/easyxt/market/dragon-tiger/history", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -350,7 +350,7 @@ class TestTradeRouter:
             return_value=mock_dt,
         ):
             r = app.get(
-                "/api/v1/easyxt/market/dragon-tiger/history",
+                "/api/easyxt/market/dragon-tiger/history",
                 params={"symbol": "000001.SZ", "start_date": "2025-01-01", "end_date": "2025-12-31", "count": 5},
             )
         assert r.status_code == 200
@@ -360,7 +360,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/history", params={"symbol": "000001.SZ"})
+            r = app.get("/api/easyxt/market/dragon-tiger/history", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -371,7 +371,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             return_value=mock_dt,
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/institutional-rank")
+            r = app.get("/api/easyxt/market/dragon-tiger/institutional-rank")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -380,7 +380,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/institutional-rank")
+            r = app.get("/api/easyxt/market/dragon-tiger/institutional-rank")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -391,7 +391,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             return_value=mock_dt,
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/broker-rank")
+            r = app.get("/api/easyxt/market/dragon-tiger/broker-rank")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -400,7 +400,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.dragon_tiger.get_dragon_tiger",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/dragon-tiger/broker-rank")
+            r = app.get("/api/easyxt/market/dragon-tiger/broker-rank")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -412,7 +412,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow", return_value=mock_mf
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow", params={"symbol": "000001.SZ"})
+            r = app.get("/api/easyxt/market/money-flow", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["data"]["net_amount"] == 50000
 
@@ -421,7 +421,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow", params={"symbol": "000001.SZ"})
+            r = app.get("/api/easyxt/market/money-flow", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -431,7 +431,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow", return_value=mock_mf
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow/market")
+            r = app.get("/api/easyxt/market/money-flow/market")
         assert r.status_code == 200
         assert r.json()["data"]["total"] == 100000
 
@@ -440,7 +440,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow/market")
+            r = app.get("/api/easyxt/market/money-flow/market")
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -450,7 +450,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow", return_value=mock_mf
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow/main-force-rank", params={"top_n": 5})
+            r = app.get("/api/easyxt/market/money-flow/main-force-rank", params={"top_n": 5})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -459,7 +459,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.money_flow.get_money_flow",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/money-flow/main-force-rank")
+            r = app.get("/api/easyxt/market/money-flow/main-force-rank")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -471,7 +471,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data", return_value=mock_sd
         ):
-            r = app.get("/api/v1/easyxt/market/sectors")
+            r = app.get("/api/easyxt/market/sectors")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -481,7 +481,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data", return_value=mock_sd
         ):
-            r = app.get("/api/v1/easyxt/market/sectors", params={"sector_type": "concept"})
+            r = app.get("/api/easyxt/market/sectors", params={"sector_type": "concept"})
         assert r.status_code == 200
 
     def test_get_all_sectors_exception(self, app):
@@ -489,7 +489,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/sectors")
+            r = app.get("/api/easyxt/market/sectors")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -499,7 +499,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data", return_value=mock_sd
         ):
-            r = app.get("/api/v1/easyxt/market/sector/stocks", params={"sector_name": "AI"})
+            r = app.get("/api/easyxt/market/sector/stocks", params={"sector_name": "AI"})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -508,7 +508,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/sector/stocks", params={"sector_name": "AI"})
+            r = app.get("/api/easyxt/market/sector/stocks", params={"sector_name": "AI"})
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -518,7 +518,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data", return_value=mock_sd
         ):
-            r = app.get("/api/v1/easyxt/market/sector/hot", params={"top_n": 5})
+            r = app.get("/api/easyxt/market/sector/hot", params={"top_n": 5})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -527,7 +527,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/sector/hot")
+            r = app.get("/api/easyxt/market/sector/hot")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -537,7 +537,7 @@ class TestTradeRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data", return_value=mock_sd
         ):
-            r = app.get("/api/v1/easyxt/market/sector/industry-rank", params={"top_n": 10})
+            r = app.get("/api/easyxt/market/sector/industry-rank", params={"top_n": 10})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
@@ -546,7 +546,7 @@ class TestTradeRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.sector_data.get_sector_data",
             side_effect=Exception("err"),
         ):
-            r = app.get("/api/v1/easyxt/market/sector/industry-rank")
+            r = app.get("/api/easyxt/market/sector/industry-rank")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -564,7 +564,7 @@ class TestDerivativesRouter:
         from backend.src.apps.system.api.easyxt.derivatives import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     @pytest.fixture(autouse=True)
@@ -593,38 +593,38 @@ class TestDerivativesRouter:
     # ── 期货 ──────────────────────────────────────────────────────────────
 
     def test_get_futures_list(self, app):
-        r = app.get("/api/v1/easyxt/futures/list")
+        r = app.get("/api/easyxt/futures/list")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_futures_list_with_category(self, app):
-        r = app.get("/api/v1/easyxt/futures/list", params={"category": "SHFE"})
+        r = app.get("/api/easyxt/futures/list", params={"category": "SHFE"})
         assert r.status_code == 200
 
     def test_get_futures_list_exception(self, app, mock_client):
         mock_client.get_futures_list.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/futures/list")
+        r = app.get("/api/easyxt/futures/list")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
     def test_get_futures_quote(self, app):
-        r = app.get("/api/v1/easyxt/futures/quote", params={"symbols": "IF2506,IC2506"})
+        r = app.get("/api/easyxt/futures/quote", params={"symbols": "IF2506,IC2506"})
         assert r.status_code == 200
 
     def test_get_futures_quote_exception(self, app, mock_client):
         mock_client.get_futures_quote.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/futures/quote", params={"symbols": "IF2506"})
+        r = app.get("/api/easyxt/futures/quote", params={"symbols": "IF2506"})
         assert r.status_code == 200
         assert r.json()["error"] == "获取失败"
 
     def test_get_futures_kline(self, app):
-        r = app.get("/api/v1/easyxt/futures/kline", params={"symbol": "IF2506"})
+        r = app.get("/api/easyxt/futures/kline", params={"symbol": "IF2506"})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_futures_kline_with_params(self, app):
         r = app.get(
-            "/api/v1/easyxt/futures/kline",
+            "/api/easyxt/futures/kline",
             params={
                 "symbol": "IF2506",
                 "period": "5m",
@@ -637,144 +637,144 @@ class TestDerivativesRouter:
 
     def test_get_futures_kline_exception(self, app, mock_client):
         mock_client.get_futures_kline.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/futures/kline", params={"symbol": "IF2506"})
+        r = app.get("/api/easyxt/futures/kline", params={"symbol": "IF2506"})
         assert r.status_code == 200
         assert r.json()["data"] == []
 
     def test_get_futures_positions(self, app):
-        r = app.get("/api/v1/easyxt/futures/positions")
+        r = app.get("/api/easyxt/futures/positions")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_futures_positions_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/futures/positions")
+        r = app.get("/api/easyxt/futures/positions")
         assert r.status_code == 200
         assert r.json()["error"] == "QMT未连接"
 
     def test_place_futures_order_success(self, app):
-        r = app.post("/api/v1/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
+        r = app.post("/api/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
         assert r.status_code == 200
         assert r.json()["data"]["order_id"] == "F_ORDER_1"
 
     def test_place_futures_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
+        r = app.post("/api/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
         assert r.status_code == 400
 
     def test_place_futures_order_exception(self, app, mock_client):
         mock_client.buy_futures.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
+        r = app.post("/api/easyxt/futures/order", json={"symbol": "IF2506", "volume": 1})
         assert r.status_code == 200
         assert r.json()["error"] == "下单失败"
 
     def test_cancel_futures_order_success(self, app):
-        r = app.post("/api/v1/easyxt/futures/cancel/123")
+        r = app.post("/api/easyxt/futures/cancel/123")
         assert r.status_code == 200
         assert r.json()["data"]["success"] is True
 
     def test_cancel_futures_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/futures/cancel/123")
+        r = app.post("/api/easyxt/futures/cancel/123")
         assert r.status_code == 400
 
     def test_cancel_futures_order_exception(self, app, mock_client):
         mock_client.cancel_futures_order.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/futures/cancel/123")
+        r = app.post("/api/easyxt/futures/cancel/123")
         assert r.status_code == 200
         assert r.json()["error"] == "撤单失败"
 
     # ── 期权 ──────────────────────────────────────────────────────────────
 
     def test_get_option_underlyings(self, app):
-        r = app.get("/api/v1/easyxt/options/underlyings")
+        r = app.get("/api/easyxt/options/underlyings")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_option_underlyings_exception(self, app, mock_client):
         mock_client.get_option_underlying_list.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/options/underlyings")
+        r = app.get("/api/easyxt/options/underlyings")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
     def test_get_option_list(self, app):
-        r = app.get("/api/v1/easyxt/options/list")
+        r = app.get("/api/easyxt/options/list")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_option_list_with_params(self, app):
         r = app.get(
-            "/api/v1/easyxt/options/list", params={"underlying": "510300.XSHG", "dedate": "202506", "opt_type": "CALL"}
+            "/api/easyxt/options/list", params={"underlying": "510300.XSHG", "dedate": "202506", "opt_type": "CALL"}
         )
         assert r.status_code == 200
 
     def test_get_option_list_exception(self, app, mock_client):
         mock_client.get_option_list.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/options/list")
+        r = app.get("/api/easyxt/options/list")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
     def test_get_options_quote(self, app):
-        r = app.get("/api/v1/easyxt/options/quote", params={"symbols": "10003251,10003252"})
+        r = app.get("/api/easyxt/options/quote", params={"symbols": "10003251,10003252"})
         assert r.status_code == 200
 
     def test_get_options_quote_exception(self, app, mock_client):
         mock_client.get_option_quote.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/options/quote", params={"symbols": "10003251"})
+        r = app.get("/api/easyxt/options/quote", params={"symbols": "10003251"})
         assert r.status_code == 200
         assert r.json()["error"] == "获取失败"
 
     def test_get_option_kline(self, app):
-        r = app.get("/api/v1/easyxt/options/kline", params={"symbol": "10003251"})
+        r = app.get("/api/easyxt/options/kline", params={"symbol": "10003251"})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_option_kline_exception(self, app, mock_client):
         mock_client.get_option_kline.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/options/kline", params={"symbol": "10003251"})
+        r = app.get("/api/easyxt/options/kline", params={"symbol": "10003251"})
         assert r.status_code == 200
         assert r.json()["data"] == []
 
     def test_get_option_positions(self, app):
-        r = app.get("/api/v1/easyxt/options/positions")
+        r = app.get("/api/easyxt/options/positions")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_option_positions_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.get("/api/v1/easyxt/options/positions")
+        r = app.get("/api/easyxt/options/positions")
         assert r.status_code == 200
         assert r.json()["error"] == "QMT未连接"
 
     def test_place_option_order_success(self, app):
-        r = app.post("/api/v1/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
+        r = app.post("/api/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
         assert r.status_code == 200
         assert r.json()["data"]["order_id"] == "OPT_ORDER_1"
 
     def test_place_option_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
+        r = app.post("/api/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
         assert r.status_code == 400
 
     def test_place_option_order_exception(self, app, mock_client):
         mock_client.buy_option.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
+        r = app.post("/api/easyxt/options/order", json={"symbol": "10003251", "volume": 10})
         assert r.status_code == 200
         assert r.json()["error"] == "下单失败"
 
     def test_cancel_option_order_success(self, app):
-        r = app.post("/api/v1/easyxt/options/cancel/456")
+        r = app.post("/api/easyxt/options/cancel/456")
         assert r.status_code == 200
         assert r.json()["data"]["success"] is True
 
     def test_cancel_option_order_not_connected(self, app, mock_client):
         mock_client._trade.is_connected = False
-        r = app.post("/api/v1/easyxt/options/cancel/456")
+        r = app.post("/api/easyxt/options/cancel/456")
         assert r.status_code == 400
 
     def test_cancel_option_order_exception(self, app, mock_client):
         mock_client.cancel_option_order.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/options/cancel/456")
+        r = app.post("/api/easyxt/options/cancel/456")
         assert r.status_code == 200
         assert r.json()["error"] == "撤单失败"
 
@@ -792,7 +792,7 @@ class TestMarketRouter:
         from backend.src.apps.system.api.easyxt.market import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     @pytest.fixture(autouse=True)
@@ -823,62 +823,62 @@ class TestMarketRouter:
             yield mc
 
     def test_get_status_success(self, app):
-        r = app.get("/api/v1/easyxt/status")
+        r = app.get("/api/easyxt/status")
         assert r.status_code == 200
         assert r.json()["data"]["available"] is True
 
     def test_get_status_exception(self, app, mock_deps):
         mock_deps.status.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/status")
+        r = app.get("/api/easyxt/status")
         assert r.status_code == 200
         assert r.json()["data"]["available"] is False
 
     def test_get_runtime_info_success(self, app):
-        r = app.get("/api/v1/easyxt/runtime")
+        r = app.get("/api/easyxt/runtime")
         assert r.status_code == 200
         assert r.json()["data"]["easyxt"]["available"] is True
 
     def test_get_runtime_info_exception(self, app, mock_deps):
         mock_deps.status.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/runtime")
+        r = app.get("/api/easyxt/runtime")
         assert r.status_code == 200
         assert r.json()["data"]["easyxt"] is None
 
     def test_detect_qmt(self, app):
-        r = app.get("/api/v1/easyxt/qmt/detect")
+        r = app.get("/api/easyxt/qmt/detect")
         assert r.status_code == 200
         data = r.json()["data"]
         assert "xtquant_installed" in data
         assert "qmt_paths" in data
 
     def test_get_quote(self, app):
-        r = app.get("/api/v1/easyxt/market/quote", params={"symbol": "000001.SZ"})
+        r = app.get("/api/easyxt/market/quote", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["data"]["price"] == 10.5
 
     def test_get_quote_exception(self, app, mock_deps):
         mock_deps.get_quote.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/market/quote", params={"symbol": "000001.SZ"})
+        r = app.get("/api/easyxt/market/quote", params={"symbol": "000001.SZ"})
         assert r.status_code == 500
 
     def test_get_quotes(self, app):
-        r = app.get("/api/v1/easyxt/market/quotes", params={"symbols": "000001.SZ,600000.SH"})
+        r = app.get("/api/easyxt/market/quotes", params={"symbols": "000001.SZ,600000.SH"})
         assert r.status_code == 200
         assert len(r.json()["data"]) == 1
 
     def test_get_quotes_exception(self, app, mock_deps):
         mock_deps.get_quotes.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/market/quotes", params={"symbols": "000001.SZ"})
+        r = app.get("/api/easyxt/market/quotes", params={"symbols": "000001.SZ"})
         assert r.status_code == 500
 
     def test_get_kline(self, app):
-        r = app.get("/api/v1/easyxt/market/kline", params={"symbol": "000001.SZ"})
+        r = app.get("/api/easyxt/market/kline", params={"symbol": "000001.SZ"})
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_kline_with_params(self, app):
         r = app.get(
-            "/api/v1/easyxt/market/kline",
+            "/api/easyxt/market/kline",
             params={
                 "symbol": "000001.SZ",
                 "period": "5m",
@@ -891,28 +891,28 @@ class TestMarketRouter:
 
     def test_get_kline_exception(self, app, mock_deps):
         mock_deps.get_kline.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/market/kline", params={"symbol": "000001.SZ"})
+        r = app.get("/api/easyxt/market/kline", params={"symbol": "000001.SZ"})
         assert r.status_code == 500
 
     def test_get_stock_list(self, app):
-        r = app.get("/api/v1/easyxt/market/stock-list")
+        r = app.get("/api/easyxt/market/stock-list")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_stock_list_empty(self, app, mock_deps):
         mock_deps.data.get_stock_list.return_value = []
-        r = app.get("/api/v1/easyxt/market/stock-list")
+        r = app.get("/api/easyxt/market/stock-list")
         assert r.status_code == 200
         assert r.json()["message"] == "股票列表为空"
 
     def test_get_stock_list_alias(self, app):
-        r = app.get("/api/v1/easyxt/market/stocks")
+        r = app.get("/api/easyxt/market/stocks")
         assert r.status_code == 200
         assert r.json()["count"] == 1
 
     def test_get_stock_list_exception(self, app, mock_deps):
         mock_deps.data.get_stock_list.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/market/stock-list")
+        r = app.get("/api/easyxt/market/stock-list")
         assert r.status_code == 200
         assert r.json()["data"] == []
 
@@ -930,7 +930,7 @@ class TestAnalysisRouter:
         from backend.src.apps.system.api.easyxt.analysis import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     def test_risk_analysis_success(self, app):
@@ -944,7 +944,7 @@ class TestAnalysisRouter:
             ),
         ):
             r = app.post(
-                "/api/v1/easyxt/risk/analysis",
+                "/api/easyxt/risk/analysis",
                 json={"symbol": "000001.SZ", "position": 1000, "cost": 10.0, "confidence": 0.95, "days": 60},
             )
         assert r.status_code == 200
@@ -958,7 +958,7 @@ class TestAnalysisRouter:
                 side_effect=Exception("fail"),
             ),
         ):
-            r = app.post("/api/v1/easyxt/risk/analysis", json={"symbol": "000001.SZ", "position": 1000, "cost": 10.0})
+            r = app.post("/api/easyxt/risk/analysis", json={"symbol": "000001.SZ", "position": 1000, "cost": 10.0})
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -978,7 +978,7 @@ class TestAnalysisRouter:
             ),
         ):
             r = app.post(
-                "/api/v1/easyxt/factor/compute",
+                "/api/easyxt/factor/compute",
                 json={"symbol": "000001.SZ", "period": "1d", "count": 30, "forward_days": 5, "factor_name": "alpha001"},
             )
         assert r.status_code == 200
@@ -991,7 +991,7 @@ class TestAnalysisRouter:
             patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch("backend.src.apps.market_data.infrastructure.easyxt.core.DataAPI", return_value=mock_api),
         ):
-            r = app.post("/api/v1/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
+            r = app.post("/api/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -1000,12 +1000,12 @@ class TestAnalysisRouter:
             patch("backend.src.apps.system.api.easyxt.analysis._resolve_source", return_value=None),
             patch("backend.src.apps.market_data.infrastructure.easyxt.core.DataAPI", side_effect=Exception("fail")),
         ):
-            r = app.post("/api/v1/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
+            r = app.post("/api/easyxt/factor/compute", json={"symbol": "000001.SZ", "period": "1d", "count": 30})
         assert r.status_code == 200
         assert r.json()["data"] is None
 
     def test_list_factors(self, app):
-        r = app.get("/api/v1/easyxt/factor/list")
+        r = app.get("/api/easyxt/factor/list")
         assert r.status_code == 200
         factors = r.json()["data"]
         assert len(factors) == 10
@@ -1025,7 +1025,7 @@ class TestFinancialRouter:
         from backend.src.apps.system.api.easyxt.financial import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     @pytest.fixture(autouse=True)
@@ -1039,7 +1039,7 @@ class TestFinancialRouter:
 
     def test_get_financial_data(self, app, mock_client):
         r = app.post(
-            "/api/v1/easyxt/market/financial",
+            "/api/easyxt/market/financial",
             json={"codes": ["000001.SZ"], "tables": ["balance_sheet"], "start": "2024-01-01", "end": "2024-12-31"},
         )
         assert r.status_code == 200
@@ -1047,29 +1047,29 @@ class TestFinancialRouter:
 
     def test_get_financial_data_exception(self, app, mock_client):
         mock_client.get_financial_data.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/market/financial", json={"codes": ["000001.SZ"]})
+        r = app.post("/api/easyxt/market/financial", json={"codes": ["000001.SZ"]})
         assert r.status_code == 500
 
     def test_get_trading_dates(self, app):
-        r = app.get("/api/v1/easyxt/market/trading-dates")
+        r = app.get("/api/easyxt/market/trading-dates")
         assert r.status_code == 200
         assert len(r.json()["data"]) == 2
 
     def test_get_trading_dates_with_params(self, app):
         r = app.get(
-            "/api/v1/easyxt/market/trading-dates",
+            "/api/easyxt/market/trading-dates",
             params={"market": "SZ", "start": "2025-01-01", "end": "2025-06-01", "count": 100},
         )
         assert r.status_code == 200
 
     def test_get_trading_dates_exception(self, app, mock_client):
         mock_client.get_trading_dates.side_effect = Exception("fail")
-        r = app.get("/api/v1/easyxt/market/trading-dates")
+        r = app.get("/api/easyxt/market/trading-dates")
         assert r.status_code == 500
 
     def test_download_history_data(self, app):
         r = app.post(
-            "/api/v1/easyxt/market/download",
+            "/api/easyxt/market/download",
             json={"codes": ["000001.SZ"], "period": "1d", "start": "2024-01-01", "end": "2024-12-31"},
         )
         assert r.status_code == 200
@@ -1077,7 +1077,7 @@ class TestFinancialRouter:
 
     def test_download_history_data_exception(self, app, mock_client):
         mock_client.download_history_batch.side_effect = Exception("fail")
-        r = app.post("/api/v1/easyxt/market/download", json={"codes": ["000001.SZ"]})
+        r = app.post("/api/easyxt/market/download", json={"codes": ["000001.SZ"]})
         assert r.status_code == 500
 
     def test_compute_easy_factor(self, app):
@@ -1088,7 +1088,7 @@ class TestFinancialRouter:
             return_value=mock_adapter,
         ):
             r = app.post(
-                "/api/v1/easyxt/factor/easy-factor",
+                "/api/easyxt/factor/easy-factor",
                 json={
                     "codes": ["000001.SZ"],
                     "factors": ["alpha001"],
@@ -1104,7 +1104,7 @@ class TestFinancialRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.easy_xt_adapter.get_adapter",
             side_effect=Exception("fail"),
         ):
-            r = app.post("/api/v1/easyxt/factor/easy-factor", json={"codes": ["000001.SZ"], "factors": ["alpha001"]})
+            r = app.post("/api/easyxt/factor/easy-factor", json={"codes": ["000001.SZ"], "factors": ["alpha001"]})
         assert r.status_code == 500
 
 
@@ -1121,7 +1121,7 @@ class TestPaperTradingRouter:
         from backend.src.apps.system.api.easyxt.paper import router
 
         app = FastAPI()
-        app.include_router(router, prefix="/api/v1/easyxt")
+        app.include_router(router, prefix="/api/easyxt")
         return TestClient(app)
 
     @pytest.fixture
@@ -1135,7 +1135,7 @@ class TestPaperTradingRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
-            r = app.get("/api/v1/easyxt/paper-trading/status")
+            r = app.get("/api/easyxt/paper-trading/status")
         assert r.status_code == 200
         assert r.json()["data"]["is_running"] is True
 
@@ -1144,7 +1144,7 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine",
             side_effect=Exception("fail"),
         ):
-            r = app.get("/api/v1/easyxt/paper-trading/status")
+            r = app.get("/api/easyxt/paper-trading/status")
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -1153,7 +1153,7 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
             r = app.post(
-                "/api/v1/easyxt/paper-trading/order",
+                "/api/easyxt/paper-trading/order",
                 json={"symbol": "000001.SZ", "side": "buy", "volume": 100, "price": 10.5},
             )
         assert r.status_code == 200
@@ -1164,9 +1164,7 @@ class TestPaperTradingRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
-            r = app.post(
-                "/api/v1/easyxt/paper-trading/order", json={"symbol": "000001.SZ", "side": "buy", "volume": 100}
-            )
+            r = app.post("/api/easyxt/paper-trading/order", json={"symbol": "000001.SZ", "side": "buy", "volume": 100})
         assert r.status_code == 200
         assert r.json()["message"] == "下单失败"
 
@@ -1175,9 +1173,7 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine",
             side_effect=Exception("fail"),
         ):
-            r = app.post(
-                "/api/v1/easyxt/paper-trading/order", json={"symbol": "000001.SZ", "side": "buy", "volume": 100}
-            )
+            r = app.post("/api/easyxt/paper-trading/order", json={"symbol": "000001.SZ", "side": "buy", "volume": 100})
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -1185,7 +1181,7 @@ class TestPaperTradingRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/start")
+            r = app.post("/api/easyxt/paper-trading/start")
         assert r.status_code == 200
         assert r.json()["data"]["is_running"] is True
 
@@ -1194,7 +1190,7 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine",
             side_effect=Exception("fail"),
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/start")
+            r = app.post("/api/easyxt/paper-trading/start")
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -1202,7 +1198,7 @@ class TestPaperTradingRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/stop")
+            r = app.post("/api/easyxt/paper-trading/stop")
         assert r.status_code == 200
         assert r.json()["data"]["is_running"] is False
 
@@ -1211,7 +1207,7 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine",
             side_effect=Exception("fail"),
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/stop")
+            r = app.post("/api/easyxt/paper-trading/stop")
         assert r.status_code == 200
         assert r.json()["data"] is None
 
@@ -1219,7 +1215,7 @@ class TestPaperTradingRouter:
         with patch(
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine", return_value=mock_engine
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/reset")
+            r = app.post("/api/easyxt/paper-trading/reset")
         assert r.status_code == 200
         assert r.json()["data"]["is_running"] is False
 
@@ -1228,6 +1224,6 @@ class TestPaperTradingRouter:
             "backend.src.apps.market_data.infrastructure.easyxt.core.paper_trading.get_engine",
             side_effect=Exception("fail"),
         ):
-            r = app.post("/api/v1/easyxt/paper-trading/reset")
+            r = app.post("/api/easyxt/paper-trading/reset")
         assert r.status_code == 200
         assert r.json()["data"] is None

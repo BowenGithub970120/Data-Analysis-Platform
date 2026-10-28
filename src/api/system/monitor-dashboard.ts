@@ -1,10 +1,10 @@
 /**
  * 监控大盘 API
- * 对接后端 /api/v1/monitor/* 路由
+ * 对接后端 /api/monitor/* 路由
  */
 import { createApi } from '@/utils/http/api-base'
 
-const { get } = createApi('/api/v1/monitor')
+const { get } = createApi('/api/monitor')
 
 // ─── 类型定义 ───────────────────────────────────────────────────────────────
 

@@ -575,8 +575,8 @@ def _normalize_path(path: str) -> str:
     规范化路径，将动态参数替换为占位符
 
     Examples:
-        /api/v1/items/123  -> /api/v1/items/{id}
-        /api/v1/users/abc  -> /api/v1/users/{id}
+        /api/items/123  -> /api/items/{id}
+        /api/users/abc  -> /api/users/{id}
     """
     import re
 

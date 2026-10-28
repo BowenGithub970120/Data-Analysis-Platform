@@ -4,7 +4,7 @@
   展示按重量段分组的加权均价趋势（$/cwt）。
   多折线图：每个 weight_class 一条线。
 
-  数据源：后端 /api/v1/cattle-global/feeder-cattle/prices (ERS Livestock Prices)
+  数据源：后端 /api/cattle-global/feeder-cattle/prices (ERS Livestock Prices)
   不再自行包裹 ChainSection，由父 Composite 统一包裹。
 -->
 <template>
