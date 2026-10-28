@@ -21,63 +21,90 @@
       <span>暂无数据源</span>
     </div>
 
-    <div v-else class="dc-source-panel__list">
-      <div
-        v-for="source in sources"
-        :key="source.id"
-        class="dc-source-card glass-card"
-        :class="{ 'is-selected': selectedSourceId === source.id }"
-        @click="$emit('select', source.id)"
+    <template v-else>
+      <el-input
+        v-model="searchKeyword"
+        class="dc-source-panel__search"
+        size="small"
+        clearable
+        placeholder="搜索数据源…"
       >
-        <div class="dc-source-card__top">
-          <span class="dc-source-card__name">{{ source.name }}</span>
-          <span class="dc-source-card__type-tag">
-            {{ sourceTypeLabel(source.type) }}
-          </span>
-        </div>
+        <template #prefix>
+          <i class="ri-search-line"></i>
+        </template>
+      </el-input>
 
-        <p class="dc-source-card__desc">{{ source.description }}</p>
-
-        <div class="dc-source-card__meta">
-          <span class="dc-source-card__status" :class="`is-${source.status}`">
-            <span class="dc-source-card__status-dot"></span>
-            {{ statusLabel(source.status) }}
-          </span>
-          <span class="dc-source-card__tables">
-            <i class="ri-table-line"></i>
-            {{ source.tableCount }} 张表
-          </span>
-        </div>
-
-        <div v-if="source.lastSyncAt" class="dc-source-card__sync-time">
-          上次同步：{{ formatSyncTime(source.lastSyncAt) }}
-        </div>
-
-        <div class="dc-source-card__actions">
-          <el-button
-            size="small"
-            text
-            type="primary"
-            :loading="syncingId === source.id"
-            @click.stop="$emit('sync', source.id)"
-          >
-            <i class="ri-refresh-line"></i>
-            同步
-          </el-button>
-          <el-button size="small" text @click.stop="$emit('view-tables', source.id)">
-            <i class="ri-eye-line"></i>
-            查看表
-          </el-button>
-        </div>
+      <div v-if="groupedSources.length === 0" class="dc-source-panel__empty">
+        <i class="ri-search-eye-line"></i>
+        <span>无匹配数据源</span>
       </div>
-    </div>
+
+      <div v-else class="dc-source-panel__list">
+        <section v-for="group in groupedSources" :key="group.name" class="dc-source-group">
+          <div class="dc-source-group__title">
+            <i class="ri-folder-3-line"></i>
+            <span>{{ group.name }}</span>
+            <span class="dc-source-group__count">{{ group.sources.length }}</span>
+          </div>
+          <div
+            v-for="source in group.sources"
+            :key="source.id"
+            class="dc-source-card glass-card"
+            :class="{ 'is-selected': selectedSourceId === source.id }"
+            @click="$emit('select', source.id)"
+          >
+            <div class="dc-source-card__top">
+              <span class="dc-source-card__name">{{ source.name }}</span>
+              <span class="dc-source-card__type-tag">
+                {{ sourceTypeLabel(source.type) }}
+              </span>
+            </div>
+
+            <p class="dc-source-card__desc">{{ source.description }}</p>
+
+            <div class="dc-source-card__meta">
+              <span class="dc-source-card__status" :class="`is-${source.status}`">
+                <span class="dc-source-card__status-dot"></span>
+                {{ statusLabel(source.status) }}
+              </span>
+              <span class="dc-source-card__tables">
+                <i class="ri-table-line"></i>
+                {{ source.tableCount }} 张表
+              </span>
+            </div>
+
+            <div v-if="source.lastSyncAt" class="dc-source-card__sync-time">
+              上次同步：{{ formatSyncTime(source.lastSyncAt) }}
+            </div>
+
+            <div class="dc-source-card__actions">
+              <el-button
+                size="small"
+                text
+                type="primary"
+                :loading="syncingId === source.id"
+                @click.stop="$emit('sync', source.id)"
+              >
+                <i class="ri-refresh-line"></i>
+                同步
+              </el-button>
+              <el-button size="small" text @click.stop="$emit('view-tables', source.id)">
+                <i class="ri-eye-line"></i>
+                查看表
+              </el-button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { computed, ref } from 'vue'
   import type { DataSourceSummary } from '../types'
 
-  defineProps<{
+  const props = defineProps<{
     sources: DataSourceSummary[]
     loading: boolean
     selectedSourceId: string | null
@@ -90,6 +117,35 @@
     sync: [sourceId: string]
     'view-tables': [sourceId: string]
   }>()
+
+  /** 搜索关键字（按名称 / id / 描述过滤） */
+  const searchKeyword = ref('')
+
+  /** 按分组（数据库文件所在子目录）过滤 + 分组 */
+  const groupedSources = computed(() => {
+    const kw = searchKeyword.value.trim().toLowerCase()
+    const filtered = kw
+      ? props.sources.filter(
+          (s) =>
+            s.name.toLowerCase().includes(kw) ||
+            s.id.toLowerCase().includes(kw) ||
+            (s.description || '').toLowerCase().includes(kw)
+        )
+      : props.sources
+
+    const map = new Map<string, DataSourceSummary[]>()
+    for (const s of filtered) {
+      const key = s.group || '其他'
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(s)
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, list]) => ({
+        name,
+        sources: list.sort((a, b) => a.name.localeCompare(b.name))
+      }))
+  })
 
   /** 数据源类型中文标签 */
   function sourceTypeLabel(type: DataSourceSummary['type']): string {
@@ -143,8 +199,8 @@
 
   .dc-source-panel__title {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin: 0;
     font-size: 16px;
     font-weight: 600;
@@ -155,20 +211,60 @@
   .dc-source-panel__empty {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     padding: 40px 20px;
-    color: var(--text-secondary);
     font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .dc-source-panel__search {
+    flex-shrink: 0;
+
+    :deep(.el-input__wrapper) {
+      border-radius: 8px;
+    }
   }
 
   .dc-source-panel__list {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 10px;
     overflow-y: auto;
-    flex: 1;
+  }
+
+  .dc-source-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dc-source-group__title {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 2px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    .dc-source-group__count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--art-primary);
+      background: oklch(70% 0.23 260deg / 12%);
+      border-radius: 9px;
+    }
   }
 
   .dc-source-card {
@@ -177,13 +273,13 @@
     transition: all 150ms ease;
 
     &.is-selected {
+      background: oklch(70% 0.23 260deg / 6%);
       border-color: var(--art-primary);
-      background: oklch(0.7 0.23 260 / 0.06);
     }
 
     &:hover {
-      transform: translateY(-1px);
       box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
     }
   }
 
@@ -205,31 +301,31 @@
     align-items: center;
     height: 22px;
     padding: 0 8px;
-    border-radius: 6px;
     font-size: 12px;
     font-weight: 500;
-    background: oklch(0.7 0.23 260 / 0.12);
     color: var(--art-primary);
+    background: oklch(70% 0.23 260deg / 12%);
+    border-radius: 6px;
   }
 
   .dc-source-card__desc {
     margin: 0 0 10px;
     font-size: 13px;
-    color: var(--text-secondary);
     line-height: 1.5;
+    color: var(--text-secondary);
   }
 
   .dc-source-card__meta {
     display: flex;
-    align-items: center;
     gap: 16px;
+    align-items: center;
     margin-bottom: 8px;
   }
 
   .dc-source-card__status {
     display: inline-flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     font-size: 13px;
     font-weight: 500;
 
@@ -251,10 +347,10 @@
   }
 
   .dc-source-card__status-dot {
+    display: inline-block;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    display: inline-block;
 
     .is-connected & {
       background: var(--art-success);
@@ -279,6 +375,7 @@
     100% {
       opacity: 1;
     }
+
     50% {
       opacity: 0.4;
     }
@@ -286,16 +383,16 @@
 
   .dc-source-card__tables {
     display: inline-flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     font-size: 13px;
     color: var(--text-secondary);
   }
 
   .dc-source-card__sync-time {
+    margin-bottom: 8px;
     font-size: 12px;
     color: var(--text-muted);
-    margin-bottom: 8px;
   }
 
   .dc-source-card__actions {

@@ -8,7 +8,7 @@
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 
-const { get, post } = createApi(API_PREFIX.DATA_CENTER)
+const { get, post } = createApi(API_PREFIX.QUANT_DATA_CENTER)
 
 // ── 类型定义 ─────────────────────────────────────────────────────
 
@@ -54,6 +54,18 @@ export interface SyncSourceResult {
   task_id: string
 }
 
+/** 同步任务状态（来自 datacenter.db data_sync_tasks） */
+export interface SyncTaskStatus {
+  task_id: string
+  source_id: string
+  table_name: string
+  status: 'pending' | 'running' | 'completed' | 'failed'
+  records_synced: number
+  error_message: string | null
+  start_time: string | null
+  end_time: string | null
+}
+
 // ── API 端点 ─────────────────────────────────────────────────────
 
 export const dataCenterApi = {
@@ -84,9 +96,14 @@ export const dataCenterApi = {
     )
   },
 
-  /** 触发数据源同步 */
+  /** 触发数据源同步（返回 task_id，后台真实落库元数据） */
   syncSource(sourceId: string) {
     return post<SyncSourceResult>(`/sources/${encodeURIComponent(sourceId)}/sync`)
+  },
+
+  /** 查询同步任务状态（供轮询） */
+  getSyncTask(taskId: string) {
+    return get<SyncTaskStatus>(`/sync-tasks/${encodeURIComponent(taskId)}`)
   }
 }
 

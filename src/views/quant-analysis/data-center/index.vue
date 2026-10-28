@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
   import { ref, computed, onMounted } from 'vue'
+  import { ElMessage } from 'element-plus'
   import PageHeader from '../components/PageHeader.vue'
   import DataSourcePanel from './components/DataSourcePanel.vue'
   import DataPreviewPanel from './components/DataPreviewPanel.vue'
@@ -116,12 +117,18 @@
     selectedSourceId.value = sourceId
   }
 
-  /** 触发同步 */
+  /** 触发同步（等待后台任务结束后反馈真实结果） */
   async function handleSyncSource(sourceId: string): Promise<void> {
     syncingSourceId.value = sourceId
     try {
-      await syncSource(sourceId)
-      ElMessage.success('同步任务已提交')
+      const { outcome } = await syncSource(sourceId)
+      if (outcome === 'completed') {
+        ElMessage.success('同步完成，数据源元数据已更新')
+      } else if (outcome === 'failed') {
+        ElMessage.error('同步失败，请查看后端同步任务错误信息')
+      } else {
+        ElMessage.warning('同步仍在后台进行中，稍后刷新查看结果')
+      }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : '同步失败'
       ElMessage.error(message)
@@ -153,8 +160,8 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding: 20px;
     max-width: 1440px;
+    padding: 20px;
     margin: 0 auto;
   }
 
@@ -168,32 +175,32 @@
   .dc-stat-card {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 4px;
+    align-items: center;
     padding: 16px 12px;
     text-align: center;
   }
 
   .dc-stat-card__value {
-    font-family: 'Bahnschrift', 'Segoe UI Variable Display', sans-serif;
+    font-family: Bahnschrift, 'Segoe UI Variable Display', sans-serif;
     font-size: 28px;
     font-weight: 800;
-    color: var(--art-primary);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    color: var(--art-primary);
   }
 
   .dc-stat-card__label {
     font-size: 13px;
-    color: var(--text-secondary);
     font-weight: 500;
+    color: var(--text-secondary);
   }
 
   /* ── 主内容区 ── */
   .dc-content {
     display: flex;
-    flex-direction: column;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
     padding: 0;
     overflow: hidden;
@@ -202,27 +209,27 @@
   /* Tab 切换栏 */
   .dc-tab-bar {
     display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--art-card-border);
-    padding: 0 16px;
     flex-shrink: 0;
+    gap: 0;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--art-card-border);
   }
 
   .dc-tab {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     height: 44px;
     padding: 0 20px;
-    border: none;
-    border-bottom: 2px solid transparent;
-    background: transparent;
     font-size: 14px;
     font-weight: 500;
     color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 150ms ease;
     white-space: nowrap;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 150ms ease;
 
     &:hover {
       color: var(--text-primary);
@@ -230,16 +237,16 @@
     }
 
     &.is-active {
+      font-weight: 600;
       color: var(--art-primary);
       border-bottom-color: var(--art-primary);
-      font-weight: 600;
     }
   }
 
   .dc-tab-content {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
     padding: 20px;
+    overflow-y: auto;
   }
 </style>

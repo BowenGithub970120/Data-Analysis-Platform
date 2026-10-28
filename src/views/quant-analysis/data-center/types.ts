@@ -19,6 +19,8 @@ export interface DataSourceSummary {
   tableCount: number
   lastSyncAt: string | null
   description: string
+  /** 所属分组（数据库文件所在子目录名，如 app / cattle_global / crawler） */
+  group?: string
 }
 
 /** 数据预览请求参数 */

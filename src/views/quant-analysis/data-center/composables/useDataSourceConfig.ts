@@ -3,10 +3,16 @@
  *
  * 封装数据源列表获取与同步触发逻辑。
  * 使用 dataCenterApi 统一 API 客户端。
+ * 同步为后台任务：触发后轮询 GET /sync-tasks/{task_id} 直至 completed / failed。
  */
 import { ref } from 'vue'
 import { dataCenterApi } from '@/api/quant/data-center'
 import type { DataSourceSummary } from '../types'
+
+/** 轮询间隔（毫秒） */
+const POLL_INTERVAL_MS = 1500
+/** 轮询上限（大库 COUNT(*) 可能较慢） */
+const POLL_MAX_ATTEMPTS = 60
 
 export function useDataSourceConfig() {
   const sources = ref<DataSourceSummary[]>([])
@@ -27,12 +33,37 @@ export function useDataSourceConfig() {
     }
   }
 
-  /** 触发数据源同步 */
-  async function syncSource(sourceId: string): Promise<string> {
+  /** 等待同步任务完成；返回最终状态描述 */
+  async function waitForSyncTask(taskId: string): Promise<'completed' | 'failed' | 'timeout'> {
+    for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
+      try {
+        const task = await dataCenterApi.getSyncTask(taskId)
+        if (task.status === 'completed') return 'completed'
+        if (task.status === 'failed') return 'failed'
+      } catch {
+        // 单次轮询失败不中断，继续重试
+      }
+    }
+    return 'timeout'
+  }
+
+  /**
+   * 触发数据源同步，并等待后台任务结束（或超时）后刷新列表。
+   * 返回 { taskId, outcome }。
+   */
+  async function syncSource(
+    sourceId: string
+  ): Promise<{ taskId: string; outcome: 'completed' | 'failed' | 'timeout' }> {
     const result = await dataCenterApi.syncSource(sourceId)
-    // 同步后立即刷新列表
-    await fetchSources()
-    return result.task_id
+    const taskId = result.task_id
+    try {
+      const outcome = await waitForSyncTask(taskId)
+      return { taskId, outcome }
+    } finally {
+      // 无论轮询结果如何都刷新列表（同步会更新元数据）
+      await fetchSources()
+    }
   }
 
   return {

@@ -70,8 +70,10 @@ export const API_PREFIX = {
   FACTOR: '/api/v1/factor',
   /** 模拟交易 */
   PAPER_TRADE: '/api/v1/paper',
-  /** 数据中心 */
+  /** 数据中心（顶层 data-center 菜单：DDD 数据源注册管理） */
   DATA_CENTER: '/api/v1/datacenter',
+  /** 量化数据中心（quant-analysis/data-center 菜单：真实库浏览/预览/质检） */
+  QUANT_DATA_CENTER: '/api/v1/quant/datacenter',
   /** 策略模板库 */
   STRATEGY_TEMPLATE: '/api/v1/strategy-templates',
   /** 策略管理（Legacy 轨道：registry/code/library 端点） */
