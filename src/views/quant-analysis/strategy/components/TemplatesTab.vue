@@ -159,8 +159,8 @@
         <el-button
           type="primary"
           @click="
-            tpl.templateDetail.value && tpl.cloneTemplate(tpl.templateDetail.value)
-            tpl.templateDetailVisible.value = false
+            (tpl.templateDetail.value && tpl.cloneTemplate(tpl.templateDetail.value),
+            (tpl.templateDetailVisible.value = false))
           "
         >
           <i class="ri-file-copy-line"></i> 克隆到我的策略
@@ -486,9 +486,9 @@
     }
 
     .stp-code-preview {
+      color: var(--art-gray-300, var(--art-gray-300));
       background: rgb(15 23 42 / 30%);
       border-color: rgb(148 163 184 / 12%);
-      color: var(--art-gray-300, var(--art-gray-300));
     }
   }
 </style>
