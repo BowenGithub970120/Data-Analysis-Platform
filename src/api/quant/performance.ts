@@ -379,17 +379,15 @@ export const performanceApi = {
    */
   compareBacktests(backtestIds: string[]) {
     return req<BacktestComparisonItem[]>('/compare', { backtest_ids: backtestIds })
-  },
+  }
 
   /**
    * 因子表现列表
+   *
+   * ⚠️ 已下线：后端从未提供 /performance/factors，且真实 IC 分析需要标的参数，
+   *    与本接口「给因子名+周期」的语义不匹配。因子 IC/ICIR 能力请以
+   *    量化分析 → 因子研究（/quant-analysis/factor）为准。
    */
-  getFactorPerformance(params: { factor: string; period?: string }) {
-    return get<FactorPerformanceItem[]>('/factors', {
-      factor_ids: params.factor,
-      period: params.period
-    })
-  }
 }
 
 export default performanceApi

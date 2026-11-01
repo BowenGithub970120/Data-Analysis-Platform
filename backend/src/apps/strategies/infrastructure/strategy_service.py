@@ -22,6 +22,7 @@ from backend.src.db.engine import SessionLocal
 from backend.src.shared.core.helpers import utc_now_iso as _utc_now
 from backend.src.shared.schemas.strategy import (
     StrategyCreateRequest,
+    StrategyPromoteRequest,
     StrategyUpdateRequest,
     VersionCompareRequest,
     VersionRollbackRequest,
@@ -194,6 +195,51 @@ class StrategyService:
             self._assert_writable(s)
             self.strategy_repo.update_strategy(db, s, **body.model_dump(exclude_unset=True))
             db.commit()
+            db.refresh(s)
+            return {"data": self.strategy_repo.serialize(s)}
+
+    # 生命周期状态迁移表：键=目标状态，值=允许的来源状态集合。
+    # ⚠️ 必须与 domain/entities.py::StrategyStatus 的状态图保持一致。
+    #    此处只用**状态字符串**而非 Entity —— 本服务操作的是 quant_strategies 表的 ORM 行
+    #    （status 为 String 列，无领域行为方法），故把迁移规则显式落在这里。
+    _PROMOTE_TRANSITIONS: dict[str, set[str]] = {
+        "draft": {"paused", "backtesting"},  # 撤回重做
+        "backtesting": {"draft", "fail"},  # 发起/重跑回测
+        "pass": {"backtesting"},  # 回测通过
+        "fail": {"backtesting"},  # 回测失败
+        "paper": {"pass"},  # 进入模拟交易
+        "live_ready": {"paper"},  # 模拟达标 → 实盘就绪
+        "active": {"live_ready", "paused"},  # 开启 / 恢复实盘
+        "paused": {"active"},  # 暂停实盘
+        "archived": {"active", "paused"},  # 归档
+    }
+
+    def promote_strategy(self, strategy_id: str, user_id: str, body: StrategyPromoteRequest) -> dict:
+        """推进策略生命周期状态。
+
+        预置策略（owner_scope='system'）不可推进，须先派生副本。
+        非法迁移返回 400 并回吐「允许的源状态」，便于前端直接据此置灰按钮。
+        """
+        with SessionLocal() as db:
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
+            if not s:
+                raise HTTPException(404, "策略不存在或无权访问")
+            self._assert_writable(s)
+
+            target = (body.target_status or "").strip()
+            allowed_sources = self._PROMOTE_TRANSITIONS.get(target)
+            if allowed_sources is None:
+                raise HTTPException(400, f"不支持的目标状态: {target}")
+
+            current = s.status or "draft"
+            if current not in allowed_sources:
+                raise HTTPException(
+                    400,
+                    f"当前状态 {current} 不允许转换到 {target}（仅允许从 {sorted(allowed_sources)} 转换）",
+                )
+
+            self.strategy_repo.update_strategy(db, s, status=target)
+            _commit(db)
             db.refresh(s)
             return {"data": self.strategy_repo.serialize(s)}
 

@@ -8,7 +8,7 @@ Request/Response schemas for Profit Analysis API.
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class BusinessCreate(BaseModel):
@@ -117,6 +117,12 @@ class RollingMetricsRequest(BaseModel):
     initial_capital: float = 100000
     benchmark_equity: list[EquityPoint] | None = None
     window: int = 63
+
+
+class BacktestCompareRequest(BaseModel):
+    """多回测对比请求（绩效分析页「多回测对比」面板）"""
+
+    backtest_ids: list[str] = Field(..., min_length=1, max_length=20, description="回测记录 ID 列表，最多 20 个")
 
 
 class FactorExposureRequest(BaseModel):

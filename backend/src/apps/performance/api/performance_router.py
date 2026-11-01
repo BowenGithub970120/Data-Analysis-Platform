@@ -17,6 +17,7 @@ from backend.src.apps.backtest.infrastructure.performance_service import Perform
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.schemas.profit import (
     AdvancedAttributionRequest,
+    BacktestCompareRequest,
     FactorExposureRequest,
     PerformanceRequest,
     RollingMetricsRequest,
@@ -123,6 +124,91 @@ async def compute_attribution(
     except Exception as e:
         logger.error(f"compute_attribution error: {e}", exc_info=True)
         raise HTTPException(500, f"归因分析失败: {e}")  # noqa: B904
+
+
+@router.post("/compare")
+async def compare_backtests(body: BacktestCompareRequest):
+    """多回测对比：按 id 批量取回测记录，返回统一指标结构。
+
+    数据来源 `backtest_history`（生产回测唯一写读路径）。缺失的 id 会被忽略，
+    响应里的 `missing` 字段回吐未命中的 id，便于前端给出提示。
+    """
+    from backend.src.db.backtest_history import get_history_by_ids
+
+    try:
+        result = get_history_by_ids(body.backtest_ids)
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"compare_backtests error: {e}", exc_info=True)
+        raise HTTPException(500, f"回测对比失败: {e}") from e
+
+    items = []
+    for r in result["list"]:
+        trades = r.get("trades") or []
+        # 前端 BacktestComparisonItem 结构；name 取策略名，symbol 取标的代码
+        items.append(
+            {
+                "id": r.get("id"),
+                "name": r.get("strategyName") or r.get("strategyId") or r.get("id"),
+                "strategy_name": r.get("strategyName"),
+                "strategy_id": r.get("strategyId"),
+                "symbol": r.get("stockCode") or "",
+                "start_date": r.get("startDate") or "",
+                "end_date": r.get("endDate") or "",
+                "created_at": r.get("createdAt") or "",
+                "metrics": {
+                    "total_return": r.get("totalReturn"),
+                    "annual_return": r.get("annualReturn"),
+                    "sharpe_ratio": r.get("sharpeRatio"),
+                    "max_drawdown": r.get("maxDrawdown"),
+                    "win_rate": r.get("winRate"),
+                    "profit_loss_ratio": r.get("profitLossRatio"),
+                    "calmar_ratio": r.get("calmarRatio"),
+                    "total_trades": len(trades) if isinstance(trades, list) else 0,
+                },
+                "equity_curve": r.get("equityCurve") or [],
+            }
+        )
+
+    return {"data": items, "missing": result.get("missing", [])}
+
+
+@router.get("/summary")
+async def get_performance_summary(backtest_id: str):
+    """绩效摘要（按单条回测 ID）— 绩效分析页顶部指标卡的数据源。
+
+    数据来源同样是 `backtest_history`：回测落库时已算好核心指标，这里只做读取与组装，
+    不做二次计算也不臆造指标值。
+    """
+    from backend.src.db.backtest_history import get_history_by_ids
+
+    try:
+        result = get_history_by_ids([backtest_id])
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"get_performance_summary error: {e}", exc_info=True)
+        raise HTTPException(500, f"绩效摘要获取失败: {e}") from e
+
+    rows = result.get("list") or []
+    if not rows:
+        raise HTTPException(404, f"回测记录不存在: {backtest_id}")
+
+    r = rows[0]
+    trades = r.get("trades") or []
+    return {
+        "id": r.get("id"),
+        "name": r.get("strategyName") or r.get("id"),
+        "symbol": r.get("stockCode") or "",
+        "start_date": r.get("startDate") or "",
+        "end_date": r.get("endDate") or "",
+        "total_return": r.get("totalReturn"),
+        "annual_return": r.get("annualReturn"),
+        "sharpe_ratio": r.get("sharpeRatio"),
+        "max_drawdown": r.get("maxDrawdown"),
+        "win_rate": r.get("winRate"),
+        "profit_loss_ratio": r.get("profitLossRatio"),
+        "calmar_ratio": r.get("calmarRatio"),
+        "total_trades": len(trades) if isinstance(trades, list) else 0,
+        "equity_curve": r.get("equityCurve") or [],
+    }
 
 
 @router.post("/metrics")

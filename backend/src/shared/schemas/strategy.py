@@ -79,6 +79,16 @@ class VersionCompareRequest(BaseModel):
     to_version_id: str = Field(..., description="目标版本 ID")
 
 
+class StrategyPromoteRequest(BaseModel):
+    """推进策略生命周期状态请求
+
+    状态机（与 strategies/domain/entities.py::StrategyStatus 对齐）：
+    draft → backtesting → pass → paper → live_ready → active ↔ paused → archived
+    """
+
+    target_status: str = Field(..., description="目标状态，如 paper / live_ready / active")
+
+
 # ── 响应模型 ─────────────────────────────────────────────
 
 

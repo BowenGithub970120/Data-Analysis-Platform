@@ -18,6 +18,7 @@ from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 from backend.src.shared.schemas.strategy import (
     StrategyCreateRequest,
+    StrategyPromoteRequest,
     StrategyUpdateRequest,
     VersionCompareRequest,
     VersionRollbackRequest,
@@ -119,6 +120,21 @@ async def delete_strategy(
     """硬删除策略（级联删除版本历史，不可恢复）"""
     uid = _user_id(request)
     return service.delete_strategy(strategy_id, uid)
+
+
+@router.post("/{strategy_id}/promote")
+async def promote_strategy(
+    strategy_id: str,
+    request: Request,
+    body: StrategyPromoteRequest,
+    service: StrategyService = Depends(get_strategy_service),
+):
+    """推进策略生命周期状态（draft→backtesting→pass→paper→live_ready→active…）
+
+    非法迁移返回 400 并在 detail 中回吐允许的源状态集合。
+    """
+    uid = _user_id(request)
+    return service.promote_strategy(strategy_id, uid, body)
 
 
 @router.get("/{strategy_id}/versions")

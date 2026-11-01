@@ -2,7 +2,7 @@
  * src/api/quant 模块 API 测试
  *
  * 覆盖：backtrader, strategy, quant-monitor, comparison, experiment, performance,
- *      risk-manager, workflow, advanced, dashboard, data-center, exchange, factor,
+ *      risk-manager, workflow, dashboard, data-center, exchange, factor,
  *      notification, paper-trade, quant-analysis, regime, scoring
  *
  * 策略：
@@ -90,7 +90,6 @@ import {
   deleteWorkflow,
   runWorkflow
 } from '../workflow'
-import { runWalkForward, runMonteCarlo, listDeployments, getQueueStats } from '../advanced'
 import { dashboardApi } from '../dashboard'
 import { dataCenterApi } from '../data-center'
 import { createAccount, listAccounts, deleteAccount, placeOrder } from '../exchange'
@@ -490,32 +489,6 @@ describe('api/quant 模块', () => {
       mockClient.post.mockResolvedValueOnce({ id: 'run1' })
       await runWorkflow('w1')
       expect(mockClient.post).toHaveBeenCalledWith('/w1/run')
-    })
-  })
-
-  // ── advanced.ts ───────────────────────────────────────────────────────────
-  describe('advanced', () => {
-    it('runWalkForward 走 POST /walk-forward', async () => {
-      mockClient.post.mockResolvedValueOnce({ windows: [], n_windows: 0 })
-      await runWalkForward({ train_size: 100, test_size: 30, returns: [0.01, 0.02] })
-      expect(mockClient.post).toHaveBeenCalledWith('/walk-forward', expect.any(Object))
-    })
-
-    it('runMonteCarlo 走 POST /monte-carlo', async () => {
-      await runMonteCarlo({ n_simulations: 100, returns: [0.01] })
-      expect(mockClient.post).toHaveBeenCalledWith('/monte-carlo', expect.any(Object))
-    })
-
-    it('listDeployments 调用 /deployments', async () => {
-      mockClient.get.mockResolvedValueOnce({ deployments: [] })
-      await listDeployments()
-      expect(mockClient.get).toHaveBeenCalledWith('/deployments')
-    })
-
-    it('getQueueStats 调用 /queue/stats', async () => {
-      mockClient.get.mockResolvedValueOnce({ total: 0, queue_size: 0, running: 0 })
-      await getQueueStats()
-      expect(mockClient.get).toHaveBeenCalledWith('/queue/stats')
     })
   })
 

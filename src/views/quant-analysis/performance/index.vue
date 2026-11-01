@@ -103,7 +103,9 @@
         </div>
       </div>
 
-      <!-- 因子表现 Tab -->
+      <!-- 因子表现 Tab：后端 /performance/factors 从未实现，且真实 IC 分析需要
+           标的参数（与本页语义不匹配），完整能力已收敛至「因子研究」菜单。
+           此处不再渲染永不工作的表格，仅保留入口引导。 -->
       <div v-if="activeTab === 'factors'" class="pf-tab-content glass-card">
         <div class="pf-tab-header">
           <h3><i class="ri-flashlight-line"></i> 因子表现</h3>
@@ -112,12 +114,13 @@
           </el-button>
         </div>
 
-        <!-- 因子表现面板（getFactorPerformance） -->
-        <FactorPerformancePanel
-          :factors="factors"
-          :loading="loading"
-          @refresh="handleFactorRefresh"
-        />
+        <div class="pf-factor-guide">
+          <i class="ri-flashlight-line"></i>
+          <p>
+            因子 IC / ICIR / 分层收益等表现分析已在
+            <strong>量化分析 → 因子研究</strong> 提供，请前往该菜单查看。
+          </p>
+        </div>
       </div>
 
       <!-- 策略归因 Tab -->
@@ -138,11 +141,10 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, watch } from 'vue'
+  import { ref, onMounted } from 'vue'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import ComparisonPanel from './components/ComparisonPanel.vue'
-  import FactorPerformancePanel from './components/FactorPerformancePanel.vue'
   import { comparisonApi, type ComparisonItem } from '@/api/quant/comparison'
   import { usePerformanceDashboard } from './composables/usePerformanceDashboard'
   import { useQuantBacktestStore } from '@/store/modules/quant-backtest'
@@ -162,8 +164,7 @@
   const activeTab = ref('comparison')
 
   // ── 绩效分析 composable（performanceApi） ──
-  const { summary, comparisons, factors, loading, fetchSummary, fetchCompare, fetchFactors } =
-    usePerformanceDashboard()
+  const { summary, comparisons, loading, fetchSummary, fetchCompare } = usePerformanceDashboard()
 
   // ── 已保存的对比记录（comparisonApi） ──
   const comparisonList = ref<ComparisonItem[]>([])
@@ -207,11 +208,6 @@
     }
   }
 
-  /** 因子表现刷新 */
-  function handleFactorRefresh(period: string): void {
-    fetchFactors('', period)
-  }
-
   /** 加载已保存的对比记录 */
   async function loadComparisons() {
     loadingComparison.value = true
@@ -228,13 +224,6 @@
   function formatTime(t: string): string {
     return formatQuantTime(t) || t?.slice(0, 16) || '-'
   }
-
-  // 切换到因子表现 Tab 时自动加载
-  watch(activeTab, (tab) => {
-    if (tab === 'factors' && factors.value.length === 0) {
-      fetchFactors('', '1y')
-    }
-  })
 
   onMounted(() => {
     loadComparisons()
@@ -374,6 +363,33 @@
     &__value {
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // 因子表现 Tab 的入口引导卡（替代原永不工作的 FactorPerformancePanel 表格）
+  .pf-factor-guide {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
+
+    i {
+      flex-shrink: 0;
+      font-size: 18px;
+      color: var(--el-color-primary);
+    }
+
+    p {
+      margin: 0;
+    }
+
+    strong {
+      color: var(--text-primary);
     }
   }
 </style>

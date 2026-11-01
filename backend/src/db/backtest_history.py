@@ -184,3 +184,30 @@ def delete_history(record_id: str) -> bool:
         db.delete(obj)
         db.commit()
         return True
+
+
+def get_history_by_ids(ids: list[str]) -> dict[str, Any]:
+    """按 id 批量取回测记录（供绩效分析页「多回测对比」使用）。
+
+    设计要点：
+    - **保持传入顺序**，但不保证去重后的相对位置由调用方负责；这里按入参顺序返回命中记录。
+    - 不存在的 id 直接忽略，**不抛错**：面板的 id 来自用户勾选，单个过期 id
+      不应让整个对比面板失败。调用方可通过对比 len(list) 与入参数量判断缺失。
+    """
+    init_db()
+
+    clean = [str(i).strip() for i in (ids or []) if str(i).strip()]
+    if not clean:
+        return {"list": [], "total": 0, "missing": []}
+
+    with SessionLocal() as db:
+        records: list[dict[str, Any]] = []
+        missing: list[str] = []
+        for rid in clean:
+            obj = db.get(BacktestHistory, rid)
+            if obj is None:
+                missing.append(rid)
+                continue
+            records.append(obj.to_frontend_dict())
+
+    return {"list": records, "total": len(records), "missing": missing}

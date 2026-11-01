@@ -4,8 +4,10 @@
  * 封装所有绩效分析 API 调用：
  * - 绩效摘要（getPerformanceSummary）
  * - 多回测对比（compareBacktests）
- * - 因子表现列表（getFactorPerformance）
  * - 策略归因分析
+ *
+ * 注：因子表现（原 getFactorPerformance）已收敛至「因子研究」菜单，
+ *     对应后端 /performance/factors 从未实现，故此处不再提供。
  *
  * 使用 @/api/quant/performance 的 performanceApi 客户端，
  * 将 snake_case API 响应映射为本地 camelCase 类型。
@@ -16,7 +18,6 @@ import { API_PREFIX } from '@/config/app.config'
 import type {
   PerformanceSummary,
   ComparisonItem,
-  FactorPerformance,
   AttributionResult,
   AttributionRequest
 } from '../types'
@@ -26,8 +27,6 @@ export function usePerformanceDashboard() {
   const summary = ref<PerformanceSummary | null>(null)
   /** 回测对比列表 */
   const comparisons = ref<ComparisonItem[]>([])
-  /** 因子表现列表 */
-  const factors = ref<FactorPerformance[]>([])
   /** 归因分析结果 */
   const attribution = ref<AttributionResult | null>(null)
   /** 加载状态 */
@@ -98,32 +97,6 @@ export function usePerformanceDashboard() {
     }
   }
 
-  /** 获取因子表现列表 */
-  async function fetchFactors(factorIds = '', period = '1y'): Promise<void> {
-    loading.value = true
-    error.value = null
-    try {
-      const data = await performanceApi.getFactorPerformance({
-        factor: factorIds,
-        period
-      })
-      factors.value = data.map((item) => ({
-        factorName: item.factor_name,
-        icMean: item.ic_mean,
-        icStd: item.ic_std,
-        icir: item.icir,
-        rankIcMean: item.rank_ic_mean,
-        cumulativeReturn: item.cumulative_return,
-        period: item.period
-      }))
-    } catch (err: unknown) {
-      error.value = err instanceof Error ? err.message : '获取因子表现失败'
-      factors.value = []
-    } finally {
-      loading.value = false
-    }
-  }
-
   /** 策略归因分析 */
   async function fetchAttribution(strategyId: string, backtestId: string): Promise<void> {
     loading.value = true
@@ -150,13 +123,11 @@ export function usePerformanceDashboard() {
   return {
     summary,
     comparisons,
-    factors,
     attribution,
     loading,
     error,
     fetchSummary,
     fetchCompare,
-    fetchFactors,
     fetchAttribution
   }
 }
