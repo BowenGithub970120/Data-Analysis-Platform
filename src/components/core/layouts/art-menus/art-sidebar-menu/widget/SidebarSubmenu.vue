@@ -68,9 +68,10 @@
       </div>
 
       <template #title>
-        <span class="menu-name">
-          {{ item._formattedTitle }}
-        </span>
+        <div class="menu-item-text">
+          <span class="menu-name">{{ item._formattedTitle }}</span>
+          <span v-if="item._formattedDesc" class="menu-desc">{{ item._formattedDesc }}</span>
+        </div>
         <div v-if="item.meta.showBadge" class="art-badge art-badge-sidebar" />
         <div v-if="item.meta.showTextBadge" class="art-text-badge">
           {{ item.meta.showTextBadge }}
@@ -184,6 +185,8 @@
     _children?: ProcessedMenuItem[]
     /** 预格式化的菜单标题，避免模板中重复调用 formatMenuTitle */
     _formattedTitle?: string
+    /** 预格式化的菜单副标题（meta.desc），用于澄清分组内语义 */
+    _formattedDesc?: string
   }
 
   /**
@@ -207,7 +210,8 @@
         ...item,
         _hasVisibleChildren: processedChildren.length > 0,
         _children: processedChildren.length > 0 ? processedChildren : undefined,
-        _formattedTitle: item.meta?.title ? formatMenuTitle(item.meta.title) : ''
+        _formattedTitle: item.meta?.title ? formatMenuTitle(item.meta.title) : '',
+        _formattedDesc: item.meta?.desc ? String(item.meta.desc) : ''
       }
       result.push(processed)
     }
@@ -297,7 +301,7 @@
 
     // 分隔线也染上主色，增强视觉引导
     .menu-group-header__line {
-      background: oklch(0.7 0.23 260 / 0.25);
+      background: oklch(70% 0.23 260deg / 25%);
     }
   }
 
@@ -339,6 +343,23 @@
   :deep(.is-quant-menu .menu-icon) {
     position: relative;
     z-index: 1;
+  }
+
+  // ── 菜单副标题（meta.desc）──────
+  .menu-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .menu-desc {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--el-text-color-secondary);
+    word-break: break-all;
+    white-space: normal;
   }
 
   // 侧边菜单角标样式

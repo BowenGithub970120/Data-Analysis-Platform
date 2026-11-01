@@ -142,7 +142,7 @@ export const AUTH_MARK_META: Record<
       'export-template': { label: '导出模板', icon: 'ri:download-line' }
     }
   },
-  'quant-analysis:backtest-hub': {
+  'quant-analysis:backtest': {
     extraActions: {
       operation: { label: '操作列', icon: 'ri:menu-line' },
       stop: { label: '停止回测', icon: 'ri:stop-line' },

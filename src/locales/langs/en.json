@@ -268,7 +268,6 @@
       "title": "Quantitative Analysis",
       "dashboard": "Quant Dashboard",
       "trading": "Trading",
-      "groupOverview": "📊 Overview",
       "groupResearch": "① Strategy R&D",
       "groupValidation": "② Backtest & Validation",
       "groupTrading": "③ Live Execution",
@@ -278,11 +277,9 @@
       "monitor": "Alerts & Notifications",
       "experiment": "Experiment Pipeline",
       "workflow": "Workflow Editor",
-      "liveTrading": "Live Trading",
       "regime": "Market Regime",
       "dataCenter": "Data Center",
-      "performance": "Performance",
-      "paperTrade": "Paper Trade"
+      "performance": "Performance"
     },
     "exception": {
       "title": "Exception",

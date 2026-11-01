@@ -2,23 +2,26 @@ import { type AppRouteRecord } from '@/types/router'
 
 // ============================================================
 // 量化分析主工作台路由 — v3 升级（最终方案）
-// 当前主菜单统一承载 3 个分组：
+// 信息架构（IA）：以量化从业者工作流为分组依据
+//
+// 顶层入口（独立置顶，无分组）：
+//   量化总览（Dashboard）— 组合 / 账户 / 风险全局视图
 //
 // ── ① 策略研发 ──
-//   数据中心 / 策略研究（抽屉内嵌模板库）/ 因子研究 / 市场环境
+//   数据中心 / 策略研究 / 因子研究 / 市场环境
 // ── ② 回测验证 ──
-//   策略回测（Tab: 回测|优化|批量） / 绩效分析
+//   策略回测（单策略评估） / 工作流编辑器（可视化编排） / 实验管道（批量参数扫描） / 绩效分析（收益与风险归因）
 // ── ③ 实盘执行 ──
-//   交易管理（Tab: 模拟|实盘|风控） / 告警与通知
+//   交易管理（模拟 | 实盘 | 风控 三 Tab，含实时 WS，keepAlive，仅管理员） / 告警与通知
 //
-// 📊 量化总览: Dashboard 入口（新增 P0）
+// 设计纪律（ADR-054）：
+// - workflow / experiment 已取消 isHide：可视化编排与批量实验为独立有效功能
+// - 模拟交易 / 实盘交易已内嵌进 trading 的「模拟交易 / 实盘执行」Tab（2026-10-29 合并，原子路由已删除）
 //
-// 遗留处置记录（ADR-054，2026-10-25）：
-// - workflow / experiment 已取消 isHide：可视化编排与批量实验是独立有效功能，
-//   恢复菜单可见（原 strategy-workbench 壳宣称"替代"但实际跳转回旧路由，已删）
-// - strategy-template 已删：能力已被 strategy 抽屉吸收
-// - 2026-10-29：抽屉内"策略模板"Tab 亦已下线，策略统一以 library/ 为唯一来源
-// 模拟交易 / 实盘交易已内嵌进 trading 的「模拟交易 / 实盘执行」Tab（2026-10-29 合并，原子路由已删除）。
+// 排序纪律（P1 / P2 修复）：meta.order 须与数组顺序 + group 边界保持一致。
+// 前端模式按 order 升序排序；当前值 -1 / 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9
+// 与数组位置一一对应，避免前端模式下分组标题重复渲染。
+// 后端模式按 DB sort（= 同步时的数组下标）排序，本顺序同样自洽。
 // ============================================================
 
 export const quantAnalysisRoutes: AppRouteRecord = {
@@ -34,7 +37,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     authMark: 'quantanalysis'
   },
   children: [
-    // ── 📊 量化总览（新增 P0）──
+    // ── 量化总览（独立置顶入口，无分组）──
     {
       path: 'dashboard',
       name: 'QuantDashboard',
@@ -43,7 +46,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.dashboard',
         icon: 'ri:dashboard-3-line',
         order: -1,
-        group: 'overview',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
         authMark: 'quant-analysis:dashboard'
@@ -60,7 +62,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 0,
         group: 'research',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        keepAlive: false,
+        keepAlive: true,
         authMark: 'quant-analysis:data-center'
       }
     },
@@ -110,7 +112,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:market-regime'
+        authMark: 'quant-analysis:regime'
       }
     },
     // ── ② 回测验证 ─────────────────────────
@@ -127,8 +129,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAliveExclude: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:backtest-hub',
-        authActions: ['operation', 'stop', 'view-log']
+        authMark: 'quant-analysis:backtest',
+        authActions: ['operation', 'stop', 'view-log'],
+        desc: '单策略回测评估'
       }
     },
     {
@@ -143,7 +146,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:workflow'
+        authMark: 'quant-analysis:workflow',
+        desc: '可视化策略编排'
       }
     },
     {
@@ -158,10 +162,11 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:experiment'
+        authMark: 'quant-analysis:experiment',
+        desc: '批量参数扫描'
       }
     },
-    // P0-2: 绩效分析（放在回测验证分组末尾）
+    // P0-2: 绩效分析（回测验证分组末尾）
     {
       path: 'performance',
       name: 'QuantPerformance',
@@ -169,15 +174,17 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.quantAnalysis.performance',
         icon: 'ri:bar-chart-grouped-line',
-        order: 6.8,
+        order: 7,
         group: 'validation',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-        authMark: 'quant-analysis:performance'
+        authMark: 'quant-analysis:performance',
+        desc: '收益与风险归因'
       }
     },
     // ── ③ 实盘执行 ─────────────────────────
-    // 交易管理（新增 P0：合并 模拟|实盘|风控 三 Tab）
+    // 交易管理（合并 模拟 | 实盘 | 风控 三 Tab，含实时 WS，keepAlive + 全宽）
+    // 菜单级门禁：涉及真钱执行，仅管理员可见（R_SUPER / R_ADMIN）
     {
       path: 'trading',
       name: 'QuantTrading',
@@ -185,11 +192,13 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.quantAnalysis.trading',
         icon: 'ri:exchange-dollar-line',
-        order: 6.5,
+        order: 8,
         group: 'trading',
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        keepAlive: false,
-        authMark: 'quant-analysis:trading'
+        roles: ['R_SUPER', 'R_ADMIN'],
+        keepAlive: true,
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:trading',
+        desc: '模拟 | 实盘 | 风控 三 Tab'
       }
     },
     {
@@ -199,7 +208,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       meta: {
         title: 'menus.quantAnalysis.monitor',
         icon: 'ri-alarm-warning-line',
-        order: 8,
+        order: 9,
         group: 'trading',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],

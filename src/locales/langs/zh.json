@@ -278,7 +278,6 @@
       "title": "量化分析",
       "dashboard": "量化总览",
       "trading": "交易管理",
-      "groupOverview": "📊 量化总览",
       "groupResearch": "① 策略研发",
       "groupValidation": "② 回测验证",
       "groupTrading": "③ 实盘执行",
@@ -288,11 +287,9 @@
       "monitor": "告警与通知",
       "experiment": "实验管道",
       "workflow": "工作流编辑器",
-      "liveTrading": "实盘交易",
       "regime": "市场环境",
       "dataCenter": "数据中心",
-      "performance": "绩效分析",
-      "paperTrade": "模拟交易"
+      "performance": "绩效分析"
     },
     "exception": {
       "title": "异常页面",

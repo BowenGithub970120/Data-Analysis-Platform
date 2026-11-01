@@ -27,28 +27,28 @@ export const QUANT_ANALYSIS_BUTTON_PERMISSION_MODULES: UnifiedButtonPermissionMo
         ]
       },
       {
-        key: 'quant-analysis:backtest-hub',
+        key: 'quant-analysis:backtest',
         label: '策略回测',
         buttons: [
-          { key: 'quant-analysis:backtest-hub:run', label: '运行回测', icon: 'ri:play-line' },
-          { key: 'quant-analysis:backtest-hub:stop', label: '停止回测', icon: 'ri:stop-line' },
+          { key: 'quant-analysis:backtest:run', label: '运行回测', icon: 'ri:play-line' },
+          { key: 'quant-analysis:backtest:stop', label: '停止回测', icon: 'ri:stop-line' },
           {
-            key: 'quant-analysis:backtest-hub:history',
+            key: 'quant-analysis:backtest:history',
             label: '查看历史',
             icon: 'ri:history-line'
           },
           {
-            key: 'quant-analysis:backtest-hub:compare',
+            key: 'quant-analysis:backtest:compare',
             label: '对比分析',
             icon: 'ri:bar-chart-grouped-line'
           },
           {
-            key: 'quant-analysis:backtest-hub:export',
+            key: 'quant-analysis:backtest:export',
             label: '导出报告',
             icon: 'ri:download-line'
           },
           {
-            key: 'quant-analysis:backtest-hub:optimization',
+            key: 'quant-analysis:backtest:optimization',
             label: '参数优化',
             icon: 'ri:settings-4-line'
           }
