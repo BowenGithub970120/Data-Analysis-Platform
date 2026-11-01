@@ -293,6 +293,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { ElMessage } from '@/utils/element'
+  import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '@/views/quant-analysis/quant-common'
   import { useRouter } from 'vue-router'
   import type { PropType } from 'vue'
   import type { BacktestResult } from '@/types/quant-analysis'
@@ -390,6 +391,10 @@
   function pushToLiveCandidates() {
     const r = props.latestBacktestResult
     if (!r) return
+    if (!canAccessTrading()) {
+      ElMessage.warning(QUANT_TRADING_DENIED_MSG)
+      return
+    }
     // 存储候选信息到 localStorage，live-trading 页面可读取
     const candidate = {
       strategyId: r.strategyType || r.strategyName,

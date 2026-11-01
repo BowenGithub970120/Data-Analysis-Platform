@@ -1,4 +1,5 @@
 import { type AppRouteRecord } from '@/types/router'
+import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-common'
 
 // ============================================================
 // 量化分析主工作台路由 — v3 升级（最终方案）
@@ -194,7 +195,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: 'ri:exchange-dollar-line',
         order: 8,
         group: 'trading',
-        roles: ['R_SUPER', 'R_ADMIN'],
+        roles: [...QUANT_TRADING_ROLES],
         keepAlive: true,
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:trading',

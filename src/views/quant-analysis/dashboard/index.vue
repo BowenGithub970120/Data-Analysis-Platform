@@ -120,10 +120,14 @@
         <el-button size="small" @click="$router.push('/quant-analysis/strategy')">
           <i class="ri-flashlight-line"></i> 策略研究
         </el-button>
-        <el-button size="small" @click="$router.push('/quant-analysis/backtest-hub')">
+        <el-button size="small" @click="$router.push('/quant-analysis/backtest')">
           <i class="ri-bar-chart-grouped-line"></i> 回测验证
         </el-button>
-        <el-button size="small" @click="$router.push('/quant-analysis/trading')">
+        <el-button
+          v-roles="QUANT_TRADING_ROLES"
+          size="small"
+          @click="$router.push('/quant-analysis/trading')"
+        >
           <i class="ri-exchange-dollar-line"></i> 交易管理
         </el-button>
         <el-button size="small" @click="$router.push('/quant-analysis/monitor')">
@@ -141,6 +145,7 @@
   import StrategyTable from './components/StrategyTable.vue'
   import AlertList from './components/AlertList.vue'
   import { useDashboard } from './composables/useDashboard'
+  import { QUANT_TRADING_ROLES } from '../quant-common'
 
   defineOptions({ name: 'QuantDashboard' })
 

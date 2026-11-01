@@ -265,6 +265,7 @@
   import BacktestResultTabs from './components/BacktestResultTabs.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import PageHeader from '../components/PageHeader.vue'
+  import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '../quant-common'
   // composables
   import { useBacktestDataSource } from './composables/useBacktestDataSource'
   import {
@@ -512,6 +513,10 @@
 
   const { resultSourceText, resultTabs } = summary
   const handleDeployToLive = () => {
+    if (!canAccessTrading()) {
+      ElMessage.warning(QUANT_TRADING_DENIED_MSG)
+      return
+    }
     router.push({
       path: '/quant-analysis/trading',
       query: { tab: 'live', strategy_id: selectedStrategyId.value, deploy: '1' }

@@ -4,6 +4,7 @@
  */
 import { computed, ref, type ComputedRef } from 'vue'
 import { ElMessage } from '@/utils/element'
+import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '@/views/quant-analysis/quant-common'
 import { useRouter } from 'vue-router'
 import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
 import { useQuantSharedStore } from '@/store/modules/quant-shared'
@@ -577,6 +578,10 @@ export function useBacktestExecution(
   }
 
   const goToPaperTrade = () => {
+    if (!canAccessTrading()) {
+      ElMessage.warning(QUANT_TRADING_DENIED_MSG)
+      return
+    }
     const record = latestBacktestResult.value
     router.push({
       path: '/quant-analysis/trading',
