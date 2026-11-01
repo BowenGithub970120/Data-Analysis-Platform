@@ -31,14 +31,13 @@ export function formatQuantUptime(sec: number | undefined): string {
   return `${m}m`
 }
 
-// ── 交易管理（模拟 / 实盘执行）访问权限 ──────────────
+// ── 实盘执行组（交易管理 / 告警与通知）访问权限 ──────────────
 // 单一真值：路由 meta.roles 与所有跳转入口共用此常量，避免门禁名单漂移。
-// 交易管理涉及真钱执行，仅管理员可见；普通用户点击入口时应被拦截并提示。
-export const QUANT_TRADING_ROLES: string[] = ['R_SUPER', 'R_ADMIN']
+// 实盘执行涉及真钱，整组仅管理员（R_ADMIN）可见；其他用户点击入口时应被拦截并提示。
+export const QUANT_TRADING_ROLES: string[] = ['R_ADMIN']
 
-/** 无权访问交易管理时的统一提示文案 */
-export const QUANT_TRADING_DENIED_MSG =
-  '交易管理涉及模拟 / 实盘执行，仅管理员（R_SUPER / R_ADMIN）可访问'
+/** 无权访问实盘执行组页面时的统一提示文案 */
+export const QUANT_TRADING_DENIED_MSG = '实盘执行涉及模拟 / 实盘交易，仅管理员（R_ADMIN）可访问'
 
 /**
  * 当前用户是否可访问「交易管理」页面

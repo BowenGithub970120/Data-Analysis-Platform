@@ -130,7 +130,11 @@
         >
           <i class="ri-exchange-dollar-line"></i> 交易管理
         </el-button>
-        <el-button size="small" @click="$router.push('/quant-analysis/monitor')">
+        <el-button
+          v-roles="QUANT_TRADING_ROLES"
+          size="small"
+          @click="$router.push('/quant-analysis/monitor')"
+        >
           <i class="ri-alarm-warning-line"></i> 告警中心
         </el-button>
       </div>

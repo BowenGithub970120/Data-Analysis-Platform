@@ -13,7 +13,8 @@ import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-common'
 // ── ② 回测验证 ──
 //   策略回测（单策略评估） / 工作流编辑器（可视化编排） / 实验管道（批量参数扫描） / 绩效分析（收益与风险归因）
 // ── ③ 实盘执行 ──
-//   交易管理（模拟 | 实盘 | 风控 三 Tab，含实时 WS，keepAlive，仅管理员） / 告警与通知
+//   交易管理（模拟 | 实盘 | 风控 三 Tab，含实时 WS，keepAlive）/ 告警与通知
+//   整组仅管理员可见（见 QUANT_TRADING_ROLES）
 //
 // 设计纪律（ADR-054）：
 // - workflow / experiment 已取消 isHide：可视化编排与批量实验为独立有效功能
@@ -212,7 +213,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 9,
         group: 'trading',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        // 与交易管理同属实盘执行组，共用同一门禁名单
+        roles: [...QUANT_TRADING_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:monitor',
         authActions: ['operation']
