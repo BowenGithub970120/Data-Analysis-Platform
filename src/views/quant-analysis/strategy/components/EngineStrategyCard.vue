@@ -9,7 +9,7 @@
     <button type="button" class="sr-library-item__main" @click="emit('click', entry.item)">
       <div class="sr-library-item__banner">
         <span class="sr-source-badge sr-source-badge--engine"
-          ><i class="ri-cpu-line"></i> 引擎策略</span
+          ><i class="ri-cpu-line"></i> 策略库</span
         >
         <span
           v-if="entry.item.requires_special_data"

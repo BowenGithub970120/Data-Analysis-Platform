@@ -169,20 +169,20 @@ describe('normalizeResearchStrategy', () => {
     const s = normalizeResearchStrategy(
       makeStrategy({
         source: 'library',
-        sourceLabel: '引擎策略',
+        sourceLabel: '策略库',
         status: 'backtest_passed',
         readme: 'README'
       })
     )
     expect(s.source).toBe('library')
-    expect(s.sourceLabel).toBe('引擎策略')
+    expect(s.sourceLabel).toBe('策略库')
     expect(s.status).toBe('backtest_passed')
     expect(s.readme).toBe('README')
   })
 
   it('should handle source="library" → sourceLabel default', () => {
     const s = normalizeResearchStrategy(makeStrategy({ source: 'library', sourceLabel: undefined }))
-    expect(s.sourceLabel).toBe('引擎策略')
+    expect(s.sourceLabel).toBe('策略库')
   })
 
   it('should preserve factorResearchLinks as array', () => {
@@ -423,7 +423,7 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
   it('should set source to "library" and status to ready_for_backtest', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(makeLib())
     expect(result.source).toBe('library')
-    expect(result.sourceLabel).toBe('引擎策略')
+    expect(result.sourceLabel).toBe('策略库')
     expect(result.status).toBe('ready_for_backtest')
   })
 

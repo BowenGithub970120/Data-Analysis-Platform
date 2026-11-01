@@ -9,7 +9,7 @@ API 层实际上没有回归网。
 现在改为对本 app **真实挂载的每条 GET 路由**发一次请求，断言不出现 5xx / 404。
 401/403/422 都算合格（路由存在，只是缺鉴权或参数不合法）。
 
-基线：当前 strategies 挂载 111 条路由，其中 34 条 GET。
+基线：当前 strategies 挂载 116 条路由，其中 35 条 GET。
 MIN_ROUTES 只增不减 —— 它防的是"某次重构把整个 app 的路由弄丢了"。
 """
 
@@ -34,6 +34,14 @@ class TestAPIEndpoints:
 
     @pytest.fixture
     async def client(self):
+        # ASGITransport 的客户端地址是 127.0.0.1，会命中本地开发鉴权豁免
+        # （auth._is_localhost_request），请求因此真进 handler；而测试进程的
+        # 数据目录被重定向到临时区、没有表。必须先引导 schema，否则首个查库
+        # 的 GET（/api/strategy/{id}）就会以 no such table 冒泡。
+        from backend.src.shared.testing.schema import ensure_test_schema
+
+        ensure_test_schema()
+
         from backend.main import app
 
         transport = ASGITransport(app=app)

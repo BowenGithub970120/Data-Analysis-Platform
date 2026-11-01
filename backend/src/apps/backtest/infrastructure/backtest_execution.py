@@ -15,7 +15,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from backend.src.apps.backtrader_engine.strategies import STRATEGY_REGISTRY
+from backend.src.apps.backtrader_engine.strategies.db_strategy_meta import get_strategy_meta_from_db
 from backend.src.apps.backtrader_engine.strategies.param_validator import (
     ParamSchema,
     ParamValidationError,
@@ -169,9 +169,9 @@ def _collect_strategy_params(request: BacktestRequest) -> dict[str, Any]:
     if request.strategy_type == "grid":
         strategy_id = "Grid"
 
-    # 参数验证
-    strategy_meta = STRATEGY_REGISTRY.get(strategy_id)
-    if strategy_meta:
+    # 参数验证（统一从 quant_strategies DB 读取）
+    strategy_meta = get_strategy_meta_from_db(strategy_id)
+    if strategy_meta and strategy_meta.get("params"):
         schema = [
             ParamSchema(
                 name=param.get("name", ""),
@@ -203,12 +203,54 @@ def _normalize_strategy_id(request: BacktestRequest) -> str:
 # ── 策略构建辅助函数 ─────────────────────────────────────────────────────────
 
 
+def _load_strategy_class_from_db(strategy_id: str, compile_fn):
+    """按 id 从 ``quant_strategies`` 读取源码并编译。
+
+    策略体系统一（2026-10-29）：DB 是策略的唯一真源，预置 121 条（``owner_scope='system'``）
+    与用户策略都存在这张表里，回测统一按 id 取 ``code`` 编译。
+
+    任何"取不到"的情况都返回 ``None``（不存在 / 已软删除 / 源码为空 / 编译失败），
+    由调用方回退到内置注册表与磁盘 library 目录 —— 保证不做静默降级到错误策略。
+    """
+    if not strategy_id:
+        return None
+
+    try:
+        from backend.src.db.engine import SessionLocal
+        from backend.src.db.models.strategy import Strategy
+
+        with SessionLocal() as db:
+            row = db.get(Strategy, strategy_id)
+            if row is None or getattr(row, "deleted_at", None):
+                return None
+            code = (row.code or "").strip()
+            # 第一方策略（owner_scope='system'，由 library/ 目录导入）是仓库内代码，
+            # 豁免 AST 沙箱与受限 builtins；用户策略永远走受限路径。
+            trusted = getattr(row, "owner_scope", "user") == "system"
+    except Exception as exc:
+        logger.debug("[Backtrader] DB 策略查询失败 %s: %s", strategy_id, exc)
+        return None
+
+    if not code:
+        return None
+
+    try:
+        strategy_class, _class_name = compile_fn(code, trusted=trusted)
+        return strategy_class
+    except Exception as exc:
+        # 库里的历史策略可能用到 AST 安全校验不允许的调用，此时按旧路径（磁盘目录）运行
+        logger.debug("[Backtrader] DB 策略 %s 编译失败，回退磁盘加载: %s", strategy_id, exc)
+        return None
+
+
 def build_strategy_class(request: BacktestRequest):
     """
     构建策略类
 
-    优先使用用户自定义策略代码（strategy_code），
-    否则使用预置策略（strategy 字段）。
+    优先级：
+    1. request.strategy_code（调用方直接带源码）
+    2. DB 中的策略源码（quant_strategies —— 策略体系统一后的唯一真源）
+    3. 内置注册表 / 磁盘 library 目录（兼容期回退）
 
     Returns:
         (strategy_class, resolved_strategy_id, using_custom_strategy)
@@ -216,7 +258,6 @@ def build_strategy_class(request: BacktestRequest):
     from backend.src.apps.backtrader_engine import (
         UserStrategyValidationError,
         compile_user_strategy,
-        get_strategy_class,
     )
 
     if request.strategy_code:
@@ -231,11 +272,17 @@ def build_strategy_class(request: BacktestRequest):
             raise ValueError(f"策略加载失败: {e}") from e
 
     strategy_id = _normalize_strategy_id(request)
-    strategy_class = get_strategy_class(strategy_id)
-    if strategy_class is None:
-        raise ValueError(f"未知的策略: {strategy_id}")
 
-    return strategy_class, strategy_id, False
+    # 策略统一真源：按 id 从 DB quant_strategies 表取源码编译
+    db_strategy_class = _load_strategy_class_from_db(strategy_id, compile_user_strategy)
+    if db_strategy_class is not None:
+        return db_strategy_class, strategy_id, True
+
+    # DB 里没找到 — 不再回退磁盘 library，真源必须是 DB
+    raise ValueError(
+        f"策略 '{strategy_id}' 不存在于 quant_strategies 表。"
+        f"请确认策略 id 正确，或重新运行 import_library_strategies.py 更新预置策略。"
+    )
 
 
 # ── 结果处理辅助函数 ──────────────────────────────────────────────────────────

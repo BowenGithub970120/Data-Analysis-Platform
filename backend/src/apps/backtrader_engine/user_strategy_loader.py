@@ -185,7 +185,7 @@ def _normalize_user_strategy_class(strategy_class: type) -> type:
     return strategy_class
 
 
-def _build_user_strategy_module(module_name: str) -> ModuleType:
+def _build_user_strategy_module(module_name: str, trusted: bool = False) -> ModuleType:
     module = ModuleType(module_name)
     module.__file__ = "user_strategy.py"
     module.__package__ = ""
@@ -215,7 +215,10 @@ def _build_user_strategy_module(module_name: str) -> ModuleType:
     }
     module.__dict__.update(
         {
-            "__builtins__": _safe_builtins,
+            # trusted=True 仅供仓库内第一方策略（owner_scope='system'）使用：跳过 AST
+            # 沙箱并放开完整 builtins（它们需要 typing / pathlib / with 等）。
+            # 用户提交的策略永远走 trusted=False 的受限路径。
+            "__builtins__": __builtins__ if trusted else _safe_builtins,
             "__name__": module_name,
             "bt": bt,
             "yaml": yaml,
@@ -227,7 +230,7 @@ def _build_user_strategy_module(module_name: str) -> ModuleType:
     return module
 
 
-def compile_user_strategy(code: str) -> tuple[type, str]:
+def compile_user_strategy(code: str, trusted: bool = False) -> tuple[type, str]:
     source = (code or "").strip()
     if not source:
         raise UserStrategyValidationError("策略代码为空")
@@ -237,7 +240,9 @@ def compile_user_strategy(code: str) -> tuple[type, str]:
     except SyntaxError as exc:
         raise UserStrategyValidationError(f"策略代码语法错误: {exc.msg} (line {exc.lineno})") from exc
 
-    _StrategySafetyVisitor().visit(tree)
+    # trusted=True（第一方策略）跳过 AST 沙箱，其余一律先过安全审计
+    if not trusted:
+        _StrategySafetyVisitor().visit(tree)
 
     strategy_class_name = ""
     for node in tree.body:
@@ -258,7 +263,7 @@ def compile_user_strategy(code: str) -> tuple[type, str]:
         raise UserStrategyValidationError("未找到策略类，请定义 class Xxx(bt.Strategy):")
 
     module_name = "user_strategy"
-    module = _build_user_strategy_module(module_name)
+    module = _build_user_strategy_module(module_name, trusted=trusted)
 
     compiled = compile(ast.fix_missing_locations(tree), filename="user_strategy.py", mode="exec")
     exec(compiled, module.__dict__, module.__dict__)

@@ -33,6 +33,7 @@ def _normalize_asset_class(value: str | None) -> str:
 
 def _serialize_strategy(s: Strategy) -> dict:
     """序列化 Strategy ORM 对象为字典"""
+    owner_scope = s.owner_scope or "user"
     return {
         "id": s.id,
         "user_id": s.user_id,
@@ -48,6 +49,17 @@ def _serialize_strategy(s: Strategy) -> dict:
         "score": s.score,
         "created_at": s.created_at,
         "updated_at": s.updated_at,
+        # ── 策略体系统一（形态 B）：来源与读写权属 ────────────────────────
+        # owner_scope=system 的行为预置策略（由 library/ 导入），全局只读；
+        # read_only 是给前端的显式信号，避免前端自行推断 owner_scope 语义。
+        "owner_scope": owner_scope,
+        "origin": s.origin or "user",
+        "source_ref": s.source_ref,
+        "category": s.category or "",
+        "asset_scope": s.asset_scope or "",
+        "requires_special_data": bool(s.requires_special_data),
+        "data_profile": s.data_profile or "",
+        "read_only": owner_scope == "system",
     }
 
 
@@ -72,8 +84,32 @@ class StrategyRepository:
     """Strategy 数据访问层"""
 
     def get_by_id(self, db: Session, strategy_id: str, user_id: str) -> Strategy | None:
-        """根据 ID 获取策略（验证用户权限）"""
-        return db.query(Strategy).filter(Strategy.id == strategy_id, Strategy.user_id == user_id).first()
+        """根据 ID 获取**当前用户自己**的策略（不含预置/已软删）。"""
+        return (
+            db.query(Strategy)
+            .filter(
+                Strategy.id == strategy_id,
+                Strategy.user_id == user_id,
+                Strategy.deleted_at.is_(None),
+            )
+            .first()
+        )
+
+    def get_visible_by_id(self, db: Session, strategy_id: str, user_id: str) -> Strategy | None:
+        """按 ID 取「当前用户可见」的策略：自己的 + 全局预置（owner_scope='system'）。
+
+        只读预置对所有人可见，但后续写入必须再过 ``owner_scope`` 校验
+        （见 StrategyService 的只读守卫），可见 ≠ 可改。
+        """
+        return (
+            db.query(Strategy)
+            .filter(
+                Strategy.id == strategy_id,
+                Strategy.deleted_at.is_(None),
+                (Strategy.user_id == user_id) | (Strategy.owner_scope == "system"),
+            )
+            .first()
+        )
 
     def list_strategies(
         self,
@@ -83,9 +119,22 @@ class StrategyRepository:
         asset_class: str | None = None,
         limit: int = 50,
         offset: int = 0,
+        scope: str = "mine",
     ) -> tuple[list[Strategy], int]:
-        """列出用户的策略（支持筛选和分页）"""
-        query = db.query(Strategy).filter(Strategy.user_id == user_id)
+        """列出策略（支持筛选与分页）。
+
+        scope 语义：
+          - ``mine``（默认）：仅当前用户自建/派生的策略；
+          - ``system``：仅预置策略（owner_scope='system'，全局只读）；
+          - ``all``：当前用户的策略 + 预置策略。
+        """
+        query = db.query(Strategy).filter(Strategy.deleted_at.is_(None))
+        if scope == "system":
+            query = query.filter(Strategy.owner_scope == "system")
+        elif scope == "all":
+            query = query.filter((Strategy.user_id == user_id) | (Strategy.owner_scope == "system"))
+        else:
+            query = query.filter(Strategy.user_id == user_id)
         if status:
             query = query.filter(Strategy.status == status)
         if asset_class:
@@ -93,6 +142,15 @@ class StrategyRepository:
         total = query.count()
         rows = query.order_by(Strategy.updated_at.desc()).offset(offset).limit(limit).all()
         return rows, total
+
+    def list_system_strategies(self, db: Session) -> list[Strategy]:
+        """全部预置策略（owner_scope='system'），供策略库列表/注册表使用。"""
+        return (
+            db.query(Strategy)
+            .filter(Strategy.owner_scope == "system", Strategy.deleted_at.is_(None))
+            .order_by(Strategy.id.asc())
+            .all()
+        )
 
     def create_strategy(
         self,
@@ -106,7 +164,7 @@ class StrategyRepository:
         tags: list | None = None,
         template_id: str | None = None,
     ) -> Strategy:
-        """创建新策略"""
+        """创建新策略（一律为当前用户所有：owner_scope='user'）"""
         from uuid import uuid4
 
         now = _utc_now()
@@ -123,10 +181,46 @@ class StrategyRepository:
             status="draft",
             created_at=now,
             updated_at=now,
+            # 客户端无法指定 owner_scope：新建即用户策略，预置行只能由导入器写入。
+            owner_scope="user",
+            origin="user",
         )
         db.add(strategy)
         db.flush()  # 获取 ID
         return strategy
+
+    def derive_strategy(self, db: Session, user_id: str, source: Strategy, name: str) -> Strategy:
+        """从（预置或自有的）策略派生出一个可编辑的用户策略副本。
+
+        派生是只读预置策略唯一的「改造」入口：内容（代码/参数/分类元数据）复制一份，
+        归属与所有权换成派生者，原预置行保持不变。
+        """
+        from uuid import uuid4
+
+        now = _utc_now()
+        derived = Strategy(
+            id=str(uuid4()),
+            user_id=user_id,
+            name=name,
+            description=source.description or "",
+            code=source.code or "",
+            params=source.params or "{}",
+            asset_class=source.asset_class or "stock",
+            status="draft",
+            tags=source.tags or "[]",
+            created_at=now,
+            updated_at=now,
+            owner_scope="user",
+            origin="derived",
+            source_ref=source.id,
+            category=source.category or "",
+            asset_scope=source.asset_scope or "",
+            requires_special_data=source.requires_special_data or 0,
+            data_profile=source.data_profile or "",
+        )
+        db.add(derived)
+        db.flush()
+        return derived
 
     def update_strategy(self, db: Session, strategy: Strategy, **kwargs) -> Strategy:
         """更新策略字段"""
@@ -155,6 +249,16 @@ class StrategyRepository:
         """硬删除策略及其所有版本历史"""
         db.query(StrategyVersion).filter(StrategyVersion.strategy_id == strategy.id).delete()
         db.delete(strategy)
+
+    def soft_delete_strategy(self, db: Session, strategy: Strategy) -> None:
+        """软删除：只打 ``deleted_at`` 时间戳。
+
+        用户策略一旦被回测/评分引用，硬删会让 ``quant_backtests.strategy_id`` 变成
+        悬空引用（历史记录里的策略名与成绩仍在，点进去却 404）。软删除让行继续存在、
+        仅对查询不可见，历史引用保持完整。
+        """
+        strategy.deleted_at = _utc_now()
+        strategy.updated_at = strategy.deleted_at
 
     def serialize(self, strategy: Strategy) -> dict:
         """序列化策略为字典"""

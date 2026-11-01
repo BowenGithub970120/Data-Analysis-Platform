@@ -1,10 +1,10 @@
 /**
- * useEngineLibrary — 引擎策略库加载 & 操作
+ * useEngineLibrary — 策略库加载 & 操作
  *
  * 职责：
- *  - 加载后端引擎策略列表
- *  - 将引擎策略导入研究工作区（goBacktestWithEngine）
- *  - 构建引擎策略 ResearchStrategy 草稿（buildEngineDraft）
+ *  - 加载后端策略库列表
+ *  - 将策略库导入研究工作区（goBacktestWithEngine）
+ *  - 构建策略库 ResearchStrategy 草稿（buildEngineDraft）
  *  - 复制 / 移除 / 预览 / 载入编辑器（来自引擎库的操作）
  */
 
@@ -57,7 +57,7 @@ type DisplayableItem = {
 
 export const getDisplayCategory = (item: DisplayableItem) => _getDisplayCategory(item?.category)
 export const getDisplaySourceLabel = (item: DisplayableItem) =>
-  item.sourceLabel || (item.source === 'library' ? '引擎策略' : '我的策略')
+  item.sourceLabel || (item.source === 'library' ? '策略库' : '我的策略')
 export const getDisplayAssetType = (item: DisplayableItem) => item.assetType || '股票'
 export const getDisplayUpdatedAt = (item: DisplayableItem) =>
   item.updatedAt || new Date().toISOString().slice(0, 10)
@@ -84,7 +84,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
 
   const engineLibraryList = ref<EngineStrategyMeta[]>([])
 
-  // ── 加载引擎策略库 ─────────────────────────────────────────────────────────
+  // ── 加载策略库 ─────────────────────────────────────────────────────────
 
   const loadEngineLibrary = async () => {
     try {
@@ -105,7 +105,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
             }))
         : []
 
-      // 补充统一策略注册表（含引擎策略 + 本地策略）
+      // 补充统一策略注册表（含策略库 + 本地策略）
       const existingIds = new Set(engineItems.map((e) => e.id))
       try {
         const registry = await strategyApi.getStrategyRegistry()
@@ -125,7 +125,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
           }
         }
       } catch {
-        // 注册表端点不可用时不阻塞引擎策略加载
+        // 注册表端点不可用时不阻塞策略库加载
       }
 
       engineLibraryList.value = engineItems
@@ -135,7 +135,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
     }
   }
 
-  // ── 构建引擎策略草稿 ───────────────────────────────────────────────────────
+  // ── 构建策略库草稿 ───────────────────────────────────────────────────────
 
   const buildEngineDraft = (item: EngineStrategyMeta, code = ''): ResearchStrategy => {
     const normalizedParams = normalizeStrategyParamFields(
@@ -156,7 +156,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
                         ? 'integer'
                         : 'number'
                       : 'text',
-                description: `来自引擎策略 ${item.name}`,
+                description: `来自策略库 ${item.name}`,
                 __uiId: `engine-preview-param-${item.id}-${index}`
               } as StrategyParameterField,
               index
@@ -187,7 +187,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
                     originStrategyId: item.id,
                     originLibraryId: item.id,
                     source: 'library',
-                    sourceLabel: '引擎策略',
+                    sourceLabel: '策略库',
                     name: item.name
                   } as Partial<ResearchStrategy>)
             }
@@ -199,7 +199,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
       originStrategyId: existing?.originStrategyId || item.id,
       originLibraryId: item.id,
       source: existing?.source || 'library',
-      sourceLabel: existing?.sourceLabel || '引擎策略',
+      sourceLabel: existing?.sourceLabel || '策略库',
       name: item.name,
       summary: item.description || '',
       category: item.category || '趋势',
@@ -282,16 +282,16 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
           {
             version: 'v1.0.0',
             date: new Date().toISOString().slice(0, 10),
-            summary: `从引擎策略 ${item.name} 复制创建`,
+            summary: `从策略库 ${item.name} 复制创建`,
             snapshot: { ...sourceDraft, source: 'research', sourceLabel: '我的策略' }
           }
         ],
         tags: ['引擎导入']
       }
       store.saveResearchStrategy(newItem)
-      ElMessage.success(`已复制引擎策略「${item.name}」到我的策略`)
+      ElMessage.success(`已将策略库「${item.name}」复制到我的策略`)
     } catch (e: unknown) {
-      ElMessage.error((e as { message?: string })?.message || '复制引擎策略失败')
+      ElMessage.error((e as { message?: string })?.message || '复制策略库策略失败')
     }
   }
 
@@ -305,7 +305,7 @@ export function useEngineLibrary(opts: UseEngineLibraryOptions) {
     if (engineSelectedId.value === id) {
       engineSelectedId.value = null
     }
-    ElMessage.success('引擎策略已移除')
+    ElMessage.success('已移除该策略副本')
   }
 
   const loadEngineStrategyIntoEditor = async (item: EngineStrategyMeta) => {

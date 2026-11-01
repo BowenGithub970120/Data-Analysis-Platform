@@ -36,6 +36,22 @@ class Strategy(Base):
     created_at = Column(String(30), nullable=False)
     updated_at = Column(String(30), nullable=False)
 
+    # ── 策略体系统一（2026-10-29，形态 B：DB 为唯一真源）────────────────────
+    # owner_scope: system = 由 library/ 目录导入的预置策略（全局只读）
+    #              user   = 用户自建/派生策略（可编辑、可删除）
+    owner_scope = Column(String(16), default="user")
+    # origin: library = 原磁盘目录导入 / builtin = 代码内注册表 / user = 用户新建
+    origin = Column(String(16), default="user")
+    # source_ref: 溯源标识（library 目录名或内置注册键），用于幂等导入与来源展示
+    source_ref = Column(String(120))
+    # 从 library config.yaml / _STRATEGY_OVERRIDES 导入的分类与适用范围元数据
+    category = Column(String(40), default="")
+    asset_scope = Column(String(40), default="")
+    requires_special_data = Column(Integer, default=0)
+    data_profile = Column(String(40), default="")
+    # 软删除：非空即视为已删除，查询需过滤 deleted_at IS NULL
+    deleted_at = Column(String(30))
+
     # 关系
     versions = relationship(
         "StrategyVersion",

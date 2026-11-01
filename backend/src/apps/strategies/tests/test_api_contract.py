@@ -39,7 +39,6 @@ ENVELOPE_CONTRACT = {
     "/api/factor/operators": ["operators", "total"],
     "/api/strategies/": ["items", "page", "page_size", "total", "total_pages"],
     "/api/strategy/registry": ["data", "ok", "sources", "total"],
-    "/api/strategy-templates": ["code", "data", "message"],
 }
 
 

@@ -74,8 +74,6 @@ export const API_PREFIX = {
   DATA_CENTER: '/api/datacenter',
   /** 量化数据中心（quant-analysis/data-center 菜单：真实库浏览/预览/质检） */
   QUANT_DATA_CENTER: '/api/quant/datacenter',
-  /** 策略模板库 */
-  STRATEGY_TEMPLATE: '/api/strategy-templates',
   /** 策略管理（Legacy 轨道：registry/code/library 端点） */
   STRATEGY: '/api/strategy',
   /** 策略管理（DDD 轨道：CRUD 列表端点） */

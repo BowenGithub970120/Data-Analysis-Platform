@@ -6,7 +6,6 @@ routers:
 - module: backend.src.apps.strategies.api.factor_router
 - module: backend.src.apps.strategies.api.scoring_router
 - module: backend.src.apps.strategies.api.strategy_router
-- module: backend.src.apps.strategies.api.strategy_template_router
 - module: backend.src.apps.strategies.api.strategy_version_router
   overrides:
   - router: strategy_version_protected_router

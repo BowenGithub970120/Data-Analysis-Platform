@@ -480,7 +480,7 @@
 
   // ─── Load Strategy ───────────────────────────────────────────
   const loadStrategyIntoEditor = async (item: ResearchStrategy) => {
-    // 如果 item.code 为空，尝试从后端或引擎策略库补拉代码
+    // 如果 item.code 为空，尝试从后端或策略库补拉代码
     let fullItem = item
     if (!item.code?.trim()) {
       let fetchedCode = ''
@@ -493,10 +493,10 @@
           fetchedCode = remoteData?.code || ''
         } catch (error: unknown) {
           console.error('[index->remoteData] error:', error)
-          // 后端获取失败，继续尝试引擎策略
+          // 后端获取失败，继续尝试策略库
         }
       }
-      // 2. 引擎策略（source=library / originLibraryId 存在）→ 尝试 backtraderApi
+      // 2. 策略库（source=library / originLibraryId 存在）→ 尝试 backtraderApi
       if (!fetchedCode && (item.source === 'library' || item.originLibraryId)) {
         try {
           const libId = item.originLibraryId || item.id
@@ -506,7 +506,7 @@
           fetchedCode = typeof data.code === 'string' ? data.code : ''
         } catch (error: unknown) {
           console.error('[index->data] error:', error)
-          // 引擎策略代码获取失败
+          // 策略库代码获取失败
         }
       }
       // 3. 桥接策略库 → 尝试 strategyApi.getBridgeStrategyDetail

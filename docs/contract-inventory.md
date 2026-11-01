@@ -2,7 +2,7 @@
 
 > 由 `backend/scripts/contract_inventory.py` 自动生成（Phase 3 动作 1 预备，ADR-049）。这是「跨 app 契约测试」的原材料：每个 app 的 `api/` 暴露面（routers）即其对外契约边界。架构门禁 `architecture_gate` 已强制 app 间只能 import 对方 `api/`，本清单把该边界显式化、可 diff。
 
-共 27 个 app，66 个 router 模块，15 个显式 skip。
+共 27 个 app，65 个 router 模块，15 个显式 skip。
 
 | app               | routers | skip |
 | ----------------- | ------- | ---- |
@@ -29,7 +29,7 @@
 | monitoring        | 1       | 1    |
 | ollama            | 1       | 0    |
 | performance       | 3       | 1    |
-| strategies        | 6       | 1    |
+| strategies        | 5       | 1    |
 | system            | 11      | 8    |
 | trading           | 4       | 0    |
 | workflow          | 1       | 0    |
@@ -209,7 +209,6 @@ routers:
 - `{'module': 'backend.src.apps.strategies.api.factor_router'}`
 - `{'module': 'backend.src.apps.strategies.api.scoring_router'}`
 - `{'module': 'backend.src.apps.strategies.api.strategy_router'}`
-- `{'module': 'backend.src.apps.strategies.api.strategy_template_router'}`
 - `{'module': 'backend.src.apps.strategies.api.strategy_version_router', 'overrides': [{'router': 'strategy_version_protected_router', 'domain': 'Quant'}]}`
 
 skip:

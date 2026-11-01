@@ -11,49 +11,10 @@
 
     <div class="trading-content">
       <!-- 模拟交易 Tab -->
-      <div v-if="activeTab === 'paper'" class="trading-tab glass-card">
-        <div class="trading-tab__header">
-          <h3><i class="ri-computer-line"></i> 模拟交易账户</h3>
-          <AuthButton
-            size="small"
-            type="primary"
-            action="add"
-            @click="$router.push('/quant-analysis/paper-trade')"
-          >
-            <i class="ri-add-line"></i> 创建模拟账户
-          </AuthButton>
-        </div>
-
-        <QuantEmptyState
-          type="no-data"
-          title="模拟交易概览"
-          description="在「回测验证」中完成回测后，可一键创建模拟账户进行纸面交易"
-          icon="ri-computer-line"
-          :primary-action="'进入回测'"
-          @primary-action="$router.push('/quant-analysis/backtest-hub')"
-        />
-      </div>
+      <PaperTradeWorkspace v-if="activeTab === 'paper'" />
 
       <!-- 实盘交易 Tab -->
-      <div v-if="activeTab === 'live'" class="trading-tab glass-card">
-        <div class="trading-tab__header">
-          <h3><i class="ri-rocket-line"></i> 实盘执行</h3>
-          <el-button
-            size="small"
-            type="warning"
-            @click="$router.push('/quant-analysis/live-trading')"
-          >
-            <i class="ri-rocket-line"></i> 进入实盘
-          </el-button>
-        </div>
-
-        <QuantEmptyState
-          type="no-data"
-          title="实盘交易监控"
-          description="模拟交易验证通过后，可部署策略到实盘环境"
-          icon="ri-rocket-line"
-        />
-      </div>
+      <LiveTradingWorkspace v-if="activeTab === 'live'" />
 
       <!-- 风控管理 Tab -->
       <div v-if="activeTab === 'risk'" class="trading-tab glass-card">
@@ -176,9 +137,12 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { ref, onMounted, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
+  import PaperTradeWorkspace from './components/paper-trade/PaperTradeWorkspace.vue'
+  import LiveTradingWorkspace from './components/live-trading/LiveTradingWorkspace.vue'
   import {
     riskManagerApi,
     type RiskRule,
@@ -200,6 +164,7 @@
     { key: 'risk', label: '风控管理', icon: 'ri-shield-check-line' }
   ]
 
+  const route = useRoute()
   const activeTab = ref('paper')
   const loading = ref(false)
   const overview = ref<RiskOverview | null>(null)
@@ -284,8 +249,21 @@
   // ── 生命周期 ──────────────────────────────────────────────────────────────────
 
   onMounted(() => {
+    const tab = route.query.tab
+    if (tab === 'paper' || tab === 'live' || tab === 'risk') {
+      activeTab.value = tab as string
+    }
     fetchRules()
   })
+
+  watch(
+    () => route.query.tab,
+    (tab) => {
+      if (tab === 'paper' || tab === 'live' || tab === 'risk') {
+        activeTab.value = tab as string
+      }
+    }
+  )
 </script>
 
 <style lang="scss" scoped>
@@ -343,8 +321,8 @@
   .risk-rule-card {
     padding: 14px;
     background: var(--art-bg-card);
-    border-radius: var(--radius-md);
     border: 1px solid var(--art-border-card);
+    border-radius: var(--radius-md);
     transition:
       border-color 0.2s,
       box-shadow 0.2s;
@@ -354,8 +332,8 @@
     }
 
     &.is-triggered {
-      border-color: var(--art-error);
       background: rgba(var(--art-error-rgb, 229, 83, 83), 0.04);
+      border-color: var(--art-error);
     }
 
     &.is-disabled {
@@ -375,15 +353,15 @@
 
     &__icon {
       display: flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       width: 36px;
       height: 36px;
-      flex-shrink: 0;
-      border-radius: var(--radius-sm);
-      background: var(--art-fill-light);
-      color: var(--text-secondary);
       font-size: 18px;
+      color: var(--text-secondary);
+      background: var(--art-fill-light);
+      border-radius: var(--radius-sm);
     }
 
     &__info {
@@ -410,8 +388,8 @@
     &__desc {
       margin: 0 0 10px;
       font-size: 13px;
-      color: var(--text-secondary);
       line-height: 1.5;
+      color: var(--text-secondary);
     }
 
     &__params {

@@ -53,7 +53,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
   const researchStrategies = computed(() => strategyStore.researchStrategies)
   const mode = options.mode || 'research'
 
-  // ── 引擎策略库 ──────────────────────────────────────────────────────────
+  // ── 策略库 ──────────────────────────────────────────────────────────
   const engineLibraryList = ref<EngineStrategyMeta[]>([])
   const engineCategories = computed(() => {
     const keys = new Set(
@@ -120,7 +120,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
       }
     }
 
-    // chooser 模式下不显示引擎策略
+    // chooser 模式下不显示策略库
     if (!onlyResearch && (!src || src === 'engine')) {
       for (const e of engineLibraryList.value) {
         const matchKw =
@@ -139,7 +139,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     return result
   })
 
-  // ── 加载引擎策略库 ───────────────────────────────────────────────────────
+  // ── 加载策略库 ───────────────────────────────────────────────────────
   const loadEngineLibrary = async () => {
     try {
       const list = await backtraderApi.getLibraryStrategies()
@@ -170,7 +170,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     'sourceLabel' in item && item.sourceLabel
       ? item.sourceLabel
       : 'source' in item && item.source === 'library'
-        ? '引擎策略'
+        ? '策略库'
         : '我的策略'
   const getDisplayAssetType = (item: ResearchStrategy | EngineStrategyMeta) =>
     'assetType' in item ? (item as ResearchStrategy).assetType : '股票'
@@ -188,7 +188,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     return ''
   }
 
-  // ── 构建引擎策略草稿 ─────────────────────────────────────────────────────
+  // ── 构建策略库草稿 ─────────────────────────────────────────────────────
   const buildEngineDraft = (item: EngineStrategyMeta, code = ''): ResearchStrategy => {
     const normalizedParams = normalizeStrategyParamFields(
       Array.isArray(item.params)
@@ -205,7 +205,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
                     ? 'integer'
                     : 'number'
                   : 'text',
-            description: `来自引擎策略 ${item.name}`,
+            description: `来自策略库 ${item.name}`,
             __uiId: `engine-preview-param-${item.id}-${index}`
           }))
         : []
@@ -239,7 +239,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
       originLibraryId: item.id,
       originStrategyId: existing?.originStrategyId || item.id,
       isArchived: existing?.isArchived || false,
-      sourceLabel: '引擎策略',
+      sourceLabel: '策略库',
       updatedAt: existing?.updatedAt || new Date().toISOString().slice(0, 10)
     }
   }
@@ -258,11 +258,11 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     options.loadToEditor(item)
   }
 
-  // ── 引擎策略 → 载入编辑器 ─────────────────────────────────────────────────
+  // ── 策略库 → 载入编辑器 ─────────────────────────────────────────────────
   const loadEngineToEditor = async (item: EngineStrategyMeta) => {
     if (mode === 'chooser') {
-      // chooser 模式下引擎策略需要先导入
-      ElMessage.info(`引擎策略「${item.name}」请先在策略研究页导入后再选择`)
+      // chooser 模式下策略库需要先导入
+      ElMessage.info(`策略库「${item.name}」请先在策略研究页导入后再选择`)
       return
     }
     codePreviewLoading.value = item.id
@@ -279,7 +279,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     }
   }
 
-  // ── 引擎策略 → 回测 ──────────────────────────────────────────────────────
+  // ── 策略库 → 回测 ──────────────────────────────────────────────────────
   const goBacktestWithEngine = async (item: EngineStrategyMeta) => {
     if (mode === 'chooser') return // chooser 模式下不执行回测
 
@@ -359,7 +359,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     ElMessage.success('策略已复制')
   }
 
-  // ── 删除引擎策略（清理已导入副本）────────────────────────────────────────
+  // ── 删除策略库（清理已导入副本）────────────────────────────────────────
   const removeEngineStrategy = async (id: string) => {
     const existing = researchStrategies.value.find((s) => s.originLibraryId === id || s.id === id)
     if (existing?.id) {
@@ -368,10 +368,10 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     }
     engineLibraryList.value = engineLibraryList.value.filter((item) => item.id !== id)
     if (engineSelectedId.value === id) engineSelectedId.value = null
-    ElMessage.success('引擎策略已移除')
+    ElMessage.success('已移除该策略副本')
   }
 
-  // ── 复制引擎策略到我的 ───────────────────────────────────────────────────
+  // ── 复制策略库到我的 ───────────────────────────────────────────────────
   const duplicateEngineStrategy = async (item: EngineStrategyMeta) => {
     try {
       const res = await backtraderApi.getLibraryStrategyCode(item.id)
@@ -402,16 +402,16 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
           {
             version: 'v1.0.0',
             date: new Date().toISOString().slice(0, 10),
-            summary: `从引擎策略 ${item.name} 复制创建`,
+            summary: `从策略库 ${item.name} 复制创建`,
             snapshot: { ...sourceDraft, source: 'research', sourceLabel: '我的策略' }
           }
         ],
         tags: ['引擎导入']
       }
       strategyStore.saveResearchStrategy(newItem)
-      ElMessage.success(`已复制引擎策略「${item.name}」到我的策略`)
+      ElMessage.success(`已将策略库「${item.name}」复制到我的策略`)
     } catch (e) {
-      ElMessage.error(e instanceof Error ? e.message : '复制引擎策略失败')
+      ElMessage.error(e instanceof Error ? e.message : '复制策略库策略失败')
     }
   }
 
@@ -450,7 +450,7 @@ export function useStrategyLibrary(options: UseStrategyLibraryOptions) {
     options.loadToEditor(editorItem)
   }
 
-  // ── 预览引擎策略代码 ─────────────────────────────────────────────────────
+  // ── 预览策略库代码 ─────────────────────────────────────────────────────
   const previewEngineCode = async (item: EngineStrategyMeta) => {
     codePreviewLoading.value = item.id
     engineSelectedId.value = item.id

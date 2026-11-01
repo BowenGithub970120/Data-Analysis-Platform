@@ -28,9 +28,18 @@
     gap: 0; // 由子元素自己控制间距
     min-height: 0;
 
+    // 内容超出时由面板自身滚动，避免溢出到卡片外
+    overflow-y: auto;
+
+    // 各区块保持自然高度，不允许被 flex 压缩
+    // 否则展开「结构化参数」时会因 overflow: hidden 而裁掉下半部分
+    > * {
+      flex-shrink: 0;
+    }
+
     // 最后一个子元素（CodeEditorPanel）撑满剩余空间
     > :last-child {
-      flex: 1;
+      flex-grow: 1;
       min-height: 420px;
     }
   }

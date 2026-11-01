@@ -32,6 +32,7 @@ STRATEGY_REGISTRY = {
             {"name": "take_profit", "label": "止盈比例", "type": "float", "default": 0.15, "min": 0, "max": 1.0},
         ],
         "indicators": ["ma_fast", "ma_slow"],
+        "db_id": "builtin_ma_cross",
     },
     "BollingerBand": {
         "class": BollingerBandStrategy,
@@ -42,6 +43,7 @@ STRATEGY_REGISTRY = {
             {"name": "devfactor", "label": "标准差倍数", "type": "float", "default": 2.0, "min": 1.0, "max": 5.0},
         ],
         "indicators": ["boll_upper", "boll_mid", "boll_lower"],
+        "db_id": "builtin_bollinger_band",
     },
     "RSI": {
         "class": RSIStrategy,
@@ -53,6 +55,7 @@ STRATEGY_REGISTRY = {
             {"name": "overbought", "label": "超买阈值", "type": "int", "default": 70, "min": 60, "max": 90},
         ],
         "indicators": ["rsi"],
+        "db_id": "builtin_rsi",
     },
     "Momentum": {
         "class": MomentumStrategy,
@@ -63,6 +66,7 @@ STRATEGY_REGISTRY = {
             {"name": "threshold", "label": "阈值", "type": "float", "default": 0, "min": -10, "max": 10},
         ],
         "indicators": ["momentum"],
+        "db_id": "builtin_momentum",
     },
     "SMAHold": {
         "class": SMAHoldStrategy,
@@ -73,6 +77,7 @@ STRATEGY_REGISTRY = {
             {"name": "hold_bars", "label": "持有K线数", "type": "int", "default": 5, "min": 1, "max": 60},
         ],
         "indicators": ["ma_fast"],
+        "db_id": "builtin_sma_hold",
     },
     "DonchianATR": {
         "class": DonchianATRStrategy,
@@ -86,6 +91,7 @@ STRATEGY_REGISTRY = {
             {"name": "max_pyramids", "label": "最大加仓次数", "type": "int", "default": 4, "min": 1, "max": 10},
         ],
         "indicators": ["donchian_upper", "donchian_lower", "atr"],
+        "db_id": "builtin_donchian_atr",
     },
     "ATRBreakout": {
         "class": ATRBreakoutStrategy,
@@ -97,6 +103,7 @@ STRATEGY_REGISTRY = {
             {"name": "atr_mult", "label": "ATR倍数", "type": "float", "default": 0.3, "min": 0.1, "max": 5.0},
         ],
         "indicators": ["ma_fast", "atr_upper", "atr_lower"],
+        "db_id": "builtin_atr_breakout",
     },
     "RUMI": {
         "class": RUMIStrategy,
@@ -119,6 +126,7 @@ STRATEGY_REGISTRY = {
             {"name": "capital", "label": "策略资金", "type": "float", "default": 100000, "min": 1000, "max": 100000000},
         ],
         "indicators": ["rumi", "atr"],
+        "db_id": "builtin_rumi",
     },
     "RBreaker": {
         "class": RBreakerStrategy,
@@ -147,6 +155,7 @@ STRATEGY_REGISTRY = {
             },
         ],
         "indicators": ["rbreaker_buy_setup", "rbreaker_sell_setup", "rbreaker_buy_enter", "rbreaker_sell_enter", "atr"],
+        "db_id": "builtin_rbreaker",
     },
     "Grid": {
         "class": GridStrategy,
@@ -161,43 +170,77 @@ STRATEGY_REGISTRY = {
             {"name": "max_position", "label": "最大持仓", "type": "int", "default": 10000, "min": 100, "max": 1000000},
         ],
         "indicators": ["grid_position"],
+        "db_id": "builtin_grid",
     },
 }
 
 
-# ─── 策略库（backtrader_web 119 个策略）─────────────────────────────────────
-# 必须在 STRATEGY_REGISTRY 定义完成后再做合并，否则会出现 NameError
-try:
-    from .library_loader import discover_library_strategies
-
-    _library_registry = discover_library_strategies()
-    for _key, _info in _library_registry.items():
-        if _key not in STRATEGY_REGISTRY:
-            STRATEGY_REGISTRY[_key] = _info
-except Exception as _exc:
-    import logging
-
-    logging.getLogger(__name__).exception("策略库加载失败")
-    pass  # 策略库加载失败不影响内置策略
+# ═══════════════════════════════════════════════════════════════════════════
+# 策略统一真源已迁移至 quant_strategies 表（10 builtin + 121 library = 131 行）。
+# 下方两个公开函数仅作为兼容层——运行时核心链路（回测、列表、源码获取）均已直接走 DB。
+# 如果需要策略类对象，使用 compile_user_strategy(strategy_code) 从 DB code 编译。
+# ═══════════════════════════════════════════════════════════════════════════
 
 
 def get_strategy_list() -> list:
-    return [
-        {
-            "id": key,
-            "name": info["name"],
-            "description": info["description"],
-            "params": info["params"],
-            "indicators": info["indicators"],
-        }
-        for key, info in STRATEGY_REGISTRY.items()
-    ]
+    """获取全量策略列表（统一真源：quant_strategies DB 表）。"""
+    try:
+        from backend.src.db.engine import SessionLocal
+        from backend.src.db.models.strategy import Strategy
+
+        with SessionLocal() as db:
+            rows = db.query(Strategy).filter(Strategy.deleted_at.is_(None)).order_by(Strategy.id).all()
+        import json as _json
+
+        result = []
+        for r in rows:
+            params_list = []
+            if r.params:
+                try:
+                    raw = _json.loads(r.params) if isinstance(r.params, str) else r.params
+                    if isinstance(raw, dict):
+                        for pname, pval in raw.items():
+                            if isinstance(pval, dict):
+                                params_list.append({"name": pname, **pval})
+                            else:
+                                params_list.append({"name": pname, "default": pval})
+                except Exception:
+                    pass
+            result.append(
+                {
+                    "id": r.id,
+                    "name": r.name,
+                    "description": r.description or "",
+                    "category": r.category or "",
+                    "owner_scope": r.owner_scope or "user",
+                    "origin": r.origin or "",
+                    "params": params_list,
+                }
+            )
+        return result
+    except Exception as _e:
+        logger.warning("[get_strategy_list] DB 不可用，回退内置 10 个策略")
+        return [
+            {
+                "id": info.get("db_id", key),
+                "name": info["name"],
+                "description": info["description"],
+                "category": "",
+                "owner_scope": "system",
+                "origin": "builtin",
+                "params": info["params"],
+            }
+            for key, info in STRATEGY_REGISTRY.items()
+        ]
 
 
 def get_strategy_class(strategy_id: str):
-    """查找策略类。优先级：alias_map → 内置 STRATEGY_REGISTRY → library 动态注册。"""
-    # 注意：market-sentiment-stability 和 sijia-four-price 不在此映射表中
-    # 它们作为用户自定义策略通过 strategy_code 运行，不映射到内置类
+    """查找策略类。优先级：STRATEGY_REGISTRY（内置 10 个）→ DB code 动态编译。
+
+    注意：运行时核心链路已不再调用本函数（build_strategy_class / _get_strategy_class 都走 DB），
+    这里保留作为兼容层与调试用。
+    """
+    # 先查内置 10 个（DB 里也有对应 builtin_* 行，但 class 对象直接 import 更快）
     alias_map = {
         "ma-crossover": "MACross",
         "signal-sma-cross": "MACross",
@@ -211,19 +254,23 @@ def get_strategy_class(strategy_id: str):
         "rumi-zero-cross": "RUMI",
     }
     normalized = alias_map.get(strategy_id, strategy_id)
-    # 1. 内置策略（含已合并的 library 策略）
     if normalized in STRATEGY_REGISTRY:
         return STRATEGY_REGISTRY[normalized]["class"]
-    # 2. 直接从 library_loader 查找（strategy_id 为目录名格式，如 "002_dual_ma"）
-    try:
-        from .library_loader import get_library_strategy
 
-        cls = get_library_strategy(strategy_id)
-        if cls is not None:
+    # 再查 DB
+    try:
+        from backend.src.apps.backtrader_engine.user_strategy_loader import compile_user_strategy
+        from backend.src.db.engine import SessionLocal
+        from backend.src.db.models.strategy import Strategy
+
+        with SessionLocal() as db:
+            row = db.query(Strategy).filter(Strategy.id == strategy_id).first()
+        if row and row.code:
+            cls, _ = compile_user_strategy(row.code, trusted=row.owner_scope == "system")
             return cls
-    except Exception as _exc:
-        logger.exception("Suppressed error in __init__")
-        pass
+    except Exception as _e:
+        logger.debug("[get_strategy_class] DB 查询失败 %s: %s", strategy_id, _e)
+
     return None
 
 

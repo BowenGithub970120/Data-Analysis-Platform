@@ -200,6 +200,41 @@ _STRATEGY_OVERRIDES: dict[str, dict[str, Any]] = {
         "description": "使用同一数据源上的长短 RSI 周期组合信号，并非严格的多时间框架多 feed 策略。",
         "runtime_type": "single_feed_multi_period",
     },
+    "119_rumi_zero_cross": {
+        "description": "基于 RUMI 零轴穿越决定多空方向，并通过 ATR 风险预算、追踪止损和最长持仓期管理头寸。",
+        "category": "动量",
+        "asset_scope": "futures",
+        "data_profile": "ohlcv",
+        "required_columns": ["open", "high", "low", "close", "volume"],
+    },
+    "120_market_sentiment_stability": {
+        "description": "基于 MSS 情绪稳定性指标与早/午盘趋势方向进行日内开仓，支持单次或双时段开仓。",
+        "category": "日内择时",
+        "asset_scope": "futures",
+        "data_profile": "intraday",
+        "required_columns": ["open", "high", "low", "close", "volume"],
+    },
+    "121_atr_intraday_breakout": {
+        "description": "以 ATR 构建动态上下轨，突破即入场，价格回归中轴时离场。",
+        "category": "突破",
+        "asset_scope": "futures",
+        "data_profile": "intraday",
+        "required_columns": ["open", "high", "low", "close", "volume"],
+    },
+    "122_sma_hold": {
+        "description": "价格站上均线后满仓买入，持有固定 bar 数后平仓，适合作为基础样板策略。",
+        "category": "趋势",
+        "asset_scope": "stock",
+        "data_profile": "ohlcv",
+        "required_columns": ["open", "high", "low", "close", "volume"],
+    },
+    "123_atr_breakout": {
+        "description": "利用 ATR 波动率指标设置动态止损的突破策略。",
+        "category": "趋势",
+        "asset_scope": "futures",
+        "data_profile": "ohlcv",
+        "required_columns": ["open", "high", "low", "close", "volume"],
+    },
 }
 
 # ─── 全局注册表 ────────────────────────────────────────────────────────────────

@@ -89,7 +89,7 @@ export const normalizeResearchStrategy = (strategy: ResearchStrategy): ResearchS
   assetScope: normalizeAssetScope(strategy.assetScope),
   requiresSpecialData: !!strategy.requiresSpecialData,
   source: strategy.source || 'research',
-  sourceLabel: strategy.sourceLabel || (strategy.source === 'library' ? '引擎策略' : '我的策略'),
+  sourceLabel: strategy.sourceLabel || (strategy.source === 'library' ? '策略库' : '我的策略'),
   originStrategyId: strategy.originStrategyId || strategy.id,
   originLibraryId: strategy.originLibraryId,
   readme: strategy.readme || '',
@@ -230,7 +230,7 @@ export const normalizeLibraryStrategyToResearchStrategy = (
     dataProfile: strategy.data_profile || 'ohlcv',
     requiredColumns: Array.isArray(strategy.required_columns) ? strategy.required_columns : [],
     source: 'library',
-    sourceLabel: '引擎策略',
+    sourceLabel: '策略库',
     readme: strategy.readme || '',
     note: strategy.description || strategy.readme || '',
     tags: [strategy.category, assetScope, runtimeType].filter(Boolean)

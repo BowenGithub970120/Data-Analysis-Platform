@@ -11,7 +11,7 @@
         <i class="ri-user-star-line"></i> 我的策略 {{ mineTotal }} 个
       </div>
       <div class="sr-library-entry__pill">
-        <i class="ri-cpu-line"></i> 引擎策略 {{ engineTotal }} 个
+        <i class="ri-cpu-line"></i> 策略库 {{ engineTotal }} 个
       </div>
       <div class="sr-library-entry__pill">
         <i class="ri-database-2-line"></i> 总计 {{ total }} 个策略

@@ -579,10 +579,15 @@ export function useBacktestExecution(
   const goToPaperTrade = () => {
     const record = latestBacktestResult.value
     router.push({
-      path: '/quant-analysis/paper-trade',
+      path: '/quant-analysis/trading',
       query: record
-        ? { from: 'backtest', backtestId: record.id, strategyId: record.strategyId || '' }
-        : undefined
+        ? {
+            tab: 'paper',
+            from: 'backtest',
+            backtestId: record.id,
+            strategyId: record.strategyId || ''
+          }
+        : { tab: 'paper' }
     })
   }
 

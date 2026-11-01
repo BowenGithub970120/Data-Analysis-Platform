@@ -3,7 +3,7 @@
  *
  * 覆盖：backtrader, strategy, quant-monitor, comparison, experiment, performance,
  *      risk-manager, workflow, advanced, dashboard, data-center, exchange, factor,
- *      notification, paper-trade, quant-analysis, regime, scoring, strategy-templates
+ *      notification, paper-trade, quant-analysis, regime, scoring
  *
  * 策略：
  *  - mock @/utils/http/api-base 的 createApi / createRawApi，返回同一个 mock 客户端
@@ -106,7 +106,6 @@ import { paperTradeApi } from '../paper-trade'
 import { easyxtApi } from '../quant-analysis'
 import { analyzeRegime, detectRegime, getRegimeHistory } from '../regime'
 import { evaluateStrategy, scoreStrategy, rankStrategies } from '../scoring'
-import { strategyTemplateApi } from '../strategy-templates'
 
 describe('api/quant 模块', () => {
   beforeEach(() => {
@@ -766,30 +765,6 @@ describe('api/quant 模块', () => {
     it('rankStrategies 走 POST /rank', async () => {
       await rankStrategies({ strategy_ids: ['s1', 's2'], backtest_results: [{}, {}] })
       expect(mockClient.post).toHaveBeenCalledWith('/rank', expect.any(Object))
-    })
-  })
-
-  // ── strategy-templates.ts ─────────────────────────────────────────────────
-  describe('strategy-templates', () => {
-    it('getTemplates 调用空 path + 筛选参数', async () => {
-      mockClient.get.mockResolvedValueOnce([])
-      await strategyTemplateApi.getTemplates({ category: 'trend', difficulty: 'easy' })
-      expect(mockClient.get).toHaveBeenCalledWith('', { category: 'trend', difficulty: 'easy' })
-    })
-
-    it('getTemplateDetail 调用 /:id', async () => {
-      mockClient.get.mockResolvedValueOnce({ id: 't1' })
-      await strategyTemplateApi.getTemplateDetail('t1')
-      expect(mockClient.get).toHaveBeenCalledWith('/t1')
-    })
-
-    it('cloneTemplate 走 POST /:id/clone', async () => {
-      mockClient.post.mockResolvedValueOnce({ new_strategy_id: 's1' })
-      await strategyTemplateApi.cloneTemplate('t1', 'my-strategy')
-      expect(mockClient.post).toHaveBeenCalledWith('/t1/clone', {
-        template_id: 't1',
-        new_strategy_name: 'my-strategy'
-      })
     })
   })
 })

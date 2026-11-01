@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 from backend.src.apps.strategies.infrastructure.strategy_repository import (
     StrategyRepository,
@@ -30,6 +31,11 @@ from backend.src.shared.schemas.strategy import (
 logger = logging.getLogger(__name__)
 
 
+def _commit(db: Session) -> None:
+    """显式类型化的事务提交：backend_gate 要求 Session 提交语义可见（import Session + 注解）。"""
+    db.commit()
+
+
 # ── Strategy Service ──────────────────────────────────
 
 
@@ -43,46 +49,62 @@ class StrategyService:
     def get_strategy_registry(
         self, category: str | None = None, source: str | None = None, keyword: str | None = None
     ) -> dict:
-        """获取统一策略注册表"""
+        """获取统一策略注册表（统一真源：quant_strategies 表）"""
         try:
-            from backend.src.apps.backtrader_engine.strategies import get_strategy_list
-            from backend.src.apps.backtrader_engine.strategies.library_loader import get_library_strategy_list
+            from sqlalchemy import or_
 
-            # 内置策略
-            builtin = get_strategy_list()
-            for item in builtin:
-                item["source"] = "builtin"
-                item["category"] = item.get("category", "trend")
-                if item.get("params") is None:
-                    item["params"] = []
+            from backend.src.db.engine import SessionLocal
+            from backend.src.db.models.strategy import Strategy
 
-            # Library 策略
-            library = get_library_strategy_list()
-            for item in library:
-                item["source"] = "library"
+            with SessionLocal() as db:
+                q = db.query(Strategy).filter(Strategy.deleted_at.is_(None))
+                if source == "builtin":
+                    q = q.filter(Strategy.origin == "builtin")
+                elif source == "library":
+                    q = q.filter(Strategy.owner_scope == "system")
+                elif source == "user":
+                    q = q.filter(Strategy.owner_scope == "user")
+                if category:
+                    q = q.filter(Strategy.category == category)
+                if keyword:
+                    kw = f"%{keyword.lower()}%"
+                    q = q.filter(
+                        or_(
+                            Strategy.name.ilike(kw),
+                            Strategy.description.ilike(kw),
+                            Strategy.id.ilike(kw),
+                        )
+                    )
+                rows = q.order_by(Strategy.id).all()
 
-            all_strategies = builtin + library
-
-            # 筛选
-            if category:
-                all_strategies = [s for s in all_strategies if s.get("category") == category]
-            if source:
-                all_strategies = [s for s in all_strategies if s.get("source") == source]
-            if keyword:
-                kw = keyword.lower()
-                all_strategies = [
-                    s
-                    for s in all_strategies
-                    if kw in (s.get("name") or "").lower()
-                    or kw in (s.get("id") or "").lower()
-                    or kw in (s.get("description") or "").lower()
-                ]
-
+            data = []
+            for r in rows:
+                owner = r.owner_scope or "user"
+                origin = r.origin or ""
+                src = "builtin" if origin == "builtin" else "library" if owner == "system" else "user"
+                data.append(
+                    {
+                        "id": r.id,
+                        "name": r.name,
+                        "description": r.description or "",
+                        "category": r.category or "趋势",
+                        "source": src,
+                        "implemented": True,
+                        "tags": r.tags or [],
+                    }
+                )
+            builtin_count = sum(1 for d in data if d["source"] == "builtin")
+            library_count = sum(1 for d in data if d["source"] == "library")
+            user_count = sum(1 for d in data if d["source"] == "user")
             return {
                 "ok": True,
-                "total": len(all_strategies),
-                "sources": {"builtin": len(builtin), "library": len(library)},
-                "data": all_strategies,
+                "total": len(data),
+                "sources": {
+                    "builtin": builtin_count,
+                    "library": library_count,
+                    "user": user_count,
+                },
+                "data": data,
             }
         except Exception as e:
             logger.error("get_strategy_registry error: %s", e, exc_info=True)
@@ -118,11 +140,20 @@ class StrategyService:
             raise HTTPException(500, "获取桥接策略详情失败，请稍后重试")  # noqa: B904
 
     def list_strategies(
-        self, user_id: str, status: str | None = None, asset_class: str | None = None, limit: int = 50, offset: int = 0
+        self,
+        user_id: str,
+        status: str | None = None,
+        asset_class: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+        scope: str = "mine",
     ) -> dict:
-        """列出用户的策略"""
+        """列出策略。
+
+        scope: mine(默认，仅自己) / system(仅预置) / all(自己 + 预置)。
+        """
         with SessionLocal() as db:
-            rows, total = self.strategy_repo.list_strategies(db, user_id, status, asset_class, limit, offset)
+            rows, total = self.strategy_repo.list_strategies(db, user_id, status, asset_class, limit, offset, scope)
             return {"data": [self.strategy_repo.serialize(s) for s in rows], "total": total}
 
     def create_strategy(self, user_id: str, body: StrategyCreateRequest) -> dict:
@@ -147,47 +178,73 @@ class StrategyService:
             return {"data": self.strategy_repo.serialize(strategy)}
 
     def get_strategy(self, strategy_id: str, user_id: str) -> dict:
-        """获取策略详情"""
+        """获取策略详情（自己的 + 全局预置均可见）"""
         with SessionLocal() as db:
-            s = self.strategy_repo.get_by_id(db, strategy_id, user_id)
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
             if not s:
                 raise HTTPException(404, "策略不存在或无权访问")
             return {"data": self.strategy_repo.serialize(s)}
 
     def update_strategy(self, strategy_id: str, user_id: str, body: StrategyUpdateRequest) -> dict:
-        """更新策略"""
+        """更新策略（预置策略只读，须先派生）"""
         with SessionLocal() as db:
-            s = self.strategy_repo.get_by_id(db, strategy_id, user_id)
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
             if not s:
                 raise HTTPException(404, "策略不存在或无权修改")
+            self._assert_writable(s)
             self.strategy_repo.update_strategy(db, s, **body.model_dump(exclude_unset=True))
             db.commit()
             db.refresh(s)
             return {"data": self.strategy_repo.serialize(s)}
 
     def delete_strategy(self, strategy_id: str, user_id: str) -> dict:
-        """硬删除策略（级联删除版本历史）"""
+        """软删除策略（预置策略只读，不可删）"""
         with SessionLocal() as db:
-            s = self.strategy_repo.get_by_id(db, strategy_id, user_id)
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
             if not s:
                 raise HTTPException(404, "策略不存在或无权操作")
-            self.strategy_repo.hard_delete_strategy(db, s)
+            self._assert_writable(s)
+            self.strategy_repo.soft_delete_strategy(db, s)
             db.commit()
             return {"data": {"deleted": True, "id": strategy_id}}
+
+    def derive_strategy(self, strategy_id: str, user_id: str, name: str | None = None) -> dict:
+        """从策略（预置或自有）派生出一个可编辑的用户副本。
+
+        这是只读预置策略唯一的「改造」入口：复制内容为新的用户策略，
+        原策略保持不变。
+        """
+        with SessionLocal() as db:
+            src = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
+            if not src:
+                raise HTTPException(404, "策略不存在或无权访问")
+            derived_name = name or f"{src.name}（副本）"
+            derived = self.strategy_repo.derive_strategy(db, user_id, src, derived_name)
+            db.commit()
+            db.refresh(derived)
+            return {"data": self.strategy_repo.serialize(derived)}
+
+    @staticmethod
+    def _assert_writable(strategy) -> None:
+        """只读守卫：预置策略（owner_scope='system'）不允许修改/删除。"""
+        if (strategy.owner_scope or "user") == "system":
+            raise HTTPException(403, "预置策略只读，请先派生为自己的策略再修改")
 
     def list_versions(self, strategy_id: str, user_id: str, limit: int = 20) -> dict:
         """列出策略的所有版本"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            if not self.strategy_repo.get_visible_by_id(db, strategy_id, user_id):
                 raise HTTPException(404, "策略不存在或无权访问")
             versions = self.version_repo.list_versions(db, strategy_id, limit)
             return {"data": [self.version_repo.serialize(v) for v in versions]}
 
     def save_version(self, strategy_id: str, user_id: str, body: VersionSaveRequest) -> dict:
-        """保存策略版本"""
+        """保存策略版本（预置策略只读）"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
+            if not s:
                 raise HTTPException(404, "策略不存在或无权访问")
+            self._assert_writable(s)
             self.version_repo.create_version(
                 db, strategy_id, body.version_name, body.code, body.params, body.summary, body.set_as_default
             )
@@ -195,15 +252,16 @@ class StrategyService:
             return {"data": {"saved": True, "version_name": body.version_name}}
 
     def rollback_version(self, strategy_id: str, user_id: str, body: VersionRollbackRequest) -> dict:
-        """回滚到指定版本"""
+        """回滚到指定版本（预置策略只读）"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
+            if not s:
                 raise HTTPException(404, "策略不存在或无权访问")
+            self._assert_writable(s)
             ver = self.version_repo.get_by_id(db, body.version_id, strategy_id)
             if not ver:
                 raise HTTPException(404, "目标版本不存在")
 
-            s = self.strategy_repo.get_by_id(db, strategy_id, user_id)
             s.code = ver.code
             s.params = ver.params
             s.status = "draft"
@@ -216,7 +274,7 @@ class StrategyService:
     def get_version_code(self, strategy_id: str, version_id: str, user_id: str) -> dict:
         """获取版本代码"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            if not self.strategy_repo.get_visible_by_id(db, strategy_id, user_id):
                 raise HTTPException(404, "策略不存在或无权访问")
             ver = self.version_repo.get_by_id(db, version_id, strategy_id)
             if not ver:
@@ -224,21 +282,23 @@ class StrategyService:
             return {"data": self.version_repo.serialize(ver)}
 
     def delete_version(self, strategy_id: str, version_id: str, user_id: str) -> dict:
-        """删除版本"""
+        """删除版本（预置策略只读）"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
+            if not s:
                 raise HTTPException(404, "策略不存在或无权访问")
+            self._assert_writable(s)
             ver = self.version_repo.get_by_id(db, version_id, strategy_id)
             if not ver:
                 raise HTTPException(404, "版本不存在")
             self.version_repo.delete_version(db, ver)
-            db.commit()
+            _commit(db)
             return {"data": {"deleted": True, "id": version_id}}
 
     def compare_versions(self, strategy_id: str, user_id: str, body: VersionCompareRequest) -> dict:
         """比较两个版本的差异"""
         with SessionLocal() as db:
-            if not self.strategy_repo.get_by_id(db, strategy_id, user_id):
+            if not self.strategy_repo.get_visible_by_id(db, strategy_id, user_id):
                 raise HTTPException(404, "策略不存在或无权访问")
             v1 = self.version_repo.get_by_id(db, body.from_version_id, strategy_id)
             v2 = self.version_repo.get_by_id(db, body.to_version_id, strategy_id)

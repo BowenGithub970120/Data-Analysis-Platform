@@ -1,36 +1,11 @@
-import marketSentimentStability from './market-sentiment-stability'
-import sijiaFourPrice from './sijia-four-price'
-import turtleDonchian from './turtle-donchian'
-import smaHold from './sma-hold'
-import atrIntradayBreakout from './atr-intraday-breakout'
-import rumiZeroCross from './rumi-zero-cross'
-import signalSmaCross from './signal-sma-cross'
-import maCrossover from './ma-crossover'
-import bollRevert from './boll-revert'
-import rsi from './rsi'
-import momentum from './momentum'
-import ifSpread from './if-spread'
-import atr from './atr'
-import { normalizeStrategyParamFields } from './param-consistency'
+import type { ResearchStrategy } from './types'
 
 export * from './types'
 export * from './param-consistency'
 
-export const defaultResearchStrategies = [
-  marketSentimentStability,
-  sijiaFourPrice,
-  turtleDonchian,
-  smaHold,
-  atrIntradayBreakout,
-  rumiZeroCross,
-  signalSmaCross,
-  maCrossover,
-  bollRevert,
-  rsi,
-  momentum,
-  ifSpread,
-  atr
-].map((strategy) => ({
-  ...strategy,
-  params: normalizeStrategyParamFields(strategy.params || [])
-}))
+/**
+ * 前端预置研究策略已全量下线，策略统一以后端 library/ 目录为唯一来源。
+ * 新增策略请在后端 `backtrader_engine/strategies/library/<NNN_name>/` 下建目录，
+ * 前端通过 library API 动态加载，此处保持为空数组。
+ */
+export const defaultResearchStrategies: ResearchStrategy[] = []

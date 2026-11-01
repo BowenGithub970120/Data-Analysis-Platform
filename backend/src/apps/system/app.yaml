@@ -31,7 +31,7 @@ routers:
     domain: System
 - module: backend.src.apps.system.api.quant_bridge_router
 - module: backend.src.apps.system.api.upload_router
-- module: backend.src.apps.system.api.jobs_router  # C8：失败作业只读查询端点（prefix 内置于 router，无需 overrides）
+- module: backend.src.apps.system.api.jobs_router
 skip:
 - backend.src.apps.system.api.controllers
 - backend.src.apps.system.api.easyxt.analysis

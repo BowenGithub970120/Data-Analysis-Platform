@@ -513,8 +513,8 @@
   const { resultSourceText, resultTabs } = summary
   const handleDeployToLive = () => {
     router.push({
-      path: '/quant-analysis/live-trading',
-      query: { strategy_id: selectedStrategyId.value, deploy: '1' }
+      path: '/quant-analysis/trading',
+      query: { tab: 'live', strategy_id: selectedStrategyId.value, deploy: '1' }
     })
   }
 

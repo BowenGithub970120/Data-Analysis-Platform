@@ -402,8 +402,8 @@
     localStorage.setItem('quant-live-candidate', JSON.stringify(candidate))
     ElMessage.success('已推送到实盘候选，请在实盘交易页面查看')
     router.push({
-      path: '/quant-analysis/live-trading',
-      query: { candidate: '1' }
+      path: '/quant-analysis/trading',
+      query: { tab: 'live', candidate: '1' }
     })
   }
 </script>

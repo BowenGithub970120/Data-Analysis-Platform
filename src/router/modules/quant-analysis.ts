@@ -16,10 +16,9 @@ import { type AppRouteRecord } from '@/types/router'
 // 遗留处置记录（ADR-054，2026-10-25）：
 // - workflow / experiment 已取消 isHide：可视化编排与批量实验是独立有效功能，
 //   恢复菜单可见（原 strategy-workbench 壳宣称"替代"但实际跳转回旧路由，已删）
-// - strategy-template 已删：能力已被 strategy 抽屉内 TemplatesTab 吸收
-// 仍软隐藏（留待 Q-P2 核对 trading 能力覆盖后处置）：
-// - live-trading（旧实盘交易）→ isHide: true（合并到交易管理）
-// - paper-trade（旧模拟交易）→ isHide: true（合并到交易管理）
+// - strategy-template 已删：能力已被 strategy 抽屉吸收
+// - 2026-10-29：抽屉内"策略模板"Tab 亦已下线，策略统一以 library/ 为唯一来源
+// 模拟交易 / 实盘交易已内嵌进 trading 的「模拟交易 / 实盘执行」Tab（2026-10-29 合并，原子路由已删除）。
 // ============================================================
 
 export const quantAnalysisRoutes: AppRouteRecord = {
@@ -191,38 +190,6 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
         authMark: 'quant-analysis:trading'
-      }
-    },
-    // P2-3: 模拟交易（软隐藏：合并到交易管理）
-    {
-      path: 'paper-trade',
-      name: 'QuantPaperTrade',
-      component: () => import('@/views/quant-analysis/paper-trade/index.vue'),
-      meta: {
-        title: 'menus.quantAnalysis.paperTrade',
-        icon: 'ri:test-tube-line',
-        order: 6.6,
-        group: 'trading',
-        isHide: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        keepAlive: false,
-        authMark: 'quant-analysis:paper-trade',
-        authActions: ['operation', 'start', 'stop', 'reset']
-      }
-    },
-    {
-      path: 'live-trading',
-      name: 'QuantLiveTrading',
-      component: '/quant-analysis/live-trading/index',
-      meta: {
-        title: 'menus.quantAnalysis.liveTrading',
-        icon: 'ri-stock-line',
-        order: 7,
-        group: 'trading',
-        isHide: true,
-        keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN'],
-        authMark: 'quant-analysis:live-trading'
       }
     },
     {

@@ -27,27 +27,25 @@ from backend.src.apps.backtrader_engine.data_profile_providers import (
     load_bond_premium_dataframe,
 )
 from backend.src.apps.backtrader_engine.data_profiles import get_data_profile_spec
-from backend.src.apps.backtrader_engine.strategies import STRATEGY_REGISTRY
+from backend.src.apps.backtrader_engine.strategies.db_strategy_meta import get_strategy_meta_from_db
 from backend.src.shared.schemas.backtest import BacktestRequest
 
 logger = logging.getLogger(__name__)
 
 
 def _resolve_strategy_data_contract(request: BacktestRequest) -> dict[str, Any]:
-    """解析策略所需的数据契约（数据画像、必需列）"""
+    """解析策略所需的数据契约（数据画像、必需列）—— 统一从 quant_strategies DB 读取"""
     strategy_id = request.strategy or ""
-    registry_meta = STRATEGY_REGISTRY.get(strategy_id) or {}
-    profile_id = request.data_profile or registry_meta.get("data_profile") or "ohlcv"
+    meta = get_strategy_meta_from_db(strategy_id)
+    profile_id = request.data_profile or meta.get("data_profile") or "ohlcv"
     profile_spec = get_data_profile_spec(profile_id)
-    requested_columns = (
-        request.required_columns or registry_meta.get("required_columns") or profile_spec.required_columns
-    )
+    requested_columns = request.required_columns or meta.get("required_columns") or profile_spec.required_columns
     required_columns = [str(column) for column in requested_columns if str(column).strip()]
     if not required_columns:
         required_columns = list(profile_spec.required_columns)
 
     requires_special_data = bool(
-        registry_meta.get("requires_special_data")
+        meta.get("requires_special_data")
         or profile_id != "ohlcv"
         or any(column not in {"open", "high", "low", "close", "volume"} for column in required_columns)
     )

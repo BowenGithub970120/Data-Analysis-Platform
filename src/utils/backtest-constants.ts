@@ -73,7 +73,7 @@ export const intradayWindowParamKeys = new Set([
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
 export const DEFAULT_BACKTEST_PARAMS: BacktestRequest & Record<string, any> = {
   symbol: '000001.SZ',
-  strategy: 'ma-crossover',
+  strategy: '122_sma_hold',
   start_date: '2022-01-01',
   end_date: new Date().toISOString().slice(0, 10),
   initial_capital: 1000000,

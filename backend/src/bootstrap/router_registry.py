@@ -183,7 +183,6 @@ _DDD_ROUTER_MODULES: list[str] = [
     "backend.src.apps.trading.api.risk_manager_router",
     "backend.src.apps.strategies.api.scoring_router",
     "backend.src.apps.strategies.api.strategy_router",
-    "backend.src.apps.strategies.api.strategy_template_router",
     "backend.src.apps.strategies.api.strategy_version_router",
     "backend.src.apps.workflow.api.workflow_router",
     "backend.src.apps.system.api.base_data_router",

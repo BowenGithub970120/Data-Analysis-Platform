@@ -40,13 +40,29 @@ class BacktestService:
     # ── 策略管理 ──────────────────────────────────────────────────────────────
 
     def get_strategies(self) -> dict[str, Any]:
-        """获取预置策略列表"""
+        """获取预置策略列表（统一真源：quant_strategies DB 表）"""
         try:
-            from backend.src.apps.backtrader_engine import get_strategy_list
-            from backend.src.apps.backtrader_engine.strategies.library_loader import refresh_library_strategies
+            from backend.src.db.engine import SessionLocal
+            from backend.src.db.models.strategy import Strategy
 
-            refresh_library_strategies()
-            strategies = get_strategy_list()
+            with SessionLocal() as db:
+                rows = (
+                    db.query(Strategy)
+                    .filter(Strategy.owner_scope == "system", Strategy.deleted_at.is_(None))
+                    .order_by(Strategy.id)
+                    .all()
+                )
+            strategies = []
+            for r in rows:
+                strategies.append(
+                    {
+                        "id": r.id,
+                        "name": r.name,
+                        "description": r.description or "",
+                        "category": r.category or "趋势",
+                        "asset_scope": r.asset_scope,
+                    }
+                )
             return {"data": strategies, "error": None, "message": "success"}
         except Exception as e:
             logger.error("[BacktestService] 获取策略列表失败: %s", e)
@@ -57,63 +73,111 @@ class BacktestService:
         category: str | None = None,
         keyword: str | None = None,
     ) -> dict[str, Any]:
-        """获取策略库列表"""
+        """获取策略库列表（统一真源：quant_strategies 表 owner_scope='system' 行）"""
         try:
-            from backend.src.apps.backtrader_engine.strategies.library_loader import (
-                get_library_strategy_list,
-                refresh_library_strategies,
-            )
+            from backend.src.db.engine import SessionLocal
+            from backend.src.db.models.strategy import Strategy
 
-            refresh_library_strategies()
-            items = get_library_strategy_list()
-            if category:
-                items = [i for i in items if i.get("category") == category]
-            if keyword:
-                kw = keyword.lower()
-                items = [i for i in items if kw in i.get("name", "").lower() or kw in i.get("description", "").lower()]
-            return {"data": items, "total": len(items), "error": None, "message": "success"}
+            with SessionLocal() as db:
+                from sqlalchemy import or_
+
+                q = db.query(Strategy).filter(Strategy.owner_scope == "system", Strategy.deleted_at.is_(None))
+                if category:
+                    q = q.filter(Strategy.category == category)
+                if keyword:
+                    kw = f"%{keyword.lower()}%"
+                    q = q.filter(
+                        or_(
+                            Strategy.name.ilike(kw),
+                            Strategy.description.ilike(kw),
+                            Strategy.id.ilike(kw),
+                        )
+                    )
+                rows = q.order_by(Strategy.id).all()
+                import json as _json
+
+                items = []
+                for r in rows:
+                    params: list[dict] = []
+                    if r.params:
+                        try:
+                            parsed = _json.loads(r.params) if isinstance(r.params, str) else r.params
+                            if isinstance(parsed, dict):
+                                for key, val in parsed.items():
+                                    if isinstance(val, dict) and "default" in val:
+                                        params.append(
+                                            {
+                                                "name": key,
+                                                "label": val.get("label", key),
+                                                "type": val.get("type", "text"),
+                                                "default": val.get("default"),
+                                                "min": val.get("min"),
+                                                "max": val.get("max"),
+                                            }
+                                        )
+                                    else:
+                                        params.append({"name": key, "default": val})
+                        except Exception:
+                            pass
+                    items.append(
+                        {
+                            "id": r.id,
+                            "name": r.name,
+                            "description": r.description or "",
+                            "category": r.category or "趋势",
+                            "asset_scope": r.asset_scope,
+                            "requires_special_data": bool(r.requires_special_data),
+                            "data_profile": r.data_profile,
+                            "source": "library",
+                            "params": params,
+                            "indicators": [],
+                            "readme": "",
+                        }
+                    )
+                return {"data": items, "total": len(items), "error": None, "message": "success"}
         except Exception as e:
             logger.error("[BacktestService] 获取策略库列表失败: %s", e)
             return {"data": [], "total": 0, "error": str(e), "message": "failed"}
 
     def get_library_strategy_code(self, strategy_id: str) -> dict[str, Any]:
         """
-        获取策略库中单个策略的完整源码。
+        获取策略库中单个策略的完整源码（统一真源：quant_strategies 表）。
         Returns (data, http_status):
             data: dict with result or None
             http_status: None for success, int for HTTP error
         """
-        from backend.src.apps.backtrader_engine.strategies.library_loader import (
-            LIBRARY_REGISTRY,
-            discover_library_strategies,
-        )
-        from backend.src.apps.backtrader_engine.strategies.library_loader import (
-            get_library_strategy_code as _get_code,
-        )
+        from backend.src.db.engine import SessionLocal
+        from backend.src.db.models.strategy import Strategy
 
-        code = _get_code(strategy_id)
-        if code is None:
-            discover_library_strategies()
-            code = _get_code(strategy_id)
-        if code is None:
+        try:
+            with SessionLocal() as db:
+                row = db.query(Strategy).filter(Strategy.id == strategy_id).first()
+                if row is None or (row.code or "").strip() == "":
+                    return {
+                        "data": None,
+                        "error": f"策略 '{strategy_id}' 不存在或无源码",
+                        "message": "not_found",
+                        "status": 404,
+                    }
+                return {
+                    "data": {
+                        "id": row.id,
+                        "name": row.name,
+                        "code": row.code,
+                        "readme": row.description or "",
+                    },
+                    "error": None,
+                    "message": "success",
+                    "status": None,
+                }
+        except Exception as e:
+            logger.error("[BacktestService] 获取策略源码失败 %s: %s", strategy_id, e)
             return {
                 "data": None,
-                "error": f"策略 '{strategy_id}' 不存在或无源码",
-                "message": "not_found",
-                "status": 404,
+                "error": str(e),
+                "message": "failed",
+                "status": 500,
             }
-        meta = LIBRARY_REGISTRY.get(strategy_id, {})
-        return {
-            "data": {
-                "id": strategy_id,
-                "name": meta.get("name", strategy_id),
-                "code": code,
-                "readme": meta.get("readme", ""),
-            },
-            "error": None,
-            "message": "success",
-            "status": None,
-        }
 
     # ── 指标列表 ──────────────────────────────────────────────────────────────
 
@@ -336,23 +400,21 @@ class BacktestService:
     # ── 内部方法 ──────────────────────────────────────────────────────────────
 
     def _resolve_strategy_data_contract(self, request: Any) -> dict[str, Any]:
-        """解析策略所需的数据契约"""
+        """解析策略所需的数据契约（统一从 quant_strategies DB 读取）"""
         from backend.src.apps.backtrader_engine.data_profiles import get_data_profile_spec
-        from backend.src.apps.backtrader_engine.strategies import STRATEGY_REGISTRY
+        from backend.src.apps.backtrader_engine.strategies.db_strategy_meta import get_strategy_meta_from_db
 
         strategy_id = request.strategy or ""
-        registry_meta = STRATEGY_REGISTRY.get(strategy_id) or {}
-        profile_id = request.data_profile or registry_meta.get("data_profile") or "ohlcv"
+        meta = get_strategy_meta_from_db(strategy_id)
+        profile_id = request.data_profile or meta.get("data_profile") or "ohlcv"
         profile_spec = get_data_profile_spec(profile_id)
-        requested_columns = (
-            request.required_columns or registry_meta.get("required_columns") or profile_spec.required_columns
-        )
+        requested_columns = request.required_columns or meta.get("required_columns") or profile_spec.required_columns
         required_columns = [str(col) for col in requested_columns if str(col).strip()]
         if not required_columns:
             required_columns = list(profile_spec.required_columns)
 
         requires_special_data = bool(
-            registry_meta.get("requires_special_data")
+            meta.get("requires_special_data")
             or profile_id != "ohlcv"
             or any(col not in {"open", "high", "low", "close", "volume"} for col in required_columns)
         )

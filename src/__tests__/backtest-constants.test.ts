@@ -101,7 +101,7 @@ describe('utils/backtest-constants', () => {
     })
 
     it('should have correct default strategy', () => {
-      expect(DEFAULT_BACKTEST_PARAMS.strategy).toBe('ma-crossover')
+      expect(DEFAULT_BACKTEST_PARAMS.strategy).toBe('122_sma_hold')
     })
 
     it('should have correct financial defaults', () => {

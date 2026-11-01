@@ -309,7 +309,7 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
         ...toResearchStrategy(normalizedRemote),
         originLibraryId: draft.originLibraryId,
         source: draft.source || 'research',
-        sourceLabel: draft.sourceLabel || (draft.source === 'library' ? '引擎策略' : '我的策略'),
+        sourceLabel: draft.sourceLabel || (draft.source === 'library' ? '策略库' : '我的策略'),
         category: draft.category,
         version: draft.version.trim() || 'v1.0.0',
         params: cleanParams,

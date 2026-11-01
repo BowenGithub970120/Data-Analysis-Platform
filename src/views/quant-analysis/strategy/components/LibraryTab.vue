@@ -19,7 +19,7 @@
         style="width: 130px"
       >
         <el-option label="我的策略" value="mine" />
-        <el-option label="引擎策略库" value="engine" />
+        <el-option label="策略库" value="engine" />
       </el-select>
       <el-select
         v-model="lib.libraryCategory.value"
@@ -181,10 +181,10 @@
     }
   }
 
-  // ── 处理引擎策略条目点击 ─────────────────────────────────────
+  // ── 处理策略库条目点击 ─────────────────────────────────────
   const handleEngineItemClick = async (item: EngineStrategyMeta) => {
-    if (props.mode === 'chooser') {
-      ElMessage?.info(`引擎策略「${item.name}」请先在策略研究页导入后再选择`)
+    if (props.mode === 'chooser' || props.onlyResearch) {
+      ElMessage?.info(`策略库「${item.name}」请先在策略研究页导入后再选择`)
       return
     }
     await lib.value.loadEngineToEditor(item)

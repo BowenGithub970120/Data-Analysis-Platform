@@ -37,7 +37,8 @@ const assetTypeMap = {
 export const researchStrategies = ref<ResearchStrategy[]>(
   sanitizeResearchStrategies(defaultResearchStrategies)
 )
-export const selectedResearchStrategyId = ref('ma-crossover')
+// 预置策略已下线，初始无选中；列表加载后由首项兜底
+export const selectedResearchStrategyId = ref('')
 
 // ── 计算属性 ──────────────────────────────────────────────────────────────────
 

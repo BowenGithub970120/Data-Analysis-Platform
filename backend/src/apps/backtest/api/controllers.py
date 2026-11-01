@@ -346,122 +346,69 @@ def _get_symbols_from_strategy(strategy_id: int, db: Session) -> list[str]:
 
 def _get_strategy_class(strategy_id: int, db: Session) -> tuple[type, dict]:
     """
-    从策略配置中加载 Backtrader 策略类和参数
+    从策略配置中加载 Backtrader 策略类和参数（统一真源：quant_strategies DB）
 
     Args:
-        strategy_id: 策略ID
+        strategy_id: 策略ID（数据库行的 id 字段，如 "002_dual_ma"）
         db: 数据库会话
 
     Returns:
-        (策略类, 策略参数) 元组，如果失败则使用默认策略
+        (策略类, 策略参数) 元组
+
+    Raises:
+        ValueError: 策略不存在于 DB 或缺少 code 字段
     """
-    # 默认策略（DualMA）
-    default_class = None
-    default_params = {}
-
-    try:
-        # 动态导入默认策略（使用 importlib 处理数字开头的模块名）
-        import importlib
-
-        module = importlib.import_module(
-            "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        default_class = module.StrategyDualMA
-    except (ImportError, AttributeError) as e:
-        logger.warning(f"[Backtest] 无法导入默认策略: {e}")
-        return None, {}
-
+    # 策略统一真源：所有策略都必须在 quant_strategies 表，不回退磁盘 library
     strategy = db.query(StrategyModel).filter(StrategyModel.id == str(strategy_id)).first()
     if not strategy:
-        logger.warning(f"[Backtest] 策略不存在: {strategy_id}，使用默认策略")
-        return default_class, default_params
+        raise ValueError(
+            f"策略 '{strategy_id}' 不存在于 quant_strategies 表。"
+            f"请确认 id 正确，或运行 import_library_strategies.py 同步预置策略。"
+        )
 
     # 解析 params 字段
     try:
         params = json.loads(strategy.params) if strategy.params else {}
     except json.JSONDecodeError:
-        logger.warning(f"[Backtest] 策略 {strategy_id} 的 params 格式错误，使用默认策略")
-        return default_class, default_params
+        params = {}
 
-    # 获取策略类名和参数
-    strategy_class_name = params.get("strategy_class", "StrategyDualMA")
-    strategy_params = params.get("strategy_params", {})
-
-    # 尝试动态导入策略类
-    strategy_class = _import_strategy_class(strategy_class_name, strategy.code)
+    owner_scope = getattr(strategy, "owner_scope", "user") or "user"
+    strategy_class = _import_strategy_class(None, strategy.code, owner_scope=owner_scope)
     if strategy_class is None:
-        logger.warning(f"[Backtest] 无法导入策略类 {strategy_class_name}，使用默认策略")
-        return default_class, strategy_params
-
+        raise ValueError(
+            f"策略 '{strategy_id}' 无法从 DB code 动态编译（owner_scope={owner_scope}）。"
+            f"请检查策略代码是否为空或存在语法错误。"
+        )
+    strategy_params = params.get("strategy_params", {}) if isinstance(params, dict) else {}
     return strategy_class, strategy_params
 
 
-def _import_strategy_class(class_name: str, strategy_code: str) -> type | None:
+def _import_strategy_class(class_name: str, strategy_code: str, owner_scope: str = "user") -> type | None:
     """
-    动态导入策略类
+    动态编译策略类。
 
-    Args:
-        class_name: 策略类名
-        strategy_code: 策略代码（可选，用于动态编译）
+    统一真源：code 来自 DB quant_strategies 表，不再走磁盘 importlib 路径。
+    owner_scope='system' 豁免 AST 沙箱（trusted=True），用户策略走受限路径。
 
     Returns:
         策略类或 None
     """
-    # 从 params 中获取模块路径（如果存在）
-    # 格式: "module_path": "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-    # 这里需要从调用处传入 module_path，或者从 strategy_code 中解析
+    if not strategy_code or not strategy_code.strip():
+        return None
 
-    # 优先从 backend.src.apps.backtrader_engine.strategies.library 中导入已知策略
-    # 优先从 backend.src.apps.backtrader_engine.strategies.library 中导入已知策略
-    known_strategies = {
-        "StrategyDualMA": "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
-        "StrategyATRBreakout": "backend.src.apps.backtrader_engine.strategies.library.000_premium_rate.strategy_premium_rate",
-        "StrategySimpleMAMultiData": "backend.src.apps.backtrader_engine.strategies.library.003_simple_ma_multi_data.strategy_simple_ma_multi_data",
-        "StrategyStopOrder": "backend.src.apps.backtrader_engine.strategies.library.004_stop_order.strategy_stop_order",
-        "StrategyMACDEMAFase": "backend.src.apps.backtrader_engine.strategies.library.005_macd_ema_fase.strategy_macd_ema_fase",
-        "StrategyMACDEMATrue": "backend.src.apps.backtrader_engine.strategies.library.006_macd_ema_true.strategy_macd_ema_true",
-        "StrategyKelter": "backend.src.apps.backtrader_engine.strategies.library.007_kelter.strategy_kelter",
-        "StrategyDualThrust": "backend.src.apps.backtrader_engine.strategies.library.008_dual_thrust.strategy_dual_thrust",
-        "StrategySkyGarden": "backend.src.apps.backtrader_engine.strategies.library.010_sky_garden.strategy_sky_garden",
-        "StrategyAbberation": "backend.src.apps.backtrader_engine.strategies.library.011_abberation.strategy_abberation",
-        "StrategyFei": "backend.src.apps.backtrader_engine.strategies.library.012_fei.strategy_fei",
-        "StrategyHanse123": "backend.src.apps.backtrader_engine.strategies.library.013_hanse123.strategy_hanse123",
-        "TurtleStrategy": "backend.src.apps.backtrader_engine.strategies.library.033_turtle.strategy_turtle",
-        "StrategyBollingerBands": "backend.src.apps.backtrader_engine.strategies.library.067_bollinger_bands.strategy_bollinger_bands",
-        "StrategySimpleRSI": "backend.src.apps.backtrader_engine.strategies.library.072_simple_rsi.strategy_simple_rsi",
-        "StrategyMACDGradient": "backend.src.apps.backtrader_engine.strategies.library.073_macd_gradient.strategy_macd_gradient",
-        "StrategySupertrend": "backend.src.apps.backtrader_engine.strategies.library.080_supertrend.strategy_supertrend",
-        "StrategyAlligator": "backend.src.apps.backtrader_engine.strategies.library.081_alligator.strategy_alligator",
-        "MultiDataStrategy": "backend.src.apps.backtrader_engine.strategies.library.058_multidata_strategy.strategy_multidata",
-    }
+    try:
+        from backend.src.apps.backtrader_engine.user_strategy_loader import (
+            UserStrategyValidationError,
+            compile_user_strategy,
+        )
 
-    if class_name in known_strategies:
+        trusted = owner_scope == "system"
         try:
-            import importlib
-
-            module = importlib.import_module(known_strategies[class_name])
-            return getattr(module, class_name)
-        except (ImportError, AttributeError) as e:
-            logger.warning(f"[Backtest] 导入已知策略失败 {class_name}: {e}")
-
-    # 如果失败，尝试从 strategy_code 动态编译
-    # 安全：复用 backtrader_engine 的 AST 沙箱（与 user_strategy_loader 同一套）
-    if strategy_code and strategy_code.strip():
-        try:
-            from backend.src.apps.backtrader_engine.user_strategy_loader import (
-                UserStrategyValidationError,
-                compile_user_strategy,
-            )
-
-            # 复用 AST 沙箱：禁止 os/subprocess/socket/exec/eval/__import__ 等危险调用
-            # compile_user_strategy 内部完成 AST 校验 + 模块注入 + 类查找
-            try:
-                normalized_class, _ = compile_user_strategy(strategy_code)
-            except UserStrategyValidationError as sandbox_err:
-                logger.warning(f"[Backtest] 策略代码未通过 AST 沙箱校验: {sandbox_err}")
-                return None
-            return normalized_class
-        except Exception as e:
-            logger.error(f"[Backtest] 动态编译策略失败: {e}")
-
-    return None
+            normalized_class, _ = compile_user_strategy(strategy_code, trusted=trusted)
+        except UserStrategyValidationError as sandbox_err:
+            logger.warning(f"[Backtest] 策略代码未通过 AST 沙箱校验: {sandbox_err}")
+            return None
+        return normalized_class
+    except Exception as e:
+        logger.error(f"[Backtest] 动态编译策略失败: {e}")
+        return None
