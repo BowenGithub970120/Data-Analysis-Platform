@@ -26,7 +26,11 @@ from backend.src.shared.core.config import settings
 # 前缀匹配："/api/orders" 同时命中 "/api/orders" 与 "/api/orders/123/cancel"。
 REQUIRED_IDEMPOTENCY_PATHS: frozenset[str] = frozenset(
     {
-        "/api/strategies",  # 策略创建（重复创建代价高）
+        # 真库策略创建（重复创建代价高）。
+        # ⚠️ 2026-11-02：原为 "/api/strategies"（内存假实现路由面），该面已下线，
+        #    且前端一直走单数 "/api/strategy" → 旧前缀从未命中过任何真实请求。
+        #    现指向真库路由；前缀匹配不会误伤 "/api/strategy-version/*"。
+        "/api/strategy",
         "/api/orders",  # 下单（金融交易，重复下单灾难性）
         "/api/portfolios",  # 组合创建
         "/api/backtests",  # 回测任务提交

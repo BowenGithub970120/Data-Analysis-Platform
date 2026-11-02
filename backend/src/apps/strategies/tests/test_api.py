@@ -11,6 +11,10 @@ API 层实际上没有回归网。
 
 基线：当前 strategies 挂载 116 条路由，其中 35 条 GET。
 MIN_ROUTES 只增不减 —— 它防的是"某次重构把整个 app 的路由弄丢了"。
+
+⚠️ 2026-11-02：``/api/strategies/*``（内存假实现路由面）已整体删除 ——
+它背后是 ``InMemoryStrategyRepository``（内存 dict，不落库），与真库路由
+``/api/strategy/*`` 语义重叠且前端零调用。基线随之由 111 下调至 110。
 """
 
 import pytest
@@ -25,7 +29,8 @@ from backend.src.shared.testing.api_contract import (
 APP_NAME = "strategies"
 
 # 路由数基线（只增不减）。下降说明有路由整体消失，需先解释再改这个数字。
-MIN_ROUTES = 111
+# 2026-11-02：删除内存假实现路由面 /api/strategies/* 后由 111 下调至 110。
+MIN_ROUTES = 110
 
 
 @pytest.mark.anyio

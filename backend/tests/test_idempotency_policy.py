@@ -42,7 +42,11 @@ def _make_app() -> FastAPI:
 def test_policy_prefix_and_method():
     assert is_idempotency_required("POST", "/api/orders")
     assert is_idempotency_required("POST", "/api/orders/123/cancel")
-    assert is_idempotency_required("PUT", "/api/strategies/1")
+    # 真库策略路由（2026-11-02 起；旧 "/api/strategies" 内存假实现面已下线）
+    assert is_idempotency_required("POST", "/api/strategy")
+    assert is_idempotency_required("PUT", "/api/strategy/1")
+    # 前缀匹配不得误伤同前缀的兄弟路由面
+    assert not is_idempotency_required("POST", "/api/strategy-version/list")
     assert not is_idempotency_required("GET", "/api/orders")  # GET 永不要求
     assert not is_idempotency_required("POST", "/api/other")  # 不在清单
     assert is_idempotency_required("POST", "/api/orders?x=1")  # 查询串忽略仍命中

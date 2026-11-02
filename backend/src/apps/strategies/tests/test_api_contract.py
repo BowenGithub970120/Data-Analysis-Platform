@@ -3,6 +3,11 @@
 探测基线（2026-10-13 实测，34 条 GET）：加 schema bootstrap 后**无 5xx** ——
 非 200 全部是 404（空库按 id 查询不到资源，handler 未崩）。
 
+⚠️ 2026-11-02：``/api/strategies/*``（内存假实现路由面）已整体删除 ——
+它背后是 ``InMemoryStrategyRepository``（内存 dict，**不落库**），与真库路由
+``/api/strategy/*`` 语义重叠，且前端零调用。契约基线随之从 111 降到 110
+（净减 11 个端点，其中 9 条在 GET 探测面、2 条为写端点）。
+
 排除项
 ------
 ``industry-classification``（2 条：``/api/factor/...`` 与无前缀重复挂载面）
@@ -27,7 +32,8 @@ from backend.src.shared.testing.schema import ensure_test_schema
 APP_NAME = "strategies"
 
 # 路由数基线（只增不减，与 contract-inventory 同口径）。
-MIN_ROUTES = 111
+# 2026-11-02：删除内存假实现路由面 /api/strategies/* 后由 111 下调至 110。
+MIN_ROUTES = 110
 
 # 重计算端点：单次 26.9s，两个挂载面合计 ~53s。
 EXCLUDE = ("industry-classification",)
@@ -37,7 +43,7 @@ ENVELOPE_CONTRACT = {
     "/api/factor/catalog": ["data", "error", "message"],
     "/api/factor/status": ["data", "error", "message"],
     "/api/factor/operators": ["operators", "total"],
-    "/api/strategies/": ["items", "page", "page_size", "total", "total_pages"],
+    "/api/strategy/list": ["data", "total"],
     "/api/strategy/registry": ["data", "ok", "sources", "total"],
 }
 
@@ -72,13 +78,23 @@ class TestHandlerContract:
         )
         assert get_paths_of(APP_NAME), "strategies 没有任何 GET 路由可供契约探测"
 
-    async def test_strategies_list_envelope(self, client):
-        """/strategies/ 分页信封稳定。"""
-        resp = await client.get("/api/strategies/")
+    async def test_strategy_list_envelope(self, client):
+        """真库 ``/api/strategy/list`` 分页信封稳定（SQLite 唯一真相源）。"""
+        resp = await client.get("/api/strategy/list")
         body = assert_contract_response(
             resp,
             allowed=(200,),
-            required_keys=["items", "page", "page_size", "total", "total_pages"],
+            required_keys=["data", "total"],
             app_name=APP_NAME,
         )
-        assert isinstance(body["items"], list)
+        assert isinstance(body["data"], list)
+
+    async def test_removed_memory_route_absent(self, client):
+        """内存假实现路由面已下线：``/api/strategies/*`` 必须 404。
+
+        这条是**反向契约** —— 防止有人把内存实现重新挂回来：
+        内存仓储不落库，一旦被重新装配，前端会读到与真库不一致的假数据。
+        """
+        for path in ("/api/strategies/", "/api/strategies/1"):
+            resp = await client.get(path)
+            assert resp.status_code == 404, f"{path} 应已下线（内存假实现路由面），实际返回 {resp.status_code}"

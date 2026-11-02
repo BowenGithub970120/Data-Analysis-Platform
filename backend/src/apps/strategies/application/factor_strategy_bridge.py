@@ -212,31 +212,15 @@ class FactorStrategyBridge:
 _factor_strategy_bridge: FactorStrategyBridge | None = None
 
 
-def get_factor_strategy_bridge() -> FactorStrategyBridge:
-    """获取因子→策略桥接器（延迟初始化）"""
-    global _factor_strategy_bridge
-
-    if _factor_strategy_bridge is None:
-        from backend.src.apps.strategies.infrastructure.repositories import (
-            InMemoryStrategyRepository,
-        )
-
-        repo = InMemoryStrategyRepository()
-        _factor_strategy_bridge = FactorStrategyBridge(repo)
-
-        # 订阅事件
-
-        event_bus.subscribe(EventType.FACTOR_CALCULATED, _factor_strategy_bridge.handle_factor_calculated)
-        logger.info("FactorStrategyBridge subscribed to FactorCalculated events (core bus)")
-
-    return _factor_strategy_bridge
-
-
 def register_factor_strategy_bridge(strategy_repo: "StrategyRepository") -> FactorStrategyBridge:
     """
     注册因子→策略桥接器（显式注入）
 
     在应用启动时调用，确保 Repository 正确注入。
+
+    ⚠️ 不提供「延迟初始化 + 默认仓储」的便捷入口：任何默认仓储若落到内存实现，
+    因子→策略的关联数据会静默不落库（ADR-034：SQLite 是唯一真相源）。
+    装配方必须显式传入真库 Repository。
     """
     global _factor_strategy_bridge
 
