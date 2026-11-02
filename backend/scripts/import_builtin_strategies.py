@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -165,7 +166,10 @@ def main() -> int:
         print(f"❌ 数据库不存在: {db_path}")
         return 1
 
-    strategies_dir = Path(__file__).resolve().parent.parent / "src" / "apps" / "backtrader_engine" / "strategies"
+    # builtin 策略源文件已迁出仓库（2026-11-02）：执行代码单一真源为 quant_strategies，
+    # 原始 .py 位于桌面备份 builtin-disk-backup-20261102。重导时从此处读取；
+    # 可用环境变量 BUILTIN_SRC_DIR 覆盖源目录。
+    strategies_dir = Path(os.environ.get("BUILTIN_SRC_DIR", r"C:/Users/Scarcity/Desktop/builtin-disk-backup-20261102"))
 
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row

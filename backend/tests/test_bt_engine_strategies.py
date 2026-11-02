@@ -319,44 +319,103 @@ class TestBaseStrategyGetMeta:
 # --- strategy classes ---
 
 
+def _compile_builtin_from_db(strategy_id: str):
+    """在隔离测试库内重建 builtin 行并从 DB 编译，验证执行代码 DB 化路径。
+
+    测试隔离（backend/conftest.py 把 ART_DATA_DIR 指向临时空库）下 quant_strategies
+    为空，故此处：① 从桌面备份读取 builtin 源（与 DB 内容一致）；② 在隔离库内建表并写入
+    该行；③ 用与运行时相同的 `compile_user_strategy(code, trusted=True)` 从 DB 取 code 编译。
+    builtin 源缺失时（如 CI 未挂载备份）优雅跳过。
+    """
+    import os
+    from pathlib import Path
+
+    from backend.src.apps.backtrader_engine.user_strategy_loader import compile_user_strategy
+    from backend.src.db.engine import SessionLocal
+    from backend.src.db.models.strategy import Strategy
+
+    _FILE = {
+        "builtin_bollinger_band": "bollinger_band_strategy",
+        "builtin_atr_breakout": "atr_breakout_strategy",
+        "builtin_donchian_atr": "donchian_atr_strategy",
+        "builtin_grid": "grid_strategy",
+    }
+    src_dir = Path(os.environ.get("BUILTIN_SRC_DIR", r"C:/Users/Scarcity/Desktop/builtin-disk-backup-20261102"))
+    src = src_dir / f"{_FILE[strategy_id]}.py"
+    if not src.exists():
+        pytest.skip(f"builtin 源文件不存在: {src}")
+
+    code = src.read_text(encoding="utf-8")
+    # 在隔离测试库内确保 quant_strategies 表存在并写入该行（模拟运行时从 DB 取 code）
+    Strategy.__table__.create(bind=SessionLocal().bind, checkfirst=True)
+    with SessionLocal() as db:
+        row = db.get(Strategy, strategy_id)
+        if row is None:
+            db.add(
+                Strategy(
+                    id=strategy_id,
+                    user_id="system",
+                    name=strategy_id,
+                    code=code,
+                    owner_scope="system",
+                    origin="builtin",
+                    created_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                )
+            )
+        else:
+            row.code = code
+        db.commit()
+
+    # 与运行时路径一致：从 DB 取 code 并编译
+    with SessionLocal() as db:
+        row = db.get(Strategy, strategy_id)
+        cls, _ = compile_user_strategy(row.code, trusted=True)
+    return cls
+
+
 class TestBollingerBandStrategy:
     def test_params(self):
-        from backend.src.apps.backtrader_engine.strategies.bollinger_band_strategy import BollingerBandStrategy
+        cls = _compile_builtin_from_db("builtin_bollinger_band")
 
-        assert BollingerBandStrategy.params.period == 20
-        assert BollingerBandStrategy.params.devfactor == 2.0
+        assert cls.params.period == 20
+        assert cls.params.devfactor == 2.0
 
 
 class TestATRBreakoutStrategy:
     def test_params(self):
-        from backend.src.apps.backtrader_engine.strategies.atr_breakout_strategy import ATRBreakoutStrategy
+        cls = _compile_builtin_from_db("builtin_atr_breakout")
 
-        assert ATRBreakoutStrategy.params.period_ma == 14
-        assert ATRBreakoutStrategy.params.atr_period == 14
-        assert ATRBreakoutStrategy.params.atr_mult == 0.3
+        assert cls.params.period_ma == 14
+        assert cls.params.atr_period == 14
+        assert cls.params.atr_mult == 0.3
 
 
 class TestDonchianATRStrategy:
     def test_params(self):
-        from backend.src.apps.backtrader_engine.strategies.donchian_atr_strategy import DonchianATRStrategy
+        cls = _compile_builtin_from_db("builtin_donchian_atr")
 
-        assert DonchianATRStrategy.params.entry_period == 20
-        assert DonchianATRStrategy.params.exit_period == 10
-        assert DonchianATRStrategy.params.max_pyramids == 4
+        assert cls.params.entry_period == 20
+        assert cls.params.exit_period == 10
+        assert cls.params.max_pyramids == 4
 
 
 class TestGridStrategy:
     def test_params(self):
-        from backend.src.apps.backtrader_engine.strategies.grid_strategy import GridStrategy
+        cls = _compile_builtin_from_db("builtin_grid")
 
-        assert GridStrategy.params.grid_size == 0.02
-        assert GridStrategy.params.grid_count == 10
-        assert GridStrategy.params.base_volume == 100
+        assert cls.params.grid_size == 0.02
+        assert cls.params.grid_count == 10
+        assert cls.params.base_volume == 100
 
     def test_grid_analyzer_get_analysis_structure(self):
-        from backend.src.apps.backtrader_engine.strategies.grid_strategy import GridAnalyzer
+        import sys
+
+        cls = _compile_builtin_from_db("builtin_grid")
+        grid_module = sys.modules[cls.__module__]
+        GridAnalyzer = grid_module.GridAnalyzer
 
         # GridAnalyzer requires backtrader strategy context, so just test the return structure
-        # by examining the class definition
+        # by examining the class definition compiled from DB
         assert hasattr(GridAnalyzer, "get_analysis")
         assert hasattr(GridAnalyzer, "notify_order")

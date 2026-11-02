@@ -188,7 +188,21 @@ def _normalize_user_strategy_class(strategy_class: type) -> type:
 def _build_user_strategy_module(module_name: str, trusted: bool = False) -> ModuleType:
     module = ModuleType(module_name)
     module.__file__ = "user_strategy.py"
-    module.__package__ = ""
+    # 第一方策略（owner_scope='system'，含 builtin 与 library）的 DB code 可能是仓库内
+    # 策略包的原文，例如 builtin 含 `from .base import BaseStrategy` 这类相对导入。
+    # 提供真实的包上下文，使其能独立编译，从而让 quant_strategies 成为执行代码的
+    # 单一真源（无需回退磁盘 .py）。用户策略永远 trusted=False，且 AST 沙箱已禁止
+    # 相对导入，故不会进入此分支。
+    if trusted:
+        module.__package__ = "backend.src.apps.backtrader_engine.strategies"
+        try:
+            import backend.src.apps.backtrader_engine.strategies as _strat_pkg
+
+            module.__path__ = list(_strat_pkg.__path__)
+        except Exception:
+            module.__package__ = ""
+    else:
+        module.__package__ = ""
     # Restricted builtins: strip dangerous functions that AST audit can't catch
     # if they're accessed via __builtins__ directly (e.g. __builtins__['open'])
     # NOTE: __import__ is kept — import statements need it, and AST audit
