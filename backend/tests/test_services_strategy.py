@@ -14,9 +14,14 @@ class TestStrategyServiceWithMocks:
     @pytest.fixture
     def mock_strategies_repo(self):
         """Create a mock strategy repository"""
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
+
         mock = MagicMock()
         mock.list_strategies.return_value = ([], 0)
         mock.serialize.return_value = {"id": "test", "name": "Test"}
+        # 注册表查询（2026-11-02 下沉到仓储层）：查询被 mock，序列化走真实实现
+        mock.list_registry.return_value = []
+        mock.serialize_registry.side_effect = StrategyRepository().serialize_registry
         return mock
 
     @pytest.fixture
@@ -27,101 +32,86 @@ class TestStrategyServiceWithMocks:
         mock.serialize.return_value = {"id": "v1", "version_name": "v1"}
         return mock
 
-    def test_get_strategy_registry_success(self, mock_strategies_repo, mock_versions_repo):
+    def test_get_strategy_registry_success(self, mock_strategies_repo, mock_versions_repo, strategy_registry_row):
         """Test get_strategy_registry success"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
+        mock_strategies_repo.list_registry.return_value = [
+            strategy_registry_row("sma", "SMA", origin="builtin", category="trend"),
+            strategy_registry_row("lib_sma", "Lib SMA", origin="library", owner_scope="system"),
+        ]
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with (
-            patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
-        ):
-            mock_get_list.return_value = [{"name": "SMA", "id": "sma", "params": []}]
-            mock_get_lib.return_value = [{"name": "Lib SMA", "id": "lib_sma"}]
-
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.get_strategy_registry()
 
             assert result["ok"] is True
             assert "total" in result
             assert "sources" in result
+            assert result["total"] == 2
+            assert result["sources"]["builtin"] == 1
+            assert result["sources"]["library"] == 1
 
-    def test_get_strategy_registry_filter_category(self, mock_strategies_repo, mock_versions_repo):
+    def test_get_strategy_registry_filter_category(
+        self, mock_strategies_repo, mock_versions_repo, strategy_registry_row
+    ):
         """Test get_strategy_registry with category filter"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
+        mock_strategies_repo.list_registry.return_value = [
+            strategy_registry_row("sma", "SMA", category="trend"),
+        ]
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with (
-            patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
-        ):
-            mock_get_list.return_value = [
-                {"name": "SMA", "id": "sma", "category": "trend", "params": []},
-                {"name": "MeanRev", "id": "meanrev", "category": "mean_reversion", "params": []},
-            ]
-            mock_get_lib.return_value = []
-
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.get_strategy_registry(category="trend")
 
             assert result["ok"] is True
             assert all(s.get("category") == "trend" for s in result["data"])
+            # 筛选语义在仓储层（DB 查询），Service 只透传参数
+            assert mock_strategies_repo.list_registry.call_args.kwargs["category"] == "trend"
 
-    def test_get_strategy_registry_filter_source(self, mock_strategies_repo, mock_versions_repo):
+    def test_get_strategy_registry_filter_source(self, mock_strategies_repo, mock_versions_repo, strategy_registry_row):
         """Test get_strategy_registry with source filter"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
+        mock_strategies_repo.list_registry.return_value = [
+            strategy_registry_row("b1", "Built-in", origin="builtin"),
+        ]
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with (
-            patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
-        ):
-            mock_get_list.return_value = [{"name": "Built-in", "source": "builtin", "params": []}]
-            mock_get_lib.return_value = [{"name": "Library", "source": "library"}]
-
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.get_strategy_registry(source="builtin")
 
             assert all(s.get("source") == "builtin" for s in result["data"])
+            assert mock_strategies_repo.list_registry.call_args.kwargs["source"] == "builtin"
 
-    def test_get_strategy_registry_filter_keyword(self, mock_strategies_repo, mock_versions_repo):
+    def test_get_strategy_registry_filter_keyword(
+        self, mock_strategies_repo, mock_versions_repo, strategy_registry_row
+    ):
         """Test get_strategy_registry with keyword filter"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
+        mock_strategies_repo.list_registry.return_value = [
+            strategy_registry_row("sma", "SMA Crossover", description="Trend"),
+        ]
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
-        with (
-            patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_get_list,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_lib,
-        ):
-            mock_get_list.return_value = [
-                {"name": "SMA Crossover", "id": "sma", "description": "Trend", "params": []},
-                {"name": "RSI", "id": "rsi", "description": "Mean Reversion", "params": []},
-            ]
-            mock_get_lib.return_value = []
-
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             result = service.get_strategy_registry(keyword="crossover")
 
             assert len(result["data"]) == 1
             assert "SMA" in result["data"][0]["name"]
+            assert mock_strategies_repo.list_registry.call_args.kwargs["keyword"] == "crossover"
 
     def test_get_strategy_registry_error(self, mock_strategies_repo, mock_versions_repo):
         """Test get_strategy_registry handles error"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
+        mock_strategies_repo.list_registry.side_effect = Exception("Load failed")
 
-        with patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_get_list:
-            mock_get_list.side_effect = Exception("Load failed")
-
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
             with pytest.raises(HTTPException) as exc_info:
                 service.get_strategy_registry()
 
@@ -218,7 +208,7 @@ class TestStrategyServiceWithMocks:
         """Test get_strategy found"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_strategies_repo.get_by_id.return_value = MagicMock(id="123")
+        mock_strategies_repo.get_visible_by_id.return_value = MagicMock(id="123")
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
@@ -230,7 +220,7 @@ class TestStrategyServiceWithMocks:
         """Test get_strategy not found"""
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_strategies_repo.get_by_id.return_value = None
+        mock_strategies_repo.get_visible_by_id.return_value = None
         service = StrategyService(mock_strategies_repo, mock_versions_repo)
 
         with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):

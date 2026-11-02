@@ -47,7 +47,7 @@
                 <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>
               </span>
               <button
-                v-auth="'quant:strategy:add'"
+                v-auth="'quant-analysis:strategy:add'"
                 class="sr-action-btn"
                 type="button"
                 @click="crudCreateStrategy"
@@ -55,7 +55,6 @@
                 <i class="ri-add-line"></i><span>新建</span>
               </button>
               <button
-                v-auth="'quant:strategy:reset'"
                 class="sr-action-btn sr-action-btn--ghost"
                 type="button"
                 :disabled="!hasChanges"
@@ -64,7 +63,7 @@
                 <i class="ri-restart-line"></i><span>重置</span>
               </button>
               <button
-                v-auth="'quant:strategy:save'"
+                v-if="canSaveStrategy"
                 class="sr-action-btn sr-action-btn--primary"
                 type="button"
                 :disabled="!draft.name.trim()"
@@ -209,6 +208,7 @@
   import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
   import type { ResearchStrategy, StrategyVersionRecord } from '@/strategies'
   import {
     normalizeStrategyStatus,
@@ -477,6 +477,25 @@
     loadPersistedStrategies
   } = crudComposable
 
+  // ─── 写操作权限门控（2026-11-02）────────────────────────────────────────
+  // 后端 /api/strategy/* 的 8 个写端点已挂 @require_perm_async，权限码与前端
+  // 按钮权限表同名（quant-analysis:strategy:*）。前端必须同步门控，否则会出现
+  // 「按钮可见但 API 403」的前后端不一致。
+  //
+  // ⚠️ 此前这三个按钮用的是 `quant:strategy:add/reset/save` —— 前缀与权限表里的
+  // `quant-analysis:strategy:*` 不匹配，且 `quant:strategy:reset` 这个码根本不存在。
+  // v-auth 是精确匹配，于是**非 R_SUPER 用户的「新建/重置/保存」三个按钮全部被
+  // 移除 DOM**（实测：buttonPermissions 里不含这三个码）。此处一并修正：
+  //   · 新建 → add（语义入口；真正的创建发生在「保存」）
+  //   · 重置 → 纯本地草稿回滚，不落库，**不应**受权限约束（去掉 v-auth）
+  //   · 保存 → 有 id 走 edit、新建走 add（v-auth 只接受静态值，故用 v-if + 计算属性）
+  const { hasPermission } = useButtonPermission()
+  const canSaveStrategy = computed(() =>
+    draft.value.id
+      ? hasPermission('quant-analysis:strategy:edit')
+      : hasPermission('quant-analysis:strategy:add')
+  )
+
   // ─── Engine Library ──────────────────────────────────────────
   const engineLib = useEngineLibrary({
     strategies,
@@ -618,11 +637,20 @@
       switch (e.key.toLowerCase()) {
         case 's':
           e.preventDefault()
-          crudSaveStrategy()
+          // 快捷键会绕过按钮的 DOM 门控，必须在这里再判一次权限
+          if (canSaveStrategy.value) {
+            crudSaveStrategy()
+          } else {
+            ElMessage.warning('没有保存策略的权限')
+          }
           break
         case 'n':
           e.preventDefault()
-          crudCreateStrategy()
+          if (hasPermission('quant-analysis:strategy:add')) {
+            crudCreateStrategy()
+          } else {
+            ElMessage.warning('没有新建策略的权限')
+          }
           break
       }
     }

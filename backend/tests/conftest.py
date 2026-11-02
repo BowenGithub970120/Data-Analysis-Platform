@@ -266,6 +266,51 @@ def tmp_db(tmp_path):
     return db_path
 
 
+# ── 策略注册表测试辅助（2026-11-02）────────────────────────────────────────
+#
+# 统一策略注册表查询已下沉到 ``StrategyRepository.list_registry`` ——
+# Service 不再在函数体内自开 SessionLocal 直连 ORM（那既越过了 DDD 分层
+# 边界，也让单元测试只能靠 patch 全局函数拦截、隔离失效时直连生产库）。
+#
+# Service 层用例因此改为 mock 仓储接口。下面两个 fixture 提供：
+#   · strategy_registry_row  —— 「ORM 行」替身，字段与 quant_strategies 表列对齐；
+#   · strategy_registry_repo —— 仓储替身，其中**序列化走真实实现**
+#     （序列化是 ORM → API 形状映射，用 mock 桩掉就等于没人验证数据形状）。
+
+
+@pytest.fixture
+def strategy_registry_row():
+    """构造 ``quant_strategies`` 表的「ORM 行」替身。"""
+
+    def _factory(strategy_id, name, **kwargs):
+        from unittest.mock import MagicMock
+
+        row = MagicMock()
+        row.id = strategy_id
+        row.name = name
+        row.description = kwargs.get("description", "")
+        row.category = kwargs.get("category", "")
+        row.origin = kwargs.get("origin", "user")
+        row.owner_scope = kwargs.get("owner_scope", "user")
+        row.tags = kwargs.get("tags", "[]")
+        return row
+
+    return _factory
+
+
+@pytest.fixture
+def strategy_registry_repo():
+    """构造仓储替身：查询被 mock，序列化绑定真实实现。"""
+    from unittest.mock import MagicMock
+
+    from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
+
+    repo = MagicMock()
+    repo.list_registry.return_value = []
+    repo.serialize_registry.side_effect = StrategyRepository().serialize_registry
+    return repo
+
+
 # ── 认证测试 Fixture ──────────────────────────────────────────────────────────
 
 

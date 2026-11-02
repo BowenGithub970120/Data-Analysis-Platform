@@ -576,3 +576,53 @@ schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Use
 - **pytest `--collect-only -q` 输出是树形缩进**（不是 `::` 明细）→ 想比对用例集合要用 `pytest_collection_modifyitems` hook 导出 nodeid 列表，别用 grep 硬抠。
 - **并发跑 vitest 与 vue-tsc 会互相抢文件** → 出现「3 files / 1 error」的假失败，串行重跑即 4 files / 145 passed。
 - **探针目录会污染 db_layout 门禁** —— 临时 `ART_DATA_DIR` 目录必须清掉再跑门禁，否则报「目录漏记」。
+
+## ✅ 遗留项处理完毕：策略域 DDD 分层 + 权限治理（2026-11-02）
+
+> 上一轮审计留下 2 项遗留事项，本节记录其落地。**授权数据落地仍是唯一的部署侧动作**（见文末）。
+
+### 遗留项 2：注册表查询下沉到 Repository（DDD 分层收口）
+
+| 项 | 内容 |
+| --- | --- |
+| 病灶 | `StrategyService.get_strategy_registry`（`strategy_service.py:51-113`）在**函数体内**重新 import `SessionLocal` 与 ORM `Strategy` 并直接查询，绕过注入的 `self.strategy_repo` —— 越过了 Repository 边界。后果：① mock 拦不住（测试只能 patch 已不被调用的全局 loader）；② 测试隔离后临时库无 `quant_strategies` 表 → 500 |
+| 修法 | 新增 `StrategyRepository.list_registry(db, category, source, keyword)`（承载 source→origin/owner_scope 映射、category 精确匹配、keyword 三列 ilike、软删过滤）+ `serialize_registry()`（origin/owner_scope → 单一 source 维度）；Service 改为 `with SessionLocal() as db:` + 只调注入接口，与同文件其它方法同构 |
+| 顺带修正 | `tags` 原为 `r.tags or []`（把 JSON **字符串**原样透传，前端类型却是 `string[]`）→ 改为 `_json_load(s.tags, [])`，与 `_serialize_strategy` 一致 |
+| 存量红 | 实测 **9 例**（文档原记 7 例）：`test_strategy_layers.py` 4 + `test_services_strategy.py` 5。差异来源是另 2 例 `test_get_strategy_not_found` —— 用例 mock 的是 `get_by_id`，实现调 `get_visible_by_id` → MagicMock 返回真值 → **不抛 404**（假绿/假红同源）。已把 3 个文件的 mock 目标一并改正 |
+| 测试写法 | 注册表类用例改为 mock 仓储接口 + 断言**参数透传**（筛选语义属仓储层）；新增 `TestStrategyRepositoryRegistry` 9 例用**真实内存 SQLite** 验证筛选语义本身（source/category/keyword/软删/序列化），只建 `quant_strategies` 单表，不碰 `Base.metadata` 全局注册表 |
+
+### 遗留项 1：权限治理（写端点裸奔 → 纳入权限体系）
+
+| # | 缺陷 | 根因 | 修法 |
+| --- | --- | --- | --- |
+| 1 | **`/api/strategy/*` 8 个写端点零权限装饰器** | 真库路由从未挂装饰器；`perm_lint.py` 只扫 `api/controllers*.py` 这一**文件名模式** → `*_router.py` 完全不在检查范围（机制性漏洞，不是漏写） | 8 个写端点全挂 `@require_perm_async`；`perm_lint` 扫描范围扩到 `api/**` + 加**存量基线机制**（基线内只报告不阻断，新增违规 `--strict` exit 1，基线只减不增） |
+| 2 | **前后端权限码命名空间错位** | 前端授权写入的 `button_key` 是 `quant-analysis:strategy:*`，后端注册表用 `domain:resource:action` 后端命名 → 两侧永远匹配不上，授权数据落地也等于没落地 | 后端**直接采用前端同名码**（仍是 `domain:resource:action` 三段式，兼容 `is_valid_perm_code`）。已注册 7 条，契约测试锁「后端码 ⊆ 前端 config-quant.ts」 |
+| 3 | **授权数据源从未接通** | `set_supabase_client()` 全仓仅定义处调用 → client 恒为 None → `fetch_user_button_perms_sync` 恒返回空集 → 非 super 对任何已注册码一律 403 | `bootstrap/lifespan.py` 启动期注入 `get_supabase()`；失败不阻断启动（回退角色基线） |
+| 4 | **「取不到数据」被误判成「用户无权限」** | client 为 None 与「确实无授权」两种情形都返回空集，判定链无法区分 | 新增**代码内角色基线** `PERM_ROLE_GRANTS`（R_ADMIN → 策略域 7 码），与前端 `BUTTON_PERMISSION_ROLE_MAPPINGS`（quant-analysis → R_SUPER/R_ADMIN）同源；判定顺序：super → 未注册码默认放行 → 静态基线 → Supabase 授权数据（**并集**，数据只做加法不反向收窄） |
+| 5 | **角色码读不到 IAM 实际产出位置** | IAM 域自签 token 把角色码放在 `app_metadata.iam_roles`（**列表**），而 `_extract_role_code` 只读 `app_metadata.role` → 权限模块读不到任何角色码 → 判定直接落到「无角色信息 → 403」 | 新增 `_collect_role_codes()`（顶层 role / app_metadata.role / **app_metadata.iam_roles** / 对象属性），多角色逐个判定；`_is_super` 改为「任一角色码是 super 即放行」 |
+| 6 | **`DEFAULT_ALLOW_UNREGISTERED` 与三处文档矛盾** | 文件头注释、Q2 决策说明、`docs/guides/permissions.md` §4.4 都写「默认放行」，实现却是 `False` | 改回 `True`。**影响面已实证**：全仓 101 个已挂装饰器端点的 perm_key **100% 已注册**（未注册数 = 0）→ 对存量端点**零行为变化** |
+| 7 | **前端策略页零门控** | 策略页 47 个 `el-button` 全是裸按钮（同域 backtest-hub / experiment / monitor / workflow / trading 早已用 AuthButton）→ 后端加装饰器后会出现「按钮可见但 API 403」 | 12 处写入口接门控：index.vue（新建/保存/快捷键）、StrategyOverviewCard（推进/另存版本/存版本/回滚/删版本）、MyStrategyCard（删除）、LibraryTab（新建）、因子页 2 处（导出到策略/生成策略）。`el-popconfirm` 的 reference 用 `v-if` 整体包裹（v-auth 是 DOM 移除，会让 popconfirm 失联） |
+| 8 | **前端 `v-auth` 权限码前缀写错（既有缺陷）** | `index.vue` 用 `quant:strategy:add/reset/save`，权限表里是 `quant-analysis:strategy:*`；`quant:strategy:reset` 这个码**根本不存在**。`v-auth` 是精确匹配 → **非 R_SUPER 用户的「新建/重置/保存」三个按钮全部被移除 DOM** | 前缀改正；「重置」是纯本地草稿回滚，**去掉** v-auth（不该受权限约束）；「保存」按 `draft.id` 动态取 add/edit（v-auth 只接受静态值 → 改 `v-if` + 计算属性）；Ctrl+S / Ctrl+N 快捷键会绕过按钮 DOM 门控，在 `handleKeydown` 内补判 |
+
+### 验证
+
+- 策略域后端：**162 passed**（8 个测试文件，含新增仓储层 9 例真实 SQLite 筛选语义）
+- 新增权限测试：策略域 69 例（判定链 13 + 端点级 4 身份 × 8 端点 + 前后端同源 4）+ perm_lint 元测试 6 例
+- `perm_lint --strict`：新增违规 **0**（存量豁免 245 条）；**门禁有效性已实证**：从基线移除 1 条 → 恰好报 1 条新增违规 → exit 1
+- `sync_perm_registry.py` 扫描范围同步扩大 → 策略域 perm 码从 **0 条变 5 条**进入同步 SQL
+- 六道门禁：db_layout ✅ / ddl_drift ✅ / architecture_gate ✅ / backend_gate ✅ / ruff check+format ✅ / check-new-any ✅
+- 前端：`vue-tsc --noEmit` 0 error；vitest 全量对照见下
+
+### ⚠️ 本批遗留（需后续动作，本次未动）
+
+1. **授权数据落地（唯一阻塞项）**：Supabase `sys_role_button_permissions` 当前 **0 行**，anon key 写不进（RLS → 401），`SUPABASE_SERVICE_ROLE_KEY` 未配置 → 需用 service key 或 Dashboard SQL 执行一次。**交付物已备好**：`docs/runbook/perm-seed-strategy-admin.sql`（幂等，为 R_ADMIN 授予策略域 7 码；**入库**，便于团队执行）。
+   - 在此之前：后端 R_ADMIN 可用（角色基线）；前端按钮仍不可见（前端只看 Supabase 授权数据）→ **前后端暂时不一致**，落地后即一致。
+2. **`source` 筛选口径与展示口径重叠**（既有语义，本次未改）：`source=library` 筛选条件是 `owner_scope=='system'`，而展示层 source 推导是「origin=builtin 优先」→ 一条 `origin=builtin 且 owner_scope=system` 的行既被 source=library 捞出、又显示为 builtin，前端分栏计数会重复计入。仓储层测试已如实锁定当前行为并加注释。
+3. **245 条存量写端点仍缺装饰器**（全仓 `api/**` 范围，已冻结基线）：逐批补齐属独立工程，基线只减不增。
+4. **`deliverables/perm_migration.sql` 缺失**（既有红）：`tests/backend/test_permissions_t1x.py` 2 例失败（该文件要求含 4 段 CREATE TRIGGER 的历史迁移交付物）。与本次改动无关，**未伪造该文件去洗绿**。
+5. **`/api/strategy/registry` 前后端信封不一致**（既有）：后端返回 `{ok,total,sources,data}` 对象，前端 `getStrategyRegistry()` 声明返回 `StrategyRegistryItem[]` → `useEngineLibrary.ts:112` 的 `Array.isArray()` 恒 false → 注册表数据**前端一直拿不到**。本次只把 `tags` 修正为与前端类型一致，未改信封（改则动前端契约）。
+
+### ⚠️ 方法教训（本批又踩 2 条）
+
+- **解释器用错会让所有结论作废** —— 本批前段一直用 WorkBuddy 内置 Python 3.13 跑测试（`httpx` 缺失、anyio 参数化多跑一份 trio），项目正式环境其实是 **Python 3.10**（fastapi 0.115 / httpx 0.27 / pytest 9.0.3）。**跑测试前先确认 `sys.executable` 属于项目环境**，否则基线数字与门禁数字都不可信。
+- **`v-auth` 是精确匹配 + DOM 移除** —— 权限码拼错不是「不生效」而是「**把按钮删掉**」。本批实测：三个前缀写错的按钮对**所有非 R_SUPER 用户**不可见（前端功能已残缺，且此前无人发现）。

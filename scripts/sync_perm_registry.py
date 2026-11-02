@@ -2,9 +2,13 @@
 """
 sync_perm_registry.py — 权限注册表同步工具
 
-扫描 backend/src/apps/**/api/controllers.py 中所有
+扫描 backend/src/apps/**/api/ 下所有模块中的
 @require_perm / @require_perm_async 装饰器，提取 perm 码，
 与 PERM_REGISTRY 比对，生成 INSERT/UPDATE 语句以同步到 Supabase iam_permissions。
+
+⚠️ 2026-11-02：扫描范围此前只覆盖 ``api/controllers*.py`` 这一个文件名模式，
+``*_router.py`` 里的 perm 码（如策略域 ``strategy_router.py`` 的 7 条）完全不会
+进入同步 SQL —— 授权数据即使落地也缺这批码。现改为覆盖整个 ``api/`` 目录。
 
 用法：
   python scripts/sync_perm_registry.py                       # 扫描 + 打印 diff
@@ -27,9 +31,27 @@ VALID_PERM_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*:[a-zA-Z][\w-]*:[a-zA-Z][\w-]
 
 
 def find_controllers() -> list[Path]:
+    """扫描所有 api/ 目录下的模块（不限 controllers*.py 文件名模式）。"""
     if not BACKEND_ROOT.exists():
         return []
-    return [p for p in BACKEND_ROOT.glob("*/api/controllers*.py") if p.is_file()]
+    targets: list[Path] = []
+    for app_dir in sorted(BACKEND_ROOT.iterdir()):
+        api_dir = app_dir / "api"
+        if not api_dir.is_dir():
+            continue
+        for mod in sorted(api_dir.rglob("*.py")):
+            if mod.name == "__init__.py" or mod.name.endswith("_test.py"):
+                continue
+            targets.append(mod)
+    return targets
+
+
+def _app_name(path: Path) -> str:
+    """取所属域（apps/<domain>/... 的 <domain> 段）"""
+    try:
+        return path.relative_to(BACKEND_ROOT).parts[0]
+    except ValueError:
+        return ""
 
 
 def extract_perms(path: Path) -> list[tuple[str, int, str]]:
@@ -91,7 +113,7 @@ def scan(apps_filter: list[str] | None = None) -> set[str]:
     perms: set[str] = set()
     files = find_controllers()
     if apps_filter:
-        files = [f for f in files if f.parts[-3] in apps_filter]
+        files = [f for f in files if _app_name(f) in apps_filter]
     for f in files:
         for perm, _, _ in extract_perms(f):
             perms.add(perm)

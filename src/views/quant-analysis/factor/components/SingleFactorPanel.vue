@@ -74,7 +74,7 @@
                 <i class="ri-flask-line"></i> 保存并回测验证
               </el-button>
               <el-button
-                v-if="factorStats.length > 0"
+                v-if="factorStats.length > 0 && canCreateStrategy"
                 class="fa-single-action-btn fa-single-action-btn--accent"
                 @click="handleExportToStrategy"
               >
@@ -307,10 +307,11 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+  import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
   import { useSingleFactor } from '../composables/analysis/useSingleFactor'
   import { useFactorFormatters } from '../composables/core/useFactorFormatters'
   import { useGlobalParams } from '../composables/core/useGlobalParams'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
   import FactorFormulaTooltip from './FactorFormulaTooltip.vue'
   import IcDecayChart from './charts/IcDecayChart.vue'
   import IcDensityChart from './charts/IcDensityChart.vue'
@@ -320,6 +321,10 @@
   // ── 全局参数接入 ─────────────────────────────────────────────────────────────
   const { state: globalState, modeParams, periodLabel } = useGlobalParams()
   const singleModeParams = modeParams.single
+
+  // 「导出到策略」→ POST /api/strategy（后端挂 quant-analysis:strategy:add）
+  const { hasPermission } = useButtonPermission()
+  const canCreateStrategy = computed(() => hasPermission('quant-analysis:strategy:add'))
 
   const {
     params,
@@ -450,8 +455,8 @@
   }
 
   .fa-single-action-btn--accent {
-    border-color: rgb(139 92 246 / 40%);
     color: rgb(139 92 246);
+    border-color: rgb(139 92 246 / 40%);
   }
 
   .fa-single-action-btn--accent:hover {
@@ -500,7 +505,7 @@
     background: linear-gradient(180deg, rgb(255 255 255 / 98.5%), rgb(244 247 251 / 0.95%));
     border-radius: var(--radius-xl);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 1px 0 rgb(255 255 255 / 7%),
       var(--shadow-md);
   }
 

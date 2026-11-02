@@ -12,7 +12,7 @@ routers/quant 测试文件
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 # ── 测试夹具 ──────────────────────────────────────────────────────────────────
@@ -281,9 +281,18 @@ class TestStrategyRouter:
         async def mock_get_service():
             return mock_service
 
+        async def fake_user(request: Request):
+            # 2026-11-02：必须与生产 get_current_user 行为一致 —— 把用户写进
+            # request.state.current_user。@require_perm_async 经 _resolve_user_arg
+            # 的 fallback 从 request.state.current_user 取用户，仅 return 而不写
+            # state 会导致权限判定拿到 None → 403。这里改用 R_ADMIN（命中后端
+            # PERM_ROLE_GRANTS 角色基线），断言「已授权角色仍能正常写入」。
+            request.state.current_user = {**mock_user, "role": "R_ADMIN"}
+            return request.state.current_user
+
         app = FastAPI()
         app.include_router(strategy_router)
-        app.dependency_overrides[get_current_user] = lambda: mock_user
+        app.dependency_overrides[get_current_user] = fake_user
         app.dependency_overrides[get_strategy_service] = mock_get_service
         return TestClient(app)
 

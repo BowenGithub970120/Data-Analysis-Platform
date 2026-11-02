@@ -387,3 +387,134 @@ class TestStrategyRepositorySingletons:
 
         repo = get_strategy_version_repository()
         assert repo is not None
+
+
+class TestStrategyRepositoryRegistry:
+    """统一策略注册表查询的筛选语义（2026-11-02）
+
+    为什么用**真实 SQLite**而不是 mock db：``list_registry`` 的价值全在筛选语义
+    （source → origin/owner_scope 的映射、category 精确匹配、keyword 的 ilike
+    三列匹配、软删过滤）。用 mock db 只能断言「调用链跑过」，断言不出「筛选
+    本身对不对」—— 而这正是本次把查询从 Service 下沉到仓储层时最该被钉住的部分。
+
+    这里只建 ``quant_strategies`` 单表（``Strategy.__table__.create``），
+    不碰 ``Base.metadata`` 全局注册表，也不会写到任何文件库（内存引擎）。
+    """
+
+    @pytest.fixture
+    def registry_db(self):
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+
+        from backend.src.db.models.strategy import Strategy
+
+        engine = create_engine("sqlite://")
+        Strategy.__table__.create(engine)
+        session = sessionmaker(bind=engine)()
+
+        def _row(sid, name, **kwargs):
+            return Strategy(
+                id=sid,
+                user_id=kwargs.get("user_id", "u-" + sid),
+                name=name,
+                description=kwargs.get("description", ""),
+                category=kwargs.get("category", ""),
+                origin=kwargs.get("origin", "user"),
+                owner_scope=kwargs.get("owner_scope", "user"),
+                tags=kwargs.get("tags", "[]"),
+                created_at="2026-01-01T00:00:00",
+                updated_at="2026-01-01T00:00:00",
+                deleted_at=kwargs.get("deleted_at"),
+            )
+
+        session.add_all(
+            [
+                # 内置注册表来源（origin=builtin 且 owner_scope=system：
+                # 它同时命中 source=builtin 与 source=library 两个筛选口径，
+                # 但展示时归一为 builtin —— 见下方重叠语义用例）
+                _row(
+                    "a1",
+                    "MA Crossover",
+                    description="移动平均",
+                    category="trend",
+                    origin="builtin",
+                    owner_scope="system",
+                    tags='["ma"]',
+                ),
+                # 预置策略库来源
+                _row("a2", "Grid", description="网格", category="grid", origin="library", owner_scope="system"),
+                # 用户自建
+                _row("a3", "我的 RSI", description="用户策略", category="trend", origin="user", owner_scope="user"),
+                # 用户自建、分类为空（触发展示层的 category 兜底）
+                _row("a5", "无分类策略", origin="user", owner_scope="user"),
+                # 已软删（必须被过滤掉）
+                _row("a4", "已删除策略", category="trend", deleted_at="2026-02-01T00:00:00"),
+            ]
+        )
+        session.commit()
+        yield session
+        session.close()
+
+    @pytest.fixture
+    def repo(self):
+        from backend.src.apps.strategies.infrastructure.strategy_repository import StrategyRepository
+
+        return StrategyRepository()
+
+    def _ids(self, rows):
+        return [r.id for r in rows]
+
+    def test_list_registry_excludes_soft_deleted(self, repo, registry_db):
+        """软删策略不可见"""
+        rows = repo.list_registry(registry_db)
+        assert self._ids(rows) == ["a1", "a2", "a3", "a5"]
+
+    def test_list_registry_filter_source_builtin(self, repo, registry_db):
+        """source=builtin → origin=='builtin'"""
+        rows = repo.list_registry(registry_db, source="builtin")
+        assert self._ids(rows) == ["a1"]
+
+    def test_list_registry_filter_source_library(self, repo, registry_db):
+        """source=library → owner_scope=='system'
+
+        ⚠️ 口径重叠（**既有行为，本次分层搬迁未改**）：a1 同时满足
+        ``origin=='builtin'`` 与 ``owner_scope=='system'``，因此它既被
+        source=builtin 命中，也被 source=library 命中；但展示层的 source 推导
+        是「origin=builtin 优先」，会把它归为 builtin —— 即**筛选口径与展示口径
+        不一致**，前端分栏计数可能重复计入。已在 docs/NEXT.md 记为待决项。
+        """
+        rows = repo.list_registry(registry_db, source="library")
+        assert self._ids(rows) == ["a1", "a2"]
+
+    def test_list_registry_filter_source_user(self, repo, registry_db):
+        """source=user → owner_scope=='user'"""
+        rows = repo.list_registry(registry_db, source="user")
+        assert self._ids(rows) == ["a3", "a5"]
+
+    def test_list_registry_filter_category(self, repo, registry_db):
+        """category 精确匹配"""
+        rows = repo.list_registry(registry_db, category="trend")
+        assert self._ids(rows) == ["a1", "a3"]
+
+    def test_list_registry_filter_keyword_matches_name_description_id(self, repo, registry_db):
+        """keyword 同时匹配 name / description / id（ilike，大小写不敏感）"""
+        assert self._ids(repo.list_registry(registry_db, keyword="crossover")) == ["a1"]
+        assert self._ids(repo.list_registry(registry_db, keyword="移动")) == ["a1"]
+        assert self._ids(repo.list_registry(registry_db, keyword="rsi")) == ["a3"]
+        assert self._ids(repo.list_registry(registry_db, keyword="a2")) == ["a2"]
+
+    def test_serialize_registry_normalizes_source(self, repo, registry_db):
+        """注册表条目把 origin/owner_scope 归一为单一 source 维度"""
+        by_id = {r.id: r for r in repo.list_registry(registry_db)}
+        assert repo.serialize_registry(by_id["a1"])["source"] == "builtin"
+        assert repo.serialize_registry(by_id["a2"])["source"] == "library"
+        assert repo.serialize_registry(by_id["a3"])["source"] == "user"
+        assert repo.serialize_registry(by_id["a5"])["source"] == "user"
+
+    def test_serialize_registry_parses_tags_and_defaults(self, repo, registry_db):
+        """tags 从 JSON 文本解析为数组（前端类型是 string[]）"""
+        by_id = {r.id: r for r in repo.list_registry(registry_db)}
+        assert repo.serialize_registry(by_id["a1"])["tags"] == ["ma"]
+        assert repo.serialize_registry(by_id["a2"])["tags"] == []
+        # 缺省 category 兜底为「趋势」（沿用历史行为）
+        assert repo.serialize_registry(by_id["a5"])["category"] == "趋势"

@@ -2028,83 +2028,67 @@ class TestStrategyServiceInit:
 
 
 class TestStrategyServiceRegistry:
-    def test_get_strategy_registry_success(self):
+    """注册表查询已下沉到 StrategyRepository（2026-11-02）—— 用例改为 mock 仓储接口。"""
+
+    def test_get_strategy_registry_success(self, strategy_registry_row, strategy_registry_repo):
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_sr = MagicMock()
-        mock_vr = MagicMock()
-        svc = StrategyService(mock_sr, mock_vr)
+        strategy_registry_repo.list_registry.return_value = [
+            strategy_registry_row("builtin-001", "MA Crossover", origin="builtin", category="trend"),
+            strategy_registry_row("lib-001", "Library Strategy", origin="library", owner_scope="system"),
+        ]
+        svc = StrategyService(strategy_registry_repo, MagicMock())
 
-        with patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_library:
-                mock_builtin.return_value = [{"id": "builtin-001", "name": "MA Crossover", "category": "trend"}]
-                mock_library.return_value = [{"id": "lib-001", "name": "Library Strategy", "category": "trend"}]
-                result = svc.get_strategy_registry()
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
+            result = svc.get_strategy_registry()
 
         assert result["ok"] is True
         assert result["total"] == 2
         assert result["sources"]["builtin"] == 1
         assert result["sources"]["library"] == 1
 
-    def test_get_strategy_registry_filter_category(self):
+    def test_get_strategy_registry_filter_category(self, strategy_registry_row, strategy_registry_repo):
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_sr = MagicMock()
-        mock_vr = MagicMock()
-        svc = StrategyService(mock_sr, mock_vr)
+        strategy_registry_repo.list_registry.return_value = [
+            strategy_registry_row("b1", "Trend", category="trend"),
+        ]
+        svc = StrategyService(strategy_registry_repo, MagicMock())
 
-        with patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_library:
-                mock_builtin.return_value = [
-                    {"id": "b1", "name": "Trend", "category": "trend"},
-                    {"id": "b2", "name": "Grid", "category": "grid"},
-                ]
-                mock_library.return_value = []
-                result = svc.get_strategy_registry(category="trend")
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
+            result = svc.get_strategy_registry(category="trend")
 
         assert result["total"] == 1
+        assert strategy_registry_repo.list_registry.call_args.kwargs["category"] == "trend"
 
-    def test_get_strategy_registry_filter_source(self):
+    def test_get_strategy_registry_filter_source(self, strategy_registry_row, strategy_registry_repo):
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_sr = MagicMock()
-        mock_vr = MagicMock()
-        svc = StrategyService(mock_sr, mock_vr)
+        strategy_registry_repo.list_registry.return_value = [
+            strategy_registry_row("b1", "Builtin", origin="builtin"),
+        ]
+        svc = StrategyService(strategy_registry_repo, MagicMock())
 
-        with patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_library:
-                mock_builtin.return_value = [{"id": "b1", "name": "Builtin"}]
-                mock_library.return_value = [{"id": "l1", "name": "Library"}]
-                result = svc.get_strategy_registry(source="builtin")
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
+            result = svc.get_strategy_registry(source="builtin")
 
         assert result["total"] == 1
         assert result["data"][0]["source"] == "builtin"
+        assert strategy_registry_repo.list_registry.call_args.kwargs["source"] == "builtin"
 
-    def test_get_strategy_registry_filter_keyword(self):
+    def test_get_strategy_registry_filter_keyword(self, strategy_registry_row, strategy_registry_repo):
         from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
 
-        mock_sr = MagicMock()
-        mock_vr = MagicMock()
-        svc = StrategyService(mock_sr, mock_vr)
+        strategy_registry_repo.list_registry.return_value = [
+            strategy_registry_row("b1", "MA Crossover", description="Moving average crossover"),
+        ]
+        svc = StrategyService(strategy_registry_repo, MagicMock())
 
-        with patch("backend.src.apps.backtrader_engine.strategies.get_strategy_list") as mock_builtin:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_library:
-                mock_builtin.return_value = [
-                    {"id": "b1", "name": "MA Crossover", "description": "Moving average crossover"},
-                    {"id": "b2", "name": "RSI Strategy", "description": "RSI based"},
-                ]
-                mock_library.return_value = []
-                result = svc.get_strategy_registry(keyword="crossover")
+        with patch("backend.src.apps.strategies.infrastructure.strategy_service.SessionLocal"):
+            result = svc.get_strategy_registry(keyword="crossover")
 
         assert result["total"] == 1
+        assert strategy_registry_repo.list_registry.call_args.kwargs["keyword"] == "crossover"
 
 
 class TestStrategyServiceBridge:
@@ -2211,7 +2195,7 @@ class TestStrategyServiceCRUD:
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
         mock_s = MagicMock()
-        mock_sr.get_by_id.return_value = mock_s
+        mock_sr.get_visible_by_id.return_value = mock_s
         mock_sr.serialize.return_value = {"id": "s-001", "name": "Test"}
 
         result = svc.get_strategy("s-001", "user-001")
@@ -2227,7 +2211,7 @@ class TestStrategyServiceCRUD:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = None
+        mock_sr.get_visible_by_id.return_value = None
 
         with pytest.raises(Exception) as exc_info:
             svc.get_strategy("nonexistent", "user-001")
@@ -2244,7 +2228,7 @@ class TestStrategyServiceCRUD:
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
         mock_s = MagicMock()
-        mock_sr.get_by_id.return_value = mock_s
+        mock_sr.get_visible_by_id.return_value = mock_s
         mock_sr.serialize.return_value = {"id": "s-001", "name": "Updated"}
 
         mock_body = MagicMock()
@@ -2264,7 +2248,7 @@ class TestStrategyServiceCRUD:
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
         mock_s = MagicMock()
-        mock_sr.get_by_id.return_value = mock_s
+        mock_sr.get_visible_by_id.return_value = mock_s
 
         result = svc.delete_strategy("s-001", "user-001")
         assert result["data"]["deleted"] is True
@@ -2279,7 +2263,7 @@ class TestStrategyServiceCRUD:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = None
+        mock_sr.get_visible_by_id.return_value = None
 
         with pytest.raises(Exception) as exc_info:
             svc.delete_strategy("nonexistent", "user-001")
@@ -2297,7 +2281,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
         mock_v = MagicMock()
         mock_vr.list_versions.return_value = [mock_v, mock_v]
         mock_vr.serialize.return_value = {"version_name": "v1"}
@@ -2315,7 +2299,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = None
+        mock_sr.get_visible_by_id.return_value = None
 
         with pytest.raises(Exception) as exc_info:
             svc.list_versions("nonexistent", "user-001")
@@ -2331,7 +2315,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
 
         mock_body = MagicMock()
         mock_body.version_name = "v2"
@@ -2354,7 +2338,7 @@ class TestStrategyServiceVersions:
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
         mock_s = MagicMock()
-        mock_sr.get_by_id.return_value = mock_s
+        mock_sr.get_visible_by_id.return_value = mock_s
         mock_v = MagicMock()
         mock_v.version_name = "v1"
         mock_v.code = "old code"
@@ -2377,7 +2361,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
         mock_vr.get_by_id.return_value = None
 
         mock_body = MagicMock()
@@ -2397,7 +2381,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
         mock_v = MagicMock()
         mock_vr.get_by_id.return_value = mock_v
         mock_vr.serialize.return_value = {"version_name": "v1", "code": "def run(): pass"}
@@ -2415,7 +2399,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
         mock_v = MagicMock()
         mock_vr.get_by_id.return_value = mock_v
 
@@ -2432,7 +2416,7 @@ class TestStrategyServiceVersions:
 
         mock_db = MagicMock()
         mock_session_local.return_value.__enter__.return_value = mock_db
-        mock_sr.get_by_id.return_value = MagicMock()
+        mock_sr.get_visible_by_id.return_value = MagicMock()
         mock_v1 = MagicMock()
         mock_v2 = MagicMock()
         mock_vr.get_by_id.side_effect = [mock_v1, mock_v2]

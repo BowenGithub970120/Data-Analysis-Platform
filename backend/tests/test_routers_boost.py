@@ -26,7 +26,7 @@ import logging
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 import backend.src.apps.market_insight.api.routers.market_insight_router as _mir_mod
@@ -48,8 +48,13 @@ def _make_app(router, mock_user=None):
     app = FastAPI()
     app.include_router(router)
 
-    async def fake_user():
-        return mock_user or {"sub": "u1", "role": "user"}
+    async def fake_user(request: Request):
+        # 2026-11-02：必须与生产 get_current_user 行为一致 —— 把用户写进
+        # request.state.current_user。@require_perm_async 通过 _resolve_user_arg
+        # 的 fallback 从 request.state.current_user 取用户，仅 return 而不写 state
+        # 会导致权限判定拿到 None → 403。
+        request.state.current_user = mock_user or {"sub": "u1", "role": "user"}
+        return request.state.current_user
 
     app.dependency_overrides[get_current_user] = fake_user
     return app, TestClient(app)
@@ -530,7 +535,14 @@ class TestStrategyRouter:
         from backend.src.apps.strategies.infrastructure.strategy_service import get_strategy_service
 
         mock_instance = MagicMock()
-        app, c = _make_app(router, mock_user)
+        # 2026-11-02：写端点已挂 @require_perm_async，未授权角色会拿到 403。
+        # mock_user 的 role="user" 不持有任何授权码（前端 BUTTON_PERMISSION_ROLE_MAPPINGS
+        # 里 quant-analysis 也只给 R_SUPER / R_ADMIN），故这里改用 R_ADMIN ——
+        # 它命中后端 PERM_ROLE_GRANTS 的角色基线（quant-analysis:strategy:* 7 码）。
+        # 这里断言的是「**已授权角色仍能正常写入**」（不被治理误伤），
+        # 权限判定本身的语义由 backend/src/apps/strategies/tests/test_permissions.py 单独覆盖。
+        authorized_user = {**mock_user, "role": "R_ADMIN"}
+        app, c = _make_app(router, authorized_user)
         app.dependency_overrides[get_strategy_service] = lambda: mock_instance
         return c, mock_instance
 
@@ -635,11 +647,14 @@ class TestStrategyVersionRouter:
     """策略版本兼容路由"""
 
     def test_health_check(self):
-        from backend.src.apps.strategies.api.strategy_version_router import router
+        # 2026-11-02：模块导出名是 strategy_version_protected_router（并没有 `router` 别名），
+        # 原 import 写错名字导致 ImportError —— 存量红，与权限治理无关，本次一并修正。
+        # 用 _make_app 挂上 get_current_user 覆盖：兼容路由带 dependencies=[Depends(get_current_user)]。
+        from backend.src.apps.strategies.api.strategy_version_router import (
+            strategy_version_protected_router as router,
+        )
 
-        app = FastAPI()
-        app.include_router(router)
-        client = TestClient(app)
+        app, client = _make_app(router)
         resp = client.get("/api/strategy-version/health")
         assert resp.status_code == 200
         assert resp.json()["success"] is True

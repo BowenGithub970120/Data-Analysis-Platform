@@ -24,6 +24,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import HTTPException, status
+from starlette.requests import Request as StarletteRequest
 
 logger = logging.getLogger(__name__)
 
@@ -754,6 +755,105 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "method": "POST",
         "path": "/api/trading/orders",
     },
+    # ── quant-analysis 域（量化策略）─────────────────────────────────────────
+    # ⚠️ 2026-11-02：这组码的 domain 段是**前端模块名**「quant-analysis」，
+    # 与本文件其它域的后端命名（trading / monitor / market_data…）不同源。
+    # 之所以不用后端命名：前端授权页写入 Supabase ``sys_role_button_permissions``
+    # 的 ``button_key`` 就是 ``quant-analysis:strategy:*``，且前端按钮组件
+    # （AuthButton / v-auth）用同一套码做可见性判定。
+    # 若后端另起一套名字，两侧永远匹配不上 —— 授权数据落地了也等于没落地。
+    # 格式仍是 domain:resource:action，兼容 is_valid_perm_code 的校验规则。
+    "quant-analysis:strategy:add": {
+        "code": "quant-analysis:strategy:add",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "add",
+        "method": "POST",
+        "path": "/api/strategy",
+    },
+    "quant-analysis:strategy:edit": {
+        "code": "quant-analysis:strategy:edit",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "edit",
+        "method": "PUT",
+        "path": "/api/strategy/{strategy_id}",
+    },
+    "quant-analysis:strategy:delete": {
+        "code": "quant-analysis:strategy:delete",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "delete",
+        "method": "DELETE",
+        "path": "/api/strategy/{strategy_id}",
+    },
+    "quant-analysis:strategy:save": {
+        "code": "quant-analysis:strategy:save",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "save",
+        "method": "POST",
+        "path": "/api/strategy/{strategy_id}/versions",
+    },
+    "quant-analysis:strategy:version": {
+        "code": "quant-analysis:strategy:version",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "version",
+        "method": "POST",
+        "path": "/api/strategy/{strategy_id}/rollback",
+    },
+    "quant-analysis:strategy:backtest": {
+        "code": "quant-analysis:strategy:backtest",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "backtest",
+        "method": "POST",
+        # 前端按钮码（label「进入回测」）：后端策略路由暂无对应写端点 ——
+        # 回测由 backtest 域承担。注册它是为了让授权基线与前端按钮码一一对应。
+        "path": "",
+    },
+    "quant-analysis:strategy:export": {
+        "code": "quant-analysis:strategy:export",
+        "domain": "quant-analysis",
+        "resource": "strategy",
+        "action": "export",
+        "method": "POST",
+        # 前端按钮码（label「导出」）：后端策略路由暂无对应写端点。
+        "path": "",
+    },
+}
+
+
+# ── 角色默认授权基线（代码内声明）────────────────────────────────────────────
+#
+# 为什么需要它
+# ------------
+# 授权数据的真实来源是 Supabase ``sys_role_button_permissions``（前端授权页写入），
+# 但这条链路有两个现实约束（2026-11-02 实测）：
+#   1. 生产代码此前**从未**调用 ``set_supabase_client`` → 权限查询恒拿到空集；
+#   2. 该表当前 0 行，且 anon key 受 RLS 限制写不进去（INSERT → 401）。
+#
+# 若在这种情况下直接给写端点挂装饰器，判定会落到「查不到授权 → 403」，
+# 等于把功能整体锁死 —— 把「**取不到数据**」误判成「**用户无权限**」。
+#
+# 因此这里声明一份**代码内的角色默认授权基线**，语义与前端
+# ``BUTTON_PERMISSION_ROLE_MAPPINGS``（模块 → 角色）同源：
+# 量化分析域只对 R_SUPER / R_ADMIN 开放，R_USER 不在其中。
+#
+# 判定顺序：super → 静态基线命中 → Supabase 授权数据命中 → 403。
+# 静态基线与 Supabase 授权取**并集**（基线是下限，数据只做加法），
+# 这样授权数据落地是纯增量，不会反向收紧基线里已有的权限。
+PERM_ROLE_GRANTS: dict[str, set[str]] = {
+    "R_ADMIN": {
+        "quant-analysis:strategy:add",
+        "quant-analysis:strategy:edit",
+        "quant-analysis:strategy:delete",
+        "quant-analysis:strategy:save",
+        "quant-analysis:strategy:version",
+        "quant-analysis:strategy:backtest",
+        "quant-analysis:strategy:export",
+    },
 }
 
 
@@ -805,40 +905,71 @@ def clear_cache(role_code: str | None = None) -> None:
 # ── 解析当前用户 ──────────────────────────────────────────────────────────────
 
 
+def _collect_role_codes(user: Any) -> set[str]:
+    """收集用户身上的**全部**角色码（统一大写）。
+
+    读取位置（dict 与对象都支持）：
+
+    1. 顶层 ``role_code`` / ``roleCode`` / ``role``
+    2. ``app_metadata.role``（Supabase 标准结构）
+    3. ``app_metadata.iam_roles`` —— **IAM 域自签 token 的实际产出位置**
+       （见 ``apps/iam/domain/services.py``：``app_metadata.iam_roles = user.roles``，
+       通常是角色码**列表**）
+
+    ⚠️ 2026-11-02：此前只读前两处，而 IAM 域签发的 token 把角色码放在
+    ``app_metadata.iam_roles``（列表）里 —— 于是权限模块**读不到任何角色码**，
+    ``_extract_role_code`` 返回 None，判定直接落到「无角色信息 → 403」。
+    这正是「非 super 用户对所有写端点一律 403」的根因之一。
+    """
+    if user is None:
+        return set()
+
+    found: set[str] = set()
+
+    def _add(value: Any) -> None:
+        if isinstance(value, str) and value:
+            found.add(value.upper())
+        elif isinstance(value, (list, tuple, set)):
+            for v in value:
+                if isinstance(v, str) and v:
+                    found.add(v.upper())
+
+    if isinstance(user, dict):
+        for key in ("role_code", "roleCode", "role"):
+            _add(user.get(key))
+        am = user.get("app_metadata")
+        if isinstance(am, dict):
+            _add(am.get("role"))
+            _add(am.get("iam_roles"))
+    else:
+        for attr in ("role_code", "roleCode", "role"):
+            _add(getattr(user, attr, None))
+        am = getattr(user, "app_metadata", None)
+        if isinstance(am, dict):
+            _add(am.get("role"))
+            _add(am.get("iam_roles"))
+    return found
+
+
 def _extract_role_code(user: Any) -> str | None:
     """兼容多种用户结构：dict / pydantic / 任意含 role_code 字段的对象。
 
     读取顺序（先 dict 后属性）：
     1. role_code / roleCode / role（顶层）
     2. app_metadata.role（Supabase 标准结构）
-    3. 对象属性反射（pydantic / dataclass / 普通对象）
+    3. app_metadata.iam_roles（IAM 域自签 token 的实际产出位置）
+
+    ⚠️ 本函数只返回**一个**角色码（保留旧接口，供 iam 域刷新权限等场景使用）。
+    权限判定请用 ``_collect_role_codes`` —— 多角色用户需要逐个判定，
+    只取第一个会漏判（例如用户同时有 R_USER 与 R_ADMIN 时）。
     """
-    if user is None:
-        return None
-    if isinstance(user, dict):
-        rc = user.get("role_code") or user.get("roleCode") or user.get("role")
-        if rc:
-            return rc
-        am = user.get("app_metadata")
-        if isinstance(am, dict):
-            return am.get("role")
-        return None
-    # pydantic / dataclass / 普通对象
-    for attr in ("role_code", "roleCode", "role"):
-        v = getattr(user, attr, None)
-        if v:
-            return v
-    am = getattr(user, "app_metadata", None)
-    if isinstance(am, dict):
-        return am.get("role")
-    return None
+    codes = _collect_role_codes(user)
+    return sorted(codes)[0] if codes else None
 
 
 def _is_super(user: Any) -> bool:
-    rc = _extract_role_code(user)
-    if not rc:
-        return False
-    return str(rc).upper() in SUPER_ROLE_CODES
+    """任一角色码是超级管理员即放行（多角色场景下不能只看第一个）。"""
+    return bool(_collect_role_codes(user) & SUPER_ROLE_CODES)
 
 
 # ── 业务权限查询 ──────────────────────────────────────────────────────────────
@@ -912,7 +1043,15 @@ def _get_supabase_client() -> Any:
 #   - perm_key 已注册且角色命中 → 200
 # 设计原因：存量 148 个写接口不能"一夜 403"，靠 perm_lint.py --strict 在 CI 闸门
 # 强制新接口必须挂装饰器；存量通过 T1.x 阶段逐批补齐。
-DEFAULT_ALLOW_UNREGISTERED: bool = False
+#
+# ⚠️ 2026-11-02：此值此前为 False（7e57f8ee「refactor ddd」期间改的），与本文件
+# 头部注释、上面这段 Q2 决策说明、docs/guides/permissions.md §4.4「装饰器默认
+# 放行」**三处明文矛盾** —— 实测后果是：未注册的 perm_key 会对非 super 用户
+# 直接 403。现改回 True 与文档一致。
+# 影响面已实证：全仓 101 个已挂装饰器的端点，其 perm_key **100% 已注册**
+# （未注册数 = 0），故本值改为 True 对存量端点**零行为变化**，只影响未来新增
+# 的、忘记注册的 perm_key —— 那正是「靠 lint 强制新增」要兜住的情况。
+DEFAULT_ALLOW_UNREGISTERED: bool = True
 
 
 def _warn_unregistered_perm(perm: str) -> None:
@@ -924,6 +1063,14 @@ def _warn_unregistered_perm(perm: str) -> None:
         )
 
 
+def _static_role_perms(role_codes: set[str]) -> set[str]:
+    """角色的代码内默认授权基线（见 PERM_ROLE_GRANTS 的设计说明）。"""
+    granted: set[str] = set()
+    for rc in role_codes:
+        granted |= PERM_ROLE_GRANTS.get(rc.upper(), set())
+    return granted
+
+
 def check_perm_or_raise(user: Any, perm: str) -> None:
     """手动校验：失败抛 HTTPException(403)"""
     if _is_super(user):
@@ -932,11 +1079,17 @@ def check_perm_or_raise(user: Any, perm: str) -> None:
     if DEFAULT_ALLOW_UNREGISTERED and perm not in PERM_REGISTRY:
         _warn_unregistered_perm(perm)
         return
-    role_code = _extract_role_code(user)
-    if not role_code:
+    role_codes = _collect_role_codes(user)
+    if not role_codes:
         # 无角色信息（未登录）→ 由 get_current_user 拦截；这里兜底拒绝
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"权限不足：{perm}")
-    perms = fetch_user_button_perms_sync(str(role_code))
+    # 静态角色基线：授权数据源未接通/为空时的确定性下限
+    # （避免把「取不到授权数据」误判成「用户无权限」而整体锁死功能）
+    if perm in _static_role_perms(role_codes):
+        return
+    perms: set[str] = set()
+    for rc in role_codes:
+        perms |= fetch_user_button_perms_sync(rc)
     if perm not in perms:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"权限不足：{perm}")
 
@@ -948,10 +1101,15 @@ async def check_perm_or_raise_async(user: Any, perm: str) -> None:
     if DEFAULT_ALLOW_UNREGISTERED and perm not in PERM_REGISTRY:
         _warn_unregistered_perm(perm)
         return
-    role_code = _extract_role_code(user)
-    if not role_code:
+    role_codes = _collect_role_codes(user)
+    if not role_codes:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"权限不足：{perm}")
-    perms = await fetch_user_button_perms_async(str(role_code))
+    # 静态角色基线：见 check_perm_or_raise 的同名分支
+    if perm in _static_role_perms(role_codes):
+        return
+    perms: set[str] = set()
+    for rc in role_codes:
+        perms |= await fetch_user_button_perms_async(rc)
     if perm not in perms:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"权限不足：{perm}")
 
@@ -1010,30 +1168,42 @@ _USER_KW_NAMES = ("user", "_user", "current_user", "auth_user", "principal")
 
 
 def _resolve_user_arg(args: tuple, kwargs: dict) -> Any:
-    """从函数参数中解析 user 对象。兼容命名风格差异（_user / user / current_user）。"""
+    """从函数参数中解析 user 对象。兼容命名风格差异（_user / user / current_user）。
+
+    解析优先级（从高到低）：
+      1. 显式用户关键字参数：user / _user / current_user / auth_user / principal
+      2. request.state.current_user —— 由 get_current_user 依赖（router 级或端点级）
+         写入，是所有真实端点的权威用户来源
+      3. 位置参数里第一个 dict（容错，兼容极少数把 user 作为首参的写法）
+      4. 兜底：kwargs 里所有 *_user 命名
+
+    ⚠️ 2026-11-02：step 2 只对**真正的 Starlette Request 对象**取
+    ``state.current_user``。其它对象（如测试里 MagicMock 注入的 service / db 依赖）
+    也会伪造出 ``.state.current_user`` 属性，若不加类型过滤会被误当成用户，
+    导致 ``_collect_role_codes`` 解析为空 → 403。另外此前 step 2 还存在用
+    ``hasattr(a, "role")`` 贪婪扫描位置对象的问题，同样会被 MagicMock 命中，
+    已一并改为只信任显式用户关键字参数与 Request.state.current_user。
+    """
     # 1) 关键字参数：直接按候选名查
     for name in _USER_KW_NAMES:
         if name in kwargs:
             return kwargs[name]
-    # 2) 位置参数：找第一个 dict 且包含 role 字段（或 pydantic 对象）
+    # 2) 权威来源：request.state.current_user（仅限真正的 Request 实例）
     for a in args:
-        if isinstance(a, dict) and (
-            "role" in a or "role_code" in a or "roleCode" in a or "app_metadata" in a or "sub" in a or "email" in a
-        ):
+        if isinstance(a, StarletteRequest) and getattr(a.state, "current_user", None) is not None:
+            return a.state.current_user
+    for v in kwargs.values():
+        if isinstance(v, StarletteRequest) and getattr(v.state, "current_user", None) is not None:
+            return v.state.current_user
+    # 3) 位置参数：找第一个 dict（容错；不扫描任意带 .role 属性的对象，
+    #    避免命中 MagicMock 等注入对象）
+    for a in args:
+        if isinstance(a, dict):
             return a
-        if hasattr(a, "role_code") or hasattr(a, "role") or hasattr(a, "roleCode"):
-            return a
-    # 3) 兜底：kwargs 里扫所有 *_user 命名
+    # 4) 兜底：kwargs 里扫所有 *_user 命名
     for k, v in kwargs.items():
         if k.endswith("_user") or k == "user":
             return v
-    # 4) fallback：从 request.state.current_user 获取（FastAPI Request 自动注入）
-    for a in args:
-        if hasattr(a, "state") and hasattr(a.state, "current_user"):
-            return a.state.current_user
-    for v in kwargs.values():
-        if hasattr(v, "state") and hasattr(v.state, "current_user"):
-            return v.state.current_user
     return None
 
 

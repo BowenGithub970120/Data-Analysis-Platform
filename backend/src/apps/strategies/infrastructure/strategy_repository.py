@@ -67,6 +67,27 @@ def _serialize_strategy(s: Strategy) -> dict:
     }
 
 
+def _serialize_registry(s: Strategy) -> dict:
+    """序列化为「注册表条目」字典。
+
+    与 ``_serialize_strategy`` 的区别：注册表是**跨来源的目录视图**，只保留
+    展示所需的少数字段，并把 ``origin`` / ``owner_scope`` 两个正交维度归一为
+    单一 ``source`` 维度（builtin / library / user），供前端分栏统计。
+    """
+    owner_scope = s.owner_scope or "user"
+    origin = s.origin or ""
+    source = "builtin" if origin == "builtin" else "library" if owner_scope == "system" else "user"
+    return {
+        "id": s.id,
+        "name": s.name,
+        "description": s.description or "",
+        "category": s.category or "趋势",
+        "source": source,
+        "implemented": True,
+        "tags": _json_load(s.tags, []),
+    }
+
+
 def _serialize_version(v: StrategyVersion) -> dict:
     """序列化 StrategyVersion ORM 对象为字典"""
     return {
@@ -155,6 +176,47 @@ class StrategyRepository:
             .order_by(Strategy.id.asc())
             .all()
         )
+
+    def list_registry(
+        self,
+        db: Session,
+        category: str | None = None,
+        source: str | None = None,
+        keyword: str | None = None,
+    ) -> list[Strategy]:
+        """统一策略注册表查询（唯一真源：``quant_strategies`` 表）。
+
+        ⚠️ 2026-11-02：本查询原先在 Service 函数体内自开 ``SessionLocal`` 并
+        直接构造 ORM 查询，越过了 Repository 边界 —— 单元测试只能靠 mock 全局
+        函数拦截，隔离失效时还会直连生产库。现下沉到仓储层，Service 只做编排。
+
+        ``source`` 语义（与写路径的 ``origin`` / ``owner_scope`` 对齐）：
+
+          - ``builtin``：代码内注册表导入（``origin == 'builtin'``）
+          - ``library``：预置策略库导入（``owner_scope == 'system'``）
+          - ``user``   ：用户自建 / 派生（``owner_scope == 'user'``）
+        """
+        from sqlalchemy import or_
+
+        query = db.query(Strategy).filter(Strategy.deleted_at.is_(None))
+        if source == "builtin":
+            query = query.filter(Strategy.origin == "builtin")
+        elif source == "library":
+            query = query.filter(Strategy.owner_scope == "system")
+        elif source == "user":
+            query = query.filter(Strategy.owner_scope == "user")
+        if category:
+            query = query.filter(Strategy.category == category)
+        if keyword:
+            kw = f"%{keyword.lower()}%"
+            query = query.filter(
+                or_(
+                    Strategy.name.ilike(kw),
+                    Strategy.description.ilike(kw),
+                    Strategy.id.ilike(kw),
+                )
+            )
+        return query.order_by(Strategy.id).all()
 
     def create_strategy(
         self,
@@ -267,6 +329,10 @@ class StrategyRepository:
     def serialize(self, strategy: Strategy) -> dict:
         """序列化策略为字典"""
         return _serialize_strategy(strategy)
+
+    def serialize_registry(self, strategy: Strategy) -> dict:
+        """序列化策略为注册表条目（来源归一为 source 维度）"""
+        return _serialize_registry(strategy)
 
 
 # ── StrategyVersion Repository ──────────────────────────────

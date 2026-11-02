@@ -59,6 +59,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     register_all_databases()
 
+    # ── 权限模块注入 Supabase client（2026-11-02）────────────────────────────
+    # 此前生产代码**从未**调用 set_supabase_client → 权限装饰器查授权时恒拿到
+    # 空集，任何非 super 用户对已注册 perm_key 一律 403（授权链路形同虚设）。
+    # 这里在启动期注入一次，之后由 permissions 模块的 5 分钟内存缓存兜住读放大。
+    try:
+        from backend.src.shared.core.helpers import get_supabase
+        from backend.src.shared.core.permissions import set_supabase_client
+
+        set_supabase_client(get_supabase())
+        logger.info("[OK] 权限模块已注入 Supabase client（角色按钮权限查询可用）")
+    except Exception as _exc:
+        # 注入失败不阻断启动：权限判定会退回代码内角色基线（PERM_ROLE_GRANTS）
+        logger.warning("[permissions] 注入 Supabase client 失败（授权数据不可用，回退到角色基线）: %s", _exc)
+
     # 缓存初始化 → 存入 app.state（通过 app_state.get_cache_manager() 访问）
     cache_config = get_cache_config()
     app.state.cache_manager = CacheManager(cache_config)

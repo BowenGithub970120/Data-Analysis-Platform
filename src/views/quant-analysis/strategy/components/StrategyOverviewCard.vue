@@ -49,7 +49,7 @@
             去回测
           </el-button>
           <el-button
-            v-if="canPromote"
+            v-if="canPromote && canPromoteStrategy"
             size="default"
             type="success"
             :disabled="!draft?.id"
@@ -71,7 +71,11 @@
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="save-version" :disabled="!draft?.id">
+                <el-dropdown-item
+                  v-if="canSaveVersion"
+                  command="save-version"
+                  :disabled="!draft?.id"
+                >
                   <i class="ri-git-branch-line"></i>
                   另存新版本
                 </el-dropdown-item>
@@ -188,7 +192,7 @@
               <i class="ri-git-commit-line"></i>
               <span>版本历史</span>
             </div>
-            <button class="sr-versions__save" @click="$emit('save-version')">
+            <button v-if="canSaveVersion" class="sr-versions__save" @click="$emit('save-version')">
               <i class="ri-add-line"></i>
               存新版本
             </button>
@@ -243,12 +247,17 @@
                     </button>
                   </el-tooltip>
                   <el-tooltip content="回滚到此版本" placement="top">
-                    <button class="sr-version-row__btn" @click.stop="$emit('rollback', ver)">
+                    <button
+                      v-if="canManageVersion"
+                      class="sr-version-row__btn"
+                      @click.stop="$emit('rollback', ver)"
+                    >
                       <i class="ri-history-line"></i>
                     </button>
                   </el-tooltip>
                   <el-tooltip content="删除" placement="top">
                     <button
+                      v-if="canManageVersion"
                       class="sr-version-row__btn sr-version-row__btn--danger"
                       @click.stop="$emit('delete', ver)"
                     >
@@ -292,6 +301,7 @@
   } from '@/strategies/lifecycle'
   import { strategyStatusMeta } from '../utils/strategyTransformers'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
 
   const props = defineProps<{
     score: string
@@ -304,6 +314,17 @@
   }>()
 
   const sharedStore = useQuantSharedStore()
+
+  // ─── 写操作权限门控（2026-11-02）────────────────────────────────────────
+  // 与后端 strategy_router.py 的 @require_perm_async 一一对应：
+  //   promote        → edit     （POST /promote：生命周期推进）
+  //   另存/存新版本  → save     （POST /versions）
+  //   回滚/删除版本  → version  （POST /rollback、DELETE /versions/{vid}）
+  // 「对比当前版本」走的是 GET /versions/{vid}/code（读端点），不设门控。
+  const { hasPermission } = useButtonPermission()
+  const canPromoteStrategy = computed(() => hasPermission('quant-analysis:strategy:edit'))
+  const canSaveVersion = computed(() => hasPermission('quant-analysis:strategy:save'))
+  const canManageVersion = computed(() => hasPermission('quant-analysis:strategy:version'))
 
   /** 市场环境标签（P1-2：市场环境→策略联动） */
   const regimeTag = computed(() => {

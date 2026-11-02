@@ -104,7 +104,7 @@
               <i class="ri-download-line"></i>
             </el-button>
           </el-tooltip>
-          <span @click.stop>
+          <span v-if="canDeleteStrategy" @click.stop>
             <el-popconfirm
               title="确定永久删除？策略代码和版本历史将不可恢复！"
               confirm-button-text="确认删除"
@@ -142,6 +142,7 @@
   import { ElMessage } from '@/utils/element'
   import { strategyStatusMeta } from '../utils/strategyTransformers'
   import { useStrategyShare } from '../composables/useStrategyShare'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
   import type { ResearchStrategy } from '@/strategies'
   import type { MineLibraryEntry } from '../composables/useStrategyLibrary'
   import type { useStrategyLibrary } from '../composables/useStrategyLibrary'
@@ -162,6 +163,12 @@
   }>()
 
   const share = useStrategyShare()
+
+  // 删除策略 → DELETE /api/strategy/{id}（后端已挂 quant-analysis:strategy:delete）
+  // ⚠️ 用 v-if 整体包裹 el-popconfirm，而不是用 v-auth 移除 reference 里的按钮 ——
+  // v-auth 是 DOM 移除，会让 popconfirm 的 reference 失联。
+  const { hasPermission } = useButtonPermission()
+  const canDeleteStrategy = computed(() => hasPermission('quant-analysis:strategy:delete'))
 
   const isActive = computed(() => props.lib.selectedId.value === props.entry.item.id)
   const isSelected = computed(() =>

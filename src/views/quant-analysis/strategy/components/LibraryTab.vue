@@ -75,7 +75,10 @@
       <div v-if="lib.mergedLibraryItems.value.length === 0" class="sr-empty">
         <i class="ri-file-search-line"></i>
         <p>未找到匹配的策略</p>
-        <el-button v-if="mode === 'research'" size="small" @click="emit('create-strategy')"
+        <el-button
+          v-if="mode === 'research' && canCreateStrategy"
+          size="small"
+          @click="emit('create-strategy')"
           >新建策略</el-button
         >
       </div>
@@ -107,12 +110,13 @@
 </template>
 
 <script setup lang="ts">
-  import { nextTick, ref } from 'vue'
+  import { computed, nextTick, ref } from 'vue'
   import { ElMessage } from '@/utils/element'
   import type { ResearchStrategy } from '@/strategies'
   import type { EngineStrategyMeta } from '@/constants/engine-strategies'
   import type { useStrategyLibrary } from '../composables/useStrategyLibrary'
   import { useStrategyShare } from '../composables/useStrategyShare'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
   import MyStrategyCard from './MyStrategyCard.vue'
   import EngineStrategyCard from './EngineStrategyCard.vue'
 
@@ -137,6 +141,10 @@
   }>()
 
   const share = useStrategyShare()
+
+  // 新建策略入口 → POST /api/strategy（后端挂 quant-analysis:strategy:add）
+  const { hasPermission } = useButtonPermission()
+  const canCreateStrategy = computed(() => hasPermission('quant-analysis:strategy:add'))
 
   // ── 导入策略 Dialog ─────────────────────────────────────────
   const importDialogVisible = ref(false)

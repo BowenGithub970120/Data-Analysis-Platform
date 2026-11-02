@@ -51,50 +51,19 @@ class StrategyService:
     def get_strategy_registry(
         self, category: str | None = None, source: str | None = None, keyword: str | None = None
     ) -> dict:
-        """获取统一策略注册表（统一真源：quant_strategies 表）"""
+        """获取统一策略注册表（统一真源：quant_strategies 表）
+
+        ⚠️ 2026-11-02：查询已下沉到 ``StrategyRepository.list_registry``。
+        本方法原先在函数体内自开 ``SessionLocal`` 并直接构造 ORM 查询，
+        绕过注入的仓储 —— 既越过了 DDD 分层边界，也让单元测试只能靠 mock
+        全局函数拦截、隔离失效时直连生产库。现与本类其它方法同构：
+        只依赖注入的仓储接口，负责编排与聚合。
+        """
         try:
-            from sqlalchemy import or_
-
-            from backend.src.db.engine import SessionLocal
-            from backend.src.db.models.strategy import Strategy
-
             with SessionLocal() as db:
-                q = db.query(Strategy).filter(Strategy.deleted_at.is_(None))
-                if source == "builtin":
-                    q = q.filter(Strategy.origin == "builtin")
-                elif source == "library":
-                    q = q.filter(Strategy.owner_scope == "system")
-                elif source == "user":
-                    q = q.filter(Strategy.owner_scope == "user")
-                if category:
-                    q = q.filter(Strategy.category == category)
-                if keyword:
-                    kw = f"%{keyword.lower()}%"
-                    q = q.filter(
-                        or_(
-                            Strategy.name.ilike(kw),
-                            Strategy.description.ilike(kw),
-                            Strategy.id.ilike(kw),
-                        )
-                    )
-                rows = q.order_by(Strategy.id).all()
+                rows = self.strategy_repo.list_registry(db, category=category, source=source, keyword=keyword)
+                data = [self.strategy_repo.serialize_registry(r) for r in rows]
 
-            data = []
-            for r in rows:
-                owner = r.owner_scope or "user"
-                origin = r.origin or ""
-                src = "builtin" if origin == "builtin" else "library" if owner == "system" else "user"
-                data.append(
-                    {
-                        "id": r.id,
-                        "name": r.name,
-                        "description": r.description or "",
-                        "category": r.category or "趋势",
-                        "source": src,
-                        "implemented": True,
-                        "tags": r.tags or [],
-                    }
-                )
             builtin_count = sum(1 for d in data if d["source"] == "builtin")
             library_count = sum(1 for d in data if d["source"] == "library")
             user_count = sum(1 for d in data if d["source"] == "user")

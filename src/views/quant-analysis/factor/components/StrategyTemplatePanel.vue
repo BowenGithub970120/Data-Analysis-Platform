@@ -91,7 +91,12 @@
             <el-button type="primary" size="small" @click.stop="applyTemplate(tpl)">
               <i class="ri-play-line"></i> 一键应用
             </el-button>
-            <el-button type="success" size="small" @click.stop="createStrategyFromTemplate(tpl)">
+            <el-button
+              v-if="canCreateStrategy"
+              type="success"
+              size="small"
+              @click.stop="createStrategyFromTemplate(tpl)"
+            >
               <i class="ri-code-box-line"></i> 生成策略
             </el-button>
             <el-button size="small" @click.stop="showDetail(tpl)">
@@ -184,9 +189,14 @@
   import { useFactorComposition } from '../composables/analysis/useFactorComposition'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
   import { strategyApi } from '@/api/quant/strategy'
+  import { useButtonPermission } from '@/composables/useButtonPermission'
 
   defineOptions({ name: 'StrategyTemplatePanel' })
   const router = useRouter()
+
+  // 「生成策略」→ POST /api/strategy（后端挂 quant-analysis:strategy:add）
+  const { hasPermission } = useButtonPermission()
+  const canCreateStrategy = computed(() => hasPermission('quant-analysis:strategy:add'))
 
   const { state: globalState } = useGlobalParams()
 

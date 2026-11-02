@@ -17,6 +17,7 @@ from backend.src.apps.strategies.domain.entities import StrategyStatus
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService, get_strategy_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
+from backend.src.shared.core.permissions import require_perm_async
 from backend.src.shared.schemas.strategy import (
     StrategyCreateRequest,
     StrategyPromoteRequest,
@@ -89,6 +90,7 @@ async def get_bridge_library_strategy(
 
 
 @router.post("")
+@require_perm_async("quant-analysis:strategy:add")
 async def create_strategy(
     request: Request,
     body: StrategyCreateRequest,
@@ -111,6 +113,7 @@ async def get_strategy(
 
 
 @router.put("/{strategy_id}")
+@require_perm_async("quant-analysis:strategy:edit")
 async def update_strategy(
     strategy_id: str,
     request: Request,
@@ -123,6 +126,7 @@ async def update_strategy(
 
 
 @router.delete("/{strategy_id}")
+@require_perm_async("quant-analysis:strategy:delete")
 async def delete_strategy(
     strategy_id: str,
     request: Request,
@@ -134,6 +138,7 @@ async def delete_strategy(
 
 
 @router.post("/{strategy_id}/promote")
+@require_perm_async("quant-analysis:strategy:edit")
 async def promote_strategy(
     strategy_id: str,
     request: Request,
@@ -161,6 +166,7 @@ async def list_versions(
 
 
 @router.post("/{strategy_id}/versions")
+@require_perm_async("quant-analysis:strategy:save")
 async def save_version(
     strategy_id: str,
     request: Request,
@@ -173,6 +179,7 @@ async def save_version(
 
 
 @router.post("/{strategy_id}/rollback")
+@require_perm_async("quant-analysis:strategy:version")
 async def rollback_version(
     strategy_id: str,
     request: Request,
@@ -197,6 +204,7 @@ async def get_version_code(
 
 
 @router.delete("/{strategy_id}/versions/{version_id}")
+@require_perm_async("quant-analysis:strategy:version")
 async def delete_version(
     strategy_id: str,
     version_id: str,
@@ -209,6 +217,7 @@ async def delete_version(
 
 
 @router.post("/{strategy_id}/versions/compare")
+@require_perm_async("quant-analysis:strategy:version")
 async def compare_versions(
     strategy_id: str,
     request: Request,
