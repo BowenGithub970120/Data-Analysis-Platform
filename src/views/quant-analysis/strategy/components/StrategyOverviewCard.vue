@@ -285,6 +285,11 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import type { ResearchStrategy, StrategyVersionRecord } from '@/strategies'
+  import {
+    canPromoteFrom,
+    normalizeStrategyStatus,
+    PROMOTE_ACTION_LABEL
+  } from '@/strategies/lifecycle'
   import { strategyStatusMeta } from '../utils/strategyTransformers'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
 
@@ -363,32 +368,12 @@
 
   const factorCount = computed(() => props.strategy?.factorResearchLinks?.length || 0)
 
-  /** 策略是否可推进状态 */
-  const canPromote = computed(() => {
-    const s = props.draft?.status as string
-    return (
-      s === 'backtest_passed' ||
-      s === 'pass' ||
-      s === 'paper' ||
-      s === 'live_ready' ||
-      s === 'paused'
-    )
-  })
+  /** 策略是否可推进状态（由状态机表驱动，见 strategies/lifecycle.ts） */
+  const canPromote = computed(() => canPromoteFrom(props.draft?.status))
 
+  /** 推进按钮文案（由状态机表驱动） */
   const promoteLabel = computed(() => {
-    const s = props.draft?.status as string
-    switch (s) {
-      case 'backtest_passed':
-      case 'pass':
-        return '启动模拟'
-      case 'paper':
-        return '实盘就绪'
-      case 'live_ready':
-        return '激活实盘'
-      case 'paused':
-        return '恢复运行'
-      default:
-        return '推进'
-    }
+    const s = normalizeStrategyStatus(props.draft?.status)
+    return PROMOTE_ACTION_LABEL[s]
   })
 </script>

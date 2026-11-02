@@ -12,6 +12,7 @@ import logging
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from backend.src.apps.strategies.domain.entities import StrategyStatus
 from backend.src.apps.strategies.infrastructure.strategy_repository import (
     StrategyRepository,
     StrategyVersionRepository,
@@ -186,14 +187,31 @@ class StrategyService:
                 raise HTTPException(404, "策略不存在或无权访问")
             return {"data": self.strategy_repo.serialize(s)}
 
+    # update 允许的状态白名单 — 保存草稿时只允许写 draft/backtesting，
+    # 其他状态必须走 promote_strategy（有完整状态机校验）
+    _UPDATE_ALLOWED_STATUSES: frozenset[str] = frozenset({"draft", "backtesting"})
+
     def update_strategy(self, strategy_id: str, user_id: str, body: StrategyUpdateRequest) -> dict:
-        """更新策略（预置策略只读，须先派生）"""
+        """更新策略（预置策略只读，须先派生）
+
+        ⚠️ status 只允许写入 draft / backtesting — 这两个是「草稿保存」语义的状态。
+        其他状态（pass/fail/paper/live_ready/active/paused/archived）的变更**必须**
+        通过 ``promote_strategy``，该方法带完整的状态机迁移校验。
+        前端 save 草稿时已不再携带 status 字段，status 变更统一走 promote API。
+        """
         with SessionLocal() as db:
             s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
             if not s:
                 raise HTTPException(404, "策略不存在或无权修改")
             self._assert_writable(s)
-            self.strategy_repo.update_strategy(db, s, **body.model_dump(exclude_unset=True))
+            payload = body.model_dump(exclude_unset=True)
+            status = payload.get("status")
+            if status is not None and status not in self._UPDATE_ALLOWED_STATUSES:
+                raise HTTPException(
+                    400,
+                    f"非法 status '{status}' — 草稿保存仅允许 draft/backtesting；生命周期推进请调用 /promote API",
+                )
+            self.strategy_repo.update_strategy(db, s, **payload)
             db.commit()
             db.refresh(s)
             return {"data": self.strategy_repo.serialize(s)}
@@ -219,6 +237,12 @@ class StrategyService:
 
         预置策略（owner_scope='system'）不可推进，须先派生副本。
         非法迁移返回 400 并回吐「允许的源状态」，便于前端直接据此置灰按钮。
+
+        ⚠️ 2026-11-02：当前状态先经 ``StrategyStatus.from_raw`` 归一。
+        DB 里存有前端自造的历史状态词（``ready_for_backtest``，121 条存量），
+        它们不在状态机内 → 直接比对会导致「当前状态 X 不允许转换到 Y」，
+        策略被永久锁死。归一后这些行等价于 ``draft``，可正常推进。
+        同时把归一后的状态写回 DB，完成一次自愈迁移。
         """
         with SessionLocal() as db:
             s = self.strategy_repo.get_visible_by_id(db, strategy_id, user_id)
@@ -231,7 +255,8 @@ class StrategyService:
             if allowed_sources is None:
                 raise HTTPException(400, f"不支持的目标状态: {target}")
 
-            current = s.status or "draft"
+            raw_current = s.status or "draft"
+            current = StrategyStatus.from_raw(raw_current).value
             if current not in allowed_sources:
                 raise HTTPException(
                     400,

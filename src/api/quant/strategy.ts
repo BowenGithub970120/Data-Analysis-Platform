@@ -7,6 +7,7 @@
 import { createApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import { normalizeAssetClass, denormalizeAssetClass } from '@/utils/quant/asset-class'
+import type { StrategyStatus } from '@/strategies/lifecycle'
 
 const { req, get } = createApi(API_PREFIX.STRATEGY)
 
@@ -124,8 +125,17 @@ export interface StrategyCreatePayload {
 }
 
 export interface StrategyUpdatePayload extends Partial<StrategyCreatePayload> {
-  status?: 'draft' | 'testing' | 'ready' | 'archived'
-  latest_evaluation?: 'pass' | 'fail' | 'pending'
+  /**
+   * 生命周期状态。
+   *
+   * ⚠️ 2026-11-02：类型收敛为后端状态机词汇。
+   * 原先这里是 `'draft' | 'testing' | 'ready' | 'archived'` —— 其中
+   * `testing` / `ready` **不是后端状态机的状态**，写进去会产生非法 DB 状态
+   * 并锁死策略的推进路径。状态推进现在统一由 `/promote` 端点裁决，
+   * 保存路径不应再传 status。
+   */
+  status?: StrategyStatus
+  latest_evaluation?: 'pass' | 'fail' | 'pending' | 'warning'
   score?: number
 }
 
@@ -295,7 +305,7 @@ export const strategyApi = {
   },
 
   /** 推进策略生命周期状态 */
-  promote(strategyId: string, targetStatus: string) {
+  promote(strategyId: string, targetStatus: StrategyStatus) {
     return req<QuantStrategy>(`/${encodeURIComponent(strategyId)}/promote`, {
       method: 'POST',
       body: { target_status: targetStatus }

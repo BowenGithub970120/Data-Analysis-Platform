@@ -1,10 +1,16 @@
+import type { StrategyStatus } from './lifecycle'
+
 export type StrategyAssetType = '股票' | '期货' | '期权'
-export type StrategyLifecycleStatus =
-  | 'draft'
-  | 'ready_for_backtest'
-  | 'backtesting'
-  | 'backtest_passed'
-  | 'backtest_failed'
+
+/**
+ * 策略生命周期状态。
+ *
+ * ⚠️ 2026-11-02：此处**不再**自定义状态词汇，统一采用后端状态机的 9 态
+ * （见 `lifecycle.ts`）。历史前端词汇 `ready_for_backtest` /
+ * `backtest_passed` / `backtest_failed` 已降级为**输入别名**，
+ * 由 `normalizeStrategyStatus()` 归一，不再作为类型取值出现。
+ */
+export type StrategyLifecycleStatus = StrategyStatus
 
 export interface StrategyParameterField {
   key: string

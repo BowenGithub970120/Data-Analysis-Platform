@@ -169,12 +169,10 @@
   )
 
   function getStrategyStatusType(item: ResearchStrategy) {
-    if (item.status === 'ready_for_backtest') return 'success'
     return strategyStatusMeta(item.status).type
   }
 
   function getStrategyStatusLabel(item: ResearchStrategy) {
-    if (item.status === 'ready_for_backtest') return '可进入回测'
     return strategyStatusMeta(item.status).label
   }
 

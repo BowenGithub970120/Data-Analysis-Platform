@@ -15,6 +15,7 @@ import {
   type StrategyRuntimeType,
   type StrategyAssetScope
 } from '@/strategies'
+import { normalizeStrategyStatus } from '@/strategies/lifecycle'
 import type { LibraryStrategy } from '@/api/quant/backtrader'
 import { logger } from '@/utils/logger'
 
@@ -93,7 +94,10 @@ export const normalizeResearchStrategy = (strategy: ResearchStrategy): ResearchS
   originStrategyId: strategy.originStrategyId || strategy.id,
   originLibraryId: strategy.originLibraryId,
   readme: strategy.readme || '',
-  status: strategy.status || (strategy.code ? 'ready_for_backtest' : 'draft'),
+  // ⚠️ 2026-11-02：状态统一走后端 9 态词汇（见 strategies/lifecycle.ts）。
+  // 原先此处推断出 `ready_for_backtest`（前端自造词，后端状态机无此状态），
+  // 且 `toResearchStatus` 把 `archived` 抹成 `draft`（丢归档语义）→ 一并修正。
+  status: normalizeStrategyStatus(strategy.status),
   templateSource: strategy.templateSource,
   latestBacktestId: strategy.latestBacktestId,
   latestBacktestScore: strategy.latestBacktestScore,
@@ -222,7 +226,8 @@ export const normalizeLibraryStrategyToResearchStrategy = (
     params,
     code: '',
     updatedAt: new Date().toISOString().slice(0, 10),
-    status: 'ready_for_backtest',
+    // 库策略尚未经用户回测，生命周期处于 draft（可发起回测）
+    status: 'draft',
     templateSource: 'backtrader-library',
     runtimeType,
     assetScope,

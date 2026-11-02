@@ -210,15 +210,26 @@ export function useBacktestConfigState(props: {
   })
 
   const strategyLifecycleLabel = computed(() => {
+    // ⚠️ 2026-11-02：状态统一走后端 9 态词汇（见 strategies/lifecycle.ts）。
+    // 原先的 `ready_for_backtest` / `backtest_passed` / `backtest_failed`
+    // 是前端自造词，与后端状态机对不上。
     switch (selectedStrategy.value?.status) {
-      case 'ready_for_backtest':
-        return '可回测'
       case 'backtesting':
         return '回测中'
-      case 'backtest_passed':
+      case 'pass':
         return '已通过'
-      case 'backtest_failed':
+      case 'fail':
         return '未通过'
+      case 'paper':
+        return '模拟交易'
+      case 'live_ready':
+        return '实盘就绪'
+      case 'active':
+        return '实盘运行中'
+      case 'paused':
+        return '已暂停'
+      case 'archived':
+        return '已归档'
       default:
         return '草稿'
     }

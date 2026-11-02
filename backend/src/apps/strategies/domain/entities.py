@@ -29,6 +29,47 @@ class StrategyStatus(Enum):
     PAUSED = "paused"  # 实盘暂停
     ARCHIVED = "archived"  # 已归档
 
+    @classmethod
+    def from_raw(cls, value: str | None) -> "StrategyStatus":
+        """把任意来源的状态字符串归一到本状态机（**宽松**：未知值降级为 DRAFT）。
+
+        背景（2026-11-02）
+        ------------------
+        历史上前端自造过三个状态词并写进了 DB（``import_library_strategies.py``
+        的 ``SYSTEM_STATUS = "ready_for_backtest"`` 造成 121 条存量脏数据），
+        它们**不在本状态机内**，落在任何迁移表的允许来源之外 → 策略被永久
+        锁死，``/promote`` 必然 400。
+
+        这里做一次显式归一，把历史词折叠到语义等价的后端状态：
+
+        - ``ready_for_backtest`` / ``ready`` → ``DRAFT``（尚未回测的草稿）
+        - ``backtest_passed`` → ``PASS``
+        - ``backtest_failed`` → ``FAIL``
+        - ``testing`` → ``BACKTESTING``
+
+        未知值一律降级为 ``DRAFT``（宁可当作草稿重新走一遍，也不让策略卡死）。
+
+        ⚠️ 本方法用于**读取**路径。写入路径请用 :meth:`parse_strict` ——
+        写入时把未知值静默降级为 DRAFT 会**篡改**策略的真实生命周期
+        （例如一个正在实盘的策略被无声地打回草稿）。
+        """
+        parsed = cls.parse_strict(value)
+        return parsed if parsed is not None else cls.DRAFT
+
+    @classmethod
+    def parse_strict(cls, value: str | None) -> "StrategyStatus | None":
+        """严格解析：未知值返回 ``None``（而不是降级为 DRAFT）。
+
+        用于**写入**路径：非法状态应当被拒绝（422），而不是悄悄改写。
+        """
+        if not value:
+            return None
+        raw = str(value).strip()
+        for member in cls:
+            if member.value == raw:
+                return member
+        return _STATUS_ALIASES.get(raw)
+
     @property
     def can_backtest(self) -> bool:
         """是否可以发起回测"""
@@ -58,6 +99,20 @@ class StrategyStatus(Enum):
     def is_mature(self) -> bool:
         """是否达到实盘成熟度（可用于实盘门槛校验）"""
         return self in (StrategyStatus.ACTIVE, StrategyStatus.LIVE_READY, StrategyStatus.PAPER)
+
+
+#: 历史状态词 → 本状态机的等价状态（见 ``StrategyStatus.from_raw`` 的说明）。
+#: 在类定义之后填充，因为值需要引用类成员。
+_STATUS_ALIASES: dict[str, StrategyStatus] = {
+    "ready_for_backtest": StrategyStatus.DRAFT,
+    "ready": StrategyStatus.DRAFT,
+    "backtest_passed": StrategyStatus.PASS,
+    "backtest_failed": StrategyStatus.FAIL,
+    "testing": StrategyStatus.BACKTESTING,
+}
+
+#: 公开别名表（供 schema 层的校验错误信息使用）。
+LEGACY_STATUS_ALIASES: dict[str, StrategyStatus] = dict(_STATUS_ALIASES)
 
 
 class StrategyType(Enum):

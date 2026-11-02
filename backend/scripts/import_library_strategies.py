@@ -43,8 +43,15 @@ from backend.src.shared.core.paths import DATA_DIR  # noqa: E402
 #: system 行不属于任何用户，用一个不会被真实 user_id 撞上的哨兵值。
 SYSTEM_USER_ID = "__system__"
 
-#: 预置策略已通过库扫描校验，直接置为「可回测」（见前端 StrategyLifecycleStatus）。
-SYSTEM_STATUS = "ready_for_backtest"
+#: 预置策略的生命周期状态。
+#:
+#: ⚠️ 2026-11-02 修正：原先此处是 ``"ready_for_backtest"``，那是**前端自造的词**，
+#:: 后端状态机（``StrategyService._PROMOTE_TRANSITIONS`` / ``StrategyStatus`` 枚举）
+#: 里根本没有这个状态。写进 DB 后，这些行落在任何迁移表的允许来源之外 →
+#: 永远无法被 ``/promote`` 推进（且 121 条预置策略全部命中）。
+#:
+#: 现统一使用后端状态机的合法值：预置策略未经用户回测，生命周期处于 ``draft``。
+SYSTEM_STATUS = "draft"
 
 #: 目标库（与 ORM 默认库一致）。
 DB_PATH = DATA_DIR / "app" / "unified.db"

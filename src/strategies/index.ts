@@ -1,6 +1,7 @@
 import type { ResearchStrategy } from './types'
 
 export * from './types'
+export * from './lifecycle'
 export * from './param-consistency'
 
 /**

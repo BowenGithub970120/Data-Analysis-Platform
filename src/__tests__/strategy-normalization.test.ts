@@ -155,7 +155,8 @@ describe('normalizeResearchStrategy', () => {
     expect(s.sourceLabel).toBe('我的策略')
     expect(s.originStrategyId).toBe('test-1')
     expect(s.readme).toBe('')
-    expect(s.status).toBe('ready_for_backtest') // has code
+    // 2026-11-02：状态不再由「有无代码」推断，统一走后端 9 态词汇
+    expect(s.status).toBe('draft')
     expect(s.factorResearchLinks).toEqual([])
     expect(s.versionHistory).toEqual([])
   })
@@ -170,13 +171,13 @@ describe('normalizeResearchStrategy', () => {
       makeStrategy({
         source: 'library',
         sourceLabel: '策略库',
-        status: 'backtest_passed',
+        status: 'pass',
         readme: 'README'
       })
     )
     expect(s.source).toBe('library')
     expect(s.sourceLabel).toBe('策略库')
-    expect(s.status).toBe('backtest_passed')
+    expect(s.status).toBe('pass')
     expect(s.readme).toBe('README')
   })
 
@@ -420,11 +421,12 @@ describe('normalizeLibraryStrategyToResearchStrategy', () => {
     expect(result.params[0].label).toBe('myParam')
   })
 
-  it('should set source to "library" and status to ready_for_backtest', () => {
+  it('should set source to "library" and status to draft', () => {
     const result = normalizeLibraryStrategyToResearchStrategy(makeLib())
     expect(result.source).toBe('library')
     expect(result.sourceLabel).toBe('策略库')
-    expect(result.status).toBe('ready_for_backtest')
+    // 2026-11-02：状态统一到后端 9 态，库策略尚未回测 → draft
+    expect(result.status).toBe('draft')
   })
 
   it('should set templateSource to backtrader-library', () => {

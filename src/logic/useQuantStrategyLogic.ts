@@ -179,15 +179,6 @@ export const saveResearchStrategy = (strategy: ResearchStrategy) => {
   const normalizedList = sanitizeResearchStrategies(researchStrategies.value)
   const index = normalizedList.findIndex((item) => item.id === strategy.id)
   const normalizedParams = normalizeStrategyParamFields(normalizeStrategyParams(strategy.params))
-  const readyForBacktest = Boolean(
-    strategy.name?.trim() &&
-    strategy.summary?.trim() &&
-    strategy.code?.trim() &&
-    normalizedParams.length > 0 &&
-    normalizedParams.every(
-      (param: StrategyParameterField) => param.key?.trim() && param.label?.trim()
-    )
-  )
   const existing = index >= 0 ? normalizedList[index] : null
   const payload = normalizeResearchStrategy({
     ...strategy,
@@ -197,7 +188,12 @@ export const saveResearchStrategy = (strategy: ResearchStrategy) => {
       : Array.isArray(existing?.versionHistory)
         ? existing.versionHistory
         : [],
-    status: strategy.status || (readyForBacktest ? 'ready_for_backtest' : 'draft'),
+    // ⚠️ 2026-11-02：状态统一走后端 9 态词汇。
+    // 原先此处推断 `readyForBacktest ? 'ready_for_backtest' : 'draft'` ——
+    // `ready_for_backtest` 是前端自造词，后端状态机无此状态，
+    // 写进 DB 会让策略落在任何迁移表之外 → 永远推不动。
+    // 现在的规则：状态只由后端 /promote 裁决；新建时缺省 draft。
+    status: strategy.status || 'draft',
     updatedAt: strategy.updatedAt || new Date().toISOString().slice(0, 10)
   })
 

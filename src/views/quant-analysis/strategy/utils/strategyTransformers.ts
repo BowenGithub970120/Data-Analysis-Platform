@@ -5,6 +5,7 @@
 
 import type { StrategyParameterField } from '@/strategies'
 import type { StrategyLifecycleStatus } from '@/strategies'
+import { getStrategyStatusMeta, normalizeStrategyStatus } from '@/strategies/lifecycle'
 import type { QuantStrategy } from '@/api/quant/strategy'
 import { getStrategyCategoryLabel } from '@/constants/strategy-categories'
 
@@ -26,55 +27,25 @@ export const toApiAssetClass = (assetType: '股票' | '期权' | '期货') => {
 
 // ─── 策略状态转换 ────────────────────────────────────────────
 
-export const toResearchStatus = (status?: string): StrategyLifecycleStatus => {
-  if (status === 'archived') return 'draft'
-  if (status === 'ready') return 'ready_for_backtest'
-  if (status === 'testing') return 'backtesting'
-  return (status as StrategyLifecycleStatus) || 'draft'
-}
+/**
+ * 后端状态 → 前端状态。
+ *
+ * 2026-11-02：统一走 `normalizeStrategyStatus`，把历史别名
+ * （`ready_for_backtest` / `backtest_passed` / `backtest_failed`）
+ * 归一到后端 9 态词汇。原先此处对 `archived` 返回 `draft`
+ * （抹掉归档语义），现已保留 `archived`。
+ */
+export const toResearchStatus = (status?: string): StrategyLifecycleStatus =>
+  normalizeStrategyStatus(status)
 
 export const strategyStatusMeta = (status?: StrategyLifecycleStatus) => {
-  switch (status) {
-    case 'ready_for_backtest':
-      return {
-        label: '可进入回测',
-        type: 'success' as const,
-        description: '名称、说明、代码与参数已完整，可直接进入策略回测。',
-        color: '#67c23a',
-        icon: 'ri-play-circle-line'
-      }
-    case 'backtesting':
-      return {
-        label: '回测中',
-        type: 'warning' as const,
-        description: '策略正在执行回测，请等待任务结果与门槛判定。',
-        color: '#e6a23c',
-        icon: 'ri-loader-4-line'
-      }
-    case 'backtest_passed':
-      return {
-        label: '回测通过',
-        type: 'success' as const,
-        description: '最近一次回测满足收益、回撤、夏普与样本门槛。',
-        color: '#67c23a',
-        icon: 'ri-checkbox-circle-line'
-      }
-    case 'backtest_failed':
-      return {
-        label: '回测未通过',
-        type: 'danger' as const,
-        description: '最近一次回测执行完成，但未通过质量门槛。',
-        color: '#f56c6c',
-        icon: 'ri-close-circle-line'
-      }
-    default:
-      return {
-        label: '草稿',
-        type: 'info' as const,
-        description: '仍需补充说明、代码或参数后，才可进入正式回测。',
-        color: '#909399',
-        icon: 'ri-draft-line'
-      }
+  const meta = getStrategyStatusMeta(status)
+  return {
+    label: meta.label,
+    type: meta.type,
+    description: meta.description,
+    color: meta.color,
+    icon: meta.icon
   }
 }
 

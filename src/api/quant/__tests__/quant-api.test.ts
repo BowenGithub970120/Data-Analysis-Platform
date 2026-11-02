@@ -237,7 +237,8 @@ describe('api/quant 模块', () => {
 
     it('update 走 PUT /:id', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 's1', asset_class: 'stock' })
-      await strategyApi.update('s1', { status: 'ready' })
+      // 2026-11-02：status 类型收敛为后端 9 态，原来的 'ready' 不是合法状态
+      await strategyApi.update('s1', { status: 'draft' })
       expect(mockClient.req).toHaveBeenCalledWith('/s1', expect.objectContaining({ method: 'PUT' }))
     })
 
@@ -271,7 +272,7 @@ describe('api/quant 模块', () => {
 
     it('promote 走 POST /:id/promote', async () => {
       mockClient.req.mockResolvedValueOnce({ id: 's1', asset_class: 'stock' })
-      await strategyApi.promote('s1', 'ready')
+      await strategyApi.promote('s1', 'backtesting')
       expect(mockClient.req).toHaveBeenCalledWith(
         '/s1/promote',
         expect.objectContaining({ method: 'POST' })

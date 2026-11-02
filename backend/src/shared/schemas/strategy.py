@@ -40,7 +40,14 @@ class StrategyUpdateRequest(BaseModel):
     code: str | None = None
     params: dict | None = None
     asset_class: str | None = Field(None, description="资产类别: stock/future/option")
-    status: str | None = None
+    status: str | None = Field(
+        None,
+        description=(
+            "生命周期状态（后端状态机 9 态）。"
+            "⚠️ 建议不要从保存路径传该字段 —— 状态推进由 /promote 端点裁决，"
+            "直接写 status 会绕过状态机校验。"
+        ),
+    )
     tags: list[str] | None = None
     latest_evaluation: str | None = None
     score: float | None = None
@@ -54,6 +61,32 @@ class StrategyUpdateRequest(BaseModel):
         if v not in allowed:
             raise ValueError(f"asset_class must be one of {allowed}, got '{v}'")
         return v
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str | None) -> str | None:
+        """校验状态必须是后端状态机里的合法状态。
+
+        ⚠️ 2026-11-02 新增。此前该字段无任何校验，前端写入的 ``ready``
+        （后端状态机里根本不存在的词）被直接落库 → 该策略落在所有迁移表的
+        允许来源之外 → ``/promote`` 永远 400，策略被永久锁死。
+
+        历史遗留词（ready_for_backtest 等）在此归一到等价状态，不报错；
+        真正未知的值则**拒绝**（422）—— 写入路径把未知值静默降级为 draft
+        会篡改策略的真实生命周期（例如把实盘中的策略无声打回草稿）。
+        """
+        if v is None:
+            return v
+        from backend.src.apps.strategies.domain.entities import (
+            LEGACY_STATUS_ALIASES as _LEGACY_STATUS_ALIASES,
+        )
+        from backend.src.apps.strategies.domain.entities import StrategyStatus
+
+        parsed = StrategyStatus.parse_strict(v)
+        if parsed is None:
+            allowed = sorted({s.value for s in StrategyStatus} | set(_LEGACY_STATUS_ALIASES))
+            raise ValueError(f"status must be one of {allowed}, got '{v}'")
+        return parsed.value
 
 
 class VersionSaveRequest(BaseModel):

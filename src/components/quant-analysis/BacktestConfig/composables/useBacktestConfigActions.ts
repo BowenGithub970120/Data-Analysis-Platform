@@ -14,6 +14,7 @@ import {
 } from '@/api/quant/backtrader'
 import type { AssetType } from '@/types/quant-analysis'
 import type { ResearchStrategy, StrategyParameterField } from '@/strategies'
+import { checkStrategyContent } from '@/strategies/lifecycle'
 import { useBacktestConfigFormatters } from './'
 
 export type { BacktestResult, BacktestStreamEvent }
@@ -353,18 +354,27 @@ export function useBacktestConfigActions(
 
   async function runBacktest(_asset?: AssetType | string) {
     const assetType = typeof _asset === 'string' ? _asset : undefined
-    const strategyStatus = selectedStrategy.value?.status
-    if (strategyStatus === 'ready_for_backtest' || strategyStatus === 'draft') {
-      const codeError = validateStrategyCode(selectedStrategy.value?.code || '')
-      if (codeError && strategyStatus !== 'draft') {
-        ElMessage.warning({ message: codeError, duration: 6000 })
-        return
-      }
-      if (codeError)
-        ElMessage.warning({ message: `⚠️ ${codeError}，是否继续执行？`, duration: 6000 })
+    // ⚠️ 2026-11-02：闸门判据从「状态词」改为「内容完备性」。
+    // 原先依赖前端自造状态词 `ready_for_backtest` / `draft` 来区分
+    // 「内容齐备可回测」与「内容不全」，但状态词汇已统一到后端 9 态
+    // （后端状态机无 `ready_for_backtest`），继续用它会导致：
+    //   - DB 里 121 条 status='ready_for_backtest' 的预置库策略
+    //     归一后全变 'draft' → 被误判为草稿而**全部无法发起回测**；
+    //   - 与生命周期推进语义混淆（draft 也可能是刚建好、只差一次回测的策略）。
+    // 内容完备性改为从名称/说明/代码/参数本身推导，与生命周期正交。
+    const content = checkStrategyContent(selectedStrategy.value)
+    const contentReady = content.hasSummary && content.hasCode && content.hasParams
+    if (!contentReady) {
+      const missing: string[] = []
+      if (!content.hasSummary) missing.push('说明')
+      if (!content.hasCode) missing.push('代码')
+      if (!content.hasParams) missing.push('参数')
+      ElMessage.warning(`当前策略缺少${missing.join('、')}，请先补全并保存后再发起回测`)
+      return
     }
-    if (strategyStatus === 'draft') {
-      ElMessage.warning('当前策略仍是草稿，请先补充说明、代码和参数并保存')
+    const codeError = validateStrategyCode(selectedStrategy.value?.code || '')
+    if (codeError) {
+      ElMessage.warning({ message: codeError, duration: 6000 })
       return
     }
 
@@ -603,7 +613,7 @@ export function useBacktestConfigActions(
       })
       if (!isCancelled && params.value.strategy)
         strategyStore.updateStrategyLifecycle(String(params.value.strategy), {
-          status: 'backtest_failed',
+          status: 'fail',
           failReason: errMsg
         })
       streamState.value = {

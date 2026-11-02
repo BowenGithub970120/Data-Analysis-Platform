@@ -11,6 +11,7 @@ import logging
 
 from sqlalchemy.orm import Session
 
+from backend.src.apps.strategies.domain.entities import StrategyStatus
 from backend.src.db.models.strategy import Strategy, StrategyVersion
 from backend.src.shared.core.helpers import json_dumps as _json_dump
 from backend.src.shared.core.helpers import json_loads as _json_load
@@ -42,7 +43,10 @@ def _serialize_strategy(s: Strategy) -> dict:
         "code": s.code or "",
         "params": _json_load(s.params, {}),
         "asset_class": _normalize_asset_class(s.asset_class),
-        "status": s.status or "draft",
+        # ⚠️ 2026-11-02：输出归一后的状态。
+        # DB 里存有前端自造的历史状态词（ready_for_backtest，121 条存量），
+        # 直接透传给前端会让前端拿到一个不在状态机内的状态。
+        "status": StrategyStatus.from_raw(s.status).value,
         "tags": _json_load(s.tags, []),
         "template_id": s.template_id,
         "latest_evaluation": s.latest_evaluation,

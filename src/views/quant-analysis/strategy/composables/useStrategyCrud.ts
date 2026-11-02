@@ -273,9 +273,14 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
     try {
       let strategyId = draft.id
       if (strategyId) {
+        // ⚠️ 2026-11-02：此处曾写 `status: readyForBacktest ? 'ready' : 'draft'`。
+        // 'ready' **不是后端状态机的状态**（后端只有 draft/backtesting/pass/fail/
+        // paper/live_ready/active/paused/archived），写进去会让 DB 出现非法状态，
+        // 且该状态不在任何 `_PROMOTE_TRANSITIONS` 的允许来源里 → 策略被永久锁死，
+        // 推进按钮点了必报 400。
+        // 现在不再从保存路径写 status：状态推进统一由 /promote 端点裁决。
         await strategyApi.update(strategyId, {
           ...payload,
-          status: readyForBacktest ? 'ready' : 'draft',
           latest_evaluation:
             draft.latestEvaluation === 'warning' ? 'pending' : draft.latestEvaluation,
           score: draft.latestBacktestScore
@@ -316,7 +321,13 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
       selectedId.value = strategyId
       strategyStore.setSelectedResearchStrategy(strategyId)
       await refreshRemoteVersionHistory(strategyId)
-      if (showSuccess) ElMessage.success('策略已保存到本地策略库，并可在策略回测中直接引用')
+      if (showSuccess) {
+        if (readyForBacktest) {
+          ElMessage.success('策略已保存，可发起回测')
+        } else {
+          ElMessage.warning('策略已保存，但说明、代码或参数尚不完整，暂不可发起回测')
+        }
+      }
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '策略保存失败')
     }

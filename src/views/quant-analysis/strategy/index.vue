@@ -203,16 +203,18 @@
 <script setup lang="ts">
   defineOptions({ name: 'QuantStrategy' })
   import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
   import { ElMessage } from '@/utils/element'
   import { safeRandomId } from '@/utils'
   import { useQuantStrategyStore } from '@/store/modules/quant-strategy'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { quantEventBus } from '@/store/modules/quant-event-bus'
-  import type {
-    ResearchStrategy,
-    StrategyVersionRecord,
-    StrategyLifecycleStatus
-  } from '@/strategies'
+  import type { ResearchStrategy, StrategyVersionRecord } from '@/strategies'
+  import {
+    normalizeStrategyStatus,
+    promoteTargetsOf,
+    STRATEGY_STATUS_META
+  } from '@/strategies/lifecycle'
   import BacktestParamsDrawer from './components/BacktestParamsDrawer.vue'
   import StrategyLibraryDrawer from './components/StrategyLibraryDrawer.vue'
   import StrategyParamsBuilder from './components/StrategyParamsBuilder.vue'
@@ -224,6 +226,7 @@
   import AICopilotDrawer from '@/views/quant-analysis/components/AICopilotDrawer.vue'
   import { useDraftSync, isLocalOnlyStrategyId } from './composables/useDraftSync'
   import { useStrategyCrud } from './composables/useStrategyCrud'
+  import { useFactorHandoff } from './composables/useFactorHandoff'
   import { strategyApi, type QuantStrategy } from '@/api/quant/strategy'
   import { backtraderApi } from '@/api/quant/backtrader'
   import { useVersionHistory } from './composables/useVersionHistory'
@@ -235,6 +238,8 @@
   // ─── Store ───────────────────────────────────────────────────
   const strategyStore = useQuantStrategyStore()
   const sharedStore = useQuantSharedStore()
+  const route = useRoute()
+  const router = useRouter()
 
   // ─── Workspace State ─────────────────────────────────────────
   const researchStrategies = computed(() => strategyStore.researchStrategies ?? [])
@@ -383,9 +388,6 @@
   const compareTargetLabel = ref('')
   const compareEditorRef = ref<HTMLDivElement | null>(null)
   let compareEditorInstance: MonacoEditor.IStandaloneDiffEditor | null = null
-
-  // 当前草稿版本号（从 draft.version 派生）
-  const currentVersion = computed(() => draft.value.version)
 
   async function handleCompareVersion(targetVer: StrategyVersionRecord) {
     if (!selectedId.value) return
@@ -559,18 +561,45 @@
     }
   }
 
+  // ─── Factor Handoff (P0-3) ───────────────────────────────────
+  // 因子页跳转过来时带 ?fromFactor=<strategyId>，据此把服务端草稿载入编辑器
+  const hasLoadedFromQuery = ref(false)
+  const { loadStrategyById, applyFactorPayload } = useFactorHandoff({
+    draft,
+    draftTags,
+    loadStrategyIntoEditor: (item: ResearchStrategy) => loadStrategyIntoEditor(item),
+    hasLoadedFromQuery
+  })
+
+  /** 消费 ?fromFactor 查询参数（因子 → 策略闭环的主通道） */
+  async function consumeFromFactorQuery(): Promise<void> {
+    const fromFactor = route.query.fromFactor
+    const strategyId = Array.isArray(fromFactor) ? fromFactor[0] : fromFactor
+    if (!strategyId || typeof strategyId !== 'string') return
+    if (hasLoadedFromQuery.value) return
+    const loaded = await loadStrategyById(strategyId)
+    if (loaded) {
+      hasLoadedFromQuery.value = true
+      ElMessage.success('已从因子研究载入策略草稿')
+      // 消费后清掉 query，避免刷新页面重复载入
+      void router.replace({ path: route.path })
+    }
+  }
+
   // ─── Params Builder Ref ───────────────────────────────────────
   const strategyParamsBuilderRef = ref<HTMLElement>()
 
   // ─── Lifecycle ───────────────────────────────────────────────
   onMounted(async () => {
     await Promise.allSettled([loadPersistedStrategies(), strategyStore.syncLibraryStrategies()])
+    // 因子 → 策略闭环：优先消费 ?fromFactor（服务端草稿为准）
+    await consumeFromFactorQuery()
     forceLayoutEditor()
     window.addEventListener('keydown', handleKeydown)
 
-    // 监听因子→策略事件（P0-3 新增）
+    // 监听因子→策略事件（P0-3）：把因子表达式与参数真正写入草稿
     quantEventBus.on('factorToStrategy', (payload) => {
-      ElMessage.success(`已加载因子: ${payload.factorName}`)
+      applyFactorPayload(payload)
     })
   })
 
@@ -624,22 +653,31 @@
 
   /** 推进策略生命周期状态 */
   const handlePromoteStrategy = async () => {
-    if (!draft.value.id) return
-    const status = draft.value.status
-    const targetMap: Record<string, string> = {
-      pass: 'paper',
-      paper: 'live_ready',
-      live_ready: 'active',
-      paused: 'active'
+    if (!draft.value.id) {
+      ElMessage.warning('请先保存策略后再推进状态')
+      return
     }
-    const target = status ? targetMap[status] : undefined
-    if (!target) return
+    const current = normalizeStrategyStatus(draft.value.status)
+    const targets = promoteTargetsOf(current)
+    if (!targets.length) {
+      ElMessage.info(`策略当前状态为「${STRATEGY_STATUS_META[current].label}」，无可推进的目标状态`)
+      return
+    }
+    // 当前状态下有多个目标时（如 backtesting → pass/fail），默认取第一个；
+    // 后端会对非法迁移返回 400 并回吐允许的源状态集合。
+    const target = targets[0]
     try {
       const { strategyApi } = await import('@/api/quant/strategy')
       const result = await strategyApi.promote(String(draft.value.id), target)
       if (result) {
-        draft.value.status = result.status as StrategyLifecycleStatus
-        ElMessage.success(`策略已推进到 ${target}`)
+        draft.value.status = normalizeStrategyStatus(result.status)
+        // 同步 store，避免概览卡片与列表显示脱节
+        strategyStore.saveResearchStrategy({
+          ...draft.value,
+          status: draft.value.status,
+          tags: [...draftTags.value]
+        })
+        ElMessage.success(`策略已推进到「${STRATEGY_STATUS_META[draft.value.status].label}」`)
       }
     } catch (error: unknown) {
       ElMessage.error(error instanceof Error ? error.message : '状态推进失败')

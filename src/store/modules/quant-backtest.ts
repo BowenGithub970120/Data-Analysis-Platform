@@ -141,7 +141,9 @@ export const useQuantBacktestStore = defineStore(
         evaluationReasons: record.evaluationReasons || evaluation.reasons,
         strategyStatus:
           record.strategyStatus ||
-          (evaluation.status === 'pass' ? 'backtest_passed' : 'backtest_failed')
+          // ⚠️ 2026-11-02：状态词汇统一到后端 9 态（pass/fail），
+          // 原先用的 backtest_passed / backtest_failed 是前端自造词。
+          (evaluation.status === 'pass' ? 'pass' : 'fail')
       }
       backtestHistory.value = [newRecord, ...backtestHistory.value].slice(0, MAX_BACKTEST_HISTORY)
       syncBacktestRecordToBackend(newRecord)
