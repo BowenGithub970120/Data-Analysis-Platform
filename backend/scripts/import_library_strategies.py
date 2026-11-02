@@ -85,6 +85,15 @@ def build_rows() -> tuple[list[dict[str, Any]], int]:
                 "asset_scope": info.get("asset_scope") or "general",
                 "requires_special_data": 1 if info.get("requires_special_data") else 0,
                 "data_profile": info.get("data_profile") or "ohlcv",
+                # ── DB 单一真源的完整元数据（2026-11-02 补齐）────────────────
+                # README 原文入库，运行时端点不再回读文件系统。
+                "readme": info.get("readme") or "",
+                # 运行时类型：standard / signal_adapter / demo_strategy / ...
+                "runtime_type": info.get("runtime_type") or "standard",
+                # 回测所需行情列（JSON 数组文本），供前端做数据列校验。
+                "required_columns": json.dumps(info.get("required_columns") or [], ensure_ascii=False),
+                # 作者署名（config.yaml 的 strategy.author）。
+                "author": info.get("author") or "",
                 "owner_scope": "system",
                 "origin": "library",
                 "source_ref": str(info.get("source") or key),

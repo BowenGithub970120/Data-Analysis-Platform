@@ -31,6 +31,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from backend.src.shared.common.strategy_meta import normalize_params, normalize_required_columns
+
 logger = logging.getLogger(__name__)
 
 
@@ -94,31 +96,10 @@ class BacktestService:
                         )
                     )
                 rows = q.order_by(Strategy.id).all()
-                import json as _json
 
                 items = []
                 for r in rows:
-                    params: list[dict] = []
-                    if r.params:
-                        try:
-                            parsed = _json.loads(r.params) if isinstance(r.params, str) else r.params
-                            if isinstance(parsed, dict):
-                                for key, val in parsed.items():
-                                    if isinstance(val, dict) and "default" in val:
-                                        params.append(
-                                            {
-                                                "name": key,
-                                                "label": val.get("label", key),
-                                                "type": val.get("type", "text"),
-                                                "default": val.get("default"),
-                                                "min": val.get("min"),
-                                                "max": val.get("max"),
-                                            }
-                                        )
-                                    else:
-                                        params.append({"name": key, "default": val})
-                        except Exception:
-                            pass
+                    params: list[dict] = normalize_params(r.params)
                     items.append(
                         {
                             "id": r.id,
@@ -131,7 +112,9 @@ class BacktestService:
                             "source": "library",
                             "params": params,
                             "indicators": [],
-                            "readme": "",
+                            "readme": r.readme or "",
+                            "runtime_type": r.runtime_type or "standard",
+                            "required_columns": normalize_required_columns(r.required_columns),
                         }
                     )
                 return {"data": items, "total": len(items), "error": None, "message": "success"}
@@ -164,7 +147,7 @@ class BacktestService:
                         "id": row.id,
                         "name": row.name,
                         "code": row.code,
-                        "readme": row.description or "",
+                        "readme": row.readme or "",
                     },
                     "error": None,
                     "message": "success",

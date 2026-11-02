@@ -180,80 +180,105 @@ class TestBacktestModels:
 class TestBacktestService:
     """BacktestService 业务逻辑层测试。"""
 
+    @staticmethod
+    def _row(**overrides):
+        """构造一条 quant_strategies 行（只覆盖关心的字段）。"""
+        base = {
+            "id": "s1",
+            "user_id": "__system__",
+            "name": "策略1",
+            "description": "描述",
+            "code": "",
+            "params": "[]",
+            "category": "",
+            "owner_scope": "system",
+            "origin": "library",
+            "created_at": "2026-01-01 00:00:00",
+            "updated_at": "2026-01-01 00:00:00",
+        }
+        base.update(overrides)
+        return base
+
+    @staticmethod
+    def _seed(rows):
+        """把若干条策略行写进**真实**的临时测试库。
+
+        用真实 DB（而非 mock）才能验证 SQL 层的 category / keyword 过滤 ——
+        这些过滤正是 DB 化改造后从文件系统搬过来的逻辑。
+
+        只建 ``quant_strategies`` 一张表：不走 ``ensure_test_schema()``（那会引导
+        整个 app 组合根，拖入 trading/monitor 等一堆无关依赖），保持本测试聚焦。
+
+        数据隔离由 ``backend/conftest.py`` 保证（``ART_DATA_DIR`` 指向临时目录），
+        因此**无需** patch ``SessionLocal`` —— service 读的就是这个临时库。
+        """
+        from backend.src.db.engine import SessionLocal, engine
+        from backend.src.db.models.strategy import Strategy
+
+        # 临时数据根下的 app/ 目录可能还不存在，先建出来
+        db_path = engine.url.database
+        if db_path:
+            import os
+
+            os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        Strategy.__table__.create(bind=engine, checkfirst=True)
+        with SessionLocal() as db:
+            # 先清空：同一进程内多个测试共用这一个临时库，主键会撞
+            db.query(Strategy).delete()
+            for r in rows:
+                db.add(Strategy(**r))
+            db.commit()
+
     def test_get_strategies(self):
         """测试获取策略列表"""
         service = BacktestService()
 
-        with (
-            patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_list,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
-            mock_list.return_value = [{"id": "s1", "name": "策略1"}]
-            result = service.get_strategies()
-            assert result["error"] is None
-            assert len(result["data"]) == 1
+        self._seed([self._row(id="s1", name="策略1")])
+        result = service.get_strategies()
+        assert result["error"] is None
+        assert len(result["data"]) == 1
+        assert result["data"][0]["id"] == "s1"
 
     def test_get_strategies_error(self):
         """测试获取策略列表异常"""
         service = BacktestService()
 
-        with (
-            patch("backend.src.apps.backtrader_engine.get_strategy_list", side_effect=Exception("test error")),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
+        with patch("backend.src.db.engine.SessionLocal", side_effect=Exception("test error")):
             result = service.get_strategies()
             assert result["error"] is not None
             assert result["data"] == []
 
     def test_get_library_strategies_filter(self):
-        """测试策略库筛选"""
+        """测试策略库筛选（按 category 过滤 DB 行）"""
         service = BacktestService()
 
-        with (
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list") as mock_lib,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
-            mock_lib.return_value = [
-                {"id": "l1", "name": "策略1", "category": "trend"},
-                {"id": "l2", "name": "策略2", "category": "mean_reversion"},
+        self._seed(
+            [
+                self._row(id="l1", name="策略1", category="trend"),
+                self._row(id="l2", name="策略2", category="mean_reversion"),
             ]
-            result = service.get_library_strategies(category="trend")
-            assert result["total"] == 1
+        )
+        result = service.get_library_strategies(category="trend")
+        assert result["total"] == 1
+        assert result["data"][0]["id"] == "l1"
 
     def test_get_library_strategy_code(self):
-        """测试获取策略源码"""
+        """测试获取策略源码（从 DB 行读 code）"""
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
-            ) as mock_code,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
-                {"s1": {"name": "策略1"}},
-            ),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-        ):
-            mock_code.return_value = "print('hello')"
-            result = service.get_library_strategy_code("s1")
-            assert result["data"]["code"] == "print('hello')"
-            assert result["status"] is None
+        self._seed([self._row(id="s1", name="策略1", code="print('hello')")])
+        result = service.get_library_strategy_code("s1")
+        assert result["data"]["code"] == "print('hello')"
+        assert result["status"] is None
 
     def test_get_library_strategy_code_not_found(self):
-        """测试获取不存在的策略源码"""
+        """测试获取不存在的策略源码（DB 无此行）"""
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code",
-                return_value=None,
-            ),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY", {}),
-        ):
-            result = service.get_library_strategy_code("nonexistent")
-            assert result["status"] == 404
-            assert result["data"] is None
+        self._seed([])
+        result = service.get_library_strategy_code("nonexistent")
+        assert result["status"] == 404
+        assert result["data"] is None
 
     def test_get_indicators(self):
         """测试获取指标列表"""

@@ -179,27 +179,77 @@ class TestInferAsset:
 
 
 class TestBuildStrategyManifest:
-    def test_nonexistent_lib_dir(self):
+    """build_strategy_manifest 现已改为 DB 驱动（quant_strategies 单一真源）。"""
+
+    @staticmethod
+    def _fake_session(rows):
+        from unittest.mock import MagicMock
+
+        query = MagicMock()
+        query.filter.return_value = query
+        query.order_by.return_value = query
+        query.all.return_value = rows
+        session = MagicMock()
+        session.__enter__ = lambda s: s
+        session.__exit__ = MagicMock(return_value=False)
+        session.query.return_value = query
+        return session
+
+    @patch("backend.src.db.engine.SessionLocal")
+    def test_returns_list(self, mock_sl):
         from backend.src.apps.system.infrastructure.quant_bridge.template_registry import build_strategy_manifest
 
-        with patch(
-            "backend.src.apps.system.infrastructure.quant_bridge.template_registry._LIB_DIR", Path("/nonexistent")
-        ):
-            result = build_strategy_manifest()
-            assert result == []
+        mock_sl.return_value = self._fake_session([])
+        assert build_strategy_manifest() == []
 
-    def test_existing_lib_dir(self):
+    @patch("backend.src.db.engine.SessionLocal")
+    def test_maps_library_row(self, mock_sl):
+        from types import SimpleNamespace
+
         from backend.src.apps.system.infrastructure.quant_bridge.template_registry import build_strategy_manifest
 
-        lib_dir = Path(__file__).parent.parent.parent / "backend" / "backtrader_engine" / "strategies" / "library"
-        if lib_dir.exists():
-            result = build_strategy_manifest()
-            assert isinstance(result, list)
-            if result:
-                assert "id" in result[0]
-                assert "category" in result[0]
-                assert "params" in result[0]
-                assert result[0]["category"] == "backtest"
+        row = SimpleNamespace(
+            id="002_dual_ma",
+            name="Dual MA (002)",
+            description="双均线",
+            code="class DualMA(bt.Strategy):\n    params = (('period', 5),)\n",
+            params='[{"name":"short_period","label":"Short Period","default":5,"type":"integer"}]',
+            category="套利",
+            origin="library",
+            source_ref="lib/002",
+            asset_scope="general",
+            owner_scope="system",
+            deleted_at=None,
+            readme="# 双均线交叉策略\n\n经典策略。",
+            runtime_type="standard",
+            required_columns='["open","high","low","close","volume"]',
+            author="backtrader_web",
+        )
+        mock_sl.return_value = self._fake_session([row])
+        result = build_strategy_manifest()
+        assert len(result) == 1
+        item = result[0]
+        assert item["id"] == "002_dual_ma"
+        assert item["name"] == "Dual MA (002)"
+        assert item["title"] == "Dual MA (002)"
+        assert item["source"] == "library"
+        assert item["category"] == "套利"
+        assert item["code_snippet"].startswith("class DualMA")
+        assert item["params"][0]["name"] == "short_period"
+        assert item["strategy_class"] == "DualMA"
+        assert item["asset"] == "stock"
+        # README 与作者来自 DB 列（单一真源），不再固定为空
+        assert item["readme"] == "# 双均线交叉策略\n\n经典策略。"
+        assert item["author"] == "backtrader_web"
+        # raw_params 由 params 反推，保持与文件系统时代同形
+        assert item["raw_params"] == {"short_period": 5}
+
+    @patch("backend.src.db.engine.SessionLocal")
+    def test_db_error_returns_empty(self, mock_sl):
+        from backend.src.apps.system.infrastructure.quant_bridge.template_registry import build_strategy_manifest
+
+        mock_sl.side_effect = RuntimeError("db down")
+        assert build_strategy_manifest() == []
 
 
 class TestTemplateLoader:

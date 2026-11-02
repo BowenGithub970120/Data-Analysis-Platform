@@ -1,23 +1,32 @@
 """
 quant_bridge.template_registry
 ================================
-构建策略迁移清单（bridge/library API 的数据来源）。
+构建策略迁移清单（bridge/library 与 quant-bridge/templates 端点的数据源）。
 
-数据来源：项目内 backend/backtrader_engine/strategies/library/ 目录，
-直接读取各子目录下的 config.yaml + strategy_*.py + README.md。
+单一真源（2026-11-02）：数据来自 ``data/app/unified.db`` 的 ``quant_strategies`` 表，
+筛选 ``owner_scope='system'`` 且 ``origin='library'`` 的行。预置策略的代码与元数据
+以数据库为准，不再在运行时扫描 ``backtrader_engine/strategies/library/`` 文件系统。
 
-不再依赖 backtrader_web 源项目的绝对路径，可在任何环境运行。
+文件系统的 ``library/`` 目录仅作为「一次性种子」由
+``backend/scripts/import_library_strategies.py`` 写入 DB，运行时端点不再读磁盘。
+
+本模块保留的纯函数（_infer_asset / _CLASS_RE 等）仅用于从已入库的 code 文本派生
+asset / strategy_class，不产生任何文件 IO。
 """
 
 from __future__ import annotations
 
 import contextlib
+import logging
 import re
 from pathlib import Path
 from typing import Any
 
+logger = logging.getLogger(__name__)
 
-# library/ 在项目内的位置（向上查找 backtrader_engine，适配多种目录层级）
+
+# library/ 在项目内的位置（向上查找 backtrader_engine，适配多种目录层级）。
+# 仅保留用于兼容/内部工具，运行时清单构建已不再依赖它。
 def _locate_library_dir() -> Path:
     here = Path(__file__).resolve()
     for parent in here.parents:
@@ -30,7 +39,7 @@ def _locate_library_dir() -> Path:
 _LIB_DIR = _locate_library_dir()
 
 
-# ─── 文件读取工具 ──────────────────────────────────────────────────────────────
+# ─── 文件读取工具（保留：被既有单元测试覆盖，运行时不再使用）─────────────────────
 
 
 def _read_text(path: Path) -> str:
@@ -39,7 +48,7 @@ def _read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="ignore")
 
 
-# ─── 轻量 YAML 解析（key: value + 一层嵌套，无需 pyyaml）─────────────────────
+# ─── 轻量 YAML 解析（key: value + 一层嵌套，无需 pyyaml）────────────────────
 
 
 def _parse_simple_yaml(path: Path) -> dict[str, Any]:
@@ -78,6 +87,7 @@ def _parse_simple_yaml(path: Path) -> dict[str, Any]:
 
 # ─── Python params 提取 ─────────────────────────────────────────────────────
 
+
 _CLASS_RE = re.compile(
     r"class\s+([A-Za-z_]\w*)\s*\([^)]*(?:bt\.Strategy|Strategy)[^)]*\)\s*:",
     re.MULTILINE,
@@ -103,7 +113,7 @@ def _parse_python_literal(raw: str) -> Any:
         return float(val)
     except ValueError:
         pass
-    return val.strip("'\"")
+    return val.strip("\"'")
 
 
 _TYPE_MAP: dict[type, str] = {bool: "boolean", int: "integer", float: "number"}
@@ -129,6 +139,7 @@ def _extract_params_from_code(code: str) -> list[dict[str, Any]]:
 
 # ─── 资产类型推断 ────────────────────────────────────────────────────────────
 
+
 _ASSET_HINTS = [
     ("options", re.compile(r"option|strike_price|expiry_date|\bcall\b|\bput\b", re.I)),
     ("futures", re.compile(r"margin_ratio|contract_multiplier|futures|\bIF\d|\bIC\d|\brb\d", re.I)),
@@ -142,69 +153,69 @@ def _infer_asset(text: str) -> str:
     return "stock"
 
 
-# ─── 主构建函数 ─────────────────────────────────────────────────────────────────
+# ─── DB 字段派生 ─────────────────────────────────────────────────────────────
+
+
+def _extract_class_name(code: str) -> str:
+    """从策略源码提取主策略类名（与文件系统时代一致）。"""
+    m = _CLASS_RE.search(code or "")
+    return m.group(1) if m else ""
+
+
+# ─── 主构建函数（DB 单一真源）────────────────────────────────────────────────
 
 
 def build_strategy_manifest() -> list[dict[str, Any]]:
     """
-    扫描 library/ 目录，构建供 bridge/library API 使用的策略清单。
-    每个条目包含：id, category, name, title, description, params,
-                  readme, files, code_snippet, source, asset, strategy_class
+    策略迁移清单（bridge/library 与 quant-bridge/templates 端点数据源）。
+
+    单一真源：quant_strategies 表 owner_scope='system' 且 origin='library' 的行。
+    不再扫描 library/ 文件系统；code / 元数据全部以 DB 为准。
     """
-    manifests: list[dict[str, Any]] = []
-    if not _LIB_DIR.exists():
-        return manifests
+    from backend.src.db.engine import SessionLocal
+    from backend.src.db.models.strategy import Strategy
+    from backend.src.shared.common.strategy_meta import normalize_params
 
-    for subdir in sorted(_LIB_DIR.iterdir()):
-        if not subdir.is_dir():
-            continue
-
-        # 读元数据
-        config = _parse_simple_yaml(subdir / "config.yaml")
-        strategy_meta = config.get("strategy", {}) if isinstance(config.get("strategy"), dict) else {}
-        readme = _read_text(subdir / "README.md")
-
-        # 找策略主文件
-        py_files = sorted(subdir.glob("strategy_*.py"))
-        primary_file: Path | None = py_files[0] if py_files else None
-        code = _read_text(primary_file) if primary_file else ""
-
-        # 类名
-        class_match = _CLASS_RE.search(code)
-        strategy_class_name = class_match.group(1) if class_match else ""
-
-        # 参数：优先 config.yaml，备选代码中提取
-        config_params_raw = config.get("params", {})
-        if isinstance(config_params_raw, dict) and config_params_raw:
-            params = [_normalize_param(k, v) for k, v in config_params_raw.items()]
-        else:
-            params = _extract_params_from_code(code)
-
-        # 显示名 & 描述
-        display_name: str = strategy_meta.get("name") or subdir.name  # type: ignore[assignment]
-        description: str = strategy_meta.get("description", "")  # type: ignore[assignment]
-
-        manifests.append(
-            {
-                "id": subdir.name,  # e.g. "002_dual_ma"
-                "category": "backtest",  # 全部来自 backtest 目录
-                "name": subdir.name,
-                "title": display_name,
-                "description": description,
-                "params": params,
-                "raw_params": config_params_raw if isinstance(config_params_raw, dict) else {},
-                "data": config.get("data", {}) if isinstance(config.get("data"), dict) else {},
-                "backtest": config.get("backtest", {}) if isinstance(config.get("backtest"), dict) else {},
-                "readme": readme,
-                "files": [p.name for p in subdir.iterdir() if p.is_file()],
-                "source_path": str(subdir),
-                "code_snippet": code,
-                "source": "library",
-                "author": strategy_meta.get("author", "backtrader_web"),
-                "asset": _infer_asset(code or readme),
-                "indicators": [],
-                "strategy_class": strategy_class_name,
-            }
-        )
-
-    return manifests
+    try:
+        with SessionLocal() as db:
+            rows = (
+                db.query(Strategy)
+                .filter(
+                    Strategy.owner_scope == "system",
+                    Strategy.origin == "library",
+                    Strategy.deleted_at.is_(None),
+                )
+                .order_by(Strategy.id)
+                .all()
+            )
+            manifests: list[dict[str, Any]] = []
+            for r in rows:
+                code = r.code or ""
+                readme = r.readme or ""
+                params = normalize_params(r.params)
+                manifests.append(
+                    {
+                        "id": r.id,
+                        "category": r.category or "backtest",
+                        "name": r.name or r.id,
+                        "title": r.name or r.id,
+                        "description": r.description or "",
+                        "params": params,
+                        "raw_params": {p["name"]: p["default"] for p in params},
+                        "data": {},
+                        "backtest": {},
+                        "readme": readme,
+                        "files": [],
+                        "source_path": r.source_ref or "",
+                        "code_snippet": code,
+                        "source": "library",
+                        "author": r.author or "backtrader_web",
+                        "asset": _infer_asset(code or readme),
+                        "indicators": [],
+                        "strategy_class": _extract_class_name(code),
+                    }
+                )
+            return manifests
+    except Exception as e:  # noqa: BLE001 — 端点降级为返回空清单，避免整页崩溃
+        logger.error("build_strategy_manifest DB 读取失败: %s", e, exc_info=True)
+        return []

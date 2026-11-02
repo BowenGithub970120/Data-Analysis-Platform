@@ -522,6 +522,8 @@ def discover_library_strategies() -> dict[str, dict[str, Any]]:
             "data_profile": data_profile,
             "required_columns": required_columns,
             "requires_special_data": requires_special_data,
+            # 作者署名（config.yaml 的 strategy.author）；缺失时留空，由调用方兜底。
+            "author": str(strategy_meta.get("author") or ""),
         }
         entry.update(_STRATEGY_OVERRIDES.get(subdir.name, {}))
         if not entry.get("description"):

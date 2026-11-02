@@ -9,22 +9,63 @@ from unittest.mock import MagicMock, patch
 class TestBacktestServiceStrategies:
     """Test BacktestService strategy-related methods"""
 
+    @staticmethod
+    def _row(**overrides):
+        """构造一条 quant_strategies 行（只覆盖关心的字段）。"""
+        base = {
+            "id": "s1",
+            "user_id": "__system__",
+            "name": "Lib1",
+            "description": "描述",
+            "code": "",
+            "params": "[]",
+            "category": "",
+            "owner_scope": "system",
+            "origin": "library",
+            "created_at": "2026-01-01 00:00:00",
+            "updated_at": "2026-01-01 00:00:00",
+        }
+        base.update(overrides)
+        return base
+
+    @staticmethod
+    def _seed(rows):
+        """把策略行写进**真实**的临时测试库。
+
+        用真实 DB（而非 mock）才能验证 SQL 层的 category / keyword 过滤 ——
+        这些过滤正是 DB 化改造后从文件系统搬过来的逻辑。
+
+        只建 ``quant_strategies`` 一张表：不走 ``ensure_test_schema()``（那会引导
+        整个 app 组合根，拖入 trading/monitor 等一堆无关依赖），保持本测试聚焦。
+        数据隔离由 ``backend/conftest.py`` 保证（``ART_DATA_DIR`` 指向临时目录）。
+        """
+        import os
+
+        from backend.src.db.engine import SessionLocal, engine
+        from backend.src.db.models.strategy import Strategy
+
+        db_path = engine.url.database
+        if db_path:
+            os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        Strategy.__table__.create(bind=engine, checkfirst=True)
+        with SessionLocal() as db:
+            # 先清空：同一进程内多个测试共用这一个临时库，主键会撞
+            db.query(Strategy).delete()
+            for r in rows:
+                db.add(Strategy(**r))
+            db.commit()
+
     def test_get_strategies_success(self):
         """Test get_strategies returns strategy list"""
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
         service = BacktestService()
 
-        with (
-            patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_get_list,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
-            mock_get_list.return_value = [{"Name": "SMA", "id": "sma"}]
+        self._seed([self._row(id="sma", name="SMA")])
+        result = service.get_strategies()
 
-            result = service.get_strategies()
-
-            assert "data" in result
-            assert "error" in result
+        assert "data" in result
+        assert "error" in result
 
     def test_get_strategies_error(self):
         """Test get_strategies handles error"""
@@ -32,9 +73,7 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_get_list:
-            mock_get_list.side_effect = Exception("Strategy loading failed")
-
+        with patch("backend.src.db.engine.SessionLocal", side_effect=Exception("Strategy loading failed")):
             result = service.get_strategies()
 
             assert result["data"] == []
@@ -47,21 +86,16 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_list,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
-            mock_get_list.return_value = [
-                {"name": "Lib1", "category": "trend"},
-                {"name": "Lib2", "category": "mean_reversion"},
+        self._seed(
+            [
+                self._row(id="lib1", name="Lib1", category="trend"),
+                self._row(id="lib2", name="Lib2", category="mean_reversion"),
             ]
+        )
+        result = service.get_library_strategies()
 
-            result = service.get_library_strategies()
-
-            assert "data" in result
-            assert result["total"] == 2
+        assert "data" in result
+        assert result["total"] == 2
 
     def test_get_library_strategies_filter_category(self):
         """Test get_library_strategies filters by category"""
@@ -69,20 +103,15 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-            ) as mock_get_list,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-        ):
-            mock_get_list.return_value = [
-                {"name": "Lib1", "category": "trend"},
-                {"name": "Lib2", "category": "mean_reversion"},
+        self._seed(
+            [
+                self._row(id="lib1", name="Lib1", category="trend"),
+                self._row(id="lib2", name="Lib2", category="mean_reversion"),
             ]
+        )
+        result = service.get_library_strategies(category="trend")
 
-            result = service.get_library_strategies(category="trend")
-
-            assert all(item.get("category") == "trend" for item in result["data"])
+        assert all(item.get("category") == "trend" for item in result["data"])
 
     def test_get_library_strategies_filter_keyword(self):
         """Test get_library_strategies filters by keyword"""
@@ -90,59 +119,33 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        # Mock data for get_library_strategy_list
-        mock_data = [
-            {
-                "id": "ma_strategy",
-                "name": "Moving Average",
-                "description": "Trend following",
-                "params": {},
-                "category": "trend",
-                "indicators": [],
-                "readme": "",
-                "runtime_type": "standard",
-                "asset_scope": "general",
-                "requires_special_data": False,
-                "data_profile": "ohlcv",
-                "required_columns": ["open", "high", "low", "close", "volume"],
-                "source": "library",
-            },
-            {
-                "id": "rsi_strategy",
-                "name": "RSI",
-                "description": "Mean reversion",
-                "params": {},
-                "category": "mean_reversion",
-                "indicators": [],
-                "readme": "",
-                "runtime_type": "standard",
-                "asset_scope": "general",
-                "requires_special_data": False,
-                "data_profile": "ohlcv",
-                "required_columns": ["open", "high", "low", "close", "volume"],
-                "source": "library",
-            },
-        ]
+        self._seed(
+            [
+                self._row(
+                    id="ma_strategy",
+                    name="Moving Average",
+                    description="Trend following",
+                    category="trend",
+                ),
+                self._row(
+                    id="rsi_strategy",
+                    name="RSI",
+                    description="Mean reversion",
+                    category="mean_reversion",
+                ),
+            ]
+        )
 
-        # Patch the function in the library_loader module and prevent discover_library_strategies from running
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list",
-                return_value=mock_data,
-            ),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-        ):
-            # Search for "Moving" which should match "Moving Average"
-            result = service.get_library_strategies(keyword="Moving")
+        # Search for "Moving" which should match "Moving Average"
+        result = service.get_library_strategies(keyword="Moving")
 
-            # "Moving" should match "Moving Average" (case-insensitive)
-            assert len(result["data"]) >= 1
-            assert any("Moving Average" in item.get("name", "") for item in result["data"])
+        # "Moving" should match "Moving Average" (case-insensitive)
+        assert len(result["data"]) >= 1
+        assert any("Moving Average" in item.get("name", "") for item in result["data"])
 
-            # Search for "Trend" should match "Moving Average" (description contains "Trend")
-            result2 = service.get_library_strategies(keyword="Trend")
-            assert len(result2["data"]) >= 1
+        # Search for "Trend" should match "Moving Average" (description contains "Trend")
+        result2 = service.get_library_strategies(keyword="Trend")
+        assert len(result2["data"]) >= 1
 
     def test_get_library_strategies_error(self):
         """Test get_library_strategies handles error"""
@@ -150,11 +153,7 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-        ) as mock_get_list:
-            mock_get_list.side_effect = Exception("Failed")
-
+        with patch("backend.src.db.engine.SessionLocal", side_effect=Exception("Failed")):
             result = service.get_library_strategies()
 
             assert result["data"] == []
@@ -167,23 +166,12 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
-            ) as mock_code,
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
-                {"test_id": {"name": "Test", "readme": ""}},
-            ),
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-        ):
-            mock_code.return_value = "print('strategy')"
+        self._seed([self._row(id="test_id", name="Test", code="print('strategy')")])
+        result = service.get_library_strategy_code("test_id")
 
-            result = service.get_library_strategy_code("test_id")
-
-            assert result["data"] is not None
-            assert result["data"]["code"] == "print('strategy')"
-            assert result["error"] is None
+        assert result["data"] is not None
+        assert result["data"]["code"] == "print('strategy')"
+        assert result["error"] is None
 
     def test_get_library_strategy_code_not_found(self):
         """Test get_library_strategy_code returns error for nonexistent"""
@@ -191,19 +179,12 @@ class TestBacktestServiceStrategies:
 
         service = BacktestService()
 
-        with (
-            patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
-            ) as mock_code,
-            patch("backend.src.apps.backtrader_engine.strategies.library_loader.discover_library_strategies"),
-        ):
-            mock_code.return_value = None
+        self._seed([])
+        result = service.get_library_strategy_code("nonexistent")
 
-            result = service.get_library_strategy_code("nonexistent")
-
-            assert result["data"] is None
-            assert result["status"] == 404
-            assert "not_found" in result["message"]
+        assert result["data"] is None
+        assert result["status"] == 404
+        assert "not_found" in result["message"]
 
 
 class TestBacktestServiceIndicators:
