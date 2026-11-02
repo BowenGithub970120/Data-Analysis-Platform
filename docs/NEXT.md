@@ -525,3 +525,21 @@ schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Use
 - `test_lifecycle.py` 的仓库根推算改用 `shared.core.paths.PROJECT_ROOT`（消除 architecture_gate 2 处阻断级违规，无需任何门禁豁免条目）。
 
 **⚠️ 存量红（未修，需单列任务）**：`backend/tests/test_strategy_layers.py` 4 例 + `test_services_strategy.py` 3 例 = **7 例失败**。对照实证：改动前基线 `aab78a7b` 跑同一组得**完全相同的 19 failed / 228 passed** → 本次改动零新增。根因：`get_strategy_registry`（`strategy_service.py:58,61`）**在函数内自开 `SessionLocal()` 直连 DB**，绕过注入的 repository → ① mock 拦不住；② 测试隔离后临时库无 `quant_strategies` 表 → 500；③ 三个用例还在 patch 早已不被调用的 `backtrader_engine.strategies.get_strategy_list` / `library_loader.get_library_strategy_list`，断言的是 **DB 驱动改造前**的 builtin+library 语义（`total==2`），与现实现（纯 DB 查询）已不一致。建议修法（**涉及生产代码 DDD 分层，属架构决策，需用户拍板**）：把注册表查询下沉到 `StrategyRepository`、service 只依赖注入接口 —— 既消除越层直连，也让这 7 个用例用 mock repo 即可覆盖。备选（仅改测试，不碰生产代码）：patch `backend.src.db.engine.SessionLocal` 注入 mock session 并按纯 DB 语义重写断言。
+
+## ✅ 二次审计：策略域连带修复（2026-11-02，commit f0a138bd）
+
+> 「再检查一下」时以独立视角重查策略域，不依赖上一轮的自述，挖出 4 个新缺陷。
+
+| # | 缺陷 | 根因 | 修法 |
+| --- | --- | --- | --- |
+| 1 | **【P0】仪表盘「策略总数」永远显示 0** | `src/api/dashboard.ts` 读 `API_PREFIX.STRATEGIES`（`/api/strategies`），而那条路由背后的仓储是 `InMemoryStrategyRepository`（内存 dict，进程内恒为空，实测 `count()==0`），真实库有 131 条。**第二层坑**：后端返回 `{"data":[...],"total":N}`，而 `createApi` 的 `parseResponse` 会提取顶层 `data` 把 `total` 吃掉 → 路由改对了也拿不到总数 | 改用 `createRawApi(API_PREFIX.STRATEGY)` + `/list?scope=all&limit=1`，直接取 `total`；新增 `src/api/__tests__/dashboard.test.ts` 3 例锁死 |
+| 2 | **【P1】`GET /api/strategy/list` 的 status 不校验** | status 直传仓储做 `Strategy.status == status` 精确匹配 → 非法值静默返回 200 + 空列表（实测 `status=totally_bogus` → 200 `{"data":[],"total":0}`），调用方无法区分「没有这种状态的策略」与「参数写错了」；与写路径（PUT 的 422）口径不一致 | `StrategyStatus.parse_strict` 校验：历史词归一到等价状态，真未知值 422 |
+| 3 | **【P2】前端 `StrategyListParams.status` 仍是宽泛 `string`** | 类型层不设防，可塞进任何状态词 | 收敛为 `StrategyStatus` |
+| 4 | **【P3】测试用 `'ready'` 示范 list 调用** | `'ready'` 不是后端状态机的状态（且会被静默匹配成 0 条），示范本身就是错的 | 改 `'draft'` |
+
+**⚠️ 待拍板（未动）**：`/api/strategies/*` 整个路由面（`backend/src/apps/strategies/api/controllers.py`，262 行 / 11 端点）背后是 `InMemoryStrategyRepository`（内存 dict，**不落库**），与真库路由 `/api/strategy/*` 语义重叠。它在 `bootstrap/router_registry.py:162` **是挂载的** —— 会出现在 OpenAPI 文档里，且响应是内存假数据。上面修完后前端已**零调用**，但删除属**破坏性 API 变更**（可能存在前端之外的消费者）→ 需用户拍板。
+
+**方法教训（补充 2 条）**：
+
+- **Edit 工具在 Windows 上会把整个文件转成 CRLF** —— 本轮 `strategy_router.py` 被污染（HEAD 纯 LF → 工作区 220 行全 CRLF）。**改完 .py/.vue 必须逐文件比对 HEAD 的 CRLF 计数**（`git show HEAD:<f>` 对比），否则 diff 膨胀且污染入库。
+- **读单行代码下「是否挂载」的结论会被打脸** —— 本轮一度判定 `strategies/api/controllers.py` 是死代码（grep 模式恰好漏掉 `router_registry.py` 里的注册行），实际它是**已挂载的活路由**。**查"是否挂载"必须看 `bootstrap/router_registry.py` 全文**。
