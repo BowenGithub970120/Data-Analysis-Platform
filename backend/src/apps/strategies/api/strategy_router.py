@@ -62,10 +62,11 @@ async def list_strategies(
     asset_class: str | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    scope: str = Query("mine", description="mine=仅自己 / system=仅预置 / all=自己+预置"),
 ):
     """列出当前用户的策略"""
     uid = _user_id(request)
-    return service.list_strategies(uid, status, asset_class, limit, offset)
+    return service.list_strategies(uid, status, asset_class, limit, offset, scope)
 
 
 @router.get("/bridge/library/{strategy_id}")

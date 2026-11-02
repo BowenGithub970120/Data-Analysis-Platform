@@ -60,14 +60,48 @@ export interface QuantStrategy {
   code: string
   params: Record<string, unknown>
   asset_class: 'stock' | 'futures' | 'options'
-  status: 'draft' | 'testing' | 'ready' | 'archived'
+  /** 后端完整生命周期状态机：draft → backtesting → pass → paper → live_ready → active ↔ paused → archived ← fail */
+  status:
+    | 'draft'
+    | 'backtesting'
+    | 'pass'
+    | 'fail'
+    | 'paper'
+    | 'live_ready'
+    | 'active'
+    | 'paused'
+    | 'archived'
   tags: string[]
   template_id?: string
   latest_backtest_id?: string
-  latest_evaluation?: 'pass' | 'fail' | 'pending'
+  latest_evaluation?: 'pass' | 'fail' | 'pending' | 'warning'
   score?: number
   created_at: string
   updated_at: string
+  /** owner_scope: system = 预置策略（全局只读）；user = 用户自建/派生（可编辑） */
+  owner_scope?: 'system' | 'user'
+  /** origin: library = 原磁盘目录导入 / builtin = 代码内注册表 / derived = 派生副本 / user = 用户新建 */
+  origin?: 'library' | 'builtin' | 'derived' | 'user'
+  /** source_ref: 溯源标识（library 目录名或内置注册键） */
+  source_ref?: string | null
+  /** read_only 前端显式信号：owner_scope='system' 时为 true，前端据此禁用编辑 */
+  read_only?: boolean
+  /** 从 library config.yaml / _STRATEGY_OVERRIDES 导入的分类 */
+  category?: string
+  /** asset_scope: stock / futures / bond / crypto / general */
+  asset_scope?: string
+  /** 回测所需行情列清单（JSON 数组文本） */
+  required_columns?: string | string[]
+  /** 运行时数据配置 */
+  data_profile?: string
+  /** 特殊数据策略标记 */
+  requires_special_data?: boolean
+  /** 运行时类型：standard / signal_adapter / demo_strategy / single_feed_multi_period */
+  runtime_type?: 'standard' | 'signal_adapter' | 'demo_strategy' | 'single_feed_multi_period'
+  /** 作者署名 */
+  author?: string
+  /** 预置策略的说明文档 */
+  readme?: string
 }
 
 export interface StrategyListParams {
@@ -75,6 +109,8 @@ export interface StrategyListParams {
   asset_class?: string
   limit?: number
   offset?: number
+  /** scope: mine(仅我的，默认) / system(仅预置) / all(我的+预置) */
+  scope?: 'mine' | 'system' | 'all'
 }
 
 export interface StrategyCreatePayload {

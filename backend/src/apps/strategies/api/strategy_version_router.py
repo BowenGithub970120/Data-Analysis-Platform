@@ -13,13 +13,12 @@ from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.strategies.api.strategy_router import router as strategy_router
 from backend.src.shared.core.auth import get_current_user
 
-router = APIRouter(prefix=f"{ROUTER_PREFIX}/strategy-version", tags=["策略版本控制（兼容）"])
 strategy_version_protected_router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/strategy-version", tags=["策略版本控制（兼容）"], dependencies=[Depends(get_current_user)]
 )
 
 
-@router.get("/health")
+@strategy_version_protected_router.get("/health")
 def health_check():
     return {"success": True, "message": "strategy version compatibility router ok"}
 

@@ -22,7 +22,7 @@ def get_strategy_meta_from_db(strategy_id: str) -> dict[str, Any]:
         from backend.src.db.models.strategy import Strategy
 
         with SessionLocal() as db:
-            row = db.query(Strategy).filter(Strategy.id == strategy_id).first()
+            row = db.query(Strategy).filter(Strategy.id == strategy_id, Strategy.deleted_at.is_(None)).first()
             if row is None:
                 return {}
             # params 字段是 JSON 字符串，需要解析

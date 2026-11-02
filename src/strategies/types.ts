@@ -52,6 +52,8 @@ export interface StrategyResearchLink {
 }
 
 export interface StrategyVersionRecord {
+  /** 后端 quant_strategy_versions 表的 UUID 主键，用于 API 精确匹配 */
+  id?: string
   version: string
   date: string
   score?: number

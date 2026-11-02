@@ -275,12 +275,6 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
       if (strategyId) {
         await strategyApi.update(strategyId, {
           ...payload,
-          params: Object.fromEntries(
-            cleanParams.map((param) => [
-              param.key,
-              { ...param, options: Array.isArray(param.options) ? [...param.options] : undefined }
-            ])
-          ),
           status: readyForBacktest ? 'ready' : 'draft',
           latest_evaluation:
             draft.latestEvaluation === 'warning' ? 'pending' : draft.latestEvaluation,
@@ -288,13 +282,7 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
         })
       } else {
         const created = await strategyApi.create({
-          ...payload,
-          params: Object.fromEntries(
-            cleanParams.map((param) => [
-              param.key,
-              { ...param, options: Array.isArray(param.options) ? [...param.options] : undefined }
-            ])
-          )
+          ...payload
         })
         const remoteRecord = ((created as unknown as Record<string, unknown>)?.data ?? created) as {
           id?: string
@@ -440,7 +428,7 @@ export function useStrategyCrud(options: UseStrategyCrudOptions) {
     const HAS_VISITED_BEFORE_KEY = 'quant_strategy_visited_v1'
     const hasVisitedBefore = localStorage.getItem(HAS_VISITED_BEFORE_KEY) === '1'
     try {
-      const res = await strategyApi.list({ limit: 200 })
+      const res = await strategyApi.list({ limit: 200, scope: 'all' })
       const rawList: QuantStrategy[] = Array.isArray(
         (res as unknown as Record<string, unknown>)?.data
       )

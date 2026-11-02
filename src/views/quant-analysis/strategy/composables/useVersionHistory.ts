@@ -47,6 +47,7 @@ export function useVersionHistory(options: UseVersionHistoryOptions) {
         Array.isArray(res) ? res : ((res as Record<string, unknown>)?.data ?? [])
       ) as Record<string, unknown>[]
       const remoteHistory = rawList.map((item: Record<string, unknown>) => ({
+        id: String(item.id || ''),
         version: item.version_name,
         date: String(item.created_at || '').slice(0, 10),
         summary: item.summary || '',
@@ -82,12 +83,19 @@ export function useVersionHistory(options: UseVersionHistoryOptions) {
       ElMessage.warning('该版本快照不完整，无法回滚')
       return
     }
+    if (!draft.id || !ver.id) {
+      ElMessage.warning('缺少策略 ID 或版本 ID，无法回滚')
+      return
+    }
     try {
       await ElMessageBox.confirm(
         `确定回滚到版本 ${ver.version}？当前未保存的修改将丢失。`,
         '确认回滚',
         { confirmButtonText: '确认回滚', cancelButtonText: '取消', type: 'warning' }
       )
+      // 先调后端持久化回滚：更新 quant_strategies 主表 code/params + 设默认版本
+      await strategyApi.rollback(draft.id, ver.id)
+      // 再更新前端草稿（同步后端已回滚的内容）
       const snap = ver.snapshot
       draft.code = snap.code || ''
       draft.params = Array.isArray(snap.params)
@@ -107,12 +115,13 @@ export function useVersionHistory(options: UseVersionHistoryOptions) {
       draft.advancedConfig = snap.advancedConfig
         ? { ...(draft.advancedConfig ?? {}), ...snap.advancedConfig }
         : { ...(draft.advancedConfig ?? {}) }
-      // draftTags updated by parent
-      // updateEditor called by parent
+      // 刷新版本历史（后端已将回滚版本设为默认，会影响版本列表顺序）
+      await refreshRemoteVersionHistory(draft.id)
       ElMessage.success(`已回滚到版本 ${ver.version}`)
     } catch (error: unknown) {
-      console.error('[useVersionHistory->snap] error:', error)
-      /* cancelled */
+      if (error instanceof Error && error.message.includes('取消')) return
+      console.error('[useVersionHistory->rollback] error:', error)
+      ElMessage.error(error instanceof Error ? error.message : '回滚失败')
     }
   }
 
@@ -130,29 +139,21 @@ export function useVersionHistory(options: UseVersionHistoryOptions) {
         strategyVersionHistory.value = Array.isArray(current?.versionHistory)
           ? [...current.versionHistory]
           : []
+      } else if (ver.id) {
+        // 直接用 UUID 精确删除，不再按版本名字符串匹配
+        await strategyApi.deleteVersion(draft.id, ver.id)
+        await refreshRemoteVersionHistory(draft.id)
       } else {
-        const matched = strategyVersionHistory.value.find((item) => item.version === ver.version)
-        const remoteVersions = await strategyApi.listVersions(draft.id, 50)
-        const remoteList = Array.isArray(remoteVersions)
-          ? remoteVersions
-          : ((remoteVersions as Record<string, unknown>)?.data ?? [])
-        const remoteVersion = (remoteList as Array<Record<string, unknown>>).find(
-          (item) => item.version_name === matched?.version
-        )
-        if (remoteVersion?.id) {
-          await strategyApi.deleteVersion(draft.id, String(remoteVersion.id))
-          await refreshRemoteVersionHistory(draft.id)
-        } else {
-          strategyStore.deleteStrategyVersion(draft.id, ver.version)
-          const current = strategyStore.researchStrategies.find((item) => item.id === draft.id)
-          strategyVersionHistory.value = Array.isArray(current?.versionHistory)
-            ? [...current.versionHistory]
-            : []
-        }
+        // 本地策略（ver.id 不存在），用 store 删
+        strategyStore.deleteStrategyVersion(draft.id, ver.version)
+        const current = strategyStore.researchStrategies.find((item) => item.id === draft.id)
+        strategyVersionHistory.value = Array.isArray(current?.versionHistory)
+          ? [...current.versionHistory]
+          : []
       }
       ElMessage.success(`已删除版本 ${ver.version}`)
     } catch (error: unknown) {
-      console.error('[useVersionHistory->current] error:', error)
+      console.error('[useVersionHistory->delete] error:', error)
       /* cancelled */
     }
   }

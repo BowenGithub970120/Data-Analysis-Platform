@@ -134,7 +134,7 @@ class BacktestService:
 
         try:
             with SessionLocal() as db:
-                row = db.query(Strategy).filter(Strategy.id == strategy_id).first()
+                row = db.query(Strategy).filter(Strategy.id == strategy_id, Strategy.deleted_at.is_(None)).first()
                 if row is None or (row.code or "").strip() == "":
                     return {
                         "data": None,

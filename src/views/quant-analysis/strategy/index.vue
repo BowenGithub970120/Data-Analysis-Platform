@@ -389,17 +389,29 @@
 
   async function handleCompareVersion(targetVer: StrategyVersionRecord) {
     if (!selectedId.value) return
+    if (!targetVer.id) {
+      ElMessage.warning('该版本缺少唯一 ID，无法对比')
+      return
+    }
+    // 当前版本也需要一个 UUID：优先取版本历史里最新一条（除了 targetVer 自己）的 id
+    const currentVersionRecord = strategyVersionHistory.value.find(
+      (v) => v.id && v.version !== targetVer.version
+    )
+    const currentVersionId = currentVersionRecord?.id
+    if (!currentVersionId) {
+      ElMessage.warning('没有可对比的当前版本，请先保存或创建一个版本快照')
+      return
+    }
     compareDialogVisible.value = true
     compareLoading.value = true
     compareError.value = ''
     compareTargetLabel.value = `v${targetVer.version}`
-    compareCurrentLabel.value = `v${currentVersion.value || '草稿'}`
+    compareCurrentLabel.value = `v${currentVersionRecord.version || '草稿'}`
     try {
-      // 获取当前版本和目标版本的代码
-      // 注: getVersionCode 的第二个参数为 versionId，实际可能为版本号或ID
+      // 用 UUID 作为版本 ID 精确获取代码
       const [currentCode, targetCode] = await Promise.all([
-        strategyApi.getVersionCode(selectedId.value, String(currentVersion.value || 'latest')),
-        strategyApi.getVersionCode(selectedId.value, targetVer.version)
+        strategyApi.getVersionCode(selectedId.value, currentVersionId),
+        strategyApi.getVersionCode(selectedId.value, targetVer.id)
       ])
       compareLoading.value = false
       await nextTick()
