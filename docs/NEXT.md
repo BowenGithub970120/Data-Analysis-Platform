@@ -543,3 +543,36 @@ schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Use
 
 - **Edit 工具在 Windows 上会把整个文件转成 CRLF** —— 本轮 `strategy_router.py` 被污染（HEAD 纯 LF → 工作区 220 行全 CRLF）。**改完 .py/.vue 必须逐文件比对 HEAD 的 CRLF 计数**（`git show HEAD:<f>` 对比），否则 diff 膨胀且污染入库。
 - **读单行代码下「是否挂载」的结论会被打脸** —— 本轮一度判定 `strategies/api/controllers.py` 是死代码（grep 模式恰好漏掉 `router_registry.py` 里的注册行），实际它是**已挂载的活路由**。**查"是否挂载"必须看 `bootstrap/router_registry.py` 全文**。
+
+## ✅ 删除 /api/strategies/\* 内存假实现路由面（2026-11-02，commit d436f1f5）
+
+> 用户拍板选项 ①「删掉整面（最彻底），删除前备份至桌面」。备份目录： `C:/Users/Scarcity/Desktop/ART-strategies-route-backup-2026-11-02/`（原文件副本 + HEAD 版 + 完整 patch）。
+
+### 删除内容
+
+| 文件 | 行数 | 说明 |
+| --- | --- | --- |
+| `backend/src/apps/strategies/api/controllers.py` | 262 | 整面内存假路由（11 端点），背后是 `InMemoryStrategyRepository`（**不落库**） |
+| `backend/src/apps/strategies/api/schemas.py` | 101 | Pydantic DTO，唯一消费者是上一项 |
+| `backend/src/bootstrap/router_registry.py` | -1 行 | 摘除注册行（此前是**已挂载**的活路由，会出现在 OpenAPI 文档里、响应是假数据） |
+
+### 连带清理（4 处，均为删除的直接后果）
+
+1. **`permissions.py` 6 条 `strategies:strategy:*` 权限码**：path 全指向已删的 `/api/strategies`，唯一引用者是被删的 controllers.py → 孤儿码清理。**真库 `/api/strategy/*` 路由本身未挂任何权限装饰器**（写端点裸奔）—— 独立议题，未在本次动。
+2. **`factor_strategy_bridge.py` 的 `get_factor_strategy_bridge()`**：全仓零调用，内部 fallback 会造 `InMemoryStrategyRepository` → **第二条假数据路径**，删除。只保留显式注入版 `register_factor_strategy_bridge()`。
+3. **`idempotency_policy.py`**：`REQUIRED_IDEMPOTENCY_PATHS` 里的 `/api/strategies`（复数）**从未生效** —— 前端一直走单数 `/api/strategy`，前缀不匹配 → 改指真库路径；实测前缀匹配**不误伤** `/api/strategy-version/*`。
+4. **`strategies/README.md`**：架构文档同步（原文档仍写着已删路由）。
+
+### 测试同步
+
+- `MIN_ROUTES` 基线 111 → 110（实测删除后 110 条；`/api/strategies/*` 零残留，真库 `/api/strategy/*` 18 条完整）
+- 契约测试改守真库：`/api/strategy/list` 信封 `{data, total}`；**新增反向契约**「已删除的 `/api/strategies/*` 必须 404」→ 防内存实现被重新挂回（这是防回归的关键，比单纯改基线更有价值）
+- 全量收集 7404 → 7403：经**精确 ID 清单比对**定位为 `test_router_registry_discovery.py` 的参数化用例（参数源是 `router_registry._DDD_ROUTER_MODULES` 动态枚举，模块删除后自动少一条，守卫语义仍正确）
+
+### ⚠️ 方法教训（本轮又踩）
+
+- **Edit 工具在 Windows 上把整个文件转 CRLF** —— 本轮 `factor_strategy_bridge.py`（231 行）、`test_api.py`（68 行）先后被污染 → 每次改完必须逐文件比对 `git show HEAD:<f>` 的 CRLF 计数。
+- **`git stash pop` 会静默失败** —— 当工作区已有暂存内容时 pop 冲突，改动**留在 stash 里**而工作区显示「干净」。本轮因此误以为改动丢失（实为 stash 未 pop）。**判据：`git stash list` 非空 = 改动还在 stash 里，必须显式 pop。**
+- **pytest `--collect-only -q` 输出是树形缩进**（不是 `::` 明细）→ 想比对用例集合要用 `pytest_collection_modifyitems` hook 导出 nodeid 列表，别用 grep 硬抠。
+- **并发跑 vitest 与 vue-tsc 会互相抢文件** → 出现「3 files / 1 error」的假失败，串行重跑即 4 files / 145 passed。
+- **探针目录会污染 db_layout 门禁** —— 临时 `ART_DATA_DIR` 目录必须清掉再跑门禁，否则报「目录漏记」。
