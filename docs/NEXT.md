@@ -505,3 +505,23 @@ schtasks /create /tn "ART-DBBackup" /sc daily /st 03:30 /tr "cmd /c cd /d C:\Use
 > - **P3-1 预备**：`contract_inventory.py` → `docs/contract-inventory.md`（26 app/66 router/17 skip 的 api/ 暴露面基线）。
 > - 进度/门禁/可复跑命令见 `docs/PHASE2-4-PROGRESS.md`。
 > - **仍须用户动作**：B flip（管理员跑 `setup_j05_tasks.cmd`+切 PROCESS_ROLE）；C Q3 本体（连续 2-3 人日）；P4 不盲迁。
+
+## ✅ 策略菜单功能完备性修复（2026-11-02，4 项审计缺陷全清）
+
+> 审计对象：`/quant-analysis/strategy`。核心链路完备且前后端 API 对齐，但查出 4 项缺陷，本节记录根因、修法与验证口径。
+
+| # | 缺陷 | 根因 | 修法 | 验证 |
+| --- | --- | --- | --- | --- |
+| 1 | **因子→策略闭环断裂**（P1） | `useSingleFactor.ts:317` 在 `router.push` **之前** emit `factorToStrategy`，策略页监听器在 `onMounted` 才注册 → 事件必丢；监听器只弹 toast 不消费 payload；`?fromFactor=` query 全项目零读取 | 建双通道：query 通道为主（`useFactorHandoff.loadStrategyById`）+ 事件通道为辅（`applyFactorPayload`）；`index.vue` 消费 `route.query.fromFactor` 后 `router.replace` 清参 | 组件级断言 query 通道生效 |
+| 2 | **死代码 5 文件零引用**（P2，1370 行） | `StrategyWorkspace.vue` / `WorkflowBanner.vue` / `VersionHistoryPopover.vue` / `VersionHistorySection.vue` / `useStrategyWorkspace.ts` | 全仓 grep（含 e2e/tests/docs/config）确认零引用后 `git rm` | 引用数 0，删后构建与类型检查绿 |
+| 3 | **promote 生命周期盲区**（P3） | **四套状态词汇混战**：后端 9 态 / 前端类型 5 态 / API payload 4 态 / OverviewCard 5 态；且 `saveStrategy` 向后端写入后端状态机**不存在**的 `'ready'` → 策略落在所有迁移表之外 → **永久锁死** | 以服务端口径为准统一收敛：前端新增 `src/strategies/lifecycle.ts` 唯一真源（9 态 + `normalizeStrategyStatus()` + 迁移表 + `PROMOTE_ACTION_LABEL`）；后端 `StrategyStatus.from_raw()`（读，宽松降级）/ `parse_strict()`（写，严格）+ `StrategyUpdateRequest.status` 校验器（历史词归一、真未知抛 422）；回测闸门判据从「状态词」改为「内容完备性」（正交维度） | promote 全链 draft→backtesting→pass→paper→live_ready→active，handler 级 18 用例 |
+| 4 | **写路径零契约覆盖**（P3） | 后端契约测试仅 3 条，promote 状态机 / 版本回滚 / 删除级联全无覆盖 | 新增 `test_lifecycle.py`（28 例，含**前后端状态表跨语言一致性比对**，正则解析 `lifecycle.ts` 与后端迁移表逐项对齐）+ `test_strategy_endpoints.py`（18 例） | 后端 73 passed / 124.7s；前端 142 passed |
+
+**存量脏数据**：`quant_strategies` 121 条库策略 status 为 `ready_for_backtest`（不在状态机内）→ 归一后 `draft(121)/active(10)`，剩余非法状态 0。改动前已备份 `unified.db.bak` 并校验行数一致。
+
+**本批附带修复**：
+
+- `backend/tests/test_strategy_registry.py` + `test_backtest_strategy_registry.py` 是**孤儿测试**（`strategy_registry.py` 已在 `25a6aae0` 删除，两文件漏删）→ `pytest backend/tests/` 整个会话在收集阶段 `Interrupted: 1 error`，**7376 个用例一个都不执行**，真实失败被掩盖。删除后恢复 `7376/7404 collected`。
+- `test_lifecycle.py` 的仓库根推算改用 `shared.core.paths.PROJECT_ROOT`（消除 architecture_gate 2 处阻断级违规，无需任何门禁豁免条目）。
+
+**⚠️ 存量红（未修，需单列任务）**：`backend/tests/test_strategy_layers.py` 4 例 + `test_services_strategy.py` 3 例 = **7 例失败**。对照实证：改动前基线 `aab78a7b` 跑同一组得**完全相同的 19 failed / 228 passed** → 本次改动零新增。根因：`get_strategy_registry`（`strategy_service.py:58,61`）**在函数内自开 `SessionLocal()` 直连 DB**，绕过注入的 repository → ① mock 拦不住；② 测试隔离后临时库无 `quant_strategies` 表 → 500；③ 三个用例还在 patch 早已不被调用的 `backtrader_engine.strategies.get_strategy_list` / `library_loader.get_library_strategy_list`，断言的是 **DB 驱动改造前**的 builtin+library 语义（`total==2`），与现实现（纯 DB 查询）已不一致。建议修法（**涉及生产代码 DDD 分层，属架构决策，需用户拍板**）：把注册表查询下沉到 `StrategyRepository`、service 只依赖注入接口 —— 既消除越层直连，也让这 7 个用例用 mock repo 即可覆盖。备选（仅改测试，不碰生产代码）：patch `backend.src.db.engine.SessionLocal` 注入 mock session 并按纯 DB 语义重写断言。
