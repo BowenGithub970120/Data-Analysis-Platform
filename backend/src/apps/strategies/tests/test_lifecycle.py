@@ -21,12 +21,12 @@ API payload 4 态），导致：
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
 from backend.src.apps.strategies.domain.entities import StrategyStatus
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService
+from backend.src.shared.core.paths import PROJECT_ROOT
 
 # ── 状态机本体 ────────────────────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ class TestFrontendBackendParity:
     因此这里做跨语言比对锁死。
     """
 
-    FRONTEND_FILE = Path(__file__).resolve().parents[5] / "src" / "strategies" / "lifecycle.ts"
+    FRONTEND_FILE = PROJECT_ROOT / "src" / "strategies" / "lifecycle.ts"
 
     @staticmethod
     def _parse_frontend_transitions() -> dict[str, list[str]]:
@@ -192,7 +192,7 @@ class TestLibraryImportStatus:
     """导入脚本不得再写入状态机外的状态。"""
 
     def test_import_script_uses_legal_status(self):
-        script = Path(__file__).resolve().parents[5] / "backend" / "scripts" / "import_library_strategies.py"
+        script = PROJECT_ROOT / "backend" / "scripts" / "import_library_strategies.py"
         text = script.read_text(encoding="utf-8")
         m = re.search(r'SYSTEM_STATUS\s*=\s*"([^"]+)"', text)
         assert m, "导入脚本里找不到 SYSTEM_STATUS"
