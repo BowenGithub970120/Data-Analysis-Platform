@@ -85,7 +85,12 @@ export interface DashboardData {
 
 // ─── API 客户端 ─────────────────────────────────────────────────────────────
 
-const strategyApi = createApi(API_PREFIX.STRATEGIES)
+// 策略总数必须读真库路由 /api/strategy/list（quant_strategies 单一真源）。
+// 2026-11-02 修正：原先这里用的是 API_PREFIX.STRATEGIES（/api/strategies）——
+// 那条路由背后的仓储是 InMemoryStrategyRepository（内存 dict，进程内恒为空），
+// 于是仪表盘「策略总数」永远显示 0，而真实库里有 131 条。
+// 这里用 raw 客户端：普通 createApi 的 parseResponse 会提取 result.data，把 total 吃掉。
+const strategyRaw = createRawApi(API_PREFIX.STRATEGY)
 const backtestApi = createApi(API_PREFIX.BACKTEST)
 const datacenterApi = createApi(API_PREFIX.DATA_CENTER)
 const factorRaw = createRawApi(API_PREFIX.FACTOR)
@@ -110,7 +115,9 @@ async function getDashboardMetrics(): Promise<DashboardMetricsResponse | null> {
 /** 策略总数 */
 async function getStrategyCount(): Promise<number> {
   try {
-    const res = await strategyApi.get<{ total?: number }>('/', { page: '1', page_size: '1' })
+    // scope=all：含自己的 + 预置（库里 121 条预置库策略 owner_scope='system'）。
+    // limit=1 即可，total 由后端单独给出。
+    const res = await strategyRaw.get<{ total?: number }>('/list', { scope: 'all', limit: 1 })
     return res?.total ?? 0
   } catch {
     return 0

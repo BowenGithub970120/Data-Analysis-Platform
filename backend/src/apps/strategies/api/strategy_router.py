@@ -10,9 +10,10 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from backend.src.apps import ROUTER_PREFIX
+from backend.src.apps.strategies.domain.entities import StrategyStatus
 from backend.src.apps.strategies.infrastructure.strategy_service import StrategyService, get_strategy_service
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
@@ -66,6 +67,15 @@ async def list_strategies(
 ):
     """列出当前用户的策略"""
     uid = _user_id(request)
+    # 状态过滤必须校验，不能把任意字符串直接丢给仓储做 `==` 精确匹配 ——
+    # 那样拼错一个词（如 status=ready）只会静默返回 0 条，看起来像"没有策略"。
+    # 历史词（ready_for_backtest 等）归一到等价状态，真正未知的值直接 422，
+    # 与写路径（PUT /{id} 的 status 校验器）保持同一条口径。
+    if status is not None:
+        parsed = StrategyStatus.parse_strict(status)
+        if parsed is None:
+            raise HTTPException(422, f"无效的策略状态: {status}") from None
+        status = parsed.value
     return service.list_strategies(uid, status, asset_class, limit, offset, scope)
 
 

@@ -206,8 +206,10 @@ describe('api/quant 模块', () => {
   describe('strategy', () => {
     it('list 调用 /list 并组装返回结构', async () => {
       mockClient.req.mockResolvedValueOnce([{ id: 's1', name: 'MA', asset_class: 'stock' }])
-      const res = await strategyApi.list({ status: 'ready' })
-      expect(mockClient.req).toHaveBeenCalledWith('/list?status=ready', { method: 'GET' })
+      // 2026-11-02：status 收敛为后端 9 态。原先用的 'ready' 不是合法状态，
+      // 传到后端会被精确匹配成 0 条（静默失败），示范本身就是错的。
+      const res = await strategyApi.list({ status: 'draft' })
+      expect(mockClient.req).toHaveBeenCalledWith('/list?status=draft', { method: 'GET' })
       expect(res.data).toHaveLength(1)
       expect(res.total).toBe(1)
     })

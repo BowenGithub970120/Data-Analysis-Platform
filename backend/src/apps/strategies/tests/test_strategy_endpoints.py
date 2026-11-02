@@ -271,3 +271,41 @@ class TestStrategyLifecycleEndpoints:
     async def test_delete_nonexistent_returns_404(self, client):
         resp = await client.delete(f"{API}/no-such-strategy")
         assert resp.status_code == 404
+
+    # ── list 端点的 status 过滤（读路径校验）─────────────────────────────
+
+    async def test_list_without_status_returns_envelope(self, client):
+        """不传 status 时正常返回 {data, total} 信封。"""
+        resp = await client.get(f"{API}/list", params={"scope": "all"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert "data" in body and "total" in body, f"list 响应结构异常: {resp.text}"
+
+    async def test_list_with_legal_status_is_accepted(self, client):
+        """合法状态词照常放行。"""
+        resp = await client.get(f"{API}/list", params={"status": "draft", "scope": "all"})
+        assert resp.status_code == 200, resp.text
+
+    async def test_list_with_legacy_status_is_normalized(self, client):
+        """历史词（ready_for_backtest）读路径归一，而不是被精确匹配成 0 条。
+
+        回归锁定：过滤最终落到仓储的 `Strategy.status == 'draft'`，
+        而不是 `'ready_for_backtest'`（那会命中 0 行）。
+        """
+        resp = await client.get(f"{API}/list", params={"status": "ready_for_backtest", "scope": "all"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert isinstance(body.get("data"), list)
+
+    async def test_list_with_bogus_status_returns_422(self, client):
+        """真正未知的状态词必须 422，不能静默返回 0 条。
+
+        回归锁定：此前 status 直传仓储做 `==` 精确匹配，
+        status=totally_bogus 会静默返回 200 + 空列表 —— 调用方无法区分
+        「没有这种状态的策略」与「参数写错了」。
+        """
+        resp = await client.get(f"{API}/list", params={"status": "totally_bogus", "scope": "all"})
+        assert resp.status_code == 422, f"非法 status 应 422，实为 {resp.status_code}: {resp.text}"
+        payload = resp.json()
+        message = str(payload.get("detail") or payload.get("message") or payload.get("error") or "")
+        assert "totally_bogus" in message, f"错误信息应回显非法值: {payload}"

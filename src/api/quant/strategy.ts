@@ -106,7 +106,14 @@ export interface QuantStrategy {
 }
 
 export interface StrategyListParams {
-  status?: string
+  /**
+   * 策略状态过滤。
+   *
+   * 2026-11-02 修正：原先是 `status?: string`，宽泛到能塞进任何状态词 ——
+   * 而后端状态机只有 9 态，非法词会被精确匹配成 0 条（看起来像"没有策略"）。
+   * 现在收敛到 StrategyStatus，历史词由后端归一。
+   */
+  status?: StrategyStatus
   asset_class?: string
   limit?: number
   offset?: number
