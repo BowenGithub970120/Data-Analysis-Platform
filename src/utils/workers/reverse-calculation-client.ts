@@ -4,6 +4,8 @@ import type {
   ReverseCalculationResult
 } from '../../views/business-analysis/profit-analysis/utils/types/reverseTypes'
 import { reverseCalculate } from '../../views/business-analysis/profit-analysis/utils/solver/reverseSolver'
+import { installBrowserCalcDataPort } from '../../views/business-analysis/profit-analysis/utils/calculations/calc-data-port.browser'
+import { collectReverseCalcBaseData } from './reverse-calc-data.browser'
 
 type ReverseWorkerResponse = {
   id: string
@@ -59,15 +61,19 @@ class ReverseCalculationWorkerClient {
     config: ReverseCalculationConfig
   ): Promise<ReverseCalculationResult> {
     if (typeof Worker === 'undefined') {
+      installBrowserCalcDataPort()
       return reverseCalculate(formData, config)
     }
 
+    // 基础数据在主线程预取后随消息序列化传入：
+    // Worker 依赖图不得包含 @/api / @/router，否则其 Rollup 子构建会解析全站 .vue。
+    const baseData = await collectReverseCalcBaseData(formData)
     const worker = this.ensureWorker()
     const id = `reverse_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 
     return await new Promise<ReverseCalculationResult>((resolve, reject) => {
       this.activeTasks.set(id, { resolve, reject })
-      worker.postMessage({ id, formData, config })
+      worker.postMessage({ id, formData, config, baseData })
     })
   }
 

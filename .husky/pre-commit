@@ -154,4 +154,21 @@ else
   echo "  → vue-tsc skipped (暂存区无前端源文件)"
 fi
 
+# ---- 生产构建门禁（staged 前端 / 构建配置变更触发）----
+# 2026-11-04 接入：Worker 的 Rollup 子构建缺陷（router 的 views glob 把全站 .vue
+# 拉进无 Vue 插件的子构建）此前没有任何门禁拦截，往往到发布时才暴露。
+# 依赖隔离修复后把 vite build 纳入提交门禁，防止纯计算层再次静态引入
+# @/api / @/utils/http / @/router。构建实测约 3 分钟，故沿用 vue-tsc 的
+# 条件触发策略：纯后端 / 纯文档提交跳过。
+if git diff --cached --name-only | grep -qE '^(src/|public/|vite\.config\.ts|package\.json|pnpm-lock\.yaml|index\.html|tsconfig\.json)'; then
+  echo "  → production build (staged 前端变更触发)..."
+  npm run build || {
+    echo "❌ 生产构建失败：vite build 未通过"
+    echo "   常见原因：纯计算层 / Worker 依赖图再次引入 @/api、@/router 或全站 .vue"
+    exit 1
+  }
+else
+  echo "  → production build skipped (暂存区无前端/构建配置变更)"
+fi
+
 echo "✅ All pre-commit checks passed!"

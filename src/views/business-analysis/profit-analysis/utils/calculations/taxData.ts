@@ -6,7 +6,7 @@
  * @module calculations/taxData
  */
 
-import { getTaxRates, getVatRateByCategory } from '../matchingData'
+import { getCalcDataPort } from './calc-data-port'
 import { STAMP_TAX_RATE, CONSTRUCTION_TAX_RATE, FULL_PERCENTAGE } from '../constants'
 import {
   calculateCrossYearOccupancyDays,
@@ -63,7 +63,10 @@ export async function calculateTaxData(
   const { totalPaymentRMB } = purchaseData
 
   // 获取税率（从API）- 先校验再解构
-  const taxInfo = await getTaxRates(form.supplier.country ?? '', form.goods.category ?? '')
+  const taxInfo = await getCalcDataPort().getTaxRates(
+    form.supplier.country ?? '',
+    form.goods.category ?? ''
+  )
 
   // 强制校验：关键税率必须匹配成功（必须在解构之前进行）
   if (!taxInfo || taxInfo.tariff_rate === undefined || taxInfo.vat_rate === undefined) {
@@ -86,7 +89,7 @@ export async function calculateTaxData(
 
   // 获取销售税率
   const salesCategory = form.sales.category ?? form.goods.category ?? ''
-  const salesVatRate = await getVatRateByCategory(salesCategory)
+  const salesVatRate = await getCalcDataPort().getVatRateByCategory(salesCategory)
 
   // 强制校验：销售税率必须匹配成功
   if (salesVatRate === undefined) {

@@ -11,10 +11,14 @@ import '@utils/ui/iconify-loader'                   // 离线图标集（Iconify
 import { setupGlobDirectives } from './directives'
 import { setupErrorHandle } from './utils/sys/error-handle'
 import { initLogService } from './services/logs/init' // 本地日志服务
+import { installBrowserCalcDataPort } from './views/business-analysis/profit-analysis/utils/calculations/calc-data-port.browser'
 
 // 移动端 touchstart 优化：passive: true 允许浏览器并行滚动，不阻塞主线程
 
 // 初始化本地日志服务
+// 利润计算纯层的基础数据源：必须在任何计算发生前注入（Worker 侧另有快照实现）
+installBrowserCalcDataPort()
+
 initLogService()
 
 const app = createApp(App)

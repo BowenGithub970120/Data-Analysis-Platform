@@ -15,7 +15,7 @@ import {
   getDaysInYear
 } from '../helpers'
 import { FULL_PERCENTAGE } from '../constants'
-import { getBankFeeInfoBatch } from '../matchingData'
+import { getCalcDataPort } from './calc-data-port'
 import type { BasicDataResult } from './basicData'
 import type { ProfitFormData, PaymentInfo } from '../types'
 
@@ -67,7 +67,7 @@ export async function calculatePurchaseData(
         .filter((b): b is string => typeof b === 'string' && b.length > 0)
     )
   ]
-  const bankInfoMap = await getBankFeeInfoBatch(banks)
+  const bankInfoMap = await getCalcDataPort().getBankFeeInfoBatch(banks)
 
   const paymentsDetails = form.payments.map((payment: PaymentInfo, index: number) => {
     const paymentDate = payment.time ? new Date(payment.time) : today
