@@ -10,6 +10,11 @@ export default defineConfig({
     // 可能超过 vitest 默认 5000ms 文件级超时导致偶发 flake；放宽至 10000ms，
     // 比默认宽松、仍合理，可消除既有超时 flake（如 cattle-global WASDE 测试）。
     testTimeout: 10000,
+    // Windows + 默认 forks 池下，多个 worker 会并发写 vite-node 的同一 tmp 缓存
+    // 文件，触发 EPERM unhandled error（本环境沙箱 / 部分 CI 尤为明显），使全量
+    // 测试出现「全部通过但 exit 1」。线程池共享进程内写入队列，行为等价且稳定。
+    // 实测：全量 154 文件 / 3265 用例，threads 池 46s 全绿且无 EPERM。
+    pool: 'threads',
     environment: 'happy-dom',
     include: ['src/**/*.test.ts', 'src/**/*.spec.ts', 'tests/**/*.spec.ts'],
     setupFiles: ['./vitest.setup.ts'],

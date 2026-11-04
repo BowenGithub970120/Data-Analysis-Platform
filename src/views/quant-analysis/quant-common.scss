@@ -337,11 +337,13 @@ html.dark {
     --quant-surface-4: rgb(255 255 255 / 8%);
     --quant-border-soft: rgb(255 255 255 / 10%);
     --quant-border-strong: rgb(255 255 255 / 18%);
-    --quant-text-main: var(--art-gray-100);
-    --quant-text-strong: var(--art-gray-200);
-    --quant-text-muted: var(--art-gray-300);
-    --quant-text-subtle: var(--art-gray-400);
-    --quant-text-faint: var(--art-gray-500);
+    // ⚠️ 不要在这里覆盖 --quant-text-*。
+    // 全局 tailwind.css 在 html.dark 下会把灰度刻度整体反相：
+    //   gray-100 亮色 #f9fafb → 暗色 #110f0f（最深）
+    //   gray-900 亮色 #323251 → 暗色 #e3e3e8（最浅）
+    // 因此 .quant-page 里的映射（main→gray-900 … faint→gray-500）本身就能
+    // 自动适配暗色；若再改成 gray-100~500，暗底上反而会取到最深的字色，
+    // 造成页头标题/描述对比度不足（2026-11-04 浏览器走查实测修复）。
     --qa-bg:
       radial-gradient(
         circle at top left,

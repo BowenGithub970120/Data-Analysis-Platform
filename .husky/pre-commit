@@ -167,6 +167,12 @@ if git diff --cached --name-only | grep -qE '^(src/|public/|vite\.config\.ts|pac
     echo "   常见原因：纯计算层 / Worker 依赖图再次引入 @/api、@/router 或全站 .vue"
     exit 1
   }
+  # 体积门禁必须在 build 之后：读取本次生成的 dist/ 与冻结基线比对
+  node scripts/chunk_budget_gate.mjs || {
+    echo "❌ chunk 体积门禁失败：出现未登记的超限 chunk 或白名单 chunk 膨胀"
+    echo "   修法：node scripts/chunk_budget_gate.mjs 查看明细；有意调整才用 --update-baseline"
+    exit 1
+  }
 else
   echo "  → production build skipped (暂存区无前端/构建配置变更)"
 fi

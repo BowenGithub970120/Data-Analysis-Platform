@@ -53,9 +53,9 @@ describe('config/app.config - API_PREFIX', () => {
     }
   })
 
-  it('should have all prefixes contain /v1/', () => {
+  it('should have no /v1/ prefix after the single /api migration', () => {
     for (const [key, value] of Object.entries(API_PREFIX)) {
-      expect(value, `${key} should contain /v1/`).toContain('/v1/')
+      expect(value, `${key} must not contain /v1/`).not.toContain('/v1/')
     }
   })
 

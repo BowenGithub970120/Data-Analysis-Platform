@@ -10,6 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import type * as VueRouterModule from 'vue-router'
 import { setActivePinia, createPinia } from 'pinia'
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 
@@ -40,14 +41,21 @@ vi.mock('@/views/quant-analysis/dashboard/composables/useDashboard', () => ({
 }))
 
 // ── Mock vue-router ───────────────────────────────────────────────────────────
-vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    currentRoute: { value: { path: '/quant-analysis/dashboard' } }
-  }),
-  useRoute: () => ({ path: '/quant-analysis/dashboard', params: {}, query: {} })
-}))
+// 部分 mock：保留 createRouter / createWebHistory 等真实导出。
+// dashboard 挂载链会牵连 store → storage → @/router，若整包替换 vue-router，
+// router/index.ts 在模块初始化阶段就会因缺少 createRouter 而抛错。
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = (await importOriginal()) as typeof VueRouterModule
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      currentRoute: { value: { path: '/quant-analysis/dashboard' } }
+    }),
+    useRoute: () => ({ path: '/quant-analysis/dashboard', params: {}, query: {} })
+  }
+})
 
 // ── Import after mocks ────────────────────────────────────────────────────────
 import {

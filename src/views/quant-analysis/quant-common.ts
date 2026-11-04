@@ -4,6 +4,10 @@
  */
 
 import { useUserStore } from '@/store/modules/user'
+import { QUANT_TRADING_ROLES } from './quant-access'
+
+// 兼容既有导入面：常量已下沉到零依赖层，避免 router ↔ store 循环
+export { QUANT_TRADING_ROLES, QUANT_TRADING_DENIED_MSG } from './quant-access'
 
 /** 格式化时间戳为本地可读字符串 */
 export function formatQuantTime(ts: string | null | undefined): string {
@@ -30,14 +34,6 @@ export function formatQuantUptime(sec: number | undefined): string {
   if (h > 0) return `${h}h${m}m`
   return `${m}m`
 }
-
-// ── 实盘执行组（交易管理 / 告警与通知）访问权限 ──────────────
-// 单一真值：路由 meta.roles 与所有跳转入口共用此常量，避免门禁名单漂移。
-// 实盘执行涉及真钱，整组仅管理员（R_ADMIN）可见；其他用户点击入口时应被拦截并提示。
-export const QUANT_TRADING_ROLES: string[] = ['R_ADMIN']
-
-/** 无权访问实盘执行组页面时的统一提示文案 */
-export const QUANT_TRADING_DENIED_MSG = '实盘执行涉及模拟 / 实盘交易，仅管理员（R_ADMIN）可访问'
 
 /**
  * 当前用户是否可访问「交易管理」页面

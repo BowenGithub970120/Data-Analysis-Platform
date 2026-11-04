@@ -52,6 +52,7 @@
     "gate:frontend:strict": "node scripts/frontend_gate.mjs --strict",
     "gate:frontend:baseline": "node scripts/frontend_gate.mjs --write-baseline",
     "gate:quant-design": "node scripts/quant_design_gate.mjs",
+    "gate:chunk-budget": "node scripts/chunk_budget_gate.mjs",
     "gate:backend": "python backend/scripts/architecture_gate.py",
     "gate:backend:rules": "python backend/scripts/backend_gate.py",
     "gate:backend:rules:strict": "python backend/scripts/backend_gate.py --strict",

@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-11-04T14:54:55.377Z",
+  "limitKb": 500,
+  "entryLimitKb": 500,
+  "growthFactor": 1.1,
+  "growthFloorKb": 50,
+  "entryChunk": "index",
+  "allowLarge": {
+    "css.worker": {
+      "kb": 958.7,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "echarts": {
+      "kb": 876.9,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "editor": {
+      "kb": 793.2,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "element-plus": {
+      "kb": 731.2,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "highlightjs": {
+      "kb": 941,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "html.worker": {
+      "kb": 629.3,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "monaco-base": {
+      "kb": 991.8,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "monaco-editor-core": {
+      "kb": 2013.9,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "pgsql.worker": {
+      "kb": 2038,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    },
+    "ts.worker": {
+      "kb": 4684.1,
+      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
+    }
+  }
+}

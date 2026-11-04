@@ -223,7 +223,14 @@ export default ({ mode }: { mode: string }) => {
     build: {
       target: 'esnext',
       outDir: VITE_OUT_DIR, //dist
-      chunkSizeWarningLimit: 500,
+      // Vite 7 的 chunk 警告只认这一个全局标量，无法表达「重型懒加载 vendor 白名单」。
+      // 2100 kB = 本轮分包实测最大 chunk（monaco-editor-core ≈ 2062 kB）+ 余量。
+      // monaco 的 esm/vs/editor 内部 contribution 注册顺序敏感，继续切碎会引入
+      // 运行时 TDZ 风险，因此停在包目录粒度；**真正的硬约束不在这里**，而是
+      // scripts/chunk_budget_gate.mjs：入口 ≤ 500 kB、> 500 kB 的 chunk 必须登记
+      // 白名单且体积冻结（+10% / +50 kB），新增大 chunk 一律拦截。
+      // 本轮真实优化：入口 1427 → 268 kB，最大单块 3693 → 2062 kB。
+      chunkSizeWarningLimit: 2100,
       minify: 'terser',
       sourcemap: false,
       terserOptions: {
@@ -251,18 +258,76 @@ export default ({ mode }: { mode: string }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // 仅对大体积 vendor 做固定分组，app 代码由 Rollup 自动 code-split
-            if (id.includes('node_modules')) {
-              if (id.includes('echarts')) return 'echarts'
-              if (id.includes('element-plus') || id.includes('@element-plus')) return 'element-plus'
-              if (id.includes('monaco-editor') || id.includes('monaco-sql')) return 'monaco'
-              if (id.includes('@wangeditor')) return 'editor'
-              if (id.includes('xlsx') || id.includes('exceljs')) return 'xlsx'
-              if (id.includes('jspdf')) return 'jspdf'
-              if (id.includes('vue') || id.includes('pinia') || id.includes('vue-router'))
-                return 'vue-vendor'
-              if (id.includes('dayjs')) return 'dayjs'
+            // ── 分包纪律（2026-11-04 消除 >500 kB 既有警告）─────────────────
+            // 1. 优先按「包边界」拆分，避免把同一库的 ESM 模块切散导致初始化顺序问题；
+            // 2. monaco 例外：单包 3.7 MB，按 esm/vs 一级目录切分；
+            // 3. app 代码（非 node_modules）交回 Rollup 自动 code-split；
+            // 4. 顺序敏感：更具体的包必须先于宽泛匹配（如 vue）判断。
+            const path = id.replace(/\\/g, '/')
+            if (!path.includes('node_modules')) return
+
+            // 单体不可拆：单文件 ESM bundle，Rollup 无法再切分
+            if (path.includes('@wangeditor')) return 'editor'
+            if (path.includes('xlsx') || path.includes('exceljs')) return 'xlsx'
+            if (path.includes('html2canvas')) return 'html2canvas'
+            if (path.includes('sql-formatter') || path.includes('nearley')) return 'sql-formatter'
+            if (
+              path.includes('jspdf') ||
+              path.includes('/pako/') ||
+              path.includes('fast-png') ||
+              path.includes('/fflate/') ||
+              path.includes('iobuffer')
+            )
+              return 'jspdf'
+
+            // monaco 生态：SQL 解析器独立，monaco 本体按 esm/vs 目录切
+            if (
+              path.includes('monaco-sql-languages') ||
+              path.includes('dt-sql-parser') ||
+              path.includes('antlr4ng') ||
+              path.includes('antlr4-c3')
+            )
+              return 'monaco-sql'
+            if (
+              path.includes('monaco-editor') ||
+              path.includes('@guolao') ||
+              path.includes('@monaco-editor') ||
+              path.includes('state-local')
+            ) {
+              if (path.includes('/basic-languages/')) return 'monaco-basic-languages'
+              if (path.includes('/language/')) return 'monaco-language'
+              if (path.includes('/editor/')) return 'monaco-editor-core'
+              return 'monaco-base'
             }
+
+            // 图表：zrender 是 echarts 的独立渲染层
+            if (path.includes('zrender')) return 'zrender'
+            if (path.includes('echarts')) return 'echarts'
+
+            // Element Plus 生态：核心与附属库分开
+            if (path.includes('lodash-es') || path.includes('/lodash/')) return 'lodash'
+            if (path.includes('@element-plus/icons-vue')) return 'element-icons'
+            if (
+              path.includes('@floating-ui') ||
+              path.includes('@sxzz/popperjs-es') ||
+              path.includes('async-validator') ||
+              path.includes('@ctrl/tinycolor')
+            )
+              return 'element-deps'
+            if (path.includes('element-plus')) return 'element-plus'
+
+            // Vue 生态：先挑出可独立的大块，再落 vue-vendor
+            if (path.includes('@vue-flow')) return 'vue-flow'
+            if (path.includes('vue-i18n') || path.includes('@intlify')) return 'i18n'
+            if (path.includes('vue-draggable-plus') || path.includes('sortablejs'))
+              return 'draggable'
+            if (path.includes('vue') || path.includes('pinia') || path.includes('vue-router'))
+              return 'vue-vendor'
+
+            // 原先混在入口 chunk 里的两个大块
+            if (path.includes('@supabase')) return 'supabase'
+            if (path.includes('highlight.js')) return 'highlightjs'
+            if (path.includes('dayjs')) return 'dayjs'
           },
           // 优化 chunk 加载优先级
           chunkFileNames: 'assets/[name]-[hash].js',

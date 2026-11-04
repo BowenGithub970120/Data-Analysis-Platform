@@ -1,5 +1,5 @@
 import { type AppRouteRecord } from '@/types/router'
-import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-common'
+import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-access'
 import { quantMenuDescKey, quantMenuIcon } from '@/views/quant-analysis/page-config'
 
 // ============================================================

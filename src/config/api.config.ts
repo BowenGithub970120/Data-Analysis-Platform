@@ -9,12 +9,16 @@
 
 /** API 版本配置 */
 export const API_CONFIG = {
-  /** 当前 API 版本 */
+  /**
+   * 历史版本标记：仅作元数据保留，**不再参与路径拼接**。
+   * 2026-10-28 前缀统一后全站只有 `/api` 一个前缀（后端 ROUTER_PREFIX='/api'），
+   * 任何 `/api/v1/...` 路径都会 404。
+   */
   version: 'v1',
 
-  /** API 基础路径 */
+  /** API 基础路径：全站单一前缀 */
   get base() {
-    return `/api/${this.version}`
+    return '/api'
   }
 } as const
 
