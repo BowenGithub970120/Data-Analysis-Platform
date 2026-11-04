@@ -1,4 +1,69 @@
 {
+  "quantPages": {
+    "dashboard": {
+      "desc": "Monitor strategy status, backtest performance and system health at a glance.",
+      "menuDesc": "Portfolio & risk overview"
+    },
+    "dataCenter": {
+      "desc": "Manage quant data sources, preview tables and monitor data quality.",
+      "menuDesc": "Data sources & quality"
+    },
+    "strategy": {
+      "desc": "Write, version and evaluate strategies as the source for backtests and live trading.",
+      "menuDesc": "Strategy coding & versions"
+    },
+    "factor": {
+      "desc": "Build and test factors, analyse predictive power and correlation.",
+      "menuDesc": "Factor building & testing"
+    },
+    "regime": {
+      "desc": "Identify the current market regime to support strategy selection and risk control.",
+      "menuDesc": "Market state detection"
+    },
+    "backtest": {
+      "desc": "Run single-strategy backtests and evaluation from Strategy Research.",
+      "menuDesc": "Single-strategy backtest"
+    },
+    "workflow": {
+      "desc": "Orchestrate quant flows by dragging data, factor, strategy and backtest nodes.",
+      "menuDesc": "Visual strategy orchestration"
+    },
+    "experiment": {
+      "desc": "Run batch parameter scans, rank and compare results to find the best strategy.",
+      "menuDesc": "Batch parameter scans"
+    },
+    "performance": {
+      "desc": "Compare backtests, evaluate factors and attribute return and risk.",
+      "menuDesc": "Return & risk attribution"
+    },
+    "trading": {
+      "desc": "Manage paper trading, live execution and risk control in one place.",
+      "menuDesc": "Paper · Live · Risk"
+    },
+    "monitor": {
+      "desc": "Configure threshold alerts and channels, review trigger history and signal logs.",
+      "menuDesc": "Alert rules & channels"
+    },
+    "paperWorkspace": {
+      "desc": "Risk-free simulation with virtual accounts to validate strategies.",
+      "menuDesc": "Virtual account validation",
+      "title": "Paper Trading"
+    },
+    "liveWorkspace": {
+      "desc": "Connect gateways, manage credentials and live orders. Real money is at stake.",
+      "menuDesc": "Real-money execution",
+      "title": "Live Execution"
+    },
+    "status": {
+      "beta": "Beta",
+      "live": "Live · Real money",
+      "liveHint": "This action uses real money. Verify the account and amount before continuing.",
+      "updatedAt": "Last updated",
+      "noPermission": "Your role does not have permission for this action",
+      "retry": "Retry",
+      "refresh": "Refresh"
+    }
+  },
   "httpMsg": {
     "unauthorized": "Unauthorized access, please login again",
     "forbidden": "Access to this resource is forbidden",

@@ -1,19 +1,10 @@
 <template>
   <div class="paper-trade-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      v-model="activeTab"
-      :eyebrow="'Paper Trading'"
-      :title="'模拟交易'"
-      :description="'无风险模拟交易环境，创建虚拟账户、管理持仓、执行买卖操作，验证策略效果（Beta 功能 · 支持：账户管理/市价限价止损单/持仓追踪）'"
-      :stats="pageStats"
-      :tabs="pageTabs"
-    >
-      <template #description-extra>
-        <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
-      </template>
+    <PageHeader v-bind="header" v-model="activeTab" compact :stats="pageStats">
       <template #actions>
         <AuthButton
+          explain
           type="primary"
           action="add"
           page-auth-mark="quant-analysis:paper-trade"
@@ -26,7 +17,7 @@
     </PageHeader>
 
     <!-- Tab: 账户概览 -->
-    <template v-if="activeTab === 'overview'">
+    <div v-if="mountedTabs.has('overview')" v-show="activeTab === 'overview'" class="qa-tab-pane">
       <AccountPanel
         ref="accountPanelRef"
         :accounts="accounts"
@@ -39,10 +30,10 @@
         @create-account="handleCreateAccount"
         @delete-account="handleDeleteAccount"
       />
-    </template>
+    </div>
 
     <!-- Tab: 交易面板 -->
-    <template v-if="activeTab === 'trading'">
+    <div v-if="mountedTabs.has('trading')" v-show="activeTab === 'trading'" class="qa-tab-pane">
       <div class="pt-trading-layout">
         <OrderPanel
           :selected-account-id="selectedAccountId"
@@ -60,11 +51,13 @@
           @refresh="refreshPositions"
         />
       </div>
-    </template>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('paperWorkspace')
   import { ref, computed, onMounted, watch } from 'vue'
   import PageHeader from '../../../components/PageHeader.vue'
   import AccountPanel from './components/AccountPanel.vue'
@@ -95,13 +88,13 @@
 
   // ── Tab ──
   type TabKey = 'overview' | 'trading'
-  const TABS: { key: TabKey; label: string; icon: string }[] = [
-    { key: 'overview', label: '账户概览', icon: 'ri-bank-line' },
-    { key: 'trading', label: '交易面板', icon: 'ri-exchange-line' }
-  ]
   const activeTab = ref<TabKey>('overview')
 
-  const pageTabs = TABS
+  // ── Tab 状态保持：首次访问才挂载，之后用 v-show 保留表单输入/滚动位置/分页 ──
+  const mountedTabs = ref(new Set<string>([activeTab.value]))
+  watch(activeTab, (key) => {
+    mountedTabs.value.add(key)
+  })
 
   const pageStats = computed(() => [
     { label: '账户数', value: accounts.value.length },
@@ -177,8 +170,8 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../quant-common' as *;
-  @use '../quant-common-responsive' as *;
+  @use '../../../quant-common' as *;
+  @use '../../../quant-common-responsive' as *;
 
   .pt-trading-layout {
     display: flex;

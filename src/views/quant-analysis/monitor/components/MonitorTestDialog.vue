@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="testDialogVisible"
     title="测试告警规则"
-    width="420px"
+    width="min(420px, calc(100vw - 32px))"
     @update:model-value="$emit('update:testDialogVisible', $event)"
   >
     <div v-if="testingRule" class="mon-test-panel">

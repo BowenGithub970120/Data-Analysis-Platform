@@ -25,7 +25,7 @@
  *
  * ## 注意事项
  *
- * - 该指令会直接移除 DOM 元素，而不是使用 v-if 隐藏
+ * - 默认直接移除 DOM 元素；使用 `v-auth.explain` 时改为禁用 + 悬浮说明
  * - 权限列表从当前路由的 meta.authList 中获取
  *
  * @module directives/auth
@@ -38,22 +38,27 @@ interface AuthBinding extends DirectiveBinding {
   value: string
 }
 
+const DENIED_TEXT = '当前角色无此操作权限'
+
 function checkAuthPermission(el: HTMLElement, binding: AuthBinding): void {
   const userStore = useUserStore()
 
   // 超级管理员自动拥有所有权限
   const isSuperAdmin = userStore.info?.roles?.includes('R_SUPER')
   if (isSuperAdmin) {
-    return // 超级管理员跳过权限检查
+    if (binding.modifiers?.explain) restoreElement(el)
+    return
   }
 
-  // 使用按钮权限系统
   const buttonPermissions = userStore.buttonPermissions || []
   const hasPermission = binding.value ? buttonPermissions.includes(binding.value) : true
 
-  // 如果没有权限，移除元素
   if (!hasPermission) {
-    removeElement(el)
+    // .explain：保留按钮但禁用并解释原因，避免功能「凭空消失」
+    if (binding.modifiers?.explain) explainElement(el)
+    else removeElement(el)
+  } else if (binding.modifiers?.explain) {
+    restoreElement(el)
   }
 }
 
@@ -61,6 +66,34 @@ function removeElement(el: HTMLElement): void {
   if (el.parentNode) {
     el.parentNode.removeChild(el)
   }
+}
+
+/** 禁用 + 说明：点击在捕获阶段拦截，title 与 aria 提供解释 */
+function explainElement(el: HTMLElement): void {
+  el.setAttribute('aria-disabled', 'true')
+  el.setAttribute('title', DENIED_TEXT)
+  el.classList.add('is-auth-disabled')
+  if (el instanceof HTMLButtonElement) el.disabled = true
+  if (!el.dataset.authGuard) {
+    el.dataset.authGuard = '1'
+    el.addEventListener(
+      'click',
+      (event) => {
+        if (el.dataset.authGuard !== '1') return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      },
+      true
+    )
+  }
+}
+
+function restoreElement(el: HTMLElement): void {
+  delete el.dataset.authGuard
+  el.removeAttribute('aria-disabled')
+  el.removeAttribute('title')
+  el.classList.remove('is-auth-disabled')
+  if (el instanceof HTMLButtonElement) el.disabled = false
 }
 
 const authDirective: Directive = {

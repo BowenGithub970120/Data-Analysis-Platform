@@ -135,7 +135,12 @@
     </template>
 
     <!-- 新建账户对话框 -->
-    <el-dialog v-model="accountDialogVisible" title="新建模拟账户" width="420px" append-to-body>
+    <el-dialog
+      v-model="accountDialogVisible"
+      title="新建模拟账户"
+      width="min(420px, calc(100vw - 32px))"
+      append-to-body
+    >
       <el-form :model="newAccount" label-width="100px">
         <el-form-item label="账户名称">
           <el-input v-model="newAccount.name" placeholder="如: 前向测试-001" />

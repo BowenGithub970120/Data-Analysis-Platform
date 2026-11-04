@@ -58,7 +58,8 @@ export function useFactorHandoff(options: UseFactorHandoffOptions) {
         return false
       }
       // 走与「从策略库选择」同一条载入路径，保证 store / draft / 编辑器三者一致
-      const { toResearchStrategy } = await import('../utils/strategyTransformers')
+      const { toResearchStrategy } =
+        await import('@/views/quant-analysis/strategy/utils/strategyTransformers')
       await loadStrategyIntoEditor(toResearchStrategy(data))
       return true
     } catch (error: unknown) {

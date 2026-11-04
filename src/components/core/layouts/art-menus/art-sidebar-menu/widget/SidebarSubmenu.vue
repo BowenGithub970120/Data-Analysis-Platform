@@ -198,6 +198,17 @@
     return processRoutes(props.list)
   })
 
+  /**
+   * 菜单副标题：支持 i18n key（quant-analysis 的 11 个页面已收敛到 quantPages.*）。
+   * 其它模块继续传纯文本，行为不变；key 不存在时不显示，避免把 key 暴露给用户。
+   */
+  function formatMenuDesc(desc: string): string {
+    if (/^(menus|quantPages)\./.test(desc)) {
+      return i18n.global.te(desc) ? String(t(desc)) : ''
+    }
+    return desc
+  }
+
   function processRoutes(items: AppRouteRecord[]): ProcessedMenuItem[] {
     if (!items || items.length === 0) return []
 
@@ -211,7 +222,7 @@
         _hasVisibleChildren: processedChildren.length > 0,
         _children: processedChildren.length > 0 ? processedChildren : undefined,
         _formattedTitle: item.meta?.title ? formatMenuTitle(item.meta.title) : '',
-        _formattedDesc: item.meta?.desc ? String(item.meta.desc) : ''
+        _formattedDesc: item.meta?.desc ? formatMenuDesc(String(item.meta.desc)) : ''
       }
       result.push(processed)
     }

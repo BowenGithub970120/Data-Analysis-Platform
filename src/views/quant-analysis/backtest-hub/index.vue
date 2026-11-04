@@ -1,11 +1,6 @@
 <template>
   <div class="backtest-hub quant-page art-full-height animate-slide-up">
-    <PageHeader
-      eyebrow="Backtest Command Center"
-      title="策略回测"
-      title-icon="ri-bar-chart-grouped-line"
-      description="直接引用「策略研究」中的策略，集中完成单次回测、批量回测、评价分析和风险分析。"
-    >
+    <PageHeader v-bind="header">
       <template #actions>
         <el-badge
           :value="sortedBacktestHistory.length"
@@ -56,6 +51,7 @@
         <el-option v-for="t in templates" :key="t.id" :label="t.name" :value="t.id" />
       </el-select>
       <AuthButton
+        explain
         size="small"
         text
         type="primary"
@@ -235,6 +231,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('backtest')
   defineOptions({ name: 'QuantBacktest' })
 
   interface BacktestConfigInstance {

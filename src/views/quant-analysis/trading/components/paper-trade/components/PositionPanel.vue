@@ -102,7 +102,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-common' as *;
+  @use '../../../../quant-common' as *;
 
   .pt-positions {
     padding: 16px;

@@ -205,7 +205,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-analysis/quant-common' as *;
+  @use '../../../quant-common' as *;
 
   .lt-account-balance,
   .lt-account-exchanges,

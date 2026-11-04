@@ -1,0 +1,179 @@
+// ============================================================
+// 量化分析设计 mixin（唯一来源，不含任何 CSS 输出）
+// 只放 mixin：组件可安全 @use 而不会重复注入 .quant-page 等全局规则。
+// ============================================================
+
+// ── 设计刻度（4px 基准）────────────────────────────────
+// 所有量化页面只允许使用 --qa-space-* / --qa-font-* / --radius-* 令牌。
+// 令牌统一由 .quant-page 注入，scripts/quant_design_gate.mjs 负责拦截新增裸 px。
+// ─────────────────────────────────────────────────────────
+
+// ── qa-shell 全局外壳 ──────────────────────────────────
+// 用法：@include qa-shell;（默认取全局 --quant-accent，蓝值唯一真相源）
+// 生成径向渐变 + 线性渐变背景，自动适配暗黑主题。
+// ─────────────────────────────────────────────────────────
+@mixin qa-shell($accent: var(--quant-accent)) {
+  background:
+    radial-gradient(
+      circle at top left,
+      color-mix(in srgb, #{$accent} 14%, transparent),
+      transparent 30%
+    ),
+    linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
+
+  html.dark & {
+    background:
+      radial-gradient(
+        circle at top left,
+        color-mix(in srgb, #{$accent} 12%, transparent),
+        transparent 28%
+      ),
+      linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
+  }
+}
+
+// ── qa-hero 英雄区域（PageHeader 与 strategy/_hero 共用）──
+@mixin qa-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qa-space-6);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--qa-space-6);
+
+  &__copy {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  &__eyebrow {
+    margin: 0 0 var(--qa-space-1);
+    font-size: var(--qa-font-xs);
+    font-weight: 700;
+    color: var(--art-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  &__title {
+    display: flex;
+    gap: var(--qa-space-2);
+    align-items: center;
+    margin: 0 0 var(--qa-space-2);
+    font-size: var(--qa-font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--quant-text-main);
+
+    i {
+      color: var(--art-primary);
+    }
+  }
+
+  &__desc {
+    margin: 0;
+    font-size: var(--qa-font-md);
+    line-height: 1.7;
+    color: var(--quant-text-subtle);
+  }
+
+  &__right {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qa-space-3);
+    align-items: flex-end;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qa-space-2);
+    align-self: center;
+  }
+}
+
+// ── qa-tab 选中态（先定义，供 qa-tab 内部复用）──────────
+@mixin qa-tab-active {
+  color: var(--art-primary);
+  background: color-mix(in srgb, var(--art-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--art-primary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-primary) 8%, transparent);
+}
+
+// ── qa-tab 单个 Tab 按钮 ───────────────────────────────
+// 含 :focus-visible 双环焦点态、44px 移动端触摸目标。
+@mixin qa-tab {
+  display: inline-flex;
+  gap: var(--qa-space-2);
+  align-items: center;
+  min-height: 40px;
+  padding: var(--qa-space-3) var(--qa-space-4);
+  font-size: var(--qa-font-sm);
+  font-weight: 600;
+  color: var(--quant-text-subtle);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  outline: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+
+  i {
+    font-size: 15px;
+  }
+
+  &:hover {
+    color: var(--art-primary);
+    background: var(--art-hover-color);
+    border-color: color-mix(in srgb, var(--art-primary) 14%, transparent);
+  }
+
+  &:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--art-primary),
+      0 0 0 3px color-mix(in srgb, var(--art-primary) 35%, transparent);
+  }
+
+  &.is-active {
+    @include qa-tab-active;
+  }
+
+  @media (width <= 767.98px) {
+    min-height: 44px;
+  }
+}
+
+// ── qa-tab-bar 胶囊式 Tab 条（PageHeader 唯一实现）──────
+@mixin qa-tab-bar {
+  display: flex;
+  gap: var(--qa-space-2);
+  padding: var(--qa-space-2);
+  overflow-x: auto;
+  background: var(--default-box-color);
+  border: 1px solid var(--default-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// ── qa-toolbar 工作区工具栏（原 qa-tab-bar，语义更正名）──
+@mixin qa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qa-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--qa-space-3) var(--qa-space-4);
+  background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
+  border: 1px solid var(--quant-border-soft);
+  border-radius: var(--radius-lg);
+}

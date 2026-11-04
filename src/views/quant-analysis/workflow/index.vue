@@ -1,23 +1,21 @@
 <template>
   <div class="workflow-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      :eyebrow="'Workflow Editor'"
-      :title="'工作流编辑器'"
-      :description="'可视化流程编排工具：拖拽节点构建量化策略工作流，串联数据源、因子、策略、回测与通知节点（Beta 功能\n      · 单策略流程编排 · 完成后可发送至实验管道批量对比）'"
-      :stats="workflowStats"
-    >
-      <template #description-extra>
-        <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
-      </template>
+    <PageHeader v-bind="header" :stats="workflowStats">
       <template #actions>
-        <AuthButton type="primary" action="save" @click="saveCurrentWorkflow">
+        <AuthButton explain type="primary" action="save" @click="saveCurrentWorkflow">
           <i class="ri-save-line"></i> 保存
         </AuthButton>
-        <AuthButton :loading="isValidating" action="validate" @click="validateCurrentWorkflow">
+        <AuthButton
+          explain
+          :loading="isValidating"
+          action="validate"
+          @click="validateCurrentWorkflow"
+        >
           <i class="ri-shield-check-line"></i> 校验
         </AuthButton>
         <AuthButton
+          explain
           type="success"
           :loading="store.loading || isRunning"
           :disabled="isRunning"
@@ -26,10 +24,18 @@
         >
           <i class="ri-play-line"></i> 运行
         </AuthButton>
-        <AuthButton v-if="isRunning" type="danger" size="default" action="stop" @click="cancelRun">
+        <AuthButton
+          v-if="isRunning"
+          explain
+          type="danger"
+          size="default"
+          action="stop"
+          @click="cancelRun"
+        >
           <i class="ri-stop-circle-line"></i> 停止
         </AuthButton>
         <AuthButton
+          explain
           type="warning"
           :disabled="!canSendToExperiment"
           action="send-to-experiment"
@@ -42,10 +48,13 @@
           <el-button> <i class="ri-more-fill"></i> 更多 </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item v-auth="'quant:workflow:copy'" @click="copyCurrentWorkflow">
+              <el-dropdown-item v-auth.explain="'quant:workflow:copy'" @click="copyCurrentWorkflow">
                 <i class="ri-file-copy-line"></i> 复制工作流
               </el-dropdown-item>
-              <el-dropdown-item v-auth="'quant:workflow:save'" @click="saveCurrentAsTemplate">
+              <el-dropdown-item
+                v-auth.explain="'quant:workflow:save'"
+                @click="saveCurrentAsTemplate"
+              >
                 <i class="ri-archive-line"></i> 保存为模板
               </el-dropdown-item>
               <el-dropdown-item @click="loadTemplates">
@@ -54,7 +63,7 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-button v-auth="'quant:workflow:clear'" @click="clearCanvas">
+        <el-button v-auth.explain="'quant:workflow:clear'" @click="clearCanvas">
           <i class="ri-delete-bin-line"></i> 清空
         </el-button>
       </template>
@@ -167,6 +176,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('workflow')
   // VueFlow CSS 必须在 <script setup> 顶部导入
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'

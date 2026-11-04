@@ -125,6 +125,7 @@
         <h3><i class="ri-notification-3-line"></i> 策略通知配置</h3>
         <span class="mon-notif-zone__hint">绑定策略信号到通知渠道</span>
         <AuthButton
+          explain
           type="primary"
           size="small"
           action="add"
@@ -249,7 +250,7 @@
       <el-dialog
         :model-value="ntfConfigDialogVisible"
         title="新建通知配置"
-        width="460px"
+        width="min(460px, calc(100vw - 32px))"
         @update:model-value="$emit('update:ntfConfigDialogVisible', $event)"
       >
         <el-form :model="localNewNtfConfigForm" label-width="100px" size="default">

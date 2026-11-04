@@ -293,7 +293,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-common' as *;
+  @use '../../../../quant-common' as *;
 
   .pt-order-form {
     padding: 16px;

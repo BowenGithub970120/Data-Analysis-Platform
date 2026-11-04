@@ -1,4 +1,69 @@
 {
+  "quantPages": {
+    "dashboard": {
+      "desc": "全局监控策略运行状态、回测绩效与系统健康。",
+      "menuDesc": "组合与风险总览"
+    },
+    "dataCenter": {
+      "desc": "集中管理量化数据源，预览表内容并监控数据质量。",
+      "menuDesc": "数据源与质量"
+    },
+    "strategy": {
+      "desc": "编写、版本化与评估策略，是回测与实盘的策略来源。",
+      "menuDesc": "策略编写与版本"
+    },
+    "factor": {
+      "desc": "构建与检验因子，分析收益预测能力与相关性。",
+      "menuDesc": "因子构建与检验"
+    },
+    "regime": {
+      "desc": "识别当前市场环境，辅助策略选择与风控决策。",
+      "menuDesc": "市场状态识别"
+    },
+    "backtest": {
+      "desc": "引用策略研究中的策略，完成单次回测与评价分析。",
+      "menuDesc": "单策略回测评估"
+    },
+    "workflow": {
+      "desc": "拖拽节点编排量化流程，串联数据、因子、策略与回测。",
+      "menuDesc": "可视化策略编排"
+    },
+    "experiment": {
+      "desc": "批量运行参数扫描并排名对比，筛选最优策略组合。",
+      "menuDesc": "批量参数扫描"
+    },
+    "performance": {
+      "desc": "对比回测结果、评估因子表现并做收益风险归因。",
+      "menuDesc": "收益与风险归因"
+    },
+    "trading": {
+      "desc": "统一管理模拟交易、实盘执行与风险控制。",
+      "menuDesc": "模拟 · 实盘 · 风控"
+    },
+    "monitor": {
+      "desc": "配置阈值告警、通知渠道，查看触发历史与信号日志。",
+      "menuDesc": "告警规则与通知"
+    },
+    "paperWorkspace": {
+      "desc": "无风险模拟环境，创建虚拟账户并验证策略效果。",
+      "menuDesc": "虚拟账户验证",
+      "title": "模拟交易"
+    },
+    "liveWorkspace": {
+      "desc": "连接交易网关，管理账户凭证与实时订单，操作涉及真实资金。",
+      "menuDesc": "真实资金执行",
+      "title": "实盘执行"
+    },
+    "status": {
+      "beta": "Beta",
+      "live": "实盘 · 真钱",
+      "liveHint": "此操作将使用真实资金，请核对账户与金额后继续。",
+      "updatedAt": "最后更新",
+      "noPermission": "当前角色无此操作权限",
+      "retry": "重试",
+      "refresh": "刷新"
+    }
+  },
   "httpMsg": {
     "unauthorized": "未授权访问，请重新登录",
     "forbidden": "禁止访问该资源",

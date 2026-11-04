@@ -1,17 +1,14 @@
 <template>
   <div class="pf-page quant-page art-full-height animate-slide-up">
-    <PageHeader
-      v-model="activeTab"
-      eyebrow="Performance Analysis"
-      title="绩效分析"
-      title-icon="ri-line-chart-line"
-      description="回测对比、因子表现评估与策略归因分析"
-      :tabs="tabs"
-    />
+    <PageHeader v-bind="header" v-model="activeTab" />
 
     <div class="pf-content">
       <!-- 回测对比 Tab -->
-      <div v-if="activeTab === 'comparison'" class="pf-tab-content glass-card">
+      <div
+        v-if="mountedTabs.has('comparison')"
+        v-show="activeTab === 'comparison'"
+        class="pf-tab-content glass-card"
+      >
         <div class="pf-tab-header">
           <h3><i class="ri-git-compare-line"></i> 回测对比</h3>
           <el-button size="small" type="primary" @click="loadComparisons">
@@ -106,7 +103,11 @@
       <!-- 因子表现 Tab：后端 /performance/factors 从未实现，且真实 IC 分析需要
            标的参数（与本页语义不匹配），完整能力已收敛至「因子研究」菜单。
            此处不再渲染永不工作的表格，仅保留入口引导。 -->
-      <div v-if="activeTab === 'factors'" class="pf-tab-content glass-card">
+      <div
+        v-if="mountedTabs.has('factors')"
+        v-show="activeTab === 'factors'"
+        class="pf-tab-content glass-card"
+      >
         <div class="pf-tab-header">
           <h3><i class="ri-flashlight-line"></i> 因子表现</h3>
           <el-button size="small" type="primary" @click="$router.push('/quant-analysis/factor')">
@@ -124,7 +125,11 @@
       </div>
 
       <!-- 策略归因 Tab -->
-      <div v-if="activeTab === 'attribution'" class="pf-tab-content glass-card">
+      <div
+        v-if="mountedTabs.has('attribution')"
+        v-show="activeTab === 'attribution'"
+        class="pf-tab-content glass-card"
+      >
         <div class="pf-tab-header">
           <h3><i class="ri-pie-chart-2-line"></i> 策略归因</h3>
         </div>
@@ -141,7 +146,8 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { useQuantPageHeader } from '@/views/quant-analysis/page-config'
+  import { ref, onMounted, watch } from 'vue'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import ComparisonPanel from './components/ComparisonPanel.vue'
@@ -155,16 +161,17 @@
 
   defineOptions({ name: 'QuantPerformance' })
 
-  const tabs = [
-    { key: 'comparison', label: '回测对比', icon: 'ri-git-compare-line' },
-    { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
-    { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
-  ]
-
   const activeTab = ref('comparison')
+
+  // ── Tab 状态保持：首次访问才挂载，之后用 v-show 保留表单输入/滚动位置/分页 ──
+  const mountedTabs = ref(new Set<string>([activeTab.value]))
+  watch(activeTab, (key) => {
+    mountedTabs.value.add(key)
+  })
 
   // ── 绩效分析 composable（performanceApi） ──
   const { summary, comparisons, loading, fetchSummary, fetchCompare } = usePerformanceDashboard()
+  const header = useQuantPageHeader('performance', { loading })
 
   // ── 已保存的对比记录（comparisonApi） ──
   const comparisonList = ref<ComparisonItem[]>([])

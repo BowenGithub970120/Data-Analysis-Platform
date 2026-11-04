@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="visible"
     title="AI Pipeline 策略优化"
-    width="520px"
+    width="min(520px, calc(100vw - 32px))"
     @update:model-value="(v) => $emit('update:visible', v)"
   >
     <el-form :model="form" label-width="100px" size="default">

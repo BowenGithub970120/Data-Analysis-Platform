@@ -7,15 +7,22 @@
         <el-tag v-if="!selectedGatewayKey" type="warning" size="small">请先选择网关</el-tag>
       </div>
       <!-- eslint-disable vue/no-mutating-props -- 既有双向表单绑定：父组件传入 stopForm 对象由子组件直接编辑，保留行为 -->
-      <el-form :model="stopForm" label-width="80px" size="default" :disabled="!selectedGatewayKey">
+      <el-form
+        ref="formRef"
+        :model="stopForm"
+        :rules="stopRules"
+        label-width="80px"
+        size="default"
+        :disabled="!selectedGatewayKey"
+      >
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="交易对">
+            <el-form-item label="交易对" prop="symbol">
               <el-input v-model="stopForm.symbol" placeholder="如 600519.SH" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="触发价">
+            <el-form-item label="触发价" prop="trigger_price">
               <el-input-number
                 v-model="stopForm.trigger_price"
                 :step="0.01"
@@ -25,7 +32,7 @@
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="数量">
+            <el-form-item label="数量" prop="volume">
               <el-input-number v-model="stopForm.volume" :step="1" :min="1" style="width: 100%" />
             </el-form-item>
           </el-col>
@@ -37,18 +44,17 @@
         </el-row>
         <div class="lt-conditions-form__actions">
           <el-button
-            type="danger"
+            type="primary"
             :disabled="!stopForm.symbol || !selectedGatewayKey"
-            @click="$emit('submitStopLoss')"
+            @click="requestStop('loss')"
           >
-            <i class="ri-arrow-down-line"></i> 止损
+            <i class="ri-arrow-down-line" aria-hidden="true"></i> 止损单
           </el-button>
           <el-button
-            type="success"
             :disabled="!stopForm.symbol || !selectedGatewayKey"
-            @click="$emit('submitStopProfit')"
+            @click="requestStop('profit')"
           >
-            <i class="ri-arrow-up-line"></i> 止盈
+            <i class="ri-arrow-up-line" aria-hidden="true"></i> 止盈单
           </el-button>
         </div>
       </el-form>
@@ -125,6 +131,23 @@
 </template>
 
 <script setup lang="ts">
+  import { ref } from 'vue'
+  import type { FormInstance, FormRules } from 'element-plus'
+  import { SYMBOL_RULES, positiveNumber, integerAtLeast } from '@/views/quant-analysis/form-rules'
+
+  const formRef = ref<FormInstance>()
+  const stopRules: FormRules = {
+    symbol: SYMBOL_RULES,
+    trigger_price: positiveNumber('触发价'),
+    volume: integerAtLeast('数量')
+  }
+
+  async function requestStop(type: 'loss' | 'profit') {
+    const valid = await formRef.value?.validate().catch(() => false)
+    if (!valid) return
+    if (type === 'loss') emit('submitStopLoss')
+    else emit('submitStopProfit')
+  }
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
 
   defineProps<{
@@ -136,7 +159,7 @@
     resolveConditionId: (row: Record<string, unknown>) => string | null
   }>()
 
-  defineEmits<{
+  const emit = defineEmits<{
     'update:conditionSymbolFilter': [value: string]
     submitStopLoss: []
     submitStopProfit: []
@@ -166,7 +189,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-analysis/quant-common' as *;
+  @use '../../../quant-common' as *;
 
   .lt-conditions-form,
   .lt-conditions-list {

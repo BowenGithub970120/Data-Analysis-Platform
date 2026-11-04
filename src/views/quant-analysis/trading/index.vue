@@ -1,142 +1,136 @@
 <template>
   <div class="trading-page quant-page art-full-height animate-slide-up">
-    <PageHeader
-      v-model="activeTab"
-      eyebrow="Trading Management"
-      title="交易管理"
-      title-icon="ri-exchange-dollar-line"
-      description="模拟交易、实盘执行与风险控制的统一管理界面"
-      :tabs="tabs"
-    />
+    <PageHeader v-bind="header" v-model="activeTab" @retry="fetchRules" />
 
     <div class="trading-content">
-      <!-- 模拟交易 Tab -->
-      <PaperTradeWorkspace v-if="activeTab === 'paper'" />
-
-      <!-- 实盘交易 Tab -->
-      <LiveTradingWorkspace v-if="activeTab === 'live'" />
-
-      <!-- 风控管理 Tab -->
-      <div v-if="activeTab === 'risk'" class="trading-tab glass-card">
-        <div class="trading-tab__header">
-          <h3><i class="ri-shield-check-line"></i> 风控管理</h3>
-          <div class="trading-tab__header-actions">
-            <span class="risk-stats">
-              <el-tag size="small" type="success" effect="plain">
-                {{ overview?.active_rules ?? 0 }} 条生效
-              </el-tag>
-              <el-tag
-                v-if="(overview?.triggered_rules ?? 0) > 0"
-                size="small"
-                type="danger"
-                effect="plain"
-              >
-                {{ overview?.triggered_rules ?? 0 }} 条已触发
-              </el-tag>
-            </span>
-          </div>
-        </div>
-
-        <!-- 风控规则列表 -->
-        <div v-if="rules.length" class="risk-rules-grid">
-          <div
-            v-for="rule in rules"
-            :key="rule.id"
-            class="risk-rule-card"
-            :class="{
-              'is-triggered': rule.status === 'triggered',
-              'is-disabled': rule.status === 'disabled',
-              'is-paused': rule.status === 'paused'
-            }"
-          >
-            <div class="risk-rule-card__head">
-              <div class="risk-rule-card__icon">
-                <i :class="typeIcon(rule.rule_type)"></i>
-              </div>
-              <div class="risk-rule-card__info">
-                <strong>{{ rule.name }}</strong>
-                <span class="risk-rule-card__type">{{ typeLabel(rule.rule_type) }}</span>
-              </div>
-              <el-tag :type="statusTagType(rule.status)" size="small" effect="dark">
-                {{ statusLabel(rule.status) }}
-              </el-tag>
-            </div>
-
-            <div class="risk-rule-card__body">
-              <p class="risk-rule-card__desc">{{ rule.description }}</p>
-              <div class="risk-rule-card__params">
-                <div class="risk-param">
-                  <span class="risk-param__label">阈值</span>
-                  <span class="risk-param__value">{{ formatThreshold(rule) }}</span>
-                </div>
-                <div class="risk-param">
-                  <span class="risk-param__label">处理级别</span>
-                  <span class="risk-param__value" :class="'risk-param__value--' + rule.severity">
-                    {{ severityLabel(rule.severity) }}
-                  </span>
-                </div>
-                <div class="risk-param">
-                  <span class="risk-param__label">冷却时间</span>
-                  <span class="risk-param__value">{{ formatCooldown(rule.cooldown_seconds) }}</span>
-                </div>
-                <div v-if="rule.trigger_count > 0" class="risk-param">
-                  <span class="risk-param__label">触发次数</span>
-                  <span class="risk-param__value risk-param__value--triggered">
-                    {{ rule.trigger_count }}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="risk-rule-card__foot">
-              <span class="risk-rule-card__scope">
-                <i class="ri-global-line"></i> {{ rule.scope === 'global' ? '全局' : rule.scope }}
+      <!-- KeepAlive：切 Tab 不销毁工作台，保留表单输入、分页与实盘 WebSocket -->
+      <KeepAlive>
+        <PaperTradeWorkspace v-if="activeTab === 'paper'" key="paper" />
+        <LiveTradingWorkspace v-else-if="activeTab === 'live'" key="live" />
+        <div v-else key="risk" class="trading-tab glass-card">
+          <div class="trading-tab__header">
+            <h3><i class="ri-shield-check-line"></i> 风控管理</h3>
+            <div class="trading-tab__header-actions">
+              <span class="risk-stats">
+                <el-tag size="small" type="success" effect="plain">
+                  {{ overview?.active_rules ?? 0 }} 条生效
+                </el-tag>
+                <el-tag
+                  v-if="(overview?.triggered_rules ?? 0) > 0"
+                  size="small"
+                  type="danger"
+                  effect="plain"
+                >
+                  {{ overview?.triggered_rules ?? 0 }} 条已触发
+                </el-tag>
               </span>
-              <div class="risk-rule-card__actions">
-                <el-button
-                  v-if="rule.status === 'triggered'"
-                  size="small"
-                  type="warning"
-                  plain
-                  @click="handleReset(rule.id)"
-                >
-                  重置
-                </el-button>
-                <el-button
-                  v-if="rule.status === 'active'"
-                  size="small"
-                  plain
-                  @click="handleToggle(rule.id, 'paused')"
-                >
-                  暂停
-                </el-button>
-                <el-button
-                  v-if="rule.status === 'paused'"
-                  size="small"
-                  type="success"
-                  plain
-                  @click="handleToggle(rule.id, 'active')"
-                >
-                  启用
-                </el-button>
+            </div>
+          </div>
+
+          <!-- 风控规则列表 -->
+          <div v-if="rules.length" class="risk-rules-grid">
+            <div
+              v-for="rule in rules"
+              :key="rule.id"
+              class="risk-rule-card"
+              :class="{
+                'is-triggered': rule.status === 'triggered',
+                'is-disabled': rule.status === 'disabled',
+                'is-paused': rule.status === 'paused'
+              }"
+            >
+              <div class="risk-rule-card__head">
+                <div class="risk-rule-card__icon">
+                  <i :class="typeIcon(rule.rule_type)"></i>
+                </div>
+                <div class="risk-rule-card__info">
+                  <strong>{{ rule.name }}</strong>
+                  <span class="risk-rule-card__type">{{ typeLabel(rule.rule_type) }}</span>
+                </div>
+                <el-tag :type="statusTagType(rule.status)" size="small" effect="dark">
+                  {{ statusLabel(rule.status) }}
+                </el-tag>
+              </div>
+
+              <div class="risk-rule-card__body">
+                <p class="risk-rule-card__desc">{{ rule.description }}</p>
+                <div class="risk-rule-card__params">
+                  <div class="risk-param">
+                    <span class="risk-param__label">阈值</span>
+                    <span class="risk-param__value">{{ formatThreshold(rule) }}</span>
+                  </div>
+                  <div class="risk-param">
+                    <span class="risk-param__label">处理级别</span>
+                    <span class="risk-param__value" :class="'risk-param__value--' + rule.severity">
+                      {{ severityLabel(rule.severity) }}
+                    </span>
+                  </div>
+                  <div class="risk-param">
+                    <span class="risk-param__label">冷却时间</span>
+                    <span class="risk-param__value">{{
+                      formatCooldown(rule.cooldown_seconds)
+                    }}</span>
+                  </div>
+                  <div v-if="rule.trigger_count > 0" class="risk-param">
+                    <span class="risk-param__label">触发次数</span>
+                    <span class="risk-param__value risk-param__value--triggered">
+                      {{ rule.trigger_count }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="risk-rule-card__foot">
+                <span class="risk-rule-card__scope">
+                  <i class="ri-global-line"></i> {{ rule.scope === 'global' ? '全局' : rule.scope }}
+                </span>
+                <div class="risk-rule-card__actions">
+                  <el-button
+                    v-if="rule.status === 'triggered'"
+                    size="small"
+                    type="warning"
+                    plain
+                    @click="handleReset(rule.id)"
+                  >
+                    重置
+                  </el-button>
+                  <el-button
+                    v-if="rule.status === 'active'"
+                    size="small"
+                    plain
+                    @click="handleToggle(rule.id, 'paused')"
+                  >
+                    暂停
+                  </el-button>
+                  <el-button
+                    v-if="rule.status === 'paused'"
+                    size="small"
+                    type="success"
+                    plain
+                    @click="handleToggle(rule.id, 'active')"
+                  >
+                    启用
+                  </el-button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <QuantEmptyState
-          v-else-if="!loading"
-          type="no-data"
-          title="暂无风控规则"
-          description="风控规则将在首次加载时自动初始化默认规则"
-          icon="ri-shield-check-line"
-        />
-      </div>
+          <QuantEmptyState
+            v-else-if="!loading"
+            type="no-data"
+            title="暂无风控规则"
+            description="风控规则将在首次加载时自动初始化默认规则"
+            icon="ri-shield-check-line"
+          />
+        </div>
+      </KeepAlive>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { useQuantPageHeader } from '@/views/quant-analysis/page-config'
   import { ref, onMounted, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import PageHeader from '../components/PageHeader.vue'
@@ -158,15 +152,11 @@
 
   defineOptions({ name: 'QuantTrading' })
 
-  const tabs = [
-    { key: 'paper', label: '模拟交易', icon: 'ri-computer-line' },
-    { key: 'live', label: '实盘执行', icon: 'ri-rocket-line' },
-    { key: 'risk', label: '风控管理', icon: 'ri-shield-check-line' }
-  ]
-
   const route = useRoute()
   const activeTab = ref('paper')
   const loading = ref(false)
+  const rulesError = ref('')
+  const header = useQuantPageHeader('trading', { loading, error: rulesError })
   const overview = ref<RiskOverview | null>(null)
   const rules = ref<RiskRule[]>([])
 
@@ -174,11 +164,13 @@
 
   async function fetchRules() {
     loading.value = true
+    rulesError.value = ''
     try {
       overview.value = await riskManagerApi.getOverview()
       rules.value = overview.value.rules
     } catch (err) {
       console.error('[RiskManager] 加载风控规则失败:', err)
+      rulesError.value = '风控规则加载失败，请检查网络后重试'
     } finally {
       loading.value = false
     }

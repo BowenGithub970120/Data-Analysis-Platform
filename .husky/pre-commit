@@ -124,6 +124,17 @@ if [ -f "package.json" ]; then
   }
 fi
 
+# ---- 量化设计系统门禁（只拦截暂存新增行，存量只减不增）----
+# 间距刻度 / 圆角令牌 / 对话框响应式宽度 / 页头文案单一源 / 状态标签统一
+if [ -f "scripts/quant_design_gate.mjs" ]; then
+  echo "  → quant design gate (staged diff)..."
+  node scripts/quant_design_gate.mjs || {
+    echo "❌ 设计系统门禁失败：新增了裸 px 间距 / 硬编码页头文案 / 重复主题令牌"
+    echo "   查看全部：node scripts/quant_design_gate.mjs --strict"
+    exit 1
+  }
+fi
+
 # ---- 前端类型检查（vue-tsc 全量）----
 # 2026-10-11 接入：本检查此前**从未在门禁里接线**（pre-commit 中 vue-tsc/tsc/typecheck
 # 匹配数为 0），`package.json` 有 type-check 脚本却无人调用 ——

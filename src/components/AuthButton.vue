@@ -20,7 +20,15 @@
     - 与 ElButton 行为兼容：透传所有 props / attrs / listeners / slots
 -->
 <template>
-  <ElButton v-if="hasPermission" v-bind="$attrs" @click="(e) => emit('click', e)">
+  <!-- explain：无权限时保留按钮但禁用并解释，而不是让功能凭空消失 -->
+  <ElTooltip v-if="explain && !hasPermission" content="当前角色无此操作权限" placement="top">
+    <span class="auth-btn-explain">
+      <ElButton v-bind="$attrs" disabled aria-disabled="true">
+        <slot />
+      </ElButton>
+    </span>
+  </ElTooltip>
+  <ElButton v-else-if="hasPermission" v-bind="$attrs" @click="(e) => emit('click', e)">
     <slot />
   </ElButton>
 </template>
@@ -38,7 +46,7 @@
    */
   import { computed } from 'vue'
   import { useRoute } from 'vue-router'
-  import { ElButton } from 'element-plus'
+  import { ElButton, ElTooltip } from 'element-plus'
   import { useButtonPermission } from '@/composables/useButtonPermission'
 
   const props = withDefaults(
@@ -51,12 +59,15 @@
       pageAuthMark?: string
       /** 任意一个权限命中即可，传入字符串数组时使用（全路径） */
       anyPerm?: string[]
+      /** 无权限时禁用并解释，而非隐藏（量化模块默认开启） */
+      explain?: boolean
     }>(),
     {
       perm: '',
       action: '',
       pageAuthMark: '',
-      anyPerm: undefined
+      anyPerm: undefined,
+      explain: false
     }
   )
 

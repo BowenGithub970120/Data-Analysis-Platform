@@ -265,6 +265,11 @@
 // ============================================================
 
 @media (width <= 767.98px) {
+  // 所有量化对话框（含未加自定义类名的）在窄屏都不得横向溢出
+  .el-dialog {
+    max-width: calc(100vw - 32px) !important;
+  }
+
   .sr-dialog,
   .bt-dialog,
   .experiment-dialog {

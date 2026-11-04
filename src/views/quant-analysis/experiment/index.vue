@@ -1,17 +1,9 @@
 <template>
   <div class="experiment-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      :eyebrow="'Experiment Pipeline'"
-      :title="'实验管道'"
-      :description="'多策略批量对比平台：从策略库或工作流编辑器导入，批量运行回测并排名对比，选出最优策略（Beta 功能 · 支持：策略导入/批量运行/排名对比/图表可视化）'"
-      :stats="experimentStats"
-    >
-      <template #description-extra>
-        <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
-      </template>
+    <PageHeader v-bind="header" :stats="experimentStats">
       <template #actions>
-        <AuthButton type="primary" action="add" @click="openCreateDialog">
+        <AuthButton explain type="primary" action="add" @click="openCreateDialog">
           <i class="ri-add-line"></i> 新建实验
         </AuthButton>
         <el-button type="warning" @click="aiPipelineDialogVisible = true">
@@ -140,7 +132,12 @@
             </el-button>
             <el-popconfirm title="确定删除此实验？" @confirm="deleteExperiment(row.id)">
               <template #reference>
-                <el-button v-auth="'quant:experiment:delete'" size="small" text type="danger">
+                <el-button
+                  v-auth.explain="'quant:experiment:delete'"
+                  size="small"
+                  text
+                  type="danger"
+                >
                   <i class="ri-delete-bin-line"></i>
                 </el-button>
               </template>
@@ -221,6 +218,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('experiment')
   import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
   import { formatQuantTime } from '../quant-common'
   import PageHeader from '../components/PageHeader.vue'

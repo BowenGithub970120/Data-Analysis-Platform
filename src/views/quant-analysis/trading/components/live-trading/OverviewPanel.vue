@@ -244,7 +244,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-analysis/quant-common' as *;
+  @use '../../../quant-common' as *;
 
   .lt-overview-conn,
   .lt-overview-gw,

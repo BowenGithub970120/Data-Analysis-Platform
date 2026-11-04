@@ -30,7 +30,7 @@
   <el-dialog
     :model-value="modelValue"
     title="保存为参数模板"
-    width="400px"
+    width="min(400px, calc(100vw - 32px))"
     append-to-body
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"

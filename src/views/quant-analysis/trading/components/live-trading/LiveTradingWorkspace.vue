@@ -1,19 +1,10 @@
 <template>
   <div class="live-trading-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      v-model="activeTab"
-      :eyebrow="'Live Trading'"
-      :title="'实盘交易'"
-      :description="'管理交易所账户凭证、连接交易网关、实时下单与条件单管理（Beta 功能，实盘交易存在风险，请谨慎使用）'"
-      :stats="liveTradingStats"
-      :tabs="liveTradingTabs"
-    >
-      <template #description-extra>
-        <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
-      </template>
+    <PageHeader v-bind="header" v-model="activeTab" compact :stats="liveTradingStats">
       <template #actions>
         <AuthButton
+          explain
           type="primary"
           action="add"
           page-auth-mark="quant-analysis:live-trading"
@@ -26,7 +17,7 @@
     </PageHeader>
 
     <!-- Tab 1: 网关概览 -->
-    <template v-if="activeTab === 'overview'">
+    <div v-if="mountedTabs.has('overview')" v-show="activeTab === 'overview'" class="qa-tab-pane">
       <OverviewPanel
         :ws-connected="wsConnected"
         :selected-gateway-key="selectedGatewayKey"
@@ -43,10 +34,10 @@
         @disconnect="handleDisconnect($event, () => fetchHealth())"
         @refresh-orders="trading.loadOrders()"
       />
-    </template>
+    </div>
 
     <!-- Tab 2: 交易面板 -->
-    <template v-if="activeTab === 'trading'">
+    <div v-if="mountedTabs.has('trading')" v-show="activeTab === 'trading'" class="qa-tab-pane">
       <TradingPanel
         :selected-gateway-key="selectedGatewayKey"
         :order-form="orderForm"
@@ -57,10 +48,10 @@
         @refresh-orders="trading.loadOrders()"
         @cancel-order="(row) => cancelOrder(row, () => trading.loadOrders())"
       />
-    </template>
+    </div>
 
     <!-- Tab 3: 账户资产 -->
-    <template v-if="activeTab === 'account'">
+    <div v-if="mountedTabs.has('account')" v-show="activeTab === 'account'" class="qa-tab-pane">
       <AccountPanel
         :selected-gateway-key="selectedGatewayKey"
         :exchange-loading="exchangeStore.loading"
@@ -80,10 +71,14 @@
         @test-connection="exchangeStore.testConnection($event)"
         @remove-account="exchangeStore.removeAccount($event)"
       />
-    </template>
+    </div>
 
     <!-- Tab 4: 条件单 -->
-    <template v-if="activeTab === 'conditions'">
+    <div
+      v-if="mountedTabs.has('conditions')"
+      v-show="activeTab === 'conditions'"
+      class="qa-tab-pane"
+    >
       <ConditionPanel
         :selected-gateway-key="selectedGatewayKey"
         :stop-form="stopForm"
@@ -97,10 +92,10 @@
         @refresh-conditions="trading.loadConditionOrders()"
         @cancel-condition="(row) => cancelConditionOrder(row, () => trading.loadConditionOrders())"
       />
-    </template>
+    </div>
 
     <!-- Tab 5: 风控设置 -->
-    <template v-if="activeTab === 'risk'">
+    <div v-if="mountedTabs.has('risk')" v-show="activeTab === 'risk'" class="qa-tab-pane">
       <RiskPanel
         :risk-form="riskForm"
         :risk-params-loaded="riskParamsLoaded"
@@ -111,7 +106,7 @@
         @save="saveRiskParams"
         @reset="resetRiskForm"
       />
-    </template>
+    </div>
 
     <!-- 对话框 -->
     <ConnectDialog
@@ -135,13 +130,19 @@
       v-model="orderConfirmVisible"
       :order-form="orderForm"
       :submitting="submittingOrder"
+      :is-live="true"
+      :gateway-label="selectedGatewayKey"
+      :account-label="selectedAccountLabel"
+      :available="availableBalance"
       @confirm="doSubmitOrder"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('liveWorkspace')
+  import { ref, computed, onMounted, onBeforeUnmount, onActivated, onDeactivated, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { ElMessage } from '@/utils/element'
   import { useQuantExchangeStore } from '@/store/modules/quant-exchange'
@@ -166,14 +167,13 @@
 
   // ── Tab ──
   type TabKey = 'overview' | 'trading' | 'account' | 'conditions' | 'risk'
-  const TABS: { key: TabKey; label: string; icon: string }[] = [
-    { key: 'overview', label: '网关概览', icon: 'ri-dashboard-line' },
-    { key: 'trading', label: '交易面板', icon: 'ri-exchange-line' },
-    { key: 'account', label: '账户资产', icon: 'ri-wallet-3-line' },
-    { key: 'conditions', label: '条件单', icon: 'ri-stop-circle-line' },
-    { key: 'risk', label: '风控设置', icon: 'ri-shield-check-line' }
-  ]
   const activeTab = ref<TabKey>('overview')
+
+  // ── Tab 状态保持：首次访问才挂载，之后用 v-show 保留表单输入/滚动位置/分页 ──
+  const mountedTabs = ref(new Set<string>([activeTab.value]))
+  watch(activeTab, (key) => {
+    mountedTabs.value.add(key)
+  })
 
   const liveTradingStats = computed(() => [
     {
@@ -189,8 +189,6 @@
       tone: (healthyCount.value > 0 ? 'active' : 'alert') as 'active' | 'alert'
     }
   ])
-
-  const liveTradingTabs = TABS
 
   // ── Risk Control ──
   const riskParamsLoaded = ref(false)
@@ -403,6 +401,18 @@
     }
   })
 
+  // ── 下单确认所需上下文（余额为空时不拦截，避免网关未返回时误禁用）──
+  const availableBalance = computed<number | null>(() => {
+    const raw = account.value as Record<string, unknown>
+    if (!raw || (!('available' in raw) && !('free' in raw) && !('balance' in raw))) return null
+    const value = Number(raw.available ?? raw.free ?? raw.balance ?? 0)
+    return Number.isFinite(value) ? value : null
+  })
+
+  const selectedAccountLabel = computed(() =>
+    String(exchangeStore.accounts.find((a) => a.status === 'connected')?.label ?? '')
+  )
+
   // ── Primary gateway ──
   const primaryGateway = computed<GatewayHealthInfo | null>(() => {
     if (!selectedGatewayKey.value) return null
@@ -470,12 +480,17 @@
   const route = useRoute()
   let pollTimer: ReturnType<typeof setInterval> | null = null
 
-  onMounted(() => {
-    exchangeStore.fetchAccounts()
-    fetchHealth()
+  function startPolling() {
+    if (pollTimer) return
     pollTimer = setInterval(() => {
       void fetchHealth({ silent: true })
     }, 10000)
+  }
+
+  onMounted(() => {
+    exchangeStore.fetchAccounts()
+    fetchHealth()
+    startPolling()
 
     if (route.query.deploy === '1') {
       showConnectDialog.value = true
@@ -485,6 +500,24 @@
           strategy_id: String(route.query.strategy_id)
         }
       }
+    }
+  })
+
+  // 路由 keepAlive：切到其它一级 Tab 时只暂停轮询，不断开 WebSocket；
+  // 切回时补一次静默刷新，避免展示陈旧行情。
+  onDeactivated(() => {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
+    }
+  })
+
+  onActivated(() => {
+    startPolling()
+    if (selectedGatewayKey.value) {
+      void fetchHealth({ silent: true })
+      void trading.loadOrders({ silent: true })
+      void trading.loadAccountAndPositions({ silent: true })
     }
   })
 

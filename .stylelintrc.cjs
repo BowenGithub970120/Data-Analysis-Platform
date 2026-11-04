@@ -48,6 +48,7 @@ module.exports = {
         ignoreAtRules: [
           'apply',
           'use',
+          'forward',
           'mixin',
           'include',
           'extend',
@@ -66,6 +67,7 @@ module.exports = {
         ignoreAtRules: [
           'apply',
           'use',
+          'forward',
           'mixin',
           'include',
           'extend',

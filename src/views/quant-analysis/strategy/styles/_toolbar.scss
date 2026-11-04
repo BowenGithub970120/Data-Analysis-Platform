@@ -3,7 +3,7 @@
 @use '../../quant-common' as *;
 
 .sr-workspace-toolbar {
-  @include qa-tab-bar;
+  @include qa-toolbar;
 
   margin-bottom: 14px;
 

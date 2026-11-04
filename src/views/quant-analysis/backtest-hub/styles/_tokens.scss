@@ -1,24 +1,8 @@
+// 设计令牌由 quant-common.scss 的 .quant-page 统一注入（--qa-* 兼容别名）。
+// 本文件只负责 backtest-hub 局部样式，禁止再定义 --qa-bg / --qa-text 等主题变量。
 .backtest-hub {
-  --qa-bg:
-    radial-gradient(circle at top left, rgb(37 99 235 / 14%), transparent 30%),
-    linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
-  --qa-panel: rgb(255 255 255 / 84%);
-  --qa-border: rgb(148 163 184 / 22%);
-  --qa-text: var(--art-gray-900, #0f172a);
-  --qa-text-sub: var(--art-gray-700);
-
   min-height: 100%;
   background: var(--qa-bg);
-}
-
-html.dark .backtest-hub {
-  --qa-bg:
-    radial-gradient(circle at top left, rgb(34 211 238 / 12%), transparent 28%),
-    linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
-  --qa-panel: rgb(15 23 42 / 82%);
-  --qa-border: rgb(71 85 105 / 42%);
-  --qa-text: var(--art-gray-300);
-  --qa-text-sub: var(--art-gray-600);
 }
 
 .backtest-hub :deep(.glass-card),

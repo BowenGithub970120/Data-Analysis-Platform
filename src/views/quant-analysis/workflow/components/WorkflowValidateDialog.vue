@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     title="工作流校验结果"
-    width="480px"
+    width="min(480px, calc(100vw - 32px))"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <div v-if="validateResult">

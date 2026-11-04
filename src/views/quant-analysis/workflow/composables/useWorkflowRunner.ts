@@ -3,6 +3,7 @@
  * 从 workflow/index.vue 抽取，负责所有运行时状态与进度监听逻辑
  */
 
+import { notifyLongTask } from '@/views/quant-analysis/notify'
 import { ref, computed } from 'vue'
 import { ElMessage, ElMessageBox } from '@/utils/element'
 import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
@@ -210,7 +211,7 @@ export function useWorkflowRunner() {
           }
           isRunning.value = false
           if (status === 'completed') {
-            ElMessage.success('工作流运行完成')
+            notifyLongTask('工作流编辑器', '工作流运行完成，可查看运行历史', 'success')
           } else {
             ElMessage.error('工作流运行失败')
           }

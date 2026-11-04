@@ -1,5 +1,7 @@
 <template>
   <div class="strategy-research quant-page art-full-height animate-slide-up">
+    <PageHeader v-bind="header" />
+
     <!-- ── 策略概览卡片（整合工作区 + 状态栏） ── -->
     <StrategyOverviewCard
       :score="selectedStrategyScore"
@@ -47,7 +49,7 @@
                 <kbd>Ctrl</kbd>+<kbd>S</kbd> <kbd>Ctrl</kbd>+<kbd>N</kbd>
               </span>
               <button
-                v-auth="'quant-analysis:strategy:add'"
+                v-auth.explain="'quant-analysis:strategy:add'"
                 class="sr-action-btn"
                 type="button"
                 @click="crudCreateStrategy"
@@ -200,6 +202,9 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  import PageHeader from '../components/PageHeader.vue'
+  const header = quantPageHeaderProps('strategy')
   defineOptions({ name: 'QuantStrategy' })
   import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import { useRoute, useRouter } from 'vue-router'

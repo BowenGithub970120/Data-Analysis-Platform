@@ -2,6 +2,10 @@
   import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
   import type { BacktestResult } from '@/types/quant-analysis'
   import { formatPercent } from '@/utils/format'
+  import { Colors } from '@/config/design-tokens'
+
+  // ECharts 柱状图回调参数（动态边界，避免使用 any）
+  type ChartBarParams = { value: number }
 
   const props = defineProps<{
     modelValue: boolean
@@ -48,8 +52,9 @@
           type: 'bar',
           data: returnData,
           itemStyle: {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- echarts formatter/option 宽松类型（图表配置边界）
-            color: (params: any) => (params.value >= 0 ? '#67c23a' : '#f56c6c')
+            // A 股约定：红涨绿跌（图表色板 5=红 / 2=绿）
+            color: (params: ChartBarParams) =>
+              params.value >= 0 ? Colors.chart[5] : Colors.chart[2]
           }
         },
         {
@@ -57,7 +62,7 @@
           type: 'bar',
           yAxisIndex: 1,
           data: drawdownData.map((v) => Math.abs(v)),
-          itemStyle: { color: '#e6a23c' }
+          itemStyle: { color: Colors.chart[3] }
         }
       ]
     })
@@ -93,7 +98,7 @@
   <el-dialog
     :model-value="modelValue"
     title="回测结果对比"
-    width="900px"
+    width="min(900px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
   >

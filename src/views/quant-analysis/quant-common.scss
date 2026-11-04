@@ -2,158 +2,17 @@
 // 量化分析模块公共样式
 // ============================================================
 @use '@styles/core/variables.scss' as *;
+@use './quant-mixins' as *;
 
-// ── qa-shell 全局外壳 mixin ──────────────────────────────
-// 用法：@include qa-shell(rgba(R,G,B));
-// 生成径向渐变 + 线性渐变背景，自动适配暗黑主题
-// ─────────────────────────────────────────────────────────
-@mixin qa-shell($accent) {
-  background:
-    radial-gradient(circle at top left, rgba($accent, 0.14), transparent 30%),
-    linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
-
-  html.dark & {
-    background:
-      radial-gradient(circle at top left, rgba($accent, 0.12), transparent 28%),
-      linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
-  }
-}
-
-// ── qa-hero 英雄区域 mixin ─────────────────────────────
-// 用法：@include qa-hero;
-// 输出与 .qa-hero 类一致的 Hero 区域样式
-// ─────────────────────────────────────────────────────────
-@mixin qa-hero {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 22px 26px;
-
-  &__copy {
-    flex: 1;
-    min-width: 220px;
-  }
-
-  &__eyebrow {
-    margin: 0 0 4px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--art-primary);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-  }
-
-  &__title {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    margin: 0 0 8px;
-    font-size: 28px;
-    font-weight: 800;
-    line-height: 1.1;
-    color: var(--text-primary);
-
-    i {
-      color: var(--art-primary);
-    }
-  }
-
-  &__desc {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.7;
-    color: var(--text-muted);
-  }
-
-  &__right {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-end;
-  }
-
-  &__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-self: center;
-  }
-
-  // 暗色模式：auto-adapted via --text-* tokens, no extra block needed
-  // 仅需调整 accent 色微调（如有必要）
-}
-
-// ── qa-tab Tab 切换 mixin ────────────────────────────
-@mixin qa-tab {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  cursor: pointer;
-  user-select: none;
-  background: transparent;
-  border: none;
-  border-radius: 12px;
-  outline: none;
-  transition: all 0.2s ease;
-
-  &:hover {
-    color: var(--text-primary);
-    background: rgb(59 130 246 / 8%);
-  }
-
-  &:focus-visible {
-    box-shadow:
-      inset 0 0 0 1px var(--art-primary),
-      0 0 0 3px var(--art-primary);
-  }
-
-  // 暗色模式：auto-adapted via --text-* tokens
-  html.dark & {
-    &:hover {
-      background: rgb(59 130 246 / 12%);
-    }
-  }
-}
-
-@mixin qa-tab-active {
-  color: var(--art-primary);
-  background: rgb(59 130 246 / 12%);
-  box-shadow: inset 0 0 0 1px var(--art-primary);
-
-  html.dark & {
-    background: rgb(59 130 246 / 18%);
-  }
-}
-
-// ── qa-tab-bar 工具栏 Tab 条 mixin ──────────────────
-@mixin qa-tab-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
-  border: 1px solid var(--quant-border-soft);
-  border-radius: 16px;
-
-  html.dark & {
-    background: linear-gradient(180deg, var(--quant-surface-1), var(--quant-surface-2));
-    border-color: var(--quant-border-soft);
-  }
-}
+@forward './quant-mixins';
 
 .quant-page {
+  // 主题色（唯一蓝值）
   --quant-accent-rgb: 64, 158, 255;
   --quant-accent: rgb(var(--quant-accent-rgb));
   --quant-success-rgb: 103, 194, 58;
   --quant-danger-rgb: 245, 108, 108;
+  --quant-info-rgb: 144, 147, 153;
   --quant-font-mono: 'Fira Code', 'Consolas', monospace;
   --quant-font-display: 'Bahnschrift', 'Segoe UI Variable Display', 'Aptos Display', sans-serif;
   --quant-surface-1: rgb(255 255 255 / 4.5%);
@@ -167,7 +26,37 @@
   --quant-text-muted: var(--art-gray-700);
   --quant-text-subtle: var(--art-gray-600);
   --quant-text-faint: var(--art-gray-500);
-  --quant-section-gap: 16px;
+  --quant-section-gap: var(--qa-space-4);
+
+  // 设计刻度：间距（4px 基准）/ 字号（12 13 14 16 20 28）
+  --qa-space-1: 4px;
+  --qa-space-2: 8px;
+  --qa-space-3: 12px;
+  --qa-space-4: 16px;
+  --qa-space-5: 20px;
+  --qa-space-6: 24px;
+  --qa-space-7: 28px;
+  --qa-space-8: 32px;
+  --qa-font-xs: 12px;
+  --qa-font-sm: 13px;
+  --qa-font-md: 14px;
+  --qa-font-lg: 16px;
+  --qa-font-xl: 20px;
+  --qa-font-display: 28px;
+
+  // 兼容别名：历史 --qa-* 引用（100+ 处）统一映射到 --quant-*，
+  // 不再允许各页自行定义，换主题时一次生效。
+  --qa-bg:
+    radial-gradient(
+      circle at top left,
+      color-mix(in srgb, var(--quant-accent) 14%, transparent),
+      transparent 30%
+    ),
+    linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
+  --qa-panel: rgb(255 255 255 / 84%);
+  --qa-border: rgb(148 163 184 / 22%);
+  --qa-text: var(--quant-text-main);
+  --qa-text-sub: var(--quant-text-subtle);
 
   display: flex;
   flex-direction: column;
@@ -381,20 +270,20 @@
   }
 }
 
-// 信息按钮（绿色别名）
+// 信息按钮（中性灰蓝）—— info ≠ success，绿色只用于「跌/成功」语义
 .quant-btn-info {
   padding: 7px 18px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--art-success);
+  color: var(--art-gray-700);
   cursor: pointer;
-  background: rgba(var(--quant-success-rgb), 0.15);
-  border: 1px solid rgba(var(--quant-success-rgb), 0.4);
-  border-radius: 8px;
+  background: rgba(var(--quant-info-rgb), 0.12);
+  border: 1px solid rgba(var(--quant-info-rgb), 0.35);
+  border-radius: var(--radius-sm);
   transition: all 0.2s;
 
   &:hover {
-    background: rgba(var(--quant-success-rgb), 0.28);
+    background: rgba(var(--quant-info-rgb), 0.24);
   }
 }
 
@@ -453,6 +342,17 @@ html.dark {
     --quant-text-muted: var(--art-gray-300);
     --quant-text-subtle: var(--art-gray-400);
     --quant-text-faint: var(--art-gray-500);
+    --qa-bg:
+      radial-gradient(
+        circle at top left,
+        color-mix(in srgb, var(--quant-accent) 12%, transparent),
+        transparent 28%
+      ),
+      linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
+    --qa-panel: rgb(15 23 42 / 82%);
+    --qa-border: rgb(71 85 105 / 42%);
+    --qa-text: var(--quant-text-main);
+    --qa-text-sub: var(--quant-text-subtle);
 
     background: linear-gradient(180deg, rgba(var(--quant-accent-rgb), 0.04), transparent 220px);
   }
@@ -559,4 +459,44 @@ html.dark {
     flex: 1;
     min-width: 0;
   }
+}
+
+// ============================================================
+// 可访问性全局规则
+// ============================================================
+// 前庭敏感用户：系统开启「减少动态效果」后关闭所有非必要动效。
+// 保留 0.01ms 而非 0s，确保 animationend/transitionend 仍会触发。
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// 页头所有交互元素在窄屏达到 44px 触摸目标（WCAG 2.5.8）
+@media (width <= 767.98px) {
+  .qa-page-header .qa-tab,
+  .qa-page-header .qa-hero__actions .el-button {
+    min-height: 44px;
+  }
+}
+
+// 无权限按钮：可见但禁用，避免功能凭空消失（v-auth.explain / AuthButton explain）
+.is-auth-disabled,
+.auth-btn-explain .el-button {
+  cursor: not-allowed !important;
+  opacity: 0.55;
+}
+
+// Tab 面板容器：懒挂载 + v-show 状态保持，保持与 .quant-page 直接子元素相同的纵向节奏
+.quant-page > .qa-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--quant-section-gap);
+  min-width: 0;
+  margin-block: 0;
 }

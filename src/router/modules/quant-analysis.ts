@@ -1,5 +1,6 @@
 import { type AppRouteRecord } from '@/types/router'
 import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-common'
+import { quantMenuDescKey, quantMenuIcon } from '@/views/quant-analysis/page-config'
 
 // ============================================================
 // 量化分析主工作台路由 — v3 升级（最终方案）
@@ -32,7 +33,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
   component: '/index/index',
   meta: {
     title: 'menus.quantAnalysis.title',
-    icon: 'ri-bar-chart-box-line',
+    icon: 'ri:bar-chart-box-line',
     order: 6,
     roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
     keepAlive: false,
@@ -46,7 +47,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: () => import('@/views/quant-analysis/dashboard/index.vue'),
       meta: {
         title: 'menus.quantAnalysis.dashboard',
-        icon: 'ri:dashboard-3-line',
+        icon: quantMenuIcon('dashboard'),
+        desc: quantMenuDescKey('dashboard'),
         order: -1,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
@@ -60,7 +62,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: () => import('@/views/quant-analysis/data-center/index.vue'),
       meta: {
         title: 'menus.quantAnalysis.dataCenter',
-        icon: 'ri:database-2-line',
+        icon: quantMenuIcon('dataCenter'),
+        desc: quantMenuDescKey('dataCenter'),
         order: 0,
         group: 'research',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
@@ -75,7 +78,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/strategy/index',
       meta: {
         title: 'menus.quantAnalysis.strategy',
-        icon: 'ri-code-box-line',
+        icon: quantMenuIcon('strategy'),
+        desc: quantMenuDescKey('strategy'),
         order: 1,
         group: 'research',
         keepAlive: true,
@@ -91,7 +95,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/factor/index',
       meta: {
         title: 'menus.quantAnalysis.factor',
-        icon: 'ri-flashlight-line',
+        icon: quantMenuIcon('factor'),
+        desc: quantMenuDescKey('factor'),
         order: 2,
         group: 'research',
         keepAlive: true,
@@ -108,7 +113,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/market-regime/index',
       meta: {
         title: 'menus.quantAnalysis.regime',
-        icon: 'ri-pulse-line',
+        icon: quantMenuIcon('regime'),
+        desc: quantMenuDescKey('regime'),
         order: 3,
         group: 'research',
         keepAlive: true,
@@ -124,7 +130,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/backtest-hub/index',
       meta: {
         title: 'menus.quantAnalysis.backtest',
-        icon: 'ri-flask-line',
+        icon: quantMenuIcon('backtest'),
+        desc: quantMenuDescKey('backtest'),
         order: 4,
         group: 'validation',
         keepAlive: true,
@@ -132,8 +139,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:backtest',
-        authActions: ['operation', 'stop', 'view-log'],
-        desc: '单策略回测评估'
+        authActions: ['operation', 'stop', 'view-log']
       }
     },
     {
@@ -142,14 +148,14 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/workflow/index',
       meta: {
         title: 'menus.quantAnalysis.workflow',
-        icon: 'ri-flow-chart',
+        icon: quantMenuIcon('workflow'),
+        desc: quantMenuDescKey('workflow'),
         order: 5,
         group: 'validation',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:workflow',
-        desc: '可视化策略编排'
+        authMark: 'quant-analysis:workflow'
       }
     },
     {
@@ -158,14 +164,14 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/experiment/index',
       meta: {
         title: 'menus.quantAnalysis.experiment',
-        icon: 'ri-test-tube-line',
+        icon: quantMenuIcon('experiment'),
+        desc: quantMenuDescKey('experiment'),
         order: 6,
         group: 'validation',
         keepAlive: true,
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:experiment',
-        desc: '批量参数扫描'
+        authMark: 'quant-analysis:experiment'
       }
     },
     // P0-2: 绩效分析（回测验证分组末尾）
@@ -175,13 +181,13 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: () => import('@/views/quant-analysis/performance/index.vue'),
       meta: {
         title: 'menus.quantAnalysis.performance',
-        icon: 'ri:bar-chart-grouped-line',
+        icon: quantMenuIcon('performance'),
+        desc: quantMenuDescKey('performance'),
         order: 7,
         group: 'validation',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
-        authMark: 'quant-analysis:performance',
-        desc: '收益与风险归因'
+        authMark: 'quant-analysis:performance'
       }
     },
     // ── ③ 实盘执行 ─────────────────────────
@@ -193,14 +199,14 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: () => import('@/views/quant-analysis/trading/index.vue'),
       meta: {
         title: 'menus.quantAnalysis.trading',
-        icon: 'ri:exchange-dollar-line',
+        icon: quantMenuIcon('trading'),
+        desc: quantMenuDescKey('trading'),
         order: 8,
         group: 'trading',
         roles: [...QUANT_TRADING_ROLES],
         keepAlive: true,
         pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:trading',
-        desc: '模拟 | 实盘 | 风控 三 Tab'
+        authMark: 'quant-analysis:trading'
       }
     },
     {
@@ -209,7 +215,8 @@ export const quantAnalysisRoutes: AppRouteRecord = {
       component: '/quant-analysis/monitor/index',
       meta: {
         title: 'menus.quantAnalysis.monitor',
-        icon: 'ri-alarm-warning-line',
+        icon: quantMenuIcon('monitor'),
+        desc: quantMenuDescKey('monitor'),
         order: 9,
         group: 'trading',
         keepAlive: true,

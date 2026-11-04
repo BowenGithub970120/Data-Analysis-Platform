@@ -108,7 +108,12 @@
     </div>
 
     <!-- 详情弹窗 -->
-    <el-dialog v-model="detailVisible" :title="detailTpl?.name" width="560px" append-to-body>
+    <el-dialog
+      v-model="detailVisible"
+      :title="detailTpl?.name"
+      width="min(560px, calc(100vw - 32px))"
+      append-to-body
+    >
       <template v-if="detailTpl">
         <div class="stp-detail">
           <p class="stp-detail__desc">{{ detailTpl.description }}</p>
@@ -190,6 +195,7 @@
   import { quantEventBus } from '@/store/modules/quant-event-bus'
   import { strategyApi } from '@/api/quant/strategy'
   import { useButtonPermission } from '@/composables/useButtonPermission'
+  import { Colors } from '@/config/design-tokens'
 
   defineOptions({ name: 'StrategyTemplatePanel' })
   const router = useRouter()
@@ -218,7 +224,7 @@
 
   function getCategoryColor(category: string): string {
     const found = TEMPLATE_CATEGORIES.find((c) => c.value === category)
-    return found?.color ?? '#6b7280'
+    return found?.color ?? Colors.gray[500]
   }
 
   function neutralizeLabel(val: string): string {

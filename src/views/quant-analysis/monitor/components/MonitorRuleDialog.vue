@@ -2,12 +2,19 @@
   <el-dialog
     :model-value="ruleDialogVisible"
     :title="editingRule?.id ? '编辑告警规则' : '新建告警规则'"
-    width="520px"
+    width="min(520px, calc(100vw - 32px))"
     class="mon-rule-dialog"
     @update:model-value="$emit('update:ruleDialogVisible', $event)"
   >
-    <el-form :model="localRuleForm" label-width="90px" size="default" class="mon-form">
-      <el-form-item label="规则名称" required>
+    <el-form
+      ref="formRef"
+      :model="localRuleForm"
+      :rules="ruleFormRules"
+      label-width="90px"
+      size="default"
+      class="mon-form"
+    >
+      <el-form-item label="规则名称" required prop="name">
         <el-input
           v-model="localRuleForm.name"
           placeholder="如：最大回撤超标告警"
@@ -15,7 +22,7 @@
           show-word-limit
         />
       </el-form-item>
-      <el-form-item label="监控指标" required>
+      <el-form-item label="监控指标" required prop="metric">
         <el-select v-model="localRuleForm.metric" placeholder="选择指标" style="width: 100%">
           <el-option
             v-for="m in supportedMetrics"
@@ -25,7 +32,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="触发条件" required>
+      <el-form-item label="触发条件" required prop="threshold">
         <div class="mon-condition-row">
           <el-select v-model="localRuleForm.operator" style="width: 100px">
             <el-option v-for="op in operators" :key="op" :label="op" :value="op" />
@@ -47,19 +54,34 @@
           <el-checkbox value="sms"><i class="ri-message-3-line"></i> SMS</el-checkbox>
         </el-checkbox-group>
       </el-form-item>
-      <el-form-item v-if="localRuleForm.channels.includes('email')" label="邮件地址" required>
+      <el-form-item
+        v-if="localRuleForm.channels.includes('email')"
+        label="邮件地址"
+        required
+        prop="channel_config.email"
+      >
         <el-input
           v-model="localRuleForm.channel_config.email"
           placeholder="请输入邮箱，如 alert@example.com"
         />
       </el-form-item>
-      <el-form-item v-if="localRuleForm.channels.includes('wechat')" label="微信通知" required>
+      <el-form-item
+        v-if="localRuleForm.channels.includes('wechat')"
+        label="微信通知"
+        required
+        prop="channel_config.wechat"
+      >
         <el-input
           v-model="localRuleForm.channel_config.wechat"
           placeholder="请输入企业微信 webhook 或接收标识"
         />
       </el-form-item>
-      <el-form-item v-if="localRuleForm.channels.includes('sms')" label="短信号码" required>
+      <el-form-item
+        v-if="localRuleForm.channels.includes('sms')"
+        label="短信号码"
+        required
+        prop="channel_config.sms"
+      >
         <el-input
           v-model="localRuleForm.channel_config.sms"
           placeholder="请输入手机号，如 13800000000"
@@ -86,6 +108,9 @@
 </template>
 
 <script setup lang="ts">
+  import { ref, computed } from 'vue'
+  import type { FormInstance, FormRules } from 'element-plus'
+  import { required, EMAIL_RULES, PHONE_RULES } from '@/views/quant-analysis/form-rules'
   interface MetricItem {
     key: string
     label: string
@@ -119,5 +144,27 @@
     { deep: true }
   )
 
-  const handleSave = () => emit('save', { ...localRuleForm })
+  const formRef = ref<FormInstance>()
+  const ruleFormRules = computed<FormRules>(() => {
+    const channels: string[] = Array.isArray(localRuleForm.channels) ? localRuleForm.channels : []
+    return {
+      name: [required('请输入规则名称')],
+      metric: [required('请选择监控指标', 'change')],
+      threshold: [
+        { required: true, message: '请输入触发阈值', trigger: 'change' },
+        { type: 'number', message: '阈值必须为数字', trigger: 'change' }
+      ],
+      'channel_config.email': channels.includes('email') ? EMAIL_RULES : [],
+      'channel_config.wechat': channels.includes('wechat')
+        ? [required('请输入企业微信 webhook 或接收标识')]
+        : [],
+      'channel_config.sms': channels.includes('sms') ? PHONE_RULES : []
+    }
+  })
+
+  async function handleSave() {
+    const valid = await formRef.value?.validate().catch(() => false)
+    if (!valid) return
+    emit('save', { ...localRuleForm })
+  }
 </script>

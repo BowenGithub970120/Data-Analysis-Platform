@@ -2,13 +2,13 @@
   <el-dialog
     :model-value="modelValue"
     title="连接交易网关"
-    width="480px"
+    width="min(480px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @closed="$emit('exchangeChange')"
   >
-    <el-form label-width="100px">
-      <el-form-item label="交易所">
+    <el-form ref="formRef" :model="connectForm" :rules="connectRules" label-width="100px">
+      <el-form-item label="交易所" prop="exchange_type">
         <el-select
           :model-value="connectForm.exchange_type"
           placeholder="选择交易所"
@@ -44,6 +44,7 @@
       <el-form-item
         v-if="connectForm.exchange_type === 'QMT' || connectForm.exchange_type === 'XTQUANT'"
         label="账户 ID"
+        prop="credentials.account_id"
       >
         <el-input
           :model-value="connectForm.credentials.account_id"
@@ -59,6 +60,7 @@
       <el-form-item
         v-if="connectForm.exchange_type === 'BINANCE' || connectForm.exchange_type === 'OKX'"
         label="API Key"
+        prop="credentials.api_key"
       >
         <el-input
           :model-value="connectForm.credentials.api_key"
@@ -74,6 +76,7 @@
       <el-form-item
         v-if="connectForm.exchange_type === 'BINANCE' || connectForm.exchange_type === 'OKX'"
         label="Secret"
+        prop="credentials.api_secret"
       >
         <el-input
           :model-value="connectForm.credentials.api_secret"
@@ -95,7 +98,7 @@
         type="primary"
         :loading="connecting"
         :disabled="!connectForm.exchange_type"
-        @click="$emit('connect')"
+        @click="requestConnect"
       >
         连接
       </el-button>
@@ -104,13 +107,36 @@
 </template>
 
 <script setup lang="ts">
-  defineProps<{
+  import { ref, computed } from 'vue'
+  import type { FormInstance, FormRules } from 'element-plus'
+  import { required } from '@/views/quant-analysis/form-rules'
+
+  const formRef = ref<FormInstance>()
+  // 不同网关要求不同凭证：QMT 要账户 ID，BINANCE/OKX 要 API Key + Secret
+  const connectRules = computed<FormRules>(() => {
+    const type = props.connectForm.exchange_type
+    const needsApi = type === 'BINANCE' || type === 'OKX'
+    const needsQmt = type === 'QMT' || type === 'XTQUANT'
+    return {
+      exchange_type: [required('请选择交易所', 'change')],
+      'credentials.api_key': needsApi ? [required('请输入 API Key')] : [],
+      'credentials.api_secret': needsApi ? [required('请输入 API Secret')] : [],
+      'credentials.account_id': needsQmt ? [required('请输入交易账户 ID')] : []
+    }
+  })
+
+  async function requestConnect() {
+    const valid = await formRef.value?.validate().catch(() => false)
+    if (!valid) return
+    emit('connect')
+  }
+  const props = defineProps<{
     modelValue: boolean
     connectForm: { exchange_type: string; credentials: Record<string, string> }
     connecting: boolean
   }>()
 
-  defineEmits<{
+  const emit = defineEmits<{
     'update:modelValue': [value: boolean]
     'update:connectForm': [form: { exchange_type: string; credentials: Record<string, string> }]
     exchangeChange: []

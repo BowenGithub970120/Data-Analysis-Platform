@@ -85,7 +85,12 @@
     </div>
 
     <!-- 导入策略 Dialog -->
-    <el-dialog v-model="importDialogVisible" title="导入策略" width="600px" append-to-body>
+    <el-dialog
+      v-model="importDialogVisible"
+      title="导入策略"
+      width="min(600px, calc(100vw - 32px))"
+      append-to-body
+    >
       <div class="sr-import-dialog">
         <p class="sr-import-hint">
           <i class="ri-information-line"></i> 粘贴策略分享 JSON 配置（包含 strategy

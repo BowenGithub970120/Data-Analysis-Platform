@@ -117,7 +117,11 @@
     </div>
 
     <!-- 新建账户对话框 -->
-    <el-dialog v-model="createDialogVisible" title="新建模拟账户" width="440px">
+    <el-dialog
+      v-model="createDialogVisible"
+      title="新建模拟账户"
+      width="min(440px, calc(100vw - 32px))"
+    >
       <el-form :model="createForm" label-width="100px" size="default">
         <el-form-item label="账户名称" required>
           <el-input
@@ -208,7 +212,7 @@
 </script>
 
 <style lang="scss" scoped>
-  @use '../../quant-common' as *;
+  @use '../../../../quant-common' as *;
 
   .pt-accounts {
     padding: 16px;

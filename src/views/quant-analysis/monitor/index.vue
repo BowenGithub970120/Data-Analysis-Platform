@@ -1,22 +1,12 @@
 <template>
   <div class="monitor-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      v-model="activeTab"
-      eyebrow="Alert & Notification Center"
-      title="告警与通知"
-      description="阈值告警规则、通知渠道与策略通知配置、触发历史与信号日志（Beta 功能，部分功能仍在开发中）"
-      :stats="monitorStats"
-      :tabs="tabs"
-    >
-      <template #description-extra>
-        <el-tag type="warning" size="small" effect="dark" style="margin-top: 6px">Beta</el-tag>
-      </template>
-    </PageHeader>
+    <PageHeader v-bind="header" v-model="activeTab" :stats="monitorStats"> </PageHeader>
 
     <!-- Tab: 告警规则 -->
     <MonitorRulesTab
-      v-if="activeTab === 'rules'"
+      v-if="mountedTabs.has('rules')"
+      v-show="activeTab === 'rules'"
       :rules="rules"
       :loading-rules="loadingRules"
       :metric-label="metricLabel"
@@ -33,7 +23,8 @@
 
     <!-- Tab: 告警历史 -->
     <MonitorHistoryTab
-      v-if="activeTab === 'history'"
+      v-if="mountedTabs.has('history')"
+      v-show="activeTab === 'history'"
       :loading-history="loadingHistory"
       :history="history"
       :metric-label="metricLabel"
@@ -45,7 +36,8 @@
 
     <!-- Tab: 通知中心 -->
     <MonitorNotificationsTab
-      v-if="activeTab === 'notifications'"
+      v-if="mountedTabs.has('notifications')"
+      v-show="activeTab === 'notifications'"
       v-model:ntf-config-dialog-visible="ntfConfigDialogVisible"
       :loading-channel-settings="loadingChannelSettings"
       :channel-settings="channelSettings"
@@ -73,17 +65,18 @@
 
     <!-- Tab: 信号日志 -->
     <MonitorSignalsTab
-      v-if="activeTab === 'signals'"
+      v-if="mountedTabs.has('signals')"
+      v-show="activeTab === 'signals'"
       :ntf-signal-list="ntfSignalList"
       :format-quant-time="formatQuantTime"
       @load-ntf-signals="loadNtfSignals"
     />
 
     <!-- Tab: 实时指标 -->
-    <MonitorRealtimeTab v-if="activeTab === 'realtime'" />
+    <MonitorRealtimeTab v-if="mountedTabs.has('realtime')" v-show="activeTab === 'realtime'" />
 
     <!-- Tab: 熔断器状态 -->
-    <MonitorBreakersTab v-if="activeTab === 'breakers'" />
+    <MonitorBreakersTab v-if="mountedTabs.has('breakers')" v-show="activeTab === 'breakers'" />
 
     <!-- 新建/编辑规则对话框 -->
     <MonitorRuleDialog
@@ -109,7 +102,9 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, onUnmounted } from 'vue'
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('monitor')
+  import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
   import { useMonitorRules } from './composables/useMonitorRules'
   import { useMonitorData } from './composables/useMonitorData'
   import { useMonitorNotifications } from './composables/useMonitorNotifications'
@@ -127,15 +122,13 @@
   defineOptions({ name: 'QuantMonitorAlerts' })
 
   type TabKey = 'rules' | 'history' | 'notifications' | 'signals' | 'realtime' | 'breakers'
-  const tabs = [
-    { key: 'rules', label: '告警规则', icon: 'ri-alarm-warning-line' },
-    { key: 'history', label: '告警历史', icon: 'ri-history-line' },
-    { key: 'notifications', label: '通知中心', icon: 'ri-notification-3-line' },
-    { key: 'signals', label: '信号日志', icon: 'ri-signal-tower-line' },
-    { key: 'realtime', label: '实时指标', icon: 'ri-line-chart-line' },
-    { key: 'breakers', label: '熔断器', icon: 'ri-shield-flash-line' }
-  ]
   const activeTab = ref<TabKey>('rules')
+
+  // ── Tab 状态保持：首次访问才挂载，之后用 v-show 保留表单输入/滚动位置/分页 ──
+  const mountedTabs = ref(new Set<string>([activeTab.value]))
+  watch(activeTab, (key) => {
+    mountedTabs.value.add(key)
+  })
   const OPERATORS = ['<', '<=', '>', '>=', '==', '!=']
 
   // ── Monitor composables ──

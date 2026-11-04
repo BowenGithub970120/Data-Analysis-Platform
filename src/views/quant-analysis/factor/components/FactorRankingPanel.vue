@@ -177,7 +177,7 @@
   async function scanAllFactors() {
     const implementedFactors = factorCatalog.value.filter((f) => f.implemented)
     if (implementedFactors.length === 0) {
-      ElMessage.warning('没有可用的已实现因子')
+      ElMessage.warning('暂无可用的已实现因子')
       return
     }
 

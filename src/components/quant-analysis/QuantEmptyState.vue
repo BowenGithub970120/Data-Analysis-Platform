@@ -1,9 +1,13 @@
 <template>
-  <div class="quant-empty-state">
+  <div
+    class="quant-empty-state"
+    :role="type === 'error' ? 'alert' : type === 'loading' ? 'status' : undefined"
+    :aria-live="type === 'loading' || type === 'error' ? 'polite' : undefined"
+  >
     <div class="empty-illustration">
       <slot name="icon">
         <div class="default-icon" :class="iconClass">
-          <i :class="icon"></i>
+          <i :class="icon" aria-hidden="true"></i>
         </div>
       </slot>
     </div>
@@ -16,9 +20,10 @@
         <slot name="actions" />
       </div>
 
-      <div v-else-if="showDefaultAction" class="empty-actions">
-        <el-button v-if="primaryAction" type="primary" @click="handlePrimaryAction">
-          {{ primaryAction }}
+      <!-- 默认引导：空态不再是死胡同。服务端未绑定处理函数时兜底刷新页面。 -->
+      <div v-else-if="showDefaultAction && primaryActionLabel" class="empty-actions">
+        <el-button type="primary" @click="handlePrimaryAction">
+          {{ primaryActionLabel }}
         </el-button>
         <el-button v-if="secondaryAction" @click="handleSecondaryAction">
           {{ secondaryAction }}
@@ -33,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, getCurrentInstance } from 'vue'
 
   type EmptyType = 'no-data' | 'loading' | 'error' | 'search' | 'history' | 'custom'
 
@@ -45,11 +50,12 @@
       icon?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
       primaryAction?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
       secondaryAction?: string // eslint-disable-line vue/require-default-prop -- 可选 prop（undefined 由组件内部处理）
+      /** 默认 true：所有空态都给出下一步引导，避免「暂无数据」成为死胡同 */
       showDefaultAction?: boolean
     }>(),
     {
       type: 'no-data',
-      showDefaultAction: false
+      showDefaultAction: true
     }
   )
 
@@ -58,31 +64,42 @@
     'secondary-action': []
   }>()
 
-  const typeConfig: Record<EmptyType, { icon: string; title: string; description: string }> = {
+  interface TypeConfig {
+    icon: string
+    title: string
+    description: string
+    primaryAction?: string
+  }
+
+  // 文案统一为「暂无…」句式，且描述里必须给出可执行的下一步。
+  const typeConfig: Record<EmptyType, TypeConfig> = {
     'no-data': {
       icon: 'ri-inbox-2-line',
       title: '暂无数据',
-      description: '暂时没有可显示的数据，请稍后再试'
+      description: '当前没有可显示的内容，可刷新页面或调整筛选条件后重试。',
+      primaryAction: '刷新'
     },
     loading: {
       icon: 'ri-loader-4-line',
-      title: '加载中...',
-      description: '正在获取数据，请稍候'
+      title: '加载中…',
+      description: '正在获取数据，请稍候。'
     },
     error: {
       icon: 'ri-error-warning-line',
       title: '加载失败',
-      description: '数据加载出现问题，请检查网络或稍后重试'
+      description: '数据加载出现问题，可重试或检查网络后刷新。',
+      primaryAction: '重试'
     },
     search: {
       icon: 'ri-search-line',
       title: '未找到结果',
-      description: '没有找到匹配的数据，请尝试其他搜索条件'
+      description: '暂无匹配的数据，可调整搜索条件后重试。',
+      primaryAction: '刷新'
     },
     history: {
       icon: 'ri-history-line',
       title: '暂无历史记录',
-      description: '开始你的第一次回测吧'
+      description: '完成第一次回测后，结果会显示在这里。'
     },
     custom: {
       icon: 'ri-file-3-line',
@@ -96,6 +113,7 @@
   const icon = computed(() => props.icon || config.value.icon)
   const title = computed(() => props.title || config.value.title)
   const description = computed(() => props.description || config.value.description)
+  const primaryActionLabel = computed(() => props.primaryAction ?? config.value.primaryAction ?? '')
 
   const iconClass = computed(() => {
     if (props.type === 'loading') return 'loading'
@@ -103,8 +121,17 @@
     return 'default'
   })
 
-  const handlePrimaryAction = () => {
+  // 声明过的 emit 不会出现在 $attrs 中，需从 vnode.props 判断父组件是否绑定了处理函数。
+  const instance = getCurrentInstance()
+
+  function handlePrimaryAction() {
+    const vnodeProps = (instance?.vnode.props ?? {}) as Record<string, unknown>
+    const bound =
+      typeof vnodeProps['onPrimaryAction'] === 'function' ||
+      typeof vnodeProps['onPrimary-action'] === 'function'
     emit('primary-action')
+    // 未绑定时给出真实行为，避免渲染一个点了没反应的「死按钮」
+    if (!bound) window.location.reload()
   }
 
   const handleSecondaryAction = () => {
@@ -159,14 +186,14 @@
       margin: 0 0 8px;
       font-size: 18px;
       font-weight: 600;
-      color: var(--art-gray-200);
+      color: var(--quant-text-main, var(--art-gray-900));
     }
 
     .empty-description {
       margin: 0;
       font-size: 14px;
       line-height: 1.6;
-      color: var(--art-gray-500);
+      color: var(--quant-text-faint, var(--art-gray-500));
     }
   }
 

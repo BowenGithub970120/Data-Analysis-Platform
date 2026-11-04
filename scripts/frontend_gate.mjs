@@ -53,7 +53,8 @@ function isTestFile(p) {
 const FETCH_ALLOWLIST = new Set([
   'src/views/dashboard/console/modules/GlobalCattleMap.vue', // CDN GeoJSON
   'src/views/quant-analysis/monitor/composables/useMonitorBreakers.ts', // SSE
-  'src/views/quant-analysis/paper-trade/composables/usePaperTrade.ts', // SSE
+  // 2026-10-29 模拟交易合并进 trading/ 后路径迁移；白名单条目同步更正，未新增豁免
+  'src/views/quant-analysis/trading/components/paper-trade/composables/usePaperTrade.ts', // 历史通用 fetch 封装，待下沉 api 层
   'src/views/quant-analysis/performance/composables/usePerformanceDashboard.ts' // SSE
 ])
 

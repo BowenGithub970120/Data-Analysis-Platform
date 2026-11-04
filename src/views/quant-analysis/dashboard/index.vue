@@ -1,11 +1,6 @@
 <template>
   <div class="dash-page quant-page art-full-height animate-slide-up">
-    <PageHeader
-      eyebrow="Quant Dashboard"
-      title="量化总览"
-      title-icon="ri-dashboard-3-line"
-      description="全局视角监控策略运行状态、回测绩效、模拟交易收益与系统健康"
-    >
+    <PageHeader v-bind="header">
       <template #actions>
         <el-button size="small" :loading="loading" @click="fetchOverview">
           <i class="ri-refresh-line"></i> 刷新
@@ -29,7 +24,7 @@
       <div class="dash-stats-grid">
         <!--
           Q-P0.8：分区不可用（available=false）时显示"—"而不是 0。
-          0 会被读成"测得 0"，"—"才表示"没有测量值"。
+          0 会被读成"测得 0"，"—"才表示"暂无测量值"。
         -->
         <StatCard
           icon="ri-flashlight-line"
@@ -143,6 +138,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('dashboard')
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import StatCard from './components/StatCard.vue'
@@ -155,7 +152,7 @@
 
   const { overview, loading, error, fetchOverview } = useDashboard()
 
-  /** Q-P0.8：分区不可用时的占位符（与 0 区分：0=测得 0，—=没有测量值） */
+  /** Q-P0.8：分区不可用时的占位符（与 0 区分：0=测得 0，—=暂无测量值） */
   const UNAVAILABLE = '—'
 </script>
 

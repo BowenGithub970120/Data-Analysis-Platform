@@ -1,5 +1,7 @@
 <template>
   <div class="quant-page factor-page-shell animate-slide-up" :class="{ 'no-header': embedded }">
+    <PageHeader v-if="!embedded" v-bind="header" />
+
     <!-- ── 顶栏 ────────────────────────────────────────────── -->
     <div class="fa-topbar glass-card">
       <div class="fa-topbar__left">
@@ -139,7 +141,12 @@
     />
 
     <!-- ── 模式管理对话框（P3-1 新增）────────────────────────── -->
-    <el-dialog v-model="showModeManager" title="管理模式收藏" width="520px" append-to-body>
+    <el-dialog
+      v-model="showModeManager"
+      title="管理模式收藏"
+      width="min(520px, calc(100vw - 32px))"
+      append-to-body
+    >
       <div class="fa-mode-mgr">
         <p class="fa-mode-mgr__desc">勾选常用的研究模式，它们将显示在收藏栏中方便快速切换。</p>
         <div class="fa-mode-mgr__grid">
@@ -187,6 +194,9 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  import PageHeader from '../components/PageHeader.vue'
+  const header = quantPageHeaderProps('factor')
   import { computed, ref, onMounted, defineAsyncComponent } from 'vue'
   import { useQuantDataSourceStore } from '@/store/modules/quant-datasource'
 
@@ -450,27 +460,10 @@
   @use '../quant-common' as *;
   @use '../quant-common-responsive' as *;
 
+  // 设计令牌统一来自 quant-common.scss（.quant-page），此处不再重复定义。
   .factor-page-shell {
-    --qa-bg:
-      radial-gradient(circle at top left, rgb(37 99 235 / 12%), transparent 28%),
-      linear-gradient(180deg, rgb(248 250 252 / 96%) 0%, rgb(241 245 249 / 94%) 100%);
-    --qa-panel: rgb(255 255 255 / 84%);
-    --qa-border: rgb(148 163 184 / 20%);
-    --qa-text: #0f172a;
-    --qa-text-sub: #64748b;
-
-    padding: 18px;
+    padding: var(--qa-space-5, 20px);
     background: var(--qa-bg);
-  }
-
-  html.dark .factor-page-shell {
-    --qa-bg:
-      radial-gradient(circle at top left, rgb(56 189 248 / 12%), transparent 28%),
-      linear-gradient(180deg, rgb(2 6 23 / 96%) 0%, rgb(15 23 42 / 98%) 100%);
-    --qa-panel: rgb(15 23 42 / 82%);
-    --qa-border: rgb(71 85 105 / 42%);
-    --qa-text: #e2e8f0;
-    --qa-text-sub: #94a3b8;
   }
 
   .factor-page-shell :deep(.glass-card),

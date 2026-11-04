@@ -2,11 +2,17 @@
   <el-dialog
     :model-value="visible"
     title="新建实验"
-    width="520px"
+    width="min(520px, calc(100vw - 32px))"
     @update:model-value="(v) => $emit('update:visible', v)"
   >
-    <el-form :model="localForm" label-width="100px" size="default">
-      <el-form-item label="实验名称" required>
+    <el-form
+      ref="formRef"
+      :model="localForm"
+      :rules="experimentRules"
+      label-width="100px"
+      size="default"
+    >
+      <el-form-item label="实验名称" required prop="name">
         <el-input
           v-model="localForm.name"
           placeholder="请输入实验名称"
@@ -14,13 +20,18 @@
           show-word-limit
         />
       </el-form-item>
-      <el-form-item label="来源" required>
+      <el-form-item label="来源" required prop="sourceMode">
         <el-radio-group v-model="localForm.sourceMode">
           <el-radio value="strategy">从策略导入</el-radio>
           <el-radio value="workflow">从工作流导入</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item v-if="localForm.sourceMode === 'strategy'" label="选择策略" required>
+      <el-form-item
+        v-if="localForm.sourceMode === 'strategy'"
+        label="选择策略"
+        required
+        prop="selectedStrategyId"
+      >
         <el-select
           v-model="localForm.selectedStrategyId"
           placeholder="选择已有策略"
@@ -38,7 +49,12 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="localForm.sourceMode === 'workflow'" label="选择工作流" required>
+      <el-form-item
+        v-if="localForm.sourceMode === 'workflow'"
+        label="选择工作流"
+        required
+        prop="selectedWorkflowId"
+      >
         <el-select
           v-model="localForm.selectedWorkflowId"
           placeholder="选择已有工作流"
@@ -67,7 +83,7 @@
           :disabled="true"
         />
       </el-form-item>
-      <el-form-item label="开始日期" required>
+      <el-form-item label="开始日期" required prop="start_date">
         <el-date-picker
           v-model="localForm.start_date"
           type="date"
@@ -75,7 +91,7 @@
           style="width: 100%"
         />
       </el-form-item>
-      <el-form-item label="结束日期" required>
+      <el-form-item label="结束日期" required prop="end_date">
         <el-date-picker
           v-model="localForm.end_date"
           type="date"
@@ -101,6 +117,9 @@
 </template>
 
 <script setup lang="ts">
+  import { ref, computed } from 'vue'
+  import type { FormInstance, FormRules } from 'element-plus'
+  import { required, dateOrderValidator } from '@/views/quant-analysis/form-rules'
   interface StrategyOption {
     id: string
     name?: string
@@ -146,5 +165,30 @@
     { deep: true }
   )
 
-  const handleSubmit = () => emit('submit', { ...localForm })
+  const formRef = ref<FormInstance>()
+  const experimentRules = computed<FormRules>(() => ({
+    name: [required('请输入实验名称')],
+    sourceMode: [required('请选择来源', 'change')],
+    selectedStrategyId:
+      localForm.sourceMode === 'strategy' ? [required('请选择策略', 'change')] : [],
+    selectedWorkflowId:
+      localForm.sourceMode === 'workflow' ? [required('请选择工作流', 'change')] : [],
+    start_date: [required('请选择开始日期', 'change')],
+    end_date: [
+      required('请选择结束日期', 'change'),
+      {
+        validator: dateOrderValidator(
+          () => localForm.start_date,
+          () => localForm.end_date
+        ),
+        trigger: 'change'
+      }
+    ]
+  }))
+
+  async function handleSubmit() {
+    const valid = await formRef.value?.validate().catch(() => false)
+    if (!valid) return
+    emit('submit', { ...localForm })
+  }
 </script>

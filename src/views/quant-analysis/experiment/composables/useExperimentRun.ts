@@ -8,6 +8,7 @@
  * 3. 运行完成自动刷新列表
  */
 
+import { notifyLongTask } from '@/views/quant-analysis/notify'
 import { ref, onBeforeUnmount } from 'vue'
 import { ElMessage } from '@/utils/element'
 import { API_PREFIX } from '@/config/app.config'
@@ -94,9 +95,9 @@ export function useExperimentRun() {
           isRunning.value = false
           await store.fetchExperiments()
           if (status === 'completed') {
-            ElMessage.success('实验运行完成')
+            notifyLongTask('实验管道', '实验运行完成，结果已更新到列表', 'success')
           } else {
-            ElMessage.error('实验运行失败')
+            notifyLongTask('实验管道', '实验运行失败，请在历史记录中查看原因', 'error')
           }
         }
       } catch (error: unknown) {
@@ -132,9 +133,9 @@ export function useExperimentRun() {
             isRunning.value = false
             store.fetchExperiments()
             if (status === 'completed') {
-              ElMessage.success('实验运行完成')
+              notifyLongTask('实验管道', '实验运行完成，结果已更新到列表', 'success')
             } else {
-              ElMessage.error('实验运行失败')
+              notifyLongTask('实验管道', '实验运行失败，请在历史记录中查看原因', 'error')
             }
           }
         } catch (error: unknown) {

@@ -1,11 +1,7 @@
 <template>
   <div class="regime-page quant-page art-full-height animate-slide-up">
     <!-- 页头 -->
-    <PageHeader
-      :eyebrow="'Market Regime'"
-      :title="'市场环境识别'"
-      :description="'识别当前市场环境状态，辅助策略选择与风控决策'"
-    />
+    <PageHeader v-bind="header" />
 
     <!-- 控制面板 -->
     <div class="rg-controls glass-card">
@@ -152,6 +148,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('regime')
   import { watch } from 'vue'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatQuantTime } from '../quant-common'

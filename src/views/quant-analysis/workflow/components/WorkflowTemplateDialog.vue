@@ -3,7 +3,7 @@
   <el-dialog
     :model-value="showSaveDialog"
     title="保存为模板"
-    width="420px"
+    width="min(420px, calc(100vw - 32px))"
     @update:model-value="emit('update:showSaveDialog', $event)"
   >
     <el-form label-width="80px">
@@ -34,7 +34,7 @@
   <el-dialog
     :model-value="showListDialog"
     title="从模板创建"
-    width="480px"
+    width="min(480px, calc(100vw - 32px))"
     @update:model-value="emit('update:showListDialog', $event)"
   >
     <div v-if="templateList.length === 0" class="wf-empty-history">

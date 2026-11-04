@@ -1,11 +1,6 @@
 <template>
   <div class="data-center-page quant-page art-full-height animate-slide-up">
-    <PageHeader
-      eyebrow="Data Center"
-      title="数据中心"
-      title-icon="ri-database-2-line"
-      description="集中管理量化数据源，预览数据表内容，监控数据质量指标。"
-    />
+    <PageHeader v-bind="header" />
 
     <!-- 数据源统计概览 -->
     <div class="dc-stats-row">
@@ -71,6 +66,8 @@
 </template>
 
 <script setup lang="ts">
+  import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  const header = quantPageHeaderProps('dataCenter')
   import { ref, computed, onMounted } from 'vue'
   import { ElMessage } from 'element-plus'
   import PageHeader from '../components/PageHeader.vue'

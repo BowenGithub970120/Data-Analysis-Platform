@@ -2,7 +2,13 @@
   <div class="mon-section glass-card">
     <div class="mon-section__header">
       <h2><i class="ri-alarm-warning-line"></i> 告警规则</h2>
-      <AuthButton type="primary" size="small" action="add" @click="$emit('open-create-dialog')">
+      <AuthButton
+        explain
+        type="primary"
+        size="small"
+        action="add"
+        @click="$emit('open-create-dialog')"
+      >
         <i class="ri-add-line"></i> 新建规则
       </AuthButton>
     </div>
@@ -71,7 +77,7 @@
             </el-tooltip>
             <el-tooltip content="编辑">
               <el-button
-                v-auth="'quant:monitor:edit'"
+                v-auth.explain="'quant:monitor:edit'"
                 size="small"
                 text
                 @click="$emit('open-edit-dialog', row)"
@@ -87,7 +93,7 @@
             <el-popconfirm title="确定删除此规则？" @confirm="$emit('delete-rule', String(row.id))">
               <template #reference>
                 <el-button
-                  v-auth="'quant:monitor:delete'"
+                  v-auth.explain="'quant:monitor:delete'"
                   size="small"
                   text
                   type="danger"

@@ -7,7 +7,7 @@
       </el-button>
       <el-popconfirm title="确定清空全部历史记录？" @confirm="$emit('clear-history')">
         <template #reference>
-          <el-button v-auth="'quant:monitor:clear'" size="small" type="danger" plain>
+          <el-button v-auth.explain="'quant:monitor:clear'" size="small" type="danger" plain>
             <i class="ri-delete-bin-2-line"></i> 清空
           </el-button>
         </template>
