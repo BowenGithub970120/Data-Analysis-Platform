@@ -37,7 +37,7 @@
 
 ### 📌 当前未闭环（下次开工从这里接手）
 
-1. **backend 单测红数 332**（313 failed + 19 errors，166s）——`python -m pytest -m "not slow" --continue-on-collection-errors`。主因**环境缺口**而非回归：沙箱 Python 3.13 缺 sklearn/aiohttp/httpx 等可选依赖；`tests/test_storage.py` 因 `src/shared/common/storage.py:15` 用 supabase v1 的 `from supabase import Client` 与环境 v2 不兼容 → 收集错误。**要界定「真实回归」必须先在完整依赖环境重跑**。本批只确认真实红数，**未做修复**。
+1. **backend 单测红数 168**（164 failed + 4 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——已从 332 剥离到 168（补 supabase / pytest-asyncio / aiosqlite / apscheduler / schedule 后 −164 / −49%）。 **143 个可明确归因环境**：pandas 3.1 的 `freq='M'`→`'ME'` 破坏性变更（54，集中在测试夹具）、缺 sktime/ML 依赖导致 70 个路由装配连锁失败、模型注册器空（8）、numpy2 类型严格化（3）、xgboost 未装（3）、ImportError（3）、夹具缺表（2）。 **25 个是测试漂移/契约待判定**：多数是「代码已改测试没跟上」（`/api/v1`→`/api`、`scheduler_engine`→`scheduler_init`、`_IncludedRouter.path`、已删的 `strategies.api.controllers`）；个别疑似真契约缺陷（datacenter 404、download-template content-type、llm_settings crypto）建议单独立项。 **本轮未改任何 backend `.py` → 本轮引入回归 = 0**，168 全是既有存量红。⚠️ **更正此前错误归因**：原记「`storage.py:15` 用 supabase v1 的 `from supabase import Client` 与环境 v2 不兼容」是错的——环境根本没装 supabase，项目根 `supabase/` CLI 目录（无 `__init__.py`）被当同名**命名空间包**遮蔽；装上 supabase 2.34.0 后 v2 同样导出 `Client`/`create_client`，`storage.py` 一行未改，`test_storage.py` 从收集错误变 **10 passed**。已把 `supabase>=2,<3` 与 `pytest-asyncio` 写进 `pyproject.toml`。详见 `deliverables/gstack/closeout-2026-11-05-backend-deps-redcount.md`。
 2. **前端 vitest 存量红已清零**（`pool: 'threads'` 固定，见 `vitest.config.ts`）——默认 `forks` 池会并发写 vite-node 同一 tmp 文件导致 EPERM/假红。
 3. **任务列表 #1–#24 全部闭环**，无遗留 in_progress。
 
