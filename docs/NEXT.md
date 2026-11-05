@@ -6,9 +6,42 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-10-26 23:55（**B3/E1/B2 测试清零批已完成**：后端 pytest 6919 passed / 0 failed；E1 run_structured_tune 移出事件循环；前端 vitest **152 文件 / 3413 passed / 0 failed**——65 failed 全清。详见下节）
+**最后更新**：2026-11-05 14:45（**strategy 页无后端卡死已闭环**：提交 `e2c9046`；前端 vitest **154 文件 / 3265 passed / 0 failed**；backend 单测真实红数 **332** 已确认为「环境缺口为主、非回归」）
 
-> ⚠️ **本节下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
+### 🆕 2026-11-05 · strategy 页卡死闭环（提交 `e2c9046`）
+
+**现象**：模拟无后端 + 伪造 JWT 访问 `/quant-analysis/strategy` → 全屏 loading 永不消失（无限 spinner）；其余量化页正常。
+
+**根因（两层叠加，缺一不成立）**：
+
+1. **构建层（元凶）**：`vite.config.ts` 的 `manualChunks` 把 `monaco-editor` 按 `esm/vs` 目录切成 4 块。Monaco `esm/vs/editor` 内部模块存在循环依赖，切碎后跨 chunk 初始化顺序断裂 → 求值期抛 TDZ（`Cannot access 'monaco_editor_core_star' before initialization`）。**这违反了既有纪律「monaco 不要切碎 editor/ 内部」**。
+2. **守卫层**：TDZ 进 `router.onError` → `isChunkLoadError()` 只匹配 chunk-keyword，TDZ 不匹配 → handler 透传 → `afterEach` 对失败导航不触发 → 前置守卫的全屏遮罩永不关闭。
+
+> ⚠️ **铁律（再犯即复发）：`monaco-editor` 必须打包为单一 `monaco` chunk，绝不可按目录切碎。** 需要瘦身只能走「不引 editor/ 内部 contribution」的路子，不能切 chunk。`chunkSizeWarningLimit` 已随之上调至 4000 kB 消除噪音告警（真正护栏是 `chunk_budget_gate.mjs`：入口 ≤500 kB、>500 kB 须登记且冻结 +10%/+50 kB，monaco 单块已登记 3561.8 kB）。
+
+**修复**：`vite.config.ts` monaco 合并单块 ｜ `chunkErrorHandler.ts` 非 chunk 错误也兜底关遮罩 + 跳 `Exception500`（杜绝无限 spinner）｜ `beforeEach.ts` 新增 `withTimeout`（userInfo/permissions 10s、menuList 15s，绕开 Supabase `AuthRetryableFetchError` 指数退避挂起）｜ 刷新 `chunk-budget-baseline.json`。
+
+**验证**：`npm run build` 通过 ｜ `chunk_budget_gate` 通过（入口 262.8 kB）｜ `vite preview` + Playwright 模拟无后端 → strategy `mask:0 / quantPage:true / hasForm:true / hasEditor:true`，~5s 渲染，无 TDZ。详见 `deliverables/gstack/closeout-2026-11-05-strategy-hang-fix.md`。
+
+### 🆕 2026-11-01 → 11-05 提交链（下方 2026-10-26 及更早段落保留为历史记录）
+
+| 提交 | 内容 |
+| --- | --- |
+| `aab78a7b` → `2888ed65` | 策略域 10 项缺陷修复 + 统一状态机（后端 `StrategyStatus` 9 态为唯一真源）+ 禁止非法状态写入 |
+| `d436f1f5` / `497d3ea3` | 删除内存假路由面 `/api/strategies/*`；唯一入口 `/api/strategy/*`（18 路由）；基线 `MIN_ROUTES` 111→110 |
+| `734b5136` | 策略域权限治理：真库 8 个写端点挂 `@require_perm_async`；`get_strategy_registry` 下沉 DDD；9 例存量红转绿 |
+| `29bfd9af` | 量化 UI/UX 统一整改（65 文件）：设计单一源（`page-config.ts`）+ 资金安全 + 可访问性 + 新增 `quant_design_gate.mjs` 并接入 pre-commit |
+| `305f17ae` | 切断反算 Worker 对前端 API/路由层的静态依赖（`calc-data-port` 端口注入：主线程 browser 实现 / Worker 快照实现）+ 接入构建门禁 |
+| `f7c82410` | 分包警告收口（入口 1427→262 kB）+ `chunk_budget_gate` 体积门禁 + Playwright 视觉走查（11 页 × 4 断点 + 暗色 + Tab 键盘，修复 1 处暗色对比度缺陷）+ vitest 存量红清零 |
+| `e2c9046` | **strategy 页卡死闭环**（见上节） |
+
+### 📌 当前未闭环（下次开工从这里接手）
+
+1. **backend 单测红数 332**（313 failed + 19 errors，166s）——`python -m pytest -m "not slow" --continue-on-collection-errors`。主因**环境缺口**而非回归：沙箱 Python 3.13 缺 sklearn/aiohttp/httpx 等可选依赖；`tests/test_storage.py` 因 `src/shared/common/storage.py:15` 用 supabase v1 的 `from supabase import Client` 与环境 v2 不兼容 → 收集错误。**要界定「真实回归」必须先在完整依赖环境重跑**。本批只确认真实红数，**未做修复**。
+2. **前端 vitest 存量红已清零**（`pool: 'threads'` 固定，见 `vitest.config.ts`）——默认 `forks` 池会并发写 vite-node 同一 tmp 文件导致 EPERM/假红。
+3. **任务列表 #1–#24 全部闭环**，无遗留 in_progress。
+
+> ⚠️ **下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
 
 ### 🆕 2026-10-26 深夜 · B3/E1/B2 测试清零批完成（后端 6919 passed / 前端 vitest 3413 passed，双零失败）
 

@@ -224,13 +224,17 @@ export default ({ mode }: { mode: string }) => {
       target: 'esnext',
       outDir: VITE_OUT_DIR, //dist
       // Vite 7 的 chunk 警告只认这一个全局标量，无法表达「重型懒加载 vendor 白名单」。
-      // 2100 kB = 本轮分包实测最大 chunk（monaco-editor-core ≈ 2062 kB）+ 余量。
-      // monaco 的 esm/vs/editor 内部 contribution 注册顺序敏感，继续切碎会引入
-      // 运行时 TDZ 风险，因此停在包目录粒度；**真正的硬约束不在这里**，而是
-      // scripts/chunk_budget_gate.mjs：入口 ≤ 500 kB、> 500 kB 的 chunk 必须登记
-      // 白名单且体积冻结（+10% / +50 kB），新增大 chunk 一律拦截。
-      // 本轮真实优化：入口 1427 → 268 kB，最大单块 3693 → 2062 kB。
-      chunkSizeWarningLimit: 2100,
+      // 4000 kB = 当前实测最大 chunk（monaco ≈ 3647 kB）+ 余量。
+      // 2026-11-05 起 monaco 改为**单一 chunk**（原按 esm/vs 目录切成 4 块）：
+      // monaco 的 esm/vs/editor 内部模块存在循环依赖，切碎后跨 chunk 初始化顺序断裂，
+      // 运行时抛 TDZ（Cannot access 'monaco_editor_core_star' before initialization），
+      // 进 router.onError 后导致守卫全屏 loading 遮罩永不关闭（strategy 页卡死）。
+      // **monaco 不可再切碎**，故本标量随之上调以消除噪音告警。
+      // **真正的硬约束不在这里**，而是 scripts/chunk_budget_gate.mjs：
+      // 入口 ≤ 500 kB、> 500 kB 的 chunk 必须登记白名单且体积冻结（+10% / +50 kB），
+      // 新增大 chunk 一律拦截——monaco 单块已在基线登记（3561.8 kB）。
+      // 本轮真实优化：入口 1427 → 262 kB。
+      chunkSizeWarningLimit: 4000,
       minify: 'terser',
       sourcemap: false,
       terserOptions: {
