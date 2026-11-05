@@ -1587,7 +1587,8 @@ class TestRouterRegistry:
     def test_api_version(self):
         from backend.src.bootstrap.router_registry import get_api_version
 
-        assert get_api_version() == "v1"
+        # 2026-10-28 全站统一 /api（无版本号），API_VERSION 收口为 ""（见 apps/__init__.py）。
+        assert get_api_version() == ""
 
     def test_api_prefix(self):
         from backend.src.bootstrap.router_registry import get_api_prefix

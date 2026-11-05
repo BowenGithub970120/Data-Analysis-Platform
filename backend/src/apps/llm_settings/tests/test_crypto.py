@@ -53,22 +53,26 @@ def _reset_crypto_cache():
 class TestGetOrGenerateKey:
     """验证延迟加载：模块级不读取环境变量，函数调用时才读取"""
 
-    def test_uses_os_getenv_at_call_time(self):
-        """核心修复验证：_get_or_generate_key 使用 os.getenv（而非 os.environ 或模块级缓存）"""
+    def test_reads_settings_at_call_time(self):
+        """延迟加载：调用时从统一 settings 读取密钥，不锁 os.getenv 实现细节。
+
+        ADR-002 把实现迁到 shared/common/api_key_crypto 后改为读
+        ``settings.LLM_KEY_ENCRYPTION_KEY``（兼容 .env 延迟加载场景），
+        不再直接调用 ``os.getenv``。此处校验行为而非实现路径。
+        """
         _reset_crypto_cache()
         import importlib
 
         _crypto = importlib.import_module(_REAL_CRYPTO_MODULE)
+        valid_hex = "ab" * 32  # 64 个十六进制字符 = 32 字节
 
-        # _get_or_generate_key 必须通过 os.getenv 读取
-        with patch.object(os, "getenv", wraps=os.getenv) as mock_getenv:
-            # 不清除已有环境变量 —— 模拟 .env 已加载的场景
+        with patch.object(_crypto, "settings") as mock_settings:
+            mock_settings.LLM_KEY_ENCRYPTION_KEY = valid_hex
             _crypto._cached_key = None
             key = _crypto._get_or_generate_key()
-            assert key is not None
-            assert len(key) == 32  # AES-256-GCM 密钥长度（32 字节）
-            # os.getenv 至少被调用一次（用于读取 LLM_KEY_ENCRYPTION_KEY）
-            mock_getenv.assert_any_call("LLM_KEY_ENCRYPTION_KEY", "")
+
+        assert key == bytes.fromhex(valid_hex)
+        assert len(key) == 32
 
     def test_returns_cached_key_on_subsequent_calls(self):
         """缓存行为：第一次调用生成并缓存，后续调用返回缓存值"""

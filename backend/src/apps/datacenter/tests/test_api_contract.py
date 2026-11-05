@@ -4,7 +4,9 @@
 同前缀的 legacy ``data_center_router.py`` /sources 被遮蔽——
 契约锁的是**实际被服务**的那一个（data/success/total 信封）。
 legacy router 的 /quality/{source_id}/{table_name} 仍挂载且被服务
-（code/data/message 信封）。按 id 查询的 404 为常态（空库）。
+（code/data/message 信封），但其挂载前缀是 /api/quant/datacenter，
+与 DDD controllers 的 /api/datacenter 是两个不同 URL 空间。
+按 id 查询时 HTTP 仍为 200、信封里 code=404（空库）。
 """
 
 import pytest
@@ -27,7 +29,7 @@ ENVELOPE_CONTRACT = {
     "/api/datacenter/sources": ["data", "success", "total"],
     "/api/datacenter/sources/1/tables": ["data", "success", "total"],
     "/api/datacenter/tasks": ["data", "success", "total"],
-    "/api/datacenter/quality/1/1": ["code", "data", "message"],
+    "/api/quant/datacenter/quality/1/1": ["code", "data", "message"],
 }
 
 
@@ -82,6 +84,6 @@ class TestHandlerContract:
         assert body["success"] is True
 
     async def test_quality_envelope(self, client):
-        """/quality/{source_id}/{table_name} 信封 code/data/message 稳定（legacy router 存活端点）。"""
-        resp = await client.get("/api/datacenter/quality/1/1")
+        """legacy router 的 /quality 信封 code/data/message 稳定（前缀 /api/quant/datacenter）。"""
+        resp = await client.get("/api/quant/datacenter/quality/1/1")
         assert_contract_response(resp, allowed=(200,), required_keys=["code", "data", "message"], app_name=APP_NAME)

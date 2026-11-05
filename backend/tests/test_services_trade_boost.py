@@ -21,6 +21,8 @@ Services Trade Boost 单元测试
 from __future__ import annotations
 
 import sys
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
@@ -1743,35 +1745,64 @@ class TestConstantsExtra:
 # ══════════════════════════════════════════════════════════════════════════════════
 
 
+def _strategy_row(**overrides):
+    """构造 quant_strategies 表的一行（字段齐全，避免 MagicMock 干扰归一化）。"""
+    base = dict(
+        id="lib-001",
+        name="Test",
+        description="",
+        category="趋势",
+        asset_scope="stock",
+        params=None,
+        required_columns=None,
+        requires_special_data=False,
+        data_profile=None,
+        readme="",
+        runtime_type="standard",
+        code="def strategy(): pass",
+    )
+    base.update(overrides)
+    return SimpleNamespace(**base)
+
+
+@contextmanager
+def _strategy_db_rows(rows, first_row=None):
+    """把 BacktestService 的 SessionLocal 换成返回指定行的假会话。
+
+    ADR-052 起 get_strategies / get_library_strategies / get_library_strategy_code
+    统一真源为 quant_strategies DB 表（方法内直接 ``SessionLocal()`` 查询），
+    旧测试 mock ``backtrader_engine.strategies.library_loader.*`` 已不再生效。
+    """
+    session = MagicMock()
+    query = session.query.return_value
+    query.filter.return_value = query
+    query.order_by.return_value = query
+    query.all.return_value = rows
+    query.first.return_value = first_row if first_row is not None else (rows[0] if rows else None)
+    with patch("backend.src.db.engine.SessionLocal") as mock_sl:
+        mock_sl.return_value.__enter__.return_value = session
+        yield query
+
+
 class TestBacktestServiceGetStrategies:
     def test_get_strategies_success(self):
+        """统一真源：从 quant_strategies 表读 system 策略并映射为 DTO。"""
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch("backend.src.apps.backtrader_engine.get_strategy_list") as mock_get_list:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"
-            ) as mock_refresh:
-                mock_get_list.return_value = [{"id": "ma_cross", "name": "MA Crossover"}]
-                result = svc.get_strategies()
+        row = _strategy_row(id="ma_cross", name="MA Crossover")
+        with _strategy_db_rows([row]):
+            result = BacktestService().get_strategies()
 
         assert result["error"] is None
         assert result["message"] == "success"
         assert len(result["data"]) == 1
-        mock_refresh.assert_called_once()
-        mock_get_list.assert_called_once()
+        assert result["data"][0]["id"] == "ma_cross"
 
     def test_get_strategies_error(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies",
-            side_effect=RuntimeError("Import failed"),
-        ):
-            result = svc.get_strategies()
+        with patch("backend.src.db.engine.SessionLocal", side_effect=RuntimeError("DB error")):
+            result = BacktestService().get_strategies()
 
         assert result["error"] is not None
         assert result["message"] == "failed"
@@ -1782,17 +1813,12 @@ class TestBacktestServiceGetLibraryStrategies:
     def test_get_library_all(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-        ) as mock_list:
-            with patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
-                mock_list.return_value = [
-                    {"id": "lib-001", "name": "Trend Following", "category": "trend"},
-                    {"id": "lib-002", "name": "Mean Reversion", "category": "mean_reversion"},
-                ]
-                result = svc.get_library_strategies()
+        rows = [
+            _strategy_row(id="lib-001", name="Trend Following", category="trend"),
+            _strategy_row(id="lib-002", name="Mean Reversion", category="mean_reversion"),
+        ]
+        with _strategy_db_rows(rows):
+            result = BacktestService().get_library_strategies()
 
         assert result["error"] is None
         assert result["total"] == 2
@@ -1801,68 +1827,43 @@ class TestBacktestServiceGetLibraryStrategies:
     def test_get_library_filter_by_category(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-        ) as mock_list:
-            with patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
-                mock_list.return_value = [
-                    {"id": "lib-001", "name": "Trend", "category": "trend"},
-                    {"id": "lib-002", "name": "Mean Revert", "category": "mean_reversion"},
-                ]
-                result = svc.get_library_strategies(category="trend")
+        row = _strategy_row(id="lib-001", name="Trend", category="trend")
+        with _strategy_db_rows([row]) as query:
+            result = BacktestService().get_library_strategies(category="trend")
 
         assert result["total"] == 1
         assert result["data"][0]["category"] == "trend"
+        # owner_scope + category 两道过滤条件确实传给了 query（DB 侧负责过滤）
+        assert query.filter.call_count >= 2
 
     def test_get_library_filter_by_keyword(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_list"
-        ) as mock_list:
-            with patch("backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies"):
-                mock_list.return_value = [
-                    {"id": "lib-001", "name": "Trend Following", "description": "Follow trends"},
-                    {"id": "lib-002", "name": "Mean Reversion", "description": "Mean revert"},
-                ]
-                result = svc.get_library_strategies(keyword="trend")
+        row = _strategy_row(id="lib-001", name="Trend Following", description="Follow trends")
+        with _strategy_db_rows([row]) as query:
+            result = BacktestService().get_library_strategies(keyword="trend")
 
         assert result["total"] == 1
+        assert query.filter.call_count >= 2
 
     def test_get_library_error(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.refresh_library_strategies",
-            side_effect=RuntimeError("DB error"),
-        ):
-            result = svc.get_library_strategies()
+        with patch("backend.src.db.engine.SessionLocal", side_effect=RuntimeError("DB error")):
+            result = BacktestService().get_library_strategies()
 
         assert result["error"] is not None
         assert result["message"] == "failed"
+        assert result["data"] == []
 
 
 class TestBacktestServiceLibraryStrategyCode:
     def test_get_code_found(self):
         from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService
 
-        svc = BacktestService()
-
-        with patch(
-            "backend.src.apps.backtrader_engine.strategies.library_loader.get_library_strategy_code"
-        ) as mock_get_code:
-            with patch(
-                "backend.src.apps.backtrader_engine.strategies.library_loader.LIBRARY_REGISTRY",
-                {"str-001": {"name": "Test", "readme": "..."}},
-            ):
-                mock_get_code.return_value = "def strategy(): pass"
-                result = svc.get_library_strategy_code("str-001")
+        row = _strategy_row(id="str-001", name="Test", code="def strategy(): pass")
+        with _strategy_db_rows([], first_row=row):
+            result = BacktestService().get_library_strategy_code("str-001")
 
         assert result["data"]["id"] == "str-001"
         assert result["data"]["code"] == "def strategy(): pass"

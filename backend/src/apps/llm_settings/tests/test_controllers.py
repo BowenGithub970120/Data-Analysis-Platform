@@ -26,7 +26,8 @@ class TestApiUrl:
         )
 
     def test_base_with_api_prefix_v1(self):
-        assert _api_url("https://api.example.com/api", "models") == "https://api.example.com/api/models"
+        # 纯 /api 不含版本段（/vN），按 _api_url 规则「无版本则补 /v1」。
+        assert _api_url("https://api.example.com/api", "models") == "https://api.example.com/api/v1/models"
 
     def test_base_with_api_prefix_v3(self):
         assert (
@@ -54,7 +55,11 @@ class TestApiUrl:
         assert _api_url("https://api.anthropic.com/", "models") == "https://api.anthropic.com/v1/models"
 
     def test_base_without_version_subpath(self):
-        assert _api_url("https://api.example.com/api", "models") == "https://api.example.com/api/models"
+        # 多级子路径且无版本段 → 末尾补 /v1（与 test_base_without_version 同规则）。
+        assert (
+            _api_url("https://api.example.com/gateway/openai", "models")
+            == "https://api.example.com/gateway/openai/v1/models"
+        )
 
     # ── 边界情况 ──
     def test_path_with_params(self):

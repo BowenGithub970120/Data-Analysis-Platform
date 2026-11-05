@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import json
 import logging
 
@@ -18,22 +17,28 @@ from backend.src.shared.core.config import settings
 
 @pytest.fixture
 def audit_module(tmp_path, monkeypatch):
-    """在临时目录初始化审计模块（reload 以重建独立 handler）。"""
-    # audit.py 读 settings.AUDIT_LOG_DIR 单例（非 os.getenv），setenv 无效，须直接 patch 字段
+    """在临时目录初始化审计模块（每个用例独占 FileHandler）。"""
+    # settings 是进程级单例：全量套件里其他用例可能改过这两个字段，
+    # 显式强制开启并绑定本用例目录，避免跨测试污染。
+    monkeypatch.setattr(settings, "AUDIT_WRITE_MIDDLEWARE", True)
     monkeypatch.setattr(settings, "AUDIT_LOG_DIR", str(tmp_path))
-    # 清掉其他测试残留的 handler（"audit" logger 是全局单例，handler 会在首次写时绑定旧目录）
+    # audit._get_audit_logger() 是懒加载 + 全局 "audit" logger 单例：仅清 handler
+    # 不够 —— 其他用例可能已把 propagate 改回 True 或把 handler 绑到旧目录。
+    # 这里直接装一个指向本用例 tmp_path 的 FileHandler，彻底隔离。
     lg = logging.getLogger("audit")
     for h in list(lg.handlers):
         lg.removeHandler(h)
         h.close()
-
-    importlib.reload(audit_mod)
+    handler = logging.FileHandler(tmp_path / "audit.log", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    lg.addHandler(handler)
+    lg.setLevel(logging.INFO)
+    lg.propagate = False
     yield audit_mod
-    lg = logging.getLogger("audit")
     for h in list(lg.handlers):
         lg.removeHandler(h)
         h.close()
-    importlib.reload(audit_mod)
+    lg.propagate = True
 
 
 def _build_app() -> FastAPI:

@@ -115,47 +115,29 @@ class TestGetStrategyClass:
     so we patch the _import_strategy_class helper directly.
     """
 
-    def test_strategy_not_found_returns_none(self):
-        """策略不存在且默认策略导入失败时返回 None, {}"""
+    def test_strategy_not_found_raises(self):
+        """统一真源：策略不在 quant_strategies 表时显式 ValueError，不再回退磁盘默认策略。"""
         from backend.src.apps.backtest.api.controllers import _get_strategy_class
 
         mock_db = MagicMock()
         mock_db.query.return_value.filter.return_value.first.return_value = None
 
-        # Patch the function that tries to import the default strategy
-        original_import = __import__
-
-        def blocking_import(name, *args, **kwargs):
-            if "backtrader_engine" in name:
-                raise ImportError("mocked")
-            return original_import(name, *args, **kwargs)
-
-        with patch("builtins.__import__", side_effect=blocking_import):
-            strategy_class, params = _get_strategy_class(999, mock_db)
-            assert strategy_class is None
-            assert params == {}
+        with pytest.raises(ValueError, match="不存在于 quant_strategies"):
+            _get_strategy_class(999, mock_db)
 
     def test_strategy_with_invalid_params_json(self):
-        """策略 params 不是合法 JSON"""
+        """params 非合法 JSON 时容错为 {}，策略类仍由 DB code 动态编译。"""
         from backend.src.apps.backtest.api.controllers import _get_strategy_class
 
         mock_db = MagicMock()
         mock_strategy = MagicMock()
         mock_strategy.params = "invalid json"
-        mock_strategy.code = ""
+        mock_strategy.code = "import backtrader as bt\nclass MyCodeStrategy(bt.Strategy):\n    pass\n"
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
-        original_import = __import__
-
-        def blocking_import(name, *args, **kwargs):
-            if "backtrader_engine" in name:
-                raise ImportError("mocked")
-            return original_import(name, *args, **kwargs)
-
-        with patch("builtins.__import__", side_effect=blocking_import):
-            strategy_class, params = _get_strategy_class(1, mock_db)
-            assert strategy_class is None
-            assert params == {}
+        strategy_class, params = _get_strategy_class(1, mock_db)
+        assert strategy_class is not None
+        assert params == {}
 
     def test_strategy_with_custom_class_via_code(self):
         """策略通过 strategy_code 动态编译（默认策略需先导入成功）"""
@@ -210,69 +192,28 @@ class TestGetStrategyClass:
                     None,
                 )
 
-    def test_strategy_import_fails_returns_none(self):
-        """自定义策略不在已知列表且代码为空，返回默认类"""
-        import sys
-        import types as real_types
-
+    def test_empty_strategy_code_raises(self):
+        """DB 行存在但 code 为空 → 显式 ValueError，不回退默认策略。"""
         from backend.src.apps.backtest.api.controllers import _get_strategy_class
 
         mock_db = MagicMock()
         mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps(
-            {
-                "strategy_class": "UnknownStrategy",
-                "strategy_params": {"x": 1},
-            }
-        )
+        mock_strategy.params = json.dumps({"strategy_class": "UnknownStrategy", "strategy_params": {"x": 1}})
         mock_strategy.code = ""
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
-        # Default strategy must be importable, then _import_strategy_class fails
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        default_module.StrategyDualMA = type("StrategyDualMA", (), {})
-        sys.modules["backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = (
-            default_module
-        )
-        try:
-            strategy_class, params = _get_strategy_class(1, mock_db)
-            assert strategy_class is default_module.StrategyDualMA
-            assert params == {"x": 1}
-        finally:
-            sys.modules.pop(
-                "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
-                None,
-            )
+        with pytest.raises(ValueError, match="无法从 DB code 动态编译"):
+            _get_strategy_class(1, mock_db)
 
-    def test_default_strategy_import_succeeds_strategy_not_in_db(self):
-        """默认策略导入成功，策略不存在时返回默认类"""
-        import sys
-        import types as real_types
-
+    def test_no_disk_fallback_when_strategy_missing(self):
+        """ADR-052 统一真源：DB 缺行时即使磁盘默认策略可导入，也不再回退。"""
         from backend.src.apps.backtest.api.controllers import _get_strategy_class
 
         mock_db = MagicMock()
         mock_db.query.return_value.filter.return_value.first.return_value = None
 
-        default_class = type("StrategyDualMA", (), {})
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        default_module.StrategyDualMA = default_class
-        sys.modules["backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = (
-            default_module
-        )
-        try:
-            strategy_class, params = _get_strategy_class(999, mock_db)
-            assert strategy_class is default_class
-            assert params == {}
-        finally:
-            sys.modules.pop(
-                "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
-                None,
-            )
+        with pytest.raises(ValueError, match="不存在于 quant_strategies"):
+            _get_strategy_class(999, mock_db)
 
 
 class TestImportStrategyClass:

@@ -137,29 +137,42 @@ class TestValidationDetailSchemaAlignment:
         assert "code_type" in TestFormulaRequest.model_fields
 
 
+def _factor_routes() -> list[str]:
+    """聚合后的 factor 路由完整路径。
+
+    FastAPI 0.162 起 ``APIRouter.include_router`` 只在 ``router.routes`` 里登记
+    ``_IncludedRouter`` 私有对象（无 ``path`` 属性），真正的 APIRoute 挂在子路由
+    模块上。这里从 factor_router 模块级导入的 4 个子路由收集路径并拼上聚合前缀，
+    避免依赖 FastAPI 私有实现。
+    """
+    from backend.src.apps.strategies.api import factor_router as fr
+
+    paths: list[str] = []
+    for sub in (fr.tools_router, fr.analysis_router, fr.editor_router, fr.advanced_router):
+        for route in sub.routes:
+            path = getattr(route, "path", None)
+            if path:
+                paths.append(f"{fr.router.prefix}{path}")
+    return paths
+
+
 class TestAPIEndpointAlignment:
     """验证 API 端点路径前后端对齐"""
 
     def test_editing_rules_endpoint_path(self):
         """后端应有 editing-rules 路由"""
-        from backend.src.apps.strategies.api.factor_router import router
-
-        # 路由包含前缀，路径格式为 /api/factor/editing-rules
-        routes = [route.path for route in router.routes]
+        # 聚合后的完整路径格式为 /api/factor/editing-rules
+        routes = _factor_routes()
         assert any("editing-rules" in r for r in routes)
 
     def test_test_formula_endpoint_path(self):
         """后端应有 test-formula 路由"""
-        from backend.src.apps.strategies.api.factor_router import router
-
-        routes = [route.path for route in router.routes]
+        routes = _factor_routes()
         assert any("test-formula" in r for r in routes)
 
     def test_definitions_endpoint_path(self):
         """后端应有 definitions 路由"""
-        from backend.src.apps.strategies.api.factor_router import router
-
-        routes = [route.path for route in router.routes]
+        routes = _factor_routes()
         assert any("definitions" in r for r in routes)
 
     def test_router_prefix(self):

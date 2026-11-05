@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-05 16:00（**菜单幽灵项 / 可选依赖分组 / 25 条红项判定已收口**：backend 红数 **168 → 112**，nodeid 对照转绿 56 / 新增红 0；前端 vitest **154 文件 / 3265 passed / 0 failed**、vue-tsc exit 0。详见下节与 `deliverables/gstack/closeout-2026-11-05-menu-deps-triage.md`）
+**最后更新**：2026-11-05 16:50（**桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口**：backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`）
 
 ### 🆕 2026-11-05 · strategy 页卡死闭环（提交 `e2c9046`）
 
@@ -47,10 +47,23 @@
 | `e2c9046` | **strategy 页卡死闭环**（见上节） |
 | `e84c81c9` | monaco 单块后上调 `chunkSizeWarningLimit` 至 4000 kB，构建零 chunk 告警 |
 | `5777ae4a` | 声明 supabase / pytest-asyncio 依赖，证伪「v1/v2 import 漂移」错误归因（真因是本地 `supabase/` CLI 目录被当同名命名空间包遮蔽） |
+| 2026-11-05 第 5 批 | 桌面备份归档 + `sys_menu` 幽灵清理 + 21 条改测试落地 + xgboost 离线安装（见上节，提交号见 `git log -1`） |
+
+### 🆕 2026-11-05 · 桌面备份 / sys_menu 清理 / 21 条落地 / xgboost
+
+> ⚠️ **铁律（用户指令）**：**删除前必须备份至桌面；项目内已有备份项也移动至桌面。** 备份真相源现为 `C://Users//Scarcity//Desktop//ART-backups-2026-11-05//`（README 内有路径映射），项目内 `deliverables/gstack/_backups/` 与 `node_modules/.dist-prev-*` 已清空；后续备份直接写桌面，**不要在 `Data-analysis` 内再建 `_backups`**。移动用 `mv`，不产生删除动作。
+
+- **备份**：`db\`（删除前 `sys_menu` 全表 58 条快照 + 6 条受影响记录 + `rollback-sys-menu.sql`）｜`project-backups\`（17 批 403 文件 31 MB）｜`dist-prev\`（15 份 23,765 文件 945 MB）｜`wheels\`（xgboost wheel 46.6 MB，sha256 校验一致）。移动前后文件数 + 字节数双校验一致。
+- **`sys_menu` 清理已执行**（4 DELETE + 2 UPDATE）：逐条预检「组件确实不存在」+「`is_hide` 当前为 true」，DELETE 后逐条 GET 回查。终检 **全表 58→54 / 子菜单 15→11 / 可见 9→11 / 幽灵 4→0**，与前端 11 个路由一一对应；回滚脚本在桌面 `db\rollback-sys-menu.sql`。
+- **21 条「改测试」项全部落地**：`test_backtest_coverage_boost` 4（ADR-052 统一真源 → 显式 `ValueError`）｜`test_api_version` 1（`API_VERSION=""`）｜`test_factor_cross_layer` 3（FastAPI 0.162 `include_router` 只登记 `_IncludedRouter`，改从子路由取 `APIRoute.path`）｜`test_services_trade_boost` 7（mock 目标从 `library_loader.*` 改为 `SessionLocal`）｜`test_write_audit_middleware` 2（fixture 显式独占 FileHandler + 强制开关隔离全局单例）｜datacenter 1（前缀 `/api/quant/datacenter`）｜llm_settings 3（`/api` 补 `/v1`、crypto 改读 `settings`）。**不改数字、不删断言、不用 skip**。
+- ⚠️ **FastAPI 0.162 私有对象铁律**：`APIRouter.include_router()` 后 `router.routes` 里是 `_IncludedRouter`（**无 `.path`**），遍历取 `.path` 必炸；要验证完整路径须从子路由模块取 `APIRoute.path` 再拼聚合 `prefix`。
+- ⚠️ **`audit` logger 是全局单例 + 懒加载**：`importlib.reload` 重建不了 handler 绑定，fixture 必须显式 `logging.FileHandler(tmp_path/"audit.log")` + `propagate=False` + 强制 `AUDIT_WRITE_MIDDLEWARE=True`，否则跨用例串目录、日志只被 root 捕获。
+- **xgboost 3.4.1 已装**（`pyproject.toml` 的 `ml` extra 上批已声明）：沙箱直连 `files.pythonhosted.org` 只有 ~20 KB/s；改用**阿里云 CDN 直链**（从 simple index 的 `../../packages/...` 拼出）拿到 46.6 MB wheel，sha256 校验后用 `pip install --no-deps --no-index` 离线安装，numpy/scipy 版本未变。装后工作流节点加载失败 7→5，全量再转绿 3 例、新增红 0。
+- **红数 112 → 91 → 88**（88 failed + 0 errors，passed 8245→8269）。两次 nodeid 对照：21 条改测试转绿 21 / 新增红 0；装 xgboost 转绿 3 / 新增红 0。剩余 88 全为环境缺口：缺 ML 依赖致路由装配连锁 70、sktime 模型未注册 8、ImportError 3、numpy2/pandas3 严格化 3、缺文件 2、其它 2；**「仍缺的第三方包」已清零**。
 
 ### 📌 当前未闭环（下次开工从这里接手）
 
-1. **backend 单测红数 112**（112 failed + 0 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——从 332 → 198 → 168 → **112**（本批 −56：54 频率别名 + 1 download-template + 1 manifest）。**nodeid 级对照：转绿 56 / 新增红 0，零回归成立**。剩余分类：缺 ML 依赖致路由装配连锁 70、测试漂移/契约 16、sktime 模型未注册 8、其它 7、缺第三方依赖 3、ImportError 3、numpy2/pandas3 严格化 3、缺文件 2；仍缺 `xgboost`（6 例，下载超时放弃）。25 条待判定项已逐条出结论（21 改测试 / 2 环境缺口 / 2 改代码已修），**21 条「改测试」项尚未落地**，需逐条做业务决策，别批量改期望掩盖真问题。详见 `deliverables/gstack/closeout-2026-11-05-menu-deps-triage.md`。
+1. **backend 单测红数 88**（88 failed + 0 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——从 332 → 198 → 168 → 112 → **91 → 88**，本批 −24（21 条改测试 + 3 例 xgboost）。**两次 nodeid 对照：转绿 21 / 新增红 0，转绿 3 / 新增红 0，零回归成立**。剩余全是环境缺口：缺 ML 依赖致路由装配连锁 70、sktime 模型未注册 8、ImportError 3、numpy2/pandas3 严格化 3、缺文件 2、其它 2；**`ModuleNotFoundError` 类红已清零**。要继续清红需补 `lightgbm`/`torch`/`tensorflow`/`sktime` 等重型 ML 依赖（已单列在 `pyproject.toml` 的 `ml` extra）。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
 2. **前端 vitest 存量红已清零**（`pool: 'threads'` 固定，见 `vitest.config.ts`）——默认 `forks` 池会并发写 vite-node 同一 tmp 文件导致 EPERM/假红。
 3. **任务列表 #1–#24 全部闭环**，无遗留 in_progress。
 
