@@ -280,7 +280,11 @@ export default ({ mode }: { mode: string }) => {
             )
               return 'jspdf'
 
-            // monaco 生态：SQL 解析器独立，monaco 本体按 esm/vs 目录切
+            // monaco 生态：SQL 解析器（dt-sql-parser / antlr 系）独立成块；
+            // monaco-editor 本体（含 @guolao 封装、editor/ 内部 contribution）必须打包为
+            // 单一 chunk —— 其 esm/vs/editor 内部模块存在循环依赖，若按目录切碎会被拆到
+            // 多个 chunk，运行时出现 TDZ（Cannot access 'monaco_editor_core_star' before
+            // initialization），表现为路由守卫全屏 loading 永不关闭（strategy 页实测卡死）。
             if (
               path.includes('monaco-sql-languages') ||
               path.includes('dt-sql-parser') ||
@@ -294,10 +298,7 @@ export default ({ mode }: { mode: string }) => {
               path.includes('@monaco-editor') ||
               path.includes('state-local')
             ) {
-              if (path.includes('/basic-languages/')) return 'monaco-basic-languages'
-              if (path.includes('/language/')) return 'monaco-language'
-              if (path.includes('/editor/')) return 'monaco-editor-core'
-              return 'monaco-base'
+              return 'monaco'
             }
 
             // 图表：zrender 是 echarts 的独立渲染层

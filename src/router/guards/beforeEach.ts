@@ -134,6 +134,22 @@ function closeLoading(): void {
 }
 
 /**
+ * 给 Promise 加超时兜底。超时即 reject（由调用方 .catch 降级），
+ * 防止 Supabase / 网络重试导致守卫内的 await 长时间挂起——那样全屏 loading
+ * 遮罩（loadingService）会永不关闭、目标页永不渲染（2026-11-05 实测：
+ * 无后端时 fetchUserInfo 抛 AuthRetryableFetchError 并指数退避重试）。
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} 超时(${ms}ms)`)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer)
+  })
+}
+
+/**
  * 处理路由守卫逻辑
  */
 async function handleRouteGuard(
@@ -315,17 +331,25 @@ async function handleDynamicRoutes(
     const { useWorktabStore } = await import('@/store/modules/worktab')
 
     // 1. 获取用户信息和按钮权限（改为串行请求，避免 Supabase auth token lock 竞争）
+    // ⚠️ 网络不可达时 Supabase getUser 会抛 AuthRetryableFetchError 并指数退避重试，
+    // 导致下方 await 长时间挂起、全屏 loading 遮罩永不关闭、目标页永不渲染。
+    // 因此加 10s 超时兜底：超时即降级（不阻塞路由初始化），由 afterEach 负责关闭遮罩。
     const userStore = useUserStore()
     if (!userStore.getUserInfo?.userId) {
-      await userStore.fetchUserInfo()
-      await userStore.fetchButtonPermissions()
+      await withTimeout(userStore.fetchUserInfo(), 10000, 'fetchUserInfo').catch((e) =>
+        logger.warn('[RouteGuard] 获取用户信息失败（已超时/降级）:', (e as Error)?.message || e)
+      )
+      await withTimeout(userStore.fetchButtonPermissions(), 10000, 'fetchButtonPermissions').catch(
+        (e) =>
+          logger.warn('[RouteGuard] 获取按钮权限失败（已超时/降级）:', (e as Error)?.message || e)
+      )
     }
 
-    // 2. 获取菜单数据
+    // 2. 获取菜单数据（MenuProcessor 内部已对后端失败回退前端菜单，但同样加超时防挂起）
     if (!menuProcessor) {
       menuProcessor = new MP()
     }
-    const menuList = await menuProcessor.getMenuList()
+    const menuList = await withTimeout(menuProcessor.getMenuList(), 15000, 'getMenuList')
 
     // 3. 验证菜单数据
     if (!menuProcessor.validateMenuList(menuList)) {

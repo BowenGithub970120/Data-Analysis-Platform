@@ -14,6 +14,7 @@
 
 import type { Router } from 'vue-router'
 import { logger } from '@/utils/logger'
+import { loadingService } from '@/utils/ui'
 
 /** Chunk 加载失败时匹配的错误消息关键字 */
 const CHUNK_LOAD_ERROR_KEYWORDS = [
@@ -96,7 +97,19 @@ export function setupChunkErrorHandler(router: Router): void {
   router.onError(async (error, to) => {
     // 仅处理 chunk 加载错误
     if (!isChunkLoadError(error)) {
-      // 非 chunk 错误透传，由 beforeEach 中的 try-catch 处理
+      // 非 chunk 错误（如路由组件模块求值阶段的循环依赖 TDZ、运行时异常）同样会让
+      // 导航失败：afterEach 不会触发，导致前置守卫的全屏 loading 遮罩永不关闭、
+      // 用户看到无限 spinner。此处兜底：关闭遮罩并跳转错误页，给出明确反馈而非卡死。
+      loadingService.hideLoading()
+      logger.error(
+        '[ChunkErrorHandler] 路由组件加载失败（非 chunk 错误，已关闭全屏遮罩）:',
+        (error as Error)?.message || error
+      )
+      try {
+        await router.replace({ name: 'Exception500' })
+      } catch {
+        // 错误页自身也无法加载时，保持现状交由全局错误边界处理
+      }
       return
     }
 

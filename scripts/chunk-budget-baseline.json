@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T14:54:55.377Z",
+  "generatedAt": "2026-11-05T06:02:41.072Z",
   "limitKb": 500,
   "entryLimitKb": 500,
   "growthFactor": 1.1,
@@ -30,12 +30,8 @@
       "kb": 629.3,
       "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
     },
-    "monaco-base": {
-      "kb": 991.8,
-      "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
-    },
-    "monaco-editor-core": {
-      "kb": 2013.9,
+    "monaco": {
+      "kb": 3561.8,
       "reason": "基线登记：物理不可拆或已拆至实测上界的重型懒加载 vendor"
     },
     "pgsql.worker": {
