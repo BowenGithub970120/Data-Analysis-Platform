@@ -6,6 +6,10 @@ requires-python = ">=3.10"
 dependencies = [
     "scikit-learn>=1.3.0",
     "chinese-calendar>=1.9.0",
+    # 全站月度频率一律用 "ME"（月末）。pandas 2.2 起弃用 "M"、3.0 起直接抛
+    # ValueError: Invalid frequency: M，旧写法会让 /download-template 等端点
+    # 被 except 吞成 application/json 200（见 2026-11-05 红数复核）。
+    "pandas>=2.2",
     # upload_router.py → shared/common/storage.py 的 Supabase Storage 上传/删除是生产路径，
     # 此依赖必须显式声明。缺包时项目根的 supabase/（Supabase CLI 目录，无 __init__.py）
     # 会被 Python 3 当作同名**命名空间包**遮蔽真包，报
@@ -16,12 +20,87 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# ─────────────────────────────────────────────────────────────────────────────
+# 可选依赖（optional extras）纪律
+#
+# 2026-11-05 对 backend/ 全仓做 AST 扫描：41 个顶层 import 在当前环境不可解析。
+# 其中只有 31 个是真正的第三方发行包，且全部属于**按需领域集成**：
+# 爬虫适配层、ML/时序模型、外部行情源、消息/存储基础设施。它们不影响
+# FastAPI 主体装配，缺包时对应 app 会降级跳过（pytest 里表现为路由装配失败
+# 与 sktime 模型未注册的连锁假红）。
+#
+# 铁律：**这些绝不写进 [project].dependencies**。混进 runtime 会让基础安装
+# 拉取 tensorflow/torch 等 GB 级包，并把「可选集成缺失」误报成「应用起不来」。
+# 按需要装：pip install -e ".[test,market-data]"；CI 只装 .[test]。
+#
+# 排除项（不是 PyPI 包，AST 扫描的假阳性，勿列入）：
+#   perm_lint / llm_filter_articles / db_layout_check / ddl_drift_check /
+#   prune_logs / shrink_logs —— backend/scripts 与 scripts 下的仓库内门禁脚本；
+#   test_faostat_source_isolation —— backend/tests 下的测试模块；
+#   crawler / easy_xt —— 项目内本地包（business_crawler/crawlers、
+#   market_data/infrastructure/easyxt/core/easy_xt），靠 sys.path 解析；
+#   chinese_calendar —— 已在 runtime 声明为 chinese-calendar，仅本机未安装。
+#
+# 注意 import 名 ≠ 发行包名：curl_cffi→curl-cffi、aio_pika→aio-pika、
+# flask_socketio→Flask-SocketIO。xtquant / jqdatasdk / xqshare 为券商或数据商
+# 专有 SDK，须按厂商渠道安装，PyPI 未必可用。
+# ─────────────────────────────────────────────────────────────────────────────
+
 # 项目大量使用 @pytest.mark.asyncio 且两处 pytest 配置都设 asyncio_mode="auto"。
 # 缺此插件时 pytest 9 直接报 "async def functions are not natively supported"，
 # 全量套件出现大面积假红。测试环境用 `pip install -e ".[test]"` 安装。
 test = [
     "pytest>=8.4",
     "pytest-asyncio>=0.24",
+]
+
+# 爬虫 / 内容抓取适配层（beef_crawler、business_crawler、cattle_global）
+crawler = [
+    "scrapy>=2.11",
+    "playwright>=1.40",
+    "selenium>=4.15",
+    "curl-cffi>=0.6",
+    "trafilatura>=1.6",
+    "jieba>=0.42",
+    "qrcode>=7.4",
+    "itemadapter>=0.8",
+]
+
+# ML / 时序模型（market_insight、workflow、backtest、strategies）
+# 体积大且互不依赖，单独成组；sktime 缺失会让模型注册器为空、
+# backtest / business 路由装配连锁失败。
+ml = [
+    "sktime>=0.26",
+    "xgboost>=2.0",
+    "lightgbm>=4.0",
+    "tensorflow>=2.15",
+    "torch>=2.1",
+    "empyrical>=0.5",
+    "alphalens>=0.4",
+    "factor_analyzer>=0.5",
+]
+
+# 外部行情 / 数据源适配器（market_data/infrastructure/easyxt 等）
+market-data = [
+    "akshare>=1.12",
+    "xtquant",
+    "pytdx>=1.72",
+    "yfinance>=0.2",
+    "tushare>=1.2",
+    "jqdatasdk",
+    "xqshare",
+]
+
+# 通用基础设施（消息、缓存、WS、文件、本地分析库）
+infra = [
+    "uvicorn>=0.30",
+    "flask>=3.0",
+    "Flask-SocketIO>=5.3",
+    "redis>=5.0",
+    "structlog>=24.1",
+    "aio-pika>=9.4",
+    "aiofiles>=23.2",
+    "duckdb>=0.10",
 ]
 
 [tool.ruff]

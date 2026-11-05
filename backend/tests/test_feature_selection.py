@@ -27,7 +27,7 @@ from backend.src.apps.market_insight.infrastructure.analysis_engine.features imp
 def _make_collinear_df(n: int = 36) -> pd.DataFrame:
     """生成含高度共线性特征的 DataFrame。"""
     rng = np.random.RandomState(42)
-    dates = pd.date_range("2022-01-31", periods=n, freq="M")
+    dates = pd.date_range("2022-01-31", periods=n, freq="ME")
     base = rng.randint(150000, 250000, n).astype(float)
 
     return pd.DataFrame(
@@ -47,7 +47,7 @@ def _make_collinear_df(n: int = 36) -> pd.DataFrame:
 def _make_sparse_true_model(n: int = 60) -> tuple[pd.DataFrame, list[str]]:
     """生成稀疏真实模型：只有 2 个特征有真实信号。"""
     rng = np.random.RandomState(42)
-    dates = pd.date_range("2022-01-31", periods=n, freq="M")
+    dates = pd.date_range("2022-01-31", periods=n, freq="ME")
 
     signal_1 = rng.normal(0, 1, n)
     signal_2 = rng.normal(0, 1, n)
@@ -176,7 +176,7 @@ class TestBuildFeatureDesignWithSelection:
     def test_vif_default(self):
         """默认使用 VIF 筛选"""
         rng = np.random.RandomState(42)
-        dates = pd.date_range("2022-01-31", periods=36, freq="M")
+        dates = pd.date_range("2022-01-31", periods=36, freq="ME")
         base = rng.randint(150000, 250000, 36).astype(float)
 
         df = pd.DataFrame(
@@ -196,7 +196,7 @@ class TestBuildFeatureDesignWithSelection:
     def test_selection_none(self):
         """feature_selection_method='none' 时不筛选"""
         rng = np.random.RandomState(42)
-        dates = pd.date_range("2022-01-31", periods=36, freq="M")
+        dates = pd.date_range("2022-01-31", periods=36, freq="ME")
         base = rng.randint(150000, 250000, 36).astype(float)
 
         df = pd.DataFrame(
@@ -219,7 +219,7 @@ class TestBuildFeatureDesignWithSelection:
     def test_selection_lasso(self):
         """feature_selection_method='lasso' 正常工作"""
         rng = np.random.RandomState(42)
-        dates = pd.date_range("2022-01-31", periods=48, freq="M")
+        dates = pd.date_range("2022-01-31", periods=48, freq="ME")
         df = pd.DataFrame(
             {
                 "date": dates,

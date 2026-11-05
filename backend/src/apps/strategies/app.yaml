@@ -2,7 +2,6 @@
 app: strategies
 kind: ddd
 routers:
-- module: backend.src.apps.strategies.api.controllers
 - module: backend.src.apps.strategies.api.factor_router
 - module: backend.src.apps.strategies.api.scoring_router
 - module: backend.src.apps.strategies.api.strategy_router

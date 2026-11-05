@@ -356,7 +356,7 @@ class TestBootstrapResiduals:
 
         rng = np.random.default_rng(42)
         n = 24
-        dates = pd.date_range("2023-01-01", periods=n, freq="M")
+        dates = pd.date_range("2023-01-01", periods=n, freq="ME")
         residuals = pd.Series(rng.normal(0, 0.5, n), index=dates)
         predictions = pd.Series(10.0 + np.arange(n) * 0.1, index=dates)
 
@@ -375,7 +375,7 @@ class TestBootstrapResiduals:
 
         rng = np.random.default_rng(42)
         n = 30
-        dates = pd.date_range("2023-01-01", periods=n, freq="M")
+        dates = pd.date_range("2023-01-01", periods=n, freq="ME")
 
         # 生成有自相关的残差
         residuals_arr = np.empty(n)
@@ -397,7 +397,7 @@ class TestBootstrapResiduals:
         """bootstrap_residuals_ar1() 残差过少时走 fallback"""
         from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals_ar1
 
-        dates = pd.date_range("2023-01-01", periods=3, freq="M")
+        dates = pd.date_range("2023-01-01", periods=3, freq="ME")
         residuals = pd.Series([0.1, -0.1, 0.2], index=dates)
         predictions = pd.Series([10.0, 10.1, 10.2], index=dates)
 
@@ -414,7 +414,7 @@ class TestRegressionDiagnostics:
 
         rng = np.random.default_rng(42)
         n = 30
-        dates = pd.date_range("2023-01-01", periods=n, freq="M")
+        dates = pd.date_range("2023-01-01", periods=n, freq="ME")
         x = pd.Series(np.linspace(0, 10, n) + rng.normal(0, 0.2, n), index=dates)
         y = pd.Series(3.0 + 2.0 * x.values + rng.normal(0, 0.5, n), index=dates)
         residuals = pd.Series(y.values - (3.0 + 2.0 * x.values), index=dates)
@@ -433,7 +433,7 @@ class TestRegressionDiagnostics:
 
         rng = np.random.default_rng(42)
         n = 30
-        dates = pd.date_range("2023-01-01", periods=n, freq="M")
+        dates = pd.date_range("2023-01-01", periods=n, freq="ME")
         x = pd.Series(np.linspace(0, 10, n), index=dates)
         y = pd.Series(3.0 + 2.0 * x.values + rng.normal(0, 0.3, n), index=dates)
         residuals = pd.Series(y.values - (3.0 + 2.0 * x.values), index=dates)
@@ -450,7 +450,7 @@ class TestRegressionDiagnostics:
         """regression_diagnostics() 样本不足时返回 fallback"""
         from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import regression_diagnostics
 
-        dates = pd.date_range("2023-01-01", periods=5, freq="M")
+        dates = pd.date_range("2023-01-01", periods=5, freq="ME")
         x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0], index=dates)
         y = pd.Series([2.0, 4.0, 6.0, 8.0, 10.0], index=dates)
         residuals = pd.Series([0.0, 0.0, 0.0, 0.0, 0.0], index=dates)
@@ -559,7 +559,7 @@ class TestOLSModelIntegration:
         """生成模拟月度数据（含 arrive_actual 列供 arrive_regression 使用）。"""
         rng = np.random.default_rng(42)
         n = 48
-        dates = pd.date_range("2021-01-01", periods=n, freq="M")
+        dates = pd.date_range("2021-01-01", periods=n, freq="ME")
         trend = np.linspace(80, 120, n)
         seasonal = 5 * np.sin(2 * np.pi * np.arange(n) / 12)
         noise = rng.normal(0, 3, n)
@@ -649,7 +649,7 @@ class TestARIMAModelIntegration:
         """生成模拟月度数据。"""
         rng = np.random.default_rng(42)
         n = 48
-        dates = pd.date_range("2021-01-01", periods=n, freq="M")
+        dates = pd.date_range("2021-01-01", periods=n, freq="ME")
         trend = np.linspace(80, 120, n)
         seasonal = 5 * np.sin(2 * np.pi * np.arange(n) / 12)
         noise = rng.normal(0, 3, n)

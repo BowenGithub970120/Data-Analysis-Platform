@@ -224,7 +224,7 @@ def _calc_single_stats(
 
     # 月度胜率
     try:
-        monthly = group_return.groupby(pd.Grouper(freq="M")).sum()
+        monthly = group_return.groupby(pd.Grouper(freq="ME")).sum()
         win_rate = (monthly > 0).sum() / len(monthly) if len(monthly) > 0 else 0
     except Exception as _exc:
         logger.exception("Suppressed error in group_backtest")
@@ -258,7 +258,7 @@ def _calc_single_stats(
             ir = 0
 
         try:
-            monthly_pro = group_pro.groupby(pd.Grouper(freq="M")).sum()
+            monthly_pro = group_pro.groupby(pd.Grouper(freq="ME")).sum()
             pro_win_rate = (monthly_pro > 0).sum() / len(monthly_pro) if len(monthly_pro) > 0 else 0
         except Exception as _exc:
             logger.exception("Suppressed error in group_backtest")

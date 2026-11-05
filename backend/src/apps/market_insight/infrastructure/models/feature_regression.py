@@ -213,7 +213,7 @@ class FeatureRegressionModel(BaseInsightModel):
                 "date": pd.date_range(
                     end=monthly_df["date"].dropna().iloc[-1] + pd.offsets.MonthEnd(1),
                     periods=len(values),
-                    freq="M",  # pandas 1.x 兼容；2.x 会自动映射 ME
+                    freq="ME",  # pandas>=2.2 月末频率别名（3.0 起 "M" 已移除）
                 ),
                 target_col: values,
             }
@@ -276,7 +276,7 @@ class FeatureRegressionModel(BaseInsightModel):
                 "date": pd.date_range(
                     end=monthly_df["date"].dropna().iloc[-1] + pd.offsets.MonthEnd(1),
                     periods=len(values),
-                    freq="M",
+                    freq="ME",
                 ),
                 target_col: values,
             }

@@ -13,6 +13,7 @@ import { useAppMode } from '@/composables'
 import { fetchCurrentUserMenu } from '@/api/system/system-manage'
 import { asyncRoutes } from '../routes/asyncRoutes'
 import { RoutesAlias } from '../routesAlias'
+import { hasViewComponent } from './component-loader'
 import { formatMenuTitle } from '@/utils'
 
 export class MenuProcessor {
@@ -161,7 +162,41 @@ export class MenuProcessor {
     // 按 sort 字段排序（数据库 sys_menu.sort）
     const sortedTree = this.sortByField(treeMenu, 'sort')
 
-    return this.filterEmptyMenus(sortedTree)
+    // 剔除指向已删除 .vue 的「幽灵菜单」：sys_menu 与前端路由表是两套独立真相源，
+    // 删页面时漏改 DB 会让 ComponentLoader 渲染「组件未找到」错误页。
+    return this.filterEmptyMenus(this.filterMissingViewComponents(sortedTree))
+  }
+
+  /**
+   * 剔除后端菜单中 component 指向不存在 .vue 文件的记录。
+   *
+   * 后端菜单模式（rbac）下菜单来自 sys_menu，Q-P0（ADR-054）删 strategy-workbench /
+   * strategy-template / paper-trade / live-trading 时只清了前端路由与目录，DB 记录残留，
+   * 于是侧边栏仍显示这些项、点进去得到「组件未找到」。
+   * 这里做装配前的最后一道防线，使数据层滞后不再转化为用户可见故障。
+   */
+  private filterMissingViewComponents(menuList: AppRouteRecord[]): AppRouteRecord[] {
+    return menuList
+      .map((item) => {
+        if (item.children?.length) {
+          return { ...item, children: this.filterMissingViewComponents(item.children) }
+        }
+        return item
+      })
+      .filter((item) => {
+        const component = item.component
+        if (!component || typeof component !== 'string') return true
+        // Layout / iframe / 外链由 RouteTransformer 特殊处理，不走 ComponentLoader
+        if (component === RoutesAlias.Layout || item.meta?.isIframe === true || item.meta?.link) {
+          return true
+        }
+        if (hasViewComponent(component)) return true
+        console.warn(
+          `[MenuProcessor] 后端菜单 "${item.path}" 指向不存在的组件 "${component}"，已跳过。` +
+            '请同步清理 sys_menu（前端页面已删除但 DB 记录残留）。'
+        )
+        return false
+      })
   }
 
   /**

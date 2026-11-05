@@ -355,7 +355,7 @@ async def download_template():
         import pandas as pd
 
         output = io.BytesIO()
-        dates = pd.date_range("2015-01-31", periods=144, freq="M")
+        dates = pd.date_range("2015-01-31", periods=144, freq="ME")
 
         template_data = {
             # === 必选列（CPI 三大核心指标） ===

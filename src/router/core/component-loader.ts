@@ -8,50 +8,75 @@
 
 import { h } from 'vue'
 
+/**
+ * views 下所有 .vue 的静态映射（模块级单例）。
+ * ComponentLoader 与「后端菜单组件存在性校验」共用同一份映射与同一套路径规则，
+ * 避免两套独立真相源各自漂移。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
+const VIEW_MODULES: Record<string, () => Promise<any>> = import.meta.glob('../../views/**/*.vue')
+
+/**
+ * 组件路径规范化 + 安全校验。
+ * 注意：以 / 开头的路径（如 /index/index, /dashboard/console）是合法的业务路径，
+ * 统一在此处理，不做拦截。
+ */
+function normalizeComponentPath(path: string): string {
+  if (!path || !path.trim()) {
+    throw new Error('[ComponentLoader] 组件路径为空')
+  }
+  // 禁止路径遍历 (../ 或 ..\\)
+  if (/\.\./.test(path)) {
+    throw new Error(`[ComponentLoader] 禁止路径遍历: ${path}`)
+  }
+  // 禁止 Windows 绝对路径 (C:\..., D:\...)
+  if (/^[a-zA-Z]:[/\\]/.test(path)) {
+    throw new Error(`[ComponentLoader] 禁止 Windows 绝对路径: ${path}`)
+  }
+
+  let normalized = path.trim().replace(/\\/g, '/').replace(/\/+/g, '/')
+
+  normalized = normalized.replace(/^\/src\/views/, '')
+  normalized = normalized.replace(/^src\/views/, '')
+  normalized = normalized.replace(/^\.\.\/\.\.\/views/, '')
+  normalized = normalized.replace(/^\/views/, '')
+  normalized = normalized.replace(/^views/, '')
+
+  if (!normalized.startsWith('/')) {
+    normalized = `/${normalized}`
+  }
+
+  return normalized.replace(/\/index$/, '')
+}
+
+/**
+ * 判断一个 component 字符串是否指向真实存在的 .vue 文件。
+ *
+ * 后端菜单模式（VITE_ACCESS_MODE=rbac）下，菜单来自 sys_menu 表，与前端路由表是
+ * 两套独立真相源。删除前端页面时若漏改 DB，残留菜单项会被注册成路由并渲染
+ * 「组件未找到」错误页（ADR-054 删 strategy-workbench 壳时即发生）。
+ * MenuProcessor 用本函数在装配前剔除这类幽灵菜单。
+ */
+export function hasViewComponent(componentPath: string): boolean {
+  if (!componentPath) return false
+  try {
+    const normalized = normalizeComponentPath(componentPath)
+    return Boolean(
+      VIEW_MODULES[`../../views${normalized}.vue`] ||
+      VIEW_MODULES[`../../views${normalized}/index.vue`]
+    )
+  } catch {
+    // 路径校验失败一律视为「组件不存在」，交由上层过滤
+    return false
+  }
+}
+
 export class ComponentLoader {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 泛型 any（动态响应/引用，运行时结构未知）
-  private modules: Record<string, () => Promise<any>>
-
-  constructor() {
-    // 动态导入 views 目录下所有 .vue 组件
-    this.modules = import.meta.glob('../../views/**/*.vue')
-  }
-
-  /**
-   * 路径安全校验 — 禁止路径遍历、禁止空路径
-   * 注意：以 / 开头的路径（如 /index/index, /dashboard/console）是合法的业务路径，
-   * normalizePath 会统一处理规范化，此处不做拦截。
-   */
-  private validatePath(path: string): void {
-    if (!path || !path.trim()) {
-      throw new Error('[ComponentLoader] 组件路径为空')
-    }
-    // 禁止路径遍历 (../ 或 ..\\)
-    if (/\.\./.test(path)) {
-      throw new Error(`[ComponentLoader] 禁止路径遍历: ${path}`)
-    }
-    // 禁止 Windows 绝对路径 (C:\..., D:\...)
-    if (/^[a-zA-Z]:[/\\]/.test(path)) {
-      throw new Error(`[ComponentLoader] 禁止 Windows 绝对路径: ${path}`)
-    }
-  }
+  private modules: Record<string, () => Promise<any>> = VIEW_MODULES
 
   private normalizePath(path: string): string {
-    this.validatePath(path)
-
-    let normalized = path.trim().replace(/\\/g, '/').replace(/\/+/g, '/')
-
-    normalized = normalized.replace(/^\/src\/views/, '')
-    normalized = normalized.replace(/^src\/views/, '')
-    normalized = normalized.replace(/^\.\.\/\.\.\/views/, '')
-    normalized = normalized.replace(/^\/views/, '')
-    normalized = normalized.replace(/^views/, '')
-
-    if (!normalized.startsWith('/')) {
-      normalized = `/${normalized}`
-    }
-
-    return normalized.replace(/\/index$/, '')
+    return normalizeComponentPath(path)
   }
 
   /**

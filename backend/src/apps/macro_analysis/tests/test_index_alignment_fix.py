@@ -138,8 +138,8 @@ class TestIndexMisalignmentNaN:
 
         Series 运算按索引对齐 → 7月 nf_pred 无值 → NaN
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
 
         # sub_pred: 正确索引
         sub_pred = pd.DataFrame(
@@ -178,7 +178,7 @@ class TestIndexMisalignmentNaN:
 
     def test_aligned_index_no_nan(self, sub_synthesis_forecast):
         """修复后场景：nf_pred 索引对齐后，所有月份 cpi_ring 不应含 NaN。"""
-        dates = pd.date_range("2026-07-31", periods=5, freq="M")
+        dates = pd.date_range("2026-07-31", periods=5, freq="ME")
 
         sub_pred = pd.DataFrame(
             {
@@ -217,8 +217,8 @@ class TestIndexMisalignmentNaN:
         这模拟 engine.py L879 的行为：
             nf_pred.index = exog_fut.index[:steps]
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
 
         # 模拟 SARIMAX 返回的偏移索引
         nf_pred = pd.Series(
@@ -241,8 +241,8 @@ class TestIndexMisalignmentNaN:
 
     def test_nf_se_alignment_too(self):
         """验证 nf_se 也进行了索引对齐（L880）。"""
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
 
         nf_se = pd.Series(
             [0.05, 0.06, 0.04, 0.07, 0.05],
@@ -380,8 +380,8 @@ class TestHybridJulyForecast:
             sub_synthesis_forecast,
         )
 
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
 
         # sub_pred: 正确的 exog_fut 索引
         sub_pred = pd.DataFrame(
@@ -447,8 +447,8 @@ class TestHybridJulyForecast:
 
         所以 nf_se.index 对齐主要是防御性措施。
         """
-        dates_exog = pd.date_range("2026-07-31", periods=5, freq="M")
-        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="M")
+        dates_exog = pd.date_range("2026-07-31", periods=5, freq="ME")
+        dates_shifted = pd.date_range("2026-08-31", periods=5, freq="ME")
 
         # 验证对齐后 .values 长度一致
         nf_se = pd.Series([0.05, 0.06, 0.04, 0.07, 0.05], index=dates_shifted)
@@ -471,7 +471,7 @@ class TestExogPredictorIndex:
 
         L83: future_dates = pd.date_range(
             last_actual_date + pd.DateOffset(months=1),
-            periods=steps, freq="M"
+            periods=steps, freq="ME"
         )
 
         如果 last_actual_date 是 6 月，则 future_dates 从 7 月开始。
@@ -481,7 +481,7 @@ class TestExogPredictorIndex:
         future_dates = pd.date_range(
             last_actual + pd.DateOffset(months=1),
             periods=steps,
-            freq="M",
+            freq="ME",
         )
 
         expected = pd.DatetimeIndex(

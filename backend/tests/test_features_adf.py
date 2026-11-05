@@ -29,7 +29,7 @@ from backend.src.apps.market_insight.infrastructure.analysis_engine.features imp
 def _make_monthly_df(n_months: int = 36, seed: int = 42) -> pd.DataFrame:
     """生成模拟月度数据。"""
     rng = np.random.RandomState(seed)
-    dates = pd.date_range("2022-01-31", periods=n_months, freq="M")
+    dates = pd.date_range("2022-01-31", periods=n_months, freq="ME")
     return pd.DataFrame(
         {
             "date": dates,
@@ -44,7 +44,7 @@ def _make_monthly_df(n_months: int = 36, seed: int = 42) -> pd.DataFrame:
 def _make_non_stationary_df(n_months: int = 36, seed: int = 42) -> pd.DataFrame:
     """生成含非平稳外生变量的月度数据（随机游走价格）。"""
     rng = np.random.RandomState(seed)
-    dates = pd.date_range("2022-01-31", periods=n_months, freq="M")
+    dates = pd.date_range("2022-01-31", periods=n_months, freq="ME")
 
     # 随机游走价格（非平稳）
     price_changes = rng.normal(0, 200, n_months)
@@ -119,7 +119,7 @@ class TestEnsureStationarity:
     def test_missing_columns_skipped(self):
         """不存在的列应被跳过"""
         df = pd.DataFrame(
-            {"date": pd.date_range("2022-01-31", periods=24, freq="M"), "total_import": np.random.rand(24) * 100000}
+            {"date": pd.date_range("2022-01-31", periods=24, freq="ME"), "total_import": np.random.rand(24) * 100000}
         )
         rc = {}
         df_out, rc_out = _ensure_exog_stationarity(df, rc)
@@ -150,7 +150,7 @@ class TestBuildFeatureDesign:
     def test_no_diff_for_stationary(self):
         """平稳数据不应产生差分列"""
         rng = np.random.RandomState(42)
-        dates = pd.date_range("2022-01-31", periods=36, freq="M")
+        dates = pd.date_range("2022-01-31", periods=36, freq="ME")
         df = pd.DataFrame(
             {
                 "date": dates,

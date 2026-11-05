@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-05 14:45（**strategy 页无后端卡死已闭环**：提交 `e2c9046`；前端 vitest **154 文件 / 3265 passed / 0 failed**；backend 单测真实红数 **332** 已确认为「环境缺口为主、非回归」）
+**最后更新**：2026-11-05 16:00（**菜单幽灵项 / 可选依赖分组 / 25 条红项判定已收口**：backend 红数 **168 → 112**，nodeid 对照转绿 56 / 新增红 0；前端 vitest **154 文件 / 3265 passed / 0 failed**、vue-tsc exit 0。详见下节与 `deliverables/gstack/closeout-2026-11-05-menu-deps-triage.md`）
 
 ### 🆕 2026-11-05 · strategy 页卡死闭环（提交 `e2c9046`）
 
@@ -23,6 +23,17 @@
 
 **验证**：`npm run build` 通过 ｜ `chunk_budget_gate` 通过（入口 262.8 kB）｜ `vite preview` + Playwright 模拟无后端 → strategy `mask:0 / quantPage:true / hasForm:true / hasEditor:true`，~5s 渲染，无 TDZ。详见 `deliverables/gstack/closeout-2026-11-05-strategy-hang-fix.md`。
 
+### 🆕 2026-11-05 · 菜单幽灵项 / optional extra / 25 条判定
+
+> ⚠️ **铁律（后端菜单模式）**：`.env` 是 `VITE_ACCESS_MODE=rbac`，**`sys_menu` 表才是菜单真相源**，前端静态路由表不参与菜单生成。删前端页面时必须同步清 DB，否则残留 `component` 字符串会被 `ComponentLoader` 按 `import.meta.glob` 找不到 → 渲染「组件未找到」。`is_hide` 只管侧边栏渲染、不影响路由注册，软隐藏不能根治。已在 `menu-processor.ts` 加 `filterMissingViewComponents()`（复用 `component-loader.ts` 导出的 `hasViewComponent()`）做装配前兜底，数据层滞后不再转化为用户可见故障。
+
+- **菜单数量四个口径**：前端静态路由 **11** 个｜`sys_menu` 子菜单 **15** 条（+1 目录 = 16，全表 58）｜修复前可见 **10**（含 1 幽灵 `strategy-workbench`）｜组件真实存在的 DB 记录 **11**（与前端一一对应）｜修复后可见 **9**（workflow / experiment 仍被 DB `is_hide=true`）。
+- 4 条幽灵菜单：`strategy-template` / `strategy-workbench` / `paper-trade` / `live-trading`，均为 ADR-054 Q-P0 删前端时漏同步 DB。清理 SQL 见交付报告（本批**未擅自改生产数据**，全表快照已备份）。
+- **可选依赖分组**：AST 重扫 41 个不可解析顶层模块 → 剔除 9 个仓库内脚本/本地包 + 1 个已声明 → **31 个真第三方包**单列 `crawler`(8) / `ml`(8) / `market-data`(7) / `infra`(8) extras，**绝不混入 runtime**。runtime 仅加 `pandas>=2.2`（频率修复配套下界）。
+- **25 条判定**：改测试/夹具 21、环境缺口 2、改代码 2。三个「疑似真契约缺陷」结论 = **2 伪 1 真**：datacenter 404（legacy router prefix 是 `/api/quant/datacenter`，测试打 `/api/datacenter/...`）与 crypto（实现已迁 `settings`，测试锁 `os.getenv` 实现细节）都是测试漂移；**download-template 是真缺陷**——生产代码 `freq="M"` 在 pandas 3.1 抛错被 `except` 吞成 JSON 200，端点根本返回不了 xlsx。
+- ⚠️ **pandas 频率铁律（实测）**：`date_range` / `Grouper` 用 **`"ME"`**；`pd.Period()` / `pd.PeriodIndex()` **仍必须 `"M"`**（改 ME 会报 `for Period, please use 'M' instead`）。一刀切曾引入 6 个新增红，靠 nodeid 对照抓到并回退。当前 41 处 ME + 8 处 M。
+- `strategies/app.yaml` 由 `generate_app_manifest.py` 重新生成（勿手改），去掉已删的 `strategies.api.controllers`；`--check` 28 个 manifest 全一致。
+
 ### 🆕 2026-11-01 → 11-05 提交链（下方 2026-10-26 及更早段落保留为历史记录）
 
 | 提交 | 内容 |
@@ -34,10 +45,12 @@
 | `305f17ae` | 切断反算 Worker 对前端 API/路由层的静态依赖（`calc-data-port` 端口注入：主线程 browser 实现 / Worker 快照实现）+ 接入构建门禁 |
 | `f7c82410` | 分包警告收口（入口 1427→262 kB）+ `chunk_budget_gate` 体积门禁 + Playwright 视觉走查（11 页 × 4 断点 + 暗色 + Tab 键盘，修复 1 处暗色对比度缺陷）+ vitest 存量红清零 |
 | `e2c9046` | **strategy 页卡死闭环**（见上节） |
+| `e84c81c9` | monaco 单块后上调 `chunkSizeWarningLimit` 至 4000 kB，构建零 chunk 告警 |
+| `5777ae4a` | 声明 supabase / pytest-asyncio 依赖，证伪「v1/v2 import 漂移」错误归因（真因是本地 `supabase/` CLI 目录被当同名命名空间包遮蔽） |
 
 ### 📌 当前未闭环（下次开工从这里接手）
 
-1. **backend 单测红数 168**（164 failed + 4 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——已从 332 剥离到 168（补 supabase / pytest-asyncio / aiosqlite / apscheduler / schedule 后 −164 / −49%）。 **143 个可明确归因环境**：pandas 3.1 的 `freq='M'`→`'ME'` 破坏性变更（54，集中在测试夹具）、缺 sktime/ML 依赖导致 70 个路由装配连锁失败、模型注册器空（8）、numpy2 类型严格化（3）、xgboost 未装（3）、ImportError（3）、夹具缺表（2）。 **25 个是测试漂移/契约待判定**：多数是「代码已改测试没跟上」（`/api/v1`→`/api`、`scheduler_engine`→`scheduler_init`、`_IncludedRouter.path`、已删的 `strategies.api.controllers`）；个别疑似真契约缺陷（datacenter 404、download-template content-type、llm_settings crypto）建议单独立项。 **本轮未改任何 backend `.py` → 本轮引入回归 = 0**，168 全是既有存量红。⚠️ **更正此前错误归因**：原记「`storage.py:15` 用 supabase v1 的 `from supabase import Client` 与环境 v2 不兼容」是错的——环境根本没装 supabase，项目根 `supabase/` CLI 目录（无 `__init__.py`）被当同名**命名空间包**遮蔽；装上 supabase 2.34.0 后 v2 同样导出 `Client`/`create_client`，`storage.py` 一行未改，`test_storage.py` 从收集错误变 **10 passed**。已把 `supabase>=2,<3` 与 `pytest-asyncio` 写进 `pyproject.toml`。详见 `deliverables/gstack/closeout-2026-11-05-backend-deps-redcount.md`。
+1. **backend 单测红数 112**（112 failed + 0 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——从 332 → 198 → 168 → **112**（本批 −56：54 频率别名 + 1 download-template + 1 manifest）。**nodeid 级对照：转绿 56 / 新增红 0，零回归成立**。剩余分类：缺 ML 依赖致路由装配连锁 70、测试漂移/契约 16、sktime 模型未注册 8、其它 7、缺第三方依赖 3、ImportError 3、numpy2/pandas3 严格化 3、缺文件 2；仍缺 `xgboost`（6 例，下载超时放弃）。25 条待判定项已逐条出结论（21 改测试 / 2 环境缺口 / 2 改代码已修），**21 条「改测试」项尚未落地**，需逐条做业务决策，别批量改期望掩盖真问题。详见 `deliverables/gstack/closeout-2026-11-05-menu-deps-triage.md`。
 2. **前端 vitest 存量红已清零**（`pool: 'threads'` 固定，见 `vitest.config.ts`）——默认 `forks` 池会并发写 vite-node 同一 tmp 文件导致 EPERM/假红。
 3. **任务列表 #1–#24 全部闭环**，无遗留 in_progress。
 

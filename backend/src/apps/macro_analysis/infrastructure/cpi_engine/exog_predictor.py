@@ -80,7 +80,7 @@ def predict_exog_future(
         if fut_df is not None:
             return fut_df
 
-    future_dates = pd.date_range(last_actual_date + pd.DateOffset(months=1), periods=steps, freq="M")
+    future_dates = pd.date_range(last_actual_date + pd.DateOffset(months=1), periods=steps, freq="ME")
     fut_raw = pd.DataFrame(index=future_dates)
 
     # ---- 生成未来月份的春节三连续因子 ----
