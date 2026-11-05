@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-05 16:50（**桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口**：backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`）
+**最后更新**：2026-11-05 16:58（**第 5 批已提交 `d327eeef`**：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`）
 
 ### 🆕 2026-11-05 · strategy 页卡死闭环（提交 `e2c9046`）
 
@@ -47,7 +47,8 @@
 | `e2c9046` | **strategy 页卡死闭环**（见上节） |
 | `e84c81c9` | monaco 单块后上调 `chunkSizeWarningLimit` 至 4000 kB，构建零 chunk 告警 |
 | `5777ae4a` | 声明 supabase / pytest-asyncio 依赖，证伪「v1/v2 import 漂移」错误归因（真因是本地 `supabase/` CLI 目录被当同名命名空间包遮蔽） |
-| 2026-11-05 第 5 批 | 桌面备份归档 + `sys_menu` 幽灵清理 + 21 条改测试落地 + xgboost 离线安装（见上节，提交号见 `git log -1`） |
+| `8daf01f2` | 后端菜单幽灵项防御 + 可选依赖分组 + pandas 频率别名收口 + 25 条红项判定 |
+| `d327eeef` | **第 5 批收口**：桌面备份归档 + `sys_menu` 幽灵清理 + 21 条改测试落地 + xgboost 离线安装（见上节）；提交前 6 个 `.py` CRLF 归一（原件备份桌面），提交后复跑 8 道门禁 8/8 通过 |
 
 ### 🆕 2026-11-05 · 桌面备份 / sys_menu 清理 / 21 条落地 / xgboost
 
@@ -65,7 +66,7 @@
 
 1. **backend 单测红数 88**（88 failed + 0 errors；`python -m pytest -m "not slow" --continue-on-collection-errors`）——从 332 → 198 → 168 → 112 → **91 → 88**，本批 −24（21 条改测试 + 3 例 xgboost）。**两次 nodeid 对照：转绿 21 / 新增红 0，转绿 3 / 新增红 0，零回归成立**。剩余全是环境缺口：缺 ML 依赖致路由装配连锁 70、sktime 模型未注册 8、ImportError 3、numpy2/pandas3 严格化 3、缺文件 2、其它 2；**`ModuleNotFoundError` 类红已清零**。要继续清红需补 `lightgbm`/`torch`/`tensorflow`/`sktime` 等重型 ML 依赖（已单列在 `pyproject.toml` 的 `ml` extra）。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
 2. **前端 vitest 存量红已清零**（`pool: 'threads'` 固定，见 `vitest.config.ts`）——默认 `forks` 池会并发写 vite-node 同一 tmp 文件导致 EPERM/假红。
-3. **任务列表 #1–#24 全部闭环**，无遗留 in_progress。
+3. **任务列表 #1–#37 全部闭环**，无遗留 in_progress。
 
 > ⚠️ **下方「五条造壳线」段落已滞后**（写于 2026-09-27，其后 10+ 次提交未同步）。期间已完成：J05 三进程 flip（de433626）、Q3 R1 写入侧v2（11 源）、C3 业务 DDL 收口（2ed7ac23，DDL 217→217 存量但本轮实修 43 处、裸 commit 实修 39 处）、hooks→composables 迁移 + eslint 架构护栏（42219b2f）、`_CompatRow` 修复（7b8968ab）。 **以 git log 为准**，下方 J/Q/E 线状态描述仅作历史记录。
 
