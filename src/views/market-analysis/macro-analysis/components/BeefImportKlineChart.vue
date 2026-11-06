@@ -391,10 +391,10 @@
         lines.push(`平均数: <span style="color:#8b5cf6">${item.average.toFixed(2)}</span>`)
         const hlRatio = item.low > 0 ? (item.high / item.low).toFixed(4) : '—'
         lines.push(`高低价比: <span style="color:#e11d48">${hlRatio}</span>`)
-        const haRatio = item.average > 0 ? (item.high / item.average).toFixed(4) : '—'
-        lines.push(`高价/均价: <span style="color:#0ea5e9">${haRatio}</span>`)
-        const laRatio = item.low > 0 ? (item.average / item.low).toFixed(4) : '—'
-        lines.push(`均价/低价: <span style="color:#10b981">${laRatio}</span>`)
+        const haRatio = item.median > 0 ? (item.high / item.median).toFixed(4) : '—'
+        lines.push(`高价/中位数: <span style="color:#0ea5e9">${haRatio}</span>`)
+        const laRatio = item.low > 0 ? (item.median / item.low).toFixed(4) : '—'
+        lines.push(`中位数/低价: <span style="color:#10b981">${laRatio}</span>`)
         // 各指标值
         if (indicatorHook.config.ma.enabled && indicatorHook.indicators.value.ma) {
           const mas = indicatorHook.indicators.value.ma
@@ -476,11 +476,11 @@
     const data = kline.klineData.value
     if (!data || !data.length) return
     try {
-      const header = '日期,最高价,最低价,中位数,平均数,高低价比,高价/均价,均价/低价'
+      const header = '日期,最高价,最低价,中位数,平均数,高低价比,高价/中位数,中位数/低价'
       const body = data
         .map(
           (r) =>
-            `${r.date},${r.high},${r.low},${r.median},${r.average},${r.low > 0 ? (r.high / r.low).toFixed(4) : ''},${r.average > 0 ? (r.high / r.average).toFixed(4) : ''},${r.low > 0 ? (r.average / r.low).toFixed(4) : ''}`
+            `${r.date},${r.high},${r.low},${r.median},${r.average},${r.low > 0 ? (r.high / r.low).toFixed(4) : ''},${r.median > 0 ? (r.high / r.median).toFixed(4) : ''},${r.low > 0 ? (r.median / r.low).toFixed(4) : ''}`
         )
         .join('\n')
       const blob = new Blob(['\uFEFF' + header + '\n' + body], {

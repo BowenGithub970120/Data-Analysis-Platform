@@ -133,10 +133,9 @@
 | 项         | 值                                                                |
 | ---------- | ----------------------------------------------------------------- |
 | **组件**   | `MacroIndicatorPanel.vue`                                         |
-| **展示**   | 3 个迷你指标条 + 当前值 + 迷你进度条                              |
+| **展示**   | 2 个迷你指标条 + 当前值 + 迷你进度条                              |
 | **指标 1** | BDI 航运指数 — API: `GET /cattle-global/shipping/getLatestPrices` |
-| **指标 2** | CME 活牛期货 — API: `GET /market-data/overseas/cepea/cme/prices`  |
-| **指标 3** | CPI 预测值 — API: `GET /macro-analysis/report` (取 forecast 末值) |
+| **指标 2** | CPI 预测值 — API: `GET /macro-analysis/report` (取 forecast 末值) |
 | **跳转**   | 点击 → `/market-analysis/macro-analysis?tab=cpi`                  |
 
 ### 4.3 Row 3 — 详情摘要区（3 列，高 280px）
@@ -467,7 +466,6 @@ ECharts 6 可能不再内置 `echarts/map`，需使用 `@svgdotjs` 或自行引�
 | macro-analysis API | `src/api/market/macro-analysis.ts` | CPI 预测数据 |
 | macro-data API | `src/api/market/macro-data.ts` | 牧集宏观数据 |
 | shipping API | `src/api/market/shipping.ts` | BDI 航运指数 |
-| overseas-live-cattle API | `src/api/market/overseas-live-cattle.ts` | CME 活牛期货 |
 | COUNTRY_IDS 常量 | `src/types/cattle-global/common.ts` | 国家 ID 映射 |
 | TAB_KEYS 常量 | `src/views/market-analysis/cattle-global/constants.ts` | Tab 标识映射 |
 | echarts.ts 插件 | `src/plugins/echarts.ts` | ECharts 按需导入 |

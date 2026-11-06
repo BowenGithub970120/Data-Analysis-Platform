@@ -2,7 +2,7 @@
   <div class="macro-panel-card console-card console-card--clickable" @click="goToMacro">
     <div class="console-card__header">
       <span class="console-card__title">宏观关联指标</span>
-      <span class="console-card__desc">BDI · CME · CPI</span>
+      <span class="console-card__desc">BDI · CPI</span>
     </div>
     <div class="macro-panel-card__list">
       <div v-for="item in indicators" :key="item.key" class="macro-indicator">
@@ -30,7 +30,6 @@
 
   const router = useRouter()
   const shippingApi = createRawApi('/api/cattle-global/shipping')
-  const cmeApi = createRawApi('/api/market-data/overseas/cepea')
   const macroApi = createRawApi('/api/macro-analysis')
 
   interface Indicator {
@@ -48,13 +47,6 @@
       displayValue: '--',
       barWidth: 0,
       color: getCssVar('--chart-1') || '#378add'
-    },
-    {
-      key: 'cme',
-      label: 'CME',
-      displayValue: '--',
-      barWidth: 0,
-      color: getCssVar('--chart-2') || '#10b981'
     },
     {
       key: 'cpi',
@@ -88,33 +80,6 @@
     }
   }
 
-  async function fetchCme() {
-    try {
-      const res = await cmeApi.get<{ data?: Array<Record<string, unknown>> }>('/cme/prices', {
-        limit: '1'
-      })
-      const rows = res?.data || []
-      if (rows.length > 0) {
-        const val = Number(
-          rows[0]['close' as keyof (typeof rows)[0]] ||
-            rows[0]['settle' as keyof (typeof rows)[0]] ||
-            0
-        )
-        if (val) {
-          indicators.value[1] = {
-            key: 'cme',
-            label: 'CME',
-            displayValue: val.toFixed(1),
-            barWidth: Math.min(100, (val / 300) * 100),
-            color: getCssVar('--chart-2') || '#10b981'
-          }
-        }
-      }
-    } catch {
-      /* 降级 */
-    }
-  }
-
   async function fetchCpi() {
     try {
       const res = await macroApi.get<{
@@ -124,7 +89,7 @@
       if (points.length > 0) {
         const last = points[points.length - 1]
         const val = Number(last['forecast' as keyof typeof last] || 0)
-        indicators.value[2] = {
+        indicators.value[1] = {
           key: 'cpi',
           label: 'CPI',
           displayValue: val.toFixed(1) + '%',
@@ -143,7 +108,6 @@
 
   onMounted(() => {
     fetchBdi()
-    fetchCme()
     fetchCpi()
   })
 </script>

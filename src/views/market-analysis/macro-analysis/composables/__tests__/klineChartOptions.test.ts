@@ -200,7 +200,7 @@ describe('buildKlineOption', () => {
     const opt = buildKlineOption(makeItems(30), makeConfig()) as AnyOption
 
     it('3 条比值 series 的 yAxisIndex 均为 1', () => {
-      const names = ['高低价比', '高价/均价', '均价/低价']
+      const names = ['高低价比', '高价/中位数', '中位数/低价']
       for (const n of names) {
         const s = opt.series.find((it: Record<string, unknown>) => it.name === n)
         expect(s).toBeDefined()

@@ -1,5 +1,9 @@
 {
+  "data_source_mode": "custom",
   "excel_path": "C:\\Users\\Scarcity\\Desktop\\Data-analysis\\backend\\src\\database\\data\\market_insight_uploads\\market_insight_source.xlsx",
+  "target_col": "total_import",
+  "target_label": "总计",
+  "selected_feature_columns": [],
   "runtime_config": {
     "min_train_size": 24,
     "seasonal_period": 12,

@@ -281,22 +281,35 @@ class SQLiteCrawlTaskRepository(CrawlTaskRepository):
     """爬取任务 SQLite 仓储实现"""
 
     def __init__(self, db_path: str = ""):
+        self._schema_ready = False
         if db_path:
             self._db_path = db_path
         else:
             _default = settings.DB_DIR_APP / "crawl_tasks.db"
-            if not _default.exists():
-                logger.warning(
-                    "SQLiteCrawlTaskRepository: 默认数据库文件不存在: %s。"
-                    "请确认 crawl_tasks.db 已正确放置在 data/app/ 目录下。",
-                    _default,
-                )
+            # 库文件按需惰性创建（首次访问 /api/crawler/tasks/* 时），启动期不建库，
+            # 也不再因「文件尚不存在」打 WARNING —— 那是正常使用形态而非故障。
             self._db_path = str(_default)
+
+    def _ensure_schema(self, conn: sqlite3.Connection) -> None:
+        """幂等保障 crawl_tasks 表存在。
+
+        DDL 唯一真相源在 ``backend/src/db/migrations/app/crawl_tasks/0001_init.sql``
+        （ADR-036 / backend_gate：建表语句只能出现在 migrations/）。仓储不内联
+        DDL，首次取连接时读取该 SQL 执行，之后靠 ``_schema_ready`` 短路。
+        """
+        if self._schema_ready:
+            return
+        from backend.src.shared.core.paths import BACKEND_SRC_DIR
+
+        ddl_file = BACKEND_SRC_DIR / "db" / "migrations" / "app" / "crawl_tasks" / "0001_init.sql"
+        conn.executescript(ddl_file.read_text(encoding="utf-8"))
+        self._schema_ready = True
 
     def _get_connection(self):
         """获取数据库连接"""
         conn = sqlite3.connect(self._db_path, timeout=30)
         conn.row_factory = sqlite3.Row
+        self._ensure_schema(conn)
         return conn
 
     def get_by_id(self, task_id: int) -> CrawlTask | None:

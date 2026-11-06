@@ -79,8 +79,8 @@ export function buildKlineOption(
   const medians = items.map((d, i) => [i, d.median])
   const averages = items.map((d, i) => [i, d.average])
   const hlRatios = items.map((d) => (d.low > 0 ? +(d.high / d.low).toFixed(4) : null))
-  const haRatios = items.map((d) => (d.average > 0 ? +(d.high / d.average).toFixed(4) : null))
-  const laRatios = items.map((d) => (d.low > 0 ? +(d.average / d.low).toFixed(4) : null))
+  const haRatios = items.map((d) => (d.median > 0 ? +(d.high / d.median).toFixed(4) : null))
+  const laRatios = items.map((d) => (d.low > 0 ? +(d.median / d.low).toFixed(4) : null))
 
   // ============ grid 布局（顺序累加，杜绝重叠） ============
   // 布局示意（subCount = 2）：
@@ -313,7 +313,7 @@ export function buildKlineOption(
       }
     },
     {
-      name: '高价/均价',
+      name: '高价/中位数',
       type: 'line',
       data: haRatios,
       symbol: 'none',
@@ -322,7 +322,7 @@ export function buildKlineOption(
       yAxisIndex: 1
     },
     {
-      name: '均价/低价',
+      name: '中位数/低价',
       type: 'line',
       data: laRatios,
       symbol: 'none',

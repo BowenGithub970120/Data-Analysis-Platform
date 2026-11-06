@@ -46,11 +46,23 @@ logger = logging.getLogger(__name__)
 # 装配期自检（ADR-055）：内置节点由 nodes 包的显式 import 注册；注册表为空 → 启动失败。
 # 历史故障：注册表恒空导致 41 个节点全部不可达，而端点仍返回 200 + data: [].
 _REGISTERED_NODE_COUNT = ensure_nodes_registered()
-if _builtin_nodes.FAILED_NODE_MODULES:
+# 可选依赖缺失（lightgbm/torch 等）已在 nodes 层逐条按 WARNING 提示，属环境差异；
+# 这里只汇总为 INFO，避免把「装上依赖即可」的项升级成 ERROR 误导值班。
+# FAILED_NODE_MODULES 记录全部失败（诊断用），真实代码装配错误才打 ERROR。
+_failed = _builtin_nodes.FAILED_NODE_MODULES
+_optional = set(_builtin_nodes.MISSING_OPTIONAL_NODES)
+_real_failures = {name: reason for name, reason in _failed.items() if name not in _optional}
+if _optional:
+    logger.info(
+        "[workflow] %d 个可选节点未启用（缺少依赖，环境差异非代码缺陷）: %s",
+        len(_optional),
+        ", ".join(sorted(_optional)),
+    )
+if _real_failures:
     logger.error(
         "[workflow] %d 个内置节点模块加载失败（对应节点不可用）: %s",
-        len(_builtin_nodes.FAILED_NODE_MODULES),
-        ", ".join(sorted(_builtin_nodes.FAILED_NODE_MODULES)),
+        len(_real_failures),
+        ", ".join(sorted(_real_failures)),
     )
 logger.info("[workflow] 已注册内置工作流节点 %d 个", _REGISTERED_NODE_COUNT)
 

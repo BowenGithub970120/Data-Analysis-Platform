@@ -4,6 +4,8 @@ FastAPI 应用工厂模块
 """
 
 import logging
+import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.src.bootstrap.lifespan import lifespan
 from backend.src.bootstrap.router_registry import register_routers
 from backend.src.shared.core.config import settings
-from backend.src.shared.core.paths import BACKEND_DIR
+from backend.src.shared.core.paths import BACKEND_DIR, PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
@@ -130,9 +132,17 @@ def create_app() -> FastAPI:
     register_routers(app)
 
     # ── 前端静态文件（生产模式）─────────────────────────────────────────────
-    _FRONTEND_DIST = BACKEND_DIR / "dist"
-    _index_file = _FRONTEND_DIST / "index.html"
-    if _FRONTEND_DIST.is_dir() and _index_file.exists():
+    # 前端产物路径：FRONTEND_DIST 显式配置 > backend/dist（历史部署布局）
+    # > 仓库根 dist（Vite 默认 outDir，见 .env 的 VITE_OUT_DIR）。
+    # 路径锚点统一从 paths.py 取，禁止在此用 __file__ 推算（architecture_gate）。
+    _env_dist = os.environ.get("FRONTEND_DIST", "")
+    _configured = Path(_env_dist).expanduser() if _env_dist else None
+    if _configured is not None and not _configured.is_absolute():
+        _configured = PROJECT_ROOT / _configured
+    _frontend_candidates = [d for d in (_configured, BACKEND_DIR / "dist", PROJECT_ROOT / "dist") if d is not None]
+    _FRONTEND_DIST = next((d for d in _frontend_candidates if (d / "index.html").exists()), None)
+    if _FRONTEND_DIST is not None:
+        _index_file = _FRONTEND_DIST / "index.html"
         # 挂载 dist/assets 等静态资源
         assets_dir = _FRONTEND_DIST / "assets"
         if assets_dir.is_dir():
@@ -162,6 +172,9 @@ def create_app() -> FastAPI:
 
         logger.info("[AppFactory] 前端静态文件已挂载 (SPA fallback): %s", _FRONTEND_DIST)
     else:
-        logger.info("[AppFactory] 未找到前端构建产物 (%s)，跳过静态文件挂载", _FRONTEND_DIST)
+        logger.info(
+            "[AppFactory] 未找到前端构建产物（已检查: %s），跳过静态文件挂载；可用 FRONTEND_DIST 指定路径",
+            ", ".join(str(d) for d in _frontend_candidates),
+        )
 
     return app

@@ -1,10 +1,10 @@
 # Market Data（市场数据）
 
-> 所属域：MarketData | 版本：3.0.1 | 最后更新：2026-07-05
+> 所属域：MarketData | 版本：3.0.1 | 最后更新：2026-11-06
 
 ## 职责
 
-负责市场数据的统一管理，包括行情数据 CRUD、宏观数据查询和海外活牛价格数据。
+负责市场数据的统一管理，包括行情数据 CRUD 与宏观数据查询。
 
 ## 目录结构
 
@@ -14,7 +14,6 @@ market_data/
 │   ├── controllers.py                   — FastAPI 路由（market_data_router, market_product_router）
 │   ├── macro_data_controller.py         — 宏观数据端点
 │   ├── market_price_controller.py       — 市场价格端点
-│   ├── overseas_live_cattle_controller.py — 海外活牛数据端点
 │   └── schemas.py                       — Pydantic DTO
 ├── application/
 │   ├── commands.py       — CQRS 命令定义
@@ -39,7 +38,7 @@ TODO: 列出主要的跨模块依赖
 
 - `market_data_router`: `/api/market-data/data/*`
 - `market_product_router`: `/api/market-data/products/*`
-- 宏观数据、市场价格、海外活牛各有独立 controller
+- 宏观数据、市场价格各有独立 controller
 
 TODO: 列出各子路由的具体端点
 
