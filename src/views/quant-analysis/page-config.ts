@@ -29,6 +29,7 @@ export type QuantPageKey =
   | 'backtest'
   | 'workflow'
   | 'experiment'
+  | 'experimentWorkbench'
   | 'performance'
   | 'trading'
   | 'monitor'
@@ -114,6 +115,18 @@ export const QUANT_PAGES = {
     'ri:test-tube-line',
     { status: 'beta' }
   ),
+  experimentWorkbench: page(
+    'experimentWorkbench',
+    'menus.quantAnalysis.experimentWorkbench',
+    'Experiment Workbench',
+    'ri:node-tree',
+    {
+      tabs: [
+        { key: 'workflow', label: '流程编排', icon: 'ri-flow-chart' },
+        { key: 'experiment', label: '批量实验', icon: 'ri-test-tube-line' }
+      ]
+    }
+  ),
   performance: page(
     'performance',
     'menus.quantAnalysis.performance',
@@ -121,7 +134,7 @@ export const QUANT_PAGES = {
     'ri:line-chart-line',
     {
       tabs: [
-        { key: 'comparison', label: '回测对比', icon: 'ri-git-compare-line' },
+        { key: 'comparison', label: '跨批次对比', icon: 'ri-git-compare-line' },
         { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
         { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
       ]

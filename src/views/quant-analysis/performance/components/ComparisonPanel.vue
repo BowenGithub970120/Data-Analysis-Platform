@@ -103,7 +103,9 @@
   import type { ComparisonItem } from '../types'
   import { formatPercent } from '@/utils/format'
 
-  defineOptions({ name: 'ComparisonPanel' })
+  // 与全局 @/components/quant-analysis/ComparisonPanel.vue（对比记录管理）同名但语义不同：
+  // 本组件是「选择多个回测 → 即时发起对比」的受控选择器，故显式改用独立组件名。
+  defineOptions({ name: 'BacktestCompareSelector' })
 
   const props = defineProps<{
     comparisons: ComparisonItem[]

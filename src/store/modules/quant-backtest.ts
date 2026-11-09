@@ -6,6 +6,7 @@
  * 循环依赖修复：移除 _broadcast / setBroadcastFn，改用 QuantEventBus 通信
  */
 import { defineStore } from 'pinia'
+import { ElMessage } from 'element-plus'
 import { computed, ref } from 'vue'
 import { useQuantBacktestRepository } from '@/repositories/quant-backtest'
 import { safeRandomId } from '@/utils/id'
@@ -24,6 +25,8 @@ export const useQuantBacktestStore = defineStore(
     const repo = useQuantBacktestRepository()
     const backtestHistory = ref<BacktestResult[]>([])
     const backtestTasks = ref<BacktestTaskRecord[]>([])
+    /** 最近一次回测结果后端保存失败的原因；空串表示无错误（ADR-042：降级必须可见） */
+    const syncError = ref<string>('')
 
     const sortedBacktestHistory = computed(() =>
       [...backtestHistory.value].sort(
@@ -205,6 +208,7 @@ export const useQuantBacktestStore = defineStore(
 
     const syncBacktestRecordToBackend = async (record: BacktestResult) => {
       try {
+        syncError.value = ''
         await repo.saveBacktestRecord({
           id: record.id,
           strategyId: record.strategyId,
@@ -235,8 +239,13 @@ export const useQuantBacktestStore = defineStore(
           relativeReturn: record.relativeReturn,
           note: record.note
         })
-      } catch (_error: unknown) {
-        // 后端 API 不可用时静默降级
+      } catch (error: unknown) {
+        // ADR-042：降级必须可见。此前静默吞异常，用户会误以为结果已入库，
+        // 而 backtest_history 实际保持 0 行（ADR-052 审计修正要求先修这里）。
+        const message = error instanceof Error ? error.message : String(error)
+        syncError.value = message
+        console.error('[quant-backtest] 回测结果保存失败:', message)
+        ElMessage.error('回测结果保存失败，请稍后重试；本次结果暂存在本地')
       }
     }
 
@@ -361,6 +370,7 @@ export const useQuantBacktestStore = defineStore(
     return {
       backtestHistory,
       backtestTasks,
+      syncError,
       sortedBacktestHistory,
       sortedBacktestTasks,
       evaluateBacktestResult,

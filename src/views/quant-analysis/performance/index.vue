@@ -51,7 +51,7 @@
         </div>
 
         <!-- 多回测对比面板（compareBacktests） -->
-        <ComparisonPanel
+        <BacktestCompareSelector
           :comparisons="comparisons"
           :loading="loading"
           :available-backtests="availableBacktests"
@@ -150,7 +150,7 @@
   import { ref, onMounted, watch } from 'vue'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
-  import ComparisonPanel from './components/ComparisonPanel.vue'
+  import BacktestCompareSelector from './components/ComparisonPanel.vue'
   import { comparisonApi, type ComparisonItem } from '@/api/quant/comparison'
   import { usePerformanceDashboard } from './composables/usePerformanceDashboard'
   import { useQuantBacktestStore } from '@/store/modules/quant-backtest'

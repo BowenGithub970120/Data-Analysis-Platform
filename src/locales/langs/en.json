@@ -36,6 +36,10 @@
       "desc": "Compare backtests, evaluate factors and attribute return and risk.",
       "menuDesc": "Return & risk attribution"
     },
+    "experimentWorkbench": {
+      "desc": "Orchestrate research flows and run batch parameter experiments in one workbench.",
+      "menuDesc": "Orchestration & batches"
+    },
     "trading": {
       "desc": "Manage paper trading, live execution and risk control in one place.",
       "menuDesc": "Paper · Live · Risk"
@@ -344,7 +348,8 @@
       "workflow": "Workflow Editor",
       "regime": "Market Regime",
       "dataCenter": "Data Center",
-      "performance": "Performance"
+      "performance": "Performance",
+      "experimentWorkbench": "Experiment Workbench"
     },
     "exception": {
       "title": "Exception",

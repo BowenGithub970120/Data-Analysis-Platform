@@ -12,17 +12,18 @@ import { quantMenuDescKey, quantMenuIcon } from '@/views/quant-analysis/page-con
 // ── ① 策略研发 ──
 //   数据中心 / 策略研究 / 因子研究 / 市场环境
 // ── ② 回测验证 ──
-//   策略回测（单策略评估） / 工作流编辑器（可视化编排） / 实验管道（批量参数扫描） / 绩效分析（收益与风险归因）
+//   策略回测（单策略评估） / 绩效分析（收益与风险归因） / 实验工作台（流程编排 + 批量实验 双 Tab）
 // ── ③ 实盘执行 ──
 //   交易管理（模拟 | 实盘 | 风控 三 Tab，含实时 WS，keepAlive）/ 告警与通知
 //   整组仅管理员可见（见 QUANT_TRADING_ROLES）
 //
 // 设计纪律（ADR-054）：
-// - workflow / experiment 已取消 isHide：可视化编排与批量实验为独立有效功能
+// - 可视化编排 / 批量实验合并为「实验工作台」双 Tab，功能仍完整可见；ADR-054 反对的是藏功能，不是反对 Tab 化
+// - 原 workflow / experiment URL 保留为 isHide 深链（不在侧栏渲染，路由仍注册）
 // - 模拟交易 / 实盘交易已内嵌进 trading 的「模拟交易 / 实盘执行」Tab（2026-10-29 合并，原子路由已删除）
 //
 // 排序纪律（P1 / P2 修复）：meta.order 须与数组顺序 + group 边界保持一致。
-// 前端模式按 order 升序排序；当前值 -1 / 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9
+// 前端模式按 order 升序排序；当前值 -1 / 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10
 // 与数组位置一一对应，避免前端模式下分组标题重复渲染。
 // 后端模式按 DB sort（= 同步时的数组下标）排序，本顺序同样自洽。
 // ============================================================
@@ -142,39 +143,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         authActions: ['operation', 'stop', 'view-log']
       }
     },
-    {
-      path: 'workflow',
-      name: 'QuantWorkflow',
-      component: '/quant-analysis/workflow/index',
-      meta: {
-        title: 'menus.quantAnalysis.workflow',
-        icon: quantMenuIcon('workflow'),
-        desc: quantMenuDescKey('workflow'),
-        order: 5,
-        group: 'validation',
-        keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:workflow'
-      }
-    },
-    {
-      path: 'experiment',
-      name: 'QuantExperiment',
-      component: '/quant-analysis/experiment/index',
-      meta: {
-        title: 'menus.quantAnalysis.experiment',
-        icon: quantMenuIcon('experiment'),
-        desc: quantMenuDescKey('experiment'),
-        order: 6,
-        group: 'validation',
-        keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
-        pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:experiment'
-      }
-    },
-    // P0-2: 绩效分析（回测验证分组末尾）
+    // P0-2: 绩效分析紧跟策略回测，避免跑完回测后跳过两个 Beta 入口才看到结果
     {
       path: 'performance',
       name: 'QuantPerformance',
@@ -183,11 +152,28 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.performance',
         icon: quantMenuIcon('performance'),
         desc: quantMenuDescKey('performance'),
-        order: 7,
+        order: 5,
         group: 'validation',
         roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
         keepAlive: false,
         authMark: 'quant-analysis:performance'
+      }
+    },
+    // 实验工作台：把「定义 DAG → 发送参数空间 → 批量跑」这条被硬切的任务链收回同一页
+    {
+      path: 'experiment-workbench',
+      name: 'QuantExperimentWorkbench',
+      component: '/quant-analysis/experiment-workbench/index',
+      meta: {
+        title: 'menus.quantAnalysis.experimentWorkbench',
+        icon: quantMenuIcon('experimentWorkbench'),
+        desc: quantMenuDescKey('experimentWorkbench'),
+        order: 6,
+        group: 'validation',
+        keepAlive: true,
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:experiment-workbench'
       }
     },
     // ── ③ 实盘执行 ─────────────────────────
@@ -201,7 +187,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.trading',
         icon: quantMenuIcon('trading'),
         desc: quantMenuDescKey('trading'),
-        order: 8,
+        order: 7,
         group: 'trading',
         roles: [...QUANT_TRADING_ROLES],
         keepAlive: true,
@@ -217,7 +203,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.monitor',
         icon: quantMenuIcon('monitor'),
         desc: quantMenuDescKey('monitor'),
-        order: 9,
+        order: 8,
         group: 'trading',
         keepAlive: true,
         // 与交易管理同属实盘执行组，共用同一门禁名单
@@ -225,6 +211,42 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:monitor',
         authActions: ['operation']
+      }
+    },
+    // ── 深链保留（isHide：不在侧栏渲染，但路由仍注册）────────────────
+    // 两个功能已在实验工作台的 Tab 中完整可见；保留独立 URL 仅为兼容历史书签与外部深链。
+    {
+      path: 'workflow',
+      name: 'QuantWorkflow',
+      component: '/quant-analysis/workflow/index',
+      meta: {
+        title: 'menus.quantAnalysis.workflow',
+        icon: quantMenuIcon('workflow'),
+        desc: quantMenuDescKey('workflow'),
+        order: 9,
+        group: 'validation',
+        keepAlive: true,
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:workflow'
+      }
+    },
+    {
+      path: 'experiment',
+      name: 'QuantExperiment',
+      component: '/quant-analysis/experiment/index',
+      meta: {
+        title: 'menus.quantAnalysis.experiment',
+        icon: quantMenuIcon('experiment'),
+        desc: quantMenuDescKey('experiment'),
+        order: 10,
+        group: 'validation',
+        keepAlive: true,
+        isHide: true,
+        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:experiment'
       }
     }
   ]

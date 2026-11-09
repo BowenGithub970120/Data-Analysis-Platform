@@ -94,7 +94,7 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
     { key: 'overview' as const, label: '概览', icon: 'ri-dashboard-line', disabled: false },
     {
       key: 'evaluation' as const,
-      label: '绩效分析',
+      label: '单次绩效',
       icon: 'ri-line-chart-line',
       disabled: !hasEvalData.value
     },
@@ -118,7 +118,7 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
       count: optimizationSortedRows.value.length || undefined,
       disabled: false
     },
-    { key: 'comparison' as const, label: '回测对比', icon: 'ri-git-compare-line' },
+    { key: 'comparison' as const, label: '单次对比', icon: 'ri-git-compare-line' },
     {
       key: 'forward' as const,
       label: '前向测试',

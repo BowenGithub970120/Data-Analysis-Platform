@@ -36,6 +36,10 @@
       "desc": "对比回测结果、评估因子表现并做收益风险归因。",
       "menuDesc": "收益与风险归因"
     },
+    "experimentWorkbench": {
+      "desc": "编排研究流程并批量运行参数实验，两个环节在同一工作台内衔接。",
+      "menuDesc": "编排与批量实验"
+    },
     "trading": {
       "desc": "统一管理模拟交易、实盘执行与风险控制。",
       "menuDesc": "模拟 · 实盘 · 风控"
@@ -354,7 +358,8 @@
       "workflow": "工作流编辑器",
       "regime": "市场环境",
       "dataCenter": "数据中心",
-      "performance": "绩效分析"
+      "performance": "绩效分析",
+      "experimentWorkbench": "实验工作台"
     },
     "exception": {
       "title": "异常页面",
