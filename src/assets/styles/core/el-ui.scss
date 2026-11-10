@@ -20,7 +20,6 @@
   --el-border-radius-small: var(--radius-sm) !important; // 6px
   --el-messagebox-border-radius: var(--radius-md) !important;
   --el-popover-border-radius: var(--radius-md) !important;
-
 }
 
 .region .el-radio-button__original-radio:checked + .el-radio-button__inner {
@@ -172,10 +171,7 @@ html.dark .el-card {
 .el-message {
   background-color: var(--default-box-color) !important;
   border: 0 !important;
-  box-shadow:
-    var(--shadow-md),
-    var(--shadow-sm),
-    var(--shadow-lg) !important;
+  box-shadow: var(--shadow-md), var(--shadow-sm), var(--shadow-lg) !important;
 
   p {
     font-size: 13px;
@@ -346,8 +342,35 @@ html.dark .el-card {
   }
 }
 
+// MessageBox 居中修复：使用 flexbox 替代 Element Plus 默认的 inline-block 居中技巧
+// 原因：Element Plus 依赖 .el-message-box { display: inline-block } + :after 伪元素，
+// 但项目中的全局样式（Tailwind preflight 等）曾将其覆盖为 display: block / position: static，
+// 导致对话框无法在 overlay 内垂直居中，与页面顶部 header bar 重叠。
+// 改用 flexbox 绝对保证居中，不再依赖容易被覆盖的 inline-block 布局。
+.is-message-box .el-overlay-message-box {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  padding: 16px !important;
+  overflow: auto !important;
+}
+
+.is-message-box .el-overlay-message-box:after {
+  display: none !important; // 不再需要伪元素辅助居中
+}
+
 .el-message-box {
   padding: 25px 20px !important;
+  // flexbox 布局下用 block 即可，居中由父容器保证
+  display: block !important;
+  position: relative !important;
+  margin: auto !important;
 }
 
 .el-message-box__title {
@@ -374,6 +397,12 @@ html.dark .el-card {
 .login-out-dialog {
   padding: 30px 20px !important;
   border-radius: var(--radius-lg) !important;
+}
+
+// 退出登录确认框遮罩：抬到 ElConfigProvider(:z-index=3000) 下所有浮层之上，
+// 避免用户菜单 Popover 在 leave 过渡期间压住确认框（表现为「双弹窗」）
+.login-out-overlay {
+  z-index: 4000 !important;
 }
 
 // 修改 dialog 动画

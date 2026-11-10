@@ -21,7 +21,7 @@
       </el-select>
       <button
         class="quant-btn-primary"
-        :disabled="selectedIds.length < 2 || loading"
+        :disabled="selectedIds.length < 1 || loading"
         @click="handleCompare"
       >
         <i class="ri-git-compare-line"></i>
@@ -92,7 +92,7 @@
     <!-- 空状态 -->
     <div v-if="comparisons.length === 0 && !loading" class="pf-compare-panel__empty">
       <i class="ri-git-compare-line"></i>
-      <p>选择 2 个以上的回测任务，点击"对比"按钮开始分析</p>
+      <p>选择 1 个及以上的回测任务，点击"对比"按钮开始分析</p>
     </div>
   </div>
 </template>
@@ -102,6 +102,7 @@
   import * as echarts from 'echarts'
   import type { ComparisonItem } from '../types'
   import { formatPercent } from '@/utils/format'
+  import { normalizeEquityCurve } from '../utils/equityCurve'
 
   // 与全局 @/components/quant-analysis/ComparisonPanel.vue（对比记录管理）同名但语义不同：
   // 本组件是「选择多个回测 → 即时发起对比」的受控选择器，故显式改用独立组件名。
@@ -111,6 +112,8 @@
     comparisons: ComparisonItem[]
     loading: boolean
     availableBacktests: ComparisonItem[]
+    /** 页面按 backtest_id 深链进入时预选的回测 ID（A5 同 ID 复查） */
+    initialIds?: string[]
   }>()
 
   const emit = defineEmits<{
@@ -120,6 +123,15 @@
   /** 选中的回测 ID 列表 */
   const selectedIds = ref<string[]>([])
 
+  // 深链 / 自动复查时把目标 ID 同步到选择器，避免「数据已加载但选择器为空」的错觉
+  watch(
+    () => props.initialIds,
+    (ids) => {
+      if (ids?.length) selectedIds.value = [...ids]
+    },
+    { immediate: true }
+  )
+
   /** ECharts 图表容器 */
   const equityChartRef = ref<HTMLDivElement | null>(null)
   let equityChart: echarts.ECharts | null = null
@@ -127,7 +139,7 @@
 
   /** 触发对比 */
   function handleCompare(): void {
-    if (selectedIds.value.length < 2) return
+    if (selectedIds.value.length < 1) return
     emit('compare', [...selectedIds.value])
   }
 
@@ -161,7 +173,7 @@
       smooth: true,
       symbol: 'none',
       lineStyle: { width: 2, color: chartColors[idx % chartColors.length] },
-      data: item.equityCurve?.map((p) => p.value) ?? []
+      data: normalizeEquityCurve(item.equityCurve).map((p) => p.value)
     }))
 
     // 基准线（初始资金 = 1.0）
@@ -209,7 +221,7 @@
       },
       xAxis: {
         type: 'category',
-        data: props.comparisons[0]?.equityCurve?.map((p) => p.date) ?? [],
+        data: normalizeEquityCurve(props.comparisons[0]?.equityCurve).map((p) => p.date),
         axisLine: { lineStyle: { color: 'var(--art-card-border)' } },
         axisLabel: { color: 'var(--text-muted)', fontSize: 11 }
       },

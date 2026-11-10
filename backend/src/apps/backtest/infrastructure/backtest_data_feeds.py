@@ -22,6 +22,7 @@ from backend.src.apps.backtrader_engine.data_feeds import (
     _augment_mock_columns,
     _convert_to_bt_datafeed,
     _generate_mock_data,
+    is_mock_data_feed,
 )
 from backend.src.apps.backtrader_engine.data_profile_providers import (
     load_bond_premium_dataframe,
@@ -202,6 +203,8 @@ def build_strategy_feeds(request: BacktestRequest):
                 if feed is not None:
                     feeds.append((sym, feed))
             if len(feeds) >= len(symbols):
+                if any(is_mock_data_feed(feed) for _, feed in feeds):
+                    request.data_source = "mock"
                 return feeds
         except Exception as _exc:
             logger.warning("[Backtrader] 多标的数据源加载失败，回退到模拟多数据", exc_info=True)
@@ -250,6 +253,10 @@ def build_strategy_feeds(request: BacktestRequest):
     feeds = [("primary", primary_feed)]
     if reference_feed is not None:
         feeds.append(("reference", reference_feed))
+    # D-A4-02: the plain single-symbol path used to keep claiming "akshare" even
+    # when create_data_feed silently fell back to random mock data.
+    if any(is_mock_data_feed(feed) for _, feed in feeds):
+        request.data_source = "mock"
     return feeds
 
 

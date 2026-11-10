@@ -6,7 +6,45 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-05 16:58（**第 5 批已提交 `d327eeef`**：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`）
+**最后更新**：2026-11-10 14:16（**A6 闸门已开启**：① 清理 `quant_backtests` 44 行夹具 `A6_STEP1_PASS 12/12`，②「仓储改映射」经动态实证证伪、按闸门纪律停下待决策；重验全链仍零回归——后端 8856 / 89 红不变、串行 vitest 3277 / 0 红、A5 同 ID 复查仍 17/17。详见下方新章节与 `deliverables/gstack/a6-gate-closeout-2026-11-10.md`）
+
+> 历史批次（2026-11-05 16:58，**第 5 批已提交 `d327eeef`**）：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
+
+### 🆕 2026-11-10 14:16 · A6 闸门（① 夹具清理完成 / ② 仓储改映射证伪，**源码未提交**）
+
+- **结论**：A6 闸门已开启。**①** 按硬约束清理 `quant_backtests` 44 行测试夹具（`A6_STEP1_PASS 12/12`）；**②** `SQLAlchemyBacktestRepository` 改映射 `backtest_history` 经动态实证存在 6 个必然破坏点，按计划书 `:125`「任何一步失败即停，不连带执行」停在闸门前，待 owner 决策。详见 `deliverables/gstack/a6-gate-closeout-2026-11-10.md`。
+- **② 为什么不做**：两表不是同一数据模型——DDD 仓储读写 22 个 model 属性，**8 个在 `backtest_history` 缺失**（`commission/final_value/initial_capital/max_drawdown_duration/name/status/total_trades/updated_at`）；主键 `INTEGER` 自增 vs `VARCHAR NOT NULL`（实测 `NOT NULL constraint failed: backtest_history.id`，对照组自增为 46）；`list()` 的 `WHERE status` 实测 `no such column: status`；3 个 repository 单测共 **43 处断言**引用 legacy-only 列 → 与 `AC-A4`「零新增红」冲突。证据 `a6-cleanup\a6-step2-blocker-probe.json`（`A6_STEP2_REMAPPING_NOT_SAFE`）。另有 `save_history()` 500 条修剪 + 两套 Session 的双写互删风险。
+- **ADR 自身允许归档分支**：`ADR-052:21` 写「详情表或归档，以 orders/positions 是否有独立消费方定」；实测两表均 0 行 → **归档分支成立**。① 即归档落地，不改映射不等于违背 ADR。
+- **① 做法**：写前整库快照 `db\unified-db-pre-A6-20261110-135714.db` + 44 行 JSON/CSV 归档 + `db\rollback-A6-fixtures.sql`（44 条 INSERT OR REPLACE）；副本 `probe` → 生产 `apply`（逐条 SELECT 预检 + 夹具特征校验 + DELETE + 回查，单事务）→ `verify`；**回滚演练 5/5 PASS**（44 行逐字段原样恢复）。只删行，**保留空表 / DDL / 6 索引**，零源码改动。
+- **生产库**：`quant_backtests` **44 → 0**；`backtest_history` 1（同 ID、同指标、同 `created_at=23:36:02`）、`quant_strategies` 131、comparisons 1248、64 表全部不变。
+- **重验前面结论**：后端四门禁 + 全量 ruff/format 全绿；全量 pytest（3.13.14）**8856 / 89 红不变、nodeid 新增红 0 → `ZERO_REGRESSION`**；串行全量 vitest **3277 / 0 红**；前端三门禁 + 定向 103/103；**A5 按同 ID 重跑仍 `A5_PASS 17/17`**；双轨审计 A=1 / B=0。
+- **遗留**：② 未做 → `/api/backtest/*` 六端点仍可写已清空的 `quant_backtests`，未来若被调用会产生新夹具（ADR「停旧写」未落地）；`quant_backtest_comparisons` 1248 行形态疑似夹具但不在 A6 范围，未动；`data/db_catalog.json` 的 `tables[]` 不参与门禁校验，未刷新。
+- **② 三个选项（待决策，推荐 1）**：(1) 按 ADR 归档分支收口，把「DDD 仓储适配」拆出新 ADR / V0.4；(2) 单一写者 + 只读适配层（`/api/backtest/*` 写路径收敛到 `save_history()`）；(3) 硬做原方案（加 8 列 + 重写 43 处断言 + 出对拍说明，与 A6「无数值口径变化 / 零新增红」直接冲突）。
+- **回滚**：`db\rollback-A6-fixtures.sql`（细粒度恢复 44 行）或整库快照还原；证据全在 `ART-backups-2026-11-09\a6-cleanup\`。
+
+### 🆕 2026-11-10 10:05 · A5 同 ID 端到端复查（**源码未提交**）
+
+- **结论**：`A5_PASS 17/17`，详见 `deliverables/gstack/a5-endtoend-closeout-2026-11-10.md`。按用户「后面修改会改变前面结论，先修改」的要求，采用**改动先行、结论后置**：先一次性修完 A5 链路阻塞缺陷，再在最终代码上重验前面全部结论，最后才下 A5 结论。
+- **先修改**（6 个源文件 / `+75 −19`，改前原件在 `ART-backups-2026-11-09\project-backups\a5\before\`）：`D1` 绩效页新增 `loadByIdOnMount()`（深链 `?backtestId=` 优先 / 首条兜底）自动按 ID 查 + 对比门槛 2→1；`D2a` `backtrader_router.py` 的 `HistoryItem` 改 `extra="allow"` + camelCase 可选字段（`GET /api/backtrader/history` **500 → 200**）；`D2b` 新增 `extractHistoryList()` 兼容数组 / `{list}`；`D3` 新建 `utils/equityCurve.ts` 归一化 `number[]` 资金曲线。新增 3 个测试文件（后端 6 + 前端 7 + 组件 4 = 17 条行为锁）。
+- **重验结论**：后端四门禁 / 全量 ruff / `vue-tsc` / eslint / build（3m27s）/ chunk gate / `frontend_gate` / `quant_design_gate` / `check-new-any --cached` 全绿；全量 pytest（3.13.14，同基线解释器）**8850→8856 用例、89 红不变、nodeid 新增红 0**；**串行全量 vitest 3277 / 0 红**（`--fileParallelism=false`），W3 结论在最终代码上重新成立；四条 nodeid 对照全 `ZERO_REGRESSION`。
+- ⚠️ **全量 vitest 并行模式有存量 flaky**：连续三次跑出 1→2→3 个红且红项每次不同，全部为 `Test timed out in 10000ms`，集中在 `cattle-global` 与 `stores.test.ts`（均不在改动范围）；单跑与定向集合全绿、串行全量 0 红 → 判定并行负载超时，**未放宽超时、未跳过用例**。以后判绿优先用串行或定向集合，别信并行模式的 console summary。
+- **A5 复查**：生产库一致副本上 `/summary`、`/compare`、`/history` 真打 HTTP；`/summary` 两次独立调用 + 重建 app 后仍完全一致（刷新不丢），指标与生产库 SQL 值精确相等；组件层证明单 ID 预选即可触发对比。**未伪造登录态**，浏览器真实 session 层仍不可达（W2 遗留）。
+- **生产库零写入**：1 / 44 / 131、64 表、`created_at=23:36:02` 全部未变。D4 / D5 / D6 登记未改 → V0.2。
+- **剩余（截至 A5 批次）**：A6（闸门已具备开启条件，**已于 2026-11-10 14:16 开启，见上方新章节**）、V0.2、V0.3、W2 浏览器双模式走查；本工作线 15 项源码**未提交**，另一条工作线 4 项全程未触碰。
+- **回滚**：`project-backups\a5\before\` 逐文件还原；`apply_a5_patches.py` 幂等可重跑；旧 `dist` 完整保存在 `dist-prev\a5-20261110-094250\`（未删）。
+
+### 🆕 2026-11-09 23:10–23:36 · A4 实证落库 + 两个缺陷修复（**源码未提交**）
+
+- **结果**：`data/app/unified.db` 的 `backtest_history` **0 → 1 行**，id `bt_a4_real_20261109230647_000001sz`，`created_at=2026-11-09 23:10:25`；64 表 / `quant_backtests` 44 / `quant_strategies` 131 全部未变。按同 ID 只读复查 `get_history_by_ids` → `total=1 / missing=[]`。
+- **路径**：真实行情 = 东方财富公开前复权日线（`000001.SZ 平安银行` 2023-01-03~2025-12-31，727 根，CSV + SHA256 固化在 `ART-backups-2026-11-09\w3-real-market\`）→ 生产库 `quant_strategies` 的 system 策略 `002_dual_ma` → `BacktestService.execute_backtest()` 真实 backtrader 计算（45 笔交易 / 707 点净值 / `total_return=-0.0576`）→ `save_history()` 生产写路径落库。**未启动浏览器、未伪造登录态/session/token、未手写任何指标**，发起方式已在 `note` 标注 `backend in-process`（不计入 V0.3 用户发起口径）。
+- ⚠️ **铁律（回测真实性）**：`POST /api/backtrader/run` **只算不存**，落库是独立的 `POST /history`；默认 `data_source="akshare"` 在取数失败时会走 `data_feeds.py:159-161` 的**随机 mock**，且普通单标的分支不改写 `request.data_source`，`backtest_service.py:311` 会把 `akshare` 原样写进 `meta` → **假数据伪装成真实源**。做真实回测必须强制 `data_source="csv" + csv_path`，并断言 `payload["meta"]["data_source"] == "csv"` + 捕获「模拟/mock」WARNING。
+- ✅ **23:36 两个缺陷已修（owner 指示「先修 D-A4-01/02 再用同 ID 覆盖」）**：`D-A4-01` `backtest_history.py` 的 `_json_list` 新增 `_item()` 保留 dict/日期文本（数值仍归一）；`D-A4-02` 给 `_generate_mock_data` 的 df 打 `attrs["art_is_mock_data"]`，经 `create_data_feed` 透传到 feed，新增 `is_mock_data_feed()`，`build_strategy_feeds` 命中即设 `request.data_source="mock"`。新建 `backend/tests/test_d_a4_regressions.py` 6 条行为锁。
+  - **验证**：6 条新测试全绿；六道门禁全绿（新增违规 0）；全量 backend pytest（3.13.14 / pytest 9.2.0，同基线解释器）**8844→8850 用例、89 红不变、nodeid 新增红 0 / 消失红 0 / 移除用例 0** → `ZERO_REGRESSION`。D-A4-02 端到端：强制空数据降级后 `meta.data_source="mock"`（修复前是 `akshare`），日志 2 条 WARNING 可见，不写库。
+  - **同 ID 覆盖**：`bt_a4_real_20261109230647_000001sz` upsert（`before=1/after=1`），`created_at → 23:36:02`，指标不变；`timestamps_json` 从 `[0.0×707]` 变 **707 个日期字符串**、`trades_json` 从 `[0.0×45]` 变 **45 个完整 dict**，数值列未退化。覆盖前快照 `db\unified-db-pre-A4-overwrite-20261109-233516.db`。
+  - ⚠️ **剩余**：后端已如实标注 `mock`，**前端展示层未接入**（`useBacktestExecution.ts`）→ 归入 V0.2。
+- **回滚**：`ART-backups-2026-11-09\db\rollback-A4-insert.sql`（单行 DELETE → 0 行）；整库兜底 `unified-db-pre-A4-overwrite-20261109-233516.db`（回到首轮 1 行）或 `unified-db-pre-A4-20261109-230647.db`（回到 0 行）。D-A4 源码改前原件在 `project-backups\d-a4\before\`。三阶段脚本与证据同目录 `w3-real-market\`。
+- **剩余**：A5（绩效/对比页按该 ID 端到端复查）、A6（夹具清理 + 仓储改映射，闸门未开）、V0.2（含前端展示 `mock` 标注）/ V0.3、W2 浏览器双模式走查、L1 范围追认。W0–W3 主报告与 A4 专项报告 §11 状态已同步刷新。
+- **未提交**：本次 4 个源码/测试文件 + `docs/NEXT.md` 仍在工作树；另有另一条工作线 4 个文件，全程未触碰。要提交须只暂存本次文件。
 
 ### 🆕 2026-11-05 · strategy 页卡死闭环（提交 `e2c9046`）
 

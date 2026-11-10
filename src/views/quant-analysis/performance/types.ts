@@ -38,8 +38,8 @@ export interface ComparisonItem {
   endDate: string
   /** 绩效指标 */
   metrics: PerformanceSummary
-  /** 资金曲线数据点（可选，用于图表） */
-  equityCurve?: Array<{ date: string; value: number }>
+  /** 资金曲线：后端下发 number[]，历史 {date,value}[] 结构仍兼容 */
+  equityCurve?: Array<{ date: string; value: number }> | number[]
 }
 
 /** 因子表现 */

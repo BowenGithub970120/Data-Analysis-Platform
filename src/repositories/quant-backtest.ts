@@ -8,6 +8,19 @@
 import { backtraderApi } from '@/api/quant/backtrader'
 import type { BacktestResult } from '@/types/quant-analysis'
 
+/**
+ * 兼容 HTTP 层的两种响应形态。
+ *
+ * createApi.parseResponse 会把后端 {"data": [...]} 信封抽成数组，
+ * 而部分 mock / 旧代理路径仍返回 {"list": [...]}。历史上这里只认 .list，
+ * 导致 GET /api/backtrader/history 的数据恒为空数组（A5 阻塞项 D2b）。
+ */
+export function extractHistoryList(remote: unknown): BacktestResult[] {
+  if (Array.isArray(remote)) return remote as BacktestResult[]
+  const list = (remote as { list?: unknown } | null)?.list
+  return Array.isArray(list) ? (list as BacktestResult[]) : []
+}
+
 export class QuantBacktestRepository {
   async getBacktestHistory(params?: {
     strategyId?: string
@@ -15,11 +28,8 @@ export class QuantBacktestRepository {
     limit?: number
     offset?: number
   }): Promise<BacktestResult[]> {
-    const remote = await backtraderApi.getBacktestHistory(params)
-    const remoteList = Array.isArray(remote?.list)
-      ? (remote.list as unknown as BacktestResult[])
-      : []
-    return remoteList
+    const remote: unknown = await backtraderApi.getBacktestHistory(params)
+    return extractHistoryList(remote)
   }
 
   async saveBacktestRecord(record: Parameters<typeof backtraderApi.saveBacktestRecord>[0]) {

@@ -33,22 +33,24 @@ import { type LanguageEnum } from '@/enums/appEnum'
  * 4. 跳转到登录页
  */
 export const logOut = async () => {
-  // 1. 重置 auth 状态
+  // 1. 重置 auth 状态（先清本地，避免失败时残留登录态）
   resetAuthState()
 
-  // 2. 调用 API 登出
-  await logout()
+  try {
+    // 2. 调用 API 登出
+    await logout()
+  } finally {
+    // 3~4. 无论服务端登出成功与否，都要清理各模块并回到登录页；
+    // 失败时异常继续上抛由调用方给出提示，但绝不把用户卡在原页面。
+    authEventBus.emit('auth:logout')
 
-  // 3. 发布登出事件，各模块自行监听清理
-  authEventBus.emit('auth:logout')
-
-  // 4. 跳转到登录页
-  const currentRoute = router.currentRoute.value
-  const redirect = currentRoute.path !== '/login' ? currentRoute.fullPath : undefined
-  await router.push({
-    name: 'Login',
-    query: redirect ? { redirect } : undefined
-  })
+    const currentRoute = router.currentRoute.value
+    const redirect = currentRoute.name !== 'Login' ? currentRoute.fullPath : undefined
+    await router.push({
+      name: 'Login',
+      query: redirect ? { redirect } : undefined
+    })
+  }
 }
 
 /**

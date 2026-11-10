@@ -55,6 +55,7 @@
           :comparisons="comparisons"
           :loading="loading"
           :available-backtests="availableBacktests"
+          :initial-ids="autoSelectedIds"
           @compare="handleCompare"
         />
 
@@ -148,6 +149,7 @@
 <script setup lang="ts">
   import { useQuantPageHeader } from '@/views/quant-analysis/page-config'
   import { ref, onMounted, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import BacktestCompareSelector from './components/ComparisonPanel.vue'
@@ -162,6 +164,7 @@
   defineOptions({ name: 'QuantPerformance' })
 
   const activeTab = ref('comparison')
+  const route = useRoute()
 
   // ── Tab 状态保持：首次访问才挂载，之后用 v-show 保留表单输入/滚动位置/分页 ──
   const mountedTabs = ref(new Set<string>([activeTab.value]))
@@ -179,6 +182,8 @@
 
   // ── 可选回测列表（供 ComparisonPanel 选择） ──
   const availableBacktests = ref<LocalComparisonItem[]>([])
+  /** 自动复查时预选的 ID，保持选择器与已加载数据一致 */
+  const autoSelectedIds = ref<string[]>([])
   const backtestStore = useQuantBacktestStore()
 
   async function loadAvailableBacktests() {
@@ -232,9 +237,25 @@
     return formatQuantTime(t) || t?.slice(0, 16) || '-'
   }
 
+  /**
+   * A5 · 同 ID 复查：打开绩效页即按 backtest_id 读取同一条记录。
+   * 优先使用路由 query（支持深链直接定位某次回测），否则回退到最新一条历史记录。
+   * handleCompare 内部同时触发 fetchCompare 与 fetchSummary，两个读接口都会被覆盖；
+   * 每次 onMounted 都重新查询，等价于「刷新不丢」。
+   */
+  async function loadByIdOnMount(): Promise<void> {
+    await loadAvailableBacktests()
+    const queryId = route.query.backtestId
+    const targetId =
+      (typeof queryId === 'string' ? queryId : '') || availableBacktests.value[0]?.id || ''
+    if (!targetId) return
+    autoSelectedIds.value = [targetId]
+    await handleCompare([targetId])
+  }
+
   onMounted(() => {
     loadComparisons()
-    loadAvailableBacktests()
+    void loadByIdOnMount()
   })
 </script>
 

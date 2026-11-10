@@ -164,7 +164,7 @@ export interface BacktestComparisonItem {
   start_date: string
   end_date: string
   metrics: PerformanceSummary
-  equity_curve: Array<{ date: string; value: number }>
+  equity_curve: Array<{ date: string; value: number }> | number[]
 }
 
 export interface FactorPerformanceItem {

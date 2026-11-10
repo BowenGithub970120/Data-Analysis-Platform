@@ -54,14 +54,23 @@ def _dict_to_orm(record: dict[str, Any]) -> BacktestHistory:
         return history_to_number(val) if val is not None else None
 
     def _json_list(val):
+        def _item(v):
+            # D-A4-01: structured details (trade dicts, nested lists) and date text
+            # must survive; history_to_number would flatten them all to 0.0.
+            if isinstance(v, dict | list):
+                return sanitize_sse_payload(v)
+            if isinstance(v, str):
+                try:
+                    float(v.replace("%", "").replace(",", "").strip())
+                except ValueError:
+                    return v
+                return history_to_number(v)
+            return history_to_number(v)
+
         if isinstance(val, list):
-            return json.dumps([history_to_number(v) for v in val], ensure_ascii=False)
+            return json.dumps([_item(v) for v in val], ensure_ascii=False)
         if isinstance(val, str):
-            try:
-                return val
-            except Exception as _exc:
-                logger.exception("Suppressed error in backtest_history")
-                pass
+            return val
         return "[]"
 
     def _json_obj(val):

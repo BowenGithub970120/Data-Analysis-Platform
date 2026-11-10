@@ -54,10 +54,10 @@
 </template>
 
 <script setup lang="ts">
-  import { toRef } from 'vue'
+  import { nextTick, toRef } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
-  import { ElMessageBox } from '@/utils/element'
+  import { ElMessage, ElMessageBox } from '@/utils/element'
   import { useUserStore } from '@/store/modules/user'
   import { mittBus } from '@/utils/sys'
   import defaultAvatar from '@imgs/user/avatar.webp'
@@ -95,31 +95,33 @@
 
   /**
    * 用户登出确认
+   *
+   * 先同步关闭用户菜单再弹确认框：避免 Popover 的 leave 过渡尚未结束时
+   * 与 MessageBox 叠在一起，出现「用户信息盖住提示框」的双弹窗观感。
+   * modalClass 用于把本次遮罩抬到 ElConfigProvider(:z-index=3000) 的浮层之上。
    */
-  const loginOut = (): void => {
-    closeUserMenu()
-    setTimeout(() => {
-      ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
+  const loginOut = async (): Promise<void> => {
+    userMenuPopover.value?.hide()
+    await nextTick()
+
+    try {
+      await ElMessageBox.confirm(t('common.logOutTips'), t('common.tips'), {
         confirmButtonText: t('common.confirm'),
         cancelButtonText: t('common.cancel'),
-        customClass: 'login-out-dialog'
+        customClass: 'login-out-dialog',
+        modalClass: 'login-out-overlay'
       })
-        .then(() => {
-          userStore.logOut()
-        })
-        .catch(() => {
-          // 用户取消
-        })
-    }, 200)
-  }
+    } catch {
+      // 用户取消：留在当前页
+      return
+    }
 
-  /**
-   * 关闭用户菜单弹出层
-   */
-  const closeUserMenu = (): void => {
-    setTimeout(() => {
-      userMenuPopover.value.hide()
-    }, 100)
+    try {
+      await userStore.logOut()
+    } catch {
+      // authCoordinator 已保证跳回登录页，这里只做失败反馈，避免未处理的 Promise rejection
+      ElMessage.warning('服务端登出失败，已返回登录页，请重新登录')
+    }
   }
 </script>
 

@@ -22,7 +22,7 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from backend.src.apps import ROUTER_PREFIX
 from backend.src.apps.backtest.infrastructure.backtest_service import BacktestService, get_backtest_service
@@ -55,12 +55,21 @@ class StrategyItem(BaseModel):
 
 
 class HistoryItem(BaseModel):
-    """单个回测历史记录"""
+    """单个回测历史记录（透传 BacktestHistory.to_frontend_dict() 的 camelCase 结构）。
+
+    历史缺陷：此处曾要求 snake_case 必填字段 strategy_id / symbol / created_at，
+    而 get_history() 返回的是 to_frontend_dict() 的 camelCase 全字段，
+    response_model 校验必然 500（GET /api/backtrader/history 不可用），
+    且会丢弃 totalReturn 等前端绩效页需要的指标字段。
+    现仅声明稳定必填项 id，其余字段通过 extra="allow" 原样透传。
+    """
+
+    model_config = ConfigDict(extra="allow")
 
     id: str
-    strategy_id: str
-    symbol: str
-    created_at: str
+    strategyName: str | None = None
+    stockCode: str | None = None
+    createdAt: str | None = None
 
 
 class HistoryListResponse(BaseModel):
@@ -201,6 +210,10 @@ async def get_backtest_history(
     )
     # service 返回 {data: {list, total, ...}, error, message}
     # HistoryListResponse 期望 {data: list, total, page, page_size}
+    # 注意：items 是 to_frontend_dict() 的 camelCase 完整记录，HistoryItem
+    # 通过 extra="allow" 透传，勿改回 snake_case 必填字段（会重现 500）。
+    # 注意：items 是 to_frontend_dict() 的 camelCase 完整记录，HistoryItem
+    # 通过 extra="allow" 透传，勿改回 snake_case 必填字段（会重现 500）。
     inner = result.get("data", {})
     if isinstance(inner, dict):
         items = inner.get("list", inner.get("data", []))

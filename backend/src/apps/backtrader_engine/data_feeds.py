@@ -109,11 +109,19 @@ def create_data_feed(
             logger.warning(f"[Backtrader DataFeed] 获取数据为空: {symbol}")
             return None
 
-        return _convert_to_bt_datafeed(df)
+        feed = _convert_to_bt_datafeed(df)
+        # D-A4-02: propagate the mock marker so upstream can label the real source.
+        feed.art_is_mock_data = bool(df.attrs.get("art_is_mock_data", False))
+        return feed
 
     except Exception as e:
         logger.error(f"[Backtrader DataFeed] 创建数据源失败 [{symbol}]: {e}")
         return None
+
+
+def is_mock_data_feed(feed: Any) -> bool:
+    """D-A4-02: tell whether a feed came from the silent random-mock fallback."""
+    return bool(getattr(feed, "art_is_mock_data", False))
 
 
 def _fetch_kline_data(
@@ -241,6 +249,9 @@ def _generate_mock_data(
         )
 
     df = pd.DataFrame(data)
+    # D-A4-02: degraded data must carry an explicit marker instead of masquerading
+    # as a real akshare feed in payload.meta.data_source.
+    df.attrs["art_is_mock_data"] = True
     logger.warning(f"[Backtrader DataFeed] 使用模拟数据: {symbol}, {len(df)} 条数据")
     return df
 
