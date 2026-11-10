@@ -6,18 +6,19 @@
 
 /** 绩效摘要指标 */
 export interface PerformanceSummary {
+  /** 与后端 PerfMetrics 对齐：缺列 / 未测量时为 null，禁止强转为 0（V0.2 失败显式态） */
   /** 总收益率 */
-  totalReturn: number
+  totalReturn: number | null
   /** 年化收益率 */
-  annualReturn: number
+  annualReturn: number | null
   /** 夏普比率 */
-  sharpeRatio: number
+  sharpeRatio: number | null
   /** 最大回撤（负值） */
-  maxDrawdown: number
+  maxDrawdown: number | null
   /** 胜率 */
-  winRate: number
+  winRate: number | null
   /** 盈亏比 */
-  profitLossRatio: number
+  profitLossRatio: number | null
   /** 总交易次数 */
   totalTrades: number
 }

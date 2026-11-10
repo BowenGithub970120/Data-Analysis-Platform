@@ -6,9 +6,27 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
+**最后更新**：2026-11-10 22:25（**V0.2 可信护栏完成**，详见下方新章节）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
 
 > 历史批次（2026-11-05 16:58，**第 5 批已提交 `d327eeef`**）：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
+
+### 🆕 2026-11-10 22:25 · V0.2 可信护栏完成（W3 主线剩余项收口）
+
+- **范围**：实施计划 §3.2（P0 / Must）逐项落地；**纯前端、零后端 / 零 DDL / 零生产数据改动**。改前 12 个原件备份至桌面 `ART-backups-2026-11-09\v02-trust-guards\before\`；字节级 `write_bytes()` 补丁 50 处替换，全部文件保持 LF。
+- **① 数据源显式标注（8 个 0 行页面全覆盖，AC-10）**：`page-config.ts` 新增 `QuantDataSource = real | mock | fixture | unmeasured` 与 `dataSource` 基线（factor / regime / workflow / experiment / trading / monitor = `unmeasured`，performance = `fixture`，backtest = `real`）；`PageHeader.vue` 统一渲染四态徽标（Hero + compact，中英 i18n）；`backtest-hub` 按 `meta.data_source` 运行时覆盖（`resolveDataSourceState`）。**零逐页模板改动**。
+- **② 失败显式态 `None ≠ 0`**：`performance` 页 `useQuantPageHeader(..., { loading, error })` + `@retry`；`ComparisonPanel` 区分「查询失败」与「尚无数据」，不渲染 0% 兜底；`usePerformanceDashboard` 暴露 `unmatchedCount`（请求数 − 命中数）并显式提示未命中；`performance/types.ts` 与后端 `PerfMetrics` 对齐为 `number | null`。
+- **③ 量纲 / 空值口径**：新增 `formatRatio()`（不可用值 → `—`），修 D4 四处 `.toFixed` 空值守卫；D6 `yAxis.formatter` 去掉「资金净值 ×100」；`src/components/quant-analysis/ComparisonPanel.vue` 的 `pctKeys` 移除 `sharpe_ratio` / `sortino_ratio`（夏普不再被放大 100 倍）。
+- **D-A4-02 前端收尾**：新建零依赖 `dataSourceLabel.ts`；`resolveDataSourceLabel` 不再把 `mock` / 未知来源兜底显示成 `akshare`，`resultSourceText` 显示「模拟数据 (mock)」。
+- **行为锁**：新增 `src/views/quant-analysis/performance/__tests__/v02-trust-guards.test.ts` 17 条（8 页覆盖 / 空值 / mock / 运行时覆盖），定向集合 80/80 全绿。
+- **验证**：后端四门禁 + `frontend_gate` / `quant_design_gate` / `chunk_budget_gate` + `check-new-any --cached` + 全量 `vue-tsc` + eslint 全绿；生产 build(2m45s) EXIT=0；**串行全量 vitest 3293 passed / 1 skipped / 0 红**（基线 3277 + 新 17 = 3294）；全量 pytest **8856 / 89 红**，nodeid 归一化对照 `ZERO_REGRESSION`（新增红 0 / 消失红 0 / 新增用例 0 / 移除用例 0）。
+  - ⚠️ 全量 `ruff check .` 有 **10 条存量红**（全在 `scripts/*.py` 的 I001 / SIM115 / F841），`format --check` 4 个待格式化文件亦为存量；本批零 `.py` 改动 → 新增违规 0，lint-staged 只对暂存文件跑故不阻塞提交。
+  - ⚠️ 两次 pytest 入口不同（基线 rootdir=`backend`，本批从仓库根）导致 junit `classname` 前缀差 `backend.`；归一化后用例集合与红集合完全相等。
+- **V0.2 遗留（如实登记，未主动扩面）**：
+  1. `AccountPanel.vue`（`total_return_pct` 量纲待与后端对齐）、`cattle-global/formatters.ts`、`useInsightFormatters.ts`、`_shared/KpiCard.vue` 4 处本地 `formatPercent` 未收敛 —— 跨模块 / 有行为锁 / 口径自洽，避免「顺便改口径」引发新一轮结论变动。
+  2. D5 的 `missing` **具体 ID 列表**仍被 `api-base.ts:170` 的 `parseResponse` 剥离；本批以 `unmatchedCount` 让用户可见，完整透传需独立 API 契约变更（`createRawApi` 或后端信封），登记后续版本。
+  3. `/summary` 裸 dict 仍无 `missing` / `total`，同上需后端契约批次（会进 pytest 基线）。
+- **W3 主线剩余（需 owner 裁决 / 外部条件，本批未动）**：`ADR-057` 评审（D1 / D2 / D3 + 12 待决，V0.4，批准前零代码 / 零 DDL / 零生产数据改动）、V0.3 指标基线（北极星口径待确认）、W2 浏览器双模式真实 Supabase session 走查（真实登录态不可达，不伪造）、L1 范围追认；三项遗留转办（六端点写门禁 / comparisons 1248 行 / `db_catalog.json rows:44`）仍归 `ADR-057` 待决 #1 / #9 / #11。
+- **交付**：`deliverables/gstack/v02-trust-guards-closeout-2026-11-10.md`（被 `.gitignore:103` 忽略，不入库）；证据在桌面 `ART-backups-2026-11-09\v02-trust-guards\`。
 
 ### 🆕 2026-11-10 14:49 · A6② 归档分支收口 + ADR-057 立项（零源码改动）
 

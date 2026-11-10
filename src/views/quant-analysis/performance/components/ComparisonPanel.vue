@@ -38,21 +38,21 @@
         <el-table-column prop="endDate" label="结束日期" min-width="110" />
         <el-table-column label="总收益" min-width="100" align="right">
           <template #default="{ row }">
-            <span :class="row.metrics.totalReturn >= 0 ? 'up' : 'down'">
+            <span :class="(row.metrics.totalReturn ?? 0) >= 0 ? 'up' : 'down'">
               {{ formatPercent(row.metrics.totalReturn) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column label="年化收益" min-width="100" align="right">
           <template #default="{ row }">
-            <span :class="row.metrics.annualReturn >= 0 ? 'up' : 'down'">
+            <span :class="(row.metrics.annualReturn ?? 0) >= 0 ? 'up' : 'down'">
               {{ formatPercent(row.metrics.annualReturn) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column label="Sharpe" min-width="80" align="right">
           <template #default="{ row }">
-            {{ row.metrics.sharpeRatio.toFixed(2) }}
+            {{ formatRatio(row.metrics.sharpeRatio) }}
           </template>
         </el-table-column>
         <el-table-column label="MaxDD" min-width="90" align="right">
@@ -69,7 +69,7 @@
         </el-table-column>
         <el-table-column label="盈亏比" min-width="80" align="right">
           <template #default="{ row }">
-            {{ row.metrics.profitLossRatio.toFixed(2) }}
+            {{ formatRatio(row.metrics.profitLossRatio) }}
           </template>
         </el-table-column>
         <el-table-column label="交易次数" min-width="80" align="right">
@@ -89,10 +89,23 @@
       <div ref="equityChartRef" class="pf-compare-panel__chart"></div>
     </div>
 
-    <!-- 空状态 -->
+    <!-- V0.2 / D5：未命中的 ID 显式可见，不伪装成「全部命中」 -->
+    <div v-if="(unmatchedCount ?? 0) > 0" class="pf-compare-panel__notice" role="status">
+      <i class="ri-error-warning-line" aria-hidden="true"></i>
+      有 {{ unmatchedCount }} 个回测 ID 未命中，下方仅展示已命中的记录
+    </div>
+
+    <!-- 空状态：查询失败与「尚无数据」分开（None ≠ 0） -->
     <div v-if="comparisons.length === 0 && !loading" class="pf-compare-panel__empty">
-      <i class="ri-git-compare-line"></i>
-      <p>选择 1 个及以上的回测任务，点击"对比"按钮开始分析</p>
+      <template v-if="error">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <p>查询失败：{{ error }}</p>
+        <p class="pf-compare-panel__empty-hint">请稍后重试；此处不显示 0% 兜底值</p>
+      </template>
+      <template v-else>
+        <i class="ri-git-compare-line"></i>
+        <p>选择 1 个及以上的回测任务，点击"对比"按钮开始分析</p>
+      </template>
     </div>
   </div>
 </template>
@@ -101,7 +114,7 @@
   import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
   import * as echarts from 'echarts'
   import type { ComparisonItem } from '../types'
-  import { formatPercent } from '@/utils/format'
+  import { formatPercent, formatRatio } from '@/utils/format'
   import { normalizeEquityCurve } from '../utils/equityCurve'
 
   // 与全局 @/components/quant-analysis/ComparisonPanel.vue（对比记录管理）同名但语义不同：
@@ -114,6 +127,10 @@
     availableBacktests: ComparisonItem[]
     /** 页面按 backtest_id 深链进入时预选的回测 ID（A5 同 ID 复查） */
     initialIds?: string[]
+    /** V0.2：查询失败原因，用于区分「无数据」与「查询失败」 */
+    error?: string | null
+    /** V0.2：请求数与命中数之差 */
+    unmatchedCount?: number
   }>()
 
   const emit = defineEmits<{
@@ -230,7 +247,8 @@
         axisLabel: {
           color: 'var(--text-muted)',
           fontSize: 11,
-          formatter: (val: number) => (val * 100).toFixed(0) + '%'
+          // D6：轴值是资金净值 / 金额，不是收益率，不得乘 100 加 %
+          formatter: (val: number) => val.toFixed(2)
         },
         splitLine: { lineStyle: { color: 'var(--art-card-border)', type: 'dashed' } }
       },
@@ -348,6 +366,20 @@
     height: 320px;
   }
 
+  /* ── V0.2 未命中提示 ── */
+  .pf-compare-panel__notice {
+    display: flex;
+    gap: var(--qa-space-2);
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #b45309;
+    background: rgb(245 158 11 / 12%);
+    border: 1px solid rgb(245 158 11 / 30%);
+    border-radius: var(--radius-sm);
+  }
+
   /* ── 空状态 ── */
   .pf-compare-panel__empty {
     display: flex;
@@ -368,6 +400,11 @@
       margin: 0;
       font-size: 14px;
       line-height: 1.6;
+    }
+
+    .pf-compare-panel__empty-hint {
+      font-size: 12px;
+      color: var(--text-muted);
     }
   }
 </style>

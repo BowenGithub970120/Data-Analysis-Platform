@@ -1,6 +1,6 @@
 <template>
   <div class="backtest-hub quant-page art-full-height animate-slide-up">
-    <PageHeader v-bind="header">
+    <PageHeader v-bind="header" :data-source="headerDataSource">
       <template #actions>
         <el-badge
           :value="sortedBacktestHistory.length"
@@ -232,6 +232,7 @@
 
 <script setup lang="ts">
   import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
+  import { resolveDataSourceState } from './composables/dataSourceLabel'
   const header = quantPageHeaderProps('backtest')
   defineOptions({ name: 'QuantBacktest' })
 
@@ -360,6 +361,11 @@
     openFactorWorkspace,
     goToPaperTrade
   } = execution
+
+  /** V0.2：页头可信态按本次回测结果的真实来源覆盖配置基线 */
+  const headerDataSource = computed(() =>
+    resolveDataSourceState(latestResolvedDataSource.value, !!latestBacktestResult.value)
+  )
 
   // 包装以匹配 EvaluationTab 的 prop 类型 (result: unknown, capital: number) => unknown
   const normalizeBacktraderResultProp = (result: unknown, capital: number): unknown =>

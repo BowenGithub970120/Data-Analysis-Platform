@@ -15,3 +15,15 @@ export function formatPercent(value: number | null | undefined, decimals = 2): s
   const sign = value >= 0 ? '+' : ''
   return `${sign}${(value * 100).toFixed(decimals)}%`
 }
+
+/**
+ * 统一「无量纲比率」格式化（夏普 / 盈亏比 / Calmar 等）。
+ * 与 formatPercent 分开：比率不乘 100；不可用值一律显示 '—'，
+ * 避免 null / undefined 被渲染成 0 或触发 .toFixed 运行时崩溃（V0.2 / D4）。
+ */
+export function formatRatio(value: number | null | undefined, decimals = 2): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return '—'
+  }
+  return value.toFixed(decimals)
+}

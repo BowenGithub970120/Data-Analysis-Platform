@@ -11,6 +11,15 @@
         <span v-if="status" class="qa-status" :class="`qa-status--${status}`">
           {{ statusLabel }}
         </span>
+        <span
+          v-if="dataSourceLabel"
+          class="qa-ds"
+          :class="`qa-ds--${dataSource}`"
+          :title="dataSourceHint"
+        >
+          <i class="ri-database-2-line" aria-hidden="true"></i>
+          {{ dataSourceLabel }}
+        </span>
       </div>
       <div
         v-if="stats && stats.length > 0"
@@ -44,10 +53,21 @@
         </h1>
         <p v-if="resolvedDescription" class="qa-hero__desc">{{ resolvedDescription }}</p>
 
-        <!-- 状态标签：Beta / 实盘真钱，由配置表驱动，禁止页面手写 -->
-        <div v-if="status" class="qa-status-row">
-          <span class="qa-status" :class="`qa-status--${status}`">{{ statusLabel }}</span>
+        <!-- 状态标签：Beta / 实盘真钱 + 数据源可信态，由配置表驱动，禁止页面手写 -->
+        <div v-if="status || dataSourceLabel" class="qa-status-row">
+          <span v-if="status" class="qa-status" :class="`qa-status--${status}`">{{
+            statusLabel
+          }}</span>
           <span v-if="status === 'live'" class="qa-status-row__hint">{{ statusHint }}</span>
+          <span
+            v-if="dataSourceLabel"
+            class="qa-ds"
+            :class="`qa-ds--${dataSource}`"
+            :title="dataSourceHint"
+          >
+            <i class="ri-database-2-line" aria-hidden="true"></i>
+            {{ dataSourceLabel }}
+          </span>
         </div>
 
         <p v-if="showUpdatedAt && lastUpdated" class="qa-hero__updated">
@@ -131,6 +151,7 @@
   import { computed, nextTick, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import i18n from '@/locales'
+  import type { QuantDataSource } from '../page-config'
 
   export interface PageHeaderStat {
     label: string
@@ -155,6 +176,8 @@
     descriptionKey?: string
     /** 状态标签由本组件统一渲染 */
     status?: 'beta' | 'live' // eslint-disable-line vue/require-default-prop -- 可选状态标签，未配置时不渲染
+    /** 数据源可信态（V0.2）：由 page-config 声明基线，页面可按运行时结果覆盖 */
+    dataSource?: QuantDataSource // eslint-disable-line vue/require-default-prop -- 可选徽标，未配置时不渲染
     stats?: PageHeaderStat[]
     /** embedded：不渲染 Hero；compact：渲染紧凑二级工具条 */
     embedded?: boolean
@@ -207,6 +230,12 @@
     props.status === 'live' ? tr('quantPages.status.live') : tr('quantPages.status.beta')
   )
   const statusHint = computed(() => tr('quantPages.status.liveHint'))
+  const dataSourceLabel = computed(() =>
+    props.dataSource ? tr(`quantPages.dataSource.${props.dataSource}.label`) : ''
+  )
+  const dataSourceHint = computed(() =>
+    props.dataSource ? tr(`quantPages.dataSource.${props.dataSource}.hint`) : ''
+  )
   const tablistLabel = computed(() =>
     resolvedTitle.value ? `${resolvedTitle.value} 视图切换` : '页面视图切换'
   )
@@ -385,6 +414,51 @@
   }
 
   html.dark .qa-status--beta {
+    color: #fcd34d;
+  }
+
+  // ── V0.2 数据源可信态徽标（四态，与页面配置单一事实源）──
+  .qa-ds {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 2px var(--qa-space-2);
+    font-size: var(--qa-font-xs);
+    font-weight: 600;
+    line-height: 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    &--real {
+      color: #15803d;
+      background: rgb(34 197 94 / 12%);
+      border-color: rgb(34 197 94 / 32%);
+    }
+
+    &--mock {
+      color: var(--art-error);
+      background: color-mix(in srgb, var(--art-error) 12%, transparent);
+      border-color: color-mix(in srgb, var(--art-error) 32%, transparent);
+    }
+
+    &--fixture {
+      color: #b45309;
+      background: rgb(245 158 11 / 14%);
+      border-color: rgb(245 158 11 / 32%);
+    }
+
+    &--unmeasured {
+      color: var(--quant-text-faint);
+      background: rgb(148 163 184 / 14%);
+      border-color: rgb(148 163 184 / 32%);
+    }
+  }
+
+  html.dark .qa-ds--real {
+    color: #86efac;
+  }
+
+  html.dark .qa-ds--fixture {
     color: #fcd34d;
   }
 

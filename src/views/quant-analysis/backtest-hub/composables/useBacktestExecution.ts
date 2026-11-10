@@ -19,6 +19,7 @@ import type {
 } from '@/types/quant-analysis'
 import type { Trade } from '@/api/quant/backtrader'
 import type { KlineItem } from './useBacktestCharts'
+import { normalizeDataSourceLabel } from './dataSourceLabel'
 import {
   formatStreamStepLabel,
   normalizeTaskMessage,
@@ -169,11 +170,9 @@ export function useBacktestExecution(
     }
   })
 
-  const resolveDataSourceLabel = (source?: string | null) => {
-    if (source === 'xtquant') return 'xtquant'
-    if (source === 'csv') return 'CSV'
-    return 'akshare'
-  }
+  // D-A4-02 收尾：后端取数降级时会把 data_source 改为 "mock"，
+  // 不得再兜底显示成 akshare（降级必须可见，ADR-042）
+  const resolveDataSourceLabel = normalizeDataSourceLabel
 
   const latestMeta = computed<Record<string, unknown>>(() => {
     const raw = latestBacktestResult.value?.meta

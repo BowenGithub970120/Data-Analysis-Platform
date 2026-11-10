@@ -356,21 +356,16 @@
     )
   }
 
-  function formatMetricValue(key: string, val: number): string {
-    const pctKeys = [
-      'total_return',
-      'annual_return',
-      'max_drawdown',
-      'win_rate',
-      'sharpe_ratio',
-      'sortino_ratio',
-      'pnl_pct'
-    ]
+  function formatMetricValue(key: string, val: number | null | undefined): string {
+    // Q-P0.8 / V0.2：不可用值显示 '—'，不伪装成 0
+    if (val === null || val === undefined || Number.isNaN(val)) return '—'
+    // 夏普 / 索提诺是无量纲比率，不是百分数；此处曾把它们 ×100（V0.2 量纲修复）
+    const pctKeys = ['total_return', 'annual_return', 'max_drawdown', 'win_rate', 'pnl_pct']
     if (pctKeys.some((k) => key.includes(k))) {
       return (val * 100).toFixed(2) + '%'
     }
     if (Math.abs(val) >= 1e4) return (val / 1e4).toFixed(2) + '万'
-    return typeof val === 'number' ? val.toFixed(2) : String(val)
+    return val.toFixed(2)
   }
 
   function renderEquityChart() {

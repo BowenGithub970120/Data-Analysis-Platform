@@ -66,6 +66,24 @@
       "noPermission": "Your role does not have permission for this action",
       "retry": "Retry",
       "refresh": "Refresh"
+    },
+    "dataSource": {
+      "real": {
+        "label": "Real data",
+        "hint": "Core data on this page comes from real backtest records."
+      },
+      "mock": {
+        "label": "Simulated data - not measured",
+        "hint": "Market data fell back to simulation; results must not be read as measured values."
+      },
+      "fixture": {
+        "label": "Contains test fixtures",
+        "hint": "Some records on this page are test fixtures, not real backtest results."
+      },
+      "unmeasured": {
+        "label": "Unmeasured - no real records",
+        "hint": "Core tables have no real records yet; figures here are not measured values."
+      }
     }
   },
   "httpMsg": {

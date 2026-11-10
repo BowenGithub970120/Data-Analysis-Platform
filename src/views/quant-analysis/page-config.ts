@@ -40,6 +40,16 @@ export type QuantPageKey =
 /** 页面状态标签：由 PageHeader 统一渲染，避免各页手写 el-tag */
 export type QuantPageStatus = 'beta' | 'live'
 
+/**
+ * 页面数据源可信状态（V0.2 可信护栏 / AC-10）。
+ * real       = 该页核心数据已有真实记录
+ * mock       = 当前展示的是模拟 / 降级行情产生的结果
+ * fixture    = 当前展示的数据含测试夹具
+ * unmeasured = 核心业务表尚无真实记录，页面数字不可当作实测值
+ * 由 QUANT_PAGES 声明基线，页面可用 :data-source 按运行时结果覆盖。
+ */
+export type QuantDataSource = 'real' | 'mock' | 'fixture' | 'unmeasured'
+
 export interface QuantPageTab {
   key: string
   label: string
@@ -59,6 +69,8 @@ export interface QuantPageConfig {
   /** 侧栏副标题 i18n key */
   menuDescKey: string
   status?: QuantPageStatus
+  /** 数据源可信状态基线（V0.2）；未声明时不渲染徽标 */
+  dataSource?: QuantDataSource
   tabs?: QuantPageTab[]
 }
 
@@ -97,23 +109,30 @@ export const QUANT_PAGES = {
     'Strategy Research',
     'ri:code-box-line'
   ),
-  factor: page('factor', 'menus.quantAnalysis.factor', 'Factor Research', 'ri:flashlight-line'),
-  regime: page('regime', 'menus.quantAnalysis.regime', 'Market Regime', 'ri:pulse-line'),
+  factor: page('factor', 'menus.quantAnalysis.factor', 'Factor Research', 'ri:flashlight-line', {
+    dataSource: 'unmeasured'
+  }),
+  regime: page('regime', 'menus.quantAnalysis.regime', 'Market Regime', 'ri:pulse-line', {
+    dataSource: 'unmeasured'
+  }),
   backtest: page(
     'backtest',
     'menus.quantAnalysis.backtest',
     'Backtest Command Center',
-    'ri:bar-chart-grouped-line'
+    'ri:bar-chart-grouped-line',
+    // A4 已产生 1 行真实记录；运行时若为 mock 由 backtest-hub 覆盖
+    { dataSource: 'real' }
   ),
   workflow: page('workflow', 'menus.quantAnalysis.workflow', 'Workflow Editor', 'ri:flow-chart', {
-    status: 'beta'
+    status: 'beta',
+    dataSource: 'unmeasured'
   }),
   experiment: page(
     'experiment',
     'menus.quantAnalysis.experiment',
     'Experiment Pipeline',
     'ri:test-tube-line',
-    { status: 'beta' }
+    { status: 'beta', dataSource: 'unmeasured' }
   ),
   experimentWorkbench: page(
     'experimentWorkbench',
@@ -137,7 +156,9 @@ export const QUANT_PAGES = {
         { key: 'comparison', label: '跨批次对比', icon: 'ri-git-compare-line' },
         { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
         { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
-      ]
+      ],
+      // 对比记录列表主要来自 quant_backtest_comparisons 夹具
+      dataSource: 'fixture'
     }
   ),
   trading: page(
@@ -150,7 +171,8 @@ export const QUANT_PAGES = {
         { key: 'paper', label: '模拟交易', icon: 'ri-computer-line' },
         { key: 'live', label: '实盘执行', icon: 'ri-rocket-line' },
         { key: 'risk', label: '风控管理', icon: 'ri-shield-check-line' }
-      ]
+      ],
+      dataSource: 'unmeasured'
     }
   ),
   monitor: page(
@@ -160,6 +182,7 @@ export const QUANT_PAGES = {
     'ri:alarm-warning-line',
     {
       status: 'beta',
+      dataSource: 'unmeasured',
       tabs: [
         { key: 'rules', label: '告警规则', icon: 'ri-alarm-warning-line' },
         { key: 'history', label: '告警历史', icon: 'ri-history-line' },
@@ -215,6 +238,7 @@ export function quantPageHeaderProps(key: QuantPageKey) {
     titleIcon: c.icon,
     descriptionKey: c.descriptionKey,
     status: c.status,
+    dataSource: c.dataSource,
     tabs: c.tabs ?? []
   }
 }
@@ -236,7 +260,11 @@ export function quantMenuIcon(key: QuantPageKey): string {
  */
 export function useQuantPageHeader(
   key: QuantPageKey,
-  state?: { loading?: Ref<boolean>; error?: Ref<string> }
+  // 用结构类型而非 Ref<T>，以兼容 Ref<string> / Ref<string | null> / ComputedRef<string>
+  state?: {
+    loading?: { readonly value: boolean }
+    error?: { readonly value: string | null | undefined }
+  }
 ) {
   return computed(() => ({
     ...quantPageHeaderProps(key),

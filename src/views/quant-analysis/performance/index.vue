@@ -1,6 +1,6 @@
 <template>
   <div class="pf-page quant-page art-full-height animate-slide-up">
-    <PageHeader v-bind="header" v-model="activeTab" />
+    <PageHeader v-bind="header" v-model="activeTab" @retry="retryPerformanceQuery" />
 
     <div class="pf-content">
       <!-- 回测对比 Tab -->
@@ -20,19 +20,25 @@
         <div v-if="summary" class="pf-summary-grid">
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">总收益</span>
-            <span class="pf-summary-card__value" :class="summary.totalReturn >= 0 ? 'up' : 'down'">
+            <span
+              class="pf-summary-card__value"
+              :class="(summary.totalReturn ?? 0) >= 0 ? 'up' : 'down'"
+            >
               {{ formatPercent(summary.totalReturn) }}
             </span>
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">年化收益</span>
-            <span class="pf-summary-card__value" :class="summary.annualReturn >= 0 ? 'up' : 'down'">
+            <span
+              class="pf-summary-card__value"
+              :class="(summary.annualReturn ?? 0) >= 0 ? 'up' : 'down'"
+            >
               {{ formatPercent(summary.annualReturn) }}
             </span>
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">夏普比率</span>
-            <span class="pf-summary-card__value">{{ summary.sharpeRatio.toFixed(2) }}</span>
+            <span class="pf-summary-card__value">{{ formatRatio(summary.sharpeRatio) }}</span>
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">最大回撤</span>
@@ -46,7 +52,7 @@
           </div>
           <div class="pf-summary-card glass-card">
             <span class="pf-summary-card__label">盈亏比</span>
-            <span class="pf-summary-card__value">{{ summary.profitLossRatio.toFixed(2) }}</span>
+            <span class="pf-summary-card__value">{{ formatRatio(summary.profitLossRatio) }}</span>
           </div>
         </div>
 
@@ -56,6 +62,8 @@
           :loading="loading"
           :available-backtests="availableBacktests"
           :initial-ids="autoSelectedIds"
+          :error="error"
+          :unmatched-count="unmatchedCount"
           @compare="handleCompare"
         />
 
@@ -159,7 +167,7 @@
   import type { BacktestResult } from '@/types/quant-analysis'
   import type { ComparisonItem as LocalComparisonItem } from './types'
   import { formatQuantTime } from '../quant-common'
-  import { formatPercent } from '@/utils/format'
+  import { formatPercent, formatRatio } from '@/utils/format'
 
   defineOptions({ name: 'QuantPerformance' })
 
@@ -173,8 +181,9 @@
   })
 
   // ── 绩效分析 composable（performanceApi） ──
-  const { summary, comparisons, loading, fetchSummary, fetchCompare } = usePerformanceDashboard()
-  const header = useQuantPageHeader('performance', { loading })
+  const { summary, comparisons, loading, error, unmatchedCount, fetchSummary, fetchCompare } =
+    usePerformanceDashboard()
+  const header = useQuantPageHeader('performance', { loading, error })
 
   // ── 已保存的对比记录（comparisonApi） ──
   const comparisonList = ref<ComparisonItem[]>([])
@@ -218,6 +227,12 @@
     if (backtestIds.length > 0) {
       await fetchSummary(backtestIds[0])
     }
+  }
+
+  /** V0.2：查询失败不被空态吞掉，重试回到最近一次查询 */
+  function retryPerformanceQuery() {
+    const ids = autoSelectedIds.value.length ? [...autoSelectedIds.value] : []
+    if (ids.length) void handleCompare(ids)
   }
 
   /** 加载已保存的对比记录 */

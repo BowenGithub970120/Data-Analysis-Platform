@@ -12,7 +12,7 @@
  * 使用 @/api/quant/performance 的 performanceApi 客户端，
  * 将 snake_case API 响应映射为本地 camelCase 类型。
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { performanceApi } from '@/api/quant/performance'
 import { API_PREFIX } from '@/config/app.config'
 import type {
@@ -33,6 +33,12 @@ export function usePerformanceDashboard() {
   const loading = ref(false)
   /** 错误信息 */
   const error = ref<string | null>(null)
+  /** 最近一次对比请求的 ID 列表（V0.2：用于显示未命中量与重试） */
+  const requestedIds = ref<string[]>([])
+  /** 请求数 - 命中数：部分命中不得被当成「全部命中」 */
+  const unmatchedCount = computed(() =>
+    error.value ? 0 : Math.max(0, requestedIds.value.length - comparisons.value.length)
+  )
 
   /** 获取绩效摘要（按回测 ID） */
   async function fetchSummary(backtestId: string): Promise<void> {
@@ -67,6 +73,7 @@ export function usePerformanceDashboard() {
       error.value = '未选择回测任务'
       return
     }
+    requestedIds.value = [...backtestIds]
     loading.value = true
     error.value = null
     try {
@@ -126,6 +133,8 @@ export function usePerformanceDashboard() {
     attribution,
     loading,
     error,
+    requestedIds,
+    unmatchedCount,
     fetchSummary,
     fetchCompare,
     fetchAttribution
