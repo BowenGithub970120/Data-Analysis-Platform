@@ -1,6 +1,6 @@
 # 量化域演进设计（QUANT EVOLUTION，Q-P0 → Q-P4）
 
-> 版本：v1.0 | 日期：2026-10-25 | 状态：Accepted（owner 2026-10-25 批准）上游文档：`deliverables/gstack/quant-architecture-review-2026-10-25.md`（审查报告，含全部证据链）决策记录：`docs/ADR/ADR-051~054` | 地图：`docs/architecture/quant-bc-map.md` 与项目 ROADMAP 的关系：Q-Px 是 quant 域子线，与项目 Px **并行不悖**，挂靠不另起。
+> 版本：v1.0 | 日期：2026-10-25 | 状态：Accepted（owner 2026-10-25 批准）上游文档：`deliverables/gstack/quant-architecture-review-2026-10-25.md`（审查报告，含全部证据链）决策记录：`docs/ADR/ADR-051~054`（2026-11-10 增补 `ADR-057`，Proposed） | 地图：`docs/architecture/quant-bc-map.md` 与项目 ROADMAP 的关系：Q-Px 是 quant 域子线，与项目 Px **并行不悖**，挂靠不另起。**2026-11-10 修订**：Q2-1 的「停旧写 / DDD 仓储适配」转 `ADR-057` / V0.4（Proposed，待评审）；`ADR-052` 已按 `:21` 归档分支收口，夹具清理已完成。
 
 ---
 
@@ -97,10 +97,10 @@
 
 | # | 任务 | 说明 | 前置 |
 | --- | --- | --- | --- |
-| Q2-1 | 回测单写路径（ADR-052） | 以 Q0-2 审计结论执行：双写对拍 → 切读 → 停旧写 → 删旧路径；`db_snapshot --tag pre-converge-backtest` 备份先行 | Q0-2 审计报告；七步对拍协议 |
+| Q2-1 | 回测单写路径（ADR-052 → **转 ADR-057**） | **已完成**：Q0-2 审计、A4 真实回测落库、A6① 按 `ADR-052:21` 归档分支清理 44 行夹具（44→0）。**未完成**：DDD 仓储适配 / 单一写者 / 停旧写 —— `ADR-052` 的「改映射」子项经动态实证证伪，2026-11-10 拆出 `ADR-057`（Proposed）；原「双写对拍 → 切读 → 停旧写 → 删旧路径」成为该 ADR 的候选收敛步骤 | Q0-2 审计；**`ADR-057` 批准**；七步对拍协议 |
 | Q2-2 | 前端遗留删除 | paper-trade/live-trading 能力核对后删；e2e + 权限配置同批 | trading 三 Tab 能力覆盖核对 |
 | Q2-3 | strategy-workbench 决策落地 | ADR-054 推荐（取消 isHide + 删壳）已在 Q-P0 执行；本项仅留记录 | — |
-| Q2-4 | 读模型试点（挂项目 P2） | dashboard/performance 物化视图，读脱离写者；P95 前后对比报告 | Q2-1 单一写路径 |
+| Q2-4 | 读模型试点（挂项目 P2） | dashboard/performance 物化视图，读脱离写者；P95 前后对比报告 | Q2-1 单一写路径（待 `ADR-057`） |
 
 ---
 
@@ -128,7 +128,7 @@
 
 | 风险 | 概率 | 影响 | 缓解 |
 | --- | --- | --- | --- |
-| Q2-1 回测存储收敛丢历史数据 | 中 | 高 | 备份先行 + 双写对拍 + 七步协议；每步可回滚 |
+| Q2-1 回测存储收敛丢历史数据 | 中 | 高 | 备份先行 + 双写对拍 + 七步协议；每步可回滚（A6① 已用整库快照 + 回滚 SQL + 回滚演练实证；后续转 `ADR-057`） |
 | Q0-1 删端点有未发现消费方 | 低 | 中 | 删除前全仓 grep（路由/测试/文档/前端）零消费方，已实证 |
 | ADR-051 地图过期成新装饰文档 | 高 | 中 | quarterly review + 跨 app 改动提交清单 + 门禁 WARN（Q1-4） |
 | 前端删除影响未发现引用（e2e/权限/埋点） | 中 | 低 | 删除前三件套 grep + 同批更新（本轮实证零影响） |
@@ -182,7 +182,7 @@
 
 - `TestHealthRouter` / `system.api.health` 的 `backup_probe` 导入链修复（Q-P1 或独立小修：health 端点改容错或补模块）
 - vitest 65 个存量失败测试（auth/system/market/beef/cattle-global/ui 域，与本线无关）
-- `db_snapshot.py`（带 tag 备份工具）随 dced6cc1 归档至桌面——Q2-1"备份先行"需先确认等效机制（桌面归档或重写）
+- `db_snapshot.py`（带 tag 备份工具）随 dced6cc1 归档至桌面——Q2-1"备份先行"的等效机制**已于 2026-11-10 确认**：A6① 采用 `sqlite3.backup()` 整库一致快照 + 44 条回滚 SQL + 副本回滚演练 5/5 PASS（见 `ADR-052` 执行结果章节），无需重写工具
 - 后端 `strategy_template_router` + 前端 `strategy-templates.ts` 客户端成为孤儿面（ADR-054-4，Q-P1 连同契约基线一并评估）
 
 ## 9. 附：Q-P0.5~Q-P0.8 执行记录（2026-10-26 批次）
