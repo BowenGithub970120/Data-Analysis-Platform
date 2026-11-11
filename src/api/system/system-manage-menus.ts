@@ -82,6 +82,18 @@ export async function fetchGetMenuList(params: AppRouteRecord) {
   )
 }
 
+/**
+ * 规范化路由 component 路径（写入 sys_menu.component）。
+ *
+ * R6 修复要点：
+ *  1) 路由表统一使用字符串 component（如 '/quant-analysis/performance/index'），
+ *     这是唯一能稳定同步到 DB 的写法。
+ *  2) 函数式 component（`() => import('@/views/...')`）在 **生产构建后会被 Vite 编译成
+ *     `() => __vitePreload(() => import("./index-XXXX.js"), __vite__mapDeps([...]))`**，
+ *     源码路径 `@/views/...` 已被替换为 hash 化的 chunk 文件名，正则匹配必然落空 →
+ *     `component` 写成空串 → 该菜单在 rbac 模式下被 `MenuProcessor` 过滤掉（幽灵菜单）。
+ *     因此函数式分支提取失败时**不再静默返回空串**，而是保留原值并告警。
+ */
 function normalizeRouteComponent(component: AppRouteRecord['component']): string {
   if (!component) return ''
   // 函数式组件（懒加载）：() => import('@/views/...') → 提取 @/ 后的路径，格式与字符串 component 对齐
@@ -95,6 +107,12 @@ function normalizeRouteComponent(component: AppRouteRecord['component']): string
       if (p !== '/index/index') p = p.replace(/\/index$/, '')
       return p.startsWith('/') ? p : `/${p}`
     }
+    // 生产构建下函数式 component 的源码路径已被 chunk 名替换，无法还原。
+    // 写空串会让该菜单在 rbac 模式被过滤（幽灵菜单），因此显式告警并跳过本次同步。
+    logger.warn(
+      '[system-manage-menus] 路由使用了函数式 component，无法提取可同步的组件路径；' +
+        '请改用字符串 component（如 "/quant-analysis/performance/index"）。该条将被跳过，避免写入空串。'
+    )
     return ''
   }
   if (component === '/index/index' || component === 'Layout') return '/index/index'
@@ -137,12 +155,23 @@ function buildFrontendMenuList(
     if (hasChildren) type = 'folder'
     else if (route.meta?.isAuthButton) type = 'button'
 
+    // R6：函数式 component 在生产构建下无法提取组件路径 → 会写空串 → rbac 模式成幽灵菜单
+    //（MenuProcessor 会把 component 为空的叶子菜单整条过滤掉，菜单在 UI 上静默消失）。
+    // 叶子菜单：整条跳过，不写空串（replace 模式下它会被 delete 清理，比留残缺行更干净）。
+    // 文件夹菜单：component 对渲染无影响（MenuProcessor 对 type=folder 直接放行），保留以维持父子结构。
+    const normalizedComponent = normalizeRouteComponent(route.component)
+    const unresolvableFunctionComponent =
+      !normalizedComponent && Boolean(route.component) && typeof route.component !== 'string'
+    if (unresolvableFunctionComponent && !hasChildren) {
+      return
+    }
+
     list.push({
       id,
       parentId: parentPath,
       path: fullPath,
       name: route.name || '',
-      component: normalizeRouteComponent(route.component),
+      component: normalizedComponent,
       type,
       sort: startSort + index,
       meta: {

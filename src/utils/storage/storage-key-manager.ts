@@ -28,7 +28,10 @@
  *
  * @module utils/storage/storage-key-manager
  */
-import { StorageConfig } from '@/utils/storage'
+// D-W2-01：不要再经 `@/utils/storage` barrel 取 StorageConfig。
+// barrel 会先求值 `./storage` → `@/router` → `@/utils/router` → `@/locales`，
+// 与本模块形成循环，使 StorageKeyManager 在 i18n 初始化期处于 TDZ。
+import { StorageConfig } from '@/utils/storage/storage-config'
 import { logger } from '@/utils/logger'
 
 /**

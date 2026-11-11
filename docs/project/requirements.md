@@ -20,13 +20,15 @@
 
 | # | 成功标准 | 量化指标 | 当前状态 |
 | --- | --- | --- | --- |
-| 1 | 核心业务零停机 | 可用率 ≥99.5% | 🟡 口径已定义 / 采集通道待部署侧抓取；本地无月度观测窗口，`N/A` |
-| 2 | 回测执行稳定 | 回测成功率 ≥95% | 🟡 口径已定义 / 埋点已接入；无连续用户发起流量，`N/A` |
-| 3 | API 响应达标 | P95 ≤500ms（数据查询类） | 🟡 口径已定义 / 有本地探测读数（`scope=local_probe_only`，**非生产流量值**，逐次跑会波动，数值以机器看板为准）；生产值 `N/A` |
+| 1 | 核心业务零停机 | 可用率 ≥99.5% | 🟡 口径已定义 / **采集闭环已通**（外部分钟级探针 `health_probe.py` 落地）；窗口不足（自然月需 43200 分钟），`N/A` + `scope=insufficient_window` |
+| 2 | 回测执行稳定 | 回测成功率 ≥95% | 🟡 口径已定义 / **采集闭环已通**（`collect_quant_metrics.py` 可从真实 `/metrics` 读 Counter 首末增量）；仅进程累计口径、不构成完整自然日周期，`N/A` |
+| 3 | API 响应达标 | P95 ≤500ms（数据查询类） | 🟡 口径已定义 / **生产流量 P95 通道已打通**（V0.4 补记 Histogram，`http_request_duration_seconds_bucket` 非空，采集器可读真实流量 P95，方法为桶内插值近似）；但窗口为单次抓取、未达「连续 ≥1 天」，**不判达标**，数值以机器看板为准 |
 | 4 | 安全零事故 | 无敏感数据泄露 | 🟢 已加固 |
 | 5 | 代码可维护 | 技术债 <10 条 P0+P1 | 🟢 4条P0+P1遗留 |
 
-> **V0.3 度量说明（2026-11-11）**：口径冻结见 `docs/project/quant-metrics-baseline.md`，采集脚本 `backend/scripts/measure_quant_baseline.py`（只读、可复跑），机器看板由脚本生成（不手写指标值）。第 1~3 项**保留 🟡、不改为 🟢**：M-01 回测成功率与 M-03 月度可用率在单人本地开发环境物理上无合规样本，M-02 仅有本地探测锚点，编造达标值会制造新的不可信来源。解锁条件与责任方见口径文档 §三 / §四。北极星 M-04「可复现的端到端研究闭环数」当前真实读数 `0`（`backtest_history` 唯一 1 行按 `origin=backend in-process` 口径排除）。
+> **V0.3 度量说明（2026-11-11）**：口径冻结见 `docs/project/quant-metrics-baseline.md`（v1.1），采集脚本 `backend/scripts/measure_quant_baseline.py`（只读、可复跑），机器看板由脚本生成（不手写指标值）。第 1~3 项**保留 🟡、不改为 🟢**：M-01 回测成功率与 M-03 月度可用率在单人本地开发环境物理上无合规样本，M-02 仅有本地探测锚点，编造达标值会制造新的不可信来源。解锁条件与责任方见口径文档 §三 / §四。北极星 M-04「可复现的端到端研究闭环数」当前真实读数 `0`（`backtest_history` 唯一 1 行按 `origin=backend in-process` 口径排除）。
+
+> **V0.4 度量说明（2026-11-11，采集闭环批次）**：三项的**采集通道已从「口径已定义」推进到「闭环已通」**——① **M-02 的生产侧 Histogram 断层已修复**（此前中间件只记 Counter + Summary，`http_request_duration_seconds_bucket` 恒为空 → P95 在生产侧永远取不到分桶；`logging_middleware.py` 已补记 `HTTP_REQUEST_DURATION_SECONDS`；另 Python `prometheus_client` 的 `Summary` 不导出 quantile 标签，`{quantile="0.5"}` 查询路径在本实现下不可用，P95 只能由桶插值得到）；② 新增 `backend/scripts/collect_quant_metrics.py`（Prometheus 抓取 → 三指标读数，无样本 / 窗口不足一律 `N/A` + `reason` + `unlock_condition`，含 `--self-test` 合成自测）；③ 新增 `backend/scripts/health_probe.py`（进程外分钟级判活，M-03 唯一合法数据源，进程重启如实体现为分钟缺口、不补齐）。**阈值与口径零放宽，仍不把 🟡 改 🟢**：读数 ≠ 达标证据（M-01 缺完整自然日周期、M-02 缺连续 1 天窗口、M-03 缺 43200 分钟月度窗口）。
 
 ### 1.4 目标用户
 

@@ -77,8 +77,22 @@ def field_perm_repo(temp_db_dir: Path) -> SQLiteFieldPermRepository:
     import backend.src.apps.iam.infrastructure.repositories as _repo_module
     import backend.src.shared.core.config as _config
 
-    # 保存原始值
-    original_db_dir = _repo_module.SQLiteFieldPermRepository._DB_DIR
+    # ⚠️ 保存原始值时必须**分两路**，不能只存一个：
+    #   · 类属性 ``SQLiteFieldPermRepository._DB_DIR`` —— 由
+    #     ``backend/src/apps/iam/tests/conftest.py`` 的**会话级** fixture
+    #     ``_iam_migration_applied`` 改写为 ``tmp_path_factory.mktemp("iam_db")/app``；
+    #   · 全局单例 ``settings.DB_DIR`` —— 才是进程级数据根（ART_DATA_DIR/app）。
+    # 2026-11-11 实证（既存缺陷，本修复只恢复被测行为、不扩大改动面）：
+    #   原实现用**类属性**的值去恢复**全局单例** →
+    #   ``settings.DB_DIR`` 被永久改成 ``iam_db0/app``（那里只有 iam.db，没有
+    #   unified.db）。此后整个会话里所有走 ``settings.DB_DIR / "unified.db"``
+    #   的代码都连到一个**不存在的库**（sqlite 会静默建空库）→
+    #   ``no such table: monitor_alerts`` 等 36 条用例连锁假红。
+    #   该缺陷长期被掩盖，是因为 HEAD 上 pytest 收集阶段就因 xtquant 的
+    #   ValueError 中断，会话级 fixture 根本没跑，污染自然没发生；
+    #   收集修复后才暴露出来。
+    original_repo_db_dir = _repo_module.SQLiteFieldPermRepository._DB_DIR
+    original_settings_db_dir = _config.settings.DB_DIR
 
     # patch 类属性 _DB_DIR，使所有实例指向临时目录
     _repo_module.SQLiteFieldPermRepository._DB_DIR = temp_db_dir
@@ -118,9 +132,9 @@ def field_perm_repo(temp_db_dir: Path) -> SQLiteFieldPermRepository:
         logger.exception("Suppressed error in test_iam_field_perm")
         pass
 
-    # 恢复原始值
-    _repo_module.SQLiteFieldPermRepository._DB_DIR = original_db_dir
-    _config.settings.DB_DIR = original_db_dir
+    # 恢复原始值（各归各家：类属性还原类属性，全局单例还原全局单例）
+    _repo_module.SQLiteFieldPermRepository._DB_DIR = original_repo_db_dir
+    _config.settings.DB_DIR = original_settings_db_dir
 
 
 @pytest.fixture

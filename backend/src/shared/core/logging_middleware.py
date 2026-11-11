@@ -324,6 +324,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 # 记录 Prometheus HTTP 指标（对齐 backend/core/metrics.py 中的指标名）
                 try:
                     from backend.src.shared.core.metrics import (
+                        HTTP_REQUEST_DURATION_SECONDS,
                         HTTP_REQUEST_LATENCY_SUMMARY,
                         HTTP_REQUESTS_TOTAL,
                         SLOW_REQUESTS,
@@ -333,6 +334,12 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     _st = str(status_code)
                     HTTP_REQUESTS_TOTAL.labels(method=method, endpoint=_ep, status_code=_st).inc()
                     HTTP_REQUEST_LATENCY_SUMMARY.labels(method=method, endpoint=_ep).observe(response_time / 1000.0)
+                    # V0.4 / R3：补记 Histogram 桶。
+                    # 此前中间件只记 Counter + Summary，导致 http_request_duration_seconds_bucket
+                    # 恒为空 → M-02（查询类 P95）在生产侧永远取不到分桶数据。
+                    # Python prometheus_client 的 Summary 不导出 quantile 标签，
+                    # P95 只能由 Histogram 桶经 histogram_quantile 插值得到。
+                    HTTP_REQUEST_DURATION_SECONDS.labels(method=method, endpoint=_ep).observe(response_time / 1000.0)
                     if response_time >= 1000:
                         sev = "critical" if response_time >= 10000 else ("error" if response_time >= 5000 else "warn")
                         SLOW_REQUESTS.labels(method=method, endpoint=_ep, severity=sev).inc()

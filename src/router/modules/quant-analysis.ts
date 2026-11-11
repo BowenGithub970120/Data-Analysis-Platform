@@ -45,7 +45,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     {
       path: 'dashboard',
       name: 'QuantDashboard',
-      component: () => import('@/views/quant-analysis/dashboard/index.vue'),
+      component: '/quant-analysis/dashboard/index',
       meta: {
         title: 'menus.quantAnalysis.dashboard',
         icon: quantMenuIcon('dashboard'),
@@ -60,7 +60,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     {
       path: 'data-center',
       name: 'QuantDataCenter',
-      component: () => import('@/views/quant-analysis/data-center/index.vue'),
+      component: '/quant-analysis/data-center/index',
       meta: {
         title: 'menus.quantAnalysis.dataCenter',
         icon: quantMenuIcon('dataCenter'),
@@ -147,7 +147,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     {
       path: 'performance',
       name: 'QuantPerformance',
-      component: () => import('@/views/quant-analysis/performance/index.vue'),
+      component: '/quant-analysis/performance/index',
       meta: {
         title: 'menus.quantAnalysis.performance',
         icon: quantMenuIcon('performance'),
@@ -182,7 +182,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     {
       path: 'trading',
       name: 'QuantTrading',
-      component: () => import('@/views/quant-analysis/trading/index.vue'),
+      component: '/quant-analysis/trading/index',
       meta: {
         title: 'menus.quantAnalysis.trading',
         icon: quantMenuIcon('trading'),

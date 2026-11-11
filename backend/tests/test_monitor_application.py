@@ -19,9 +19,31 @@ from backend.src.apps.monitor.infrastructure.repositories import SqliteAlertRepo
 @pytest.fixture(autouse=True)
 def _clear_monitor_tables():
     """测试前清空 monitor_alerts / monitor_metrics 表，确保断言不受历史数据影响。"""
+    import os
     import sqlite3
+    from pathlib import Path
 
+    from backend.src.apps.monitor.infrastructure.repositories import _ensure_monitor_alert_table
     from backend.src.shared.core.config import settings
+
+    # 防呆（2026-11-11 实证）：确认连的是**本进程数据根**下的库。
+    # 历史上 backend/tests/test_iam_field_perm.py 用仓储类属性去恢复全局单例
+    # settings.DB_DIR，把它永久改到了 tmp_path/mktemp 目录 —— 那里没有
+    # unified.db，sqlite 会静默建一个空库，于是这里 DELETE 撞
+    # "no such table: monitor_alerts"。断言把这类污染**显式暴露**，
+    # 而不是被下面的"按需建表"悄悄掩盖。
+    data_root = os.environ.get("ART_DATA_DIR")
+    if data_root:
+        assert Path(settings.DB_DIR).resolve().is_relative_to(Path(data_root).resolve()), (
+            f"settings.DB_DIR 被污染：{settings.DB_DIR} 不在本次进程数据根 {data_root} 下"
+        )
+
+    # monitor_alerts 由仓储模块在**导入期**建表（进程内仅一次）；monitor_metrics
+    # 由 SqliteMetricRepository.save 按需创建。两者都不保证在"清表时刻"存在
+    # —— 干净临时库里就没有，DB 路径一旦被改写更是彻底找不到。
+    # 这里显式复用生产侧的按需建表入口（不重复 DDL：ADR-036 规定建表权归
+    # migrations/），让本 fixture 不依赖任何导入顺序副作用。
+    _ensure_monitor_alert_table()
 
     conn = sqlite3.connect(str(settings.DB_DIR / "unified.db"), timeout=30)
     try:

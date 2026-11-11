@@ -23,7 +23,11 @@
 import { createI18n } from 'vue-i18n'
 import type { I18n, I18nOptions } from 'vue-i18n'
 import { LanguageEnum } from '@/enums/appEnum'
-import { getSystemStorage } from '@/utils/storage'
+// D-W2-01：i18n 在模块顶层就会读取语言偏好，不能经 `@/utils/storage` barrel。
+// barrel → storage.ts → @/router → @/utils/router → @/locales 会形成求值循环，
+// 使 StorageKeyManager / StorageCompatibilityManager 在初始化期处于 TDZ。
+// 此处只依赖零依赖的 storage-config，读路径与 getSystemStorage() 等价。
+import { StorageConfig } from '@/utils/storage/storage-config'
 import { StorageKeyManager } from '@/utils/storage/storage-key-manager'
 
 // 同步导入语言文件
@@ -46,6 +50,19 @@ export const languageOptions = [
   { value: LanguageEnum.ZH, label: '简体中文' },
   { value: LanguageEnum.EN, label: 'English' }
 ]
+
+/**
+ * 读取旧版系统存储（与 `getSystemStorage()` 的读路径等价）
+ *
+ * D-W2-01：刻意不 import `@/utils/storage`（barrel），避免 i18n 初始化期进入
+ * storage.ts → router 的循环依赖。语言偏好只需读，不触发任何数据迁移写入。
+ */
+const readLegacySystemStorage = (): Record<string, unknown> | null => {
+  const version = localStorage.getItem(StorageConfig.VERSION_KEY) || StorageConfig.CURRENT_VERSION
+  const legacyKey = StorageConfig.generateLegacyKey(version)
+  const data = localStorage.getItem(legacyKey)
+  return data ? JSON.parse(data) : null
+}
 
 /**
  * 从存储中获取语言设置
@@ -71,7 +88,7 @@ const getDefaultLanguage = (): LanguageEnum => {
 
   // 尝试从系统存储中获取语言设置
   try {
-    const sys = getSystemStorage()
+    const sys = readLegacySystemStorage()
     if (sys && 'user' in sys) {
       const user = sys.user as Record<string, unknown> | undefined
       const lang = user?.language as string | undefined

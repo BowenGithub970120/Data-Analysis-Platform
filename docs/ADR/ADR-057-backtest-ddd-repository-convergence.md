@@ -48,6 +48,41 @@ Proposed（2026-11-10 起草；**D1 / D2 方案仍待 owner 评审**）。2026-1
 
 - 三项均为**数据/端点级止血**，未触及 domain 模型、未新增 DDL、未改 API 前缀；「两处真相源」的设计层收敛仍归 D1 / V0.4。
 
+### 5. 2026-11-11 复核新增证据（D1 评审用，本批只读不改）
+
+本批为 D1 评审补做了一次**只读出口清点**（未改任何代码），得到三组与起草时假设**不一致**的事实。起草时 ADR-052 依据的「13 处 handler」是估计值，实际清点结果如下。
+
+#### 5.1 DDD 轨的真实消费面比预估小，但读侧**确有一个**生产消费方
+
+| 出口类型 | 清点结果 | 说明 |
+| --- | --- | --- |
+| 前端**写**调用 | **0** | 全仓 `src/**` 无任何指向 `/api/backtest/*` 的写请求 |
+| 前端**读**调用 | **2**（同一文件） | `src/api/dashboard.ts`：`getBacktestCount()` → `GET /api/backtest/?page=1&page_size=1`；`getRecentBacktests()` → `GET /api/backtest/?page=1&page_size=5`。二者经 `API_PREFIX.BACKTEST`（`src/config/app.config.ts:66`，注释即「回测管理（DDD 轨道：CRUD 端点）」）拼接，**字面量搜索会漏掉**，须按常量前缀追 |
+| 后端内部调用方 | **3 文件** | `api/controllers.py`（6 处 DI）、`application/command_handlers.py`、`application/query_handlers.py`。**无跨 app 引用** |
+| DDD `handle_*` 方法 | **9**（非 13） | command 4（`handle_create_backtest` / `handle_run_backtest` / `handle_cancel_backtest` / `handle_optimize_backtest`）+ query 5（`handle_get_backtest` / `handle_list_backtests` / `handle_get_backtest_trades` / `handle_get_backtest_equity_curve` / `handle_compare_backtests`）。`handle_optimize_backtest` **无对应 HTTP 端点**（只在 application 层存在） |
+
+**评审含义**：D1 的治理面比 ADR-052 预估的「6 端点 + 13 处 handler」小——真实 handler 面是 9 个 `handle_*` + 6 个端点，且写侧前端零调用。但**读侧不是零消费**：仪表盘确实在读 DDD 轨，因此 D1 不能按「删旧路径了事」处理，必须先解决读源对齐。
+
+#### 5.2 读源不一致：仪表盘读的是已清空的表，真实回测在另一张表
+
+生产库 `data/app/unified.db` 只读实测（2026-11-11）：
+
+| 表 | 行数 | 性质 |
+| --- | --- | --- |
+| `quant_backtests`（DDD 轨） | **0** | 44 行夹具已归档 |
+| `backtest_history`（生产活路径） | **1** | 真实 A4 记录 `bt_a4_real_20261109230647_000001sz`（29 列，平安银行 000001.SZ / 双均线交叉策略） |
+| `quant_backtest_comparisons` | 0 | 1248 行夹具已归档 |
+
+链路：仪表盘 → `GET /api/backtest/` → `SQLAlchemyBacktestRepository.list()` → **`quant_backtests`**。而真实回测由 `/api/backtrader/run` → `save_history()` 写入 **`backtest_history`**，其读出口是 `GET /api/backtrader/history`。
+
+**后果**：仪表盘「回测总数」恒为 0、「最近回测」恒为空，而库里确有 1 条真实回测。须说明的是，这不是 V0.3 清夹具引入的新缺陷——清夹具前该处读的是 44 行**假**数据，清夹具后读 0 行，**两种状态都不正确**；V0.3 只是把「假的大数」变成了「诚实的 0」，未让情况变坏。缺陷本体是**读源与写源分属两表**这一既存结构问题，已登记为 `D-A6-01`（`docs/NEXT.md`），修复归 D1「切读」步。
+
+#### 5.3 两表列结构差异量化（供 D1「切读」步评估字段语义）
+
+`quant_backtests` 22 列 / `backtest_history` 29 列，**共有 13 列**（其中仅 `id` 类型不同：INTEGER 自增 vs VARCHAR 快照 ID），**DDD 侧独有 9 列**：`commission` / `final_value` / `initial_capital` / `max_drawdown_duration` / `name` / `result_json` / `status` / `total_trades` / `updated_at`；**快照侧独有 16 列**：`alpha` / `beta` / `calmar_ratio` / `relative_return` / `benchmark_symbol` / `benchmark_returns_json` / `returns_json` / `timestamps_json` / `summary_json` / `stock_code` / `stock_name` / `strategy_name` / `strategy_type` / `asset_type` / `note` / `volatility`。
+
+其中 **`status` 只存在于 DDD 侧**，`backtest_history` 是结果快照、**无状态机列**——这正是 Context §2 阻塞点 #1/#2 的根因，也是 D1「切读」必须显式处理的字段映射缺口（见风险登记 R-01）。反之快照侧独有的 `alpha` / `beta` / `calmar_ratio` / `relative_return` / `benchmark_*` 是 DDD 侧**没有**的分析维度，切读后读能力对 `performance` 页**增强**。
+
 ## Decision（候选，待 owner 裁决）
 
 **D0 · 已批准且已执行，不属于本 ADR 的决策范围**：按 `ADR-052:21` 归档分支收口 A6；不改 `SQLAlchemyBacktestRepository` 映射、不改 domain、不改 DDL、零源码改动；`AC-A4` 已 `ZERO_REGRESSION`。
@@ -60,7 +95,57 @@ Proposed（2026-11-10 起草；**D1 / D2 方案仍待 owner 评审**）。2026-1
 
 **D3 的先行执行不改变本 ADR 设计决策的 `Proposed` 状态**：D1 / D2 在批准前仍不产生任何代码、DDL 或 domain 变更。将来批准范围须写明：是否允许调整 domain 实体、是否允许放宽 `AC-A4` 的断言基线、是否允许出数值口径对拍说明。
 
-### 验收口径（沿用，不得放宽而不留痕）
+## D1 / D2 评审材料（2026-11-11 补，供 owner 裁决）
+
+> 本节是**评审输入**，不是裁决结论。Status 仍为 `Proposed`；下列方案、步骤与判据在 owner 批准前**一律不产生代码 / DDL / domain 变更**。
+
+### 一、三方案对照（基于 Context §5 的实测口径，非估计值）
+
+| 维度 | D1 单一写者 + 只读适配层 | D2 纯加法补列硬做 | D3 最小止血（**已执行**） |
+| --- | --- | --- | --- |
+| 触及 domain 模型 | 否（仓储只读化，不改 `entities.py` 字段） | **是**（`status` / `initial_capital` 等 9 列需在 domain 侧有对应或显式豁免） | 否 |
+| 新增 DDL | 否 | **是**（`backtest_history` 补 9 列） | 否 |
+| 重写 legacy 断言 | 否（43 处断言指向 DDD 表，切读后需**新增**读侧断言而非重写） | **是**（43 处全量重写） | 否 |
+| `AC-A4` 基线 | 不放宽（新增红 = 0 可达成） | **须显式放宽** | 不放宽 |
+| 数值口径 | 不变（快照存小数绝对值，本就与 `backtest_history` 一致） | **须出对拍说明**（`entities.py` 的 `/100` 归一 vs 快照小数） | 不变 |
+| 治理面（实测） | 9 个 `handle_*` + 6 端点 + 3 个后端调用文件 + 2 处前端读调用 | 同左 + 43 处断言 | 4 个写端点首条语句 |
+| 处置 `D-A6-01`（读源不一致） | **是**（切读步解决） | 否（只补列，两表仍并行） | 否 |
+| 遗留风险 | 读侧字段映射缺口（`status` 无对应列）+ 修剪策略差异 | 9 列语义永久分叉；两表仍双真相源 | 门禁可被移除 → 夹具再生 |
+
+**评审结论**：Context §5 的实测把 D2 的评价进一步降低——D2 补 9 列后 `backtest_history` 同时具备「结果快照」与「任务生命周期」两套语义，正是 Context §2 阻塞点 #1/#2 的成因固化；而 D2 **不解决** `D-A6-01`，双真相源反而因列增加而更稳固。**故维持 ADR 原推荐序：D1 > D3（已执行） > D2（不推荐）**。
+
+### 二、D1 四步工作分解（每步独立可回滚，沿用七步对拍协议）
+
+| 步 | 动作 | 前置 | 验收判据 | 回滚物 |
+| --- | --- | --- | --- | --- |
+| **Step 0** | 写门禁止血 | — | 4 写端点 410 / 6 路由保留 / GET 不受影响 | **已执行**（D3，9 条契约锁） |
+| **Step 1** | 双写对拍：DDD 写路径与 `save_history()` 并行写同一业务事实，比对字段与数值 | owner 批准 D1；两表主键映射方案定稿（VARCHAR 快照 ID vs INTEGER 自增） | 对拍报告逐字段一致；差异项全部有裁决 | 整库快照 + 逐条回滚 SQL + 副本演练 |
+| **Step 2** | 切读：前端 2 处 DDD 读调用（仪表盘）改读 `backtest_history` 出口；后端 DDD 仓储退化为只读适配器 | Step 1 对拍通过；`status` 字段映射方案定稿（见风险 R-01） | 仪表盘读数 = 真实 `backtest_history` 行数；`AC-A4` 新增红 = 0；读能力不劣于切读前（`alpha`/`beta`/`calmar` 为增强项） | 同上；前端改动单 commit 可回退 |
+| **Step 3** | 停旧写 → 删旧路径：移除 DDD 写实现与已冗余路由 | Step 2 稳定运行一个观测窗口 | 按「出口全量清点」清零：后端 controller + service、前端 API / composable / 组件、router 注册、README / PRD | 整库快照 + 路由清单回滚 |
+
+**跨步硬约束**：Step 1 与 Step 2 之间必须留**独立观测窗口**（长度由 owner 定），窗口内 D3 门禁**保持有效**，不得为图省事提前移除——移除即 `D-A6-01` 的同类夹具再生。
+
+### 三、D1 的可执行前置（本批已把工程能力备齐，批准即可开工）
+
+| 前置 | 状态 | 说明 |
+| --- | --- | --- |
+| 写侧止血 | ✅ 已具备 | D3 端点级 410，9 条契约锁 |
+| 备份 / 回滚机制 | ✅ 已具备 | 七步对拍协议已在 A6① 与 1248 行清理两处实证复用（`QBC_STEP1_PASS 12/12`） |
+| 观测手段 | ✅ 已具备 | `backend/scripts/collect_quant_metrics.py` + `backend/scripts/health_probe.py`（M-01/M-02/M-03 采集通道已打通） |
+| 读源真值确认 | ✅ 已具备 | Context §5.2 生产库只读实测：真实回测在 `backtest_history`（1 行） |
+| **`status` 映射方案** | ❌ **未决** | 需 owner 裁决：快照无状态列，是补列（触发 DDL）、由 `note`/`summary_json` 推导、还是接受读侧无状态并在 UI 标注降级 |
+| **主键映射方案** | ❌ **未决** | 需 owner 裁决：Step 1 双写时 DDD 侧 INTEGER ID 与快照 VARCHAR ID 如何一一对应 |
+| **修剪策略** | ❌ **未决** | 需 owner 裁决：`save_history()` 保留 500 条（`backend/src/db/backtest_history.py`），DDD 侧无修剪；切读后历史窗口被截断到 500 条，行为变化须显式确认 |
+
+### 四、D2 的可执行前置与代价（若 owner 仍选择 D2）
+
+D2 需要 owner **显式书面放宽**以下四项，缺一不可启动：`AC-A4` 断言基线、`ADR-052:23` 数值口径禁令、`ADR-052:39`「纯加法 / 不改列语义」、以及「不改 domain 模型」。代价量化：新增 9 列 DDL + 43 处 legacy 断言重写 + 数值口径对拍说明 + 两表语义永久分叉，且**不解决** `D-A6-01`。**本 ADR 不推荐 D2。**
+
+### 五、不作为选项的对照（供反证）
+
+「什么都不做」不是选项：`D-A6-01` 会持续让仪表盘显示错误的回测数（当前恒 0，库内实有 1 条真实回测），且 D3 门禁一旦被移除，夹具行立即再生。维持现状的成本是**已知错误 + 已知复发路径**，而非零成本。
+
+## 验收口径（沿用，不得放宽而不留痕）
 
 1. `AC-A4`：backtest app 契约测试 nodeid 级对照**新增红 = 0**。
 2. 数值口径零变化；确需变化时先出双写对拍说明（`ADR-052:23`）。
@@ -94,6 +179,23 @@ Proposed（2026-11-10 起草；**D1 / D2 方案仍待 owner 评审**）。2026-1
 | 10 | 与 V0.4 / `QUANT-EVOLUTION.md` Q2-1 的排期挂载 | 计划书、Q2-1 | **已裁决**：D1 完整单一写者收敛继续挂 V0.4 / Q2-1；本批成果（D3 + 数据卫生）记 V0.3 收口，不提前宣告 Q2-1 完成 |
 | 11 | 归档分支落地后如何防止新夹具再生 | Context §4 | **已裁决（止血层）**：4 写端点 410 + `test-user-123` 夹具清零；但 `/api/backtest/*` 路由仍在，若未来去掉门禁仍可写，最终下线归 D1 |
 | 12 | 新契约测试范围与「完成」定义 | `AC-A4` | **部分裁决**：本批新增 `test_ddd_write_guard.py` 9 条，锁定「门禁存在 / GET 不受影响 / 6 路由保留 / 不挂 router dependencies」；D1 的读侧 / 写侧 / 双轨对拍范围仍待评审 |
+
+## 风险登记（2026-11-11 · D1 评审用）
+
+> 风险等级 = 触发概率 × 影响面。**R-01 ~ R-03 为 D1 批准后的阻塞项**（未裁决则 Step 1/2 不得开工）；R-04 ~ R-07 为执行期管控项；R-08 为长期遗留。责任方一律为 owner（设计裁决）与执行者（实现）分列。
+
+| # | 风险 | 触发条件 | 影响 | 缓解 / 管控 | 判据 | 责任 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **R-01** | **`status` 字段无映射目标**：`backtest_history` 是结果快照、无状态机列（Context §5.3 实测），仪表盘「最近回测」的 `item.status === 'completed'` 分支依赖 DDD 侧独有列 | D1 Step 2 切读 | 切读后回测状态恒 `unknown` / `warning`，UI 语义降级 | owner 先裁决三选一：① 补列（触发 DDL）② 由 `note`/`summary_json` 推导 ③ 读侧显式标注降级 | 切读前后状态字段行为对照表 + UI 截图；**未裁决不得进入 Step 2** | owner 裁决 / 执行者实现 |
+| **R-02** | **主键模型冲突**：DDD 侧 `id` 为 INTEGER 自增，快照侧 `id` 为 VARCHAR（实测唯一类型差异列） | D1 Step 1 双写 | 双写无法一一对应；对拍报告出现无法配对的行 | Step 1 前定稿主键映射方案；双写期间快照 ID 由业务键派生并写入 `note` 或独立映射表 | 对拍报告 100% 行可配对；不可配对行数 = 0 | owner 裁决 / 执行者实现 |
+| **R-03** | **修剪策略差异**：`save_history()` 硬编码保留 500 条（`backend/src/db/backtest_history.py`），DDD 侧无修剪 | D1 Step 2 切读 | 读源切换后可见历史窗口从「全量」截断为「最近 500 条」，属行为变化而非 bug | owner 显式确认截断可接受，或把 500 提为可配置项 | 切读后 `GET /api/backtrader/history` 与 DDD 列表在 ≤500 条区间内逐条等价 | owner 裁决 |
+| **R-04** | **两套 Session 与事务边界**：DDD 仓储用注入的 `Session`（`get_db`），`save_history()` 内部自开 `SessionLocal()`，两条写路径事务互不可见 | D1 Step 1 双写 | 并发写下出现「一侧提交、另一侧不可见」的中间态；双写对拍结果不稳定 | 双写期对拍报告加时间戳与并发标注；必要时对拍窗口暂停其他写流量 | 对拍重复执行 N 次结果一致（N 由 owner 定） | 执行者 |
+| **R-05** | **回归面大**：D1 触及在用的回测写路径 + 仪表盘读路径 + `performance` 页依赖 | D1 任一步 | 生产功能回退，且 `AC-A4` 断言基线可能被"顺手改宽" | 每步独立 commit + 备份先行 + 逐门禁全跑；**禁止**在同批内同时改口径与改映射 | 每步：四道规则门禁 + 全量 ruff + `vue-tsc` / eslint / build / chunk gate + 同解释器 pytest nodeid 零回归 + 串行 vitest 零回归 | 执行者 |
+| **R-06** | **数值口径漂移**：`entities.py` 对 `>1` 指标按 `/100` 归一，`backtest_history` 存小数绝对值（Context §2 #5） | D1 Step 1/2 | 对拍报告出现「看似不一致实则口径不同」的字段，或反之被"修"成真不一致 | 切读前先出**双写对拍说明**（`ADR-052:23` 强制），明确哪些字段本就不可直接比 | 对拍说明先于对拍报告交付，且被 owner 签字 | 执行者 / owner 确认 |
+| **R-07** | **夹具再生**：D3 门禁是可被移除的一层；一旦为 Step 3 便利提前撤除，`quant_backtests` 立即重新产生夹具行 | Step 2 之后、Step 3 之前 | 回到 V0.3 清理前的脏数据状态，且清理成本需重付七步协议 | Step 2 与 Step 3 之间必须留**独立观测窗口**（长度 owner 定），窗口内门禁**保持有效**；窗口内加「夹具特征巡检」（`user_id='test-user-123'` 等） | 观测窗口内巡检命中数 = 0，且 `quant_backtests` 行数持续为 0 | 执行者监控 / owner 定窗口 |
+| **R-08** | **长期双真相源残留**：即使 D1 完成，`backtest_history`（快照）与 `quant_backtests`（任务）仍是两个模型，仅写者收敛 | D1 全量完成后 | 后续开发仍可能误用 `quant_backtests` 复活第二写路径 | Step 3 的「出口全量清点」必须把表本身纳入清点范围；若保留空表，须在表注释 / README 写明「禁写」并由 `db_layout_check` 纳入 | Step 3 出口清点报告含「表级」条目；全仓无指向该表的写路径 | 执行者 |
+
+> **风险登记不构成设计批准**：以上缓解措施与判据在 owner 裁决 D1 之前均**不启动**；R-01 ~ R-03 的裁决结果必须写回本 ADR 的「Decision」章节并把 Status 由 `Proposed` 改为 `Accepted`（或明确 `Rejected`）后方可开工。
 
 ## 执行结果（2026-11-11 · V0.3 全量收口批次）
 

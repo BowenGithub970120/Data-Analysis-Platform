@@ -10,12 +10,30 @@ EasyXT Advanced Trade API 覆盖率测试
 """
 
 import importlib.util
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+
+def _module_installed(name: str) -> bool:
+    """判断模块是否可用。
+
+    2026-11-11：原先直接 `importlib.util.find_spec("xtquant")`，但在
+    `backend/src/apps/market_data/tests/conftest.py` 已把 mock 版 xtquant 注入
+    `sys.modules` 的场景下（`types.ModuleType` 手工构造，`__spec__ is None`），
+    `find_spec` 会抛 `ValueError: xtquant.__spec__ is None`，
+    导致本模块在**收集阶段**就中断、整个全量 pytest 跑不完。
+    这里改为：find_spec 抛错时退回「是否已在 sys.modules 中」判断。
+    """
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return name in sys.modules
+
+
 # 检测 xtquant 是否已安装（仅用于需要跳过的特定测试）
-_XTQUANT_INSTALLED = importlib.util.find_spec("xtquant") is not None
+_XTQUANT_INSTALLED = _module_installed("xtquant")
 
 
 class TestOrderStatus:

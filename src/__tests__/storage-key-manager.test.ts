@@ -11,7 +11,12 @@ const { mockGenerateStorageKey, mockCreateKeyPattern } = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/utils/storage', () => ({
+// D-W2-01：mock 目标从 barrel `@/utils/storage` 改为叶子模块 `@/utils/storage/storage-config`。
+// 实现已切断 `storage-key-manager → barrel` 边（barrel → storage.ts → @/router → @/utils/router
+// → @/locales 会与 i18n 初始化形成求值循环，使本类在初始化期处于 TDZ）。
+// mock 语义不变（仍替换 StorageConfig 的 generateStorageKey / createKeyPattern），
+// 与 sys-extra.test.ts / sys-upgrade.test.ts 的既有范式一致。
+vi.mock('@/utils/storage/storage-config', () => ({
   StorageConfig: {
     generateStorageKey: mockGenerateStorageKey,
     createKeyPattern: mockCreateKeyPattern
