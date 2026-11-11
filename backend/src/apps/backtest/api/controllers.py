@@ -31,6 +31,23 @@ router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/backtest", tags=["回测管理（DDD）"], dependencies=[Depends(get_current_user)]
 )
 
+# ── ADR-057 D3 最小止血（2026-11-11）────────────────────────────────────────
+# A6 ① 已按 ADR-052:21 归档分支把 quant_backtests 清成 0 行（保留空表/DDL/6 索引）。
+# 本组 DDD 写端点仍会经 SQLAlchemyBacktestRepository 写入该表，产生新夹具行并形成
+# 「两处真相源」。D3 只停写、不删路由、不挡 2 个 GET、不动 domain、零 DDL；
+# 生产活路径 POST /api/backtrader/run（写 backtest_history）不受影响。
+# 门禁放在端点函数体首行（而非 router 级 dependencies），确保 GET 契约锁不受牵连。
+DDD_WRITE_DISABLED_DETAIL = (
+    "该写端点已按 ADR-057 D3 停用：quant_backtests 为归档空表，禁止再写入；"
+    "请使用生产活路径 POST /api/backtrader/run（写入 backtest_history）。"
+)
+
+
+def _reject_ddd_write() -> None:
+    # D3 写门禁：端点级 410 Gone，任何进入 handler 的写请求都不落库
+    raise HTTPException(status_code=410, detail=DDD_WRITE_DISABLED_DETAIL)
+
+
 # 领域服务（单例）
 _backtest_service = BacktestService()
 
@@ -84,7 +101,9 @@ async def create_backtest(
 
     Raises:
         HTTPException: 400 如果参数无效
+        HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
+    _reject_ddd_write()
     backtest = _backtest_service.create_backtest(
         strategy_id=request.strategy_id,
         name=request.name,
@@ -188,7 +207,9 @@ async def run_backtest(
         HTTPException: 404 如果回测不存在
         HTTPException: 400 如果回测正在执行中
         ValueError: 如果策略未配置股票代码或无法获取数据源
+        HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
+    _reject_ddd_write()
     backtest = repo.get_by_id(backtest_id)
     if not backtest:
         raise HTTPException(status_code=404, detail="回测不存在")
@@ -278,7 +299,9 @@ async def cancel_backtest(
 
     Raises:
         HTTPException: 404 如果回测不存在
+        HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
+    _reject_ddd_write()
     backtest = repo.get_by_id(backtest_id)
     if not backtest:
         raise HTTPException(status_code=404, detail="回测不存在")
@@ -305,7 +328,9 @@ async def delete_backtest(
 
     Raises:
         HTTPException: 404 如果回测不存在
+        HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
+    _reject_ddd_write()
     if not repo.delete(backtest_id):
         raise HTTPException(status_code=404, detail="回测不存在")
     return {"success": True, "message": "删除成功"}

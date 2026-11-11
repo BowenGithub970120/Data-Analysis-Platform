@@ -169,7 +169,12 @@ async def compare_backtests(body: BacktestCompareRequest):
             }
         )
 
-    return {"data": items, "missing": result.get("missing", [])}
+    # V0.2 遗留 D5：total/missing 与 data 同级回吐，前端走 createRawApi 拿完整信封
+    return {
+        "data": items,
+        "total": result.get("total", len(items)),
+        "missing": result.get("missing", []),
+    }
 
 
 @router.get("/summary")
@@ -208,6 +213,9 @@ async def get_performance_summary(backtest_id: str):
         "calmar_ratio": r.get("calmarRatio"),
         "total_trades": len(trades) if isinstance(trades, list) else 0,
         "equity_curve": r.get("equityCurve") or [],
+        # V0.2 遗留 #3：/summary 裸 dict 也带命中统计，口径与 /compare 一致
+        "total": result.get("total", len(rows)),
+        "missing": result.get("missing", []),
     }
 
 

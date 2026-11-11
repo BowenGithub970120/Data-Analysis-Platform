@@ -3,7 +3,7 @@
  * 对接后端 /api/performance/* 路由（Pyfolio 集成）
  */
 
-import { createApi } from '@/utils/http/api-base'
+import { createApi, createRawApi } from '@/utils/http/api-base'
 import { API_PREFIX } from '@/config/app.config'
 import type { BacktestResult as EngineBacktestResult } from './backtrader'
 
@@ -25,6 +25,8 @@ interface NormalizedBacktestResult {
 }
 
 const { post: req, get } = createApi(API_PREFIX.PERFORMANCE)
+/** V0.3 / D5：/compare 的 missing/total 与 data 同级，必须用 raw 客户端取完整信封 */
+const rawPost = createRawApi(API_PREFIX.PERFORMANCE).post
 
 // ── 数据模型 ──────────────────────────────────────────────────────────────
 
@@ -148,12 +150,22 @@ export interface AttributionAnalysisResult {
 
 export interface PerformanceSummary {
   total_return: number
+  /** V0.3：/summary 信封补齐的命中统计（可选，兼容旧后端） */
+  total?: number
+  missing?: string[]
   annual_return: number
   sharpe_ratio: number
   max_drawdown: number
   win_rate: number
   profit_loss_ratio: number
   total_trades: number
+}
+
+/** V0.3 / D5：/compare 完整信封，createApi 会把 data 抽走、丢掉同级 missing */
+export interface BacktestCompareEnvelope {
+  data: BacktestComparisonItem[]
+  total?: number
+  missing?: string[]
 }
 
 export interface BacktestComparisonItem {
@@ -379,6 +391,14 @@ export const performanceApi = {
    */
   compareBacktests(backtestIds: string[]) {
     return req<BacktestComparisonItem[]>('/compare', { backtest_ids: backtestIds })
+  },
+
+  /**
+   * V0.3 / D5：返回 /compare 完整信封，保留后端回吐的具体 missing ID。
+   * 旧 compareBacktests 仍可用（只取 data），但会丢 missing，不应用于 UI。
+   */
+  compareBacktestsRaw(backtestIds: string[]) {
+    return rawPost<BacktestCompareEnvelope>('/compare', { backtest_ids: backtestIds })
   }
 
   /**

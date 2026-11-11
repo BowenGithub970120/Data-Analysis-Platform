@@ -46,13 +46,17 @@ export function formatNumber(n: number | null | undefined): string {
 /**
  * 格式化百分比变化率
  *
- * @param yoy - 同比增长率（小数形式，如 0.15 表示 +15%）
- * @returns 格式化后的字符串（带正负号）
+ * @param yoy - 已是百分数数值（如 0.15 表示 +0.15%，不乘 100）
+ * @returns 格式化后的字符串（带正号，保留 1 位小数）
+ *
+ * 量纲说明：本函数与 @/utils/format 的 formatPercent（小数入参 ×100）语义不同。
+ * 调用方传入的是后端已算好的百分数，行为锁 formatters.test.ts 锁定「不乘 100」，
+ * 不得为了「口径统一」改成共享版，否则会放大 100 倍。
  *
  * @example
- *   formatPercent(0.152)   → "+15.2%"
- *   formatPercent(-0.05)   → "-5.0%"
- *   formatPercent(0)       → "0.0%"
+ *   formatPercent(0.152)   → "+0.2%"
+ *   formatPercent(-0.05)   → "-0.1%"
+ *   formatPercent(0)       → "+0.0%"
  *   formatPercent(null)    → "--"
  */
 export function formatPercent(yoy: number | null | undefined): string {

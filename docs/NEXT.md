@@ -6,9 +6,27 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-10 22:25（**V0.2 可信护栏完成**，详见下方新章节）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
+**最后更新**：2026-11-11（**V0.3 全量收口完成**，详见下方新章节）。历史：2026-11-10 22:25（**V0.2 可信护栏完成**）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
 
 > 历史批次（2026-11-05 16:58，**第 5 批已提交 `d327eeef`**）：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
+
+### 🆕 2026-11-11 · V0.3 全量收口（W2 走查 / D3 止血 / 度量 / 数据卫生 / L1 追认）
+
+- **W2 双模式等价走查 15/15 PASS**：`VITE_ACCESS_MODE=frontend` 的真实 Chromium 中，`useAppMode()` 确认 frontend；`MenuProcessor.getMenuList()` 运行时产出 10 可见 / 2 隐藏，`research=4 / validation=3 / trading=2`，分组标题 `research → validation → trading` 无相邻重复；frontend 8 个字符串组件 + rbac DB 12 个组件全部 `hasViewComponent()=true`；trading/monitor 仅 `R_ADMIN`；控制台 0 条菜单/组件错误。rbac 侧用 Supabase `sys_menu` **service_role 只读 GET**（55 行）核对路径集合 / 顺序 / 隐藏态 / 组件存在性，与前端静态表完全一致。证据：桌面 `ART-backups-2026-11-11\v03-full-closeout\evidence\w2-equivalence.json` / `w2-frontend-browser.png` / `w2-sys-menu-readonly.json`。
+  - ⚠️ **未覆盖（不伪造登录态）**：AC-M2 / AC-M4 的已登录态页面真实渲染与两个 Tab 真实点击仍需 owner 提供真实 Supabase 会话；本机只做到运行时数据等价 + 组件存在性 + 静态源码核对。
+  - ⚠️ 顺带发现**存量缺陷 D-W2-01**：`src/locales/index.ts:17` / `src/utils/storage/storage.ts:152` 循环依赖 TDZ 告警（`Cannot access 'StorageKeyManager' / 'StorageCompatibilityManager' before initialization`）。本批登记不改、不扩面。
+- **ADR-057 D3 止血（状态仍 `Proposed`）**：`controllers.py` 4 个写端点 docstring 后首条语句 `_reject_ddd_write()` → 410，detail 指回 `POST /api/backtrader/run`；**6 条路由保留、2 个 GET 不受影响**（避免破 `MIN_ROUTES=41`）；`test_ddd_write_guard.py` 9 条契约锁 `9 passed`。`ADR-057` 新增「12 条待决逐条裁决」与「执行结果」章节：D1 单一写者 / D2 补列硬做**仍待评审并挂 V0.4 / Q2-1**，本批零 domain / 零 DDL / 零口径放宽。`docs/QUANT-EVOLUTION.md` Q2-1 同步为「止血 ≠ 完成」。
+- **V0.3 最小度量**：`docs/project/quant-metrics-baseline.md` 冻结 M-01~M-04 口径；`metrics.py` 新增 `quant_backtest_run_total{origin,result}` + `backtrader_router.py` 三出口埋点（计数失败只写 debug）；`backend/scripts/measure_quant_baseline.py` 只读 + 一致副本 + 真打 ASGI 生成机器看板。`docs/project/requirements.md` §1.3 状态列如实改为「口径已定义 / 采集已接入 / 样本不足」：M-01/M-03 `N/A`、M-02 仅本地探测锚点（`scope=local_probe_only`，**非生产流量值**，逐次波动不硬编码）、M-04 `0` 真实计数。**未把 🟡 改 🟢**。
+- **D5 具体 missing ID 透传**：后端 `/compare` / `/summary` 补齐 `total` / `missing`；前端新增 `createRawApi` 旁路 `compareBacktestsRaw()` + `normalizeCompareEnvelope()` + `missingIds`，对比页显示最多 3 个未命中 ID。绕开 `api-base.ts:170` 会剥离同级字段的默认 `parseResponse()`，不改默认解包行为，全站 vitest 基线不受影响。
+- **1248 行夹具清理 `QBC_STEP1_PASS 12/12`**：只读审计确认 `quant_backtest_comparisons` 1248/1248 全为 `test-user-123` 夹具（后端 `list_for_user` 按用户隔离，真实用户本就不可见）；整库一致快照 + 1248 行 JSON/CSV + 1248 条单行回滚 SQL + 副本回滚演练 **1248/1248 逐字段零差异** + 单事务逐条「预检 → 特征校验 → DELETE → 回查」；保留空表 / DDL / 3 索引。`backtest_history=1` 行字节不变、`quant_backtests=0`、orders/positions `=0`、`quant_strategies=131` 行字节不变、64 表全不变。回滚物 `qbc-cleanup\db\rollback-QBC-fixtures.sql` 或整库快照。
+- **`data/db_catalog.json` 重扫刷新**：备份原件后 `scan_db_catalog.py --out` 生成候选 → 40 库路径集合无增减 → 覆盖；`quant_backtests=0` / comparisons `=0` / `backtest_history=1`；`db_layout_check` 4/4 通过（该门禁只读 `path` / `data_class`，不读 `rows`）。
+- **L1 范围追认（正式结论）**：原 `AC-06`「两份对比组件收敛为一份」前提不成立 —— 共享版是自治的「对比记录管理」（651 行、无 props/emits），私有版是受控的「选多个回测即时发起对比」（359 行），**同名不同义**。追认 W1 的零功能风险「消歧」（更名 `BacktestCompareSelector` + import/模板别名同步）满足本轮 L1 交付，`AC-06` 按实证作废；若产品仍要「真正统一」，属新的产品决策，需单独立项 + 8 项行为对拍。数据层统一已由 A 线（`backtest_history` 唯一事实源）与本批夹具清零完成，与组件层是两件事。
+- **V0.3 全链验证（最终代码上重验）**：后端四门禁（`db_layout_check` 4/4 / `ddl_drift_check` / `architecture_gate` / `backend_gate`）+ 改动 `.py` ruff check / format 全绿；全量 `vue-tsc` 0 错、eslint 改动文件全绿；生产 build `3m` EXIT=0（旧 `dist` 先 `mv` 到桌面备份区）、`chunk_budget_gate` 通过（入口 264.9 kB、白名单未膨胀）、`frontend_gate` / `quant_design_gate` / `check-new-any --cached` 全绿。
+- **零回归对照**：全量 pytest **用与基线相同的 Python 3.13.14 解释器**重跑，`before 8856/89 红 → after 8865/89 红`，nodeid 归一化对照 `ZERO_REGRESSION`（新增红 0 / 消失红 0 / 移除用例 0；新增 9 条全部为 `test_ddd_write_guard.py`）；**串行全量 vitest 158 文件 / 3303 passed + 1 skipped / 0 红**（V0.2 基线 3293 + 本批 10 条 `v03-contracts.test.ts`）。定向：D3 契约锁 `9 passed`、V0.2+V0.3 前端行为锁 `27 passed`。
+  - ⚠️ 两次 pytest 的进程退出码 1 **均来自 pytest 临时目录清理触发 safe-delete 批量守卫**（591 > 50），不是用例失败：junit 已完整写入 `[100%]`，失败集合与基线完全一致。
+  - ⚠️ 首次 after 误用 3.10 venv（多装 `trio` → 多出 `[trio]` 参数化用例）造成 nodeid 假红，已按纪律改用同一解释器重跑，不以放宽判据凑绿。
+- **验证与提交**：收口报告 `deliverables/gstack/v03-full-closeout-2026-11-11.md` §7/§8；提交 hash 与提交后复跑门禁见 §8。
+- **仍未闭环（外部条件 / 后续版本）**：① 真实 Supabase 登录态下的 AC-M2/M4 浏览器渲染；② M-01 / M-03 需部署常驻与连续观测窗口；③ M-02 生产流量 P95 需部署侧抓取；④ `ADR-057` D1/D2 待评审（V0.4 / Q2-1，批准前零代码 / 零 DDL / 零 domain 改动）；⑤ D-W2-01 TDZ 告警；⑥ 4 个函数式 `component` 写法同步 DB 时会写空串（R2 规则，待 A 线 Wave 3 评估）。
 
 ### 🆕 2026-11-10 22:25 · V0.2 可信护栏完成（W3 主线剩余项收口）
 

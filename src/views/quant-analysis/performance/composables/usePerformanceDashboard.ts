@@ -15,6 +15,7 @@
 import { computed, ref } from 'vue'
 import { performanceApi } from '@/api/quant/performance'
 import { API_PREFIX } from '@/config/app.config'
+import { normalizeCompareEnvelope } from '../utils/compareEnvelope'
 import type {
   PerformanceSummary,
   ComparisonItem,
@@ -35,10 +36,14 @@ export function usePerformanceDashboard() {
   const error = ref<string | null>(null)
   /** 最近一次对比请求的 ID 列表（V0.2：用于显示未命中量与重试） */
   const requestedIds = ref<string[]>([])
-  /** 请求数 - 命中数：部分命中不得被当成「全部命中」 */
-  const unmatchedCount = computed(() =>
-    error.value ? 0 : Math.max(0, requestedIds.value.length - comparisons.value.length)
-  )
+  /** V0.3 / D5：后端回吐的具体未命中 ID（不再靠「请求数 - 命中数」猜） */
+  const missingIds = ref<string[]>([])
+  /** 优先用后端真实 missing；后端未回吐时回退到差值（V0.2 兼容） */
+  const unmatchedCount = computed(() => {
+    if (error.value) return 0
+    if (missingIds.value.length) return missingIds.value.length
+    return Math.max(0, requestedIds.value.length - comparisons.value.length)
+  })
 
   /** 获取绩效摘要（按回测 ID） */
   async function fetchSummary(backtestId: string): Promise<void> {
@@ -74,11 +79,15 @@ export function usePerformanceDashboard() {
       return
     }
     requestedIds.value = [...backtestIds]
+    missingIds.value = []
     loading.value = true
     error.value = null
     try {
-      const data = await performanceApi.compareBacktests(backtestIds)
-      comparisons.value = data.map((item) => ({
+      const envelope = normalizeCompareEnvelope(
+        await performanceApi.compareBacktestsRaw(backtestIds)
+      )
+      missingIds.value = envelope.missing
+      comparisons.value = envelope.data.map((item) => ({
         id: item.id,
         name: item.name,
         strategyName: item.strategy_name,
@@ -99,6 +108,7 @@ export function usePerformanceDashboard() {
     } catch (err: unknown) {
       error.value = err instanceof Error ? err.message : '回测对比失败'
       comparisons.value = []
+      missingIds.value = []
     } finally {
       loading.value = false
     }
@@ -134,6 +144,7 @@ export function usePerformanceDashboard() {
     loading,
     error,
     requestedIds,
+    missingIds,
     unmatchedCount,
     fetchSummary,
     fetchCompare,

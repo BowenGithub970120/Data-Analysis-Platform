@@ -1,6 +1,6 @@
 # 量化域演进设计（QUANT EVOLUTION，Q-P0 → Q-P4）
 
-> 版本：v1.0 | 日期：2026-10-25 | 状态：Accepted（owner 2026-10-25 批准）上游文档：`deliverables/gstack/quant-architecture-review-2026-10-25.md`（审查报告，含全部证据链）决策记录：`docs/ADR/ADR-051~054`（2026-11-10 增补 `ADR-057`，Proposed） | 地图：`docs/architecture/quant-bc-map.md` 与项目 ROADMAP 的关系：Q-Px 是 quant 域子线，与项目 Px **并行不悖**，挂靠不另起。**2026-11-10 修订**：Q2-1 的「停旧写 / DDD 仓储适配」转 `ADR-057` / V0.4（Proposed，待评审）；`ADR-052` 已按 `:21` 归档分支收口，夹具清理已完成。
+> 版本：v1.0 | 日期：2026-10-25 | 状态：Accepted（owner 2026-10-25 批准）上游文档：`deliverables/gstack/quant-architecture-review-2026-10-25.md`（审查报告，含全部证据链）决策记录：`docs/ADR/ADR-051~054`（2026-11-10 增补 `ADR-057`，Proposed） | 地图：`docs/architecture/quant-bc-map.md` 与项目 ROADMAP 的关系：Q-Px 是 quant 域子线，与项目 Px **并行不悖**，挂靠不另起。**2026-11-10 修订**：Q2-1 的「停旧写 / DDD 仓储适配」转 `ADR-057` / V0.4（Proposed，待评审）；`ADR-052` 已按 `:21` 归档分支收口，夹具清理已完成。**2026-11-11 增补**：V0.3 收口批次执行 `ADR-057` D3 端点级止血 + 1248 行夹具清理 + catalog 刷新；D1/D2 仍 `Proposed`，Q2-1 未宣告完成。
 
 ---
 
@@ -97,7 +97,7 @@
 
 | # | 任务 | 说明 | 前置 |
 | --- | --- | --- | --- |
-| Q2-1 | 回测单写路径（ADR-052 → **转 ADR-057**） | **已完成**：Q0-2 审计、A4 真实回测落库、A6① 按 `ADR-052:21` 归档分支清理 44 行夹具（44→0）。**未完成**：DDD 仓储适配 / 单一写者 / 停旧写 —— `ADR-052` 的「改映射」子项经动态实证证伪，2026-11-10 拆出 `ADR-057`（Proposed）；原「双写对拍 → 切读 → 停旧写 → 删旧路径」成为该 ADR 的候选收敛步骤 | Q0-2 审计；**`ADR-057` 批准**；七步对拍协议 |
+| Q2-1 | 回测单写路径（ADR-052 → **转 ADR-057**） | **已完成**：Q0-2 审计、A4 真实回测落库、A6① 按 `ADR-052:21` 归档分支清理 44 行夹具（44→0）。**2026-11-11 V0.3 止血（不宣告本项完成）**：`ADR-057` D3 端点级写门禁（4 写端点 410 / 6 路由保留 / 9 条契约锁）、`quant_backtest_comparisons` 1248 行夹具清理（`QBC_STEP1_PASS 12/12`）、`db_catalog.json` 重扫刷新。**仍未完成**：DDD 仓储适配 / 单一写者 / 完整「停旧写 → 删旧路径」—— 改映射子项经动态实证证伪，`ADR-057` D1/D2 保持 `Proposed`；原「双写对拍 → 切读 → 停旧写 → 删旧路径」仍为该 ADR 的候选收敛步骤 | Q0-2 审计；**`ADR-057` D1/D2 批准**；七步对拍协议 |
 | Q2-2 | 前端遗留删除 | paper-trade/live-trading 能力核对后删；e2e + 权限配置同批 | trading 三 Tab 能力覆盖核对 |
 | Q2-3 | strategy-workbench 决策落地 | ADR-054 推荐（取消 isHide + 删壳）已在 Q-P0 执行；本项仅留记录 | — |
 | Q2-4 | 读模型试点（挂项目 P2） | dashboard/performance 物化视图，读脱离写者；P95 前后对比报告 | Q2-1 单一写路径（待 `ADR-057`） |

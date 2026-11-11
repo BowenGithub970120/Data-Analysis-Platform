@@ -67,6 +67,9 @@
     if (Math.abs(n) >= 10_000) return (n / 1_000).toFixed(1) + 'K'
     return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
   }
+  // V0.3 量纲裁决：入参为小数（0.12 → 12.0%），与 @/utils/format 的
+  // formatPercent 同量纲但展示规则不同（此处 1 位小数、不带正号）。
+  // 收敛到共享版会改变 macro-analysis 卡片文案，收益低于展示回归风险，故保留。
   function formatPercent(v: number): string {
     if (v == null || isNaN(Number(v))) return '-'
     return (Number(v) * 100).toFixed(1) + '%'
@@ -87,34 +90,40 @@
       border-color 0.2s,
       box-shadow 0.2s;
   }
+
   .mac-kpi:hover {
     border-color: var(--art-primary, #5b8def);
     box-shadow: var(--shadow-sm);
   }
+
   .mac-kpi--active {
+    background: var(--art-primary-10, rgb(91 141 239 / 6%));
     border-color: var(--art-primary, #5b8def);
-    background: var(--art-primary-10, rgba(91, 141, 239, 0.06));
   }
+
   .mac-kpi--up {
     border-left: 3px solid var(--art-success, #22c55e);
   }
+
   .mac-kpi--down {
     border-left: 3px solid var(--art-error, #ef4444);
   }
+
   .mac-kpi--flat {
     border-left: 3px solid var(--default-border, #ebeef5);
   }
 
   .mac-kpi__label {
     display: flex;
-    align-items: center;
     gap: 4px;
+    align-items: center;
+    overflow: hidden;
     font-size: 12px;
     color: var(--text-muted, #909399);
-    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
   .mac-kpi__hint {
     display: inline-flex;
     align-items: center;
@@ -124,45 +133,53 @@
     font-size: 10px;
     font-style: normal;
     color: var(--text-muted, #909399);
+    cursor: help;
     background: var(--bg-secondary, #f5f7fa);
     border-radius: 50%;
-    cursor: help;
   }
+
   .mac-kpi__row {
     display: flex;
-    align-items: baseline;
     gap: 4px;
+    align-items: baseline;
   }
+
   .mac-kpi__value {
     font-size: 22px;
     font-weight: 700;
-    color: var(--text-primary, #303133);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    color: var(--text-primary, #303133);
   }
+
   .mac-kpi__unit {
     font-size: 12px;
     color: var(--text-muted, #909399);
   }
+
   .mac-kpi__yoy {
     display: flex;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     font-size: 12px;
   }
+
   .mac-kpi__yoy--up {
+    font-weight: 500;
     color: var(--art-success, #22c55e);
-    font-weight: 500;
   }
+
   .mac-kpi__yoy--down {
-    color: var(--art-error, #ef4444);
     font-weight: 500;
+    color: var(--art-error, #ef4444);
   }
+
   .mac-kpi__yoy--flat {
     color: var(--text-muted, #909399);
   }
+
   .mac-kpi__yoy-label {
-    color: var(--text-muted, #909399);
     font-size: 11px;
+    color: var(--text-muted, #909399);
   }
 </style>

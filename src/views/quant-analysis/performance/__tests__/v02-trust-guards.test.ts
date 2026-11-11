@@ -33,7 +33,8 @@ describe('V0.2 · 数据源显式标注覆盖 8 个 0 行页面', () => {
 
   it('quantPageHeaderProps 把 dataSource 透传给 PageHeader', () => {
     expect(quantPageHeaderProps('backtest').dataSource).toBe('real')
-    expect(quantPageHeaderProps('performance').dataSource).toBe('fixture')
+    // V0.3：1248 行夹具清理后基线改为 unmeasured
+    expect(quantPageHeaderProps('performance').dataSource).toBe('unmeasured')
     expect(quantPageHeaderProps('factor').dataSource).toBe('unmeasured')
   })
 

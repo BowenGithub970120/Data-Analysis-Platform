@@ -76,6 +76,17 @@ HTTP_REQUEST_LATENCY_SUMMARY = Summary(
     ["method", "endpoint"],
 )
 
+# ── V0.3 量化模块最小度量（口径见 docs/project/quant-metrics-baseline.md）────
+# origin: user（经 /api/backtrader/run 的用户发起）/ backend_in_process / mock
+# result: success / failure
+# 说明：查询 P95 与可用率复用既有 HTTP_REQUEST_LATENCY_SUMMARY / HTTP_REQUESTS_TOTAL，
+#       不重复注册指标；本 Counter 只补「回测发起数」这一缺口。
+BACKTEST_RUN_TOTAL = Counter(
+    "quant_backtest_run_total",
+    "Total backtest run attempts by origin and result",
+    ["origin", "result"],
+)
+
 # ── 慢请求分级指标 ────────────────────────────────────────────────────────────
 
 # Counter: 慢请求计数（按严重级别）

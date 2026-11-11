@@ -64,6 +64,7 @@
           :initial-ids="autoSelectedIds"
           :error="error"
           :unmatched-count="unmatchedCount"
+          :missing-ids="missingIds"
           @compare="handleCompare"
         />
 
@@ -181,8 +182,16 @@
   })
 
   // ── 绩效分析 composable（performanceApi） ──
-  const { summary, comparisons, loading, error, unmatchedCount, fetchSummary, fetchCompare } =
-    usePerformanceDashboard()
+  const {
+    summary,
+    comparisons,
+    loading,
+    error,
+    unmatchedCount,
+    missingIds,
+    fetchSummary,
+    fetchCompare
+  } = usePerformanceDashboard()
   const header = useQuantPageHeader('performance', { loading, error })
 
   // ── 已保存的对比记录（comparisonApi） ──

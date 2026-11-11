@@ -93,6 +93,10 @@
     <div v-if="(unmatchedCount ?? 0) > 0" class="pf-compare-panel__notice" role="status">
       <i class="ri-error-warning-line" aria-hidden="true"></i>
       有 {{ unmatchedCount }} 个回测 ID 未命中，下方仅展示已命中的记录
+      <span v-if="missingIds?.length" class="pf-compare-panel__missing-ids">
+        未命中 ID：{{ missingIds.slice(0, 3).join('、')
+        }}<template v-if="missingIds.length > 3"> 等</template>
+      </span>
     </div>
 
     <!-- 空状态：查询失败与「尚无数据」分开（None ≠ 0） -->
@@ -131,6 +135,8 @@
     error?: string | null
     /** V0.2：请求数与命中数之差 */
     unmatchedCount?: number
+    /** V0.3 / D5：后端回吐的具体未命中 ID */
+    missingIds?: string[]
   }>()
 
   const emit = defineEmits<{
@@ -367,6 +373,13 @@
   }
 
   /* ── V0.2 未命中提示 ── */
+  .pf-compare-panel__missing-ids {
+    display: block;
+    margin-top: var(--qa-space-1);
+    word-break: break-all;
+    opacity: 0.8;
+  }
+
   .pf-compare-panel__notice {
     display: flex;
     gap: var(--qa-space-2);

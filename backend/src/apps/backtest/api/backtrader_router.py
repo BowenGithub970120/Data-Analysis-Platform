@@ -32,6 +32,7 @@ from backend.src.shared.common.sse import (
     format_sse_event,
 )
 from backend.src.shared.core.auth import get_current_user
+from backend.src.shared.core.metrics import BACKTEST_RUN_TOTAL
 from backend.src.shared.schemas.backtest import (
     BacktestHistoryRecord,
     BacktestRequest,
@@ -270,6 +271,14 @@ async def delete_backtest_history(
 # ── 回测执行 ───────────────────────────────────────────────────────────────
 
 
+def _safe_count_backtest_run(origin: str, result: str) -> None:
+    # V0.3 埋点：计数失败绝不影响回测主流程（仅 debug 留痕）
+    try:
+        BACKTEST_RUN_TOTAL.labels(origin=origin, result=result).inc()
+    except Exception:  # noqa: BLE001
+        logger.debug("[Metrics] backtest run counter failed", exc_info=True)
+
+
 @router.post("/run", response_model=BacktestResponse)
 async def run_backtest(
     request: BacktestRequest,
@@ -278,11 +287,14 @@ async def run_backtest(
     """运行回测（同步方式）"""
     try:
         payload = await asyncio.to_thread(service.execute_backtest, request)
+        _safe_count_backtest_run("user", "success")
         return {"data": payload, "error": None, "message": "success"}
     except ValueError as e:
+        _safe_count_backtest_run("user", "failure")
         logger.warning("[Backtrader] 参数验证失败: %s", e)
         return {"data": None, "error": str(e), "message": "参数验证失败"}
     except Exception as e:
+        _safe_count_backtest_run("user", "failure")
         logger.error("[Backtrader] 回测失败: %s", e, exc_info=True)
         return {"data": None, "error": str(e), "message": "回测失败"}
 

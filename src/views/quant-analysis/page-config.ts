@@ -157,8 +157,9 @@ export const QUANT_PAGES = {
         { key: 'factors', label: '因子表现', icon: 'ri-flashlight-line' },
         { key: 'attribution', label: '策略归因', icon: 'ri-pie-chart-2-line' }
       ],
-      // 对比记录列表主要来自 quant_backtest_comparisons 夹具
-      dataSource: 'fixture'
+      // V0.3：1248 行 test-user-123 夹具已按七步协议清理（QBC_STEP1_PASS 12/12）；
+      // 对比记录列表为空，不再把夹具误标为数据源
+      dataSource: 'unmeasured'
     }
   ),
   trading: page(
