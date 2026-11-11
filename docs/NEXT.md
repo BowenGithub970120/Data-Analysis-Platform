@@ -6,7 +6,7 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-11（**V0.4 剩余 6 项收口 + R7 零回归收官**：R5 循环依赖 TDZ 已修 / R6 函数式 component 写空串已修 / R3 M-02 生产 P95 通道已打通 / R2 M-01·M-03 采集闭环已通 / R4 ADR-057 D1-D2 评审材料与风险登记已补 / **R1 真实登录态达成并暴露 1 个真缺陷** / **R7 全链验证通过：pytest `ZERO_REGRESSION`（new_red 0 / 87 红 < 基线 89）+ vitest 160 文件 3323 passed 0 红，并修掉两条被暴露的存量缺陷 D-TEST-01 / D-TEST-02**）。历史：2026-11-11（**V0.3 全量收口完成**，详见下方新章节）。历史：2026-11-10 22:25（**V0.2 可信护栏完成**）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
+**最后更新**：2026-11-11 深夜（**V0.4 后续三项**：权限真相源只读复核——`sys_role_button_permissions` 705 行 key 存储中 **R_SUPER 已 337/337 全开**，纠正上批 D-RBAC-02 片面结论；owner 决策「R_SUPER 全开、其他角色不给」**先不改保持现状**；**D-RBAC-03 已修**——上批根因方向写反，真因是 vite 兜底规则多补尾斜杠，改纯透传后 5 路径经 proxy 全 200 + 3 条行为锁）。历史：2026-11-11（**V0.4 剩余 6 项收口 + R7 零回归收官**：R5 循环依赖 TDZ 已修 / R6 函数式 component 写空串已修 / R3 M-02 生产 P95 通道已打通 / R2 M-01·M-03 采集闭环已通 / R4 ADR-057 D1-D2 评审材料与风险登记已补 / **R1 真实登录态达成并暴露 1 个真缺陷** / **R7 全链验证通过：pytest `ZERO_REGRESSION`（new_red 0 / 87 红 < 基线 89）+ vitest 160 文件 3323 passed 0 红，并修掉两条被暴露的存量缺陷 D-TEST-01 / D-TEST-02**）。历史：2026-11-11（**V0.3 全量收口完成**，详见下方新章节）。历史：2026-11-10 22:25（**V0.2 可信护栏完成**）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
 
 > 历史批次（2026-11-05 16:58，**第 5 批已提交 `d327eeef`**）：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
 
@@ -39,6 +39,12 @@
   - **对照脚本判定语义修正**：`compare_junit_nodeids_v04.py` 原把 `disappeared_red`（红**变绿**，属改善）也算作回归信号 → 明明「修好了 2 条存量红」却被判 `REGRESSION_DETECTED`。已改为只看 `new_red` / `new_cases` / `removed_cases`，并新增 `improved_red` / `verdict_basis` 字段。
   - **证据**（桌面 `ART-backups-2026-11-11/v04-six-fixes/evidence/`，不入库）：`probe-findings.log`（探针快照：收集结束时表**存在** / 首次缺失用例 / 当时 `settings.DB_DIR` 已被改指 `iam_db0/app`）、`probe-run2.log`、`v04-pytest-after.xml`（修复后最终 junit）、`v04-pytest-after-prefix-fix.xml`（修复前对照）、`v04-pytest-nodeid-compare.json`、`v04-vitest-full.log`；探针与提取脚本在同目录 `scripts/`（`probe_monitor_table.py` / `extract_newred_trace.py` / `compare_junit_nodeids_v04.py`）。
 
+### 🆕 2026-11-11 深夜 · V0.4 后续三项（权限真相源复核 / D-RBAC-03 修复）
+
+- **owner 决策**：「R_SUPER 放开全部权限、其他角色不给权限」——**先不改，保持现状**；本批只做只读复核与如实登记，不落地任何 DB / 前端权限变更。
+- **🔴 纠正上批 D-RBAC-02 的片面结论（权限真相源复核）**：上批只看 `sys_role_menu`（R_SUPER 55 / R_ADMIN 39 / R_USER 6），漏了本项目真正的**按钮权限 key 存储** `sys_role_button_permissions` —— **705 行**（R_SUPER **337** / R_ADMIN **337** / R_USER **31**），全量按钮 key 去重 **337 个**，**R_SUPER 已 337/337 全覆盖**，菜单也是 **55/55**。故「R_SUPER 权限被移除 / 未放开」在 DB 真相源上**不成立**；R_SUPER 唯一真实缺口在前端常量 `QUANT_TRADING_ROLES = ['R_ADMIN']`（漏 R_SUPER，致 frontend 模式交易管理/告警不可见）。`sys_menu.meta.roles` 另有 31 行 `['R_SUPER','R_ADMIN']` / 16 行三角色 / 7 行空 / 1 行 `['R_SUPER']`。**结论由「需 owner 拍板」修正为「DB 侧 R_SUPER 已全开；前端常量与 meta.roles 存在声明分歧，owner 选择暂不改动」**。权威证据：桌面 `ART-backups-2026-11-11/v05-rbac-unify/evidence/permissions-before.json`（只读快照，写库前未发生任何变更）。
+- **D-RBAC-03 已修（根因方向与上批登记相反）**：实测 —— 后端 `logs_router.py` 注册为 `@logs_protected_router.get("/online-users")`（prefix=`/api`，**无尾斜杠**），`/api/online-users`=**200**、`/api/online-users/`=**307**；全后端 **0 个 `@get("/")`**。上批登记「未补尾斜杠→307」写反了，真因是 **vite 兜底 `/api` 规则旧实现对单段路径补了尾斜杠**，主动制造 307 → CORS。修复：`vite.config.ts` 兜底 `/api` 改为**纯透传**（删 `base += '/'` 与整段 rewrite），确需斜杠的 `/api/beef/articles` 等例外仍由 `/api/articles` + `/api/beef` 专门规则处理。端到端探针（临时 vite 独立 cacheDir，5 路径经 proxy）：**全部 200，verdict PASS**；beef 例外规则未受影响。新增 `src/__tests__/d-rbac-03-proxy-slash-guard.test.ts` 3 条行为锁（锁死兜底无补斜杠 / 后端无 `@get("/")` / beef 例外保留）。证据：桌面 `v05-rbac-unify/evidence/r03-proxy-probe.json` + `vite-r03*.log`。
+
 ### 🆕 2026-11-11 · V0.3 全量收口（W2 走查 / D3 止血 / 度量 / 数据卫生 / L1 追认）
 
 - **W2 双模式等价走查 15/15 PASS**：`VITE_ACCESS_MODE=frontend` 的真实 Chromium 中，`useAppMode()` 确认 frontend；`MenuProcessor.getMenuList()` 运行时产出 10 可见 / 2 隐藏，`research=4 / validation=3 / trading=2`，分组标题 `research → validation → trading` 无相邻重复；frontend 8 个字符串组件 + rbac DB 12 个组件全部 `hasViewComponent()=true`；trading/monitor 仅 `R_ADMIN`；控制台 0 条菜单/组件错误。rbac 侧用 Supabase `sys_menu` **service_role 只读 GET**（55 行）核对路径集合 / 顺序 / 隐藏态 / 组件存在性，与前端静态表完全一致。证据：桌面 `ART-backups-2026-11-11\v03-full-closeout\evidence\w2-equivalence.json` / `w2-frontend-browser.png` / `w2-sys-menu-readonly.json`。
@@ -56,7 +62,8 @@
   - ⚠️ 首次 after 误用 3.10 venv（多装 `trio` → 多出 `[trio]` 参数化用例）造成 nodeid 假红，已按纪律改用同一解释器重跑，不以放宽判据凑绿。
 - **验证与提交**：收口报告 `deliverables/gstack/v03-full-closeout-2026-11-11.md` §7/§8；提交 hash 与提交后复跑门禁见 §8。
 - **仍未闭环（外部条件 / 后续版本）**：① 真实 Supabase 登录态下的 AC-M2/M4 浏览器渲染；② M-01 / M-03 需部署常驻与连续观测窗口；③ M-02 生产流量 P95 需部署侧抓取；④ `ADR-057` D1/D2 待评审（V0.4 / Q2-1，批准前零代码 / 零 DDL / 零 domain 改动）；⑤ D-W2-01 TDZ 告警；⑥ 4 个函数式 `component` 写法同步 DB 时会写空串（R2 规则，待 A 线 Wave 3 评估）。
-  - ⬆️ **V0.4 收口状态**（详见上方 V0.4 章节）：① **已达成**（真实登录态 + AC-M2/M4/M6 通过，并修复孤儿菜单 D-RBAC-01）；② **仍需部署侧**（采集通道已闭环，只差常驻实例与连续窗口）；③ **通道已打通**（M-02 生产流量 P95 可读，只差连续 1 天窗口）；④ **仍待 owner 评审**（ADR-057 已补评审材料与风险登记 R-01~R-08，Status 仍 `Proposed`）；⑤ **已修**（D-W2-01）；⑥ **已修**（4 处函数式 component 改字符串 + 同步链路告警）。**新遗留：D-RBAC-02 权限名单双模式分歧（需 owner 拍板）、D-A6-01 仪表盘回测读源不一致（归 D1 Step 2）、D-RBAC-03 dev proxy 尾斜杠（次要）。**
+  - ⬆️ **V0.4 收口状态**（详见上方 V0.4 章节）：① **已达成**（真实登录态 + AC-M2/M4/M6 通过，并修复孤儿菜单 D-RBAC-01）；② **仍需部署侧**（采集通道已闭环，只差常驻实例与连续窗口）；③ **通道已打通**（M-02 生产流量 P95 可读，只差连续 1 天窗口）；④ **仍待 owner 评审**（ADR-057 已补评审材料与风险登记 R-01~R-08，Status 仍 `Proposed`）；⑤ **已修**（D-W2-01）；⑥ **已修**（4 处函数式 component 改字符串 + 同步链路告警）。**新遗留：D-RBAC-02 权限名单双模式分歧、D-A6-01 仪表盘回测读源不一致（归 D1 Step 2）、D-RBAC-03 dev proxy 尾斜杠。**
+  - ⬆️ **2026-11-11 深夜更新**：**D-RBAC-02** 已复核纠正 —— DB 真相源 `sys_role_button_permissions`（705 行）中 R_SUPER 已 337/337 全开，「权限被移除」不成立；分歧实质是前端 `QUANT_TRADING_ROLES` 常量漏 R_SUPER + `meta.roles` 声明差异，**owner 决策先不改保持现状**。**D-RBAC-03 已修**（vite 兜底改纯透传，5 路径经 proxy 全 200，3 条行为锁；上批「未补斜杠→307」的方向登记写反，真因是多补了斜杠）。仍遗留：**D-A6-01**（归 D1 Step 2）。
 
 ### 🆕 2026-11-10 22:25 · V0.2 可信护栏完成（W3 主线剩余项收口）
 

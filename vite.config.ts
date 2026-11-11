@@ -138,18 +138,14 @@ export default ({ mode }: { mode: string }) => {
     '/api': {
       target: pythonApiTarget,
       changeOrigin: true,
-      ws: true,
-      // FastAPI @router.get("/") 要求根路径以单斜杠结尾，不加会 307 重定向导致 CORS
-      // 策略：仅对「根路径」（/api/<模块> 单段）补齐尾部斜杠；
-      // 多段子路径（/api/<模块>/<资源>/<id>）保持原样透传，避免 307 往返
-      rewrite: (p: string) => {
-        const qi = p.indexOf('?')
-        const raw = qi >= 0 ? p.slice(0, qi) : p
-        const qs = qi >= 0 ? p.slice(qi) : ''
-        let base = raw
-        if (!base.endsWith('/') && /^\/api\/[^/]+$/.test(raw)) base += '/'
-        return qs ? `${base}?${qs.slice(1)}` : base
-      }
+      ws: true
+      // ⚠️ 兜底规则必须纯透传（D-RBAC-03，2026-11-11 修正；原实现是反的）：
+      // 后端路由已全部统一为 /api/<模块>（prefix 自带前缀，实测 0 个 @router.get("/")），
+      // 单段路径「不带」斜杠才是 200，补斜杠反而触发 FastAPI 307 → 浏览器 CORS。
+      // 旧逻辑对 /api/<单段> 补尾斜杠，导致 /api/online-users、/api/login-logs、
+      // /api/operation-logs、/api/system-logs 等日志类单段路径 307（在线用户页 CORS）。
+      // 确实需要尾斜杠的 /api/beef/articles 等例外，由上方 /api/articles 与 /api/beef
+      // 专门规则处理，不在此处统一补。
     }
   }
 
