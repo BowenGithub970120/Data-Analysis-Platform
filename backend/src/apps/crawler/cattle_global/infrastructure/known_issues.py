@@ -1,0 +1,424 @@
+"""已知数据管道问题登记册（KNOWN_ISSUES）—— 让断点排查不再从零开始。
+
+本模块是 Cattle Global 管道全部已知问题的**单一真相源**，记录：
+- 问题类型（API 结构漂移 / 认证过期 / 限流熔断 / 网络不可达 / 本地缺失）
+- 描述 + 上次验证时间 + 验证方法（curl/httpx 探测）
+- 修复状态：OPEN / FIXED / WAITING_CRED / BY_DESIGN / INVESTIGATING
+- 修复方案（代码路径 + 操作步骤）
+
+设计原则（2026-12-01 确立）：
+1. 不做代码兜底：known_issues 只做**提前告警**和**排查指引**，
+   采集器看到 OPEN 状态只打 WARNING，不跳过、不臆造、不 fallback。
+   （避免掩盖真实数据缺失或跳过需要修复的问题）
+2. 与 source_catalog 配套：source_catalog 管数据源整体状态，
+   known_issues 管单数据点的已知问题。两者互斥不重叠。
+3. 可被 collect / freshness_scan / docs 三方安全 import：
+   - Collector 入口 `check_before_fetch(source_id)` → 预检已知问题
+   - freshness_scan `KNOWN_ISSUES.filter(...)` → 扫描结果标注"已知断点"
+   - 运维 Troubleshooting 直接引用本文件
+
+录入要求：
+- 问题必须经**实测验证**（有探测日志或代码 diff 证据）
+- 修复后需将 status 改为 FIXED 并记录 commit hash
+- BY_DESIGN 用于"已知且不打算修"的情况（如 CEPEA 桌面 XLS）
+
+用法示例：
+    from infrastructure.source_catalog import KNOWN_ISSUES, check_before_fetch
+
+    result = check_before_fetch("brazil")
+    for alert in result:
+        logger.warning("Pre-flight alert: %s → %s", alert["issue_key"], alert["tip"])
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from datetime import date
+from typing import Any
+
+
+# ── 问题类型常量 ──────────────────────────────────────────────────────
+class IssueType:
+    API_STRUCTURE_DRIFT = "API_STRUCTURE_DRIFT"  # 上游 JSON/XML 结构变了（如 ABS structures → structure）
+    API_REDIRECT_FORCE = "API_REDIRECT_FORCE"  # http→https 或其他强制 30x（如 IPEA 308）
+    AUTH_TOKEN_EXPIRED = "AUTH_TOKEN_EXPIRED"  # API Key / Bearer Token / embed token 过期
+    CIRCUIT_BREAKER_OPEN = "CIRCUIT_BREAKER_OPEN"  # 限流或连续失败导致熔断
+    NETWORK_TIMEOUT = "NETWORK_TIMEOUT"  # curl/httpx timeout（可能反爬或上游挂了）
+    UPSTREAM_SITE_REDESIGN = "UPSTREAM_SITE_REDESIGN"  # 下载路径/域名改版（如 MAG 老 ASP 迁移）
+    LOCAL_FILE_MISSING = "LOCAL_FILE_MISSING"  # 桌面 XLS/CSV 未放（CEPEA 等）
+    ANALYZER_SILENT = "ANALYZER_SILENT"  # 解析器返回 0 行（可能上游未更新 / 解析器漂移）
+    BY_DESIGN = "BY_DESIGN"  # 已知且不打算修
+    OTHER = "OTHER"
+
+
+class IssueStatus:
+    OPEN = "OPEN"  # 活跃问题，下次抓取仍会失败
+    FIXED = "FIXED"  # 已修复（记录 commit hash）
+    WAITING_CRED = "WAITING_CRED"  # 等待用户提供凭据
+    BY_DESIGN = "BY_DESIGN"  # 设计性问题（不打算修）
+    INVESTIGATING = "INVESTIGATING"  # 调查中
+
+
+# ── 问题条目 dataclass ────────────────────────────────────────────────
+@dataclass
+class KnownIssue:
+    """单个已知问题条目。"""
+
+    source_id: str  # 数据源（source_catalog 里的 key）
+    issue_key: str  # 简短唯一标识（如 IPEA_308_HTTPS）
+    issue_type: str  # IssueType.*
+    description: str  # 人类可读描述
+    affected_tables: list[str]  # 影响的表（或通配符 ["*"] 表示整个源）
+    status: str  # IssueStatus.*
+    last_verified: str  # ISO 日期 "YYYY-MM-DD"
+    verified_via: str  # 验证方法（如 "httpx get → 308" / "curl_cffi → 401"）
+    fix_plan: str = ""  # 修复方案（代码路径 + 操作步骤）
+    needs_credential: bool = False  # 是否需要用户提供 token/key
+    credential_hint: str = ""  # 凭据获取指引（如 "usda.gov/data-api 免费注册"）
+    commit_hash: str = ""  # 修复后填入
+    notes: str = ""  # 备注 / 历史变更
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+# ── 登记册：所有已知问题 ──────────────────────────────────────────────
+# 按 source_id 分组，每个条目必须经实测验证。
+_KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
+    # ══════════════════════════════════════════════════════════════════════
+    # BRAZIL
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "brazil",
+        "issue_key": "IPEA_308_HTTPS_FORCE",
+        "issue_type": IssueType.API_REDIRECT_FORCE,
+        "description": "IPEA OData 旧 http:// 路径被强制 308 重定向到 https://，httpx 默认不跟随 308",
+        "affected_tables": ["ipea_*"],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-01",
+        "verified_via": "httpx get http://... → HTTPStatusError 308；改 https:// + follow_redirects=True → 200 OK",
+        "fix_plan": "brazil_ipea.py 第 23 行 BASE_URL http→https；第 80 行加 follow_redirects=True；第 156 行 is_transient 降级判断覆盖 3xx",
+        "needs_credential": False,
+        "commit_hash": "aee520f9",
+        "notes": "修复前 10 张 IPEA 表全部 0 行；修复后单测 ABATE12 返回 200 OK / 618 行 / MAX 2026-06-01",
+    },
+    {
+        "source_id": "brazil",
+        "issue_key": "SECEX_RATE_LIMIT",
+        "issue_type": IssueType.CIRCUIT_BREAKER_OPEN,
+        "description": "COMEX Stat SECEX API 限流，连续 5 次失败触发 circuit breaker OPEN",
+        "affected_tables": ["secex_trade"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `连续 5 次失败，疑似 SECEX 限流；中止本轮扫描`",
+        "fix_plan": "降 concurrent_fetchers 或切片速率；circuit breaker 冷却后自动恢复",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "brazil",
+        "issue_key": "B3_BGI_INVESTING_TIMEOUT",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "Investing.com BGI 连续合约接口 curl_cffi 超时（反爬或上游抖动）",
+        "affected_tables": ["b3_bgi_futures"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `curl: (28) Connection timed out after 15017ms` — 已 swallow exception，不阻塞",
+        "fix_plan": "提升 timeout 到 30s；加 curl_cffi retry；或直接 yfinance 降级（已有）",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "brazil",
+        "issue_key": "CEPEA_DESKTOP_XLS_MISSING",
+        "issue_type": IssueType.LOCAL_FILE_MISSING,
+        "description": "CEPEA 为本地文件数据源，~/Desktop 下无 CEPEA_*.xls 则跳过",
+        "affected_tables": ["cepea_precos"],
+        "status": IssueStatus.BY_DESIGN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `CEPEA 桌面 XLS：~/Desktop 下无 CEPEA_*.xls 文件，跳过`",
+        "fix_plan": "用户手动从 CEPEA 官网导出 XLS 放到桌面",
+        "needs_credential": False,
+        "credential_hint": "非凭据问题，是人工操作",
+    },
+    # ══════════════════════════════════════════════════════════════════════
+    # AUSTRALIA
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "australia",
+        "issue_key": "ABS_SDMX_STRUCTURE_DRIFT",
+        "issue_type": IssueType.API_STRUCTURE_DRIFT,
+        "description": "ABS SDMX-JSON 格式从 structures[0]（数组）改为 structure（单数对象）",
+        "affected_tables": ["aus_slaughter_v2", "aus_meat_prod_v2"],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-01",
+        "verified_via": "探测 `data/api.abs.gov.au/rest/data/ABS,LSTOCK_SLAUGHT,1.0.0/all?format=jsondata` → 返回 keys=['structure', 'dataSets'] 而非 ['structures', ...]",
+        "fix_plan": "australia_abs.py 第 130-138 行：struct_raw = .get('structure') or .get('structures') + 兼容 list/single",
+        "needs_credential": False,
+        "commit_hash": "aee520f9",
+        "notes": "修复后 LSTOCK_SLAUGHT 解析 36116 行观测数据；ABS 采集日志不再报 KeyError: 'structures'",
+    },
+    {
+        "source_id": "australia",
+        "issue_key": "MLA_600S_TIMEOUT",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "MLA collector 600s 超时 0 行入库；可能卡在某个 endpoint 或限流",
+        "affected_tables": ["*"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `mla: _fetch_external timed out after 600s (600.06s) inserted=0`",
+        "fix_plan": "单独跑 `python -m backend.src.apps.crawler.cattle_global --sources mla` 定位卡住的 endpoint",
+        "needs_credential": False,
+    },
+    # ══════════════════════════════════════════════════════════════════════
+    # URUGUAY
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "uruguay",
+        "issue_key": "INAC_PBI_401_TOKEN_EXPIRED",
+        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
+        "description": "INAC Power BI embed token 过期，所有 PBI endpoint 返回 HTTP 401",
+        "affected_tables": [
+            "inac_exportacion_destino",
+            "inac_exportacion_mercados",
+            "inac_faena_establecimiento",
+            "inac_weekly_slaughter_bovinos",
+            "inac_weekly_slaughter_ovinos",
+        ],
+        "status": IssueStatus.WAITING_CRED,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `INAC PBI expo-destino: HTTP 401` / `expo-mercados: HTTP 401` / `faena-semanal: HTTP 401` → 全部返回 0 候选行",
+        "fix_plan": "刷新 Power BI embed token（需登录 INAC 内部平台）",
+        "needs_credential": True,
+        "credential_hint": "用户手动登录 INAC 内部 Power BI → 重新生成 embed token → 更新 uruguay_adapter.py / .env.local",
+    },
+    # ══════════════════════════════════════════════════════════════════════
+    # USA
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "usa",
+        "issue_key": "USDA_API_KEY_MISSING",
+        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
+        "description": "USDA_API_KEY 未配置，WASDE/MARS/NASS/CFTC 全部 fallback 失败 + circuit breaker OPEN",
+        "affected_tables": ["wasde_data", "mars_*", "cftc_cot", "nass_*", "us_drought_monitor"],
+        "status": IssueStatus.WAITING_CRED,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `all APIs unavailable for Beef/Pork/Oats; Set USDA_API_KEY for real data` × 数十次",
+        "fix_plan": "在 .env.local 配置 USDA_API_KEY",
+        "needs_credential": True,
+        "credential_hint": "免费申请：https://www.usda.gov/data-api → 注册后立即拿到 key",
+    },
+    # ══════════════════════════════════════════════════════════════════════
+    # ARGENTINA
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "argentina",
+        "issue_key": "ARGENTINA_600S_TIMEOUT",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "MAGyP Excel 下载 + IPCVA + MAG 日频回溯串行链 600s 整体超时",
+        "affected_tables": ["*"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `argentina: _fetch_external timed out after 600s (600.03s) inserted=0`",
+        "fix_plan": "将 MAGyP / IPCVA / MAG 拆成独立子模块，或提升 timeout 到 900s；单独跑 --sources argentina 定位具体耗时点",
+        "needs_credential": False,
+        "notes": "MAG DLL 端点本身可达（aiohttp 验证 200 OK），超时是串行链长度问题",
+    },
+    {
+        "source_id": "argentina",
+        "issue_key": "MAG_ANALYZER_SILENT_DAILY",
+        "issue_type": IssueType.ANALYZER_SILENT,
+        "description": "MAG 日频 11 张表有时返回 0 行（上游当日未更新 / 或解析器临时漂移）",
+        "affected_tables": ["mag_*"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "采集日志 `MAG mag_analitico_precios: no data rows parsed (source may not have updated yet)`",
+        "fix_plan": "重试机制：单轮 0 行不视为错误；次日再跑应该就有了。若连续 7 天 0 行则升级为 INVESTIGATING",
+        "needs_credential": False,
+        "notes": "2026-12-01 第一次跑报 no rows parsed；同日重跑后 MAG 成功刷新到 2026-10-02",
+    },
+    # ══════════════════════════════════════════════════════════════════════
+    # 其他（EU Agridata / NOAA / UK / Canada / NZ / Paraguay）
+    # 统一问题：端路口达性，待独立诊断
+    # ══════════════════════════════════════════════════════════════════════
+    {
+        "source_id": "agridata",
+        "issue_key": "EU_AGRIDATA_429_RATE_LIMIT",
+        "issue_type": IssueType.CIRCUIT_BREAKER_OPEN,
+        "description": "EU Agridata REST API 限流（429），3 张 weekly 表全部 CRIT 100 天",
+        "affected_tables": ["agridata_*", "agridata_beef_prices"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 100d；重跑 0 行入库",
+        "fix_plan": "检查 collector 429 重试策略；考虑降低并发",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "climate",
+        "issue_key": "NOAA_SEVEN_INDEXES_DEAD",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "NOAA/NCEP 7 个气候指数（mei / mjo / nino / pdo / soi / wb_pink_sheet / pasture）全部 0 行",
+        "affected_tables": ["mei", "mjo_rmm", "mjo_vp200", "nino_sst", "nino_weekly", "pdo", "soi", "wb_pink_sheet"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 62-154d；重跑 0 行",
+        "fix_plan": "单独跑 `--sources climate` 探测每个端点可达性",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "uk",
+        "issue_key": "DEFRA_UK_DEAD",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "DEFRA/AHDB 3 张表 0 行（deadweight_prices / retail_prices / slaughterings）",
+        "affected_tables": ["uk_*"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 66-122d；重跑 0 行",
+        "fix_plan": "单独跑 `--sources uk` 探测端点",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "canada",
+        "issue_key": "STATCAN_DEAD",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "StatCan 联邦屠宰 2 张表 0 行（monthly / weekly）",
+        "affected_tables": ["canada_federal_slaughter_*"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 87-91d；重跑 0 行",
+        "fix_plan": "单独跑 `--sources canada` 探测 StatCan CSV 端点",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "new_zealand",
+        "issue_key": "NZ_MEAT_BOARD_DEAD",
+        "issue_type": IssueType.NETWORK_TIMEOUT,
+        "description": "NZ Meat Board 周屠宰 0 行（Stats NZ + NZ Meat Board 端点）",
+        "affected_tables": ["nz_weekly_slaughter"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 111d；重跑 0 行",
+        "fix_plan": "单独跑 `--sources new_zealand` 探测端点",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "paraguay",
+        "issue_key": "PARAGUAY_SENACSA_SHEETS_LOGIN",
+        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
+        "description": "SENACSA Google Sheets 需登录，auto path 不可达；env var 本地文件路径未配置",
+        "affected_tables": ["paraguay_slaughter"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-01",
+        "verified_via": "freshness_scan staleness 244d；重跑 0 行",
+        "fix_plan": "配置 PARAGUAY_SENACSA_DATA_URL 或 PARAGUAY_SENACSA_DATA_DIR env var",
+        "needs_credential": True,
+        "credential_hint": "方案 A：在 .env.local 配 PARAGUAY_SENACSA_DATA_DIR=<本地目录>；方案 B：Google Sheets 需手动导出",
+    },
+]
+
+
+# ── 类型化实例列表 ────────────────────────────────────────────────────
+KNOWN_ISSUES: list[KnownIssue] = [KnownIssue(**d) for d in _KNOWN_ISSUES_RAW]
+
+
+# ── 便捷查询 ──────────────────────────────────────────────────────────
+def issues_by_source(source_id: str) -> list[KnownIssue]:
+    """返回某数据源的所有已知问题。"""
+    return [i for i in KNOWN_ISSUES if i.source_id == source_id]
+
+
+def open_issues() -> list[KnownIssue]:
+    """返回所有 OPEN 状态的问题。"""
+    return [i for i in KNOWN_ISSUES if i.status == IssueStatus.OPEN]
+
+
+def issues_needing_credential() -> list[KnownIssue]:
+    """返回需要用户提供凭据的问题。"""
+    return [i for i in KNOWN_ISSUES if i.needs_credential and i.status != IssueStatus.FIXED]
+
+
+def check_before_fetch(source_id: str) -> list[dict[str, str]]:
+    """Collector 入口预检——返回该源所有已知问题的告警。
+
+    不拦截 fetch，只让 collector 在开始前有机会输出 WARNING，
+    避免用户等了 10 分钟才看到一个已知问题报错。
+    """
+    alerts: list[dict[str, str]] = []
+    for issue in issues_by_source(source_id):
+        if issue.status in (IssueStatus.OPEN, IssueStatus.WAITING_CRED, IssueStatus.INVESTIGATING):
+            alerts.append(
+                {
+                    "issue_key": issue.issue_key,
+                    "issue_type": issue.issue_type,
+                    "tip": issue.fix_plan or issue.description,
+                    "needs_cred": str(issue.needs_credential),
+                    "cred_hint": issue.credential_hint,
+                    "last_verified": issue.last_verified,
+                }
+            )
+    return alerts
+
+
+# ── 与 freshness_scan 配套：标注已知断点 ──────────────────────────────
+def classify_scan_table(source_id: str, table: str, scan_status: str) -> str:
+    """freshness_scan 里已知断点标注：
+    返回值: 'KNOWN'（已知问题） / 'NEW'（新断点，需要排查） / 'OK'（健康）
+    """
+    if scan_status not in ("CRIT", "WARN"):
+        return "OK"
+
+    src_issues = issues_by_source(source_id)
+    for issue in src_issues:
+        if issue.status in (IssueStatus.FIXED, IssueStatus.BY_DESIGN):
+            continue
+        for affected in issue.affected_tables:
+            if (
+                affected == "*"
+                or affected == table
+                or (affected.endswith("*") and table.startswith(affected.rstrip("*")))
+            ):
+                return "KNOWN"
+
+    return "NEW"
+
+
+# ── 维护辅助 ──────────────────────────────────────────────────────────
+def mark_fixed(issue_key: str, commit_hash: str) -> KnownIssue | None:
+    """将问题标记为 FIXED 并记录 commit hash。"""
+    for issue in KNOWN_ISSUES:
+        if issue.issue_key == issue_key:
+            issue.status = IssueStatus.FIXED
+            issue.commit_hash = commit_hash
+            issue.last_verified = date.today().isoformat()
+            return issue
+    return None
+
+
+def update_verified(issue_key: str, verification: str) -> KnownIssue | None:
+    """更新问题的验证时间和方式。"""
+    for issue in KNOWN_ISSUES:
+        if issue.issue_key == issue_key:
+            issue.last_verified = date.today().isoformat()
+            issue.verified_via = verification
+            return issue
+    return None
+
+
+if __name__ == "__main__":
+    # 快速自检：打印所有 OPEN 问题摘要
+    from datetime import date
+
+    print("=" * 80)
+    print(f"KNOWN_ISSUES 登记册自检 — {date.today().isoformat()}")
+    print("=" * 80)
+    print(f"总计: {len(KNOWN_ISSUES)} 条")
+    print(f"  OPEN: {len(open_issues())}")
+    print(f"  WAITING_CRED: {len([i for i in KNOWN_ISSUES if i.status == IssueStatus.WAITING_CRED])}")
+    print(f"  FIXED: {len([i for i in KNOWN_ISSUES if i.status == IssueStatus.FIXED])}")
+    print(f"  BY_DESIGN: {len([i for i in KNOWN_ISSUES if i.status == IssueStatus.BY_DESIGN])}")
+
+    print("\n需要用户提供凭据的问题:")
+    for i in issues_needing_credential():
+        print(f"  [{i.status}] {i.source_id}.{i.issue_key} → {i.credential_hint}")
+
+    print("\nOPEN 问题 (按 source):")
+    for i in open_issues():
+        print(f"  {i.source_id:15s} [{i.issue_type:25s}] {i.issue_key} — {i.description[:60]}")

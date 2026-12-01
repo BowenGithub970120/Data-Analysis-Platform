@@ -1156,6 +1156,25 @@ def main() -> None:
         _save_ledger(ledger_path, ledger)
         logger.warning("auto-expired whitelist entries (returned to CRIT monitoring): %s", auto_expired_this_run)
 
+    # known_issues 标注：把 CRIT/WARN 里的已知断点标出来，方便区分"新问题 vs 旧问题"
+    # 不降级 status，只附加 known_issue 字段；同时统计 "NEW" 断点数（需要立即排查的）
+    new_break_count = 0
+    known_break_count = 0
+    try:
+        from backend.src.apps.crawler.cattle_global.infrastructure.known_issues import (
+            classify_scan_table,
+        )
+
+        for r in results:
+            label = classify_scan_table(r["source"], r["table"], r["status"])
+            r["known_issue"] = label  # 'KNOWN' | 'NEW' | 'OK'
+            if label == "KNOWN":
+                known_break_count += 1
+            elif label == "NEW":
+                new_break_count += 1
+    except Exception:  # noqa: BLE001 — known_issues 挂了不影响扫描
+        pass
+
     crit_found = any(r["status"] == "CRIT" for r in results)
 
     # 排序 + 汇总
@@ -1171,6 +1190,8 @@ def main() -> None:
         "auto_expired_whitelist": auto_expired_this_run,
         "warn": sum(1 for r in results if r["status"] == "WARN"),
         "ok": sum(1 for r in results if r["status"] == "OK"),
+        "known_breaks": known_break_count,
+        "new_breaks": new_break_count,
         "whitelist": WHITELIST,
         "tables": results,
     }

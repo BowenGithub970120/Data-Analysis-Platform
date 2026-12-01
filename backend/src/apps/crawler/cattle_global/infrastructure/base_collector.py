@@ -473,6 +473,26 @@ class BaseCollector(ABC):  # noqa: B024 — 基类提供默认实现，子类可
             full_refresh,
         )
 
+        # ── known_issues 预检：告诉用户这次 fetch 可能已知会失败（不拦截）──
+        try:
+            from backend.src.apps.crawler.cattle_global.infrastructure.known_issues import (
+                check_before_fetch,
+            )
+
+            _alerts = check_before_fetch(self.source_name)
+            for _a in _alerts:
+                logger.warning(
+                    "Pre-flight alert [%s]: %s (%s) — last_verified=%s. Fix plan: %s%s",
+                    self.source_name,
+                    _a["issue_key"],
+                    _a["issue_type"],
+                    _a["last_verified"],
+                    _a["tip"],
+                    f" | 需凭据: {_a['cred_hint']}" if _a["needs_cred"] == "True" else "",
+                )
+        except Exception:  # noqa: BLE001 — known_issues 挂了不影响主流程
+            logger.debug("known_issues import failed, skipping pre-flight alerts", exc_info=True)
+
         # 阶段 1：从外部拉取数据 → 写入源 DB（600s 超时保护）
         # 注意：不向 _fetch_external 传递 stop_event，因为子类签名不统一。
         # stop_event 仍传给 _collect_table 用于优雅中断。
