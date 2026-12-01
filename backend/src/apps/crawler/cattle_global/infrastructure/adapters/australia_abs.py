@@ -128,7 +128,14 @@ async def fetch_australia_abs(source_db_path: str, full_refresh: bool = False) -
                 continue
 
             data_section = data["data"]
-            struct = data_section["structures"][0]
+            # ABS SDMX-JSON 格式兼容：
+            # - 旧版（SDMX 2.1 早期）: structures 是数组，取 [0]
+            # - 新版（2026-12-01 探测）: structure 是单数对象，直接取
+            struct_raw = data_section.get("structure") or data_section.get("structures")
+            if isinstance(struct_raw, list):
+                struct = struct_raw[0] if struct_raw else {}
+            else:
+                struct = struct_raw or {}
             # ── SDMX-JSON 2.1：维度拆成 series 维度 + observation 维度（TIME_PERIOD），
             #    观测按 series 分组（dataSets[0].series），无顶层 observations。
             #    2026-08-29 修复：旧代码只读 observation 维度 + 顶层 observations

@@ -19,8 +19,8 @@ from backend.src.apps.crawler.infrastructure.db.connection_factory import connec
 
 logger = logging.getLogger(__name__)
 
-# IPEA OData v4 基地址
-BASE_URL = "http://www.ipeadata.gov.br/api/odata4"
+# IPEA OData v4 基地址（2026-12-01：上游强制 https，旧 http:// 会 308 永久重定向）
+BASE_URL = "https://www.ipeadata.gov.br/api/odata4"
 
 # 表名 → IPEA SERCODIGO 映射
 IPEA_SERIES = {
@@ -77,7 +77,7 @@ async def fetch_brazil_ipea(source_db_path: str, full_refresh: bool = False) -> 
                 # 调用 IPEA API
                 url = f"{BASE_URL}/ValoresSerie(SERCODIGO='{sercodigo}')"
                 logger.debug("Fetching IPEA series: %s (%s)", table_name, sercodigo)
-                response = await client.get(url)
+                response = await client.get(url, follow_redirects=True)
                 response.raise_for_status()
                 data = response.json()
 
@@ -156,7 +156,11 @@ async def fetch_brazil_ipea(source_db_path: str, full_refresh: bool = False) -> 
                 is_transient_upstream = False
                 if isinstance(e, httpx.HTTPStatusError):
                     status = e.response.status_code if e.response is not None else 0
-                    is_transient_upstream = status >= 500 or status == 429
+                    # 3xx 重定向（308 Permanent Redirect）— 显式 follow_redirects=True 后不应出现，
+                    # 若仍出现则视为上游暂态问题（如临时重定向链），降级为 skipped 保存量。
+                    is_transient_upstream = (
+                        status >= 500 or status == 429 or 300 <= status < 400
+                    )
                 elif isinstance(e, (httpx.TransportError, httpx.TimeoutException)):
                     is_transient_upstream = True
 
