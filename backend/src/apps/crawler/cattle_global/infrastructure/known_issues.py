@@ -175,20 +175,45 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "uruguay",
         "issue_key": "INAC_PBI_401_TOKEN_EXPIRED",
         "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "INAC Power BI embed token 过期，所有 PBI endpoint 返回 HTTP 401",
+        "description": "INAC Power BI embed token 过期，PBI 通道 11 张表的年度累计停在 2026-08~09（stale 67~93 天）。xlsx 面板通道（DIAEUtils cmdaction）+ 周度直链 11 张表继续正常更新到 2026-11-30。",
         "affected_tables": [
+            # PBI 通道（受 401 影响）
+            "inac_precios",
+            "inac_precios_cuero",
+            "inac_precios_equinos",
+            "inac_precios_minorista",
             "inac_exportacion_destino",
+            "inac_exportacion_exportador",
             "inac_exportacion_mercados",
-            "inac_faena_establecimiento",
+            "inac_rhe_bovinos",
+            "inac_rhe_ovinos",
             "inac_weekly_slaughter_bovinos",
             "inac_weekly_slaughter_ovinos",
         ],
         "status": IssueStatus.WAITING_CRED,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `INAC PBI expo-destino: HTTP 401` / `expo-mercados: HTTP 401` / `faena-semanal: HTTP 401` → 全部返回 0 候选行",
-        "fix_plan": "刷新 Power BI embed token（需登录 INAC 内部平台）",
+        "last_verified": "2026-12-02",
+        "verified_via": (
+            "采集日志 `INAC PBI expo-destino: HTTP 401` + "
+            "freshness_scan: PBI 表 max_date=2026-08~09（stale 67-93d CRIT），"
+            "xlsx 面板表 max_date=2026-11-30（stale 2d OK）。"
+            "DB 核查 cattle_uruguay.db：32 表 / 历史数据完整（2011~2025 全部年度在库）。"
+        ),
+        "fix_plan": "刷新 Power BI embed token（中低优先）。DB 存量完整，xlsx 面板通道 FAENA/EXPO 11 张表继续正常更新，token 过期仅影响 PBI 通道 11 张表 2026 年度后续累计。",
         "needs_credential": True,
-        "credential_hint": "用户手动登录 INAC 内部 Power BI → 重新生成 embed token → 更新 uruguay_adapter.py / .env.local",
+        "credential_hint": "（中低优先）用户手动登录 INAC 内部 Power BI → 重新生成 embed token → 更新 uruguay_adapter.py / .env.local",
+        "notes": (
+            "⚠ 2026-12-02 错误判断修正：\n"
+            "  [错1] 初次看到采集日志 `HTTP 401` 就标全源断裂，"
+            "未回头查 DB 哪些表真的续不上。\n"
+            "  [错2] 把 year 列 MAX=2026 误认为是「全年累计」，"
+            "实际是「年度累计停在某个月份」。freshness_scan 正确解析出"
+            "year=2026 → date=2026-XX-31 后再和 month 组合 → MAX 精确到月。\n"
+            "  [正解]：PBI 通道表 CRIT（年度累计停在 8~9 月）vs "
+            "xlsx 面板表 OK（累计到 11 月）。全源共 32 表，"
+            "11 张 PBI + 11 张 xlsx + 3 张年度分段 + 2 张状态表 + 1 张 INE + 1 张周直链\n"
+            "  教训：采集日志 WARNING ≠ 全源断裂。"
+            "必须 DB 核查 + freshness_scan 交叉验证影响面。"
+        ),
     },
     # ══════════════════════════════════════════════════════════════════════
     # USA
