@@ -45,6 +45,7 @@ class IssueType:
     CIRCUIT_BREAKER_OPEN = "CIRCUIT_BREAKER_OPEN"  # 限流或连续失败导致熔断
     NETWORK_TIMEOUT = "NETWORK_TIMEOUT"  # curl/httpx timeout（可能反爬或上游挂了）
     UPSTREAM_SITE_REDESIGN = "UPSTREAM_SITE_REDESIGN"  # 下载路径/域名改版（如 MAG 老 ASP 迁移）
+    UPSTREAM_DEPRECATED = "UPSTREAM_DEPRECATED"  # 上游数据源整体废弃/下线/不再提供 API（如 WASDE）
     LOCAL_FILE_MISSING = "LOCAL_FILE_MISSING"  # 桌面 XLS/CSV 未放（CEPEA 等）
     ANALYZER_SILENT = "ANALYZER_SILENT"  # 解析器返回 0 行（可能上游未更新 / 解析器漂移）
     BY_DESIGN = "BY_DESIGN"  # 已知且不打算修
@@ -220,16 +221,43 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     # ══════════════════════════════════════════════════════════════════════
     {
         "source_id": "usa",
-        "issue_key": "USDA_API_KEY_MISSING",
-        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "USDA_API_KEY 未配置，WASDE/MARS/NASS/CFTC 全部 fallback 失败 + circuit breaker OPEN",
-        "affected_tables": ["wasde_data", "mars_*", "cftc_cot", "nass_*", "us_drought_monitor"],
-        "status": IssueStatus.WAITING_CRED,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `all APIs unavailable for Beef/Pork/Oats; Set USDA_API_KEY for real data` × 数十次",
-        "fix_plan": "在 .env.local 配置 USDA_API_KEY",
-        "needs_credential": True,
-        "credential_hint": "免费申请：https://www.usda.gov/data-api → 注册后立即拿到 key",
+        "issue_key": "WASDE_UPSTREAM_DEPRECATED",
+        "issue_type": IssueType.UPSTREAM_DEPRECATED,
+        "description": (
+            "WASDE（月度供需报告）无可用公开 JSON 端点："
+            "api.usda.gov DNS 不存在（getaddrinfo failed），"
+            "api.ers.usda.gov 已下线返回 404。"
+            "上游现仅发布 PDF/TXT/XLS/CSV，无 API。"
+            "代码里原 fallback 走 FAS PS&D（已修 header=API_KEY），"
+            "是 WASDE 供需数据的官方替代。"
+        ),
+        "affected_tables": ["wasde_data"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-03",
+        "verified_via": (
+            "实测：api.usda.gov DNS 不存在；"
+            "api.ers.usda.gov/data/wasde → 404；"
+            "ERS 公开下载页 www.ers.usda.gov/publications/wasde/ → 404 + 反爬虫。"
+            "USDA 现只在 esmis.nal.usda.gov 发 PDF/TXT/XLS/XML，"
+            "或 usda.gov/historical-wasde-report-data-3 发 CSV。"
+        ),
+        "fix_plan": (
+            "方案 A（推荐）：完全依赖 FAS PS&D 替代 WASDE ——"
+            "PS&D 本身就是国际供需数据集，认证已修好。"
+            "方案 B：加 adapter 抓 usda.gov/historical-wasde-report-data-3 的 CSV。"
+            "方案 C：手动下载 WASDE TXT/CSV 放桌面 → 类似 CEPEA 模式导入。"
+        ),
+        "needs_credential": False,
+        "notes": (
+            "⚠ 2026-12-03 两次纠正：\n"
+            "  [错1] 最初标 WAITING_CRED（缺 USDA_API_KEY），"
+            "但代码注释早写了 WASDE upstream 已废弃，不是缺 key。\n"
+            "  [错2] 后来以为 FAS key 也是缺失，"
+            "实测 .env.local 有 FAS/NASS key，"
+            "只是 FAS key 过期 + header 名用错（X-API-Key → API_KEY）。\n"
+            "  [正解] WASDE = 上游废了；FAS = key 过期 + header 错；"
+            "NASS = key 有效但请求参数组合可能有问题。"
+        ),
     },
     # ══════════════════════════════════════════════════════════════════════
     # ARGENTINA
