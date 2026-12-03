@@ -29,10 +29,10 @@ from typing import Any
 
 import pandas as pd
 
-from backend.src.shared.core.ssrf import guard_url
 from backend.src.apps.crawler.cattle_global.infrastructure.adapters.http_client import (
     fetch_bytes_sync,
 )
+from backend.src.shared.core.ssrf import guard_url
 
 logger = logging.getLogger(__name__)
 
@@ -246,10 +246,12 @@ def _psd_request(endpoint: str, params: dict[str, Any] | None = None) -> list[di
         return None
 
     url = f"{PSD_API_BASE}/{endpoint}"
+    # 2026-12-03: FAS OpenData 要求 header="API_KEY"（全大写无 X- 前缀）
+    # 旧 "X-Api-Key" 不被 FAS 网关识别 → 403 Bad API Key
     headers: dict[str, str] = {
         "User-Agent": "cattle-global/1.0",
         "Accept": "application/json",
-        "X-Api-Key": api_key,
+        "API_KEY": api_key,
     }
 
     last_error: Exception | None = None

@@ -305,7 +305,15 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
                 )
                 return {"inserted": 0, "skipped": 0, "errors": 1}
 
-        client = HttpClient(delay=_REQUEST_DELAY_SEC, max_retries=5, timeout=60)
+        # 2026-12-03: FAS OpenData 要求 header="API_KEY"（全大写无 X- 前缀）
+        # 旧 "X-API-Key" 不被 FAS 网关识别 → 403 Bad API Key
+        # 见 https://apis.io/apis/foreign-agricultural-service/fas-open-data/
+        client = HttpClient(
+            delay=_REQUEST_DELAY_SEC,
+            max_retries=5,
+            timeout=60,
+            extra_headers={"API_KEY": api_key},
+        )
 
         # 方案1: USDA FAS GATS API（reporter 维度全量，逐 HS × 年）
         for m49, name in TARGETS:
@@ -587,7 +595,10 @@ async def _test_fas_api_key(api_key: str, proxy_url: str | None = None) -> tuple
         "partnerCode": "CHN",
         "year": str(datetime.now().year),
     }
-    client = HttpClient(timeout=15, extra_headers={"X-API-Key": api_key}, proxy=proxy_url)
+    # 2026-12-03: FAS OpenData 要求 header="API_KEY"（全大写无 X- 前缀），
+    # 旧 "X-API-Key" 不被 FAS 网关识别 → 403 Bad API Key
+    # 见 https://apis.io/apis/foreign-agricultural-service/fas-open-data/ — securitySchemes.apiKey.in=header,name=API_KEY
+    client = HttpClient(timeout=15, extra_headers={"API_KEY": api_key}, proxy=proxy_url)
     try:
         await client.get_text(url, params=params)
         return True, "ok"
