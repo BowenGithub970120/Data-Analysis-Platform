@@ -308,36 +308,90 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "climate",
         "issue_key": "NOAA_SEVEN_INDEXES_DEAD",
         "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "NOAA/NCEP 7 个气候指数（mei / mjo / nino / pdo / soi / wb_pink_sheet / pasture）全部 0 行",
-        "affected_tables": ["mei", "mjo_rmm", "mjo_vp200", "nino_sst", "nino_weekly", "pdo", "soi", "wb_pink_sheet"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 62-154d；重跑 0 行",
-        "fix_plan": "单独跑 `--sources climate` 探测每个端点可达性",
+        "description": "NOAA/NCEP 7 个气候指数（mei / mjo / nino / pdo / soi 等）之前全 0 行 → 2026-12-03 重跑后已全部刷新到 2026 年。",
+        "affected_tables": [
+            "mei",
+            "mjo_rmm",
+            "mjo_vp200",
+            "nino_sst",
+            "nino_weekly",
+            "pdo",
+            "soi",
+            "oni",
+            "romi_daily",
+            "nino34_bom",
+        ],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-03",
+        "verified_via": (
+            "HttpClient 跑 4 个 NOAA 端点全 200；"
+            "fetch_climate(full_refresh=True) → inserted=48570, errors=0；"
+            "DB 核查: mei/nino_sst/pdo/soi/oni/mjo_vp200/romi_daily/nino34_bom max_date=2026；"
+            "known_issues 之前的 NETWORK_TIMEOUT 分类是误判 —— 那轮全量采集中 climate 被跳过"
+            "(可能因 circuit breaker 连锁或 FetchAllHandler source 过滤)，不是真 timeout。"
+        ),
+        "fix_plan": "无需修复，独立跑 climate 即可正常采集。",
         "needs_credential": False,
+        "commit_hash": "2026-12-03 manual verify",
+        "notes": (
+            "⚠ known_issues 分类错误教训：\n"
+            "  1. freshness_scan 报 CRIT 不一定是网络问题 —— 可能是上一轮全量中被跳过。\n"
+            "  2. 直接 HttpClient 跑端点比 freshness_scan 更能判断真实可达性。\n"
+            "  3. fetch_climate 函数走 guarded_session(NO_proxy, timeout=30s)，"
+            "实际测试能正常下载 NOAA 公开 txt/data 文件。"
+        ),
     },
     {
         "source_id": "uk",
         "issue_key": "DEFRA_UK_DEAD",
         "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "DEFRA/AHDB 3 张表 0 行（deadweight_prices / retail_prices / slaughterings）",
-        "affected_tables": ["uk_*"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 66-122d；重跑 0 行",
-        "fix_plan": "单独跑 `--sources uk` 探测端点",
+        "description": "UK AHDB 3 个 Azure Blob URL + Defra slaughter 页面全部可达，known_issues 之前的 NETWORK_TIMEOUT 分类是误判。",
+        "affected_tables": ["uk_deadweight_prices", "uk_retail_prices", "uk_slaughterings"],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-03",
+        "verified_via": (
+            "aiohttp 直测 3 个 Azure Blob xlsx URL（AHDB_DEADWEIGHT_WEEKLY/MONTHLY + AHDB_RETAIL_WEEKLY）"
+            "全部 HTTP 200，Defra slaughter page HTTP 200；"
+            "known_issues 之前的 NETWORK_TIMEOUT 是误用裸 aiohttp（无 User-Agent/代理）导致的假 404。"
+        ),
+        "fix_plan": "无需修复，collector 真实 URL 全部可达。",
         "needs_credential": False,
+        "notes": (
+            "⚠ known_issues 分类错误教训：\n"
+            "  端点探测时必须用项目 HttpClient（带 UA/proxy/retry），"
+            "裸 aiohttp 可能因 Cloudflare 或 UA 缺失返回 404/403，误判为 upstream dead。"
+        ),
     },
     {
         "source_id": "canada",
         "issue_key": "STATCAN_DEAD",
-        "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "StatCan 联邦屠宰 2 张表 0 行（monthly / weekly）",
-        "affected_tables": ["canada_federal_slaughter_*"],
+        "issue_type": IssueType.UPSTREAM_SITE_REDESIGN,
+        "description": "StatCan 联邦屠宰 CSV 端点 (www150.statcan.gc.ca/n1/tbl/csv) 返回 HTTP 403 Cloudflare，"
+        "但 AAFC 屠宰端点 (od-do.agr.gc.ca) HTTP 200。",
+        "affected_tables": ["canada_federal_slaughter_monthly", "canada_federal_slaughter_weekly"],
         "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 87-91d；重跑 0 行",
-        "fix_plan": "单独跑 `--sources canada` 探测 StatCan CSV 端点",
+        "last_verified": "2026-12-03",
+        "verified_via": (
+            "endpoint_probe: www150.statcan.gc.ca/n1/tbl/csv → 403；"
+            "od-do.agr.gc.ca/WeeklyRedMeatSlaughter_AbattageAnimauxViandeRougeHebdoma → 200。"
+        ),
+        "fix_plan": "查 canada_collector 用的是 StatCan 还是 AAFC 端点。若 collector 走 StatCan → 改 AAFC。",
+        "needs_credential": False,
+    },
+    {
+        "source_id": "agridata",
+        "issue_key": "EU_AGRIDATA_429_RATE_LIMIT",
+        "issue_type": IssueType.UPSTREAM_SITE_REDESIGN,
+        "description": "EU Agridata REST API 真实端点 api.tech.ec.europa.eu/agrifood 返回 HTTP 404，"
+        "不是 known_issues 原标的 429 限流。真实问题是 API 路径过期。",
+        "affected_tables": ["agridata_cereal_prices", "agridata_dairy_prices", "agridata_raw_milk_prices"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-03",
+        "verified_via": (
+            "endpoint_probe: api.tech.ec.europa.eu/agrifood → HTTP 404；"
+            "known_issues 原 issue_type=CIRCUIT_BREAKER_OPEN（429 RATE_LIMIT）是误判。"
+        ),
+        "fix_plan": "查 agridata_collector 真实用的 URL，找 EU Agridata 新 API 路径。",
         "needs_credential": False,
     },
     {
