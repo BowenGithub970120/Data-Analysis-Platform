@@ -366,33 +366,49 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "canada",
         "issue_key": "STATCAN_DEAD",
         "issue_type": IssueType.UPSTREAM_SITE_REDESIGN,
-        "description": "StatCan 联邦屠宰 CSV 端点 (www150.statcan.gc.ca/n1/tbl/csv) 返回 HTTP 403 Cloudflare，"
-        "但 AAFC 屠宰端点 (od-do.agr.gc.ca) HTTP 200。",
+        "description": "STATCAN_DEAD 完全是误判。canada_slaughter_adapter 用 AAFC（od-do.agr.gc.ca）从没用过 StatCan。AAFC CSV 下载成功，DB 数据新鲜（weekly end_dt=2026-09-05, 9282 行）。known_issues 之前探测了 collector 根本不用的 StatCan 端点（403 Cloudflare）。",
         "affected_tables": ["canada_federal_slaughter_monthly", "canada_federal_slaughter_weekly"],
-        "status": IssueStatus.OPEN,
+        "status": IssueStatus.FIXED,
         "last_verified": "2026-12-03",
         "verified_via": (
-            "endpoint_probe: www150.statcan.gc.ca/n1/tbl/csv → 403；"
-            "od-do.agr.gc.ca/WeeklyRedMeatSlaughter_AbattageAnimauxViandeRougeHebdoma → 200。"
+            "1. 查 canada_slaughter_adapter.py → AAFC_CSV_URL = od-do.agr.gc.ca（不是 StatCan）；"
+            "2. endpoint_probe AAFC → HTTP 200；"
+            "3. fetch_slaughter_csv(full_refresh=True) → inserted_weekly=60, inserted_monthly=2154；"
+            "4. DB 核查: MAX(end_dt)=2026-09-05, 9282 rows。"
         ),
-        "fix_plan": "查 canada_collector 用的是 StatCan 还是 AAFC 端点。若 collector 走 StatCan → 改 AAFC。",
+        "fix_plan": "无需修复。collector 工作正常。",
         "needs_credential": False,
+        "notes": (
+            "⚠ 三重误判教训：\n"
+            "  1. 探测器选了 collector 从没用到的 StatCan（403），没用 AAFC（200）；\n"
+            "  2. freshness_scan CRIT 因列名探测失败（collector 写 end_dt 而非 week_end_dt）；\n"
+            "  3. known_issues 登记时没读 collector 源码就下结论。"
+        ),
     },
     {
         "source_id": "agridata",
         "issue_key": "EU_AGRIDATA_429_RATE_LIMIT",
         "issue_type": IssueType.UPSTREAM_SITE_REDESIGN,
-        "description": "EU Agridata REST API 真实端点 api.tech.ec.europa.eu/agrifood 返回 HTTP 404，"
-        "不是 known_issues 原标的 429 限流。真实问题是 API 路径过期。",
-        "affected_tables": ["agridata_cereal_prices", "agridata_dairy_prices", "agridata_raw_milk_prices"],
-        "status": IssueStatus.OPEN,
+        "description": "EU Agridata collector 工作完全正常。根路径 /agrifood 返回 404 是正常的，完整端点 /agrifood/api/beef|cereal|dairy/prices 全 HTTP 200。数据写 cattle_europe.db（不是 cattle_agridata.db），beef_prices MAX(end_date)=2026-08-23, 134254 rows。",
+        "affected_tables": ["agridata_beef_prices", "agridata_cereal_prices", "agridata_dairy_prices"],
+        "status": IssueStatus.FIXED,
         "last_verified": "2026-12-03",
         "verified_via": (
-            "endpoint_probe: api.tech.ec.europa.eu/agrifood → HTTP 404；"
-            "known_issues 原 issue_type=CIRCUIT_BREAKER_OPEN（429 RATE_LIMIT）是误判。"
+            "1. endpoint_probe /api/beef|cereal|dairy/prices → 全 HTTP 200；"
+            "2. DB 核查 cattle_europe.db: agridata_beef_prices 134254 rows, MAX(end_date)=2026-08-23；"
+            "3. collector 源码确认 source_db_path = cattle_europe.db（与 eurostat 共用）；"
+            "4. known_issues 原登记 + freshness_scan 都探测了不存在的 cattle_agridata.db。"
         ),
-        "fix_plan": "查 agridata_collector 真实用的 URL，找 EU Agridata 新 API 路径。",
+        "fix_plan": "无需修复。collector 工作正常。",
         "needs_credential": False,
+        "notes": (
+            "⚠ 三重误判教训：\n"
+            "  1. 探测根路径 /agrifood 返回 404 → 误以为整个 API 死了，"
+            "但完整端点 /agrifood/api/{beef,cereal,dairy}/prices 全 200；\n"
+            "  2. known_issues 和 freshness_scan 查 cattle_agridata.db（不存在），"
+            "实际 collector 写 cattle_europe.db；\n"
+            "  3. 登记前没读 collector 源码确认 DB 目标和 URL 构造。"
+        ),
     },
     {
         "source_id": "new_zealand",
