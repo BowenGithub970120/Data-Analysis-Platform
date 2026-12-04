@@ -171,15 +171,66 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "australia",
         "issue_key": "ABS_SDMX_STRUCTURE_DRIFT",
         "issue_type": IssueType.API_STRUCTURE_DRIFT,
-        "description": "ABS SDMX-JSON 格式从 structures[0]（数组）改为 structure（单数对象）",
+        "description": (
+            "ABS SDMX-JSON 格式从 structures[0]（数组）改为 structure（单数对象）。\n"
+            "⚠ 探测发现：curl_cffi impersonate=chrome* 对 ABS 全 403\n"
+            "  （'Not enough key values in query, expecting 4 got 3'），\n"
+            "  但 std requests + proxy 全 200 — curl_cffi 假阳性！\n"
+            "  collector 用 HttpClient（aiohttp + 代理）= std requests 通道 → 一直活的。"
+        ),
         "affected_tables": ["aus_slaughter_v2", "aus_meat_prod_v2"],
         "status": IssueStatus.FIXED,
-        "last_verified": "2026-12-01",
-        "verified_via": "探测 `data/api.abs.gov.au/rest/data/ABS,LSTOCK_SLAUGHT,1.0.0/all?format=jsondata` → 返回 keys=['structure', 'dataSets'] 而非 ['structures', ...]",
-        "fix_plan": "australia_abs.py 第 130-138 行：struct_raw = .get('structure') or .get('structures') + 兼容 list/single",
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "1. 原始结构漂移: SDMX-JSON 从 structures[0] → structure（单数）\n"
+            "2. curl_cffi 全 impersonate 版本 → 403 'expecting 4 got 3'\n"
+            "3. std requests + proxy → 200 JSON 521KB（format=jsondata, 1.0.0）\n"
+            "4. DB cattle_australia.db: aus_slaughter_v2 38417 rows max=2026-Q3, "
+            "aus_meat_prod_v2 34899 rows max=2026-Q3\n"
+            "5. 教训: ABS SDMX API 只接受标准 TLS 指纹，curl_cffi 模拟 Chrome 反而被拒"
+        ),
+        "fix_plan": "已修复（结构漂移）。curl_cffi 对 ABS 是假阳性，collector 不走 curl_cffi 所以没问题。",
         "needs_credential": False,
         "commit_hash": "aee520f9",
-        "notes": "修复后 LSTOCK_SLAUGHT 解析 36116 行观测数据；ABS 采集日志不再报 KeyError: 'structures'",
+        "notes": (
+            "⚠ curl_cffi 探测假阳性教训：\n"
+            "  用 curl_cffi impersonate=chrome119-131 探测 ABS → 全 403\n"
+            "  误以为 ABS 挂了，实际 std requests/aiohttp 全 200\n"
+            "  ABS SDMX 网关对白名单 TLS 指纹要求严格，curl_cffi 伪装反而被拒\n"
+            "  探测 ABS 必须用 std requests，不能用 curl_cffi！"
+        ),
+    },
+    {
+        "source_id": "fas_psd",
+        "issue_key": "FAS_ENDPOINT_PROBE_WRONG",
+        "issue_type": IssueType.OTHER,
+        "description": (
+            "USDA FAS PS&D API collector 工作正常。known_issues 之前没登记过，\n"
+            "是因为我探测时用了完全错误的路径格式。\n"
+            "collector 真实 endpoint: /commodity/{code}/country/{api_code}/year/{year}\n"
+            "我探测的错误路径: /data?commodityCode=0111000 → 404\n"
+            "curl_cffi impersonate=chrome119-131 → 全 200 ✅"
+        ),
+        "affected_tables": ["fas_psd_beef", "fas_psd_cattle"],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "真实 endpoint 探测：\n"
+            "  commodities list: /api/psd/commodities?api_key= → 200 XML ✅\n"
+            "  beef/US/2024: /api/psd/commodity/0111000/country/US/year/2024?api_key= → 200 XML ✅\n"
+            "  curl_cffi chrome119/120/124/131 → 全 200 ✅\n"
+            "  404 'No HTTP resource found' 是因为我探测用了错误的 /data? 参数格式"
+        ),
+        "fix_plan": "无需修复。collector 工作正常（PSD_API_BASE = api.fas.usda.gov + 正确 endpoint 拼接）。",
+        "needs_credential": False,
+        "notes": (
+            "⚠ 探测用错路径教训：\n"
+            "  USDA FAS PS&D 有 3 个可能路径风格：\n"
+            "    1) 老 OpenData REST: /api/psd/data?commodityCode= (已废弃, apps.fas.usda.gov/OpenData)\n"
+            "    2) 新 REST: /api/psd/commodity/{code}/country/{code}/year/{year} ← collector 用的\n"
+            "    3) collector 用 query param ?api_key= 鉴权（不是 header API_KEY）\n"
+            "  探测前必须先 grep adapter 源码里的 BASE_URL + endpoint 拼接！"
+        ),
     },
     {
         "source_id": "australia",
@@ -456,23 +507,36 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "canada",
         "issue_key": "STATCAN_DEAD",
         "issue_type": IssueType.UPSTREAM_SITE_REDESIGN,
-        "description": "STATCAN_DEAD 完全是误判。canada_slaughter_adapter 用 AAFC（od-do.agr.gc.ca）从没用过 StatCan。AAFC CSV 下载成功，DB 数据新鲜（weekly end_dt=2026-09-05, 9282 行）。known_issues 之前探测了 collector 根本不用的 StatCan 端点（403 Cloudflare）。",
+        "description": (
+            "Canada AAFC 周度屠宰 CSV 下载：\n"
+            "  ✅ curl_cffi impersonate=chrome124 → 200 CSV 938KB ✅\n"
+            "  ❌ requests/aiohttp 裸连 → SSLError TLS 指纹被拦\n"
+            "  ❌ curl_cffi chrome131 impersonate → timeout\n"
+            "根因：od-do.agr.gc.ca 网关 TLS 指纹拦截 + Chrome 131 新 TLS 版本还没被白名单。"
+        ),
         "affected_tables": ["canada_federal_slaughter_monthly", "canada_federal_slaughter_weekly"],
         "status": IssueStatus.FIXED,
-        "last_verified": "2026-12-03",
+        "last_verified": "2026-12-04",
         "verified_via": (
-            "1. 查 canada_slaughter_adapter.py → AAFC_CSV_URL = od-do.agr.gc.ca（不是 StatCan）；"
-            "2. endpoint_probe AAFC → HTTP 200；"
-            "3. fetch_slaughter_csv(full_refresh=True) → inserted_weekly=60, inserted_monthly=2154；"
-            "4. DB 核查: MAX(end_dt)=2026-09-05, 9282 rows。"
+            "curl_cffi impersonate 全版本探测：\n"
+            "  chrome119/120/124 → 200 938351B CSV ✅\n"
+            "  chrome131 → timeout（新 TLS 版本未白名单）\n"
+            "  std requests → SSLError（TLS 指纹拦截）\n"
+            "  aiohttp → 同上 SSLError\n"
+            "canada_slaughter_adapter.py 已改 curl_cffi chrome124。"
         ),
-        "fix_plan": "无需修复。collector 工作正常。",
+        "fix_plan": (
+            "已修复（canada_slaughter_adapter.py curl_cffi chrome124）：\n"
+            "  旧: guarded_session + aiohttp.get（被 TLS 指纹拦）\n"
+            "  新: curl_cffi impersonate=chrome124（稳定通过）"
+        ),
         "needs_credential": False,
+        "commit_hash": "pending",
         "notes": (
-            "⚠ 三重误判教训：\n"
-            "  1. 探测器选了 collector 从没用到的 StatCan（403），没用 AAFC（200）；\n"
-            "  2. freshness_scan CRIT 因列名探测失败（collector 写 end_dt 而非 week_end_dt）；\n"
-            "  3. known_issues 登记时没读 collector 源码就下结论。"
+            "⚠ 之前双重误判：\n"
+            "  1. 第一次探测用 curl_cffi chrome131 timeout → 误以为 AAFC 挂了\n"
+            "  2. 后来探测用 curl_cffi chrome124 200 → 误以为 requests 也能过\n"
+            "  3. 实际 requests/aiohttp 被 TLS 指纹拦截（AAFC 网关只认 Chrome 119-124 指纹）"
         ),
     },
     {

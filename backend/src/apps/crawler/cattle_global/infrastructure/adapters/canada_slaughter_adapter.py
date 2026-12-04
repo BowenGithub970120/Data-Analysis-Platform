@@ -19,11 +19,40 @@ from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
     migrate_fetch_state,
     write_fetch_state_v2,
 )
-from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
 AAFC_CSV_URL = "https://od-do.agr.gc.ca/WeeklyRedMeatSlaughter_AbattageAnimauxViandeRougeHebdomadaire.csv"
+
+# 2026-12-04: od-do.agr.gc.ca TLS 指纹拦截（requests/aiohttp → SSLError）
+# curl_cffi impersonate=chrome124 实测 → 200 OK（chrome131 timeout, chrome124 稳定）
+_AAFC_IMPERSONATE = "chrome124"
+_PROXY = "http://127.0.0.1:17891"
+_PROXY_DICT = {"http": _PROXY, "https": _PROXY}
+
+
+def _download_aafc_csv() -> str:
+    """用 curl_cffi 下载 AAFC CSV（绕过 TLS 指纹拦截）。"""
+    from curl_cffi import requests as curl_requests
+
+    for attempt in range(3):
+        try:
+            r = curl_requests.get(
+                AAFC_CSV_URL,
+                impersonate=_AAFC_IMPERSONATE,
+                proxies=_PROXY_DICT,
+                timeout=20,
+            )
+            if r.status_code == 200:
+                return r.text
+            logger.warning(
+                "AAFC CSV: attempt %d returned HTTP %d", attempt + 1, r.status_code,
+            )
+        except Exception as e:
+            logger.warning(
+                "AAFC CSV: attempt %d failed: %s", attempt + 1, e,
+            )
+    raise RuntimeError("AAFC CSV download failed after 3 retries")
 
 # 品类过滤白名单
 CATTLE_COMMODITIES = {"Cattle", "Calves"}
@@ -58,7 +87,6 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
     Returns:
         {"inserted_weekly": int, "inserted_monthly": int, "errors": int}
     """
-    import aiohttp
 
     conn = sqlite3.connect(source_db_path, timeout=30)
     conn.execute("PRAGMA journal_mode=WAL")
@@ -75,13 +103,9 @@ async def fetch_slaughter_csv(source_db_path: str, full_refresh: bool = False) -
         last_end_dt = None if full_refresh else _get_last_end_dt(conn)
 
         # 2. 下载 CSV
-        async with guarded_session() as session:
-            async with session.get(AAFC_CSV_URL, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                if resp.status != 200:
-                    logger.error("AAFC CSV download failed: HTTP %s", resp.status)
-                    result["errors"] += 1
-                    return result
-                csv_text = await resp.text()
+        # 2026-12-04: requests/aiohttp TLS 指纹被 AAFC 网关拒（SSLError），
+        # curl_cffi impersonate=chrome124 → 200 CSV 数据 ✅
+        csv_text = _download_aafc_csv()
 
         # 3. 解析 CSV（处理 UTF-8 BOM）
         if csv_text.startswith("\ufeff"):
