@@ -64,7 +64,7 @@ CEPEA 网站 (cepea.org.br) 的系列数据页面 (/br/indicador/series/xxx.aspx
 
 from __future__ import annotations
 
-from backend.src.shared.core.paths import BACKEND_DIR
+import asyncio
 import logging
 
 import pandas as pd
@@ -79,6 +79,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
 )
 from backend.src.apps.crawler.infrastructure.db.connection_factory import connect
 from backend.src.shared.core.executors import job_to_thread
+from backend.src.shared.core.paths import BACKEND_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -318,6 +319,13 @@ async def _fetch_investing_bgi_continuous(
     except ImportError:
         return False, [], "curl_cffi not installed"
 
+    # 读代理（Investing.com 反爬严格，裸连极容易 timeout/403）
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import (
+        get_yfinance_proxy,
+    )
+
+    proxy_url = get_yfinance_proxy()
+
     if not end_date:
         end_date = dt.now().strftime("%Y-%m-%d")
     if not start_date:
@@ -331,50 +339,93 @@ async def _fetch_investing_bgi_continuous(
     }
     url = f"{_INVESTING_API_BASE}/{instrument_id}"
 
-    # 随机选 impersonate，分散指纹特征
-    impersonate = __import__("random").choice(_INVESTING_IMPERSONATE_OPTIONS)
+    # 最多重试 2 次，每次换 impersonate 指纹 + 重新建 session
+    max_attempts = 3  # 首次 + 2 次重试
+    last_error = ""
 
-    try:
-        async with AsyncSession() as session:
-            # 先访问首页获取 session cookies
-            try:
-                await session.get(
-                    _INVESTING_DOMAIN,
+    for attempt in range(max_attempts):
+        # 随机选 impersonate，分散指纹特征；每次重试换一个
+        impersonate = __import__("random").choice(_INVESTING_IMPERSONATE_OPTIONS)
+
+        try:
+            async with AsyncSession() as session:
+                session_kwargs: dict[str, str] = {}
+                if proxy_url:
+                    session_kwargs["proxies"] = proxy_url
+
+                # 先访问首页获取 session cookies（带代理 + 提升 timeout）
+                try:
+                    await session.get(
+                        _INVESTING_DOMAIN,
+                        impersonate=impersonate,
+                        headers=_build_investing_headers(),
+                        timeout=20,
+                        **session_kwargs,
+                    )
+                except Exception as _e:
+                    logger.warning(
+                        "Swallowed exception (non-fatal, observability added): %s",
+                        _e,
+                        exc_info=True,
+                    )  # 首页失败不阻塞 API
+
+                # 真实数据请求（带代理 + timeout=45s）
+                resp = await session.get(
+                    url,
+                    params=params,
                     impersonate=impersonate,
                     headers=_build_investing_headers(),
-                    timeout=15,
+                    timeout=45,
+                    **session_kwargs,
                 )
-            except Exception as _e:
+
+            if resp.status_code != 200:
+                last_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
                 logger.warning(
-                    "Swallowed exception (non-fatal, observability added): %s",
-                    _e,
-                    exc_info=True,
-                )  # 首页失败不阻塞 API
+                    "Investing.com BGI attempt %d/%d: %s (proxy=%s)",
+                    attempt + 1,
+                    max_attempts,
+                    last_error,
+                    proxy_url or "direct",
+                )
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(2 + attempt * 2)  # 递增退避
+                    continue
+                return False, [], last_error
 
-            # 真实数据请求
-            resp = await session.get(
-                url,
-                params=params,
-                impersonate=impersonate,
-                headers=_build_investing_headers(),
-                timeout=30,
+            data = resp.json()
+            if not isinstance(data, dict) or "data" not in data:
+                last_error = (
+                    f"Unexpected response shape: keys={list(data.keys()) if isinstance(data, dict) else type(data)}"
+                )
+                logger.warning(
+                    "Investing.com BGI attempt %d/%d: %s",
+                    attempt + 1,
+                    max_attempts,
+                    last_error,
+                )
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(2 + attempt * 2)
+                    continue
+                return False, [], last_error
+
+            records = data.get("data") or []
+            return True, records, ""
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+            logger.warning(
+                "Investing.com BGI attempt %d/%d failed: %s (proxy=%s)",
+                attempt + 1,
+                max_attempts,
+                last_error,
+                proxy_url or "direct",
             )
+            if attempt < max_attempts - 1:
+                await asyncio.sleep(3 + attempt * 2)
+                continue
+            return False, [], last_error
 
-        if resp.status_code != 200:
-            return False, [], f"HTTP {resp.status_code}: {resp.text[:200]}"
-
-        data = resp.json()
-        if not isinstance(data, dict) or "data" not in data:
-            return (
-                False,
-                [],
-                f"Unexpected response shape: keys={list(data.keys()) if isinstance(data, dict) else type(data)}",
-            )
-
-        records = data.get("data") or []
-        return True, records, ""
-    except Exception as exc:
-        return False, [], f"{type(exc).__name__}: {exc}"
+    return False, [], last_error
 
 
 async def fetch_brazil_b3_futures(source_db_path: str, full_refresh: bool = False) -> dict:
@@ -556,14 +607,12 @@ async def fetch_brazil_b3_futures_monthly(
     Returns:
         {"inserted", "skipped", "errors"}
     """
-    import asyncio
     import csv
     import os
     import subprocess
     import tempfile
     from datetime import datetime as dt
     from datetime import timedelta
-    from pathlib import Path
 
     rscript = _find_rscript()
     if not rscript:

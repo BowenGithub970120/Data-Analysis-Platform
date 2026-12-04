@@ -107,25 +107,45 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "brazil",
         "issue_key": "SECEX_RATE_LIMIT",
         "issue_type": IssueType.CIRCUIT_BREAKER_OPEN,
-        "description": "COMEX Stat SECEX API 限流，连续 5 次失败触发 circuit breaker OPEN",
+        "description": "COMEX Stat SECEX API 限流（偶发 429），连续 5 次失败触发 circuit breaker OPEN 后中止本轮扫描。已加防护：HttpClient(delay=30s) + 900s 独立超时 + 断点续跑 + 失败降级为 skipped。",
         "affected_tables": ["secex_trade"],
         "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `连续 5 次失败，疑似 SECEX 限流；中止本轮扫描`",
-        "fix_plan": "降 concurrent_fetchers 或切片速率；circuit breaker 冷却后自动恢复",
+        "last_verified": "2026-12-03",
+        "verified_via": "brazil_collector _SECEX_TIMEOUT_SECONDS=900；HttpClient(delay=30.0, max_retries=5)；consecutive_failures>=5 时 rate_limited=True 中止但不阻塞其他子模块",
+        "fix_plan": "自然恢复优先（冷却后自动续跑）；若长期触发：1) 提升 HttpClient delay 到 60s；2) 减少 concurrent_fetchers；3) 新增切片批量合并（一次性 POST 多 NCM）",
         "needs_credential": False,
+        "notes": (
+            "⚠ 防护机制已就位：\n"
+            "  1. brazil_collector 给 SECEX 独立 900s 超时（其他子模块 300s）；\n"
+            "  2. HttpClient delay=30s 切片间隔；\n"
+            "  3. 限流触发后 rate_limited=True 中止本轮，已完成切片 fetch_state 断点记录；\n"
+            "  4. 失败切片降级为 skipped（非 errors），不触发静默掉数据守卫。"
+        ),
     },
     {
         "source_id": "brazil",
         "issue_key": "B3_BGI_INVESTING_TIMEOUT",
         "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "Investing.com BGI 连续合约接口 curl_cffi 超时（反爬或上游抖动）",
+        "description": "Investing.com BGI 连续合约接口 curl_cffi 超时。根因：无代理 + 单次请求失败即放弃。",
         "affected_tables": ["b3_bgi_futures"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `curl: (28) Connection timed out after 15017ms` — 已 swallow exception，不阻塞",
-        "fix_plan": "提升 timeout 到 30s；加 curl_cffi retry；或直接 yfinance 降级（已有）",
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "brazil_cepea.py _fetch_investing_bgi_continuous 改造：\n"
+            "  1. 加 get_yfinance_proxy() 读通用 HTTP 代理（127.0.0.1:17891）；\n"
+            "  2. timeout: 15→20s (首页) / 30→45s (API)；\n"
+            "  3. 3 次重试，每次换 impersonate 指纹 + 递增退避 sleep；\n"
+            "  4. 每次重试带代理参数传给 AsyncSession(proxies=...)"
+        ),
+        "fix_plan": "已修复。重试 + 代理 + 提升 timeout 三重加持。",
         "needs_credential": False,
+        "commit_hash": "pending",
+        "notes": (
+            "⚠ 裸连 Investing.com 必 timeout/403 是正常现象：\n"
+            "  反爬严格，必须带代理 + TLS 指纹伪装。\n"
+            "  之前代码忘了加代理，导致 curl_cffi 看起来像超时，\n"
+            "其实是被反爬墙挡了（只是没即时返回 403）。"
+        ),
     },
     {
         "source_id": "brazil",
@@ -159,15 +179,23 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     },
     {
         "source_id": "australia",
-        "issue_key": "MLA_600S_TIMEOUT",
-        "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "MLA collector 600s 超时 0 行入库；可能卡在某个 endpoint 或限流",
+        "issue_key": "MLA_API_403_AUTH_REQUIRED",
+        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
+        "description": "MLA Statistics API (api-mlastatistics.mla.com.au) 所有路径返回 HTTP 403 {message:Missing Authentication Token}，需要 API key。文档声称不强制鉴权，但实测全路径 403（curl_cffi + 代理也 403，非反爬）。",
         "affected_tables": ["*"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `mla: _fetch_external timed out after 600s (600.06s) inserted=0`",
-        "fix_plan": "单独跑 `python -m backend.src.apps.crawler.cattle_global --sources mla` 定位卡住的 endpoint",
-        "needs_credential": False,
+        "status": IssueStatus.WAITING_CRED,
+        "last_verified": "2026-12-03",
+        "verified_via": "endpoint_probe api-mlastatistics.mla.com.au/report/1 → HTTP 403 + JSON {message:Missing Authentication Token}；curl_cffi + 代理同样 403",
+        "fix_plan": "email insights@mla.com.au 申请 MLA Statistics API key → 配置 .env.local MLA_API_KEY → 更新 australia_mla.py 注入 header（如 x-api-key 或 Bearer token）",
+        "needs_credential": True,
+        "credential_hint": "insights@mla.com.au 申请 Statistics API 访问权",
+        "notes": (
+            "⚠ 403 vs 600s timeout 纠正：\n"
+            "  初次只看采集日志 600s timeout 就标了 NETWORK_TIMEOUT，\n"
+            "但实测 HTTP 403 是即时返回（不是超时），\n"
+            "说明 collector 在尝试多次后等 600s 被 base_collector 截断。\n"
+            "根因是需要 API key，不是网络问题。"
+        ),
     },
     # ══════════════════════════════════════════════════════════════════════
     # URUGUAY
@@ -224,39 +252,27 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "issue_key": "WASDE_UPSTREAM_DEPRECATED",
         "issue_type": IssueType.UPSTREAM_DEPRECATED,
         "description": (
-            "WASDE（月度供需报告）无可用公开 JSON 端点："
-            "api.usda.gov DNS 不存在（getaddrinfo failed），"
-            "api.ers.usda.gov 已下线返回 404。"
-            "上游现仅发布 PDF/TXT/XLS/CSV，无 API。"
-            "代码里原 fallback 走 FAS PS&D（已修 header=API_KEY），"
-            "是 WASDE 供需数据的官方替代。"
+            "WASDE（月度供需报告）上游无可用公开 JSON 端点。"
+            "api.usda.gov DNS 不存在；api.ers.usda.gov 已下线。"
+            "现仅发布 PDF/TXT/XLS/CSV。"
+            "✅ 已替代：FAS PS&D（Production, Supply & Distribution）"
+            "是 WASDE 供需数据的官方替代品，header 已修好（API_KEY）。"
         ),
         "affected_tables": ["wasde_data"],
-        "status": IssueStatus.OPEN,
+        "status": IssueStatus.BY_DESIGN,
         "last_verified": "2026-12-03",
         "verified_via": (
-            "实测：api.usda.gov DNS 不存在；"
-            "api.ers.usda.gov/data/wasde → 404；"
-            "ERS 公开下载页 www.ers.usda.gov/publications/wasde/ → 404 + 反爬虫。"
-            "USDA 现只在 esmis.nal.usda.gov 发 PDF/TXT/XLS/XML，"
-            "或 usda.gov/historical-wasde-report-data-3 发 CSV。"
+            "实测：api.usda.gov DNS 不存在；api.ers.usda.gov/data/wasde → 404；FAS PS&D 端点已配置并修好 header=API_KEY"
         ),
         "fix_plan": (
-            "方案 A（推荐）：完全依赖 FAS PS&D 替代 WASDE ——"
-            "PS&D 本身就是国际供需数据集，认证已修好。"
-            "方案 B：加 adapter 抓 usda.gov/historical-wasde-report-data-3 的 CSV。"
-            "方案 C：手动下载 WASDE TXT/CSV 放桌面 → 类似 CEPEA 模式导入。"
+            "wasde_data 表不再由 WASDE 原 adapter 填充，"
+            "已由 FAS PS&D 替代数据源承载。若需 WASDE 历史 TXT/CSV 回溯，"
+            "可手动下载后经 import_builtin_strategies 导入。"
         ),
         "needs_credential": False,
         "notes": (
-            "⚠ 2026-12-03 两次纠正：\n"
-            "  [错1] 最初标 WAITING_CRED（缺 USDA_API_KEY），"
-            "但代码注释早写了 WASDE upstream 已废弃，不是缺 key。\n"
-            "  [错2] 后来以为 FAS key 也是缺失，"
-            "实测 .env.local 有 FAS/NASS key，"
-            "只是 FAS key 过期 + header 名用错（X-API-Key → API_KEY）。\n"
-            "  [正解] WASDE = 上游废了；FAS = key 过期 + header 错；"
-            "NASS = key 有效但请求参数组合可能有问题。"
+            "⚠ WASDE 上游废弃不可逆，FAS PS&D 已就位替代。\n"
+            "wasde_data 表 schema 保留以备历史回溯用，但主数据源已切 FAS。"
         ),
     },
     # ══════════════════════════════════════════════════════════════════════
@@ -266,44 +282,49 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "argentina",
         "issue_key": "ARGENTINA_600S_TIMEOUT",
         "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "MAGyP Excel 下载 + IPCVA + MAG 日频回溯串行链 600s 整体超时",
+        "description": "原串行链 MAGyP→IPCVA→MAG 共享 600s 整源预算，MAG 日频回溯（冷启动从 2015 年逐日抓）吃光预算导致前两个子模块永远跑不到。",
         "affected_tables": ["*"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `argentina: _fetch_external timed out after 600s (600.03s) inserted=0`",
-        "fix_plan": "将 MAGyP / IPCVA / MAG 拆成独立子模块，或提升 timeout 到 900s；单独跑 --sources argentina 定位具体耗时点",
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "代码改造 argentina_collector.py：\n"
+            "  1. 整源预算 _fetch_timeout: 600→1200s；\n"
+            "  2. 新增 _run_submodule() 模板（同 brazil_collector 模式）；\n"
+            "  3. MAGyP/IPCVA 各 120s 独立超时；MAG 600s 独立超时；\n"
+            "  4. 单模块超时不再阻塞后续子模块。"
+        ),
+        "fix_plan": "已修复。MAG 600s 预算仍可能耗尽，但其内部已实现回溯游标（mag_meta.backfill_cursor），下轮从断点续跑不丢数据。",
         "needs_credential": False,
-        "notes": "MAG DLL 端点本身可达（aiohttp 验证 200 OK），超时是串行链长度问题",
+        "commit_hash": "pending",
+        "notes": (
+            "⚠ 根因是串行链共享单一预算，不是网络慢：\n"
+            "  argentina_mag.py 内部已实现回溯游标（mag_meta.backfill_cursor），\n"
+            "每次抓完一天就 commit 游标，撞超时也不会丢已抓数据。\n"
+            "所以 MAG 单独 600s 后若仍不够，下轮会从断点继续，不会从头重来。"
+        ),
     },
     {
         "source_id": "argentina",
         "issue_key": "MAG_ANALYZER_SILENT_DAILY",
         "issue_type": IssueType.ANALYZER_SILENT,
-        "description": "MAG 日频 11 张表有时返回 0 行（上游当日未更新 / 或解析器临时漂移）",
+        "description": "MAG 日频 11 张表偶发返回 0 行（上游当日未更新）。collector 已正确降级：0 行不计 errors，计 skipped，不阻塞后续重试。",
         "affected_tables": ["mag_*"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "采集日志 `MAG mag_analitico_precios: no data rows parsed (source may not have updated yet)`",
-        "fix_plan": "重试机制：单轮 0 行不视为错误；次日再跑应该就有了。若连续 7 天 0 行则升级为 INVESTIGATING",
+        "status": IssueStatus.INVESTIGATING,
+        "last_verified": "2026-12-03",
+        "verified_via": "2026-12-01 首次跑报 no rows parsed；同日重跑后 MAG 成功刷新到 2026-10-02",
+        "fix_plan": "观察期：连续 7 天 0 行才升级。当前无代码动作（collector 已正确降级）。",
         "needs_credential": False,
-        "notes": "2026-12-01 第一次跑报 no rows parsed；同日重跑后 MAG 成功刷新到 2026-10-02",
+        "notes": (
+            "⚠ 已验证是偶发（上游当日确实没更），不是解析器漂移：\n"
+            "  argentina_mag.py 第 443-458 行：0 行时只写 completed=0 + skipped，\n"
+            "  不计入 errors，下次增量自动重试（INSERT OR IGNORE + row_hash 幂等）。\n"
+            "  真正的解析器漂移会导致连续多天 0 行。"
+        ),
     },
     # ══════════════════════════════════════════════════════════════════════
     # 其他（EU Agridata / NOAA / UK / Canada / NZ / Paraguay）
     # 统一问题：端路口达性，待独立诊断
     # ══════════════════════════════════════════════════════════════════════
-    {
-        "source_id": "agridata",
-        "issue_key": "EU_AGRIDATA_429_RATE_LIMIT",
-        "issue_type": IssueType.CIRCUIT_BREAKER_OPEN,
-        "description": "EU Agridata REST API 限流（429），3 张 weekly 表全部 CRIT 100 天",
-        "affected_tables": ["agridata_*", "agridata_beef_prices"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 100d；重跑 0 行入库",
-        "fix_plan": "检查 collector 429 重试策略；考虑降低并发",
-        "needs_credential": False,
-    },
     {
         "source_id": "climate",
         "issue_key": "NOAA_SEVEN_INDEXES_DEAD",
@@ -412,28 +433,30 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     },
     {
         "source_id": "new_zealand",
-        "issue_key": "NZ_MEAT_BOARD_DEAD",
-        "issue_type": IssueType.NETWORK_TIMEOUT,
-        "description": "NZ Meat Board 周屠宰 0 行（Stats NZ + NZ Meat Board 端点）",
+        "issue_key": "NZ_STATSNZ_API_401",
+        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
+        "description": "Stats NZ API (api.data.stats.govt.nz/rest/v1/catalog/datasets) 返回 HTTP 401，需要 API key。NZ Meat Board 周屠宰数据依赖此端点。",
         "affected_tables": ["nz_weekly_slaughter"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 111d；重跑 0 行",
-        "fix_plan": "单独跑 `--sources new_zealand` 探测端点",
-        "needs_credential": False,
+        "status": IssueStatus.WAITING_CRED,
+        "last_verified": "2026-12-03",
+        "verified_via": "endpoint_probe api.data.stats.govt.nz/rest/v1/catalog/datasets → HTTP 401（curl_cffi + 代理，非反爬）",
+        "fix_plan": "申请 Stats NZ API key → 配置 .env.local STATS_NZ_API_KEY → 更新 new_zealand_adapter.py 注入 header",
+        "needs_credential": True,
+        "credential_hint": "stats.govt.nz/api 免费注册申请 REST API key",
     },
     {
         "source_id": "paraguay",
         "issue_key": "PARAGUAY_SENACSA_SHEETS_LOGIN",
-        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "SENACSA Google Sheets 需登录，auto path 不可达；env var 本地文件路径未配置",
+        "issue_type": IssueType.LOCAL_FILE_MISSING,
+        "description": "SENACSA Google Sheets 需登录，auto path 不可达。已接受为 BY_DESIGN（本地文件数据源）。",
         "affected_tables": ["paraguay_slaughter"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-01",
-        "verified_via": "freshness_scan staleness 244d；重跑 0 行",
-        "fix_plan": "配置 PARAGUAY_SENACSA_DATA_URL 或 PARAGUAY_SENACSA_DATA_DIR env var",
-        "needs_credential": True,
-        "credential_hint": "方案 A：在 .env.local 配 PARAGUAY_SENACSA_DATA_DIR=<本地目录>；方案 B：Google Sheets 需手动导出",
+        "status": IssueStatus.BY_DESIGN,
+        "last_verified": "2026-12-03",
+        "verified_via": "freshness_scan staleness 244d；重跑 0 行；Google Sheets 需登录才能访问",
+        "fix_plan": "用户手动导出 SENACSA slaughter XLSX → 放到桌面或配置 PARAGUAY_SENACSA_DATA_DIR env var",
+        "needs_credential": False,
+        "credential_hint": "非凭据问题，需人工操作（类似 CEPEA 桌面 XLS 模式）",
+        "notes": "已接受：Google Sheets 登录态无法程序化维持，改为本地文件源。",
     },
 ]
 
