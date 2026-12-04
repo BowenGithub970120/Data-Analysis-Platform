@@ -245,8 +245,22 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
     today_str = (date.today() - timedelta(days=TO_DATE_LAG_DAYS)).isoformat()
     timeout = aiohttp.ClientTimeout(total=120)
 
+    # MLA Statistics API 需要 API key（2026-12-04 探测：无 key → HTTP 403 + JSON
+    # {"message":"Missing Authentication Token"}）。代码从 get_api_key("mla") 读取，
+    # env var 名 MLA_API_KEY（已在 config.py KEY_ENV_NAMES 注册）。
+    # 未配置时降级为无 header 直连（上游可能限流/拒绝，但不阻塞整源）。
+    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
+
+    mla_headers: dict[str, str] = {}
     try:
-        async with guarded_session(timeout=timeout) as session:
+        mla_key = get_api_key("mla")
+        mla_headers["x-api-key"] = mla_key
+        logger.info("MLA: using configured API key")
+    except (KeyError, RuntimeError):
+        logger.warning("MLA: MLA_API_KEY not configured, connecting without auth (may 403)")
+
+    try:
+        async with guarded_session(timeout=timeout, headers=mla_headers) as session:
             # 先拉取元数据（indicators、saleyards、reports_index）
             await _fetch_metadata(session, conn, source_db_path)
 

@@ -68,6 +68,7 @@ def _load_env() -> None:
 KEY_ENV_NAMES: dict[str, str] = {
     "new_zealand": "STATS_NZ_API_KEY",
     "korea": "KOSIS_API_KEY",
+    "mla": "MLA_API_KEY",
 }
 
 

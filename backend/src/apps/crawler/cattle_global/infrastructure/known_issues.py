@@ -434,15 +434,32 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     {
         "source_id": "new_zealand",
         "issue_key": "NZ_STATSNZ_API_401",
-        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "Stats NZ API (api.data.stats.govt.nz/rest/v1/catalog/datasets) 返回 HTTP 401，需要 API key。NZ Meat Board 周屠宰数据依赖此端点。",
-        "affected_tables": ["nz_weekly_slaughter"],
-        "status": IssueStatus.WAITING_CRED,
-        "last_verified": "2026-12-03",
-        "verified_via": "endpoint_probe api.data.stats.govt.nz/rest/v1/catalog/datasets → HTTP 401（curl_cffi + 代理，非反爬）",
-        "fix_plan": "申请 Stats NZ API key → 配置 .env.local STATS_NZ_API_KEY → 更新 new_zealand_adapter.py 注入 header",
-        "needs_credential": True,
-        "credential_hint": "stats.govt.nz/api 免费注册申请 REST API key",
+        "issue_type": IssueType.API_STRUCTURE_DRIFT,
+        "description": "Stats NZ SDMX 数据端点漂移：无 key → 401 Unauthorized，有有效 STATS_NZ_API_KEY（已在 backend/.env.local 配置）→ 400 BadRequest（数据集/路径参数错）。adapter 正确注入 Ocp-Apim-Subscription-Key header，key 本身有效。问题是 AGR_AGR_003 数据集 ID 或 URL 格式变了。",
+        "affected_tables": ["nz_weekly_slaughter", "nz_livestock"],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "探测对比（PowerShell Invoke-WebRequest + proxy）：\n"
+            "  无 key → api.data.stats.govt.nz/rest/v1/catalog/datasets → 401 Unauthorized；\n"
+            "  有 key (123e3b91a13a4af9adece707c6b8dd10) → 400 BadRequest；\n"
+            "  有 key + /rest/data/STATSNZ,AGR_AGR_003,1.0.0/all → 404 Not Found；\n"
+            "  config.py 映射 new_zealand→STATS_NZ_API_KEY ✅；\n"
+            "  new_zealand_adapter.py 第 97-103 行读 key 并注入 Ocp-Apim-Subscription-Key ✅"
+        ),
+        "fix_plan": (
+            "1. 用有效 key 调 v1 catalog 发现当前牛相关数据集 ID；\n"
+            "2. 更新 adapter 里的 AGR_AGR_003 或改用 catalog 发现的新 ID；\n"
+            "3. 历史数据可能需要从新数据集重拉。"
+        ),
+        "needs_credential": False,
+        "notes": (
+            "⚠ known_issues 错误纠正：\n"
+            "  之前误判 WAITING_CRED，但 backend/.env.local 已配置 STATS_NZ_API_KEY ✅，\n"
+            "  adapter 也正确读了 ✅。\n"
+            "  实测 401 是无 key 时的预期响应，有 key 时返回 400/404 ——\n"
+            "  说明鉴权已通，问题在数据集 ID 或 API 路径格式漂移。"
+        ),
     },
     {
         "source_id": "paraguay",
