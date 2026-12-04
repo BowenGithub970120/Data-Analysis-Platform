@@ -1758,7 +1758,10 @@ _PBI_PRECIOS_MODEL = 11897909
 _PBI_EXPO_REPORT = "38a6ef3b-292e-49ed-9269-28fbe48270e5"
 _PBI_EXPO_MODEL = 13034085
 # Informe de Faena（周度屠宰），页面 /innovaportal/v/18785/37/innova.bs/informe-de-faena
-_PBI_FAENA_REPORT = "96710096-e272-42a9-a033-99e713d71135"
+# 2026-12-04: 旧 key (96710096-e272-42a9-a033-99e713d71135) → 401 UnableToFindKeyInDBorCacheException
+#            新 key (e58d8eed-548a-4dff-b5ab-9bbf04376709) → 鉴权 400 BadRequest(Entity/Query 错) 说明 key 活的 ✅
+#            来源: artifacts/_pbi_final_probe.py 探测 INAC 18785 页面 publish-to-web embed
+_PBI_FAENA_REPORT = "e58d8eed-548a-4dff-b5ab-9bbf04376709"
 _PBI_FAENA_MODEL = 12204277
 
 # ── 扩展覆盖：其余 6 个 INAC Power BI 报告（2026-08-30 接入）──

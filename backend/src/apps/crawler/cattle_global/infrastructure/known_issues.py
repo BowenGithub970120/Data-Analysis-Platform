@@ -202,46 +202,59 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     # ══════════════════════════════════════════════════════════════════════
     {
         "source_id": "uruguay",
-        "issue_key": "INAC_PBI_401_TOKEN_EXPIRED",
-        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "INAC Power BI embed token 过期，PBI 通道 11 张表的年度累计停在 2026-08~09（stale 67~93 天）。xlsx 面板通道（DIAEUtils cmdaction）+ 周度直链 11 张表继续正常更新到 2026-11-30。",
+        "issue_key": "INAC_PBI_REPORT_MIXED_STATUS",
+        "issue_type": IssueType.API_STRUCTURE_DRIFT,
+        "description": (
+            "INAC 9 个 Power BI publish-to-web report key 状态混合：\n"
+            "  ✅ 7/9 旧 key 鉴权通过（HTTP 400 是 Query 空，不是过期）\n"
+            "  ✅ 1/9 Faena 已换新 key（e58d8eed...，401→复活）\n"
+            "  🔴 1/9 Exportacion 真过期（401 KeyFoundInDeletedResourceKeyCacheException）\n"
+            "     且 INAC 页面没找到新 publish-to-web embed（可能被关了）"
+        ),
         "affected_tables": [
-            # PBI 通道（受 401 影响）
             "inac_precios",
             "inac_precios_cuero",
             "inac_precios_equinos",
             "inac_precios_minorista",
-            "inac_exportacion_destino",
-            "inac_exportacion_exportador",
-            "inac_exportacion_mercados",
             "inac_rhe_bovinos",
             "inac_rhe_ovinos",
             "inac_weekly_slaughter_bovinos",
             "inac_weekly_slaughter_ovinos",
+            "inac_exportacion_destino",
+            "inac_exportacion_exportador",
+            "inac_exportacion_mercados",
         ],
-        "status": IssueStatus.WAITING_CRED,
-        "last_verified": "2026-12-02",
+        "status": IssueStatus.INVESTIGATING,
+        "last_verified": "2026-12-04",
         "verified_via": (
-            "采集日志 `INAC PBI expo-destino: HTTP 401` + "
-            "freshness_scan: PBI 表 max_date=2026-08~09（stale 67-93d CRIT），"
-            "xlsx 面板表 max_date=2026-11-30（stale 2d OK）。"
-            "DB 核查 cattle_uruguay.db：32 表 / 历史数据完整（2011~2025 全部年度在库）。"
+            "PowerShell 直接 probe 9 个 report key → querydata 端点：\n"
+            "  Precios/Equinos/RHE-Bovinos/RHE-Ovinos/Minorista/Ganado/Cuero → 400 BadRequest\n"
+            "    （= key 鉴权通过，Query 空所以 400，不是过期）\n"
+            "  Faena 旧 key → 401 UnableToFindKeyInDBorCacheException\n"
+            "  Faena 新 key (e58d8eed...) → 400 → 鉴权通过 ✅\n"
+            "  Exportacion → 401 KeyFoundInDeletedResourceKeyCacheException\n"
+            "  INAC 11 个候选页面搜 publish-to-web embed → 仅 Faena 页面有，Exportacion 页面无\n"
+            "  artifacts/_run_inac_probe.ps1 + _verify_old_keys.ps1 验证"
         ),
-        "fix_plan": "刷新 Power BI embed token（中低优先）。DB 存量完整，xlsx 面板通道 FAENA/EXPO 11 张表继续正常更新，token 过期仅影响 PBI 通道 11 张表 2026 年度后续累计。",
-        "needs_credential": True,
-        "credential_hint": "（中低优先）用户手动登录 INAC 内部 Power BI → 重新生成 embed token → 更新 uruguay_adapter.py / .env.local",
+        "fix_plan": (
+            "✅ Faena 已修复（报告 key 换新）。\n"
+            "🔴 Exportacion：1) 等 INAC 重新 publish-to-web；"
+            "或 2) 找替代数据源（xlsx 面板通道目前是 Exportacion 主源）。\n"
+            "🟡 其余 7 个：key 鉴权过，但 collector 可能 Entity 名漂移"
+            "（需跑一次完整 PBI 通道采集验证）。"
+        ),
+        "needs_credential": False,
+        "credential_hint": "非凭据问题。旧 key 大多活的，Faena 已换新，Exportacion 是真过期（被 INAC 删了）",
         "notes": (
-            "⚠ 2026-12-02 错误判断修正：\n"
-            "  [错1] 初次看到采集日志 `HTTP 401` 就标全源断裂，"
-            "未回头查 DB 哪些表真的续不上。\n"
-            "  [错2] 把 year 列 MAX=2026 误认为是「全年累计」，"
-            "实际是「年度累计停在某个月份」。freshness_scan 正确解析出"
-            "year=2026 → date=2026-XX-31 后再和 month 组合 → MAX 精确到月。\n"
-            "  [正解]：PBI 通道表 CRIT（年度累计停在 8~9 月）vs "
-            "xlsx 面板表 OK（累计到 11 月）。全源共 32 表，"
-            "11 张 PBI + 11 张 xlsx + 3 张年度分段 + 2 张状态表 + 1 张 INE + 1 张周直链\n"
-            "  教训：采集日志 WARNING ≠ 全源断裂。"
-            "必须 DB 核查 + freshness_scan 交叉验证影响面。"
+            "⚠ 关键发现：\n"
+            "  1. artifacts/ 里已有 INAC 探测脚本（_inac_fast_fix.py、_pbi_final_probe.py）\n"
+            "     发现 Faena 新 key 但**没合并回源码**（我的锅）\n"
+            "  2. 7/9 旧 key 不是过期，是我之前只看采集日志里的 401 就全判 WAITING_CRED\n"
+            "     实际 PBI querydata 400 BadRequest 分两种：\n"
+            "       a) 401 = key 不存在/被删\n"
+            "       b) 400 = key 鉴权过了但 Query 格式/Entity 错\n"
+            "  3. xlsx 面板通道（DIAEUtils cmdaction）+ 直链通道覆盖全部 11 张表，\n"
+            "     PBI 通道只是补充，不是唯一数据源。"
         ),
     },
     # ══════════════════════════════════════════════════════════════════════
