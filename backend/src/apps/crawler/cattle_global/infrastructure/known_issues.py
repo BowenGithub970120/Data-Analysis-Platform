@@ -48,6 +48,7 @@ class IssueType:
     UPSTREAM_DEPRECATED = "UPSTREAM_DEPRECATED"  # 上游数据源整体废弃/下线/不再提供 API（如 WASDE）
     LOCAL_FILE_MISSING = "LOCAL_FILE_MISSING"  # 桌面 XLS/CSV 未放（CEPEA 等）
     ANALYZER_SILENT = "ANALYZER_SILENT"  # 解析器返回 0 行（可能上游未更新 / 解析器漂移）
+    CODE_BUG = "CODE_BUG"  # 代码硬编码错误（如硬编码不存在的版本号、错误的 query 参数）
     BY_DESIGN = "BY_DESIGN"  # 已知且不打算修
     OTHER = "OTHER"
 
@@ -475,32 +476,38 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     },
     {
         "source_id": "new_zealand",
-        "issue_key": "NZ_STATSNZ_API_401",
-        "issue_type": IssueType.API_STRUCTURE_DRIFT,
-        "description": "Stats NZ SDMX 数据端点漂移：无 key → 401 Unauthorized，有有效 STATS_NZ_API_KEY（已在 backend/.env.local 配置）→ 400 BadRequest（数据集/路径参数错）。adapter 正确注入 Ocp-Apim-Subscription-Key header，key 本身有效。问题是 AGR_AGR_003 数据集 ID 或 URL 格式变了。",
-        "affected_tables": ["nz_weekly_slaughter", "nz_livestock"],
-        "status": IssueStatus.OPEN,
+        "issue_key": "NZ_STATSNZ_ADAPTER_VERSION_HARDCODE",
+        "issue_type": IssueType.CODE_BUG,
+        "description": (
+            "new_zealand_adapter.py 硬编码了 Stats NZ SDMX dataflow 的版本号 ,1.0,，\n"
+            "但 AGR_AGR_003 数据集没有该版本 → URL 404。\n"
+            "同时 format=jsondata 在 Stats NZ v8.19 返回 500，应该用 format=json。"
+        ),
+        "affected_tables": ["nz_livestock"],
+        "status": IssueStatus.FIXED,
         "last_verified": "2026-12-04",
         "verified_via": (
-            "探测对比（PowerShell Invoke-WebRequest + proxy）：\n"
-            "  无 key → api.data.stats.govt.nz/rest/v1/catalog/datasets → 401 Unauthorized；\n"
-            "  有 key (123e3b91a13a4af9adece707c6b8dd10) → 400 BadRequest；\n"
-            "  有 key + /rest/data/STATSNZ,AGR_AGR_003,1.0.0/all → 404 Not Found；\n"
-            "  config.py 映射 new_zealand→STATS_NZ_API_KEY ✅；\n"
-            "  new_zealand_adapter.py 第 97-103 行读 key 并注入 Ocp-Apim-Subscription-Key ✅"
+            "PowerShell 直接 probe（有有效 key 123e3b91a13a4af9adece707c6b8dd10）：\n"
+            "  /rest/v1/dataflow/all?format=json → 200 ✅（catalog 发现好的）\n"
+            "  /rest/data/STATSNZ,AGR_AGR_003,1.0/all?format=json → 404 ❌\n"
+            "  /rest/data/STATSNZ,AGR_AGR_003/all?format=json → 200 ✅\n"
+            "  /rest/data/STATSNZ,AGR_AGR_003/all?format=jsondata → 500 ❌\n"
+            "  → 根因是 adapter 硬编码了不存在的版本号 + 用了已废弃的 format 参数"
         ),
         "fix_plan": (
-            "1. 用有效 key 调 v1 catalog 发现当前牛相关数据集 ID；\n"
-            "2. 更新 adapter 里的 AGR_AGR_003 或改用 catalog 发现的新 ID；\n"
-            "3. 历史数据可能需要从新数据集重拉。"
+            "已修复（new_zealand_adapter.py:173）：\n"
+            "  旧: data/STATSNZ,{df_id},1.0/all?format=jsondata\n"
+            "  新: data/STATSNZ,{df_id}/all?format=json\n"
+            "  (去掉硬编码版本号 + format 从 jsondata 改 json)"
         ),
         "needs_credential": False,
+        "commit_hash": "pending",
         "notes": (
-            "⚠ known_issues 错误纠正：\n"
-            "  之前误判 WAITING_CRED，但 backend/.env.local 已配置 STATS_NZ_API_KEY ✅，\n"
-            "  adapter 也正确读了 ✅。\n"
-            "  实测 401 是无 key 时的预期响应，有 key 时返回 400/404 ——\n"
-            "  说明鉴权已通，问题在数据集 ID 或 API 路径格式漂移。"
+            "⚠ 错误链：\n"
+            "  [错1] 初次 probe 用了带版本号的 URL → 404 → 误判 WAITING_CRED\n"
+            "  [错2] 后来纠正 WAITING_CRED 但仍判「数据集漂移」\n"
+            "  [正解] 数据集 ID AGR_AGR_003 活的、key 活的、catalog 活的，\n"
+            "         就是 adapter 硬编码了不存在的版本号和废弃 format\n"
         ),
     },
     {

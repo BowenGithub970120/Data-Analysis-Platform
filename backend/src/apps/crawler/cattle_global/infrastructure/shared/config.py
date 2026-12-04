@@ -68,8 +68,9 @@ def _load_env() -> None:
 KEY_ENV_NAMES: dict[str, str] = {
     "new_zealand": "STATS_NZ_API_KEY",
     "korea": "KOSIS_API_KEY",
-    "mla": "MLA_API_KEY",
 }
+# ⚠ MLA 不需要 API key（官方 "not restricted by authentication"），
+# 已从 KEY_ENV_NAMES 移除。australia_mla.py 裸调 /report/{id} 全通。
 
 
 def get_api_key(source: str) -> str:

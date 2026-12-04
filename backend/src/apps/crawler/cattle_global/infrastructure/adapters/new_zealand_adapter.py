@@ -23,7 +23,6 @@ from typing import Any
 
 import aiohttp
 
-from backend.src.shared.core.ssrf import guarded_session
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.backup_guard import backup_db
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
 from backend.src.apps.crawler.cattle_global.infrastructure.shared.incremental_utils import (
@@ -35,6 +34,7 @@ from backend.src.apps.crawler.cattle_global.infrastructure.state_store import (
     migrate_fetch_state,
     write_fetch_state_v2,
 )
+from backend.src.shared.core.ssrf import guarded_session
 
 logger = logging.getLogger(__name__)
 
@@ -166,8 +166,11 @@ async def fetch_new_zealand(source_db_path: str, full_refresh: bool = False) -> 
                         continue
 
                 logger.info("Stats NZ: fetching %s - %s", df_id, desc[:60])
-                # SDMX JSON 格式返回全部历史数据（?format=jsondata）
-                url = f"{BASE_URL}data/STATSNZ,{df_id},1.0/all?format=jsondata"
+                # 2026-12-04 修复：Stats NZ SDMX dataflow URL 不需要版本号。
+                # 旧 URL: data/STATSNZ,AGR_AGR_003,1.0/all → 404（dataset 不存在该版本）
+                # 新 URL: data/STATSNZ,AGR_AGR_003/all → 200 ✅
+                # format=jsondata 在 Stats NZ v8.19 超时/500，format=json 返回正确 SDMX JSON
+                url = f"{BASE_URL}data/STATSNZ,{df_id}/all?format=json"
 
                 try:
                     async with session.get(url) as resp2:
