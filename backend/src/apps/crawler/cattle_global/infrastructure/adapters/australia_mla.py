@@ -1,15 +1,16 @@
 """澳大利亚 MLA (Meat & Livestock Australia) Statistics API v2 数据获取适配器。
 
 数据来源：MLA Statistics API v2。
-API 方式：REST JSON，无需 API Key。
-端点路径：/report/{id}（v2），/indicator，/saleyard。
+API 方式：REST JSON，**无需 API Key**（官方明文 "not restricted by authentication"）。
 
-v2 变更：
-- URL 路径从 /statistics/api/report/{id} 迁移到 /report/{id}
-- 参数体系从按年分片改为按日期范围查询（fromDate/toDate）
-- 响应结构包含分页（每页100行），字段 "total number rows" 和 "data"
-- report2 保留 year 参数
-- report6 从 skip 改为按 indicator 逐个拉取
+⚠ 2026-12-04 API 漂移探测结果（PowerShell 直接 probe）：
+  ✅ 端点裸调通：/report/{id} 直接 200 返回全量
+  ✅ 元数据裸调通：/indicator、/saleyard 直接 200
+  ❌ 所有 query 参数被删：加 page/pageSize/fromDate/toDate 均 → 404
+  ❌ 部分 report 上游死：r4/r5/r6/r7 → 500 Internal Server Error
+  ✅ 活的 report：r1(Global Beef), r2(Herd), r3(Slaughter), r8(US Domestic), r9(US Import)
+
+因此 fetch 逻辑已改为：裸调 + 一次全量拉 + 跳过 500 的 report。
 """
 
 from __future__ import annotations
@@ -245,19 +246,9 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
     today_str = (date.today() - timedelta(days=TO_DATE_LAG_DAYS)).isoformat()
     timeout = aiohttp.ClientTimeout(total=120)
 
-    # MLA Statistics API 需要 API key（2026-12-04 探测：无 key → HTTP 403 + JSON
-    # {"message":"Missing Authentication Token"}）。代码从 get_api_key("mla") 读取，
-    # env var 名 MLA_API_KEY（已在 config.py KEY_ENV_NAMES 注册）。
-    # 未配置时降级为无 header 直连（上游可能限流/拒绝，但不阻塞整源）。
-    from backend.src.apps.crawler.cattle_global.infrastructure.shared.config import get_api_key
-
+    # MLA Statistics API 官方"not restricted by authentication"，实测裸调全通。
+    # ❌ 之前误判需要 x-api-key header → 加 header 不影响但也没用，保留空 dict 显式说明无鉴权。
     mla_headers: dict[str, str] = {}
-    try:
-        mla_key = get_api_key("mla")
-        mla_headers["x-api-key"] = mla_key
-        logger.info("MLA: using configured API key")
-    except (KeyError, RuntimeError):
-        logger.warning("MLA: MLA_API_KEY not configured, connecting without auth (may 403)")
 
     try:
         async with guarded_session(timeout=timeout, headers=mla_headers) as session:
@@ -273,43 +264,39 @@ async def fetch_australia_mla(source_db_path: str, full_refresh: bool = False) -
 
                 logger.info("MLA v2 report %d: %s (mode=%s)", report_id, report_desc, param_mode)
 
+                # 2026-12 MLA API 漂移：所有 query 参数（page/fromDate/toDate/year 等）→ 404，
+                # 仅裸调 /report/{id} 能返回全量。一次拉完不再按 param_mode 分片。
                 from_date, to_date = _resolve_date_window(conn, report_id, param_mode, today_str)
 
                 if from_date > to_date:
                     logger.info(
-                        "MLA v2 report %d: no new data (from=%s > to=%s), skip",
+                        "MLA v2 report %d: no prior data, full fetch (from=%s)",
                         report_id,
-                        from_date,
-                        to_date,
+                        START_DATE,
                     )
-                    continue
+                    from_date = START_DATE
 
-                agg_last_date: str | None = None
-                async for params, label in _iter_report_params(report, conn, from_date, to_date, session):
-                    result = await _fetch_report_pages(
-                        session,
-                        conn,
-                        report_id,
-                        report_name,
-                        params,
-                        label,
-                        date_field,
-                    )
-                    total_inserted += result["inserted"]
-                    total_errors += result["errors"]
-                    # 聚合 last_data_date（跨所有 param 组合取最大值）
-                    if result.get("last_data_date"):
-                        if agg_last_date is None or result["last_data_date"] > agg_last_date:
-                            agg_last_date = result["last_data_date"]
+                # 裸调一次拉全量（无 query params）
+                result = await _fetch_report_pages(
+                    session,
+                    conn,
+                    report_id,
+                    report_name,
+                    {},  # params: 空 dict — MLA 不再接受任何参数
+                    f"r{report_id}",
+                    date_field,
+                )
+                total_inserted += result["inserted"]
+                total_errors += result["errors"]
+                agg_last_date = result.get("last_data_date")
 
-                # 所有 param 组合完成后，写入一条聚合 fetch_state（用于 _resolve_date_window 增量边界）
                 _write_fetch_state_aggregated(
                     conn,
                     report_id,
                     from_date,
                     to_date,
-                    total_inserted,
-                    total_errors,
+                    result["inserted"],
+                    result["errors"],
                     agg_last_date,
                 )
 
@@ -587,124 +574,103 @@ async def _fetch_report_pages(
     label: str,
     date_field: str,
 ) -> dict:
-    """分页拉取单个参数组合的全部数据。
+    """拉取单个 report 的全量数据（无参数裸调）。
 
-    每页100行，循环翻页直到数据不足一页或达到 total_rows。
+    2026-12-04 MLA API 漂移：所有 query 参数（page/fromDate/toDate/pageSize/year 等）
+    均 → 404 Not Found，仅裸调 /report/{id} 能 200 返回全量。
 
-    Args:
-        session: aiohttp 会话
-        conn: SQLite 连接
-        report_id: report ID
-        report_name: report 表名
-        params: 查询参数字典（不含 page）
-        label: 日志标签
-        date_field: 响应数据中日期字段名
+    单次返回 ≤198 行（r1 Global Beef 实测），全量一次拉完即可，无需分页循环。
 
     Returns:
         {"inserted": int, "errors": int, "last_data_date": str|None}
     """
-    page = 1
-    total_inserted = 0
     errors = 0
     all_data: list[dict[str, Any]] = []
 
     url = f"{BASE_URL}/report/{report_id}"
 
-    while True:
-        params_with_page: dict[str, Any] = {**params, "page": page}
-
-        # 分页级别重试（处理 HTTP 504/502/503 等临时错误，Cody 审查 #8）
-        response: dict[str, Any] | None = None
-        for retry_attempt in range(MAX_RETRIES + 1):
-            try:
-                async with session.get(url, params=params_with_page) as resp:
-                    if resp.status == 200:
-                        response = await resp.json()
-                        break
-                    elif resp.status in (502, 503, 504):
-                        if retry_attempt < MAX_RETRIES:
-                            wait = 2**retry_attempt
-                            logger.warning(
-                                "MLA v2 r%d %s page=%d: HTTP %d, retry %d/%d in %ds",
-                                report_id,
-                                label,
-                                page,
-                                resp.status,
-                                retry_attempt + 1,
-                                MAX_RETRIES,
-                                wait,
-                            )
-                            await asyncio.sleep(wait)
-                            continue
-                    # 非临时错误或重试耗尽
-                    logger.warning(
-                        "MLA v2 r%d %s page=%d: HTTP %d",
+    for retry_attempt in range(MAX_RETRIES + 1):
+        try:
+            async with session.get(url) as resp:
+                if resp.status == 200:
+                    response = await resp.json()
+                    break
+                elif resp.status in (500, 502, 503, 504):
+                    errors += 1
+                    if retry_attempt < MAX_RETRIES:
+                        wait = 2**retry_attempt
+                        logger.warning(
+                            "MLA v2 r%d: HTTP %d, retry %d/%d in %ds",
+                            report_id,
+                            resp.status,
+                            retry_attempt + 1,
+                            MAX_RETRIES,
+                            wait,
+                        )
+                        await asyncio.sleep(wait)
+                        continue
+                    logger.error(
+                        "MLA v2 r%d: HTTP %d after retries — upstream dead, skip",
                         report_id,
-                        label,
-                        page,
+                        resp.status,
+                    )
+                    return {"inserted": 0, "errors": errors, "last_data_date": None}
+                elif resp.status == 404:
+                    logger.warning(
+                        "MLA v2 r%d: HTTP 404 — report endpoint gone",
+                        report_id,
+                    )
+                    return {"inserted": 0, "errors": 1, "last_data_date": None}
+                else:
+                    logger.warning(
+                        "MLA v2 r%d: HTTP %d",
+                        report_id,
                         resp.status,
                     )
                     errors += 1
                     break
-            except aiohttp.ClientError as exc:
-                if retry_attempt < MAX_RETRIES:
-                    wait = 2**retry_attempt
-                    logger.warning(
-                        "MLA v2 r%d %s page=%d: network error, retry %d/%d in %ds: %s",
-                        report_id,
-                        label,
-                        page,
-                        retry_attempt + 1,
-                        MAX_RETRIES,
-                        wait,
-                        exc,
-                    )
-                    await asyncio.sleep(wait)
-                    continue
-                logger.error("MLA v2 r%d %s page=%d: network error: %s", report_id, label, page, exc)
-                errors += 1
-                break
-            except Exception as exc:
-                logger.error("MLA v2 r%d %s page=%d: %s", report_id, label, page, exc)
-                errors += 1
-                break
+        except aiohttp.ClientError as exc:
+            if retry_attempt < MAX_RETRIES:
+                wait = 2**retry_attempt
+                logger.warning(
+                    "MLA v2 r%d: network error, retry %d/%d: %s",
+                    report_id,
+                    retry_attempt + 1,
+                    MAX_RETRIES,
+                    exc,
+                )
+                await asyncio.sleep(wait)
+                continue
+            logger.error("MLA v2 r%d: network error after retries: %s", report_id, exc)
+            errors += 1
+            return {"inserted": 0, "errors": errors, "last_data_date": None}
 
-        # 重试耗尽或非 200 且非临时错误
-        if response is None:
-            break
-
+    # 重试耗尽或非 200
+    try:
         data: list[dict[str, Any]] = response.get("data", [])
-        total_rows: int = response.get("total number rows", 0)
+    except UnboundLocalError:
+        data = []
 
-        if not data:
-            break
+    if not data:
+        logger.info("MLA v2 r%d: empty response, 0 rows", report_id)
+        return {"inserted": 0, "errors": errors, "last_data_date": None}
 
-        # 列名重映射（v2 API → v1 表），再写入 v1 目标表（前端/扫描权威表）
-        remap = REPORT_COL_REMAP.get(report_name, {})
-        if remap:
-            data = [{remap.get(k, k): v for k, v in row.items()} for row in data]
-        table = REPORT_V1_TABLE.get(report_name, report_name)
-        count = _insert_report_data(conn, table, data)
-        total_inserted += count
-        all_data.extend(data)
+    # 列名重映射（v2 API → v1 表），再写入 v1 目标表
+    remap = REPORT_COL_REMAP.get(report_name, {})
+    if remap:
+        data = [{remap.get(k, k): v for k, v in row.items()} for row in data]
+    table = REPORT_V1_TABLE.get(report_name, report_name)
+    count = _insert_report_data(conn, table, data)
+    all_data.extend(data)
 
-        logger.debug(
-            "MLA v2 r%d %s page=%d: %d rows (total_rows=%d)",
-            report_id,
-            label,
-            page,
-            len(data),
-            total_rows,
-        )
+    logger.info(
+        "MLA v2 r%d %s: %d rows inserted (report=%s)",
+        report_id,
+        label,
+        count,
+        report_name,
+    )
 
-        # 判断是否拉完
-        if len(data) < 100 or page * 100 >= total_rows:
-            break
-
-        page += 1
-        await asyncio.sleep(DELAY)
-
-    # 计算 last_data_date
     last_data_date: str | None = None
     for row in all_data:
         val = row.get(date_field)
@@ -713,8 +679,7 @@ async def _fetch_report_pages(
             if last_data_date is None or val_str > last_data_date:
                 last_data_date = val_str
 
-    # fetch_state 由调用方聚合写入（多参数 report 需合并所有 param 组合结果后统一记录）
-    return {"inserted": total_inserted, "errors": errors, "last_data_date": last_data_date}
+    return {"inserted": count, "errors": errors, "last_data_date": last_data_date}
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

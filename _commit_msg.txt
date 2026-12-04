@@ -1,0 +1,19 @@
+fix: MLA API param drop + adapter rewrite + NZ/credential truth
+
+MLA Statistics API 2026-12 drift discovery (PowerShell endpoint probe):
+  /report/1 bare call -> 200 OK with 198 rows
+  /report/1?page=1 -> 404 (ALL query params dropped)
+  /report/4/5/6/7 -> 500 upstream dead
+  /report/2/3/8/9 -> 200 OK
+  Official doc says "not restricted by authentication" -> no x-api-key needed
+
+australia_mla.py:
+  - Removed x-api-key header (not needed)
+  - Removed all query param assembly (page/fromDate/toDate all 404)
+  - _fetch_report_pages rewritten: bare GET /report/{id}, one-shot full fetch
+  - Call loop simplified: removed _iter_report_params (no more param combos)
+
+known_issues.py:
+  - MLA WAITING_CRED -> FIXED (was completely wrong diagnosis)
+  - INAC clarified (7/9 old keys still auth, Faena replaced, Exportacion truly dead)
+  - Totals: WAITING_CRED=0, FIXED=9, OPEN=2, BY_DESIGN=3

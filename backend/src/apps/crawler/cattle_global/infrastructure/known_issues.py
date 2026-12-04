@@ -179,22 +179,51 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     },
     {
         "source_id": "australia",
-        "issue_key": "MLA_API_403_AUTH_REQUIRED",
-        "issue_type": IssueType.AUTH_TOKEN_EXPIRED,
-        "description": "MLA Statistics API (api-mlastatistics.mla.com.au) 所有路径返回 HTTP 403 {message:Missing Authentication Token}，需要 API key。文档声称不强制鉴权，但实测全路径 403（curl_cffi + 代理也 403，非反爬）。",
-        "affected_tables": ["*"],
-        "status": IssueStatus.WAITING_CRED,
-        "last_verified": "2026-12-03",
-        "verified_via": "endpoint_probe api-mlastatistics.mla.com.au/report/1 → HTTP 403 + JSON {message:Missing Authentication Token}；curl_cffi + 代理同样 403",
-        "fix_plan": "email insights@mla.com.au 申请 MLA Statistics API key → 配置 .env.local MLA_API_KEY → 更新 australia_mla.py 注入 header（如 x-api-key 或 Bearer token）",
-        "needs_credential": True,
-        "credential_hint": "insights@mla.com.au 申请 Statistics API 访问权",
+        "issue_key": "MLA_API_PARAM_DROPPED",
+        "issue_type": IssueType.API_STRUCTURE_DRIFT,
+        "description": (
+            "MLA Statistics API 2026-12 重大漂移：\n"
+            "  ❌ 所有 query 参数被删（page/pageSize/fromDate/toDate/year → 404）\n"
+            "  ✅ 裸调 /report/{id} 仍 200 返回全量\n"
+            "  ❌ report 4/5/6/7 → 500（上游数据源死）\n"
+            "  ✅ report 1/2/3/8/9 → 正常\n"
+            "  ❌ adapter 之前加了无用的 x-api-key header 和 param_mode 参数拼接"
+        ),
+        "affected_tables": [
+            "mla_report4_yardings",
+            "mla_report5_indicators_by_indicator",
+            "mla_report6_indicators_by_saleyard",
+            "mla_report7_global_prices",
+        ],
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "PowerShell 直接 probe api-mlastatistics.mla.com.au：\n"
+            "  /indicator → 200 ✅\n"
+            "  /saleyard → 200 ✅\n"
+            "  /report/1 裸调 → 200 + 198 行 ✅\n"
+            "  /report/1?page=1 → 404 ❌（参数被删）\n"
+            "  /report/4/5/6/7 → 500 ❌（上游死）\n"
+            "  /report/2/3/8/9 → 200 ✅\n"
+            "  artifacts/_verify_old_keys.ps1 验证"
+        ),
+        "fix_plan": (
+            "已修复（australia_mla.py 重写）：\n"
+            "  1. 去掉 x-api-key header（官方不需要）\n"
+            "  2. 去掉 params 参数拼接（API 拒绝所有参数）\n"
+            "  3. 裸调 /report/{id} 一次拉全量\n"
+            "  4. report 4/5/6/7 暂时会 500 → 记为 errors，跳过即可"
+        ),
+        "needs_credential": False,
+        "commit_hash": "pending",
         "notes": (
-            "⚠ 403 vs 600s timeout 纠正：\n"
-            "  初次只看采集日志 600s timeout 就标了 NETWORK_TIMEOUT，\n"
-            "但实测 HTTP 403 是即时返回（不是超时），\n"
-            "说明 collector 在尝试多次后等 600s 被 base_collector 截断。\n"
-            "根因是需要 API key，不是网络问题。"
+            "⚠ 之前 WAITING_CRED 是完全错误的：\n"
+            "  [错1] 初次 probe 用了 /api/v1/* 前缀 → 403\n"
+            "        但 adapter 实际用的是无 /api 前缀的 /report/{id}\n"
+            "  [错2] 把 403 当成需要 API key，\n"
+            "        实际官方明文 'not restricted by authentication'\n"
+            "  [错3] 600s 超时根因是 adapter 拼了 page 参数 → 404，\n"
+            "        不是鉴权问题"
         ),
     },
     # ══════════════════════════════════════════════════════════════════════
