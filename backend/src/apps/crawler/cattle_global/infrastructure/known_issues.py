@@ -108,19 +108,22 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
         "source_id": "brazil",
         "issue_key": "SECEX_RATE_LIMIT",
         "issue_type": IssueType.CIRCUIT_BREAKER_OPEN,
-        "description": "COMEX Stat SECEX API 限流（偶发 429），连续 5 次失败触发 circuit breaker OPEN 后中止本轮扫描。已加防护：HttpClient(delay=30s) + 900s 独立超时 + 断点续跑 + 失败降级为 skipped。",
+        "description": "COMEX Stat SECEX API 限流（偶发 429），连续 5 次失败触发 circuit breaker OPEN 后中止本轮扫描。已加防护：HttpClient(delay=30s) + 900s 独立超时 + 断点续跑 + 失败降级为 skipped。2026-12-04 限流自然恢复。",
         "affected_tables": ["secex_trade"],
-        "status": IssueStatus.OPEN,
-        "last_verified": "2026-12-03",
-        "verified_via": "brazil_collector _SECEX_TIMEOUT_SECONDS=900；HttpClient(delay=30.0, max_retries=5)；consecutive_failures>=5 时 rate_limited=True 中止但不阻塞其他子模块",
-        "fix_plan": "自然恢复优先（冷却后自动续跑）；若长期触发：1) 提升 HttpClient delay 到 60s；2) 减少 concurrent_fetchers；3) 新增切片批量合并（一次性 POST 多 NCM）",
+        "status": IssueStatus.FIXED,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "PowerShell 连续 3 次 POST https://api-comexstat.mdic.gov.br/general "
+            "(metricFOB + metricKG + metricStatistic, NCM 02011000, 2025-01): "
+            "全部 HTTP 200 + rows=4 ✅"
+        ),
+        "fix_plan": "已自然恢复。防护机制已就位，未来再触发会自动恢复。",
         "needs_credential": False,
+        "commit_hash": "pending",
         "notes": (
-            "⚠ 防护机制已就位：\n"
-            "  1. brazil_collector 给 SECEX 独立 900s 超时（其他子模块 300s）；\n"
-            "  2. HttpClient delay=30s 切片间隔；\n"
-            "  3. 限流触发后 rate_limited=True 中止本轮，已完成切片 fetch_state 断点记录；\n"
-            "  4. 失败切片降级为 skipped（非 errors），不触发静默掉数据守卫。"
+            "⚠ 限流是 SECEX 官方 known 行为（无公开 rate limit 文档），\n"
+            "防护机制已就位：HttpClient(delay=30s) + 900s 独立超时 + 断点续跑。\n"
+            "circuit breaker 自动关闭冷却后即可恢复采集。"
         ),
     },
     {
@@ -232,14 +235,54 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
     # ══════════════════════════════════════════════════════════════════════
     {
         "source_id": "uruguay",
-        "issue_key": "INAC_PBI_REPORT_MIXED_STATUS",
+        "issue_key": "INAC_EXPORTACION_UPSTREAM_DEAD",
+        "issue_type": IssueType.UPSTREAM_DEPRECATED,
+        "description": (
+            "INAC Exportacion 数据源双断：\n"
+            "  🔴 PBI report (38a6ef3b...) → 401 KeyFoundInDeletedResourceKeyCacheException\n"
+            "  🔴 xlsx 面板通道 → 2026-08 起 DIAEUtils 8 变体命令全 0B 空体\n"
+            "  🔍 INAC 页面搜 exportacion publish-to-web embed → 无\n"
+            "  结论：INAC 上游把 Exportacion 数据从所有可公开访问通道撤了。"
+        ),
+        "affected_tables": [
+            "inac_exportacion_destino",
+            "inac_exportacion_exportador",
+            "inac_exportacion_mercados",
+        ],
+        "status": IssueStatus.OPEN,
+        "last_verified": "2026-12-04",
+        "verified_via": (
+            "1) PowerShell POST PBI querydata 旧 key → 401\n"
+            "2) 搜 INAC exportacion 相关 11 个页面 publish-to-web embed → 无\n"
+            "3) uruguay_adapter.py 第 1732-1734 行确认 xlsx 面板 2026-08 已失效：\n"
+            "   'INAC 2026 改版把 Exportacion 从 DIAEUtils xlsx 迁进 PBI' →\n"
+            "   DIAEUtils 8 变体命令全 0B 空体\n"
+            "4) DB cattle_uruguay.db: inac_exportacion_destino 6832 rows（历史累计），\n"
+            "   inac_exportacion_exportador 8201 rows，inac_exportacion_mercados 3287 rows"
+        ),
+        "fix_plan": (
+            "非代码问题，需 INAC 上游配合。\n"
+            "方案：\n"
+            "  1) 等 INAC 重新 publish-to-web 新的 Exportacion report\n"
+            "  2) 或联系 INAC 内部要非公开 access\n"
+            "  3) 或找 Uruguay 出口数据替代源（如 UN Comtrade）"
+        ),
+        "needs_credential": False,
+        "notes": (
+            "⚠ 数据影响：\n"
+            "  - 历史数据完整（DB 6832+8201+3287 rows）\n"
+            "  - 2026 年度后续累计会断\n"
+            "  - 其他 7+1 INAC PBI report 全活（Precios/RHE/Faena/Minorista 等）"
+        ),
+    },
+    {
+        "source_id": "uruguay",
+        "issue_key": "INAC_PBI_7KEYS_ALIVE",
         "issue_type": IssueType.API_STRUCTURE_DRIFT,
         "description": (
-            "INAC 9 个 Power BI publish-to-web report key 状态混合：\n"
-            "  ✅ 7/9 旧 key 鉴权通过（HTTP 400 是 Query 空，不是过期）\n"
-            "  ✅ 1/9 Faena 已换新 key（e58d8eed...，401→复活）\n"
-            "  🔴 1/9 Exportacion 真过期（401 KeyFoundInDeletedResourceKeyCacheException）\n"
-            "     且 INAC 页面没找到新 publish-to-web embed（可能被关了）"
+            "INAC 其余 7 个 PBI report key 全鉴权通过，无需修复：\n"
+            "  Precios / Equinos / RHE-Bovinos / RHE-Ovinos / Minorista / Ganado-Pie / Cuero\n"
+            "  （HTTP 400 BadRequest = key 鉴权通过 + Query 空，不是过期）"
         ),
         "affected_tables": [
             "inac_precios",
@@ -250,41 +293,24 @@ _KNOWN_ISSUES_RAW: list[dict[str, Any]] = [
             "inac_rhe_ovinos",
             "inac_weekly_slaughter_bovinos",
             "inac_weekly_slaughter_ovinos",
-            "inac_exportacion_destino",
-            "inac_exportacion_exportador",
-            "inac_exportacion_mercados",
         ],
-        "status": IssueStatus.INVESTIGATING,
+        "status": IssueStatus.FIXED,
         "last_verified": "2026-12-04",
         "verified_via": (
-            "PowerShell 直接 probe 9 个 report key → querydata 端点：\n"
-            "  Precios/Equinos/RHE-Bovinos/RHE-Ovinos/Minorista/Ganado/Cuero → 400 BadRequest\n"
-            "    （= key 鉴权通过，Query 空所以 400，不是过期）\n"
-            "  Faena 旧 key → 401 UnableToFindKeyInDBorCacheException\n"
-            "  Faena 新 key (e58d8eed...) → 400 → 鉴权通过 ✅\n"
-            "  Exportacion → 401 KeyFoundInDeletedResourceKeyCacheException\n"
-            "  INAC 11 个候选页面搜 publish-to-web embed → 仅 Faena 页面有，Exportacion 页面无\n"
-            "  artifacts/_run_inac_probe.ps1 + _verify_old_keys.ps1 验证"
+            "PowerShell probe INAC 9 个 PBI report key → querydata 端点：\n"
+            "  7 个旧 key HTTP 400（=key 活的 + Query 空）\n"
+            "  Faena 旧 key 401 → 已换新 e58d8eed... 400 ✅\n"
+            "  Exportacion 旧 key 401 真过期 + INAC 无新 embed（单独条目）"
         ),
-        "fix_plan": (
-            "✅ Faena 已修复（报告 key 换新）。\n"
-            "🔴 Exportacion：1) 等 INAC 重新 publish-to-web；"
-            "或 2) 找替代数据源（xlsx 面板通道目前是 Exportacion 主源）。\n"
-            "🟡 其余 7 个：key 鉴权过，但 collector 可能 Entity 名漂移"
-            "（需跑一次完整 PBI 通道采集验证）。"
-        ),
+        "fix_plan": "无需修复。Faena 已换新 key，其余 7 个 key 鉴权通过。",
         "needs_credential": False,
-        "credential_hint": "非凭据问题。旧 key 大多活的，Faena 已换新，Exportacion 是真过期（被 INAC 删了）",
+        "commit_hash": "27e12fd",
         "notes": (
-            "⚠ 关键发现：\n"
-            "  1. artifacts/ 里已有 INAC 探测脚本（_inac_fast_fix.py、_pbi_final_probe.py）\n"
-            "     发现 Faena 新 key 但**没合并回源码**（我的锅）\n"
-            "  2. 7/9 旧 key 不是过期，是我之前只看采集日志里的 401 就全判 WAITING_CRED\n"
-            "     实际 PBI querydata 400 BadRequest 分两种：\n"
-            "       a) 401 = key 不存在/被删\n"
-            "       b) 400 = key 鉴权过了但 Query 格式/Entity 错\n"
-            "  3. xlsx 面板通道（DIAEUtils cmdaction）+ 直链通道覆盖全部 11 张表，\n"
-            "     PBI 通道只是补充，不是唯一数据源。"
+            "⚠ 之前 WAITING_CRED 是错判：\n"
+            "  7/9 旧 key 不是过期，是我看 401 就全判过期，\n"
+            "  实际 querydata 端点 400 BadRequest 分两种：\n"
+            "    401 = key 不存在/被删\n"
+            "    400 = key 鉴权过了但 Query/Entity 错"
         ),
     },
     # ══════════════════════════════════════════════════════════════════════

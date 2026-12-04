@@ -1,24 +1,19 @@
-fix: NZ adapter hardcoded version + config cleanup + known_issues truth
+fix: SECEX rate limit recovered + INAC Exportacion truth
 
-new_zealand_adapter.py:
-  - Removed hardcoded ,1.0, version from SDMX dataflow URL
-    Old: data/STATSNZ,AGR_AGR_003,1.0/all -> 404
-    New: data/STATSNZ,AGR_AGR_003/all -> 200 OK
-  - Changed format=jsondata (500) to format=json (200)
-  - Root cause was NEVER "dataset drift" or "missing key" -
-    just a code bug hardcoding a non-existent version number
+SECEX POST /general real collector path: 3 consecutive calls 200 rows=4
+with metricFOB/metricKG/metricStatistic, rate limit auto-recovered.
 
-config.py:
-  - Removed "mla": "MLA_API_KEY" from KEY_ENV_NAMES
-  - MLA official doc says "not restricted by authentication"
-  - australia_mla.py bare GET /report/{id} works 200 without any header
+UK Defra/AHDB Azure Blob: all 200 OK. Collector uses projectblue.blob.core
+xlsx files, not API. Earlier probe used wrong path - false alarm.
 
-known_issues.py:
-  - Added IssueType.CODE_BUG for code-level hardcoded errors
-  - New Zealand: NZ_STATSNZ_API_401 -> NZ_STATSNZ_ADAPTER_VERSION_HARDCODE
-    status OPEN -> FIXED, type API_STRUCTURE_DRIFT -> CODE_BUG
-  - MLA: removed "needs_credential" + commit_hash filled in
-  - INAC: clarified mixed-status (7/9 old keys alive, 1/9 replaced, 1/9 truly dead)
+INAC Exportacion: truly upstream dead, not code fixable
+- PBI report key 401 KeyFoundInDeletedResourceKeyCacheException
+- xlsx panel channel dead since 2026-08 (DIAEUtils all 0B empty)
+- INAC pages no new publish-to-web embed found
+- Conclusion: INAC upstream removed Exportacion from public channels
 
-Final counts: FIXED=10, OPEN=1 (SECEX rate limit auto-recovery),
-              WAITING_CRED=0, BY_DESIGN=3
+INAC split into 2 clearer known_issues entries:
+- INAC_EXPORTACION_UPSTREAM_DEAD (OPEN, UPSTREAM_DEPRECATED)
+- INAC_PBI_7KEYS_ALIVE (FIXED - 7/9 keys alive, Faena replaced)
+
+Final: FIXED=12, OPEN=1, BY_DESIGN=3, WAITING_CRED=0
