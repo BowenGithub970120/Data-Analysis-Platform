@@ -456,9 +456,9 @@ SQLAlchemy 同步引擎与会话管理，支持 SQLite 和 PostgreSQL 双轨模�
 - `akshare`: 免费行情数据源
 - `tushare`: 付费行情数据源
 
-### 3.6 爬虫服务 (`backend/beef_crawler/`)
+### 3.6 行业新闻爬虫 (`backend/beef_crawler/`)
 
-牛肉信息系统爬虫服务，负责数据采集和处理。
+Scrapy 框架下的行业新闻爬虫服务，22 个 `*ScrapySpider` 面向全球农业/牛肉行业媒体网站（usda_fas、mla_au、la_nacion、drovers、rss_beef、Cronista、Subrayado、Monte Carlo、La Prensa 等），负责新闻文章采集、翻译入库。与 business_crawler 下的 beeftochina（必孚爬虫，目标站 beeftochina.com.cn）是两个完全独立的采集子系统。
 
 #### 3.6.1 CLI 工具 (`backend/beef_crawler/cli.py`)
 

@@ -1,4 +1,9 @@
-"""必孚爬虫（beef_crawler）能力门面 —— 与 business_crawler_facade 同款（ADR-016 聚合层）。
+"""行业新闻爬虫（beef_crawler）能力门面 —— 与 business_crawler_facade 同款（ADR-016 聚合层）。
+
+注意：beef_crawler 是 Scrapy 框架下 22 个 `*ScrapySpider` 组成的**行业新闻爬虫**，
+与 business_crawler 下的 beeftochina（必孚爬虫，目标站 beeftochina.com.cn）是两个
+完全独立的采集子系统——目录名前缀 `beef_` 在本项目里统一指"牛肉行业资讯"，
+不是"必孚公司"。
 
 背景（2026-09-23 修复）
 ----------------------

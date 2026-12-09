@@ -97,9 +97,9 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     # 2026-09-22 扁平包迁入 apps 后暴露的既有依赖
     ("strategies", "system"),  # strategy_service 消费 system/infrastructure/quant_bridge 迁移策略模板
     # 2026-09-23 顶层 vendored 引擎/爬虫包迁为独立 engine app 后暴露的既有依赖
-    ("market_data", "beef_crawler"),  # beef 子域消费必孚爬虫组件（spider/translator/db_modules）
+    ("market_data", "beef_crawler"),  # beef 子域消费行业新闻爬虫组件（spider/translator/db_modules）
     ("market_data", "business_crawler"),  # beef translate 消费业务爬虫 config
-    ("crawler", "beef_crawler"),  # wechat_price_crawler 消费必孚组件
+    ("crawler", "beef_crawler"),  # wechat_price_crawler 消费行业新闻爬虫组件
     # crawler ↔ business_crawler 循环已解耦（2026-09-23）：crawler 的 controllers/process
     # 改为经 backend/services/business_crawler_facade 聚合门面消费 business_crawler，
     # 静态依赖方向单向化，仅保留 business_crawler → crawler（见下）。

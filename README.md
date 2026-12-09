@@ -272,7 +272,7 @@ backend/
 │   ├── strategies/       # 策略管理
 │   └── trading/          # 交易
 ├── crawlers/             # 爬虫服务
-├── beef_crawler/         # 牛肉信息爬虫
+├── beef_crawler/         # 行业新闻爬虫（Scrapy，22 个媒体 Spider）
 ├── utils/                # 工具函数
 ├── tests/                # 测试
 ├── main.py               # FastAPI 应用入口

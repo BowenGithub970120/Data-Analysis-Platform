@@ -6,5 +6,5 @@
 /api/translate、/api/wechat），前端调用零改动。
 
 业务逻辑委托 ``market_data.infrastructure.beef_service``（已 DDD）与独立 legacy
-爬虫 ``beef_crawler``（必孚爬虫，逻辑未改动，仍被 lazy import 复用）。
+行业新闻爬虫 ``beef_crawler``（Scrapy 框架，逻辑未改动，仍被 lazy import 复用）。
 """
