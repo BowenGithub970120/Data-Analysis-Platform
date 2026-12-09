@@ -26,11 +26,25 @@ if __name__ == "__main__":
     # 热重载：仅当 APP_ENV 显式设为 "development" 时启用
     # 默认关闭，避免代码修改导致程序意外终止
     reload = os.getenv("APP_ENV", "") == "development"
+
+    # Windows TIME_WAIT 端口复用（Errno 10048 根治）
+    import socket
+
+    def _make_listen_socket(host: str, port: int) -> socket.socket:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((host, port))
+        s.listen(128)
+        return s
+
+    listen_sock = _make_listen_socket("0.0.0.0", port)
+
     uvicorn.run(
         "backend.main:app",
         host="0.0.0.0",
         port=port,
         reload=reload,
+        fd=listen_sock.fileno(),
         log_level="info" if verbose else "warning",
         access_log=verbose,
     )

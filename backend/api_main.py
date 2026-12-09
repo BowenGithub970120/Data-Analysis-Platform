@@ -73,9 +73,27 @@ def main() -> int:
             "[ProcessRole] API 进程（无进程内调度器）。请确保 scheduler 进程在跑：python -m backend.scheduler_main"
         )
 
+    import socket
+
     import uvicorn
 
-    uvicorn.run("backend.main:app", host=args.host, port=args.port, workers=args.workers)
+    # Windows TIME_WAIT 端口复用（Errno 10048 根治）
+    # 预创建带 SO_REUSEADDR 的监听 socket，让 uvicorn 接管 fd
+    def _make_listen_socket(host: str, port: int) -> socket.socket:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((host, port))
+        s.listen(128)
+        return s
+
+    listen_sock = _make_listen_socket(args.host, args.port)
+    uvicorn.run(
+        "backend.main:app",
+        host=args.host,
+        port=args.port,
+        workers=args.workers,
+        fd=listen_sock.fileno(),
+    )
     return 0
 
 
