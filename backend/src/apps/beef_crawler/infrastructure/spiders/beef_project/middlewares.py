@@ -139,10 +139,17 @@ class CurlCffiDownloaderMiddleware:
             # 将 curl_cffi 响应转换为 Scrapy Response
             from scrapy.http import HtmlResponse
 
+            resp_headers = dict(resp.headers)
+            # curl_cffi 已自动解码 gzip/br/brotli 压缩体，但响应头仍保留
+            # Content-Encoding，导致 Scrapy HttpCompressionMiddleware 二次解码
+            # 报 "brotli: decoder failed"。此处剥离该头，避免重复解码。
+            for enc_header in ("Content-Encoding", "content-encoding"):
+                resp_headers.pop(enc_header, None)
+
             return HtmlResponse(
                 url=resp.url,
                 status=resp.status_code,
-                headers=dict(resp.headers),
+                headers=resp_headers,
                 body=resp.content,
                 encoding="utf-8",
                 request=request,

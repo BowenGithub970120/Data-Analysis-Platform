@@ -40,6 +40,7 @@ REQUIRE_PROXY_SPIDERS: set[str] = {
     "inac",
     "rss_beef",
     "scot_consultoria",
+    "subrayado",
     "usda_fas",
 }
 

@@ -98,6 +98,12 @@ _PER_SPIDER_TIMEOUTS = {
     "scot_consultoria": 180,
     "usda_fas": 240,
     "moa_data": 240,
+    # 2026-12-09 新增 4 个拉美站点爬虫：详情页逐篇抓取 + 2s 延迟，
+    # 120s 默认预算不够，按列表规模给 180~240s
+    "el_cronista": 240,
+    "subrayado": 240,
+    "monte_carlo": 240,
+    "la_prensa": 180,
 }
 
 # 性能优先：顺序执行时先跑轻量/高收益数据源，重型站点后置

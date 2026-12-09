@@ -29,6 +29,10 @@ ARTICLE_SPIDER_NAMES = [
     "fegasacruz",
     "scot_consultoria",
     "pfsc_analysis_report",
+    "el_cronista",
+    "subrayado",
+    "monte_carlo",
+    "la_prensa",
 ]
 
 # ─── 监听爬虫列表（海关数据库）───────────────────────────────────────
@@ -60,6 +64,10 @@ SPIDER_CLASS_PATHS = {
     "fegasacruz": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.fegasacruz.FegasacruzScrapySpider",
     "scot_consultoria": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.scot_consultoria.ScotConsultoriaScrapySpider",
     "pfsc_analysis_report": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.pfsc_analysis_report.PfscAnalysisReportSpider",
+    "el_cronista": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.el_cronista.ElCronistaScrapySpider",
+    "subrayado": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.subrayado.SubrayadoScrapySpider",
+    "monte_carlo": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.monte_carlo.MonteCarloScrapySpider",
+    "la_prensa": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.la_prensa.LaPrensaScrapySpider",
     # 监听爬虫
     "cifer_query": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.cifer_query.CiferQuerySpider",
     "meat_import_list": "backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.meat_import_list.MeatImportListSpider",
