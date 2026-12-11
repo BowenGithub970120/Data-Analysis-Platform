@@ -73,27 +73,46 @@ def main() -> int:
             "[ProcessRole] API 进程（无进程内调度器）。请确保 scheduler 进程在跑：python -m backend.scheduler_main"
         )
 
+    import errno
     import socket
+    import time
 
     import uvicorn
 
-    # Windows TIME_WAIT 端口复用（Errno 10048 根治）
-    # 预创建带 SO_REUSEADDR 的监听 socket，让 uvicorn 接管 fd
-    def _make_listen_socket(host: str, port: int) -> socket.socket:
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((host, port))
-        s.listen(128)
-        return s
+    # Windows TIME_WAIT 防御：kill-ports.cjs 的 TCP connect() 轮询对 TIME_WAIT
+    # 可能误判为空闲（ECONNREFUSED），但 uvicorn 内部再 bind 会报 Errno 10048，
+    # 且它 sys.exit(1) 不 raise，外面 try/except 抓不到。
+    # 解法：先用普通 socket 做 bind 探测（raise OSError，能被我们 retry 接住），
+    # 累计等 62s 覆盖 TIME_WAIT，成功后正常 uvicorn.run。
+    # 注意不用 SO_REUSEADDR —— Windows 对 TIME_WAIT 不允许它抢占，会抛 10013。
+    _PORT_BUSY_ERRNOS = {
+        errno.EADDRINUSE,  # Linux
+        errno.EACCES,  # Windows Python 3.10+ 把 10013 映射成 errno=13
+        13,  # 保险
+        10048,  # WinError 10048 TIME_WAIT
+    }
+    _RETRY_INTERVALS = [2, 4, 8, 16, 32]  # 累计 62s
 
-    listen_sock = _make_listen_socket(args.host, args.port)
-    uvicorn.run(
-        "backend.main:app",
-        host=args.host,
-        port=args.port,
-        workers=args.workers,
-        fd=listen_sock.fileno(),
-    )
+    for attempt, wait in enumerate(_RETRY_INTERVALS, start=1):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.bind((args.host, args.port))
+            s.close()
+            break
+        except OSError as exc:
+            if exc.errno not in _PORT_BUSY_ERRNOS or attempt >= len(_RETRY_INTERVALS):
+                raise
+            logging.getLogger(__name__).warning(
+                "[端口] %s 仍在 TIME_WAIT（Errno %s），%ss 后第 %s/%s 次重试",
+                args.port,
+                exc.errno,
+                wait,
+                attempt,
+                len(_RETRY_INTERVALS),
+            )
+            time.sleep(wait)
+
+    uvicorn.run("backend.main:app", host=args.host, port=args.port, workers=args.workers)
     return 0
 
 

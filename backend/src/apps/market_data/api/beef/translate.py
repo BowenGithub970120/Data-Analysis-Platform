@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/translate", tags=["beef-translate"], dependencie
 @router.get("/status")
 def translate_status():
     """获取翻译引擎状态"""
-    from backend.services.beef_crawler_facade import beef_translator as translator
+    from backend.services.industry_news_facade import industry_translator as translator
 
     return success(data=translator.get_engine_status())
 
@@ -73,8 +73,8 @@ async def save_translate_config(request: Request):
     save_config(cfg)
 
     try:
-        from backend.services.beef_crawler_facade import beef_config as _bc_cfg
-        from backend.services.beef_crawler_facade import beef_translator as _bc_trans
+        from backend.services.industry_news_facade import industry_config as _bc_cfg
+        from backend.services.industry_news_facade import industry_translator as _bc_trans
 
         importlib.reload(_bc_cfg)
         importlib.reload(_bc_trans)
@@ -89,7 +89,7 @@ async def save_translate_config(request: Request):
 @router.post("/test")
 async def translate_test(request: Request):
     """测试翻译功能"""
-    from backend.services.beef_crawler_facade import beef_translator as translator
+    from backend.services.industry_news_facade import industry_translator as translator
 
     try:
         body = await request.json() or {}

@@ -176,7 +176,7 @@
 <script setup lang="ts">
   import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { useCrawlerStore } from '@/store/modules/beef-crawler'
+  import { useCrawlerStore } from '@/store/modules/industry-news'
   import CrawlerRuntimePanel from './components/CrawlerRuntimePanel.vue'
   import SourceDistributionCard from './components/SourceDistributionCard.vue'
   import CrawlerPanelSettings from './CrawlerPanelSettings.vue'

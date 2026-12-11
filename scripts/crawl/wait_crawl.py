@@ -8,7 +8,7 @@ import warnings
 warnings.filterwarnings("ignore")
 sys.path.insert(0, "backend")
 
-from backend.src.apps.beef_crawler.application.scheduling.article_scheduler import get_status  # noqa: E402
+from backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler import get_status  # noqa: E402
 
 print("等待爬取完成（最多 2 分钟）...")
 print()

@@ -18,10 +18,10 @@ from pathlib import Path
 # 将 backend 加入 sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from backend.src.apps.beef_crawler.domain.services.translator import translate_to_zh
+from backend.src.apps.industry_news_crawler.domain.services.translator import translate_to_zh
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = PROJECT_ROOT / "data" / "crawler" / "beef_cattle_articles.db"
+DB_PATH = PROJECT_ROOT / "data" / "crawler" / "industry_news.db"
 BATCH_SIZE = 10  # 每批提交一次
 DRY_RUN = "--dry-run" in sys.argv
 

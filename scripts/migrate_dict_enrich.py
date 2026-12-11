@@ -19,7 +19,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UNIFIED_DB = os.path.join(BASE, "data", "app", "unified.db")
 LOGS_DB = os.path.join(BASE, "data", "app", "logs.db")
 BASE_DATA_DB = os.path.join(BASE, "data", "app", "base_data.db")
-BEEF_CATTLE_DB = os.path.join(BASE, "data", "crawler", "beef_cattle_articles.db")
+BEEF_CATTLE_DB = os.path.join(BASE, "data", "crawler", "industry_news.db")
 IAM_DB = os.path.join(BASE, "data", "app", "iam.db")
 
 

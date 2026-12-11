@@ -56,7 +56,7 @@ def __getattr__(name):
 
     刻意**不**把结果写回 ``globals()``：一旦缓存，测试用 monkeypatch 替换源模块
     属性后，经由本门面取到的仍是缓存里的旧对象，补丁静默失效
-    （2026-09-23 在 beef_crawler_facade 上已实际踩到，8 条用例挂红）。
+    （2026-09-23 在 industry_news_facade 上已实际踩到，8 条用例挂红）。
     每次重新 import_module 的成本可忽略（sys.modules 命中）。
     """
     mod_path = _LAZY_SYMBOLS.get(name)

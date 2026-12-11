@@ -312,7 +312,7 @@
 <script setup lang="ts">
   // 审计#9批次2: 类型错误已修复
   import { reactive, computed, watch, ref } from 'vue'
-  import type { SchedulerConfig } from '@/store/modules/beef-crawler'
+  import type { SchedulerConfig } from '@/store/modules/industry-news'
   import WechatPanel from './WechatPanel.vue'
 
   defineOptions({ name: 'CrawlerPanelSettings' })

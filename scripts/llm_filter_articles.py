@@ -50,7 +50,7 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 # ── 数据库路径 ──────────────────────────────────
-_DEFAULT_DB_PATH: str = os.path.join(_PROJECT_ROOT, "data", "crawler", "beef_cattle_articles.db")
+_DEFAULT_DB_PATH: str = os.path.join(_PROJECT_ROOT, "data", "crawler", "industry_news.db")
 
 # ── 日志配置 ────────────────────────────────────
 logging.basicConfig(
@@ -166,10 +166,10 @@ def run_filter(
     """
     # 延迟导入，避免未安装 beef_crawler 时直接报错
     try:
-        from backend.src.apps.beef_crawler.domain.services.llm_classifier import classify_article
+        from backend.src.apps.industry_news_crawler.domain.services.llm_classifier import classify_article
     except ImportError as e:
         logger.error("无法导入 llm_classifier 模块: %s", e)
-        logger.error("请确认 backend/beef_crawler/llm_classifier.py 存在且路径正确")
+        logger.error("请确认 backend/src/apps/industry_news_crawler/llm_classifier.py 存在且路径正确")
         return {"total": 0, "relevant": 0, "junk": 0, "errors": 0, "marked": 0}
 
     # 确保 is_junk 列存在

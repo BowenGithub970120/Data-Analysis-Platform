@@ -359,7 +359,7 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 | F5 | 存量失败 `test_crypto.py::TestGetOrGenerateKey::test_uses_os_getenv_at_call_time` | 单跑即红，stash 对照同样红（与 F 批次同款 env-at-call-time 模式） | 同 test_core_helpers 修法 |
 | **F6** | **测试隔离从未对 app 级测试生效**（🔴 本批最重发现） | 跑 `pytest backend/src/apps/...` 时 rootdir 解析到 `backend/`，`backend/tests/conftest.py` **不加载**，`ART_DATA_DIR` 为空 → 测试直连生产 `data/`。已入库的 14 个契约测试因此一路绿灯：不是它们通过了，是生产库里表都在。手动给它们临时数据目录后立刻大面积 `no such table` | ✅ 已修：新增 `backend/conftest.py` 把隔离提到 `backend/` 层 |
 | **F7** | 测试临时数据根缺 schema bootstrap | 隔离后 `quant_backtests`/`quant_strategies`/`factor_definitions`/`break_even_scenarios` 等全部 `no such table`；真实库里都有 | ✅ 已修：`shared/testing/schema.py` 的 `ensure_test_schema()`（组合根 `init_all_databases` + 迁移树 runner） |
-| **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/beef_cattle_articles.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
+| **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/industry_news.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
 | **F9** | `/api/filter/groups`、`/spiders` | `RuntimeError: generator didn't stop after throw()`（依赖生成器清理异常，`market_data/api/beef/filter.py`） | 排诊依赖生成器 |
 | **F10** | `system` 的 `base-data` 面在空环境 500 | `base_data.db` 是独立库，不在 `init_all_databases()` 覆盖内，也无迁移 → 「基础数据库不存在」。生产库有该表 | 补迁移；修好后去掉排除项 |
 | **F11** | `beef_crawler` config 在导入时 `load_dotenv(override=True)` | 把 `.env.local`（含 `ENABLE_MOCK_REALTIME=1`）灌进测试进程 `os.environ`，晚于 settings 单例固化 → 环境变量与 settings 不一致，路由数随导入顺序变化（market_data 路由数 125/120 即由此） | 收敛到显式注入，别在 import 期改全局环境 |

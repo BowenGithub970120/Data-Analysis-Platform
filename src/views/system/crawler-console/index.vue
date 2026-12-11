@@ -172,7 +172,7 @@
 
 <script setup lang="ts">
   import { computed, onMounted, reactive, ref } from 'vue'
-  import { useCrawlerStore } from '@/store/modules/beef-crawler'
+  import { useCrawlerStore } from '@/store/modules/industry-news'
   import CrawlerPanel from './CrawlerPanel.vue'
   import FilterConfig from './FilterConfig.vue'
   import CrawlerManager from './CrawlerManager.vue'
@@ -519,6 +519,7 @@
       background: rgb(255 255 255 / 2%);
       border-color: rgb(255 255 255 / 6%);
     }
+
     border-radius: var(--radius-lg);
     transition: all 0.2s ease;
   }

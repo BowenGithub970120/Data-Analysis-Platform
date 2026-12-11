@@ -145,7 +145,7 @@ _PATH_PATTERNS = (
 # 允许逃出 app 边界的既有写法（均为 Scrapy 子进程的显式降级分支，
 # 主路径已改用 shared.core.paths，此处保留 try/except 后的兜底推算）
 PATH_ALLOWLIST = {
-    "backend/src/apps/beef_crawler/infrastructure/config.py",
+    "backend/src/apps/industry_news_crawler/infrastructure/config.py",
 }
 
 

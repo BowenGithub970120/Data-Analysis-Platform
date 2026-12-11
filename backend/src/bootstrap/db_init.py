@@ -32,15 +32,15 @@ def init_all_databases() -> None:
     init_break_even_db()
 
     # 牛肉爬虫数据库
-    _init_beef_database()
+    _init_industry_database()
 
     logger.warning("[OK] 数据库表初始化完成")
 
 
-def _init_beef_database() -> None:
+def _init_industry_database() -> None:
     """初始化牛肉爬虫数据库（可选，失败不影响主流程）"""
     try:
-        import backend.src.apps.beef_crawler.infrastructure.persistence.database as beef_db
+        import backend.src.apps.industry_news_crawler.infrastructure.persistence.database as beef_db
 
         beef_db.init_db()
         beef_db.init_spider_schedules()

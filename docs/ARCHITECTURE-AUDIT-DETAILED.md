@@ -339,7 +339,7 @@ beef_crawler/
 
 **问题描述**: `backend/services/` 目录包含：
 
-- `beef_crawler_facade.py`
+- `industry_news_facade.py`
 - `business_crawler_facade.py`
 - `dashboard_aggregate.py`
 - `static_config.json`

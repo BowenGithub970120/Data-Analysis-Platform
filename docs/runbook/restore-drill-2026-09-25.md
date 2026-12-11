@@ -48,7 +48,7 @@
 | cattle_global_jobs.db | ✅ | `database/backups/data/cattle_global_jobs/cattle_global_jobs_20260925_185502.db` | 2026-09-25 18:55 | 0.0 | ok | 1 | 0 | 0 | 0.01 |
 | cattle_mexico.db | ✅ | `database/backups/data/cattle_mexico/cattle_mexico_20260925_185502.db` | 2026-09-25 18:55 | 0.0 | ok | 0 | 0 | 0 | 0.0 |
 | cattle_paraguay.db | ✅ | `database/backups/data/cattle_paraguay/cattle_paraguay_20260925_185502.db` | 2026-09-25 18:55 | 0.0 | ok | 0 | 0 | 0 | 0.0 |
-| beef_cattle_articles.db | ✅ | `database/backups/crawler/beef_cattle_articles/beef_cattle_articles_20260925_185502.db` | 2026-09-25 18:55 | 11.9 | ok | 23 | 24186 | 24186 | 0.17 |
+| industry_news.db | ✅ | `database/backups/crawler/beef_cattle_articles/beef_cattle_articles_20260925_185502.db` | 2026-09-25 18:55 | 11.9 | ok | 23 | 24186 | 24186 | 0.17 |
 | beeftochina_prices.db | ✅ | `database/backups/crawler/beeftochina_prices/beeftochina_prices_20260925_185502.db` | 2026-09-25 18:55 | 0.0 | ok | 0 | 0 | 0 | 0.01 |
 | mooket_products.db | ✅ | `database/backups/crawler/mooket_products/mooket_products_20260925_185502.db` | 2026-09-25 18:55 | 478.1 | ok | 3 | 155446 | 155446 | 1.43 |
 | roujiaosuo_products.db | ✅ | `database/backups/crawler/roujiaosuo_products/roujiaosuo_products_20260925_185503.db` | 2026-09-25 18:55 | 106.4 | ok | 1 | 262811 | 262811 | 3.62 |

@@ -291,7 +291,7 @@ class _Settings(BaseSettings):
 
     @property
     def DB_PATH_BEEF_CATTLE(self) -> Path:
-        return self.DB_DIR_CRAWLER / "beef_cattle_articles.db"
+        return self.DB_DIR_CRAWLER / "industry_news.db"
 
     @property
     def DB_PATH_BEEFTOCHINA(self) -> Path:
@@ -678,7 +678,7 @@ class _Settings(BaseSettings):
     )
 
     # ━━━ 爬虫 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    BEEF_CRAWLER_PORT: int = Field(default=5000, gt=0, le=65535)
+    INDUSTRY_NEWS_CRAWLER_PORT: int = Field(default=5000, gt=0, le=65535)
 
     # ━━━ 爬虫凭证（敏感配置，从环境变量读取）━━━━━━━━━━━━━
     # 牛小号

@@ -41,7 +41,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉文章爬虫调度器
     try:
-        from backend.src.apps.beef_crawler.application.scheduling import article_scheduler
+        from backend.src.apps.industry_news_crawler.application.scheduling import article_scheduler
 
         article_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -50,7 +50,7 @@ def stop_legacy_schedulers() -> None:
 
     # 牛肉海关监听调度器
     try:
-        from backend.src.apps.beef_crawler.application.scheduling import monitor_scheduler
+        from backend.src.apps.industry_news_crawler.application.scheduling import monitor_scheduler
 
         monitor_scheduler.shutdown_scheduler()
     except Exception as _exc:
@@ -74,8 +74,8 @@ def _start_article_scheduler() -> None:
     import contextlib
 
     try:
-        from backend.src.apps.beef_crawler.application.scheduling import article_scheduler
-        from backend.src.apps.beef_crawler.infrastructure.persistence.database import get_scheduler_config
+        from backend.src.apps.industry_news_crawler.application.scheduling import article_scheduler
+        from backend.src.apps.industry_news_crawler.infrastructure.persistence.database import get_scheduler_config
 
         sched_cfg = {}
         with contextlib.suppress(Exception):
@@ -95,13 +95,15 @@ def _start_monitor_scheduler() -> None:
     import contextlib
 
     try:
-        from backend.src.apps.beef_crawler.application.scheduling import monitor_scheduler
-        from backend.src.apps.beef_crawler.infrastructure.persistence.database import get_monitor_schedule_config
+        from backend.src.apps.industry_news_crawler.application.scheduling import monitor_scheduler
+        from backend.src.apps.industry_news_crawler.infrastructure.persistence.database import (
+            get_monitor_schedule_config,
+        )
 
         # 启动前清理残留的 running 状态（后端重启后旧进程已死，但 DB 里 running 仍为 1）
         with contextlib.suppress(Exception):
-            from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules import get_conn
-            from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.monitor_db import (
+            from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules import get_conn
+            from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.monitor_db import (
                 reset_monitor_progress,
             )
 

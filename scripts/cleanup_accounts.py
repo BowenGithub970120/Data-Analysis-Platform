@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-conn = sqlite3.connect(str(PROJECT_ROOT / "data" / "crawler" / "beef_cattle_articles.db"))
+conn = sqlite3.connect(str(PROJECT_ROOT / "data" / "crawler" / "industry_news.db"))
 conn.row_factory = sqlite3.Row
 
 target_ids = [752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764]

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # ── 默认数据库路径（通过 db_path 工具函数获取）──────────
 from backend.src.shared.common.db_path import get_db_path
 
-_DEFAULT_DB_PATH = get_db_path("beef_cattle_articles.db")
+_DEFAULT_DB_PATH = get_db_path("industry_news.db")
 
 # ── 照片库文章过滤（标题前缀，列表/统计/筛选统一排除）──────────
 # 爬虫会从部分源（如 FEGASACRUZ / Publiagro 玻利维亚）抓取"📷照片库|..."类图集文章，
@@ -31,7 +31,7 @@ _ARTICLE_UPDATABLE_COLUMNS = frozenset(
 
 
 class BeefService:
-    """牛肉爬虫模块数据库服务，统一管理 beef_cattle_articles.db 的所有读写操作。"""
+    """牛肉爬虫模块数据库服务，统一管理 industry_news.db 的所有读写操作。"""
 
     def __init__(self, db_path: str | None = None):
         self.db_path = db_path or _DEFAULT_DB_PATH

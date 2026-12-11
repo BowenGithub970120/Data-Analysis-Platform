@@ -11,7 +11,7 @@ import time  # noqa: E402
 
 # 设置路径
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend", "beef_crawler"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend/src/apps", "industry_news_crawler"))
 
 # 禁用所有警告
 import warnings  # noqa: E402
@@ -31,7 +31,7 @@ print(f"sys.path[0]: {sys.path[0]}")
 
 # 读取实际的 _SCRAPY_SCRIPT_TEMPLATE
 with open(
-    os.path.join(os.path.dirname(__file__), "backend", "beef_crawler", "schedulers", "article_scheduler.py"),
+    os.path.join(os.path.dirname(__file__), "backend/src/apps", "industry_news_crawler", "schedulers", "article_scheduler.py"),
     encoding="utf-8",
 ) as f:
     content = f.read()
@@ -90,7 +90,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend"))
 
 # 重新读取，不使用 re，直接从 article_scheduler.py 读取 _SCRAPY_SCRIPT_TEMPLATE
 with open(
-    os.path.join(os.path.dirname(__file__), "backend", "beef_crawler", "schedulers", "article_scheduler.py"),
+    os.path.join(os.path.dirname(__file__), "backend/src/apps", "industry_news_crawler", "schedulers", "article_scheduler.py"),
     encoding="utf-8",
 ) as f:
     content = f.read()

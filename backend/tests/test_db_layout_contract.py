@@ -9,7 +9,7 @@
     backend/src/data/app/logs.db                 68 行             ← 真库 361208 行
     backend/src/data/app/market_insight.db       0 表              ← 真库 52602 行
     backend/src/data/cattle_global/cattle_argentina.db  0 表       ← 真库 327182 行
-    backend/src/data/crawler/beef_cattle_articles.db    0 表       ← 真库 24186 行
+    backend/src/data/crawler/industry_news.db    0 表       ← 真库 24186 行
     backend/src/apps/business_crawler/data/app/market_prices.db 0 行 ← 真库 1001144 行
 
 这类影子库**不报错**，只是静默写入一个没人读的空库——采集/写入「成功」但数据

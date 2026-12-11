@@ -26,7 +26,10 @@ try:
 except ImportError:
     pass
 
-from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.wechat_db import add_wechat_account, get_wechat_accounts
+from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.wechat_db import (
+    add_wechat_account,
+    get_wechat_accounts,
+)
 
 new_accounts = [
     ("国际冷链", "gh_37ec4a8c28f8"),

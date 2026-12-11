@@ -39,7 +39,7 @@ router = APIRouter(
 @router.get("/schedule/config")
 def get_scheduler_config():
     """获取文章爬虫定时配置"""
-    from backend.services.beef_crawler_facade import beef_database as db
+    from backend.services.industry_news_facade import industry_database as db
 
     return success(data=db.get_scheduler_config())
 
@@ -47,8 +47,8 @@ def get_scheduler_config():
 @router.post("/schedule/config")
 async def save_scheduler_config(request: Request):
     """保存文章爬虫定时配置"""
-    from backend.services.beef_crawler_facade import article_scheduler as sched
-    from backend.services.beef_crawler_facade import beef_database as db
+    from backend.services.industry_news_facade import article_scheduler as sched
+    from backend.services.industry_news_facade import industry_database as db
 
     try:
         body = await request.json() or {}
@@ -107,8 +107,8 @@ async def save_scheduler_config(request: Request):
 @router.get("/schedule/spiders")
 def get_spider_schedules():
     """获取文章爬虫的定时配置（不含海关监听爬虫）"""
-    from backend.services.beef_crawler_facade import ARTICLE_SPIDER_NAMES
-    from backend.services.beef_crawler_facade import beef_database as db
+    from backend.services.industry_news_facade import ARTICLE_SPIDER_NAMES
+    from backend.services.industry_news_facade import industry_database as db
 
     schedules = db.get_spider_schedules()
     article_set = set(ARTICLE_SPIDER_NAMES)
@@ -119,7 +119,7 @@ def get_spider_schedules():
 @router.post("/schedule/spiders/init")
 async def init_spider_schedules(request: Request):
     """初始化所有文章爬虫的默认配置"""
-    from backend.services.beef_crawler_facade import beef_database as db
+    from backend.services.industry_news_facade import industry_database as db
 
     try:
         body = await request.json() or {}
@@ -134,8 +134,8 @@ async def init_spider_schedules(request: Request):
 @router.post("/schedule/spiders/{spider_name}")
 async def update_spider_schedule(spider_name: str, request: Request):
     """更新单个文章爬虫的定时配置"""
-    from backend.services.beef_crawler_facade import ARTICLE_SPIDER_NAMES
-    from backend.services.beef_crawler_facade import beef_database as db
+    from backend.services.industry_news_facade import ARTICLE_SPIDER_NAMES
+    from backend.services.industry_news_facade import industry_database as db
 
     if spider_name not in ARTICLE_SPIDER_NAMES:
         return bad_request("该接口仅支持文章爬虫，海关监听请使用独立监听配置")
@@ -167,7 +167,7 @@ async def trigger_article_crawl(request: Request = None):
         start_date: 开始日期 (YYYY-MM-DD)
         end_date: 结束日期 (YYYY-MM-DD)
     """
-    from backend.services.beef_crawler_facade import article_scheduler as sched
+    from backend.services.industry_news_facade import article_scheduler as sched
 
     body = {}
     if request:
@@ -188,7 +188,7 @@ async def trigger_article_crawl(request: Request = None):
 @router.post("/stop")
 def stop_article_crawl():
     """停止资讯爬虫 — 仅停止文章 spider，不影响价格爬虫"""
-    from backend.services.beef_crawler_facade import article_scheduler as sched
+    from backend.services.industry_news_facade import article_scheduler as sched
 
     result = sched.stop_crawl()
     if result.get("stopped"):
@@ -200,7 +200,7 @@ def stop_article_crawl():
 @router.get("/status")
 def get_article_crawl_status():
     """获取文章爬虫运行状态"""
-    from backend.services.beef_crawler_facade import article_scheduler as sched
+    from backend.services.industry_news_facade import article_scheduler as sched
 
     status = sched.get_status()
     return success(data=status)

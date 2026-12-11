@@ -71,21 +71,21 @@ def mock_beef_crawler_modules():
 
     saved = {}
     modules_to_mock = {
-        "backend.src.apps.beef_crawler.application.scheduling": _types.ModuleType(
-            "backend.src.apps.beef_crawler.application.scheduling"
+        "backend.src.apps.industry_news_crawler.application.scheduling": _types.ModuleType(
+            "backend.src.apps.industry_news_crawler.application.scheduling"
         ),
-        "backend.src.apps.beef_crawler.application.scheduling.article_scheduler": _types.ModuleType(
-            "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
+        "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler": _types.ModuleType(
+            "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ),
     }
 
-    sched_mod = modules_to_mock["backend.src.apps.beef_crawler.application.scheduling.article_scheduler"]
+    sched_mod = modules_to_mock["backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"]
     sched_mod.start_scheduler = MagicMock()
     sched_mod.trigger_manual = MagicMock(return_value={"triggered": True})
     sched_mod.stop_crawl = MagicMock(return_value={"stopped": True})
     sched_mod.get_status = MagicMock(return_value={"running": False})
 
-    modules_to_mock["backend.src.apps.beef_crawler.application.scheduling"].article_scheduler = sched_mod
+    modules_to_mock["backend.src.apps.industry_news_crawler.application.scheduling"].article_scheduler = sched_mod
 
     for name, mod in modules_to_mock.items():
         if name in _sys.modules:
@@ -1594,7 +1594,7 @@ class TestMarketInsightRouter:
 
 @pytest.mark.skip(reason="beef 路由模块已重构，私有函数移至服务层")
 class TestArticleCrawlerRouter:
-    """文章爬虫控制 + 调度 API — mock backend.src.apps.beef_crawler.infrastructure.persistence.database"""
+    """文章爬虫控制 + 调度 API — mock backend.src.apps.industry_news_crawler.infrastructure.persistence.database"""
 
     @pytest.fixture
     def client(self):
@@ -1606,7 +1606,7 @@ class TestArticleCrawlerRouter:
 
     def test_get_scheduler_config(self, client):
         with patch(
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database.get_scheduler_config"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database.get_scheduler_config"
         ) as mock_cfg:
             mock_cfg.return_value = {"enabled": True, "interval_hours": 6}
             resp = client.get("/api/article-crawler/schedule/config")
@@ -1615,7 +1615,7 @@ class TestArticleCrawlerRouter:
 
     def test_get_spider_schedules(self, client):
         with patch(
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database.get_spider_schedules"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database.get_spider_schedules"
         ) as mock_sched:
             mock_sched.return_value = [{"spider_name": "s1", "enabled": True}]
             resp = client.get("/api/article-crawler/schedule/spiders")
@@ -1647,7 +1647,7 @@ class TestBeefCrawlRouter:
 
     def test_crawl_status_no_progress(self, client, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
+            "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ].get_status.return_value = {"running": False}
         resp = client.get("/api/article-crawler/status")
         assert resp.status_code == 200

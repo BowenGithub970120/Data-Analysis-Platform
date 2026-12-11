@@ -32,7 +32,10 @@ from datetime import datetime
 import pandas as pd
 import requests
 
-from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.wechat_db import get_wechat_accounts, get_wechat_config
+from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.wechat_db import (
+    get_wechat_accounts,
+    get_wechat_config,
+)
 
 # 关键词筛选
 KEYWORDS = ["期货", "现货", "报盘", "报价"]

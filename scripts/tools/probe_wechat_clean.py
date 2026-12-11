@@ -10,7 +10,7 @@ from datetime import datetime
 
 import requests
 
-db = "C:/Users/Scarcity/Desktop/Data-analysis/data/crawler/beef_cattle_articles.db"
+db = "C:/Users/Scarcity/Desktop/Data-analysis/data/crawler/industry_news.db"
 c = sqlite3.connect(db)
 c.row_factory = sqlite3.Row
 row = c.execute("SELECT cookie, token FROM wechat_config WHERE id=1").fetchone()

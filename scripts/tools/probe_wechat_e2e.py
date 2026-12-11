@@ -7,16 +7,16 @@ import sqlite3
 import sys
 import time
 
-sys.path.insert(0, "backend/beef_crawler/scrapy_spiders/beef_project/spiders")
+sys.path.insert(0, "backend/src/apps/industry_news_crawler/scrapy_spiders/industry_news_project/spiders")
 
 # 直接读 wechat_mp 的方法，绕开 Scrapy 框架
 sys.path.insert(0, "backend")
-from backend.src.apps.beef_crawler.infrastructure.spiders.beef_project.spiders.wechat_mp import (
+from backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.wechat_mp import (
     BASE_HEADERS,
     WechatMpScrapySpider,
 )
 
-db = "C:/Users/Scarcity/Desktop/Data-analysis/data/crawler/beef_cattle_articles.db"
+db = "C:/Users/Scarcity/Desktop/Data-analysis/data/crawler/industry_news.db"
 c = sqlite3.connect(db)
 c.row_factory = sqlite3.Row
 row = c.execute("SELECT cookie, token FROM wechat_config WHERE id=1").fetchone()

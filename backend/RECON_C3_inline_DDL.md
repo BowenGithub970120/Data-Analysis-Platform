@@ -29,7 +29,7 @@
 | `datacenter.db` | `data/app/datacenter.db` | datacenter | 0（已移除） | `app/datacenter` | 🟢 **already-done** |
 | `profit_analysis.db` | `data/app/profit_analysis.db` | business | 2 | `app/profit_analysis` | 🟢 **clean** |
 | `beef.db` | `data/app/beef.db` | crawler(aafc) | 1 | `app/beef` | 🟢 **clean** |
-| `beef_cattle_articles.db` | `data/crawler/beef_cattle_articles.db` | beef_crawler | 14 | `crawler/beef_cattle_articles` | 🟢 **clean** |
+| `industry_news.db` | `data/crawler/industry_news.db` | beef_crawler | 14 | `crawler/beef_cattle_articles` | 🟢 **clean** |
 | `market_prices.db` | `data/app/market_prices.db` | crawler(controllers) / business_crawler(beeftochina,niuxiaohao) | 2 | `app/market_prices` | 🟢 **clean** |
 | `wechat_oa.db` | `data/crawler/wechat_oa.db` | crawler(controllers) / business_crawler(niuxiaohao) | 1 | `crawler/wechat_oa` | 🟢 **clean** |
 | `mooket_products.db` | `data/crawler/mooket_products.db` | business_crawler(mooket) | 3 | `crawler/mooket_products` | 🟢 **clean** |
@@ -65,9 +65,9 @@
 - migration `app/beef/0001_init.sql`：`articles` ✅
 - **结论**：内联 `articles` 可删。
 
-### 2.3 `beef_cattle_articles.db`（`data/crawler/beef_cattle_articles.db`）
+### 2.3 `industry_news.db`（`data/crawler/industry_news.db`）
 
-- 归属：beef_crawler（所有 db_modules 连 `config.DB_PATH` = `DB_DIR_CRAWLER / "beef_cattle_articles.db"`，`config.py:70`）
+- 归属：beef_crawler（所有 db_modules 连 `config.DB_PATH` = `DB_DIR_CRAWLER / "industry_news.db"`，`config.py:70`）
 - 内联表（均经 `CREATE TABLE IF NOT EXISTS`）：
   - `filter_db.py:23 keyword_groups`、`filter_db.py:35 spider_filter_config`
   - `monitor_db.py:28 monitor_enterprises`、`monitor_db.py:49 monitor_progress`、`monitor_db.py:68 monitor_change_records`、`monitor_db.py:82 monitor_schedule_config`、`monitor_db.py:140 monitor_enterprises_new`
@@ -246,7 +246,7 @@
 
 - `customer_management.db`（`app/customer_management`，表`企查查基础数据`/`客户档案列表`）：代码无引用 → **疑似孤儿**（crm 实际写 `unified.db`）。建议在 unified 收口时一并澄清，勿误用此 migration 顶替。
 - `base_data.db`（`app/base_data`，`payment_banks`/`products`/`countries`/`categories`/`tax_rates`/`currencies`）：被 `market_data/base_data_service.py`、`system/api/base_data_router.py` 经 `db_path.py` 引用（需确认是否连 `base_data.db`）。若确为在用库且无内联 → 已收口。
-- `article_management.db`（`app/article_management`，`articles`/`categories`/`tags`/`trash`/`comments`）：代码无内联引用（beef_crawler 的 articles 在 `beef_cattle_articles.db`）。核实是否仍被某服务使用。
+- `article_management.db`（`app/article_management`，`articles`/`categories`/`tags`/`trash`/`comments`）：代码无内联引用（beef_crawler 的 articles 在 `industry_news.db`）。核实是否仍被某服务使用。
 - `logs.db`（`app/logs`，10 张日志表）：代码无内联引用 → 已收口或孤儿，核实。
 - `shipping_freight.db`（`app/shipping_freight`）：生产无内联（仅 `shipping/tests/*.py` 内联，测试用）→ 已收口。
 - `scheduler/scheduler.db`（`scheduler/scheduler`，`scheduled_tasks`/`worker_jobs`）：scheduler 模块 2026-07-31 已移除（`config.py:232` 注释）→ **疑似孤儿迁移**，核实后可清理。
@@ -259,7 +259,7 @@
 
 1. **第 1 批（最安全，独占库 + 0001 已完整接管，纯删内联）**：
    - `datacenter.db`（已是标杆，验证流程）
-   - `profit_analysis.db`、`beef.db`、`beef_cattle_articles.db`、`market_prices.db`、`wechat_oa.db`、`mooket_products.db`、`roujiaosuo_products.db`、`market_insight.db`、`global_psd.db`、`cattle_global_jobs.db`
+   - `profit_analysis.db`、`beef.db`、`industry_news.db`、`market_prices.db`、`wechat_oa.db`、`mooket_products.db`、`roujiaosuo_products.db`、`market_insight.db`、`global_psd.db`、`cattle_global_jobs.db`
    - 动作：baseline → 删除对应 app 内联 `CREATE TABLE`（含 `CREATE INDEX` 若有）→ 跑测试。
 
 2. **第 2 批（cattle_global 静态表批量收口）**：

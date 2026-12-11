@@ -131,7 +131,7 @@ def load_token_and_headers():
         pass
 
     import base64  # noqa: I001
-    from backend.services.beef_crawler_facade import get_wechat_config  # noqa: I001
+    from backend.services.industry_news_facade import get_wechat_config  # noqa: I001
     from services.exchange_service import ExchangeService  # noqa: I001
 
     config = get_wechat_config()

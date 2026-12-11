@@ -7,7 +7,7 @@ sys.path.insert(0, "backend")
 import json  # noqa: E402
 import sqlite3  # noqa: E402
 
-from backend.src.apps.beef_crawler.infrastructure.config import DB_PATH  # noqa: E402
+from backend.src.apps.industry_news_crawler.infrastructure.config import DB_PATH  # noqa: E402
 
 conn = sqlite3.connect(DB_PATH)
 cur = conn.cursor()

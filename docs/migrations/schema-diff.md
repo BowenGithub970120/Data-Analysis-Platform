@@ -95,7 +95,7 @@
 | `data/cattle_global/cattle_uruguay.db` | 29 | 4 | 1 |
 | `data/cattle_global/cattle_usa.db` | 60 | 25 | 4 |
 | `data/cattle_global_jobs.db` | 1 | 1 | 0 |
-| `data/crawler/beef_cattle_articles.db` | 23 | 16 | 7 |
+| `data/crawler/industry_news.db` | 23 | 16 | 7 |
 | `data/crawler/beeftochina_prices.db` | 0 | 0 | 0 |
 | `data/crawler/mooket_products.db` | 3 | 3 | 3 |
 | `data/crawler/roujiaosuo_products.db` | 1 | 1 | 1 |
@@ -220,7 +220,7 @@
 | `backend/tests/services/test_beef_service.py:26` | test | (11c) ['id', 'title', 'url', 'source', 'category', 'summary', 'publish_time', 'crawl_time', 'product_type', 'created_at', 'is_junk'] |
 | 实库 `data/app/article_management.db` | LIVE | (15c) ['id', 'title', 'content', 'summary', 'cover', 'category', 'tags', 'status', 'author', 'source', 'view_count', 'like_count', 'publish_time', 'created_at', 'updated_at'] |
 | 实库 `data/app/beef.db` | LIVE | (14c) ['id', 'title', 'url', 'source', 'category', 'summary', 'publish_time', 'crawl_time', 'product_type', 'created_at', 'is_junk', 'content', 'crawled_at', 'metadata'] |
-| 实库 `data/crawler/beef_cattle_articles.db` | LIVE | (19c) ['id', 'title', 'url', 'url_hash', 'source', 'category', 'summary', 'publish_time', 'crawl_time', 'created_at', 'product_type', 'content', 'content_fetched_at', 'images_dir', 'pdf_urls', 'pdf_count', 'file_urls', 'file_info', 'is_junk'] |
+| 实库 `data/crawler/industry_news.db` | LIVE | (19c) ['id', 'title', 'url', 'url_hash', 'source', 'category', 'summary', 'publish_time', 'crawl_time', 'created_at', 'product_type', 'content', 'content_fetched_at', 'images_dir', 'pdf_urls', 'pdf_count', 'file_urls', 'file_info', 'is_junk'] |
 
 ### `fetch_state` （2 种列集；生产内部漂移=否（仅测试/脚本））
 
@@ -303,7 +303,7 @@
 | --- | --- | --- |
 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:68` | source | (8c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at'] |
 | `backend/tests/services/test_beef_service.py:109` | test | (5c) ['id', 'source', 'enterprise_name', 'register_no', 'status'] |
-| 实库 `data/crawler/beef_cattle_articles.db` | LIVE | (9c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at', 'change_details'] |
+| 实库 `data/crawler/industry_news.db` | LIVE | (9c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at', 'change_details'] |
 
 ### `monitor_enterprises` （2 种列集；生产内部漂移=否（仅测试/脚本））
 
@@ -311,7 +311,7 @@
 | --- | --- | --- |
 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:28` | source | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
 | `backend/tests/services/test_beef_service.py:77` | test | (9c) ['id', 'source', 'enterprise_name', 'country', 'product_category', 'product_types', 'status', 'register_no', 'note'] |
-| 实库 `data/crawler/beef_cattle_articles.db` | LIVE | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
+| 实库 `data/crawler/industry_news.db` | LIVE | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
 
 ### `monitor_schedule_config` （2 种列集；生产内部漂移=否（仅测试/脚本））
 
@@ -319,7 +319,7 @@
 | --- | --- | --- |
 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:82` | source | (11c) ['id', 'enabled', 'interval_hours', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories', 'updated_at'] |
 | `backend/tests/services/test_beef_service.py:92` | test | (11c) ['id', 'enabled', 'interval_hours', 'cifer_enabled', 'cifer_interval_hours', 'meat_enabled', 'meat_interval_hours', 'suspended_enabled', 'suspended_interval_hours', 'cifer_categories', 'updated_at'] |
-| 实库 `data/crawler/beef_cattle_articles.db` | LIVE | (11c) ['id', 'enabled', 'interval_hours', 'updated_at', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories'] |
+| 实库 `data/crawler/industry_news.db` | LIVE | (11c) ['id', 'enabled', 'interval_hours', 'updated_at', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories'] |
 
 ### `mooket_macro_data` （2 种列集；生产内部漂移=否（仅测试/脚本））
 
@@ -405,9 +405,9 @@
 | `mooket_macro_data` | `mooket_macro_data.py:338`（19c）先跑；`migrate_to_unified_prices.py:62`（12c）为历史脚本 | `market_prices`/`mooket_products` 均 **23c** | ❌ **实库 23 列 ≠ 任何代码 DDL（19/12）**：实库被列迁移加过 4 列（`sku_code,factory_code,spot_price,supply_type`）。裁决=**以实库 23 列为准**，两份代码 DDL 都过时，需修正 |
 | `wechat_oa_prices` | `niuxiaohao/crawler.py:840` 与 `controllers_wechat_oa_prices.py:37` | `wechat_oa.db` 24c | ⚠️ **仅列序差异**（集合相同）。裁决=集合一致、无数据风险，收口时统一列序 |
 | `market_import_monthly` | `history_table_sync.py:46`（source,12c） | `market_insight.db` 12c | ✅ source 与实库一致；差异项（11c）来自测试，不必对齐 |
-| `monitor_enterprises` | `monitor_db.py:28`（13c） | `beef_cattle_articles.db` 13c | ✅ source 与实库一致；差异项来自测试桩 |
-| `monitor_change_records` | `monitor_db.py:68`（8c） | `beef_cattle_articles.db` **9c**（多 `change_details`） | ⚠️ **source 过时**：实库多 1 列，裁决=以实库为准，补齐 `change_details` 到 DDL |
-| `monitor_schedule_config` | `monitor_db.py:82`（11c） | `beef_cattle_articles.db` 11c | ⚠️ 仅列序差异，集合一致，无数据风险 |
+| `monitor_enterprises` | `monitor_db.py:28`（13c） | `industry_news.db` 13c | ✅ source 与实库一致；差异项来自测试桩 |
+| `monitor_change_records` | `monitor_db.py:68`（8c） | `industry_news.db` **9c**（多 `change_details`） | ⚠️ **source 过时**：实库多 1 列，裁决=以实库为准，补齐 `change_details` 到 DDL |
+| `monitor_schedule_config` | `monitor_db.py:82`（11c） | `industry_news.db` 11c | ⚠️ 仅列序差异，集合一致，无数据风险 |
 
 > **必须先裁决才能迁移**：上表中标 ❌ 的 4 张跨库同名表（`products`/`prices`/`articles`/`mooket_macro_data`）——需先定「按库建表」策略；标 ⚠️ 的 `ams_lmr_boxed_beef_cuts` 与 `wechat_oa_prices` 需确认形态后统一。
 
@@ -500,7 +500,7 @@
 | 时机 | 入口 `file:line` | 机制 | 证据 |
 | --- | --- | --- | --- |
 | **import 时（最隐蔽）** | `backend/src/shared/core/logs.py:966` | 模块顶层直接 `init_database()` | 任何 `import ...core.logs` 即建 `system_monitor_logs`/`api_access_logs`/`operation_logs`/`login_logs`/`error_logs` |
-| **startup（FastAPI lifespan）** | `backend/src/bootstrap/lifespan.py:49` → `init_all_databases()` | 进程启动 | 串起 `init_orm_db`(`init_db`)、`init_logs_db`、`init_dict_db`、`init_break_even_db`、`_init_beef_database`(`beef_db.init_db`) |
+| **startup（FastAPI lifespan）** | `backend/src/bootstrap/lifespan.py:49` → `init_all_databases()` | 进程启动 | 串起 `init_orm_db`(`init_db`)、`init_logs_db`、`init_dict_db`、`init_break_even_db`、`_init_industry_database`(`beef_db.init_db`) |
 | **startup 子项** | `backend/src/bootstrap/db_init.py:11,30,31,32,45` | 启动批 | logs/dict/break_even/beef 四库 |
 | **lazy-init（首次使用）** | `backend/src/shared/repositories/logs_repository.py:113` `init_db()`；`backend/src/apps/*/infrastructure/repositories.py` | 仓储/服务首次实例化 | `operation_logs`/`system_logs`/`login_logs`/`online_users` |
 | **crawler 首采** | 23 个 adapter 文件引用 `fetch_state`（其中 21 份显式建表，如 `.../adapters/argentina_ipcva.py:109`；`brazil_cepea.py`/`canada_slaughter_adapter.py` 经共享 helper） | 采集任务触发 | 无显式启动注册，随采集运行 |
@@ -971,7 +971,7 @@
 | `data/cattle_global/cattle_uruguay.db`                          | 29   | 96931840  |
 | `data/cattle_global/cattle_usa.db`                              | 60   | 221622272 |
 | `data/cattle_global_jobs.db`                                    | 1    | 16384     |
-| `data/crawler/beef_cattle_articles.db`                          | 23   | 12451840  |
+| `data/crawler/industry_news.db`                                 | 23   | 12451840  |
 | `data/crawler/beeftochina_prices.db`                            | 0    | 4096      |
 | `data/crawler/mooket_products.db`                               | 3    | 501313536 |
 | `data/crawler/roujiaosuo_products.db`                           | 1    | 111562752 |

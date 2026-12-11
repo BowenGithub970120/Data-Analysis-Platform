@@ -82,39 +82,39 @@ def mock_beef_crawler_modules():
     saved = {}
     modules_to_mock = {
         "beef_crawler": types.ModuleType("beef_crawler"),
-        "backend.src.apps.beef_crawler.infrastructure.persistence.database": types.ModuleType(
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+        "backend.src.apps.industry_news_crawler.infrastructure.persistence.database": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ),
-        "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules": types.ModuleType(
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules"
+        "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules"
         ),
-        "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db": types.ModuleType(
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+        "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ),
-        "backend.src.apps.beef_crawler.domain.services.processors": types.ModuleType(
-            "backend.src.apps.beef_crawler.domain.services.processors"
+        "backend.src.apps.industry_news_crawler.domain.services.processors": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.domain.services.processors"
         ),
-        "backend.src.apps.beef_crawler.domain.services.processors.content_filter": types.ModuleType(
-            "backend.src.apps.beef_crawler.domain.services.processors.content_filter"
+        "backend.src.apps.industry_news_crawler.domain.services.processors.content_filter": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.domain.services.processors.content_filter"
         ),
-        "backend.src.apps.beef_crawler.domain.services.ai_classifier": types.ModuleType(
-            "backend.src.apps.beef_crawler.domain.services.ai_classifier"
+        "backend.src.apps.industry_news_crawler.domain.services.ai_classifier": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.domain.services.ai_classifier"
         ),
-        "backend.src.apps.beef_crawler.application.scheduling": types.ModuleType(
-            "backend.src.apps.beef_crawler.application.scheduling"
+        "backend.src.apps.industry_news_crawler.application.scheduling": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.application.scheduling"
         ),
-        "backend.src.apps.beef_crawler.application.scheduling.article_scheduler": types.ModuleType(
-            "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
+        "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ),
-        "backend.src.apps.beef_crawler.application.spider_registry": types.ModuleType(
-            "backend.src.apps.beef_crawler.application.spider_registry"
+        "backend.src.apps.industry_news_crawler.application.spider_registry": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.application.spider_registry"
         ),
-        "backend.src.apps.beef_crawler.domain.services.translator": types.ModuleType(
-            "backend.src.apps.beef_crawler.domain.services.translator"
+        "backend.src.apps.industry_news_crawler.domain.services.translator": types.ModuleType(
+            "backend.src.apps.industry_news_crawler.domain.services.translator"
         ),
     }
     # Set up default attributes on modules
-    db_mod = modules_to_mock["backend.src.apps.beef_crawler.infrastructure.persistence.database"]
+    db_mod = modules_to_mock["backend.src.apps.industry_news_crawler.infrastructure.persistence.database"]
     db_mod.get_scheduler_config = MagicMock(return_value={"enabled": True, "interval_hours": 6})
     db_mod.save_scheduler_config = MagicMock()
     db_mod.get_spider_schedules = MagicMock(return_value=[])
@@ -127,13 +127,15 @@ def mock_beef_crawler_modules():
     db_mod.delete_wechat_account = MagicMock(return_value=True)
     db_mod.update_wechat_account_enabled = MagicMock(return_value=True)
 
-    sched_mod = modules_to_mock["backend.src.apps.beef_crawler.application.scheduling.article_scheduler"]
+    sched_mod = modules_to_mock["backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"]
     sched_mod.start_scheduler = MagicMock()
     sched_mod.trigger_manual = MagicMock(return_value={"triggered": True})
     sched_mod.stop_crawl = MagicMock(return_value={"stopped": True})
     sched_mod.get_status = MagicMock(return_value={"running": False})
 
-    filter_db_mod = modules_to_mock["backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"]
+    filter_db_mod = modules_to_mock[
+        "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
+    ]
     filter_db_mod.get_all_groups = MagicMock(return_value=[])
     filter_db_mod.create_group = MagicMock(return_value={"id": 1})
     filter_db_mod.get_all_spider_configs = MagicMock(return_value=[])
@@ -141,33 +143,35 @@ def mock_beef_crawler_modules():
     filter_db_mod.delete_group = MagicMock(return_value=True)
     filter_db_mod.update_spider_config = MagicMock(return_value={"spider_name": "s1"})
 
-    cf_mod = modules_to_mock["backend.src.apps.beef_crawler.domain.services.processors.content_filter"]
+    cf_mod = modules_to_mock["backend.src.apps.industry_news_crawler.domain.services.processors.content_filter"]
     cf_mod.filter_article = MagicMock(return_value=(True, "ok"))
     cf_mod.calc_relevance_for_spider = MagicMock(return_value=(5, []))
 
-    ai_mod = modules_to_mock["backend.src.apps.beef_crawler.domain.services.ai_classifier"]
+    ai_mod = modules_to_mock["backend.src.apps.industry_news_crawler.domain.services.ai_classifier"]
     ai_mod.get_engine_status = MagicMock(return_value={"any_configured": True})
     ai_mod.classify_title = MagicMock(return_value={"label": "relevant", "score": 0.9})
 
-    spider_reg = modules_to_mock["backend.src.apps.beef_crawler.application.spider_registry"]
+    spider_reg = modules_to_mock["backend.src.apps.industry_news_crawler.application.spider_registry"]
     spider_reg.ARTICLE_SPIDER_NAMES = ["spider_a"]
 
-    translator_mod = modules_to_mock["backend.src.apps.beef_crawler.domain.services.translator"]
+    translator_mod = modules_to_mock["backend.src.apps.industry_news_crawler.domain.services.translator"]
     translator_mod.get_engine_status = MagicMock(return_value={"any_configured": True})
     translator_mod.translate_to_zh = MagicMock(return_value="牛肉")
 
     # Wire submodules
     modules_to_mock["beef_crawler"].database = db_mod
-    modules_to_mock["beef_crawler"].schedulers = modules_to_mock["backend.src.apps.beef_crawler.application.scheduling"]
+    modules_to_mock["beef_crawler"].schedulers = modules_to_mock[
+        "backend.src.apps.industry_news_crawler.application.scheduling"
+    ]
     modules_to_mock["beef_crawler"].spider_registry = spider_reg
     modules_to_mock["beef_crawler"].translator = translator_mod
     modules_to_mock["beef_crawler"].ai_classifier = ai_mod
     modules_to_mock["beef_crawler"].db_modules = modules_to_mock[
-        "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules"
+        "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules"
     ]
-    modules_to_mock["backend.src.apps.beef_crawler.application.scheduling"].article_scheduler = sched_mod
+    modules_to_mock["backend.src.apps.industry_news_crawler.application.scheduling"].article_scheduler = sched_mod
     modules_to_mock["beef_crawler"].db_modules.filter_db = filter_db_mod
-    modules_to_mock["backend.src.apps.beef_crawler.domain.services.processors"].content_filter = cf_mod
+    modules_to_mock["backend.src.apps.industry_news_crawler.domain.services.processors"].content_filter = cf_mod
 
     for name, mod in modules_to_mock.items():
         if name in sys.modules:
@@ -420,14 +424,14 @@ class TestFilterRouter:
 
     def test_list_groups(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].get_all_groups.return_value = [{"id": 1, "name": "g1"}]
         r = app.get("/api/filter/groups")
         assert r.json()["data"] == [{"id": 1, "name": "g1"}]
 
     def test_add_group(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].create_group.return_value = {
             "id": 1,
             "name": "g1",
@@ -441,7 +445,7 @@ class TestFilterRouter:
 
     def test_add_group_duplicate(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].create_group.side_effect = Exception("UNIQUE constraint")
         r = app.post("/api/filter/groups", json={"name": "dup", "keywords": []})
         assert r.json()["code"] == 400
@@ -449,16 +453,18 @@ class TestFilterRouter:
 
     def test_list_spider_configs(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].get_all_spider_configs.return_value = [{"spider_name": "s1", "group_ids": [1]}]
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].get_all_groups.return_value = [{"id": 1, "name": "g1"}]
         r = app.get("/api/filter/spiders")
         assert r.json()["code"] == 200
 
     def test_preview_filter(self, app, mock_beef_crawler_modules):
-        cf = mock_beef_crawler_modules["backend.src.apps.beef_crawler.domain.services.processors.content_filter"]
+        cf = mock_beef_crawler_modules[
+            "backend.src.apps.industry_news_crawler.domain.services.processors.content_filter"
+        ]
         cf.filter_article.return_value = (True, "score ok")
         cf.calc_relevance_for_spider.return_value = (5, [{"keyword": "beef"}])
         r = app.post("/api/filter/preview", json={"title": "beef import news", "spider_name": "s1"})
@@ -471,14 +477,14 @@ class TestFilterRouter:
 
     def test_ai_status(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.ai_classifier"
+            "backend.src.apps.industry_news_crawler.domain.services.ai_classifier"
         ].get_engine_status.return_value = {"any_configured": False}
         r = app.get("/api/filter/ai/status")
         assert r.json()["data"]["any_configured"] is False
 
     def test_save_ai_config(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.ai_classifier"
+            "backend.src.apps.industry_news_crawler.domain.services.ai_classifier"
         ].get_engine_status.return_value = {"any_configured": True}
         with patch("pathlib.Path") as mock_path_cls, patch("os.environ", {}):
             env_file = MagicMock()
@@ -489,7 +495,7 @@ class TestFilterRouter:
             assert r.json()["code"] == 200
 
     def test_ai_test(self, app, mock_beef_crawler_modules):
-        ai = mock_beef_crawler_modules["backend.src.apps.beef_crawler.domain.services.ai_classifier"]
+        ai = mock_beef_crawler_modules["backend.src.apps.industry_news_crawler.domain.services.ai_classifier"]
         ai.get_engine_status.return_value = {"any_configured": True}
         ai.classify_title.return_value = {"label": "relevant", "score": 0.9}
         r = app.post("/api/filter/ai/test", json={"title": "beef market update"})
@@ -497,7 +503,7 @@ class TestFilterRouter:
 
     def test_ai_test_no_key(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.ai_classifier"
+            "backend.src.apps.industry_news_crawler.domain.services.ai_classifier"
         ].get_engine_status.return_value = {"any_configured": False}
         r = app.post("/api/filter/ai/test", json={"title": "test"})
         assert r.json()["code"] == 400
@@ -508,7 +514,7 @@ class TestFilterRouter:
 
     def test_edit_group(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_group.return_value = {
             "id": 1,
             "name": "updated",
@@ -518,35 +524,35 @@ class TestFilterRouter:
 
     def test_edit_group_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_group.return_value = None
         r = app.put("/api/filter/groups/999", json={"name": "x"})
         assert r.json()["code"] == 400
 
     def test_remove_group(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].delete_group.return_value = True
         r = app.delete("/api/filter/groups/1")
         assert r.json()["data"]["deleted"] is True
 
     def test_remove_group_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].delete_group.return_value = False
         r = app.delete("/api/filter/groups/999")
         assert r.json()["code"] == 400
 
     def test_edit_spider_config(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_spider_config.return_value = {"spider_name": "s1"}
         r = app.put("/api/filter/spiders/s1", json={"enabled": True, "min_score": 2, "group_ids": [1]})
         assert r.json()["code"] == 200
 
     def test_edit_spider_config_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.filter_db"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.filter_db"
         ].update_spider_config.return_value = None
         r = app.put("/api/filter/spiders/missing", json={"enabled": True})
         assert r.json()["code"] == 400
@@ -577,14 +583,14 @@ class TestCrawlRouter:
 
     def test_crawl_status_idle(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
+            "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ].get_status.return_value = {"running": False}
         r = app.get("/api/article-crawler/status")
         assert r.json()["data"]["running"] is False
 
     def test_crawl_status_with_data(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.application.scheduling.article_scheduler"
+            "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ].get_status.return_value = {
             "running": True,
             "state": "running",
@@ -667,7 +673,7 @@ class TestArticleCrawlerScheduleRouter:
 
     def test_get_scheduler_config(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].get_scheduler_config.return_value = {
             "enabled": True,
             "interval_hours": 6,
@@ -679,7 +685,7 @@ class TestArticleCrawlerScheduleRouter:
         r = app.post("/api/article-crawler/schedule/config", json={"enabled": True, "interval_hours": 6})
         assert r.json()["code"] == 200
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].save_scheduler_config.assert_called_once()
 
     def test_save_scheduler_config_invalid_interval(self, app):
@@ -700,7 +706,7 @@ class TestArticleCrawlerScheduleRouter:
 
     def test_get_spider_schedules(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].get_spider_schedules.return_value = [{"spider_name": "spider_a", "enabled": True}]
         r = app.get("/api/article-crawler/schedule/spiders")
         assert len(r.json()["data"]) == 1
@@ -709,7 +715,7 @@ class TestArticleCrawlerScheduleRouter:
         r = app.post("/api/article-crawler/schedule/spiders/init", json={"default_interval_hours": 12})
         assert r.json()["code"] == 200
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].init_spider_schedules.assert_called_once_with(12)
 
     def test_update_spider_schedule(self, app, mock_beef_crawler_modules):
@@ -741,7 +747,7 @@ class TestTranslateRouter:
 
     def test_translate_status(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.translator"
+            "backend.src.apps.industry_news_crawler.domain.services.translator"
         ].get_engine_status.return_value = {
             "any_configured": True,
             "baidu": True,
@@ -751,10 +757,10 @@ class TestTranslateRouter:
 
     def test_translate_test(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.translator"
+            "backend.src.apps.industry_news_crawler.domain.services.translator"
         ].translate_to_zh.return_value = "牛肉"
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.domain.services.translator"
+            "backend.src.apps.industry_news_crawler.domain.services.translator"
         ].get_engine_status.return_value = {"engine": "baidu"}
         r = app.post("/api/translate/test", json={"text": "beef"})
         assert r.json()["data"]["translated"] == "牛肉"
@@ -777,7 +783,7 @@ class TestWechatRouter:
 
     def test_get_config(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].get_wechat_config.return_value = {
             "configured": True,
             "token": "tok123",
@@ -798,7 +804,7 @@ class TestWechatRouter:
 
     def test_test_config_no_credentials(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].get_wechat_config.return_value = {
             "configured": False,
             "cookie": "",
@@ -809,14 +815,14 @@ class TestWechatRouter:
 
     def test_get_accounts(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].get_wechat_accounts.return_value = [{"id": 1, "name": "acc1"}]
         r = app.get("/api/wechat/accounts")
         assert len(r.json()["data"]) == 1
 
     def test_add_account(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].add_wechat_account.return_value = {
             "id": 1,
             "name": "new_acc",
@@ -830,35 +836,35 @@ class TestWechatRouter:
 
     def test_add_account_duplicate(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].add_wechat_account.side_effect = ValueError("已存在")
         r = app.post("/api/wechat/accounts", json={"name": "dup", "gh_id": "gh_1"})
         assert r.json()["code"] == -1
 
     def test_delete_account(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].delete_wechat_account.return_value = True
         r = app.delete("/api/wechat/accounts/1")
         assert r.json()["data"]["deleted"] is True
 
     def test_delete_account_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].delete_wechat_account.return_value = False
         r = app.delete("/api/wechat/accounts/999")
         assert r.json()["code"] == -1
 
     def test_toggle_account(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].update_wechat_account_enabled.return_value = True
         r = app.post("/api/wechat/accounts/1/toggle", json={"enabled": True})
         assert r.json()["data"]["enabled"] is True
 
     def test_toggle_account_not_found(self, app, mock_beef_crawler_modules):
         mock_beef_crawler_modules[
-            "backend.src.apps.beef_crawler.infrastructure.persistence.database"
+            "backend.src.apps.industry_news_crawler.infrastructure.persistence.database"
         ].update_wechat_account_enabled.return_value = False
         r = app.post("/api/wechat/accounts/999/toggle", json={"enabled": False})
         assert r.json()["code"] == -1

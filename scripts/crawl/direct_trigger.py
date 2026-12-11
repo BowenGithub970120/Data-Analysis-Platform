@@ -14,7 +14,7 @@ sys.stderr.reconfigure(encoding="utf-8")
 
 PROJECT_ROOT = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend"))
-sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend", "beef_crawler"))
+sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend/src/apps", "industry_news_crawler"))
 
 LOG_FILE = os.path.join(PROJECT_ROOT, "crawl_trigger_log.txt")
 
@@ -32,7 +32,7 @@ log("=== 直接触发爬取测试 ===")
 # 验证超时值已更新
 import inspect  # noqa: E402
 
-from backend.src.apps.beef_crawler.application.scheduling.article_scheduler import _run_scrapy_subprocess  # noqa: E402
+from backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler import _run_scrapy_subprocess  # noqa: E402
 
 sig = inspect.signature(_run_scrapy_subprocess)
 log(f"超时参数: {sig.parameters.get('timeout', '未找到')}")

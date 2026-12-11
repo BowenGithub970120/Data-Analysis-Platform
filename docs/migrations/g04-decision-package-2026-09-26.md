@@ -66,7 +66,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `data/app/article_management.db` | 15 | 2 | 2026-05-04（`publish_time`） | `UNIQUE(id)` | `cover,tags,status,author,view_count,like_count,updated_at` → **CMS** |
 | `data/app/beef.db` | 14 | 43 | 2026-07-31（`crawled_at`） | 无 | `url,crawl_time,product_type,is_junk,metadata` → **资讯爬取** |
-| `data/crawler/beef_cattle_articles.db` | 19 | 3,093 | 2026-09-01（`crawl_time`） | `UNIQUE(url_hash)`、`UNIQUE(url)` | `url_hash,content_fetched_at,images_dir,pdf_urls,pdf_count,file_urls,file_info` → **采集原文** + 5 张 `articles_fts*` 影子表 |
+| `data/crawler/industry_news.db` | 19 | 3,093 | 2026-09-01（`crawl_time`） | `UNIQUE(url_hash)`、`UNIQUE(url)` | `url_hash,content_fetched_at,images_dir,pdf_urls,pdf_count,file_urls,file_info` → **采集原文** + 5 张 `articles_fts*` 影子表 |
 
 **D. 额外的同名跨库冲突（G01 的 40 张之外，我扫描时新发现，供裁决时一并考虑）**：`crawl_checkpoint`（16 库，2 形：`unified.db` 8c vs cattle_global 7c）、`categories`（`article_management` 6c vs `base_data` 6c，不同语义）、`quant_paper_orders`（`unified.db` 17c vs 备份 16c，多 `biz_req_no`）。
 
@@ -126,14 +126,14 @@ backend/src/apps/code_generator/infrastructure/db_introspector.py:395  f"CREATE 
 
 **B. 复算差集与分布**（我的口径：非空库、排除 `data/app/backups/`、排除 `sqlite_*`）：**237 张**（G01 口径含备份库为 241，差异来自是否含 `backups/` 与测试目录）。按库分布 Top：
 
-| 库                                       | 张数 | 库                                     | 张数  |
-| ---------------------------------------- | ---- | -------------------------------------- | ----- |
-| `data/app/unified.db`                    | 45   | `data/cattle_global/cattle_brazil.db`  | 13    |
-| `data/cattle_global/cattle_usa.db`       | 35   | `data/cattle_global/_ibge_tmp.db`      | 13    |
-| `data/cattle_global/cattle_climate.db`   | 28   | `data/cattle_global/cattle_canada.db`  | 12    |
-| `data/cattle_global/cattle_argentina.db` | 25   | `data/cattle_global/cattle_europe.db`  | 9     |
-| `data/cattle_global/cattle_uruguay.db`   | 25   | `data/crawler/beef_cattle_articles.db` | 7     |
-| `data/cattle_global/cattle_australia.db` | 14   | 其余 12 库                             | ≤5 各 |
+| 库                                       | 张数 | 库                                    | 张数  |
+| ---------------------------------------- | ---- | ------------------------------------- | ----- |
+| `data/app/unified.db`                    | 45   | `data/cattle_global/cattle_brazil.db` | 13    |
+| `data/cattle_global/cattle_usa.db`       | 35   | `data/cattle_global/_ibge_tmp.db`     | 13    |
+| `data/cattle_global/cattle_climate.db`   | 28   | `data/cattle_global/cattle_canada.db` | 12    |
+| `data/cattle_global/cattle_argentina.db` | 25   | `data/cattle_global/cattle_europe.db` | 9     |
+| `data/cattle_global/cattle_uruguay.db`   | 25   | `data/crawler/industry_news.db`       | 7     |
+| `data/cattle_global/cattle_australia.db` | 14   | 其余 12 库                            | ≤5 各 |
 
 **C. 死/活判定**：**活表 206 张（有数据）/ 死表 31 张（0 行）**。
 
@@ -147,7 +147,7 @@ backend/src/apps/code_generator/infrastructure/db_introspector.py:395  f"CREATE 
 
 | 表 | 行数 | 库 | 性质 |
 | --- | --- | --- | --- |
-| `articles_fts` `_content` `_data` `_docsize` `_idx` `_config` | 3648/3648/204/3648/202/1 | `beef_cattle_articles.db` | **SQLite FTS5 影子表**（随虚拟表 `<articles>_fts` 自动建） |
+| `articles_fts` `_content` `_data` `_docsize` `_idx` `_config` | 3648/3648/204/3648/202/1 | `industry_news.db` | **SQLite FTS5 影子表**（随虚拟表 `<articles>_fts` 自动建） |
 | `企查查基础数据` | 474 | `data/app/customer_management.db` | 中文命名表（CRM） |
 | `客户档案列表` | 532 | `data/app/customer_management.db` | 中文命名表（CRM） |
 | `profit_drafts` | 1 | `data/app/logs.db` | 无引用 |
@@ -172,7 +172,7 @@ backend/src/apps/code_generator/infrastructure/db_introspector.py:395  f"CREATE 
 ### ④ 如果选 S1，G04 三批会变成什么样
 
 - **第 1 批 `data/app/*`**：`unified.db` 的 45 张动态表**整批冻结**（它已是 Alembic 库、有 `alembic_version=fc60ce8cc6b0`，runner 会因版本权威护栏拒绝 apply —— 恰好证明它不该进 G04）。其余 app 库照迁。
-- **第 2 批 `data/crawler/*`**：`beef_cattle_articles.db` 的 7 张里 6 张 FTS 影子表冻结（随虚拟表走），只迁 1 张业务表。
+- **第 2 批 `data/crawler/*`**：`industry_news.db` 的 7 张里 6 张 FTS 影子表冻结（随虚拟表走），只迁 1 张业务表。
 - **第 3 批 `data/cattle_global/*`**：**G04 只迁"有静态 `CREATE TABLE` 字面量"的表**（`fetch_state`/`_fetch_state`/`crawl_checkpoint`/`ams_lmr_*` 等）；`usda_*`/`inac_*`/`mag_*`/`ipea_*`/`mla_*`/`euro_*` 等 200+ 动态表**整批白名单冻结**。⚠️ 这样第 3 批的"危险度"从 G01 的 **高** 降到 **中** —— 因为最危险的部分（动态建表）被明确划出范围、变成一条 allowlist + 探测规则，而不是要"逐个改造"。
 
 ---
@@ -311,7 +311,7 @@ backend/src/apps/code_generator/infrastructure/db_introspector.py:395  f"CREATE 
 
 1. **`data/app/data_sources.db`（Q4 #3）**：无法证实"是否真有生产请求走 `SQLiteDataSourceRepository`"。**缺**：路由/DI 里对 `SQLiteDataSourceRepository` 的实例化点、以及该功能是否已被移除。当前只能给"未激活"而非"死"。
 2. **8 个 orphan 是否被仓库外引用（Q4）**：我只扫了 `backend/src`、`backend/scripts`、`scripts`、`src`、`backend/tests`。**缺**：桌面其他脚本、Windows 计划任务、`.env`/docker-compose 卷挂载中的路径。**未扫 `delivery/`、`deploy/`、`docker/`、`supabase/` 等目录中的路径字面量**。
-3. **`articles` 的 FTS 影子表（Q1/Q2）**：`beef_cattle_articles.db` 的 `articles_fts*` 由 FTS5 虚拟表自动建，**我未确认**该虚拟表本身由哪段代码 `CREATE VIRTUAL TABLE`。**缺**：`CREATE VIRTUAL TABLE` 的 `file:line`。
+3. **`articles` 的 FTS 影子表（Q1/Q2）**：`industry_news.db` 的 `articles_fts*` 由 FTS5 虚拟表自动建，**我未确认**该虚拟表本身由哪段代码 `CREATE VIRTUAL TABLE`。**缺**：`CREATE VIRTUAL TABLE` 的 `file:line`。
 4. **G01 的"40 张同名表"名册**：我**没有** G01 内部的机器可读清单（只有其 §3/附录 A 文本），因此我复算的是"跨实库同名"（83 张）与"代码内部不一致 14 张"，**未逐一对齐到 40**。**缺**：G01 生成 40 张名册的原始脚本/中间产物。
 5. **`quant_paper_orders` 16c→17c 差异**（`unified.db` 多 `biz_req_no`）来自比对 `data/app/backups/…` 与 `unified.db`；**该 backup 是否代表历史而非"另一库"未核实**。
 

@@ -78,7 +78,7 @@ def load_token_and_headers():
 
     from services.exchange_service import ExchangeService
 
-    from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.wechat_db import get_wechat_config
+    from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.wechat_db import get_wechat_config
 
     config = get_wechat_config()
     svc = ExchangeService()

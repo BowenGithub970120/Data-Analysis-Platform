@@ -3,7 +3,7 @@
  * 用于管理跨组件的数据和设置
  *
  * 已从 Options API (state/getters/actions) 迁移到 Composition API
- * 与其他 stores (beef-crawler, beef-articles) 保持一致的风格
+ * 与其他 stores (industry-news, beef-articles) 保持一致的风格
  */
 import { defineStore } from 'pinia'
 import { reactive, computed, onUnmounted } from 'vue'

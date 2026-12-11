@@ -18,7 +18,7 @@ Accepted（2026-09-23）
 | `backend/src/data/app/logs.db` | 5 表 / **68 行** | `data/app/logs.db` | 9 表 / 361208 行 |
 | `backend/src/data/app/market_insight.db` | **0 表** | `data/app/market_insight.db` | 6 表 / 52602 行 |
 | `backend/src/data/cattle_global/cattle_argentina.db` | **0 表** | `data/cattle_global/cattle_argentina.db` | 30 表 / 327182 行 |
-| `backend/src/data/crawler/beef_cattle_articles.db` | **0 表** | `data/crawler/beef_cattle_articles.db` | 23 表 / 24186 行 |
+| `backend/src/data/crawler/industry_news.db` | **0 表** | `data/crawler/industry_news.db` | 23 表 / 24186 行 |
 | `backend/src/apps/business_crawler/data/app/market_prices.db` | 2 表 / **0 行** | `data/app/market_prices.db` | 3 表 / 1001144 行 |
 
 这类影子库**不抛异常**——写入「成功」，但数据从未落到真库。比报错更糟。

@@ -22,7 +22,7 @@ _CRAWLER_DB_NAMES: frozenset[str] = frozenset(
         "mooket_products.db",
         "wechat_miniapp.db",
         "wechat_oa.db",
-        "beef_cattle_articles.db",
+        "industry_news.db",
     }
 )
 

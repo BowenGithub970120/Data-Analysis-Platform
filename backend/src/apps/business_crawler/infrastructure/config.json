@@ -40,7 +40,7 @@
     "schedule": ["09:30", "12:30", "15:30", "18:30"],
     "keyword": "",
     "limit": 0,
-    "page_size": 20,
+    "page_size": 15,
     "category": [1, 2, 3, 4, 5, 6, 7, 8],
     "max_records": 20,
     "incremental": true

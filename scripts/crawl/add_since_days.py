@@ -1,6 +1,6 @@
 import re
 
-file_path = str(Path(__file__).resolve().parent.parent.parent / "backend/beef_crawler/scrapy_spiders/beef_project/spiders/rss_spider.py")
+file_path = str(Path(__file__).resolve().parent.parent.parent / "backend/src/apps/industry_news_crawler/scrapy_spiders/industry_news_project/spiders/rss_spider.py")
 with open(file_path, encoding="utf-8") as f:
     content = f.read()
 

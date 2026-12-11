@@ -1,4 +1,4 @@
-with open("backend/beef_crawler/scrapy_spiders/beef_project/spiders/rss_spider.py", encoding="utf-8") as f:
+with open("backend/src/apps/industry_news_crawler/scrapy_spiders/industry_news_project/spiders/rss_spider.py", encoding="utf-8") as f:
     content = f.read()
 
 # 1. 删除 "since_days" 相关行
@@ -25,7 +25,7 @@ content = "\n".join(new_lines)
 # 2. 移除开头的 import datetime, timedelta (如果有的话在文件顶部)
 # 但保留其他 datetime 引用
 
-with open("backend/beef_crawler/scrapy_spiders/beef_project/spiders/rss_spider.py", "w", encoding="utf-8") as f:
+with open("backend/src/apps/industry_news_crawler/scrapy_spiders/industry_news_project/spiders/rss_spider.py", "w", encoding="utf-8") as f:
     f.write(content)
 
 print("done")

@@ -4,7 +4,10 @@ import sys
 
 sys.path.insert(0, "backend")
 
-from backend.src.apps.beef_crawler.infrastructure.persistence.db_modules.wechat_db import add_wechat_account, get_wechat_accounts
+from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules.wechat_db import (
+    add_wechat_account,
+    get_wechat_accounts,
+)
 
 accounts = [
     ("牛小号", "Cokuai666"),

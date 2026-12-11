@@ -116,7 +116,7 @@ class ChinaBeefHandler:
 
     def handle_get_config(self) -> dict[str, Any]:
         """Return all configurable parameters (hot-reloadable)."""
-        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_beef_config import (
+        from backend.src.apps.crawler.cattle_global.infrastructure.services.china_industry_config import (
             CARCASS_WEIGHTS,
             FORECAST_GROWTH_RATES,
             THEORETICAL_CULL_RATES,
@@ -137,7 +137,7 @@ class ChinaBeefHandler:
         Only updates fields that are provided; others remain unchanged.
         Takes effect immediately — the next /china/table-data call uses new params.
         """
-        from backend.src.apps.crawler.cattle_global.infrastructure.services import china_beef_config as cfg
+        from backend.src.apps.crawler.cattle_global.infrastructure.services import china_industry_config as cfg
 
         updated: list[str] = []
         if update.theoretical_cull_rates is not None:

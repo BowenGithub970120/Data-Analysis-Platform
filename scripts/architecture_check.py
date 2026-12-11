@@ -97,9 +97,9 @@ ALLOWED_CROSS_APP_DEPS: set[tuple[str, str]] = {
     # 2026-09-22 扁平包迁入 apps 后暴露的既有依赖
     ("strategies", "system"),  # strategy_service 消费 system/infrastructure/quant_bridge 迁移策略模板
     # 2026-09-23 顶层 vendored 引擎/爬虫包迁为独立 engine app 后暴露的既有依赖
-    ("market_data", "beef_crawler"),  # beef 子域消费行业新闻爬虫组件（spider/translator/db_modules）
+    ("market_data", "industry_news_crawler"),  # beef 子域消费行业新闻爬虫组件（spider/translator/db_modules）
     ("market_data", "business_crawler"),  # beef translate 消费业务爬虫 config
-    ("crawler", "beef_crawler"),  # wechat_price_crawler 消费行业新闻爬虫组件
+    ("crawler", "industry_news_crawler"),  # wechat_price_crawler 消费行业新闻爬虫组件
     # crawler ↔ business_crawler 循环已解耦（2026-09-23）：crawler 的 controllers/process
     # 改为经 backend/services/business_crawler_facade 聚合门面消费 business_crawler，
     # 静态依赖方向单向化，仅保留 business_crawler → crawler（见下）。
@@ -113,7 +113,7 @@ ALWAYS_ALLOWED_PREFIXES = ("backend.services", "backend.src.shared")
 
 
 # ── 顶层非领域包（保留组件）───────────────────────────────────────────────
-# backend 根下的纯顶层包（backend/backtrader_engine、backend/beef_crawler 等）是
+# backend 根下的纯顶层包（backend/backtrader_engine 等）是
 # 项目既有的独立 vendored 组件，位于 apps 之外，不被跨模块门禁扫描，也不归属任何
 # app。它们由多个 app 自由消费（app → 顶层组件，不成 app→app 边）。
 # 决策：保持原位（顶层中立定位），不作为任何 app 的 infrastructure 成员——避免

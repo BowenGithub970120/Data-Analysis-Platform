@@ -9,7 +9,7 @@
   无此文件 → handler 显式 503「市场数据文件不存在」，部分端点把 503 包成 500
   （如 ``/export`` 的「导出失败: 503」）。属环境依赖，非代码缺陷。
 · ``/api/beef/articles/*``：**真实 schema 漂移** —— 生产
-  ``data/crawler/beef_cattle_articles.db`` 的 ``articles`` 表有 ``is_junk``
+  ``data/crawler/industry_news.db`` 的 ``articles`` 表有 ``is_junk``
   列（实测 19 列），但 ORM 模型没有，于是 bootstrap 在空库建出的表缺列 →
   ``no such column: is_junk``。已记入 docs/NEXT.md 缺陷清单（F8）：
   新环境从零建库后这批端点必挂，属待修的真实缺陷，修好后应把排除项去掉。
