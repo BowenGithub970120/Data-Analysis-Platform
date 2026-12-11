@@ -24,9 +24,9 @@
 | --- | --- |
 | 7 | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/agridata_adapter.py` |
 | 6 | `backend/src/shared/core/logs.py` |
-| 6 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py` |
+| 6 | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/system_db.py` |
 | 6 | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/usda_ams_lmr.py` |
-| 5 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py` |
+| 5 | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py` |
 | 5 | `backend/src/apps/crawler/cattle_global/api/climate_extra.py` |
 | 5 | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/japan_estat.py` |
 | 5 | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/mars_adapter.py` |
@@ -41,8 +41,8 @@
 | 3 | `backend/src/apps/crm/infrastructure/repositories.py` |
 | 3 | `backend/src/apps/datacenter/infrastructure/repositories.py` |
 | 3 | `backend/src/apps/monitor/infrastructure/repositories.py` |
-| 2 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/filter_db.py` |
-| 2 | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/wechat_db.py` |
+| 2 | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/filter_db.py` |
+| 2 | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/wechat_db.py` |
 | 2 | `backend/src/apps/business/infrastructure/repositories.py` |
 | 2 | `backend/src/apps/business_crawler/infrastructure/crawlers/beeftochina/crawler.py` |
 | 2 | `backend/src/apps/business_crawler/infrastructure/crawlers/mooket/mooket_db.py` |
@@ -301,7 +301,7 @@
 
 | file:line | 层 | 列集 |
 | --- | --- | --- |
-| `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:68` | source | (8c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at'] |
+| `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:68` | source | (8c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at'] |
 | `backend/tests/services/test_beef_service.py:109` | test | (5c) ['id', 'source', 'enterprise_name', 'register_no', 'status'] |
 | 实库 `data/crawler/industry_news.db` | LIVE | (9c) ['id', 'source', 'enterprise_name', 'register_no', 'change_type', 'old_status', 'new_status', 'detected_at', 'change_details'] |
 
@@ -309,7 +309,7 @@
 
 | file:line | 层 | 列集 |
 | --- | --- | --- |
-| `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:28` | source | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
+| `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:28` | source | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
 | `backend/tests/services/test_beef_service.py:77` | test | (9c) ['id', 'source', 'enterprise_name', 'country', 'product_category', 'product_types', 'status', 'register_no', 'note'] |
 | 实库 `data/crawler/industry_news.db` | LIVE | (13c) ['id', 'source', 'enterprise_name', 'register_no', 'country', 'region', 'product_category', 'product_types', 'status', 'note', 'url', 'publish_time', 'crawl_time'] |
 
@@ -317,7 +317,7 @@
 
 | file:line | 层 | 列集 |
 | --- | --- | --- |
-| `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:82` | source | (11c) ['id', 'enabled', 'interval_hours', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories', 'updated_at'] |
+| `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:82` | source | (11c) ['id', 'enabled', 'interval_hours', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories', 'updated_at'] |
 | `backend/tests/services/test_beef_service.py:92` | test | (11c) ['id', 'enabled', 'interval_hours', 'cifer_enabled', 'cifer_interval_hours', 'meat_enabled', 'meat_interval_hours', 'suspended_enabled', 'suspended_interval_hours', 'cifer_categories', 'updated_at'] |
 | 实库 `data/crawler/industry_news.db` | LIVE | (11c) ['id', 'enabled', 'interval_hours', 'updated_at', 'cifer_interval_hours', 'meat_interval_hours', 'suspended_interval_hours', 'cifer_enabled', 'meat_enabled', 'suspended_enabled', 'cifer_categories'] |
 
@@ -563,9 +563,9 @@
 | `comtrade_trade_by_partner` | 3 | script | `scripts/fetch_canada_comtrade_by_partner.py:350` | (14c) |
 | `comtrade_trade_by_partner` | 3 | script | `scripts/fetch_comtrade_by_partner.py:388` | (14c) |
 | `comtrade_trade_by_partner` | 3 | source | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/comtrade_adapter.py:840` | (14c) |
-| `crawl_logs` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py:103` | (6c) |
+| `crawl_logs` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/system_db.py:103` | (6c) |
 | `crawl_logs` | 2 | test | `backend/tests/services/test_beef_service.py:65` | (6c) |
-| `crawl_progress` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/system_db.py:124` | (8c) |
+| `crawl_progress` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/system_db.py:124` | (8c) |
 | `crawl_progress` | 2 | test | `backend/tests/services/test_beef_service.py:51` | (8c) |
 | `fetch_state` | 39 | script | `scripts/collect_mag_full.py:180` | (7c) |
 | `fetch_state` | 39 | script | `scripts/fetch_canada_comtrade.py:86` | (6c) |
@@ -626,16 +626,16 @@
 | `mexico_slaughter` | 4 | source | `backend/src/apps/crawler/cattle_global/infrastructure/adapters/mexico_siap_scraper.py:72` | (10c) |
 | `mexico_slaughter` | 4 | test | `backend/tests/test_faostat_source_isolation.py:26` | (9c) |
 | `mexico_slaughter` | 4 | test | `backend/tests/test_faostat_source_isolation.py:44` | (10c) |
-| `monitor_change_records` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:68` | (8c) |
+| `monitor_change_records` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:68` | (8c) |
 | `monitor_change_records` | 2 | test | `backend/tests/services/test_beef_service.py:109` | (5c) |
-| `monitor_enterprises` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:28` | (13c) |
+| `monitor_enterprises` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:28` | (13c) |
 | `monitor_enterprises` | 2 | test | `backend/tests/services/test_beef_service.py:77` | (9c) |
 | `monitor_metrics` | 3 | source | `backend/src/apps/monitor/infrastructure/repositories.py:239` | (5c) |
 | `monitor_metrics` | 3 | source | `backend/src/apps/monitor/infrastructure/repositories.py:260` | (5c) |
 | `monitor_metrics` | 3 | test | `backend/tests/test_monitor_application.py:32` | (5c) |
-| `monitor_progress` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:49` | (14c) |
+| `monitor_progress` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:49` | (14c) |
 | `monitor_progress` | 2 | source | `backend/src/bootstrap/scheduler_init.py:111` | (14c) |
-| `monitor_schedule_config` | 2 | source | `backend/src/apps/beef_crawler/infrastructure/persistence/db_modules/monitor_db.py:82` | (11c) |
+| `monitor_schedule_config` | 2 | source | `backend/src/apps/industry_news_crawler/infrastructure/persistence/db_modules/monitor_db.py:82` | (11c) |
 | `monitor_schedule_config` | 2 | test | `backend/tests/services/test_beef_service.py:92` | (11c) |
 | `mooket_macro_data` | 2 | script | `scripts/migration/migrate_to_unified_prices.py:62` | (12c) |
 | `mooket_macro_data` | 2 | source | `backend/src/apps/business_crawler/infrastructure/crawlers/mooket/mooket_macro_data.py:338` | (19c) |

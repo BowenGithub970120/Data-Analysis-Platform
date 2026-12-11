@@ -39,7 +39,7 @@ APP_NAME = "market_data"
 # ``market_data/api/realtime_controller``（mock 实时行情），它按
 # ``settings.ENABLE_MOCK_REALTIME`` 挂载：该值在 settings 单例**实例化时**固化，
 # 而单例先于一切代码被 import，所以在测试进程里恒为 False —— 这 5 条不挂载。
-# 另注：``beef_crawler`` 的 config 会在导入时 ``load_dotenv(override=True)``
+# 另注：``industry_news_crawler`` 的 config 会在导入时 ``load_dotenv(override=True)``
 # 把 .env.local（含 ENABLE_MOCK_REALTIME=1）写回 os.environ，但已晚于单例固化，
 # 改不到 registry 的判定（副作用本身已记入 docs/NEXT.md F11）。
 MIN_ROUTES = 120

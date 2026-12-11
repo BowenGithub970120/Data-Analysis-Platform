@@ -120,14 +120,14 @@ backtrader_engine/
 
 ---
 
-### 问题 4：beef_crawler 模块分层命名不一致（中）
+### 问题 4：industry_news_crawler 模块分层命名不一致（中）
 
-**位置**: `backend/src/apps/beef_crawler/`
+**位置**: `backend/src/apps/industry_news_crawler/`
 
 **问题描述**: 该模块使用 `interfaces/` 作为接入层目录名，而其他所有 DDD 模块统一使用 `api/`。同时该模块的 domain 层只有一个 `_beef_utils.py` 工具文件，没有实体、仓储接口等领域对象。
 
 ```
-beef_crawler/
+industry_news_crawler/
 ├── api/               # 存在但是空的
 ├── interfaces/        # CLI 入口放在这里（命名不统一）
 ├── application/
@@ -278,7 +278,7 @@ beef_crawler/
 
 **改进建议**:
 
-1. 将 beef 相关功能独立为 `beef` 域模块（已有 `beef_crawler` 模块，可合并或重新划分）。
+1. 将 beef 相关功能独立为 `beef` 域模块（已有 `industry_news_crawler` 模块，可合并或重新划分）。
 2. 将 sktime 时序预测独立为 `time_series` 或 `forecasting` 域模块。
 3. 将宏观分析相关功能与 `macro_analysis` 模块合并。
 4. 明确 market_data 的核心职责：仅管理基础行情数据和数据目录。
@@ -318,11 +318,11 @@ beef_crawler/
 **位置**:
 
 - `backend/src/apps/market_insight/api/routers/`
-- `backend/src/apps/beef_crawler/api/routers/`
+- `backend/src/apps/industry_news_crawler/api/routers/`
 
 **问题描述**: 根据 `router_registry.py` 的注释，Legacy 路由（`backend/routers/`）已全部迁移到 DDD apps 中。但迁移过来的路由仍沿用旧的 `routers/` 目录名，而新模块统一使用 `api/` 目录名。
 
-`market_insight/api/routers/` 和 `beef_crawler/api/routers/` 这种目录结构（api 下还有 routers）与其他模块的 `api/controllers.py` 风格不统一。
+`market_insight/api/routers/` 和 `industry_news_crawler/api/routers/` 这种目录结构（api 下还有 routers）与其他模块的 `api/controllers.py` 风格不统一。
 
 **严重程度**: 低 (Low)
 

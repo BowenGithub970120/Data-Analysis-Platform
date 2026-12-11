@@ -15,7 +15,7 @@
 
 2. **跨上下文持久层**（默认阻断）：禁止 import 其他 app 的
    ``db_modules`` / ``database`` / ``orm`` / ``session`` 等持久层内部模块。
-   背景：``market_data → beef_crawler.db_modules`` 一度达到 37 条边，
+   背景：``market_data → industry_news_crawler.db_modules`` 一度达到 37 条边，
    成为系统最大耦合且性质最差（业务上下文直插他方持久层）。
 
 3. **app 分层**（默认仅警告）：``apps/<app>`` 代码量 > 5000 行却没有任何

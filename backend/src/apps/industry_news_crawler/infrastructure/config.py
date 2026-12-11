@@ -52,7 +52,7 @@ for _env_path in _env_files:
             # python-dotenv 未安装，忽略
             pass
 
-# beef_crawler 包所在目录（backend/src/apps/beef_crawler）
+# industry_news_crawler 包所在目录（backend/src/apps/industry_news_crawler）
 _CRAWLER_DIR = os.path.dirname(os.path.abspath(__file__))
 # 项目根目录（Data-analysis）—— 单一路径锚点，避免 __file__ 层级推算
 try:

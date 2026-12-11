@@ -60,12 +60,12 @@ def _make_app(router, mock_user=None):
     return app, TestClient(app)
 
 
-# ── beef_crawler sys.modules mock fixture ─────────────────────────────────────
+# ── industry_news_crawler sys.modules mock fixture ─────────────────────────────────────
 
 
 @pytest.fixture
-def mock_beef_crawler_modules():
-    """Inject mock beef_crawler modules for lazy-import routers."""
+def mock_industry_news_modules():
+    """Inject mock industry_news_crawler modules for lazy-import routers."""
     import sys as _sys
     import types as _types
 
@@ -1628,7 +1628,7 @@ class TestBeefCrawlRouter:
     """爬虫控制 API"""
 
     @pytest.fixture
-    def client(self, mock_beef_crawler_modules):
+    def client(self, mock_industry_news_modules):
         from backend.src.apps.market_data.api.beef.article_crawler import router
 
         app = FastAPI()
@@ -1645,8 +1645,8 @@ class TestBeefCrawlRouter:
         assert resp.status_code == 200
         assert resp.json()["code"] in (0, -1)
 
-    def test_crawl_status_no_progress(self, client, mock_beef_crawler_modules):
-        mock_beef_crawler_modules[
+    def test_crawl_status_no_progress(self, client, mock_industry_news_modules):
+        mock_industry_news_modules[
             "backend.src.apps.industry_news_crawler.application.scheduling.article_scheduler"
         ].get_status.return_value = {"running": False}
         resp = client.get("/api/article-crawler/status")

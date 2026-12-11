@@ -71,7 +71,7 @@ for _p in (_ROOT, _BACKEND):
         sys.path.insert(0, _p)
 ```
 
-按门禁自身判据（越界 ≥2 层推算）这应是违规项。同类遗留还有 16 处多层推算，典型： `beef_crawler/infrastructure/config.py:38` `parents[3]`、`beef_crawler/interfaces/cli.py:27`、`strategies/.../generate_alpha_factors.py:21`、`crawler/cattle_global/.../faostat_adapter.py:56`。另外全后端 `sys.path` 操作 **209 处**，其中 128 处在 `backtrader_engine/strategies`（vendored 模板，可豁免），但 `beef_crawler/interfaces/batch_crawl_verify.py:25`、`backtest/infrastructure/alphalens_engine.py:366-367` 属业务代码。
+按门禁自身判据（越界 ≥2 层推算）这应是违规项。同类遗留还有 16 处多层推算，典型： `industry_news_crawler/infrastructure/config.py:38` `parents[3]`、`industry_news_crawler/interfaces/cli.py:27`、`strategies/.../generate_alpha_factors.py:21`、`crawler/cattle_global/.../faostat_adapter.py:56`。另外全后端 `sys.path` 操作 **209 处**，其中 128 处在 `backtrader_engine/strategies`（vendored 模板，可豁免），但 `industry_news_crawler/interfaces/batch_crawl_verify.py:25`、`backtest/infrastructure/alphalens_engine.py:366-367` 属业务代码。
 
 ### 1.4 🟠 ADR 文本与现实漂移（会误导后续架构设计）
 
@@ -114,7 +114,7 @@ except Exception as exc:
 
 ### 2.3 🟠 装配层混入了业务 DDL 与死代码
 
-- `scheduler_init.py:99-101` 在启动路径里执行 `CREATE TABLE IF NOT EXISTS monitor_progress (...)` —— 业务建表混进 bootstrap 层，且与该表在 `beef_crawler/.../db_modules/monitor_db.py` 的另一处建表形成双写（见 §3.4）。
+- `scheduler_init.py:99-101` 在启动路径里执行 `CREATE TABLE IF NOT EXISTS monitor_progress (...)` —— 业务建表混进 bootstrap 层，且与该表在 `industry_news_crawler/.../db_modules/monitor_db.py` 的另一处建表形成双写（见 §3.4）。
 - `lifespan.py:110` `start_legacy_schedulers()  # ← 已禁用` 被注释掉，而 `_legacy_schedulers_started = False`（`:111`）使 `lifespan.py:127-131` 的 shutdown 分支成为**永不执行的死代码**；`scheduler_init.py` 340 行整体处于「保留但不调用」状态。
 - 所有调度启动都包 `except Exception: logger.warning(...（可跳过）)`（`scheduler_init.py:63,80,97`），失败不阻断启动。
 
@@ -174,7 +174,7 @@ DDL 中出现的表名总数: 148；在 >=2 个文件中建表的表名数: 20
 fetch_state              24 处（argentina_ipcva / argentina_mag / australia_abs / ... 各自建）
 products                  5 处
 prices                    4 处
-monitor_progress          2 处（beef_crawler db_modules + bootstrap/scheduler_init.py）
+monitor_progress          2 处（industry_news_crawler db_modules + bootstrap/scheduler_init.py）
 wasde_data                2 处（handlers/wasde_handler.py + collectors/wasde_collector.py）
 operation_logs/login_logs 2 处（shared/core/logs.py + shared/repositories/logs_repository.py）
 ```
@@ -234,7 +234,7 @@ Top：`uruguay_adapter.py` 3471、`beeftochina/crawler.py` 1926、`easyxt/.../da
 | ② 中央共享 ORM 模型层 | `backend/src/db/`（36 文件，含 `models/` 29 个模型） | **109 个文件引用** |
 | ③ Facade 层 | `backend/services/`（3 个 facade，183 行） | 15 个文件引用 |
 
-`beef_crawler` 内部同时有 `domain/` 与 `infrastructure/persistence/db_modules/`（旧 CS 层）+ `orm.py` + `session.py`。 `market_data/api/beef/*` 是 legacy 路由物理迁入，写法与同 app 内 DDD controller 完全不同。 `backtrader_engine` 40,933 行 / 276 文件 / 121 个策略脚本，**零分层**，门禁已用 `VENDORED_APPS` 豁免。
+`industry_news_crawler` 内部同时有 `domain/` 与 `infrastructure/persistence/db_modules/`（旧 CS 层）+ `orm.py` + `session.py`。 `market_data/api/beef/*` 是 legacy 路由物理迁入，写法与同 app 内 DDD controller 完全不同。 `backtrader_engine` 40,933 行 / 276 文件 / 121 个策略脚本，**零分层**，门禁已用 `VENDORED_APPS` 豁免。
 
 ### 4.5 🟡 重复代码热点
 

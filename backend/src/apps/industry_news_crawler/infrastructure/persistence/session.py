@@ -1,5 +1,5 @@
 """
-beef_crawler 数据库会话模块
+industry_news_crawler 数据库会话模块
 ===========================
 
 ADR-001: 替换裸 sqlite3.connect() 为 SQLAlchemy Session。
@@ -41,7 +41,7 @@ def _get_engine():
         return _engine
 
     db_url = f"sqlite:///{config.DB_PATH}"
-    logger.info(f"[beef_crawler] 数据库引擎初始化: {db_url}")
+    logger.info(f"[industry_news_crawler] 数据库引擎初始化: {db_url}")
 
     _engine = create_engine(
         db_url,
@@ -111,7 +111,7 @@ def init_all_tables() -> None:
             )
             conn.commit()
 
-    logger.info("[beef_crawler] 所有 ORM 表初始化完成")
+    logger.info("[industry_news_crawler] 所有 ORM 表初始化完成")
 
 
 def get_db_path() -> str:

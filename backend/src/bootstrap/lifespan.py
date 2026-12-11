@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     2. 数据库初始化
     3. 缓存初始化
     4. APScheduler 调度器启动（统一，含量化告警任务）
-    5. 遗留调度线程启动（爬虫等 beef_crawler 任务）
+    5. 遗留调度线程启动（爬虫等 industry_news_crawler 任务）
 
     Shutdown 流程：
     1. APScheduler 调度器关闭
@@ -203,7 +203,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception as _job_exc:  # noqa: BLE001 - 消费线程起不来不得阻断启动
         logger.error("job 消费线程启动失败：%s", _job_exc)
 
-    # ── 遗留调度线程（beef_crawler 等外部爬虫，已禁用自动启动）────────
+    # ── 遗留调度线程（industry_news_crawler 等外部爬虫，已禁用自动启动）────────
     # start_legacy_schedulers()  # ← 已禁用，避免后端启动时自动拉起 Chrome 浏览器自动化
     _legacy_schedulers_started = False
 

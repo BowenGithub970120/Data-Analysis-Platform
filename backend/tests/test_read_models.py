@@ -21,7 +21,7 @@ MODULE_PATH = (
     REPO_BACKEND
     / "src"
     / "apps"
-    / "beef_crawler"
+    / "industry_news_crawler"
     / "infrastructure"
     / "persistence"
     / "db_modules"

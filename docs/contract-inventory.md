@@ -4,35 +4,35 @@
 
 共 27 个 app，65 个 router 模块，15 个显式 skip。
 
-| app               | routers | skip |
-| ----------------- | ------- | ---- |
-| backend           | 0       | 0    |
-| backtest          | 5       | 2    |
-| backtrader_engine | 0       | 0    |
-| beef_crawler      | 0       | 0    |
-| business          | 1       | 0    |
-| business_crawler  | 0       | 0    |
-| code_generator    | 1       | 0    |
-| crawler           | 2       | 0    |
-| crm               | 1       | 0    |
-| dashboard         | 2       | 0    |
-| data              | 0       | 1    |
-| datacenter        | 2       | 0    |
-| futures_discount  | 1       | 0    |
-| gateway           | 2       | 1    |
-| iam               | 1       | 0    |
-| llm_settings      | 1       | 0    |
-| macro_analysis    | 1       | 0    |
-| market_data       | 14      | 0    |
-| market_insight    | 2       | 0    |
-| monitor           | 3       | 0    |
-| monitoring        | 1       | 1    |
-| ollama            | 1       | 0    |
-| performance       | 3       | 1    |
-| strategies        | 5       | 1    |
-| system            | 11      | 8    |
-| trading           | 4       | 0    |
-| workflow          | 1       | 0    |
+| app                   | routers | skip |
+| --------------------- | ------- | ---- |
+| backend               | 0       | 0    |
+| backtest              | 5       | 2    |
+| backtrader_engine     | 0       | 0    |
+| industry_news_crawler | 0       | 0    |
+| business              | 1       | 0    |
+| business_crawler      | 0       | 0    |
+| code_generator        | 1       | 0    |
+| crawler               | 2       | 0    |
+| crm                   | 1       | 0    |
+| dashboard             | 2       | 0    |
+| data                  | 0       | 1    |
+| datacenter            | 2       | 0    |
+| futures_discount      | 1       | 0    |
+| gateway               | 2       | 1    |
+| iam                   | 1       | 0    |
+| llm_settings          | 1       | 0    |
+| macro_analysis        | 1       | 0    |
+| market_data           | 14      | 0    |
+| market_insight        | 2       | 0    |
+| monitor               | 3       | 0    |
+| monitoring            | 1       | 1    |
+| ollama                | 1       | 0    |
+| performance           | 3       | 1    |
+| strategies            | 5       | 1    |
+| system                | 11      | 8    |
+| trading               | 4       | 0    |
+| workflow              | 1       | 0    |
 
 ## 各 app router 明细
 
@@ -55,7 +55,7 @@ skip:
 
 ### backtrader_engine
 
-### beef_crawler
+### industry_news_crawler
 
 ### business
 

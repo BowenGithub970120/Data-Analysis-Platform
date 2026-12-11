@@ -2,7 +2,7 @@
 
 背景（2026-09-23 修复）
 ----------------------
-顶层 vendored 包（beef_crawler / business_crawler / backtrader_engine 等）从
+顶层 vendored 包（industry_news_crawler / business_crawler / backtrader_engine 等）从
 ``backend/<pkg>/`` 迁入 ``backend/src/apps/<pkg>/`` 后，模块相对仓库根的深度 +2，
 于是所有基于 ``__file__`` 的 ``os.path.dirname(...)N`` / ``Path(__file__).parents[N]``
 推算**静默指向错误目录**，典型症状：
@@ -51,7 +51,7 @@ ENV_FILE: Path = BACKEND_DIR / ".env"
 ENV_LOCAL_FILE: Path = BACKEND_DIR / ".env.local"
 ROOT_ENV_LOCAL_FILE: Path = PROJECT_ROOT / ".env.local"
 
-#: 依次尝试加载的环境变量文件（保持与 beef_crawler 原语义一致）
+#: 依次尝试加载的环境变量文件（保持与 industry_news_crawler 原语义一致）
 ENV_FILES: tuple[Path, ...] = (ENV_FILE, ENV_LOCAL_FILE, ROOT_ENV_LOCAL_FILE)
 
 # ── 数据目录（仓库根/data）
@@ -63,7 +63,7 @@ DATA_CATTLE_GLOBAL_DIR: Path = DATA_DIR / "cattle_global"
 #: 日志目录
 LOGS_DIR: Path = PROJECT_ROOT / "logs"
 
-#: 仓库根 scripts/（beef_crawler 子进程脚本落盘位置）
+#: 仓库根 scripts/（industry_news_crawler 子进程脚本落盘位置）
 SCRIPTS_DIR: Path = PROJECT_ROOT / "scripts"
 
 #: 缓存配置文件（backend/cache_config.json）

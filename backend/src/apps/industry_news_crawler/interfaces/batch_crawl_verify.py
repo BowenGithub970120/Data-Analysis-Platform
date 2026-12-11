@@ -7,8 +7,8 @@ logger = logging.getLogger(__name__)
 每个爬虫不限文章数量。结果实时写入 JSON 文件 + 详细日志文件。
 
 用法:
-  python beef_crawler/batch_crawl_verify.py           # 强制全量（默认清除增量状态）
-  python beef_crawler/batch_crawl_verify.py --dry-run  # 只统计不清除
+  python industry_news_crawler/batch_crawl_verify.py           # 强制全量（默认清除增量状态）
+  python industry_news_crawler/batch_crawl_verify.py --dry-run  # 只统计不清除
 """
 import argparse
 import io

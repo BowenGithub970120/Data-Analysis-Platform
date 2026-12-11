@@ -362,7 +362,7 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 | **F8** | beef ORM 模型缺列（真漂移） | 生产 `data/crawler/industry_news.db` 的 `articles` 有 `is_junk`（19 列），ORM 模型没有 → 新环境从零建库后 `/api/beef/articles/*` 必 `no such column: is_junk` | 补 ORM 列 + 迁移；修好后去掉 market_data 契约里的排除项 |
 | **F9** | `/api/filter/groups`、`/spiders` | `RuntimeError: generator didn't stop after throw()`（依赖生成器清理异常，`market_data/api/beef/filter.py`） | 排诊依赖生成器 |
 | **F10** | `system` 的 `base-data` 面在空环境 500 | `base_data.db` 是独立库，不在 `init_all_databases()` 覆盖内，也无迁移 → 「基础数据库不存在」。生产库有该表 | 补迁移；修好后去掉排除项 |
-| **F11** | `beef_crawler` config 在导入时 `load_dotenv(override=True)` | 把 `.env.local`（含 `ENABLE_MOCK_REALTIME=1`）灌进测试进程 `os.environ`，晚于 settings 单例固化 → 环境变量与 settings 不一致，路由数随导入顺序变化（market_data 路由数 125/120 即由此） | 收敛到显式注入，别在 import 期改全局环境 |
+| **F11** | `industry_news_crawler` config 在导入时 `load_dotenv(override=True)` | 把 `.env.local`（含 `ENABLE_MOCK_REALTIME=1`）灌进测试进程 `os.environ`，晚于 settings 单例固化 → 环境变量与 settings 不一致，路由数随导入顺序变化（market_data 路由数 125/120 即由此） | 收敛到显式注入，别在 import 期改全局环境 |
 | **F12** | `xtquant.__path__[0]` 对空 `__path__` 抛 IndexError | `system/api/easyxt/market.py` 备用检查分支，命名空间/桩模块下 → 全局错误处理成 500（`GET /easyxt/market/runtime`）；与 market_data 同批次跑才复现 | ✅ 已修（防御性取 `[0]`，回退 `__file__`） |
 
 **⚠️ 操作教训（已写入记忆）**：探针脚本若在 pytest 外运行，**必须先设 `ART_DATA_DIR`**——本轮首个探针未设，crawler 仓储在真实数据目录建了个 0 字节空库 `data/app/crawl_tasks.db`，触发 db_layout 门禁红；已清除（0 字节 0 表，无数据损失），门禁恢复。后续探针一律 `os.environ.setdefault("ART_DATA_DIR", tempfile.mkdtemp())`。
@@ -377,7 +377,7 @@ _DATABASE_DIR_APP = _PROJECT_ROOT / "data" / "app"   # ← 无出口
 | 4 | **实证修复：xtquant IndexError（F12）** | `system/api/easyxt/market.py` 备用检查 `xtquant.__path__[0]` 对空 `__path__` 抛 IndexError → 500；改为有则取 `[0]`、无则回退 `__file__` | market_data+system+market_insight 联跑 24 passed（此前 2 failed） |
 | 5 | **排除项全部留痕** | 每个排除项在测试 docstring 里写清"为什么"：market_data 排除 `market-data/*`（依赖真实行情文件，显式 503）、`beef/articles/*`（F8）、`filter/groups | spiders`（F9）；system 排除 `base-data/\*`（F10）、`cache/keys/1`（显式 503「缓存服务不可用」）；strategies 排除 `industry-classification`（26.9s×2 重计算） | 无静默排除 |
 
-**契约覆盖口径（22 app）**：business / code_generator / crawler / crm / dashboard / datacenter / futures_discount / iam / llm_settings / macro_analysis / market_insight / monitor / monitoring / workflow（前批 14）+ backtest / trading / performance / gateway / ollama / system / strategies / market_data（本批 8）。**无路由面的基础设施 app 不适用**：backtrader_engine / beef_crawler / business_crawler / data（0 路由）。
+**契约覆盖口径（22 app）**：business / code_generator / crawler / crm / dashboard / datacenter / futures_discount / iam / llm_settings / macro_analysis / market_insight / monitor / monitoring / workflow（前批 14）+ backtest / trading / performance / gateway / ollama / system / strategies / market_data（本批 8）。**无路由面的基础设施 app 不适用**：backtrader_engine / industry_news_crawler / business_crawler / data（0 路由）。
 
 **⚠️ 失败基线（本次实测，均非本次引入）**：app 级全量 `1356 passed / 6 failed`（3 文件 ×2 后端：beeftochina chromedriver、llm test_crypto、trading test_domain）——移走新 conftest 后失败数完全相同，证明与本次改动无关。`backend/tests` 全量 `6859 passed / 54 failed` 同为存量。
 

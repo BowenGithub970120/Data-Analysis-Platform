@@ -1,8 +1,8 @@
 """
-beef_crawler SQLAlchemy ORM 模型定义
+industry_news_crawler SQLAlchemy ORM 模型定义
 =====================================
 
-ADR-001: 将 beef_crawler 从裸 sqlite3 迁移到 SQLAlchemy ORM。
+ADR-001: 将 industry_news_crawler 从裸 sqlite3 迁移到 SQLAlchemy ORM。
 所有表模型在此定义，由 Alembic 统一管理迁移。
 
 原有裸 sqlite3.connect() 调用由 session.py 的 get_session() 替换。

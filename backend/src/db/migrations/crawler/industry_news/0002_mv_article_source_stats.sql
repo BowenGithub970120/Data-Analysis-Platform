@@ -1,7 +1,7 @@
 -- C4：物化读模型 —— 文章来源统计（读卸载 / 防接口漂移）
 --
 -- 写路径照常写 articles 表；本表由 scheduler 定时刷新
--- （beef_crawler.infrastructure.persistence.db_modules.article_stats_mv
+-- （industry_news_crawler.infrastructure.persistence.db_modules.article_stats_mv
 --   .refresh_article_source_stats）。
 -- 读路径只查本表（get_article_source_stats），与写者解耦，可用 query_only 读连接。
 --

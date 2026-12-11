@@ -29,7 +29,7 @@
 | `datacenter.db` | `data/app/datacenter.db` | datacenter | 0（已移除） | `app/datacenter` | 🟢 **already-done** |
 | `profit_analysis.db` | `data/app/profit_analysis.db` | business | 2 | `app/profit_analysis` | 🟢 **clean** |
 | `beef.db` | `data/app/beef.db` | crawler(aafc) | 1 | `app/beef` | 🟢 **clean** |
-| `industry_news.db` | `data/crawler/industry_news.db` | beef_crawler | 14 | `crawler/beef_cattle_articles` | 🟢 **clean** |
+| `industry_news.db` | `data/crawler/industry_news.db` | industry_news_crawler | 14 | `crawler/beef_cattle_articles` | 🟢 **clean** |
 | `market_prices.db` | `data/app/market_prices.db` | crawler(controllers) / business_crawler(beeftochina,niuxiaohao) | 2 | `app/market_prices` | 🟢 **clean** |
 | `wechat_oa.db` | `data/crawler/wechat_oa.db` | crawler(controllers) / business_crawler(niuxiaohao) | 1 | `crawler/wechat_oa` | 🟢 **clean** |
 | `mooket_products.db` | `data/crawler/mooket_products.db` | business_crawler(mooket) | 3 | `crawler/mooket_products` | 🟢 **clean** |
@@ -67,7 +67,7 @@
 
 ### 2.3 `industry_news.db`（`data/crawler/industry_news.db`）
 
-- 归属：beef_crawler（所有 db_modules 连 `config.DB_PATH` = `DB_DIR_CRAWLER / "industry_news.db"`，`config.py:70`）
+- 归属：industry_news_crawler（所有 db_modules 连 `config.DB_PATH` = `DB_DIR_CRAWLER / "industry_news.db"`，`config.py:70`）
 - 内联表（均经 `CREATE TABLE IF NOT EXISTS`）：
   - `filter_db.py:23 keyword_groups`、`filter_db.py:35 spider_filter_config`
   - `monitor_db.py:28 monitor_enterprises`、`monitor_db.py:49 monitor_progress`、`monitor_db.py:68 monitor_change_records`、`monitor_db.py:82 monitor_schedule_config`、`monitor_db.py:140 monitor_enterprises_new`
@@ -75,7 +75,7 @@
   - `wechat_db.py:22 wechat_config`、`wechat_db.py:34 wechat_accounts`
 - migration `crawler/beef_cattle_articles/0001_init.sql` 覆盖：`articles`、`scheduler_config`、`crawl_logs`、`wechat_config`、`wechat_accounts`、`articles_archive`、`spider_schedule`、`crawl_progress`、`spider_crawl_state`、`monitor_schedule_config`、`monitor_change_records`、`monitor_progress`、`keyword_groups`、`spider_filter_config`、`db_meta`、`monitor_enterprises`、`monitor_enterprises_new` ✅（全部命中）
 - 另有 `0002_mv_article_source_stats.sql`（`mv_article_source_stats`）。
-- **结论**：全部静态内联表已被 0001 接管（含 `monitor_enterprises_new`），内联可整批删。`articles`/`articles_archive` 由 migration 独占（beef_crawler 的 `article_db.py` 无内联 DDL，走 ORM/migration）。
+- **结论**：全部静态内联表已被 0001 接管（含 `monitor_enterprises_new`），内联可整批删。`articles`/`articles_archive` 由 migration 独占（industry_news_crawler 的 `article_db.py` 无内联 DDL，走 ORM/migration）。
 
 ### 2.4 `market_prices.db`（`data/app/market_prices.db`）
 
@@ -246,7 +246,7 @@
 
 - `customer_management.db`（`app/customer_management`，表`企查查基础数据`/`客户档案列表`）：代码无引用 → **疑似孤儿**（crm 实际写 `unified.db`）。建议在 unified 收口时一并澄清，勿误用此 migration 顶替。
 - `base_data.db`（`app/base_data`，`payment_banks`/`products`/`countries`/`categories`/`tax_rates`/`currencies`）：被 `market_data/base_data_service.py`、`system/api/base_data_router.py` 经 `db_path.py` 引用（需确认是否连 `base_data.db`）。若确为在用库且无内联 → 已收口。
-- `article_management.db`（`app/article_management`，`articles`/`categories`/`tags`/`trash`/`comments`）：代码无内联引用（beef_crawler 的 articles 在 `industry_news.db`）。核实是否仍被某服务使用。
+- `article_management.db`（`app/article_management`，`articles`/`categories`/`tags`/`trash`/`comments`）：代码无内联引用（industry_news_crawler 的 articles 在 `industry_news.db`）。核实是否仍被某服务使用。
 - `logs.db`（`app/logs`，10 张日志表）：代码无内联引用 → 已收口或孤儿，核实。
 - `shipping_freight.db`（`app/shipping_freight`）：生产无内联（仅 `shipping/tests/*.py` 内联，测试用）→ 已收口。
 - `scheduler/scheduler.db`（`scheduler/scheduler`，`scheduled_tasks`/`worker_jobs`）：scheduler 模块 2026-07-31 已移除（`config.py:232` 注释）→ **疑似孤儿迁移**，核实后可清理。

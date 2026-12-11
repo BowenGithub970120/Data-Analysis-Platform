@@ -120,7 +120,7 @@ class TestSettingsDefaults:
         s = _Settings()
         assert s.ENABLE_MOCK_REALTIME is False
 
-    def test_beef_crawler_port_default(self, monkeypatch):
+    def test_industry_news_port_default(self, monkeypatch):
         monkeypatch.delenv("INDUSTRY_NEWS_CRAWLER_PORT", raising=False)
         s = _Settings()
         assert s.INDUSTRY_NEWS_CRAWLER_PORT == 5000

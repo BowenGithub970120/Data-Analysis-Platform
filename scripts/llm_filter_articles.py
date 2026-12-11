@@ -39,7 +39,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 # ── 路径配置 ────────────────────────────────────
-# 将项目根目录和 backend 加入 sys.path，确保能导入 beef_crawler
+# 将项目根目录和 backend 加入 sys.path，确保能导入 industry_news_crawler
 _SCRIPT_DIR: str = os.path.dirname(os.path.abspath(__file__))
 _PROJECT_ROOT: str = os.path.dirname(_SCRIPT_DIR)  # 项目根目录
 _BACKEND_DIR: str = os.path.join(_PROJECT_ROOT, "backend")
@@ -164,7 +164,7 @@ def run_filter(
             "marked": int,         # 实际标记数（dry_run 时为 0）
         }
     """
-    # 延迟导入，避免未安装 beef_crawler 时直接报错
+    # 延迟导入，避免未安装 industry_news_crawler 时直接报错
     try:
         from backend.src.apps.industry_news_crawler.domain.services.llm_classifier import classify_article
     except ImportError as e:

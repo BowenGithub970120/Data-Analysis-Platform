@@ -1,6 +1,6 @@
 """
 遗留调度器管理模块
-统一管理 beef_crawler 等外部爬虫的启动和停止。
+统一管理 industry_news_crawler 等外部爬虫的启动和停止。
 
 注意：量化告警调度器（AlertScheduler）已于 2026-05-21 完成迁移，
       现由 APScheduler（APSchedulerEngine）统一管理。
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 def start_legacy_schedulers() -> None:
     """
-    启动遗留调度线程（beef_crawler 等外部爬虫）。
+    启动遗留调度线程（industry_news_crawler 等外部爬虫）。
 
     说明：
     - 爬虫定时调度线程
