@@ -361,6 +361,255 @@ def is_beef_related(text: str, skip_filter: bool = True) -> bool:
     )
 
 
+# ─────────────────────────────────────────────────────────────
+# 水产业关键词（Phase 3 新增）
+# ─────────────────────────────────────────────────────────────
+
+KEYWORDS_FISH_EN = [
+    # 水产大类
+    "seafood",
+    "fish",
+    "fishery",
+    "fisheries",
+    "aquaculture",
+    "aquatic",
+    "fishing",
+    "fish farming",
+    "fish production",
+    "fish processing",
+    # 鱼粉/鱼油（IFFO 核心）
+    "fishmeal",
+    "fish meal",
+    "fish oil",
+    "omega-3",
+    "omega 3",
+    # 主要水产品种
+    "salmon",
+    "tuna",
+    "shrimp",
+    "prawn",
+    "tilapia",
+    "catfish",
+    "cod",
+    "mackerel",
+    "sardine",
+    "anchovy",
+    "pollock",
+    "herring",
+    "haddock",
+    "squid",
+    "octopus",
+    "crab",
+    "lobster",
+    "oyster",
+    "mussel",
+    "clam",
+    "scallop",
+    "sea bass",
+    "trout",
+    "carp",
+    # 水产饲料
+    "aquafeed",
+    "aquatic feed",
+    "fish feed",
+    "shrimp feed",
+    # 水产贸易
+    "seafood export",
+    "seafood import",
+    "fish export",
+    "fish import",
+    "seafood trade",
+    "marine resources",
+    "blue economy",
+    # 主要机构
+    "FAO GLOBEFISH",
+    "GLS",
+    "IFFO",
+    "FIS",
+    "SeafoodSource",
+    "Undercurrent",
+]
+
+KEYWORDS_FISH_ZH = [
+    # 水产大类
+    "水产",
+    "渔业",
+    "水产品",
+    "水产业",
+    "水产养殖",
+    "水产加工",
+    "水产贸易",
+    "渔业生产",
+    "海洋渔业",
+    "淡水渔业",
+    # 鱼粉/鱼油
+    "鱼粉",
+    "鱼油",
+    "omega-3",
+    "奥米伽3",
+    # 主要水产品种
+    "三文鱼",
+    "鲑鱼",
+    "金枪鱼",
+    "虾",
+    "对虾",
+    "小龙虾",
+    "罗非鱼",
+    "鲶鱼",
+    "鳕鱼",
+    "鲭鱼",
+    "沙丁鱼",
+    "鳀鱼",
+    "狭鳕",
+    "鲱鱼",
+    "鱿鱼",
+    "章鱼",
+    "螃蟹",
+    "龙虾",
+    "牡蛎",
+    "贻贝",
+    "蛤蜊",
+    "扇贝",
+    "海鲈",
+    "鳟鱼",
+    "鲤鱼",
+    # 水产饲料
+    "水产饲料",
+    "鱼饲料",
+    "虾饲料",
+    # 机构
+    "FAO GLOBEFISH",
+    "IFFO",
+]
+
+KEYWORDS_FISH_ES = [
+    # 西班牙语文献（primicias.ec、kontali.com 等使用）
+    "marisco",
+    "pescado",
+    "pesca",
+    "pesquero",
+    "pesca artesanal",
+    "acuicultura",
+    "acucultura",
+    "acuacultura",
+    "acuícola",
+    "comercio pesquero",
+    "exportación pesquera",
+    "importación pesquera",
+    "salmon",
+    "salmón",
+    "atún",
+    "camarón",
+    "langostino",
+    "tilapia",
+    "bacalao",
+    "sardina",
+    "anchoa",
+    "calamar",
+    "pulpo",
+    "cangrejo",
+    "langosta",
+    "ostra",
+    "mejillón",
+    "almeja",
+    "vieira",
+]
+
+
+# ─────────────────────────────────────────────────────────────
+# 俄语关键词（Phase 4 新增，俄罗斯水产业专用）
+# ─────────────────────────────────────────────────────────────
+
+KEYWORDS_RU_FISH = [
+    # 水产业核心
+    "рыба",
+    "рыбный",
+    "рыбное хозяйство",
+    "рыболовство",
+    "рыбак",
+    "рыбопромышленник",
+    "рыбодобыча",
+    "переработка рыбы",
+    "рыбный рынок",
+    "рыбные продукты",
+    "рыбные ресурсы",
+    "рыбное сырье",
+    # 主要机构
+    "Росрыболовство",
+    "росрыболовство",
+    "CFMC",
+    "Центр мониторинга",
+    # 水产品种
+    "лосось",
+    "семга",
+    "тунец",
+    "креветка",
+    "тилапия",
+    "треска",
+    "пикша",
+    "сельдь",
+    "скумбрия",
+    "сардина",
+    "кальмар",
+    "осьминог",
+    "краб",
+    "омар",
+    "мидия",
+    "устрица",
+    # 贸易
+    "экспорт рыбы",
+    "импорт рыбы",
+    "рыбный экспорт",
+    "рыбный импорт",
+]
+
+
+def is_seafood_related_en(text: str, skip_filter: bool = True) -> bool:
+    """判断英语文本是否与水产业相关。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
+    t = text.lower()
+    return any(kw.lower() in t for kw in KEYWORDS_FISH_EN)
+
+
+def is_seafood_related_zh(text: str, skip_filter: bool = True) -> bool:
+    """判断中文文本是否与水产业相关。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
+    return any(kw in text for kw in KEYWORDS_FISH_ZH)
+
+
+def is_seafood_related_es(text: str, skip_filter: bool = True) -> bool:
+    """判断西班牙语文本是否与水产业相关。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
+    t = text.lower()
+    return any(kw.lower() in t for kw in KEYWORDS_FISH_ES)
+
+
+def is_fish_related_ru(text: str, skip_filter: bool = True) -> bool:
+    """判断俄语文本是否与水产业相关。skip_filter=True 时全放行。"""
+    if skip_filter:
+        return True
+    t = text.lower()
+    return any(kw.lower() in t for kw in KEYWORDS_RU_FISH)
+
+
+def is_aquatic_related(text: str, skip_filter: bool = True) -> bool:
+    """
+    水产业多语言联合判断：英/中/西/俄任一匹配即 True。
+    skip_filter=True 时全放行。
+    """
+    if skip_filter:
+        return True
+    return (
+        is_seafood_related_en(text, skip_filter=False)
+        or is_seafood_related_zh(text, skip_filter=False)
+        or is_seafood_related_es(text, skip_filter=False)
+        or is_fish_related_ru(text, skip_filter=False)
+    )
+
+
 _INVALID_URL_PATTERNS = (
     "/tag/",
     "/tags/",

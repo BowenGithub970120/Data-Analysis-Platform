@@ -42,6 +42,16 @@ ARTICLE_SPIDER_NAMES = [
     "fao_food_outlook",
     # ── Phase 3 新增：水产业新闻 ──
     "fao_globefish",
+    "seafoodnews",
+    "efeedlink_aqua",
+    "fishsource",
+    "primicias",
+    "chinafeedm",
+    "kontali",
+    "iffo_org",
+    # ── Phase 4 新增：俄罗斯水产业 ──
+    "rosrybolovstvo",
+    "cfmc_ru",
 ]
 
 # ─── 监听爬虫列表（海关数据库）───────────────────────────────────────
@@ -86,6 +96,16 @@ SPIDER_CLASS_PATHS = {
     "fao_food_outlook": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.fao_food_outlook.FaoFoodOutlookSpider",
     # Phase 3 新增：水产业新闻
     "fao_globefish": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.fao_globefish.FaoGlobefishSpider",
+    "seafoodnews": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.seafoodnews.SeafoodNewsSpider",
+    "efeedlink_aqua": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.efeedlink_aqua.EfeedlinkAquaSpider",
+    "fishsource": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.fishsource.FishSourceSpider",
+    "primicias": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.primicias.PrimiciasSpider",
+    "chinafeedm": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.chinafeedm.ChinafeedmSpider",
+    "kontali": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.kontali.KontaliSpider",
+    "iffo_org": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.iffo_org.IffoOrgSpider",
+    # Phase 4 新增：俄罗斯水产业
+    "rosrybolovstvo": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.rosrybolovstvo.RosrybolovstvoSpider",
+    "cfmc_ru": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.cfmc_ru.CfmcRuSpider",
     # 监听爬虫
     "cifer_query": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.cifer_query.CiferQuerySpider",
     "meat_import_list": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.meat_import_list.MeatImportListSpider",
