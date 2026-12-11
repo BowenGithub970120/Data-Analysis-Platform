@@ -366,6 +366,28 @@ RSS_SOURCES: list[dict] = [
         "max_items": 15,
         "fetch_detail": False,
     },
+    # ── AthenaAgro（巴西）— 独立农业资讯媒体，RSS 有效 15KB
+    {
+        "name": "athenagro",
+        "source": "AthenaAgro（巴西）",
+        "category": "行业资讯",
+        "rss_url": "https://athenagro.com.br/feed/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 25,
+        "fetch_detail": False,
+    },
+    # ── TheAgriBiz（巴西）— 农业综合资讯门户，RSS 有效 70KB
+    {
+        "name": "theagribiz",
+        "source": "TheAgriBiz（巴西）",
+        "category": "行业资讯",
+        "rss_url": "https://www.theagribiz.com/feed/",
+        "lang": "pt",
+        "use_proxy": True,
+        "max_items": 30,
+        "fetch_detail": False,
+    },
     # ── 以下为无 RSS Feed 的源，通过 HTML_SOURCES 独立处理（见下方配置表）
     # AHDB / Beef+Lamb NZ 已移至 HTML_SOURCES
 ]

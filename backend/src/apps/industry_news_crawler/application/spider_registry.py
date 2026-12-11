@@ -33,6 +33,15 @@ ARTICLE_SPIDER_NAMES = [
     "subrayado",
     "monte_carlo",
     "la_prensa",
+    # ── Phase 2 新增：牛肉域新闻 ──
+    "braford_novedades",
+    "decisionnext_meat",
+    "lmic_publications",
+    "portaldoagronegocio",
+    "usmef_cn",
+    "fao_food_outlook",
+    # ── Phase 3 新增：水产业新闻 ──
+    "fao_globefish",
 ]
 
 # ─── 监听爬虫列表（海关数据库）───────────────────────────────────────
@@ -68,6 +77,15 @@ SPIDER_CLASS_PATHS = {
     "subrayado": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.subrayado.SubrayadoScrapySpider",
     "monte_carlo": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.monte_carlo.MonteCarloScrapySpider",
     "la_prensa": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.la_prensa.LaPrensaScrapySpider",
+    # Phase 2 新增：牛肉域新闻
+    "braford_novedades": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.braford_novedades.BrafordNovedadesSpider",
+    "decisionnext_meat": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.decisionnext_meat.DecisionNextMeatSpider",
+    "lmic_publications": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.lmic_publications.LmicPublicationsSpider",
+    "portaldoagronegocio": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.portaldoagronegocio.PortalDoAgronegocioSpider",
+    "usmef_cn": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.usmef_cn.UsmefCnSpider",
+    "fao_food_outlook": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.fao_food_outlook.FaoFoodOutlookSpider",
+    # Phase 3 新增：水产业新闻
+    "fao_globefish": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.fao_globefish.FaoGlobefishSpider",
     # 监听爬虫
     "cifer_query": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.cifer_query.CiferQuerySpider",
     "meat_import_list": "backend.src.apps.industry_news_crawler.infrastructure.spiders.industry_news_project.spiders.meat_import_list.MeatImportListSpider",
