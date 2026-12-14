@@ -253,4 +253,33 @@ describe('buildKlineOption', () => {
       expect(opt.yAxis).toHaveLength(3)
     })
   })
+
+  // ── 7. 放大弹窗版式 ──────────────────────────────────
+  describe('放大弹窗版式', () => {
+    it('默认保持 10px 字号与 3%/4% 留白', () => {
+      const opt = buildKlineOption(makeItems(30), makeConfig()) as AnyOption
+      expect(opt.xAxis[0].axisLabel.fontSize).toBe(10)
+      expect(opt.yAxis[0].axisLabel.fontSize).toBe(10)
+      expect(opt.legend.textStyle.fontSize).toBe(10)
+      expect(opt.grid[0].left).toBe('3%')
+      expect(opt.grid[0].right).toBe('4%')
+    })
+
+    it('传入放大版式后字号变大、绘图区与滑块左右对称居中', () => {
+      const opt = buildKlineOption(makeItems(30), makeConfig(), {
+        fontSize: 14,
+        gridSide: '6%'
+      }) as AnyOption
+      expect(opt.xAxis[0].axisLabel.fontSize).toBe(14)
+      expect(opt.yAxis[0].axisLabel.fontSize).toBe(14)
+      expect(opt.yAxis[0].nameTextStyle.fontSize).toBe(14)
+      expect(opt.legend.textStyle.fontSize).toBe(14)
+      expect(opt.legend.left).toBe('center')
+      expect(opt.grid[0].left).toBe('6%')
+      expect(opt.grid[0].right).toBe('6%')
+      expect(opt.dataZoom[0].left).toBe('6%')
+      expect(opt.dataZoom[0].right).toBe('6%')
+      expect(opt.dataZoom[0].textStyle.fontSize).toBe(14)
+    })
+  })
 })

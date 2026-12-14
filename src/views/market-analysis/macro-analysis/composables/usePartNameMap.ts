@@ -716,6 +716,26 @@ export function normalizePartNameList(rawNames: string[]): string[] {
 }
 
 /**
+ * 把前端标准部位名展开为数据库里的原始 product_name 列表。
+ *
+ * 用途：服务端精确筛选。前端下拉展示的是归一化后的标准名（如「牛前八件套」），
+ * 而数据库保存的是原始名（如「牛前 8 件套」），直接把标准名传给后端会漏数据。
+ * 这里从同一份 PART_NAME_MAP 反查所有映射到该标准名的原始名，并保留标准名自身作为兜底。
+ */
+export function expandPartNamesToRaw(standardNames: ReadonlyArray<string>): string[] {
+  const rawNames = new Set<string>()
+  for (const standardName of standardNames) {
+    const std = String(standardName ?? '').trim()
+    if (!std) continue
+    for (const [rawName, mappedName] of PART_NAME_MAP) {
+      if (mappedName === std) rawNames.add(rawName)
+    }
+    rawNames.add(std)
+  }
+  return Array.from(rawNames)
+}
+
+/**
  * 是否在映射表里（用于"已知标准品名"判断）
  */
 export function isStandardPartName(name: string): boolean {

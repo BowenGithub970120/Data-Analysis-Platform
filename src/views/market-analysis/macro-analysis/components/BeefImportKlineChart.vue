@@ -222,13 +222,15 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="expandVisible"
-      title="牛肉各部位价格走势"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"
       destroy-on-close
       @opened="onModalOpened"
     >
+      <template #header>
+        <div class="expand-dialog-header">牛肉各部位价格走势</div>
+      </template>
       <div ref="modalChartRef" class="lazy-chart__modal-body" />
       <template #footer>
         <div class="lazy-chart__modal-footer">
@@ -276,6 +278,8 @@
   const viewMode = ref<'chart' | 'table'>('chart')
   let chartInstance: ReturnType<typeof echarts.init> | null = null
   const insightDialogVisible = ref(false)
+  /** 放大弹窗统一文字基准字号（嵌入图保持 10px 不变） */
+  const MODAL_FONT_SIZE = 14
 
   // ---- 放大弹窗 ----
   const expandVisible = ref(false)
@@ -335,7 +339,7 @@
   function onModalOpened() {
     if (!modalChartRef.value || modalChartInstance) return
     modalChartInstance = echarts.init(modalChartRef.value)
-    const opt = buildOption(klineData.value)
+    const opt = buildOption(klineData.value, true)
     if (opt) modalChartInstance.setOption(opt)
     bindModalResizeObserver(modalChartRef.value)
   }
@@ -366,8 +370,12 @@
 
   /** 统一 build option：核心结构（grid/xAxis/yAxis/series 轴映射）来自纯函数 buildKlineOption，
    * 这里仅补充 tooltip 渲染细节（字符串拼接）。 */
-  function buildOption(items: KlineItem[]): KlineChartOption | null {
-    const opt = buildKlineOption(items, indicatorHook.config)
+  function buildOption(items: KlineItem[], expanded = false): KlineChartOption | null {
+    const opt = buildKlineOption(
+      items,
+      indicatorHook.config,
+      expanded ? { fontSize: MODAL_FONT_SIZE, gridSide: '6%' } : undefined
+    )
     if (!opt) return null
     opt.tooltip = {
       trigger: 'axis',
@@ -435,6 +443,9 @@
         }
         return lines.join('<br/>')
       }
+    }
+    if (expanded) {
+      opt.tooltip = { ...opt.tooltip, textStyle: { fontSize: MODAL_FONT_SIZE } }
     }
     return opt
   }
@@ -531,7 +542,7 @@
           modalChartInstance.dispose()
           modalChartInstance = echarts.init(modalChartRef.value)
         }
-        const opt = buildOption(kline.klineData.value)
+        const opt = buildOption(kline.klineData.value, true)
         if (opt) modalChartInstance.setOption(opt)
         bindModalResizeObserver(modalChartRef.value)
       }
@@ -721,6 +732,15 @@
 
     .kline-stage__chart-container:hover .lazy-chart__expand {
       opacity: 1;
+    }
+
+    .expand-dialog-header {
+      width: 100%;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--el-text-color-primary, #303133);
+      text-align: center;
     }
 
     .lazy-chart__modal-body {

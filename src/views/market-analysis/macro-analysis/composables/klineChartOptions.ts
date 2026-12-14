@@ -53,6 +53,17 @@ export interface KlineChartOption {
 }
 
 /**
+ * 版式覆盖：嵌入图沿用默认字号与 3%/4% 留白；放大弹窗传更大字号和对称留白，
+ * 使绘图区在弹窗中居中、文字更易读。轴映射逻辑不受影响。
+ */
+export interface KlineOptionStyle {
+  /** 轴标签 / 轴名 / 图例的文字基准字号，默认 10 */
+  fontSize?: number
+  /** 绘图区左右对称留白百分比（如 '6%'）；不传则保持原 3%/4% */
+  gridSide?: string
+}
+
+/**
  * 构建牛肉 K 线图 ECharts option。
  *
  * 轴映射规则（核心，勿随意改动）：
@@ -64,13 +75,19 @@ export interface KlineChartOption {
  *
  * @param items K 线数据（空数组返回 null）
  * @param config 指标开关与参数（来自 useKlineIndicators 的 indicatorHook.config）
+ * @param style 可选版式覆盖（放大弹窗用更大字号 + 对称留白）
  * @returns ECharts option；items 为空时返回 null
  */
 export function buildKlineOption(
   items: KlineItem[],
-  config: IndicatorConfig
+  config: IndicatorConfig,
+  style: KlineOptionStyle = {}
 ): KlineChartOption | null {
   if (!items.length) return null
+
+  const fontSize = style.fontSize ?? 10
+  const gridSide = style.gridSide
+  const enlarged = fontSize > 10
 
   const dates = items.map((d) => d.date)
   const lows = items.map((d) => d.low)
@@ -151,7 +168,7 @@ export function buildKlineOption(
     gridIndex: 0,
     axisLabel: {
       formatter: (val: string) => (val.length > 7 ? val.substring(5) : val),
-      fontSize: 10
+      fontSize
     },
     axisLine: { lineStyle: { color: '#dcdfe6' } },
     splitLine: { show: false }
@@ -161,7 +178,8 @@ export function buildKlineOption(
     name: '元/公斤',
     scale: true,
     gridIndex: 0,
-    axisLabel: { fontSize: 10 },
+    nameTextStyle: { fontSize },
+    axisLabel: { fontSize },
     splitArea: { show: true, areaStyle: { color: ['rgba(0,0,0,0.02)', 'rgba(0,0,0,0)'] } }
   })
   // 主图右轴：比值（占用 yAxes index 1 —— 这是副图 yAxisIndex = gi + 1 的原因）
@@ -171,7 +189,8 @@ export function buildKlineOption(
     scale: true,
     gridIndex: 0,
     position: 'right',
-    axisLabel: { fontSize: 10, formatter: (v: number) => v.toFixed(2) },
+    nameTextStyle: { fontSize },
+    axisLabel: { fontSize, formatter: (v: number) => v.toFixed(2) },
     splitLine: { show: false }
   })
 
@@ -192,7 +211,7 @@ export function buildKlineOption(
       axisLabel: {
         show: i === subActive.length - 1,
         formatter: (v: string) => (v.length > 7 ? v.substring(5) : v),
-        fontSize: 10
+        fontSize
       },
       axisLine: { lineStyle: { color: '#dcdfe6' } },
       splitLine: { show: false }
@@ -200,11 +219,11 @@ export function buildKlineOption(
     const yAxisCfg: Record<string, unknown> = {
       type: 'value',
       name: nameMap[subActive[i]],
-      nameTextStyle: { fontSize: 10 },
+      nameTextStyle: { fontSize },
       nameGap: 3,
       gridIndex: gi,
       scale: true,
-      axisLabel: { fontSize: 10 }
+      axisLabel: { fontSize }
     }
     // RSI 加 30/70 参考线
     if (subActive[i] === 'rsi') {
@@ -223,7 +242,9 @@ export function buildKlineOption(
       start: 0,
       end: 100,
       bottom: 12,
-      height: 14
+      height: enlarged ? 20 : 14,
+      textStyle: { fontSize },
+      ...(gridSide ? { left: gridSide, right: gridSide } : {})
     },
     { type: 'inside', xAxisIndex: xAxes.map((_, i) => i), start: 0, end: 100 }
   ]
@@ -309,7 +330,7 @@ export function buildKlineOption(
       markLine: {
         symbol: 'none',
         lineStyle: { color: '#e11d48', width: 0.5, type: 'dashed' },
-        data: [{ yAxis: 1, label: { formatter: '1.0', color: '#e11d48' } }]
+        data: [{ yAxis: 1, label: { formatter: '1.0', color: '#e11d48', fontSize } }]
       }
     },
     {
@@ -427,8 +448,8 @@ export function buildKlineOption(
           symbol: 'none',
           lineStyle: { color: '#e74c3c', width: 0.5, type: 'dashed' },
           data: [
-            { yAxis: 70, label: { formatter: '70 超买', color: '#e74c3c' } },
-            { yAxis: 30, label: { formatter: '30 超卖', color: '#27ae60' } }
+            { yAxis: 70, label: { formatter: '70 超买', color: '#e74c3c', fontSize } },
+            { yAxis: 30, label: { formatter: '30 超卖', color: '#27ae60', fontSize } }
           ]
         }
       })
@@ -520,18 +541,24 @@ export function buildKlineOption(
     title: { text: '', left: 'center' },
     // 基础 tooltip（不含 formatter 字符串拼接细节；组件内会覆盖为带指标详情的 formatter）
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    grid: grids.map((g) => ({ ...g, left: '3%', right: '4%', containLabel: true })),
+    grid: grids.map((g) => ({
+      ...g,
+      left: gridSide ?? '3%',
+      right: gridSide ?? '4%',
+      containLabel: true
+    })),
     xAxis: xAxes,
     yAxis: yAxes,
     dataZoom,
     legend: {
       data: series.map((s) => (s as KlineSeriesLike).name),
-      bottom: 44,
+      bottom: enlarged ? 48 : 44,
       type: 'scroll',
-      itemGap: 6,
-      itemWidth: 14,
-      itemHeight: 10,
-      textStyle: { fontSize: 10 }
+      left: 'center',
+      itemGap: enlarged ? 10 : 6,
+      itemWidth: enlarged ? 18 : 14,
+      itemHeight: enlarged ? 12 : 10,
+      textStyle: { fontSize }
     },
     series
   }

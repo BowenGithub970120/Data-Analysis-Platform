@@ -2,9 +2,9 @@
  * useBeefImportKline — 牛肉部位价格 K 线图 composable
  *
  * 数据流：
- * 1. 拉取综合价格数据全量 (market_prices.db)
- * 2. 过滤出牛产品相关数据
- * 3. 前端合并去重（同一 (供货类型, 产地, 部位, 日期) 保留最新时间戳）
+ * 1. 先用 distinct-all 取一次筛选项（数据量极小）
+ * 2. 按当前筛选条件让后端过滤行情记录（不再把 95 万行拉进浏览器）
+ * 3. 前端过滤出牛产品现货，并把原始品名归一为展示用标准部位名
  * 4. 按日期分组计算 OHLC + 中位数
  * 5. 支持 日/周/月 粒度聚合
  */
@@ -12,10 +12,17 @@
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import dayjs from 'dayjs'
 import isoWeek from 'dayjs/plugin/isoWeek'
-import { useMarketPricesStore } from '@/store/modules/market-prices/main'
 import { useMacroAnalysisStore } from '@/store/modules/macro-analysis/main'
-import { type MarketPriceRecord } from '@/api/market/market-price'
-import { normalizePartName as normalizePart, extractOptions } from './usePartNameMap'
+import {
+  getMarketPriceDistinct,
+  getMarketPrices,
+  type MarketPriceRecord
+} from '@/api/market/market-price'
+import {
+  normalizePartName as normalizePart,
+  normalizePartNameList,
+  expandPartNamesToRaw
+} from './usePartNameMap'
 import { extractDate, type MergedRecord } from './beef/merged-record'
 import { BEEF_ALLOWED_DATA_SOURCES } from './beef/data-sources'
 
@@ -61,11 +68,29 @@ export function useBeefImportKline() {
   // 粒度
   const granularity = ref<Granularity>('day')
 
-  // 所有可选值（按已过滤的牛产品 records 提取，详见 fetchAllRecords）
+  // 所有可选值（由 distinct-all 一次性提供，与当前筛选无关）
   const allDataSources = ref<string[]>([])
   const allOrigins = ref<string[]>([])
   const allFactoryCodes = ref<string[]>([])
   const allParts = ref<string[]>([])
+
+  const cpiStore = useMacroAnalysisStore()
+
+  /** 去重键：日期范围或任一筛选条件变化时才重新请求 */
+  let lastRequestKey = ''
+  let inflightRequestKey = ''
+
+  function activeDateRange(): [string, string] {
+    return [
+      cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD'),
+      cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
+    ]
+  }
+
+  function multiValue(values: string[]): string | undefined {
+    const cleaned = values.map((v) => String(v ?? '').trim()).filter(Boolean)
+    return cleaned.length ? cleaned.join(',') : undefined
+  }
 
   // ==================== 数据拉取 ====================
 
@@ -92,45 +117,99 @@ export function useBeefImportKline() {
   }
 
   /**
-   * 从已合并的 records 刷新所有下拉筛选项
+   * 一次性拉取筛选项。distinct-all 只返回去重值，不返回行情明细，开销极小。
    */
-  function refreshFilterOptions(merged: MergedRecord[]) {
-    allDataSources.value = extractOptions(merged, 'dataSource').filter((s) =>
-      BEEF_ALLOWED_DATA_SOURCES.includes(s)
-    )
-    allOrigins.value = extractOptions(merged, 'origin')
-    allFactoryCodes.value = extractOptions(merged, 'factoryCode')
-    allParts.value = extractOptions(merged, 'part')
-
-    // 仅当已选值不在当前可选集合中时才清空（默认 巴西 / 牛前八件套 为常见值，正常保留）
-    if (!origins.value.every((o) => allOrigins.value.includes(o))) {
-      origins.value = []
-    }
-    if (!factoryCodes.value.every((f) => allFactoryCodes.value.includes(f))) {
-      factoryCodes.value = []
-    }
-    if (!parts.value.every((p) => allParts.value.includes(p))) {
-      parts.value = []
-    }
+  async function fetchDistinctOptions() {
+    const res = await getMarketPriceDistinct({
+      productCategory: '牛产品',
+      dataSource: BEEF_ALLOWED_DATA_SOURCES.join(',')
+    })
+    allDataSources.value = (res.data_source ?? [])
+      .filter((s) => BEEF_ALLOWED_DATA_SOURCES.includes(s))
+      .sort()
+    allOrigins.value = (res.origin ?? []).filter(Boolean).sort()
+    allFactoryCodes.value = (res.factory_code ?? []).filter(Boolean).sort()
+    allParts.value = normalizePartNameList(res.product_name ?? [])
   }
 
+  /**
+   * 按当前筛选条件拉取记录：后端先过滤，避免把约 95 万行行情拉进浏览器。
+   * 默认「巴西 + 牛前八件套」从 95 万行降到约 6 千行，首屏即可出图。
+   */
   async function fetchAllRecords(startDate?: string, endDate?: string) {
+    const [defaultStart, defaultEnd] = activeDateRange()
+    const start = startDate ?? defaultStart
+    const end = endDate ?? defaultEnd
+    const key = JSON.stringify([
+      start,
+      end,
+      dataSources.value,
+      origins.value,
+      factoryCodes.value,
+      parts.value
+    ])
+    if (key === lastRequestKey || key === inflightRequestKey) return
+    inflightRequestKey = key
     loading.value = true
     error.value = null
 
     try {
-      const store = useMarketPricesStore()
-      await store.fetchAll(startDate, endDate)
+      if (!allOrigins.value.length || !allParts.value.length) {
+        await fetchDistinctOptions()
+      }
 
-      // 直接处理 store 中的全量原始数据（store 已拉取所有页）
-      const rawData: MarketPriceRecord[] = store.allRecords
-      const merged = transformRecords(rawData)
-      allRecords.value = merged
-      refreshFilterOptions(merged)
+      const pageSize = 10000
+      const baseParams: Record<string, unknown> = {
+        page: 1,
+        pageSize,
+        productCategory: '牛产品',
+        supplyType: '现货',
+        dataSource: multiValue(dataSources.value) ?? BEEF_ALLOWED_DATA_SOURCES.join(',')
+      }
+      const origin = multiValue(origins.value)
+      const factoryCode = multiValue(factoryCodes.value)
+      // 下拉里是归一化后的标准名；展开为数据库原始名后再交给后端精确匹配
+      const productName = multiValue(expandPartNamesToRaw(parts.value))
+      if (origin) baseParams.origin = origin
+      if (factoryCode) baseParams.factoryCode = factoryCode
+      if (productName) baseParams.productName = productName
+      if (start) baseParams.startDate = start
+      if (end) baseParams.endDate = end
+
+      const first = await getMarketPrices(baseParams)
+      if (!first || !first.data) throw new Error('获取综合价格数据失败')
+
+      const allData: MarketPriceRecord[] = [...first.data]
+      let cursorDate: string | null = allData.length
+        ? String(allData[allData.length - 1].date ?? '')
+        : null
+      let cursorId: number | null = allData.length
+        ? Number(allData[allData.length - 1].id ?? 0)
+        : null
+      const totalPages = Math.ceil((first.total || 0) / pageSize)
+
+      for (let p = 2; p <= totalPages; p++) {
+        if (!cursorDate || !cursorId) break
+        try {
+          const pageRes = await getMarketPrices({ ...baseParams, cursorDate, cursorId })
+          if (!pageRes || !pageRes.data || pageRes.data.length === 0) break
+          allData.push(...pageRes.data)
+          const last = pageRes.data[pageRes.data.length - 1]
+          cursorDate = String(last.date ?? '')
+          cursorId = Number(last.id ?? 0)
+        } catch (err) {
+          console.warn(`[beefKline] cursor page ${p} failed:`, err)
+          break
+        }
+      }
+
+      allRecords.value = transformRecords(allData)
+      lastRequestKey = key
     } catch (e: unknown) {
       error.value = e instanceof Error ? e.message : '数据加载失败'
     } finally {
       loading.value = false
+      inflightRequestKey = ''
     }
   }
 
@@ -144,64 +223,31 @@ export function useBeefImportKline() {
 
   // ==================== 筛选 ====================
 
-  /**
-   * 按当前"数据来源"过滤后的记录
-   * —— 是产地下拉的级联源头
-   */
-  const recordsByDataSource = computed<MergedRecord[]>(() => {
-    if (!dataSources.value.length) return allRecords.value
-    return allRecords.value.filter((r) => dataSources.value.includes(r.dataSource))
-  })
+  // 筛选项由 distinct-all 提供，不再从当前返回的少量记录里推导
+  // （否则选中某个部位后，部位下拉就只剩它自己）
+  const availableOrigins = computed(() => allOrigins.value)
+  const availableFactoryCodes = computed(() => allFactoryCodes.value)
+  const availableParts = computed(() => allParts.value)
 
   /**
-   * 产地下拉：按"数据来源"过滤
-   * —— 产地影响厂号
-   */
-  const availableOrigins = computed(() => extractOptions(recordsByDataSource.value, 'origin'))
-
-  /**
-   * 按"数据来源 + 产地"过滤后的记录
-   * —— 是厂号下拉的级联源头
-   */
-  const recordsByDataSourceAndOrigin = computed<MergedRecord[]>(() => {
-    const ds = recordsByDataSource.value
-    if (!origins.value.length) return ds
-    return ds.filter((r) => origins.value.includes(r.origin))
-  })
-
-  /**
-   * 厂号下拉：按"数据来源 + 产地"过滤
-   * —— 厂号影响部位
-   */
-  const availableFactoryCodes = computed(() =>
-    extractOptions(recordsByDataSourceAndOrigin.value, 'factoryCode')
-  )
-
-  /**
-   * 按"数据来源 + 产地 + 厂号"过滤后的记录
-   * —— 是部位下拉的级联源头
-   */
-  const recordsByDataSourceOriginAndFactory = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceAndOrigin.value
-    if (!factoryCodes.value.length) return base
-    return base.filter((r) => factoryCodes.value.includes(r.factoryCode))
-  })
-
-  /**
-   * 部位下拉：按"数据来源 + 产地 + 厂号"过滤
-   * —— 部位是最后一级
-   */
-  const availableParts = computed(() =>
-    extractOptions(recordsByDataSourceOriginAndFactory.value, 'part')
-  )
-
-  /**
-   * 最终筛选记录：在 recordsByDataSourceOriginAndFactory 基础上应用部位
+   * 兜底再按当前筛选条件过滤一次，保证服务端筛选结果与前端展示一致。
+   * 服务端已经过滤过，这里基本是幂等操作。
    */
   const filteredRecords = computed<MergedRecord[]>(() => {
-    const base = recordsByDataSourceOriginAndFactory.value
-    if (!parts.value.length) return base
-    return base.filter((r) => parts.value.includes(r.part))
+    let base = allRecords.value
+    if (dataSources.value.length) {
+      base = base.filter((r) => dataSources.value.includes(r.dataSource))
+    }
+    if (origins.value.length) {
+      base = base.filter((r) => origins.value.includes(r.origin))
+    }
+    if (factoryCodes.value.length) {
+      base = base.filter((r) => factoryCodes.value.includes(r.factoryCode))
+    }
+    if (parts.value.length) {
+      base = base.filter((r) => parts.value.includes(r.part))
+    }
+    return base
   })
 
   function setOrigins(val: string[]) {
@@ -297,12 +343,8 @@ export function useBeefImportKline() {
 
   // ==================== 初始化 ====================
 
-  const cpiStore = useMacroAnalysisStore()
-
   onMounted(() => {
-    const start = cpiStore.displayDateStart || dayjs().subtract(1, 'year').format('YYYY-MM-DD')
-    const end = cpiStore.displayDateEnd || dayjs().format('YYYY-MM-DD')
-    fetchAllRecords(start, end)
+    fetchAllRecords()
   })
 
   watch(
@@ -310,6 +352,13 @@ export function useBeefImportKline() {
     ([start, end]) => {
       if (start && end) fetchAllRecords(start, end)
     }
+  )
+
+  // 筛选条件变化后立即用新条件重新取数（去重键会拦掉重复触发）
+  watch(
+    () => [dataSources.value, origins.value, factoryCodes.value, parts.value] as const,
+    () => fetchAllRecords(),
+    { deep: true }
   )
 
   return {
