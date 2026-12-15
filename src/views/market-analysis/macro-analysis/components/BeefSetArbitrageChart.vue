@@ -194,13 +194,15 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="showModal"
-      :title="`件套套利图 - ${activeSetName}`"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"
       destroy-on-close
     >
-      <div ref="modalContainerRef" class="lazy-chart__modal-body" style="height: 60vh" />
+      <template #header>
+        <div class="expand-dialog-header">件套套利图 - {{ activeSetName }}</div>
+      </template>
+      <div ref="modalContainerRef" class="lazy-chart__modal-body" />
       <template #footer>
         <div class="lazy-chart__modal-footer">
           <ElButton
@@ -735,6 +737,16 @@
 </script>
 
 <style scoped lang="scss">
+  // 弹窗 teleport 到 body，标题样式必须放在顶层才能命中 slot 节点
+  .expand-dialog-header {
+    width: 100%;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--el-text-color-primary, #303133);
+    text-align: center;
+  }
+
   .fd-chart-container {
     position: relative;
     min-height: 480px;

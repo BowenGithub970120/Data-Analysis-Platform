@@ -584,6 +584,16 @@
 </script>
 
 <style scoped lang="scss">
+  // 弹窗 teleport 到 body，标题样式必须放在顶层才能命中 slot 节点
+  .expand-dialog-header {
+    width: 100%;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--el-text-color-primary, #303133);
+    text-align: center;
+  }
+
   .beef-kline-chart {
     padding: 16px;
     background: var(--el-bg-color, #fff);
@@ -732,15 +742,6 @@
 
     .kline-stage__chart-container:hover .lazy-chart__expand {
       opacity: 1;
-    }
-
-    .expand-dialog-header {
-      width: 100%;
-      font-size: 22px;
-      font-weight: 600;
-      line-height: 1.4;
-      color: var(--el-text-color-primary, #303133);
-      text-align: center;
     }
 
     .lazy-chart__modal-body {

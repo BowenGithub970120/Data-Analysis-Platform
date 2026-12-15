@@ -23,14 +23,10 @@
   </div>
 
   <!-- 放大弹窗 -->
-  <ElDialog
-    v-model="showModal"
-    :title="chartTitle"
-    width="85%"
-    top="4vh"
-    :close-on-click-modal="true"
-    destroy-on-close
-  >
+  <ElDialog v-model="showModal" width="85%" top="4vh" :close-on-click-modal="true" destroy-on-close>
+    <template #header>
+      <div class="expand-dialog-header">{{ chartTitle }}</div>
+    </template>
     <div ref="modalContainerRef" class="lazy-chart__modal-body" />
     <template #footer>
       <div class="lazy-chart__modal-footer">
@@ -316,6 +312,16 @@
 </script>
 
 <style scoped lang="scss">
+  // 弹窗 teleport 到 body，标题样式必须放在顶层才能命中 slot 节点
+  .expand-dialog-header {
+    width: 100%;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--el-text-color-primary, #303133);
+    text-align: center;
+  }
+
   .lazy-chart {
     position: relative;
     width: 100%;

@@ -215,13 +215,15 @@
     <!-- 放大弹窗 -->
     <ElDialog
       v-model="expandVisible"
-      :title="'部位价差套利图' + (part ? ' - ' + part : '')"
       width="85%"
       top="4vh"
       :close-on-click-modal="true"
       destroy-on-close
       @opened="onModalOpened"
     >
+      <template #header>
+        <div class="expand-dialog-header">部位价差套利图{{ part ? ` - ${part}` : '' }}</div>
+      </template>
       <div ref="modalChartRef" class="lazy-chart__modal-body" />
       <template #footer>
         <div class="lazy-chart__modal-footer">
@@ -429,6 +431,16 @@
 </script>
 
 <style scoped lang="scss">
+  // 弹窗 teleport 到 body，标题样式必须放在顶层才能命中 slot 节点
+  .expand-dialog-header {
+    width: 100%;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--el-text-color-primary, #303133);
+    text-align: center;
+  }
+
   .part-spread-chart {
     padding: 16px;
     background: var(--el-bg-color, #fff);
