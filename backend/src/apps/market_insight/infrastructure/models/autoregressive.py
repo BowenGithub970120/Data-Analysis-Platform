@@ -9,7 +9,7 @@ from typing import Any
 
 import pandas as pd
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
 from ...domain.constants import ModelResult
 from ...domain.registry import BaseInsightModel

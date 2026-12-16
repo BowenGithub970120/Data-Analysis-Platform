@@ -112,7 +112,7 @@ def _auto_tune_params(
     候选阶数生成逻辑不变（网格范围 + existing_params 缩小），
     评分标准从 AIC 改为 Rolling CV RMSE。
     """
-    from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarima_order
+    from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarima_order
 
     series = monthly_df[col_key].dropna().astype(float)
     if len(series) < 12:

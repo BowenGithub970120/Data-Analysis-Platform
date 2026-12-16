@@ -42,6 +42,7 @@ from ..infrastructure.builders.table_builder import (
     build_history_table,
 )
 from ..infrastructure.performance_logger import log_performance_async
+from ..infrastructure.repositories.market_insight_repository import MarketInsightRepository
 from .reconciliation import run_all_reconciliations
 
 logger = logging.getLogger(__name__)
@@ -211,7 +212,7 @@ def _build_forecast_interval(
         "confidence_level": confidence_level,
     }
     try:
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import (
             bootstrap_residuals as _bs_residuals,
         )
 
@@ -393,29 +394,23 @@ def _build_data_presentation(
     _missing_labels = [k for k in _country_keys if k not in _source_labels]
     if _missing_labels:
         try:
-            import sqlite3
-
             from ..infrastructure.data_sources.history_table import _get_market_insight_db_path
 
             db_path = _get_market_insight_db_path()
             if db_path.exists():
-                with sqlite3.connect(str(db_path), timeout=10) as _conn:
-                    _all_rows = _conn.execute(
-                        """SELECT DISTINCT region_name FROM market_import_monthly
-                        WHERE region_name IS NOT NULL AND region_name != '合计'
-                        ORDER BY region_name"""
-                    ).fetchall()
-                    _reverse = {v: k for k, v in COUNTRY_LABELS.items() if k != "total_import"}
-                    _region_map: dict[str, str] = {}
-                    for (_rn,) in _all_rows:
-                        _mapped_key = _reverse.get(_rn, _rn.lower().replace(" ", "_"))
-                        _region_map[_mapped_key] = _rn
-                    for _key in _missing_labels:
-                        if _key in _region_map:
-                            _source_labels[_key] = _region_map[_key]
-                    for _key in _missing_labels:
-                        if _key not in _source_labels:
-                            _source_labels[_key] = _key
+                repo = MarketInsightRepository(db_path)
+                _all_rows = repo.list_region_names(timeout=10)
+                _reverse = {v: k for k, v in COUNTRY_LABELS.items() if k != "total_import"}
+                _region_map: dict[str, str] = {}
+                for (_rn,) in _all_rows:
+                    _mapped_key = _reverse.get(_rn, _rn.lower().replace(" ", "_"))
+                    _region_map[_mapped_key] = _rn
+                for _key in _missing_labels:
+                    if _key in _region_map:
+                        _source_labels[_key] = _region_map[_key]
+                for _key in _missing_labels:
+                    if _key not in _source_labels:
+                        _source_labels[_key] = _key
         except Exception as e:
             logger.error("Unexpected error in result assembler: %s", e)
             logger.warning("Suppressed error in result_builder")

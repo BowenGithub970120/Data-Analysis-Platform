@@ -128,10 +128,10 @@ def build_model_diagnostics(
     Returns:
         dict 可直接序列化为前端 ModelDiagnosticsData
     """
-    from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+    from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import (
         compute_phase_space as _compute_phase_space,
     )
-    from backend.src.apps.market_insight.infrastructure.analysis_engine.trend import calc_acf_pacf as _calc_acf_pacf
+    from backend.src.apps.market_insight.domain.analysis_engine.trend import calc_acf_pacf as _calc_acf_pacf
 
     from ...domain.registry import insight_registry
 
@@ -280,7 +280,7 @@ def build_model_diagnostics(
     bootstrap_confidence: float = 0.95
     bootstrap_n_iterations: int = 0
     try:
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import (
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import (
             bootstrap_residuals as _bootstrap_residuals,
         )
 

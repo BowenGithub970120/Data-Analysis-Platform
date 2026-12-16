@@ -4,6 +4,7 @@
 
 所有接口挂载于 /api/workflow/*
 认证：使用 get_current_user 依赖注入。
+业务逻辑通过 application 层 handler（Depends 注入）委托给 infrastructure.workflow_service。
 
 路由注册顺序（CRITICAL，FastAPI 按注册顺序匹配）：
 1. /nodes, /nodes/{node_name} — 节点注册
@@ -29,7 +30,9 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from backend.src.apps import ROUTER_PREFIX
-from backend.src.apps.workflow.infrastructure.workflow_service import WorkflowService
+from backend.src.apps.workflow.application.command_handlers import WorkflowCommandHandler
+from backend.src.apps.workflow.application.dependencies import get_command_handler, get_query_handler
+from backend.src.apps.workflow.application.query_handlers import WorkflowQueryHandler
 from backend.src.shared.common.sse import SSEStreamManager, create_sse_stream_response, format_sse_event
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
@@ -37,8 +40,6 @@ from backend.src.shared.core.helpers import extract_user_id as _user_id
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/workflow", tags=["工作流"], dependencies=[Depends(get_current_user)])
-
-_svc = WorkflowService()
 
 # 工作流进度通道：run_id -> asyncio.Queue
 _progress_channels: dict[str, asyncio.Queue] = {}
@@ -53,12 +54,16 @@ _sse_manager = SSEStreamManager()
 
 
 @router.post("")
-async def create_workflow(request: Request, payload: dict = None):
+async def create_workflow(
+    request: Request,
+    payload: dict = None,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """创建工作流"""
     uid = _user_id(request)
     if payload is None:
         payload = {}
-    return await _svc.create_workflow(uid, payload)
+    return await command_handler.create_workflow_raw(uid, payload)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -71,25 +76,31 @@ async def list_workflows(
     request: Request,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
 ):
     """列出用户的工作流"""
     uid = _user_id(request)
-    return await _svc.list_workflows(uid, limit, offset)
+    return await query_handler.list_workflows(uid, limit, offset)
 
 
 # ── 节点注册 ──────────────────────────────────────────────────────────
 
 
 @router.get("/nodes")
-async def list_nodes():
+async def list_nodes(
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """列出所有已注册的工作流节点"""
-    return await _svc.list_registered_nodes()
+    return await query_handler.list_registered_nodes()
 
 
 @router.get("/nodes/{node_name}")
-async def get_node_detail(node_name: str):
+async def get_node_detail(
+    node_name: str,
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """获取节点详情（含 input/output JSON Schema）"""
-    return await _svc.get_node_schema(node_name)
+    return await query_handler.get_node_schema(node_name)
 
 
 # ── 模板（N5）───────────────────────────────────────────────────────
@@ -100,20 +111,24 @@ async def list_templates(
     request: Request,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
 ):
     """列出用户的模板工作流"""
     uid = _user_id(request)
-    return await _svc.list_templates(uid, limit, offset)
+    return await query_handler.list_templates(uid, limit, offset)
 
 
 # ── 执行队列状态（N7）──────────────────────────────────────────────
 
 
 @router.get("/queue/status")
-async def get_queue_status(request: Request):
+async def get_queue_status(
+    request: Request,
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """获取执行队列状态"""
     uid = _user_id(request)
-    return await _svc.get_queue_status(uid)
+    return await query_handler.get_queue_status(uid)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -128,34 +143,42 @@ async def get_workflow_logs(
     level: str | None = Query(None),
     limit: int = Query(200, ge=1, le=1000),
     offset: int = Query(0, ge=0),
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
 ):
     """获取工作流运行日志（N1）
 
     支持 level 过滤（DEBUG/INFO/WARNING/ERROR），按时间 ASC 排序。
     """
     uid = _user_id(request)
-    return await _svc.list_workflow_logs(uid, run_id, level, limit, offset)
+    return await query_handler.list_workflow_logs(uid, run_id, level, limit, offset)
 
 
 @router.post("/run/{run_id}/cancel")
-async def cancel_workflow_run(request: Request, run_id: str):
+async def cancel_workflow_run(
+    request: Request,
+    run_id: str,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """取消工作流运行
 
     只有 running 或 queued 状态的工作流可取消，且只能取消自己的。
     """
     uid = _user_id(request)
-    return await _svc.cancel_workflow_run(uid, run_id)
+    return await command_handler.cancel_workflow_run(uid, run_id)
 
 
 @router.get("/run/{run_id}/progress")
-async def workflow_progress(run_id: str):
+async def workflow_progress(
+    run_id: str,
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """SSE 端点：工作流执行进度实时推送
 
     事件格式：event: workflow_progress\\ndata: {json}\\n\\n
     工作流完成/失败/取消后自动关闭 SSE 连接。
     """
-    # 通过 Service 层查询运行状态（避免 Router 直接操作 ORM）
-    run_info = await _svc.get_run_status_simple(run_id)
+    # 通过 Application 层查询运行状态（避免 Router 直接操作 ORM）
+    run_info = await query_handler.get_run_status_simple(run_id)
     if run_info is None:
         raise HTTPException(status_code=404, detail="运行记录不存在")
     run_status = run_info["status"]
@@ -220,10 +243,14 @@ async def workflow_progress(run_id: str):
 
 
 @router.get("/run/{run_id}")
-async def get_run_status(request: Request, run_id: str):
+async def get_run_status(
+    request: Request,
+    run_id: str,
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """获取工作流运行状态"""
     uid = _user_id(request)
-    return await _svc.get_run_status(uid, run_id)
+    return await query_handler.get_run_status(uid, run_id)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -232,51 +259,78 @@ async def get_run_status(request: Request, run_id: str):
 
 
 @router.get("/{workflow_id}")
-async def get_workflow(request: Request, workflow_id: str):
+async def get_workflow(
+    request: Request,
+    workflow_id: str,
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
+):
     """获取工作流详情"""
     uid = _user_id(request)
-    return await _svc.get_workflow(uid, workflow_id)
+    return await query_handler.get_workflow(uid, workflow_id)
 
 
 @router.put("/{workflow_id}")
-async def update_workflow(request: Request, workflow_id: str, payload: dict = None):
+async def update_workflow(
+    request: Request,
+    workflow_id: str,
+    payload: dict = None,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """更新工作流"""
     uid = _user_id(request)
     if payload is None:
         payload = {}
-    return await _svc.update_workflow(uid, workflow_id, payload)
+    return await command_handler.update_workflow(uid, workflow_id, payload)
 
 
 @router.delete("/{workflow_id}")
-async def delete_workflow(request: Request, workflow_id: str):
+async def delete_workflow(
+    request: Request,
+    workflow_id: str,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """删除工作流"""
     uid = _user_id(request)
-    return await _svc.delete_workflow(uid, workflow_id)
+    return await command_handler.delete_workflow(uid, workflow_id)
 
 
 @router.post("/{workflow_id}/validate")
-async def validate_workflow(request: Request, workflow_id: str):
+async def validate_workflow(
+    request: Request,
+    workflow_id: str,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """校验工作流配置是否合法（N2）
 
     返回 {valid: bool, errors: [...], warnings: [...]}。
     """
     uid = _user_id(request)
-    return await _svc.validate_workflow(uid, workflow_id)
+    return await command_handler.validate_workflow(uid, workflow_id)
 
 
 @router.post("/{workflow_id}/copy")
-async def copy_workflow(request: Request, workflow_id: str, payload: dict = None):
+async def copy_workflow(
+    request: Request,
+    workflow_id: str,
+    payload: dict = None,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """复制工作流（N5）
 
     可选 payload.name 指定新名称，默认 "{原名} - 副本"。
     """
     uid = _user_id(request)
     new_name = payload.get("name") if payload else None
-    return await _svc.copy_workflow(uid, workflow_id, new_name)
+    return await command_handler.copy_workflow(uid, workflow_id, new_name)
 
 
 @router.post("/{workflow_id}/template")
-async def save_as_template(request: Request, workflow_id: str, payload: dict = None):
+async def save_as_template(
+    request: Request,
+    workflow_id: str,
+    payload: dict = None,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """将工作流保存为模板（N5）
 
     payload.name: 模板名称
@@ -285,7 +339,7 @@ async def save_as_template(request: Request, workflow_id: str, payload: dict = N
     uid = _user_id(request)
     name = payload.get("name", "") if payload else ""
     desc = payload.get("description") if payload else None
-    return await _svc.save_as_template(uid, workflow_id, name, desc)
+    return await command_handler.save_as_template(uid, workflow_id, name, desc)
 
 
 @router.get("/{workflow_id}/runs")
@@ -294,14 +348,19 @@ async def list_workflow_runs(
     workflow_id: str,
     limit: int = Query(20, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    query_handler: WorkflowQueryHandler = Depends(get_query_handler),
 ):
     """获取工作流的运行历史列表（按 started_at DESC 排序）"""
     uid = _user_id(request)
-    return await _svc.list_workflow_runs(uid, workflow_id, limit, offset)
+    return await query_handler.list_workflow_runs(uid, workflow_id, limit, offset)
 
 
 @router.post("/{workflow_id}/run")
-async def run_workflow(request: Request, workflow_id: str):
+async def run_workflow(
+    request: Request,
+    workflow_id: str,
+    command_handler: WorkflowCommandHandler = Depends(get_command_handler),
+):
     """运行工作流
 
     启动工作流异步执行，立即返回 run_id。
@@ -323,7 +382,7 @@ async def run_workflow(request: Request, workflow_id: str):
         """进度回调：将事件推入对应 run_id 的 asyncio.Queue"""
         loop.call_soon_threadsafe(queue.put_nowait, event)
 
-    result = await _svc.run_workflow(uid, workflow_id, run_id=run_id, on_progress=on_progress)
+    result = await command_handler.run_workflow_raw(uid, workflow_id, run_id=run_id, on_progress=on_progress)
 
     if result.get("code") != 0:
         # 启动失败，清理进度通道

@@ -35,6 +35,7 @@ from ..infrastructure.data_sources.excel_parser import (
 logger = logging.getLogger(__name__)
 
 from ..domain.registry import get_insight_name_map
+from ..infrastructure.repositories.market_insight_repository import MarketInsightRepository
 from ._orchestrator_utils import allocate_country_forecast
 from ._result_assembler import assemble_result
 
@@ -297,10 +298,8 @@ def calculate_market_insight(
         db_size = db_path.stat().st_size if db_exists else 0
         detail_count: int | None = None
         try:
-            import sqlite3 as _sqlite
-
-            with _sqlite.connect(db_path, timeout=10) as _c:
-                detail_count = _c.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
+            repo = MarketInsightRepository(db_path)
+            detail_count = repo.count_market_import_rows(timeout=10)
         except Exception as _exc:  # noqa: BLE001
             detail_count = None
         raise FileNotFoundError(

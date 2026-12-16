@@ -52,6 +52,9 @@ from backend.src.apps.market_insight.infrastructure.market_insight_factor_servic
     diagnose_factor_data,
     get_available_indicators,
 )
+from backend.src.apps.market_insight.infrastructure.repositories.market_insight_repository import (
+    MarketInsightRepository,
+)
 
 
 class MarketInsightService:
@@ -189,22 +192,10 @@ class MarketInsightService:
 
     def get_model_results(self) -> dict[str, dict]:
         """从 model_performance_log 读取每模型最新训练结果（英文字段 key）。"""
-        import sqlite3
-
         label_to_key = insight_registry.get_label_to_key_map()
 
-        with sqlite3.connect(str(MARKET_INSIGHT_DB_FILE)) as conn:
-            rows = conn.execute(
-                """SELECT m.model_key, m.backtest_mape, m.backtest_rmse,
-                          m.data_points, m.run_at
-                   FROM model_performance_log m
-                   INNER JOIN (
-                       SELECT model_key, MAX(id) AS max_id
-                       FROM model_performance_log
-                       GROUP BY model_key
-                   ) latest ON m.id = latest.max_id
-                   ORDER BY m.backtest_mape"""
-            ).fetchall()
+        repo = MarketInsightRepository(MARKET_INSIGHT_DB_FILE)
+        rows = repo.get_latest_model_results()
 
         results: dict[str, dict] = {}
         for r in rows:
@@ -221,15 +212,9 @@ class MarketInsightService:
 
     def get_training_progress(self, since_id: int = 0) -> dict:
         """返回训练进度：since_id 之后的新记录数和模型列表。"""
-        import sqlite3
-
-        with sqlite3.connect(str(MARKET_INSIGHT_DB_FILE)) as conn:
-            cur_max = conn.execute("SELECT MAX(id) FROM model_performance_log").fetchone()[0] or 0
-            new_cnt = conn.execute("SELECT COUNT(*) FROM model_performance_log WHERE id > ?", (since_id,)).fetchone()[0]
-            recent = conn.execute(
-                "SELECT DISTINCT model_key FROM model_performance_log WHERE id > ?", (since_id,)
-            ).fetchall()
-            total_registered = len(insight_registry.get_name_map())
+        repo = MarketInsightRepository(MARKET_INSIGHT_DB_FILE)
+        cur_max, new_cnt, recent = repo.get_training_progress(since_id=since_id)
+        total_registered = len(insight_registry.get_name_map())
         return {
             "max_id": cur_max,
             "since_id": since_id,

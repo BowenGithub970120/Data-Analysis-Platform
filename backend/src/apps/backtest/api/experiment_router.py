@@ -14,36 +14,35 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
 from backend.src.apps import ROUTER_PREFIX
-from backend.src.apps.backtest.infrastructure.experiment_service import ExperimentService
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
+
+from ..application.dependencies import get_experiment_handler
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix=f"{ROUTER_PREFIX}/experiment", tags=["实验管道"], dependencies=[Depends(get_current_user)])
 
-_svc = ExperimentService()
-
 
 @router.post("/run")
-async def run_experiment(request: Request, payload: dict = None):
+async def run_experiment(request: Request, payload: dict = None, handler=Depends(get_experiment_handler)):
     """运行实验"""
     uid = _user_id(request)
-    return await _svc.run_experiment(uid, payload or {})
+    return await handler.run_experiment(uid, payload or {})
 
 
 @router.post("/regime")
-async def detect_regime(request: Request, payload: dict = None):
+async def detect_regime(request: Request, payload: dict = None, handler=Depends(get_experiment_handler)):
     """检测市场环境"""
     uid = _user_id(request)
-    return await _svc.detect_regime(uid, payload or {})
+    return await handler.detect_regime(uid, payload or {})
 
 
 @router.post("/score")
-async def score_strategy(request: Request, payload: dict = None):
+async def score_strategy(request: Request, payload: dict = None, handler=Depends(get_experiment_handler)):
     """策略评分"""
     uid = _user_id(request)
-    return await _svc.score_strategy(uid, payload or {})
+    return await handler.score_strategy(uid, payload or {})
 
 
 @router.get("/list")
@@ -51,28 +50,29 @@ async def list_experiments(
     request: Request,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    handler=Depends(get_experiment_handler),
 ):
     """列出用户的实验"""
     uid = _user_id(request)
-    return await _svc.list_experiments(uid, limit, offset)
+    return await handler.list_experiments(uid, limit, offset)
 
 
 @router.get("/{experiment_id}")
-async def get_experiment(request: Request, experiment_id: str):
+async def get_experiment(request: Request, experiment_id: str, handler=Depends(get_experiment_handler)):
     """获取实验详情"""
     uid = _user_id(request)
-    return await _svc.get_experiment(uid, experiment_id)
+    return await handler.get_experiment(uid, experiment_id)
 
 
 @router.delete("/{experiment_id}")
-async def delete_experiment(request: Request, experiment_id: str):
+async def delete_experiment(request: Request, experiment_id: str, handler=Depends(get_experiment_handler)):
     """删除实验"""
     uid = _user_id(request)
-    return await _svc.delete_experiment(uid, experiment_id)
+    return await handler.delete_experiment(uid, experiment_id)
 
 
 @router.post("/ai-pipeline")
-async def run_ai_pipeline(request: Request, payload: dict = None):
+async def run_ai_pipeline(request: Request, payload: dict = None, handler=Depends(get_experiment_handler)):
     """启动 AI 驱动的多轮策略优化 Pipeline。
 
     请求体:
@@ -92,7 +92,7 @@ async def run_ai_pipeline(request: Request, payload: dict = None):
     use_stream = bool(body.get("stream", False))
 
     if not use_stream:
-        return await _svc.run_ai_pipeline(uid, body)
+        return await handler.run_ai_pipeline(uid, body)
 
     # SSE streaming mode
     async def _sse_generator() -> Any:
@@ -101,7 +101,7 @@ async def run_ai_pipeline(request: Request, payload: dict = None):
         def on_progress(event: dict[str, Any]) -> None:
             progress_events.append(event)
 
-        result = await _svc.run_ai_pipeline_streaming(uid, body, on_progress=on_progress)
+        result = await handler.run_ai_pipeline_streaming(uid, body, on_progress=on_progress)
 
         # Yield each progress event as SSE
         for event in progress_events:

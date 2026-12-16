@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarima_order
+from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarima_order
 
 from ...domain.constants import DEFAULT_RUNTIME_CONFIG, ModelResult
 from ...domain.registry import BaseInsightModel

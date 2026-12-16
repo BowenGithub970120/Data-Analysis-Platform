@@ -16,11 +16,11 @@ class BacktestQueryHandler:
     """回测查询处理器"""
 
     def __init__(self, repository: SQLAlchemyBacktestRepository):
-        self._repository = repository
+        self.repository = repository
 
     def handle_get_backtest(self, query: GetBacktestQuery) -> Backtest | None:
         """处理获取回测详情查询"""
-        return self._repository.get_by_id(query.backtest_id)
+        return self.repository.get_by_id(query.backtest_id)
 
     def handle_list_backtests(self, query: ListBacktestsQuery) -> tuple[list[Backtest], int]:
         """处理获取回测列表查询"""
@@ -34,7 +34,7 @@ class BacktestQueryHandler:
             except ValueError:
                 raise ValueError(f"无效的状态: {query.status}") from None
 
-        return self._repository.list(
+        return self.repository.list(
             page=query.page,
             page_size=query.page_size,
             strategy_id=query.strategy_id,
@@ -43,7 +43,7 @@ class BacktestQueryHandler:
 
     def handle_get_backtest_trades(self, query: GetBacktestTradesQuery) -> list[dict]:
         """处理获取回测交易记录查询"""
-        backtest = self._repository.get_by_id(query.backtest_id)
+        backtest = self.repository.get_by_id(query.backtest_id)
         if not backtest or not backtest.result:
             return []
 
@@ -55,7 +55,7 @@ class BacktestQueryHandler:
 
     def handle_get_backtest_equity_curve(self, query: GetBacktestEquityCurveQuery) -> list[dict]:
         """处理获取回测权益曲线查询"""
-        backtest = self._repository.get_by_id(query.backtest_id)
+        backtest = self.repository.get_by_id(query.backtest_id)
         if not backtest or not backtest.result:
             return []
 
@@ -65,7 +65,7 @@ class BacktestQueryHandler:
         """处理对比回测查询"""
         results = []
         for backtest_id in query.backtest_ids:
-            backtest = self._repository.get_by_id(backtest_id)
+            backtest = self.repository.get_by_id(backtest_id)
             if backtest:
                 results.append(
                     {

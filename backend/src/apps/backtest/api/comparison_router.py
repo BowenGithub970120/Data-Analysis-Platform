@@ -8,18 +8,15 @@
 """
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
 
 from backend.src.apps import ROUTER_PREFIX
-from backend.src.apps.backtest.infrastructure.comparison_repository import get_comparison_repository
-from backend.src.db import get_db
-from backend.src.db.models.comparison import Comparison as ComparisonModel
 from backend.src.shared.core.auth import get_current_user
+
+from ..application.dependencies import get_comparison_handler
 
 logger = logging.getLogger(__name__)
 
@@ -28,16 +25,6 @@ router = APIRouter(
     tags=["comparison"],
     dependencies=[Depends(get_current_user)],
 )
-
-# ── ID 序列号（in-memory 单调递增，用于生成 cmp-XXXXXX 标识）──────────────────
-_cmp_id_seq: int = 0
-
-
-def _next_id() -> str:
-    """生成下一个对比任务 ID（cmp-XXXXXX，6 位零填充）"""
-    global _cmp_id_seq
-    _cmp_id_seq += 1
-    return f"cmp-{_cmp_id_seq:06d}"
 
 
 # ── Pydantic Schemas ──────────────────────────────────────────────────────────
@@ -85,8 +72,8 @@ class ComparisonListResponse(BaseModel):
 # ── 辅助函数 ──────────────────────────────────────────────────────────────────
 
 
-def _orm_to_item(cmp: ComparisonModel) -> ComparisonItem:
-    """将 ORM 对象转换为前端响应格式。"""
+def _orm_to_item(cmp) -> ComparisonItem:
+    """将 ORM 对象转换为前端响应格式（duck typing，不依赖 ORM 类定义）。"""
     return ComparisonItem(
         id=cmp.id,
         name=cmp.name,
@@ -113,8 +100,8 @@ def _get_user_id(user: dict[str, Any]) -> str:
 @router.post("/", response_model=ComparisonItem, summary="创建回测对比")
 def create_comparison(
     req: ComparisonCreate,
-    db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
+    handler=Depends(get_comparison_handler),
 ):
     """创建新的回测对比任务（持久化到数据库）。
 
@@ -123,10 +110,7 @@ def create_comparison(
       解析和 ID 生成。
     """
     user_id = _get_user_id(user)
-    repo = get_comparison_repository()
-    cmp = repo.create(
-        db,
-        comparison_id=_generate_comparison_id(),
+    cmp = handler.create(
         user_id=user_id,
         name=req.name,
         description=req.description,
@@ -142,16 +126,15 @@ def create_comparison(
 def list_comparisons(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
+    handler=Depends(get_comparison_handler),
 ):
     """分页获取当前用户的对比列表。
 
     修复 (2026-07-05)：查询逻辑下沉到 ``ComparisonRepository.list_for_user``。
     """
     user_id = _get_user_id(user)
-    repo = get_comparison_repository()
-    items, total = repo.list_for_user(db, user_id, limit=limit, offset=offset)
+    items, total = handler.list_for_user(user_id, limit=limit, offset=offset)
 
     return ComparisonListResponse(
         total=total,
@@ -162,14 +145,13 @@ def list_comparisons(
 @router.get("/{comparison_id}", response_model=ComparisonItem, summary="对比详情")
 def get_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """获取单个对比详情。
 
     修复 (2026-07-05)：通过 ``ComparisonRepository.get_by_id`` 查询。
     """
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
     return _orm_to_item(cmp)
@@ -179,15 +161,14 @@ def get_comparison(
 def update_comparison(
     comparison_id: str,
     req: ComparisonUpdate,
-    db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
+    handler=Depends(get_comparison_handler),
 ):
     """更新对比元信息（仅允许修改自己的对比）。
 
     修复 (2026-07-05)：写操作下沉到 ``ComparisonRepository.update``。
     """
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -196,8 +177,7 @@ def update_comparison(
         raise HTTPException(status_code=403, detail="Not authorized to update this comparison")
 
     update_data = req.model_dump(exclude_none=True)
-    cmp = repo.update(
-        db,
+    cmp = handler.update(
         cmp,
         name=update_data.get("name"),
         description=update_data.get("description"),
@@ -210,15 +190,14 @@ def update_comparison(
 @router.delete("/{comparison_id}", summary="删除对比")
 def delete_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
+    handler=Depends(get_comparison_handler),
 ):
     """删除对比（仅允许删除自己的对比）。
 
     修复 (2026-07-05)：删除操作下沉到 ``ComparisonRepository.delete``。
     """
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -226,7 +205,7 @@ def delete_comparison(
     if cmp.user_id != user_id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this comparison")
 
-    repo.delete(db, cmp)
+    handler.delete(cmp)
 
     return {"message": "Comparison deleted successfully"}
 
@@ -234,17 +213,16 @@ def delete_comparison(
 @router.post("/{comparison_id}/toggle-favorite", summary="切换收藏状态")
 def toggle_favorite(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """切换收藏。
 
     修复 (2026-07-05)：走 ``ComparisonRepository.toggle_favorite``。
     """
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
-    cmp = repo.toggle_favorite(db, cmp)
+    cmp = handler.toggle_favorite(cmp)
 
     return {"comparison_id": comparison_id, "is_favorite": cmp.is_favorite}
 
@@ -255,11 +233,10 @@ def toggle_favorite(
 @router.get("/{comparison_id}/metrics", summary="指标对比数据")
 def get_metrics_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """返回多策略绩效指标对比表格。"""
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -273,11 +250,10 @@ def get_metrics_comparison(
 @router.get("/{comparison_id}/equity", summary="资金曲线对比")
 def get_equity_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """返回多策略资金曲线叠加数据（ECharts 格式）。"""
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -291,11 +267,10 @@ def get_equity_comparison(
 @router.get("/{comparison_id}/trades", summary="交易记录对比")
 def get_trades_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """返回多策略交易统计对比。"""
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -309,11 +284,10 @@ def get_trades_comparison(
 @router.get("/{comparison_id}/drawdown", summary="回撤曲线对比")
 def get_drawdown_comparison(
     comparison_id: str,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """返回多策略回撤曲线叠加数据。"""
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
@@ -331,7 +305,7 @@ def get_drawdown_comparison(
 def sync_comparison_data(
     comparison_id: str,
     body: dict | None = None,
-    db: Session = Depends(get_db),
+    handler=Depends(get_comparison_handler),
 ):
     """
     手动触发对比数据同步。
@@ -339,25 +313,10 @@ def sync_comparison_data(
 
     修复 (2026-07-05)：走 ``ComparisonRepository.sync_comparison_data``。
     """
-    repo = get_comparison_repository()
-    cmp = repo.get_by_id(db, comparison_id)
+    cmp = handler.get_by_id(comparison_id)
     if not cmp:
         raise HTTPException(status_code=404, detail="Comparison not found")
 
-    repo.sync_comparison_data(db, cmp, body or {})
+    handler.sync_comparison_data(cmp, body or {})
 
     return {"message": "Comparison data synced", "comparison_id": comparison_id}
-
-
-# ── ID 生成 ────────────────────────────────────────────────────────────────────
-
-
-_id_seq = 0
-
-
-def _generate_comparison_id() -> str:
-    """生成唯一对比 ID（基于时间戳 + 自增序号，避免碰撞）。"""
-    global _id_seq
-    _id_seq += 1
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
-    return f"cmp-{ts}-{_id_seq:04d}"

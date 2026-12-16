@@ -132,7 +132,7 @@ def build_country_line_rows(
 
 def seasonal_decompose_series(series: pd.Series, runtime_config: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """季节分解 — 委托到共享分析引擎。"""
-    from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import decompose_series
+    from backend.src.apps.market_insight.domain.analysis_engine.seasonal import decompose_series
 
     seasonal_period = int(runtime_config.get("seasonal_period") or DEFAULT_RUNTIME_CONFIG["seasonal_period"])
     seasonal_model = str(runtime_config.get("seasonal_model") or DEFAULT_RUNTIME_CONFIG["seasonal_model"])

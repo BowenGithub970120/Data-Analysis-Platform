@@ -63,7 +63,7 @@ class FeatureRegressionModel(BaseInsightModel):
         逐月 refit：用 [0..t-1] 数据拟合 Ridge，预测 t。
         MAPE 基于滚动预测值计算，与 arimax.py 口径完全一致。
         """
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         from ...domain.models import _build_feature_design, _make_next_feature_row, _predict_with_coeffs
 
@@ -203,7 +203,7 @@ class FeatureRegressionModel(BaseInsightModel):
         runtime_config: dict[str, Any],
         monthly_df: pd.DataFrame,
     ) -> float:
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         from ...domain.models import _build_feature_design, _make_next_feature_row, _predict_with_coeffs
 
@@ -234,7 +234,7 @@ class FeatureRegressionModel(BaseInsightModel):
         monthly_df: pd.DataFrame,
     ) -> Any:
         """B 类：仅用真实历史值训练一次 Ridge，返回 (coeffs, feature_cols, target_col)。"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         from ...domain.models import _build_feature_design
 

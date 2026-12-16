@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from statsmodels.tsa.arima.model import ARIMA
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_arima_order
+from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_arima_order
 
 from ...domain.constants import ModelResult
 from ...domain.registry import BaseInsightModel

@@ -34,14 +34,14 @@ from .constants import ModelResult  # noqa: F401
 from .registry import insight_registry
 
 # 从共享层 re-export，供 insight_models/ 子模块通过 `from ..models import` 使用
-from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import ljung_box_test as _ljung_box_test
-from backend.src.apps.market_insight.infrastructure.analysis_engine.features import (  # noqa: F401
+from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import ljung_box_test as _ljung_box_test
+from backend.src.apps.market_insight.domain.analysis_engine.features import (  # noqa: F401
     build_feature_design as _build_feature_design,
     make_next_feature_row as _make_next_feature_row,
     predict_with_coeffs as _predict_with_coeffs,
     safe_linear_fit as _safe_linear_fit,
 )
-from backend.src.apps.market_insight.infrastructure.analysis_engine.metrics import calc_smape as _calc_smape
+from backend.src.apps.market_insight.domain.analysis_engine.metrics import calc_smape as _calc_smape
 
 logger = logging.getLogger(__name__)
 

@@ -9,7 +9,6 @@ Insight 预测管道：从 SQLite 数据到预测结果
 from __future__ import annotations
 
 import logging
-import sqlite3
 from collections.abc import Callable
 from typing import Any
 
@@ -20,6 +19,7 @@ from ..domain.config import get_market_insight_runtime_config, get_market_insigh
 from ..domain.constants import DEFAULT_RUNTIME_CONFIG
 from ..infrastructure.data_sources.excel_parser import summarize_data_quality
 from ..infrastructure.data_sources.history_table_sync import _get_market_insight_db_path
+from ..infrastructure.repositories.market_insight_repository import MarketInsightRepository
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +42,10 @@ def _calculate_market_insight_from_sqlite(
     if not db_path.exists():
         raise ValueError("SQLite 数据库不存在")
 
-    with sqlite3.connect(db_path, timeout=30) as conn:
-        count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
-        if count == 0:
-            raise ValueError("SQLite 数据不足，无法生成行情洞察结果")
+    repo = MarketInsightRepository(db_path)
+    count = repo.count_market_import_rows(timeout=30)
+    if count == 0:
+        raise ValueError("SQLite 数据不足，无法生成行情洞察结果")
     target_col = get_market_insight_runtime_config().get("target_col", "total_import")
     from ..infrastructure.data_sources.training_feature_plan import build_preset_training_dataset
 

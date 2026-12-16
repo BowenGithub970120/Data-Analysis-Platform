@@ -18,12 +18,12 @@ class BacktestCommandHandler:
         repository: SQLAlchemyBacktestRepository,
         backtest_service: BacktestService,
     ):
-        self._repository = repository
-        self._backtest_service = backtest_service
+        self.repository = repository
+        self.service = backtest_service
 
     def handle_create_backtest(self, command: CreateBacktestCommand) -> Backtest:
         """处理创建回测命令"""
-        backtest = self._backtest_service.create_backtest(
+        backtest = self.service.create_backtest(
             strategy_id=command.strategy_id,
             name=command.name,
             start_date=command.start_date,
@@ -31,7 +31,7 @@ class BacktestCommandHandler:
             initial_capital=command.initial_capital,
             commission=command.commission,
         )
-        return self._repository.save(backtest)
+        return self.repository.save(backtest)
 
     def handle_run_backtest(self, command: RunBacktestCommand) -> Backtest:
         """处理运行回测命令。
@@ -42,7 +42,7 @@ class BacktestCommandHandler:
         现改为委托给**唯一真实引擎** ``backtrader_engine``；
         执行参数（策略名/标的）缺失时明确拒绝，不再伪造结果。
         """
-        backtest = self._repository.get_by_id(command.backtest_id)
+        backtest = self.repository.get_by_id(command.backtest_id)
         if not backtest:
             raise ValueError(f"回测不存在: {command.backtest_id}")
 
@@ -50,16 +50,16 @@ class BacktestCommandHandler:
         if backtest.status.value == "running":
             raise ValueError(f"回测正在执行中: {command.backtest_id}")
 
-        self._backtest_service.start_backtest(backtest)
-        self._repository.save(backtest)
+        self.service.start_backtest(backtest)
+        self.repository.save(backtest)
 
         try:
             result = self._execute_real_backtest(backtest, command)
-            self._backtest_service.complete_backtest(backtest, result)
+            self.service.complete_backtest(backtest, result)
         except Exception as e:
-            self._backtest_service.fail_backtest(backtest, str(e))
+            self.service.fail_backtest(backtest, str(e))
 
-        return self._repository.save(backtest)
+        return self.repository.save(backtest)
 
     def _execute_real_backtest(self, backtest: Backtest, command: RunBacktestCommand) -> dict:
         """构造引擎请求并执行真实回测。"""
@@ -88,12 +88,12 @@ class BacktestCommandHandler:
 
     def handle_cancel_backtest(self, command: CancelBacktestCommand) -> Backtest:
         """处理取消回测命令"""
-        backtest = self._repository.get_by_id(command.backtest_id)
+        backtest = self.repository.get_by_id(command.backtest_id)
         if not backtest:
             raise ValueError(f"回测不存在: {command.backtest_id}")
 
         backtest.cancel()
-        return self._repository.save(backtest)
+        return self.repository.save(backtest)
 
     def handle_optimize_backtest(self, command: OptimizeBacktestCommand) -> Backtest:
         """处理优化回测命令。
@@ -102,7 +102,7 @@ class BacktestCommandHandler:
         回测实体，调用方会误以为优化已完成。现改为委托真实优化器；
         执行参数缺失时明确拒绝。
         """
-        backtest = self._repository.get_by_id(command.backtest_id)
+        backtest = self.repository.get_by_id(command.backtest_id)
         if not backtest:
             raise ValueError(f"回测不存在: {command.backtest_id}")
 
@@ -133,5 +133,5 @@ class BacktestCommandHandler:
             objective=command.optimization_metric,
         )
         result = build_optimization_results(optimize_request)
-        self._backtest_service.complete_backtest(backtest, result)
-        return self._repository.save(backtest)
+        self.service.complete_backtest(backtest, result)
+        return self.repository.save(backtest)

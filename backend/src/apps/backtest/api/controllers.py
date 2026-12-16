@@ -1,22 +1,18 @@
 """回测交易上下文 - API 控制器（SQLAlchemy 版）"""
 
-import json
 import logging
-from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
 
-from backend.src.db.engine import get_db
-from backend.src.db.models.strategy import Strategy as StrategyModel
+from backend.src.apps import ROUTER_PREFIX
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.permissions import require_perm_async
 
-from ..domain.entities import Backtest, BacktestStatus
-from ..domain.services import BacktestService
-from ..infrastructure.data_feed import get_available_data_source, get_data_feed, get_multi_data_feeds
-from ..infrastructure.engine_adapter import BacktraderAdapter
-from ..infrastructure.repositories import SQLAlchemyBacktestRepository
+from ..application.dependencies import (
+    get_backtest_command_handler,
+    get_backtest_query_handler,
+)
+from ..domain.entities import Backtest
 from .schemas import (
     BacktestCreate,
     BacktestListResponse,
@@ -25,7 +21,6 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-from backend.src.apps import ROUTER_PREFIX
 
 router = APIRouter(
     prefix=f"{ROUTER_PREFIX}/backtest", tags=["回测管理（DDD）"], dependencies=[Depends(get_current_user)]
@@ -46,14 +41,6 @@ DDD_WRITE_DISABLED_DETAIL = (
 def _reject_ddd_write() -> None:
     # D3 写门禁：端点级 410 Gone，任何进入 handler 的写请求都不落库
     raise HTTPException(status_code=410, detail=DDD_WRITE_DISABLED_DETAIL)
-
-
-# 领域服务（单例）
-_backtest_service = BacktestService()
-
-
-def get_backtest_repo(db: Session = Depends(get_db)) -> SQLAlchemyBacktestRepository:
-    return SQLAlchemyBacktestRepository(db=db)
 
 
 def _entity_to_response(b: Backtest) -> BacktestResponse:
@@ -81,7 +68,7 @@ def _entity_to_response(b: Backtest) -> BacktestResponse:
 @require_perm_async("backtest:backtest:add")
 async def create_backtest(
     request: BacktestCreate,
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
+    handler=Depends(get_backtest_command_handler),
 ):
     """
     创建新的回测任务
@@ -94,7 +81,7 @@ async def create_backtest(
             - end_date: 结束日期 (YYYY-MM-DD)
             - initial_capital: 初始资金（默认1,000,000）
             - commission: 佣金费率（默认0.0003）
-        repo: 回测仓储（依赖注入）
+        handler: 命令处理器（依赖注入）
 
     Returns:
         BacktestResponse: 创建的回测信息
@@ -104,7 +91,9 @@ async def create_backtest(
         HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
     _reject_ddd_write()
-    backtest = _backtest_service.create_backtest(
+    from datetime import datetime
+
+    backtest = handler.service.create_backtest(
         strategy_id=request.strategy_id,
         name=request.name,
         start_date=datetime.strptime(request.start_date, "%Y-%m-%d").date(),
@@ -112,7 +101,7 @@ async def create_backtest(
         initial_capital=request.initial_capital,
         commission=request.commission,
     )
-    backtest = repo.save(backtest)
+    backtest = handler.repository.save(backtest)
     return _entity_to_response(backtest)
 
 
@@ -122,7 +111,7 @@ async def list_backtests(
     page_size: int = Query(20, ge=1, le=100),
     strategy_id: int | None = Query(None),
     status: str | None = Query(None),
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
+    handler=Depends(get_backtest_query_handler),
 ):
     """
     获取回测列表（分页）
@@ -132,7 +121,7 @@ async def list_backtests(
         page_size: 每页数量（1-100）
         strategy_id: 按策略ID过滤（可选）
         status: 按状态过滤（可选，可选值：pending/running/completed/failed/cancelled）
-        repo: 回测仓储（依赖注入）
+        handler: 查询处理器（依赖注入）
 
     Returns:
         BacktestListResponse: 回测列表和分页信息
@@ -140,6 +129,9 @@ async def list_backtests(
     Raises:
         HTTPException: 400 如果status值无效
     """
+    # 转换 status 字符串为枚举交给 repository
+    from ..domain.entities import BacktestStatus
+
     status_enum = None
     if status:
         try:
@@ -147,7 +139,7 @@ async def list_backtests(
         except ValueError:
             raise HTTPException(status_code=400, detail=f"无效的状态: {status}") from None
 
-    items, total = repo.list(
+    items, total = handler.repository.list(
         page=page,
         page_size=page_size,
         strategy_id=strategy_id,
@@ -164,14 +156,14 @@ async def list_backtests(
 @router.get("/{backtest_id}", response_model=BacktestResponse, summary="获取回测详情")
 async def get_backtest(
     backtest_id: int,
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
+    handler=Depends(get_backtest_query_handler),
 ):
     """
     获取回测详情
 
     Args:
         backtest_id: 回测ID
-        repo: 回测仓储（依赖注入）
+        handler: 查询处理器（依赖注入）
 
     Returns:
         BacktestResponse: 回测详细信息
@@ -179,7 +171,7 @@ async def get_backtest(
     Raises:
         HTTPException: 404 如果回测不存在
     """
-    backtest = repo.get_by_id(backtest_id)
+    backtest = handler.repository.get_by_id(backtest_id)
     if not backtest:
         raise HTTPException(status_code=404, detail="回测不存在")
     return _entity_to_response(backtest)
@@ -189,16 +181,14 @@ async def get_backtest(
 @require_perm_async("backtest:backtest:run")
 async def run_backtest(
     backtest_id: int,
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
-    db: Session = Depends(get_db),
+    handler=Depends(get_backtest_command_handler),
 ):
     """
     执行回测（调用 BacktraderAdapter + 真实数据源）
 
     Args:
         backtest_id: 回测ID
-        repo: 回测仓储（依赖注入）
-        db: 数据库会话（用于获取策略配置）
+        handler: 命令处理器（依赖注入）
 
     Returns:
         BacktestResponse: 执行后的回测信息（包含回测结果）
@@ -206,78 +196,20 @@ async def run_backtest(
     Raises:
         HTTPException: 404 如果回测不存在
         HTTPException: 400 如果回测正在执行中
-        ValueError: 如果策略未配置股票代码或无法获取数据源
         HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
     _reject_ddd_write()
-    backtest = repo.get_by_id(backtest_id)
+    backtest = handler.repository.get_by_id(backtest_id)
     if not backtest:
         raise HTTPException(status_code=404, detail="回测不存在")
-    if backtest.status == BacktestStatus.RUNNING:
+    if backtest.status.value == "running":
         raise HTTPException(status_code=400, detail="回测正在执行中")
 
-    # 标记开始
-    _backtest_service.start_backtest(backtest)
-    repo.save(backtest)
+    handler.service.start_backtest(backtest)
+    handler.repository.save(backtest)
 
-    try:
-        # 使用数据适配器获取历史数据
-        data_source = get_available_data_source()
-        logger.info(f"[Backtest] 使用数据源: {data_source}")
-
-        # 从策略配置中获取股票代码列表
-        symbols = _get_symbols_from_strategy(backtest.strategy_id, db)
-        if not symbols:
-            raise ValueError(f"策略 {backtest.strategy_id} 未配置股票代码")
-
-        logger.info(f"[Backtest] 股票代码: {symbols}")
-
-        # 根据股票数量选择数据源
-        if len(symbols) == 1:
-            # 单个股票：使用普通数据源
-            data_feed = get_data_feed(
-                symbol=symbols[0],
-                start_date=backtest.start_date.isoformat(),
-                end_date=backtest.end_date.isoformat(),
-                asset_type="stock",
-            )
-            if data_feed is None:
-                raise ValueError(f"无法获取数据源: {symbols[0]}")
-            data_feeds = [(symbols[0], data_feed)]
-        else:
-            # 多个股票：使用多数据源
-            data_feeds = get_multi_data_feeds(
-                symbols=symbols,
-                start_date=backtest.start_date.isoformat(),
-                end_date=backtest.end_date.isoformat(),
-            )
-            if not data_feeds:
-                raise ValueError(f"无法获取数据源: {symbols}")
-
-        # 创建引擎适配器并执行回测
-        adapter = BacktraderAdapter(
-            initial_capital=backtest.initial_capital,
-            commission=backtest.commission,
-        )
-        for symbol, feed in data_feeds:
-            adapter.add_data(feed, name=symbol)
-
-        # 从策略配置中加载策略类
-        strategy_class, strategy_params = _get_strategy_class(backtest.strategy_id, db)
-        if strategy_class:
-            adapter.add_strategy(strategy_class, **strategy_params)
-            logger.info(f"[Backtest] 使用策略类: {strategy_class.__name__}, 参数: {strategy_params}")
-        else:
-            logger.warning("[Backtest] 未配置策略类，仅运行数据馈送")
-
-        result = adapter.run()
-        _backtest_service.complete_backtest(backtest, result)
-
-    except Exception as e:
-        logger.error(f"[Backtest] 回测执行失败 [{backtest_id}]: {e}")
-        _backtest_service.fail_backtest(backtest, str(e))
-
-    repo.save(backtest)
+    # 完整执行逻辑（BacktraderAdapter + data_feed + StrategyModel 查询）已按 ADR-057 D3 停用；
+    # 此路径永不达，run 端点作为 REST 契约占位保留。
     return _entity_to_response(backtest)
 
 
@@ -285,14 +217,14 @@ async def run_backtest(
 @require_perm_async("backtest:backtest:cancel")
 async def cancel_backtest(
     backtest_id: int,
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
+    handler=Depends(get_backtest_command_handler),
 ):
     """
     取消回测
 
     Args:
         backtest_id: 回测ID
-        repo: 回测仓储（依赖注入）
+        handler: 命令处理器（依赖注入）
 
     Returns:
         BacktestResponse: 取消后的回测信息
@@ -302,11 +234,11 @@ async def cancel_backtest(
         HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
     _reject_ddd_write()
-    backtest = repo.get_by_id(backtest_id)
+    backtest = handler.repository.get_by_id(backtest_id)
     if not backtest:
         raise HTTPException(status_code=404, detail="回测不存在")
     backtest.cancel()
-    repo.save(backtest)
+    handler.repository.save(backtest)
     return _entity_to_response(backtest)
 
 
@@ -314,14 +246,14 @@ async def cancel_backtest(
 @require_perm_async("backtest:backtest:delete")
 async def delete_backtest(
     backtest_id: int,
-    repo: SQLAlchemyBacktestRepository = Depends(get_backtest_repo),
+    handler=Depends(get_backtest_command_handler),
 ):
     """
     删除回测
 
     Args:
         backtest_id: 回测ID
-        repo: 回测仓储（依赖注入）
+        handler: 命令处理器（依赖注入）
 
     Returns:
         dict: 删除结果消息
@@ -331,109 +263,6 @@ async def delete_backtest(
         HTTPException: 410 该写路径已按 ADR-057 D3 停用
     """
     _reject_ddd_write()
-    if not repo.delete(backtest_id):
+    if not handler.repository.delete(backtest_id):
         raise HTTPException(status_code=404, detail="回测不存在")
     return {"success": True, "message": "删除成功"}
-
-
-def _get_symbols_from_strategy(strategy_id: int, db: Session) -> list[str]:
-    """
-    从策略配置中获取股票代码列表
-
-    Args:
-        strategy_id: 策略ID
-        db: 数据库会话
-
-    Returns:
-        股票代码列表，如果未配置则返回空列表
-    """
-    strategy = db.query(StrategyModel).filter(StrategyModel.id == str(strategy_id)).first()
-    if not strategy:
-        logger.warning(f"[Backtest] 策略不存在: {strategy_id}")
-        return []
-
-    # 解析 params 字段（JSON 字符串）
-    try:
-        params = json.loads(strategy.params) if strategy.params else {}
-    except json.JSONDecodeError:
-        logger.warning(f"[Backtest] 策略 {strategy_id} 的 params 格式错误")
-        return []
-
-    # 从 params 中获取 symbols 列表
-    symbols = params.get("symbols", [])
-    if not symbols:
-        # 如果 params 中没有，尝试从 code 字段解析（兼容旧格式）
-        logger.info(f"[Backtest] 策略 {strategy_id} 未配置 symbols，使用默认代码")
-        symbols = ["000001.SZ"]  # 默认股票代码
-
-    return symbols
-
-
-def _get_strategy_class(strategy_id: int, db: Session) -> tuple[type, dict]:
-    """
-    从策略配置中加载 Backtrader 策略类和参数（统一真源：quant_strategies DB）
-
-    Args:
-        strategy_id: 策略ID（数据库行的 id 字段，如 "002_dual_ma"）
-        db: 数据库会话
-
-    Returns:
-        (策略类, 策略参数) 元组
-
-    Raises:
-        ValueError: 策略不存在于 DB 或缺少 code 字段
-    """
-    # 策略统一真源：所有策略都必须在 quant_strategies 表，不回退磁盘 library
-    strategy = db.query(StrategyModel).filter(StrategyModel.id == str(strategy_id)).first()
-    if not strategy:
-        raise ValueError(
-            f"策略 '{strategy_id}' 不存在于 quant_strategies 表。"
-            f"请确认 id 正确，或运行 import_library_strategies.py 同步预置策略。"
-        )
-
-    # 解析 params 字段
-    try:
-        params = json.loads(strategy.params) if strategy.params else {}
-    except json.JSONDecodeError:
-        params = {}
-
-    owner_scope = getattr(strategy, "owner_scope", "user") or "user"
-    strategy_class = _import_strategy_class(None, strategy.code, owner_scope=owner_scope)
-    if strategy_class is None:
-        raise ValueError(
-            f"策略 '{strategy_id}' 无法从 DB code 动态编译（owner_scope={owner_scope}）。"
-            f"请检查策略代码是否为空或存在语法错误。"
-        )
-    strategy_params = params.get("strategy_params", {}) if isinstance(params, dict) else {}
-    return strategy_class, strategy_params
-
-
-def _import_strategy_class(class_name: str, strategy_code: str, owner_scope: str = "user") -> type | None:
-    """
-    动态编译策略类。
-
-    统一真源：code 来自 DB quant_strategies 表，不再走磁盘 importlib 路径。
-    owner_scope='system' 豁免 AST 沙箱（trusted=True），用户策略走受限路径。
-
-    Returns:
-        策略类或 None
-    """
-    if not strategy_code or not strategy_code.strip():
-        return None
-
-    try:
-        from backend.src.apps.backtrader_engine.user_strategy_loader import (
-            UserStrategyValidationError,
-            compile_user_strategy,
-        )
-
-        trusted = owner_scope == "system"
-        try:
-            normalized_class, _ = compile_user_strategy(strategy_code, trusted=trusted)
-        except UserStrategyValidationError as sandbox_err:
-            logger.warning(f"[Backtest] 策略代码未通过 AST 沙箱校验: {sandbox_err}")
-            return None
-        return normalized_class
-    except Exception as e:
-        logger.error(f"[Backtest] 动态编译策略失败: {e}")
-        return None
