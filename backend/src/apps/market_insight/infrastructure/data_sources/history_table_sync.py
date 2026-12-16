@@ -14,7 +14,7 @@ import pandas as pd
 
 from ...application._orchestrator_utils import _normalize_sheet_name
 from ...domain.config import set_market_insight_source_config
-from ...domain.constants import CONFIG_FILE, MARKET_INSIGHT_DB_FILE
+from ...domain.constants import CONFIG_FILE, get_db_file
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ CALIBER_KEYWORDS = {
 
 
 def _get_market_insight_db_path() -> Path:
-    return MARKET_INSIGHT_DB_FILE
+    return get_db_file()
 
 
 def _ensure_long_table(conn: sqlite3.Connection) -> None:

@@ -49,6 +49,24 @@ MARKET_INSIGHT_DB_FILE = Path(get_db_path("market_insight.db"))
 FORECAST_VERSION_FILE = BACKEND_SRC_DIR / "database" / "data" / "market_insight_forecast_versions.json"
 DEFAULT_EXCEL_PATH = os.getenv("MARKET_INSIGHT_EXCEL_PATH", "")
 
+# ── DB 路径注入机制 ──────────────────────────────────────────────────────────
+# P2 阶段既有 MARKET_INSIGHT_DB_FILE 常量保留以兼容既有消费者；
+# application 层启动时可通过 configure_db_file() override，
+# domain / infrastructure 层应优先调用 get_db_file() 以消除对静态常量的硬引用。
+_db_file: Path = MARKET_INSIGHT_DB_FILE
+
+
+def configure_db_file(path: str | Path) -> None:
+    """application 层启动时可调用此函数注入自定义 DB 路径。"""
+    global _db_file
+    _db_file = Path(path)
+
+
+def get_db_file() -> Path:
+    """application / infrastructure 层获取当前生效的 DB 路径。"""
+    return _db_file
+
+
 DEFAULT_RUNTIME_CONFIG: dict[str, Any] = {
     "min_train_size": 12,
     # rolling_mean_window 已随 RollingMean 模型移除

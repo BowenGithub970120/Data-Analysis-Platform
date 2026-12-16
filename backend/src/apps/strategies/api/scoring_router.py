@@ -11,7 +11,7 @@ import logging
 from fastapi import APIRouter, Depends, Request
 
 from backend.src.apps import ROUTER_PREFIX
-from backend.src.apps.backtest.infrastructure.scoring_service import ScoringService
+from backend.src.apps.backtest.api.scoring_port import ScoringService
 from backend.src.shared.core.auth import get_current_user
 from backend.src.shared.core.helpers import extract_user_id as _user_id
 

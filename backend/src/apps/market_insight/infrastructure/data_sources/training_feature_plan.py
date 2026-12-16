@@ -666,12 +666,13 @@ def _register_huiyi_rules(
 def _build_training_artifacts() -> tuple[
     pd.DatetimeIndex, dict[str, pd.Series], list[dict[str, Any]], list[dict[str, Any]]
 ]:
-    from ...domain.constants import MARKET_INSIGHT_DB_FILE
+    from ...domain.constants import get_db_file
 
-    if not MARKET_INSIGHT_DB_FILE.exists():
+    db_file = get_db_file()
+    if not db_file.exists():
         return pd.DatetimeIndex([]), {}, [], []
 
-    with sqlite3.connect(str(MARKET_INSIGHT_DB_FILE), timeout=30) as conn:
+    with sqlite3.connect(str(db_file), timeout=30) as conn:
         long_df = _load_long_df(conn)
         if long_df.empty:
             return pd.DatetimeIndex([]), {}, [], []

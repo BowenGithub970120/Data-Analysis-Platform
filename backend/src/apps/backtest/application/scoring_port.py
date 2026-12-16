@@ -1,8 +1,9 @@
 """
-策略评分服务层
-==============
+策略评分服务层（应用层 Port）
+=============================
 
 薄服务层，桥接 scoring_router 和 StrategyScoringService 模块。
+从 infrastructure.scoring_service 迁入，作为 backtest 跨 app 公共 Port 供 strategies 调用。
 """
 
 import logging

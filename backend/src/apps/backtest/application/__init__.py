@@ -13,6 +13,7 @@ from .queries import (
     GetBacktestTradesQuery,
     ListBacktestsQuery,
 )
+from .scoring_port import ScoringService
 
 __all__ = [
     # commands
@@ -26,4 +27,6 @@ __all__ = [
     "GetBacktestTradesQuery",
     "GetBacktestEquityCurveQuery",
     "CompareBacktestsQuery",
+    # ports
+    "ScoringService",
 ]

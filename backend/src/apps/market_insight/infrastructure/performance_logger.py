@@ -13,13 +13,12 @@ import logging
 import sqlite3
 import threading
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from ..domain.constants import MARKET_INSIGHT_DB_FILE, ModelResult
+from ..domain.constants import ModelResult, get_db_file
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +37,7 @@ def _get_conn() -> sqlite3.Connection:
 
     调用方应使用 with 语句管理连接生命周期，或在使用后手动关闭。
     """
-    db_path = Path(MARKET_INSIGHT_DB_FILE)
+    db_path = get_db_file()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     return conn

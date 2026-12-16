@@ -26,6 +26,8 @@ from backend.src.apps.market_insight.domain.config import (
 )
 from backend.src.apps.market_insight.domain.constants import (
     MARKET_INSIGHT_DB_FILE,
+    configure_db_file,
+    get_db_file,
 )
 from backend.src.apps.market_insight.domain.registry import insight_registry
 from backend.src.apps.market_insight.infrastructure.data_sources.available_columns import (
@@ -55,6 +57,11 @@ from backend.src.apps.market_insight.infrastructure.market_insight_factor_servic
 from backend.src.apps.market_insight.infrastructure.repositories.market_insight_repository import (
     MarketInsightRepository,
 )
+
+# ── DB 路径注入（application 层默认值）───────────────────────────────────────
+# 确保 domain/_db_file 在本模块被 import 时即被初始化为正确值，
+# 下游 infrastructure 层调用 get_db_file() 即可拿到与 MARKET_INSIGHT_DB_FILE 一致的路径。
+configure_db_file(str(MARKET_INSIGHT_DB_FILE))
 
 
 class MarketInsightService:
@@ -194,7 +201,7 @@ class MarketInsightService:
         """从 model_performance_log 读取每模型最新训练结果（英文字段 key）。"""
         label_to_key = insight_registry.get_label_to_key_map()
 
-        repo = MarketInsightRepository(MARKET_INSIGHT_DB_FILE)
+        repo = MarketInsightRepository(get_db_file())
         rows = repo.get_latest_model_results()
 
         results: dict[str, dict] = {}
@@ -212,7 +219,7 @@ class MarketInsightService:
 
     def get_training_progress(self, since_id: int = 0) -> dict:
         """返回训练进度：since_id 之后的新记录数和模型列表。"""
-        repo = MarketInsightRepository(MARKET_INSIGHT_DB_FILE)
+        repo = MarketInsightRepository(get_db_file())
         cur_max, new_cnt, recent = repo.get_training_progress(since_id=since_id)
         total_registered = len(insight_registry.get_name_map())
         return {

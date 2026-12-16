@@ -61,10 +61,10 @@ def _make_options(values: list[str], label_map: dict[str, str] | None = None) ->
 
 
 def _get_preset_available_target_columns() -> list[dict[str, Any]]:
-    from ...domain.constants import MARKET_INSIGHT_DB_FILE
+    from ...domain.constants import get_db_file
     from .history_table import METRIC_KEYWORDS, SOURCE_TABLES, _infer_region_scope, _parse_history_field_name
 
-    db_path = MARKET_INSIGHT_DB_FILE
+    db_path = get_db_file()
     if not db_path.exists():
         return []
 

@@ -21,12 +21,15 @@ from typing import Any
 
 import pandas as pd
 
-from ...domain.constants import BOTTOM_UP_COUNTRY_LABELS, MARKET_INSIGHT_DB_FILE
+from ...domain.constants import BOTTOM_UP_COUNTRY_LABELS, get_db_file
 
 logger = logging.getLogger(__name__)
 
-# ── 牧集 DB 路径 ─────────────────────────────────────────────────────────────
-MOOKET_DB_FILE = MARKET_INSIGHT_DB_FILE.parent / "market_prices.db"
+
+def _get_mooket_db_file():
+    """牧集 DB 路径（延迟计算，跟随 configure_db_file 注入）。"""
+    return get_db_file().parent / "market_prices.db"
+
 
 # ── 牧集 factor_name → col_key 映射 ──────────────────────────────────────────
 # 每项: (factor_name, col_key, agg_rule, country_key)
@@ -103,12 +106,13 @@ def load_mooket_monthly_features(
     Returns:
         {col_key: pd.Series} — key 如 mooket_brazil_price_index
     """
-    if not MOOKET_DB_FILE.exists():
-        logger.warning("牧集 DB 不存在: %s，跳过牧集特征", MOOKET_DB_FILE)
+    mooket_db_file = _get_mooket_db_file()
+    if not mooket_db_file.exists():
+        logger.warning("牧集 DB 不存在: %s，跳过牧集特征", mooket_db_file)
         return {}
 
     try:
-        conn = sqlite3.connect(str(MOOKET_DB_FILE), timeout=30)
+        conn = sqlite3.connect(str(mooket_db_file), timeout=30)
     except Exception:
         logger.exception("Unexpected error in mooket_feature_bridge")
 

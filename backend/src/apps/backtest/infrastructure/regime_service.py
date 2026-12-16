@@ -13,7 +13,6 @@ from datetime import datetime, timedelta
 import pandas as pd
 
 from backend.src.apps.backtest.infrastructure.experiment.regime import MarketRegimeService
-from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +42,8 @@ def _fetch_ohlcv_df(
     MarketRegimeService.detect() 需要 DataFrame 含 timestamp 列，
     fetch_ohlcv() 返回 date 列，此处 rename 即可。
     """
+    from backend.src.apps.market_data.infrastructure.easyxt.core.data_api import DataAPI
+
     api = DataAPI()
     df = api.fetch_ohlcv(
         symbol=symbol,
