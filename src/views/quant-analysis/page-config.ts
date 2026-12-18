@@ -13,14 +13,23 @@
  *    禁止在页面里手写 <el-tag>；
  * 5. Tab 定义收敛到本文件，页面只负责 activeTab 与内容。
  *
+ * 2026-12-18 审计修复（P1-3 / P2-10）：
+ * - QuantPageKey 拆分为 QuantMenuPageKey（有独立路由的菜单项）与
+ *   QuantEmbeddedPageKey（仅作为 Tab 内嵌工作台，无独立路由）；
+ * - 保留 QuantPageKey = QuantMenuPageKey | QuantEmbeddedPageKey 作为联合类型，
+ *   所有现有 API（quantPageHeaderProps 等）签名不变，零回归；
+ * - 新增 assertPageKeysCoverRoutes() 运行时断言，在 DEV 模式下校验
+ *   QUANT_PAGES 中的菜单项 key 与路由模块的路由 name 集合对齐。
+ *
  * 用法：
  *   <PageHeader v-bind="header" v-model="activeTab" :stats="stats" />
  *   const header = quantPageHeaderProps('dashboard')  // 或 QUANT_PAGES.dashboard
  */
 
-import { computed, type Ref } from 'vue'
+import { computed } from 'vue'
 
-export type QuantPageKey =
+/** 有独立路由、出现在侧边栏（或 isHide 深链）的菜单项 key */
+export type QuantMenuPageKey =
   | 'dashboard'
   | 'dataCenter'
   | 'strategy'
@@ -33,9 +42,12 @@ export type QuantPageKey =
   | 'performance'
   | 'trading'
   | 'monitor'
-  // 内嵌工作台（不作为独立菜单，仅用于二级工具条）
-  | 'paperWorkspace'
-  | 'liveWorkspace'
+
+/** 仅作为 Tab 内嵌工作台，无独立路由的页面 key */
+export type QuantEmbeddedPageKey = 'paperWorkspace' | 'liveWorkspace'
+
+/** 页面 key 联合类型（供所有现有 API 使用） */
+export type QuantPageKey = QuantMenuPageKey | QuantEmbeddedPageKey
 
 /** 页面状态标签：由 PageHeader 统一渲染，避免各页手写 el-tag */
 export type QuantPageStatus = 'beta' | 'live'
@@ -272,4 +284,69 @@ export function useQuantPageHeader(
     loading: state?.loading?.value ?? false,
     error: state?.error?.value ?? ''
   }))
+}
+
+/**
+ * 开发模式运行时断言：校验 QUANT_PAGES 的 key 与路由 path 对齐。
+ * ---------------------------------------------------------------------------
+ * P1-3 修复补充：QuantPageKey（驼峰，如 dataCenter）与路由 path（短横线，如 data-center）
+ * 之间没有编译期关联，本函数在 DEV 模式下做双向校验：
+ *   ① 每个路由 path 驼峰化后，必须能在 QUANT_PAGES 里找到对应 key
+ *   ② QUANT_MENU_KEYS 里的每个 key，必须在路由 children 里有对应 path
+ *
+ * 为什么是运行时而不是编译时？
+ * - TypeScript 联合类型 + satisfies 保证"key ↔ QUANT_PAGES 配置"对齐（单向）；
+ * - 但"路由 path ↔ QUANT_PAGES key"是跨文件运行时字符串映射，TS 无法静态约束；
+ * - 本断言通过传入路由 children path 列表，在 DEV 启动期兜底检查一次，
+ *   避免"新页面忘了在 QUANT_PAGES 登记 → 运行时 icon/desc 为 undefined"的静默故障。
+ *
+ * 用法（在 quant-analysis.ts 底部调用一次）：
+ *   if (import.meta.env.DEV) {
+ *     assertQuantPageKeys(quantAnalysisRoutes.children?.map(c => c.path as string) ?? [])
+ *   }
+ */
+export function assertQuantPageKeys(childrenPaths: readonly string[]): void {
+  if (!import.meta.env.DEV) return
+
+  // 驼峰化辅助：'data-center' → 'dataCenter', 'experiment-workbench' → 'experimentWorkbench'
+  const camelize = (s: string): string =>
+    s.replace(/-([a-z0-9])/g, (_m, c) => (c as string).toUpperCase())
+
+  // 仅菜单项（有独立路由），排除内嵌工作台（paperWorkspace / liveWorkspace 无独立路由）
+  const QUANT_MENU_KEYS: readonly QuantMenuPageKey[] = [
+    'dashboard',
+    'dataCenter',
+    'strategy',
+    'factor',
+    'regime',
+    'backtest',
+    'performance',
+    'experimentWorkbench',
+    'trading',
+    'monitor',
+    'workflow',
+    'experiment'
+  ]
+
+  // ① 正向：每个路由 path 必须能映射到 QUANT_PAGES 的某个 key
+  for (const path of childrenPaths) {
+    const expectedKey = camelize(path)
+    if (!(QUANT_MENU_KEYS as readonly string[]).includes(expectedKey)) {
+      console.error(
+        `[QuantAudit] ❌ 路由 path "${path}" 未能映射到 QUANT_PAGES 的任何 key ` +
+          `(期望驼峰名 "${expectedKey}")。请检查 page-config.ts 是否登记。`
+      )
+    }
+  }
+
+  // ② 反向：QUANT_MENU_KEYS 中每个 key 必须在路由 children 里有对应 path
+  const childKeySet = new Set(childrenPaths.map(camelize))
+  for (const key of QUANT_MENU_KEYS) {
+    if (!childKeySet.has(key)) {
+      console.warn(
+        `[QuantAudit] ⚠ QUANT_PAGES key "${key}" 没有在路由 children 中找到对应 path。` +
+          `可能是路由忘了加、或 path 改名了但 QUANT_PAGES 没同步。`
+      )
+    }
+  }
 }

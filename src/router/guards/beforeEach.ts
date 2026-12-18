@@ -35,6 +35,7 @@ import { loadingService } from '@/utils/ui'
 import { useCommon } from '@/composables/useCommon'
 import { getRouteRegistry } from '@/utils/navigation/preload'
 import { logger } from '@/utils/logger'
+import { QUANT_TRADING_DENIED_MSG } from '@/views/quant-analysis/quant-access'
 
 // 路由注册器实例（优先使用预加载的实例）
 let routeRegistry: RouteRegistry | null = null
@@ -392,17 +393,33 @@ async function handleDynamicRoutes(
 
     // 9. 重新导航到目标路由
     if (!hasPermission) {
-      // 无权限访问，跳转到首页
+      // 无权限访问
       closeLoading()
 
-      // 输出警告信息
-      logger.warn(`[RouteGuard] 用户无权限访问路径: ${to.path}，已跳转到首页`)
+      // P1-3：对量化实盘执行组的路径（trading / monitor），不再静默跳首页，
+      // 而是跳转到 403 页面并携带业务定制提示文案，让用户理解"为什么这个菜单消失了"。
+      // quant-access.ts 已声明该常量但此前未被任何代码消费，本条是它的首次接入。
+      const quantTradingForbidden =
+        to.path === '/quant-analysis/trading' || to.path === '/quant-analysis/monitor'
 
-      // 直接跳转到首页
-      next({
-        path: validatedPath,
-        replace: true
-      })
+      if (quantTradingForbidden) {
+        logger.warn(
+          `[RouteGuard] 用户无权限访问量化实盘执行路径: ${to.path}，跳转到 403 并展示业务提示`
+        )
+        next({
+          name: 'Exception403',
+          replace: true,
+          // P1-3：把业务定制文案直接透传到 403 页面，避免 403 模块反向依赖 quant-access
+          query: { reason: 'quant-trading', msg: QUANT_TRADING_DENIED_MSG }
+        })
+      } else {
+        // 其他无权限路径：保留原有跳首页行为
+        logger.warn(`[RouteGuard] 用户无权限访问路径: ${to.path}，已跳转到首页`)
+        next({
+          path: validatedPath,
+          replace: true
+        })
+      }
     } else {
       // 有权限，正常导航
       next({

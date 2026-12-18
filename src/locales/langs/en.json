@@ -351,6 +351,11 @@
       "cattleGlobalComparison": "Source Comparison",
       "cattleGlobalLicenseRegistry": "License Registry"
     },
+    "groups": {
+      "research": "① Strategy R&D",
+      "validation": "② Backtest & Validation",
+      "trading": "③ Live Execution"
+    },
     "quantAnalysis": {
       "title": "Quantitative Analysis",
       "dashboard": "Quant Dashboard",

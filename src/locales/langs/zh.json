@@ -361,6 +361,11 @@
       "cattleGlobalComparison": "多源对比",
       "cattleGlobalLicenseRegistry": "数据源许可清单"
     },
+    "groups": {
+      "research": "① 策略研发",
+      "validation": "② 回测验证",
+      "trading": "③ 实盘执行"
+    },
     "quantAnalysis": {
       "title": "量化分析",
       "dashboard": "量化总览",

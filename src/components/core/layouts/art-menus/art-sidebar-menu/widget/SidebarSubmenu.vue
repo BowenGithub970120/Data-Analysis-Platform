@@ -156,23 +156,24 @@
   // ── 原有逻辑 ──────────────────────────────
 
   const isQuantMenu = (item: AppRouteRecord): boolean => {
+    // P2-7：优先使用顶层路由的显式 meta 标记（quant-analysis 已声明 isQuantMenu: true）。
+    // 对未声明标记的子路由，回退到路径前缀匹配（稳定可靠）。
+    // 不再依赖 title.includes('量化') —— 国际化时英文环境会失效。
+    if (item.meta?.isQuantMenu) return true
     const ownPath = String(item.path || '')
-    const title = String(item.meta?.title || '')
-    return ownPath.startsWith('/quant-analysis') || title.includes('量化')
+    return ownPath.startsWith('/quant-analysis')
   }
 
   /**
    * 判断分组标题是否属于量化分析菜单
-   * 量化分析的分组 group 值为 'research' / 'validation' / 'trading'
-   * 当分组标题文本包含步骤编号 ①②③ 时，判定为量化分组
+   * P2-7：优先使用 meta.isQuantGroup 标记，回退到 group 值 + 圈号匹配。
    */
   const isQuantGroup = (item: ProcessedMenuItem): boolean => {
+    if (item.meta?.isQuantGroup) return true
     const group = item.meta?.group
     if (!group) return false
-    // 量化分析菜单的三个分组
     if (['research', 'validation', 'trading'].includes(group)) {
       const label = getGroupLabel(group)
-      // 确认分组标签包含步骤编号（① ② ③）
       return /[①②③]/.test(label)
     }
     return false

@@ -1,6 +1,10 @@
 import { type AppRouteRecord } from '@/types/router'
-import { QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-access'
-import { quantMenuDescKey, quantMenuIcon } from '@/views/quant-analysis/page-config'
+import { QUANT_ACCESSIBLE_ROLES, QUANT_TRADING_ROLES } from '@/views/quant-analysis/quant-access'
+import {
+  quantMenuDescKey,
+  quantMenuIcon,
+  assertQuantPageKeys
+} from '@/views/quant-analysis/page-config'
 
 // ============================================================
 // 量化分析主工作台路由 — v3 升级（最终方案）
@@ -22,10 +26,21 @@ import { quantMenuDescKey, quantMenuIcon } from '@/views/quant-analysis/page-con
 // - 原 workflow / experiment URL 保留为 isHide 深链（不在侧栏渲染，路由仍注册）
 // - 模拟交易 / 实盘交易已内嵌进 trading 的「模拟交易 / 实盘执行」Tab（2026-10-29 合并，原子路由已删除）
 //
-// 排序纪律（P1 / P2 修复）：meta.order 须与数组顺序 + group 边界保持一致。
+// 排序纪律：meta.order 须与数组顺序 + group 边界保持一致。
 // 前端模式按 order 升序排序；当前值 -1 / 0 / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10
 // 与数组位置一一对应，避免前端模式下分组标题重复渲染。
 // 后端模式按 DB sort（= 同步时的数组下标）排序，本顺序同样自洽。
+//
+// 审计修复（2026-12-18）：
+// - 删除 factor / backtest 的 keepAliveExclude 死配置（P0）：该字段从未被任何代码读取；
+//   keepAlive 行为由 keepAlive: true/false 控制，运行时动态排除由 worktabStore 管理。
+// - roles 字段统一引用 QUANT_ACCESSIBLE_ROLES / QUANT_TRADING_ROLES 常量（P1-4），消除 10 处重复。
+// - isHide 深链 workflow / experiment 的 keepAlive 改为 false（P1-5）：深链是一次性访问，
+//   不需要被 KeepAlive 缓存，避免幽灵缓存。
+//
+// authMark / authActions 说明（P2-9）：
+// - authMark：后端 RBAC 权限点标识，system-manage-menus.ts 同步到 sys_menu 表时作为权限锚点。
+// - authActions：页面按钮级 action 权限列表，当前前端未消费，供后端权限矩阵同步。
 // ============================================================
 
 export const quantAnalysisRoutes: AppRouteRecord = {
@@ -36,9 +51,12 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     title: 'menus.quantAnalysis.title',
     icon: 'ri:bar-chart-box-line',
     order: 6,
-    roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+    roles: [...QUANT_ACCESSIBLE_ROLES],
     keepAlive: false,
-    authMark: 'quantanalysis'
+    authMark: 'quantanalysis',
+    // P2-7：显式标记量化菜单，SidebarSubmenu 可用此 flag 替代字符串匹配 isQuantMenu / isQuantGroup
+    isQuantMenu: true,
+    isQuantGroup: true
   },
   children: [
     // ── 量化总览（独立置顶入口，无分组）──
@@ -51,7 +69,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: quantMenuIcon('dashboard'),
         desc: quantMenuDescKey('dashboard'),
         order: -1,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         keepAlive: false,
         authMark: 'quant-analysis:dashboard'
       }
@@ -67,7 +85,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         desc: quantMenuDescKey('dataCenter'),
         order: 0,
         group: 'research',
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         keepAlive: true,
         authMark: 'quant-analysis:data-center'
       }
@@ -84,7 +102,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 1,
         group: 'research',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:strategy',
         authActions: ['operation', 'copy', 'import', 'export-template']
@@ -101,8 +119,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 2,
         group: 'research',
         keepAlive: true,
-        keepAliveExclude: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:factor',
         authActions: ['operation']
@@ -119,7 +136,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 3,
         group: 'research',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:regime'
       }
@@ -136,8 +153,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 4,
         group: 'validation',
         keepAlive: true,
-        keepAliveExclude: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:backtest',
         authActions: ['operation', 'stop', 'view-log']
@@ -154,7 +170,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         desc: quantMenuDescKey('performance'),
         order: 5,
         group: 'validation',
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         keepAlive: false,
         authMark: 'quant-analysis:performance'
       }
@@ -171,7 +187,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 6,
         group: 'validation',
         keepAlive: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:experiment-workbench'
       }
@@ -215,6 +231,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
     },
     // ── 深链保留（isHide：不在侧栏渲染，但路由仍注册）────────────────
     // 两个功能已在实验工作台的 Tab 中完整可见；保留独立 URL 仅为兼容历史书签与外部深链。
+    // isHide 深链设 keepAlive: false（P1-5）：一次性访问不需要缓存，避免幽灵实例。
     {
       path: 'workflow',
       name: 'QuantWorkflow',
@@ -225,9 +242,9 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         desc: quantMenuDescKey('workflow'),
         order: 9,
         group: 'validation',
-        keepAlive: true,
+        keepAlive: false,
         isHide: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:workflow'
       }
@@ -242,12 +259,18 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         desc: quantMenuDescKey('experiment'),
         order: 10,
         group: 'validation',
-        keepAlive: true,
+        keepAlive: false,
         isHide: true,
-        roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:experiment'
       }
     }
   ]
+}
+
+// P1-3 修复补充：DEV 模式运行时断言，确保 QUANT_PAGES 与路由 children path 对齐。
+// 生产环境零开销（import.meta.env.DEV === false 时整段被 tree-shake）。
+if (import.meta.env.DEV) {
+  assertQuantPageKeys(quantAnalysisRoutes.children?.map((c) => c.path as string) ?? [])
 }
