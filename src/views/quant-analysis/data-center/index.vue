@@ -59,7 +59,12 @@
           @table-selected="handleTableSelected"
         />
 
-        <DataQualityPanel v-show="activeTab === 'quality'" :sources="sources" />
+        <DataQualityPanel
+          v-show="activeTab === 'quality'"
+          :sources="sources"
+          :external-source-id="selectedSourceId ?? undefined"
+          :external-table-name="selectedTableName"
+        />
       </div>
     </div>
   </div>
@@ -82,6 +87,7 @@
 
   const activeTab = ref<'sources' | 'preview' | 'quality'>('sources')
   const selectedSourceId = ref<string | null>(null)
+  const selectedTableName = ref<string>('')
   const syncingSourceId = ref<string | null>(null)
 
   /** Tab 定义 */
@@ -140,9 +146,10 @@
     activeTab.value = 'preview'
   }
 
-  /** 表被选中 → 切换到数据质量 Tab */
-  function handleTableSelected(sourceId: string, _tableName: string): void {
+  /** 表被选中 → 记录表名，供「数据质量」Tab 联动 */
+  function handleTableSelected(sourceId: string, tableName: string): void {
     selectedSourceId.value = sourceId
+    selectedTableName.value = tableName
   }
 
   onMounted(() => {

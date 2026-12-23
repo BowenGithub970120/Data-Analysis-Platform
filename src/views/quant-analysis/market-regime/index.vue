@@ -77,6 +77,20 @@
       />
     </div>
 
+    <!-- 下一步引导：根据当前市场状态推荐相关页面 -->
+    <div v-if="currentRegime && guideConfig" class="rg-guide glass-card">
+      <el-alert :title="guideConfig.title" :type="guideConfig.type" :closable="false" show-icon>
+        <template #default>
+          <div class="rg-guide__content">
+            <p class="rg-guide__msg">{{ guideConfig.msg }}</p>
+            <el-button type="primary" size="small" @click="handleGuideClick">
+              {{ guideConfig.btn }} <i class="ri-arrow-right-line"></i>
+            </el-button>
+          </div>
+        </template>
+      </el-alert>
+    </div>
+
     <!-- 环境历史时间线 -->
     <div class="rg-history glass-card">
       <div class="rg-section-header">
@@ -150,7 +164,8 @@
 <script setup lang="ts">
   import { quantPageHeaderProps } from '@/views/quant-analysis/page-config'
   const header = quantPageHeaderProps('regime')
-  import { watch } from 'vue'
+  import { watch, computed } from 'vue'
+  import { useRouter } from 'vue-router'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatQuantTime } from '../quant-common'
   import PageHeader from '../components/PageHeader.vue'
@@ -161,6 +176,7 @@
   defineOptions({ name: 'QuantRegime' })
 
   const quantSharedStore = useQuantSharedStore()
+  const router = useRouter()
 
   const {
     symbol,
@@ -190,6 +206,57 @@
 
   const formatTime = formatQuantTime
 
+  /** 下一步引导：根据当前市场状态推荐相关页面 */
+  interface GuideConfig {
+    title: string
+    msg: string
+    btn: string
+    path: string
+    type: 'success' | 'warning' | 'info' | 'error'
+  }
+
+  const guideConfig = computed<GuideConfig | null>(() => {
+    if (!currentRegime.value) return null
+    const regime = String(currentRegime.value.regime || '').toLowerCase()
+    const configs: Record<string, GuideConfig> = {
+      bull: {
+        title: '当前为上涨趋势',
+        msg: '可查看策略研究中的趋势跟随策略，利用当前上涨行情',
+        btn: '查看策略研究',
+        path: '/quant-analysis/strategy',
+        type: 'success'
+      },
+      bear: {
+        title: '当前为下跌趋势',
+        msg: '建议检查风控规则与告警设置，保护账户安全',
+        btn: '查看风控设置',
+        path: '/quant-analysis/trading',
+        type: 'warning'
+      },
+      sideways: {
+        title: '当前为震荡行情',
+        msg: '可查看因子研究中的均值回归因子，震荡行情适合均值回归策略',
+        btn: '查看因子研究',
+        path: '/quant-analysis/factor',
+        type: 'info'
+      },
+      high_vol: {
+        title: '当前波动率较高',
+        msg: '建议查看因子稳定性分析，评估策略在高波动下的表现',
+        btn: '查看稳定性分析',
+        path: '/quant-analysis/factor',
+        type: 'warning'
+      }
+    }
+    return configs[regime] || null
+  })
+
+  function handleGuideClick(): void {
+    if (guideConfig.value) {
+      router.push(guideConfig.value.path)
+    }
+  }
+
   // 将市场环境状态同步到共享 Store（P1-2 新增）
   watch(currentRegime, (regime) => {
     if (regime) {
@@ -215,6 +282,24 @@
 
   .rg-status {
     padding: 16px;
+  }
+
+  .rg-guide {
+    padding: 12px 16px;
+  }
+
+  .rg-guide__content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rg-guide__msg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   .rg-section-title {

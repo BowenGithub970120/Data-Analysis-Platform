@@ -121,13 +121,17 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { ref, computed, watch } from 'vue'
   import type { DataSourceSummary } from '../types'
   import { useDataQuality } from '../composables/useDataQuality'
   import { useDataPreview } from '../composables/useDataPreview'
 
   const _props = defineProps<{
     sources: DataSourceSummary[]
+    /** 外部传入的选中数据源 ID（由「数据预览」Tab 联动） */
+    externalSourceId?: string
+    /** 外部传入的选中表名（由「数据预览」Tab 联动） */
+    externalTableName?: string
   }>()
 
   const { qualityReport: report, loading, fetchQuality } = useDataQuality()
@@ -173,6 +177,23 @@
     await fetchQuality(selectedSourceId.value, selectedTable.value)
   }
 
+  /** 外部联动：「数据预览」Tab 选中表后自动同步并加载质量报告 */
+  watch(
+    () => [_props.externalSourceId, _props.externalTableName] as const,
+    async ([srcId, tblName]) => {
+      if (!srcId || !tblName) return
+      // 同步内部状态
+      selectedSourceId.value = srcId
+      selectedTable.value = tblName
+      // 拉取表列表（如果尚未加载）
+      if (tables.value.length === 0) {
+        await fetchTables(srcId)
+      }
+      // 自动加载该表的质量报告
+      await fetchQuality(srcId, tblName)
+    }
+  )
+
   /** 格式化时间 */
   function formatTime(iso: string): string {
     try {
@@ -208,8 +229,8 @@
 
   .dc-quality-panel__title {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin: 0;
     font-size: 16px;
     font-weight: 600;
@@ -218,28 +239,28 @@
 
   .dc-quality-panel__toolbar {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
   }
 
   .dc-quality-panel__loading,
   .dc-quality-panel__empty {
     display: flex;
     flex-direction: column;
+    gap: 8px;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     padding: 60px 20px;
-    color: var(--text-secondary);
     font-size: 14px;
+    color: var(--text-secondary);
   }
 
   .dc-quality-panel__report {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 14px;
     overflow-y: auto;
-    flex: 1;
   }
 
   /* 综合评分 */
@@ -248,9 +269,9 @@
     flex-direction: column;
     align-items: center;
     padding: 20px;
-    border-radius: var(--radius-lg, 12px);
     background: var(--default-box-color);
     border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-lg, 12px);
 
     &.is-good {
       border-color: var(--art-success);
@@ -266,11 +287,11 @@
   }
 
   .dc-quality-score__value {
-    font-family: 'Bahnschrift', 'Segoe UI Variable Display', sans-serif;
+    font-family: Bahnschrift, 'Segoe UI Variable Display', sans-serif;
     font-size: 48px;
     font-weight: 800;
-    line-height: 1.1;
     font-variant-numeric: tabular-nums;
+    line-height: 1.1;
 
     .is-good & {
       color: var(--art-success);
@@ -286,9 +307,9 @@
   }
 
   .dc-quality-score__label {
+    margin-top: 4px;
     font-size: 13px;
     color: var(--text-secondary);
-    margin-top: 4px;
   }
 
   /* 指标行 */
@@ -305,11 +326,11 @@
   }
 
   .dc-quality-row__value {
-    font-size: 14px;
-    color: var(--text-primary);
     display: flex;
     flex-direction: column;
     gap: 2px;
+    font-size: 14px;
+    color: var(--text-primary);
 
     &.is-warning {
       color: var(--art-warning);

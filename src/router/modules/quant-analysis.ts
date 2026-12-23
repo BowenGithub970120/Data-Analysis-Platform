@@ -74,7 +74,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         authMark: 'quant-analysis:dashboard'
       }
     },
-    // ── P0-1: 数据中心 ──
+    // ── ⓪ 基础设施（跨组共享的数据源与市场状态工具）─────────
     {
       path: 'data-center',
       name: 'QuantDataCenter',
@@ -84,10 +84,26 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         icon: quantMenuIcon('dataCenter'),
         desc: quantMenuDescKey('dataCenter'),
         order: 0,
-        group: 'research',
-        roles: [...QUANT_ACCESSIBLE_ROLES],
+        group: 'infrastructure',
         keepAlive: true,
+        roles: [...QUANT_ACCESSIBLE_ROLES],
         authMark: 'quant-analysis:data-center'
+      }
+    },
+    {
+      path: 'regime',
+      name: 'QuantRegime',
+      component: '/quant-analysis/market-regime/index',
+      meta: {
+        title: 'menus.quantAnalysis.regime',
+        icon: quantMenuIcon('regime'),
+        desc: quantMenuDescKey('regime'),
+        order: 1,
+        group: 'infrastructure',
+        keepAlive: true,
+        roles: [...QUANT_ACCESSIBLE_ROLES],
+        pageWrapperClass: 'is-full-width',
+        authMark: 'quant-analysis:regime'
       }
     },
     // ── ① 策略研发 ─────────────────────────
@@ -99,7 +115,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.strategy',
         icon: quantMenuIcon('strategy'),
         desc: quantMenuDescKey('strategy'),
-        order: 1,
+        order: 2,
         group: 'research',
         keepAlive: true,
         roles: [...QUANT_ACCESSIBLE_ROLES],
@@ -116,29 +132,13 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         title: 'menus.quantAnalysis.factor',
         icon: quantMenuIcon('factor'),
         desc: quantMenuDescKey('factor'),
-        order: 2,
+        order: 3,
         group: 'research',
         keepAlive: true,
         roles: [...QUANT_ACCESSIBLE_ROLES],
         pageWrapperClass: 'is-full-width',
         authMark: 'quant-analysis:factor',
         authActions: ['operation']
-      }
-    },
-    {
-      path: 'regime',
-      name: 'QuantRegime',
-      component: '/quant-analysis/market-regime/index',
-      meta: {
-        title: 'menus.quantAnalysis.regime',
-        icon: quantMenuIcon('regime'),
-        desc: quantMenuDescKey('regime'),
-        order: 3,
-        group: 'research',
-        keepAlive: true,
-        roles: [...QUANT_ACCESSIBLE_ROLES],
-        pageWrapperClass: 'is-full-width',
-        authMark: 'quant-analysis:regime'
       }
     },
     // ── ② 回测验证 ─────────────────────────

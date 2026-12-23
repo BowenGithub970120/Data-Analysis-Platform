@@ -15,8 +15,8 @@
   "beeftochina": {
     "enabled": false,
     "schedule": ["09:00", "12:00", "15:00"],
-    "start_date": "2026-12-06",
-    "end_date": "2026-12-12",
+    "start_date": "2026-12-13",
+    "end_date": "2026-12-19",
     "proxy": {
       "enabled": false,
       "address": ""

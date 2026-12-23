@@ -144,12 +144,44 @@
           <h3><i class="ri-pie-chart-2-line"></i> 策略归因</h3>
         </div>
 
-        <QuantEmptyState
-          type="no-data"
-          title="策略归因分析"
-          description="完成回测后，系统将自动计算收益归因分解（选股/择时/行业/风格）"
-          icon="ri-pie-chart-2-line"
-        />
+        <!-- 归因类型切换 -->
+        <div class="pf-attribution-types">
+          <el-radio-group v-model="attributionType" size="small">
+            <el-radio-button value="industry">行业归因</el-radio-button>
+            <el-radio-button value="style">风格归因</el-radio-button>
+            <el-radio-button value="stock">个股归因</el-radio-button>
+          </el-radio-group>
+        </div>
+
+        <!-- 归因瀑布图（占位框架，数据接口未就绪） -->
+        <div class="pf-attribution-chart">
+          <QuantEmptyState
+            type="no-data"
+            title="归因分析图表"
+            :description="attributionChartDescription"
+            icon="ri-bar-chart-box-line"
+          />
+        </div>
+
+        <!-- 归因明细表（占位） -->
+        <div class="pf-attribution-table">
+          <h4><i class="ri-table-line"></i> 归因明细</h4>
+          <el-table :data="attributionTableData" size="small" stripe>
+            <el-table-column prop="name" label="归因项" min-width="120" />
+            <el-table-column prop="contribution" label="贡献收益" min-width="100">
+              <template #default="{ row }">
+                <span :class="row.contribution >= 0 ? 'up' : 'down'">
+                  {{ formatPercent(row.contribution / 100) }}
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="contributionPct" label="贡献占比" min-width="100">
+              <template #default="{ row }">
+                {{ formatPercent(row.contributionPct / 100) }}
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
       </div>
     </div>
   </div>
@@ -157,7 +189,7 @@
 
 <script setup lang="ts">
   import { useQuantPageHeader } from '@/views/quant-analysis/page-config'
-  import { ref, onMounted, watch } from 'vue'
+  import { ref, onMounted, watch, computed } from 'vue'
   import { useRoute } from 'vue-router'
   import PageHeader from '../components/PageHeader.vue'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
@@ -203,6 +235,22 @@
   /** 自动复查时预选的 ID，保持选择器与已加载数据一致 */
   const autoSelectedIds = ref<string[]>([])
   const backtestStore = useQuantBacktestStore()
+
+  // ── 策略归因 Tab（UI 框架，数据接口未就绪） ──
+  const attributionType = ref<'industry' | 'style' | 'stock'>('industry')
+  const attributionTableData = ref<
+    Array<{ name: string; contribution: number; contributionPct: number }>
+  >([])
+  const attributionChartDescription = computed(
+    () =>
+      `完成回测后，此处将展示${
+        attributionType.value === 'industry'
+          ? '行业归因'
+          : attributionType.value === 'style'
+            ? '风格归因'
+            : '个股归因'
+      }瀑布图。数据接口尚未就绪，当前为占位框架。`
+  )
 
   async function loadAvailableBacktests() {
     try {
@@ -441,6 +489,27 @@
     }
 
     strong {
+      color: var(--text-primary);
+    }
+  }
+
+  // 策略归因 Tab
+  .pf-attribution-types {
+    margin: 12px 0 16px;
+  }
+
+  .pf-attribution-chart {
+    margin-bottom: 16px;
+  }
+
+  .pf-attribution-table {
+    h4 {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
       color: var(--text-primary);
     }
   }

@@ -352,9 +352,10 @@
       "cattleGlobalLicenseRegistry": "License Registry"
     },
     "groups": {
-      "research": "① Strategy R&D",
-      "validation": "② Backtest & Validation",
-      "trading": "③ Live Execution"
+      "infrastructure": "0 Infrastructure",
+      "research": "1 Strategy R&D",
+      "validation": "2 Backtest & Validation",
+      "trading": "3 Live Execution"
     },
     "quantAnalysis": {
       "title": "Quantitative Analysis",
