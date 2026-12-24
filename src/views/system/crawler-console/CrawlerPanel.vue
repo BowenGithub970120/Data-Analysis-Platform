@@ -374,6 +374,7 @@
         let retries = 0
         const maxRetries = 5
         const checkInterval = 1000
+        const extraRetryDelay = 1500
         const verifyStatus = async () => {
           while (retries < maxRetries) {
             await store.fetchStatus()
@@ -387,11 +388,23 @@
             retries++
             if (retries < maxRetries) await new Promise((r) => setTimeout(r, checkInterval))
           }
+          // 第 6 次重试：给后端更多启动时间（1.5s）
+          await new Promise((r) => setTimeout(r, extraRetryDelay))
+          await store.fetchStatus()
+          await store.fetchCrawlProgress()
           const status = store.crawlStatus
           if (status.state === 'error' && status.start_error) {
             ElMessage.error('爬取任务启动失败: ' + status.start_error)
-          } else if (status.state === 'starting') {
-            ElMessage.warning('爬取任务启动较慢，请稍后查看结果')
+            return
+          }
+          if (status.state === 'running' || status.state === 'idle') return
+          if (status.state === 'starting') {
+            const spiderName = status.current_spider
+            ElMessage.warning(
+              spiderName
+                ? `爬取任务启动较慢（${spiderName}），请稍后查看结果`
+                : '爬取任务启动较慢，请稍后查看结果'
+            )
           }
         }
         verifyStatus()

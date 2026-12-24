@@ -1,3 +1,8 @@
+# DEPRECATED: 旧 Flask 路由，已由 FastAPI /api/article-crawler/* 替代，2026-12-24 确认废弃
+# 取证：生产服务为 FastAPI（router_registry.register_routers(app: FastAPI)），活路径为
+# market_data.api.beef.article_crawler（prefix="/api/article-crawler"）。本文件的 Flask
+# @app.route("/api/crawl/*") 从未被生产 import（grep industry_news_crawler.api 无匹配），
+# 仅保留作历史参考，不再挂载。请勿在此文件新增端点。
 """
 爬虫控制相关路由
 """

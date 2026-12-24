@@ -87,7 +87,9 @@ def _broadcast_status():
 # 稳定化：爬虫超时配置（秒）
 _DEFAULT_SPIDER_TIMEOUT = 120
 _PER_SPIDER_TIMEOUTS = {
-    "wechat_mp": 240,
+    # wechat_mp token 过期时会白跑满整个超时预算（2026-12-24 取证：crawl_logs 连续 8 条被其独占超时），
+    # 收紧到 60s，避免其吃掉其他 39 个 spider 的执行时间窗口。
+    "wechat_mp": 60,
     "yuhu_baiying": 120,
     "la_nacion": 120,
     "globo_rural": 120,
@@ -107,8 +109,9 @@ _PER_SPIDER_TIMEOUTS = {
 }
 
 # 性能优先：顺序执行时先跑轻量/高收益数据源，重型站点后置
+# 2026-12-24: wechat_mp 从首位移除（token 过期时会独占整个 timeout 预算，
+# 让它走 _get_article_spider_run_order 的 remaining 默认顺序，排在所有优先级 spider 之后）。
 _PRIORITY_SPIDER_ORDER = [
-    "wechat_mp",
     "rss_beef",
     "mofcom_meat",
     "mofcom_trade_remedy",
@@ -131,7 +134,16 @@ _PRIORITY_SPIDER_ORDER = [
 def _get_article_spider_run_order() -> list[str]:
     configured = [name for name in _PRIORITY_SPIDER_ORDER if name in ARTICLE_SPIDER_NAMES]
     remaining = [name for name in ARTICLE_SPIDER_NAMES if name not in configured]
-    return configured + remaining
+    run_order = configured + remaining
+
+    # wechat_mp token 过期时自动跳过（避免 60s 阻塞 + 浪费一次完整遍历预算）。
+    # 取证：token 过期时 wechat_mp 返回 0 篇但 status=ok，无重试价值。
+    # 通过环境变量 SKIP_WECHAT=1 显式跳过；默认仍执行，保证行为可控。
+    if os.environ.get("SKIP_WECHAT", "").strip() == "1":
+        run_order = [name for name in run_order if name != "wechat_mp"]
+        logger.info("[ArticleScheduler] SKIP_WECHAT=1，本轮跳过 wechat_mp")
+
+    return run_order
 
 
 # ── 单 Spider 子进程脚本 ─────────────────────────────────────────────
@@ -411,7 +423,7 @@ def _run_single_spider_subprocess(
             os.unlink(tmp_path)
 
 
-def _run_scrapy_subprocess(timeout: int = 1200, start_date: str = "", end_date: str = "") -> dict:
+def _run_scrapy_subprocess(timeout: int = 3600, start_date: str = "", end_date: str = "") -> dict:
     import time as _time_module
 
     from backend.src.apps.industry_news_crawler.infrastructure.persistence import database as db
@@ -553,7 +565,7 @@ def trigger_manual(start_date: str = "", end_date: str = ""):
 
         try:
             db.init_crawl_progress(ARTICLE_SPIDER_NAMES)
-            result = _run_scrapy_subprocess(timeout=1200, start_date=start_date, end_date=end_date)
+            result = _run_scrapy_subprocess(timeout=3600, start_date=start_date, end_date=end_date)
 
             ended_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             detail = result.get("detail", {})
@@ -637,7 +649,7 @@ def _do_crawl():
     started_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     try:
-        result = _run_scrapy_subprocess(timeout=1200)
+        result = _run_scrapy_subprocess(timeout=3600)
         detail = result.get("detail", {})
         error = result.get("error", "")
         ended_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

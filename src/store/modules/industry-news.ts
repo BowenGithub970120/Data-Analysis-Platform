@@ -249,8 +249,10 @@ export const useCrawlerStore = defineStore('industry-news', () => {
   async function triggerCrawl(params?: Record<string, unknown>) {
     try {
       return await repo.startCrawl(params)
-    } catch (_error: unknown) {
-      return { code: -1, data: null, msg: '启动失败' }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { msg?: string } }; message?: string }
+      const msg = err?.response?.data?.msg || err?.message || '启动失败'
+      return { code: -1, data: null, msg }
     }
   }
 
@@ -258,8 +260,10 @@ export const useCrawlerStore = defineStore('industry-news', () => {
   async function stopCrawl() {
     try {
       return await repo.abortCrawl()
-    } catch (_error: unknown) {
-      return { code: -1, data: null, msg: '停止失败' }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { msg?: string } }; message?: string }
+      const msg = err?.response?.data?.msg || err?.message || '停止失败'
+      return { code: -1, data: null, msg }
     }
   }
 

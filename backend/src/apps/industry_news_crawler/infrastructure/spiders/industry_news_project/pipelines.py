@@ -217,11 +217,18 @@ class DuplicateFilterPipeline:
 
         adapter = ItemAdapter(item)
         url = adapter.get("url", "")
-        if url in self.seen_urls:
+        # 2026-12-24 P2：用 normalize_url 做内存去重 key，与 DB url_hash 对齐
+        # （去 UTM 参数、统一尾斜杠、小写域名），避免同一文章因 URL 形态差异漏去重。
+        from backend.src.apps.industry_news_crawler.infrastructure.persistence.db_modules import (
+            normalize_url,
+        )
+
+        dedup_key = normalize_url(url)
+        if dedup_key in self.seen_urls:
             from scrapy.exceptions import DropItem
 
             raise DropItem(f"[DuplicateFilter] 重复 URL: {url}")
-        self.seen_urls.add(url)
+        self.seen_urls.add(dedup_key)
         return item
 
 

@@ -149,9 +149,29 @@ _STATS_CACHE_TTL = 60  # 秒
 # ─────────────────────────────────────────────
 
 
+def normalize_url(url: str) -> str:
+    """规范化 URL 用于去重：去 UTM 参数、统一尾斜杠、小写 scheme/域名。
+
+    2026-12-24 P2：同一篇文章常因 ?utm_source=...、尾部 ``/``、域名大小写不同
+    被 MD5 当成不同 URL，导致重复入库。此函数在 get_url_hash 与
+    DuplicateFilterPipeline 的内存去重 key 间统一使用。
+    """
+    from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+    parsed = urlparse((url or "").strip())
+    # 小写 scheme 与域名
+    scheme = parsed.scheme.lower()
+    netloc = parsed.netloc.lower()
+    # 去 UTM 参数（utm_source / utm_medium / utm_campaign 等）
+    query = urlencode([(k, v) for k, v in parse_qsl(parsed.query) if not k.startswith("utm_")])
+    # 统一尾斜杠（去掉多余的，根路径保留单个 /）
+    path = parsed.path.rstrip("/") or "/"
+    return urlunparse((scheme, netloc, path, "", query, ""))
+
+
 def get_url_hash(url: str) -> str:
-    """计算 URL 的 MD5 哈希，用于去重"""
-    return hashlib.md5(url.encode("utf-8")).hexdigest()
+    """计算 URL 的 MD5 哈希，用于去重（先经 normalize_url 规范化）"""
+    return hashlib.md5(normalize_url(url).encode("utf-8")).hexdigest()
 
 
 @contextmanager
@@ -246,6 +266,7 @@ def init_db():
 __all__ = [
     "get_conn",
     "get_url_hash",
+    "normalize_url",
     "init_db",
     "invalidate_stats_cache",
     "is_chinese",
