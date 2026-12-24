@@ -260,7 +260,8 @@ async def fetch_b3_beef_stocks(source_db_path: str, full_refresh: bool = False) 
                 start_date = "2020-01-01"
             else:
                 cur = conn.execute("SELECT MAX(date) FROM b3_beef_stocks WHERE symbol=?", (symbol,))
-                last_date = cur.fetchone()[0]
+                row = cur.fetchone()
+                last_date = row[0] if row else None
                 start_date = last_date or "2020-01-01"
 
             stock_rows: list[dict] = []

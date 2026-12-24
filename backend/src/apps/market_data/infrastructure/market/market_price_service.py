@@ -154,7 +154,8 @@ def query_products(
 
         w = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         validate_where_clause(w)
-        total = conn.execute("SELECT COUNT(*) FROM products " + w, params).fetchone()[0]
+        row = conn.execute("SELECT COUNT(*) FROM products " + w, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         order = "ORDER BY id DESC"
         if sort_by and sort_by in VALID_PRODUCT_SORT_COLS:
@@ -256,7 +257,8 @@ def query_prices(
         validate_where_clause(w)
 
         join_sql = "FROM prices p LEFT JOIN products pr ON p.sku_code = pr.sku_code"
-        total = conn.execute("SELECT COUNT(*) " + join_sql + " " + w, params).fetchone()[0]
+        row = conn.execute("SELECT COUNT(*) " + join_sql + " " + w, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         # 游标模式固定使用 date DESC, id DESC 排序（与游标方向一致）
         if use_cursor:
@@ -374,7 +376,8 @@ def query_macro_data(
         w = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         validate_where_clause(w)
 
-        total = conn.execute("SELECT COUNT(*) FROM mooket_macro_data " + w, params).fetchone()[0]
+        row = conn.execute("SELECT COUNT(*) FROM mooket_macro_data " + w, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         order = "ORDER BY date DESC, id DESC"
         if sort_by and sort_by in VALID_MACRO_SORT_COLS:

@@ -38,7 +38,8 @@ def refresh_article_source_stats(conn: sqlite3.Connection) -> int:
     )
     conn.commit()
     cur = conn.execute(f"SELECT COUNT(*) FROM {_MV_TABLE}")
-    return int(cur.fetchone()[0])
+    row = cur.fetchone()
+    return int(row[0]) if row and row[0] is not None else 0
 
 
 def get_article_source_stats(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:

@@ -78,7 +78,8 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
     if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
         logger.info("Pasture weather: skipped (recently fetched within 6h)")
         try:
-            row_count = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, row_count=row_count)
         except Exception as _e:
             logger.warning(
@@ -252,7 +253,8 @@ async def fetch_pasture_weather(source_db_path: str, full_refresh: bool = False)
         # 记录获取元数据
         try:
             new_last_date = get_last_date(conn, "pasture_weather_daily", "date")
-            row_count = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM pasture_weather_daily").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, last_date=new_last_date, row_count=row_count)
         except Exception:
             logger.debug("Pasture weather: failed to record fetch meta", exc_info=True)

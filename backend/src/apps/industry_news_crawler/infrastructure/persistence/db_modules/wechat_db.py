@@ -30,7 +30,8 @@ def init_wechat_db():
         )
 
         # 写入内置账号（仅当表为空时插入，避免覆盖用户自定义配置）
-        count = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()[0]
+        row = c.execute("SELECT COUNT(*) FROM wechat_accounts").fetchone()
+        count = int(row[0]) if row and row[0] is not None else 0
         if count == 0:
             c.execute(
                 "INSERT OR IGNORE INTO wechat_accounts(name, gh_id) VALUES(?, ?)",

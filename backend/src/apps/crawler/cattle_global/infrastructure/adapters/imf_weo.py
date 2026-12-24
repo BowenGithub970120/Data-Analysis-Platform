@@ -193,7 +193,8 @@ async def fetch_imf_weo(source_db_path: str, full_refresh: bool = False) -> dict
         # 记录获取元数据
         try:
             last_year = get_last_year(conn, "imf_weo", "year")
-            row_count = conn.execute("SELECT COUNT(*) FROM imf_weo").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM imf_weo").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(
                 conn,
                 "imf_weo",

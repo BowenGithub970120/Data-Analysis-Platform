@@ -226,7 +226,8 @@ def query_articles(
     offset = (page - 1) * page_size
     with get_conn() as conn:
         c = conn.cursor()
-        total = c.execute(count_sql, params).fetchone()[0]
+        row = c.execute(count_sql, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
         rows = c.execute(data_sql, params + [page_size, offset]).fetchall()
         items = [dict(r) for r in rows]
     return {"total": total, "page": page, "page_size": page_size, "items": items}
@@ -277,11 +278,13 @@ def get_stats():
 
     with get_conn() as conn:
         c = conn.cursor()
-        total = c.execute("SELECT COUNT(*) FROM articles WHERE is_junk = 0").fetchone()[0]
+        row = c.execute("SELECT COUNT(*) FROM articles WHERE is_junk = 0").fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
         today = datetime.now().strftime("%Y-%m-%d")
-        today_new = c.execute(
+        row = c.execute(
             "SELECT COUNT(*) FROM articles WHERE crawl_time LIKE ? AND is_junk = 0", (f"{today}%",)
-        ).fetchone()[0]
+        ).fetchone()
+        today_new = int(row[0]) if row and row[0] is not None else 0
         sources = c.execute(
             "SELECT source, COUNT(*) AS cnt FROM articles WHERE is_junk = 0 GROUP BY source ORDER BY cnt DESC"
         ).fetchall()

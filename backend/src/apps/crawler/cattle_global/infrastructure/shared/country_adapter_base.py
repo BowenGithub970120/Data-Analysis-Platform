@@ -160,10 +160,11 @@ class BaseCountryAdapter:
             # 供 evaluate_fetch_success 的「静默掉数据」守卫使用（必须在写入前采样，
             # 否则写入成功后表非空，就永远判不出首次）。
             try:
-                is_first_fetch = not (
-                    conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.slaughter_table} LIMIT 1)").fetchone()[0]
-                    or conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.exports_table} LIMIT 1)").fetchone()[0]
-                )
+                row = conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.slaughter_table} LIMIT 1)").fetchone()
+                slaughter_exists = bool(row[0]) if row and row[0] is not None else False
+                row = conn.execute(f"SELECT EXISTS(SELECT 1 FROM {self.config.exports_table} LIMIT 1)").fetchone()
+                exports_exists = bool(row[0]) if row and row[0] is not None else False
+                is_first_fetch = not (slaughter_exists or exports_exists)
             except Exception as exc:
                 self.logger.debug(
                     "%s: first-fetch probe failed, assuming not-first: %s",

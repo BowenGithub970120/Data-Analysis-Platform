@@ -221,17 +221,21 @@ class CrawlerProcessService:
 
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
-            total = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'"
-            ).fetchone()[0]
+            ).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             today = datetime.now().strftime("%Y-%m-%d")
-            today_count = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据' AND p.date=?",
                 (today,),
-            ).fetchone()[0]
-            last = conn.execute(
+            ).fetchone()
+            today_count = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 "SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '牧集数据'"
-            ).fetchone()[0]
+            ).fetchone()
+            # MAX 聚合空集返回 None（row 存在但 row[0] 为 None），保留 None 作为 last_update 默认
+            last = row[0] if row else None
             conn.close()
             return {"total": total, "today": today_count, "last_update": last}
         except Exception as _exc:
@@ -245,10 +249,13 @@ class CrawlerProcessService:
 
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM mooket_macro_data").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM mooket_macro_data").fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             today = datetime.now().strftime("%Y-%m-%d")
-            today_count = conn.execute("SELECT COUNT(*) FROM mooket_macro_data WHERE date=?", (today,)).fetchone()[0]
-            last = conn.execute("SELECT MAX(date) FROM mooket_macro_data").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM mooket_macro_data WHERE date=?", (today,)).fetchone()
+            today_count = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute("SELECT MAX(date) FROM mooket_macro_data").fetchone()
+            last = row[0] if row else None
             conn.close()
             return {"total": total, "today": today_count, "last_update": last}
         except Exception as _exc:
@@ -279,7 +286,8 @@ class CrawlerProcessService:
             from backend.src.shared.core.config import settings
 
             conn = sqlite3.connect(str(settings.DB_DIR_APP / "beef.db"), timeout=30)
-            total = conn.execute("SELECT COUNT(*) FROM articles WHERE source = ?", ("AAFC",)).fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM articles WHERE source = ?", ("AAFC",)).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             conn.close()
             from backend.services.business_crawler_facade import crawler_scheduler
 

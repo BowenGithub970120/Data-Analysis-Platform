@@ -90,7 +90,8 @@ class SQLiteCustomerRepository(CustomerRepository):
         # 获取总数
         count_query = f"SELECT COUNT(*) FROM customers {where_clause}"
         cursor.execute(count_query, params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         # 获取数据
         data_query = f"""

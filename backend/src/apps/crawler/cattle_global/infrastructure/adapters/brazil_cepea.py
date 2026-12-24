@@ -223,7 +223,8 @@ def _migrate_cepea_precos(conn) -> None:
     DDL 中定义的 (date/product/value) 从未生效。此函数只做存在性检查。
     """
     cur = conn.execute("SELECT COUNT(*) FROM cepea_precos")
-    count = cur.fetchone()[0]
+    row = cur.fetchone()
+    count = int(row[0]) if row and row[0] is not None else 0
     if count > 0:
         logger.debug("CEPEA migration: cepea_precos already has %d rows, skip", count)
         return
@@ -639,7 +640,8 @@ async def fetch_brazil_b3_futures_monthly(
             cur = conn0.execute(
                 "SELECT MAX(refdate) FROM b3_bgi_futures WHERE symbol LIKE 'BGI%' AND symbol != 'BGIc1'"
             )
-            maxd = cur.fetchone()[0]
+            row = cur.fetchone()
+            maxd = row[0] if row else None
         finally:
             conn0.close()
         if maxd:

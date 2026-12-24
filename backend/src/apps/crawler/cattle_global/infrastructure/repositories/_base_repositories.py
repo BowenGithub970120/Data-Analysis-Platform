@@ -1089,7 +1089,8 @@ class SqlDataQueryRepository(DataQueryRepository):
             # 获取总行数（同样受 filter 影响，避免跨国源 total 报 75509 误导分页）
             count_sql = f'SELECT COUNT(*) FROM "{safe_table}" {where_sql}'
             count_cursor = conn.execute(count_sql, list(params))
-            total: int = count_cursor.fetchone()[0]
+            row = count_cursor.fetchone()
+            total: int = int(row[0]) if row and row[0] is not None else 0
 
             offset = (page - 1) * page_size
 
@@ -1149,7 +1150,8 @@ class SqlDataQueryRepository(DataQueryRepository):
 
             # 获取行数
             row_cursor = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"')
-            row_count: int = row_cursor.fetchone()[0]
+            row = row_cursor.fetchone()
+            row_count: int = int(row[0]) if row and row[0] is not None else 0
 
             return {"columns": columns, "row_count": row_count}
         finally:
@@ -1191,7 +1193,8 @@ class SqlDataQueryRepository(DataQueryRepository):
                         continue
 
                     row_cursor = conn.execute(f'SELECT COUNT(*) FROM "{tbl_name}"')
-                    row_count: int = row_cursor.fetchone()[0]
+                    row = row_cursor.fetchone()
+                    row_count: int = int(row[0]) if row and row[0] is not None else 0
 
                     results.append(
                         {

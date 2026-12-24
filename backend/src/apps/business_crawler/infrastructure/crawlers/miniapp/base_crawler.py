@@ -204,19 +204,22 @@ class BaseMiniProgramCrawler(ABC):
             data_source = (
                 "酷快" if self.miniapp_id == "cokuai" else "阿巴圭" if self.miniapp_id == "abagui" else self.miniapp_id
             )
-            total = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source=?",
                 (data_source,),
-            ).fetchone()[0]
-            today = conn.execute(
+            ).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 """SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code
                 WHERE pr.data_source=? AND date(p.created_at)=date('now','localtime')""",
                 (data_source,),
-            ).fetchone()[0]
-            last = conn.execute(
+            ).fetchone()
+            today = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 "SELECT MAX(p.created_at) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source=?",
                 (data_source,),
-            ).fetchone()[0]
+            ).fetchone()
+            last = row[0] if row else None
             conn.close()
             return {"total": total, "today": today, "last_update": last}
         except Exception:

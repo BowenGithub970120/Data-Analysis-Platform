@@ -348,7 +348,8 @@ def _parse_long_format(
                 """,
                 (commodity, metric, unit, year, value, source_url, fetched_at),
             )
-            changes = conn.execute("SELECT changes()").fetchone()[0]
+            row = conn.execute("SELECT changes()").fetchone()
+            changes = int(row[0]) if row and row[0] is not None else 0
             if changes > 0:
                 inserted += 1
             else:

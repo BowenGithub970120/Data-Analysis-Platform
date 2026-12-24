@@ -55,7 +55,8 @@ def _get_available_history_sheets() -> list[str]:
                     "[insight] _get_available_history_sheets: market_import_monthly 表不存在 path=%s", db_path
                 )
                 return []
-            count = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()
+            count = int(row[0]) if row and row[0] is not None else 0
             rows = conn.execute("SELECT DISTINCT source FROM market_import_monthly ORDER BY source").fetchall()
             sources = [row[0] for row in rows]
         if count == 0 or not sources:
@@ -323,7 +324,8 @@ def _build_history_sheet_payload(
         date_order = "ASC" if sort_order == "asc" else "DESC"
         sort_expr = sort_by if sort_by and sort_by in ("date", "value") else "date"
         count_query = "SELECT COUNT(DISTINCT date) FROM market_import_monthly WHERE " + where_clause
-        total = conn.execute(count_query, params[:]).fetchone()[0]
+        row = conn.execute(count_query, params[:]).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         if limit is not None:
             date_query = (

@@ -172,7 +172,8 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
     if not full_refresh and should_skip_api_call(conn, SOURCE, min_interval_hours=6):
         logger.info("PDSI: skipped (recently fetched within 6h)")
         try:
-            row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, row_count=row_count)
         except Exception as _e:
             logger.warning(
@@ -259,7 +260,8 @@ async def fetch_pasture_pdsi(source_db_path: str, full_refresh: bool = False) ->
             cur = conn.execute("SELECT year, month FROM us_pdsi_state ORDER BY year DESC, month DESC LIMIT 1")
             row = cur.fetchone()
             last_date_str = f"{row[0]}-{row[1]:02d}" if row else None
-            row_count = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM us_pdsi_state").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, last_date=last_date_str, row_count=row_count)
         except Exception:
             logger.debug("PDSI: failed to record fetch meta", exc_info=True)

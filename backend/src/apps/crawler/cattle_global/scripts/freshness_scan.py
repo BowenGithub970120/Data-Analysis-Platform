@@ -1024,7 +1024,8 @@ def main() -> None:
                     crit_found = True
                     continue
 
-                row_count = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                row = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()
+                row_count = int(row[0]) if row and row[0] is not None else 0
                 date_col, is_year = _detect_date_column(conn, table)
                 # 原始 MAX（含未来日期）：喂给"未来日期守卫"，用于抓解析器把日期写坏
                 max_date_all = _parse_max_date(conn, table, date_col, is_year) if date_col else None

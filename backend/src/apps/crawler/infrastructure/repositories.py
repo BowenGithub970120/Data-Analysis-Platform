@@ -124,7 +124,8 @@ class SQLiteArticleRepository(ArticleRepository):
                     params.append(filters["date_to"])
 
             count_query = query.replace("SELECT *", "SELECT COUNT(*)")
-            total = conn.execute(count_query, params).fetchone()[0]
+            row = conn.execute(count_query, params).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
 
             # 列名无法参数化：用白名单约束列与方向，order 仅允许 ASC/DESC，其余回退安全默认
             sort_col = _ALLOWED_SORT_COLUMNS.get(sort_by, "publish_time")
@@ -249,7 +250,8 @@ class SQLiteArticleRepository(ArticleRepository):
         """获取统计信息"""
         conn = self._get_connection()
         try:
-            total = conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM articles").fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             source_stats = conn.execute(
                 "SELECT source, COUNT(*) as count FROM articles GROUP BY source ORDER BY count DESC"
             ).fetchall()

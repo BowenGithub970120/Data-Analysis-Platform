@@ -855,7 +855,8 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
             )
         )
 
-        before = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
+        row = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
+        before = int(row[0]) if row and row[0] is not None else 0
         logger.info("MLA migrate %s: 补齐唯一键 %s，迁移前 %d 行", safe_table, keys, before)
         # 铁律：破坏性写入前必须备份成功。backup_db 失败时返回 None
         # （磁盘满等场景），此时必须中止而不是继续 DROP。
@@ -881,7 +882,8 @@ def _migrate_report_unique_keys(conn: sqlite3.Connection, source_db_path: str) -
             conn.execute(idx_sql)  # RENAME 后表名已恢复，原索引 SQL 可直接执行
         conn.commit()
 
-        after = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()[0]
+        row = conn.execute(f'SELECT COUNT(*) FROM "{safe_table}"').fetchone()
+        after = int(row[0]) if row and row[0] is not None else 0
         logger.info(
             "MLA migrate %s: 完成 %d → %d 行（去重 %d 行）",
             safe_table,

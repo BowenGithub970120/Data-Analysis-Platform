@@ -229,7 +229,8 @@ class DictRepository:
             )
             conn.commit()
 
-            count = conn.execute("SELECT COUNT(*) FROM dict_types").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM dict_types").fetchone()
+            count = int(row[0]) if row and row[0] is not None else 0
             if count == 0:
                 now = utc_now_iso()
                 type_id_map = {}
@@ -337,7 +338,8 @@ class DictRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute("SELECT COUNT(*) FROM dict_types " + w, params).fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM dict_types " + w, params).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             rows = conn.execute(
                 "SELECT * FROM dict_types " + w + " ORDER BY created_at DESC LIMIT ? OFFSET ?",
                 params + [page_size, offset],
@@ -427,7 +429,8 @@ class DictRepository:
                 params.append(status)
             w = ("WHERE " + " AND ".join(where)) if where else ""
             offset = (page - 1) * page_size
-            total = conn.execute("SELECT COUNT(*) FROM dict_items " + w, params).fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM dict_items " + w, params).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             rows = conn.execute(
                 "SELECT * FROM dict_items " + w + " ORDER BY sort ASC LIMIT ? OFFSET ?",
                 params + [page_size, offset],

@@ -104,7 +104,8 @@ class SQLiteGenConfigRepository(GenConfigRepository):
 
         validate_where_clause(where)
         cursor.execute(f"SELECT COUNT(*) FROM gen_configs {where}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         offset = (page - 1) * page_size
         cursor.execute(
@@ -248,7 +249,8 @@ class SQLiteGenHistoryRepository(GenHistoryRepository):
 
         validate_where_clause(where)
         cursor.execute(f"SELECT COUNT(*) FROM gen_histories {where}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         offset = (page - 1) * page_size
         cursor.execute(

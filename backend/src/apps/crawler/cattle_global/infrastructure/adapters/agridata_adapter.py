@@ -384,7 +384,8 @@ class AgridataAdapter:
             try:
                 last_date = get_last_date(conn, table_name, "begin_date")
                 cur = conn.execute(f'SELECT COUNT(*) FROM "{table_name}"')
-                row_count = cur.fetchone()[0]
+                row = cur.fetchone()
+                row_count = int(row[0]) if row and row[0] is not None else 0
                 record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
             except Exception as exc:
                 logger.debug("Agridata: record_fetch_meta error: %s", exc)

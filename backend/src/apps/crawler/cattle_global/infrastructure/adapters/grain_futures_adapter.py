@@ -119,7 +119,8 @@ async def fetch_grain_futures(source_db_path: str, full_refresh: bool = False) -
                 start_date = "2020-01-01"
             else:
                 cur = conn.execute("SELECT MAX(date) FROM grain_futures WHERE symbol=?", (symbol,))
-                last_date = cur.fetchone()[0]
+                row = cur.fetchone()
+                last_date = row[0] if row else None
                 start_date = last_date or "2020-01-01"
             # yfinance 的 start 参数是 inclusive 的，如果 last_date 已存在，
             # 从 last_date 开始会重新获取那天数据（UPSERT 覆盖，没问题）

@@ -186,7 +186,8 @@ async def fetch_grace_tws(source_db_path: str, full_refresh: bool = False, proxy
     try:
         last_date = get_last_date(conn, "grace_tws", "date")
         cur = conn.execute("SELECT COUNT(*) FROM grace_tws")
-        row_count = cur.fetchone()[0]
+        row = cur.fetchone()
+        row_count = int(row[0]) if row and row[0] is not None else 0
         record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
     except Exception as exc:
         logger.debug("GRACE: record_fetch_meta error: %s", exc)

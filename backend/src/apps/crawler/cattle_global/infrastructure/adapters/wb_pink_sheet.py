@@ -170,7 +170,8 @@ async def fetch_wb_pink_sheet(source_db_path: str, full_refresh: bool = False) -
         # 记录获取元数据（ETag、Last-Modified、最新日期）
         try:
             last_date = get_last_date(conn, "wb_pink_sheet", "date")
-            row_count = conn.execute("SELECT COUNT(*) FROM wb_pink_sheet").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM wb_pink_sheet").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(
                 conn,
                 "wb_pink_sheet",

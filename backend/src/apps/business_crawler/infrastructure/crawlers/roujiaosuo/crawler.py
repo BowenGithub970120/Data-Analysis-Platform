@@ -474,12 +474,15 @@ class RoujiaosuoCrawler:
             conn = sqlite3.connect(self.db_path, timeout=30)
             cur = conn.cursor()
             cur.execute("SELECT COUNT(*) FROM products")
-            total = cur.fetchone()[0]
+            row = cur.fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             today = datetime.now().strftime("%Y-%m-%d")
             cur.execute("SELECT COUNT(*) FROM products WHERE 爬取时间 LIKE ?", (f"{today}%",))
-            today_count = cur.fetchone()[0]
+            row = cur.fetchone()
+            today_count = int(row[0]) if row and row[0] is not None else 0
             cur.execute("SELECT MAX(爬取时间) FROM products")
-            last_update = cur.fetchone()[0]
+            row = cur.fetchone()
+            last_update = row[0] if row else None
             cur.execute("SELECT 产品分类, COUNT(*) FROM products GROUP BY 产品分类 ORDER BY COUNT(*) DESC")
             categories = {row[0]: row[1] for row in cur.fetchall()}
             conn.close()

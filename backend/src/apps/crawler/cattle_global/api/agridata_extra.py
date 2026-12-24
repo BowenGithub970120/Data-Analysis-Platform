@@ -139,7 +139,8 @@ def _query_agridata_table(
     conn.row_factory = sqlite3.Row
     try:
         total_cur = conn.execute(count_sql, params)
-        total = total_cur.fetchone()[0]
+        row = total_cur.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         data_params = list(params) + [limit, offset]
         data_cur = conn.execute(data_sql, data_params)

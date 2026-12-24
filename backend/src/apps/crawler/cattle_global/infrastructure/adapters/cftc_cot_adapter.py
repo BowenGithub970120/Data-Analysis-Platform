@@ -141,7 +141,8 @@ async def fetch_cftc_cot(source_db_path: str, full_refresh: bool = False) -> dic
         # 记录获取元数据
         try:
             last_date = get_last_date(conn, "cftc_cot", "report_date")
-            row_count = conn.execute("SELECT COUNT(*) FROM cftc_cot").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM cftc_cot").fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, "cftc_cot", last_date=last_date, row_count=row_count)
         except Exception as exc:
             logger.debug("CFTC COT: record_fetch_meta failed: %s", exc)

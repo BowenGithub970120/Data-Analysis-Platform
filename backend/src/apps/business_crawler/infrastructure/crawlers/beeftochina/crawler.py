@@ -390,17 +390,20 @@ class BeefToChinaCrawler:
             return {"total": 0, "today": 0, "last_update": None}
         try:
             conn = sqlite3.connect(self.db_path, timeout=30)
-            total = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'"
-            ).fetchone()[0]
+            ).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
             today = datetime.now().strftime("%Y-%m-%d")
-            today_c = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据' AND p.date=?",
                 (today,),
-            ).fetchone()[0]
-            last = conn.execute(
+            ).fetchone()
+            today_c = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 "SELECT MAX(date) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE pr.data_source = '必孚数据'"
-            ).fetchone()[0]
+            ).fetchone()
+            last = row[0] if row else None
             conn.close()
             return {"total": total, "today": today_c, "last_update": last}
         except Exception as e:

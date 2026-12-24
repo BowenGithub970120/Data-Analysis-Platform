@@ -355,10 +355,11 @@ async def fetch_korea(source_db_path: str, full_refresh: bool = False) -> dict[s
         conn.execute(_KOREA_IMPORTS_DDL)
         conn.commit()
         try:
-            is_first_fetch = not (
-                conn.execute("SELECT EXISTS(SELECT 1 FROM korea_hanwoo LIMIT 1)").fetchone()[0]
-                or conn.execute("SELECT EXISTS(SELECT 1 FROM korea_imports LIMIT 1)").fetchone()[0]
-            )
+            row = conn.execute("SELECT EXISTS(SELECT 1 FROM korea_hanwoo LIMIT 1)").fetchone()
+            hanwoo_exists = bool(row[0]) if row and row[0] is not None else False
+            row = conn.execute("SELECT EXISTS(SELECT 1 FROM korea_imports LIMIT 1)").fetchone()
+            imports_exists = bool(row[0]) if row and row[0] is not None else False
+            is_first_fetch = not (hanwoo_exists or imports_exists)
         except Exception:
             is_first_fetch = False
 

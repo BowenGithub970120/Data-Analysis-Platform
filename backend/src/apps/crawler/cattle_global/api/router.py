@@ -1002,7 +1002,8 @@ async def db_health_check() -> JSONResponse:
                 conn = sqlite3.connect(str(db_path), timeout=5)
                 try:
                     cursor = conn.execute("PRAGMA integrity_check")
-                    integrity_result = cursor.fetchone()[0]
+                    row = cursor.fetchone()
+                    integrity_result = row[0] if row else "unknown"
                     if integrity_result == "ok":
                         entry["status"] = "ok"
                         healthy_count += 1

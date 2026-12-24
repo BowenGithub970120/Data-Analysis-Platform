@@ -351,7 +351,8 @@ async def fetch_fas_gats(source_db_path: str, full_refresh: bool = False) -> dic
         try:
             last_date = get_last_date(conn, "fas_gats_beef_trade", "date")
             cur = conn.execute("SELECT COUNT(*) FROM fas_gats_beef_trade")
-            row_count = cur.fetchone()[0]
+            row = cur.fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
         except Exception as exc:
             logger.debug("FAS GATS: record_fetch_meta error: %s", exc)

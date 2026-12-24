@@ -157,7 +157,8 @@ def get_wechat_prices(
         sort_dir = "DESC" if sort_order.lower() == "desc" else "ASC"
 
         count_sql = f"SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code = pr.sku_code WHERE {where_clause}"
-        total = conn.execute(count_sql, params).fetchone()[0]
+        row = conn.execute(count_sql, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         data_sql = (
             f"SELECT p.*, pr.data_source as source_miniapp, pr.product_name, pr.product_category, pr.origin, "

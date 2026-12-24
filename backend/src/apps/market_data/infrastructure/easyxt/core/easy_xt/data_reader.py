@@ -75,7 +75,8 @@ class DuckDBDataReader:
                 return
 
             # 检查数据量
-            count = self.conn.execute("SELECT COUNT(*) FROM stock_daily").fetchone()[0]
+            row = self.conn.execute("SELECT COUNT(*) FROM stock_daily").fetchone()
+            count = int(row[0]) if row and row[0] is not None else 0
             if count == 0:
                 logger.info("[WARN] stock_daily 表存在但数据为空（0 条记录），请先下载日线数据")
             else:

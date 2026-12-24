@@ -31,8 +31,11 @@ class MarketInsightRepository:
     def get_training_progress(self, since_id: int = 0) -> tuple[int, int, list[tuple[str,]]]:
         """返回训练进度三元组：(max_id, new_count, recent_model_keys)。"""
         with sqlite3.connect(self._db_path) as conn:
-            cur_max = conn.execute("SELECT MAX(id) FROM model_performance_log").fetchone()[0] or 0
-            new_cnt = conn.execute("SELECT COUNT(*) FROM model_performance_log WHERE id > ?", (since_id,)).fetchone()[0]
+            # MAX 聚合空集返回 None（row 存在但 row[0] 为 None），需防御
+            row = conn.execute("SELECT MAX(id) FROM model_performance_log").fetchone()
+            cur_max = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute("SELECT COUNT(*) FROM model_performance_log WHERE id > ?", (since_id,)).fetchone()
+            new_cnt = int(row[0]) if row and row[0] is not None else 0
             recent = conn.execute(
                 "SELECT DISTINCT model_key FROM model_performance_log WHERE id > ?", (since_id,)
             ).fetchall()
@@ -43,7 +46,8 @@ class MarketInsightRepository:
     def count_market_import_rows(self, timeout: float = 30) -> int:
         """返回 market_import_monthly 表的总行数。"""
         with sqlite3.connect(self._db_path, timeout=timeout) as conn:
-            return conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM market_import_monthly").fetchone()
+            return int(row[0]) if row and row[0] is not None else 0
 
     def list_region_names(self, timeout: float = 10) -> list[tuple[str,]]:
         """返回 market_import_monthly 表中所有 DISTINCT region_name。"""

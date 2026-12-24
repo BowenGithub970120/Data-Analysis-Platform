@@ -321,7 +321,8 @@ class ProductRepository:
 
         with self._get_connection() as conn:
             # 统计总数
-            total = conn.execute(f"SELECT COUNT(*) FROM products {where_clause}", params).fetchone()[0]
+            row = conn.execute(f"SELECT COUNT(*) FROM products {where_clause}", params).fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
 
             # 排序
             order = "ORDER BY id DESC"
@@ -379,10 +380,14 @@ class ProductRepository:
     def get_statistics(self) -> ProductStatistics:
         """获取产品统计信息"""
         with self._get_connection() as conn:
-            total = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
-            categories = conn.execute("SELECT COUNT(DISTINCT 产品分类) FROM products").fetchone()[0]
-            locations = conn.execute("SELECT COUNT(DISTINCT 产地) FROM products").fetchone()[0]
-            warehouses = conn.execute("SELECT COUNT(DISTINCT 仓库) FROM products").fetchone()[0]
+            row = conn.execute("SELECT COUNT(*) FROM products").fetchone()
+            total = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute("SELECT COUNT(DISTINCT 产品分类) FROM products").fetchone()
+            categories = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute("SELECT COUNT(DISTINCT 产地) FROM products").fetchone()
+            locations = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute("SELECT COUNT(DISTINCT 仓库) FROM products").fetchone()
+            warehouses = int(row[0]) if row and row[0] is not None else 0
 
             return ProductStatistics(
                 totalCount=total,
@@ -649,5 +654,5 @@ class ProductRepository:
         where_clause = ("WHERE " + " AND ".join(conditions)) if conditions else ""
 
         with self._get_connection() as conn:
-            result = conn.execute(f"SELECT COUNT(*) FROM products {where_clause}", params).fetchone()[0]
-            return result
+            row = conn.execute(f"SELECT COUNT(*) FROM products {where_clause}", params).fetchone()
+            return int(row[0]) if row and row[0] is not None else 0

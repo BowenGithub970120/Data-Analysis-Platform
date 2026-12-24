@@ -399,5 +399,9 @@ src/types/import/components.d.ts
 database/backups/
 **/*.db-journal
 
+# HTML 产物目录（手册/评估报告，不进 git）
+/quant-analysis-manual/
+/quant-pm-evaluation/
+
 # =============================================================================
 

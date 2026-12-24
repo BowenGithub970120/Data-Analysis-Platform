@@ -160,12 +160,21 @@ class ExperimentRunnerService:
                 end_date=end_date,
             )
 
+            # 2b'. 检查 backtest 状态：failed 候选不进入下一轮淘汰/优化
+            candidate_failed = bool(backtest_result and backtest_result.get("status") == "failed")
+            if candidate_failed:
+                logger.warning(
+                    "AI pipeline round %d backtest failed: %s — candidate skipped from next round",
+                    round_num,
+                    backtest_result.get("error"),
+                )
+
             # 2c. Score the result
             score = scorer.score_result(backtest_result, regime=regime)
             overall = float((score or {}).get("overallScore") or 0.0)
 
-            # Track best
-            if overall > best_overall:
+            # Track best（failed 候选不参与 best 跟踪，避免污染下一轮优化）
+            if overall > best_overall and not candidate_failed:
                 best_overall = overall
                 best_score = score
                 best_params = copy.deepcopy(current_params)
@@ -437,7 +446,7 @@ class ExperimentRunnerService:
             return result if isinstance(result, dict) else {}
         except Exception as exc:
             logger.error("Backtest execution failed in AI pipeline: %s", exc)
-            return {}
+            return {"error": str(exc), "status": "failed"}
 
     @staticmethod
     def _is_satisfactory(

@@ -1280,18 +1280,22 @@ class CrawlerScheduler:
         stats = {"total": 0, "products": 0, "today": 0, "last_update": None, "wechat_oa": 0}
         try:
             conn = sqlite3.connect(MARKET_PRICES_DB, timeout=30)
-            total_products = conn.execute("SELECT COUNT(*) FROM products WHERE data_source='niuxiaohao'").fetchone()[0]
-            total_prices = conn.execute(
+            row = conn.execute("SELECT COUNT(*) FROM products WHERE data_source='niuxiaohao'").fetchone()
+            total_products = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
-            ).fetchone()[0]
+            ).fetchone()
+            total_prices = int(row[0]) if row and row[0] is not None else 0
             today = datetime.now().strftime("%m月%d日")
-            today_count = conn.execute(
+            row = conn.execute(
                 "SELECT COUNT(*) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao' AND p.date=?",
                 (today,),
-            ).fetchone()[0]
-            last = conn.execute(
+            ).fetchone()
+            today_count = int(row[0]) if row and row[0] is not None else 0
+            row = conn.execute(
                 "SELECT MAX(p.date) FROM prices p JOIN products pr ON p.sku_code=pr.sku_code WHERE pr.data_source='niuxiaohao'"
-            ).fetchone()[0]
+            ).fetchone()
+            last = row[0] if row else None
             conn.close()
             stats = {
                 "total": total_prices,
@@ -1308,9 +1312,10 @@ class CrawlerScheduler:
         # wechat_oa DB 统计
         try:
             oa_conn = sqlite3.connect(str(WECHAT_OA_DB), timeout=30)
-            oa_count = oa_conn.execute(
+            row = oa_conn.execute(
                 "SELECT COUNT(*) FROM wechat_oa_prices WHERE source_miniapp='niuxiaohao'"
-            ).fetchone()[0]
+            ).fetchone()
+            oa_count = int(row[0]) if row and row[0] is not None else 0
             oa_conn.close()
             stats["wechat_oa"] = oa_count
         except Exception:

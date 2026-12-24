@@ -111,7 +111,8 @@ def get_wechat_oa_prices(
         sort_dir = "DESC" if sort_order.lower() == "desc" else "ASC"
 
         count_sql = f"SELECT COUNT(*) FROM wechat_oa_prices WHERE {where_clause}"
-        total = conn.execute(count_sql, params).fetchone()[0]
+        row = conn.execute(count_sql, params).fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         offset = (page - 1) * page_size
         data_sql = (

@@ -79,7 +79,8 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
 
     # 检查 pasture_weather_monthly 是否有数据
     cur = conn.execute("SELECT COUNT(*) FROM pasture_weather_monthly")
-    weather_count = cur.fetchone()[0]
+    row = cur.fetchone()
+    weather_count = int(row[0]) if row and row[0] is not None else 0
     if weather_count == 0:
         logger.warning("SPEI: pasture_weather_monthly is empty, run PastureWeather first")
         conn.close()
@@ -90,7 +91,8 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
         if should_skip_api_call(conn, SOURCE, min_interval_hours=24):
             logger.info("SPEI: skipped — within 24h interval")
             try:
-                row_count = conn.execute("SELECT COUNT(*) FROM pasture_spei").fetchone()[0]
+                row = conn.execute("SELECT COUNT(*) FROM pasture_spei").fetchone()
+                row_count = int(row[0]) if row and row[0] is not None else 0
                 record_fetch_meta(conn, SOURCE, row_count=row_count)
             except Exception as _e:
                 logger.warning(
@@ -106,11 +108,13 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
                 cur = conn.execute(
                     "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_spei"
                 )
-                last_spei_ym = cur.fetchone()[0]
+                row = cur.fetchone()
+                last_spei_ym = row[0] if row else None
                 cur = conn.execute(
                     "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_weather_monthly"
                 )
-                last_weather_ym = cur.fetchone()[0]
+                row = cur.fetchone()
+                last_weather_ym = row[0] if row else None
                 if last_spei_ym and last_weather_ym and last_spei_ym >= last_weather_ym:
                     logger.info("SPEI: already up to date (%s), skipping", last_spei_ym)
                     record_fetch_meta(conn, SOURCE, last_date=f"{last_spei_ym}-01")
@@ -192,12 +196,14 @@ async def fetch_pasture_spei(source_db_path: str, full_refresh: bool = False) ->
             cur = conn.execute(
                 "SELECT MAX(printf('%04d-%02d', year, month)) FROM pasture_spei"
             )
-            last_ym = cur.fetchone()[0]
+            row = cur.fetchone()
+            last_ym = row[0] if row else None
             last_date = f"{last_ym}-01" if last_ym else None
         else:
             last_date = None
         cur = conn.execute("SELECT COUNT(*) FROM pasture_spei")
-        row_count = cur.fetchone()[0]
+        row = cur.fetchone()
+        row_count = int(row[0]) if row and row[0] is not None else 0
         record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
     except Exception as exc:
         logger.debug("SPEI: record_fetch_meta error: %s", exc)

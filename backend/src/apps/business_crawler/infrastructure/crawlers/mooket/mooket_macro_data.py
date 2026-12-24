@@ -589,7 +589,9 @@ class MooketMacroSyncService:
                             now,
                         ),
                     )
-                    if conn.execute("SELECT changes()").fetchone()[0] > 0:
+                    row = conn.execute("SELECT changes()").fetchone()
+                    changes = int(row[0]) if row and row[0] is not None else 0
+                    if changes > 0:
                         inserted += 1
                     else:
                         skipped += 1

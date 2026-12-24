@@ -205,7 +205,8 @@ async def fetch_us_drought(source_db_path: str, full_refresh: bool = False) -> d
         try:
             last_date = get_last_date(conn, "us_drought_monitor", "week_start")
             cur = conn.execute("SELECT COUNT(*) FROM us_drought_monitor")
-            row_count = cur.fetchone()[0]
+            row = cur.fetchone()
+            row_count = int(row[0]) if row and row[0] is not None else 0
             record_fetch_meta(conn, SOURCE, last_date=last_date, row_count=row_count)
         except Exception as exc:
             logger.debug("US Drought: record_fetch_meta error: %s", exc)
@@ -395,7 +396,8 @@ def _parse_drought_csv_and_insert(
                         fetched_at,
                     ),
                 )
-                changes = conn.execute("SELECT changes()").fetchone()[0]
+                row = conn.execute("SELECT changes()").fetchone()
+                changes = int(row[0]) if row and row[0] is not None else 0
                 if changes > 0:
                     inserted += 1
                 else:

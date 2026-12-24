@@ -97,7 +97,8 @@ class SQLiteBusinessRecordRepository(BusinessRecordRepository):
 
         cursor = self._conn.cursor()
         cursor.execute(f"SELECT COUNT(*) FROM business_records {where_clause}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         cursor.execute(
             f"""

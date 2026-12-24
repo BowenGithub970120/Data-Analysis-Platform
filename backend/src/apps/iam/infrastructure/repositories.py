@@ -116,7 +116,8 @@ class SQLiteUserRepository(UserRepository):
 
         # 获取总数
         cursor.execute(f"SELECT COUNT(*) FROM iam_users {where_sql}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         # 获取分页数据
         cursor.execute(

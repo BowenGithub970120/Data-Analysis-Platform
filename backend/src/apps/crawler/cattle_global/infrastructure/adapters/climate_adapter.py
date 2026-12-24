@@ -1587,7 +1587,8 @@ def _merge_mjo_rmm(conn: sqlite3.Connection) -> int:
         )
 
     conn.commit()
-    cnt = conn.execute('SELECT COUNT(*) FROM "mjo_rmm"').fetchone()[0]
+    row = conn.execute('SELECT COUNT(*) FROM "mjo_rmm"').fetchone()
+    cnt = int(row[0]) if row and row[0] is not None else 0
     logger.info("MJO merge: built mjo_rmm with %d rows (OMI-priority + ROMI extension)", cnt)
     return cnt
 

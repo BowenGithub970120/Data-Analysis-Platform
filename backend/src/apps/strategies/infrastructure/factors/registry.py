@@ -19,6 +19,7 @@ from __future__ import annotations
 import importlib.util
 import logging
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -193,31 +194,49 @@ class UnifiedFactorRegistry:
         当 alpha011-101 / alpha102-191 的 .py 文件不存在时，
         这些因子通过元数据注册，由 FormulaEngine 按公式计算。
         """
-        try:
-            from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import (
-                ALL_FACTORS_METADATA,
-            )
-
-            all_meta: dict[str, dict] = ALL_FACTORS_METADATA
-            for key, info in all_meta.items():
-                if key in self._meta:
-                    continue  # 已有实现文件（手写 alpha001-010）优先
-                formula = info.get("formula", "")
-                if not formula:
-                    continue  # 无公式的不注册
-                num = int(key.replace("alpha", "")) if key.startswith("alpha") else 0
-                self._meta[key] = FactorMeta(
-                    name=key,
-                    label=info.get("name", key),
-                    description=info.get("description", info.get("logic", "")),
-                    category=info.get("category", "mixed"),
-                    source="Alpha191" if num > 101 else "Alpha101",
-                    implemented=True,
-                    formula=formula,
-                    code_type="公式",
+        # 带重试的 alpha 元数据导入：最多 3 次（首次 + 2 次重试），间隔 1s
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                from backend.src.apps.market_data.infrastructure.easyxt.core.alpha_factors.metadata import (
+                    ALL_FACTORS_METADATA,
                 )
-        except Exception as e:
-            logger.debug("[UnifiedFactorRegistry] Alpha 元数据导入失败: %s", e)
+
+                all_meta: dict[str, dict] = ALL_FACTORS_METADATA
+                for key, info in all_meta.items():
+                    if key in self._meta:
+                        continue  # 已有实现文件（手写 alpha001-010）优先
+                    formula = info.get("formula", "")
+                    if not formula:
+                        continue  # 无公式的不注册
+                    num = int(key.replace("alpha", "")) if key.startswith("alpha") else 0
+                    self._meta[key] = FactorMeta(
+                        name=key,
+                        label=info.get("name", key),
+                        description=info.get("description", info.get("logic", "")),
+                        category=info.get("category", "mixed"),
+                        source="Alpha191" if num > 101 else "Alpha101",
+                        implemented=True,
+                        formula=formula,
+                        code_type="公式",
+                    )
+                last_exc = None
+                break
+            except Exception as e:
+                last_exc = e
+                logger.warning(
+                    "[UnifiedFactorRegistry] Alpha 元数据导入第 %d 次失败: %s",
+                    attempt + 1,
+                    e,
+                )
+                if attempt < 2:
+                    time.sleep(1.0)
+
+        if last_exc is not None:
+            logger.warning(
+                "[UnifiedFactorRegistry] Alpha 元数据导入连续 3 次失败，降级缓存: %s",
+                last_exc,
+            )
 
     # ── 查询 ─────────────────────────────────────────────────────────────────
 

@@ -98,7 +98,8 @@ class SQLiteDataSourceRepository(DataSourceRepository):
 
         cursor = self._conn.cursor()
         cursor.execute(f"SELECT COUNT(*) FROM data_sources {where_clause}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         cursor.execute(
             f"""
@@ -202,7 +203,8 @@ class SQLiteDataSourceRepository(DataSourceRepository):
         """统计用户的数据源数量"""
         cursor = self._conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM data_sources WHERE ownerId = ?", (owner_id,))
-        return cursor.fetchone()[0]
+        row = cursor.fetchone()
+        return int(row[0]) if row and row[0] is not None else 0
 
 
 class SQLiteDataTableRepository(DataTableRepository):
@@ -249,7 +251,8 @@ class SQLiteDataTableRepository(DataTableRepository):
 
         cursor = self._conn.cursor()
         cursor.execute(f"SELECT COUNT(*) FROM data_tables {where_clause}", params)
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         cursor.execute(
             f"""
@@ -405,7 +408,8 @@ class SQLiteDataSyncTaskRepository(DataSyncTaskRepository):
         cursor = self._conn.cursor()
         count_query = f"SELECT COUNT(*) FROM data_sync_tasks {where_clause}"
         cursor.execute(count_query, tuple(params))
-        total = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        total = int(row[0]) if row and row[0] is not None else 0
 
         query = f"""
             SELECT * FROM data_sync_tasks
@@ -508,4 +512,5 @@ class SQLiteDataSyncTaskRepository(DataSyncTaskRepository):
             "SELECT COUNT(*) FROM data_sync_tasks WHERE sourceId = ?",
             (source_id,),
         )
-        return cursor.fetchone()[0]
+        row = cursor.fetchone()
+        return int(row[0]) if row and row[0] is not None else 0

@@ -434,7 +434,8 @@ def _parse_xlsx_and_insert(
                                             fetched_at,
                                         ),
                                     )
-                                    changes = conn.execute("SELECT changes()").fetchone()[0]
+                                    row = conn.execute("SELECT changes()").fetchone()
+                                    changes = int(row[0]) if row and row[0] is not None else 0
                                     if changes > 0:
                                         inserted += 1
                                     else:
@@ -617,7 +618,8 @@ def _parse_csv_and_insert(
                 """,
                 (category, metric_label, unit, year, "", value, is_forecast, source_url, fetched_at),
             )
-            changes = conn.execute("SELECT changes()").fetchone()[0]
+            row = conn.execute("SELECT changes()").fetchone()
+            changes = int(row[0]) if row and row[0] is not None else 0
             if changes > 0:
                 inserted += 1
             else:
