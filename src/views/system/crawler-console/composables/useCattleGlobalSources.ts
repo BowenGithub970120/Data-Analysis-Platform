@@ -19,7 +19,7 @@ import {
   type CattleGlobalCardConfig,
   type CGDDDSourceStatus
 } from '@/api/system/crawler-manage'
-import { CRAWLER_POLL_INTERVAL_MS } from '@/composables/useCrawlerPolling'
+import type { ConsoleRegistryViewModel } from './console-source-registry'
 
 /** 国家名称到国旗 emoji 的映射。 */
 const COUNTRY_EMOJI: Record<string, string> = {
@@ -116,7 +116,6 @@ export function useCattleGlobalSources() {
   // ── DDD 模式状态 ──
   const dddStatusMap = ref<Record<string, CGDDDSourceStatus>>({})
   const dddPolling = ref(false)
-  let dddPollTimer: ReturnType<typeof setInterval> | null = null
 
   async function fetchDDDStatus() {
     try {
@@ -148,19 +147,10 @@ export function useCattleGlobalSources() {
   function startDDDPolling() {
     dddPolling.value = true
     fetchDDDStatus()
-    dddPollTimer = setInterval(() => {
-      // WebSocket 已连接时跳过轮询，避免双重机制
-      if (wsConnected.value) return
-      fetchDDDStatus()
-    }, CRAWLER_POLL_INTERVAL_MS)
   }
 
   function stopDDDPolling() {
     dddPolling.value = false
-    if (dddPollTimer) {
-      clearInterval(dddPollTimer)
-      dddPollTimer = null
-    }
   }
 
   /**
@@ -279,7 +269,6 @@ export function useCattleGlobalSources() {
 
   const statusMap = ref<Record<string, CattleGlobalStatus>>({})
   const polling = ref(false)
-  let pollTimer: ReturnType<typeof setInterval> | null = null
 
   async function fetchStatus() {
     try {
@@ -292,19 +281,10 @@ export function useCattleGlobalSources() {
   function startLegacyPolling() {
     polling.value = true
     fetchStatus()
-    pollTimer = setInterval(() => {
-      // WebSocket 已连接时跳过轮询，避免双重机制
-      if (wsConnected.value) return
-      fetchStatus()
-    }, CRAWLER_POLL_INTERVAL_MS)
   }
 
   function stopLegacyPolling() {
     polling.value = false
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
   }
 
   /** P2-4: 从后端获取运行时 DDD 模式配置；后端不可达时保持编译时默认值 */
@@ -333,6 +313,20 @@ export function useCattleGlobalSources() {
     }
   }
 
+  /** 消费页面唯一调度器的 viewModel，同步 DDD 卡片状态（无独立定时器） */
+  function syncFromViewModel(viewModel: ConsoleRegistryViewModel): void {
+    if (!isDDDMode.value) return
+    const map: Record<string, CGDDDSourceStatus> = {}
+    for (const source of viewModel.sources) {
+      if (source.domainKey !== 'cg-global') continue
+      const payload = source.payload
+      if (payload && typeof payload === 'object' && 'source' in payload) {
+        map[source.nativeKey.slice(3)] = payload as CGDDDSourceStatus
+      }
+    }
+    if (Object.keys(map).length > 0) dddStatusMap.value = map
+  }
+
   /** 按当前模式刷新一次状态（卡片 start/stop 后调用） */
   function refreshStatus() {
     if (isDDDMode.value) {
@@ -359,6 +353,7 @@ export function useCattleGlobalSources() {
     initMode,
     startPolling,
     stopPolling,
-    refreshStatus
+    refreshStatus,
+    syncFromViewModel
   }
 }

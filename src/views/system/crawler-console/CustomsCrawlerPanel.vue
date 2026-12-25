@@ -16,7 +16,7 @@
     <div class="space-y-4">
       <!-- CIFER 查询 -->
       <div class="glass-card p-4">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-3" data-console-source-key="customs_cifer">
           <div class="flex items-center gap-2">
             <span class="text-xl">🏭</span>
             <div>
@@ -38,23 +38,18 @@
           </span>
         </div>
 
-        <!-- 进度条 -->
+        <!-- 6px 进度条 -->
         <div v-if="status.cifer?.running" class="mb-3">
           <div class="flex items-center gap-2 text-xs text-text-muted mb-1">
-            <span v-if="status.cifer.total_pages > 0">
-              {{ status.cifer.current_page }}/{{ status.cifer.total_pages }} 页
-            </span>
-            <span v-else>启动中...</span>
-            <span v-if="status.cifer.total_pages > 0"
-              >{{ status.cifer.progress?.toFixed(0) || 0 }}%</span
-            >
+            <span>{{ pageLabel(status.cifer) }}</span>
+            <span>{{ percentLabel(status.cifer) }}</span>
           </div>
-          <div class="w-full bg-bg-panel rounded-full h-1.5">
-            <div
-              class="bg-primary h-1.5 rounded-full transition-all duration-300"
-              :style="{ width: `${Math.min(status.cifer.progress || 0, 100)}%` }"
-            ></div>
-          </div>
+          <ElProgress
+            :percentage="clampPercent(status.cifer.progress)"
+            :stroke-width="6"
+            :show-text="false"
+            aria-label="CIFER 爬取进度"
+          />
         </div>
 
         <div class="grid grid-cols-3 gap-2 mb-3">
@@ -104,7 +99,7 @@
 
       <!-- 输华肉类名单 -->
       <div class="glass-card p-4">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-3" data-console-source-key="customs_meat">
           <div class="flex items-center gap-2">
             <span class="text-xl">🥩</span>
             <div>
@@ -126,23 +121,18 @@
           </span>
         </div>
 
-        <!-- 进度条 -->
+        <!-- 6px 进度条 -->
         <div v-if="status.meat?.running" class="mb-3">
           <div class="flex items-center gap-2 text-xs text-text-muted mb-1">
-            <span v-if="status.meat.total_pages > 0">
-              {{ status.meat.current_page }}/{{ status.meat.total_pages }} 页
-            </span>
-            <span v-else>启动中...</span>
-            <span v-if="status.meat.total_pages > 0"
-              >{{ status.meat.progress?.toFixed(0) || 0 }}%</span
-            >
+            <span>{{ pageLabel(status.meat) }}</span>
+            <span>{{ percentLabel(status.meat) }}</span>
           </div>
-          <div class="w-full bg-bg-panel rounded-full h-1.5">
-            <div
-              class="bg-warning h-1.5 rounded-full transition-all duration-300"
-              :style="{ width: `${Math.min(status.meat.progress || 0, 100)}%` }"
-            ></div>
-          </div>
+          <ElProgress
+            :percentage="clampPercent(status.meat.progress)"
+            :stroke-width="6"
+            :show-text="false"
+            aria-label="输华肉类名单爬取进度"
+          />
         </div>
 
         <div class="grid grid-cols-3 gap-2 mb-3">
@@ -324,9 +314,10 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, onMounted, onUnmounted } from 'vue'
+  import { ref, reactive, onMounted, onUnmounted, onActivated, onDeactivated, watch } from 'vue'
   import { ElMessage } from '@/utils/element'
   import api from '@/api/beef/beef-cattle'
+  import { useConsoleBridge } from './composables/useConsoleBridge'
 
   defineOptions({ name: 'CustomsCrawlerPanel' })
 
@@ -348,6 +339,21 @@
     cifer: { running: false, progress: 0, current_page: 0, total_pages: 0, last_run: null },
     meat: { running: false, progress: 0, current_page: 0, total_pages: 0, last_run: null }
   })
+
+  function clampPercent(value: number | undefined): number {
+    if (value === undefined || !Number.isFinite(value)) return 0
+    return Math.max(0, Math.min(100, Math.round(value)))
+  }
+
+  function pageLabel(item?: CrawlerItem): string {
+    if (!item || !item.total_pages || item.total_pages <= 0) return '—'
+    return `${item.current_page}/${item.total_pages} 页`
+  }
+
+  function percentLabel(item?: CrawlerItem): string {
+    if (!item || !item.total_pages || item.total_pages <= 0) return '—'
+    return `${clampPercent(item.progress)}%`
+  }
 
   const stats = reactive<Record<string, StatItem>>({
     cifer: { total: 0, today: 0, last_update: null },
@@ -376,8 +382,6 @@
     { code: '0103', label: '羊肉产品' },
     { code: '18', label: '水产品' }
   ]
-
-  let pollTimer: ReturnType<typeof setInterval> | null = null
 
   async function refreshStatus() {
     try {
@@ -462,7 +466,7 @@
       if (res.code === 200) {
         ElMessage.success(type === 'cifer' ? 'CIFER爬取已启动' : '输华肉类爬取已启动')
         status[type].running = true
-        startPolling()
+        wasRunning = true
       } else {
         ElMessage.warning(res.message || '启动失败')
       }
@@ -567,34 +571,56 @@
     }
   }
 
-  function startPolling() {
-    if (pollTimer) return
-    pollTimer = setInterval(async () => {
-      await refreshStatus()
-      const anyRunning = status.cifer?.running || status.meat?.running
-      if (!anyRunning) {
-        stopPolling()
-        await refreshAll()
-        ElMessage.success('爬取完成，数据已更新')
+  // B4：移除 2s 轮询，消费唯一调度器的 viewModel 进度数据
+  const bridge = useConsoleBridge()
+  let wasRunning = false
+
+  function syncFromViewModel(): void {
+    const sources = bridge?.viewModel.value.sources ?? []
+    const cifer = sources.find((s) => s.nativeKey === 'customs_cifer')
+    const meat = sources.find((s) => s.nativeKey === 'customs_meat')
+    if (cifer) {
+      status.cifer = {
+        running: cifer.state === 'running',
+        progress: cifer.progress?.percent ?? 0,
+        current_page: cifer.progress?.current ?? 0,
+        total_pages: cifer.progress?.total ?? 0,
+        last_run: cifer.stats.lastUpdate
       }
-    }, 2000)
+    }
+    if (meat) {
+      status.meat = {
+        running: meat.state === 'running',
+        progress: meat.progress?.percent ?? 0,
+        current_page: meat.progress?.current ?? 0,
+        total_pages: meat.progress?.total ?? 0,
+        last_run: meat.stats.lastUpdate
+      }
+    }
+    const anyRunning = status.cifer?.running || status.meat?.running
+    if (wasRunning && !anyRunning) {
+      void refreshAll()
+      ElMessage.success('爬取完成，数据已更新')
+    }
+    wasRunning = Boolean(anyRunning)
   }
 
-  function stopPolling() {
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
-  }
+  watch(() => bridge?.tickSeq.value ?? 0, syncFromViewModel)
 
   onMounted(async () => {
     await refreshAll()
-    if (status.cifer?.running || status.meat?.running) {
-      startPolling()
-    }
+    syncFromViewModel()
   })
 
+  onActivated(async () => {
+    await refreshAll()
+    syncFromViewModel()
+  })
+
+  onDeactivated(() => {
+    wasRunning = false
+  })
   onUnmounted(() => {
-    stopPolling()
+    wasRunning = false
   })
 </script>

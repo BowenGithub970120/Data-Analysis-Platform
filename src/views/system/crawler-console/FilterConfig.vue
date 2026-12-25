@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, type PropType } from 'vue'
+  import { ref, onMounted, onActivated, type PropType } from 'vue'
   import { ElMessage, ElMessageBox } from '@/utils/element'
   import KeywordGroupList from './components/KeywordGroupList.vue'
   import AIFilterSettings from './components/AIFilterSettings.vue'
@@ -65,6 +65,10 @@
       default: false
     }
   })
+
+  const emit = defineEmits<{
+    (e: 'saved'): void
+  }>()
 
   interface FilterKeywordGroup {
     id: number
@@ -174,6 +178,7 @@
       }
       showGroupModal.value = false
       await loadData()
+      emit('saved')
     } catch (e: unknown) {
       ElMessage.error(e instanceof Error ? e.message : '保存失败')
     } finally {
@@ -198,6 +203,7 @@
     await api.deleteFilterGroup(g.id)
     if (expandedGroupId.value === g.id) expandedGroupId.value = null
     await loadData()
+    emit('saved')
   }
 
   // ── 爬虫配置操作 ──────────────────────────────────
@@ -208,6 +214,7 @@
       min_score: cfg.min_score,
       group_ids: cfg.group_ids
     })
+    emit('saved')
   }
 
   async function updateMinScore(cfg: FilterSpiderConfig, val: number) {
@@ -217,6 +224,7 @@
       min_score: val,
       group_ids: cfg.group_ids
     })
+    emit('saved')
   }
 
   async function toggleGroupForSpider(cfg: FilterSpiderConfig, groupId: number) {
@@ -230,6 +238,7 @@
       min_score: cfg.min_score,
       group_ids: ids
     })
+    emit('saved')
   }
 
   // ── 标题预览 ──────────────────────────────────────
@@ -245,6 +254,10 @@
   }
 
   onMounted(async () => {
+    await loadData()
+  })
+
+  onActivated(async () => {
     await loadData()
   })
 </script>

@@ -38,12 +38,12 @@
       </div>
 
       <!-- 账号为空 -->
-      <div
-        v-if="accounts.length === 0"
-        class="text-xs text-text-muted text-center py-3 bg-bg-panel rounded-lg"
-      >
-        暂无监控账号，点击「添加」新增
-      </div>
+      <ElEmpty v-if="accounts.length === 0" :image-size="60">
+        <template #description>
+          <div class="text-xs text-text-muted">暂无监控公众号</div>
+          <ElButton size="small" class="mt-2" @click="showAddDialog = true">添加公众号</ElButton>
+        </template>
+      </ElEmpty>
 
       <!-- 账号列表 -->
       <div class="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">

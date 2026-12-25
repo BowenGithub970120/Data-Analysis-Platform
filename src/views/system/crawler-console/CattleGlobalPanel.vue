@@ -1,5 +1,5 @@
 <template>
-  <div class="cg-panel">
+  <div ref="panelRef" class="cg-panel" data-console-domain="cg-global">
     <!-- 头部 -->
     <div class="cg-panel__header">
       <div>
@@ -51,12 +51,18 @@
           </svg>
           <span>{{ fetchAllLoading || isFetchAllRunning ? '采集中...' : '一键采集全部' }}</span>
         </button>
-        <span
+        <div
           v-if="isFetchAllRunning && fetchAllProgress.total > 0"
           class="cg-panel__fetch-all-progress"
+          aria-label="批量采集进度"
         >
-          {{ fetchAllProgress.completed }}/{{ fetchAllProgress.total }}
-        </span>
+          <ElProgress
+            :percentage="Math.round((fetchAllProgress.completed / fetchAllProgress.total) * 100)"
+            :stroke-width="4"
+            :show-text="false"
+          />
+          <span>{{ fetchAllProgress.completed }}/{{ fetchAllProgress.total }}</span>
+        </div>
         <div class="cg-panel__refresh">
           <span
             class="cg-panel__refresh-dot"
@@ -129,11 +135,22 @@
 </template>
 
 <script setup lang="ts">
-  import { onMounted, onUnmounted, reactive } from 'vue'
+  import {
+    nextTick,
+    onMounted,
+    onUnmounted,
+    onActivated,
+    onDeactivated,
+    reactive,
+    ref,
+    watch
+  } from 'vue'
   import { ElMessage } from '@/utils/element'
   import { CATTLE_GLOBAL_CARDS, startCGDDDFetchAll } from '@/api/system/crawler-manage'
   import { useCattleGlobalSources } from './composables/useCattleGlobalSources'
   import { useCattleGlobalFetchAll } from './composables/useCattleGlobalFetchAll'
+  import { useConsoleBridge } from './composables/useConsoleBridge'
+  import { useConsoleLocateRequest } from './composables/useConsoleLocate'
   import CattleGlobalGroup from './components/CattleGlobalGroup.vue'
 
   defineOptions({ name: 'CattleGlobalPanel' })
@@ -155,8 +172,18 @@
     initMode,
     startPolling,
     stopPolling,
-    refreshStatus
+    refreshStatus,
+    syncFromViewModel
   } = useCattleGlobalSources()
+
+  // B4：移除独立 5s 轮询，消费唯一调度器的 viewModel
+  const bridge = useConsoleBridge()
+  watch(
+    () => bridge?.tickSeq.value ?? 0,
+    () => {
+      if (bridge) syncFromViewModel(bridge.viewModel.value)
+    }
+  )
 
   // ── 一键采集全部（WebSocket 驱动） ──
   const { fetchAllLoading, fetchAllProgress, isFetchAllRunning, handleFetchAll, dispose } =
@@ -177,16 +204,45 @@
     expandedGroups[group] = !expandedGroups[group]
   }
 
-  onMounted(async () => {
-    await initMode()
-    startPolling()
+  // 「定位」联动：按注册表分组展开对应折叠区并滚动到卡片
+  const panelRef = ref<HTMLElement | null>(null)
+  const locateRequest = useConsoleLocateRequest()
+  const GROUP_ALIASES: Record<string, 'core' | 'climate' | 'import' | 'shipping'> = {
+    core: 'core',
+    climate: 'climate',
+    trade: 'import',
+    import: 'import',
+    shipping: 'shipping'
+  }
+
+  watch(locateRequest, async (request) => {
+    if (!request) return
+    const group = GROUP_ALIASES[request.group]
+    if (group) expandedGroups[group] = true
+    await nextTick()
+    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(request.key) : request.key
+    const target = panelRef.value?.querySelector<HTMLElement>(
+      `[data-console-source-key="${escaped}"]`
+    )
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   })
 
-  onUnmounted(() => {
-    // 清理 WebSocket 连接与兜底定时器，防止组件卸载后回调触发
+  async function activate(): Promise<void> {
+    await initMode()
+    startPolling()
+    if (bridge) syncFromViewModel(bridge.viewModel.value)
+  }
+
+  function release(): void {
+    // 清理任务态 WebSocket 连接与兜底定时器，防止组件卸载后回调触发
     dispose()
     stopPolling()
-  })
+  }
+
+  onMounted(() => void activate())
+  onActivated(() => void activate())
+  onDeactivated(() => release())
+  onUnmounted(() => release())
 
   // ── 卡片事件处理 ──
   async function onStart(key: string) {
@@ -312,14 +368,18 @@
   }
 
   .cg-panel__fetch-all-progress {
+    display: flex;
     flex-shrink: 0;
+    gap: 8px;
+    align-items: center;
+    min-width: 96px;
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 500;
     color: var(--art-primary, #409eff);
     background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
     border: 1px solid var(--art-border, rgb(255 255 255 / 10%));
-    border-radius: 999px;
+    border-radius: var(--radius-md);
   }
 
   .cg-panel__refresh {

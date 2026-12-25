@@ -1,9 +1,20 @@
 <template>
-  <Teleport to="body">
+  <Teleport :disabled="embedded" to="body">
     <Transition name="modal-fade">
-      <div v-if="visible" class="filter-modal-backdrop" @click.self="$emit('close', true)">
-        <div class="filter-modal-shell" style="max-width: 480px; height: auto; min-height: 300px">
-          <div class="filter-modal-header">
+      <div
+        v-if="visible"
+        :class="embedded ? 'mooket-embedded' : 'filter-modal-backdrop'"
+        @click.self="!embedded && $emit('close', true)"
+      >
+        <div
+          class="filter-modal-shell"
+          :style="
+            embedded
+              ? 'max-width: 100%; height: auto; min-height: 0;'
+              : 'max-width: 480px; height: auto; min-height: 300px;'
+          "
+        >
+          <div v-if="!embedded" class="filter-modal-header">
             <div>
               <h2 class="text-base font-semibold text-text-primary">牧集登录</h2>
               <p class="text-xs text-text-muted mt-0.5">扫码或短信登录牧集网站</p>
@@ -197,7 +208,7 @@
             </div>
 
             <!-- 底部按钮 -->
-            <div class="mt-5 flex justify-end gap-2">
+            <div v-if="!embedded" class="mt-5 flex justify-end gap-2">
               <button
                 class="px-3 py-1.5 rounded text-xs text-text-muted border border-white/15 hover:border-white/30"
                 @click="$emit('close', true)"
@@ -236,7 +247,8 @@
     visible: { type: Boolean, required: true },
     qrStatus: { type: Object as PropType<QrStatus>, default: () => ({}) },
     openingBrowser: { type: Boolean, default: false },
-    generateQrError: { type: String, default: '' }
+    generateQrError: { type: String, default: '' },
+    embedded: { type: Boolean, default: false }
   })
 
   defineEmits<{
@@ -248,6 +260,15 @@
 </script>
 
 <style scoped lang="scss">
+  .mooket-embedded {
+    width: 100%;
+  }
+
+  .mooket-embedded .filter-modal-shell {
+    border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-md);
+  }
+
   .filter-modal-backdrop {
     position: fixed;
     inset: 0;

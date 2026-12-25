@@ -106,3 +106,15 @@
     emit('update:modelValue', false)
   }
 </script>
+
+<style scoped lang="scss">
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--el-overlay-color-lighter, var(--el-mask-color));
+  }
+</style>

@@ -8,7 +8,12 @@
       <button class="btn-primary btn-xs" @click="$emit('createGroup')">+ 新建组</button>
     </div>
 
-    <div v-if="groups.length === 0" class="filter-empty"> 暂无关键词组，点击「+ 新建组」创建 </div>
+    <ElEmpty v-if="groups.length === 0" :image-size="60">
+      <template #description>
+        <div class="text-xs text-text-muted">暂无关键词组</div>
+        <ElButton size="small" class="mt-2" @click="$emit('createGroup')">新建关键词组</ElButton>
+      </template>
+    </ElEmpty>
 
     <div v-else class="keyword-group-list">
       <div

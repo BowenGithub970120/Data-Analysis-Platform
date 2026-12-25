@@ -140,47 +140,7 @@
               <button class="config-close" @click="showConfigDialog = false">✕</button>
             </div>
             <div class="config-dialog-body">
-              <div v-for="(mp, idx) in configList" :key="mp.id" class="config-mp-card">
-                <div class="flex items-center gap-2 mb-3">
-                  <span class="text-base">{{ mp.emoji }}</span>
-                  <span class="text-sm font-medium text-text-primary">{{ mp.name }}</span>
-                </div>
-                <div class="space-y-2">
-                  <div>
-                    <label class="block text-xs text-text-muted mb-1">API URL</label>
-                    <input
-                      v-model="configList[idx].api_url"
-                      class="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-primary/40"
-                      :placeholder="`https://admin.cokuai.com/api/xxx`"
-                    />
-                  </div>
-                  <div v-if="mp.id !== 'cokuai'" class="grid grid-cols-2 gap-2 mt-2">
-                    <div>
-                      <label class="block text-xs text-text-muted mb-1">最大翻页数</label>
-                      <input
-                        v-model.number="configList[idx].max_pages"
-                        type="number"
-                        min="1"
-                        max="50"
-                        class="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-primary/40"
-                      />
-                    </div>
-                    <div class="flex items-center gap-2 pt-5">
-                      <label class="text-xs text-text-muted">增量爬取</label>
-                      <label class="inline-flex items-center cursor-pointer">
-                        <input
-                          v-model="configList[idx].incremental"
-                          type="checkbox"
-                          class="sr-only peer"
-                        />
-                        <div
-                          class="relative w-7 h-4 bg-white/10 peer-checked:bg-primary/40 rounded-full after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-full"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <MiniProgramConfigForm ref="miniappFormRef" v-model="configList" />
             </div>
             <div class="config-dialog-footer">
               <button class="config-btn-cancel" @click="showConfigDialog = false">取消</button>
@@ -197,7 +157,20 @@
 
 <script setup lang="ts">
   // 审计#9批次2: 类型错误已修复
-  import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
+  import {
+    ref,
+    computed,
+    reactive,
+    onMounted,
+    onUnmounted,
+    onActivated,
+    onDeactivated,
+    watch
+  } from 'vue'
+  import { useConsoleBridge } from './composables/useConsoleBridge'
+  import MiniProgramConfigForm, {
+    type MiniProgramConfigItem
+  } from './components/MiniProgramConfigForm.vue'
   import { ElMessage } from '@/utils/element'
   import {
     getAllMiniProgramStatus,
@@ -207,12 +180,7 @@
     type MiniProgramCrawlerStats,
     createMiniProgramLogWs
   } from '@/api/system/crawler-miniapp'
-  import {
-    startCrawler,
-    stopCrawler,
-    getCrawlerConfig,
-    updateCrawlerConfig
-  } from '@/api/system/crawler-manage'
+  import { startCrawler, stopCrawler } from '@/api/system/crawler-manage'
   import { getAccessToken } from '@/services/auth/auth-service'
 
   defineOptions({ name: 'MiniProgramCrawlerPanel' })
@@ -246,89 +214,24 @@
   const logLines = ref<string[]>([])
   const logBoxRef = ref<HTMLElement | null>(null)
 
-  let pollTimer: ReturnType<typeof setInterval> | null = null
   let ws: WebSocket | null = null
 
   // ── 配置弹窗 ──
   const showConfigDialog = ref(false)
   const saving = ref(false)
-  const configList = ref<
-    {
-      id: string
-      name: string
-      emoji: string
-      api_url: string
-      tenant_id: string
-      token: string
-      max_pages: number
-      incremental: boolean
-    }[]
-  >([])
+  const configList = ref<MiniProgramConfigItem[]>([])
+
+  const miniappFormRef = ref<InstanceType<typeof MiniProgramConfigForm> | null>(null)
 
   async function openConfig() {
-    configList.value = miniPrograms.value.map((mp) => ({
-      id: mp.id,
-      name: mp.name,
-      emoji: mp.emoji,
-      api_url: '',
-      tenant_id: mp.id === 'cokuai' ? 'cokuai' : '',
-      token: '',
-      max_pages: 5,
-      incremental: true
-    }))
-
-    try {
-      const cfg = await getCrawlerConfig()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      const miniappCfg = cfg.wechat_miniapp || ({} as any)
-      const miniapps = miniappCfg.miniapps || {}
-      configList.value = configList.value.map((item) => {
-        const saved = miniapps[item.id] || {}
-        return {
-          ...item,
-          api_url: saved.api_url || '',
-          tenant_id: (saved.auth_config || {}).tenant_id || (item.id === 'cokuai' ? 'cokuai' : ''),
-          token: (saved.auth_config || {}).token || '',
-          max_pages: saved.max_pages ?? item.max_pages,
-          incremental: saved.incremental ?? true
-        }
-      })
-    } catch (error) {
-      console.error('[MiniProgramCrawlerPanel->saved] error:', error)
-    }
-
     showConfigDialog.value = true
+    configList.value = (await miniappFormRef.value?.load()) ?? []
   }
 
   async function saveAllConfig() {
     saving.value = true
     try {
-      const fullConfig = await getCrawlerConfig()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      const miniappCfg = fullConfig.wechat_miniapp || ({} as any)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      const miniapps: Record<string, any> = {}
-
-      for (const item of configList.value) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-        const entry: Record<string, any> = {
-          enabled: true,
-          name: item.name,
-          api_url: item.api_url,
-          max_pages: item.max_pages,
-          incremental: item.incremental,
-          auth_config: {
-            tenant_id: item.tenant_id,
-            token: item.token
-          },
-          headers: {}
-        }
-        miniapps[item.id] = entry
-      }
-
-      miniappCfg.miniapps = miniapps
-      fullConfig.wechat_miniapp = miniappCfg
-      await updateCrawlerConfig(fullConfig)
+      await miniappFormRef.value?.save(configList.value)
       ElMessage.success('配置已保存')
       showConfigDialog.value = false
     } catch (e: unknown) {
@@ -460,24 +363,38 @@
     )
   }
 
+  // B4：移除 5s 轮询，消费唯一调度器的 viewModel 运行状态
+  const bridge = useConsoleBridge()
+  watch(
+    () => bridge?.tickSeq.value ?? 0,
+    () => {
+      const mpSources = (bridge?.viewModel.value.sources ?? []).filter(
+        (s) => s.domainKey === 'mini-program' && s.nativeKey.startsWith('miniapp:')
+      )
+      const active = mpSources.find((s) => s.state === 'running')
+      running.value = Boolean(active)
+      runningMpId.value = active?.nativeKey.slice('miniapp:'.length) ?? null
+      if (running.value && !ws) connectWs()
+    }
+  )
+
+  function release(): void {
+    if (ws) {
+      ws.close()
+      ws = null
+    }
+  }
+
   onMounted(async () => {
     await refreshAll()
-    pollTimer = setInterval(async () => {
-      try {
-        const s = await getAllMiniProgramStatus()
-        running.value = Object.values(s).some((v) => v?.running)
-        if (!running.value) runningMpId.value = null
-        if (running.value && !ws) connectWs()
-      } catch (error) {
-        console.error('[MiniProgramCrawlerPanel->s] error:', error)
-      }
-    }, 5000)
   })
 
-  onUnmounted(() => {
-    if (pollTimer) clearInterval(pollTimer)
-    if (ws) ws.close()
+  onActivated(async () => {
+    await refreshAll()
   })
+
+  onDeactivated(() => release())
+  onUnmounted(() => release())
 </script>
 
 <style scoped>

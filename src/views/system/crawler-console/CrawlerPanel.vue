@@ -1,5 +1,5 @@
 <template>
-  <div class="crawler-panel h-full flex flex-col">
+  <div class="crawler-panel h-full flex flex-col" data-console-source-key="article">
     <div class="flex items-center justify-between mb-5">
       <div>
         <h3 class="text-sm font-semibold text-text-primary">资讯爬虫管理</h3>
@@ -102,27 +102,75 @@
           </button>
         </div>
 
-        <CrawlerRuntimePanel
-          v-if="store.crawlStatus.running"
-          v-model:show-detail-progress="showDetailProgress"
-          :progress-stage="progressStage"
-          :progress-headline="progressHeadline"
-          :progress-description="progressDescription"
-          :progress-summary="progressSummary"
-          :progress-bar-width="progressBarWidth"
-          :progress-stage-class="progressStageClass"
-          :progress-dot-class="progressDotClass"
-          :progress-bar-class="progressBarClass"
-          :progress-tone-class="progressToneClass"
-          :active-spider-label="activeSpiderLabel"
-          :running-spider-count="runningSpiderCount"
-          :completed-spider-count="completedSpiderCount"
-          :failed-spider-count="failedSpiderCount"
-          :pending-spider-count="pendingSpiderCount"
-          :initialization-label="initializationLabel"
-          :progress-micro-status="progressMicroStatus"
-          :visible-spider-progress-list="visibleSpiderProgressList"
-        />
+        <div v-if="store.crawlStatus.running" class="article-runtime">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-medium text-text-primary">{{ progressHeadline }}</span>
+            <span class="text-xs text-text-muted">{{ progressMicroStatus }}</span>
+          </div>
+          <div class="text-xs text-text-muted mt-1">{{ progressDescription }}</div>
+          <ElProgress
+            :percentage="progressBarWidth"
+            :stroke-width="6"
+            :show-text="false"
+            class="article-runtime__bar"
+            :aria-label="`资讯爬取总体进度 ${progressSummary}`"
+          />
+          <div class="flex items-center justify-between gap-2 text-xs text-text-muted">
+            <span
+              >{{ progressSummary }} · 完成 {{ completedSpiderCount }} / 失败
+              {{ failedSpiderCount }} / 待执行 {{ pendingSpiderCount }}</span
+            >
+            <span>{{ estimatedRemainingText }}</span>
+          </div>
+
+          <div
+            v-if="visibleSpiderProgressList.length > 0"
+            ref="detailProgressRef"
+            class="article-runtime__details"
+          >
+            <button
+              type="button"
+              class="w-full flex items-center justify-between article-runtime__toggle"
+              :aria-expanded="showDetailProgress"
+              @click="showDetailProgress = !showDetailProgress"
+            >
+              <span class="text-xs text-text-muted"
+                >逐 spider 明细（{{ visibleSpiderProgressList.length }}）</span
+              >
+              <span class="text-xs text-primary">
+                {{ showDetailProgress ? '收起明细' : '展开明细' }}
+              </span>
+            </button>
+            <div v-if="showDetailProgress" class="article-runtime__list">
+              <div
+                v-for="item in visibleSpiderProgressList"
+                :key="item.key"
+                class="article-runtime__item"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs text-text-secondary truncate">{{ item.label }}</span>
+                  <span class="text-xs text-text-muted"
+                    >{{ item.statusLabel }} · {{ item.counterText }}</span
+                  >
+                </div>
+                <ElProgress :percentage="item.progressWidth" :stroke-width="4" :show-text="false" />
+                <div class="flex items-center justify-between gap-2 text-xs text-text-muted">
+                  <span class="truncate">{{ item.metaText }}</span>
+                  <span>{{ item.durationText }}</span>
+                </div>
+                <div v-if="item.error" class="text-xs crawler-status-error truncate">{{
+                  item.error
+                }}</div>
+              </div>
+            </div>
+          </div>
+          <ElEmpty v-else :image-size="48">
+            <template #description>
+              <div class="text-xs text-text-muted">暂无逐 spider 明细</div>
+              <ElButton size="small" class="mt-2" @click="refreshConsole">刷新进度</ElButton>
+            </template>
+          </ElEmpty>
+        </div>
 
         <div v-if="store.crawlStatus.last_result" class="mt-3">
           <div class="flex items-center justify-between mb-1">
@@ -174,10 +222,20 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
+  import {
+    ref,
+    onMounted,
+    onUnmounted,
+    onActivated,
+    onDeactivated,
+    computed,
+    watch,
+    nextTick
+  } from 'vue'
+  import { useConsoleBridge } from './composables/useConsoleBridge'
   import { ElMessage } from '@/utils/element'
   import { useCrawlerStore } from '@/store/modules/industry-news'
-  import CrawlerRuntimePanel from './components/CrawlerRuntimePanel.vue'
+  import { calcDuration, formatDuration } from '@/composables/useCrawlerPolling'
   import SourceDistributionCard from './components/SourceDistributionCard.vue'
   import CrawlerPanelSettings from './CrawlerPanelSettings.vue'
   import { useCrawlProgress } from '@/composables/useCrawlProgress'
@@ -228,7 +286,7 @@
     await store.fetchStatus()
     await store.fetchCrawlProgress()
     if (!store.crawlStatus.running) {
-      stopPolling()
+      stopRuntimeTracking()
       onCrawlEnd()
     }
   }
@@ -241,30 +299,56 @@
     ElMessage.success(`爬取已完成，新增 ${totalNew} 篇文章`)
   }
 
-  const { spiderTimers, initWaitSeconds, startInitWaitTimer, startPolling, stopPolling } =
-    useCrawlerPolling(crawlProgress, onPollTick)
+  const {
+    spiderTimers,
+    initWaitSeconds,
+    startInitWaitTimer,
+    stopInitWaitTimer,
+    startSpiderTimers,
+    stopSpiderTimers
+  } = useCrawlerPolling(crawlProgress, onPollTick)
+
+  // B4：不启动 useCrawlerPolling 内置 5s pollTimer，仅保留 1s 运行耗时 UI 计时器
+  function beginRuntimeTracking(): void {
+    startSpiderTimers()
+  }
+
+  function stopRuntimeTracking(): void {
+    stopInitWaitTimer()
+    stopSpiderTimers()
+  }
 
   // ========= 接入 useCrawlProgress composable =========
   const {
     completedSpiderCount,
     failedSpiderCount,
     pendingSpiderCount,
-    runningSpiderCount,
-    hasStartedAnySpider,
     progressStage,
     progressHeadline,
     progressDescription,
     progressSummary,
     progressBarWidth,
-    progressToneClass,
-    progressBarClass,
-    progressDotClass,
-    progressStageClass,
     progressMicroStatus,
-    activeSpiderLabel,
-    initializationLabel,
     visibleSpiderProgressList
   } = useCrawlProgress(store.crawlStatus, crawlProgress, spiderTimers, initWaitSeconds)
+
+  /** 基于已完成 spider 平均耗时与 spiderTimers 估算剩余时间 */
+  const estimatedRemainingText = computed(() => {
+    const total =
+      Number((crawlProgress as Record<string, unknown>).total_spiders) ||
+      visibleSpiderProgressList.value.length
+    const done = completedSpiderCount.value + failedSpiderCount.value
+    const remaining = Math.max(0, total - done)
+    if (!store.crawlStatus.running || remaining === 0) return '预计剩余 —'
+    const durations = Object.values(crawlProgress.spider_progress ?? {})
+      .map((info) => calcDuration(info?.start_time ?? '', info?.end_time ?? ''))
+      .filter((sec) => sec > 0)
+    const live = Object.values(spiderTimers.value).filter((sec) => sec > 0)
+    const samples = durations.length > 0 ? durations : live
+    if (samples.length === 0) return '预计剩余 —'
+    const avg = samples.reduce((sum, sec) => sum + sec, 0) / samples.length
+    return `预计剩余 ${formatDuration(Math.round(remaining * avg))}`
+  })
 
   // ========= 最近结果卡片（保留在主文件中） =========
   const lastResultStatusText = computed(() => {
@@ -305,32 +389,26 @@
     ])
   }
 
-  // ========= 自动展开明细 =========
-  watch(
-    () => ({
-      running: !!store.crawlStatus.running,
-      started: hasStartedAnySpider.value,
-      detailCount: visibleSpiderProgressList.value.length
-    }),
-    async ({ running, started, detailCount }) => {
-      if (
-        running &&
-        started &&
-        detailCount > 0 &&
-        !autoOpenedDetail.value &&
-        !showDetailProgress.value
-      ) {
-        showDetailProgress.value = true
-        autoOpenedDetail.value = true
-        await nextTick()
-        detailProgressRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-      }
-      if (!running) {
-        autoOpenedDetail.value = false
-      }
-    },
-    { immediate: true }
-  )
+  // ========= 自动展开明细：仅「非 RUNNING→RUNNING」展开一次 =========
+  let lastProgressStage = progressStage.value
+  watch(progressStage, async (stage) => {
+    const transitionedToRunning = lastProgressStage !== 'running' && stage === 'running'
+    lastProgressStage = stage
+    if (
+      transitionedToRunning &&
+      !autoOpenedDetail.value &&
+      visibleSpiderProgressList.value.length > 0
+    ) {
+      showDetailProgress.value = true
+      autoOpenedDetail.value = true
+      await nextTick()
+      detailProgressRef.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+    if (stage === 'idle') {
+      autoOpenedDetail.value = false
+      showDetailProgress.value = false
+    }
+  })
 
   watch(
     visibleSpiderProgressList,
@@ -353,7 +431,7 @@
     await store.fetchStatus()
     if (store.crawlStatus.running) {
       ElMessage.warning('爬取任务已在运行中')
-      startPolling()
+      beginRuntimeTracking()
       return
     }
 
@@ -369,7 +447,7 @@
         store.crawlStatus.running = true
         store.crawlStatus.state = 'starting'
         startInitWaitTimer()
-        startPolling()
+        beginRuntimeTracking()
         // 后台验证启动状态
         let retries = 0
         const maxRetries = 5
@@ -420,7 +498,7 @@
     const res = (await store.stopCrawl()) as CrawlActionResult
     if (res.code === 200) {
       ElMessage.success('爬取已停止')
-      stopPolling()
+      stopRuntimeTracking()
     } else {
       ElMessage.error(res.data?.msg || res.msg || '停止失败')
     }
@@ -469,17 +547,29 @@
     await saveTranslateConfig(config)
   }
 
+  // B4：资讯业务进度复用页面唯一调度节拍，不自启 5s 轮询
+  const bridge = useConsoleBridge()
+  watch(
+    () => bridge?.tickSeq.value ?? 0,
+    () => {
+      if (store.crawlStatus.running) void onPollTick()
+    }
+  )
+
   // ========= 生命周期 =========
   onMounted(async () => {
     await refreshConsole()
     if (store.crawlStatus.running) {
-      startPolling()
+      beginRuntimeTracking()
     }
   })
 
-  onUnmounted(() => {
-    stopPolling()
+  onActivated(async () => {
+    await refreshConsole()
   })
+
+  onDeactivated(() => stopRuntimeTracking())
+  onUnmounted(() => stopRuntimeTracking())
 </script>
 <style scoped lang="scss">
   .crawler-panel {
@@ -818,5 +908,55 @@
       flex-direction: column;
       align-items: flex-start;
     }
+  }
+
+  .article-runtime {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--art-bg-panel);
+    border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-md);
+  }
+
+  .article-runtime__bar {
+    margin: 4px 0;
+  }
+
+  .article-runtime__details {
+    padding-top: 8px;
+    border-top: 1px solid var(--art-card-border);
+  }
+
+  .article-runtime__toggle {
+    padding: 4px 0;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .article-runtime__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    padding-right: 4px;
+    overflow-y: auto;
+  }
+
+  .article-runtime__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--art-bg-elevated);
+    border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-sm);
+  }
+
+  .crawler-status-error {
+    color: var(--art-error);
   }
 </style>

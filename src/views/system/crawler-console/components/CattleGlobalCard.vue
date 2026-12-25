@@ -1,5 +1,9 @@
 <template>
-  <div class="cg-card" :class="{ 'is-running': isRunning, 'is-error': hasError }">
+  <div
+    class="cg-card"
+    :class="{ 'is-running': isRunning, 'is-error': hasError }"
+    :data-console-source-key="config.key"
+  >
     <!-- 顶部：显示名 + 脚本名 + 目标DB -->
     <div class="cg-card__header">
       <div class="cg-card__title-row">
@@ -39,14 +43,15 @@
       <!-- DDD 模式进度条 -->
       <div v-if="isDddMode && dddStatus" class="cg-card__metric cg-card__metric--full">
         <span class="cg-card__metric-label">已采集</span>
-        <div class="cg-card__progress-wrap">
-          <div
-            class="cg-card__progress-bar"
-            :style="{ width: dddProgressPercent + '%' }"
-            :class="dddProgressClass"
+        <div class="cg-card__progress-wrap cg-card__progress-wrap--slim">
+          <ElProgress
+            :percentage="dddProgressPercent"
+            :stroke-width="4"
+            :show-text="false"
+            :aria-label="`${config.displayName} 已采集 ${dddStatus.tableCount} 表`"
           />
-          <span class="cg-card__progress-text">
-            {{ dddStatus.tableCount }} 表 · {{ formatNumber(dddStatus.totalRows) }} 行
+          <span class="cg-card__progress-text cg-card__progress-text--below">
+            {{ dddStatus.tableCount }} 表 · {{ dddStatus.totalRows.toLocaleString() }} 行
           </span>
         </div>
       </div>
@@ -207,24 +212,11 @@
     return Math.min(100, Math.round((props.dddStatus.tableCount / maxTables) * 100))
   })
 
-  const dddProgressClass = computed(() => {
-    const pct = dddProgressPercent.value
-    if (pct >= 80) return 'is-high'
-    if (pct >= 40) return 'is-mid'
-    return 'is-low'
-  })
-
   const dddLastFetchedText = computed(() => {
     const t = props.dddStatus?.lastFetched
     if (!t) return '—'
     return relativeTime(t)
   })
-
-  function formatNumber(n: number): string {
-    if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M'
-    if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K'
-    return String(n)
-  }
 
   // ── 覆盖范围提示（仅「美国」卡片）──
   // 修复 D：美国卡仅更新 usda_* 系列（约 37 表）；美国产业 tab（USADashboard S1-S5 链）
@@ -439,3 +431,22 @@
 </script>
 
 <style scoped lang="scss" src="./CattleGlobalCard.scss"></style>
+
+<style scoped lang="scss">
+  .cg-card__progress-wrap--slim {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: auto;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .cg-card__progress-text--below {
+    position: static;
+    inset: auto;
+    justify-content: flex-start;
+    font-size: 11px;
+    line-height: 16px;
+  }
+</style>

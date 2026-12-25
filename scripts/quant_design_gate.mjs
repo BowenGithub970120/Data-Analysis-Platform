@@ -36,7 +36,8 @@ const SCOPE = [
   'src/views/quant-analysis',
   'src/components/quant-analysis',
   'src/components/AuthButton.vue',
-  'src/directives/core/auth.ts'
+  'src/directives/core/auth.ts',
+  'src/views/system/crawler-console'
 ]
 
 // 4px 基准刻度；1px/2px 允许用于边框与光学微调

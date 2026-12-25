@@ -109,7 +109,17 @@
 
 <script setup lang="ts">
   // 审计#9批次2: 类型错误已修复
-  import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
+  import {
+    ref,
+    reactive,
+    onMounted,
+    onUnmounted,
+    onActivated,
+    onDeactivated,
+    computed,
+    watch
+  } from 'vue'
+  import { useConsoleBridge } from './composables/useConsoleBridge'
   import { ElMessage } from '@/utils/element'
   import { getAccessToken } from '@/services/auth/auth-service'
   import CrawlerCard from './components/CrawlerCard.vue'
@@ -726,28 +736,42 @@
     }
   }
 
-  let pollTimer: ReturnType<typeof setInterval> | null = null
+  // B4：移除 5s 业务轮询，消费页面唯一调度器的 tickSeq / viewModel
+  const bridge = useConsoleBridge()
+  watch(
+    () => bridge?.tickSeq.value ?? 0,
+    () => {
+      if (!bridge) return
+      for (const source of bridge.viewModel.value.sources) {
+        const name = source.nativeKey
+        if (!status[name]) continue
+        status[name].running = source.state === 'running' || source.state === 'starting'
+        status[name].state = source.state
+        status[name].start_error = source.errorReason ?? undefined
+        status[name].message = source.errorReason ?? undefined
+      }
+      maybeOpenMooketReloginDialog()
+      for (const name of crawlerNames) {
+        if (status[name]?.running && !wsMap[name]) void connectWs(name)
+      }
+    }
+  )
+
+  function release(): void {
+    stopMooketQrcodePoll()
+    for (const name of crawlerNames) disconnectWs(name)
+  }
 
   onMounted(() => {
     refreshAll()
     refreshMooketAuthStatus()
-    pollTimer = setInterval(async () => {
-      try {
-        const res = await getAllCrawlerStatus()
-        if (res) {
-          Object.assign(status, res)
-          maybeOpenMooketReloginDialog()
-          for (const name of crawlerNames) {
-            if (status[name]?.running && !wsMap[name]) void connectWs(name)
-          }
-        }
-      } catch {}
-    }, 5000)
   })
 
-  onUnmounted(() => {
-    stopMooketQrcodePoll()
-    if (pollTimer) clearInterval(pollTimer)
-    for (const name of crawlerNames) disconnectWs(name)
+  onActivated(() => {
+    refreshAll()
+    refreshMooketAuthStatus()
   })
+
+  onDeactivated(() => release())
+  onUnmounted(() => release())
 </script>
