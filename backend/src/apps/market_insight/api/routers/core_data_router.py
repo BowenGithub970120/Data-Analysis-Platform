@@ -504,6 +504,18 @@ def get_brazil_export_chart(current_user=Depends(get_current_user)):
 
     try:
         data = get_brazil_export_timeseries()
+        # 空列表边界防御：无数据时返回空结构而非 None，避免前端解析崩溃
+        if not data or not data.get("dates"):
+            return {
+                "data": {
+                    "dates": [],
+                    "quantity": [],
+                    "price": [],
+                    "unit_quantity": "千吨",
+                    "unit_price": "美元/吨",
+                },
+                "error": None,
+            }
         return {"data": data, "error": None}
     except Exception as e:
         logger.exception("获取巴西出口图表数据失败")

@@ -21,7 +21,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from backend.src.apps import ROUTER_PREFIX
@@ -199,8 +199,8 @@ async def get_library_strategies(
 async def get_backtest_history(
     strategy_id: str | None = None,
     stock_code: str | None = None,
-    limit: int = 200,
-    offset: int = 0,
+    limit: int = Query(200, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
     service: BacktestService = Depends(get_backtest_service),
 ):
     result = service.get_backtest_history(

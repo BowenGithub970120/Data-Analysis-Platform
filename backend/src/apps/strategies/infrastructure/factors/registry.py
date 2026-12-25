@@ -19,6 +19,7 @@ from __future__ import annotations
 import importlib.util
 import logging
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -438,13 +439,16 @@ class UnifiedFactorRegistry:
 # ── 单例 ─────────────────────────────────────────────────────────────────────
 
 _registry: UnifiedFactorRegistry | None = None
+_registry_lock = threading.Lock()
 
 
 def get_unified_registry() -> UnifiedFactorRegistry:
-    """获取统一因子注册表单例"""
+    """获取统一因子注册表单例（线程安全，避免并发重入初始化）。"""
     global _registry
     if _registry is None:
-        _registry = UnifiedFactorRegistry()
+        with _registry_lock:
+            if _registry is None:
+                _registry = UnifiedFactorRegistry()
     return _registry
 
 

@@ -845,6 +845,21 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
 # 静态基线与 Supabase 授权取**并集**（基线是下限，数据只做加法），
 # 这样授权数据落地是纯增量，不会反向收紧基线里已有的权限。
 PERM_ROLE_GRANTS: dict[str, set[str]] = {
+    # L3 修复（R_SUPER 门禁缺漏）：
+    # 此前静态基线只列了 R_ADMIN，R_SUPER 在运行时靠 ``_is_super`` 短路放行；
+    # 一旦有新代码路径直接读 ``_static_role_perms``（绕过 ``_is_super`` 短路），
+    # R_SUPER 将没有任何 quant-analysis:* 权限，被误判为无权限 → 403。
+    # 现显式把 R_SUPER 与 R_ADMIN 的 quant-analysis:* 授权对齐，保证静态基线
+    # 本身就是完整的（不依赖短路）。
+    "R_SUPER": {
+        "quant-analysis:strategy:add",
+        "quant-analysis:strategy:edit",
+        "quant-analysis:strategy:delete",
+        "quant-analysis:strategy:save",
+        "quant-analysis:strategy:version",
+        "quant-analysis:strategy:backtest",
+        "quant-analysis:strategy:export",
+    },
     "R_ADMIN": {
         "quant-analysis:strategy:add",
         "quant-analysis:strategy:edit",

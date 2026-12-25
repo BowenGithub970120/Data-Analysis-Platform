@@ -101,14 +101,30 @@ async def run_ai_pipeline(request: Request, payload: dict = None, handler=Depend
         def on_progress(event: dict[str, Any]) -> None:
             progress_events.append(event)
 
-        result = await handler.run_ai_pipeline_streaming(uid, body, on_progress=on_progress)
-
-        # Yield each progress event as SSE
-        for event in progress_events:
-            yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
-
-        # Yield final result
-        yield f"data: {json.dumps({'type': 'complete', 'result': result}, ensure_ascii=False, default=str)}\n\n"
+        # L5 修复：把 SSE 主流程包在 try/except/finally 中，确保：
+        #   1. 下游 consumer 中途断开（GeneratorExit / CancelledError）时，
+        #      ``run_ai_pipeline_streaming`` 内的 persist（DB 写）仍会通过
+        #      ``_persist_experiment_sync`` 的 finally 块关闭连接；
+        #   2. 异常路径也能向 client 推送一个 ``type: error`` 事件，避免
+        #      前端 EventSource 静默挂起。
+        result: dict[str, Any] | None = None
+        error_payload: str | None = None
+        try:
+            result = await handler.run_ai_pipeline_streaming(uid, body, on_progress=on_progress)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("AI pipeline SSE stream failed: %s", exc)
+            error_payload = str(exc)
+        finally:
+            # 无论成功 / 失败 / 被取消，都把已积累的进度事件刷给 client。
+            for event in progress_events:
+                yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+            if error_payload is not None:
+                yield (
+                    f"data: {json.dumps({'type': 'error', 'error': error_payload}, ensure_ascii=False, default=str)}\n\n"
+                )
+            else:
+                # Yield final result
+                yield f"data: {json.dumps({'type': 'complete', 'result': result}, ensure_ascii=False, default=str)}\n\n"
 
     return StreamingResponse(
         _sse_generator(),

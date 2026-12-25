@@ -35,8 +35,8 @@ def get_strategy_list() -> list:
                                 params_list.append({"name": pname, **pval})
                             else:
                                 params_list.append({"name": pname, "default": pval})
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning("[get_strategy_list] 解析策略参数 JSON 失败, 跳过该项: %s", e)
             result.append(
                 {
                     "id": r.id,

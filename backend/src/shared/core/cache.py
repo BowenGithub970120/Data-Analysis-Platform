@@ -367,11 +367,33 @@ class CacheManager:
             f"CacheManager 初始化: enabled={self.enabled}, ttl={self.ttl}s, redis={'启用' if self._l2 else '禁用'}"
         )
 
-    def _generate_cache_key(self, func_name: str, **kwargs: Any) -> str:
+    def _generate_cache_key(self, func_name: str, *args: Any, **kwargs: Any) -> str:
+        # 提取用户身份：如果调用方通过 kwargs/args 传入了 user（Depends(get_current_user)），
+        # 必须纳入 key，否则不同用户会共享同一缓存（quant-shared TTL 缓存越权读取）。
+        user_id = self._extract_user_id(args, kwargs)
+        if user_id is not None:
+            kwargs = {**kwargs, "_user_id": user_id}
         sorted_params = sorted(kwargs.items())
         param_str = json.dumps(sorted_params, sort_keys=True, default=str)
         param_hash = hashlib.md5(param_str.encode()).hexdigest()[:8]
         return f"{self._key_prefix}{func_name}:{param_hash}"
+
+    @staticmethod
+    def _extract_user_id(args: tuple[Any, ...], kwargs: dict[str, Any]) -> str | None:
+        """从 Depends 注入的 user dict 中提取用户 id，用于缓存 key 隔离。"""
+        candidates: list[Any] = []
+        for key in ("_user", "current_user", "user", "_current_user"):
+            if key in kwargs:
+                candidates.append(kwargs[key])
+        candidates.extend(a for a in args if isinstance(a, dict))
+        for cand in candidates:
+            if not isinstance(cand, dict):
+                continue
+            for field in ("sub", "user_id", "id"):
+                val = cand.get(field)
+                if val:
+                    return str(val)
+        return None
 
     # ── 核心 API ─────────────────────────────────────────────────────────────
 
@@ -548,7 +570,7 @@ class CacheManager:
                 if not self.enabled:
                     return func(*args, **kwargs)
                 name = func_name or func.__name__
-                cache_key = self._generate_cache_key(name, **kwargs)
+                cache_key = self._generate_cache_key(name, *args, **kwargs)
                 cached_value = self.get(cache_key)
                 if cached_value is not None:
                     return cached_value
@@ -569,7 +591,7 @@ class CacheManager:
                 if not self.enabled:
                     return await func(*args, **kwargs)
                 name = func_name or func.__name__
-                cache_key = self._generate_cache_key(name, **kwargs)
+                cache_key = self._generate_cache_key(name, *args, **kwargs)
                 cached_value = self.get(cache_key)
                 if cached_value is not None:
                     return cached_value

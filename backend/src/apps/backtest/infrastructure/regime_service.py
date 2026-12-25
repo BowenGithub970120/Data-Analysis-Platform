@@ -6,6 +6,7 @@
 使用 DataAPI.fetch_ohlcv() (akshare/xtquant 自动降级) 获取 OHLCV 数据。
 """
 
+import asyncio
 import logging
 import re
 from datetime import datetime, timedelta
@@ -79,7 +80,13 @@ class RegimeService:
                 :10
             ]
 
-            df = _fetch_ohlcv_df(symbol, start_date, end_date, timeframe)
+            df = await asyncio.to_thread(
+                _fetch_ohlcv_df,
+                symbol,
+                start_date,
+                end_date,
+                timeframe,
+            )
             if df.empty:
                 return {"code": 1, "data": None, "message": f"未获取到 {symbol} 的行情数据，请检查标的代码或数据源"}
 
@@ -110,7 +117,8 @@ class RegimeService:
             start_dt = end_dt - timedelta(days=365)
             market = _infer_market(symbol)
 
-            df = _fetch_ohlcv_df(
+            df = await asyncio.to_thread(
+                _fetch_ohlcv_df,
                 symbol=symbol,
                 start_date=start_dt.strftime("%Y-%m-%d"),
                 end_date=end_dt.strftime("%Y-%m-%d"),
@@ -120,7 +128,7 @@ class RegimeService:
                 return {"code": 0, "data": [], "message": "no data available"}
 
             result = _regime_service.detect(df, symbol=symbol, market=market, timeframe=timeframe)
-            segments = result.get("segments", [])
+            segments = result.get("segments", []) or []
 
             # 将 segments 转为前端 timeline 可消费的格式
             history = [

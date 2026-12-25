@@ -40,6 +40,35 @@ logger = logging.getLogger(__name__)
 DEFAULT_MAX_ROUNDS = 3
 DEFAULT_CANDIDATES_PER_ROUND = 5
 EARLY_STOP_SCORE = 82.0
+# L2 修复：累计总收益率阈值 —— 单轮即跌破 -20% 即判定策略不可行，提前终止。
+# 此前早停仅看 overall_score，过度亏损的策略会因偶然的高分指标继续消耗 LLM/backtest 预算。
+EARLY_STOP_TOTAL_RETURN_THRESHOLD = -0.20
+
+
+def _extract_total_return(backtest_result: dict[str, Any] | None) -> float | None:
+    """从 backtest_result 提取 totalReturn（兼容大小写与小数比例形式）。
+
+    - 归一化到小数比例（-0.35 表示 -35%）。
+    - backtest_result 缺失 / totalReturn 不可解析时返回 None（不参与早停）。
+    """
+    if not isinstance(backtest_result, dict):
+        return None
+    raw = (
+        backtest_result.get("totalReturn")
+        or backtest_result.get("total_return")
+        or backtest_result.get("totalPnl")
+        or backtest_result.get("pnl")
+    )
+    if raw is None:
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    # 同时兼容「-35（按百分比）」与「-0.35（按比例）」两种历史口径。
+    if abs(value) > 1.0:
+        value = value / 100.0
+    return value
 
 
 class ExperimentRunnerService:
@@ -213,13 +242,29 @@ class ExperimentRunnerService:
                     )
 
             # 2e. Early stop check
-            if self._is_satisfactory(overall, early_stop_score, optimization_target):
-                logger.info(
-                    "AI pipeline early stop at round %d: score=%.2f >= threshold=%.2f",
-                    round_num,
-                    overall,
-                    early_stop_score,
-                )
+            # L2：除了分数达阈，单轮总收益率跌破 EARLY_STOP_TOTAL_RETURN_THRESHOLD
+            # 也直接终止（避免在明显亏损的策略上继续消耗 LLM / backtest 预算）。
+            total_return = _extract_total_return(backtest_result)
+            if self._should_early_stop(
+                overall=overall,
+                early_stop_score=early_stop_score,
+                optimization_target=optimization_target,
+                total_return=total_return,
+            ):
+                if overall >= early_stop_score:
+                    logger.info(
+                        "AI pipeline early stop at round %d: score=%.2f >= threshold=%.2f",
+                        round_num,
+                        overall,
+                        early_stop_score,
+                    )
+                else:
+                    logger.warning(
+                        "AI pipeline early stop at round %d: total_return=%.4f <= threshold=%.2f",
+                        round_num,
+                        total_return,
+                        EARLY_STOP_TOTAL_RETURN_THRESHOLD,
+                    )
                 break
 
         elapsed = round(time.time() - t0, 1)
@@ -460,6 +505,26 @@ class ExperimentRunnerService:
         """
         return overall_score >= early_stop_score
 
+    @staticmethod
+    def _should_early_stop(
+        *,
+        overall: float,
+        early_stop_score: float,
+        optimization_target: str,
+        total_return: float | None,
+    ) -> bool:
+        """联合早停判定：分数达阈 OR 总收益率跌破硬阈值。
+
+        保留原 ``_is_satisfactory`` 行为的兼容（分数路径不变），新增
+        「total_return <= EARLY_STOP_TOTAL_RETURN_THRESHOLD」分支作为兜底——
+        防止明显亏损的策略被偶然高分指标拖住继续消耗 LLM/backtest 预算。
+        """
+        if overall >= early_stop_score:
+            return True
+        if total_return is not None and total_return <= EARLY_STOP_TOTAL_RETURN_THRESHOLD:
+            return True
+        return False
+
     # ------------------------------------------------------------------
     # Non-AI pipelines
     # ------------------------------------------------------------------
@@ -612,16 +677,12 @@ class ExperimentRunnerService:
         indicator_code = snapshot.get("code") or ""
         indicator_params = extract_indicator_params(indicator_code)
 
-        oos_meta = None
-        if oos_start is not None and oos_end is not None:
-            oos_meta = {
-                "enabled": True,
-                "trainStart": train_start.strftime("%Y-%m-%d"),
-                "trainEnd": train_end.strftime("%Y-%m-%d"),
-                "oosStart": oos_start.strftime("%Y-%m-%d"),
-                "oosEnd": oos_end.strftime("%Y-%m-%d"),
-                "trainRatio": 0.7,
-            }
+        oos_meta = self._build_oos_meta(
+            oos_start=oos_start,
+            oos_end=oos_end,
+            train_start=train_start,
+            train_end=train_end,
+        )
 
         return {
             "regime": regime,
@@ -936,3 +997,31 @@ class ExperimentRunnerService:
             candidate["oosDegradation"] = degradation
             candidate["oosOverfit"] = bool(degradation is not None and degradation > 0.4)
         return ranked
+
+    # ------------------------------------------------------------------
+    # 轻量拆分（2026-12-25）：把 ``run_structured_tune`` 中 OOS 元数据组装段
+    # 提取为独立方法，避免主函数过长。保持在本文件内，不拆分模块。
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _build_oos_meta(
+        *,
+        oos_start: datetime | None,
+        oos_end: datetime | None,
+        train_start: datetime,
+        train_end: datetime,
+    ) -> dict[str, Any] | None:
+        """构造 OOS 验证元数据（供前端展示训练/样本外划分）。
+
+        当 OOS 未启用（oos_start / oos_end 为 None）时返回 None。
+        """
+        if oos_start is None or oos_end is None:
+            return None
+        return {
+            "enabled": True,
+            "trainStart": train_start.strftime("%Y-%m-%d"),
+            "trainEnd": train_end.strftime("%Y-%m-%d"),
+            "oosStart": oos_start.strftime("%Y-%m-%d"),
+            "oosEnd": oos_end.strftime("%Y-%m-%d"),
+            "trainRatio": 0.7,
+        }

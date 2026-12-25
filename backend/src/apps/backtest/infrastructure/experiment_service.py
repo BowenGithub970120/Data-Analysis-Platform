@@ -16,6 +16,7 @@ Q-P1.1 阻塞收敛（2026-10-26）：原 6 个 async 方法在事件循环内�
 但先把「同步阻塞 async 端点」这一审计红线解除，进程池化留作后续优化）。
 """
 
+import contextlib
 import json
 import logging
 
@@ -57,21 +58,37 @@ def _persist_experiment_sync(
     result 为可变 dict，落库后写入 experimentId；网络/重计算已在调用方完成。
     result_json 在构造 ORM 时即序列化（此时 result 尚未含 experimentId），与原实现
     顺序一致。
+
+    L5 修复（SSE stream DB 连接泄露）：
+    ``get_sync_session()`` 返回的 session 用 ``with`` 语句可以保证正常路径下关闭，
+    但当 SSE generator 中途被 client 断开（GeneratorExit / CancelledError）时，
+    ``run_in_threadpool`` 仍在 worker 线程内执行 persist，若 ORM 构造阶段抛异常，
+    旧代码只 catch Exception，session 依赖 with 退出才 close；显式在 finally 里
+    ``db.close()`` 是双保险，防止长连接 / 多轮实验后 SQLite 文件句柄堆积。
     """
+    db = None
     try:
-        with get_sync_session() as db:
-            exp = ExperimentORM(
-                user_id=user_id,
-                strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
-                strategy_name=str(payload.get("base", {}).get("strategyName") or strategy_name),
-                config_json=json.dumps(payload, ensure_ascii=False, default=str),
-                status="completed",
-                result_json=json.dumps(result, ensure_ascii=False, default=str),
-            )
-            db.add(exp)
-            result["experimentId"] = exp.id
+        db = get_sync_session()
+        exp = ExperimentORM(
+            user_id=user_id,
+            strategy_id=str(payload.get("base", {}).get("strategyId") or ""),
+            strategy_name=str(payload.get("base", {}).get("strategyName") or strategy_name),
+            config_json=json.dumps(payload, ensure_ascii=False, default=str),
+            status="completed",
+            result_json=json.dumps(result, ensure_ascii=False, default=str),
+        )
+        db.add(exp)
+        db.commit()
+        result["experimentId"] = exp.id
     except Exception as exc:
         logger.warning("Failed to persist experiment record: %s", exc)
+        if db is not None:
+            with contextlib.suppress(Exception):
+                db.rollback()
+    finally:
+        if db is not None:
+            with contextlib.suppress(Exception):
+                db.close()
 
 
 def _get_experiment_sync(user_id: str, experiment_id: str) -> dict:

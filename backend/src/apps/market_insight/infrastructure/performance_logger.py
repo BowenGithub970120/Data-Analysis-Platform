@@ -36,10 +36,17 @@ def _get_conn() -> sqlite3.Connection:
     """获取数据库连接（schema 由 migrations/app/market_insight/0001_init.sql 提供）。
 
     调用方应使用 with 语句管理连接生命周期，或在使用后手动关闭。
+
+    C1 修复：显式设置 WAL + busy_timeout，避免高并发下 ``database is locked``。
+    （保留此函数签名不动：测试以 ``mock.patch("...performance_logger._get_conn")``
+    打桩，改动调用点会导致 mock 失效。）
     """
     db_path = get_db_file()
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=30)
+    # C1: 显式 WAL + busy_timeout（全局 sqlite_pragmas 包装在子进程/脚本路径可能未启用）
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -82,24 +89,31 @@ def log_model_performance(
     """
     try:
         with _get_conn() as conn:
-            conn.execute(
-                _INSERT_SQL,
-                {
-                    "model_key": model.model_name,
-                    "sheet_name": sheet_name,
-                    "target_col": target_col,
-                    "backtest_mape": None
-                    if model.backtest_mape != model.backtest_mape
-                    else float(model.backtest_mape),  # NaN → None
-                    "backtest_rmse": None if model.backtest_rmse != model.backtest_rmse else float(model.backtest_rmse),
-                    "data_points": data_points,
-                    "seasonal_strength": seasonal_strength,
-                    "trend_strength": trend_strength,
-                    "run_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
-                    "runtime_config_hash": _config_hash(runtime_config),
-                },
-            )
-            conn.commit()
+            try:
+                conn.execute(
+                    _INSERT_SQL,
+                    {
+                        "model_key": model.model_name,
+                        "sheet_name": sheet_name,
+                        "target_col": target_col,
+                        "backtest_mape": None
+                        if model.backtest_mape != model.backtest_mape
+                        else float(model.backtest_mape),  # NaN → None
+                        "backtest_rmse": None
+                        if model.backtest_rmse != model.backtest_rmse
+                        else float(model.backtest_rmse),
+                        "data_points": data_points,
+                        "seasonal_strength": seasonal_strength,
+                        "trend_strength": trend_strength,
+                        "run_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "runtime_config_hash": _config_hash(runtime_config),
+                    },
+                )
+                conn.commit()
+            except Exception:
+                # 保证所有异常路径都回滚，避免连接/事务悬挂
+                conn.rollback()
+                raise
     except Exception as _exc:
         logger.exception("model_performance_log 写入失败（不影响主流程）")
 

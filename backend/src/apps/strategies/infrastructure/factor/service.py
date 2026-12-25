@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from datetime import datetime, timezone
 from typing import Any
 
@@ -697,11 +698,14 @@ class FactorService:
 # ── 单例获取 ──────────────────────────────────────────────────────────────────
 
 _factor_service_instance: FactorService | None = None
+_factor_service_lock = threading.Lock()
 
 
 def get_factor_service() -> FactorService:
-    """获取 FactorService 单例"""
+    """获取 FactorService 单例（线程安全，避免并发重入初始化）。"""
     global _factor_service_instance
     if _factor_service_instance is None:
-        _factor_service_instance = FactorService()
+        with _factor_service_lock:
+            if _factor_service_instance is None:
+                _factor_service_instance = FactorService()
     return _factor_service_instance
