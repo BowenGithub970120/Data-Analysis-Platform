@@ -186,7 +186,7 @@
   }
 
   .crawler-status-error {
-    color: var(--art-error);
+    color: var(--state-error);
   }
 
   @media (width <= 1024px) {

@@ -1,0 +1,68 @@
+/* ConsoleWorkspace — 左 5 / 右 7 编排（SPEC §0.5.3；≤480 单列堆叠） */
+.console-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
+  align-items: start;
+  padding-top: 24px;
+  border-top: 1px solid var(--default-border);
+}
+
+.console-workspace__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.console-workspace__tabs {
+  margin-bottom: 12px;
+}
+
+.console-workspace__panel {
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.console-workspace__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+@media (width <= 1024px) {
+  .console-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-workspace * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}
+
+.console-workspace {
+  padding-top: 24px;
+  border-top: 1px solid var(--default-border);
+}
+
+.console-echo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-top: 20px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

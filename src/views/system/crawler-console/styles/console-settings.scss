@@ -1,0 +1,146 @@
+/**
+ * console-settings — 设置中心共用样式（VISUAL-SPEC §12）
+ *
+ * 抽屉两列骨架 / 分组粘顶标题 / 两列字段栅格 / 字段行 / 底部条 / 内联保存错误。
+ * 由 ConsoleSettingsDrawer 与各设置域子组件按 scoped src 引入。
+ */
+
+/* ── 抽屉骨架：两列 176px + 1fr，滚动只发生在表单层 ── */
+.cc-settings__layout {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  min-height: 320px;
+}
+
+.cc-settings__nav {
+  padding: 16px 0;
+  border-right: 1px solid var(--cc-hairline);
+}
+
+.cc-settings__main {
+  min-width: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+}
+
+/* ── 分组粘顶标题（当前分组始终可见） ── */
+.cc-settings__section-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-ink-2);
+  background: var(--default-box-color);
+  border-bottom: 1px solid var(--default-border);
+}
+
+/* ── 两列字段栅格（≤1024 单列） ── */
+.cc-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+/* ── 字段行 ── */
+.cc-settings__row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--cc-hairline);
+}
+
+.cc-settings__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.cc-settings__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cc-ink-2);
+}
+
+.cc-settings__desc {
+  font-size: 12px;
+  color: var(--cc-ink-3);
+}
+
+/* ── 底部条 ── */
+.cc-settings__footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-top: 1px solid var(--default-border);
+}
+
+.cc-settings__hint {
+  font-size: 12px;
+  color: var(--cc-ink-3);
+}
+
+/* ── 内联保存错误（§5.4：2px 左红条 + --state-error 文字 + 重试） ── */
+.cc-settings__error {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  margin: 16px 0 12px;
+  font-size: 12px;
+  color: var(--state-error);
+  background: color-mix(in oklch, var(--state-error) 8%, transparent);
+  border-left: 2px solid var(--state-error);
+  border-radius: var(--radius-sm);
+}
+
+.cc-settings__retry {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--state-error);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--state-error);
+  border-radius: var(--radius-sm);
+}
+
+/* ── 焦点环（不可删，quant_design_gate 检查） ── */
+.cc-settings__retry:focus-visible,
+.cc-settings__body :focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+/* ── 断点 ── */
+@media (width <= 1024px) {
+  .cc-settings__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (width <= 640px) {
+  .cc-settings__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .cc-settings__nav {
+    padding: 8px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--default-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-settings__layout *,
+  .cc-settings__footer * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

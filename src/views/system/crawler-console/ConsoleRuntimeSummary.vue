@@ -59,11 +59,8 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import type {
-    ConsoleActionKey,
-    ConsoleSourceState,
-    ConsoleTableRow
-  } from './composables/console-source-registry'
+  import type { ConsoleActionKey, ConsoleTableRow } from './composables/console-source-registry'
+  import { stateLabel } from './console-state-map'
 
   const ACTIVE_STATES = new Set<string>([
     'running',
@@ -92,18 +89,6 @@
   }>()
 
   const activeRows = computed(() => props.rows.filter((row) => ACTIVE_STATES.has(row.state)))
-
-  function stateLabel(state: ConsoleSourceState | string): string {
-    const labels: Record<string, string> = {
-      running: '运行中',
-      starting: '启动中',
-      stopping: '停止中',
-      paused: '已暂停',
-      warn_auth: '待授权',
-      error: '异常'
-    }
-    return labels[state] ?? state
-  }
 
   function uniqueAction(row: ConsoleTableRow): ConsoleActionKey {
     if (row.state === 'warn_auth') return 'auth'
@@ -193,7 +178,7 @@
     border: none;
 
     &.is-error {
-      color: var(--art-error);
+      color: var(--state-error);
     }
 
     &:hover,
@@ -220,6 +205,6 @@
   }
 
   .crawler-status-error {
-    color: var(--art-error);
+    color: var(--state-error);
   }
 </style>

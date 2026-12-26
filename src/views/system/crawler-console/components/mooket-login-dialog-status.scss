@@ -1,0 +1,128 @@
+/* MooketLoginDialog — 状态区 / 二维码 / 底部按钮 / 过渡（拆分文件，单文件 ≤150） */
+.mk-login__status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 16px 0;
+  text-align: center;
+}
+
+.mk-login__status-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+
+  &--running {
+    color: var(--state-info);
+  }
+
+  &--ok {
+    color: var(--state-success);
+  }
+
+  &--fail {
+    color: var(--state-error);
+  }
+}
+
+.mk-login__status-sub {
+  max-width: 320px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+.mk-login__retry {
+  padding: 4px 16px;
+  font-size: 12px;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--el-color-primary);
+  border-radius: 0;
+}
+
+.mk-login__qr-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.mk-login__qr {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--default-border);
+
+  &.is-dim {
+    opacity: 0.5;
+  }
+}
+
+.mk-login__qr-note {
+  font-size: 12px;
+  color: var(--art-gray-600);
+  text-align: center;
+}
+
+.mk-login__footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.mk-login__cancel,
+.mk-login__confirm {
+  padding: 8px 16px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--default-border);
+  border-radius: 0;
+}
+
+.mk-login__cancel {
+  color: var(--art-gray-600);
+  cursor: pointer;
+}
+
+.mk-login__confirm {
+  color: var(--art-gray-600);
+  cursor: not-allowed;
+  opacity: 0.5;
+
+  &.is-ok {
+    color: var(--state-success);
+    cursor: pointer;
+    border-color: var(--state-success);
+    opacity: 1;
+  }
+}
+
+.mk-login__icon-btn:focus-visible,
+.mk-login__choice:focus-visible,
+.mk-login__retry:focus-visible,
+.mk-login__cancel:focus-visible,
+.mk-login__confirm:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.mk-fade-enter-active,
+.mk-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.mk-fade-enter-from,
+.mk-fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-fade-enter-active,
+  .mk-fade-leave-active {
+    transition-duration: 0.01ms;
+  }
+}

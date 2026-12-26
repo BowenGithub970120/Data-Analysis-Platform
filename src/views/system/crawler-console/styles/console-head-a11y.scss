@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: reduce) {
+  .console-head__btn {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .console-head__btn--primary {
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+}

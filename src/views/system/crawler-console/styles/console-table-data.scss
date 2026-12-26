@@ -1,0 +1,148 @@
+/**
+ * console-table-data — 状态表表格本体 + 卡片化断点（前半见 console-table.scss）
+ * 规则来源：SPEC §3.3 / VISUAL-SPEC §9 §15.1，效果稿 table.data
+ * - 表头 36px / 行 40px，行线 --cc-hairline，无斑马纹；≤1180px 隐藏累计列
+ * - ≤480px 卡片化：thead 隐藏 + td::before attr(data-label) 字段名
+ */
+.console-status-table__data {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--cc-ink-3);
+    text-align: left;
+    white-space: nowrap;
+    background: var(--art-gray-100);
+    border-bottom: 1px solid var(--cc-hairline);
+  }
+
+  td {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--cc-ink-2);
+    vertical-align: middle;
+    border-bottom: 1px solid var(--cc-hairline);
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+  }
+
+  tbody {
+    tr:hover td {
+      background: var(--art-hover-color);
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  .num {
+    min-width: 120px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-feature-settings: 'tnum' 1;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+@media (width <= 1180px) {
+  .console-status-table__data .col-total {
+    display: none;
+  }
+}
+
+@media (width <= 480px) {
+  .console-status-table__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .console-status-table__search {
+    width: 100%;
+  }
+
+  .console-status-table__right {
+    margin-left: 0;
+  }
+
+  .console-status-table__data {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+      width: 100%;
+    }
+
+    tr {
+      padding: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--default-border);
+      border-radius: var(--radius-md);
+    }
+
+    td {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      height: auto;
+      padding: 4px 0;
+      border-bottom: none;
+
+      &::before {
+        font-size: 12px;
+        color: var(--cc-ink-3);
+        content: attr(data-label);
+      }
+    }
+
+    .console-status-table__err-row td {
+      padding-left: 8px;
+      border-left: 2px solid var(--state-error);
+
+      &::before {
+        content: none;
+      }
+    }
+
+    .console-status-table__empty {
+      padding: 12px 0 !important;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-status-table__chip {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .console-status-table__chip[aria-pressed='true'] {
+    font-weight: 700;
+    border-bottom-color: Highlight;
+  }
+
+  .console-status-table__err-row td {
+    color: CanvasText;
+    border-left-color: CanvasText;
+  }
+}

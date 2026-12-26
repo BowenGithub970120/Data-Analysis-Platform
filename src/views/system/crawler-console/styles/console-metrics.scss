@@ -1,0 +1,130 @@
+/**
+ * console-metrics — 指标行（5 项，24/14 双字阶）
+ *
+ * 规则来源：SPEC §3 / VISUAL-SPEC §4 §15.1
+ * - 焦点数字 24px/600 主色，其余 14px/500 中性墨（不要 26/20）
+ * - 全部数值 tabular-nums，5s 刷新不跳动；数字项 white-space: nowrap
+ * - 异常项可点：颜色 --state-error + 标签文案 + hover + aria-pressed 2px 主色下划线
+ * - Rule 2：区块级横细线 border-bottom，不用 <hr>
+ * - 主色只消费 --el-color-primary / --el-color-primary-dark-2，不碰 light-1..9（SPEC §2.4）
+ */
+
+/* Rule 2：指标行区块线 */
+.console-metrics {
+  padding: 20px 0 24px;
+  border-bottom: 1px solid var(--default-border);
+}
+
+.console-metrics__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: baseline;
+}
+
+.console-metric {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.console-metric__v {
+  font-size: 14px;
+  font-weight: 500;
+  font-feature-settings: 'tnum' 1;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  color: var(--cc-ink-1);
+  white-space: nowrap;
+}
+
+.console-metric__k {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  white-space: nowrap;
+}
+
+.console-metric--focus .console-metric__v {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--el-color-primary-dark-2);
+}
+
+html.dark .console-metric--focus .console-metric__v {
+  color: var(--el-color-primary);
+}
+
+.console-metric--error .console-metric__v {
+  color: var(--state-error);
+}
+
+/* 异常项：4 条可点通道（VISUAL-SPEC §4.3） */
+.console-metric-btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.console-metric-btn:hover .console-metric__k {
+  color: var(--cc-ink-1);
+  text-decoration: underline;
+}
+
+.console-metric-btn[aria-pressed='true'] .console-metric__v {
+  box-shadow: inset 0 -2px 0 var(--el-color-primary);
+}
+
+.console-metric-btn:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+/* 行末「活跃 N 项」链接档 */
+.console-metrics__end {
+  margin-left: auto;
+}
+
+.console-metrics__active {
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.console-metrics__active:hover {
+  color: var(--cc-ink-1);
+  text-decoration: underline;
+}
+
+.console-metrics__active:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-metric-btn,
+  .console-metrics__active {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (forced-colors: active) {
+  .console-metric--error .console-metric__v {
+    color: CanvasText;
+  }
+
+  .console-metric-btn[aria-pressed='true'] .console-metric__v {
+    border-bottom: 2px solid Highlight;
+    box-shadow: none;
+  }
+}

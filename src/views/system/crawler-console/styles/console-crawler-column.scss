@@ -1,0 +1,121 @@
+/* ConsoleCrawlerColumn — 左栏资讯栏样式（源 CrawlerPanel.vue 样式瘦身，令牌化） */
+.cc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cc-col__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cc-col__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--art-gray-900);
+}
+
+.cc-col__subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+.cc-col__link {
+  padding: 2px 0;
+  font-size: 12px;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.cc-col__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cc-col__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--art-bg-panel, var(--default-box-color));
+  border: 1px solid var(--default-border);
+  border-radius: 0;
+}
+
+.cc-col__stat-num {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--art-gray-900);
+
+  &--primary {
+    color: var(--el-color-primary);
+  }
+
+  &--sm {
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.cc-col__stat-label {
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+.cc-col__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cc-col__chip {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--art-gray-700);
+  background: var(--art-bg-panel, var(--default-box-color));
+  border: 1px solid var(--default-border);
+  border-radius: 0;
+
+  &--muted {
+    color: var(--art-gray-500);
+    border-style: dashed;
+  }
+}
+
+.cc-col__sources {
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-col__source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  border-bottom: 1px solid var(--default-border);
+}
+
+.cc-col__source-name {
+  font-size: 12px;
+  color: var(--art-gray-700);
+}
+
+.cc-col__source-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--art-gray-600);
+}

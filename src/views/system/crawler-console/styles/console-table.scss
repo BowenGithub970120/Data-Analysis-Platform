@@ -1,0 +1,150 @@
+/**
+ * console-table — 状态表工具栏（搜索/状态 chips/域分组 chips/新发现/链接钮）
+ * + 错误详情行与空态。表格本体与断点见 console-table-data.scss。
+ * 规则来源：SPEC §3.3 / VISUAL-SPEC §9 §15.1，效果稿 .quiet-band
+ * - chip 选中 = 中性墨 + 2px 主色下划线 + 500 字重；表内线统一 --cc-hairline
+ */
+.console-status-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.console-status-table__search {
+  width: 220px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-1);
+  background: var(--default-box-color);
+  border: 1px solid var(--default-border);
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    border-color: var(--art-gray-500);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.console-status-table__chips,
+.console-status-table__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: center;
+}
+
+.console-status-table__chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+
+  &:hover {
+    color: var(--cc-ink-1);
+  }
+
+  &[aria-pressed='true'] {
+    font-weight: 500;
+    color: var(--cc-ink-1);
+    border-bottom-color: var(--el-color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.console-status-table__right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.console-status-table__discovered {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--cc-ink-3);
+}
+
+.console-status-table__discovered-name {
+  font-weight: 500;
+  color: var(--cc-ink-2);
+}
+
+.console-status-table__link {
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+
+  &:hover {
+    color: var(--cc-ink-1);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.console-status-table__wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* 错误详情行：2px 左细条 + 语义色（warn_auth 降级 --state-warning） */
+.console-status-table__err-row td {
+  height: auto;
+  padding: 0 16px 12px;
+  font-size: 12px;
+  color: var(--state-error);
+  border-left: 2px solid var(--state-error);
+}
+
+.console-status-table__err-row--warn td {
+  color: var(--state-warning);
+  border-left-color: var(--state-warning);
+}
+
+.console-status-table__empty {
+  height: auto;
+  padding: 24px 0 !important;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (width <= 1024px) {
+  .console-status-table__search {
+    width: 180px;
+  }
+}

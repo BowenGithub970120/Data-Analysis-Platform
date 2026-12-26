@@ -1,0 +1,125 @@
+/* ConsoleCgPanel — Cattle Global 域样式（源 CattleGlobalPanel 样式瘦身，令牌化） */
+.cc-cg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cc-cg__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cc-cg__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--art-gray-900);
+}
+
+.cc-cg__subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+.cc-cg__head-right {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: center;
+}
+
+.cc-cg__fetch-all {
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--art-gray-900);
+  cursor: pointer;
+  background: var(--art-bg-elevated, var(--default-box-color));
+  border: 1px solid var(--default-border);
+  border-radius: 0;
+
+  &:hover:not(:disabled) {
+    border-color: var(--el-color-primary);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.cc-cg__fetch-progress {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+  min-width: 96px;
+}
+
+.cc-cg__fetch-count {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-color-primary);
+}
+
+.cc-cg__refresh {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+}
+
+.cc-cg__refresh-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--art-gray-500);
+  border-radius: 0;
+
+  &.is-pulse {
+    background: var(--state-success);
+    animation: cc-cg-pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes cc-cg-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.cc-cg__refresh-text {
+  font-size: 12px;
+  color: var(--art-gray-600);
+}
+
+.cc-cg__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-cg__fetch-all:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-cg__refresh-dot.is-pulse {
+    animation: none;
+  }
+
+  .cc-cg * {
+    transition-duration: 0.01ms;
+  }
+}

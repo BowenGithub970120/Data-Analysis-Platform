@@ -1,0 +1,49 @@
+/**
+ * console-settings-drawer — 抽屉壳专属样式（非 scoped：遮罩令牌与 EP 抽屉半径需全局命中）
+ * 共用字段样式见 console-settings.scss（scoped 引入）。
+ */
+
+/* 遮罩双轨统一（SPEC §3.10）：亮 --art-gray-900 派生 / 暗 --art-gray-100 派生，必须成对 */
+.crawler-console {
+  --el-mask-color: color-mix(in oklch, var(--art-gray-900) 42%, transparent);
+}
+
+html.dark .crawler-console {
+  --el-mask-color: color-mix(in oklch, var(--art-gray-100) 72%, transparent);
+}
+
+/* 抽屉本体：全高右贴边，左侧圆角（VISUAL-SPEC §12） */
+.console-settings-drawer .el-drawer {
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.console-settings-drawer .cc-settings {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+.console-settings-drawer .cc-settings__layout {
+  flex: 1;
+  min-height: 0;
+}
+
+.console-settings-drawer .cc-settings__footer-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 焦点环（quant_design_gate 必查项） */
+.console-settings-drawer :focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-settings-drawer .cc-settings * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

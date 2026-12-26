@@ -386,12 +386,12 @@
 
   .console-log-drawer__line.is-warn .console-log-drawer__level,
   .console-log-drawer__line.is-warn .console-log-drawer__text {
-    color: var(--art-warning);
+    color: var(--state-warning);
   }
 
   .console-log-drawer__line.is-error .console-log-drawer__level,
   .console-log-drawer__line.is-error .console-log-drawer__text {
-    color: var(--art-error);
+    color: var(--state-error);
   }
 
   .console-log-drawer__footer {
@@ -399,6 +399,6 @@
   }
 
   .crawler-status-error {
-    color: var(--art-error);
+    color: var(--state-error);
   }
 </style>

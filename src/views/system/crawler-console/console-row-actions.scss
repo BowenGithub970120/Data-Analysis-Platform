@@ -1,0 +1,99 @@
+/* ConsoleRowActions — 行内动作集样式（自 ConsoleRowActions.vue <style scoped> 原文迁出，选择器/类名/内容一字不改） */
+.cc-row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.cc-row-actions__cell {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 轻量文字链：无边框无底色，hover 才现主色 + 下划线 */
+.cc-row-actions__btn {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--art-gray-700);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.cc-row-actions__btn:hover {
+  color: var(--art-gray-900);
+  text-decoration: underline;
+}
+
+.cc-row-actions__btn:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.cc-row-actions__btn.is-disabled {
+  color: var(--art-gray-600);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cc-row-actions__more {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--art-gray-700);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.cc-row-actions__more:hover {
+  color: var(--art-gray-900);
+  text-decoration: underline;
+}
+
+.cc-row-actions__more:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+.cc-row-actions__menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 6;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+  padding: 4px;
+  background: var(--default-box-color);
+  border: 1px solid var(--default-border);
+  border-radius: var(--radius-sm);
+}
+
+.cc-row-actions.is-compact {
+  position: relative;
+}
+
+.cc-row-actions__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width <= 480px) {
+  .cc-row-actions__btn,
+  .cc-row-actions__more {
+    min-height: 40px;
+  }
+}

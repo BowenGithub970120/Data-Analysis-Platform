@@ -1,0 +1,55 @@
+.cc-mooket {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cc-mooket__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cc-mooket__btn {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--art-gray-700);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--default-border);
+  border-radius: 0;
+
+  &:hover:not(:disabled) {
+    color: var(--art-gray-900);
+    border-color: var(--art-gray-500);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.cc-mooket__btn--start {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+
+.cc-mooket__btn--stop {
+  color: var(--state-error);
+  border-color: var(--state-error);
+}
+
+.cc-mooket__btn:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-mooket * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}
