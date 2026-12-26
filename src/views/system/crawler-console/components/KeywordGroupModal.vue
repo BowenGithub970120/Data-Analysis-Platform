@@ -37,9 +37,8 @@
           <div class="form-group">
             <div class="flex items-center justify-between mb-1.5">
               <label class="form-label !mb-0">关键词列表（每行一个）</label>
-              <span class="text-xs text-text-muted"
+              <span class="kgm-muted"
                 >{{ form.keywordsText.split('\n').filter((l: string) => l.trim()).length }} 个</span
-              >
               >
             </div>
             <textarea
@@ -154,5 +153,23 @@
     align-items: center;
     justify-content: center;
     background: var(--el-overlay-color-lighter, var(--el-mask-color));
+  }
+
+  .kgm-muted {
+    font-size: 12px;
+    color: var(--art-gray-600);
+  }
+
+  /* Teleport 至 body 后作用域属性仍在，scoped 规则可命中 */
+  :focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>

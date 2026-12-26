@@ -29,7 +29,7 @@
             </div>
           </div>
           <div class="spider-row__threshold">
-            <span class="text-xs text-text-muted">阈值</span>
+            <span class="text-xs sfc-muted">阈值</span>
             <select
               :value="cfg.min_score"
               class="select-sm"
@@ -43,7 +43,7 @@
         <!-- 关联关键词组 -->
         <div class="spider-row__groups">
           <template v-if="allGroups.length === 0">
-            <span class="text-xs text-text-muted">暂无关键词组</span>
+            <span class="text-xs sfc-muted">暂无关键词组</span>
           </template>
           <template v-else>
             <button
@@ -104,10 +104,11 @@
 </script>
 
 <style scoped>
+  /* 静默仪表：面板实底 + 细边；状态语义用 --state-*（AA），圆角只用 --radius-* */
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgb(255 255 255 / 3%));
-    border: 1px solid rgb(255 255 255 / 7%);
+    background: var(--art-bg-panel);
+    border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
   }
 
@@ -119,43 +120,30 @@
     margin-bottom: 14px;
   }
 
-  .filter-card__title {
-    margin-bottom: 2px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .filter-card__desc {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
+  .filter-card__title { margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; color: var(--art-gray-900); }
+  .filter-card__desc { font-size: 0.75rem; color: var(--art-gray-600); }
 
   .filter-empty {
     padding: 32px 0;
     font-size: 0.8125rem;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     text-align: center;
   }
 
+  .sfc-muted { font-size: 0.75rem; color: var(--art-gray-600); }
+
   /* 数据源配置列表 */
-  .spider-config-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  .spider-config-list { display: flex; flex-direction: column; gap: 12px; }
 
   .spider-row {
     padding: 12px;
-    background: rgb(255 255 255 / 2%);
-    border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: var(--radius-lg);
-    transition: all 0.15s ease;
+    background: var(--default-box-color);
+    border: 1px solid var(--art-card-border);
+    border-radius: var(--radius-md);
+    transition: 160ms;
   }
 
-  .spider-row--disabled {
-    opacity: 0.5;
-  }
+  .spider-row--disabled { opacity: 0.5; }
 
   .spider-row__top {
     display: flex;
@@ -164,37 +152,19 @@
     justify-content: space-between;
   }
 
-  .spider-row__info {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .spider-row__title {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--text-primary);
-  }
-
-  .spider-row__slug {
-    font-size: 0.6875rem;
-    color: var(--text-muted);
-  }
-
-  .spider-row__threshold {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
+  .spider-row__info { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .spider-row__title { font-size: 0.8125rem; font-weight: 500; color: var(--art-gray-900); }
+  .spider-row__slug { font-size: 0.6875rem; color: var(--art-gray-600); }
+  .spider-row__threshold { display: flex; gap: 6px; align-items: center; }
 
   .select-sm {
     padding: 4px 8px;
     font-size: 0.8125rem;
-    color: var(--text-primary);
-    background: var(--bg-panel, rgb(255 255 255 / 5%));
-    border: 1px solid rgb(255 255 255 / 15%);
-    border-radius: 6px;
+    color: var(--art-gray-900);
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
   .spider-row__groups {
@@ -203,7 +173,7 @@
     gap: 6px;
     padding-top: 10px;
     margin-top: 10px;
-    border-top: 1px solid rgb(255 255 255 / 5%);
+    border-top: 1px solid var(--cc-hairline, var(--default-border));
   }
 
   .spider-group-chip {
@@ -212,35 +182,35 @@
     align-items: center;
     padding: 3px 10px;
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     cursor: pointer;
-    background: rgb(255 255 255 / 4%);
-    border: 1px solid rgb(255 255 255 / 10%);
-    border-radius: 9999px;
-    transition: all 0.15s ease;
+    background: var(--art-bg-panel);
+    border: 1px solid var(--default-border);
+    border-radius: 999px;
+    transition: 160ms;
   }
 
   .spider-group-chip:hover {
-    background: rgb(255 255 255 / 8%);
-    border-color: rgb(255 255 255 / 20%);
+    color: var(--art-gray-900);
+    border-color: var(--art-gray-500);
   }
 
   .spider-group-chip.is-active {
-    color: var(--text-primary);
-    background: rgb(64 158 255 / 8%);
-    border-color: rgb(64 158 255 / 30%);
+    color: var(--el-color-primary);
+    background: color-mix(in oklch, var(--el-color-primary) 8%, transparent);
+    border-color: color-mix(in oklch, var(--el-color-primary) 30%, transparent);
   }
 
   .spider-group-chip.is-exclude {
-    color: var(--danger, #f56c6c);
-    background: rgb(245 108 108 / 8%);
-    border-color: rgb(245 108 108 / 30%);
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-error) 30%, transparent);
   }
 
   .spider-group-chip.is-include {
-    color: var(--success, #67c23a);
-    background: rgb(103 194 58 / 8%);
-    border-color: rgb(103 194 58 / 30%);
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 30%, transparent);
   }
 
   .spider-group-chip__dot {
@@ -249,40 +219,41 @@
     border-radius: 50%;
   }
 
-  .spider-group-chip__dot.dot-primary {
-    background: var(--primary, #409eff);
-  }
-
-  .spider-group-chip__dot.dot-danger {
-    background: var(--danger, #f56c6c);
-  }
+  .spider-group-chip__dot.dot-primary { background: var(--el-color-primary); }
+  .spider-group-chip__dot.dot-danger { background: var(--state-error); }
 
   /* 通用工具类 */
-  .text-xs {
-    font-size: 0.75rem;
-  }
-
-  .text-text-muted {
-    color: var(--text-muted);
-  }
+  .text-xs { font-size: 0.75rem; }
 
   .btn-ghost {
     padding: 4px 10px;
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     cursor: pointer;
     background: none;
-    border: 1px solid rgb(255 255 255 / 15%);
-    border-radius: 6px;
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
   .btn-ghost:hover {
-    color: var(--text-primary);
-    border-color: rgb(255 255 255 / 30%);
+    color: var(--art-gray-900);
+    border-color: var(--art-gray-500);
   }
 
-  .btn-xs {
-    padding: 4px 10px;
-    font-size: 0.75rem;
+  .btn-xs { padding: 4px 10px; font-size: 0.75rem; }
+
+  .filter-card :focus-visible,
+  .select-sm:focus-visible,
+  .spider-group-chip:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .filter-card * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>

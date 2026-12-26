@@ -36,12 +36,10 @@
             :class="result.keep ? 'ai-test-result--pass' : 'ai-test-result--reject'"
           >
             <div class="flex items-center gap-2 mb-1">
-              <span class="text-lg">{{ result.keep ? '✅' : '❌' }}</span>
               <span class="font-medium">{{ result.keep ? '通过过滤' : '被过滤' }}</span>
-              <span class="text-text-muted text-xs ml-auto">得分: {{ result.score }}</span>
-              >
+              <span class="ttm-muted text-xs ml-auto">得分: {{ result.score }}</span>
             </div>
-            <div class="text-text-muted text-xs">{{ result.reason }}</div>
+            <div class="ttm-muted text-xs">{{ result.reason }}</div>
           </div>
         </div>
         <div class="modal-footer">
@@ -116,5 +114,22 @@
     align-items: center;
     justify-content: center;
     background: var(--el-overlay-color-lighter, var(--el-mask-color));
+  }
+
+  .ttm-muted {
+    color: var(--art-gray-600);
+  }
+
+  /* Teleport 至 body 后作用域属性仍在，scoped 规则可命中 */
+  :focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>

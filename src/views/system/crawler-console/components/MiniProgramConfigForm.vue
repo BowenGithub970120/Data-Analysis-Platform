@@ -7,23 +7,23 @@
       </div>
       <div class="space-y-2">
         <div>
-          <label class="block text-xs text-text-muted mb-1">API URL</label>
+          <label class="mp-label mb-1">API URL</label>
           <input
             :value="mp.api_url"
-            class="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-primary/40"
+            class="mp-input w-full px-2 py-1.5 text-xs"
             :placeholder="`https://admin.cokuai.com/api/xxx`"
             @input="updateAt(idx, { api_url: String(($event.target as HTMLInputElement).value) })"
           />
         </div>
         <div v-if="mp.id !== 'cokuai'" class="grid grid-cols-2 gap-2 mt-2">
           <div>
-            <label class="block text-xs text-text-muted mb-1">最大翻页数</label>
+            <label class="mp-label mb-1">最大翻页数</label>
             <input
               :value="mp.max_pages"
               type="number"
               min="1"
               max="50"
-              class="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-primary/40"
+              class="mp-input w-full px-2 py-1.5 text-xs"
               @input="
                 updateAt(idx, {
                   max_pages: Math.min(
@@ -35,7 +35,7 @@
             />
           </div>
           <div class="flex items-center gap-2 pt-5">
-            <label class="text-xs text-text-muted">增量爬取</label>
+            <label class="mp-label">增量爬取</label>
             <input
               :checked="mp.incremental"
               type="checkbox"
@@ -173,5 +173,32 @@
     background: var(--art-bg-panel);
     border: 1px solid var(--art-card-border);
     border-radius: var(--radius-md);
+  }
+
+  /* 输入控件与 console-settings 对齐：12px label + 实底输入 + 主色焦点环 */
+  .mp-label {
+    display: block;
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .mp-input {
+    color: var(--art-gray-900);
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-sm);
+    transition: 160ms;
+  }
+
+  .mp-input:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .miniapp-config-form * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>

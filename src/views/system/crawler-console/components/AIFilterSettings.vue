@@ -55,7 +55,7 @@
       <div class="ai-key-field">
         <label class="ai-key-field__label">
           Gemini Key
-          <span v-if="aiStatus.gemini" class="text-primary-green">✓</span>
+          <span v-if="aiStatus.gemini" class="ai-key-ok">✓</span>
         </label>
         <input
           v-model="aiForm.GEMINI_API_KEY"
@@ -67,7 +67,7 @@
       <div class="ai-key-field">
         <label class="ai-key-field__label">
           Groq Key
-          <span v-if="aiStatus.groq" class="text-primary-green">✓</span>
+          <span v-if="aiStatus.groq" class="ai-key-ok">✓</span>
         </label>
         <input
           v-model="aiForm.GROQ_API_KEY"
@@ -79,7 +79,7 @@
       <div class="ai-key-field">
         <label class="ai-key-field__label">
           SiliconFlow Key
-          <span v-if="aiStatus.siliconflow" class="text-primary-green">✓</span>
+          <span v-if="aiStatus.siliconflow" class="ai-key-ok">✓</span>
         </label>
         <input
           v-model="aiForm.SILICONFLOW_API_KEY"
@@ -216,10 +216,11 @@
 </script>
 
 <style scoped>
+  /* 静默仪表：面板实底 + 细边；状态语义用 --state-*（AA），圆角只用 --radius-* */
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgb(255 255 255 / 3%));
-    border: 1px solid rgb(255 255 255 / 7%);
+    background: var(--art-bg-panel);
+    border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
   }
 
@@ -231,24 +232,15 @@
     margin-bottom: 14px;
   }
 
-  .filter-card__title {
-    margin-bottom: 2px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .filter-card__desc {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
+  .filter-card__title { margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; color: var(--art-gray-900); }
+  .filter-card__desc { font-size: 0.75rem; color: var(--art-gray-600); }
 
   .filter-card__footer {
     display: flex;
     justify-content: flex-end;
     padding-top: 14px;
     margin-top: 14px;
-    border-top: 1px solid rgb(255 255 255 / 5%);
+    border-top: 1px solid var(--cc-hairline, var(--default-border));
   }
 
   /* AI 过滤相关样式 */
@@ -257,19 +249,20 @@
     align-items: center;
     padding: 2px 10px;
     font-size: 0.75rem;
-    border-radius: 9999px;
+    border-radius: 999px;
+    border: 1px solid transparent;
   }
 
   .ai-status-pill--on {
-    color: var(--primary, #409eff);
-    background: rgb(64 158 255 / 10%);
-    border: 1px solid rgb(64 158 255 / 25%);
+    color: var(--el-color-primary);
+    background: color-mix(in oklch, var(--el-color-primary) 10%, transparent);
+    border-color: color-mix(in oklch, var(--el-color-primary) 25%, transparent);
   }
 
   .ai-status-pill--off {
-    color: var(--text-muted);
-    background: rgb(255 255 255 / 5%);
-    border: 1px solid rgb(255 255 255 / 10%);
+    color: var(--art-gray-600);
+    background: var(--default-box-color);
+    border-color: var(--default-border);
   }
 
   .ai-row {
@@ -278,34 +271,20 @@
     align-items: center;
     justify-content: space-between;
     padding: 10px 0;
-    border-bottom: 1px solid rgb(255 255 255 / 4%);
+    border-bottom: 1px solid var(--cc-hairline, var(--default-border));
   }
 
-  .ai-row__left {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .ai-row__label {
-    font-size: 0.8125rem;
-    color: var(--text-secondary);
-  }
-
-  .ai-row__hint {
-    font-size: 0.6875rem;
-    color: var(--text-muted);
-  }
+  .ai-row__left { display: flex; flex-direction: column; gap: 2px; }
+  .ai-row__label { font-size: 0.8125rem; color: var(--art-gray-700); }
+  .ai-row__hint { font-size: 0.6875rem; color: var(--art-gray-600); }
 
   .ai-row__link {
     font-size: 0.6875rem;
-    color: var(--primary, #409eff);
+    color: var(--el-color-primary);
     text-decoration: none;
   }
 
-  .ai-row__link:hover {
-    text-decoration: underline;
-  }
+  .ai-row__link:hover { text-decoration: underline; }
 
   .ai-keys-grid {
     display: grid;
@@ -314,119 +293,88 @@
     padding: 12px 0;
   }
 
-  .ai-key-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  .ai-key-field { display: flex; flex-direction: column; gap: 4px; }
+  .ai-key-field__label { font-size: 0.75rem; color: var(--art-gray-700); }
+  .ai-key-ok { color: var(--state-success); }
 
-  .ai-key-field__label {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-  }
-
-  .ai-test-bar {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 8px 0;
-  }
+  .ai-test-bar { display: flex; gap: 8px; align-items: center; padding: 8px 0; }
 
   .ai-test-result {
     padding: 10px 12px;
     font-size: 0.8125rem;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
   }
 
   .ai-test-result--pass {
-    color: var(--success, #67c23a);
-    background: rgb(103 194 58 / 8%);
-    border: 1px solid rgb(103 194 58 / 20%);
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 20%, transparent);
   }
 
   .ai-test-result--reject {
-    color: var(--danger, #f56c6c);
-    background: rgb(245 108 108 / 8%);
-    border: 1px solid rgb(245 108 108 / 20%);
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-error) 20%, transparent);
   }
 
-  .ai-test-result__verdict {
-    font-weight: 600;
-  }
+  .ai-test-result__verdict { font-weight: 600; }
+  .ai-test-result__meta { margin-left: 8px; font-size: 0.75rem; opacity: 0.8; }
 
-  .ai-test-result__meta {
-    margin-left: 8px;
-    font-size: 0.75rem;
-    opacity: 0.8;
-  }
-
-  /* 通用表单样式 */
+  /* 通用表单样式：实底输入 + 默认边 + 主色焦点环 */
   .select-sm {
     padding: 4px 8px;
     font-size: 0.8125rem;
-    color: var(--text-primary);
-    background: var(--bg-panel, rgb(255 255 255 / 5%));
-    border: 1px solid rgb(255 255 255 / 15%);
-    border-radius: 6px;
+    color: var(--art-gray-900);
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
   .input-field {
     padding: 6px 10px;
     font-size: 0.8125rem;
-    color: var(--text-primary);
-    background: var(--bg-panel, rgb(255 255 255 / 5%));
-    border: 1px solid rgb(255 255 255 / 15%);
-    border-radius: 6px;
+    color: var(--art-gray-900);
+    background: var(--default-box-color);
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
-  .input-sm {
-    padding: 4px 8px;
-    font-size: 0.75rem;
-  }
-
-  .font-mono {
-    font-family: var(--font-mono);
-  }
+  .input-sm { padding: 4px 8px; font-size: 0.75rem; }
+  .font-mono { font-family: var(--font-mono); }
 
   .btn-primary {
     padding: 6px 16px;
     font-size: 0.8125rem;
-    color: var(--text-inverse);
+    color: var(--el-color-white);
     cursor: pointer;
-    background: var(--primary, #409eff);
+    background: var(--el-color-primary-dark-2);
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
-  .btn-primary:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
+  .btn-primary:hover:not(:disabled) { background: var(--el-color-primary); }
+  .btn-primary:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn-primary.btn-xs { padding: 4px 12px; font-size: 0.75rem; }
+  .btn-sm { padding: 4px 12px; font-size: 0.75rem; }
+  .text-xs { font-size: 0.75rem; }
+  .text-danger { color: var(--state-error); }
+  .mt-2 { margin-top: 8px; }
+
+  .filter-card :focus-visible,
+  .input-field:focus-visible,
+  .select-sm:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
   }
 
-  .btn-primary.btn-xs {
-    padding: 4px 12px;
-    font-size: 0.75rem;
-  }
-
-  .btn-sm {
-    padding: 4px 12px;
-    font-size: 0.75rem;
-  }
-
-  .text-xs {
-    font-size: 0.75rem;
-  }
-
-  .text-danger {
-    color: var(--danger, #f56c6c);
-  }
-
-  .mt-2 {
-    margin-top: 8px;
-  }
-
-  /* 全局 CSS 变量回退 */
-  :deep(.filter-card) {
-    /* 确保父级的 filter-card 样式能透传 */
+  @media (prefers-reduced-motion: reduce) {
+    .filter-card * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>

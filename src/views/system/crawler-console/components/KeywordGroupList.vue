@@ -10,7 +10,7 @@
 
     <ElEmpty v-if="groups.length === 0" :image-size="60">
       <template #description>
-        <div class="text-xs text-text-muted">暂无关键词组</div>
+        <div class="text-xs kg-muted">暂无关键词组</div>
         <ElButton size="small" class="mt-2" @click="$emit('createGroup')">新建关键词组</ElButton>
       </template>
     </ElEmpty>
@@ -52,7 +52,7 @@
         <!-- 展开：关键词预览 -->
         <div v-if="expandedGroupId === g.id" class="keyword-group-item__keywords">
           <template v-if="g.keywords.length === 0">
-            <span class="text-xs text-text-muted">暂无关键词</span>
+            <span class="text-xs kg-muted">暂无关键词</span>
           </template>
           <template v-else>
             <span
@@ -93,10 +93,11 @@
 </script>
 
 <style scoped>
+  /* 静默仪表：面板实底 + 细边；状态语义用 --state-*（AA），圆角只用 --radius-* */
   .filter-card {
     padding: 16px;
-    background: var(--bg-panel, rgb(255 255 255 / 3%));
-    border: 1px solid rgb(255 255 255 / 7%);
+    background: var(--art-bg-panel);
+    border: 1px solid var(--art-card-border);
     border-radius: var(--radius-lg);
   }
 
@@ -108,41 +109,29 @@
     margin-bottom: 14px;
   }
 
-  .filter-card__title {
-    margin-bottom: 2px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .filter-card__desc {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
+  .filter-card__title { margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; color: var(--art-gray-900); }
+  .filter-card__desc { font-size: 0.75rem; color: var(--art-gray-600); }
+  .kg-muted { font-size: 0.75rem; color: var(--art-gray-600); }
 
   .filter-empty {
     padding: 32px 0;
     font-size: 0.8125rem;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     text-align: center;
   }
 
   /* 关键词组列表 */
-  .keyword-group-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  .keyword-group-list { display: flex; flex-direction: column; gap: 4px; }
 
   .keyword-group-item {
     border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    transition: all 0.15s ease;
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
   .keyword-group-item.is-selected {
-    background: rgb(255 255 255 / 2%);
-    border-color: rgb(255 255 255 / 8%);
+    background: var(--default-box-color);
+    border-color: var(--art-card-border);
   }
 
   .keyword-group-item__bar {
@@ -170,51 +159,41 @@
     flex-shrink: 0;
     width: 12px;
     font-size: 10px;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     text-align: center;
-    transition: transform 0.15s ease;
+    transition: transform 160ms ease;
   }
 
-  .keyword-group-item__chevron.is-open {
-    transform: rotate(90deg);
-  }
+  .keyword-group-item__chevron.is-open { transform: rotate(90deg); }
 
   .keyword-group-item__weight {
     flex-shrink: 0;
     padding: 1px 6px;
     font-size: 0.6875rem;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
 
   .keyword-group-item__weight.badge-primary {
-    color: var(--primary, #409eff);
-    background: rgb(64 158 255 / 10%);
+    color: var(--el-color-primary);
+    background: color-mix(in oklch, var(--el-color-primary) 10%, transparent);
   }
 
   .keyword-group-item__weight.badge-danger {
-    color: var(--danger, #f56c6c);
-    background: rgb(245 108 108 / 10%);
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 10%, transparent);
   }
 
   .keyword-group-item__name {
     overflow: hidden;
     font-size: 0.8125rem;
-    color: var(--text-primary);
+    color: var(--art-gray-900);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .keyword-group-item__count {
-    flex-shrink: 0;
-    font-size: 0.6875rem;
-    color: var(--text-muted);
-  }
+  .keyword-group-item__count { flex-shrink: 0; font-size: 0.6875rem; color: var(--art-gray-600); }
 
-  .keyword-group-item__actions {
-    display: flex;
-    flex-shrink: 0;
-    gap: 4px;
-  }
+  .keyword-group-item__actions { display: flex; flex-shrink: 0; gap: 4px; }
 
   .action-btn {
     display: flex;
@@ -223,23 +202,23 @@
     width: 24px;
     height: 24px;
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--art-gray-600);
     cursor: pointer;
     background: none;
-    border: 1px solid rgb(255 255 255 / 10%);
-    border-radius: 4px;
-    transition: all 0.15s ease;
+    border: 1px solid var(--default-border);
+    border-radius: var(--radius-xs);
+    transition: 160ms;
   }
 
   .action-btn:hover {
-    color: var(--text-primary);
-    border-color: rgb(255 255 255 / 25%);
+    color: var(--art-gray-900);
+    border-color: var(--art-gray-500);
   }
 
   .action-btn--danger:hover {
-    color: var(--danger, #f56c6c);
-    background: rgb(245 108 108 / 8%);
-    border-color: rgb(245 108 108 / 40%);
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 8%, transparent);
+    border-color: color-mix(in oklch, var(--state-error) 40%, transparent);
   }
 
   /* 展开的关键词 */
@@ -255,46 +234,49 @@
     padding: 2px 8px;
     font-size: 0.6875rem;
     border: 1px solid;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
 
   .kw-tag--include {
-    color: var(--success, #67c23a);
-    background: rgb(103 194 58 / 6%);
-    border-color: rgb(103 194 58 / 20%);
+    color: var(--state-success);
+    background: color-mix(in oklch, var(--state-success) 6%, transparent);
+    border-color: color-mix(in oklch, var(--state-success) 20%, transparent);
   }
 
   .kw-tag--exclude {
-    color: var(--danger, #f56c6c);
-    background: rgb(245 108 108 / 6%);
-    border-color: rgb(245 108 108 / 20%);
+    color: var(--state-error);
+    background: color-mix(in oklch, var(--state-error) 6%, transparent);
+    border-color: color-mix(in oklch, var(--state-error) 20%, transparent);
   }
 
   /* 通用工具类 */
-  .text-xs {
-    font-size: 0.75rem;
-  }
-
-  .text-text-muted {
-    color: var(--text-muted);
-  }
+  .text-xs { font-size: 0.75rem; }
 
   .btn-primary {
     padding: 6px 16px;
     font-size: 0.8125rem;
-    color: var(--text-inverse);
+    color: var(--el-color-white);
     cursor: pointer;
-    background: var(--primary, #409eff);
+    background: var(--el-color-primary-dark-2);
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
+    transition: 160ms;
   }
 
-  .btn-primary:hover {
-    opacity: 0.85;
+  .btn-primary:hover { background: var(--el-color-primary); }
+  .btn-xs { padding: 4px 12px; font-size: 0.75rem; }
+
+  .filter-card :focus-visible,
+  .keyword-group-item__toggle:focus-visible,
+  .action-btn:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
   }
 
-  .btn-xs {
-    padding: 4px 12px;
-    font-size: 0.75rem;
+  @media (prefers-reduced-motion: reduce) {
+    .filter-card * {
+      transition-duration: 0.01ms;
+      animation-duration: 0.01ms;
+    }
   }
 </style>
