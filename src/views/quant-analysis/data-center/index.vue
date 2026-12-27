@@ -164,9 +164,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 1440px;
     padding: 20px;
-    margin: 0 auto;
   }
 
   /* ── 统计卡片行 ── */
