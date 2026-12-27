@@ -322,11 +322,26 @@ def create_account(
     """创建模拟账户"""
     now = _utc_now()
     params = strategy_params or {}
+    normalized_name = _normalize_account_name(name)
     with SessionLocal() as db:
+        # 同名去重：同一用户 + 同一 name 已存在则返回已有账户，不重复创建。
+        # 防复发：测试进程（或重复请求）反复 POST /accounts 同名账户时，
+        # 不再往生产库（或测试隔离库）插入重复行。
+        existing = (
+            db.query(PaperAccount)
+            .filter(
+                PaperAccount.user_id == user_id,
+                PaperAccount.name == normalized_name,
+            )
+            .first()
+        )
+        if existing:
+            return _serialize_account(existing)
+
         acct = PaperAccount(
             id=str(uuid4()),
             user_id=user_id,
-            name=_normalize_account_name(name),
+            name=normalized_name,
             initial_cash=initial_cash,
             current_cash=initial_cash,
             strategy_id=strategy_id,

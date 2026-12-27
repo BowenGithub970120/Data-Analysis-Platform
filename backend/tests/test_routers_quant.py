@@ -488,10 +488,24 @@ class TestPaperTradeRouter:
         from backend.src.db import init_db
         from backend.src.shared.core.auth import get_current_user
 
+        # 2026-12-27（防复发）：此前 init_db() 会把建表/写账户落到真实 unified.db。
+        # conftest 已在 import 之前把 ART_DATA_DIR 指到临时目录，所以 init_db() 本身
+        # 已经隔离；这里再显式调用一次，确保 quant_paper_accounts 等业务表已建好。
         init_db()
 
         app = FastAPI()
         app.include_router(paper_router)
+
+        # 注入一个轻量 middleware，把 mock_user 的 sub 写进 request.state.user_id，
+        # 让 extract_user_id 不再依赖 DEV_USER_ID 兜底（兜底会让所有测试共用同一个
+        # dev-user，跨用例互相污染）。
+        from fastapi import Request
+
+        @app.middleware("http")
+        async def _inject_user_id(request: Request, call_next):
+            request.state.user_id = mock_user["sub"]
+            return await call_next(request)
+
         app.dependency_overrides[get_current_user] = lambda: mock_user
         return TestClient(app)
 

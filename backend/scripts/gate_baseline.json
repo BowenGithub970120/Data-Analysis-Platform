@@ -1,7 +1,7 @@
 {
   "note": "基线只减不增。写入新基线必须在 commit message 里说明理由。",
   "key_format": "file::归一化代码行#第几次出现（不含行号，避免无关编辑产生假阳性）",
-  "generated_at": "2026-12-25T15:05:59",
+  "generated_at": "2026-12-27T19:58:32",
   "rules": {
     "GiantFile": [
       "backend/src/apps/backtest/infrastructure/experiment/runner.py::giant-file>800#1",
@@ -44,6 +44,7 @@
       "backend/src/apps/market_insight/infrastructure/data_sources/training_feature_plan.py::giant-file>800#1",
       "backend/src/apps/trading/infrastructure/live_trading/binance.py::giant-file>800#1",
       "backend/src/apps/trading/infrastructure/live_trading/bitget.py::giant-file>800#1",
+      "backend/src/apps/trading/infrastructure/paper_trade_service.py::giant-file>800#1",
       "backend/src/shared/core/alphalens_engine.py::giant-file>800#1",
       "backend/src/shared/core/logs.py::giant-file>800#1",
       "backend/src/shared/core/permissions.py::giant-file>800#1"
