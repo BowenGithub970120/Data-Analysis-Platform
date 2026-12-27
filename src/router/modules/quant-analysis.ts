@@ -173,7 +173,7 @@ export const quantAnalysisRoutes: AppRouteRecord = {
         order: 5,
         group: 'validation',
         roles: [...QUANT_ACCESSIBLE_ROLES],
-        keepAlive: false,
+        keepAlive: true,
         authMark: 'quant-analysis:performance'
       }
     },
