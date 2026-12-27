@@ -236,13 +236,26 @@
   }
 
   .dc-source-group {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
     gap: 10px;
+
+    @media (width <= 1400px) {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    @media (width <= 1024px) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (width <= 768px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
   .dc-source-group__title {
     display: flex;
+    grid-column: 1 / -1;
     gap: 6px;
     align-items: center;
     padding: 2px 4px;
@@ -268,7 +281,9 @@
   }
 
   .dc-source-card {
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
     cursor: pointer;
     transition: all 150ms ease;
 
