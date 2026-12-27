@@ -40,6 +40,70 @@ _PAGE_SIZE_CAP = 200
 _EXCLUDED_DIRS = {"_tmp"}
 _EXCLUDED_SUFFIXES = ("-wal", "-shm", "-journal")
 
+# 虚拟数据源（行情 API），非 .db 文件，不参与 _discover_db_files() 扫描，仅硬编码追加
+VIRTUAL_SOURCES: list[dict[str, Any]] = [
+    {
+        "id": "api_akshare",
+        "name": "akshare",
+        "name_zh": "AKShare 开源行情",
+        "type": "api",
+        "group": "market_data",
+        "status": "connected",
+        "tableCount": 0,
+        "description": "开源财经数据接口",
+    },
+    {
+        "id": "api_xtquant",
+        "name": "xtquant",
+        "name_zh": "迅投 XTQuant",
+        "type": "api",
+        "group": "market_data",
+        "status": "connected",
+        "tableCount": 0,
+        "description": "迅投量化行情接口",
+    },
+    {
+        "id": "api_tushare",
+        "name": "tushare",
+        "name_zh": "TuShare 金融数据",
+        "type": "api",
+        "group": "market_data",
+        "status": "disconnected",
+        "tableCount": 0,
+        "description": "TuShare Pro 金融数据",
+    },
+    {
+        "id": "api_wind",
+        "name": "wind",
+        "name_zh": "Wind 万得",
+        "type": "api",
+        "group": "market_data",
+        "status": "disconnected",
+        "tableCount": 0,
+        "description": "Wind 万得金融终端",
+    },
+    {
+        "id": "api_demo",
+        "name": "demo",
+        "name_zh": "演示数据",
+        "type": "api",
+        "group": "market_data",
+        "status": "connected",
+        "tableCount": 0,
+        "description": "内置演示数据源",
+    },
+    {
+        "id": "api_internal",
+        "name": "internal",
+        "name_zh": "内部数据",
+        "type": "api",
+        "group": "market_data",
+        "status": "connected",
+        "tableCount": 0,
+        "description": "内部量化计算数据",
+    },
+]
+
 
 # ── 数据源发现 ─────────────────────────────────────────────────────
 
@@ -331,9 +395,67 @@ class DataPreviewRequest(BaseModel):
 @router.get("/sources")
 async def list_sources():
     """列出所有真实 SQLite 数据源（每个 .db 文件视为一个数据源）。"""
+    # name → 中文别名映射（与前端 DataSourcePanel.vue 保持一致）
+    _NAME_ZH: dict[str, str] = {
+        # app 组
+        "article_management": "文章管理",
+        "base_data": "基础数据",
+        "beef": "牛肉数据",
+        "customer_management": "客户管理",
+        "data_sources": "数据源配置",
+        "datacenter": "数据中心",
+        "global_psd": "全球 PSD",
+        "iam": "权限管理",
+        "logs": "日志",
+        "market_insight": "市场洞察",
+        "market_prices": "市场价格",
+        "overseas_live_cattle": "海外活牛",
+        "profit_analysis": "利润分析",
+        "shipping_freight": "航运运费",
+        "unified": "统一量化库",
+        # cattle_global 组
+        "cattle_argentina": "阿根廷",
+        "cattle_australia": "澳大利亚(MLA)",
+        "cattle_brazil": "巴西",
+        "cattle_canada": "加拿大",
+        "cattle_climate": "气候数据",
+        "cattle_comtrade": "Comtrade 贸易",
+        "cattle_europe": "欧洲",
+        "cattle_fao": "FAO 粮农组织",
+        "cattle_global": "全球综合",
+        "cattle_japan": "日本",
+        "cattle_korea": "韩国",
+        "cattle_mexico": "墨西哥",
+        "cattle_new_zealand": "新西兰",
+        "cattle_paraguay": "巴拉圭",
+        "cattle_uk": "英国",
+        "cattle_uruguay": "乌拉圭(INAC)",
+        "cattle_usa": "美国(USDA)",
+        "cattle_global_jobs": "采集任务队列",
+        # crawler 组
+        "beeftochina_prices": "必孚(BeefToChina)价格",
+        "industry_news": "行业新闻",
+        "mooket_products": "畜牧产品库",
+        "roujiaosuo_products": "肉交所产品",
+        "wechat_miniapp": "微信小程序",
+        "wechat_oa": "微信公众号",
+        # scheduler
+        "scheduler": "调度器",
+    }
+
+    def _infer_type(group: str) -> str:
+        if group == "crawler":
+            return "crawler"
+        if group == "cattle_global":
+            return "market_data"
+        return "sqlite"
+
     sources = []
     for p in _discover_db_files():
         sid = _source_id_for(p)
+        group = p.parent.name
+        source_type = _infer_type(group)
+        name_zh = _NAME_ZH.get(p.stem, p.stem)
         try:
             conn = _connect(p)
             tables = _real_tables(conn)
@@ -344,12 +466,13 @@ async def list_sources():
                 {
                     "id": sid,
                     "name": p.stem,
-                    "type": "sqlite",
+                    "name_zh": name_zh,
+                    "type": source_type,
                     "status": "connected",
                     "tableCount": len(tables),
                     "lastSyncAt": last_sync,
-                    "description": f"SQLite 数据库（{p.parent.name}）",
-                    "group": p.parent.name,
+                    "description": f"SQLite 数据库（{group}）",
+                    "group": group,
                 }
             )
         except sqlite3.Error:
@@ -357,14 +480,21 @@ async def list_sources():
                 {
                     "id": sid,
                     "name": p.stem,
-                    "type": "sqlite",
+                    "name_zh": name_zh,
+                    "type": source_type,
                     "status": "error",
                     "tableCount": 0,
                     "lastSyncAt": None,
-                    "description": f"SQLite 数据库（{p.parent.name}）— 无法打开",
-                    "group": p.parent.name,
+                    "description": f"SQLite 数据库（{group}）— 无法打开",
+                    "group": group,
                 }
             )
+    # 追加虚拟数据源（行情 API，非 .db 文件，不参与 _discover_db_files() 扫描）
+    now_iso = datetime.now().isoformat()
+    for vs in VIRTUAL_SOURCES:
+        entry = dict(vs)
+        entry["lastSyncAt"] = now_iso if vs.get("status") == "connected" else None
+        sources.append(entry)
     return {"code": 0, "data": sources, "message": "ok"}
 
 

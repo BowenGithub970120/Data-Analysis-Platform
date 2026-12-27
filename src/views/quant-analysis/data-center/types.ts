@@ -8,7 +8,16 @@
 export type DataSourceStatus = 'connected' | 'disconnected' | 'error' | 'syncing'
 
 /** 数据源类型枚举 */
-export type DataSourceType = 'xtquant' | 'akshare' | 'tushare' | 'csv' | 'mysql' | 'api'
+export type DataSourceType =
+  | 'xtquant'
+  | 'akshare'
+  | 'tushare'
+  | 'csv'
+  | 'mysql'
+  | 'api'
+  | 'sqlite'
+  | 'crawler'
+  | 'market_data'
 
 /** 数据源摘要信息 */
 export interface DataSourceSummary {

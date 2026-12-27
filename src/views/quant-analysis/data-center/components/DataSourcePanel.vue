@@ -54,7 +54,9 @@
             @click="$emit('select', source.id)"
           >
             <div class="dc-source-card__top">
-              <span class="dc-source-card__name">{{ source.name }}</span>
+              <span class="dc-source-card__name">
+                {{ SOURCE_NAME_ZH[source.name] || source.name }}
+              </span>
               <span class="dc-source-card__type-tag">
                 {{ sourceTypeLabel(source.type) }}
               </span>
@@ -150,14 +152,66 @@
   /** 数据源类型中文标签 */
   function sourceTypeLabel(type: DataSourceSummary['type']): string {
     const map: Record<string, string> = {
-      xtquant: 'XTQuant',
+      xtquant: 'XTQuant 迅投',
       akshare: 'AKShare',
       tushare: 'TuShare',
-      csv: 'CSV',
+      csv: 'CSV 文件',
       mysql: 'MySQL',
-      api: 'API'
+      api: 'API 接口',
+      sqlite: 'SQLite 数据库',
+      crawler: '爬虫采集',
+      market_data: '行情数据',
+      shipping: '航运指数'
     }
     return map[type] || type
+  }
+
+  /** 数据源 name → 中文别名映射 */
+  const SOURCE_NAME_ZH: Record<string, string> = {
+    // app 组
+    article_management: '文章管理',
+    base_data: '基础数据',
+    beef: '牛肉数据',
+    customer_management: '客户管理',
+    data_sources: '数据源配置',
+    datacenter: '数据中心',
+    global_psd: '全球 PSD',
+    iam: '权限管理',
+    logs: '日志',
+    market_insight: '市场洞察',
+    market_prices: '市场价格',
+    overseas_live_cattle: '海外活牛',
+    profit_analysis: '利润分析',
+    shipping_freight: '航运运费',
+    unified: '统一量化库',
+    // cattle_global 组
+    cattle_argentina: '阿根廷',
+    cattle_australia: '澳大利亚(MLA)',
+    cattle_brazil: '巴西',
+    cattle_canada: '加拿大',
+    cattle_climate: '气候数据',
+    cattle_comtrade: 'Comtrade 贸易',
+    cattle_europe: '欧洲',
+    cattle_fao: 'FAO 粮农组织',
+    cattle_global: '全球综合',
+    cattle_japan: '日本',
+    cattle_korea: '韩国',
+    cattle_mexico: '墨西哥',
+    cattle_new_zealand: '新西兰',
+    cattle_paraguay: '巴拉圭',
+    cattle_uk: '英国',
+    cattle_uruguay: '乌拉圭(INAC)',
+    cattle_usa: '美国(USDA)',
+    cattle_global_jobs: '采集任务队列',
+    // crawler 组
+    beeftochina_prices: '必孚(BeefToChina)价格',
+    industry_news: '行业新闻',
+    mooket_products: '畜牧产品库',
+    roujiaosuo_products: '肉交所产品',
+    wechat_miniapp: '微信小程序',
+    wechat_oa: '微信公众号',
+    // scheduler
+    scheduler: '调度器'
   }
 
   /** 状态中文标签 */
