@@ -25,13 +25,15 @@
       @show-active="scrollToStatusTable"
     />
 
-    <div ref="sourceTableAnchor" class="crawler-console__section">
+    <div ref="sourceTableAnchor" class="crawler-console__section crawler-console__section--status">
       <ConsoleStatusTable
         :rows="viewModel.rows"
         :loading="loading"
         :connected="connected"
         :new-keys="newSourceKeys"
         :exception-filter-active="exceptionFilterActive"
+        :collapsed="statusTableCollapsed"
+        @update:collapsed="statusTableCollapsed = $event"
         @update:exception-filter="exceptionFilterActive = $event"
         @acknowledge-new="acknowledgeNewSources"
         @locate-key="locateByKey"
@@ -39,10 +41,11 @@
       />
     </div>
 
-    <div ref="workspaceAnchor" class="crawler-console__section">
+    <div ref="workspaceAnchor" class="crawler-console__section crawler-console__section--workspace">
       <ConsoleWorkspace
         v-model:active-tab="activeTab"
         :view-model="viewModel"
+        :echo-message="echoMessage"
         @open-settings="openWorkspaceSettings"
       />
     </div>
@@ -72,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { nextTick, ref, watch } from 'vue'
   import ConsoleHead from './ConsoleHead.vue'
   import ConsoleBanner from './ConsoleBanner.vue'
   import ConsoleMetrics from './ConsoleMetrics.vue'
@@ -119,6 +122,8 @@
   } = useConsoleSettingsEffect({ onEffect: () => refresh(true) })
 
   const exceptionFilterActive = ref(false)
+  /** 状态表默认折叠为工具栏条，让视口锁定后主舞台与 demo 同屏可见；定位/异常筛选时自动展开 */
+  const statusTableCollapsed = ref(true)
   const sourceTableAnchor = ref<HTMLElement | null>(null)
   const workspaceAnchor = ref<HTMLElement | null>(null)
   const settingsVisible = ref(false)
@@ -136,7 +141,9 @@
 
   watch(settingsVisible, (visible) => setSuspended(visible))
 
-  function scrollToStatusTable(): void {
+  async function scrollToStatusTable(): Promise<void> {
+    statusTableCollapsed.value = false
+    await nextTick()
     sourceTableAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 

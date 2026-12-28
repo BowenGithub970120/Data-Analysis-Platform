@@ -1,65 +1,232 @@
 /**
- * console-sheet — 工作面容器 + 3 条区块级横细线 + 页头 + echo + 断点
- * 来源：SPEC §0.5.3 / VISUAL-SPEC §1-3 §11 §15.1；区块线用 border 不用 <hr>：
- * Rule 1 页头 border-bottom / Rule 2 见 console-metrics.scss / Rule 3 工作区 border-top。
+ * console-sheet — 工作面容器 + 科技感令牌（1:1 对齐 crawler-console-design-demo.html）
+ *
+ * 令牌直接采用 demo 的精确色值（浅/暗双主题），避免受项目主题变量差异影响导致「渲染不一致」。
  * 被 index.vue / ConsoleHead.vue / ConsoleEchoLine.vue 以 style src 各自引入。
- * 不覆写 --el-color-primary*（§2.1 已修，禁止加回）；--el-card-border-* 按裁定保留。
+ * 视口锁定（--art-full-height），状态表限高，工作区占满剩余高度，杜绝无限拉长与大片空白。
  */
 .crawler-console {
-  --cc-ink-1: var(--art-gray-900);
-  --cc-ink-2: var(--art-gray-700);
-  --cc-ink-3: var(--art-gray-700);
-  --cc-hairline: color-mix(in oklch, var(--default-border) 55%, transparent);
-  --el-card-border-color: var(--art-card-border);
-  --el-card-border-radius: var(--radius-lg);
+  --cc-accent: #409eff;
+  --cc-accent-soft: rgb(64 158 255 / 12%);
+  --cc-accent-line: rgb(64 158 255 / 34%);
+  --cc-success: #38b26a;
+  --cc-success-soft: rgb(56 178 106 / 14%);
+  --cc-danger: #f56c6c;
+  --cc-danger-soft: rgb(245 108 108 / 13%);
+  --cc-warn: #e6a23c;
+  --cc-warn-soft: rgb(230 162 60 / 13%);
+  --cc-bg: #eef2f7;
+  --cc-grid: rgb(100 116 139 / 5.5%);
+  --cc-surface-1: rgb(255 255 255 / 82%);
+  --cc-surface-2: rgb(255 255 255 / 58%);
+  --cc-surface-3: rgb(15 23 42 / 3.5%);
+  --cc-surface-4: rgb(15 23 42 / 6.5%);
+  --cc-border: rgb(148 163 184 / 24%);
+  --cc-border-soft: rgb(148 163 184 / 14%);
+  --cc-ink-1: #323251;
+  --cc-ink-2: #55637a;
+  --cc-ink-3: #8391a6;
+  --cc-ink-4: #a5b1c2;
+  --cc-shadow: 0 8px 28px -16px rgb(30 41 59 / 24%);
+  --cc-radius: 12px;
 
+  /* 控制台内圆角刻度统一到 demo：面板 12 / 分组 10 / 按钮 7 */
+  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-sm: 7px;
+  --cc-font-mono: 'Fira Code', 'JetBrains Mono', consolas, monospace;
+  --cc-font-display: 'Bahnschrift', 'Segoe UI Variable Display', 'Microsoft YaHei UI', sans-serif;
+
+  /* 控制台内语义色统一映射到 demo 色板，杜绝局部沿用项目色导致视觉漂移 */
+  --cc-hairline: var(--cc-border-soft);
+  --state-success: var(--cc-success);
+  --state-error: var(--cc-danger);
+  --art-warning: var(--cc-warn);
+  --el-card-border-color: var(--cc-border);
+  --el-card-border-radius: var(--cc-radius);
+
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
-  min-height: 100%;
+
+  /* 减去外层布局的 14px 余数，确保 shell + 顶部面包屑/标签栏严格落在视口内 */
+  height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
+  min-height: 0;
+  padding: 12px 20px;
+  overflow: hidden;
+  color: var(--cc-ink-1);
+  background-color: var(--cc-bg);
+  background-image:
+    radial-gradient(circle at 12% -10%, rgb(64 158 255 / 16%), transparent 34%),
+    radial-gradient(circle at 96% 4%, rgb(56 178 106 / 7%), transparent 28%),
+    linear-gradient(var(--cc-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cc-grid) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    32px 32px,
+    32px 32px;
 }
 
+/* demo 的扫描线叠加层 */
+.crawler-console::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: repeating-linear-gradient(180deg, transparent 0 3px, rgb(64 158 255 / 0.8%) 3px 4px);
+}
+
+/* 暗色主题对齐 demo：深蓝黑底 + 冷光晕；不覆写 --art-gray-* 令牌 */
+html.dark .crawler-console {
+  --cc-accent-soft: rgb(64 158 255 / 14%);
+  --cc-accent-line: rgb(64 158 255 / 42%);
+  --cc-success: #67c23a;
+  --cc-success-soft: rgb(103 194 58 / 14%);
+  --cc-danger-soft: rgb(245 108 108 / 14%);
+  --cc-bg: #0a0e1a;
+  --cc-grid: rgb(255 255 255 / 2.8%);
+  --cc-surface-1: rgb(255 255 255 / 4.5%);
+  --cc-surface-2: rgb(255 255 255 / 2.5%);
+  --cc-surface-3: rgb(255 255 255 / 3%);
+  --cc-surface-4: rgb(255 255 255 / 7%);
+  --cc-border: rgb(255 255 255 / 11%);
+  --cc-border-soft: rgb(255 255 255 / 6.5%);
+  --cc-ink-1: #e3e3e8;
+  --cc-ink-2: #adb8c9;
+  --cc-ink-3: #7d8ba1;
+  --cc-ink-4: #5c6a80;
+  --cc-shadow: 0 12px 36px -18px rgb(0 0 0 / 70%);
+
+  background-image:
+    radial-gradient(circle at 12% -10%, rgb(64 158 255 / 20%), transparent 36%),
+    radial-gradient(circle at 94% 8%, rgb(56 178 106 / 8%), transparent 30%),
+    linear-gradient(var(--cc-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cc-grid) 1px, transparent 1px);
+}
+
+/* 显式类名控制两区高度（不用 :first-of-type/:last-of-type，避免被同类型 div 干扰） */
 .crawler-console__section {
   scroll-margin-top: 16px;
+  min-height: 0;
+}
+
+.crawler-console__section--status {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  max-height: 180px;
+}
+
+.crawler-console__section--workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .crawler-console__alert {
+  flex-shrink: 0;
   border-radius: var(--radius-md);
 }
 
+/* ── 页头：科技感面板化（对齐 demo .topbar） ── */
 .console-head {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 16px;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--default-border);
+  padding: 12px 16px;
+  background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius);
+  box-shadow: var(--cc-shadow);
 }
 
 .console-head__left {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  align-items: baseline;
+  align-items: center;
   min-width: 0;
+}
+
+.console-head__mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--cc-accent);
+  background: linear-gradient(135deg, rgb(64 158 255 / 22%), rgb(64 158 255 / 4%));
+  border: 1px solid var(--cc-accent-line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 18px -6px var(--cc-accent);
+}
+
+.console-head__mark svg {
+  width: 18px;
+  height: 18px;
 }
 
 .console-head__title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
+  font-family: var(--cc-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--cc-ink-1);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
 }
 
 .console-head__meta {
-  font-size: 12px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 16px;
   color: var(--cc-ink-3);
+}
+
+.console-head__clock {
+  font-family: var(--cc-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-ink-2);
+}
+
+.console-head__dot {
+  width: 6px;
+  height: 6px;
+  background: var(--cc-success);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px var(--cc-success-soft),
+    0 0 8px var(--cc-success);
+  animation: cc-live-pulse 2s ease-in-out infinite;
+}
+
+.console-head__dot--paused {
+  background: var(--cc-warn);
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes cc-live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .console-head__actions {
@@ -70,22 +237,24 @@
 
 .console-head__btn {
   display: inline-flex;
-  gap: 4px;
+  gap: 8px;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
+  height: 30px;
   padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
-  background: transparent;
-  border: 1px solid transparent;
+  background: var(--cc-surface-3);
+  border: 1px solid var(--cc-border);
   border-radius: var(--radius-sm);
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
 
   &:disabled {
     cursor: not-allowed;
@@ -93,29 +262,71 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--el-color-primary);
+    outline: 2px solid var(--cc-accent);
     outline-offset: 2px;
   }
 
   &--primary {
-    color: var(--el-color-white);
-    background: var(--el-color-primary-dark-2);
-    border-color: var(--el-color-primary-dark-2);
+    color: #fff;
+    background: linear-gradient(180deg, #4da6ff, var(--cc-accent));
+    border-color: var(--cc-accent);
+    box-shadow: 0 4px 14px -6px var(--cc-accent);
 
     &:hover:not(:disabled) {
-      background: var(--el-color-primary);
-      border-color: var(--el-color-primary);
+      filter: brightness(1.08);
     }
   }
 
   &--outline {
-    color: var(--cc-ink-1);
-    border-color: var(--default-border);
+    color: var(--cc-ink-2);
 
     &:hover:not(:disabled) {
-      border-color: var(--el-color-primary);
+      color: var(--cc-ink-1);
+      background: var(--cc-surface-4);
+      border-color: var(--cc-accent-line);
     }
   }
+}
+
+/* ── 底部回显行：对齐 demo .statusbar ── */
+.console-echo {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 12px;
+  overflow: hidden;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--cc-surface-2);
+  border: 1px solid var(--cc-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.console-echo__metric {
+  font-family: var(--cc-font-mono);
+  font-weight: 700;
+  color: var(--cc-accent);
+}
+
+.console-echo__msg {
+  overflow: hidden;
+  color: var(--cc-ink-2);
+  text-overflow: ellipsis;
+}
+
+.console-echo__spacer {
+  flex: 1;
+}
+
+.console-echo__live {
+  font-family: var(--cc-font-mono);
+  color: var(--cc-success);
 }
 
 @media (width <= 1024px) {
@@ -133,5 +344,11 @@
   .console-head__btn {
     flex: 1;
     min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-head__dot {
+    animation: none;
   }
 }

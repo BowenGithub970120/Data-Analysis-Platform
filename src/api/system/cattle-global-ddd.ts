@@ -97,9 +97,45 @@ export async function fetchCGDDDJSON<T>(path: string, options?: RequestInit): Pr
 
 // ── DDD API 函数 ──
 
+/**
+ * 后端 DDD 源状态返回 snake_case，前端类型与所有消费方按 camelCase 读取。
+ * 在此唯一 API 边界做字段映射，缺失字段保持 undefined（不伪造 0 或空串）。
+ */
+function normalizeSourceStatus(raw: Record<string, unknown>): CGDDDSourceStatus {
+  const tables = Array.isArray(raw.tables) ? raw.tables : []
+  return {
+    ...(raw as unknown as CGDDDSourceStatus),
+    source: String(raw.source ?? ''),
+    country: String(raw.country ?? ''),
+    sourceType: String(raw.source_type ?? raw.sourceType ?? ''),
+    enabled: Boolean(raw.enabled),
+    lastFetched: (raw.last_fetched ?? raw.lastFetched ?? null) as string | null,
+    tableCount: (raw.table_count ?? raw.tableCount) as number,
+    totalRows: (raw.total_rows ?? raw.totalRows) as number,
+    status: String(raw.status ?? ''),
+    tables: tables.map((t) => {
+      const item = (t ?? {}) as Record<string, unknown>
+      return {
+        table: String(item.table ?? ''),
+        rows: (item.rows ?? 0) as number,
+        lastFetched: (item.last_fetched ?? item.lastFetched ?? null) as string | null
+      }
+    }),
+    error: (raw.error ?? null) as string | null
+  }
+}
+
+function normalizeAllStatus(raw: CGDDDAllStatus): CGDDDAllStatus {
+  if (!raw || !Array.isArray(raw.data)) return raw
+  return {
+    ...raw,
+    data: raw.data.map((s) => normalizeSourceStatus(s as unknown as Record<string, unknown>))
+  }
+}
+
 /** DDD: 获取所有数据源状态 */
 export async function fetchCGDDDSources(): Promise<CGDDDAllStatus> {
-  return fetchCGDDDJSON<CGDDDAllStatus>('/sources')
+  return normalizeAllStatus(await fetchCGDDDJSON<CGDDDAllStatus>('/sources'))
 }
 
 // ── 多源对比看板：健康状态 & 统计概览 ──
@@ -162,12 +198,16 @@ export async function fetchSourcesStats(): Promise<SourceStats | null> {
 
 /** DDD: 获取海运各数据源状态（独立 shipping 模块，合并进 DDD 状态面板）。 */
 export async function fetchShippingSources(): Promise<CGDDDAllStatus> {
-  return fetchCGDDDJSON<CGDDDAllStatus>('/shipping/sources')
+  return normalizeAllStatus(await fetchCGDDDJSON<CGDDDAllStatus>('/shipping/sources'))
 }
 
 /** DDD: 获取单个数据源状态 */
 export async function fetchCGDDDSourceStatus(sourceName: string): Promise<CGDDDSourceStatus> {
-  return fetchCGDDDJSON<CGDDDSourceStatus>(`/sources/${encodeURIComponent(sourceName)}`)
+  return normalizeSourceStatus(
+    (await fetchCGDDDJSON<CGDDDSourceStatus>(
+      `/sources/${encodeURIComponent(sourceName)}`
+    )) as unknown as Record<string, unknown>
+  )
 }
 
 /** DDD: 采集单个数据源。

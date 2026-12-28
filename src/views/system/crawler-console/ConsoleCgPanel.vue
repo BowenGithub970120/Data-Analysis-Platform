@@ -1,8 +1,7 @@
 <template>
   <div ref="panelRef" class="cc-cg" data-console-domain="cg-global">
     <div class="cc-cg__head">
-      <div>
-        <h3 class="cc-cg__title">Cattle Global 数据源</h3>
+      <div class="cc-cg__head-text">
         <p class="cc-cg__subtitle">
           <template v-if="isDDDMode">
             {{ dddTotalCardCount }} 个数据源 · {{ dddGroupedCards.shipping.length }} 个海运 ·
@@ -51,14 +50,53 @@
       </div>
     </div>
 
+    <div class="cc-cg__toolbar">
+      <div class="cc-cg__search">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          v-model="keyword"
+          type="search"
+          class="cc-cg__search-input"
+          placeholder="搜索数据源 / 脚本 / 数据库…"
+          aria-label="搜索 Cattle Global 数据源"
+        />
+      </div>
+      <div class="cc-cg__segmented" role="group" aria-label="状态筛选">
+        <button
+          v-for="opt in STATUS_OPTIONS"
+          :key="opt.value"
+          type="button"
+          :class="{ 'is-active': statusFilter === opt.value }"
+          :aria-pressed="statusFilter === opt.value"
+          @click="statusFilter = opt.value"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+      <span class="cc-cg__toolbar-spacer" />
+      <button type="button" class="cc-cg__collapse" @click="toggleAllGroups">
+        {{ allGroupsExpanded ? '折叠全部' : '展开全部' }}
+      </button>
+    </div>
+
     <div class="cc-cg__groups">
       <CattleGlobalGroup
         v-for="group in GROUP_DEFS"
         :key="group.key"
+        :group-key="group.key"
         :title="group.title"
         :ddd-title="group.dddTitle"
-        :cards="groupCards[group.key]"
-        :ddd-cards="dddGroupedCards[group.key]"
+        :cards="filteredCards(groupCards[group.key])"
+        :ddd-cards="filteredCards(dddGroupedCards[group.dddKey ?? group.key])"
         :is-ddd-mode="isDDDMode"
         :expanded="expandedGroups[group.key]"
         :status-map="statusMap"
@@ -89,7 +127,11 @@
     watch
   } from 'vue'
   import { ElMessage } from '@/utils/element'
-  import { CATTLE_GLOBAL_CARDS, startCGDDDFetchAll } from '@/api/system/crawler-manage'
+  import {
+    CATTLE_GLOBAL_CARDS,
+    startCGDDDFetchAll,
+    type CattleGlobalCardConfig
+  } from '@/api/system/crawler-manage'
   import { useCattleGlobalSources } from './composables/useCattleGlobalSources'
   import { useCattleGlobalFetchAll } from './composables/useCattleGlobalFetchAll'
   import { useConsoleBridge } from './composables/useConsoleBridge'
@@ -100,11 +142,17 @@
   defineOptions({ name: 'ConsoleCgPanel' })
 
   type GroupKey = 'core' | 'climate' | 'import' | 'shipping'
+  type DddGroupKey = 'core' | 'climate' | 'trade' | 'shipping'
 
-  const GROUP_DEFS: Array<{ key: GroupKey; title: string; dddTitle?: string }> = [
+  const GROUP_DEFS: Array<{
+    key: GroupKey
+    title: string
+    dddTitle?: string
+    dddKey?: DddGroupKey
+  }> = [
     { key: 'core', title: '核心数据更新' },
     { key: 'climate', title: '气候数据更新' },
-    { key: 'import', title: '批量导入', dddTitle: '贸易与报告' },
+    { key: 'import', title: '批量导入', dddTitle: '贸易与报告', dddKey: 'trade' },
     { key: 'shipping', title: '海运运价数据' }
   ]
 
@@ -157,8 +205,57 @@
     shipping: false
   })
 
-  function toggleGroup(group: GroupKey): void {
+  async function toggleGroup(group: GroupKey): Promise<void> {
     expandedGroups[group] = !expandedGroups[group]
+    if (!expandedGroups[group]) return
+    await nextTick()
+    // 展开后把卡片区带进舞台滚动视口，避免只露出分组头
+    panelRef.value
+      ?.querySelector<HTMLElement>(`[data-console-group="${group}"] .cg-group__body`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+
+  /** 本地数据源检索与状态筛选（纯 UI，不触发任何采集请求） */
+  const keyword = ref('')
+  const statusFilter = ref<'all' | 'running' | 'error'>('all')
+  const STATUS_OPTIONS: Array<{ value: 'all' | 'running' | 'error'; label: string }> = [
+    { value: 'all', label: '全部' },
+    { value: 'running', label: '运行中' },
+    { value: 'error', label: '异常' }
+  ]
+  const allGroupsExpanded = computed(() => GROUP_DEFS.every((g) => expandedGroups[g.key]))
+
+  function toggleAllGroups(): void {
+    const expand = !allGroupsExpanded.value
+    for (const g of GROUP_DEFS) expandedGroups[g.key] = expand
+  }
+
+  function cardStatus(card: CattleGlobalCardConfig): 'running' | 'error' | 'done' | 'idle' {
+    if (isDDDMode.value) {
+      const status = dddStatusMap.value[card.key as string]
+      if (status?.status === 'running') return 'running'
+      if (status?.status === 'error') return 'error'
+      return (status?.tableCount ?? 0) > 0 ? 'done' : 'idle'
+    }
+    const status = statusMap.value[card.key as string]
+    if (status?.running) return 'running'
+    if (status?.start_error) return 'error'
+    return 'idle'
+  }
+
+  function filteredCards(cards?: CattleGlobalCardConfig[]): CattleGlobalCardConfig[] {
+    if (!cards?.length) return []
+    const q = keyword.value.trim().toLowerCase()
+    return cards.filter((card) => {
+      const hitKeyword =
+        !q ||
+        [card.displayName, card.scriptName, card.targetDb, ...(card.badges ?? [])]
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      const hitStatus = statusFilter.value === 'all' || cardStatus(card) === statusFilter.value
+      return hitKeyword && hitStatus
+    })
   }
 
   // 「定位」联动：按注册表分组展开对应折叠区并滚动到卡片

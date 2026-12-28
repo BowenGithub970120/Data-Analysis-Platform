@@ -20,24 +20,7 @@ import {
   type CGDDDSourceStatus
 } from '@/api/system/crawler-manage'
 import type { ConsoleRegistryViewModel } from './console-source-registry'
-
-/** 国家名称到国旗 emoji 的映射。 */
-const COUNTRY_EMOJI: Record<string, string> = {
-  Argentina: '🇦🇷',
-  Australia: '🇦🇺',
-  Brazil: '🇧🇷',
-  Canada: '🇨🇦',
-  Europe: '🇪🇺',
-  'New Zealand': '🇳🇿',
-  Uruguay: '🇺🇾',
-  UK: '🇬🇧',
-  USA: '🇺🇸',
-  Japan: '🇯🇵',
-  Mexico: '🇲🇽',
-  Paraguay: '🇵🇾',
-  Korea: '🇰🇷',
-  'South Africa': '🇿🇦'
-}
+import { displayCattleGlobalSource } from '../console-source-labels'
 
 /**
  * 气候/环境类数据源名称集合（DDD 模式分组用）。
@@ -202,13 +185,12 @@ export function useCattleGlobalSources() {
         continue
       }
 
-      const emoji = COUNTRY_EMOJI[src.country] || '🌐'
       const dbSuffix = src.source === 'shipping' ? 'shipping_freight' : src.source
 
       const card: CattleGlobalCardConfig = {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
         key: src.source as any,
-        displayName: `${emoji} ${src.country}${src.sourceType ? ' · ' + src.sourceType : ''}`,
+        displayName: displayCattleGlobalSource(src.source, src.country, src.sourceType),
         scriptName: src.source,
         targetDb: `cattle_${dbSuffix}.db`,
         estimatedDuration: '—',

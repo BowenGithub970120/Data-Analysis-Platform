@@ -37,7 +37,7 @@
    * - role="tablist" + <button role="tab" aria-selected>
    * - roving tabindex：仅激活项 tabindex=0，其余 -1
    * - 键盘：←/→ 循环移动并立即激活；Home/End 跳首尾；方向键切换后焦点留在 tab 按钮上
-   * - 选中态 = 2px 主色下划线 + 中性墨文字 + 500 字重（主色只做下划线，不做文字色）
+   * - 选中态 = 主色文字 + 2px 发光下划线（对齐 demo .tab.is-active）
    */
   import { computed, ref } from 'vue'
 
@@ -106,54 +106,76 @@
 <style scoped lang="scss">
   .cc-tabs {
     display: flex;
-    gap: 0;
+    gap: 4px;
+    padding: 8px 12px 0;
     overflow-x: auto;
-    border-bottom: 1px solid var(--default-border);
+    border-bottom: 1px solid var(--cc-border-soft);
     scrollbar-width: thin;
   }
 
   .cc-tab {
+    position: relative;
     display: inline-flex;
     gap: 4px;
     align-items: center;
-    min-height: 36px;
+    min-height: 32px;
     padding: 0 12px;
     font-size: 12px;
-    color: var(--art-gray-600);
+    font-weight: 600;
+    color: var(--cc-ink-3);
     white-space: nowrap;
     cursor: pointer;
     background: transparent;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
   }
 
   .cc-tab:hover {
-    color: var(--art-gray-700);
+    color: var(--cc-ink-1);
+    background: var(--cc-surface-3);
   }
 
   .cc-tab:focus-visible {
-    outline: 2px solid var(--el-color-primary);
+    outline: 2px solid var(--cc-accent);
     outline-offset: 2px;
   }
 
-  /* 选中态：中性墨文字 + 500 字重 + 2px 主色下划线（主色不做文字色） */
+  /* 选中态：主色文字 + 2px 发光下划线（对齐 demo .tab.is-active，不铺背景块） */
   .cc-tab[aria-selected='true'] {
-    font-weight: 500;
-    color: var(--art-gray-900);
-    border-bottom-color: var(--el-color-primary);
+    color: var(--cc-accent);
+  }
+
+  .cc-tab[aria-selected='true']::after {
+    position: absolute;
+    right: 8px;
+    bottom: -1px;
+    left: 8px;
+    height: 2px;
+    content: '';
+    background: var(--cc-accent);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 0 10px var(--cc-accent);
   }
 
   .cc-tab__count {
-    font-size: 12px;
+    padding: 0 4px;
+    margin-left: 4px;
+    font-family: var(--cc-font-mono);
+    font-size: 9px;
     font-variant-numeric: tabular-nums;
-    color: var(--art-gray-600);
+    color: var(--cc-ink-3);
+    background: var(--cc-surface-4);
+    border-radius: var(--radius-sm);
   }
 
   /* dirty 标记：中性墨「·」，不占用状态色（VISUAL-SPEC §12：dirty 是导航态非告警态） */
   .cc-tab__dirty {
     margin-left: 4px;
     font-weight: 700;
-    color: var(--cc-ink-3, var(--art-gray-700));
+    color: var(--cc-ink-3, var(--cc-ink-2));
   }
 
   /* 竖排 nav（设置中心 5 域）：选中 = 左侧 2px 主色条 + 600 字重 */
@@ -176,8 +198,8 @@
 
   .cc-tabs--vertical .cc-tab[aria-selected='true'] {
     font-weight: 600;
-    color: var(--cc-ink-1, var(--art-gray-900));
-    border-left-color: var(--el-color-primary);
+    color: var(--cc-ink-1);
+    border-left-color: var(--cc-accent);
   }
 
   @media (forced-colors: active) {

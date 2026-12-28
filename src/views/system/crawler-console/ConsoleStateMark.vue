@@ -56,7 +56,7 @@
     font-size: 12px;
     font-weight: 500;
     line-height: 16px;
-    color: var(--state-info);
+    color: var(--cc-ink-2);
     white-space: nowrap;
   }
 
@@ -72,23 +72,23 @@
   }
 
   .cc-state--info {
-    color: var(--state-info);
+    color: var(--cc-ink-2);
   }
 
   .cc-state--success {
-    color: var(--state-success);
+    color: var(--cc-success);
   }
 
   .cc-state--warning {
-    color: var(--state-warning);
+    color: var(--cc-warn);
   }
 
   .cc-state--error {
-    color: var(--state-error);
+    color: var(--cc-danger);
   }
 
   .cc-state--muted {
-    color: var(--art-gray-600);
+    color: var(--cc-ink-3);
   }
 
   /* forced-colors：状态色全部退回 CanvasText，细条同理 */

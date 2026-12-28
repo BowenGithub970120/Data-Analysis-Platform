@@ -4,13 +4,18 @@
     :class="{ 'is-running': isRunning, 'is-error': hasError }"
     :data-console-source-key="config.key"
   >
-    <!-- 顶部：显示名 + 脚本名 + 目标DB -->
+    <!-- 顶部：状态灯 + 显示名 + 脚本名 + 目标DB（对齐 demo .card__top） -->
     <div class="cg-card__header">
+      <span class="cg-card__state" :class="stateClass" :title="stateLabel" aria-hidden="true" />
       <div class="cg-card__title-row">
-        <span class="cg-card__display-name">{{ config.displayName }}</span>
-        <span class="cg-card__script-name">{{ config.scriptName }}</span>
+        <span class="cg-card__display-name" :title="config.displayName">
+          {{ config.displayName }}
+        </span>
+        <span class="cg-card__script-name" :title="config.scriptName">
+          {{ config.scriptName }}
+        </span>
       </div>
-      <div class="cg-card__db" :title="config.targetDb">{{ config.targetDb }}</div>
+      <span class="cg-card__db" :title="config.targetDb">{{ config.targetDb }}</span>
     </div>
 
     <!-- Badge 行 -->
@@ -20,9 +25,8 @@
       </span>
     </div>
 
-    <!-- 更新频率 -->
+    <!-- 更新频率（去 emoji，与 demo 的纯文字语言一致） -->
     <div v-if="config.updateFrequency" class="cg-card__frequency">
-      <span class="cg-card__frequency-icon">🔄</span>
       <span class="cg-card__frequency-text">{{ config.updateFrequency }}</span>
     </div>
 
@@ -48,10 +52,11 @@
             :percentage="dddProgressPercent"
             :stroke-width="4"
             :show-text="false"
-            :aria-label="`${config.displayName} 已采集 ${dddStatus.tableCount} 表`"
+            :aria-label="`${config.displayName} 已采集 ${dddStatus.tableCount ?? '—'} 表`"
           />
           <span class="cg-card__progress-text cg-card__progress-text--below">
-            {{ dddStatus.tableCount }} 表 · {{ dddStatus.totalRows.toLocaleString() }} 行
+            {{ dddStatus.tableCount ?? '—' }} 表 ·
+            {{ dddStatus.totalRows != null ? dddStatus.totalRows.toLocaleString() : '—' }} 行
           </span>
         </div>
       </div>
@@ -68,11 +73,6 @@
           <span class="cg-card__metric-value">{{ durationText }}</span>
         </div>
       </template>
-      <!-- 运行状态 -->
-      <div class="cg-card__metric">
-        <span class="cg-card__metric-label">状态</span>
-        <span class="cg-card__state-pill" :class="stateClass">{{ stateLabel }}</span>
-      </div>
       <!-- DDD 最后采集 / 旧模式预估 -->
       <div class="cg-card__metric">
         <span class="cg-card__metric-label">{{ isDddMode ? '最后采集' : '预估' }}</span>
@@ -154,6 +154,14 @@
           />
         </svg>
       </button>
+      <span class="cg-card__state-pill" :class="stateClass" :title="`状态：${stateLabel}`">
+        {{ stateLabel }}
+      </span>
+    </div>
+
+    <!-- 底部 2px 真实进度条：仅 DDD 模式有 tableCount 实测占比时填充 -->
+    <div class="cg-card__progress" aria-hidden="true">
+      <i v-if="isDddMode && dddStatus" :style="{ width: `${dddProgressPercent}%` }" />
     </div>
 
     <!-- 日志面板 -->
@@ -206,10 +214,11 @@
 
   // ── DDD 模式派生状态 ──
   const dddProgressPercent = computed(() => {
-    if (!props.dddStatus) return 0
+    const count = props.dddStatus?.tableCount
+    if (count == null) return 0
     // 基于 tableCount 估算进度（最多 50 张表 = 100%）
     const maxTables = 50
-    return Math.min(100, Math.round((props.dddStatus.tableCount / maxTables) * 100))
+    return Math.min(100, Math.round((count / maxTables) * 100))
   })
 
   const dddLastFetchedText = computed(() => {
@@ -224,11 +233,11 @@
   // pasture 等），这些源不随「美国」卡片联动，需用户在控制台单独触发。
   // 此处仅加文案提示，不改动卡片触发逻辑、不新增聚合调度、不触碰后端。
   const USA_COVERAGE_HINT = Object.freeze({
-    short: '仅覆盖 usda_* 系列（约 37 表）；美国产业 tab 还依赖独立源，需单独触发',
+    short: '仅覆盖美国 USDA 系列（约 37 表）；美国产业 tab 还依赖独立源，需单独触发',
     full:
-      '此卡片仅更新 usda_* 系列（约 37 表）。美国产业 tab 还依赖以下独立源，需在控制台单独触发：' +
-      'AMS-LMR 活牛/盒装价、MARS 分割肉/育肥牛/周屠宰/育肥成本、冷库、CFTC COT、' +
-      'ERS 饲料谷物、ERS 牛展望、NASS 存栏、干旱指数、WASDE/玉米、pasture 等'
+      '此卡片仅更新美国 USDA 系列（约 37 表）。美国产业 tab 还依赖以下独立源，需在控制台单独触发：' +
+      'AMS 牲畜市场报告、MARS 农业监测、美国冷库库存、CFTC 持仓报告、' +
+      'ERS 饲料谷物、ERS 牲畜展望、NASS 牛群存栏、美国干旱监测、WASDE 供需报告、牧场气象与土壤湿度等'
   }) as Readonly<{ short: string; full: string }>
 
   const coverageHint = computed<Readonly<{ short: string; full: string }> | null>(() =>
@@ -240,10 +249,10 @@
   // 此卡片（uruguay）仅更新 INAC 源，故加文案指引用户到上方 usda_psd 卡片触发更新。
   // 仅加文案提示，不改动 uruguay 卡片触发逻辑。
   const URUGUAY_PSD_HINT = Object.freeze({
-    short: '乌拉圭 USDA PSD 平衡表请点上方 usda_psd 卡片更新',
+    short: '乌拉圭 USDA PSD 平衡表请点上方「USDA PSD 平衡表」卡片更新',
     full:
-      '乌拉圭的 USDA PSD 供需平衡表（产量/消费量/贸易/库存）由 usda_psd 卡片统一采集，' +
-      '请点上方 usda_psd 卡片触发更新'
+      '乌拉圭的 USDA PSD 供需平衡表（产量/消费量/贸易/库存）由「USDA PSD 平衡表」卡片统一采集，' +
+      '请点上方「USDA PSD 平衡表」卡片触发更新'
   }) as Readonly<{ short: string; full: string }>
 
   const uruguayPsdHint = computed<Readonly<{ short: string; full: string }> | null>(() =>
@@ -274,7 +283,7 @@
     if (props.isDddMode && props.dddStatus) {
       if (props.dddStatus.status === 'running') return 'RUNNING'
       if (props.dddStatus.status === 'error') return 'ERROR'
-      if (props.dddStatus.tableCount > 0) return 'DONE'
+      if ((props.dddStatus.tableCount ?? 0) > 0) return 'DONE'
       return 'IDLE'
     }
     if (isRunning.value) return 'RUNNING'
@@ -286,7 +295,7 @@
     if (props.isDddMode && props.dddStatus) {
       if (props.dddStatus.status === 'running') return 'is-running'
       if (props.dddStatus.status === 'error') return 'is-error'
-      if (props.dddStatus.tableCount > 0) return 'is-done'
+      if ((props.dddStatus.tableCount ?? 0) > 0) return 'is-done'
       return 'is-idle'
     }
     if (isRunning.value) return 'is-running'

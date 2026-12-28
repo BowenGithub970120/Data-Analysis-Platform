@@ -2,7 +2,18 @@
   <div class="cc-col" data-console-source-key="article">
     <div class="cc-col__head">
       <div>
-        <h3 class="cc-col__title">资讯采集</h3>
+        <h3 class="cc-col__title">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />
+          </svg>
+          资讯采集
+        </h3>
         <p class="cc-col__subtitle">资讯源、公众号与来源分布统一控制</p>
       </div>
       <button
@@ -116,7 +127,7 @@
    * 旧版失效的 :category-filter 透传已删除（store categories/sources 无关联映射）。
    * 运行切片在 useArticleCrawl.ts（行数上限拆分，语义不改）。
    */
-  import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
+  import { computed, onActivated, onDeactivated, onMounted, onUnmounted } from 'vue'
   import ConsoleSourceBlock from './ConsoleSourceBlock.vue'
   import { useArticleCrawl } from './useArticleCrawl'
 

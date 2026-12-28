@@ -1,8 +1,8 @@
 <template>
-  <div class="mk-auth">
+  <div class="mk-auth cc-kit-card">
     <span
-      class="mk-auth__dot"
-      :class="authStatus.has_auth ? 'mk-auth__dot--ok' : 'mk-auth__dot--warn'"
+      class="cc-kit-dot"
+      :class="authStatus.has_auth ? 'cc-kit-dot--ok' : 'cc-kit-dot--warn'"
       aria-hidden="true"
     />
     <span
@@ -18,7 +18,7 @@
     <button
       v-auth="'system:crawler-console:auth'"
       type="button"
-      class="mk-auth__btn"
+      class="cc-kit-btn"
       @click="emit('open-login')"
     >
       授权登录
@@ -34,7 +34,7 @@
         <button
           v-auth="'system:crawler-console:auth'"
           type="button"
-          class="mk-auth__btn mk-auth__btn--danger"
+          class="cc-kit-btn cc-kit-btn--stop"
           :disabled="clearing"
         >
           {{ clearing ? '清除中...' : '清除认证' }}
@@ -67,86 +67,30 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    min-height: 32px;
-    padding: 4px 0;
-    border-top: 1px solid var(--default-border);
-  }
-
-  .mk-auth__dot {
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 0;
-  }
-
-  .mk-auth__dot--ok {
-    background: var(--state-success);
-  }
-
-  .mk-auth__dot--warn {
-    background: var(--state-warning);
+    min-height: 40px;
+    padding: 4px 12px;
   }
 
   .mk-auth__state {
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 11px;
+    font-weight: 600;
 
     &--ok {
-      color: var(--state-success);
+      color: var(--cc-success);
     }
 
     &--warn {
-      color: var(--state-warning);
+      color: var(--cc-warn);
     }
   }
 
   .mk-auth__time {
-    font-size: 12px;
-    color: var(--art-gray-600);
+    font-family: var(--cc-font-mono);
+    font-size: 10px;
+    color: var(--cc-ink-3);
   }
 
   .mk-auth__spacer {
     flex: 1;
-  }
-
-  .mk-auth__btn {
-    padding: 4px 12px;
-    font-size: 12px;
-    color: var(--art-gray-700);
-    cursor: pointer;
-    background: transparent;
-    border: 1px solid var(--default-border);
-    border-radius: 0;
-
-    &:hover:not(:disabled) {
-      color: var(--art-gray-900);
-      border-color: var(--art-gray-500);
-    }
-
-    &--danger {
-      color: var(--state-error);
-
-      &:hover:not(:disabled) {
-        color: var(--state-error);
-        border-color: var(--state-error);
-      }
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-  }
-
-  .mk-auth__btn:focus-visible {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mk-auth * {
-      transition-duration: 0.01ms;
-      animation-duration: 0.01ms;
-    }
   }
 </style>

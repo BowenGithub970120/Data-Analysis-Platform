@@ -25,7 +25,9 @@
         <span v-else-if="newKeys.length > 0" class="console-status-table__discovered">
           本次新发现：
           <template v-for="key in newKeys.slice(0, 2)" :key="key">
-            <span class="console-status-table__discovered-name">{{ key }}</span>
+            <span class="console-status-table__discovered-name">
+              {{ displayConsoleSourceLabel(key) }}
+            </span>
             <button type="button" class="console-status-table__link" @click="locateNewKey(key)">
               定位
             </button>
@@ -34,105 +36,117 @@
         <button type="button" class="console-status-table__link" @click="clearFilters">
           清除筛选
         </button>
-      </div>
-    </div>
-    <div v-if="groupOptions.length > 1" class="console-status-table__groups-wrap">
-      <div class="console-status-table__groups" role="group" aria-label="域分组筛选">
         <button
-          v-for="group in groupOptions"
-          :key="group"
           type="button"
-          class="console-status-table__chip"
-          :aria-pressed="filterGroup === group"
-          @click="filterGroup = group"
+          class="console-status-table__link"
+          :aria-expanded="!collapsed"
+          @click="emit('update:collapsed', !collapsed)"
         >
-          {{ group }}
+          {{ collapsed ? '展开状态表' : '收起状态表' }}
         </button>
       </div>
     </div>
+    <template v-if="!collapsed">
+      <div v-if="groupOptions.length > 1" class="console-status-table__groups-wrap">
+        <div class="console-status-table__groups" role="group" aria-label="域分组筛选">
+          <button
+            v-for="group in groupOptions"
+            :key="group"
+            type="button"
+            class="console-status-table__chip"
+            :aria-pressed="filterGroup === group"
+            @click="filterGroup = group"
+          >
+            {{ group }}
+          </button>
+        </div>
+      </div>
 
-    <div class="console-status-table__wrap">
-      <table
-        class="console-status-table__data"
-        :aria-busy="loading && !connected"
-        aria-label="数据源状态明细"
-      >
-        <thead>
-          <tr>
-            <th scope="col">来源</th>
-            <th scope="col">域</th>
-            <th scope="col">状态</th>
-            <th scope="col">进度</th>
-            <th scope="col" class="num">今日新增</th>
-            <th scope="col" class="num col-total">累计记录</th>
-            <th scope="col" class="num col-time">最近更新</th>
-            <th scope="col" class="num">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <template v-for="row in filteredRows" :key="row.key">
-            <tr :class="{ 'crawler-status-error': row.state === 'error' && row.errorReason }">
-              <td class="col-name" data-label="来源" :title="row.key">
-                <span class="flex items-center gap-2 min-w-0 text-sm font-medium text-g-900">
-                  <ArtSvgIcon :icon="row.icon" class="shrink-0 text-primary" aria-hidden="true" />
-                  {{ row.name }}
-                  <span v-if="row.isNew" class="text-xs font-normal text-g-700">新增</span>
-                  <span
-                    v-else-if="row.isAggregate && row.aggregateCount > 0"
-                    class="text-xs font-normal text-g-700"
-                  >
-                    {{ row.aggregateCount }} 源
+      <div class="console-status-table__wrap">
+        <table
+          class="console-status-table__data"
+          :aria-busy="loading && !connected"
+          aria-label="数据源状态明细"
+        >
+          <thead>
+            <tr>
+              <th scope="col">来源</th>
+              <th scope="col">域</th>
+              <th scope="col">状态</th>
+              <th scope="col">进度</th>
+              <th scope="col" class="num">今日新增</th>
+              <th scope="col" class="num col-total">累计记录</th>
+              <th scope="col" class="num col-time">最近更新</th>
+              <th scope="col" class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="row in filteredRows" :key="row.key">
+              <tr :class="{ 'crawler-status-error': row.state === 'error' && row.errorReason }">
+                <td class="col-name" data-label="来源" :title="row.key">
+                  <span class="flex items-center gap-2 min-w-0 text-sm font-medium text-g-900">
+                    <ArtSvgIcon :icon="row.icon" class="shrink-0 text-primary" aria-hidden="true" />
+                    {{ row.name }}
+                    <span v-if="row.isNew" class="text-xs font-normal text-g-700">新增</span>
+                    <span
+                      v-else-if="row.isAggregate && row.aggregateCount > 0"
+                      class="text-xs font-normal text-g-700"
+                    >
+                      {{ row.aggregateCount }} 源
+                    </span>
                   </span>
-                </span>
-              </td>
-              <td data-label="域">{{ row.group }}</td>
-              <td data-label="状态"><ConsoleStateMark :state="row.state" /></td>
-              <td data-label="进度">
-                <ConsoleLineProgress
-                  v-if="row.progress?.percent !== null && row.progress?.percent !== undefined"
-                  class="w-[120px]"
-                  :percent="row.progress.percent"
-                  variant="single"
-                  :tone="progressTone(row)"
-                  :label="`${row.name} 采集进度`"
-                />
-                <span v-else>—</span>
-              </td>
-              <td class="num" data-label="今日新增">
-                {{ row.today === null ? '—' : `+${row.today.toLocaleString()}` }}
-              </td>
-              <td class="num col-total" data-label="累计记录">
-                {{ row.total === null ? '—' : row.total.toLocaleString() }}
-              </td>
-              <td class="num col-time" data-label="最近更新">
-                {{ row.lastUpdate?.slice(5, 16) || '—' }}
-              </td>
-              <td class="num" data-label="操作">
-                <span class="inline-flex flex-nowrap items-center justify-end gap-2">
-                  <ConsoleRowActions :row="row" @action="emit('action', $event)" />
-                </span>
+                </td>
+                <td data-label="域">{{ row.group }}</td>
+                <td data-label="状态"><ConsoleStateMark :state="row.state" /></td>
+                <td data-label="进度">
+                  <ConsoleLineProgress
+                    v-if="row.progress?.percent !== null && row.progress?.percent !== undefined"
+                    class="w-[120px]"
+                    :percent="row.progress.percent"
+                    variant="single"
+                    :tone="progressTone(row)"
+                    :label="`${row.name} 采集进度`"
+                  />
+                  <span v-else>—</span>
+                </td>
+                <td class="num" data-label="今日新增">
+                  {{ row.today === null ? '—' : `+${row.today.toLocaleString()}` }}
+                </td>
+                <td class="num col-total" data-label="累计记录">
+                  {{ row.total === null ? '—' : row.total.toLocaleString() }}
+                </td>
+                <td class="num col-time" data-label="最近更新">
+                  {{ row.lastUpdate?.slice(5, 16) || '—' }}
+                </td>
+                <td class="num" data-label="操作">
+                  <span class="inline-flex flex-nowrap items-center justify-end gap-2">
+                    <ConsoleRowActions :row="row" @action="emit('action', $event)" />
+                  </span>
+                </td>
+              </tr>
+              <tr
+                v-if="row.errorReason && (row.state === 'error' || row.state === 'warn_auth')"
+                class="console-status-table__err-row"
+                :class="{ 'console-status-table__err-row--warn': row.state === 'warn_auth' }"
+              >
+                <td colspan="8">
+                  <span class="font-medium">错误详情</span> {{ row.errorReason }}
+                </td>
+              </tr>
+            </template>
+            <tr v-if="filteredRows.length === 0">
+              <td class="console-status-table__empty" colspan="8">
+                <div>未找到匹配的数据源</div>
+                <div class="mt-1 text-xs text-g-700">试试调整关键词或状态筛选</div>
+                <button type="button" class="console-status-table__link" @click="clearFilters">
+                  清除筛选
+                </button>
               </td>
             </tr>
-            <tr
-              v-if="row.errorReason && (row.state === 'error' || row.state === 'warn_auth')"
-              class="console-status-table__err-row"
-              :class="{ 'console-status-table__err-row--warn': row.state === 'warn_auth' }"
-            >
-              <td colspan="8"> <span class="font-medium">错误详情</span> {{ row.errorReason }} </td>
-            </tr>
-          </template>
-          <tr v-if="filteredRows.length === 0">
-            <td class="console-status-table__empty" colspan="8">
-              <div>未找到匹配的数据源</div>
-              <div class="mt-1 text-xs text-g-700">试试调整关键词或状态筛选</div>
-              <button type="button" class="console-status-table__link" @click="clearFilters">
-                清除筛选
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+          </tbody>
+        </table>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -152,6 +166,7 @@
   import ConsoleLineProgress from './ConsoleLineProgress.vue'
   import type { ConsoleConfigTarget } from './console-price-sub'
   import type { ConsoleActionKey, ConsoleTableRow } from './composables/console-source-registry'
+  import { displayConsoleSourceLabel } from './console-source-labels'
 
   type StatusFilter = 'all' | 'running' | 'exception' | 'warn_auth' | 'idle'
 
@@ -162,8 +177,16 @@
       connected?: boolean
       newKeys?: string[]
       exceptionFilterActive?: boolean
+      /** 折叠为工具栏条：主舞台按 demo 单屏呈现，展开后保留完整明细 */
+      collapsed?: boolean
     }>(),
-    { loading: false, connected: false, newKeys: () => [], exceptionFilterActive: false }
+    {
+      loading: false,
+      connected: false,
+      newKeys: () => [],
+      exceptionFilterActive: false,
+      collapsed: false
+    }
   )
 
   const emit = defineEmits<{
@@ -175,6 +198,7 @@
         target: ConsoleConfigTarget | null
       }
     ): void
+    (e: 'update:collapsed', value: boolean): void
     (e: 'update:exception-filter', value: boolean): void
     (e: 'acknowledge-new'): void
     (e: 'locate-key', key: string): void
@@ -200,6 +224,7 @@
     () => props.exceptionFilterActive,
     (active) => {
       filterStatus.value = active ? 'exception' : 'all'
+      if (active) emit('update:collapsed', false)
     }
   )
 

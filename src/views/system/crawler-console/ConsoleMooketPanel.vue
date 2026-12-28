@@ -1,12 +1,12 @@
 <template>
   <div class="cc-mooket">
-    <div class="cc-mooket__actions">
+    <div class="cc-kit-actions">
       <!-- 单按钮全品类：一次启动，后端按 牛→猪→禽 顺序串行爬取 -->
       <button
         v-if="mooketRunning"
         v-auth="'system:crawler-console:stop'"
         type="button"
-        class="cc-mooket__btn cc-mooket__btn--stop"
+        class="cc-kit-btn cc-kit-btn--stop"
         :disabled="mooketStopping"
         :title="mooketStopping ? STOPPING_TIP : undefined"
         @click="handleMooketStop()"
@@ -17,7 +17,7 @@
         v-else
         v-auth="'system:crawler-console:start'"
         type="button"
-        class="cc-mooket__btn cc-mooket__btn--start"
+        class="cc-kit-btn cc-kit-btn--primary"
         :disabled="startBlocked"
         :title="startReason"
         @click="handleMooketStart()"
@@ -29,7 +29,7 @@
       <button
         v-auth="'system:crawler-console:sync'"
         type="button"
-        class="cc-mooket__btn"
+        class="cc-kit-btn"
         :disabled="mooketRunning"
         :title="mooketRunning ? MACRO_BLOCKED_TIP : undefined"
         @click="handleToggleMacroSync()"
@@ -39,7 +39,7 @@
       <button
         v-auth="'system:crawler-console:auth'"
         type="button"
-        class="cc-mooket__btn"
+        class="cc-kit-btn"
         @click="openMooketLoginDialog()"
       >
         授权
@@ -47,7 +47,7 @@
       <button
         v-auth="'system:crawler-console:edit'"
         type="button"
-        class="cc-mooket__btn"
+        class="cc-kit-btn"
         @click="emit('open-settings', 'core-price')"
       >
         采集项配置
@@ -158,4 +158,5 @@
   }
 </script>
 
+<style lang="scss" src="./styles/console-panel-kit.scss"></style>
 <style scoped lang="scss" src="./console-mooket.scss"></style>

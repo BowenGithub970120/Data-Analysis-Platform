@@ -33,6 +33,7 @@ import {
 import { useCrawlerStore } from '@/store/modules/industry-news'
 import { getAccessToken } from '@/services/auth/auth-service'
 import type { ConsoleRegistryViewModel } from './console-source-registry'
+import { displayConsoleSourceLabel } from '../console-source-labels'
 
 export const CONSOLE_LOG_MAX_LINES = 500
 export const CONSOLE_LOG_POLL_INTERVAL_MS = 3000
@@ -111,7 +112,8 @@ function cgStatusToLines(status: CGDDDSourceStatus): string[] {
   return lines
 }
 
-function resolveOption(key: string, label: string): ConsoleLogSourceOption {
+function resolveOption(key: string, rawLabel: string): ConsoleLogSourceOption {
+  const label = displayConsoleSourceLabel(rawLabel)
   if (key === 'article') {
     return { key, label, kind: 'article', supported: true, hasWs: false }
   }
@@ -183,7 +185,7 @@ export function useConsoleLogStream(viewModel: MaybeRefOrGetter<ConsoleRegistryV
       sources.value.find((item) => item.key === selectedKey.value) ??
       sources.value.find((item) => item.supported) ?? {
         key: selectedKey.value,
-        label: selectedKey.value,
+        label: displayConsoleSourceLabel(selectedKey.value),
         kind: 'unknown',
         supported: false,
         hasWs: false

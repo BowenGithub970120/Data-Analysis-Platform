@@ -1,19 +1,33 @@
+/* CattleGlobalCard — 紧凑科技感数据源卡（重设计：~126px，对齐 .quant-page 语言） */
 .cg-card {
-  padding: 14px;
-  background: var(--art-bg-panel, rgb(255 255 255 / 3%));
-  border: 1px solid var(--art-border, rgb(255 255 255 / 6%));
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--cc-surface-1);
+  border: 1px solid var(--cc-border-soft);
+  border-radius: var(--radius-sm);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+
+  &:hover {
+    border-color: var(--cc-accent-line);
+    box-shadow: 0 6px 18px -12px var(--cc-accent);
+    transform: translateY(-1px);
+  }
 
   &.is-running {
-    border-color: color-mix(in srgb, var(--art-primary, #409eff) 35%, transparent);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--art-primary, #409eff) 8%, transparent);
+    border-color: var(--cc-accent-line);
+    box-shadow:
+      inset 2px 0 0 var(--cc-accent),
+      0 0 14px -8px var(--cc-accent);
   }
 
   &.is-error {
-    border-color: color-mix(in srgb, var(--art-danger, #f56c6c) 30%, transparent);
+    border-color: color-mix(in srgb, var(--cc-danger) 38%, transparent);
+    box-shadow: inset 2px 0 0 var(--cc-danger);
   }
 }
 
@@ -21,41 +35,79 @@
 .cg-card__header {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 状态灯：对齐 demo .state（7px 发光圆点） */
+.cg-card__state {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--cc-ink-4);
+  border-radius: 50%;
+
+  &.is-running {
+    background: var(--cc-success);
+    box-shadow:
+      0 0 0 3px var(--cc-success-soft),
+      0 0 8px var(--cc-success);
+    animation: cg-pulse 1.8s ease-in-out infinite;
+  }
+
+  &.is-error {
+    background: var(--cc-danger);
+    box-shadow: 0 0 0 3px var(--cc-danger-soft);
+  }
+
+  &.is-done {
+    background: var(--cc-accent);
+    box-shadow: 0 0 0 3px var(--cc-accent-soft);
+  }
 }
 
 .cg-card__title-row {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
 .cg-card__display-name {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-primary);
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--cc-ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cg-card__script-name {
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--cc-ink-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cg-card__db {
   flex-shrink: 0;
-  padding: 2px 6px;
-  font-size: 10px;
-  color: var(--text-muted);
+  align-self: flex-start;
+  max-width: 92px;
+  padding: 0 4px;
+  margin-left: auto;
+  overflow: hidden;
+  font-family: var(--cc-font-mono);
+  font-size: 9px;
+  line-height: 14px;
+  color: var(--cc-ink-4);
+  text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
+  background: var(--cc-surface-3);
   border-radius: 4px;
 }
 
@@ -64,19 +116,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 10px;
+  margin-top: 4px;
 }
 
 .cg-card__badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
-  font-size: 10px;
-  line-height: 1;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 16px;
   color: var(--art-warning, #e6a23c);
   background: color-mix(in srgb, var(--art-warning, #e6a23c) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--art-warning, #e6a23c) 18%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 /* ── 更新频率 ── */
@@ -84,21 +136,21 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  padding: 3px 8px;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: var(--art-primary, #409eff);
-  background: color-mix(in srgb, var(--art-primary, #409eff) 6%, transparent);
-  border-radius: 6px;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--cc-accent);
 }
 
 .cg-card__frequency-icon {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .cg-card__frequency-text {
-  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── 覆盖范围提示（仅「美国」卡片）── */
@@ -106,21 +158,22 @@
   display: flex;
   gap: 4px;
   align-items: flex-start;
+  max-height: 32px;
   padding: 4px 8px;
-  margin-bottom: 8px;
-  font-size: 10.5px;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 10px;
   line-height: 1.4;
   color: var(--art-warning, #e6a23c);
   cursor: help;
   background: color-mix(in srgb, var(--art-warning, #e6a23c) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--art-warning, #e6a23c) 16%, transparent);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .cg-card__coverage-icon {
   flex-shrink: 0;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10px;
 }
 
 .cg-card__coverage-text {
@@ -130,51 +183,62 @@
 /* ── 强制全量刷新开关（仅 DDD 模式）── */
 .cg-card__force-refresh {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: var(--text-secondary);
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--cc-ink-2);
   cursor: pointer;
   user-select: none;
 
   input[type='checkbox'] {
-    width: 14px;
-    height: 14px;
-    accent-color: var(--art-primary, #409eff);
+    width: 12px;
+    height: 12px;
+    accent-color: var(--cc-accent);
     cursor: pointer;
   }
 }
 
-/* ── 指标行 ── */
+/* ── 指标行：2~3 列紧凑排布 ── */
 .cg-card__metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 10px;
+  padding: 8px 0;
+  margin-top: 8px;
+  border-top: 1px solid var(--cc-border-soft);
+  border-bottom: 1px solid var(--cc-border-soft);
 }
 
 .cg-card__metric {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .cg-card__metric-label {
-  font-size: 10px;
-  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--cc-ink-3);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .cg-card__metric-value {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
+  overflow: hidden;
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-ink-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   &--muted {
     font-weight: 400;
-    color: var(--text-muted);
+    color: var(--cc-ink-3);
   }
 }
 
@@ -185,28 +249,28 @@
 
 .cg-card__progress-wrap {
   position: relative;
-  height: 18px;
+  height: 16px;
   overflow: hidden;
-  background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
-  border-radius: var(--radius-md);
+  background: var(--cc-surface-4);
+  border-radius: var(--radius-sm);
 }
 
 .cg-card__progress-bar {
   min-width: 2px;
   height: 100%;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   transition: width 0.5s ease;
 
   &.is-low {
-    background: color-mix(in srgb, var(--art-primary, #409eff) 50%, transparent);
+    background: color-mix(in srgb, var(--cc-accent) 50%, transparent);
   }
 
   &.is-mid {
-    background: var(--art-primary, #409eff);
+    background: var(--cc-accent);
   }
 
   &.is-high {
-    background: var(--art-success, #67c23a);
+    background: var(--cc-success);
   }
 }
 
@@ -216,42 +280,45 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--cc-font-mono);
   font-size: 10px;
   font-weight: 500;
-  color: var(--text-primary);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  color: var(--cc-ink-1);
 }
 
 /* ── 状态指示 ── */
 .cg-card__state-pill {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   width: fit-content;
-  padding: 1px 8px;
-  font-size: 11px;
-  font-weight: 600;
+  height: 23px;
+  padding: 0 8px;
+  font-family: var(--cc-font-mono);
+  font-size: 9px;
+  font-weight: 700;
   letter-spacing: 0.06em;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 
   &.is-idle {
-    color: var(--text-muted);
-    background: var(--art-bg-elevated, rgb(255 255 255 / 5%));
+    color: var(--cc-ink-3);
+    background: var(--cc-surface-3);
   }
 
   &.is-running {
-    color: var(--art-success, #67c23a);
-    background: color-mix(in srgb, var(--art-success, #67c23a) 14%, transparent);
+    color: var(--cc-success);
+    background: color-mix(in srgb, var(--cc-success) 14%, transparent);
     animation: cg-pulse 1.8s ease-in-out infinite;
   }
 
   &.is-error {
-    color: var(--art-danger, #f56c6c);
-    background: color-mix(in srgb, var(--art-danger, #f56c6c) 14%, transparent);
+    color: var(--cc-danger);
+    background: color-mix(in srgb, var(--cc-danger) 14%, transparent);
   }
 
   &.is-done {
-    color: var(--art-success, #67c23a);
-    background: color-mix(in srgb, var(--art-success, #67c23a) 12%, transparent);
+    color: var(--cc-accent);
+    background: var(--cc-accent-soft);
   }
 }
 
@@ -269,20 +336,22 @@
 /* ── 按钮行 ── */
 .cg-card__actions {
   display: flex;
-  gap: 6px;
+  gap: 4px;
+  margin-top: 8px;
 }
 
 .cg-card__btn {
   display: inline-flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
   justify-content: center;
-  padding: 5px 12px;
-  font-size: 12px;
-  font-weight: 500;
+  height: 23px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: all 0.15s ease;
 
   &:disabled {
@@ -292,50 +361,50 @@
 
   &--run {
     flex: 1;
-    color: var(--art-primary, #409eff);
-    background: color-mix(in srgb, var(--art-primary, #409eff) 10%, transparent);
-    border-color: color-mix(in srgb, var(--art-primary, #409eff) 25%, transparent);
+    color: var(--cc-accent);
+    background: var(--cc-accent-soft);
+    border-color: var(--cc-accent-line);
 
     &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--art-primary, #409eff) 20%, transparent);
+      background: color-mix(in srgb, var(--cc-accent) 20%, transparent);
     }
   }
 
   &--stop {
     flex: 1;
-    color: var(--art-danger, #f56c6c);
-    background: color-mix(in srgb, var(--art-danger, #f56c6c) 10%, transparent);
-    border-color: color-mix(in srgb, var(--art-danger, #f56c6c) 25%, transparent);
+    color: var(--cc-danger);
+    background: color-mix(in srgb, var(--cc-danger) 12%, transparent);
+    border-color: color-mix(in srgb, var(--cc-danger) 28%, transparent);
 
     &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--art-danger, #f56c6c) 20%, transparent);
+      background: color-mix(in srgb, var(--cc-danger) 20%, transparent);
     }
   }
 
   &--ghost {
-    color: var(--text-muted);
+    color: var(--cc-ink-3);
     background: transparent;
-    border-color: color-mix(in srgb, var(--text-muted) 15%, transparent);
+    border-color: var(--cc-border-soft);
 
     &:hover:not(:disabled) {
-      color: var(--text-secondary);
-      border-color: color-mix(in srgb, var(--text-muted) 30%, transparent);
+      color: var(--cc-ink-1);
+      border-color: var(--cc-accent-line);
     }
 
     &.is-active {
-      color: var(--art-primary, #409eff);
-      background: color-mix(in srgb, var(--art-primary, #409eff) 6%, transparent);
-      border-color: color-mix(in srgb, var(--art-primary, #409eff) 30%, transparent);
+      color: var(--cc-accent);
+      background: var(--cc-accent-soft);
+      border-color: var(--cc-accent-line);
     }
   }
 
   &--clear {
-    padding: 5px 8px;
-    color: var(--text-muted);
+    padding: 0 4px;
+    color: var(--cc-ink-3);
 
     &:hover:not(:disabled) {
-      color: var(--art-danger, #f56c6c);
-      border-color: color-mix(in srgb, var(--art-danger, #f56c6c) 25%, transparent);
+      color: var(--cc-danger);
+      border-color: color-mix(in srgb, var(--cc-danger) 28%, transparent);
     }
   }
 }
@@ -347,57 +416,75 @@
   border-radius: 50%;
 
   &--run {
-    background: var(--art-primary, #409eff);
+    background: var(--cc-accent);
   }
 
   &--stop {
-    background: var(--art-danger, #f56c6c);
+    background: var(--cc-danger);
   }
 }
 
 .cg-card__log-count {
   padding: 0 4px;
-  font-size: 10px;
-  color: var(--art-primary, #409eff);
-  background: color-mix(in srgb, var(--art-primary, #409eff) 15%, transparent);
-  border-radius: 4px;
+  font-family: var(--cc-font-mono);
+  font-size: 9px;
+  color: var(--cc-accent);
+  background: var(--cc-accent-soft);
+  border-radius: var(--radius-sm);
 }
 
-/* ── 日志面板 ── */
+/* 底部 2px 进度条：对齐 demo .card__progress */
+.cg-card__progress {
+  height: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: var(--cc-surface-4);
+  border-radius: var(--radius-sm);
+
+  i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--cc-accent), var(--cc-success));
+    transition: width 0.3s ease;
+  }
+}
+
+/* ── 日志面板：限高滚动，不撑高卡片网格 ── */
 .cg-card__log-panel {
   padding-top: 8px;
-  margin-top: 10px;
-  border-top: 1px solid var(--art-border, rgb(255 255 255 / 6%));
+  margin-top: 8px;
+  border-top: 1px solid var(--cc-border-soft);
 }
 
 .cg-card__log-empty {
   padding: 12px 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 11px;
+  color: var(--cc-ink-3);
   text-align: center;
 }
 
 .cg-card__log-box {
+  max-height: 120px;
   padding: 8px;
   overflow-y: auto;
-  background: var(--art-bg-elevated, rgb(0 0 0 / 20%));
-  border-radius: 8px;
+  background: var(--cc-surface-4);
+  border-radius: var(--radius-sm);
 
   &::-webkit-scrollbar {
     width: 4px;
   }
 
   &::-webkit-scrollbar-thumb {
-    background: var(--art-border, rgb(255 255 255 / 10%));
-    border-radius: var(--radius-xs);
+    background: var(--cc-border-soft);
+    border-radius: var(--radius-sm);
   }
 }
 
 .cg-card__log-line {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--cc-font-mono);
+  font-size: 10px;
   line-height: 1.5;
-  color: var(--text-secondary);
+  color: var(--cc-ink-2);
   word-break: break-all;
   white-space: pre-wrap;
 }

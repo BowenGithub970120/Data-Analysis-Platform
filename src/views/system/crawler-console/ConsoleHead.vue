@@ -1,11 +1,31 @@
 <template>
   <header class="console-head">
     <div class="console-head__left">
-      <h1 class="console-head__title">牧集采集 · 数据采集运维台</h1>
-      <span class="console-head__meta">
-        {{ circuitBroken ? '状态同步已暂停' : '自动刷新中 · 5s' }}
-        <template v-if="lastUpdated"> · 更新于 {{ lastUpdated }}</template>
+      <span class="console-head__mark" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="3" y="4" width="18" height="6" rx="1.5" />
+          <rect x="3" y="14" width="18" height="6" rx="1.5" />
+          <circle cx="7" cy="7" r="1" fill="currentColor" />
+          <circle cx="7" cy="17" r="1" fill="currentColor" />
+          <path d="M11 7h7M11 17h7" />
+        </svg>
       </span>
+      <div>
+        <h1 class="console-head__title">数据采集运维台 · CRAWLER CONSOLE</h1>
+        <span class="console-head__meta">
+          <span class="console-head__dot" :class="{ 'console-head__dot--paused': circuitBroken }" />
+          {{ circuitBroken ? '状态同步已暂停' : '自动刷新中 · 5s' }}
+          <span class="console-head__clock mono">{{ clock }}</span>
+          <template v-if="lastUpdated"> · 更新于 {{ lastUpdated }}</template>
+        </span>
+      </div>
     </div>
     <div class="console-head__actions">
       <!-- 动作语义沿用现网 index.vue：刷新=刷新全部 / 一键采集=开采集对话框 / 设置=开设置中心 -->
@@ -46,6 +66,19 @@
    * - 权限键沿用现网：refresh / fetch-all / config（SPEC §4）
    * - 样式在 styles/console-sheet.scss（本组件以 style src 引入）
    */
+  import { onMounted, onUnmounted, ref } from 'vue'
+
+  const clock = ref(new Date().toTimeString().slice(0, 8))
+  let timer: ReturnType<typeof setInterval> | null = null
+  onMounted(() => {
+    timer = setInterval(() => {
+      clock.value = new Date().toTimeString().slice(0, 8)
+    }, 1000)
+  })
+  onUnmounted(() => {
+    if (timer) clearInterval(timer)
+  })
+
   withDefaults(
     defineProps<{
       /** 全页最近更新时间（HH:mm:ss 级），空则不显示「更新于」 */

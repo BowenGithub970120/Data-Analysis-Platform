@@ -1,81 +1,83 @@
 <template>
-  <div class="cc-customs">
+  <div class="cc-customs cc-kit-ep">
     <div class="cc-customs__grid">
       <div
         v-for="col in columns"
         :key="col.key"
-        class="cc-customs__col"
+        class="cc-kit-card"
         :data-console-source-key="col.sourceKey"
       >
-        <div class="cc-customs__source-head">
+        <div class="cc-kit-card__head">
           <div>
-            <div class="cc-customs__source-name">{{ col.name }}</div>
-            <div class="cc-customs__source-sub">customs.gjzwfw.gov.cn</div>
+            <div class="cc-kit-card__title">{{ col.name }}</div>
+            <div class="cc-kit-card__sub">customs.gjzwfw.gov.cn</div>
           </div>
           <ConsoleStateMark :state="col.state.value" variant="block" />
         </div>
-        <ConsoleLineProgress
-          v-if="col.item.running"
-          :percent="clampPercent(col.item.progress)"
-          tone="running"
-          :label="`${col.name} 爬取进度 ${pageLabel(col.item)}`"
-        />
-        <label class="cc-customs__row">
-          <span>启用定时监听</span>
-          <ElSwitch v-model="col.schedule.enabled" size="small" />
-        </label>
-        <label class="cc-customs__row">
-          <span>监听间隔</span>
-          <ElSelect v-model="col.schedule.interval_hours" size="small" class="cc-customs__select">
-            <ElOption
-              v-for="opt in CUSTOMS_INTERVAL_OPTIONS"
-              :key="opt.value"
-              :label="opt.label"
-              :value="opt.value"
-            />
-          </ElSelect>
-        </label>
-        <div v-if="col.key === 'cifer'" class="cc-customs__row cc-customs__row--top">
-          <span>爬取类别</span>
-          <ElCheckboxGroup v-model="col.schedule.categories" class="cc-customs__cats">
-            <ElCheckbox
-              v-for="cat in CIFER_CATEGORY_OPTIONS"
-              :key="cat.code"
-              :value="cat.code"
-              size="small"
-            >
-              {{ cat.label }}
-            </ElCheckbox>
-          </ElCheckboxGroup>
-        </div>
-        <div class="cc-customs__row cc-customs__row--actions">
-          <button
+        <div class="cc-kit-card__body">
+          <ConsoleLineProgress
             v-if="col.item.running"
-            v-auth="'system:crawler-console:control'"
-            type="button"
-            class="cc-customs__btn cc-customs__btn--stop"
-            @click="handleStop(col.key)"
-          >
-            停止
-          </button>
-          <button
-            v-else
-            v-auth="'system:crawler-console:control'"
-            type="button"
-            class="cc-customs__btn cc-customs__btn--start"
-            @click="handleStart(col.key)"
-          >
-            立即爬取
-          </button>
-          <button
-            v-auth="'system:crawler-console:config'"
-            type="button"
-            class="cc-customs__btn"
-            :disabled="col.saving.value"
-            @click="col.save()"
-          >
-            {{ col.saving.value ? '保存中...' : '保存配置' }}
-          </button>
+            :percent="clampPercent(col.item.progress)"
+            tone="running"
+            :label="`${col.name} 爬取进度 ${pageLabel(col.item)}`"
+          />
+          <label class="cc-kit-row">
+            <span>启用定时监听</span>
+            <ElSwitch v-model="col.schedule.enabled" size="small" />
+          </label>
+          <label class="cc-kit-row">
+            <span>监听间隔</span>
+            <ElSelect v-model="col.schedule.interval_hours" size="small" class="cc-customs__select">
+              <ElOption
+                v-for="opt in CUSTOMS_INTERVAL_OPTIONS"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"
+              />
+            </ElSelect>
+          </label>
+          <div v-if="col.key === 'cifer'" class="cc-kit-row cc-kit-row--top">
+            <span>爬取类别</span>
+            <ElCheckboxGroup v-model="col.schedule.categories" class="cc-customs__cats">
+              <ElCheckbox
+                v-for="cat in CIFER_CATEGORY_OPTIONS"
+                :key="cat.code"
+                :value="cat.code"
+                size="small"
+              >
+                {{ cat.label }}
+              </ElCheckbox>
+            </ElCheckboxGroup>
+          </div>
+          <div class="cc-kit-actions cc-customs__actions">
+            <button
+              v-if="col.item.running"
+              v-auth="'system:crawler-console:control'"
+              type="button"
+              class="cc-kit-btn cc-kit-btn--stop"
+              @click="handleStop(col.key)"
+            >
+              停止
+            </button>
+            <button
+              v-else
+              v-auth="'system:crawler-console:control'"
+              type="button"
+              class="cc-kit-btn cc-kit-btn--primary"
+              @click="handleStart(col.key)"
+            >
+              立即爬取
+            </button>
+            <button
+              v-auth="'system:crawler-console:config'"
+              type="button"
+              class="cc-kit-btn"
+              :disabled="col.saving.value"
+              @click="col.save()"
+            >
+              {{ col.saving.value ? '保存中...' : '保存配置' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -208,4 +210,5 @@
   ])
 </script>
 
+<style lang="scss" src="./styles/console-panel-kit.scss"></style>
 <style scoped lang="scss" src="./styles/console-customs.scss"></style>

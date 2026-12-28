@@ -109,7 +109,7 @@ export function useCrawlerConsoleController() {
   const circuitBroken = ref(false)
   const circuitReason = ref('')
   const lastUpdated = ref<string | null>(null)
-  const activeTab = ref('market-price')
+  const activeTab = ref('cg-global')
   const categoryFilter = ref<string | null>(null)
   const newSourceKeys = ref<string[]>([])
   const acknowledgedKeys = ref<Set<string>>(new Set())

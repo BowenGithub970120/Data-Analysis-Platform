@@ -1,10 +1,13 @@
 <template>
   <div class="console-workspace">
-    <div class="console-workspace__col">
-      <ConsoleCrawlerColumn @open-settings="forwardOpenSettings" />
+    <div class="console-workspace__col console-workspace__col--rail">
+      <div class="console-workspace__article">
+        <ConsoleCrawlerColumn @open-settings="forwardOpenSettings" />
+      </div>
+      <ConsoleEventStream :message="echoMessage" />
     </div>
 
-    <div class="console-workspace__col">
+    <div class="console-workspace__col console-workspace__col--stage">
       <ConsoleFlatTabs
         v-model="innerTab"
         class="console-workspace__tabs"
@@ -41,13 +44,13 @@
   import ConsoleCrawlerColumn from './ConsoleCrawlerColumn.vue'
   import ConsoleFlatTabs from './ConsoleFlatTabs.vue'
   import ConsoleDomainPanel from './ConsoleDomainPanel.vue'
+  import ConsoleEventStream from './ConsoleEventStream.vue'
   import ConsoleMooketPanel from './ConsoleMooketPanel.vue'
   import ConsoleCustomsPanel from './ConsoleCustomsPanel.vue'
   import ConsoleMiniPanel from './ConsoleMiniPanel.vue'
   import ConsoleCgPanel from './ConsoleCgPanel.vue'
   import { CONSOLE_DOMAINS } from './composables/console-domain-catalog'
   import {
-    DEFAULT_DOMAIN_ICON,
     OTHER_DOMAIN_KEY,
     OTHER_DOMAIN_LABEL,
     type ConsoleRegistryViewModel
@@ -57,8 +60,10 @@
     defineProps<{
       activeTab?: string
       viewModel?: ConsoleRegistryViewModel | null
+      /** 真实操作回显，驱动左栏事件流（与底部 echo 行同源） */
+      echoMessage?: string | null
     }>(),
-    { activeTab: 'market-price', viewModel: null }
+    { activeTab: 'cg-global', viewModel: null, echoMessage: null }
   )
 
   const emit = defineEmits<{
@@ -77,23 +82,39 @@
   interface WorkspaceTab {
     key: string
     label: string
+    count?: number
+  }
+
+  /** 舞台 Tab 顺序对齐 demo：Cattle Global 优先，其后采集任务 / 海关数据 / 小程序 */
+  const TAB_ORDER = ['cg-global', 'market-price', 'customs', 'mini-program']
+  const tabTier = (key: string) => {
+    const i = TAB_ORDER.indexOf(key)
+    return i < 0 ? 999 : i
   }
 
   const rightTabs = computed<WorkspaceTab[]>(() => {
+    const counts = new Map<string, number>()
+    for (const source of props.viewModel?.sources ?? []) {
+      counts.set(source.domainKey, (counts.get(source.domainKey) ?? 0) + 1)
+    }
     const tabs: WorkspaceTab[] = CONSOLE_DOMAINS.filter((d) => d.domainKey !== 'article').map(
-      (domain) => ({ key: domain.domainKey, label: domain.tabLabel || domain.domainKey })
+      (domain) => ({
+        key: domain.domainKey,
+        label: domain.tabLabel || domain.domainKey,
+        count: counts.get(domain.domainKey) ?? 0
+      })
     )
     if (props.viewModel?.sources.some((s) => s.domainKey === OTHER_DOMAIN_KEY)) {
-      tabs.push({ key: OTHER_DOMAIN_KEY, label: OTHER_DOMAIN_LABEL })
+      tabs.push({
+        key: OTHER_DOMAIN_KEY,
+        label: OTHER_DOMAIN_LABEL,
+        count: counts.get(OTHER_DOMAIN_KEY) ?? 0
+      })
     }
-    return tabs.sort(
-      (a, b) =>
-        (CONSOLE_DOMAINS.find((d) => d.domainKey === a.key)?.order ?? 999) -
-        (CONSOLE_DOMAINS.find((d) => d.domainKey === b.key)?.order ?? 999)
-    )
+    return tabs.sort((a, b) => tabTier(a.key) - tabTier(b.key))
   })
 
-  const DEFAULT_TAB = 'market-price'
+  const DEFAULT_TAB = 'cg-global'
 
   const innerTab = computed({
     get: () => {
