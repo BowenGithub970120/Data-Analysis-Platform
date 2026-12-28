@@ -11,6 +11,7 @@ import { CHART_COLORS } from './chart-groups'
 import { cssVar } from './chart-base'
 import { alignSeries } from './series-utils'
 import type { MacroTimeSeries } from './types'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 
 export function buildBeefPorkComparison(
   dates: string[],
@@ -130,7 +131,7 @@ export function buildBeefPorkComparison(
         bottom: 30,
         height: 18,
         borderColor: cssVar('--el-border-color-lighter', '#ebeef5'),
-        fillerColor: 'rgba(64,158,255,0.12)',
+        fillerColor: withAlpha(primaryColor(), 0.12),
         handleStyle: { color: cssVar('--el-color-primary', '#409eff') }
       }
     ],

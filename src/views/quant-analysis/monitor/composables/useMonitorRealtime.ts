@@ -2,6 +2,7 @@ import { ref, nextTick } from 'vue'
 import { echarts } from '@/plugins/echarts'
 import type { EChartsType } from '@/plugins/echarts'
 import { quantMonitorApi } from '@/api/quant/quant-monitor'
+import { primaryColor } from '@/utils/ui/runtime-theme'
 
 interface MetricPoint {
   timestamp: string
@@ -62,7 +63,7 @@ export function useMonitorRealtime() {
     const metrics = ['cpu', 'memory', 'disk'] as const
     const refs = [cpuChartRef.value, memChartRef.value, diskChartRef.value] as const
     const instances = [cpuChartInstance, memChartInstance, diskChartInstance] as const
-    const colors = ['#409eff', '#67c23a', '#e6a23c'] as const
+    const colors = [primaryColor(), '#67c23a', '#e6a23c'] as readonly string[]
     const titles = ['CPU 使用率(%)', '内存使用率(%)', '磁盘使用率(%)'] as const
 
     for (let i = 0; i < metrics.length; i++) {

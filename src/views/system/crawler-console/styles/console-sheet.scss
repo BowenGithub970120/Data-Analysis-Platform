@@ -12,12 +12,13 @@
   @include cc-token-base;
 
   --cc-shadow: 0 8px 28px -16px rgb(30 41 59 / 24%);
-  --cc-radius: 12px;
+  --cc-radius: var(--radius-lg);
 
-  /* 控制台内圆角刻度统一到 demo：面板 12 / 分组 10 / 按钮 7 */
-  --radius-lg: 12px;
-  --radius-md: 10px;
-  --radius-sm: 7px;
+  /* 控制台内圆角刻度跟随全局 --custom-radius 派生（设置面板「圆角大小」选项生效）。
+     比例沿用控制台原设计（面板 12 / 分组 10 / 按钮 7，相对全局 lg=12 的比例），
+     不再硬编码固定 px，避免与全局刻度脱节。 */
+  --radius-md: calc(var(--radius-lg) * 0.8333);
+  --radius-sm: calc(var(--radius-lg) * 0.5833);
   --cc-font-mono: 'Fira Code', 'JetBrains Mono', consolas, monospace;
   --cc-font-display: 'Bahnschrift', 'Segoe UI Variable Display', 'Microsoft YaHei UI', sans-serif;
 

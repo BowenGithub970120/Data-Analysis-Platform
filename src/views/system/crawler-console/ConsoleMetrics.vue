@@ -63,6 +63,10 @@
         <span class="console-metric__note">{{ latestSourceLabel }}</span>
       </div>
     </div>
+    <!-- 空态说明：区分「连接中」与「暂无数据」，避免用户把「—」误读为 0 -->
+    <p v-if="emptyHint" class="console-metrics__hint" role="status">
+      {{ emptyHint }}
+    </p>
   </section>
 </template>
 
@@ -150,6 +154,31 @@
       ? `${displayConsoleSourceLabel(props.kpi.latestSource)} · 自动刷新 5s`
       : '自动刷新 · 5s'
   )
+
+  /**
+   * 空态说明：五项指标中只要有任意一项拿不到真实数值，
+   * 就说明原因（连接中 / 尚未采集到数据），而不是让「—」孤立呈现。
+   * 口径诚实：无法区分「没有数据」与「接口未返回」时不臆测，只说明已知事实。
+   */
+  const emptyHint = computed(() => {
+    if (isConnecting.value) return '正在连接数据源，指标将在连接成功后显示'
+    const k = props.kpi
+    const allEmpty =
+      k.totalToday === null &&
+      k.activeCount === null &&
+      k.sourceCount === null &&
+      k.exceptionCount === null &&
+      k.totalRecords === null
+    if (allEmpty) return '暂无数据源指标：请先在「Cattle Global」中触发一次采集'
+    const anyEmpty =
+      k.totalToday === null ||
+      k.activeCount === null ||
+      k.sourceCount === null ||
+      k.exceptionCount === null ||
+      k.totalRecords === null
+    if (anyEmpty) return '部分指标暂无数据：对应数据源尚未完成首次采集'
+    return ''
+  })
 </script>
 
 <style scoped lang="scss" src="./styles/console-metrics.scss"></style>

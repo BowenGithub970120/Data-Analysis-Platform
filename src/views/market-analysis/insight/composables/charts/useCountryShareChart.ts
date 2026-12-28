@@ -5,6 +5,7 @@
 import { getCssVar } from '@/utils/ui/colors'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import type { MarketInsightChartRow as _MarketInsightChartRow } from '@/api/market/market-insight'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 import {
   SERIES_LABELS,
   SERIES_COLORS,
@@ -264,8 +265,8 @@ export function buildCountryShareChartOption(
               show: true,
               formatter: '分界线',
               color: getCssVar('--default-box-color') || '#ffffff',
-              backgroundColor: 'rgba(64, 158, 255, 0.85)',
-              borderColor: 'rgba(64, 158, 255, 1)',
+              backgroundColor: withAlpha(primaryColor(), 0.85),
+              borderColor: withAlpha(primaryColor(), 1),
               borderWidth: 1,
               padding: [4, 10],
               borderRadius: 4,

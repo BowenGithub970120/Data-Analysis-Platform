@@ -9,6 +9,18 @@
   border-bottom: 0;
 }
 
+/* 空态说明条：区分「连接中」与「暂无数据」，让「—」不孤立呈现 */
+.console-metrics__hint {
+  padding: 8px 12px;
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--cc-ink-3);
+  background: var(--cc-surface-2);
+  border: 1px solid var(--cc-border-soft);
+  border-radius: var(--radius-sm);
+}
+
 .console-metrics__row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

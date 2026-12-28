@@ -8,6 +8,7 @@ import { ElMessage } from '@/utils/element'
 import { useQuantWorkflowStore } from '@/store/modules/quant-workflow'
 import { echarts } from '@/plugins/echarts'
 import type { NodeOutputItem, NodeOutputEntry, NodeMetric } from '../types'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 
 export function useNodeOutput() {
   const store = useQuantWorkflowStore()
@@ -258,11 +259,11 @@ export function useNodeOutput() {
             data: equities,
             smooth: true,
             lineStyle: { width: 2 },
-            itemStyle: { color: '#409EFF' },
+            itemStyle: { color: primaryColor() },
             areaStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: 'rgba(64,158,255,0.25)' },
-                { offset: 1, color: 'rgba(64,158,255,0.02)' }
+                { offset: 0, color: withAlpha(primaryColor(), 0.25) },
+                { offset: 1, color: withAlpha(primaryColor(), 0.02) }
               ])
             }
           }

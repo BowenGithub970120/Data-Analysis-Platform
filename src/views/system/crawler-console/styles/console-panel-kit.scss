@@ -251,8 +251,9 @@
 .cc-kit-dialog {
   @include cc-token-base;
 
-  --radius-sm: 7px;
-  --radius-md: 10px;
+  /* 圆角比例与主容器一致（跟随全局 --custom-radius 派生） */
+  --radius-md: calc(var(--radius-lg) * 0.8333);
+  --radius-sm: calc(var(--radius-lg) * 0.5833);
   --cc-font-mono: 'Fira Code', 'JetBrains Mono', consolas, monospace;
   --el-text-color-primary: var(--cc-ink-1);
   --el-text-color-regular: var(--cc-ink-2);

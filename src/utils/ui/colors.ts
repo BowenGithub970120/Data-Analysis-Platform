@@ -239,6 +239,20 @@ export function getDarkColor(color: string, level: number): string {
 export function handleElementThemeColor(theme: string, isDark: boolean = false): void {
   document.documentElement.style.setProperty('--el-color-primary', theme)
 
+  // 主色的 RGB 三元组形式：供 rgba(var(--el-color-primary-rgb), a) 消费。
+  // 此前多处引用该变量但从未定义，导致一直回退到硬编码假色值
+  // （monitor/_rules.scss、gen-codes/index.vue）。
+  const [tr, tg, tb] = hexToRgb(theme)
+  document.documentElement.style.setProperty('--el-color-primary-rgb', `${tr}, ${tg}, ${tb}`)
+
+  // 主色文字层：主色在浅底上的对比度普遍不足（默认 #5D87FF 仅 3.15:1，
+  // 未达 WCAG AA 正文 4.5:1；浅紫等更弱）。此处向黑混色校正到 ~4.7，
+  // 供「以主色着色的文字」使用；暗色底下主色本身已达标，改回原色。
+  document.documentElement.style.setProperty(
+    '--el-color-primary-text',
+    isDark ? theme : colourBlend(theme, '#000000', 0.22)
+  )
+
   for (let i = 1; i <= 9; i++) {
     document.documentElement.style.setProperty(
       `--el-color-primary-light-${i}`,

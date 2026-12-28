@@ -7,9 +7,13 @@
 @forward './quant-mixins';
 
 .quant-page {
-  // 主题色（唯一蓝值）
-  --quant-accent-rgb: 64, 158, 255;
-  --quant-accent: rgb(var(--quant-accent-rgb));
+  // 主题色：跟随全局主色（设置面板 7 预设色实时生效）
+  // --el-color-primary-rgb 由 setElementThemeColor 写入 documentElement，
+  // 此前本模块硬编码 64,158,255，用户换主色时量化页不变。
+  --quant-accent-rgb: var(--el-color-primary-rgb, 64, 158, 255);
+  --quant-accent: var(--el-color-primary);
+  // 主色文字层：浅底上主色对比度不足（默认 3.15:1），运行时已做 AA 校正
+  --quant-accent-text: var(--el-color-primary-text);
   --quant-success-rgb: 103, 194, 58;
   --quant-danger-rgb: 245, 108, 108;
   --quant-info-rgb: 144, 147, 153;
@@ -21,10 +25,10 @@
   --quant-surface-4: rgb(15 23 42 / 8%);
   --quant-border-soft: rgb(255 255 255 / 8%);
   --quant-border-strong: rgb(255 255 255 / 14%);
-  --quant-text-main: var(--art-gray-900);
+  --quant-text-main: var(--text-main);
   --quant-text-strong: var(--art-gray-800);
-  --quant-text-muted: var(--art-gray-700);
-  --quant-text-subtle: var(--art-gray-600);
+  --quant-text-muted: var(--text-sub);
+  --quant-text-subtle: var(--text-muted);
   --quant-text-faint: var(--art-gray-500);
   --quant-section-gap: var(--qa-space-4);
 

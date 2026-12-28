@@ -7,6 +7,7 @@ import { ref, nextTick, onBeforeUnmount, watch } from 'vue'
 import { useQuantExperimentStore } from '@/store/modules/quant-experiment'
 import { echarts, type LineSeriesOption } from '@/plugins/echarts'
 import type { Experiment, ExperimentResult, EquityCurvePoint } from '../types'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 
 export function useExperimentDetail() {
   const store = useQuantExperimentStore()
@@ -56,11 +57,11 @@ export function useExperimentDetail() {
           data: equities,
           smooth: true,
           lineStyle: { width: 2 },
-          itemStyle: { color: '#409EFF' },
+          itemStyle: { color: primaryColor() },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(64,158,255,0.25)' },
-              { offset: 1, color: 'rgba(64,158,255,0.02)' }
+              { offset: 0, color: withAlpha(primaryColor(), 0.25) },
+              { offset: 1, color: withAlpha(primaryColor(), 0.02) }
             ])
           }
         }
@@ -202,7 +203,9 @@ export function useExperimentDetail() {
           radius: '60%',
           splitNumber: 4,
           axisName: { fontSize: 11, color: 'var(--quant-text-muted, #64748b)' },
-          splitArea: { areaStyle: { color: ['rgba(64,158,255,0.02)', 'rgba(64,158,255,0.05)'] } }
+          splitArea: {
+            areaStyle: { color: [withAlpha(primaryColor(), 0.02), withAlpha(primaryColor(), 0.05)] }
+          }
         },
         series: [
           {

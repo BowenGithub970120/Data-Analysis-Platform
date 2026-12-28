@@ -1,3 +1,5 @@
+import { primaryColor } from '@/utils/ui/runtime-theme'
+
 export const FOOD_EXOG_OPTIONS = [
   { label: '春节前 (spring_pre)', value: 'spring_pre' },
   { label: '春节中 (spring_dur)', value: 'spring_dur' },
@@ -31,11 +33,16 @@ export function getExogOptionLabel(value: string): string {
   return found?.label ?? value
 }
 
+/**
+ * 外生变量配色表（预留，当前生产代码未接线）
+ * 主色项使用 primaryColor() 在模块导入时求值一次；
+ * 若后续接线到图表且需要跟随换色实时更新，改为惰性函数形态并同步更新断言。
+ */
 export const EXOG_COLORS: Record<string, string> = {
   spring_pre: '#67C23A',
   spring_dur: '#E6A23C',
-  spring_post: '#409EFF',
-  veg_l1: '#409EFF',
+  spring_post: primaryColor(),
+  veg_l1: primaryColor(),
   veg_l3: '#5470C6',
   pork_l1: '#F56C6C',
   pork_l3: '#E6A23C',
@@ -45,7 +52,7 @@ export const EXOG_COLORS: Record<string, string> = {
   pmi_l1: '#67C23A',
   ppi_consumer_l1: '#F56C6C',
   m1_l6: '#E6A23C',
-  bond10y_l1: '#409EFF',
+  bond10y_l1: primaryColor(),
   coal_l1: '#909399',
   agri_input_l1: '#67C23A',
   pig_grain_l3: '#E6A23C',

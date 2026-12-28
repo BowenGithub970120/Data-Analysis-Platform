@@ -43,6 +43,22 @@
   --state-warning: oklch(0.55 0.13 75.5);
   --state-info: oklch(0.55 0.06 254.1);
 
+  /* 文字语义色（AA 校正层，2026-12-29 新增）
+     --art-gray-* 是「装饰刻度」：gray-600 (3.47:1) / gray-500 (2.57:1)
+     在浅底上作正文不达 WCAG AA 4.5:1。本层专供正文/次级正文使用：
+       text-main    11.75:1  标题
+       text-sub      6.77:1  次级正文
+       text-muted    4.79:1  辅助说明（gray-700/600 各半混色）
+     暗色端灰阶自动反相，本层映射随之自适应，无需另写覆盖。 */
+  --text-main: var(--art-gray-900);
+  --text-sub: var(--art-gray-700);
+  --text-muted: color-mix(in srgb, var(--art-gray-700) 50%, var(--art-gray-600));
+
+  /* 主色文字层：主色在浅底上对比度不足（默认 #5D87FF 仅 3.15:1），
+     运行时由 setElementThemeColor 写入校正值（向黑混 22% → 4.87:1）；
+     此处为未初始化时的兜底，值同默认主色的校正结果。 */
+  --el-color-primary-text: #4969c7;
+
   /* 面板底色（语义层：供需区分层级的区域使用，不随主色变化） */
   --art-bg-panel: var(--art-gray-100);
   --art-bg-elevated: var(--default-box-color);
@@ -253,13 +269,18 @@
 
 /* ==================== Beef Console - 与主题系统挂钩的补充类 ==================== */
 
-/* 圆角令牌 */
+/* 圆角令牌
+   ⚠️ --custom-radius 此前被 setCustomRadius 写入却无任何消费点，
+   设置面板的「圆角大小」选项实际不生效（死变量）。
+   现将刻度改为按 --custom-radius 等比派生（倍率为「原刻度 / 12px」）：
+   默认 0.75rem(=12px) 时 xs/sm/md/lg/xl 仍为 4/6/8/12/16px，与原值完全一致；
+   用户切换为 0 / 0.25 / 0.5 / 1 rem 时整站按比例缩放。 */
 :root {
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xs: calc(var(--custom-radius, 0.75rem) * 0.3333);
+  --radius-sm: calc(var(--custom-radius, 0.75rem) * 0.5);
+  --radius-md: calc(var(--custom-radius, 0.75rem) * 0.6667);
+  --radius-lg: calc(var(--custom-radius, 0.75rem) * 1);
+  --radius-xl: calc(var(--custom-radius, 0.75rem) * 1.3333);
 
   /* 阴影系统 — 6 级 */
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);

@@ -173,20 +173,43 @@ describe('utils/ui/colors', () => {
   })
 
   describe('handleElementThemeColor', () => {
-    it('should set 19 CSS custom properties', () => {
+    it('should set 21 CSS custom properties', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       handleElementThemeColor('#409EFF', false)
-      // 1 primary + 9 light + 9 dark
-      expect(setProp).toHaveBeenCalledTimes(19)
+      // 1 primary + 1 rgb 三元组 + 1 主色文字层 + 9 light + 9 dark
+      expect(setProp).toHaveBeenCalledTimes(21)
       expect(setProp).toHaveBeenCalledWith('--el-color-primary', '#409EFF')
+    })
+
+    it('should write rgb triplet for rgba(var(--el-color-primary-rgb)) consumers', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const setProp = document.documentElement.style.setProperty as any
+      handleElementThemeColor('#409EFF', false)
+      expect(setProp).toHaveBeenCalledWith('--el-color-primary-rgb', '64, 158, 255')
+    })
+
+    it('should darken accent text in light mode for WCAG AA', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const setProp = document.documentElement.style.setProperty as any
+      handleElementThemeColor('#5D87FF', false)
+      // 主色 #5D87FF 浅底上仅 3.15:1，向黑混 22% 后升至 4.87
+      expect(setProp).toHaveBeenCalledWith('--el-color-primary-text', '#4969c7')
+    })
+
+    it('should keep raw accent as text color in dark mode', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
+      const setProp = document.documentElement.style.setProperty as any
+      handleElementThemeColor('#5D87FF', true)
+      // 暗底上主色本身已达标（5.42:1），固定混黑值反而会降到 3.52
+      expect(setProp).toHaveBeenCalledWith('--el-color-primary-text', '#5D87FF')
     })
 
     it('should use dark-aware lighten when isDark', () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       const setProp = document.documentElement.style.setProperty as any
       handleElementThemeColor('#409EFF', true)
-      expect(setProp).toHaveBeenCalledTimes(19)
+      expect(setProp).toHaveBeenCalledTimes(21)
     })
   })
 

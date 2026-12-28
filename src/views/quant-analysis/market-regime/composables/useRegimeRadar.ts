@@ -11,6 +11,7 @@ import { ref, onUnmounted } from 'vue'
 import { useSettingStore } from '@/store/modules/setting'
 import { echarts } from '@/plugins/echarts'
 import type { EChartsType } from '@/plugins/echarts'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 
 export function useRegimeRadar() {
   const settingStore = useSettingStore()
@@ -89,9 +90,9 @@ export function useRegimeRadar() {
               {
                 value: keys.map((k) => radarData.value![k]),
                 name: '评分',
-                areaStyle: { color: 'rgba(64, 158, 255, 0.2)' },
-                lineStyle: { color: '#409eff' },
-                itemStyle: { color: '#409eff' }
+                areaStyle: { color: withAlpha(primaryColor(), 0.2) },
+                lineStyle: { color: primaryColor() },
+                itemStyle: { color: primaryColor() }
               }
             ]
           }

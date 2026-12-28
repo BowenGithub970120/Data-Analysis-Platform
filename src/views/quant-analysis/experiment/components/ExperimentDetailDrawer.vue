@@ -54,6 +54,7 @@
 <script setup lang="ts">
   import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
   import { echarts, type LineSeriesOption } from '@/plugins/echarts'
+  import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
   import type { Experiment, EquityCurvePoint } from '../types'
 
   const props = defineProps<{
@@ -98,11 +99,11 @@
           data: equities,
           smooth: true,
           lineStyle: { width: 2 },
-          itemStyle: { color: '#409EFF' },
+          itemStyle: { color: primaryColor() },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(64,158,255,0.25)' },
-              { offset: 1, color: 'rgba(64,158,255,0.02)' }
+              { offset: 0, color: withAlpha(primaryColor(), 0.25) },
+              { offset: 1, color: withAlpha(primaryColor(), 0.02) }
             ])
           }
         }
@@ -196,7 +197,9 @@
           radius: '60%',
           splitNumber: 4,
           axisName: { fontSize: 11, color: 'var(--quant-text-muted, #64748b)' },
-          splitArea: { areaStyle: { color: ['rgba(64,158,255,0.02)', 'rgba(64,158,255,0.05)'] } }
+          splitArea: {
+            areaStyle: { color: [withAlpha(primaryColor(), 0.02), withAlpha(primaryColor(), 0.05)] }
+          }
         },
         series: [
           {

@@ -14,6 +14,7 @@ import { nextTick, watch, onUnmounted, type Ref } from 'vue'
 import type { EChartsCoreOption } from '@/plugins/echarts'
 import { useChart } from '@/composables'
 import { SERIES_LABELS, COUNTRY_KEYS, type TooltipParam } from './chartUtils'
+import { primaryColor, withAlpha } from '@/utils/ui/runtime-theme'
 import {
   buildSeriesTimeline,
   buildLineTriplet,
@@ -242,8 +243,8 @@ export function useCountryLineChart(
                     show: true,
                     formatter: '分界线',
                     color: getCssVar('--default-box-color') || '#ffffff',
-                    backgroundColor: 'rgba(64, 158, 255, 0.85)',
-                    borderColor: 'rgba(64, 158, 255, 1)',
+                    backgroundColor: withAlpha(primaryColor(), 0.85),
+                    borderColor: withAlpha(primaryColor(), 1),
                     borderWidth: 1,
                     padding: [4, 10],
                     borderRadius: 4,
