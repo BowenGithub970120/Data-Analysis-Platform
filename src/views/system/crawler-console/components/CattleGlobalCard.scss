@@ -104,7 +104,7 @@
   font-family: var(--cc-font-mono);
   font-size: 9px;
   line-height: 14px;
-  color: var(--cc-ink-4);
+  color: var(--cc-ink-3);
   text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--cc-surface-3);
@@ -139,7 +139,7 @@
   margin-top: 4px;
   font-size: 10px;
   line-height: 16px;
-  color: var(--cc-accent);
+  color: var(--cc-accent-text);
 }
 
 .cg-card__frequency-icon {
@@ -317,7 +317,7 @@
   }
 
   &.is-done {
-    color: var(--cc-accent);
+    color: var(--cc-accent-text);
     background: var(--cc-accent-soft);
   }
 }
@@ -361,7 +361,7 @@
 
   &--run {
     flex: 1;
-    color: var(--cc-accent);
+    color: var(--cc-accent-text);
     background: var(--cc-accent-soft);
     border-color: var(--cc-accent-line);
 
@@ -392,7 +392,7 @@
     }
 
     &.is-active {
-      color: var(--cc-accent);
+      color: var(--cc-accent-text);
       background: var(--cc-accent-soft);
       border-color: var(--cc-accent-line);
     }
@@ -428,7 +428,7 @@
   padding: 0 4px;
   font-family: var(--cc-font-mono);
   font-size: 9px;
-  color: var(--cc-accent);
+  color: var(--cc-accent-text);
   background: var(--cc-accent-soft);
   border-radius: var(--radius-sm);
 }

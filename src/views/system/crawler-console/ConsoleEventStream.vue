@@ -150,7 +150,7 @@
   .cc-stream__time {
     font-size: 10px;
     font-variant-numeric: tabular-nums;
-    color: var(--cc-ink-4);
+    color: var(--cc-ink-3);
   }
 
   .cc-stream__msg {

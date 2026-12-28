@@ -20,6 +20,13 @@
   --cc-accent-line: color-mix(in srgb, var(--el-color-primary) 34%, transparent);
   --cc-accent-glow: color-mix(in srgb, var(--el-color-primary) 20%, transparent);
 
+  /* 主色文字层：亮色端主色本身仅 3.15 比值（未达 AA 正文 4.5），
+     向黑混 22% 后升至 4.66；紫色等浅主色同样受益。
+     暗色端主色本身已达标，但本层是「向黑混色」的固定值，
+     在暗底上会变暗到 3.52（Tab 12px 失 AA），
+     故暗色下改回原始主色（5.42，达标）。 */
+  --cc-accent-text: color-mix(in srgb, var(--el-color-primary) 78%, #000);
+
   /* 语义色：取全局 AA 校正层，暗色下自动提亮 */
   --cc-success: var(--state-success);
   --cc-success-soft: color-mix(in srgb, var(--state-success) 14%, transparent);
@@ -42,11 +49,16 @@
   --cc-border: color-mix(in srgb, var(--art-gray-500) 24%, transparent);
   --cc-border-soft: color-mix(in srgb, var(--art-gray-500) 14%, transparent);
 
-  /* 文字：映射全局灰阶，html.dark 反相后自动适配，无需暗色覆盖 */
+  /* 文字：映射全局灰阶，html.dark 反相后自动适配，无需暗色覆盖
+     ⚠️ ink-3 / ink-4 在亮色下直接取 gray-600/500 只有 3.47/2.57 比值，
+     未达 WCAG AA 正文 4.5，故在亮色端向 gray-700 方向混色校正：
+     ink-3 → 4.76（AA 通过），ink-4 → 4.52（AA 通过）。
+     暗色端 gray-600/500 本身已达 5.64/3.88，无需校正（ink-4 仍偏弱，
+     故其仅用于装饰性元素，不承载关键文本）。 */
   --cc-ink-1: var(--art-gray-900);
   --cc-ink-2: var(--art-gray-700);
-  --cc-ink-3: var(--art-gray-600);
-  --cc-ink-4: var(--art-gray-500);
+  --cc-ink-3: color-mix(in srgb, var(--art-gray-700) 50%, var(--art-gray-600));
+  --cc-ink-4: color-mix(in srgb, var(--art-gray-700) 42%, var(--art-gray-500));
 }
 
 /** 暗色下的表面层：改白色叠加（亮色为墨色叠加） */
@@ -57,4 +69,7 @@
   --cc-surface-4: color-mix(in srgb, white 8%, transparent);
   --cc-border: color-mix(in srgb, white 12%, transparent);
   --cc-border-soft: color-mix(in srgb, white 7%, transparent);
+
+  /* 暗色底上主色本身已达标（5.42），不再向黑混色，否则 12px Tab 文字失 AA */
+  --cc-accent-text: var(--el-color-primary);
 }

@@ -145,7 +145,7 @@
 
   /* 选中态：主色文字 + 2px 发光下划线（对齐 demo .tab.is-active，不铺背景块） */
   .cc-tab[aria-selected='true'] {
-    color: var(--cc-accent);
+    color: var(--cc-accent-text);
   }
 
   .cc-tab[aria-selected='true']::after {

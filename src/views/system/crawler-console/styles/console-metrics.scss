@@ -101,7 +101,7 @@
 }
 
 .console-metric--focus .console-metric__v {
-  color: var(--cc-accent);
+  color: var(--cc-accent-text);
   text-shadow: 0 0 18px var(--cc-accent-soft);
 }
 
@@ -170,7 +170,7 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 28px;
-  color: var(--cc-accent);
+  color: var(--cc-accent-text);
   text-align: left;
   cursor: pointer;
   background: transparent;
