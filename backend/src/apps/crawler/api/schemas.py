@@ -252,7 +252,7 @@ class StartCrawlerRequest(BaseModel):
     phone: str | None = None  # 牧集登录手机号
     sms_code: str | None = None  # 牧集登录验证码
     request_sms: bool | None = None  # 牧集请求发送验证码
-    product_category: str | None = None  # 牧集产品分类（牛/猪，空=全部）
+    product_category: str | None = None  # 牧集产品分类（牛/猪/禽，空=全部）
     keyword: str | None = None  # 牧集宏观数据关键词
     limit: int | None = None  # 牧集宏观数据同步指标数
     page_size: int | None = None  # 牧集宏观数据单指标记录数 / 小程序单页数量

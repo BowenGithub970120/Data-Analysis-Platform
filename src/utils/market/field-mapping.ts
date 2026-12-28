@@ -38,18 +38,20 @@ export interface DataSourceFieldMappings {
 }
 
 // ─── 牧集产品分类映射表 ──────────────────────────────────────────────────────
-// 注意：DB 统一存储"牛产品"/"猪产品"；映射表保留短名兼容，兜底直接返回原值
-// 用途：formatMooketProductCategory() 保证前端始终显示"牛产品"/"猪产品"
+// 注意：DB 统一存储"牛产品"/"猪产品"/"禽产品"；映射表保留短名兼容，兜底直接返回原值
+// 用途：formatMooketProductCategory() 保证前端始终显示"牛产品"/"猪产品"/"禽产品"
 
 export const MOOKET_PRODUCT_CATEGORY_MAP: Record<string, string> = {
-  // 旧数据兼容（DB 历史数据可能还有 "牛"/"猪"）
+  // 旧数据兼容（DB 历史数据可能还有 "牛"/"猪"/"禽"）
   牛: '牛产品',
   猪: '猪产品',
   羊: '羊产品',
-  // 新数据直通（DB 已存 "牛产品"/"猪产品"）
+  禽: '禽产品',
+  // 新数据直通（DB 已存 "牛产品"/"猪产品"/"禽产品"）
   牛产品: '牛产品',
   猪产品: '猪产品',
-  羊产品: '羊产品'
+  羊产品: '羊产品',
+  禽产品: '禽产品'
 }
 
 /** 牧集产品分类格式化函数 */
@@ -88,6 +90,8 @@ export function getProductCategoryTagType(category: string): string {
     case '羊产品':
       return 'danger'
     case '猪产品':
+      return 'success'
+    case '禽产品':
       return 'success'
     default:
       return 'info'

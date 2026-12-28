@@ -95,8 +95,8 @@ class MooketCrawler(MooketPageCrawlerMixin):
         "&goodsName=%E8%8D%89%E9%A5%B2-%E7%89%9B%E5%89%8D%E5%85%AB%E4%BB%B6%E5%A5%97"
         "&source=%E8%A1%8C%E6%83%85%E8%B6%8B%E5%8A%BF%E5%88%97%E8%A1%A8"
     )
-    # 网站 Tab 是"牛"/"猪"，DB 和前端统一用"牛产品"/"猪产品"
-    CATEGORY_FULL_MAP: dict[str, str] = {"牛": "牛产品", "猪": "猪产品"}
+    # 网站 Tab 是"牛"/"猪"/"禽"，DB 和前端统一用"牛产品"/"猪产品"/"禽产品"
+    CATEGORY_FULL_MAP: dict[str, str] = {"牛": "牛产品", "猪": "猪产品", "禽": "禽产品"}
 
     # UA 由 stealth_utils.random_ua() 每次随机选取，不再使用固定列表
     USER_AGENTS: list = []
@@ -326,8 +326,16 @@ class MooketCrawler(MooketPageCrawlerMixin):
                         }"""
                     )
                     if available_tabs:
-                        categories_to_crawl = available_tabs
-                        self._log(f"检测到 {len(available_tabs)} 个分类 Tab: {available_tabs}")
+                        # 全品类入口固定按 牛→猪→禽 顺序执行；同首字 Tab 去重，未知 Tab 仅作回退
+                        by_key: dict[str, str] = {}
+                        for tab in available_tabs:
+                            key = tab[0] if tab else ""
+                            if key in self.CATEGORY_FULL_MAP and key not in by_key:
+                                by_key[key] = tab
+                        categories_to_crawl = [
+                            by_key[key] for key in ("牛", "猪", "禽") if key in by_key
+                        ] or available_tabs
+                        self._log(f"检测到 {len(available_tabs)} 个分类 Tab，按顺序爬取: {categories_to_crawl}")
                     else:
                         categories_to_crawl = ["牛"]
                         self._log("未检测到分类 Tab，默认爬取牛肉分类")

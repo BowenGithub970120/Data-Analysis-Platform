@@ -1,9 +1,9 @@
 <template>
   <div class="cc-mooket">
     <div class="cc-mooket__actions">
-      <!-- 牛：双态（运行且本分类在跑 → 停止；否则 → 爬取牛肉，文案不变） -->
+      <!-- 单按钮全品类：一次启动，后端按 牛→猪→禽 顺序串行爬取 -->
       <button
-        v-if="cowStopVisible"
+        v-if="mooketRunning"
         v-auth="'system:crawler-console:stop'"
         type="button"
         class="cc-mooket__btn cc-mooket__btn--stop"
@@ -18,48 +18,11 @@
         v-auth="'system:crawler-console:start'"
         type="button"
         class="cc-mooket__btn cc-mooket__btn--start"
-        :disabled="cowBlocked"
-        :title="cowReason"
-        @click="handleMooketStart('牛')"
+        :disabled="startBlocked"
+        :title="startReason"
+        @click="handleMooketStart()"
       >
-        爬取牛肉
-      </button>
-
-      <!-- 猪：与牛互斥（B13：另一分类在跑 → disabled + tooltip 逐字） -->
-      <button
-        v-if="pigStopVisible"
-        v-auth="'system:crawler-console:stop'"
-        type="button"
-        class="cc-mooket__btn cc-mooket__btn--stop"
-        :disabled="mooketStopping"
-        :title="mooketStopping ? STOPPING_TIP : undefined"
-        @click="handleMooketStop()"
-      >
-        {{ mooketStopping ? '停止中…' : '停止' }}
-      </button>
-      <button
-        v-else
-        v-auth="'system:crawler-console:start'"
-        type="button"
-        class="cc-mooket__btn cc-mooket__btn--start"
-        :disabled="pigBlocked"
-        :title="pigReason"
-        @click="handleMooketStart('猪')"
-      >
-        爬取猪肉
-      </button>
-
-      <!-- 全品类（'all'）在跑时无牛/猪停止出口 → 兜底停止，杜绝「停不掉」 -->
-      <button
-        v-if="genericStopVisible"
-        v-auth="'system:crawler-console:stop'"
-        type="button"
-        class="cc-mooket__btn cc-mooket__btn--stop"
-        :disabled="mooketStopping"
-        :title="mooketStopping ? STOPPING_TIP : undefined"
-        @click="handleMooketStop()"
-      >
-        停止爬取
+        爬取肉类（牛→猪→禽）
       </button>
 
       <!-- 宏观双态：同一按钮切停止（E5：不设第二个按钮）；牧集在跑时禁用（现网语义） -->
@@ -115,8 +78,8 @@
   /**
    * ConsoleMooketPanel — 采集任务（market-price）域面板（源 CrawlerManager.vue 777 行瘦身）
    *
-   * 缺陷① UI 层（B13）：另一分类在跑 → 按钮 disabled + tooltip 逐字「已有{牛/猪}任务运行中，请先停止」；
-   * 停止中 → 牛/猪均禁用 + tooltip「正在停止中，请稍候」；文案不变。
+   * 全品类单按钮：启动时不传 product_category，后端按 牛→猪→禽 顺序串行爬取；
+   * 运行中切「停止」出口，停止中禁用并提示「正在停止中，请稍候」。
    * 逻辑层守卫在 useMooketAuth.ts（B14~B16），tooltip 与拦截共用同一文案来源。
    * 状态消费 bridge.viewModel（SPEC §3.5 冲突①：重复拉取/wsMap 已删）。
    */
@@ -140,7 +103,6 @@
   })
   const {
     mooketRunning,
-    mooketRunningCategory,
     mooketStopping,
     macroRunning,
     guardMessage,
@@ -167,17 +129,8 @@
     release
   } = flow
 
-  const cowMsg = computed(() => guardMessage('牛'))
-  const pigMsg = computed(() => guardMessage('猪'))
-  const cowBlocked = computed(() => cowMsg.value !== null)
-  const pigBlocked = computed(() => pigMsg.value !== null)
-  const cowReason = computed(() => cowMsg.value ?? undefined)
-  const pigReason = computed(() => pigMsg.value ?? undefined)
-  const cowStopVisible = computed(() => mooketRunning.value && mooketRunningCategory.value === '牛')
-  const pigStopVisible = computed(() => mooketRunning.value && mooketRunningCategory.value === '猪')
-  const genericStopVisible = computed(
-    () => mooketRunning.value && !cowStopVisible.value && !pigStopVisible.value
-  )
+  const startReason = computed(() => guardMessage() ?? undefined)
+  const startBlocked = computed(() => guardMessage() !== null)
 
   const bridge = useConsoleBridge()
 

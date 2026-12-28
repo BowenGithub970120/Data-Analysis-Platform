@@ -1,9 +1,8 @@
 /**
- * ConsoleMooketPanel — 缺陷① UI 层（B13，SPEC §3.14 第 5 条②）
+ * ConsoleMooketPanel — 全品类单按钮（牛→猪→禽 顺序串行）
  *
- * 断言核心：另一分类在跑 → 对应按钮 `disabled === true` 且 tooltip **逐字**为
- * 「已有{牛/猪}任务运行中，请先停止」；停止中 → 牛/猪两按钮均 `disabled === true`
- * 且 tooltip 逐字为「正在停止中，请稍候」；按钮文案不变（「爬取牛肉」/「爬取猪肉」）。
+ * 断言核心：空闲态仅一个「爬取肉类（牛→猪→禽）」按钮，点击时不传 product_category；
+ * 运行中切「停止」出口；停止中禁用 + tooltip 逐字「正在停止中，请稍候」。
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -39,7 +38,9 @@ vi.mock('../useMooketAuth', async () => {
     running: ref(false),
     runningCategory: ref(''),
     stopping: ref(false),
-    macro: ref(false)
+    macro: ref(false),
+    startSpy: vi.fn(async () => true),
+    stopSpy: vi.fn(async () => undefined)
   }
   return {
     ...actual,
@@ -58,8 +59,8 @@ vi.mock('../useMooketAuth', async () => {
             cat?: string
           ) => string | null
         )(state.runningCategory.value, state.stopping.value, cat),
-      handleMooketStart: vi.fn(async () => true),
-      handleMooketStop: vi.fn(async () => undefined),
+      handleMooketStart: state.startSpy,
+      handleMooketStop: state.stopSpy,
       handleToggleMacroSync: vi.fn(async () => undefined),
       refreshRuntime: vi.fn(async () => undefined),
       syncFromTick: vi.fn()
@@ -77,9 +78,13 @@ const state = (
       runningCategory: ReturnType<typeof ref<string>>
       stopping: ReturnType<typeof ref<boolean>>
       macro: ReturnType<typeof ref<boolean>>
+      startSpy: ReturnType<typeof vi.fn>
+      stopSpy: ReturnType<typeof vi.fn>
     }
   }
 ).__state
+
+const START_LABEL = '爬取肉类（牛→猪→禽）'
 
 function mountPanel() {
   return mount(ConsoleMooketPanel, {
@@ -97,84 +102,72 @@ function findButton(wrapper: ReturnType<typeof mountPanel>, label: string) {
   return wrapper.findAll('button').find((btn) => btn.text().trim() === label)
 }
 
-describe('ConsoleMooketPanel · B13 UI 层互斥（disabled + tooltip 逐字）', () => {
+describe('ConsoleMooketPanel · 全品类单按钮', () => {
   beforeEach(() => {
     state.running.value = false
     state.runningCategory.value = ''
     state.stopping.value = false
     state.macro.value = false
+    state.startSpy.mockClear()
+    state.stopSpy.mockClear()
   })
 
-  it('空闲态：牛/猪均为可点的「爬取牛肉」/「爬取猪肉」，文案不变', () => {
+  it('空闲态：仅一个可点的全品类按钮，无旧三分类按钮与兜底停止按钮', async () => {
     const wrapper = mountPanel()
-    const cow = findButton(wrapper, '爬取牛肉')
-    const pig = findButton(wrapper, '爬取猪肉')
-    expect(cow).toBeTruthy()
-    expect(pig).toBeTruthy()
-    expect(cow!.attributes('disabled')).toBeUndefined()
-    expect(pig!.attributes('disabled')).toBeUndefined()
-    expect(cow!.attributes('title')).toBeUndefined()
-  })
-
-  it('B14：牛肉运行中 → 猪肉按钮 disabled 且 tooltip 逐字「已有牛肉任务运行中，请先停止」', async () => {
-    state.running.value = true
-    state.runningCategory.value = '牛'
-    const wrapper = mountPanel()
-    await nextTick()
-
-    // 牛双态切「停止」；猪仍是「爬取猪肉」文案 + 禁用
-    expect(findButton(wrapper, '停止')).toBeTruthy()
-    const pig = findButton(wrapper, '爬取猪肉')
-    expect(pig).toBeTruthy()
-    expect(pig!.text()).toBe('爬取猪肉')
-    expect(pig!.attributes('disabled')).toBeDefined()
-    expect(pig!.attributes('title')).toBe('已有牛肉任务运行中，请先停止')
-
-    // 牛的启动分支不存在（已切停止态）
+    const start = findButton(wrapper, START_LABEL)
+    expect(start).toBeTruthy()
+    expect(start!.attributes('disabled')).toBeUndefined()
+    expect(start!.attributes('title')).toBeUndefined()
     expect(findButton(wrapper, '爬取牛肉')).toBeUndefined()
+    expect(findButton(wrapper, '爬取猪肉')).toBeUndefined()
+    expect(findButton(wrapper, '爬取禽肉')).toBeUndefined()
+    expect(findButton(wrapper, '停止爬取')).toBeUndefined()
+
+    await start!.trigger('click')
+    expect(state.startSpy).toHaveBeenCalledWith()
   })
 
-  it('B14 对称：猪肉运行中 → 牛肉按钮 disabled 且 tooltip 逐字「已有猪肉任务运行中，请先停止」', async () => {
-    state.running.value = true
-    state.runningCategory.value = '猪'
-    const wrapper = mountPanel()
-    await nextTick()
-    const cow = findButton(wrapper, '爬取牛肉')
-    expect(cow).toBeTruthy()
-    expect(cow!.attributes('disabled')).toBeDefined()
-    expect(cow!.attributes('title')).toBe('已有猪肉任务运行中，请先停止')
-  })
+  it.each(['牛', '猪', '禽', 'all'])(
+    '运行中（current_category=%s）：同一按钮切「停止」，无启动文案',
+    async (category) => {
+      state.running.value = true
+      state.runningCategory.value = category
+      const wrapper = mountPanel()
+      await nextTick()
 
-  it('B15：停止中 → 牛/猪均 disabled 且 tooltip 逐字「正在停止中，请稍候」', async () => {
+      const stop = findButton(wrapper, '停止')
+      expect(stop).toBeTruthy()
+      expect(stop!.attributes('disabled')).toBeUndefined()
+      expect(findButton(wrapper, START_LABEL)).toBeUndefined()
+      await stop!.trigger('click')
+      expect(state.stopSpy).toHaveBeenCalledWith()
+    }
+  )
+
+  it('停止中：启动按钮禁用且 tooltip 逐字「正在停止中，请稍候」', async () => {
     state.running.value = false
-    state.runningCategory.value = '牛'
+    state.runningCategory.value = 'all'
     state.stopping.value = true
     const wrapper = mountPanel()
     await nextTick()
 
-    const cow = findButton(wrapper, '爬取牛肉')
-    const pig = findButton(wrapper, '爬取猪肉')
-    expect(cow).toBeTruthy()
-    expect(pig).toBeTruthy()
-    expect(cow!.attributes('disabled')).toBeDefined()
-    expect(pig!.attributes('disabled')).toBeDefined()
-    expect(cow!.attributes('title')).toBe('正在停止中，请稍候')
-    expect(pig!.attributes('title')).toBe('正在停止中，请稍候')
+    const start = findButton(wrapper, START_LABEL)
+    expect(start).toBeTruthy()
+    expect(start!.attributes('disabled')).toBeDefined()
+    expect(start!.attributes('title')).toBe('正在停止中，请稍候')
   })
 
-  it("B16：全品类（'all'）在跑 → 牛/猪均 disabled + 兜底「停止爬取」出口", async () => {
+  it('运行中且停止中：停止按钮禁用且 tooltip 逐字「正在停止中，请稍候」，文案「停止中…」', async () => {
     state.running.value = true
     state.runningCategory.value = 'all'
+    state.stopping.value = true
     const wrapper = mountPanel()
     await nextTick()
 
-    const cow = findButton(wrapper, '爬取牛肉')
-    const pig = findButton(wrapper, '爬取猪肉')
-    expect(cow!.attributes('disabled')).toBeDefined()
-    expect(pig!.attributes('disabled')).toBeDefined()
-    expect(cow!.attributes('title')).toBe('已有全品类任务运行中，请先停止')
-    // 'all' 无牛/猪停止出口 → 兜底停止按钮出现，杜绝 UI 层「停不掉」
-    expect(findButton(wrapper, '停止爬取')).toBeTruthy()
+    const stop = findButton(wrapper, '停止中…')
+    expect(stop).toBeTruthy()
+    expect(stop!.attributes('disabled')).toBeDefined()
+    expect(stop!.attributes('title')).toBe('正在停止中，请稍候')
   })
 
   it('宏观双态：同一按钮位置在「爬取宏观」/「停止宏观」间切换，不新增按钮', async () => {

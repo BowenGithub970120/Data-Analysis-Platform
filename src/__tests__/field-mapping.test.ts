@@ -24,6 +24,11 @@ describe('utils/market/fieldMapping', () => {
       expect(MOOKET_PRODUCT_CATEGORY_MAP['猪']).toBe('猪产品')
     })
 
+    it('should map 禽 to 禽产品', () => {
+      expect(MOOKET_PRODUCT_CATEGORY_MAP['禽']).toBe('禽产品')
+      expect(MOOKET_PRODUCT_CATEGORY_MAP['禽产品']).toBe('禽产品')
+    })
+
     it('should be a plain object', () => {
       expect(typeof MOOKET_PRODUCT_CATEGORY_MAP).toBe('object')
     })
@@ -40,6 +45,11 @@ describe('utils/market/fieldMapping', () => {
 
     it('should format 猪 to 猪产品', () => {
       expect(formatMooketProductCategory('猪')).toBe('猪产品')
+    })
+
+    it('should format 禽 to 禽产品', () => {
+      expect(formatMooketProductCategory('禽')).toBe('禽产品')
+      expect(formatMooketProductCategory('禽产品')).toBe('禽产品')
     })
 
     it('should return dash for undefined', () => {
@@ -101,6 +111,10 @@ describe('utils/market/fieldMapping', () => {
 
     it('should return success for 猪产品', () => {
       expect(getProductCategoryTagType('猪产品')).toBe('success')
+    })
+
+    it('should return success for 禽产品', () => {
+      expect(getProductCategoryTagType('禽产品')).toBe('success')
     })
 
     it('should return info for unknown type', () => {

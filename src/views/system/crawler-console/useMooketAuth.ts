@@ -4,11 +4,11 @@
  * 从 CrawlerManager.vue 抽出的牧集独有能力；认证/扫码/登录弹窗在 useMooketAuthFlow.ts。
  * - 互斥三态 mooketPendingCategory / mooketRunningCategory / mooketStopping（三态一起迁，语义不改）
  * - handleStart 入口守卫（缺陷①逻辑层）：拦截即 return，**不发出 startCrawler**
- *   · B14 另一分类（含全品类 'all'）在跑 → 「已有{牛/猪}任务运行中，请先停止」
- *   · B15 停止中 → 「正在停止中，请稍候」（牛/猪均拦）
- *   · B16 cat 缺省按 'all' 处理，与牛/猪互斥（'all' 同样覆盖 mooketRunningCategory）
+ *   · B14 另一分类（含全品类 'all'）在跑 → 「已有{牛肉/猪肉/禽肉}任务运行中，请先停止」
+ *   · B15 停止中 → 「正在停止中，请稍候」（牛/猪/禽均拦）
+ *   · B16 cat 缺省按 'all' 处理，与牛/猪/禽互斥（'all' 同样覆盖 mooketRunningCategory）
  *   · 同分类重复启动同样拦（双态 UI 已切「停止」，此处兜底防双发）
- * - product_category 注入语义保留（CrawlerManager.vue:609-611）：仅显式传 牛/猪 时注入
+ * - product_category 注入语义保留（CrawlerManager.vue:609-611）：仅显式传 牛/猪/禽 时注入
  * - 宏观：同一入口双态（运行时同按钮切停止），不设第二个按钮
  *
  * 原 CrawlerManager 的重复拉取（refreshAll 全量 status/stats/logs）与自建 wsMap/connectWs
@@ -25,12 +25,13 @@ import {
   stopCrawler
 } from '@/api/system/crawler-manage'
 
-export type MooketCategory = '牛' | '猪'
+export type MooketCategory = '牛' | '猪' | '禽'
 
 /** 拦截提示里的分类可读名：'all' 不会出现在按钮上，读作「全品类」 */
 export const MOOKET_CATEGORY_LABEL: Record<string, string> = {
   牛: '牛肉',
   猪: '猪肉',
+  禽: '禽肉',
   all: '全品类'
 }
 

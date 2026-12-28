@@ -4,8 +4,8 @@
  * 断言核心：拦截分支下 `startCrawler` **不发出**（不发出请求即守卫生效）。
  * 覆盖：
  * - B14 牛肉运行中 handleMooketStart('猪') → 不发出 + 「已有牛肉任务运行中，请先停止」
- * - B15 mooketStopping === true → 牛/猪均被拦 + 「正在停止中，请稍候」
- * - B16 cat 缺省（'all'）与牛/猪互斥 → 不发出；无互斥时 '牛'/'猪' 注入 product_category
+ * - B15 mooketStopping === true → 牛/猪/禽均被拦 + 「正在停止中，请稍候」
+ * - B16 cat 缺省（'all'）与牛/猪/禽互斥 → 不发出；无互斥时 '牛'/'猪'/'禽' 注入 product_category
  * - 守卫纯函数允许分支返回 null
  */
 
@@ -45,15 +45,19 @@ describe('mooketStartGuard · 纯函数', () => {
   it('B14 另一分类在跑 → 「已有{牛}任务运行中，请先停止」（逐字）', () => {
     expect(mooketStartGuard('牛', false, '猪')).toBe('已有牛肉任务运行中，请先停止')
     expect(mooketStartGuard('猪', false, '牛')).toBe('已有猪肉任务运行中，请先停止')
+    expect(mooketStartGuard('禽', false, '牛')).toBe('已有禽肉任务运行中，请先停止')
+    expect(mooketStartGuard('牛', false, '禽')).toBe('已有牛肉任务运行中，请先停止')
   })
 
-  it('B15 停止中 → 「正在停止中，请稍候」（牛/猪均拦，优先于分类判断）', () => {
+  it('B15 停止中 → 「正在停止中，请稍候」（牛/猪/禽均拦，优先于分类判断）', () => {
     expect(mooketStartGuard('', true, '牛')).toBe('正在停止中，请稍候')
     expect(mooketStartGuard('牛', true, '猪')).toBe('正在停止中，请稍候')
+    expect(mooketStartGuard('禽', true, '禽')).toBe('正在停止中，请稍候')
   })
 
-  it("B16 'all' 分类读作「全品类」，与牛/猪互斥", () => {
+  it("B16 'all' 分类读作「全品类」，与牛/猪/禽互斥", () => {
     expect(mooketStartGuard('all', false, '牛')).toBe('已有全品类任务运行中，请先停止')
+    expect(mooketStartGuard('all', false, '禽')).toBe('已有全品类任务运行中，请先停止')
   })
 
   it('无互斥时允许启动（返回 null）', () => {
@@ -85,10 +89,18 @@ describe('useMooketAuth · handleMooketStart 入口守卫（不发出请求断�
     expect(ElMessage.warning).toHaveBeenCalledWith('已有牛肉任务运行中，请先停止')
   })
 
-  it('B15 停止中 → 牛/猪均被拦，不发出 startCrawler', async () => {
+  it('B14 禽肉运行中调用 handleMooketStart("牛") → 不发出 startCrawler', async () => {
+    const auth = setup('禽', false)
+    expect(await auth.handleMooketStart('牛')).toBe(false)
+    expect(startCrawlerMock).not.toHaveBeenCalled()
+    expect(ElMessage.warning).toHaveBeenCalledWith('已有禽肉任务运行中，请先停止')
+  })
+
+  it('B15 停止中 → 牛/猪/禽均被拦，不发出 startCrawler', async () => {
     const auth = setup('', true)
     expect(await auth.handleMooketStart('牛')).toBe(false)
     expect(await auth.handleMooketStart('猪')).toBe(false)
+    expect(await auth.handleMooketStart('禽')).toBe(false)
     expect(startCrawlerMock).not.toHaveBeenCalled()
     expect(ElMessage.warning).toHaveBeenCalledWith('正在停止中，请稍候')
   })
@@ -100,7 +112,7 @@ describe('useMooketAuth · handleMooketStart 入口守卫（不发出请求断�
     expect(ElMessage.warning).toHaveBeenCalledWith('已有猪肉任务运行中，请先停止')
   })
 
-  it('无互斥时正常启动：牛/猪注入 product_category，缺省不注入（609-611 语义保留）', async () => {
+  it('无互斥时正常启动：牛/猪/禽注入 product_category，缺省不注入（609-611 语义保留）', async () => {
     const auth = setup('', false)
     const clear = () => {
       auth.mooketPendingCategory.value = ''
@@ -111,6 +123,9 @@ describe('useMooketAuth · handleMooketStart 入口守卫（不发出请求断�
     clear()
     expect(await auth.handleMooketStart('猪')).toBe(true)
     expect(startCrawlerMock).toHaveBeenLastCalledWith('mooket', { product_category: '猪' })
+    clear()
+    expect(await auth.handleMooketStart('禽')).toBe(true)
+    expect(startCrawlerMock).toHaveBeenLastCalledWith('mooket', { product_category: '禽' })
     clear()
     expect(await auth.handleMooketStart()).toBe(true)
     expect(startCrawlerMock).toHaveBeenLastCalledWith('mooket', {})
