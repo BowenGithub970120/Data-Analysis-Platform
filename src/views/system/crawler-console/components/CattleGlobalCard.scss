@@ -125,9 +125,9 @@
   padding: 0 4px;
   font-size: 9px;
   line-height: 16px;
-  color: var(--art-warning, #e6a23c);
-  background: color-mix(in srgb, var(--art-warning, #e6a23c) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--art-warning, #e6a23c) 18%, transparent);
+  color: var(--cc-warn);
+  background: color-mix(in srgb, var(--cc-warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cc-warn) 18%, transparent);
   border-radius: var(--radius-sm);
 }
 
@@ -164,10 +164,10 @@
   overflow: hidden;
   font-size: 10px;
   line-height: 1.4;
-  color: var(--art-warning, #e6a23c);
+  color: var(--cc-warn);
   cursor: help;
-  background: color-mix(in srgb, var(--art-warning, #e6a23c) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--art-warning, #e6a23c) 16%, transparent);
+  background: color-mix(in srgb, var(--cc-warn) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cc-warn) 16%, transparent);
   border-radius: var(--radius-sm);
 }
 

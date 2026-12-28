@@ -5,6 +5,7 @@
  * 消除采集任务 / 海关数据 / 小程序三域沿用旧直角 + Element 默认样式造成的割裂。
  * 所有间距遵循 4px 刻度，圆角一律 --radius-*，暗色主题随 html.dark 自动切换。
  */
+@use './console-tokens' as *;
 
 .cc-kit-actions {
   display: flex;
@@ -217,9 +218,10 @@
   border-radius: var(--radius-sm);
 }
 
-/* Element Plus 控件局部令牌对齐 */
+/* Element Plus 控件局部令牌对齐
+   注意：--el-color-primary 不在此覆写 —— --cc-accent 本身就是它的别名，
+   回写会形成自引用环导致令牌失效。EP 控件直接继承全局主色即可。 */
 .cc-kit-ep {
-  --el-color-primary: var(--cc-accent);
   --el-text-color-primary: var(--cc-ink-1);
   --el-text-color-regular: var(--cc-ink-2);
   --el-border-color: var(--cc-border);
@@ -244,39 +246,24 @@
   --el-switch-on-color: var(--cc-accent);
 }
 
-/* Teleport 弹窗位于 body 下，需自带一份同色系令牌 */
+/* Teleport 弹窗位于 body 下，脱离 .crawler-console 作用域，
+   故复用同一套派生 mixin（单一真相源），与主容器保持同源同色。 */
 .cc-kit-dialog {
-  --cc-accent: #409eff;
-  --cc-accent-soft: rgb(64 158 255 / 12%);
-  --cc-accent-line: rgb(64 158 255 / 34%);
-  --cc-surface-1: rgb(255 255 255 / 92%);
-  --cc-surface-2: rgb(255 255 255 / 58%);
-  --cc-surface-3: rgb(15 23 42 / 3.5%);
-  --cc-border: rgb(148 163 184 / 24%);
-  --cc-border-soft: rgb(148 163 184 / 14%);
-  --cc-ink-1: #323251;
-  --cc-ink-2: #55637a;
-  --cc-ink-3: #8391a6;
+  @include cc-token-base;
+
   --radius-sm: 7px;
   --radius-md: 10px;
   --cc-font-mono: 'Fira Code', 'JetBrains Mono', consolas, monospace;
-  --el-color-primary: var(--cc-accent);
   --el-text-color-primary: var(--cc-ink-1);
   --el-text-color-regular: var(--cc-ink-2);
   --el-border-color: var(--cc-border);
   --el-fill-color-blank: var(--cc-surface-3);
-  --el-dialog-bg-color: var(--cc-surface-1);
   --el-border-radius-base: var(--radius-sm);
+  --el-dialog-bg-color: var(--el-bg-color);
 }
 
 html.dark .cc-kit-dialog {
-  --cc-surface-1: #141b2b;
-  --cc-surface-3: rgb(255 255 255 / 3%);
-  --cc-border: rgb(255 255 255 / 11%);
-  --cc-border-soft: rgb(255 255 255 / 6.5%);
-  --cc-ink-1: #e3e3e8;
-  --cc-ink-2: #adb8c9;
-  --cc-ink-3: #7d8ba1;
+  @include cc-token-dark;
 }
 
 .cc-kit-dialog .el-dialog__header {

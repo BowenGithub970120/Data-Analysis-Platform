@@ -1,0 +1,60 @@
+/**
+ * console-tokens — 爬虫控制台主题令牌派生（单一真相源）
+ *
+ * 全部令牌从项目全局主题体系派生，跟随设置面板的
+ * 「浅色 / 暗色 / 系统跟随 / 主色 / 圆角」实时切换：
+ *   --el-color-primary  用户主色（设置面板 7 预设色之一）
+ *   --art-gray-*       全局灰阶（html.dark 下自动反相，文字色无需另写暗色覆盖）
+ *   --state-*          AA 校正语义色（success / error / warning）
+ *   --art-bg-panel     全局面板底色
+ *
+ * 主容器（.crawler-console）与 Teleport 弹窗（.cc-kit-dialog）共用同一 mixin，
+ * 避免两处派生规则漂移。
+ */
+
+/** 亮色语义下的表面层与文字派生 */
+@mixin cc-token-base {
+  /* 主色：直接跟随 Element 全局主色，用户换色即刻生效 */
+  --cc-accent: var(--el-color-primary);
+  --cc-accent-soft: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+  --cc-accent-line: color-mix(in srgb, var(--el-color-primary) 34%, transparent);
+  --cc-accent-glow: color-mix(in srgb, var(--el-color-primary) 20%, transparent);
+
+  /* 语义色：取全局 AA 校正层，暗色下自动提亮 */
+  --cc-success: var(--state-success);
+  --cc-success-soft: color-mix(in srgb, var(--state-success) 14%, transparent);
+  --cc-danger: var(--state-error);
+  --cc-danger-soft: color-mix(in srgb, var(--state-error) 13%, transparent);
+  --cc-warn: var(--state-warning);
+  --cc-warn-soft: color-mix(in srgb, var(--state-warning) 13%, transparent);
+
+  /* 底色：跟随全局面板底色令牌，与站点其它模块同源 */
+  --cc-bg: var(--art-bg-panel);
+  --cc-grid: color-mix(in srgb, var(--art-gray-500) 8%, transparent);
+
+  /* 表面层：白色玻璃叠加（white 为中性物理色，不随主题反相） */
+  --cc-surface-1: color-mix(in srgb, white 82%, transparent);
+  --cc-surface-2: color-mix(in srgb, white 58%, transparent);
+
+  /* 弱表面：亮色用墨色叠加，暗色改白色叠加（见 cc-token-dark） */
+  --cc-surface-3: color-mix(in srgb, var(--art-gray-900) 4%, transparent);
+  --cc-surface-4: color-mix(in srgb, var(--art-gray-900) 7%, transparent);
+  --cc-border: color-mix(in srgb, var(--art-gray-500) 24%, transparent);
+  --cc-border-soft: color-mix(in srgb, var(--art-gray-500) 14%, transparent);
+
+  /* 文字：映射全局灰阶，html.dark 反相后自动适配，无需暗色覆盖 */
+  --cc-ink-1: var(--art-gray-900);
+  --cc-ink-2: var(--art-gray-700);
+  --cc-ink-3: var(--art-gray-600);
+  --cc-ink-4: var(--art-gray-500);
+}
+
+/** 暗色下的表面层：改白色叠加（亮色为墨色叠加） */
+@mixin cc-token-dark {
+  --cc-surface-1: color-mix(in srgb, white 6%, transparent);
+  --cc-surface-2: color-mix(in srgb, white 3%, transparent);
+  --cc-surface-3: color-mix(in srgb, white 4%, transparent);
+  --cc-surface-4: color-mix(in srgb, white 8%, transparent);
+  --cc-border: color-mix(in srgb, white 12%, transparent);
+  --cc-border-soft: color-mix(in srgb, white 7%, transparent);
+}
