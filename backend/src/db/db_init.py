@@ -46,6 +46,7 @@ _KNOWN_DATABASES: list[tuple[str, str, bool]] = [
     ("customer", "DB_PATH_CUSTOMER", False),
     ("market_insight", "DB_PATH_MARKET_INSIGHT", False),
     ("break_even", "DB_PATH_BREAK_EVEN", False),
+    ("quant_metrics", "DB_PATH_QUANT_METRICS", False),
     ("base_data", "DB_PATH_BASE_DATA", False),
     # ━━━ Cattle Global DDD — 14 个数据源 + 统一主库 ━━━━
     ("cattle_global", "DB_PATH_CATTLE_GLOBAL", False),

@@ -199,15 +199,36 @@ class BacktestService:
             }
 
     def save_backtest_history(self, record: BaseModel) -> dict[str, Any]:
-        """保存回测历史"""
+        """保存回测历史，并补一份标量指标快照（独立库 quant_metrics.db）。"""
         from backend.src.db.backtest_history import save_history
 
         try:
             result = save_history(record.model_dump())
-            return {"data": result, "error": None, "message": "success"}
         except Exception as e:
             logger.error("[BacktestService] 保存回测历史失败: %s", e, exc_info=True)
             return {"data": None, "error": str(e), "message": "保存回测历史失败"}
+
+        self._record_metric_snapshot(record)
+        return {"data": result, "error": None, "message": "success"}
+
+    def _record_metric_snapshot(self, record: BaseModel) -> None:
+        """回测历史落库后补一份标量指标快照。
+
+        快照库只服务「历史分位 / 策略对比」统计，不属于回测主路径：表未迁移或库不可写时
+        只记日志，绝不让回测保存失败（丢一条统计 < 让一次回测保存失败）。
+        """
+        try:
+            from backend.src.apps.backtest.infrastructure.metric_snapshot_repository import (
+                SqliteMetricSnapshotRepository,
+                snapshot_from_history_record,
+            )
+
+            payload = record.model_dump()
+            if not str(payload.get("id") or "").strip():
+                return
+            SqliteMetricSnapshotRepository().save(snapshot_from_history_record(payload))
+        except Exception as e:
+            logger.warning("[BacktestService] 指标快照写入失败（不影响回测主流程）: %s", e)
 
     def delete_backtest_history(self, record_id: str) -> dict[str, Any]:
         """删除回测历史"""

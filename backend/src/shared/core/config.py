@@ -334,6 +334,16 @@ class _Settings(BaseSettings):
         return self.DB_DIR / "global_psd.db"
 
     @property
+    def DB_PATH_QUANT_METRICS(self) -> Path:
+        """回测指标快照独立数据库。
+
+        路径: data/app/quant_metrics.db
+        表: quant_metric_snapshots（标量指标，供历史分位 / 策略对比统计）
+        schema 由 db/migrations/app/quant_metrics/ 独占定义（ADR-036），不并入 unified.db。
+        """
+        return self.DB_DIR / "quant_metrics.db"
+
+    @property
     def DB_PATH_SHIPPING_FREIGHT(self) -> Path:
         """海运运价模块独立数据库。
 
