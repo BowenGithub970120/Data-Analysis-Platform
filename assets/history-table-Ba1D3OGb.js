@@ -1,0 +1,1 @@
+import{_ as r,t,r as a}from"./index-CVtYT4-o.js";async function e(e){try{const t={...e};null!=e?.filters&&(t.filters=JSON.stringify(e.filters));return{data:await r.get("/history-table",t),error:null}}catch(s){return t.error("获取行情洞察历史数据表失败:",s),{data:null,error:a(s)}}}export{e as g};
