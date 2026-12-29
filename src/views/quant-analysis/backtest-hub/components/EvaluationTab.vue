@@ -227,6 +227,7 @@
   import QuantTearSheetPanel from '@/components/quant-analysis/tearsheet/QuantTearSheetPanel.vue'
   import type { BacktestResult } from '@/api/quant/backtrader'
   import { usePerformanceAnalysis } from '../composables/usePerformanceAnalysis'
+  import { echarts } from '@/plugins/echarts'
 
   interface MonthColumn {
     key: string
@@ -318,6 +319,16 @@
     },
     { immediate: true }
   )
+
+  // ECharts 在折叠面板隐藏（display:none）时初始化会得到 0 尺寸，
+  // 展开后不 resize 就会看到一整块空白占位。
+  watch(activeCollapsePanels, async () => {
+    await nextTick()
+    Object.values(analysisChartRefs).forEach((refEl) => {
+      const dom = refEl.value
+      if (dom) echarts.getInstanceByDom(dom)?.resize()
+    })
+  })
 
   // 模板 ref 绑定：直接使用 composable 返回的 chartRefs
   const factorExposureChartRef = analysisChartRefs.factorExposure

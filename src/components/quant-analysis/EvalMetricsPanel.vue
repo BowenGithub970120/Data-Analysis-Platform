@@ -11,13 +11,11 @@
     <template v-else>
       <!-- 仅表格模式（用于折叠区，不渲染 KPI 卡/图表） -->
       <template v-if="showOnlyTable">
-        <div class="eval-panel__table">
-          <div v-for="row in metricRows" :key="row.key" class="eval-metric-row">
-            <div class="eval-metric-row__name">{{ row.name }}</div>
-            <div class="eval-metric-row__value">{{ row.display }}</div>
-            <div class="eval-metric-row__desc">{{ row.desc }}</div>
-          </div>
-        </div>
+        <el-table :data="metricRows" stripe size="small">
+          <el-table-column prop="name" label="指标" width="160" />
+          <el-table-column prop="display" label="数值" width="140" />
+          <el-table-column prop="desc" label="说明" />
+        </el-table>
       </template>
       <template v-else>
         <!-- 核心绩效指标卡 -->
