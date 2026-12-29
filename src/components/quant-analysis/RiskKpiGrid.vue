@@ -25,20 +25,6 @@
       <div class="kpi-value down">{{ formatPercent(riskMetrics.maxDrawdown) }}</div>
       <div class="kpi-hint">持续 {{ riskMetrics.maxDrawdownDuration }} 天</div>
     </div>
-    <div class="risk-kpi-card">
-      <div class="kpi-label">Beta</div>
-      <div class="kpi-value" :class="hasBenchmark && riskMetrics.beta > 1 ? 'down' : ''">{{
-        hasBenchmark ? riskMetrics.beta.toFixed(2) : '—'
-      }}</div>
-      <div class="kpi-hint">市场敏感度</div>
-    </div>
-    <div class="risk-kpi-card">
-      <div class="kpi-label">Alpha</div>
-      <div class="kpi-value" :class="hasBenchmark && riskMetrics.alpha >= 0 ? 'up' : 'down'">{{
-        hasBenchmark ? formatPercent(riskMetrics.alpha) : '—'
-      }}</div>
-      <div class="kpi-hint">年化超额收益</div>
-    </div>
     <div class="risk-kpi-card risk-kpi-card--rating">
       <div class="kpi-label">风险评级</div>
       <div class="kpi-value risk-grade" :class="riskGradeClass">{{ riskGrade }}</div>
@@ -48,13 +34,6 @@
       <div class="kpi-label">相关系数</div>
       <div class="kpi-value">{{ hasBenchmark ? riskMetrics.correlation.toFixed(2) : '—' }}</div>
       <div class="kpi-hint">策略与基准联动程度</div>
-    </div>
-    <div class="risk-kpi-card risk-kpi-card--secondary">
-      <div class="kpi-label">Omega Ratio</div>
-      <div class="kpi-value" :class="riskMetrics.omegaRatio >= 1 ? 'up' : 'down'">{{
-        riskMetrics.omegaRatio.toFixed(2)
-      }}</div>
-      <div class="kpi-hint">正收益总和 / 负收益总和</div>
     </div>
     <div class="risk-kpi-card risk-kpi-card--secondary">
       <div class="kpi-label">Stability</div>
@@ -99,7 +78,7 @@
      导致栅格内的卡片退化成无样式的纯文本堆叠。样式归位到卡片自己的组件。 */
   .risk-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: var(--qa-space-3);
   }
 

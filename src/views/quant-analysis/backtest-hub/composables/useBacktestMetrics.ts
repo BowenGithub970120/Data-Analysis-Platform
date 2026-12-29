@@ -374,8 +374,6 @@ export function useBacktestMetrics(
     const avgHolding = tradeList.value
       .filter((item) => Number.isFinite(item.holding_days))
       .reduce((sum, item, _, list) => sum + Number(item.holding_days || 0) / list.length, 0)
-    const buyCount = tradeList.value.filter((item) => item.side === 'buy').length
-    const sellCount = tradeList.value.filter((item) => item.side === 'sell').length
     const wins = tradeList.value.filter((item) => Number(item.pnl || 0) > 0)
     const losses = tradeList.value.filter((item) => Number(item.pnl || 0) < 0)
     const avgWin = wins.length
@@ -419,7 +417,6 @@ export function useBacktestMetrics(
         hint: '衡量策略节奏与换手特征',
         tone: ''
       },
-      { label: '买卖比', value: `${buyCount}:${sellCount}`, hint: '方向性交易结构', tone: '' },
       {
         label: '单笔均值',
         value: `${(totalPnl / tradeList.value.length).toFixed(2)}`,
@@ -427,9 +424,9 @@ export function useBacktestMetrics(
         tone: totalPnl / tradeList.value.length >= 0 ? 'up' : 'down'
       },
       {
-        label: '盈亏比',
+        label: '单笔盈亏比',
         value: avgLoss > 0 ? (avgWin / avgLoss).toFixed(2) : '-',
-        hint: '平均盈利 / 平均亏损',
+        hint: '平均盈利 / 平均亏损（单笔口径）',
         tone: avgWin >= avgLoss ? 'up' : 'down'
       },
       {

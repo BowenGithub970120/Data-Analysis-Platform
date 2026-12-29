@@ -194,6 +194,10 @@
         <div v-if="activeResultTab === 'advanced'" class="bh-tab-stack bh-tab-stack--optimization">
           <div class="bh-advanced-switch">
             <el-segmented v-model="advancedView" :options="advancedOptions" />
+            <span class="bh-advanced-switch__hint">
+              参数优化：批量试参找最优组合 · 单次对比：与历史回测横向比较 ·
+              前向测试：用最新行情验证样本外表现
+            </span>
           </div>
           <OptimizationPanel
             v-if="advancedView === 'optimization'"
@@ -842,4 +846,17 @@
   @use './styles/result-tabs';
   @use './styles/dark-theme';
   @use './styles/responsive';
+
+  .bh-advanced-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qa-space-3);
+    align-items: center;
+    margin-bottom: var(--qa-space-3);
+
+    &__hint {
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
+  }
 </style>

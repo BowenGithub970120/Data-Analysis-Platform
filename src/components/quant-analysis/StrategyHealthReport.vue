@@ -30,6 +30,14 @@
       </div>
     </div>
 
+    <!-- 四维总览雷达（一张图替代原来 4 张小雷达） -->
+    <div class="shr-radar-card glass-card">
+      <div class="shr-radar-card__title">
+        <span class="shr-section-title__dot"></span>四维总览
+      </div>
+      <div ref="radarEl" class="shr-radar-card__chart"></div>
+    </div>
+
     <!-- 实盘准入条 -->
     <div v-if="isEligible" class="shr-eligibility">
       <i class="ri-checkbox-circle-fill shr-eligibility__icon"></i>
@@ -56,7 +64,6 @@
             {{ dim.score }}
           </span>
         </div>
-        <div :ref="setRadarRef(dim.key)" class="shr-dim-card__radar"></div>
         <div class="shr-dim-metrics">
           <div v-for="m in dim.metrics" :key="m.key" class="shr-dim-metric">
             <span class="shr-dim-metric__name">{{ m.name }}</span>
@@ -72,14 +79,7 @@
 </template>
 
 <script setup lang="ts">
-  import {
-    computed,
-    watch,
-    onMounted,
-    onBeforeUnmount,
-    nextTick,
-    type ComponentPublicInstance
-  } from 'vue'
+  import { computed, watch, onMounted, onBeforeUnmount, nextTick, ref } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatPercent } from '@/utils/format'
@@ -111,7 +111,11 @@
         beta: 0,
         infoRatio: 0,
         tailRatio: 0,
-        omegaRatio: 0
+        omegaRatio: 0,
+        var95: 0,
+        downsideVolatility: 0,
+        skewness: 0,
+        kurtosis: 0
       }
     }
     const returns: number[] = Array.isArray(r.returns) ? r.returns : []
@@ -133,6 +137,17 @@
     const p95 = sorted.length ? sorted[Math.floor(sorted.length * 0.95)] || 0 : 0
     const p05 = sorted.length ? Math.abs(sorted[Math.floor(sorted.length * 0.05)] || 0) : 0
     const derivedTailRatio = p05 ? p95 / p05 : 0
+    // VaR(95) / 偏度 / 峰度：原先雷达轴用写死的 50/70/80/52，这里改为按收益序列真实计算
+    const derivedVar95 = sorted.length ? sorted[Math.floor(sorted.length * 0.05)] || 0 : 0
+    const std = Math.sqrt(variance)
+    const skewness =
+      std > 0 && returns.length
+        ? returns.reduce((s, v) => s + ((v - mean) / std) ** 3, 0) / returns.length
+        : 0
+    const kurtosis =
+      std > 0 && returns.length
+        ? returns.reduce((s, v) => s + ((v - mean) / std) ** 4, 0) / returns.length
+        : 0
 
     return {
       totalReturn: safeNumber(r.totalReturn),
@@ -148,7 +163,12 @@
       beta: safeNumber(r.beta),
       infoRatio: safeNumber(r.infoRatio),
       tailRatio: safeNumber(r.tailRatio ?? derivedTailRatio),
-      omegaRatio: safeNumber(r.omegaRatio ?? derivedOmega)
+      omegaRatio: safeNumber(r.omegaRatio ?? derivedOmega),
+      // 这四项类型上游未定义，统一按收益序列本地计算，避免出现写死的假分数
+      var95: derivedVar95,
+      downsideVolatility: downsideStd,
+      skewness,
+      kurtosis
     }
   })
 
@@ -185,6 +205,16 @@
         return m.tailRatio >= 1.2 ? 'good' : m.tailRatio >= 1.0 ? 'mid' : 'bad'
       case 'omegaRatio':
         return m.omegaRatio >= 1.3 ? 'good' : m.omegaRatio >= 1.0 ? 'mid' : 'bad'
+      case 'var95': {
+        const v = Math.abs(m.var95)
+        return v <= 0.02 ? 'good' : v <= 0.035 ? 'mid' : 'bad'
+      }
+      case 'downsideVolatility':
+        return m.downsideVolatility <= 0.12 ? 'good' : m.downsideVolatility <= 0.2 ? 'mid' : 'bad'
+      case 'skewness':
+        return m.skewness >= 0.2 ? 'good' : m.skewness >= -0.2 ? 'mid' : 'bad'
+      case 'kurtosis':
+        return m.kurtosis <= 3 ? 'good' : m.kurtosis <= 6 ? 'mid' : 'bad'
       case 'totalReturn':
         return m.totalReturn >= 0.2 ? 'good' : m.totalReturn >= 0 ? 'mid' : 'bad'
       case 'annualReturn':
@@ -276,8 +306,8 @@
         radarAxes: [
           { name: '回撤', score: lightToScore(lightFor('maxDrawdown')) },
           { name: '波动', score: lightToScore(lightFor('volatility')) },
-          { name: '下行', score: 70 },
-          { name: 'VaR', score: 50 }
+          { name: '下行波动', score: lightToScore(lightFor('downsideVolatility')) },
+          { name: 'VaR', score: lightToScore(lightFor('var95')) }
         ],
         metrics: [
           {
@@ -360,8 +390,8 @@
         radarAxes: [
           { name: 'Tail', score: lightToScore(lightFor('tailRatio')) },
           { name: 'Omega', score: lightToScore(lightFor('omegaRatio')) },
-          { name: '偏度', score: 80 },
-          { name: '峰度', score: 52 }
+          { name: '偏度', score: lightToScore(lightFor('skewness')) },
+          { name: '峰度', score: lightToScore(lightFor('kurtosis')) }
         ],
         metrics: [
           {
@@ -438,61 +468,56 @@
     return m.sharpeRatio > 1.0 && m.maxDrawdown < 0.2 && m.winRate > 0.4
   })
 
-  // ── 雷达图渲染 ──
-  const radarRefs: Record<string, HTMLElement | null> = {}
-  const radarInstances: Record<string, ReturnType<typeof echarts.init> | null> = {}
+  // ── 雷达图渲染（四维总览，一张图） ──
+  const radarEl = ref<HTMLElement | null>(null)
+  let radarInstance: ReturnType<typeof echarts.init> | null = null
 
-  function setRadarRef(key: string) {
-    return (el: Element | ComponentPublicInstance | null) => {
-      radarRefs[key] = el as HTMLElement | null
-    }
-  }
-
-  function renderRadars() {
-    Object.entries(dimensions.value).forEach(([_, dim]) => {
-      const el = radarRefs[dim.key]
-      if (!el) return
-      if (radarInstances[dim.key]) radarInstances[dim.key]?.dispose()
-      const inst = echarts.init(el)
-      inst.setOption({
-        radar: {
-          indicator: dim.radarAxes.map((a) => ({ name: a.name, max: 100 })),
-          radius: 35,
-          center: ['50%', '50%'],
-          axisName: { color: '#9ca3af', fontSize: 10 },
-          splitLine: { lineStyle: { color: '#e5e7eb' } },
-          splitArea: { areaStyle: { color: ['#fafafa', '#fff'] } }
-        },
-        series: [
-          {
-            type: 'radar',
-            data: [{ value: dim.radarAxes.map((a) => a.score), name: '' }],
-            areaStyle: { color: 'rgba(64,158,255,.25)' },
-            lineStyle: { color: '#409eff', width: 2 },
-            itemStyle: { color: '#409eff' }
-          }
-        ]
-      })
-      radarInstances[dim.key] = inst
+  function renderRadar() {
+    const el = radarEl.value
+    if (!el) return
+    radarInstance?.dispose()
+    radarInstance = echarts.init(el)
+    const css = getComputedStyle(document.documentElement)
+    const primary = css.getPropertyValue('--el-color-primary').trim()
+    const axisName = css.getPropertyValue('--art-gray-400').trim()
+    const splitLine = css.getPropertyValue('--art-card-border').trim()
+    const dims = dimensions.value
+    radarInstance.setOption({
+      radar: {
+        indicator: dims.map((dim) => ({ name: dim.name, max: 100 })),
+        radius: '62%',
+        center: ['50%', '52%'],
+        axisName: { color: axisName, fontSize: 12 },
+        splitLine: { lineStyle: { color: splitLine } }
+      },
+      series: [
+        {
+          type: 'radar',
+          data: [{ value: dims.map((dim) => dim.score), name: '综合评分' }],
+          areaStyle: { color: primary, opacity: 0.18 },
+          lineStyle: { color: primary, width: 2 },
+          itemStyle: { color: primary }
+        }
+      ]
     })
   }
 
   onMounted(async () => {
     await nextTick()
-    renderRadars()
+    renderRadar()
   })
 
   watch(
     lastResult,
     async () => {
       await nextTick()
-      renderRadars()
+      renderRadar()
     },
     { deep: true }
   )
 
   onBeforeUnmount(() => {
-    Object.values(radarInstances).forEach((i) => i?.dispose())
+    radarInstance?.dispose()
   })
 </script>
 
@@ -716,10 +741,6 @@
         color: var(--quant-danger);
       }
     }
-
-    &__radar {
-      height: 90px;
-    }
   }
 
   .shr-dim-metrics {
@@ -786,6 +807,23 @@
 
     .shr-dim-grid {
       grid-template-columns: 1fr;
+    }
+  }
+
+  .shr-radar-card {
+    padding: var(--qa-space-4);
+
+    &__title {
+      display: flex;
+      gap: var(--qa-space-2);
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--art-gray-800);
+    }
+
+    &__chart {
+      height: 240px;
     }
   }
 </style>

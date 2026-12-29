@@ -10,7 +10,7 @@
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
 
   const props = defineProps<{
-    rows: Array<{ month: string; values?: number[]; [key: string]: unknown }>
+    rows: Array<{ month?: string; values?: number[]; [key: string]: unknown }>
   }>()
 
   const chartRef = ref<HTMLDivElement | null>(null)

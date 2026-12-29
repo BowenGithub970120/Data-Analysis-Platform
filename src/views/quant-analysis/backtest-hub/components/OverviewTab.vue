@@ -171,15 +171,6 @@
             {{ formatPercent(latestBacktestResult.totalReturn) }}
           </div>
         </div>
-        <div class="bh-kpi-card bh-kpi-card--primary">
-          <div class="bh-kpi-card__label"><i class="ri-trending-up-line"></i>年化收益</div>
-          <div
-            class="bh-kpi-card__value"
-            :class="latestBacktestResult.annualReturn >= 0 ? 'up' : 'down'"
-          >
-            {{ formatPercent(latestBacktestResult.annualReturn) }}
-          </div>
-        </div>
         <div class="bh-kpi-card">
           <div class="bh-kpi-card__label"><i class="ri-arrow-down-circle-line"></i>最大回撤 </div>
           <div class="bh-kpi-card__value down">{{
@@ -215,10 +206,6 @@
           <div class="bh-kpi-card__value"
             >{{ (latestBacktestResult.winRate * 100).toFixed(1) }}%</div
           >
-        </div>
-        <div class="bh-kpi-card">
-          <div class="bh-kpi-card__label"><i class="ri-line-chart-line"></i>卡玛比率</div>
-          <div class="bh-kpi-card__value">{{ latestBacktestResult.calmarRatio.toFixed(2) }}</div>
         </div>
       </div>
     </div>
