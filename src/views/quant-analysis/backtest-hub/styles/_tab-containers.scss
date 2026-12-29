@@ -11,6 +11,21 @@
   padding: 6px 0 2px;
 }
 
+/* 合并 Tab（风险与交易）：两层内容共用一条阅读路径，避免重复渐变底 */
+.bh-tab-merge {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qa-space-4);
+  padding: var(--qa-space-1) 0 0;
+}
+
+/* 进阶分析的二级切换条 */
+.bh-advanced-switch {
+  display: flex;
+  align-items: center;
+  padding: var(--qa-space-2) 0;
+}
+
 .bh-tab-stack::before {
   position: absolute;
   inset: 0;
@@ -482,7 +497,7 @@
   border: 1px solid rgb(148 163 184 / 16%);
   border-radius: var(--radius-lg);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.06),
+    inset 0 1px 0 rgb(255 255 255 / 6%),
     var(--shadow-md);
 }
 
@@ -544,7 +559,7 @@
     background: rgb(255 255 255 / 92%);
     border: 1px solid rgb(148 163 184 / 18%);
     border-radius: 4px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
   }
 }
 

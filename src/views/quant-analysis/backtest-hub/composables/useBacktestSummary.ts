@@ -46,8 +46,6 @@ export interface BacktestSummaryDeps {
   hasEvalData: Ref<boolean>
   tradeList: Ref<unknown[]>
   optimizationSortedRows: Ref<unknown[]>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 兼容 index.vue 既有 trade-tab 禁用判定签名
-  inferTradeTabDisabled: (result: any, trades: any[]) => boolean
   latestMeta: Ref<Record<string, unknown>>
   sharedBacktestParams: Ref<Record<string, unknown>>
   backtestConfigSnapshot: Ref<{ params?: Record<string, unknown> } | null | undefined>
@@ -67,7 +65,6 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
     hasEvalData,
     tradeList,
     optimizationSortedRows,
-    inferTradeTabDisabled,
     latestMeta,
     sharedBacktestParams,
     backtestConfigSnapshot
@@ -90,40 +87,30 @@ export function useBacktestSummary(deps: BacktestSummaryDeps) {
   })
 
   // ── 结果 Tab 定义 ────────────────────────────────────────────────────
+  // 结果 Tab 收敛为 4 个：概览 / 绩效分析 / 风险与交易 / 进阶分析
+  // 交易分析与风险分析合并（同一份结果、同一阅读路径）；参数优化/单次对比/前向测试
+  // 归入「进阶分析」内部的二级切换，避免顶部 Tab 过长。
   const resultTabs = computed(() => [
     { key: 'overview' as const, label: '概览', icon: 'ri-dashboard-line', disabled: false },
     {
       key: 'evaluation' as const,
-      label: '单次绩效',
+      label: '绩效分析',
       icon: 'ri-line-chart-line',
       disabled: !hasEvalData.value
     },
     {
       key: 'risk' as const,
-      label: '风险分析',
+      label: '风险与交易',
       icon: 'ri-shield-check-line',
+      count: tradeList.value.length || undefined,
       disabled: !latestBacktestResult.value
     },
     {
-      key: 'trade' as const,
-      label: '交易分析',
-      icon: 'ri-exchange-funds-line',
-      count: tradeList.value.length || undefined,
-      disabled: inferTradeTabDisabled(latestBacktestResult.value, tradeList.value)
-    },
-    {
-      key: 'optimization' as const,
-      label: '参数优化',
-      icon: 'ri-settings-line',
+      key: 'advanced' as const,
+      label: '进阶分析',
+      icon: 'ri-settings-3-line',
       count: optimizationSortedRows.value.length || undefined,
       disabled: false
-    },
-    { key: 'comparison' as const, label: '单次对比', icon: 'ri-git-compare-line' },
-    {
-      key: 'forward' as const,
-      label: '前向测试',
-      icon: 'ri-exchange-dollar-line',
-      disabled: !latestBacktestResult.value
     }
   ])
 

@@ -136,6 +136,7 @@
         />
 
         <OverviewTab
+          v-if="activeResultTab === 'overview'"
           :batch-result-list="batchResultList"
           :batch-headline="batchHeadline"
           :latest-backtest-result="latestBacktestResult"
@@ -153,6 +154,7 @@
           @handle-show-compare="handleShowCompare"
         />
         <EvaluationTab
+          v-if="activeResultTab === 'evaluation'"
           :latest-backtest-result="latestBacktestResult"
           :monthly-return-rows="monthlyReturnRows"
           :month-columns="monthColumns"
@@ -163,44 +165,44 @@
           :yearly-summary-rows="yearlySummaryRows"
           :normalize-backtrader-result="normalizeBacktraderResultProp"
           :initial-capital="sharedBacktestParams.initialCapital ?? 100000"
+          @navigate-to-tab="handleNavigateToTab"
         />
-        <RiskTab
-          :drawdown-periods="drawdownPeriods"
-          :drawdown-chart-points="drawdownChartPoints"
-          :risk-extension-cards="riskExtensionCards"
-          :format-percent="formatPercent"
-        />
-        <TradeTab
-          :latest-backtest-result="latestBacktestResult"
-          :trade-list="tradeList"
-          :visualization-series="visualizationSeries"
-          :trade-signal-kline="tradeSignalKline"
-          :trade-signal-trades="tradeSignalTrades"
-          :trade-insight-cards="tradeInsightCards"
-          :trade-pnl-chart-ref="tradePnlChartRef"
-          :trade-holding-chart-ref="tradeHoldingChartRef"
-          :trade-side-chart-ref="tradeSideChartRef"
-          :trade-monthly-chart-ref="tradeMonthlyChartRef"
-          @focus-result="focusResult"
-        />
-        <!-- 参数优化 Tab -->
-        <div
-          v-if="activeResultTab === 'optimization'"
-          class="bh-tab-stack bh-tab-stack--optimization"
-        >
+        <!-- 风险与交易（合并 Tab：风险指标与交易行为共用同一份结果） -->
+        <div v-if="activeResultTab === 'risk'" class="bh-tab-merge bh-tab-merge--risk-trade">
+          <RiskTab
+            :drawdown-periods="drawdownPeriods"
+            :drawdown-chart-points="drawdownChartPoints"
+            :risk-extension-cards="riskExtensionCards"
+            :format-percent="formatPercent"
+          />
+          <TradeTab
+            :latest-backtest-result="latestBacktestResult"
+            :trade-list="tradeList"
+            :visualization-series="visualizationSeries"
+            :trade-signal-kline="tradeSignalKline"
+            :trade-signal-trades="tradeSignalTrades"
+            :trade-insight-cards="tradeInsightCards"
+            :trade-pnl-chart-ref="tradePnlChartRef"
+            :trade-holding-chart-ref="tradeHoldingChartRef"
+            :trade-side-chart-ref="tradeSideChartRef"
+            :trade-monthly-chart-ref="tradeMonthlyChartRef"
+            @focus-result="focusResult"
+          />
+        </div>
+
+        <!-- 进阶分析（参数优化 / 单次对比 / 前向测试） -->
+        <div v-if="activeResultTab === 'advanced'" class="bh-tab-stack bh-tab-stack--optimization">
+          <div class="bh-advanced-switch">
+            <el-segmented v-model="advancedView" :options="advancedOptions" />
+          </div>
           <OptimizationPanel
+            v-if="advancedView === 'optimization'"
             :optimizer="optimizer"
             @rerun-optimization-result="rerunOptimizationResult"
           />
-        </div>
-        <!-- 回测对比 Tab -->
-        <div v-if="activeResultTab === 'comparison'" class="bh-tab-stack bh-tab-stack--comparison">
-          <ComparisonPanel />
-        </div>
-
-        <!-- 前向测试 Tab（P0-4: paper-trade 合并） -->
-        <div v-if="activeResultTab === 'forward'" class="bh-tab-stack bh-tab-stack--forward">
+          <ComparisonPanel v-else-if="advancedView === 'comparison'" />
           <ForwardTestPanel
+            v-else
             :strategy-id="selectedStrategyId"
             :strategy-name="selectedStrategy?.name"
             :latest-result="latestBacktestResult"
@@ -265,11 +267,7 @@
   import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '../quant-common'
   // composables
   import { useBacktestDataSource } from './composables/useBacktestDataSource'
-  import {
-    useBacktestExecution,
-    mapStrategyAsset,
-    inferTradeTabDisabled
-  } from './composables/useBacktestExecution'
+  import { useBacktestExecution, mapStrategyAsset } from './composables/useBacktestExecution'
   import { useBacktestMetrics } from './composables/useBacktestMetrics'
   import { formatPercent } from '@/utils/format'
   import { useBacktestCharts } from './composables/useBacktestCharts'
@@ -290,9 +288,14 @@
   // ── UI 状态栏 ───────────────────────────────────────────────────
   const showHistory = ref(false)
   const showCompareDialog = ref(false)
-  const activeResultTab = ref<
-    'overview' | 'evaluation' | 'risk' | 'trade' | 'optimization' | 'comparison' | 'forward'
-  >('overview')
+  const activeResultTab = ref<'overview' | 'evaluation' | 'risk' | 'advanced'>('overview')
+  // 进阶分析内部的二级切换
+  const advancedView = ref<'optimization' | 'comparison' | 'forward'>('optimization')
+  const advancedOptions = [
+    { label: '参数优化', value: 'optimization' },
+    { label: '单次对比', value: 'comparison' },
+    { label: '前向测试', value: 'forward' }
+  ]
   const backtestConfigRef = ref<BacktestConfigInstance | null>(null)
 
   // ── 数据 & 资产类型 ─────────────────────────────────────────
@@ -504,7 +507,6 @@
     hasEvalData,
     tradeList,
     optimizationSortedRows,
-    inferTradeTabDisabled,
     latestMeta,
     sharedBacktestParams,
     backtestConfigSnapshot,
@@ -512,6 +514,22 @@
   })
 
   const { resultSourceText, resultTabs } = summary
+
+  // ── P0 单一数据源 ─────────────────────────────────────────────
+  // 页面内所有分析区块（OverView/Evaluation/风险面板/体检卡/诊断洞察）
+  // 必须读同一份结果。历史回放或页面刷新时 latestBacktestResult 可能来自
+  // 回测历史兜底，而共享 store 仍为空，导致风险分析等区块显示"暂无数据"。
+  // 这里在结果变化时统一回填 store，保证两侧始终一致。
+  watch(
+    latestBacktestResult,
+    (result) => {
+      if (result && sharedStore.lastBacktestResult !== result) {
+        sharedStore.setLastBacktestResult(result)
+      }
+    },
+    { immediate: true }
+  )
+
   const handleDeployToLive = () => {
     if (!canAccessTrading()) {
       ElMessage.warning(QUANT_TRADING_DENIED_MSG)
@@ -567,6 +585,19 @@
     if (currentTab && !currentTab.disabled) return
     const fallbackTab = resultTabs.value.find((tab) => !tab.disabled)
     activeResultTab.value = fallbackTab?.key || 'overview'
+  }
+
+  // 体检卡/诊断洞察下钻：'advanced:xxx' 表示进入进阶分析并切到对应二级视图
+  const handleNavigateToTab = (target: string) => {
+    const [tab, view] = target.split(':')
+    if (tab !== 'advanced') {
+      handleResultTabChange(tab)
+      return
+    }
+    if (view === 'optimization' || view === 'comparison' || view === 'forward') {
+      advancedView.value = view
+    }
+    handleResultTabChange('advanced')
   }
 
   const handleResultTabChange = (key: string) => {
@@ -654,16 +685,8 @@
         case '1':
         case '2':
         case '3':
-        case '4':
-        case '5': {
-          const tabMap = [
-            'overview',
-            'evaluation',
-            'risk',
-            'trade',
-            'optimization',
-            'comparison'
-          ] as const
+        case '4': {
+          const tabMap = ['overview', 'evaluation', 'risk', 'advanced'] as const
           const nextTab = tabMap[Number(e.key) - 1]
           const targetTab = resultTabs.value.find((tab) => tab.key === nextTab)
           if (targetTab && !targetTab.disabled) {
@@ -701,6 +724,9 @@
     { deep: true }
   )
   watch(activeResultTab, () => {
+    syncActiveTabCharts()
+  })
+  watch(advancedView, () => {
     syncActiveTabCharts()
   })
   watch(

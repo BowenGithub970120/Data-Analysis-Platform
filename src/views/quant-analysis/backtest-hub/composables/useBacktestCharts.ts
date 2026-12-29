@@ -440,13 +440,13 @@ export function useBacktestCharts(
           if (activeResultTab.value === 'overview') {
             renderTradeSignalOverlay()
           }
-          if (activeResultTab.value === 'trade') {
+          if (activeResultTab.value === 'risk') {
             renderTradePnlChart()
             renderTradeHoldingChart()
             renderTradeSideChart()
             renderTradeMonthlyChart()
           }
-          if (activeResultTab.value === 'optimization') {
+          if (activeResultTab.value === 'advanced') {
             renderOptimizationChart(scatterData)
           }
           if (showCompareDialog.value) {

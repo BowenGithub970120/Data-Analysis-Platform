@@ -200,7 +200,7 @@
 
     <!-- 原始指标折叠区（专业用户下钻） -->
     <details v-if="latestBacktestResult" class="bh-raw-metrics">
-      <summary>📋 展开查看全部原始指标（14 行完整数据表）</summary>
+      <summary><i class="ri-table-line"></i> 展开查看全部原始指标（14 行完整数据表）</summary>
       <div class="bh-raw-metrics__content glass-card">
         <EvalMetricsPanel embedded :show-only-table="true" />
       </div>
@@ -320,11 +320,12 @@
   const emit = defineEmits<{ 'navigate-to-tab': [tab: string] }>()
 
   function handleInsightNavigate(target: string) {
-    // 目标 Tab 名映射：optimization → 参数优化, risk → 风险分析, live → 实盘
+    // 目标 Tab 名映射：optimization → 进阶分析/参数优化, risk → 风险与交易,
+    // live → 进阶分析/前向测试（二级视图由父组件消化）
     const tabMap: Record<string, string> = {
-      optimization: 'optimization',
+      optimization: 'advanced:optimization',
       risk: 'risk',
-      live: 'forward'
+      live: 'advanced:forward'
     }
     const tab = tabMap[target]
     if (tab) {

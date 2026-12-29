@@ -9,7 +9,7 @@
         class="di-insight glass-card"
         :class="`di-insight--${insight.tone}`"
       >
-        <div class="di-insight__title">{{ insight.icon }} {{ insight.title }}</div>
+        <div class="di-insight__title"><i :class="insight.icon"></i> {{ insight.title }}</div>
         <div class="di-insight__body">
           <!-- eslint-disable-next-line vue/no-v-html -- 内部模板字符串，不含用户输入 -->
           <span v-html="insight.body"></span>
@@ -36,7 +36,7 @@
           <tr v-for="(action, i) in actions" :key="i">
             <td>{{ i + 1 }}</td>
             <td>
-              <div class="di-action__title">{{ action.icon }} {{ action.title }}</div>
+              <div class="di-action__title"><i :class="action.icon"></i> {{ action.title }}</div>
               <div class="di-action__reason">{{ action.reason }}</div>
             </td>
             <td style="color: var(--art-gray-500)">{{ action.basis }}</td>
@@ -115,7 +115,7 @@
     if (winRate < 0.55 && profitLossRatio >= 1.5) {
       list.push({
         tone: 'good',
-        icon: '📈',
+        icon: 'ri-line-chart-line',
         title: '低胜率高盈亏比的趋势策略',
         body: `胜率 <b>${(winRate * 100).toFixed(1)}%</b> 中等，但盈亏比 <b>${profitLossRatio.toFixed(2)}</b> 优秀。典型特征：接受多次小亏损，换取少数大盈利。<b>适合趋势行情，震荡市会被反复止损。</b>`,
         action: '→ 查看月度胜率分布'
@@ -126,7 +126,7 @@
     if (sharpeRatio >= 1.5 && calmarRatio < 1.5) {
       list.push({
         tone: 'warn',
-        icon: '⚠️',
+        icon: 'ri-alert-line',
         title: '回撤控制拖累了风险调整收益',
         body: `夏普 <b>${sharpeRatio.toFixed(2)}</b> 优秀，但卡玛 <b>${calmarRatio.toFixed(2)}</b> 一般。说明策略在"日均波动控制"上做得不错，但"极端回撤"偏大。<b>建议：检查是否有连续亏损未止损的情况。</b>`,
         action: '→ 查看回撤阶段明细'
@@ -137,7 +137,7 @@
     if (tailRatio >= 1.0 && omegaRatio >= 1.2) {
       list.push({
         tone: 'good',
-        icon: '🛡️',
+        icon: 'ri-shield-check-line',
         title: '尾部风险可控',
         body: `Tail Ratio <b>${tailRatio.toFixed(2)}</b>、Omega <b>${omegaRatio.toFixed(2)}</b>。极端下跌日的亏损幅度小于极端上涨日的盈利幅度，<b>黑天鹅行情不会爆仓</b>。`
       })
@@ -147,7 +147,7 @@
     if (beta > 0 && beta < 0.8) {
       list.push({
         tone: 'warn',
-        icon: '🎯',
+        icon: 'ri-focus-3-line',
         title: `Beta ${beta.toFixed(2)} 偏低`,
         body: `策略与市场相关性中等偏低。牛市时跑不赢大盘，但熊市时也跌得少。如果目标是超额收益，这个 Beta 是合理的；<b>如果目标是跟随市场，考虑提高仓位暴露。</b>`,
         action: '→ 查看因子暴露'
@@ -158,7 +158,7 @@
     if (list.length === 0) {
       list.push({
         tone: 'info',
-        icon: '📊',
+        icon: 'ri-bar-chart-2-line',
         title: '策略表现处于中等水平',
         body: `各项指标均衡，无明显亮点或短板。建议结合参数优化进一步提升收益或回撤控制。`
       })
@@ -184,7 +184,7 @@
     // 行动 1：优化止损（卡玛偏弱时）
     if (calmarRatio < 1.5) {
       list.push({
-        icon: '🔧',
+        icon: 'ri-tools-line',
         title: '优化止损机制',
         reason: '卡玛偏弱，回撤控制有待提升',
         basis: `回撤 ${formatPercent(maxDrawdown)} 超出同策略中位数`,
@@ -196,7 +196,7 @@
     // 行动 2：加入趋势过滤器（回撤较大时）
     if (Math.abs(maxDrawdown) > 0.15) {
       list.push({
-        icon: '📉',
+        icon: 'ri-arrow-right-down-line',
         title: '加入趋势过滤器',
         reason: '回撤期间可能处于单边行情',
         basis: '回撤期策略回撤偏大',
@@ -207,7 +207,7 @@
 
     // 行动 3：小资金实盘
     list.push({
-      icon: '🚀',
+      icon: 'ri-rocket-line',
       title: '小资金实盘验证',
       reason: `Alpha ${formatPercent(alpha)} 显示策略有超额收益能力`,
       basis: '容量评分充足，适合实盘验证',
@@ -224,7 +224,7 @@
   .diagnostic-insights {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--qa-space-3);
   }
 
   .di-section-title {

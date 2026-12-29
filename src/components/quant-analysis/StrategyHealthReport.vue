@@ -32,7 +32,7 @@
 
     <!-- 实盘准入条 -->
     <div v-if="isEligible" class="shr-eligibility">
-      <span class="shr-eligibility__icon">✅</span>
+      <i class="ri-checkbox-circle-fill shr-eligibility__icon"></i>
       <div class="shr-eligibility__text">
         <div class="shr-eligibility__title">已达到实盘准入条件</div>
         <div class="shr-eligibility__desc">
@@ -48,7 +48,7 @@
     <div class="shr-dim-grid">
       <div v-for="dim in dimensions" :key="dim.key" class="shr-dim-card glass-card">
         <div class="shr-dim-card__head">
-          <span class="shr-dim-card__name">{{ dim.icon }} {{ dim.name }}</span>
+          <span class="shr-dim-card__name"><i :class="dim.icon"></i> {{ dim.name }}</span>
           <span
             class="shr-dim-card__score"
             :class="dim.score >= 75 ? 'good' : dim.score >= 55 ? 'mid' : 'bad'"
@@ -56,7 +56,7 @@
             {{ dim.score }}
           </span>
         </div>
-        <div ref="setRadarRef(dim.key)" class="shr-dim-card__radar"></div>
+        <div :ref="setRadarRef(dim.key)" class="shr-dim-card__radar"></div>
         <div class="shr-dim-metrics">
           <div v-for="m in dim.metrics" :key="m.key" class="shr-dim-metric">
             <span class="shr-dim-metric__name">{{ m.name }}</span>
@@ -72,7 +72,14 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, watch, onBeforeUnmount, nextTick } from 'vue'
+  import {
+    computed,
+    watch,
+    onMounted,
+    onBeforeUnmount,
+    nextTick,
+    type ComponentPublicInstance
+  } from 'vue'
   import { echarts } from '@/plugins/echarts'
   import { useQuantSharedStore } from '@/store/modules/quant-shared'
   import { formatPercent } from '@/utils/format'
@@ -215,7 +222,7 @@
       {
         key: 'profit',
         name: '赚钱能力',
-        icon: '💰',
+        icon: 'ri-money-cny-circle-line',
         score: Math.round(
           avg([
             lightToScore(lightFor('totalReturn')),
@@ -262,7 +269,7 @@
       {
         key: 'risk',
         name: '抗风险能力',
-        icon: '🛡️',
+        icon: 'ri-shield-check-line',
         score: Math.round(
           avg([lightToScore(lightFor('maxDrawdown')), lightToScore(lightFor('volatility')), 70, 50])
         ),
@@ -299,7 +306,7 @@
       {
         key: 'value',
         name: '性价比',
-        icon: '⚖️',
+        icon: 'ri-scales-3-line',
         score: Math.round(
           avg([
             lightToScore(lightFor('sharpeRatio')),
@@ -346,7 +353,7 @@
       {
         key: 'tail',
         name: '极端行情',
-        icon: '🌊',
+        icon: 'ri-pulse-line',
         score: Math.round(
           avg([lightToScore(lightFor('tailRatio')), lightToScore(lightFor('omegaRatio')), 75, 55])
         ),
@@ -436,7 +443,7 @@
   const radarInstances: Record<string, ReturnType<typeof echarts.init> | null> = {}
 
   function setRadarRef(key: string) {
-    return (el: Element | null) => {
+    return (el: Element | ComponentPublicInstance | null) => {
       radarRefs[key] = el as HTMLElement | null
     }
   }
@@ -450,8 +457,8 @@
       inst.setOption({
         radar: {
           indicator: dim.radarAxes.map((a) => ({ name: a.name, max: 100 })),
-          radius: 55,
-          center: ['50%', '52%'],
+          radius: 35,
+          center: ['50%', '50%'],
           axisName: { color: '#9ca3af', fontSize: 10 },
           splitLine: { lineStyle: { color: '#e5e7eb' } },
           splitArea: { areaStyle: { color: ['#fafafa', '#fff'] } }
@@ -469,6 +476,11 @@
       radarInstances[dim.key] = inst
     })
   }
+
+  onMounted(async () => {
+    await nextTick()
+    renderRadars()
+  })
 
   watch(
     lastResult,
@@ -494,9 +506,9 @@
   .shr-hero {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 24px;
+    gap: var(--qa-space-4);
     align-items: center;
-    padding: 20px 24px;
+    padding: var(--qa-space-3) var(--qa-space-5);
     background: linear-gradient(135deg, color-mix(in srgb, var(--quant-accent) 6%, #fff), #fff);
     border: 1px solid color-mix(in srgb, var(--quant-accent) 20%, transparent);
     border-radius: var(--radius-xl);
@@ -706,7 +718,7 @@
     }
 
     &__radar {
-      height: 140px;
+      height: 90px;
     }
   }
 

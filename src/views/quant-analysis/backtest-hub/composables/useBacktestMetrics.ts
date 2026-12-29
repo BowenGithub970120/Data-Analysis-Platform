@@ -376,6 +376,24 @@ export function useBacktestMetrics(
       .reduce((sum, item, _, list) => sum + Number(item.holding_days || 0) / list.length, 0)
     const buyCount = tradeList.value.filter((item) => item.side === 'buy').length
     const sellCount = tradeList.value.filter((item) => item.side === 'sell').length
+    const wins = tradeList.value.filter((item) => Number(item.pnl || 0) > 0)
+    const losses = tradeList.value.filter((item) => Number(item.pnl || 0) < 0)
+    const avgWin = wins.length
+      ? wins.reduce((sum, item) => sum + Number(item.pnl || 0), 0) / wins.length
+      : 0
+    const avgLoss = losses.length
+      ? Math.abs(losses.reduce((sum, item) => sum + Number(item.pnl || 0), 0) / losses.length)
+      : 0
+    let maxLossStreak = 0
+    let currentLossStreak = 0
+    for (const item of tradeList.value) {
+      if (Number(item.pnl || 0) < 0) {
+        currentLossStreak += 1
+        maxLossStreak = Math.max(maxLossStreak, currentLossStreak)
+      } else {
+        currentLossStreak = 0
+      }
+    }
     return [
       {
         label: '总盈亏',
@@ -407,6 +425,18 @@ export function useBacktestMetrics(
         value: `${(totalPnl / tradeList.value.length).toFixed(2)}`,
         hint: '平均每笔交易贡献',
         tone: totalPnl / tradeList.value.length >= 0 ? 'up' : 'down'
+      },
+      {
+        label: '盈亏比',
+        value: avgLoss > 0 ? (avgWin / avgLoss).toFixed(2) : '-',
+        hint: '平均盈利 / 平均亏损',
+        tone: avgWin >= avgLoss ? 'up' : 'down'
+      },
+      {
+        label: '最大连亏',
+        value: `${maxLossStreak} 笔`,
+        hint: '连续亏损的最长笔数',
+        tone: maxLossStreak >= 3 ? 'down' : ''
       }
     ]
   })
