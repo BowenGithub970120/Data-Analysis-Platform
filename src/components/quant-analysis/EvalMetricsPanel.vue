@@ -9,108 +9,120 @@
     />
 
     <template v-else>
-      <!-- 核心绩效指标卡 -->
-      <div class="eval-kpi-grid">
-        <div class="eval-kpi-card">
-          <div class="kpi-label">年化收益</div>
-          <div class="kpi-value" :class="metrics.annualReturn >= 0 ? 'up' : 'down'">
-            {{ formatPercent(metrics.annualReturn) }}
+      <!-- 仅表格模式（用于折叠区，不渲染 KPI 卡/图表） -->
+      <template v-if="showOnlyTable">
+        <div class="eval-panel__table">
+          <div v-for="row in metricRows" :key="row.key" class="eval-metric-row">
+            <div class="eval-metric-row__name">{{ row.name }}</div>
+            <div class="eval-metric-row__value">{{ row.display }}</div>
+            <div class="eval-metric-row__desc">{{ row.desc }}</div>
           </div>
         </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">夏普比率</div>
-          <div
-            class="kpi-value"
-            :class="metrics.sharpeRatio >= 1 ? 'up' : metrics.sharpeRatio >= 0 ? '' : 'down'"
-          >
-            {{ metrics.sharpeRatio.toFixed(2) }}
+      </template>
+      <template v-else>
+        <!-- 核心绩效指标卡 -->
+        <div class="eval-kpi-grid">
+          <div class="eval-kpi-card">
+            <div class="kpi-label">年化收益</div>
+            <div class="kpi-value" :class="metrics.annualReturn >= 0 ? 'up' : 'down'">
+              {{ formatPercent(metrics.annualReturn) }}
+            </div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">夏普比率</div>
+            <div
+              class="kpi-value"
+              :class="metrics.sharpeRatio >= 1 ? 'up' : metrics.sharpeRatio >= 0 ? '' : 'down'"
+            >
+              {{ metrics.sharpeRatio.toFixed(2) }}
+            </div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">最大回撤</div>
+            <div class="kpi-value down">{{ formatPercent(metrics.maxDrawdown) }}</div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">索提诺比率</div>
+            <div class="kpi-value" :class="metrics.sortinoRatio >= 1 ? 'up' : ''">
+              {{ metrics.sortinoRatio.toFixed(2) }}
+            </div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">卡玛比率</div>
+            <div class="kpi-value">{{ metrics.calmarRatio.toFixed(2) }}</div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">胜率</div>
+            <div class="kpi-value">{{ (metrics.winRate * 100).toFixed(1) }}%</div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">Alpha</div>
+            <div class="kpi-value" :class="metrics.alpha >= 0 ? 'up' : 'down'">
+              {{ formatPercent(metrics.alpha) }}
+            </div>
+          </div>
+          <div class="eval-kpi-card">
+            <div class="kpi-label">Beta</div>
+            <div class="kpi-value">{{ metrics.beta.toFixed(2) }}</div>
+          </div>
+          <div class="eval-kpi-card eval-kpi-card--accent">
+            <div class="kpi-label">波动率</div>
+            <div class="kpi-value">{{ formatPercent(metrics.volatility) }}</div>
+          </div>
+          <div class="eval-kpi-card eval-kpi-card--accent">
+            <div class="kpi-label">信息比率</div>
+            <div class="kpi-value" :class="metrics.infoRatio >= 0 ? 'up' : 'down'">{{
+              metrics.infoRatio.toFixed(2)
+            }}</div>
+          </div>
+          <div class="eval-kpi-card eval-kpi-card--accent">
+            <div class="kpi-label">Tail Ratio</div>
+            <div class="kpi-value" :class="metrics.tailRatio >= 1 ? 'up' : 'down'">{{
+              metrics.tailRatio.toFixed(2)
+            }}</div>
+          </div>
+          <div class="eval-kpi-card eval-kpi-card--accent">
+            <div class="kpi-label">Omega Ratio</div>
+            <div class="kpi-value" :class="metrics.omegaRatio >= 1 ? 'up' : 'down'">{{
+              metrics.omegaRatio.toFixed(2)
+            }}</div>
           </div>
         </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">最大回撤</div>
-          <div class="kpi-value down">{{ formatPercent(metrics.maxDrawdown) }}</div>
-        </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">索提诺比率</div>
-          <div class="kpi-value" :class="metrics.sortinoRatio >= 1 ? 'up' : ''">
-            {{ metrics.sortinoRatio.toFixed(2) }}
-          </div>
-        </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">卡玛比率</div>
-          <div class="kpi-value">{{ metrics.calmarRatio.toFixed(2) }}</div>
-        </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">胜率</div>
-          <div class="kpi-value">{{ (metrics.winRate * 100).toFixed(1) }}%</div>
-        </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">Alpha</div>
-          <div class="kpi-value" :class="metrics.alpha >= 0 ? 'up' : 'down'">
-            {{ formatPercent(metrics.alpha) }}
-          </div>
-        </div>
-        <div class="eval-kpi-card">
-          <div class="kpi-label">Beta</div>
-          <div class="kpi-value">{{ metrics.beta.toFixed(2) }}</div>
-        </div>
-        <div class="eval-kpi-card eval-kpi-card--accent">
-          <div class="kpi-label">波动率</div>
-          <div class="kpi-value">{{ formatPercent(metrics.volatility) }}</div>
-        </div>
-        <div class="eval-kpi-card eval-kpi-card--accent">
-          <div class="kpi-label">信息比率</div>
-          <div class="kpi-value" :class="metrics.infoRatio >= 0 ? 'up' : 'down'">{{
-            metrics.infoRatio.toFixed(2)
-          }}</div>
-        </div>
-        <div class="eval-kpi-card eval-kpi-card--accent">
-          <div class="kpi-label">Tail Ratio</div>
-          <div class="kpi-value" :class="metrics.tailRatio >= 1 ? 'up' : 'down'">{{
-            metrics.tailRatio.toFixed(2)
-          }}</div>
-        </div>
-        <div class="eval-kpi-card eval-kpi-card--accent">
-          <div class="kpi-label">Omega Ratio</div>
-          <div class="kpi-value" :class="metrics.omegaRatio >= 1 ? 'up' : 'down'">{{
-            metrics.omegaRatio.toFixed(2)
-          }}</div>
-        </div>
-      </div>
 
-      <!-- 净值曲线 -->
-      <div class="chart-card glass-card">
-        <h3 class="chart-title">净值曲线</h3>
-        <div ref="equityChartRef" class="chart-container"></div>
-      </div>
+        <!-- 净值曲线 -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">净值曲线</h3>
+          <div ref="equityChartRef" class="chart-container"></div>
+        </div>
 
-      <!-- 滚动统计图 -->
-      <div class="chart-card glass-card">
-        <h3 class="chart-title">滚动收益统计</h3>
-        <div ref="rollingChartRef" class="chart-container"></div>
-      </div>
+        <!-- 滚动统计图 -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">滚动收益统计</h3>
+          <div ref="rollingChartRef" class="chart-container"></div>
+        </div>
 
-      <!-- 回撤分析图（复用 DrawdownChart） -->
-      <div class="chart-card glass-card">
-        <h3 class="chart-title">回撤分析</h3>
-        <div ref="drawdownChartRef" class="chart-container"></div>
-      </div>
+        <!-- 回撤分析图（复用 DrawdownChart） -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">回撤分析</h3>
+          <div ref="drawdownChartRef" class="chart-container"></div>
+        </div>
 
-      <!-- 收益率分布 -->
-      <div class="chart-card glass-card">
-        <h3 class="chart-title">日收益率分布</h3>
-        <div ref="distributionChartRef" class="chart-container"></div>
-      </div>
+        <!-- 收益率分布 -->
+        <div class="chart-card glass-card">
+          <h3 class="chart-title">日收益率分布</h3>
+          <div ref="distributionChartRef" class="chart-container"></div>
+        </div>
 
-      <!-- 全量绩效指标表 -->
-      <div class="glass-card" style="padding: 20px">
-        <h3 class="chart-title" style="margin-bottom: 14px">绩效指标详情</h3>
-        <el-table :data="metricsTable" stripe size="small">
-          <el-table-column prop="name" label="指标" width="160" />
-          <el-table-column prop="value" label="值" />
-          <el-table-column prop="hint" label="说明" />
-        </el-table>
-      </div>
+        <!-- 全量绩效指标表 -->
+        <div class="glass-card" style="padding: 20px">
+          <h3 class="chart-title" style="margin-bottom: 14px">绩效指标详情</h3>
+          <el-table :data="metricsTable" stripe size="small">
+            <el-table-column prop="name" label="指标" width="160" />
+            <el-table-column prop="value" label="值" />
+            <el-table-column prop="hint" label="说明" />
+          </el-table>
+        </div>
+      </template>
     </template>
   </div>
 </template>
@@ -126,7 +138,10 @@
 
   defineOptions({ name: 'EvalMetricsPanel' })
 
-  withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+  withDefaults(defineProps<{ embedded?: boolean; showOnlyTable?: boolean }>(), {
+    embedded: false,
+    showOnlyTable: false
+  })
 
   const sharedStore = useQuantSharedStore()
 
@@ -251,6 +266,16 @@
       { name: '盈亏比', value: m.profitLossRatio.toFixed(3), hint: '平均盈利/平均亏损' }
     ]
   })
+
+  // 折叠区表格行（复用 metricsTable 数据）
+  const metricRows = computed(() =>
+    metricsTable.value.map((row, i) => ({
+      key: i,
+      name: row.name,
+      display: row.value,
+      desc: row.hint
+    }))
+  )
 
   // 图表 Ref
   const equityChartRef = ref<HTMLElement>()

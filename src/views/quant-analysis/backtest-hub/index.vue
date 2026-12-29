@@ -147,8 +147,6 @@
           :format-percent="formatPercent"
           :visualization-series="visualizationSeries"
           :equity-compare-chart-data="equityCompareChartData"
-          :capital-trend-chart-data="capitalTrendChartData"
-          :position-pnl-chart-data="positionPnlChartData"
           :trade-signal-kline="tradeSignalKline"
           :trade-signal-trades="tradeSignalTrades"
           @focus-result="focusResult"
@@ -419,8 +417,6 @@
     tradeMonthlyChartRef,
     visualizationSeries,
     equityCompareChartData,
-    capitalTrendChartData,
-    positionPnlChartData,
     tradeSignalKline,
     tradeSignalTrades,
     compareResults,

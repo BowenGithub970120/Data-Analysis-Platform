@@ -261,30 +261,6 @@
             symbol="none"
           />
         </div>
-
-        <div class="glass-subcard bh-chart-card-inline bh-chart-card-inline--large">
-          <div class="bh-chart-card__title">账户资金变动</div>
-          <ArtLineChart
-            :data="capitalTrendChartData"
-            :x-axis-data="visualizationSeries.timestamps"
-            height="300px"
-            :show-legend="true"
-            legend-position="top"
-            symbol="none"
-          />
-        </div>
-
-        <div class="glass-subcard bh-chart-card-inline bh-chart-card-inline--large">
-          <div class="bh-chart-card__title">持仓盈亏走势</div>
-          <ArtLineChart
-            :data="positionPnlChartData"
-            :x-axis-data="visualizationSeries.timestamps"
-            height="300px"
-            :show-legend="true"
-            legend-position="top"
-            symbol="none"
-          />
-        </div>
       </div>
     </div>
   </div>
@@ -348,16 +324,6 @@
       required: true
     },
     equityCompareChartData: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      type: Array as PropType<any[]>,
-      required: true
-    },
-    capitalTrendChartData: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
-      type: Array as PropType<any[]>,
-      required: true
-    },
-    positionPnlChartData: {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态边界：运行时结构未知（ADR-003 动态边界分类）
       type: Array as PropType<any[]>,
       required: true

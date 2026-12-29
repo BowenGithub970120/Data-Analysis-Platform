@@ -49,11 +49,7 @@
         </div>
       </RiskAdviceCard>
 
-      <!-- 回撤曲线（复用） -->
-      <div class="chart-card glass-card">
-        <h3 class="chart-title">水下回撤曲线</h3>
-        <div ref="drawdownChartRef" class="chart-container"></div>
-      </div>
+      <!-- 回撤曲线已移至 RiskTab 统一呈现（避免重复绘制） -->
 
       <!-- 风险因子分解 -->
       <RiskFactorBreakdown :risk-metrics="riskMetrics" />
@@ -120,7 +116,6 @@
   import RiskFactorBreakdown from './RiskFactorBreakdown.vue'
   import { useRiskMetrics } from './useRiskMetrics'
   import { formatPercent } from '@/utils/format'
-  import { useRiskDrawdownChart } from './useRiskDrawdownChart'
 
   defineOptions({ name: 'RiskMetricsPanel' })
 
@@ -128,9 +123,7 @@
 
   // ── 风险指标与解读 ──
   const {
-    lastResult,
     hasData,
-    normalizedTimestamps,
     varConfidence,
     riskPeriod,
     benchmark,
@@ -147,12 +140,7 @@
     recentReturns
   } = useRiskMetrics()
 
-  // ── 水下回撤曲线 ──
-  const { drawdownChartRef } = useRiskDrawdownChart({
-    hasData,
-    equityCurve: () => lastResult.value?.equityCurve,
-    timestamps: normalizedTimestamps
-  })
+  // 水下回撤曲线已移至 RiskTab 的 DrawdownChart 统一呈现（避免重复绘制）
 </script>
 
 <style scoped lang="scss">

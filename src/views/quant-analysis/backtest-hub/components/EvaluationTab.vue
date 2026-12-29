@@ -1,6 +1,10 @@
 <template>
   <div class="bh-tab-stack bh-tab-stack--evaluation">
-    <EvalMetricsPanel embedded />
+    <!-- 策略体检报告（产品化升级） -->
+    <StrategyHealthReport v-if="latestBacktestResult" />
+
+    <!-- 诊断洞察 + 行动建议（产品化升级） -->
+    <DiagnosticInsights v-if="latestBacktestResult" @navigate="handleInsightNavigate" />
 
     <!-- 月度收益热力 -->
     <div v-if="latestBacktestResult" class="bh-result-section glass-card">
@@ -86,24 +90,20 @@
       />
     </div>
 
-    <!-- 高级绩效分析 -->
+    <!-- 高级绩效分析（自动懒加载） -->
     <div v-if="latestBacktestResult" class="bh-result-section glass-card">
       <div class="bh-result-section__header">
         <span class="bh-result-section__title"> <i class="ri-flask-line"></i> 高级绩效分析 </span>
         <span class="bh-result-meta-tag">因子暴露 · 归因 · 往返 · 容量 · 滚动</span>
       </div>
-      <el-collapse>
+      <el-collapse v-model="activeCollapsePanels">
         <!-- 因子暴露分析 -->
         <el-collapse-item title="因子暴露分析" name="factorExposure">
-          <div class="bh-advanced-analysis__action">
-            <el-button
-              size="small"
-              type="primary"
-              :loading="advancedAnalyses.factorExposure.loading.value"
-              @click="advancedAnalyses.factorExposure.run()"
-            >
-              <i class="ri-play-line"></i> 运行分析
-            </el-button>
+          <div
+            v-if="advancedAnalyses.factorExposure.loading.value"
+            class="bh-advanced-analysis__empty"
+          >
+            <i class="ri-loader-4-line"></i> 加载中...
           </div>
           <div
             v-if="advancedAnalyses.factorExposure.result.value"
@@ -111,84 +111,109 @@
           >
             <div ref="factorExposureChartRef" class="bh-analysis-chart"></div>
           </div>
+          <div
+            v-if="
+              !advancedAnalyses.factorExposure.result.value &&
+              !advancedAnalyses.factorExposure.loading.value
+            "
+            class="bh-advanced-analysis__empty"
+          >
+            暂无因子暴露数据
+          </div>
         </el-collapse-item>
 
         <!-- 归因分析 -->
         <el-collapse-item title="归因分析" name="attribution">
-          <div class="bh-advanced-analysis__action">
-            <el-button
-              size="small"
-              type="primary"
-              :loading="advancedAnalyses.attribution.loading.value"
-              @click="advancedAnalyses.attribution.run()"
-            >
-              <i class="ri-play-line"></i> 运行分析
-            </el-button>
+          <div
+            v-if="advancedAnalyses.attribution.loading.value"
+            class="bh-advanced-analysis__empty"
+          >
+            <i class="ri-loader-4-line"></i> 加载中...
           </div>
           <div v-if="advancedAnalyses.attribution.result.value" class="bh-advanced-analysis__chart">
             <div ref="attributionChartRef" class="bh-analysis-chart"></div>
+          </div>
+          <div
+            v-if="
+              !advancedAnalyses.attribution.result.value &&
+              !advancedAnalyses.attribution.loading.value
+            "
+            class="bh-advanced-analysis__empty"
+          >
+            暂无归因数据
           </div>
         </el-collapse-item>
 
         <!-- 往返交易分析 -->
         <el-collapse-item title="往返交易分析" name="roundTrip">
-          <div class="bh-advanced-analysis__action">
-            <el-button
-              size="small"
-              type="primary"
-              :loading="advancedAnalyses.roundTrip.loading.value"
-              @click="advancedAnalyses.roundTrip.run()"
-            >
-              <i class="ri-play-line"></i> 运行分析
-            </el-button>
+          <div v-if="advancedAnalyses.roundTrip.loading.value" class="bh-advanced-analysis__empty">
+            <i class="ri-loader-4-line"></i> 加载中...
           </div>
           <div v-if="advancedAnalyses.roundTrip.result.value" class="bh-advanced-analysis__chart">
             <div ref="roundTripChartRef" class="bh-analysis-chart"></div>
+          </div>
+          <div
+            v-if="
+              !advancedAnalyses.roundTrip.result.value && !advancedAnalyses.roundTrip.loading.value
+            "
+            class="bh-advanced-analysis__empty"
+          >
+            暂无往返交易数据
           </div>
         </el-collapse-item>
 
         <!-- 容量分析 -->
         <el-collapse-item title="容量分析" name="capacity">
-          <div class="bh-advanced-analysis__action">
-            <el-button
-              size="small"
-              type="primary"
-              :loading="advancedAnalyses.capacity.loading.value"
-              @click="advancedAnalyses.capacity.run()"
-            >
-              <i class="ri-play-line"></i> 运行分析
-            </el-button>
+          <div v-if="advancedAnalyses.capacity.loading.value" class="bh-advanced-analysis__empty">
+            <i class="ri-loader-4-line"></i> 加载中...
           </div>
           <div v-if="advancedAnalyses.capacity.result.value" class="bh-advanced-analysis__chart">
             <div ref="capacityChartRef" class="bh-analysis-chart"></div>
+          </div>
+          <div
+            v-if="
+              !advancedAnalyses.capacity.result.value && !advancedAnalyses.capacity.loading.value
+            "
+            class="bh-advanced-analysis__empty"
+          >
+            暂无容量数据
           </div>
         </el-collapse-item>
 
         <!-- 滚动指标 -->
         <el-collapse-item title="滚动指标" name="rolling">
-          <div class="bh-advanced-analysis__action">
-            <el-button
-              size="small"
-              type="primary"
-              :loading="advancedAnalyses.rolling.loading.value"
-              @click="advancedAnalyses.rolling.run()"
-            >
-              <i class="ri-play-line"></i> 运行分析
-            </el-button>
+          <div v-if="advancedAnalyses.rolling.loading.value" class="bh-advanced-analysis__empty">
+            <i class="ri-loader-4-line"></i> 加载中...
           </div>
           <div v-if="advancedAnalyses.rolling.result.value" class="bh-advanced-analysis__chart">
             <div ref="rollingChartRef" class="bh-analysis-chart"></div>
           </div>
+          <div
+            v-if="!advancedAnalyses.rolling.result.value && !advancedAnalyses.rolling.loading.value"
+            class="bh-advanced-analysis__empty"
+          >
+            暂无滚动指标数据
+          </div>
         </el-collapse-item>
       </el-collapse>
     </div>
+
+    <!-- 原始指标折叠区（专业用户下钻） -->
+    <details v-if="latestBacktestResult" class="bh-raw-metrics">
+      <summary>📋 展开查看全部原始指标（14 行完整数据表）</summary>
+      <div class="bh-raw-metrics__content glass-card">
+        <EvalMetricsPanel embedded :show-only-table="true" />
+      </div>
+    </details>
   </div>
 </template>
 
 <script setup lang="ts">
   import type { PropType } from 'vue'
-  import { ref, computed } from 'vue'
+  import { ref, computed, watch, nextTick } from 'vue'
   import EvalMetricsPanel from '@/components/quant-analysis/EvalMetricsPanel.vue'
+  import StrategyHealthReport from '@/components/quant-analysis/StrategyHealthReport.vue'
+  import DiagnosticInsights from '@/components/quant-analysis/DiagnosticInsights.vue'
   import ReturnHeatmap from '@/components/quant-analysis/ReturnHeatmap.vue'
   import QuantTearSheetPanel from '@/components/quant-analysis/tearsheet/QuantTearSheetPanel.vue'
   import type { BacktestResult } from '@/api/quant/backtrader'
@@ -253,12 +278,35 @@
 
   const showTearSheet = ref(false)
 
-  // ── 高级绩效分析 ──
+  // ── 高级绩效分析（自动懒加载） ──
   const latestResultComputed = computed(() => props.latestBacktestResult)
   const initialCapitalComputed = computed(() => props.initialCapital)
   const { advancedAnalyses, chartRefs: analysisChartRefs } = usePerformanceAnalysis(
     latestResultComputed,
     initialCapitalComputed
+  )
+
+  // 默认展开第一个面板
+  const activeCollapsePanels = ref<string[]>(['factorExposure'])
+
+  // 自动懒加载：有回测结果时自动调用所有 5 个高级分析
+  let autoLoaded = false
+  watch(
+    latestResultComputed,
+    async (result) => {
+      if (!result || autoLoaded) return
+      autoLoaded = true
+      await nextTick()
+      // 并行触发所有分析，无需用户手动点击
+      Promise.allSettled([
+        advancedAnalyses.factorExposure.run(),
+        advancedAnalyses.attribution.run(),
+        advancedAnalyses.roundTrip.run(),
+        advancedAnalyses.capacity.run(),
+        advancedAnalyses.rolling.run()
+      ])
+    },
+    { immediate: true }
   )
 
   // 模板 ref 绑定：直接使用 composable 返回的 chartRefs
@@ -267,15 +315,34 @@
   const roundTripChartRef = analysisChartRefs.roundTrip
   const capacityChartRef = analysisChartRefs.capacity
   const rollingChartRef = analysisChartRefs.rolling
+
+  // ── 诊断洞察导航（跳转到对应 Tab）──
+  const emit = defineEmits<{ 'navigate-to-tab': [tab: string] }>()
+
+  function handleInsightNavigate(target: string) {
+    // 目标 Tab 名映射：optimization → 参数优化, risk → 风险分析, live → 实盘
+    const tabMap: Record<string, string> = {
+      optimization: 'optimization',
+      risk: 'risk',
+      live: 'forward'
+    }
+    const tab = tabMap[target]
+    if (tab) {
+      emit('navigate-to-tab', tab)
+    }
+  }
 </script>
 
 <style lang="scss" scoped>
-  .bh-advanced-analysis__action {
-    margin-bottom: 12px;
-  }
-
   .bh-advanced-analysis__chart {
     margin-top: 12px;
+  }
+
+  .bh-advanced-analysis__empty {
+    padding: 24px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+    text-align: center;
   }
 
   .bh-analysis-chart {
