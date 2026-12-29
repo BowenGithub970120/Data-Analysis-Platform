@@ -15,6 +15,31 @@ from backend.src.apps.business_crawler.infrastructure.stealth_utils import human
 
 logger = logging.getLogger(__name__)
 
+# 限定在目标 level=0 分类子树内取节点；arco-tree 以扁平 DOM 呈现，
+# 同一 level-0 后的 level-1/level-2 节点直到下一个 level-0 为止均属于该分类。
+# 返回 domIndex 供 locator.nth() 精确点击，避免跨分类混入上一个分类的产地。
+_TREE_SCOPE_FN = """(target) => {
+  const all = Array.from(document.querySelectorAll('.detail-left .arco-tree-node'));
+  const rootIdx = all.findIndex(n =>
+    n.getAttribute('data-level') === '0' &&
+    (n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '').includes(target)
+  );
+  if (rootIdx < 0) return [];
+  const scoped = [];
+  for (let i = rootIdx + 1; i < all.length; i++) {
+    if (all[i].getAttribute('data-level') === '0') break;
+    scoped.push(all[i]);
+  }
+  return scoped.map(n => ({
+    domIndex: all.indexOf(n),
+    level: n.getAttribute('data-level') || '',
+    text: n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '',
+    sku: n.getAttribute('packagecode') || '',
+    expanded: n.classList.contains('arco-tree-node-expanded') ||
+              n.classList.contains('arco-tree-node-selected')
+  }));
+}"""
+
 
 class MooketPageCrawlerMixin:
     """页面爬取方法混入类，供 MooketCrawler 继承使用。
@@ -33,6 +58,20 @@ class MooketPageCrawlerMixin:
 
     def _log_interrupted(self, stage: str, exc: BaseException | None = None) -> None:
         self._log(f"[{stage}] 检测到爬虫已中断（{describe_exception(exc) or '已收到停止信号'}），停止后续页面操作")
+
+    async def _scoped_tree_nodes(self, page, target_category: str) -> list[dict]:
+        """读取指定分类子树下的节点（含 domIndex），隔离不同分类的产地与产品。"""
+        try:
+            return await page.evaluate(
+                f"({_TREE_SCOPE_FN})",
+                (target_category or "").strip(),
+            )
+        except Exception as e:
+            if self._is_interrupted(e):
+                self._log_interrupted("读取分类树", e)
+                return []
+            self._log(f"读取分类树失败: {e}")
+            return []
 
     async def _ensure_category_tab(self, page):
         """
@@ -191,77 +230,46 @@ class MooketPageCrawlerMixin:
             )
             self._log(f"当前树结构: {tree_structure}")
 
-            origins = []
+            async def read_scoped() -> list[dict]:
+                return await self._scoped_tree_nodes(page, current_category)
+
+            def scoped_origins(nodes: list[dict]) -> list[dict]:
+                return [n for n in nodes if n.get("level") == "1" and n.get("text")]
+
+            scoped: list[dict] = []
             for wait_round in range(10):
                 await asyncio.sleep(0.5)
-                origins = await page.evaluate(
-                    """
-                    () => {
-                      const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
-                      return Array.from(nodes).map(n =>
-                        n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
-                      );
-                    }
-                    """
-                )
-                if origins:
+                scoped = await read_scoped()
+                if scoped_origins(scoped):
                     self._log(f"产地节点已加载（第{wait_round + 1}次检查）")
                     break
 
-            if not origins:
+            if not scoped_origins(scoped):
                 self._log("未找到产地节点，尝试再次展开...")
                 await self._expand_category_origin_nodes(page, current_category)
                 for wait_round in range(10):
                     await asyncio.sleep(0.5)
-                    origins = await page.evaluate(
-                        """
-                        () => {
-                          const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
-                          return Array.from(nodes).map(n =>
-                            n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
-                          );
-                        }
-                        """
-                    )
-                    if origins:
+                    scoped = await read_scoped()
+                    if scoped_origins(scoped):
                         self._log(f"产地节点已加载（第{wait_round + 1}次检查）")
                         break
 
-            if not origins:
+            origin_nodes = scoped_origins(scoped)
+            if not origin_nodes:
                 self._log("未找到产地节点，跳过产品爬取")
                 return []
 
-            self._log(f"找到 {len(origins)} 个产地: {origins}")
+            origin_names = [n["text"] for n in origin_nodes]
+            self._log(f"找到 {len(origin_names)} 个产地: {origin_names}")
 
             async def extract_current_products() -> list[dict]:
-                nodes = await page.evaluate(
-                    """
-                    () => {
-                      const level2Nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="2"]');
-                      return Array.from(level2Nodes).map(node => {
-                        const text = node.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
-                        const sku = node.getAttribute('packagecode') || '';
-                        return { text, sku };
-                      });
-                    }
-                    """
-                )
-                return nodes
+                nodes = await read_scoped()
+                return [{"text": n["text"], "sku": n["sku"]} for n in nodes if n.get("level") == "2"]
 
-            async def expand_and_extract(origin_index: int, origin_name: str) -> list[dict]:
+            async def expand_and_extract(origin: dict) -> list[dict]:
+                origin_name = origin["text"]
                 try:
-                    is_expanded = await page.evaluate(
-                        """(idx) => {
-                          const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
-                          const node = nodes[idx];
-                          if (!node) return false;
-                          return node.classList.contains('arco-tree-node-expanded') ||
-                                 node.classList.contains('arco-tree-node-selected');
-                        }""",
-                        origin_index,
-                    )
-
-                    if is_expanded:
+                    if origin.get("expanded"):
                         self._log(f"  产地 [{origin_name}] 已展开，直接读取")
                         nodes = await extract_current_products()
                         if nodes:
@@ -273,7 +281,7 @@ class MooketPageCrawlerMixin:
                                 return nodes
                         return nodes
 
-                    await page.locator('.detail-left .arco-tree-node[data-level="1"]').nth(origin_index).click()
+                    await page.locator('.detail-left .arco-tree-node').nth(origin["domIndex"]).click()
                     self._log(f"  已点击产地 [{origin_name}]")
 
                     for _ in range(10):
@@ -287,32 +295,21 @@ class MooketPageCrawlerMixin:
                     self._log(f"  展开产地 [{origin_name}] 失败: {e}")
                     return []
 
-            origin_names = list(origins)
             for i, origin_name in enumerate(origin_names):
                 if self.stop_flag:
                     self._log("收到停止信号，提前结束产品爬取")
                     break
 
-                try:
-                    current_origin_index = await page.evaluate(
-                        """(targetName) => {
-                          const nodes = Array.from(document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]'));
-                          return nodes.findIndex(n => {
-                            const text = n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
-                            return text === targetName;
-                          });
-                        }""",
-                        origin_name,
-                    )
-                except Exception as e:
-                    self._log(f"  查找产地 [{origin_name}] 当前索引失败: {e}")
-                    current_origin_index = -1
-
-                if current_origin_index < 0:
+                scoped_now = await read_scoped()
+                origin = next(
+                    (n for n in scoped_origins(scoped_now) if n["text"] == origin_name),
+                    None,
+                )
+                if origin is None:
                     self._log(f"  未找到产地 [{origin_name}]，跳过")
                     continue
 
-                nodes = await expand_and_extract(current_origin_index, origin_name)
+                nodes = await expand_and_extract(origin)
                 self._log(f"  [{i + 1}/{len(origin_names)}] {origin_name}: {len(nodes)} 个产品")
 
                 for node in nodes:
@@ -369,47 +366,34 @@ class MooketPageCrawlerMixin:
             )
             self._log(f"展开前树结构: {tree_structure}")
 
-            origins = await page.evaluate(
-                """
-                () => {
-                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
-                  return Array.from(nodes).map(n =>
-                    n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
-                  );
-                }
-                """
-            )
-
+            scoped = await self._scoped_tree_nodes(page, target_category)
+            origins = [n["text"] for n in scoped if n.get("level") == "1" and n.get("text")]
             if origins:
-                self._log(f"已找到 {len(origins)} 个产地节点: {origins}")
+                self._log(f"分类 [{target_category}] 已找到 {len(origins)} 个产地节点: {origins}")
                 return
 
-            self._log("未找到产地节点，尝试展开...")
-
+            self._log(f"分类 [{target_category}] 未找到产地节点，尝试展开其 level=0 箭头...")
             try:
-                level1_count = await page.evaluate(
-                    """() => document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]').length"""
+                root_idx = await page.evaluate(
+                    """(target) => {
+                      const nodes = Array.from(document.querySelectorAll('.detail-left .arco-tree-node[data-level="0"]'));
+                      return nodes.findIndex(n =>
+                        (n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '').includes(target)
+                      );
+                    }""",
+                    target_category,
                 )
-                self._log(f"DOM 中有 {level1_count} 个 level=1 节点")
-
-                if level1_count > 0:
-                    await page.locator('.detail-left .arco-tree-node[data-level="1"]').first.click()
-                    self._log("已点击第一个 level=1 节点")
-                    await asyncio.sleep(1.0)
+                if root_idx is None or root_idx < 0:
+                    self._log(f"未找到分类 [{target_category}] 的 level=0 节点")
                     return
-
-                self._log("没有 level=1 节点，尝试点击 level=0 的展开箭头")
-                switcher = page.locator('.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-switcher').first
+                switcher = page.locator('.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-switcher').nth(root_idx)
                 if await switcher.count() > 0:
                     await switcher.click()
-                    self._log("已点击 level=0 的展开箭头")
+                    self._log(f"已点击分类 [{target_category}] 的展开箭头")
                     await asyncio.sleep(1.0)
-
-                    level1_count = await page.evaluate(
-                        """() => document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]').length"""
-                    )
-                    self._log(f"展开后有 {level1_count} 个 level=1 节点")
-
+                    scoped = await self._scoped_tree_nodes(page, target_category)
+                    origins = [n["text"] for n in scoped if n.get("level") == "1" and n.get("text")]
+                    self._log(f"分类 [{target_category}] 展开后有 {len(origins)} 个 level=1 节点")
             except Exception as e:
                 self._log(f"展开产地节点失败: {e}")
 
@@ -569,18 +553,15 @@ class MooketPageCrawlerMixin:
             self._log_interrupted("价格抓取")
             return all_prices
 
-        origin_nodes = await page.evaluate(
-            """
-            () => {
-              const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="1"]');
-              return Array.from(nodes).map(n =>
-                n.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || ''
-              );
-            }
-            """
-        )
+        # 只遍历当前分类子树下的产地，避免上一个分类仍展开导致产地索引错配
+        full_category = products[0].get("product_category", "") if products else ""
+        reverse_map = {v: k for k, v in self.CATEGORY_FULL_MAP.items()}
+        target_category = reverse_map.get(full_category) or self.product_category or ""
+        scoped = await self._scoped_tree_nodes(page, target_category)
+        origin_nodes = [n for n in scoped if n.get("level") == "1" and n.get("text")]
+        origin_names = [n["text"] for n in origin_nodes]
 
-        self._log(f"产地顺序: {origin_nodes}")
+        self._log(f"产地顺序: {origin_names}")
 
         await page.evaluate("""() => {
           const tree = document.querySelector('.detail-left .arco-tree');
@@ -590,7 +571,9 @@ class MooketPageCrawlerMixin:
 
         processed_skus: set = set()
         total_idx = 0
-        for origin_idx, origin_name in enumerate(origin_nodes):
+        for origin_idx, origin_node in enumerate(origin_nodes):
+            origin_name = origin_node["text"]
+            dom_index = origin_node["domIndex"]
             if self.stop_flag:
                 self._log("收到停止信号，提前结束价格抓取")
                 break
@@ -602,11 +585,11 @@ class MooketPageCrawlerMixin:
             self._log(f"切换产地 [{origin_idx}]: {origin_name}...")
             try:
                 await page.evaluate(
-                    "(idx) => { const n = document.querySelectorAll('.detail-left .arco-tree-node[data-level=\"1\"]')[idx]; if(n) n.scrollIntoView({block:'center'}); }",
-                    origin_idx,
+                    "(idx) => { const n = document.querySelectorAll('.detail-left .arco-tree-node')[idx]; if(n) n.scrollIntoView({block:'center'}); }",
+                    dom_index,
                 )
                 await asyncio.sleep(0.5)
-                await page.locator('.detail-left .arco-tree-node[data-level="1"]').nth(origin_idx).click()
+                await page.locator('.detail-left .arco-tree-node').nth(dom_index).click()
 
                 for _ in range(20):
                     await asyncio.sleep(0.5)

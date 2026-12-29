@@ -205,6 +205,51 @@ class MooketCrawler(MooketPageCrawlerMixin):
 
     # ── 主爬取流程 ───────────────────────────────────────────────────────────
 
+    async def _detect_categories(self, page) -> list[str]:
+        """识别全品类 crawling 入口的分类列表，固定按 牛→猪→禽 顺序。
+
+        牧集详情页没有分类 Tab，分类实际是左侧树的 level=0 节点（牛/猪/禽）；
+        因此同时扫描 Tab 与 level-0 树节点，避免只查 Tab 时误判为「仅牛」。
+        仅当识别到已知分类键时按固定顺序返回；否则回退页面原始入口列表。
+        """
+        raw_entries = await page.evaluate(
+            """() => {
+              const seen = new Set();
+              const result = [];
+              const add = (text) => {
+                const t = (text || '').trim();
+                if (t && !seen.has(t)) {
+                  seen.add(t);
+                  result.push(t);
+                }
+              };
+              for (const sel of ['.arco-tabs-tab', '[role="tab"]']) {
+                for (const el of document.querySelectorAll(sel)) add(el.textContent);
+              }
+              for (const el of document.querySelectorAll(
+                '.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-title-text div'
+              )) {
+                add(el.textContent);
+              }
+              return result;
+            }"""
+        )
+        if not raw_entries:
+            self._log("未检测到分类 Tab/树节点，默认爬取牛肉分类")
+            return ["牛"]
+
+        by_key: dict[str, str] = {}
+        for entry in raw_entries:
+            key = entry[0] if entry else ""
+            if key in self.CATEGORY_FULL_MAP and key not in by_key:
+                by_key[key] = entry
+        ordered = [by_key[key] for key in ("牛", "猪", "禽") if key in by_key]
+        if ordered:
+            self._log(f"检测到 {len(raw_entries)} 个分类入口，按顺序爬取: {ordered}")
+            return ordered
+        self._log(f"未识别到已知分类，回退页面入口: {raw_entries}")
+        return list(raw_entries)
+
     async def _run_async(self) -> dict:
         try:
             import playwright.async_api  # noqa: F401 — 仅检测是否已安装
@@ -308,37 +353,7 @@ class MooketCrawler(MooketPageCrawlerMixin):
                 if self.product_category:
                     categories_to_crawl = [self.product_category]
                 else:
-                    available_tabs = await page.evaluate(
-                        """() => {
-                          const selectors = ['.arco-tabs-tab', '[role="tab"]'];
-                          const seen = new Set();
-                          const result = [];
-                          for (const sel of selectors) {
-                            for (const el of document.querySelectorAll(sel)) {
-                              const text = (el.textContent || '').trim();
-                              if (text && !seen.has(text)) {
-                                seen.add(text);
-                                result.push(text);
-                              }
-                            }
-                          }
-                          return result;
-                        }"""
-                    )
-                    if available_tabs:
-                        # 全品类入口固定按 牛→猪→禽 顺序执行；同首字 Tab 去重，未知 Tab 仅作回退
-                        by_key: dict[str, str] = {}
-                        for tab in available_tabs:
-                            key = tab[0] if tab else ""
-                            if key in self.CATEGORY_FULL_MAP and key not in by_key:
-                                by_key[key] = tab
-                        categories_to_crawl = [
-                            by_key[key] for key in ("牛", "猪", "禽") if key in by_key
-                        ] or available_tabs
-                        self._log(f"检测到 {len(available_tabs)} 个分类 Tab，按顺序爬取: {categories_to_crawl}")
-                    else:
-                        categories_to_crawl = ["牛"]
-                        self._log("未检测到分类 Tab，默认爬取牛肉分类")
+                    categories_to_crawl = await self._detect_categories(page)
 
                 for cat_idx, cat in enumerate(categories_to_crawl):
                     if self.stop_flag:

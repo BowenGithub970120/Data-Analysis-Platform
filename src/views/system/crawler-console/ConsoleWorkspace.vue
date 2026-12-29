@@ -4,7 +4,7 @@
       <div class="console-workspace__article">
         <ConsoleCrawlerColumn @open-settings="forwardOpenSettings" />
       </div>
-      <ConsoleEventStream :message="echoMessage" />
+      <ConsoleEventStream :message="echoMessage" :source-state="mooketState" />
     </div>
 
     <div class="console-workspace__col console-workspace__col--stage">
@@ -22,7 +22,12 @@
         :title="activeTabLabel"
         role="tabpanel"
       >
-        <component :is="activeBody" v-if="activeBody" @open-settings="forwardOpenSettings" />
+        <component
+          :is="activeBody"
+          v-if="activeBody"
+          @open-settings="forwardOpenSettings"
+          @echo="forwardEcho"
+        />
         <div v-else-if="isOtherTab" class="console-workspace__empty">
           <span>其他数据源暂无配置面板</span>
           <ElButton size="small" @click="innerTab = 'market-price'">返回采集任务</ElButton>
@@ -69,6 +74,7 @@
   const emit = defineEmits<{
     (e: 'update:activeTab', value: string): void
     (e: 'open-settings', domainKey: string, sub?: string | null): void
+    (e: 'echo', text: string): void
   }>()
 
   /** 6 项漏配降级：body 未登记为 null */
@@ -133,9 +139,16 @@
   )
   const activeBody = computed(() => DOMAIN_BODIES[innerTab.value] ?? null)
   const isOtherTab = computed(() => innerTab.value === OTHER_DOMAIN_KEY)
+  const mooketState = computed(
+    () => props.viewModel?.sources.find((s) => s.nativeKey === 'mooket')?.state ?? ''
+  )
 
   function forwardOpenSettings(domainKey: string, sub?: string | null): void {
     emit('open-settings', domainKey, sub)
+  }
+
+  function forwardEcho(text: string): void {
+    emit('echo', text)
   }
 </script>
 

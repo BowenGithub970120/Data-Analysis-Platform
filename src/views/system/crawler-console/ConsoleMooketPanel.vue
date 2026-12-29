@@ -9,7 +9,7 @@
         class="cc-kit-btn cc-kit-btn--stop"
         :disabled="mooketStopping"
         :title="mooketStopping ? STOPPING_TIP : undefined"
-        @click="handleMooketStop()"
+        @click="onStop()"
       >
         {{ mooketStopping ? '停止中…' : '停止' }}
       </button>
@@ -20,7 +20,7 @@
         class="cc-kit-btn cc-kit-btn--primary"
         :disabled="startBlocked"
         :title="startReason"
-        @click="handleMooketStart()"
+        @click="onStart()"
       >
         爬取肉类（牛→猪→禽）
       </button>
@@ -90,7 +90,10 @@
   import MooketAuthCard from './MooketAuthCard.vue'
   import MooketLoginDialog from './components/MooketLoginDialog.vue'
 
-  const emit = defineEmits<{ (e: 'open-settings', domainKey: string, sub?: string | null): void }>()
+  const emit = defineEmits<{
+    (e: 'open-settings', domainKey: string, sub?: string | null): void
+    (e: 'echo', text: string): void
+  }>()
 
   /** B13 逐字 tooltip 文案（与逻辑层守卫共用语义，E5 双层防线） */
   const STOPPING_TIP = '正在停止中，请稍候'
@@ -142,6 +145,16 @@
       syncFromTick(source?.state === 'running' || source?.state === 'starting')
     }
   )
+
+  async function onStart(): Promise<void> {
+    const ok = await handleMooketStart()
+    if (ok) emit('echo', '牧集肉类顺序采集已启动（牛→猪→禽）')
+  }
+
+  async function onStop(): Promise<void> {
+    await handleMooketStop()
+    emit('echo', '已发送牧集停止信号')
+  }
 
   function activate(): void {
     void refreshRuntime()

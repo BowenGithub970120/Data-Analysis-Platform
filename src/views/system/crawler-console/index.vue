@@ -47,6 +47,7 @@
         :view-model="viewModel"
         :echo-message="echoMessage"
         @open-settings="openWorkspaceSettings"
+        @echo="echo"
       />
     </div>
 
