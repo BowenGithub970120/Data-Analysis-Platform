@@ -1,0 +1,1 @@
+const a={TX:"德克萨斯",OK:"俄克拉荷马",MO:"密苏里",NE:"内布拉斯加",SD:"南达科他",KS:"堪萨斯",MT:"蒙大拿",KY:"肯塔基",FL:"佛罗里达",ND:"北达科他",AR:"阿肯色",TN:"田纳西",IA:"爱荷华",CO:"科罗拉多",WY:"怀俄明"},r={brazil_cerrado:"巴西中西部",argentina_pampas:"阿根廷潘帕斯",australia_qld:"澳大利亚东部",australia_nsw:"澳大利亚南部",us_central:"北美大平原",uruguay:"乌拉圭",paraguay:"巴拉圭",europe_france:"欧洲西部"};export{r as R,a as U};

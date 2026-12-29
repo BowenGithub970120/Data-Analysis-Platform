@@ -1,0 +1,1 @@
+const o=["肉交所","必孚","牧集","牧集宏观","公众号价格","牛小号"],n={roujiaosuo:"肉交所",beeftochina:"必孚",mooket:"牧集",wechat_price:"公众号价格",niuxiaohao:"牛小号"};function e(o,e){const u=o?n[o]:void 0;return u?{domainKey:"core-price",sub:u}:e?{domainKey:e,sub:null}:null}function u(){return{domainKey:"mooket-auth",sub:null}}export{o as P,u as a,e as r};

@@ -1,0 +1,1 @@
+import{r as n}from"./vue-vendor-CWEWUaqk.js";const u=n(null),e=n(!0);function t(){return{pendingFactor:u,requestEdit:function(n){u.value={...n},e.value=!1},consumePending:function(){if(e.value)return null;const n=u.value;return e.value=!0,n},getPending:function(){return u.value},hasPending:function(){return!e.value&&null!==u.value}}}export{t as u};

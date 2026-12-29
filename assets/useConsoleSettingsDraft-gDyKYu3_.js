@@ -1,0 +1,1 @@
+import{n as o,z as s}from"./vue-vendor-CWEWUaqk.js";const n=Symbol("console-settings-drafts");function t(o){s(n,o)}function e(){const s=o(n);if(!s)throw new Error("[crawler-console] useConsoleSettingsDrafts 必须在 ConsoleSettingsDialog 内使用");return s}export{t as p,e as u};

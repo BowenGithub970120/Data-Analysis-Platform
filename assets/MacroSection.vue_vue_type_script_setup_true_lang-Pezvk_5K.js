@@ -1,0 +1,1 @@
+import{B as o,L as s,M as e}from"./vue-vendor-CWEWUaqk.js";const t={class:"macro-section-content",style:{display:"contents"}},a=o({name:"MacroSection",__name:"MacroSection",setup:o=>(o,a)=>(s(),e("div",t))});export{a as _};

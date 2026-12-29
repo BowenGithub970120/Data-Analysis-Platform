@@ -1,0 +1,1 @@
+import{F as r}from"./preciseCalculator-DV62xicq.js";function t(t,n="ratio"){const o=t.reduce((r,t)=>{const o=t[n];return r+("number"==typeof o?o:0)},0),e=r-o;return e>0?e:0}function n(r,n="ratio"){const o=t(r,n);return o>0?o:null}export{t as a,n as c};
