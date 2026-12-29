@@ -72,11 +72,7 @@
           <i class="ri-line-chart-line"></i> Pyfolio Tear Sheet 深度分析
         </span>
         <div class="bh-result-section__meta">
-          <span class="bh-result-meta-tag bh-tag--new">增强</span>
-          <el-button size="small" text type="primary" @click="showTearSheet = true">
-            <i class="ri-file-chart-line"></i>
-            完整 Tear Sheet
-          </el-button>
+          <span class="bh-result-meta-tag">收益概览 · 回撤分析</span>
         </div>
       </div>
       <QuantTearSheetPanel
@@ -87,6 +83,7 @@
           ) as BacktestResult | null) || undefined
         "
         :initial-capital="initialCapital"
+        compact
       />
     </div>
 
@@ -198,13 +195,25 @@
       </el-collapse>
     </div>
 
-    <!-- 原始指标折叠区（专业用户下钻） -->
-    <details v-if="latestBacktestResult" class="bh-raw-metrics">
-      <summary><i class="ri-table-line"></i> 展开查看全部原始指标（14 行完整数据表）</summary>
-      <div class="bh-raw-metrics__content glass-card">
+    <!-- 原始指标（与页面其他区块统一：标题栏 + 展开按钮） -->
+    <div v-if="latestBacktestResult" class="bh-result-section glass-card">
+      <div class="bh-result-section__header">
+        <span class="bh-result-section__title">
+          <i class="ri-table-line"></i>
+          原始指标
+        </span>
+        <div class="bh-result-section__meta">
+          <span class="bh-result-meta-tag">14 项</span>
+          <el-button size="small" text type="primary" @click="showRawMetrics = !showRawMetrics">
+            <i :class="showRawMetrics ? 'ri-arrow-up-s-line' : 'ri-arrow-down-s-line'"></i>
+            {{ showRawMetrics ? '收起' : '展开全部' }}
+          </el-button>
+        </div>
+      </div>
+      <div v-if="showRawMetrics" class="bh-result-section__body">
         <EvalMetricsPanel embedded :show-only-table="true" />
       </div>
-    </details>
+    </div>
   </div>
 </template>
 
@@ -276,7 +285,8 @@
     }
   })
 
-  const showTearSheet = ref(false)
+  // 原始指标默认收起（专业用户下钻用，不占首屏）
+  const showRawMetrics = ref(false)
 
   // ── 高级绩效分析（自动懒加载） ──
   const latestResultComputed = computed(() => props.latestBacktestResult)

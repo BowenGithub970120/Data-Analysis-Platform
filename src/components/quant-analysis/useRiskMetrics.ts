@@ -7,7 +7,6 @@
 
 import { computed, ref } from 'vue'
 import { useQuantSharedStore } from '@/store/modules/quant-shared'
-import { formatPercent } from '@/utils/format'
 
 export interface RiskMetricValue {
   var95: number
@@ -136,7 +135,13 @@ export function useRiskMetrics() {
     const mean = returns.reduce((a, b) => a + b, 0) / returns.length
     const variance = returns.reduce((a, b) => a + (b - mean) ** 2, 0) / returns.length
     const annualBase = riskPeriod.value === 'daily' ? 252 : 52
-    const volatility = Number(r.volatility ?? Math.sqrt(variance * annualBase))
+    // 后端可能把「未计算」回传成 0 而不是缺省：0 视为缺失并回落本地计算，
+    // 避免出现「年化波动率 0.00% 却有 24.97% 最大回撤」这种自相矛盾的展示。
+    const reportedVolatility = Number(r.volatility ?? 0)
+    const volatility =
+      Number.isFinite(reportedVolatility) && reportedVolatility > 0
+        ? reportedVolatility
+        : Math.sqrt(variance * annualBase)
 
     const equity = r.equityCurve || []
     let peak = equity[0] || 1

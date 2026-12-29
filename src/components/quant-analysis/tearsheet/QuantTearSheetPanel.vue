@@ -233,7 +233,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue'
+  import { computed, ref } from 'vue'
   import ErrorBoundary from '@/components/core/feedback/ErrorBoundary.vue'
   import type { BacktestResult } from '@/api/quant/backtrader'
   import RoundTripTab from './RoundTripTab.vue'
@@ -256,11 +256,14 @@
       result?: BacktestResult | null
       initialCapital?: number
       rollingWindow?: number
+      /** 内嵌在页面区块里时收敛视图：只保留不与其他区块重复的核心图表 */
+      compact?: boolean
     }>(),
     {
       result: null,
       initialCapital: 100000,
-      rollingWindow: 63
+      rollingWindow: 63,
+      compact: false
     }
   )
 
@@ -290,7 +293,12 @@
 
   // ── 视图状态 ───────────────────────────────────────────────────────────────
   const activeTab = ref('returns')
-  const tabs = TEAR_SHEET_TABS
+  // 紧凑模式（页内嵌入）：风险/归因/容量/滚动等已在页面其他区块或「高级绩效分析」中呈现，
+  // 这里只留收益概览与回撤分析，避免在结果页里再套一层 10 个 Tab。
+  const INLINE_TAB_KEYS = new Set(['returns', 'drawdown'])
+  const tabs = computed(() =>
+    props.compact ? TEAR_SHEET_TABS.filter((tab) => INLINE_TAB_KEYS.has(tab.key)) : TEAR_SHEET_TABS
+  )
   const riskKpiItems = RISK_KPI_ITEMS
   const allMetricItems = ALL_METRIC_ITEMS
 

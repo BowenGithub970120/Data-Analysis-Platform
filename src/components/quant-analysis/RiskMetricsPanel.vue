@@ -28,6 +28,7 @@
         :risk-grade-class="riskGradeClass"
         :risk-grade-desc="riskGradeDesc"
         :format-percent="formatPercent"
+        :has-benchmark="hasBenchmark"
       />
 
       <!-- 止损建议 -->
@@ -109,6 +110,7 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import QuantEmptyState from './QuantEmptyState.vue'
   import RiskKpiGrid from './RiskKpiGrid.vue'
   import RiskConfigPanel from './RiskConfigPanel.vue'
@@ -124,6 +126,7 @@
   // ── 风险指标与解读 ──
   const {
     hasData,
+    lastResult,
     varConfidence,
     riskPeriod,
     benchmark,
@@ -139,6 +142,13 @@
     trackingError,
     recentReturns
   } = useRiskMetrics()
+
+  // 无基准时 Alpha/Beta/相关系数没有统计意义，卡片显示「—」而不是 0.00
+  const hasBenchmark = computed(() => {
+    const r = lastResult.value as Record<string, unknown> | null
+    if (!r) return false
+    return r.alpha != null || r.beta != null || r.correlation != null
+  })
 
   // 水下回撤曲线已移至 RiskTab 的 DrawdownChart 统一呈现（避免重复绘制）
 </script>
