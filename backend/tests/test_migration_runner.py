@@ -21,6 +21,14 @@ import pytest
 
 from backend.src.db.migrations import runner as R
 
+#: 允许「迁移已就绪、但库文件按需创建」的库键（只放经评审的例外）。
+#:
+#: app/crawl_tasks：crawler 仓储的 SQLiteCrawlTaskRepository._ensure_schema() 在
+#: **首次取连接时**才读这份迁移建表（迁移注释即「库文件按需创建，启动期不建库」），
+#: 所以本机可能长期没有 data/app/crawl_tasks.db —— 这是设计而非映射断裂。
+#: 其余库键仍必须映射到真实库，用来发现「库被移走/改名而迁移树没跟上」。
+LAZY_CREATED_DB_KEYS = frozenset({"app/crawl_tasks"})
+
 
 def _write(root: Path, db_key: str, filename: str, sql: str) -> Path:
     d = root / db_key
@@ -180,10 +188,15 @@ class TestDiscover:
 
         文件名全部合规、无重复版本、无根目录散落；且每个库键都必须映射到真实存在的库
         （捕获时库键来自 `data/` 相对路径，映射断了说明库被移走/改名而迁移树没跟上）。
+
+        `LAZY_CREATED_DB_KEYS` 里的库是「按需建库」的例外：库文件在业务首次取连接时
+        才创建，不参与本断言（否则设计上的"不建库"会被当成映射断裂）。
         """
         d = R.discover()
         assert d.issues == [], d.issues
         for db_key, items in d.migrations.items():
+            if db_key in LAZY_CREATED_DB_KEYS:
+                continue
             assert R.db_key_to_path(db_key).exists(), f"{db_key} 未映射到真实库"
             versions = [m.version for m in items]
             assert versions == sorted(versions), f"{db_key} 迁移未按版本排序"
