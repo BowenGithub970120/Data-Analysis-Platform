@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <title>数据分析平台</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="数据分析平台 - 基于 Vue 3、TypeScript 和 Element Plus 构建的现代化后台管理系统"
+    />
+    <link rel="shortcut icon" type="image/x-icon" href="/Data-Analysis-Platform/favicon.ico" />
+
+    <!-- 关键资源预连接（API 域名由下方脚本动态注入） -->
+
+    <style>
+      /* 防止页面刷新时白屏的初始样式 */
+      html {
+        background-color: #fafbfc;
+      }
+
+      html.dark {
+        background-color: #070707;
+      }
+    </style>
+
+    <script>
+      // 初始化 html class 主题属性 + 注入 API 域名 preconnect
+      ;(function () {
+        // 主题初始化
+        try {
+          if (typeof Storage === 'undefined' || !window.localStorage) {
+            return
+          }
+
+          const themeType = localStorage.getItem('sys-theme')
+          if (themeType === 'dark') {
+            document.documentElement.classList.add('dark')
+          }
+        } catch (e) {
+          console.warn('Failed to apply initial theme:', e)
+        }
+
+        // 动态注入 API 域名 preconnect（减少首屏 API 延迟）
+        try {
+          // Vite HTML 环境变量替换：https://mbkxh-115-171-95-157.run.pinggy-free.link
+          const apiUrl = 'https://mbkxh-115-171-95-157.run.pinggy-free.link'
+          if (apiUrl && apiUrl.startsWith('http')) {
+            const url = new URL(apiUrl)
+            const origin = url.origin
+            const dnsLink = document.createElement('link')
+            dnsLink.rel = 'dns-prefetch'
+            dnsLink.href = origin
+            document.head.appendChild(dnsLink)
+            const preLink = document.createElement('link')
+            preLink.rel = 'preconnect'
+            preLink.href = origin
+            preLink.crossOrigin = 'anonymous'
+            document.head.appendChild(preLink)
+          }
+        } catch (_) { }
+      })()
+    </script>
+    <script type="module" crossorigin src="/Data-Analysis-Platform/assets/index-CMCzjgI4.js"></script>
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/vue-vendor-CWEWUaqk.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/lodash-97h_wBVx.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/element-deps-BsyVw-pT.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/element-icons-mtPTWCZv.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/dayjs-EJ7MsFlR.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/element-plus-CmcipXBX.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/supabase-C7wUz3-g.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/jspdf-OKhtAi3D.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/i18n-BN55JJrh.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/zrender-DK5mOz3W.js">
+    <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/highlightjs-bD4WA936.js">
+    <link rel="stylesheet" crossorigin href="/Data-Analysis-Platform/assets/element-plus-BBmEIFgv.css">
+    <link rel="stylesheet" crossorigin href="/Data-Analysis-Platform/assets/index-BYdBeRXK.css">
+  </head>
+
+  <body>
+    <!-- 首屏骨架屏：Vue 挂载前显示，避免白屏 -->
+    <div id="app">
+      <div class="initial-skeleton" aria-hidden="true">
+        <style>
+          .initial-skeleton {
+            display: flex;
+            height: 100vh;
+            background: var(--art-bg-color, #f5f7fa);
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          }
+          html.dark .initial-skeleton {
+            background: var(--art-bg-color-dark, #070707);
+          }
+          .skeleton-sidebar {
+            width: 220px;
+            background: var(--art-card-bg, #fff);
+            border-right: 1px solid var(--art-border-color, #e4e7ed);
+            flex-shrink: 0;
+            padding: 20px 16px;
+          }
+          html.dark .skeleton-sidebar {
+            background: var(--art-card-bg-dark, #1a1a1a);
+            border-color: var(--art-border-color-dark, #2c2c2c);
+          }
+          .skeleton-logo {
+            height: 32px;
+            background: linear-gradient(90deg, #e4e7ed 25%, #f0f1f5 50%, #e4e7ed 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 6px;
+            margin-bottom: 24px;
+          }
+          .skeleton-menu-item {
+            height: 36px;
+            background: linear-gradient(90deg, #e4e7ed 25%, #f0f1f5 50%, #e4e7ed 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 6px;
+            margin-bottom: 8px;
+          }
+          .skeleton-menu-item.short { width: 70%; }
+          .skeleton-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+          }
+          .skeleton-header {
+            height: 48px;
+            background: var(--art-card-bg, #fff);
+            border-radius: 8px;
+            border: 1px solid var(--art-border-color, #e4e7ed);
+          }
+          html.dark .skeleton-header {
+            background: var(--art-card-bg-dark, #1a1a1a);
+            border-color: var(--art-border-color-dark, #2c2c2c);
+          }
+          .skeleton-cards {
+            display: flex;
+            gap: 20px;
+          }
+          .skeleton-card {
+            flex: 1;
+            height: 120px;
+            background: var(--art-card-bg, #fff);
+            border-radius: 8px;
+            border: 1px solid var(--art-border-color, #e4e7ed);
+          }
+          html.dark .skeleton-card {
+            background: var(--art-card-bg-dark, #1a1a1a);
+            border-color: var(--art-border-color-dark, #2c2c2c);
+          }
+          .skeleton-chart {
+            flex: 1;
+            height: 280px;
+            background: var(--art-card-bg, #fff);
+            border-radius: 8px;
+            border: 1px solid var(--art-border-color, #e4e7ed);
+          }
+          html.dark .skeleton-chart {
+            background: var(--art-card-bg-dark, #1a1a1a);
+            border-color: var(--art-border-color-dark, #2c2c2c);
+          }
+          @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+          }
+          @media (max-width: 800px) {
+            .skeleton-sidebar { display: none; }
+            .skeleton-cards { flex-direction: column; }
+            .skeleton-card { height: 80px; }
+          }
+        </style>
+        <div class="skeleton-sidebar">
+          <div class="skeleton-logo"></div>
+          <div class="skeleton-menu-item"></div>
+          <div class="skeleton-menu-item short"></div>
+          <div class="skeleton-menu-item"></div>
+          <div class="skeleton-menu-item short"></div>
+          <div class="skeleton-menu-item"></div>
+          <div class="skeleton-menu-item short"></div>
+          <div class="skeleton-menu-item"></div>
+        </div>
+        <div class="skeleton-main">
+          <div class="skeleton-header"></div>
+          <div class="skeleton-cards">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+          <div class="skeleton-chart"></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
