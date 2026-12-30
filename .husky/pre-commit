@@ -115,6 +115,27 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- DDD 分层依赖门禁（backend/.arch_rules.json 的 5 条规则）----
+# 2026-12-31 接入：此前该规则文件仅由 backend/scripts/check_architecture.py 执行，
+# 未出现在 pre-commit / .github/workflows / package.json —— 「门禁绿灯 ≠ 分层合规」
+# （接入时实测 66 条存量违规：critical 11 / major 21 / minor 36）。
+# 现按「基线只减不增」接入：基线 backend/scripts/architecture_rules_baseline.json，
+# 基线内的存量只报告不阻断，新增违规直接阻断。
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping DDD layering gate"
+  else
+    echo "  → DDD layering gate..."
+    "$PY_BIN" backend/scripts/check_architecture.py --gate --summary || {
+      echo "❌ DDD 分层门禁失败：新增了跨层依赖（domain 引基础设施 / api 越界 / 跨 app 越层）"
+      echo "   查看全部：python backend/scripts/check_architecture.py --summary"
+      echo "   基线只应收缩：python backend/scripts/check_architecture.py --write-baseline（谨慎）"
+      exit 1
+    }
+  fi
+fi
+
 # ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
 if [ -f "package.json" ]; then
   echo "  → check-new-any (staged diff)..."

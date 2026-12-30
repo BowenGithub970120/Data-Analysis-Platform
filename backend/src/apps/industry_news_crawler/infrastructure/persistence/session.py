@@ -82,7 +82,10 @@ def get_session() -> Iterator[Session]:
         yield session
         session.commit()
     except Exception as _exc:
-        logger.exception("Session error [%s]: %s", type(_exc).__name__, _exc)
+        # 2026-12-30：表尚未由迁移建出时（隔离环境 / 首次部署，实测
+        # `no such table: monitor_progress`）属可预期降级，降为 WARNING，
+        # 避免「装配正常」被误读成故障；异常类型仍完整记录便于定位。
+        logger.warning("Session error [%s]: %s", type(_exc).__name__, _exc)
         session.rollback()
         raise
     finally:

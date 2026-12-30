@@ -175,7 +175,11 @@ def get_sync_session():
         yield db
         db.commit()
     except Exception as _exc:
-        logger.exception("Suppressed error in engine")
+        # 2026-12-30：隔离环境 / 首次部署时目标表可能尚未由迁移建出
+        # （实测 `no such table: sktime_model_records`）。这属于**可预期的降级**
+        # （调用方已有空缓存兜底），用 ERROR 级日志会让「装配正常」被误读成故障，
+        # 故降为 WARNING 并保留异常类型便于定位。
+        logger.warning("Suppressed error in engine (%s): %s", type(_exc).__name__, _exc)
         db.rollback()
         raise
     finally:

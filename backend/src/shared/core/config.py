@@ -29,7 +29,6 @@ from sqlalchemy.engine import URL
 # 历史教训：曾经此处写死 Path(__file__).resolve().parents[4]，只要模块被移动
 # 就会静默指向错误目录（data/ 落在仓库根，parents[2] 只会指到 backend/src）。
 # 任何需要 PROJECT_ROOT / BACKEND_DIR 的新代码，一律从 paths 导入，禁止自行推算。
-from backend.src.shared.core.paths import PROJECT_ROOT as _PROJECT_ROOT  # 单一路径锚点
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # 数据库目录：支持 ART_DATA_DIR 重定向（2026-10-11）
@@ -52,10 +51,14 @@ _DATA_ROOT_ENV = "ART_DATA_DIR"
 
 
 def _data_dir(*parts: str) -> Path:
-    """解析数据目录：ART_DATA_DIR 有值时以其为根，否则用仓库内data/。"""
-    override = os.environ.get(_DATA_ROOT_ENV, "").strip()
-    root = Path(override).expanduser().resolve() if override else _PROJECT_ROOT / "data"
-    return root.joinpath(*parts)
+    """解析数据目录（统一委托 shared/core/paths.data_dir，避免两套实现）。
+
+    2026-12-30：原先本函数与 paths.DATA_DIR 各有一套实现 → 隔离环境下 paths 侧
+    仍指向生产 data/，部分生产代码绕过隔离读写生产库。现单一实现。
+    """
+    from backend.src.shared.core.paths import data_dir
+
+    return data_dir(*parts)
 
 
 # 数据库目录分层（阶段三：物理重组完成）

@@ -31,6 +31,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # 本文件位于 backend/src/shared/core/paths.py
@@ -54,11 +55,33 @@ ROOT_ENV_LOCAL_FILE: Path = PROJECT_ROOT / ".env.local"
 #: 依次尝试加载的环境变量文件（保持与 industry_news_crawler 原语义一致）
 ENV_FILES: tuple[Path, ...] = (ENV_FILE, ENV_LOCAL_FILE, ROOT_ENV_LOCAL_FILE)
 
-# ── 数据目录（仓库根/data）
+# ── 数据目录（仓库根/data）────────────────────────────────────────────────────
+# ⚠️ 这三个常量是**静态默认根**，不感知 ART_DATA_DIR。隔离环境（测试 / 临时数据根）
+#    下的生产代码必须用下面的 `data_dir()`，否则会绕过隔离读写生产库。
+#    2026-12-30 实测：`market_insight/api/routers/_insight_helpers.py` 与
+#    `market_insight/infrastructure/data_sources/cattle_feature_bridge.py`
+#    正是这样绕过了隔离（已改为 data_dir()）。
 DATA_DIR: Path = PROJECT_ROOT / "data"
 DATA_APP_DIR: Path = DATA_DIR / "app"
 DATA_CRAWLER_DIR: Path = DATA_DIR / "crawler"
 DATA_CATTLE_GLOBAL_DIR: Path = DATA_DIR / "cattle_global"
+
+#: 数据根环境变量（与 shared/core/config.py 的 _data_dir 同源）
+DATA_ROOT_ENV: str = "ART_DATA_DIR"
+
+
+def data_dir(*parts: str) -> Path:
+    """解析数据目录：ART_DATA_DIR 有值时以其为根，否则用仓库内 data/。
+
+    2026-12-30：原先 ``config._data_dir`` 与 ``paths.DATA_DIR`` 各有一套实现 →
+    隔离环境（ART_DATA_DIR 指向临时根）下 paths.DATA_DIR 仍指向生产 data/，
+    于是部分生产代码绕过隔离读写生产库。现统一到本函数，
+    ``config._data_dir`` 改为委托这里，两处共用同一实现。
+    """
+    override = os.environ.get(DATA_ROOT_ENV, "").strip()
+    root = Path(override).expanduser().resolve() if override else PROJECT_ROOT / "data"
+    return root.joinpath(*parts)
+
 
 #: 日志目录
 LOGS_DIR: Path = PROJECT_ROOT / "logs"

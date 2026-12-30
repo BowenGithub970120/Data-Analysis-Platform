@@ -5,6 +5,7 @@
 
 import json
 import logging
+import sqlite3
 
 try:
     from backend.src.shared.common.sql_helpers import safe_identifier
@@ -22,22 +23,32 @@ def init_monitor_db():
     migrations/crawler/beef_cattle_articles/0001_init.sql 独占定义（ADR-036）。
     本函数仅写入默认行；运行时不再执行任何 CREATE/ALTER（迁移即 schema 唯一来源）。
     使用 get_conn()（带重试的基础设施连接），其上下文管理器在干净退出时自动提交。
-    """
-    with get_conn() as conn:
-        c = conn.cursor()
 
-        # 写入默认行（表已由 migration 创建）
-        c.execute("INSERT OR IGNORE INTO monitor_progress(id) VALUES(1)")
-        c.execute(
-            "INSERT OR IGNORE INTO monitor_schedule_config("
-            "id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, "
-            "suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories) "
-            "VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '[\"0101\"]')"
-        )
+    2026-12-30：本函数在**模块导入期**被调用（db_modules/__init__.py）。
+    隔离环境 / 首次部署时迁移尚未执行 → 表不存在 → 实测抛
+    `no such table: monitor_progress` 并让整个 app 导入失败。
+    故此处改为：表不存在时记 warn 并跳过（默认行是「有则补、无则等迁移」语义），
+    导入期不再产生 DB 副作用性失败。
+    """
+    try:
+        with get_conn() as conn:
+            c = conn.cursor()
+
+            # 写入默认行（表已由 migration 创建）
+            c.execute("INSERT OR IGNORE INTO monitor_progress(id) VALUES(1)")
+            c.execute(
+                "INSERT OR IGNORE INTO monitor_schedule_config("
+                "id, enabled, interval_hours, cifer_interval_hours, meat_interval_hours, "
+                "suspended_interval_hours, cifer_enabled, meat_enabled, suspended_enabled, cifer_categories) "
+                "VALUES(1, 1, 24, 24, 24, 24, 1, 1, 1, '[\"0101\"]')"
+            )
 
         # 旧库 UNIQUE 约束迁移（新库已由 migration 保证 (source, enterprise_name, register_no, product_category)），
         # 失败不影响现有功能。
         _migrate_unique_with_product_category(conn)
+    except sqlite3.OperationalError as exc:
+        # 表不存在（迁移未执行）→ 记 warn 并跳过，导入期不再让整个 app 导入失败
+        logger.warning("[monitor_db] monitor_* 表尚未初始化（迁移未执行），跳过默认行写入：%s", exc)
 
 
 def _migrate_unique_with_product_category(conn):

@@ -24,12 +24,12 @@ from typing import Any
 
 import pandas as pd
 
-from backend.src.shared.core.paths import DATA_DIR
+from backend.src.shared.core.paths import data_dir
 
 logger = logging.getLogger(__name__)
 
 # ── DB 根路径 ─────────────────────────────────────────────────────────────────
-_DB_ROOT = DATA_DIR / "cattle_global"
+_DB_ROOT = data_dir("cattle_global")
 
 # ── 国别标签 ─────────────────────────────────────────────────────────────────
 _COUNTRY_LABELS: dict[str, str] = {

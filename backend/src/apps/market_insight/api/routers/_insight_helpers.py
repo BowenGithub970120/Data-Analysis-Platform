@@ -30,7 +30,7 @@ from pydantic import BaseModel
 
 from backend.src.shared.core.cache import CacheManager
 from backend.src.shared.core.middleware.rate_limit import rate_limit_dependency
-from backend.src.shared.core.paths import DATA_DIR
+from backend.src.shared.core.paths import data_dir
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +114,7 @@ def _transform_sheet_analysis(
 
 # ── 用户状态持久化（迁移至 Redis 缓存）────────────────────────────────────
 
-_TRAINING_LOCK_DIR = DATA_DIR / "training_locks"
+_TRAINING_LOCK_DIR = data_dir("training_locks")
 _TRAINING_LOCK_TTL_SEC = 600  # 10 分钟无心跳即视为僵尸锁，自动清理
 
 # ── 训练锁：进程级 + 文件级双层互斥 ──
@@ -127,7 +127,7 @@ _training_lock_map_lock = threading.Lock()  # 保护 _training_lock_map 自身
 _state_cache = CacheManager(config={"cache": {"enable_cache": True, "ttl": 604800, "key_prefix": "insight_state:"}})
 
 # ── JSON 文件持久化（兜底内存缓存在后端重启后丢失）──────────────────────
-_STATE_FILE = DATA_DIR / "market_insight_user_states.json"
+_STATE_FILE = data_dir("market_insight_user_states.json")
 # 状态文件写锁（进程内互斥 read-modify-write）
 _state_file_lock = threading.Lock()
 

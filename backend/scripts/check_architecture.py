@@ -421,6 +421,41 @@ def output_json(violations: list[Violation]) -> None:
 # ── 主函数 ────────────────────────────────────────────────────────────────────
 
 
+BASELINE_FILE = Path(__file__).parent / "architecture_rules_baseline.json"
+
+
+def _fingerprint(v: Violation) -> str:
+    """违规指纹：规则 + 文件 + 描述（**不含行号**，行号会随无关改动漂移）。"""
+    return f"{getattr(v, 'rule', '')}|{v.file}|{getattr(v, 'message', '')}"
+
+
+def load_baseline() -> set[str]:
+    if not BASELINE_FILE.is_file():
+        return set()
+    try:
+        data = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    return {str(x) for x in data.get("entries", [])}
+
+
+def write_baseline(violations: list[Violation], note: str) -> None:
+    entries = sorted({_fingerprint(v) for v in violations})
+    BASELINE_FILE.write_text(
+        json.dumps(
+            {
+                "note": note,
+                "count": len(entries),
+                "entries": entries,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="架构分层依赖门禁 —— import 扫描器",
@@ -432,6 +467,16 @@ def main() -> int:
     parser.add_argument(
         "--strict", action="store_true", help="任何级别的违规都返回非 0 退出码（默认只有 critical 级阻断）"
     )
+    parser.add_argument(
+        "--gate",
+        action="store_true",
+        help="门禁模式：基线内的存量违规只报告不阻断，**新增违规**才返回非 0（接入 pre-commit 用）",
+    )
+    parser.add_argument(
+        "--write-baseline",
+        action="store_true",
+        help="把当前违规冻结为基线（一次性动作；基线只应随修复而收缩，不可新增）",
+    )
     args = parser.parse_args()
 
     if not SCAN_ROOT.exists():
@@ -441,6 +486,31 @@ def main() -> int:
     config = load_rules()
     checker = ArchitectureRuleChecker(config)
     violations = checker.run(rule_filter=args.rule)
+
+    if args.write_baseline:
+        write_baseline(
+            violations,
+            "存量豁免：2026-12-30 接入 pre-commit 时的存量违规。基线内的条目只报告不阻断；"
+            "新增违规必须阻断。基线应随逐批修复而收缩，不可新增。",
+        )
+        print(f"[baseline] 已冻结 {len(violations)} 条存量违规 → {BASELINE_FILE}")
+        return 0
+
+    if args.gate:
+        baseline = load_baseline()
+        fresh = [v for v in violations if _fingerprint(v) not in baseline]
+        if args.json:
+            output_json(violations)
+        else:
+            print_report(violations, summary_only=args.summary)
+        if fresh:
+            print(f"\n❌ 分层门禁：新增 {len(fresh)} 条违规（基线 {len(baseline)} 条存量豁免）")
+            for v in fresh[:20]:
+                print(f"  - [{getattr(v, 'severity', '')}] {v.file}:{v.line} {getattr(v, 'rule', '')}")
+                print(f"    {getattr(v, 'message', '')}")
+            return 1
+        print(f"\n✅ 分层门禁：无新增违规（基线 {len(baseline)} 条存量豁免）")
+        return 0
 
     if args.json:
         output_json(violations)
