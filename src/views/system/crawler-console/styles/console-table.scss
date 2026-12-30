@@ -158,8 +158,23 @@
   text-align: center;
 }
 
-@media (width <= 1024px) {
+/* 中等宽度：收紧搜索框与工具栏间距，避免折行吃掉明细行高度 */
+@media (width <= 1280px) {
   .console-status-table__search {
     width: 180px;
+  }
+}
+
+@media (width <= 1180px) {
+  .console-status-table__toolbar {
+    margin-bottom: 8px;
+  }
+
+  .console-status-table__chips .console-status-table__chip {
+    padding: 0 4px;
+  }
+
+  .console-status-table__right {
+    gap: 8px;
   }
 }

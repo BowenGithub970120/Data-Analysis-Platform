@@ -4,8 +4,9 @@
  * 令牌全部从项目全局主题体系派生（派生规则见 console-tokens.scss），
  * 跟随设置面板的「浅色 / 暗色 / 系统跟随 / 主色」实时切换。
  * 被 index.vue / ConsoleHead.vue / ConsoleEchoLine.vue 以 style src 各自引入。
- * 视口锁定（--art-full-height）：状态表限高，工作区占满剩余高度，
- * 资讯采集与实时事件流各自内部滚动，杜绝源/日志增多把页面无限拉长。
+ * 视口锁定（--art-full-height）：状态表与工作区各自定高、不参与 flex 收缩，
+ * 超出部分由控制台内部滚动承接；表格/资讯采集/实时事件流各自内部滚动，
+ * 杜绝源/日志增多把页面无限拉长，也杜绝状态表被压成 0 高度导致明细不可见。
  */
 @use './console-tokens' as *;
 
@@ -40,8 +41,8 @@
   min-height: 0;
   padding: 12px 20px;
 
-  /* clip 而非 hidden：锁死视口又不成为滚动容器，避免 scrollIntoView 误滚整页 */
-  overflow: clip;
+  /* 控制台自身承接纵向溢出：子区块定高不压缩，scrollIntoView 只滚本容器 */
+  overflow: hidden auto;
   color: var(--cc-ink-1);
   background-color: var(--cc-bg);
   background-image:
@@ -96,18 +97,19 @@ html.dark .crawler-console {
   min-height: 0;
 }
 
-/* 状态表展开时最多占视口 26%，表格内部滚动，不挤占主舞台 */
+/* 状态表展开时定高（不参与 flex 收缩）：表头 + 多行明细常驻可见，表格内部滚动 */
 .crawler-console__section--status {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   flex-direction: column;
-  max-height: 26%;
+  height: clamp(240px, 28vh, 300px);
 }
 
 .crawler-console__section--workspace {
   display: flex;
-  flex: 1 1 0;
-  min-height: min(420px, 58%);
+  flex: 0 0 auto;
+  height: min(520px, 62vh);
+  min-height: 0;
 }
 
 .crawler-console__alert {
@@ -316,21 +318,50 @@ html.dark .crawler-console {
   color: var(--cc-success);
 }
 
-@media (width <= 1024px) {
-  /* 窄屏左栏隐藏、内容自然纵向排列，回归页面级滚动 */
+/* 矮屏 / 小显示器：页头收紧、工作区按内容舒展，控制台单滚动条承接，避免各区互相挤压 */
+@media (height <= 800px) {
   .crawler-console {
+    flex: 0 0 auto;
     height: auto;
     min-height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
-    overflow: visible;
   }
 
   .crawler-console__section--status {
-    max-height: none;
+    height: clamp(240px, 34vh, 300px);
+  }
+
+  .crawler-console__section--workspace {
+    height: auto;
+    min-height: 520px;
+  }
+
+  .console-head {
+    padding: 8px 12px;
+  }
+}
+
+/* 中等宽度：工具栏折行时抬高状态表下限，保证表头与明细行不被裁半行 */
+@media (width <= 1180px) {
+  .crawler-console__section--status {
+    height: clamp(260px, 34vh, 320px);
+  }
+}
+
+@media (width <= 1024px) {
+  /* 窄屏左栏隐藏、内容自然纵向排列；根容器保持内部滚动（外层 #app-main 为 hidden） */
+  .crawler-console {
+    height: auto;
+    min-height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
+  }
+
+  .crawler-console__section--status {
+    height: auto;
   }
 
   .crawler-console__section--workspace {
     flex: 0 0 auto;
-    min-height: 400px;
+    height: auto;
+    min-height: 520px;
   }
 
   .console-head__actions {

@@ -4,6 +4,8 @@
     <title>数据分析平台</title>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 运行时 API 域名：部署时只需替换此行 content，无需重建 JS bundle -->
+    <meta name="art-api-origin" content="%VITE_API_URL%" />
     <meta
       name="description"
       content="数据分析平台 - 基于 Vue 3、TypeScript 和 Element Plus 构建的现代化后台管理系统"
@@ -42,9 +44,16 @@
 
         // 动态注入 API 域名 preconnect（减少首屏 API 延迟）
         try {
-          // Vite HTML 环境变量替换：%VITE_API_URL%
-          const apiUrl = '%VITE_API_URL%'
-          if (apiUrl && apiUrl.startsWith('http')) {
+          // 与 src/utils/http/api-origin.ts 同优先级：localStorage 覆写 > meta > 构建期占位符
+          let override = ''
+          try {
+            override = localStorage.getItem('art_api_origin') || ''
+          } catch (_) {}
+          const meta =
+            document.querySelector('meta[name="art-api-origin"]')?.getAttribute('content') || ''
+          const apiUrl =
+            override && override.startsWith('http') ? override : meta.startsWith('http') ? meta : ''
+          if (apiUrl) {
             const url = new URL(apiUrl)
             const origin = url.origin
             const dnsLink = document.createElement('link')
@@ -57,7 +66,7 @@
             preLink.crossOrigin = 'anonymous'
             document.head.appendChild(preLink)
           }
-        } catch (_) { }
+        } catch (_) {}
       })()
     </script>
   </head>
@@ -104,7 +113,9 @@
             border-radius: 6px;
             margin-bottom: 8px;
           }
-          .skeleton-menu-item.short { width: 70%; }
+          .skeleton-menu-item.short {
+            width: 70%;
+          }
           .skeleton-main {
             flex: 1;
             display: flex;
@@ -149,13 +160,23 @@
             border-color: var(--art-border-color-dark, #2c2c2c);
           }
           @keyframes shimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
+            0% {
+              background-position: 200% 0;
+            }
+            100% {
+              background-position: -200% 0;
+            }
           }
           @media (max-width: 800px) {
-            .skeleton-sidebar { display: none; }
-            .skeleton-cards { flex-direction: column; }
-            .skeleton-card { height: 80px; }
+            .skeleton-sidebar {
+              display: none;
+            }
+            .skeleton-cards {
+              flex-direction: column;
+            }
+            .skeleton-card {
+              height: 80px;
+            }
           }
         </style>
         <div class="skeleton-sidebar">

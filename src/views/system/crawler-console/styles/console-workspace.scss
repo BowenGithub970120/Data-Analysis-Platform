@@ -23,12 +23,13 @@
   overflow: hidden;
 }
 
-/* 资讯采集按内容定高（消除下半部空白），超限时自身滚动，不挤压事件流 */
+/* 资讯采集跟随内容定高（消除内部滚动条与下半部空白），超限时才自身滚动，并为事件流保留 120px */
 .console-workspace__article {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
-  max-height: min(340px, 60%);
+  max-height: calc(100% - 120px);
+  overflow: hidden;
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
   backdrop-filter: blur(12px);
   border: 1px solid var(--cc-border);
@@ -84,6 +85,25 @@
   padding: 24px 0;
   font-size: 12px;
   color: var(--cc-ink-3);
+}
+
+/* 中等宽度：左栏收窄 48px 让出右栏卡片空间 */
+@media (width <= 1280px) {
+  .console-workspace {
+    grid-template-columns: 288px minmax(0, 1fr);
+  }
+}
+
+/* 矮屏：右栏按内容舒展，不再二次限高裁切 */
+@media (height <= 800px) {
+  .console-workspace,
+  .console-workspace__col--stage {
+    height: auto;
+  }
+
+  .console-workspace__col--stage {
+    overflow: visible;
+  }
 }
 
 @media (width <= 1024px) {

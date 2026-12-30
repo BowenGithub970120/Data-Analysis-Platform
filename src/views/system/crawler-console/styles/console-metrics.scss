@@ -193,6 +193,18 @@
   text-decoration: underline;
 }
 
+/* 矮屏：收紧指标卡与提示条内边距，把纵向空间让给状态表与工作区 */
+@media (height <= 800px) {
+  .console-metrics__hint {
+    padding: 4px 12px;
+    margin-top: 4px;
+  }
+
+  .console-metric {
+    padding: 8px 12px;
+  }
+}
+
 @media (width <= 1024px) {
   .console-metrics__row {
     grid-template-columns: repeat(3, minmax(0, 1fr));

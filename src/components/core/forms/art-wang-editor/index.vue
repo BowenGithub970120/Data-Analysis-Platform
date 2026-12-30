@@ -25,6 +25,7 @@
   import EmojiText from '@/utils/ui/emojo'
   import { type IDomEditor, type IToolbarConfig, type IEditorConfig } from '@wangeditor/editor'
   import { supabase as supabaseClient } from '@/plugins/supabase'
+  import { resolveApiUrl } from '@/utils/http/api-origin'
 
   defineOptions({ name: 'ArtWangEditor' })
 
@@ -82,8 +83,7 @@
 
   // 计算属性：上传服务器地址
   const uploadServer = computed(
-    () =>
-      props.uploadConfig?.server || `${import.meta.env.VITE_API_URL}/api/common/upload/wangeditor`
+    () => props.uploadConfig?.server || resolveApiUrl('/api/common/upload/wangeditor')
   )
 
   // 合并上传配置
