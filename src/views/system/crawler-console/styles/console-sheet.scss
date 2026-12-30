@@ -97,7 +97,9 @@ html.dark .crawler-console {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  max-height: 180px;
+
+  /* 11 行槽位表全高可见（demo .quiet-band 同值）：180px 只露出 2 行，必孚等后排行被折叠进滚动区 */
+  max-height: 336px;
 }
 
 .crawler-console__section--workspace {
