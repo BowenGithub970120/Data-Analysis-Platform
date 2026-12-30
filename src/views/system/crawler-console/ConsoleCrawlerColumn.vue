@@ -43,16 +43,6 @@
       <span v-else class="cc-col__chip cc-col__chip--muted">暂无分类统计</span>
     </div>
 
-    <div class="cc-col__sources">
-      <template v-if="sourceRows.length > 0">
-        <div v-for="s in sourceRows" :key="s.name" class="cc-col__source-row">
-          <span class="cc-col__source-name">{{ s.name }}</span>
-          <span class="cc-col__source-count">{{ s.count }} 条</span>
-        </div>
-      </template>
-      <span v-else class="cc-col__chip cc-col__chip--muted">暂无来源数据，请先触发爬取</span>
-    </div>
-
     <div class="cc-col__dates">
       <div v-for="field in dateFields" :key="field.id" class="cc-col__date-field">
         <label class="cc-col__date-label" :for="field.id">{{ field.label }}</label>
@@ -124,7 +114,8 @@
   /**
    * ConsoleCrawlerColumn — 工作区左栏资讯栏（源 CrawlerPanel.vue 962 行瘦身）
    * 分类 chips 按裁定 C2 为静态统计；真实过滤能力在 filter-rules 设置域（右上入口直达）。
-   * 旧版失效的 :category-filter 透传已删除（store categories/sources 无关联映射）。
+   * 逐数据源明细与统计已迁入设置抽屉 article-schedule 域（ConsoleArticleStats.vue），
+   * 不再与实时事件流争抢主页面高度；旧版失效的 :category-filter 透传已删除。
    * 运行切片在 useArticleCrawl.ts（行数上限拆分，语义不改）。
    */
   import { computed, onActivated, onDeactivated, onMounted, onUnmounted } from 'vue'
@@ -167,7 +158,6 @@
     { id: 'cc-col-date-end', label: '至', model: dateEnd }
   ]
   const categoryChips = computed(() => (store.stats.categories ?? []).filter((c) => c.count > 0))
-  const sourceRows = computed(() => store.stats.sources ?? [])
 
   // B4：资讯业务进度复用页面唯一调度节拍，不自启 5s 轮询（tick 消费在 useArticleCrawl）
 

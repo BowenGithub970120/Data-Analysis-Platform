@@ -149,10 +149,11 @@ describe('hydrateDomainDescriptor — 6 项漏配降级', () => {
     void domain
   })
 
-  it('CONSOLE_DOMAINS 全部经 hydrate（含 5 个设置域注册表）', () => {
+  it('CONSOLE_DOMAINS 全部经 hydrate（含 6 个设置域注册表）', () => {
     expect(CONSOLE_DOMAINS.length).toBeGreaterThanOrEqual(5)
     expect(CONSOLE_SETTINGS_REGISTRY.map((d) => d.domainKey)).toEqual([
       'article-schedule',
+      'article-sources',
       'core-price',
       'mini-program',
       'filter-rules',

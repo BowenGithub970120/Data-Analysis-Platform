@@ -1,0 +1,65 @@
+/* ConsoleArticleStats — 设置抽屉内资讯数据源明细与逐源统计 */
+.cc-art-src {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: min(70vh, 640px);
+  padding: 12px;
+  background: var(--cc-surface-3);
+  border: 1px solid var(--cc-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.cc-art-src__head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cc-art-src__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--cc-ink-1);
+  letter-spacing: 0.04em;
+}
+
+.cc-art-src__meta,
+.cc-art-src__empty {
+  font-size: 10px;
+  color: var(--cc-ink-3);
+}
+
+.cc-art-src__empty {
+  padding: 8px 0;
+  margin: 0;
+}
+
+.cc-art-src__list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cc-art-src__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  border-bottom: 1px solid var(--cc-border-soft);
+}
+
+.cc-art-src__name {
+  font-size: 11px;
+  color: var(--cc-ink-2);
+}
+
+.cc-art-src__count {
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-ink-3);
+}

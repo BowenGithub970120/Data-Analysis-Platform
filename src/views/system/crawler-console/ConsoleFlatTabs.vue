@@ -51,7 +51,7 @@
       idPrefix?: string
       /** 面板 id，供 aria-controls 指向 */
       panelId?: string
-      /** 竖排 nav（设置中心 5 域）：↑/↓ 循环 + 2px 主色左条选中语言（VISUAL-SPEC §12） */
+      /** 竖排 nav（设置中心 6 域）：↑/↓ 循环 + 2px 主色左条选中语言（VISUAL-SPEC §12） */
       vertical?: boolean
     }>(),
     {
@@ -178,7 +178,7 @@
     color: var(--cc-ink-3, var(--cc-ink-2));
   }
 
-  /* 竖排 nav（设置中心 5 域）：选中 = 左侧 2px 主色条 + 600 字重 */
+  /* 竖排 nav（设置中心 6 域）：选中 = 左侧 2px 主色条 + 600 字重 */
   .cc-tabs--vertical {
     flex-direction: column;
     overflow-x: visible;

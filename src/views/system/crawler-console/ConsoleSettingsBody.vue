@@ -5,6 +5,11 @@
       <ConsoleSettingsArticle ref="articleRef" @dirty="markDirty('article-schedule')" />
     </div>
 
+    <!-- ①b 资讯数据源明细（独立滚动，不挤压其它设置域） -->
+    <div v-show="activeDomain === 'article-sources'" data-settings-domain="article-sources">
+      <ConsoleArticleStats ref="articleSourcesRef" />
+    </div>
+
     <!-- ② 核心价格源（6 子源 tab 在域内） -->
     <div v-show="activeDomain === 'core-price'" data-settings-domain="core-price">
       <ConsoleSettingsPrice
@@ -37,13 +42,14 @@
 
 <script setup lang="ts">
   /**
-   * ConsoleSettingsBody — 5 域分发壳（纯容器，不含任何表单逻辑）
+   * ConsoleSettingsBody — 6 域分发壳（纯容器，不含任何表单逻辑）
    *
-   * 域路由：article-schedule / core-price / mini-program / filter-rules / mooket-auth。
+   * 域路由：article-schedule / article-sources / core-price / mini-program / filter-rules / mooket-auth。
    * 每个域子组件自持加载与保存，并 expose { loadDomain, saveDomain }；
    * 本壳只做 dirty 归集、loadActiveDomain/saveDomain 转发与锚点定位（props down / events up）。
    */
   import { nextTick, onMounted, reactive, ref } from 'vue'
+  import ConsoleArticleStats from './ConsoleArticleStats.vue'
   import ConsoleSettingsArticle from './ConsoleSettingsArticle.vue'
   import ConsoleSettingsPrice from './ConsoleSettingsPrice.vue'
   import ConsoleSettingsMini from './ConsoleSettingsMini.vue'
@@ -68,6 +74,7 @@
 
   const rootEl = ref<HTMLElement | null>(null)
   const articleRef = ref<SettingsDomainSection | null>(null)
+  const articleSourcesRef = ref<SettingsDomainSection | null>(null)
   const priceRef = ref<SettingsDomainSection | null>(null)
   const miniRef = ref<SettingsDomainSection | null>(null)
   const filterRef = ref<SettingsDomainSection | null>(null)
@@ -83,6 +90,7 @@
   function sectionOf(domainKey: string): SettingsDomainSection | null {
     const sections: Record<string, SettingsDomainSection | null> = {
       'article-schedule': articleRef.value,
+      'article-sources': articleSourcesRef.value,
       'core-price': priceRef.value,
       'mini-program': miniRef.value,
       'filter-rules': filterRef.value,

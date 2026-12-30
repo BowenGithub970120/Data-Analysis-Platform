@@ -1,4 +1,4 @@
-/* ConsoleCrawlerColumn — 左栏资讯栏（高度跟随右侧 grid stretch，内部 sources 列表滚动） */
+/* ConsoleCrawlerColumn — 左栏资讯栏（45% 定高，内容超出自身滚动，不挤压事件流） */
 .cc-col {
   display: flex;
   flex: 1;
@@ -8,11 +8,13 @@
   min-width: 0;
   min-height: 0;
   padding: 12px;
-  overflow: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .cc-col__head {
   display: flex;
+  flex-shrink: 0;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
@@ -58,6 +60,7 @@
 
 .cc-col__stats {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
@@ -99,6 +102,7 @@
 
 .cc-col__chips {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 4px;
 }
@@ -115,32 +119,4 @@
     color: var(--cc-ink-3);
     border-style: dashed;
   }
-}
-
-.cc-col__sources {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.cc-col__source-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 28px;
-  border-bottom: 1px solid var(--cc-border-soft);
-}
-
-.cc-col__source-name {
-  font-size: 11px;
-  color: var(--cc-ink-2);
-}
-
-.cc-col__source-count {
-  font-family: var(--cc-font-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--cc-ink-3);
 }

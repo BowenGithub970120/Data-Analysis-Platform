@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
   /**
-   * ConsoleSettingsDrawer — 设置中心抽屉壳：只管抽屉壳 + 5 域 nav + 保存/关闭契约，
+   * ConsoleSettingsDrawer — 设置中心抽屉壳：只管抽屉壳 + 6 域 nav + 保存/关闭契约，
    * 表单内容交给 ConsoleSettingsBody 分发。契约：E4 草稿归外壳零丢失；§5.4 保存失败不关
    * 抽屉 + 内联错误 + 重试；§5.5 跨域 dirty 文案唯一「保留草稿并切换」；§4.3 焦点归还。
    */
@@ -109,6 +109,8 @@
 
   const activeDomain = ref(props.initialDomain)
   const saving = ref(false)
+  /** 保存成功后关闭抽屉的过渡标志：禁止保存流程中弹出切域/关闭确认 */
+  const closingAfterSave = ref(false)
   const saveError = ref<string | null>(null)
   const bodyReady = ref(false)
   const bodyRef = ref<SettingsBodyApi | null>(null)
@@ -147,7 +149,7 @@
     emit('dirty-change', domainKey, dirty)
   }
 
-  /** §4.3：焦点落到 5 域 nav 的当前项 */
+  /** §4.3：焦点落到 6 域 nav 的当前项 */
   function focusActiveTab(): void {
     const tab = document.querySelector<HTMLElement>(`[data-tab="${activeDomain.value}"]`)
     tab?.focus({ preventScroll: true })
@@ -161,6 +163,7 @@
 
   async function handleOpen(): Promise<void> {
     previousFocus = document.activeElement as HTMLElement | null
+    closingAfterSave.value = false
     activeDomain.value = props.sourceContext?.domainKey ?? props.initialDomain
     ensureDraft(activeDomain.value)
     bodyReady.value = true
@@ -172,12 +175,13 @@
     bodyReady.value = false
     bodyRef.value = null
     saveError.value = null
+    closingAfterSave.value = false
     previousFocus?.focus?.() // §4.3：关闭后焦点归还触发元素
     previousFocus = null
   }
   /** §5.5：跨域 dirty 仅 1 次确认；草稿不清空，切走后 nav dirty 点仍显示 */
   async function switchDomain(domainKey: string): Promise<void> {
-    if (domainKey === activeDomain.value) return
+    if (saving.value || closingAfterSave.value || domainKey === activeDomain.value) return
     if (dirtyMap[activeDomain.value]) {
       try {
         await ElMessageBox.confirm(
@@ -200,13 +204,18 @@
   }
 
   function handleVisibleChange(value: boolean): void {
-    if (saving.value) return
+    if (saving.value || closingAfterSave.value) return
     if (!value) void requestClose()
     else emit('update:modelValue', true)
   }
 
   /** 关闭确认与跨域切域同款语义：确认后草稿保留在 drafts[domainKey]（不丢弃） */
   async function requestClose(): Promise<void> {
+    // 保存成功后的关闭不弹 dirty 确认；其它域草稿仍保留在 drafts 中
+    if (closingAfterSave.value) {
+      emit('update:modelValue', false)
+      return
+    }
     if (hasAnyDirty.value) {
       try {
         await ElMessageBox.confirm(
@@ -226,7 +235,7 @@
   }
 
   async function handleSave(): Promise<void> {
-    if (saving.value) return
+    if (saving.value || closingAfterSave.value) return
     saving.value = true
     saveError.value = null
     const domainKey = activeDomain.value
@@ -234,6 +243,7 @@
       await bodyRef.value?.saveDomain(domainKey)
       setDirty(domainKey, false)
       emit('saved', domainKey)
+      closingAfterSave.value = true
       emit('update:modelValue', false)
     } catch (error: unknown) {
       // §5.4 硬规则：保存失败/超时/409 绝不关抽屉、绝不清空/回滚输入

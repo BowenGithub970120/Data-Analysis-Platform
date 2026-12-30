@@ -123,8 +123,8 @@
   } = useConsoleSettingsEffect({ onEffect: () => refresh(true) })
 
   const exceptionFilterActive = ref(false)
-  /** 状态表默认折叠为工具栏条，让视口锁定后主舞台与 demo 同屏可见；定位/异常筛选时自动展开 */
-  const statusTableCollapsed = ref(true)
+  /** 状态表默认展开直接可见；超限时表格内部滚动，工作区仍保有最小高度 */
+  const statusTableCollapsed = ref(false)
   const sourceTableAnchor = ref<HTMLElement | null>(null)
   const workspaceAnchor = ref<HTMLElement | null>(null)
   const settingsVisible = ref(false)

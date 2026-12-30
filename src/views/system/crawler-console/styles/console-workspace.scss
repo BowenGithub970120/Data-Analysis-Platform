@@ -1,15 +1,16 @@
-/* ConsoleWorkspace — 左 292px 窄栏 + 右主舞台（放开高度硬锁，按内容自然撑高） */
+/* ConsoleWorkspace — 左 336px 恒高双区 + 右主舞台（视口锁定，各区内部滚动） */
 .console-workspace {
   display: grid;
-  grid-template-rows: auto;
-  grid-template-columns: 292px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 336px minmax(0, 1fr);
   gap: 12px;
   width: 100%;
   min-width: 0;
-  min-height: 400px;
+  height: 100%;
+  min-height: 0;
 }
 
-/* 左栏两区域（资讯采集 + 事件流）等高右侧 grid stretch，内部各自滚动 */
+/* 左栏两区域（资讯采集按内容定高 + 事件流吃满剩余），内部各自滚动 */
 .console-workspace__col {
   display: flex;
   flex-direction: column;
@@ -22,11 +23,12 @@
   overflow: hidden;
 }
 
-/* 资讯采集卡片：flex:1 与事件流平分左栏高度 */
+/* 资讯采集按内容定高（消除下半部空白），超限时自身滚动，不挤压事件流 */
 .console-workspace__article {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  max-height: min(340px, 60%);
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
   backdrop-filter: blur(12px);
   border: 1px solid var(--cc-border);
@@ -42,6 +44,10 @@
 }
 
 .console-workspace__col--stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
   backdrop-filter: blur(12px);
@@ -50,15 +56,23 @@
   box-shadow: var(--cc-shadow);
 }
 
-.console-workspace__tabs {
+/* Tab 行不显示滚动侧边：横向仍可滑动访问隐藏 tab，绝不出现上下/右侧滚动条 */
+.console-workspace .console-workspace__tabs.cc-tabs {
   flex-shrink: 0;
   margin-bottom: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .console-workspace__panel {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 1 0;
   flex-direction: column;
+  min-height: 0;
   padding-top: 0;
 }
 
@@ -74,12 +88,23 @@
 
 @media (width <= 1024px) {
   .console-workspace {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto;
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
   }
 
   .console-workspace__col--rail {
     display: none;
+  }
+
+  .console-workspace__col--stage {
+    height: auto;
+    overflow: visible;
+  }
+
+  .console-workspace__panel {
+    flex: 0 0 auto;
   }
 }
 

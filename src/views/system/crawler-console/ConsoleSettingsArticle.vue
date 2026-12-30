@@ -224,7 +224,6 @@
 </script>
 
 <style scoped lang="scss" src="./styles/console-settings.scss"></style>
-
 <style scoped lang="scss">
   .cc-settings__num,
   .cc-settings__num-sm {

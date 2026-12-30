@@ -248,9 +248,10 @@
 </script>
 
 <style scoped lang="scss">
+  /* 吃满左栏剩余高度，日志增多只在 .cc-stream__body 内滚动 */
   .cc-stream {
     display: flex;
-    flex: 1;
+    flex: 1 1 0;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;

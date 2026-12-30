@@ -223,6 +223,13 @@ export const CONSOLE_SETTINGS_REGISTRY: ConsoleSettingsDescriptor[] = [
     effect60s: false
   },
   {
+    domainKey: 'article-sources',
+    title: '资讯数据源明细',
+    icon: 'ri:database-2-line',
+    width: 720,
+    effect60s: false
+  },
+  {
     domainKey: 'core-price',
     title: '核心价格源',
     icon: 'ri:price-tag-3-line',

@@ -4,7 +4,8 @@
  * 令牌全部从项目全局主题体系派生（派生规则见 console-tokens.scss），
  * 跟随设置面板的「浅色 / 暗色 / 系统跟随 / 主色」实时切换。
  * 被 index.vue / ConsoleHead.vue / ConsoleEchoLine.vue 以 style src 各自引入。
- * 视口锁定（--art-full-height），状态表限高，工作区占满剩余高度，杜绝无限拉长与大片空白。
+ * 视口锁定（--art-full-height）：状态表限高，工作区占满剩余高度，
+ * 资讯采集与实时事件流各自内部滚动，杜绝源/日志增多把页面无限拉长。
  */
 @use './console-tokens' as *;
 
@@ -34,9 +35,13 @@
   gap: 12px;
   min-width: 0;
 
-  /* 放开视口硬锁：高度由内容自然撑高，溢出交给外层 #app-main 滚动 */
-  min-height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
+  /* 视口锁定：内部滚动由状态表与工作区各自承接，不随数据源/日志增多无限拉长 */
+  height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
+  min-height: 0;
   padding: 12px 20px;
+
+  /* clip 而非 hidden：锁死视口又不成为滚动容器，避免 scrollIntoView 误滚整页 */
+  overflow: clip;
   color: var(--cc-ink-1);
   background-color: var(--cc-bg);
   background-image:
@@ -91,16 +96,18 @@ html.dark .crawler-console {
   min-height: 0;
 }
 
+/* 状态表展开时最多占视口 26%，表格内部滚动，不挤占主舞台 */
 .crawler-console__section--status {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   flex-direction: column;
+  max-height: 26%;
 }
 
 .crawler-console__section--workspace {
   display: flex;
-  flex: 0 0 auto;
-  min-height: 400px;
+  flex: 1 1 0;
+  min-height: min(420px, 58%);
 }
 
 .crawler-console__alert {
@@ -310,6 +317,22 @@ html.dark .crawler-console {
 }
 
 @media (width <= 1024px) {
+  /* 窄屏左栏隐藏、内容自然纵向排列，回归页面级滚动 */
+  .crawler-console {
+    height: auto;
+    min-height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
+    overflow: visible;
+  }
+
+  .crawler-console__section--status {
+    max-height: none;
+  }
+
+  .crawler-console__section--workspace {
+    flex: 0 0 auto;
+    min-height: 400px;
+  }
+
   .console-head__actions {
     margin-left: auto;
   }

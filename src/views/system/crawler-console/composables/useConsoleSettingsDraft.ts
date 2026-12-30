@@ -1,4 +1,4 @@
-/** 设置外壳与 5 域 body 共享的按域草稿容器（外壳持有，切域零丢失） */
+/** 设置外壳与 6 域 body 共享的按域草稿容器（外壳持有，切域零丢失） */
 
 import { inject, provide, type InjectionKey } from 'vue'
 

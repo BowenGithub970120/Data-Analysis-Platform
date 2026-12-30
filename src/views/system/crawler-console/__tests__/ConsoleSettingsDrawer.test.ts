@@ -9,7 +9,7 @@
  * 3. 保存失败（saveDomain reject）不关抽屉、dirty 保留、内联错误 + 重试（§5.4）；
  * 4. 保存成功 emit('saved', domainKey) 且 emit update:modelValue=false；
  * 5. 落点契约：sourceContext ('core-price','牧集') 直接定位对应域 + 子源，不锁定牧集；
- *    5 域 nav 齐全，mooket-auth 仍在（SPEC §3.14 反向断言）。
+ *    6 域 nav 齐全，mooket-auth 仍在（SPEC §3.14 反向断言）。
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -299,6 +299,28 @@ describe('ConsoleSettingsDrawer — 外壳契约', () => {
     wrapper.unmount()
   })
 
+  it('跨域 dirty 时保存：零确认弹窗直接关闭，其它域草稿保留，切域守卫生效', async () => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+    const vm = getVm(wrapper)
+    vm.setDirty('article-schedule', true)
+    vm.setDirty('core-price', true)
+    vm.drafts['core-price'] = { bySource: { 牧集: { enabled: true } } }
+
+    await clickButton(wrapper, '保存配置')
+
+    expect(confirmMock).not.toHaveBeenCalled()
+    expect(wrapper.emitted('update:modelValue')).toContainEqual([false])
+    expect(vm.dirtyMap['article-schedule']).toBe(false)
+    expect(vm.dirtyMap['core-price']).toBe(true)
+    expect(vm.drafts['core-price']).toEqual({ bySource: { 牧集: { enabled: true } } })
+
+    // 保存后关闭过渡中即便收到切域请求，也不得弹「存在未保存修改」
+    await vm.switchDomain('core-price')
+    expect(confirmMock).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('无 dirty 时取消直接关闭，不弹确认', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
@@ -347,11 +369,18 @@ describe('ConsoleSettingsDrawer — 外壳契约', () => {
     wrapper.unmount()
   })
 
-  it('5 域 nav 齐全：mooket-auth 仍在（授权入口不被覆盖表污染，SPEC §3.14 反向断言）', async () => {
+  it('6 域 nav 齐全：mooket-auth 与 article-sources 仍在（授权入口不被覆盖表污染，SPEC §3.14 反向断言）', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
 
-    const keys = ['article-schedule', 'core-price', 'mini-program', 'filter-rules', 'mooket-auth']
+    const keys = [
+      'article-schedule',
+      'article-sources',
+      'core-price',
+      'mini-program',
+      'filter-rules',
+      'mooket-auth'
+    ]
     for (const key of keys) {
       expect(wrapper.find(`[data-tab="${key}"]`).exists()).toBe(true)
     }
