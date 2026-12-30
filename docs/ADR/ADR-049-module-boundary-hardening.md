@@ -24,3 +24,34 @@ Proposed
 - **放弃**：当前"全盘一把梭、想改哪改哪"的灵活度；换取可扩展的人力模型。
 - **可逆性**：契约测试与 CODEOWNERS 是纯增量、可关；per-app 库策略若过重可退回共享库 + 强约定。
 - **前置依赖**：ADR-035 的 DATA-CATALOG 是此 ADR 的支撑；Phase 3 实施。
+
+## 执行结果（2026-12-31 · 决策 1 已落地并门禁化）
+
+> **纠正一处此前的判断**：2026-12-31 之前的账本把「跨 app 契约测试」记为「待试点」。实测该结论**不准确** —— 契约测试基建（`backend/src/shared/testing/api_contract.py`）与**22 个 app 的 `tests/test_api_contract.py` 早已存在**（含本批改动过的 market_insight / strategies）。真正缺的不是「试点」，而是**防止将来新增 app 漏写的机制**。
+
+### 实测（2026-12-31）
+
+| 项 | 数值 |
+| --- | --- |
+| app 总数 | 27（`backend/src/apps/*`） |
+| 有装配路由的 app | 22（manifest `routers` 非空且 `api/` 下确有 `APIRouter`） |
+| 已有契约测试 | **22 / 22（100%）** |
+| 不需要契约 | 5（`backend` / `backtrader_engine` / `business_crawler` / `industry_news_crawler` / `data` —— manifest 声明无路由或 kind=worker） |
+
+### 本批落地：覆盖门禁化
+
+新增 `backend/scripts/contract_coverage_gate.py` 并接入 `.husky/pre-commit`： **凡 manifest 声明了路由、且 `api/` 下确有 `APIRouter` 的 app，都必须有 `tests/test_api_contract.py`**，缺失即阻断（新增即红）。
+
+- 首版实现用正则只匹配内联 `routers: []`，把 27 个 app 全判成「无路由」→ **门禁假绿**；改为 YAML 解析（块状列表同样支持）后输出正确的 22/22。
+- 该门禁与 `check_architecture.py --gate`（分层门禁）同一模式：只卡新增缺口，不因存量红。
+
+### 决策 2/3/4 的状态
+
+| 决策 | 状态 | 说明 |
+| --- | --- | --- |
+| 1. 跨 app 契约测试 | ✅ 已落地并门禁化 | 覆盖 22/22；门禁防止新增 app 漏写 |
+| 2. CODEOWNERS + 评审门 | 🟡 部分 | `CODEOWNERS` 存在且已修正失效路径（删不存在的 `beef_crawler`）；但「评审门」本身依赖远端 PR 流程（本仓库有 `origin`，尚无强制 required check 接线） |
+| 3. 每 app 部署/开发单元 | ⬜ 未做 | 连接模型已支持 per-db，但每 app 独立 dev 库的操作流程未落地 |
+| 4. DATA-CATALOG 显式写权限 | ✅ 已具备 | `data/db_catalog.json` 已含 owner/读写模式/温冷分级（本批实测：41 库 / 484 表 / 8.29M 行） |
+
+→ ADR-049 状态仍为 `Proposed`：决策 3 未落地，且决策 2 的「评审门」还需远端 CI 接线。

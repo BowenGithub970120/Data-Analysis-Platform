@@ -136,6 +136,24 @@ if [ -d "backend" ]; then
   fi
 fi
 
+# ---- 契约测试覆盖门禁（ADR-049 决策 1）----
+# 2026-12-31 接入：跨 app 契约测试的覆盖已是上限（22 个 app 有 api 路由的均有契约测试），
+# 但「靠人记得」不可靠 —— 将来新增 app 若漏写 tests/test_api_contract.py，
+# 跨 app 边界就静默失守。本门禁把该纪律自动化：新增 app 缺契约 → 阻断。
+if [ -d "backend" ]; then
+  PY_BIN=$(command -v python 2>/dev/null || command -v python3 2>/dev/null)
+  if [ -z "$PY_BIN" ]; then
+    echo "⚠️  python not found, skipping contract coverage gate"
+  else
+    echo "  → contract coverage gate..."
+    "$PY_BIN" backend/scripts/contract_coverage_gate.py || {
+      echo "❌ 契约覆盖门禁失败：有 app 声明了 api 路由却缺 tests/test_api_contract.py"
+      echo "   修法：照 backend/src/apps/business/tests/test_api_contract.py 抄一份"
+      exit 1
+    }
+  fi
+fi
+
 # ---- 前端 any 增量拦截（ADR-003 决策第 3 条：新增 any 逃逸报错，存量仅 warn） ----
 if [ -f "package.json" ]; then
   echo "  → check-new-any (staged diff)..."
