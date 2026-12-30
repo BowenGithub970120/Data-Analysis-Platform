@@ -1,10 +1,14 @@
-/* ConsoleCrawlerColumn — 左栏资讯栏样式（重设计：科技感面板 + 等宽数字 + 大写小标签） */
+/* ConsoleCrawlerColumn — 左栏资讯栏（高度跟随右侧 grid stretch，内部 sources 列表滚动） */
 .cc-col {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
   min-width: 0;
+  min-height: 0;
   padding: 12px;
+  overflow: hidden;
 }
 
 .cc-col__head {
@@ -115,8 +119,9 @@
 
 .cc-col__sources {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  max-height: 160px;
+  min-height: 0;
   overflow-y: auto;
 }
 

@@ -9,26 +9,35 @@
   min-height: 400px;
 }
 
+/* 左栏两区域（资讯采集 + 事件流）等高右侧 grid stretch，内部各自滚动 */
 .console-workspace__col {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
 }
 
 .console-workspace__col--rail {
   overflow: hidden;
 }
 
-/* 资讯采集内容：按内容自然撑高，不再限高 52% */
+/* 资讯采集卡片：flex:1 与事件流平分左栏高度 */
 .console-workspace__article {
-  flex: 0 0 auto;
+  flex: 1;
+  min-height: 0;
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
   backdrop-filter: blur(12px);
   border: 1px solid var(--cc-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--cc-shadow);
   scrollbar-width: thin;
+}
+
+.console-workspace__col--article-inner {
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .console-workspace__col--stage {
