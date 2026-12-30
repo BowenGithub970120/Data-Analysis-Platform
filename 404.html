@@ -4,6 +4,8 @@
     <title>数据分析平台</title>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 运行时 API 域名：部署时只需替换此行 content，无需重建 JS bundle -->
+    <meta name="art-api-origin" content="https://d2f42d22641da263-36-110-10-220.serveousercontent.com" />
     <meta
       name="description"
       content="数据分析平台 - 基于 Vue 3、TypeScript 和 Element Plus 构建的现代化后台管理系统"
@@ -42,9 +44,12 @@
 
         // 动态注入 API 域名 preconnect（减少首屏 API 延迟）
         try {
-          // Vite HTML 环境变量替换：https://9a9e6c07fcd1e939-115-171-95-157.serveousercontent.com
-          const apiUrl = 'https://9a9e6c07fcd1e939-115-171-95-157.serveousercontent.com'
-          if (apiUrl && apiUrl.startsWith('http')) {
+          // 与 src/utils/http/api-origin.ts 同优先级：localStorage 覆写 > meta > 构建期占位符
+          let override = ''
+          try { override = localStorage.getItem('art_api_origin') || '' } catch (_) { }
+          const meta = document.querySelector('meta[name="art-api-origin"]')?.getAttribute('content') || ''
+          const apiUrl = override && override.startsWith('http') ? override : (meta.startsWith('http') ? meta : '')
+          if (apiUrl) {
             const url = new URL(apiUrl)
             const origin = url.origin
             const dnsLink = document.createElement('link')
@@ -60,7 +65,7 @@
         } catch (_) { }
       })()
     </script>
-    <script type="module" crossorigin src="/Data-Analysis-Platform/assets/index-Czuuychy.js"></script>
+    <script type="module" crossorigin src="/Data-Analysis-Platform/assets/index-Dd_7VijB.js"></script>
     <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/vue-vendor-CWEWUaqk.js">
     <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/lodash-97h_wBVx.js">
     <link rel="modulepreload" crossorigin href="/Data-Analysis-Platform/assets/element-deps-BsyVw-pT.js">
@@ -193,6 +198,6 @@
           <div class="skeleton-chart"></div>
         </div>
       </div>
-    </div>
+    </div>
   </body>
 </html>
