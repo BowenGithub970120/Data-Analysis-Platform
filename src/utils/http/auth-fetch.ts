@@ -14,6 +14,7 @@
 
 import { supabase as supabaseClient } from '@/plugins/supabase'
 import { logger } from '@/utils/logger'
+import { resolveApiUrl } from './api-origin'
 
 // ── Global Error Handler ────────────────────────────────────────────────────────
 export type GlobalErrorHandler = (
@@ -141,7 +142,11 @@ export async function authFetch(
   let res: Response
 
   // ── 2. 首次请求（支持 GET 网络错误重试） ───────────────────────────────────
-  const doFetch = (tok: string) => fetch(input, { ...fetchOptions, headers: buildHeaders(tok) })
+  const doFetch = (tok: string) =>
+    fetch(typeof input === 'string' ? resolveApiUrl(input) : input, {
+      ...fetchOptions,
+      headers: buildHeaders(tok)
+    })
 
   const isGet = fetchOptions.method === undefined || fetchOptions.method === 'GET'
   const requestWithNetworkRetry = async (tok: string): Promise<Response> => {

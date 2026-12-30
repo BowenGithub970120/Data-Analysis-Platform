@@ -9,7 +9,7 @@ import { setupAnalyticsGuard } from './guards/analyticsGuard'
 
 // 创建路由实例
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: staticRoutes // 静态路由
 })
 

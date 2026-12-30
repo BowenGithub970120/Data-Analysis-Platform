@@ -37,6 +37,7 @@
 
 import { inject, provide, type InjectionKey } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
+import { resolveApiUrl } from '@/utils/http/api-origin'
 
 // ---------------------------------------------------------------------------
 // 类型定义
@@ -267,7 +268,7 @@ export class Analytics {
   private sendToServer(payload: AnalyticsPayload): void {
     try {
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' })
-      navigator.sendBeacon(this.endpoint, blob)
+      navigator.sendBeacon(resolveApiUrl(this.endpoint), blob)
     } catch {
       // sendBeacon 失败时静默处理，不影响业务逻辑
     }

@@ -76,17 +76,6 @@ def create_app() -> FastAPI:
     # except ImportError:
     #     pass
 
-    # CORS（最外层）
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"] if settings.IS_PRODUCTION else ["*"],
-        allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"]
-        if settings.IS_PRODUCTION
-        else ["*"],
-    )
-
     # 幂等中间件（X-Idempotency-Key 去重，系统设计 §3.5.2）
     # 注意：后注册先执行 —— 注册在 AuthMiddleware 之前，使其在鉴权「之后」执行，
     # 构建 idempotency key 时可读取 request.state.user_id；无 key 请求零开销透传
@@ -127,6 +116,17 @@ def create_app() -> FastAPI:
 
     # 日志中间件（最内层）
     app.add_middleware(LoggingMiddleware, enable_logging=True)
+
+    # CORS（真正最外层：后注册先执行，确保 401/429 等中间件短路响应也带 CORS 头）
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"] if settings.IS_PRODUCTION else ["*"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"]
+        if settings.IS_PRODUCTION
+        else ["*"],
+    )
 
     # ── 路由注册 ───────────────────────────────────────────────────────────
     register_routers(app)

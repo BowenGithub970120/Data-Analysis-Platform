@@ -208,7 +208,7 @@
   async function loadSolarIconSet() {
     if (solarLoaded) return
     try {
-      const res = await fetch('/icons/solar.json')
+      const res = await fetch(`${import.meta.env.BASE_URL}icons/solar.json`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const solarData = await res.json()
       // addCollection 期望 { prefix, icons } 结构

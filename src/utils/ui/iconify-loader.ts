@@ -27,7 +27,7 @@ addCollection(riIcons as any)
  * 仅在需要 Solar 图标时调用（登录页拖拽验证、图标选择器）
  */
 export async function loadSolarIcons(): Promise<void> {
-  const res = await fetch('/icons/solar.json')
+  const res = await fetch(`${import.meta.env.BASE_URL}icons/solar.json`)
   if (!res.ok) throw new Error(`Failed to load solar icons: ${res.status}`)
   const solarData = await res.json()
   addCollection({ prefix: 'solar', icons: solarData.icons })

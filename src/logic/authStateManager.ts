@@ -16,6 +16,7 @@ import { fetchGetUserInfo } from '@/api/auth'
 import { API_PREFIX } from '@/config/app.config'
 import { getCurrentUserButtonPermissions } from '@/api/system/system-manage'
 import { getAccessToken } from '@/services/auth/auth-service'
+import { resolveApiUrl } from '@/utils/http/api-origin'
 
 // ── 响应式数据类型 ────────────────────────────────────────────────────────────
 
@@ -76,7 +77,7 @@ async function authFetchInternal(input: RequestInfo, init?: RequestInit): Promis
     ...(init?.headers as Record<string, string>),
     ...(token ? { Authorization: `Bearer ${token}` } : {})
   }
-  return fetch(input, { ...init, headers })
+  return fetch(typeof input === 'string' ? resolveApiUrl(input) : input, { ...init, headers })
 }
 
 // ── 状态 ──────────────────────────────────────────────────────────────────────
