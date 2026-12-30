@@ -66,8 +66,10 @@
 - 快照时刻：2026-12-30T23:22:21
 - RPO（快照距今）：1.1 小时
 
-| 库                                   | 还原耗时(s) | 完整性 | 表数 | 行数比对 |
-| ------------------------------------ | ----------- | ------ | ---- | -------- |
-| `data/app/data_sources.db`           | 0.00        | ok     | 0    | 不一致   |
-| `data/cattle_global/cattle_japan.db` | 0.01        | ok     | 9    | 一致     |
-| `data/app/market_prices.db`          | 0.35        | ok     | 5    | 一致     |
+| 库 | 还原耗时(s) | 完整性 | 表数 | 行数比对 |
+| --- | --- | --- | --- | --- |
+| `data/app/data_sources.db` | 0.00 | ok | 0 | 不一致 |
+| `data/cattle_global/cattle_japan.db` | 0.01 | ok | 9 | 一致 |
+| `data/app/market_prices.db` | 0.35 | ok | 5 | 一致 |
+| 2026-12-31 00:45 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=2 worker=2; P2:重复进程=api=0 scheduler=2 |
+| 2026-12-31 01:06 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=2 scheduler=2 worker=2; P2:重复进程=api=2 scheduler=2 |
