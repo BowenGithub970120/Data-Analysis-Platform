@@ -27,7 +27,7 @@ class TestLjungBoxTest:
         """样本量 <= lags+2 返回 nan"""
         s = pd.Series([1.0, 2.0, 3.0])
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
         )
         assert result["sample_size"] == 3
         assert np.isnan(result["lb_q"])
@@ -69,7 +69,7 @@ class TestLjungBoxTest:
         np.random.seed(42)
         s = pd.Series(np.random.randn(100))
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
         )
         assert result["sample_size"] == 100
         assert "lb_q" in result
@@ -84,7 +84,7 @@ class TestLjungBoxTest:
             x[i] = 0.9 * x[i - 1] + x[i]
         s = pd.Series(x)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics", "ljung_box_test", s, lags=6
         )
         assert result["sample_size"] == 200
         assert "lb_q" in result
@@ -99,7 +99,7 @@ class TestRegressionDiagnostics:
         y = pd.Series([3.0, 5.0])
         r = pd.Series([0.1, -0.1])
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics",
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics",
             "regression_diagnostics",
             x,
             y,
@@ -118,7 +118,7 @@ class TestRegressionDiagnostics:
         y = 2.0 * x + 1.0 + noise
         residuals = y - (2.0 * x + 1.0)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics",
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics",
             "regression_diagnostics",
             x,
             y,
@@ -134,7 +134,7 @@ class TestRegressionDiagnostics:
         y = pd.Series([1.0] * 10)
         r = pd.Series([0.0] * 10)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics",
+            "backend.src.apps.market_insight.domain.analysis_engine.diagnostics",
             "regression_diagnostics",
             x,
             y,
@@ -152,33 +152,25 @@ class TestCalcMape:
     def test_normal(self):
         actual = pd.Series([100.0, 200.0, 300.0])
         pred = pd.Series([110.0, 190.0, 310.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mape", actual, pred)
         assert result > 0
 
     def test_empty_series(self):
         actual = pd.Series([], dtype=float)
         pred = pd.Series([], dtype=float)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mape", actual, pred)
         assert np.isnan(result)
 
     def test_all_zero_actual(self):
         actual = pd.Series([0.0, 0.0, 0.0])
         pred = pd.Series([1.0, 2.0, 3.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mape", actual, pred)
         assert np.isnan(result)
 
     def test_perfect_prediction(self):
         actual = pd.Series([100.0, 200.0])
         pred = pd.Series([100.0, 200.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mape", actual, pred)
         assert result == 0.0
 
 
@@ -186,25 +178,19 @@ class TestCalcSmape:
     def test_normal(self):
         actual = pd.Series([100.0, 200.0])
         pred = pd.Series([110.0, 190.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_smape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_smape", actual, pred)
         assert result > 0
 
     def test_empty(self):
         actual = pd.Series([], dtype=float)
         pred = pd.Series([], dtype=float)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_smape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_smape", actual, pred)
         assert np.isnan(result)
 
     def test_both_zero(self):
         actual = pd.Series([0.0, 0.0])
         pred = pd.Series([0.0, 0.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_smape", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_smape", actual, pred)
         assert np.isnan(result)
 
 
@@ -212,17 +198,13 @@ class TestCalcMae:
     def test_normal(self):
         actual = pd.Series([100.0, 200.0])
         pred = pd.Series([110.0, 190.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mae", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mae", actual, pred)
         assert result == 10.0
 
     def test_empty(self):
         actual = pd.Series([], dtype=float)
         pred = pd.Series([], dtype=float)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_mae", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_mae", actual, pred)
         assert np.isnan(result)
 
 
@@ -230,17 +212,13 @@ class TestCalcRmse:
     def test_normal(self):
         actual = pd.Series([100.0, 200.0])
         pred = pd.Series([110.0, 190.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_rmse", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_rmse", actual, pred)
         assert abs(result - 10.0) < 0.01
 
     def test_empty(self):
         actual = pd.Series([], dtype=float)
         pred = pd.Series([], dtype=float)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "calc_rmse", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "calc_rmse", actual, pred)
         assert np.isnan(result)
 
 
@@ -248,9 +226,7 @@ class TestScoreSeries:
     def test_returns_dict(self):
         actual = pd.Series([100.0, 200.0, 300.0])
         pred = pd.Series([105.0, 195.0, 310.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.metrics", "score_series", actual, pred
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.metrics", "score_series", actual, pred)
         assert "mae" in result
         assert "rmse" in result
         assert "mape" in result
@@ -264,33 +240,25 @@ class TestScoreSeries:
 class TestCalcLinearTrend:
     def test_single_point(self):
         s = pd.Series([42.0])
-        slope, r2 = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_linear_trend", s
-        )
+        slope, r2 = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_linear_trend", s)
         assert np.isnan(slope)
         assert np.isnan(r2)
 
     def test_flat_series(self):
         s = pd.Series([10.0] * 10)
-        slope, r2 = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_linear_trend", s
-        )
+        slope, r2 = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_linear_trend", s)
         assert abs(slope) < 0.01
         assert r2 == 0.0
 
     def test_linear_upward(self):
         s = pd.Series(range(10), dtype=float)
-        slope, r2 = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_linear_trend", s
-        )
+        slope, r2 = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_linear_trend", s)
         assert slope > 0
         assert r2 > 0.9
 
     def test_with_nan(self):
         s = pd.Series([1.0, np.nan, 3.0, 4.0, 5.0])
-        slope, r2 = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_linear_trend", s
-        )
+        slope, r2 = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_linear_trend", s)
         assert slope > 0
         assert not np.isnan(r2)
 
@@ -298,15 +266,13 @@ class TestCalcLinearTrend:
 class TestCalcAutocorrelation:
     def test_insufficient_sample(self):
         s = pd.Series([1.0, 2.0])
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_autocorrelation", s, lag=1
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_autocorrelation", s, lag=1)
         assert np.isnan(result)
 
     def test_lag_too_large(self):
         s = pd.Series(range(5), dtype=float)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_autocorrelation", s, lag=10
+            "backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_autocorrelation", s, lag=10
         )
         assert np.isnan(result)
 
@@ -316,47 +282,37 @@ class TestCalcAutocorrelation:
         for i in range(1, len(x)):
             x[i] = 0.9 * x[i - 1] + 0.1 * x[i]
         s = pd.Series(x)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_autocorrelation", s, lag=1
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_autocorrelation", s, lag=1)
         assert abs(result) > 0.5
 
     def test_lag_3(self):
         s = pd.Series(np.sin(np.linspace(0, 12 * np.pi, 100)))
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "calc_autocorrelation", s, lag=3
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "calc_autocorrelation", s, lag=3)
         assert not np.isnan(result)
 
 
 class TestIsApproxStationary:
     def test_short_series(self):
         s = pd.Series(range(5), dtype=float)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "is_approx_stationary", s
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "is_approx_stationary", s)
         assert result is False
 
     def test_stationary_series(self):
         np.random.seed(42)
         s = pd.Series(np.random.randn(50))
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "is_approx_stationary", s
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "is_approx_stationary", s)
         # White noise should be stationary
         assert isinstance(result, bool)
 
     def test_trending_series(self):
         s = pd.Series(np.linspace(1, 100, 50) + np.random.randn(50) * 2)
-        result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend", "is_approx_stationary", s
-        )
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.trend", "is_approx_stationary", s)
         assert result is False
 
     def test_custom_thresholds(self):
         s = pd.Series(np.random.randn(50))
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.trend",
+            "backend.src.apps.market_insight.domain.analysis_engine.trend",
             "is_approx_stationary",
             s,
             level_autocorr_threshold=0.99,
@@ -385,15 +341,13 @@ class TestSafeLinearFit:
         """验证最小二乘拟合返回正确长度的系数并能预测"""
         x = np.array([[1, 2], [1, 3], [1, 4]], dtype=float)
         y = np.array([3.0, 5.0, 7.0])
-        coeffs = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features", "safe_linear_fit", x, y
-        )
+        coeffs = _call("backend.src.apps.market_insight.domain.analysis_engine.features", "safe_linear_fit", x, y)
         assert len(coeffs) == 3  # 2 features + 1 bias
         # 用 predict_with_coeffs 验证拟合质量
         df = pd.DataFrame({"a": [1, 1, 1], "b": [2, 3, 4]})
         for i, row in df.iterrows():
             pred = _call(
-                "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+                "backend.src.apps.market_insight.domain.analysis_engine.features",
                 "predict_with_coeffs",
                 coeffs,
                 row,
@@ -405,14 +359,12 @@ class TestSafeLinearFit:
         """单特征线性关系验证"""
         x = np.array([[1], [2], [3], [4], [5]], dtype=float)
         y = np.array([2.0, 4.0, 6.0, 8.0, 10.0])
-        coeffs = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features", "safe_linear_fit", x, y
-        )
+        coeffs = _call("backend.src.apps.market_insight.domain.analysis_engine.features", "safe_linear_fit", x, y)
         assert len(coeffs) == 2  # 1 feature + 1 bias
         df = pd.DataFrame({"a": [1, 2, 3, 4, 5]})
         for i, row in df.iterrows():
             pred = _call(
-                "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+                "backend.src.apps.market_insight.domain.analysis_engine.features",
                 "predict_with_coeffs",
                 coeffs,
                 row,
@@ -426,7 +378,7 @@ class TestPredictWithCoeffs:
         coeffs = np.array([1.0, 2.0, 3.0])
         row = pd.Series({"a": 1.0, "b": 2.0})
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "predict_with_coeffs",
             coeffs,
             row,
@@ -438,7 +390,7 @@ class TestPredictWithCoeffs:
         coeffs = np.array([5.0, 2.0])
         row = pd.Series({"other": 99.0})
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "predict_with_coeffs",
             coeffs,
             row,
@@ -452,7 +404,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"seasonal_period": 12, "selected_feature_lags": [1, 2], "feature_rolling_windows": [3]}
         result_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -470,7 +422,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"seasonal_period": 12, "selected_feature_lags": [1, 12], "feature_rolling_windows": []}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -482,7 +434,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"seasonal_period": 12, "selected_feature_lags": [1, 2], "feature_rolling_windows": []}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -494,7 +446,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"feature_rolling_windows": [3, 6]}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -508,7 +460,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"arrive_actual": np.random.randn(24) * 5 + 50})
         config = {}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -521,7 +473,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"shipment_actual_total": np.random.randn(24) * 5 + 50})
         config = {}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -533,7 +485,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"frozen_import_price": np.random.randn(24) * 2 + 30})
         config = {}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -545,7 +497,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"import_yoy": np.random.randn(24) * 0.1})
         config = {}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -557,7 +509,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"shipment_gap": np.random.randn(24), "arrive_gap": np.random.randn(24)})
         config = {}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -570,7 +522,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"feature_calendar_enabled": False}
         result_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -583,7 +535,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"arrive_actual": np.random.randn(24)})
         config = {"feature_include_arrive": False}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -595,7 +547,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24, extra_cols={"shipment_actual_total": np.random.randn(24)})
         config = {"feature_include_shipment": False}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -607,7 +559,7 @@ class TestBuildFeatureDesign:
         df = _make_monthly_df(24)
         config = {"selected_feature_lags": [], "feature_rolling_windows": []}
         result_df, _ = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -618,7 +570,7 @@ class TestBuildFeatureDesign:
     def test_feature_cols_excludes_target_and_meta(self):
         df = _make_monthly_df(24)
         result_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
@@ -632,14 +584,14 @@ class TestMakeNextFeatureRow:
     def test_basic(self):
         df = _make_monthly_df(24)
         design_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
             {},
         )
         next_row = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "make_next_feature_row",
             design_df,
             "total_import",
@@ -653,14 +605,14 @@ class TestMakeNextFeatureRow:
     def test_short_history_fills_with_seed(self):
         df = _make_monthly_df(5)
         design_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
             {},
         )
         next_row = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "make_next_feature_row",
             design_df,
             "total_import",
@@ -672,14 +624,14 @@ class TestMakeNextFeatureRow:
     def test_time_index_increments(self):
         df = _make_monthly_df(24)
         design_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
             {},
         )
         next_row = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "make_next_feature_row",
             design_df,
             "total_import",
@@ -691,14 +643,14 @@ class TestMakeNextFeatureRow:
     def test_rolling_features_populated(self):
         df = _make_monthly_df(24)
         design_df, feature_cols = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "build_feature_design",
             df,
             "total_import",
             {},
         )
         next_row = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.features",
+            "backend.src.apps.market_insight.domain.analysis_engine.features",
             "make_next_feature_row",
             design_df,
             "total_import",
@@ -728,21 +680,21 @@ def _make_seasonal_series(n=48, period=12, noise_std=2.0):
 class TestDecomposeSeries:
     def test_empty_series(self):
         s = pd.Series([], dtype=float, index=pd.DatetimeIndex([]))
-        result = _call("backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal", "decompose_series", s)
+        result = _call("backend.src.apps.market_insight.domain.analysis_engine.seasonal", "decompose_series", s)
         assert result.detected is False
         assert len(result.timestamps) == 0
 
     def test_short_series(self):
         s = pd.Series([1.0, 2.0, 3.0], index=pd.date_range("2020-01-01", periods=3, freq="MS"))
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal", "decompose_series", s, period=12
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal", "decompose_series", s, period=12
         )
         assert result.detected is False
 
     def test_monthly_auto(self):
         s = _make_seasonal_series()
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             frequency="M",
@@ -758,7 +710,7 @@ class TestDecomposeSeries:
         values = 50 + np.arange(20) + 10 * np.sin(np.arange(20) * np.pi / 2)
         s = pd.Series(values, index=dates)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             frequency="Q",
@@ -770,7 +722,7 @@ class TestDecomposeSeries:
         values = 50 + np.arange(30) * 0.5 + 5 * np.sin(np.arange(30) * 2 * np.pi / 7)
         s = pd.Series(values, index=dates)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             frequency="D",
@@ -780,7 +732,7 @@ class TestDecomposeSeries:
     def test_explicit_additive(self):
         s = _make_seasonal_series()
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             model="additive",
@@ -791,7 +743,7 @@ class TestDecomposeSeries:
     def test_explicit_multiplicative(self):
         s = pd.Series(np.abs(_make_seasonal_series()) + 10)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             model="multiplicative",
@@ -802,7 +754,7 @@ class TestDecomposeSeries:
     def test_auto_selects_multiplicative(self):
         s = pd.Series(np.abs(_make_seasonal_series()) + 20)
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
             "decompose_series",
             s,
             model="auto",
@@ -813,7 +765,7 @@ class TestDecomposeSeries:
     def test_to_insight_format(self):
         s = _make_seasonal_series()
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal", "decompose_series", s, period=12
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal", "decompose_series", s, period=12
         )
         insight = result.to_insight_format()
         assert "trend" in insight
@@ -824,7 +776,7 @@ class TestDecomposeSeries:
     def test_to_sktime_format(self):
         s = _make_seasonal_series()
         result = _call(
-            "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal", "decompose_series", s, period=12
+            "backend.src.apps.market_insight.domain.analysis_engine.seasonal", "decompose_series", s, period=12
         )
         sktime_fmt = result.to_sktime_format()
         assert "detected" in sktime_fmt
@@ -840,11 +792,11 @@ class TestDecomposeSeries:
             import unittest.mock as mock
 
             with mock.patch(
-                "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal._decompose_statsmodels",
+                "backend.src.apps.market_insight.domain.analysis_engine.seasonal._decompose_statsmodels",
                 return_value=None,
             ):
                 result = _call(
-                    "backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal",
+                    "backend.src.apps.market_insight.domain.analysis_engine.seasonal",
                     "decompose_series",
                     s,
                     period=12,
@@ -858,7 +810,7 @@ class TestDecomposeSeries:
 
 class TestSeasonalDecompositionResult:
     def test_empty_result(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _empty_result
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _empty_result
 
         result = _empty_result(12, "additive")
         assert result.detected is False
@@ -866,7 +818,7 @@ class TestSeasonalDecompositionResult:
         assert result.timestamps == []
 
     def test_empty_result_auto_model(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _empty_result
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _empty_result
 
         result = _empty_result(0, "auto")
         assert result.model == "additive"
@@ -874,20 +826,20 @@ class TestSeasonalDecompositionResult:
 
 class TestSafeFloat:
     def test_normal_value(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _safe_float
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _safe_float
 
         assert _safe_float(42.0) == 42.0
         assert _safe_float("3.14") == 3.14
         assert _safe_float(1) == 1.0
 
     def test_nan_and_none(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _safe_float
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _safe_float
 
         assert _safe_float(None) is None
         assert _safe_float(float("nan")) is None
 
     def test_invalid_type(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _safe_float
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _safe_float
 
         assert _safe_float([1, 2]) is None
         assert _safe_float({"a": 1}) is None
@@ -895,7 +847,7 @@ class TestSafeFloat:
 
 class TestBuildSeasonalProfile:
     def test_monthly_profile(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _build_seasonal_profile
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _build_seasonal_profile
 
         s = _make_seasonal_series()
         seasonal_component = s * 0.1
@@ -907,7 +859,7 @@ class TestBuildSeasonalProfile:
         assert "max" in profile[0]
 
     def test_integer_index_returns_empty(self):
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import _build_seasonal_profile
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import _build_seasonal_profile
 
         s = pd.Series([1.0, 2.0, 3.0])
         seasonal = pd.Series([0.1, 0.2, 0.3])

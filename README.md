@@ -18,7 +18,8 @@ Modern data analysis platform built with Vue 3 + TypeScript + Element Plus + Pin
 
 - **混合后端架构**：FastAPI (8002) + Flask (5000) + Supabase BaaS
 - **前端**：Vue 3 + TypeScript + Element Plus + Pinia
-- **数据库**：SQLite (开发) / PostgreSQL (生产) — 统一 DB `database/data/unified.db` + 21 个业务 DB
+- **数据库**：SQLite 联邦（**唯一真相源**，ADR-034）— 活库在 `data/` 下（2026-12-30 实测 41 库 / 3.14 GB / 484 表）；生产镜像不引入 PostgreSQL
+- **依赖真相源**：仓库根 `pyproject.toml`（2026-12-30 起；`backend/requirements.txt` 已于 10-28 移除，CI / Docker / pip-audit 三处同源）
 - **量化引擎**：Backtrader + Alphalens + EasyXT
 - **架构模式**：Legacy + DDD 双轨制
 
@@ -39,13 +40,12 @@ Modern data analysis platform built with Vue 3 + TypeScript + Element Plus + Pin
 # 1. 安装前端依赖
 pnpm install
 
-# 2. 安装后端 Python 依赖
-pip install -r backend/requirements.txt
-# 可选依赖（按需）
+# 2. 安装后端 Python 依赖（pyproject 为唯一真相源）
+pip install -e ".[test]"
+# 可选领域集成（按需，按体积分卷安装）
+#   .[crawler] 爬虫适配层   .[ml] ML/时序模型   .[market-data] 外部行情源   .[infra] 消息/缓存
 # 独立量化 venv（推荐，避免 matplotlib/seaborn 与主后端 ASGI 的 GUI 后端冲突）
-pip install -r requirements_quant.txt
-# 回测引擎补充（已并入 backend/requirements.txt；本入口为向后兼容占位）
-pip install -r requirements_backtrader.txt
+pip install -e ".[ml,market-data]"
 
 # 3. 准备环境变量
 cp .env.example .env.local   # Windows: copy .env.example .env.local
@@ -108,7 +108,7 @@ pnpm dev:python:portable  # 便携版后端
 
 ### 环境变量
 
-复制 `.env.example` 到 `.env.local` 用于本地开发。生产部署应使用真实的环境变量，或复制 `.env.production.example` 到本地未跟踪的生产环境文件。
+复制 `.env.example` 到 `.env.local` 用于本地开发。生产部署应使用真实的环境变量（仓库不再提供 `.env.production.example`，可用 `.env.example` 为模板自行裁剪）。
 
 **重要生产环境变量**：
 
@@ -430,17 +430,18 @@ docker compose -f docker-compose.monitoring.yml up -d
 
 ## 数据库路径规范
 
-项目使用 22 个 SQLite 数据库，按用途分布在不同路径下：
+项目使用 SQLite 联邦作为唯一真相源（ADR-034）。活库实测 **41 个 / 3.14 GB**（2026-12-30），按用途分布在：
 
-| 路径                   | 用途                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| `database/data/`       | 主业务数据库（unified.db, market_prices.db, mooket_products.db 等） |
-| `data/app/`            | 应用数据                                                            |
-| `data/crawler/`        | 爬虫数据                                                            |
-| `data/cattle_global/`  | 全球牛肉数据                                                        |
-| `data/scheduler/`      | 调度器数据                                                          |
-| `data/training_locks/` | 训练锁文件                                                          |
-| `data/ers_downloads/`  | ERS 下载文件                                                        |
+| 路径                   | 用途                                        |
+| ---------------------- | ------------------------------------------- |
+| `data/app/`            | 应用数据（unified.db, market_prices.db 等） |
+| `data/crawler/`        | 爬虫数据                                    |
+| `data/cattle_global/`  | 全球牛肉数据                                |
+| `data/scheduler/`      | 调度器数据                                  |
+| `data/training_locks/` | 训练锁文件                                  |
+| `data/ers_downloads/`  | ERS 下载文件                                |
+
+> `database/` 目录当前已无 `.db`（2026-12-30 实测），历史副本已清理；备份产物不落在仓库内。
 
 核心数据库清单见 [docs/database/db-inventory.md](docs/database/db-inventory.md)。
 
@@ -455,7 +456,7 @@ docker compose -f docker-compose.monitoring.yml up -d
 - [ ] **Windows 全新克隆**：
   - [ ] `node -v` 输出 `v20.19.x` 或更高（`engines.node` 不满足则 `pnpm install` 警告但可继续，CI 报错）
   - [ ] `pnpm install` 无错误
-  - [ ] `pip install -r backend/requirements.txt` 无错误
+  - [ ] `pip install -e ".[test]"` 无错误
   - [ ] `cp .env.example .env.local` 后修改必要项
   - [ ] `pnpm dev:portable` 同时拉起前端 5173 + 后端 8002
   - [ ] 浏览器访问 http://localhost:5173 能看到登录页

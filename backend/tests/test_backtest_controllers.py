@@ -1,6 +1,7 @@
 """回测交易上下文 - API 控制器测试"""
 
 from datetime import date, datetime
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -103,12 +104,19 @@ def client(mock_repo):
     app.include_router(router)
 
     # Mock依赖注入
-    def mock_get_backtest_repo():
-        return mock_repo
+    # 2026-12-30：控制器已改用 application 层 handler 依赖（旧 get_backtest_repo
+    # 随 2026-12-16 的 Port 化下线，测试漂移导致 import 阶段即失败）。
+    from backend.src.apps.backtest.application.command_handlers import BacktestCommandHandler
+    from backend.src.apps.backtest.application.dependencies import (
+        get_backtest_command_handler,
+        get_backtest_query_handler,
+    )
+    from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
 
-    app.dependency_overrides[
-        __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
-    ] = mock_get_backtest_repo
+    app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+        repository=mock_repo, backtest_service=MagicMock()
+    )
+    app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(repository=mock_repo)
 
     return TestClient(app)
 

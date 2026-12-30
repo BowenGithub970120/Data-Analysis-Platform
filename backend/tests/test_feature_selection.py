@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 import numpy as np
 import pandas as pd
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.features import (
+from backend.src.apps.market_insight.domain.analysis_engine.features import (
     _select_features_lasso,
     _select_features_vif,
     build_feature_design,

@@ -671,9 +671,9 @@ class TestSktimeDiagnosticsService(unittest.TestCase):
         result = self.service.build_diagnostics_summary(train, ["2025-01"], [100.0])
         self.assertIn(result["status"], ("insufficient", "healthy", "warning"))
 
-    @patch("backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal.decompose_series")
+    @patch("backend.src.apps.market_insight.domain.analysis_engine.seasonal.decompose_series")
     def test_build_seasonal_decomposition_delegates(self, mock_decompose):
-        # The lazy import is: from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import decompose_series
+        # The lazy import is: from backend.src.apps.market_insight.domain.analysis_engine.seasonal import decompose_series
         # Patch at the actual import path, NOT nested under diagnostics.
         mock_format = MagicMock(return_value={"result": "decomp"})
         type(mock_decompose.return_value).to_sktime_format = mock_format

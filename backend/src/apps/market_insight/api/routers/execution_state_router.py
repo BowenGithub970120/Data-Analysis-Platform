@@ -41,6 +41,7 @@ from backend.src.apps.market_insight.application.service import (
 from backend.src.shared.core.auth import (
     get_current_user as _get_current_user,  # noqa: F401  # 用于 /report 等需要"原样 dict"传递的端点
 )
+from backend.src.shared.core.permissions import require_perm
 
 logger = logging.getLogger(__name__)
 
@@ -316,6 +317,7 @@ def get_training_status(current_user=Depends(_get_current_user)):
 
 
 @router.post("/training-status/clear")
+@require_perm("market_insight:training-status:clear")
 def clear_training_status(current_user=Depends(_get_current_user)):
     """手动清理训练锁（前端兜底：心跳超时或用户主动重置时调用）。"""
     user_id = current_user.get("sub") or current_user.get("user_id") or current_user.get("id")
@@ -347,6 +349,7 @@ def get_user_state(current_user=Depends(_get_current_user)):
 
 
 @router.post("/user-state")
+@require_perm("market_insight:user-state:save")
 def save_user_state(
     payload: UserStateRequest,
     current_user=Depends(_get_current_user),
@@ -368,6 +371,7 @@ def save_user_state(
 
 
 @router.delete("/user-state")
+@require_perm("market_insight:user-state:clear")
 def clear_user_state(current_user=Depends(_get_current_user)):
     """清除当前用户的 Insight 缓存（内存 + 磁盘文件）。"""
     import os

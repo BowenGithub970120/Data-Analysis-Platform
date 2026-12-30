@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import inspect
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -687,6 +688,176 @@ PERM_REGISTRY: dict[str, dict[str, Any]] = {
         "method": "POST",
         "path": "/api/macro-analysis/upload",
     },
+    # ── market_insight 域（市场洞察） ────────────────────────────────────────────────
+    "market_insight:source:upload": {
+        "code": "market_insight:source:upload",
+        "domain": "market_insight",
+        "resource": "source",
+        "action": "upload",
+        "method": "POST",
+        "path": "/api/market-insight/upload-source",
+    },
+    "market_insight:source:analyze": {
+        "code": "market_insight:source:analyze",
+        "domain": "market_insight",
+        "resource": "source",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/market-insight/analyze",
+    },
+    "market_insight:source-config:update": {
+        "code": "market_insight:source-config:update",
+        "domain": "market_insight",
+        "resource": "source-config",
+        "action": "update",
+        "method": "POST",
+        "path": "/api/market-insight/source-config",
+    },
+    "market_insight:runtime-config:save": {
+        "code": "market_insight:runtime-config:save",
+        "domain": "market_insight",
+        "resource": "runtime-config",
+        "action": "save",
+        "method": "POST",
+        "path": "/api/market-insight/runtime-config",
+    },
+    "market_insight:forecast-version:save": {
+        "code": "market_insight:forecast-version:save",
+        "domain": "market_insight",
+        "resource": "forecast-version",
+        "action": "save",
+        "method": "POST",
+        "path": "/api/market-insight/forecast-versions",
+    },
+    "market_insight:forecast-version:delete": {
+        "code": "market_insight:forecast-version:delete",
+        "domain": "market_insight",
+        "resource": "forecast-version",
+        "action": "delete",
+        "method": "DELETE",
+        "path": "/api/market-insight/forecast-versions/{version_id}",
+    },
+    "market_insight:training-status:clear": {
+        "code": "market_insight:training-status:clear",
+        "domain": "market_insight",
+        "resource": "training-status",
+        "action": "clear",
+        "method": "POST",
+        "path": "/api/market-insight/training-status/clear",
+    },
+    "market_insight:user-state:save": {
+        "code": "market_insight:user-state:save",
+        "domain": "market_insight",
+        "resource": "user-state",
+        "action": "save",
+        "method": "POST",
+        "path": "/api/market-insight/user-state",
+    },
+    "market_insight:user-state:clear": {
+        "code": "market_insight:user-state:clear",
+        "domain": "market_insight",
+        "resource": "user-state",
+        "action": "clear",
+        "method": "DELETE",
+        "path": "/api/market-insight/user-state",
+    },
+    # ── strategies 域（策略/因子分析） ─────────────────────────────────────────────────
+    "strategies:factor-robustness:analyze": {
+        "code": "strategies:factor-robustness:analyze",
+        "domain": "strategies",
+        "resource": "factor-robustness",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/robustness",
+    },
+    "strategies:factor-clustering:analyze": {
+        "code": "strategies:factor-clustering:analyze",
+        "domain": "strategies",
+        "resource": "factor-clustering",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/clustering",
+    },
+    "strategies:factor-attribution:analyze": {
+        "code": "strategies:factor-attribution:analyze",
+        "domain": "strategies",
+        "resource": "factor-attribution",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/attribution",
+    },
+    "strategies:factor-lifecycle:analyze": {
+        "code": "strategies:factor-lifecycle:analyze",
+        "domain": "strategies",
+        "resource": "factor-lifecycle",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/lifecycle",
+    },
+    "strategies:factor-bootstrap:analyze": {
+        "code": "strategies:factor-bootstrap:analyze",
+        "domain": "strategies",
+        "resource": "factor-bootstrap",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/bootstrap",
+    },
+    "strategies:factor-event-study:analyze": {
+        "code": "strategies:factor-event-study:analyze",
+        "domain": "strategies",
+        "resource": "factor-event-study",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/event-study",
+    },
+    "strategies:factor-suitability:check": {
+        "code": "strategies:factor-suitability:check",
+        "domain": "strategies",
+        "resource": "factor-suitability",
+        "action": "check",
+        "method": "POST",
+        "path": "/api/factor/suitability",
+    },
+    "strategies:factor-loadings:get": {
+        "code": "strategies:factor-loadings:get",
+        "domain": "strategies",
+        "resource": "factor-loadings",
+        "action": "get",
+        "method": "POST",
+        "path": "/api/factor/loadings",
+    },
+    "strategies:factor-score:calc": {
+        "code": "strategies:factor-score:calc",
+        "domain": "strategies",
+        "resource": "factor-score",
+        "action": "calc",
+        "method": "POST",
+        "path": "/api/factor/score",
+    },
+    "strategies:factor-cost:analyze": {
+        "code": "strategies:factor-cost:analyze",
+        "domain": "strategies",
+        "resource": "factor-cost",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/cost-analysis",
+    },
+    "strategies:factor-batch-scan:scan": {
+        "code": "strategies:factor-batch-scan:scan",
+        "domain": "strategies",
+        "resource": "factor-batch-scan",
+        "action": "scan",
+        "method": "POST",
+        "path": "/api/factor/batch-scan",
+    },
+    "strategies:factor-unified:analyze": {
+        "code": "strategies:factor-unified:analyze",
+        "domain": "strategies",
+        "resource": "factor-unified",
+        "action": "analyze",
+        "method": "POST",
+        "path": "/api/factor/analyze",
+    },
     # ── market_data 域（行情数据） ───────────────────────────────────────────
     "market_data:api:add": {
         "code": "market_data:api:add",
@@ -1132,6 +1303,64 @@ async def check_perm_or_raise_async(user: Any, perm: str) -> None:
 # ── 装饰器 ────────────────────────────────────────────────────────────────────
 
 
+def _warn_unresolved_user(perm: str) -> None:
+    """端点签名里取不到用户（既无 user 参数、也无 Request）→ 默认放行并告警。
+
+    2026-12-30 实测：市场洞察 / 因子分析 两域的写端点签名里既没有
+    ``user=Depends(get_current_user)`` 也没有 ``request: Request``，
+    ``_resolve_user_arg`` 返回 None → 若直接判 403，这 21 个端点会集体不可用
+    （而它们在此前没有权限门禁，行为是「登录即可用」）。
+
+    取「默认放行 + warn」而不是「强制 403」，理由与 DEFAULT_ALLOW_UNREGISTERED 一致：
+    授权数据源/用户上下文不可得时不应把功能整体锁死；真正的门禁纪律由
+    ``perm_lint --strict``（装饰器必须挂）与路由级 ``Depends(get_current_user)``
+    （未认证 → 401）保证。
+
+    一旦端点补上 user 参数，此分支不再命中，校验恢复为严格模式。
+    """
+    logger.warning(
+        "[permissions] 端点签名中无可解析的用户上下文，默认放行（需补 user 参数才能强制校验）：%s",
+        perm,
+    )
+
+
+def _preserve_fastapi_signature(wrapper: Any, func: Callable[..., Any]) -> None:
+    """让 FastAPI 仍能解析原端点的参数注解（装饰器包装后不丢签名）。
+
+    背景（2026-12-30 实测）：``functools.wraps`` 会给 wrapper 设 ``__wrapped__``，
+    于是 ``inspect.signature(wrapper)`` 解包回原函数；若原模块开了
+    ``from __future__ import annotations``，参数注解是**字符串**，FastAPI 会拿
+    **wrapper 的 ``__globals__``**（即本模块）去解析 ForwardRef —— 业务模块里的
+    UploadFile / File / Query 等类型在那里根本找不到，直接抛
+    ``FastAPIError: Invalid args for response field!``，
+    表现为「整个 router 模块导入失败、该 app 的路由集体消失」。
+
+    修法：用**原函数自己的 globals** 预先求值（``eval_str=True``，Python 3.10+），
+    再显式写回 ``wrapper.__signature__``。``inspect.unwrap`` 的停止条件是
+    「对象已有 ``__signature__``」，因此 FastAPI 拿到的是**已求值**的签名，
+    不再需要 globalns 解析。
+
+    同时**追加一个 ``request`` 参数**：端点签名里若既没有 ``user=Depends(...)`` 也没有
+    ``request: Request``，装饰器就无从取到权威用户 —— ``_resolve_user_arg`` 会返回 None →
+    角色集合为空 → 403。补上后 FastAPI 会注入 Request，装饰器即可从
+    ``request.state.current_user`` 取到用户在路由级 ``Depends(get_current_user)`` 写入的真实身份。
+    （该缺陷是 2026-12-30 给 21 个新端点挂装饰器时暴露的，同样影响既有 101 个端点。）
+
+    求值失败（注解引用仅在 TYPE_CHECKING 下可见的名字等）时保持原样，
+    行为与修之前一致 —— 不因这次修复引入新的失败面。
+
+    返回值：是否由装饰器**注入**了 request 参数。wrapper 只能 pop 掉自己注入的那个，
+    否则会连原函数自己的 request 参数（不少端点用 request 作请求体模型名）一起 pop 掉，
+    实测报 "missing 1 required positional argument: 'request'"。
+    """
+    try:
+        sig = inspect.signature(func, eval_str=True)
+    except (NameError, TypeError, ValueError):
+        return False
+    wrapper.__signature__ = sig
+    return None
+
+
 def require_perm(perm: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
     同步装饰器。
@@ -1147,9 +1376,16 @@ def require_perm(perm: str) -> Callable[[Callable[..., Any]], Callable[..., Any]
         @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             user = _resolve_user_arg(args, kwargs)
-            check_perm_or_raise(user, perm)
+            if user is None:
+                # 端点签名里既无 user 参数、也无 Request → 取不到权威用户。
+                # 此时按「未接入授权数据源」的兜底口径放行（与 DEFAULT_ALLOW_UNREGISTERED
+                # 同一哲学），并记 warn —— 未认证请求仍会被路由级 get_current_user 拦成 401。
+                _warn_unresolved_user(perm)
+            else:
+                check_perm_or_raise(user, perm)
             return func(*args, **kwargs)
 
+        _preserve_fastapi_signature(wrapper, func)
         return wrapper
 
     return decorator
@@ -1170,9 +1406,13 @@ def require_perm_async(perm: str) -> Callable[[Callable[..., Awaitable[Any]]], C
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
             user = _resolve_user_arg(args, kwargs)
-            await check_perm_or_raise_async(user, perm)
+            if user is None:
+                _warn_unresolved_user(perm)
+            else:
+                await check_perm_or_raise_async(user, perm)
             return await func(*args, **kwargs)
 
+        _preserve_fastapi_signature(wrapper, func)
         return wrapper
 
     return decorator

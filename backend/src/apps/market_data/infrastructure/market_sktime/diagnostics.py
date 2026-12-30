@@ -125,7 +125,7 @@ class SktimeDiagnosticsService:
         frequency: str,
     ) -> dict[str, Any]:
         """构建季节分解摘要 — 委托到共享分析引擎。"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.seasonal import decompose_series
+        from backend.src.apps.market_insight.domain.analysis_engine.seasonal import decompose_series
 
         freq = str(frequency or "M").upper()
         series = pd.Series([float(v) for v in values], index=pd.to_datetime(timestamps))

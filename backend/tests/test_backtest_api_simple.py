@@ -16,7 +16,13 @@ class TestBacktestAPISimple(unittest.TestCase):
 
     def setUp(self):
         """设置测试"""
-        from backend.src.apps.backtest.api.controllers import get_backtest_repo, router
+        from backend.src.apps.backtest.api.controllers import router
+        from backend.src.apps.backtest.application.command_handlers import BacktestCommandHandler
+        from backend.src.apps.backtest.application.dependencies import (
+            get_backtest_command_handler,
+            get_backtest_query_handler,
+        )
+        from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
         from backend.src.apps.backtest.domain.entities import Backtest, BacktestStatus
         from backend.src.apps.backtest.infrastructure.repositories import SQLAlchemyBacktestRepository
 
@@ -53,8 +59,15 @@ class TestBacktestAPISimple(unittest.TestCase):
         self.mock_backtest.created_at = datetime.now()
 
         # 注入依赖
+        # 2026-12-30：控制器已改用 application 层 handler 依赖（旧 get_backtest_repo
+        # 随 2026-12-16 的 Port 化下线，测试漂移导致 import 阶段即失败）。
         self.app.dependency_overrides = {}
-        self.app.dependency_overrides[get_backtest_repo] = lambda: self.mock_repo
+        self.app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=self.mock_repo, backtest_service=MagicMock()
+        )
+        self.app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(
+            repository=self.mock_repo
+        )
 
     def test_create_backtest_success(self):
         """测试成功创建回测（依赖注入）"""

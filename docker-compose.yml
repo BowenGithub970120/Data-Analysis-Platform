@@ -251,13 +251,21 @@ services:
       - production
     entrypoint: |
       sh -c '
-      echo "0 3 * * * cd /app && python scripts/backup_sqlite.py --all >> /var/log/backup.log 2>&1" > /tmp/crontab
+      echo "0 3 * * * cd /app && python backend/scripts/db_backup.py --all --tag nightly >> /var/log/backup.log 2>&1" > /tmp/crontab
       crontab /tmp/crontab
       echo "DB backup cron scheduled (daily 03:00 UTC)"
       crond -f -l 2
       '
+    environment:
+      # 备份根指向挂载卷，使产物落宿主机而不是容器可写层（容器重建即丢）。
+      # 宿主默认落在**仓库外**的 ../ART-db-backups（即桌面），与
+      # backend/scripts/weekly_check.py:36 与 system/api/health.py 的备份探针
+      # 默认根（~/Desktop/ART-db-backups）同源 —— 改了这里必须同步那两处。
+      # 放仓库外还有个好处：不会把备份产物卷进 db_layout_check 的目录比对。
+      - ART_DB_BACKUP_DIR=/app/db-backups
     volumes:
       - ./data:/app/data:rw
+      - ${ART_DB_BACKUP_HOST_DIR:-../ART-db-backups}:/app/db-backups:rw
       - backup_logs:/var/log
     logging:
       driver: json-file

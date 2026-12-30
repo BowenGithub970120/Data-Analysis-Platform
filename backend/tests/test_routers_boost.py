@@ -53,7 +53,15 @@ def _make_app(router, mock_user=None):
         # request.state.current_user。@require_perm_async 通过 _resolve_user_arg
         # 的 fallback 从 request.state.current_user 取用户，仅 return 而不写 state
         # 会导致权限判定拿到 None → 403。
-        request.state.current_user = mock_user or {"sub": "u1", "role": "user"}
+        # 2026-12-30：market_insight / factor 两域的写端点已挂 @require_perm*，
+        # 而按 owner 决策「R_SUPER 全放开、其他角色不给」，新注册的 21 个权限码
+        # **只对 R_SUPER 放行**（R_SUPER 由 SUPER_ROLE_CODES 恒放行，无需授权行）。
+        # 测试身份因此需带 role_code=R_SUPER，否则这些端点返回 403。
+        # 这里只**追加** role_code，保留原 role 字段，避免影响按 role 判定的用例。
+        user = mock_user or {"sub": "u1", "role": "user"}
+        if isinstance(user, dict):
+            user = {**user, "role_code": "R_SUPER"}
+        request.state.current_user = user
         return request.state.current_user
 
     app.dependency_overrides[get_current_user] = fake_user

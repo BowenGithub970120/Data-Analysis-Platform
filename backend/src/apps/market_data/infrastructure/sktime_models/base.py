@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.metrics import score_series as _score_series
+from backend.src.apps.market_insight.domain.analysis_engine.metrics import score_series as _score_series
 
 
 @dataclass

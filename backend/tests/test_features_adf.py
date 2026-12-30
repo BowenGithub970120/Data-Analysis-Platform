@@ -17,7 +17,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
-from backend.src.apps.market_insight.infrastructure.analysis_engine.features import (
+from backend.src.apps.market_insight.domain.analysis_engine.features import (
     _EXOG_RAW_COLS,
     _adf_test,
     _ensure_exog_stationarity,

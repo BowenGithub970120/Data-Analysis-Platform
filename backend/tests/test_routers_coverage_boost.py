@@ -31,6 +31,9 @@ FAKE_USER = {
     "sub": "test-user",
     "email": "test@example.com",
     "role": "admin",
+    # 2026-12-30：market_insight / factor 两域写端点已挂 @require_perm*，且新权限码
+    # 按 owner 决策只对 R_SUPER 放行 → 测试身份需带 role_code=R_SUPER（保留原 role 字段）。
+    "role_code": "R_SUPER",
     "app_metadata": {"role": "admin"},
 }
 

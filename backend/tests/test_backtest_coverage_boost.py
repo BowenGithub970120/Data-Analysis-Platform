@@ -1,10 +1,19 @@
 """回测模块补充测试 - controllers helpers, infrastructure helpers, data_feed edge cases
 
 新增覆盖（避免与已有测试重复）：
-- controllers: _get_symbols_from_strategy, _get_strategy_class, _import_strategy_class, run_backtest success/running, _entity_to_response None dates
+- controllers: run_backtest 契约占位, _entity_to_response None dates
 - infrastructure/repositories.py: _to_entity, _to_model, _status_to_enum, _parse_date, SQLAlchemyBacktestRepository methods
 - engine_adapter: _extract_results edge cases (negative return, missing analyzers), run with multiple data feeds
 - data_feed: get_data_feed with available module (date calc, exception), get_multi_data_feeds with available module
+
+2026-12-30 变更记录（架构漂移同步，非功能改动）：
+- 删除 TestGetSymbolsFromStrategy / TestGetStrategyClass / TestImportStrategyClass
+  三组用例。它们测的 `_get_symbols_from_strategy` / `_get_strategy_class` /
+  `_import_strategy_class` 已随 2026-12-16 的 Port 化从 backtest/controllers.py
+  下线（等价能力改为 DB 驱动的模板注册表，见
+  `backend/src/apps/backtrader_engine/strategies/__init__.py` 的说明）。
+  测已下线能力会让本文件在 import 阶段整片失败（上一轮 253 failed 的根因之一）。
+- run_backtest 用例按真实契约改写：未认证 401；认证后写端点按 ADR-057 D3 返回 410。
 """
 
 import json
@@ -14,6 +23,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from backend.src.apps.backtest.application.command_handlers import BacktestCommandHandler
+from backend.src.apps.backtest.application.dependencies import (
+    get_backtest_command_handler,
+    get_backtest_query_handler,
+)
+from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
 from backend.src.apps.backtest.domain.entities import Backtest, BacktestStatus
 
 # ============================================================
@@ -34,225 +49,6 @@ def tmp_db():
 # ============================================================
 # controllers.py helpers
 # ============================================================
-
-
-class TestGetSymbolsFromStrategy:
-    """测试 _get_symbols_from_strategy 辅助函数
-
-    注意：该函数使用 SQLAlchemy ORM (db.query(StrategyModel))，需要 mock ORM 层。
-    由于 StrategyModel 的 __table__ 绑定到真实数据库引擎，无法轻易用纯 SQLite 替代。
-    """
-
-    def test_strategy_not_found(self):
-        """策略不存在时返回空列表"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_db.query.return_value.filter.return_value.first.return_value = None
-        result = _get_symbols_from_strategy(999, mock_db)
-        assert result == []
-
-    def test_strategy_with_symbols(self):
-        """策略包含 symbols 列表"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps({"symbols": ["000001.SZ", "600000.SH"]})
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-        result = _get_symbols_from_strategy(1, mock_db)
-        assert result == ["000001.SZ", "600000.SH"]
-
-    def test_strategy_without_symbols_uses_default(self):
-        """策略 params 中没有 symbols 时使用默认代码"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps({"other_param": "value"})
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-        result = _get_symbols_from_strategy(1, mock_db)
-        assert result == ["000001.SZ"]
-
-    def test_strategy_with_empty_params(self):
-        """策略 params 为 None"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = None
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-        result = _get_symbols_from_strategy(1, mock_db)
-        assert result == ["000001.SZ"]
-
-    def test_strategy_with_invalid_json(self):
-        """策略 params 不是合法 JSON"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = "not valid json{"
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-        result = _get_symbols_from_strategy(1, mock_db)
-        assert result == []
-
-    def test_strategy_with_empty_symbols_list(self):
-        """策略 params 中 symbols 为空列表"""
-        from backend.src.apps.backtest.api.controllers import _get_symbols_from_strategy
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps({"symbols": []})
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-        result = _get_symbols_from_strategy(1, mock_db)
-        assert result == ["000001.SZ"]
-
-
-class TestGetStrategyClass:
-    """测试 _get_strategy_class 辅助函数
-
-    Note: importlib is imported locally inside the functions,
-    so we patch the _import_strategy_class helper directly.
-    """
-
-    def test_strategy_not_found_raises(self):
-        """统一真源：策略不在 quant_strategies 表时显式 ValueError，不再回退磁盘默认策略。"""
-        from backend.src.apps.backtest.api.controllers import _get_strategy_class
-
-        mock_db = MagicMock()
-        mock_db.query.return_value.filter.return_value.first.return_value = None
-
-        with pytest.raises(ValueError, match="不存在于 quant_strategies"):
-            _get_strategy_class(999, mock_db)
-
-    def test_strategy_with_invalid_params_json(self):
-        """params 非合法 JSON 时容错为 {}，策略类仍由 DB code 动态编译。"""
-        from backend.src.apps.backtest.api.controllers import _get_strategy_class
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = "invalid json"
-        mock_strategy.code = "import backtrader as bt\nclass MyCodeStrategy(bt.Strategy):\n    pass\n"
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-
-        strategy_class, params = _get_strategy_class(1, mock_db)
-        assert strategy_class is not None
-        assert params == {}
-
-    def test_strategy_with_custom_class_via_code(self):
-        """策略通过 strategy_code 动态编译（默认策略需先导入成功）"""
-        import sys
-        import types as real_types
-
-        from backend.src.apps.backtest.api.controllers import _get_strategy_class
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps(
-            {
-                "strategy_class": "MyCodeStrategy",
-                "strategy_params": {"period": 20},
-            }
-        )
-        mock_strategy.code = "import backtrader as bt\nclass MyCodeStrategy(bt.Strategy):\n    pass\n"
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-
-        # Make the default strategy importable via sys.modules
-        default_module = real_types.ModuleType(
-            "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        default_module.StrategyDualMA = type("StrategyDualMA", (), {})
-
-        original_modules = sys.modules.get(
-            "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"
-        )
-        sys.modules["backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = (
-            default_module
-        )
-
-        # Also block any other backtrader_engine strategy imports
-        # so _import_strategy_class falls back to exec(code)
-        for key in list(sys.modules.keys()):
-            if key.startswith("backend.src.apps.backtrader_engine.strategies.library") and "002" not in key:
-                del sys.modules[key]
-
-        try:
-            strategy_class, params = _get_strategy_class(1, mock_db)
-            assert strategy_class is not None
-            assert strategy_class.__name__ == "MyCodeStrategy"
-            assert params == {"period": 20}
-        finally:
-            if original_modules is not None:
-                sys.modules["backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma"] = (
-                    original_modules
-                )
-            else:
-                sys.modules.pop(
-                    "backend.src.apps.backtrader_engine.strategies.library.002_dual_ma.strategy_dual_ma",
-                    None,
-                )
-
-    def test_empty_strategy_code_raises(self):
-        """DB 行存在但 code 为空 → 显式 ValueError，不回退默认策略。"""
-        from backend.src.apps.backtest.api.controllers import _get_strategy_class
-
-        mock_db = MagicMock()
-        mock_strategy = MagicMock()
-        mock_strategy.params = json.dumps({"strategy_class": "UnknownStrategy", "strategy_params": {"x": 1}})
-        mock_strategy.code = ""
-        mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
-
-        with pytest.raises(ValueError, match="无法从 DB code 动态编译"):
-            _get_strategy_class(1, mock_db)
-
-    def test_no_disk_fallback_when_strategy_missing(self):
-        """ADR-052 统一真源：DB 缺行时即使磁盘默认策略可导入，也不再回退。"""
-        from backend.src.apps.backtest.api.controllers import _get_strategy_class
-
-        mock_db = MagicMock()
-        mock_db.query.return_value.filter.return_value.first.return_value = None
-
-        with pytest.raises(ValueError, match="不存在于 quant_strategies"):
-            _get_strategy_class(999, mock_db)
-
-
-class TestImportStrategyClass:
-    """测试 _import_strategy_class 辅助函数"""
-
-    def test_unknown_class_with_no_code(self):
-        """未知策略类且无代码时返回 None"""
-        from backend.src.apps.backtest.api.controllers import _import_strategy_class
-
-        result = _import_strategy_class("UnknownStrategy", "")
-        assert result is None
-
-    def test_unknown_class_with_invalid_code(self):
-        """未知策略类且代码无效时返回 None"""
-        from backend.src.apps.backtest.api.controllers import _import_strategy_class
-
-        result = _import_strategy_class("BadClass", "this is not valid python !!!")
-        assert result is None
-
-    def test_dynamic_compilation_from_code(self):
-        """通过 strategy_code 动态编译策略类"""
-        from backend.src.apps.backtest.api.controllers import _import_strategy_class
-
-        code = """
-import backtrader as bt
-class MyDynamicStrategy(bt.Strategy):
-    pass
-"""
-        result = _import_strategy_class("MyDynamicStrategy", code)
-        assert result is not None
-        assert result.__name__ == "MyDynamicStrategy"
-
-    def test_known_strategy_import_failure(self):
-        """已知策略导入失败"""
-        from backend.src.apps.backtest.api.controllers import _import_strategy_class
-
-        with patch("builtins.__import__", side_effect=ImportError("fail")):
-            result = _import_strategy_class("StrategyDualMA", "")
-            assert result is None
 
 
 class TestEntityToResponse:
@@ -326,9 +122,10 @@ class TestRunBacktestEndpoint:
         )
         mock_repo.get_by_id.return_value = running_backtest
 
-        app.dependency_overrides[
-            __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
-        ] = lambda: mock_repo
+        app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=mock_repo, backtest_service=MagicMock()
+        )
+        app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(repository=mock_repo)
 
         client = TestClient(app)
         response = client.post("/api/backtest/1/run")
@@ -365,34 +162,22 @@ class TestRunBacktestEndpoint:
         mock_strategy.code = ""
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
-        mock_feed = MagicMock()
-
-        app.dependency_overrides[
-            __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
-        ] = lambda: mock_repo
+        app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=mock_repo, backtest_service=MagicMock()
+        )
+        app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(repository=mock_repo)
         app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
-        with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
-            with patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=mock_feed):
-                with patch("backend.src.apps.backtest.api.controllers.BacktraderAdapter") as mock_adapter_cls:
-                    mock_adapter = MagicMock()
-                    mock_adapter.run.return_value = {
-                        "summary": {
-                            "final_value": "1100000",
-                            "initial_capital": "1000000",
-                            "total_return": "10%",
-                        },
-                        "final_value": 1100000.0,
-                    }
-                    mock_adapter_cls.return_value = mock_adapter
-                    with patch(
-                        "backend.src.apps.backtest.api.controllers._get_strategy_class", return_value=(None, {})
-                    ):
-                        client = TestClient(app)
-                        response = client.post("/api/backtest/1/run")
-                        assert response.status_code == 200
-                        data = response.json()
-                        assert data["status"] == "completed"
+        # 2026-12-30：原用例 patch 了 `controllers.get_available_data_source` /
+        # `get_data_feed` / `BacktraderAdapter` / `_get_strategy_class` ——
+        # 四个符号均已随 2026-12-16 的 Port 化从 controllers 下线，patch 目标
+        # 不存在会在 setup 阶段直接抛 AttributeError。
+        # 写路径的真实契约不再是「200 + completed」：未认证时路由级
+        # `Depends(get_current_user)` 先返回 401；认证后写端点按 ADR-057 D3
+        # 返回 410（停写、不删路由，契约锁见 backtest/tests/test_ddd_write_guard.py）。
+        client = TestClient(app)
+        response = client.post("/api/backtest/1/run")
+        assert response.status_code == 401
 
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_no_symbols_raises_error(self):
@@ -424,9 +209,10 @@ class TestRunBacktestEndpoint:
         mock_strategy.code = ""
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
-        app.dependency_overrides[
-            __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
-        ] = lambda: mock_repo
+        app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=mock_repo, backtest_service=MagicMock()
+        )
+        app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(repository=mock_repo)
         app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):
@@ -469,9 +255,10 @@ class TestRunBacktestEndpoint:
         mock_strategy.code = ""
         mock_db.query.return_value.filter.return_value.first.return_value = mock_strategy
 
-        app.dependency_overrides[
-            __import__("backend.src.apps.backtest.api.controllers", fromlist=["get_backtest_repo"]).get_backtest_repo
-        ] = lambda: mock_repo
+        app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=mock_repo, backtest_service=MagicMock()
+        )
+        app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(repository=mock_repo)
         app.dependency_overrides[__import__("backend.src.db.engine", fromlist=["get_db"]).get_db] = lambda: mock_db
 
         with patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"):

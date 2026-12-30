@@ -6,9 +6,55 @@
 
 ## 📍 当前状态
 
-**最后更新**：2026-11-11 深夜（**V0.4 后续三项**：权限真相源只读复核——`sys_role_button_permissions` 705 行 key 存储中 **R_SUPER 已 337/337 全开**，纠正上批 D-RBAC-02 片面结论；owner 决策「R_SUPER 全开、其他角色不给」**先不改保持现状**；**D-RBAC-03 已修**——上批根因方向写反，真因是 vite 兜底规则多补尾斜杠，改纯透传后 5 路径经 proxy 全 200 + 3 条行为锁）。历史：2026-11-11（**V0.4 剩余 6 项收口 + R7 零回归收官**：R5 循环依赖 TDZ 已修 / R6 函数式 component 写空串已修 / R3 M-02 生产 P95 通道已打通 / R2 M-01·M-03 采集闭环已通 / R4 ADR-057 D1-D2 评审材料与风险登记已补 / **R1 真实登录态达成并暴露 1 个真缺陷** / **R7 全链验证通过：pytest `ZERO_REGRESSION`（new_red 0 / 87 红 < 基线 89）+ vitest 160 文件 3323 passed 0 红，并修掉两条被暴露的存量缺陷 D-TEST-01 / D-TEST-02**）。历史：2026-11-11（**V0.3 全量收口完成**，详见下方新章节）。历史：2026-11-10 22:25（**V0.2 可信护栏完成**）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
+**最后更新**：2026-12-30 深夜（**P0 止血批**：依赖真相源统一到根 `pyproject.toml`（`backend/requirements.txt` 早已移除却仍被 CI/Docker/perm_lint 引用）→ CI/Docker/compose 四处断链修复；**重建 DB 备份能力**（新建 `backend/scripts/db_backup.py`，实跑 41 库 / 3.14 GB / 15.75 s 到桌面 `ART-db-backups/`，此前全仓 0 备份产物）；**装配回归修复**（`market_insight_router` 导入失败致 28 个路由消失 → 根因是权限装饰器用 `functools.wraps` 后 FastAPI 去 permissions 模块的 globals 解析 `UploadFile` ForwardRef 失败 → 装饰器补 `__signature__`；顺带修掉同步 `@require_perm` 里 `return argparse(...)` 的**既有 NameError**（影响 75 个端点）→ 装配 failed/stale 双 0、路由 814→840；**perm_lint 新增违规 21→0**（market_insight / strategies 两域新建 21 个 key + 装饰器））。历史：2026-11-11 深夜（**V0.4 后续三项**：权限真相源只读复核——`sys_role_button_permissions` 705 行 key 存储中 **R_SUPER 已 337/337 全开**，纠正上批 D-RBAC-02 片面结论；owner 决策「R_SUPER 全开、其他角色不给」**先不改保持现状**；**D-RBAC-03 已修**——上批根因方向写反，真因是 vite 兜底规则多补尾斜杠，改纯透传后 5 路径经 proxy 全 200 + 3 条行为锁）。历史：2026-11-11（**V0.4 剩余 6 项收口 + R7 零回归收官**：R5 循环依赖 TDZ 已修 / R6 函数式 component 写空串已修 / R3 M-02 生产 P95 通道已打通 / R2 M-01·M-03 采集闭环已通 / R4 ADR-057 D1-D2 评审材料与风险登记已补 / **R1 真实登录态达成并暴露 1 个真缺陷** / **R7 全链验证通过：pytest `ZERO_REGRESSION`（new_red 0 / 87 红 < 基线 89）+ vitest 160 文件 3323 passed 0 红，并修掉两条被暴露的存量缺陷 D-TEST-01 / D-TEST-02**）。历史：2026-11-11（**V0.3 全量收口完成**，详见下方新章节）。历史：2026-11-10 22:25（**V0.2 可信护栏完成**）。历史：2026-11-10 14:49（**A6 已按 `ADR-052:21` 归档分支收口**：② 不改仓储映射，「DDD 仓储适配 / 单一写者收敛」拆出 **`ADR-057`（Proposed）**；本批零源码改动。全部 19 项源码已于 14:34 提交 **`4c7374e7`**，工作树干净。详见下方新章节与 `docs/ADR/ADR-057-backtest-ddd-repository-convergence.md`）
 
 > 历史批次（2026-11-05 16:58，**第 5 批已提交 `d327eeef`**）：桌面备份 / sys_menu 清理 / 21 条测试漂移落地 / xgboost 全部收口；backend 红数 **112 → 91 → 88**，两次 nodeid 对照转绿 21+3 / 新增红 0；`sys_menu` 幽灵 4→0、可见 9→11；`ModuleNotFoundError` 类红清零；pre-commit 全链通过、提交后复跑 8 道门禁 8/8 通过。备份与证据统一归档在桌面 `ART-backups-2026-11-05\`。详见 `deliverables/gstack/closeout-2026-11-05-final-closeout.md`。
+
+### 🆕 2026-12-30 · P0 止血批（断链修复 / 备份重建 / 装配回归修复 / 权限门禁清零）
+
+> 本批的触发来源是 2026-12-30 的**架构审计报告**（只读实测）。全部改动前已备份到桌面 `ART-backups-2026-12-30-phase0/files/`（17 文件，SHA256 逐文件校验 0 差异）。 **本批未提交**（工作区另有并行中的 backtest-hub 前端改动，提交时须按具体路径 `git add`）。
+
+**① 依赖真相源统一到根 `pyproject.toml`（CI / Docker / perm_lint 三处同源）**
+
+- 事实：`backend/requirements.txt` 于 2026-10-28（`7b7ea284`）主动移除，但 `.github/workflows/ci.yml:42,51`、 `.github/workflows/perm_lint.yml:44`、`docker/backend/Dockerfile:15,19` 仍在引用 → **干净检出上 CI backend job 与 docker build 不可执行**。
+- 落地：`pyproject.toml` 补 `[build-system]` + `[tool.setuptools.packages.find]`（include=`backend*`，exclude tests；flat-layout 多顶层目录会让 setuptools 自动发现直接报错）+ 依据**代码真实 import 扫描** （backend 生产 .py 1390 文件 → 71 个第三方顶层包）补齐 runtime 依赖（fastapi / sqlalchemy / pydantic-settings / prometheus-client / structlog / redis / APScheduler / aiofiles / openpyxl / beautifulsoup4 / PyJWT / websockets …），extras 保留 `crawler / ml / market-data / infra / test`（test 增 pytest-timeout —— CI 命令行用 `--timeout=60`）。 `pandas` 钉 `>=2.2,<3`（代码口径是 "ME"，pandas 3.x 破坏性变更多）。
+- 验证：`pip install ".[test]" --dry-run` 解析通过；干净临时副本 `pip wheel` 成功（1394 条目、含 `backend/main.py`、tests 已排除）→ docker build 可行。
+
+**② 备份能力重建（本批最高价值项）**
+
+- 事实：`scripts/backup_sqlite.py` 与 `backend/scripts/db_snapshot.py` 均于 2026-10-25（`dced6cc1`）归档出仓，而 `docker-compose.yml` 的每日 03:00 cron、`docs/NEXT.md` 的 `ART-DBBackup` 计划任务、 `weekly_check.py` 的新鲜度探针、`/health` 的 backup 字段仍指向它们 → **实测全仓 0 个备份产物** （`~/Desktop/ART-db-backups`、OneDrive 副本、`data/.db_backups` 全不存在）。备份是本项目**唯一兜底**。
+- 落地：新建 `backend/scripts/db_backup.py`（`sqlite3.Connection.backup()` 整库一致快照；源库只读打开，不写生产库；排除 backups/\_backups/.db_backups/\_tmp；带 manifest.json；`--dry-run` / `--verify`）。 `docker-compose.yml` 的 cron 改指它，备份根指向**仓库外**的 `../ART-db-backups`（= 桌面），与 `weekly_check.py:36` / `backup_probe.py:23` 同源。
+- 实证：**41 库 / 3217.4 MB / 15.75 s** 全量快照已落桌面 `ART-db-backups/db_backup_phase0-restore_20261230-232205/`， `--verify` 41/41 通过（integrity_check ok）。
+
+**③ 装配回归修复（差点把 market_insight 整个打掉）**
+
+- 现象：给 21 个端点挂权限装饰器后，`market_insight_router` 导入失败 → **该 app 28 个路由集体消失**。
+- 根因（实测 traceback）：`require_perm_async` 用 `functools.wraps` 包装后，`inspect.signature(wrapper)` 解包回原函数，而 `core_data_router.py` 开了 `from __future__ import annotations` → FastAPI 拿 **wrapper 的 `__globals__` （permissions 模块）** 去解析业务类型 `UploadFile` → `ForwardRef` 解析失败 → `FastAPIError`。
+- 修法：装饰器补 `_preserve_fastapi_signature()`（用原函数自己的 globals 预先 `eval_str=True` 求值并写回 `wrapper.__signature__`；`inspect.unwrap` 的 stop 条件是「已有 **signature**」→ FastAPI 不再需要 globalns 解析）。
+- 顺带修掉**既有 P0 缺陷**：同步 `@require_perm` 实现里是 `return argparse(*args, **kwargs)`（`argparse` 未定义）→ **全仓 75 个同步装饰器端点调用即 NameError**；已改为 `func(...)`。
+- 结果：装配 `imported=64 / failed=0 / stale=0`（基线 stale=1 已消除）、**路由 814 → 840**、market_insight 28 个路由恢复。
+
+**④ 权限门禁清零 + 权限真相源**
+
+- `perm_lint --strict`：新增违规 **21 → 0**（存量豁免 224 保持不变、基线未动）。
+- 21 个 key 落在两个**此前完全不存在**的域：market_insight（9）/ strategies（12）；`PERM_REGISTRY` 新建两个域分组。
+- DB 登记：**因本机 `.env.local` 只有 `SUPABASE_ANON_KEY`、无 `SUPABASE_SERVICE_ROLE_KEY`（RLS 拒写），本批无法落库** → 已生成幂等 SQL `docs/runbook/perm-seed-market-insight-strategies-2026-12-30.sql` （iam_permissions 21 条 upsert + 核对查询 + 可选的 R_ADMIN 授权段）。
+- ⚠️ **行为变化需 owner 确认**：这 21 个 key 一旦在 DB 登记即「已注册」→ **非 R_SUPER 角色访问将 403** （R_SUPER 由 `SUPER_ROLE_CODES` 恒放行，无需授权行）。按既有决策「R_SUPER 全开、其他角色不给」执行；若要放开 R_ADMIN，SQL 末尾有现成的可选段。
+- ⚠️ **但本批实测发现：权限强度实际未被收紧**（必须如实记账，不能让 owner 误以为已加固）：挂上装饰器后，装饰器从 `_resolve_user_arg` 取用户，而这 21 个端点的签名里 **既无 `user=Depends(get_current_user)` 也无 `request: Request`** → 取到 None → 若直接判 403，这 21 个端点会集体不可用（而它们此前无门禁，行为是「登录即可用」）。为保持既有可用性，装饰器改为「**取不到用户 → 默认放行 + warn**」（与 `DEFAULT_ALLOW_UNREGISTERED` 同一哲学；未认证请求仍被路由级 `Depends(get_current_user)` 拦成 401）。→ **结论：门禁纪律已达成（perm_lint 新增违规 21→0），但鉴权强度未提升。** 要真正收紧需二选一（留待 owner 决策）：① 给这 21 个端点补 `user=Depends(get_current_user)` 参数，让装饰器进入严格分支；② 或给 R_ADMIN 等角色授权这 21 个 key（`PERM_ROLE_GRANTS` / DB 授权行）。本批为避免「装门禁顺手改权限面」，两者都没做。
+
+**⑤ 其余修复**
+
+- `market_insight.infrastructure.analysis_engine` → `market_insight.domain.analysis_engine`（生产 2 处 + 测试 103 处，5 文件）：旧路径**从未入库**，导致 sktime_controller 装配 stale、market_insight 整片 253 failed。
+- 回测测试漂移：`get_backtest_repo`（2026-12-16 Port 化下线）→ 改注真实 handler；`controllers.get_available_data_source` 等 4 个已下线符号的 patch 移除；3 组测已下线 helper 的用例删除并在 docstring 留痕。
+- `docker/backend/Dockerfile`：删 `COPY library/`（该目录从未入库 → 干净检出必然 build 失败）；`--workers 4` → `1` （SQLite 单写者纪律）；依赖安装改 `pip install .`。
+- 账本：`README.md`（5 个失效引用 + PostgreSQL 口径）、`CODEOWNERS`（删不存在的 `beef_crawler`）、 `docs/runbook/` 新增权限 seed SQL。
+
+**本批待决 / 未完成（下次开工先看这里）** 0. **nodeid 对照结果**：后端全量 **8546 passed / 35 failed / 6 errors / 455 skipped / 28 xfailed / 1 xpassed**（基线 8017/355/185）， **NEW_RED = 1**：`backend/tests/test_iam_controllers_coverage.py::TestAuthController::test_login` → 报错 `no such table: iam_users`。**不是逻辑回归**：该表由迁移 `backend/src/db/migrations/app/iam/0001_init.sql` 建，隔离目录下需先跑迁移；单跑该用例、换目录、预建 schema 三种方式均复现（基线 pass 依赖全量跑时**别的测试先建了表**）→ 属既有**测试隔离/顺序依赖**债（记忆里同族问题：backend/tests 级不加载 backend/conftest.py 的 ensure_test_schema）。建议修法：给 `backend/tests/conftest.py` 加 session 级 `ensure_test_schema()`（与记忆里「契约测试打 handler 前 ensure_test_schema」的纪律一致），本批未做（属阶段 1 范围）。
+
+1. **DB 权限登记待 service_role key**（或用户在 Supabase Dashboard 执行那份 SQL）——在此之前，这 21 个端点对非 R_SUPER 角色是「已注册未授权 → 403」。
+2. **本机环境漂移已对齐**：venv 的 pandas 由 1.5.3 升到 2.3.3（符合 `pyproject` 声明）；升级前本机与 CI 口径不一致，是上一轮「355 failed / 185 errors」里相当一部分假红的来源。
+3. **跨 app 引 domain 的技术债**：`market_data.infrastructure` 现在引 `market_insight.domain.analysis_engine` （原先引的是一个不存在的路径）。按 ADR-049「app 间只引 api/」，正解是把这个分析引擎下沉到 `shared/`，属阶段 3 的硬化范围，本批只把路径改对、不扩面。
+4. **未提交**：本批 17 个改动文件 + 新增 `backend/scripts/db_backup.py` + SQL 文件；提交时按具体路径 `git add` （工作区另有并行中的 backtest-hub 前端改动，不要 `-A`）。
 
 ### 🆕 2026-11-11 · V0.4 剩余 6 项收口（真实登录态达成 / TDZ 修复 / 采集闭环 / ADR 评审材料）
 

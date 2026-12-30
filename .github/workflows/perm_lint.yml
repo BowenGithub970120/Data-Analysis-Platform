@@ -15,10 +15,10 @@ on:
   pull_request:
     branches: [main, develop]
     paths:
-      - "backend/src/apps/**/api/controllers.py"
-      - "scripts/perm_lint.py"
-      - "scripts/batch_apply_perm.py"
-      - ".github/workflows/perm_lint.yml"
+      - 'backend/src/apps/**/api/controllers.py'
+      - 'scripts/perm_lint.py'
+      - 'scripts/batch_apply_perm.py'
+      - '.github/workflows/perm_lint.yml'
 
 permissions:
   contents: read
@@ -35,13 +35,13 @@ jobs:
       - name: 设置 Python 3.10
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: '3.10'
 
       - name: 缓存 pip 依赖
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-perm-lint-${{ hashFiles('backend/requirements.txt') }}
+          key: ${{ runner.os }}-pip-perm-lint-${{ hashFiles('pyproject.toml') }}
           restore-keys: |
             ${{ runner.os }}-pip-perm-lint-
 

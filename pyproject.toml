@@ -1,15 +1,65 @@
+[build-system]
+# 2026-12-30：backend/requirements.txt 已于 2026-10-28 从版本库移除，本文件是
+# 后端依赖的**唯一真相源**（CI / Docker / pip-audit 三处均改引用此处）。
+# 显式声明 build-system：否则 pip 会用隐式 setuptools 后端 + flat-layout 自动发现，
+# 而本仓库是多顶层目录（backend/docs/scripts/src/supabase/e2e/...），
+# 自动发现会直接报「Multiple top-level packages discovered」。
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "data-analysis"
 version = "3.0.1"
 description = "Data analysis platform"
 requires-python = ">=3.10"
 dependencies = [
-    "scikit-learn>=1.3.0",
-    "chinese-calendar>=1.9.0",
+    # ── Web / API 主体 ────────────────────────────────────────────────────────
+    "fastapi>=0.115,<1.0",
+    "starlette>=0.38",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.2",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
+    "websockets>=12",
+    # ── 数据层 ────────────────────────────────────────────────────────────────
+    "sqlalchemy>=2.0,<3",
+    "aiosqlite>=0.20",
+    "numpy>=1.26",
     # 全站月度频率一律用 "ME"（月末）。pandas 2.2 起弃用 "M"、3.0 起直接抛
     # ValueError: Invalid frequency: M，旧写法会让 /download-template 等端点
     # 被 except 吞成 application/json 200（见 2026-11-05 红数复核）。
-    "pandas>=2.2",
+    # 2026-12-30 补上界 <3：pandas 3.x 有多处破坏性变更（且本机环境仍是 1.5.x，
+    # 口径与 CI 不一致已登记待裁决），钉在 2.2/2.3 系列是当前最稳的兼容带。
+    "pandas>=2.2,<3",
+    "scipy>=1.11",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.3.0",
+    # ── HTTP / IO / 配置 ─────────────────────────────────────────────────────
+    "httpx>=0.27",
+    "requests>=2.31",
+    "aiohttp>=3.9",
+    "aiofiles>=23.2",
+    "python-dotenv>=1.0",
+    "PyYAML>=6.0",
+    "cryptography>=42",
+    "certifi>=2024",
+    "urllib3>=2.0",
+    "typing-extensions>=4.9",
+    "PyJWT>=2.8",
+    "Jinja2>=3.1",
+    # ── 运维 / 可观测 / 调度 ──────────────────────────────────────────────────
+    "prometheus-client>=0.20",
+    "structlog>=24.1",
+    "redis>=5.0",
+    "APScheduler>=3.10",
+    "schedule>=1.2",
+    "psutil>=5.9",
+    # ── 文件格式 ──────────────────────────────────────────────────────────────
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+    "beautifulsoup4>=4.12",
+    "reportlab>=4.0",
+    "chinese-calendar>=1.9.0",
     # upload_router.py → shared/common/storage.py 的 Supabase Storage 上传/删除是生产路径，
     # 此依赖必须显式声明。缺包时项目根的 supabase/（Supabase CLI 目录，无 __init__.py）
     # 会被 Python 3 当作同名**命名空间包**遮蔽真包，报
@@ -49,9 +99,16 @@ dependencies = [
 # 项目大量使用 @pytest.mark.asyncio 且两处 pytest 配置都设 asyncio_mode="auto"。
 # 缺此插件时 pytest 9 直接报 "async def functions are not natively supported"，
 # 全量套件出现大面积假红。测试环境用 `pip install -e ".[test]"` 安装。
+#
+# 2026-12-30 增补：
+#   pytest-timeout —— CI 的 `pytest ... --timeout=60` 依赖此插件，缺它 CI 会直接
+#     因未知参数失败（不是"超时放宽"，是参数不认）。
+#   pytest-cov —— 本地覆盖率对拍用（CI 不开 --cov，避免拖慢全量）。
 test = [
     "pytest>=8.4",
     "pytest-asyncio>=0.24",
+    "pytest-timeout>=2.3",
+    "pytest-cov>=5.0",
 ]
 
 # 爬虫 / 内容抓取适配层（industry_news_crawler、business_crawler、cattle_global）
@@ -78,6 +135,10 @@ ml = [
     "empyrical>=0.5",
     "alphalens>=0.4",
     "factor_analyzer>=0.5",
+    # 2026-12-30 增补：回测引擎与因子分析依赖（backend/src/apps/backtest/
+    # infrastructure/pyfolio_integration、strategies 的因子模块直接 import）。
+    "backtrader>=1.9",
+    "prince>=0.17",
 ]
 
 # 外部行情 / 数据源适配器（market_data/infrastructure/easyxt 等）
@@ -92,16 +153,30 @@ market-data = [
 ]
 
 # 通用基础设施（消息、缓存、WS、文件、本地分析库）
+# 2026-12-30：uvicorn / redis / structlog / aiofiles 已上移到 runtime
+# （它们是后端主体的必需项，缺任一项都会让对应模块 import 失败），此处只留
+# 真正按需的部分，避免同一包在两处声明造成漂移。
 infra = [
-    "uvicorn>=0.30",
     "flask>=3.0",
     "Flask-SocketIO>=5.3",
-    "redis>=5.0",
-    "structlog>=24.1",
     "aio-pika>=9.4",
-    "aiofiles>=23.2",
     "duckdb>=0.10",
 ]
+
+[tool.setuptools]
+# 2026-12-30：显式限定包发现范围。
+# 本仓库是 flat-layout 且有多个顶层目录（backend / docs / scripts / src /
+# supabase / e2e / deploy / database / docker / eslint-local-rules），
+# setuptools 的自动发现在这种布局下会直接报
+# 「Multiple top-level packages discovered in a flat-layout」，
+# 于是 `pip install .` 与 docker build 都不可执行。故只纳 backend*。
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["backend*"]
+# 测试包不进 wheel（生产镜像不需要，且会拖大体积）。
+exclude = ["backend.tests*", "backend.src.apps.*.tests*"]
 
 [tool.ruff]
 target-version = "py310"

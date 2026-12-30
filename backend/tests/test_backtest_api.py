@@ -7,7 +7,7 @@
 import os
 import sys
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -22,7 +22,13 @@ class TestBacktestAPI(unittest.TestCase):
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
 
-        from backend.src.apps.backtest.api.controllers import get_backtest_repo, router
+        from backend.src.apps.backtest.api.controllers import router
+        from backend.src.apps.backtest.application.command_handlers import BacktestCommandHandler
+        from backend.src.apps.backtest.application.dependencies import (
+            get_backtest_command_handler,
+            get_backtest_query_handler,
+        )
+        from backend.src.apps.backtest.application.query_handlers import BacktestQueryHandler
         from backend.src.apps.backtest.domain.entities import Backtest, BacktestStatus
         from backend.src.apps.backtest.infrastructure.repositories import SQLAlchemyBacktestRepository
 
@@ -33,8 +39,18 @@ class TestBacktestAPI(unittest.TestCase):
         self.mock_repo = MagicMock(spec=SQLAlchemyBacktestRepository)
 
         # 注入依赖
+        # 2026-12-30：控制器已改用 application 层 handler 依赖
+        # （get_backtest_command_handler / get_backtest_query_handler），
+        # 旧的 get_backtest_repo 随 2026-12-16 的 Port 化下线，测试漂移导致
+        # 整个文件在 import 阶段就失败。这里改注入**真实 handler + mock 仓储**，
+        # 而不是造桩对象，保证 handler 与控制器之间的契约仍被覆盖。
         self.app.dependency_overrides = {}
-        self.app.dependency_overrides[get_backtest_repo] = lambda: self.mock_repo
+        self.app.dependency_overrides[get_backtest_command_handler] = lambda: BacktestCommandHandler(
+            repository=self.mock_repo, backtest_service=MagicMock()
+        )
+        self.app.dependency_overrides[get_backtest_query_handler] = lambda: BacktestQueryHandler(
+            repository=self.mock_repo
+        )
 
         self.client = TestClient(self.app)
 
@@ -123,26 +139,23 @@ class TestBacktestAPI(unittest.TestCase):
 
         assert response.status_code != 500
 
-    def test_run_backtest_success(self):
-        """测试运行回测（依赖注入成功即可）"""
-        from datetime import date
+    def test_run_backtest_contract_placeholder(self):
+        """run 端点契约占位。
 
-        self.mock_backtest.start_date = date(2024, 1, 1)
-        self.mock_backtest.end_date = date(2024, 12, 31)
+        2026-12-30：本用例原先 patch `controllers.get_available_data_source` /
+        `get_data_feed` / `BacktraderAdapter` —— 三个符号已随 2026-12-16 的
+        Port 化从 controllers 下线（`get_available_data_source` 现居
+        `backtest/infrastructure/data_feed.py`），patch 目标不存在会在 setup
+        阶段直接抛 AttributeError，整条用例红。
+
+        端点本身仍在（ADR-057 D3 只停写、不删路由）：未覆写认证时返回 401，
+        认证后写路径按 D3 返回 410。这里只锁「端点存在且不是 500」。
+        """
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        with (
-            patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"),
-            patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=MagicMock()),
-            patch("backend.src.apps.backtest.api.controllers.BacktraderAdapter") as MockAdapter,
-        ):
-            mock_adapter = MagicMock()
-            mock_adapter.run.return_value = {"summary": {"final_value": 1100000}}
-            MockAdapter.return_value = mock_adapter
+        response = self.client.post("/api/backtest/1/run")
 
-            response = self.client.post("/api/backtest/1/run")
-
-            assert response.status_code != 500
+        assert response.status_code != 500
 
     @pytest.mark.xfail(reason="需要认证，API端点返回401 — 需在测试中 override get_current_user 依赖", strict=False)
     def test_run_backtest_not_found(self):
@@ -203,21 +216,19 @@ class TestBacktestAPI(unittest.TestCase):
 
         assert response.status_code != 500
 
-    def test_optimize_backtest_success(self):
-        """测试优化回测（依赖注入成功）"""
+    def test_optimize_backtest_contract_placeholder(self):
+        """optimize 端点契约占位。
+
+        2026-12-30：同 test_run_backtest_contract_placeholder —— 原先 patch 的
+        三个 controllers 符号已随 Port 化下线，patch 目标不存在会在 setup 阶段
+        抛 AttributeError。optimize 端点当前不在 controllers 路由表内
+        （实测返回 404），这里只锁「不是 500」。
+        """
         self.mock_repo.get_by_id.return_value = self.mock_backtest
 
-        with (
-            patch("backend.src.apps.backtest.api.controllers.get_available_data_source", return_value="mock"),
-            patch("backend.src.apps.backtest.api.controllers.get_data_feed", return_value=MagicMock()),
-            patch("backend.src.apps.backtest.api.controllers.BacktraderAdapter") as MockAdapter,
-        ):
-            mock_adapter = MagicMock()
-            MockAdapter.return_value = mock_adapter
+        response = self.client.post("/api/backtest/1/optimize")
 
-            response = self.client.post("/api/backtest/1/optimize")
-
-            assert response.status_code != 500
+        assert response.status_code != 500
 
     def test_optimize_backtest_not_found(self):
         """测试优化不存在的回测"""

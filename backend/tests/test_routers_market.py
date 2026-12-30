@@ -10,7 +10,7 @@ from io import BytesIO
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 # ── 测试夹具 ──────────────────────────────────────────────────────────────────
@@ -18,7 +18,9 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture
 def mock_user():
-    return {"sub": "test-user-123", "email": "test@example.com", "role": "user"}
+    # 2026-12-30：market_insight 写端点已挂 @require_perm*，新权限码按 owner 决策
+    # 只对 R_SUPER 放行 → 测试身份需带 role_code=R_SUPER（保留原 role 字段）。
+    return {"sub": "test-user-123", "email": "test@example.com", "role": "user", "role_code": "R_SUPER"}
 
 
 # ── market_insight_router 测试 ───────────────────────────────────────────────
@@ -83,7 +85,15 @@ class TestMarketInsightRouter:
 
         app = FastAPI()
         app.include_router(mi_router)
-        app.dependency_overrides[get_current_user] = lambda: mock_user
+
+        # 2026-12-30：@require_perm_async 通过 _resolve_user_arg 的 fallback 从
+        # request.state.current_user 取用户；仅 return 而不写 state 会让权限判定拿到
+        # None → 403。market_insight 写端点已挂权限装饰器，故这里必须写 state。
+        async def fake_user(request: Request):
+            request.state.current_user = mock_user
+            return mock_user
+
+        app.dependency_overrides[get_current_user] = fake_user
         app.dependency_overrides[get_market_insight_service] = mock_get_service
         return TestClient(app)
 

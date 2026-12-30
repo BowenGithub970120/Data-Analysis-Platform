@@ -9,7 +9,6 @@
 # 各 DDD app 边界（改这里的代码会触发对应 owner 评审）
 backend/src/apps/backtest/ @Scarcity
 backend/src/apps/backtrader_engine/ @Scarcity
-backend/src/apps/beef_crawler/ @Scarcity
 backend/src/apps/business/ @Scarcity
 backend/src/apps/business_crawler/ @Scarcity
 backend/src/apps/code_generator/ @Scarcity

@@ -32,7 +32,7 @@ class TestImports:
 
     def test_ridge_utils_import(self):
         """ridge_fit, ridge_predict, RIDGE_ALPHAS, RIDGE_FALLBACK_ALPHA 可导入"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import (
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import (
             RIDGE_ALPHAS,
             RIDGE_FALLBACK_ALPHA,
             ridge_fit,
@@ -46,7 +46,7 @@ class TestImports:
 
     def test_cv_order_import(self):
         """cv_select_arima_order, cv_select_sarima_order, cv_select_sarimax_order 可导入"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import (
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import (
             cv_select_arima_order,
             cv_select_sarima_order,
             cv_select_sarimax_order,
@@ -58,7 +58,7 @@ class TestImports:
 
     def test_analysis_engine_init_exports(self):
         """__init__.py 导出新增模块"""
-        import backend.src.apps.market_insight.infrastructure.analysis_engine as ae
+        import backend.src.apps.market_insight.domain.analysis_engine as ae
 
         assert hasattr(ae, "ridge_fit")
         assert hasattr(ae, "ridge_predict")
@@ -121,7 +121,7 @@ class TestRidgeFit:
 
     def test_single_feature_output_format(self):
         """ridge_fit() 单特征返回 [intercept, coef_1]"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         rng = np.random.default_rng(42)
         x = np.linspace(0, 10, 30).reshape(-1, 1)
@@ -139,7 +139,7 @@ class TestRidgeFit:
 
     def test_two_feature_output_format(self):
         """ridge_fit() 2 特征返回 [intercept, coef_1, coef_2]"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         rng = np.random.default_rng(99)
         n = 50
@@ -155,7 +155,7 @@ class TestRidgeFit:
 
     def test_small_sample_fallback_alpha(self):
         """ridge_fit() 样本 <12 时走 fallback alpha=1.0 路径"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         rng = np.random.default_rng(7)
         x = np.linspace(0, 5, 8).reshape(-1, 1)  # only 8 samples
@@ -169,7 +169,7 @@ class TestRidgeFit:
 
     def test_single_sample_1d_input(self):
         """ridge_fit() 自动将 1D x reshape 为 2D"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit
 
         rng = np.random.default_rng(1)
         x = np.linspace(0, 10, 20)
@@ -184,7 +184,7 @@ class TestRidgePredict:
 
     def test_predict_matches_input_dimension(self):
         """ridge_predict() 输出维度与输入样本数匹配"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit, ridge_predict
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit, ridge_predict
 
         rng = np.random.default_rng(42)
         x_train = np.linspace(0, 10, 30).reshape(-1, 1)
@@ -207,7 +207,7 @@ class TestRidgePredict:
 
     def test_predict_with_multi_feature(self):
         """ridge_predict() 多特征输入输出维度正确"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.ridge_utils import ridge_fit, ridge_predict
+        from backend.src.apps.market_insight.domain.analysis_engine.ridge_utils import ridge_fit, ridge_predict
 
         rng = np.random.default_rng(77)
         n = 40
@@ -234,7 +234,7 @@ class TestCVSelectArimaOrder:
 
     def test_selects_p1_on_ar1_series(self):
         """cv_select_arima_order() 在 AR(1) 序列上选 p=1 附近阶数"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_arima_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_arima_order
 
         rng = np.random.default_rng(123)
         n = 80
@@ -253,7 +253,7 @@ class TestCVSelectArimaOrder:
 
     def test_empty_candidates_returns_fallback(self):
         """候选列表为空时返回 fallback_order"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_arima_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_arima_order
 
         series = np.random.default_rng(1).normal(0, 1, 50)
         best = cv_select_arima_order(series, [], fallback_order=(2, 0, 1))
@@ -261,7 +261,7 @@ class TestCVSelectArimaOrder:
 
     def test_small_series_returns_fallback(self):
         """序列太短 (<10) 时返回 fallback_order"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_arima_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_arima_order
 
         series = np.array([1.0, 2.0, 3.0, 4.0])  # n=4 < 10
         candidates = [(1, 0, 0), (0, 1, 1)]
@@ -274,7 +274,7 @@ class TestCVSelectSarimaOrder:
 
     def test_works_on_seasonal_series(self):
         """cv_select_sarima_order() 在模拟季节序列上能正常返回阶数"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarima_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarima_order
 
         rng = np.random.default_rng(456)
         n = 80
@@ -298,7 +298,7 @@ class TestCVSelectSarimaOrder:
 
     def test_empty_candidates_returns_fallback(self):
         """SARIMA 候选列表为空时返回 fallback_order"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarima_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarima_order
 
         series = np.random.default_rng(2).normal(0, 1, 50)
         best_order, best_seasonal = cv_select_sarima_order(
@@ -315,7 +315,7 @@ class TestCVSelectSarimaxOrder:
 
     def test_works_with_exog(self):
         """cv_select_sarimax_order 在有外生变量时正常工作"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarimax_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarimax_order
 
         rng = np.random.default_rng(789)
         n = 60
@@ -332,7 +332,7 @@ class TestCVSelectSarimaxOrder:
 
     def test_empty_candidates_returns_fallback(self):
         """SARIMAX 候选列表为空返回 fallback"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.cv_order import cv_select_sarimax_order
+        from backend.src.apps.market_insight.domain.analysis_engine.cv_order import cv_select_sarimax_order
 
         series = np.random.default_rng(3).normal(0, 1, 30)
         best_order, best_seasonal = cv_select_sarimax_order(
@@ -352,7 +352,7 @@ class TestBootstrapResiduals:
 
     def test_bootstrap_residuals_iid_mode(self):
         """bootstrap_residuals() 基础 i.i.d. 模式正常执行"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import bootstrap_residuals
 
         rng = np.random.default_rng(42)
         n = 24
@@ -371,7 +371,7 @@ class TestBootstrapResiduals:
 
     def test_bootstrap_residuals_ar1_recursive_mode(self):
         """bootstrap_residuals_ar1() recursive=True 模式正常执行"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals_ar1
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import bootstrap_residuals_ar1
 
         rng = np.random.default_rng(42)
         n = 30
@@ -395,7 +395,7 @@ class TestBootstrapResiduals:
 
     def test_bootstrap_residuals_ar1_small_sample_fallback(self):
         """bootstrap_residuals_ar1() 残差过少时走 fallback"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import bootstrap_residuals_ar1
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import bootstrap_residuals_ar1
 
         dates = pd.date_range("2023-01-01", periods=3, freq="ME")
         residuals = pd.Series([0.1, -0.1, 0.2], index=dates)
@@ -410,7 +410,7 @@ class TestRegressionDiagnostics:
 
     def test_regression_diagnostics_basic(self):
         """regression_diagnostics() 正常执行返回诊断字典"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import regression_diagnostics
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import regression_diagnostics
 
         rng = np.random.default_rng(42)
         n = 30
@@ -429,7 +429,7 @@ class TestRegressionDiagnostics:
 
     def test_regression_diagnostics_accepts_new_params(self):
         """regression_diagnostics() 应接受 model_fit_method/effective_df 新参数"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import regression_diagnostics
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import regression_diagnostics
 
         rng = np.random.default_rng(42)
         n = 30
@@ -448,7 +448,7 @@ class TestRegressionDiagnostics:
 
     def test_regression_diagnostics_small_sample(self):
         """regression_diagnostics() 样本不足时返回 fallback"""
-        from backend.src.apps.market_insight.infrastructure.analysis_engine.diagnostics import regression_diagnostics
+        from backend.src.apps.market_insight.domain.analysis_engine.diagnostics import regression_diagnostics
 
         dates = pd.date_range("2023-01-01", periods=5, freq="ME")
         x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0], index=dates)
