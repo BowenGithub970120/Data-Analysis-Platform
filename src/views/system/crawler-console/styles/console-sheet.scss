@@ -34,11 +34,9 @@
   gap: 12px;
   min-width: 0;
 
-  /* 减去外层布局的 14px 余数，确保 shell + 顶部面包屑/标签栏严格落在视口内 */
-  height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
-  min-height: 0;
+  /* 放开视口硬锁：高度由内容自然撑高，溢出交给外层 #app-main 滚动 */
+  min-height: calc(var(--art-full-height, calc(100vh - 120px)) - 14px);
   padding: 12px 20px;
-  overflow: hidden;
   color: var(--cc-ink-1);
   background-color: var(--cc-bg);
   background-image:
@@ -97,16 +95,12 @@ html.dark .crawler-console {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-
-  /* 11 行槽位表全高可见（demo .quiet-band 同值）：180px 只露出 2 行，必孚等后排行被折叠进滚动区 */
-  max-height: 336px;
 }
 
 .crawler-console__section--workspace {
   display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  flex: 0 0 auto;
+  min-height: 400px;
 }
 
 .crawler-console__alert {

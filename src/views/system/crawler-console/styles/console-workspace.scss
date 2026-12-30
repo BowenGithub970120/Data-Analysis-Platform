@@ -1,15 +1,12 @@
-/* ConsoleWorkspace — 左 292px 窄栏 + 右主舞台单屏编排（重设计：消除空白与无限拉长） */
+/* ConsoleWorkspace — 左 292px 窄栏 + 右主舞台（放开高度硬锁，按内容自然撑高） */
 .console-workspace {
   display: grid;
-  flex: 1;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto;
   grid-template-columns: 292px minmax(0, 1fr);
   gap: 12px;
   width: 100%;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
+  min-height: 400px;
 }
 
 .console-workspace__col {
@@ -17,20 +14,15 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
 }
 
 .console-workspace__col--rail {
   overflow: hidden;
 }
 
-/* 资讯采集内容比 demo 长：限高 52% + 内部滚动，保证下方「实时事件流」始终可见 */
+/* 资讯采集内容：按内容自然撑高，不再限高 52% */
 .console-workspace__article {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 52%;
-  overflow-y: auto;
+  flex: 0 0 auto;
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
   backdrop-filter: blur(12px);
   border: 1px solid var(--cc-border);
@@ -55,11 +47,9 @@
 
 .console-workspace__panel {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
-  min-height: 0;
   padding-top: 0;
-  overflow: hidden;
 }
 
 .console-workspace__empty {
