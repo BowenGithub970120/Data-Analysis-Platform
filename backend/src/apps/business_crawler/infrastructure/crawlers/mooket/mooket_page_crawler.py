@@ -11,6 +11,10 @@ from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_pla
     describe_exception,
     is_interruption_error,
 )
+from backend.src.apps.business_crawler.infrastructure.crawlers.mooket.mooket_tree_scroll_mixin import (
+    _TREE_SCROLL_TO_FN,
+    MooketTreeScrollMixin,
+)
 from backend.src.apps.business_crawler.infrastructure.stealth_utils import human_click, jitter
 
 logger = logging.getLogger(__name__)
@@ -41,7 +45,7 @@ _TREE_SCOPE_FN = """(target) => {
 }"""
 
 
-class MooketPageCrawlerMixin:
+class MooketPageCrawlerMixin(MooketTreeScrollMixin):
     """页面爬取方法混入类，供 MooketCrawler 继承使用。
     要求宿主类提供: self._log(), self._retry(), self.product_category,
     self.stop_flag, self.CATEGORY_FULL_MAP, self._clean_text(), self._to_float(),
@@ -281,7 +285,7 @@ class MooketPageCrawlerMixin:
                                 return nodes
                         return nodes
 
-                    await page.locator('.detail-left .arco-tree-node').nth(origin["domIndex"]).click()
+                    await page.locator(".detail-left .arco-tree-node").nth(origin["domIndex"]).click()
                     self._log(f"  已点击产地 [{origin_name}]")
 
                     for _ in range(10):
@@ -332,6 +336,30 @@ class MooketPageCrawlerMixin:
             unique = {}
             for item in all_products:
                 unique[item["sku_code"]] = item
+
+            # 虚拟滚动兜底：逐产地点击可能漏采未渲染子树，滚动全树补齐缺失 SKU
+            full_nodes = await self._collect_full_scoped_nodes(page, current_category)
+            current_origin = ""
+            merged = 0
+            for node in full_nodes:
+                if node.get("level") == "1" and node.get("text"):
+                    current_origin = node["text"]
+                elif node.get("level") == "2" and node.get("sku"):
+                    sku = node["sku"].strip()
+                    if not sku or sku in unique:
+                        continue
+                    feeding_mode, product_name = self._split_feeding_product(node.get("text", ""))
+                    unique[sku] = {
+                        "sku_code": sku,
+                        "data_source": "牧集数据",
+                        "product_category": self.CATEGORY_FULL_MAP.get(current_category, current_category) or "",
+                        "origin": current_origin,
+                        "feeding_mode": feeding_mode,
+                        "product_name": product_name,
+                    }
+                    merged += 1
+            if merged:
+                self._log(f"全树滚动补采 {merged} 个产品")
 
             self._log(f"产地切换完成：共 {len(unique)} 个产品")
             return list(unique.values())
@@ -386,7 +414,9 @@ class MooketPageCrawlerMixin:
                 if root_idx is None or root_idx < 0:
                     self._log(f"未找到分类 [{target_category}] 的 level=0 节点")
                     return
-                switcher = page.locator('.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-switcher').nth(root_idx)
+                switcher = page.locator('.detail-left .arco-tree-node[data-level="0"] .arco-tree-node-switcher').nth(
+                    root_idx
+                )
                 if await switcher.count() > 0:
                     await switcher.click()
                     self._log(f"已点击分类 [{target_category}] 的展开箭头")
@@ -557,23 +587,33 @@ class MooketPageCrawlerMixin:
         full_category = products[0].get("product_category", "") if products else ""
         reverse_map = {v: k for k, v in self.CATEGORY_FULL_MAP.items()}
         target_category = reverse_map.get(full_category) or self.product_category or ""
-        scoped = await self._scoped_tree_nodes(page, target_category)
-        origin_nodes = [n for n in scoped if n.get("level") == "1" and n.get("text")]
-        origin_names = [n["text"] for n in origin_nodes]
+
+        # 虚拟滚动下旧实现的两处缺陷（合并按钮后价格覆盖率骤降的根因）：
+        # 1) 产地节点下标取自循环前的快照，SKU 点击使树滚动、节点被回收重建后
+        #    domIndex 失效，后续产地点击错位 → 渲染窗口里是别的产地的子节点；
+        # 2) 白名单取自单次 DOM 快照，而产地叶子默认折叠，快照里根本没有完整 SKU 集。
+        # 改为：产地顺序从全树滚动收集而来（滚过根节点后窗口无 level-0，归属跨步追踪），
+        # 每次点击前按 level+text 实时定位；白名单在点击展开该产地后即时读取其叶子。
+        full_nodes = await self._collect_full_scoped_nodes(page, target_category)
+        origin_names = [n["text"] for n in full_nodes if n.get("level") == "1" and n.get("text")]
+        origin_top = {n["text"]: n.get("scroll_top") for n in full_nodes if n.get("level") == "1" and n.get("text")}
+        if origin_names:
+            self._log(f"全树收集完成：{len(full_nodes)} 个节点 / {len(origin_names)} 个产地")
+
+        if not origin_names:
+            # 兜底：全树滚动收集失败（页面异常/树不可滚动）时退回单次快照
+            scoped = await self._scoped_tree_nodes(page, target_category)
+            origin_names = [n["text"] for n in scoped if n.get("level") == "1" and n.get("text")]
+            self._log(f"全树收集为空，退回单次快照：{len(origin_names)} 个产地")
 
         self._log(f"产地顺序: {origin_names}")
 
-        await page.evaluate("""() => {
-          const tree = document.querySelector('.detail-left .arco-tree');
-          if (tree) tree.scrollTop = 0;
-        }""")
+        await page.evaluate(_TREE_SCROLL_TO_FN, 0)
         await asyncio.sleep(1.0)
 
         processed_skus: set = set()
         total_idx = 0
-        for origin_idx, origin_node in enumerate(origin_nodes):
-            origin_name = origin_node["text"]
-            dom_index = origin_node["domIndex"]
+        for origin_idx, origin_name in enumerate(origin_names):
             if self.stop_flag:
                 self._log("收到停止信号，提前结束价格抓取")
                 break
@@ -583,39 +623,14 @@ class MooketPageCrawlerMixin:
                 continue
 
             self._log(f"切换产地 [{origin_idx}]: {origin_name}...")
-            try:
-                await page.evaluate(
-                    "(idx) => { const n = document.querySelectorAll('.detail-left .arco-tree-node')[idx]; if(n) n.scrollIntoView({block:'center'}); }",
-                    dom_index,
-                )
-                await asyncio.sleep(0.5)
-                await page.locator('.detail-left .arco-tree-node').nth(dom_index).click()
-
-                for _ in range(20):
-                    await asyncio.sleep(0.5)
-                    selected = await page.evaluate(
-                        """() => {
-                          const el = document.querySelector('.detail-left .arco-tree-node-selected');
-                          return el?.querySelector('.arco-tree-node-title-text div')?.textContent?.trim() || '';
-                        }"""
-                    )
-                    if selected == origin_name:
-                        break
-                await asyncio.sleep(jitter(0.5, 0.2))
-            except Exception as e:
-                if self._is_interrupted(e):
-                    self._log_interrupted("切换产地", e)
-                    return all_prices
-                self._log(f"  切换产地 '{origin_name}' 失败: {e}")
-                continue
-
-            visible_skus = await page.evaluate(
-                """() => {
-                  const nodes = document.querySelectorAll('.detail-left .arco-tree-node[data-level="2"]');
-                  return Array.from(nodes).map(n => n.getAttribute('packagecode') || '');
-                }"""
+            origin_skus, located = await self._expand_origin_and_read_skus(
+                page, target_category, origin_name, origin_top.get(origin_name)
             )
-            self._log(f"  {origin_name} 可见 {len(visible_skus)} 个 SKU")
+            if not located:
+                self._log(f"  未定位到产地节点 [{origin_name}]，跳过")
+                continue
+            await asyncio.sleep(jitter(0.5, 0.2))
+            self._log(f"  {origin_name} 子树内 {len(origin_skus)} 个 SKU")
 
             for product in origin_products:
                 if self.stop_flag:
@@ -624,8 +639,13 @@ class MooketPageCrawlerMixin:
                 sku_code = product["sku_code"]
                 if sku_code in processed_skus:
                     continue
-                if sku_code not in visible_skus:
-                    self._log(f"  SKU={sku_code} 不在当前视图 [{origin_name}]，跳过")
+                if sku_code not in origin_skus:
+                    self._log(f"  SKU={sku_code} 不在产地 [{origin_name}] 子树中，跳过")
+                    continue
+
+                # 虚拟滚动下目标节点可能不在渲染窗口：先滚到它再点击
+                if not await self._ensure_sku_node_visible(page, sku_code):
+                    self._log(f"  SKU={sku_code} 滚动后仍未渲染，跳过")
                     continue
 
                 total_idx += 1

@@ -24,6 +24,7 @@
 
 /* 资讯采集卡片：flex:1 与事件流平分左栏高度 */
 .console-workspace__article {
+  display: flex;
   flex: 1;
   min-height: 0;
   background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
