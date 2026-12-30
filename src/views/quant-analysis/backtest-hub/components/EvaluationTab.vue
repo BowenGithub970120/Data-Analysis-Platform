@@ -1,11 +1,5 @@
 <template>
   <div class="bh-tab-stack bh-tab-stack--evaluation">
-    <!-- 策略体检报告（产品化升级） -->
-    <StrategyHealthReport v-if="latestBacktestResult" />
-
-    <!-- 诊断洞察 + 行动建议（产品化升级） -->
-    <DiagnosticInsights v-if="latestBacktestResult" @navigate="handleInsightNavigate" />
-
     <!-- 月度收益热力 -->
     <div v-if="latestBacktestResult" class="bh-result-section glass-card">
       <div class="bh-result-section__header">
@@ -83,10 +77,6 @@
           </el-button>
         </div>
       </div>
-      <p class="bh-tearsheet-intro">
-        收益曲线、回撤、滚动指标、风险、能力归因、交易、全量指标、Round-Trip、容量、绩效归因等 10
-        类深度图表统一放在弹窗中查看，避免与页内图表重复。
-      </p>
     </div>
 
     <el-dialog v-model="showTearSheet" title="Pyfolio Tear Sheet 深度分析" width="82%" top="5vh">
@@ -236,8 +226,6 @@
   import type { PropType } from 'vue'
   import { ref, computed, watch, nextTick } from 'vue'
   import EvalMetricsPanel from '@/components/quant-analysis/EvalMetricsPanel.vue'
-  import StrategyHealthReport from '@/components/quant-analysis/StrategyHealthReport.vue'
-  import DiagnosticInsights from '@/components/quant-analysis/DiagnosticInsights.vue'
   import ReturnHeatmap from '@/components/quant-analysis/ReturnHeatmap.vue'
   import QuantTearSheetPanel from '@/components/quant-analysis/tearsheet/QuantTearSheetPanel.vue'
   import type { BacktestResult } from '@/api/quant/backtrader'
@@ -355,22 +343,11 @@
   const capacityChartRef = analysisChartRefs.capacity
   const rollingChartRef = analysisChartRefs.rolling
 
-  // ── 诊断洞察导航（跳转到对应 Tab）──
-  const emit = defineEmits<{ 'navigate-to-tab': [tab: string] }>()
-
-  function handleInsightNavigate(target: string) {
-    // 目标 Tab 名映射：optimization → 进阶分析/参数优化, risk → 风险与交易,
-    // live → 进阶分析/前向测试（二级视图由父组件消化）
-    const tabMap: Record<string, string> = {
-      optimization: 'advanced:optimization',
-      risk: 'risk',
-      live: 'advanced:forward'
+  defineExpose({
+    openTearSheet: () => {
+      showTearSheet.value = true
     }
-    const tab = tabMap[target]
-    if (tab) {
-      emit('navigate-to-tab', tab)
-    }
-  }
+  })
 </script>
 
 <style lang="scss" scoped>

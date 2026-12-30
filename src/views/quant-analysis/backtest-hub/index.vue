@@ -84,19 +84,35 @@
             <h2 class="bh-results__title">
               <i class="ri-bar-chart-grouped-line"></i>
               结果与下一步
+              <span class="bh-results__code" :class="`is-${gate.cls}`">{{ gate.code }}</span>
             </h2>
-            <p class="bh-results__source">{{ resultSourceText }}</p>
-            <p class="bh-results__source">回测结果仅供研究参考，不代表未来真实收益。</p>
+            <p class="bh-results__source">
+              <span>{{ resultSourceText }}</span>
+              <span class="bh-results__sep">|</span>
+              <span>{{ latestBacktestResult?.strategyName || selectedStrategy?.name || '—' }}</span>
+              <span class="bh-results__sep">|</span>
+              <span>{{ latestBacktestResult?.stockCode || '—' }}</span>
+              <span class="bh-results__sep">|</span>
+              <span
+                >{{ latestBacktestResult?.startDate || '—' }} ~
+                {{ latestBacktestResult?.endDate || '—' }}</span
+              >
+              <span class="bh-results__sep">|</span>
+              <span>回测结果仅供研究参考，不代表未来真实收益</span>
+            </p>
           </div>
           <BacktestResultActions
             :has-eval-data="hasEvalData"
             :latest-failure-reason="latestFailureReason"
             :has-any-result="hasAnyResult"
+            :gate-pass="gate.pass"
+            @go-to-forward="handleGoToForward"
             @go-to-paper-trade="goToPaperTrade"
             @deploy-to-live="handleDeployToLive"
             @open-factor-workspace="openFactorWorkspace"
             @show-compare="handleShowCompare"
             @add-to-compare="handleAddToCompare"
+            @tearsheet="handleOpenTearSheet"
             @export-eval-data="exportEvalData"
             @export-performance-report="exportPerformanceReport"
             @export-full-analysis-report="exportFullAnalysisReport"
@@ -104,6 +120,11 @@
           />
         </div>
       </div>
+
+      <ResultKpiStrip
+        v-if="hasAnyResult && !latestFailureReason && batchResultList.length <= 1"
+        :kpis="kpis"
+      />
 
       <QuantEmptyState
         v-if="!hasAnyResult"
@@ -155,6 +176,7 @@
         />
         <EvaluationTab
           v-if="activeResultTab === 'evaluation'"
+          ref="evaluationTabRef"
           :latest-backtest-result="latestBacktestResult"
           :monthly-return-rows="monthlyReturnRows"
           :month-columns="monthColumns"
@@ -165,7 +187,6 @@
           :yearly-summary-rows="yearlySummaryRows"
           :normalize-backtrader-result="normalizeBacktraderResultProp"
           :initial-capital="sharedBacktestParams.initialCapital ?? 100000"
-          @navigate-to-tab="handleNavigateToTab"
         />
         <!-- 风险与交易（合并 Tab：风险指标与交易行为共用同一份结果） -->
         <div v-if="activeResultTab === 'risk'" class="bh-tab-merge bh-tab-merge--risk-trade">
@@ -194,10 +215,6 @@
         <div v-if="activeResultTab === 'advanced'" class="bh-tab-stack bh-tab-stack--optimization">
           <div class="bh-advanced-switch">
             <el-segmented v-model="advancedView" :options="advancedOptions" />
-            <span class="bh-advanced-switch__hint">
-              参数优化：批量试参找最优组合 · 单次对比：与历史回测横向比较 ·
-              前向测试：用最新行情验证样本外表现
-            </span>
           </div>
           <OptimizationPanel
             v-if="advancedView === 'optimization'"
@@ -266,6 +283,8 @@
   import BacktestTopBar from './components/BacktestTopBar.vue'
   import BatchResultsOverview from './components/BatchResultsOverview.vue'
   import BacktestResultTabs from './components/BacktestResultTabs.vue'
+  import ResultKpiStrip from './components/ResultKpiStrip.vue'
+  import { useBacktestGate } from './composables/useBacktestGate'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import PageHeader from '../components/PageHeader.vue'
   import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '../quant-common'
@@ -301,6 +320,7 @@
     { label: '前向测试', value: 'forward' }
   ]
   const backtestConfigRef = ref<BacktestConfigInstance | null>(null)
+  const evaluationTabRef = ref<{ openTearSheet: () => void } | null>(null)
 
   // ── 数据 & 资产类型 ─────────────────────────────────────────
   const dataSource = useBacktestDataSource()
@@ -519,6 +539,9 @@
 
   const { resultSourceText, resultTabs } = summary
 
+  // ── 单一准入判定 ──────────────────────────────────────────────
+  const { gate, kpis } = useBacktestGate(latestBacktestResult)
+
   // ── P0 单一数据源 ─────────────────────────────────────────────
   // 页面内所有分析区块（OverView/Evaluation/风险面板/体检卡/诊断洞察）
   // 必须读同一份结果。历史回放或页面刷新时 latestBacktestResult 可能来自
@@ -591,17 +614,15 @@
     activeResultTab.value = fallbackTab?.key || 'overview'
   }
 
-  // 体检卡/诊断洞察下钻：'advanced:xxx' 表示进入进阶分析并切到对应二级视图
-  const handleNavigateToTab = (target: string) => {
-    const [tab, view] = target.split(':')
-    if (tab !== 'advanced') {
-      handleResultTabChange(tab)
-      return
-    }
-    if (view === 'optimization' || view === 'comparison' || view === 'forward') {
-      advancedView.value = view
-    }
+  const handleGoToForward = () => {
+    advancedView.value = 'forward'
     handleResultTabChange('advanced')
+  }
+
+  const handleOpenTearSheet = async () => {
+    activeResultTab.value = 'evaluation'
+    await nextTick()
+    evaluationTabRef.value?.openTearSheet()
   }
 
   const handleResultTabChange = (key: string) => {
@@ -853,10 +874,44 @@
     gap: var(--qa-space-3);
     align-items: center;
     margin-bottom: var(--qa-space-3);
+  }
 
-    &__hint {
-      font-size: 12px;
-      color: var(--art-gray-500);
+  .bh-results__code {
+    display: inline-flex;
+    gap: var(--qa-space-1);
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--qa-space-2);
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    border: 1px solid var(--qa-border);
+    border-radius: var(--radius-sm);
+
+    &.is-pass {
+      color: var(--el-color-success);
+      border-color: var(--el-color-success);
     }
+
+    &.is-warn {
+      color: var(--el-color-warning);
+      border-color: var(--el-color-warning);
+    }
+
+    &.is-fail {
+      color: var(--el-color-danger);
+      border-color: var(--el-color-danger);
+    }
+  }
+
+  .bh-results__source {
+    max-width: none;
+  }
+
+  .bh-results__sep {
+    margin: 0 var(--qa-space-2);
+    color: var(--qa-border);
   }
 </style>
