@@ -19,6 +19,7 @@
 
 import json
 import logging
+import os
 from datetime import datetime
 from typing import Any
 
@@ -154,6 +155,17 @@ def get_history(
         }
 
 
+def _history_keep_limit() -> int:
+    """快照保留条数（ADR-057 R-03）。
+
+    默认 500（与历史行为一致）；可用环境变量 ``ART_BACKTEST_HISTORY_KEEP`` 覆盖。
+    """
+    raw = os.environ.get("ART_BACKTEST_HISTORY_KEEP", "").strip()
+    if raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return 500
+
+
 def save_history(record: dict[str, Any]) -> dict[str, Any]:
     """保存（INSERT OR REPLACE）一条回测历史记录。返回格式与旧版一致。"""
     init_db()
@@ -173,8 +185,11 @@ def save_history(record: dict[str, Any]) -> dict[str, Any]:
         db.commit()
         db.refresh(existing if existing else obj)
 
-        # 保持最多 500 条记录
-        sub = select(BacktestHistory.id).order_by(BacktestHistory.created_at.desc()).limit(500)
+        # 保持最多 N 条记录
+        # ADR-057 R-03：修剪策略原先硬编码 500 条（切读后读侧可见窗口即此值），
+        # 现提为可配置：ART_BACKTEST_HISTORY_KEEP 覆盖，默认 500（行为不变）。
+        keep = _history_keep_limit()
+        sub = select(BacktestHistory.id).order_by(BacktestHistory.created_at.desc()).limit(keep)
         db.execute(sa_delete(BacktestHistory).where(BacktestHistory.id.notin_(sub)))
         db.commit()
 

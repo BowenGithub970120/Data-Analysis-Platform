@@ -17,7 +17,7 @@ Prometheus 监控指标注册表
 
 from __future__ import annotations
 
-from prometheus_client import REGISTRY, Counter, Gauge, Histogram
+from prometheus_client import REGISTRY, Gauge, Histogram
 
 
 def _reg(name: str, maker):
@@ -33,16 +33,26 @@ def _reg(name: str, maker):
         return REGISTRY._names_to_collectors[name]
 
 
-# ── HTTP 指标 ──────────────────────────────────────────────────────────────
-
-HTTP_REQUESTS_TOTAL = _reg(
-    "http_requests",
-    lambda: Counter(
-        "http_requests",
-        "Total HTTP requests",
-        ["method", "endpoint", "status_code"],
-    ),
+# ── 与 metrics.py 同名族的指标：统一 re-export（2026-12-31）────────────────────
+# 根因：本模块与 backend/src/shared/core/metrics.py **两套并存**，且各自定义了
+# 同名族指标（http_requests / http_slow_requests / cache_hits / cache_misses /
+# db_query_duration_seconds / db_query_errors）。旧模块的 _reg 是幂等的（先查再注册），
+# 新模块却是直接构造 → **谁先被导入谁成功、另一个抛**
+# `ValueError: Duplicated timeseries in CollectorRegistry`
+# （实测：`python -m backend.api_main` 启动即崩，API 进程起不来 → 三进程切换被阻塞）。
+#
+# 修法：同名族**一律以 metrics.py 为唯一真相源**，本模块只做 re-export。
+# label 定义两模块逐项一致（已核对），替换后使用方（middleware / cache / db 层）
+# 的 observe 调用不受影响。旧模块**独有**的指标（CACHE_SIZE / JOBS_QUEUE_DEPTH /
+# EXECUTOR_QUEUE_DEPTH / SYSTEM_* / HTTP_REQUEST_LATENCY）仍在本模块定义。
+from backend.src.shared.core.metrics import (  # noqa: E402,F401
+    CACHE_HITS,
+    CACHE_MISSES,
+    DB_QUERY_ERRORS,
+    HTTP_REQUESTS_TOTAL,
 )
+
+# ── HTTP 指标 ──────────────────────────────────────────────────────────────
 
 HTTP_REQUEST_LATENCY = _reg(
     "http_request_latency_seconds",
@@ -54,43 +64,11 @@ HTTP_REQUEST_LATENCY = _reg(
     ),
 )
 
-HTTP_SLOW_REQUESTS = _reg(
-    "http_slow_requests",
-    lambda: Counter(
-        "http_slow_requests",
-        "Slow HTTP requests by severity",
-        ["method", "endpoint", "severity"],
-    ),
-)
-
 # ── 缓存指标 ──────────────────────────────────────────────────────────────
-
-CACHE_HITS = _reg("cache_hits", lambda: Counter("cache_hits", "Total cache hits", ["cache_type"]))
-
-CACHE_MISSES = _reg("cache_misses", lambda: Counter("cache_misses", "Total cache misses", ["cache_type"]))
 
 CACHE_SIZE = _reg("cache_size", lambda: Gauge("cache_size", "Current cache entry count", ["cache_type"]))
 
 # ── 数据库指标 ──────────────────────────────────────────────────────────
-
-DB_QUERY_DURATION = _reg(
-    "db_query_duration_seconds",
-    lambda: Histogram(
-        "db_query_duration_seconds",
-        "Database query duration in seconds",
-        ["operation", "table"],
-        buckets=[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0],
-    ),
-)
-
-DB_QUERY_ERRORS = _reg(
-    "db_query_errors",
-    lambda: Counter(
-        "db_query_errors",
-        "Total database query errors",
-        ["operation", "table", "error_type"],
-    ),
-)
 
 # ── 作业队列指标（C6 / C9）────────────────────────────────────────────────
 

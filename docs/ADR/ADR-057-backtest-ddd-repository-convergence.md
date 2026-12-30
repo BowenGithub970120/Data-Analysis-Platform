@@ -212,3 +212,53 @@ D2 需要 owner **显式书面放宽**以下四项，缺一不可启动：`AC-A4
 > **证据说明**：A6 证伪与清理证据在本机桌面 `ART-backups-2026-11-09\a6-cleanup\`（不入库）；本批证据在 `ART-backups-2026-11-11\v03-full-closeout\`（写前 29 原件 / 整库快照 / junit 基线 / `qbc-cleanup\db\rollback-QBC-fixtures.sql` / `w2-equivalence.json` / `quant-baseline.json`），均不入库。关键数字与运行时错误已直接写入本 ADR，避免依赖不入库路径。全过程未伪造登录态、未手写任何指标。
 
 > 关联：`ADR-052`（回测结果单一事实源，2026-11-10 已追加「执行结果（归档分支收口）」章节）、`ADR-005` / `ADR-028`（双轨纪律）、`ADR-042`（降级必须可见）、`ADR-054`（前端分层）、`docs/NEXT.md`、`docs/QUANT-EVOLUTION.md` Q2-1。
+
+## 执行结果（2026-12-31 · D1 Step 2「切读」已落地，owner 批准）
+
+> owner 于 2026-12-31 批准 D1（并批准三个映射决策的默认方案）。本批完成 **Step 2（切读）**，Step 3/4 需等 **Step 2 → Step 3 之间的独立观测窗口（3 天，owner 默认值）** 到期后才能执行。D3（Step 0）已于 2026-11-11 落地（4 写端点 410）。
+
+### 两表现状对拍（2026-12-31 实测，只读）
+
+| 表 | 语义 | 行数 | 列数 |
+| --- | --- | --- | --- |
+| `quant_backtests`（DDD 轨） | 回测**任务生命周期** | **0**（A6 已清成归档空表） | 22 |
+| `backtest_history`（结果快照） | 回测**结果快照**（生产活路径落点） | **2**（真实回测） | 29 |
+
+- 仅 DDD 轨有：`commission / final_value / initial_capital / max_drawdown_duration / name / result_json / status / total_trades / updated_at`
+- 仅快照有：`alpha / asset_type / benchmark_* / beta / calmar_ratio / note / relative_return / returns_json / stock_code / stock_name / strategy_name / strategy_type / summary_json / timestamps_json / volatility`
+- 共有 13 列 → 与本 ADR §5.3 的实测一致；`status` 仍只存在于 DDD 侧。
+- 证据：桌面 `ART-backups-2026-12-30-phase0/d1-dual-track-parity-2026-12-31.json`
+
+### 三个映射决策的落地（owner 批准）
+
+| 编号 | 决策 | 本批落地 |
+| --- | --- | --- |
+| R-01 `status` 无映射目标 | **读侧显式标注降级** | 快照行 = 已完成回测的结果 → 映射为 `BacktestStatus.COMPLETED`；按 PENDING/RUNNING 过滤返回**空**（不伪造在途任务） |
+| R-02 主键模型冲突 | **业务键派生** | 读侧按 `created_at` 升序给每行分配稳定 int id（1..N）；新行只追加到末尾 → 既有序号稳定 |
+| R-03 修剪策略差异 | **500 条提为可配置项** | `backtest_history.save_history` 的保留条数改为 `ART_BACKTEST_HISTORY_KEEP` 覆盖（默认 500，行为不变） |
+
+### 实施内容
+
+1. 新增 `backend/src/apps/backtest/infrastructure/history_read_repository.py` —— `HistoryBacktestReadRepository`（只读适配器）+ `record_to_entity()` 映射。写方法 `save / delete / update_status` 一律抛 `NotImplementedError`（写路径已由 D3 封 410，避免「两处真相源」复活）。
+2. `application/dependencies.py` 的 `get_backtest_query_handler` 改为注入该只读适配器→ **读源唯一 = `backtest_history`**；写侧仍用 `SQLAlchemyBacktestRepository`（端点 410）。
+3. 新增契约锁 `backend/src/apps/backtest/tests/test_history_read_repository.py` （11 例：读源、序号稳定、status 语义、过滤降级、写封锁、R-03 可配置、映射边界）。
+
+### 实测验证
+
+- 端点级：`GET /api/backtest/` → 200，`total=2`，返回真实回测（`name=双均线交叉策略`、 `status=completed`、`total_return=-0.0576` 快照口径）；`GET /api/backtest/1` → 200； `POST /api/backtest/` → **410**（D3 门禁未被削弱）。
+- → **缺陷 D-A6-01（仪表盘「回测总数 / 最近回测」恒 0 / 恒空）已修复**。
+- 既有写门禁契约锁 `test_ddd_write_guard.py` 9 例仍全绿。
+
+### 已知降级（切读的代价，必须显式记账）
+
+1. **`strategy_id` 过滤失效**：快照 `strategy_id` 是策略编码字符串（如 `002_dual_ma`），DDD 侧是 DB 自增 int → 不可比 → 传入的 int 过滤条件被忽略（返回全部，而非返回空造成「没有数据」假象）。若前端要恢复按策略筛选，需引入「策略编码 ↔ int id」映射表。
+2. **`strategy_id` 映射为 0**（与既有 `_to_entity` 口径一致：非数字策略 ID 归 0）。
+3. **数值口径直用快照**：快照存小数绝对值（`total_return=-0.0576`），与 DDD `entities` 对 `>1` 指标按 `/100` 归一的口径不同（R-06）→ 本适配器**不做换算**，与 performance 页及生产活路径一致。
+4. **`initial_capital` / `final_value` 由 `equityCurve` 首/末值派生**；`max_drawdown_duration` 无来源 → 0；`commission` 沿用领域默认值。
+5. **删除会让序号前移**：int id 是位置序号（非持久化主键），删行后其后行的 id 会变。若需稳定主键，应落一张 `snapshot_id ↔ int_id` 映射表（属后续版本，不在本批）。
+
+### 未完成（按依赖顺序）
+
+- **Step 3（停旧写）**：DDD 写端点已被 D3 封 410 → 本步实为「清理残留写代码」（`SQLAlchemyBacktestRepository` 的 save/delete/update_status 与 D3 门禁注释的清理），等 Step 2 观测窗口（3 天）到期后执行。
+- **Step 4（删旧路径 / 出口清点）**：删 DDD 写路径代码、`quant_backtests` 表级「禁写」注释、 `db_layout_check` 纳入该表、README/PRD 同步。
+- **跨 app 契约测试试点**（ADR-049）：与本步同批推进，目标 app = `market_insight`。

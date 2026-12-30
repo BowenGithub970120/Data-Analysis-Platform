@@ -13,6 +13,7 @@ from backend.src.db import get_db as _get_db
 from ..domain.services import BacktestService
 from ..infrastructure.comparison_repository import ComparisonRepository, get_comparison_repository
 from ..infrastructure.experiment_service import ExperimentService
+from ..infrastructure.history_read_repository import HistoryBacktestReadRepository
 from ..infrastructure.regime_service import RegimeService
 from ..infrastructure.repositories import SQLAlchemyBacktestRepository
 from .command_handlers import BacktestCommandHandler
@@ -32,9 +33,17 @@ def _get_backtest_service() -> BacktestService:
 def get_backtest_query_handler(
     db: Session = Depends(_get_db),
 ) -> BacktestQueryHandler:
-    """构造 query handler 并注入已绑定 db session 的 repository。"""
-    repo = SQLAlchemyBacktestRepository(db=db)
-    return BacktestQueryHandler(repository=repo)
+    """构造 query handler 并注入 **backtest_history 只读适配器**（ADR-057 D1 Step 2 切读）。
+
+    2026-12-31：读源由 DDD 轨切到结果快照。实测依据：
+      · ``quant_backtests``（DDD 轨，22 列）= **0 行**（A6 已清成归档空表，D3 已封写端点）
+      · ``backtest_history``（结果快照，29 列）= **2 行**（真实回测，生产活路径落点）
+    → 读侧继续读 DDD 轨会让仪表盘「回测总数 / 最近回测」恒为 0（缺陷 D-A6-01）。
+    切读后读源唯一；写侧仍用 ``SQLAlchemyBacktestRepository``，且 D3 已把写端点封成 410。
+
+    ``db`` 依赖保留（不改动依赖图形状，避免影响既有 override 与契约锁）。
+    """
+    return BacktestQueryHandler(repository=HistoryBacktestReadRepository())
 
 
 def get_backtest_command_handler(
