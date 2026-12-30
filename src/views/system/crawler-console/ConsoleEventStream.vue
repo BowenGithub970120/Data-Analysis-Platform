@@ -250,9 +250,9 @@
 <style scoped lang="scss">
   .cc-stream {
     display: flex;
-    flex: 1;
+    flex: 0 0 auto;
     flex-direction: column;
-    min-height: 0;
+    max-height: 300px;
     overflow: hidden;
     background: linear-gradient(180deg, var(--cc-surface-1), var(--cc-surface-2));
     border: 1px solid var(--cc-border);
