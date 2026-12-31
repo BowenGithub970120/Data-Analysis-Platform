@@ -38,7 +38,7 @@
 // 两栏骨架：左图表卡 + 右指标/明细栏
 .analysis-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 14px;
   align-items: stretch;
 }
@@ -127,11 +127,12 @@
 }
 
 .analysis-row__value {
-  width: 96px;
+  flex: 0 0 104px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--art-gray-900);
   text-align: right;
+  white-space: nowrap;
 }
 
 // 合计行：无占比条的收口行
@@ -183,10 +184,10 @@
   }
 }
 
-// 图表容器：统一 220px 高，交由 echarts 自适应
+// 图表容器：统一 340px 高，与右侧明细卡等高，避免卡片下方大片留白
 .analysis-chart {
   width: 100%;
-  height: 220px;
+  height: 340px;
 }
 
 // 脚注：一句低对比说明

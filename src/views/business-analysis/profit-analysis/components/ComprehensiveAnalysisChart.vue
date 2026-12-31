@@ -570,6 +570,7 @@
     position: relative;
 
     :deep(.el-tabs__header) {
+      padding: 0 12px;
       margin: 0;
     }
 
