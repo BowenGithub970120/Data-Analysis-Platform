@@ -97,7 +97,7 @@ export function useBacktestGate(result: Ref<BacktestResult | null>): {
         key: 'maxDrawdown',
         label: '最大回撤',
         value: `${(Math.abs(r.maxDrawdown) * 100).toFixed(2)}%`,
-        tone: 'down',
+        tone: '',
         hint: `红线 ${(ADMISSION_THRESHOLDS.maxDrawdown * 100).toFixed(0)}%`,
         admission: checks[1]?.ok ?? null
       },

@@ -15,9 +15,10 @@
  *  7. 页头动效       prefers-reduced-motion 与 :focus-visible 必须存在于设计底座
  *
  * 用法：
- *   node scripts/quant_design_gate.mjs             # 基线模式（pre-commit 用）
- *   node scripts/quant_design_gate.mjs --strict    # 全量扫描，输出所有存量
- *   node scripts/quant_design_gate.mjs --worktree  # 检查未暂存改动（开发中自验）
+ *   node scripts/quant_design_gate.mjs              # 基线模式（pre-commit 用）
+ *   node scripts/quant_design_gate.mjs --strict     # 全量扫描，输出所有存量
+ *   node scripts/quant_design_gate.mjs --worktree   # 检查未暂存改动（开发中自验）
+ *   node scripts/quant_design_gate.mjs --base <ref> # CI：检查 base...HEAD 新增行
  */
 
 import fs from 'node:fs'
@@ -28,10 +29,15 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const STRICT = process.argv.includes('--strict')
+const baseIdx = process.argv.indexOf('--base')
+const BASE = baseIdx >= 0 ? process.argv[baseIdx + 1] : null
 // --worktree：检查未暂存的工作区改动，便于动手过程中自验
-const DIFF_ARGS = process.argv.includes('--worktree')
-  ? ['diff', '-U0']
-  : ['diff', '--cached', '-U0']
+// --base <ref>：CI 模式，与 check-new-any.mjs 一致只判 base...HEAD 的新增行
+const DIFF_ARGS = BASE
+  ? ['diff', `${BASE}...HEAD`, '-U0']
+  : process.argv.includes('--worktree')
+    ? ['diff', '-U0']
+    : ['diff', '--cached', '-U0']
 const SCOPE = [
   'src/views/quant-analysis',
   'src/components/quant-analysis',
@@ -201,10 +207,9 @@ function check() {
 }
 
 const found = check()
+const MODE_LABEL = STRICT ? '（全量）' : BASE ? `（${BASE}...HEAD 新增行）` : '（暂存新增行）'
 if (found.length) {
-  console.error(
-    `\n❌ 量化设计门禁：发现 ${found.length} 处违规${STRICT ? '（全量）' : '（暂存新增行）'}\n`
-  )
+  console.error(`\n❌ 量化设计门禁：发现 ${found.length} 处违规${MODE_LABEL}\n`)
   for (const v of found.slice(0, 40)) {
     console.error(`  [${v.rule}] ${v.file}${v.no ? ':' + v.no : ''} — ${v.message}`)
     if (v.text) console.error(`      ${v.text}`)
@@ -215,4 +220,4 @@ if (found.length) {
   )
   process.exit(1)
 }
-console.log(`✅ 量化设计门禁通过${STRICT ? '（全量）' : '（暂存新增行）'}`)
+console.log(`✅ 量化设计门禁通过${MODE_LABEL}`)

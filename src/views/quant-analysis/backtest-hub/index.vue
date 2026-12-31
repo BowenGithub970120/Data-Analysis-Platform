@@ -77,48 +77,70 @@
     </div>
 
     <div class="bh-results bh-results--refined">
-      <div class="bh-results__hero glass-card">
-        <div class="bh-results__header">
-          <div class="bh-results__heading">
-            <span class="bh-results__eyebrow">Research output</span>
-            <h2 class="bh-results__title">
-              <i class="ri-bar-chart-grouped-line"></i>
-              结果与下一步
-              <span class="bh-results__code" :class="`is-${gate.cls}`">{{ gate.code }}</span>
-            </h2>
-            <p class="bh-results__source">
-              <span>{{ resultSourceText }}</span>
-              <span class="bh-results__sep">|</span>
-              <span>{{ latestBacktestResult?.strategyName || selectedStrategy?.name || '—' }}</span>
-              <span class="bh-results__sep">|</span>
-              <span>{{ latestBacktestResult?.stockCode || '—' }}</span>
-              <span class="bh-results__sep">|</span>
-              <span
-                >{{ latestBacktestResult?.startDate || '—' }} ~
-                {{ latestBacktestResult?.endDate || '—' }}</span
-              >
-              <span class="bh-results__sep">|</span>
-              <span>回测结果仅供研究参考，不代表未来真实收益</span>
-            </p>
+      <!-- 单一决策首屏：结论 → 准入依据 → 下一步 -->
+      <div class="bh-results__hero">
+        <div class="bh-results__heading">
+          <h2 class="bh-results__title">
+            <i class="ri-bar-chart-grouped-line"></i>
+            结果与下一步
+          </h2>
+          <div class="bh-results__verdict" role="status" aria-live="polite">
+            <span
+              v-if="heroVerdict.showCode"
+              class="bh-results__code"
+              :class="`is-${heroVerdict.cls}`"
+              >{{ heroVerdict.code }}</span
+            >
+            <strong class="bh-results__conclusion">{{ heroVerdict.headline }}</strong>
           </div>
-          <BacktestResultActions
-            :has-eval-data="hasEvalData"
-            :latest-failure-reason="latestFailureReason"
-            :has-any-result="hasAnyResult"
-            :gate-pass="gate.pass"
-            @go-to-forward="handleGoToForward"
-            @go-to-paper-trade="goToPaperTrade"
-            @deploy-to-live="handleDeployToLive"
-            @open-factor-workspace="openFactorWorkspace"
-            @show-compare="handleShowCompare"
-            @add-to-compare="handleAddToCompare"
-            @tearsheet="handleOpenTearSheet"
-            @export-eval-data="exportEvalData"
-            @export-performance-report="exportPerformanceReport"
-            @export-full-analysis-report="exportFullAnalysisReport"
-            @export-remote-report="handleExportRemoteReport"
-          />
+          <p
+            v-for="(line, index) in heroVerdict.details"
+            :key="index"
+            class="bh-results__detail"
+            :class="{ 'is-error': line.isError }"
+          >
+            {{ line.text }}
+          </p>
+          <div v-if="basisChips.length" class="bh-results__basis" aria-label="准入结论依据">
+            <span
+              v-for="chip in basisChips"
+              :key="chip.text"
+              class="bh-results__basis-chip"
+              :class="chip.cls"
+              >{{ chip.text }}</span
+            >
+          </div>
+          <div class="bh-results__source">
+            <span>{{ resultSourceText }}</span>
+            <span>{{ latestBacktestResult?.strategyName || selectedStrategy?.name || '—' }}</span>
+            <span>{{ latestBacktestResult?.stockCode || '—' }}</span>
+            <span
+              >{{ latestBacktestResult?.startDate || '—' }} ~
+              {{ latestBacktestResult?.endDate || '—' }}</span
+            >
+          </div>
         </div>
+        <BacktestResultActions
+          :has-eval-data="hasEvalData"
+          :has-any-result="hasAnyResult"
+          :gate="gate"
+          :status="heroVerdict.status"
+          :disabled-reason="disabledReason"
+          :is-batch="isBatch"
+          :batch-count="batchResultList.length"
+          :latest-failure-reason="latestFailureReason"
+          @go-to-forward="handleGoToForward"
+          @go-to-paper-trade="goToPaperTrade"
+          @deploy-to-live="handleDeployToLive"
+          @open-factor-workspace="openFactorWorkspace"
+          @show-compare="handleShowCompare"
+          @add-to-compare="handleAddToCompare"
+          @tearsheet="handleOpenTearSheet"
+          @export-eval-data="exportEvalData"
+          @export-performance-report="exportPerformanceReport"
+          @export-full-analysis-report="exportFullAnalysisReport"
+          @export-remote-report="handleExportRemoteReport"
+        />
       </div>
 
       <ResultKpiStrip
@@ -149,7 +171,13 @@
         @focus-result="focusResult"
       />
 
-      <div v-else>
+      <div
+        v-else
+        :id="`bh-result-panel-${activeResultTab}`"
+        role="tabpanel"
+        :aria-labelledby="`bh-result-tab-${activeResultTab}`"
+        tabindex="0"
+      >
         <BacktestResultTabs
           :active-tab="activeResultTab"
           :tabs="resultTabs"
@@ -158,21 +186,14 @@
 
         <OverviewTab
           v-if="activeResultTab === 'overview'"
-          :batch-result-list="batchResultList"
-          :batch-headline="batchHeadline"
           :latest-backtest-result="latestBacktestResult"
           :last-run-summary="lastRunSummary"
           :latest-task-failure-list="latestTaskFailureList"
           :latest-failure-hint="latestFailureHint"
-          :latest-failure-reason="latestFailureReason"
-          :has-eval-data="hasEvalData"
-          :format-percent="formatPercent"
           :visualization-series="visualizationSeries"
           :equity-compare-chart-data="equityCompareChartData"
           :trade-signal-kline="tradeSignalKline"
           :trade-signal-trades="tradeSignalTrades"
-          @focus-result="focusResult"
-          @handle-show-compare="handleShowCompare"
         />
         <EvaluationTab
           v-if="activeResultTab === 'evaluation'"
@@ -231,6 +252,8 @@
           />
         </div>
       </div>
+
+      <p class="bh-results__disclaimer">回测结果仅供研究参考，不代表未来真实收益</p>
     </div>
 
     <CompareDialog
@@ -285,6 +308,7 @@
   import BacktestResultTabs from './components/BacktestResultTabs.vue'
   import ResultKpiStrip from './components/ResultKpiStrip.vue'
   import { useBacktestGate } from './composables/useBacktestGate'
+  import { useBacktestHero } from './composables/useBacktestHero'
   import QuantEmptyState from '@/components/quant-analysis/QuantEmptyState.vue'
   import PageHeader from '../components/PageHeader.vue'
   import { canAccessTrading, QUANT_TRADING_DENIED_MSG } from '../quant-common'
@@ -542,6 +566,24 @@
   // ── 单一准入判定 ──────────────────────────────────────────────
   const { gate, kpis } = useBacktestGate(latestBacktestResult)
 
+  // ── 决策首屏：结论 → 准入依据 → 下一步（批量态只从 batchHeadline/batchResultList 派生）──
+  const isBatch = computed(() => batchResultList.value.length > 1)
+  const isCancelled = computed(
+    () => latestTaskPanel.value?.status === 'cancelled' && !latestBacktestResult.value
+  )
+  const { heroVerdict, basisChips, disabledReason } = useBacktestHero({
+    hasAnyResult,
+    hasEvalData,
+    isCancelled,
+    isBatch,
+    latestFailureReason,
+    latestFailureHint,
+    latestTaskStatusText,
+    batchResultList,
+    batchHeadline,
+    gate
+  })
+
   // ── P0 单一数据源 ─────────────────────────────────────────────
   // 页面内所有分析区块（OverView/Evaluation/风险面板/体检卡/诊断洞察）
   // 必须读同一份结果。历史回放或页面刷新时 latestBacktestResult 可能来自
@@ -590,7 +632,7 @@
 
   // ── 加入对比列表（调用 comparisonApi.create）──
   const handleAddToCompare = async () => {
-    if (!latestBacktestResult.value) return
+    if (isBatch.value || !latestBacktestResult.value) return
     try {
       const { comparisonApi } = await import('@/api/quant/comparison')
       const taskId = latestBacktestResult.value.id || `bt_${Date.now()}`
@@ -689,34 +731,37 @@
     }
   }
 
-  // 快捷键
+  // 快捷键（Alt+R 避免拦截浏览器刷新；Ctrl/Cmd+1..4 走统一的 Tab 切换）
   const handleKeydown = (e: KeyboardEvent) => {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'r') {
+      e.preventDefault()
+      if (sharedStore.lastBacktestResult) {
+        focusResult(sharedStore.lastBacktestResult)
+        handleStartBacktest()
+        ElMessage.success('已回填最近一次回测，可直接重新执行')
+      } else {
+        ElMessage.info('请先完成一次回测后再使用快捷重跑')
+      }
+      return
+    }
     if (e.ctrlKey || e.metaKey) {
       switch (e.key.toLowerCase()) {
         case 'k':
           e.preventDefault()
           showHistory.value = true
           break
-        case 'r':
-          e.preventDefault()
-          if (sharedStore.lastBacktestResult) {
-            focusResult(sharedStore.lastBacktestResult)
-            handleStartBacktest()
-            ElMessage.success('已回填最近一次回测，可直接重新执行')
-          } else {
-            ElMessage.info('请先完成一次回测后再使用快捷重跑')
-          }
-          break
         case '1':
         case '2':
         case '3':
         case '4': {
+          e.preventDefault()
+          if (!hasAnyResult.value || isBatch.value || latestFailureReason.value) {
+            ElMessage.info('当前状态无分析视图可切换')
+            return
+          }
           const tabMap = ['overview', 'evaluation', 'risk', 'advanced'] as const
           const nextTab = tabMap[Number(e.key) - 1]
-          const targetTab = resultTabs.value.find((tab) => tab.key === nextTab)
-          if (targetTab && !targetTab.disabled) {
-            activeResultTab.value = nextTab
-          }
+          handleResultTabChange(nextTab)
           break
         }
       }
@@ -883,12 +928,17 @@
     height: 20px;
     padding: 0 var(--qa-space-2);
     font-family: var(--font-mono, monospace);
-    font-size: 12px;
+    font-size: var(--qa-font-xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     vertical-align: middle;
     border: 1px solid var(--qa-border);
     border-radius: var(--radius-sm);
+
+    &.is-wait {
+      color: var(--qa-text-sub);
+      border-color: var(--qa-border);
+    }
 
     &.is-pass {
       color: var(--el-color-success);
@@ -906,12 +956,9 @@
     }
   }
 
-  .bh-results__source {
-    max-width: none;
-  }
-
-  .bh-results__sep {
-    margin: 0 var(--qa-space-2);
+  .bh-results__code + .bh-results__conclusion::before {
+    margin-right: var(--qa-space-2);
     color: var(--qa-border);
+    content: '｜';
   }
 </style>

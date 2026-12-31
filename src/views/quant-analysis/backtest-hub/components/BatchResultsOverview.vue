@@ -13,7 +13,7 @@
       </div>
     </div>
     <div class="bh-kpi-grid bh-kpi-grid--config">
-      <div class="bh-kpi-card bh-kpi-card--primary">
+      <div class="bh-kpi-card">
         <div class="bh-kpi-card__label">平均收益</div>
         <div class="bh-kpi-card__value" :class="batchHeadline.avgReturn >= 0 ? 'up' : 'down'">
           {{ formatPercent(batchHeadline.avgReturn) }}
@@ -27,7 +27,7 @@
       </div>
       <div class="bh-kpi-card">
         <div class="bh-kpi-card__label">平均回撤</div>
-        <div class="bh-kpi-card__value down">{{ formatPercent(batchHeadline.avgDrawdown) }}</div>
+        <div class="bh-kpi-card__value">{{ formatPercent(batchHeadline.avgDrawdown) }}</div>
       </div>
       <div class="bh-kpi-card">
         <div class="bh-kpi-card__label">平均夏普</div>
@@ -53,7 +53,7 @@
       </el-table-column>
       <el-table-column prop="maxDrawdown" label="最大回撤" width="120">
         <template #default="{ row }">
-          <span class="down">{{ formatPercent(row.maxDrawdown) }}</span>
+          <span>{{ formatPercent(row.maxDrawdown) }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="sharpeRatio" label="夏普比率" width="100" />

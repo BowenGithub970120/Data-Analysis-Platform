@@ -73,3 +73,10 @@
 | `data/app/market_prices.db` | 0.35 | ok | 5 | 一致 |
 | 2026-12-31 00:45 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=0 scheduler=2 worker=2; P2:重复进程=api=0 scheduler=2 |
 | 2026-12-31 01:06 | 🟠 | 0/0/0/0 | 0 | P1:进程拓扑=api=2 scheduler=2 worker=2; P2:重复进程=api=2 scheduler=2 |
+
+## 2026-12-31 09:38 最小告警脚本首次实跑（ADR-050 决策 4）
+
+- 脚本：`backend/scripts/minimal_alert.py`（`--self-test` 6/6 PASS；只读复用 `j05_canary_check.py --json --no-log` / `health_probe.probe_once` / `db_backup.py --verify`）。
+- 本地通知：JSONL 告警日志 + 60min 冷却去重 + 恢复记录 + 可选 `--toast`；证据在桌面 `ART-backups-2026-12-30-phase0/minimal-alert/`。
+- 实测：`ALERT｜活跃 1｜本次通知 1` —— `canary:P1` 进程拓扑 `api=0 scheduler=0 worker=0`（三进程切换未执行，属真实状态；非告警脚本缺陷）；`db_backup.py --verify` 通过、备份新鲜度未超 24h；未传 `--target`，进程端点检查按设计跳过。
+- 进程掉线端到端验证：`--skip-canary --skip-backup --target http://127.0.0.1:9/health` → `critical process_down` 正确触发（EXIT=1）。

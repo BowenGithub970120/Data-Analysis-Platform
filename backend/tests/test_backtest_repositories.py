@@ -99,11 +99,10 @@ class TestSQLAlchemyBacktestRepository:
             assert repo._db is None
 
     def test_save_new_backtest(self, mock_db_session):
-        """测试保存新回测"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = None
-        mock_db_session.query.return_value = mock_query
+        """新建回测路径已封死（ADR-057 D1 Step 3：quant_backtests 为归档禁写表）。
 
+        保留原函数名避免 nodeid 漂移；断言完全不触碰数据库。
+        """
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
         backtest = Backtest(
             strategy_id=1,
@@ -112,27 +111,14 @@ class TestSQLAlchemyBacktestRepository:
             end_date=date(2024, 12, 31),
         )
 
-        with patch(
-            "backend.src.apps.backtest.infrastructure.repositories._to_model", return_value=MagicMock()
-        ) as mock_to_model:
-            mock_model = MagicMock()
-            mock_model.id = 1
-            mock_to_model.return_value = mock_model
-            mock_db_session.add = MagicMock()
-            mock_db_session.commit = MagicMock()
-            mock_db_session.refresh = MagicMock()
-
-            result = repo.save(backtest)
-            _ = result  # used for future assertion
-
-            assert backtest.id == 1
+        with pytest.raises(NotImplementedError, match="backtest_history"):
+            repo.save(backtest)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.add.assert_not_called()
+        mock_db_session.commit.assert_not_called()
 
     def test_save_existing_backtest(self, mock_db_session, mock_model):
-        """测试保存已存在的回测"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = mock_model
-        mock_db_session.query.return_value = mock_query
-
+        """更新已有回测路径同样已封死（ADR-057 D1 Step 3）。"""
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
         backtest = Backtest(
             id=1,
@@ -142,10 +128,11 @@ class TestSQLAlchemyBacktestRepository:
             end_date=date(2024, 12, 31),
         )
 
-        result = repo.save(backtest)
-
-        assert result == backtest
-        assert mock_model.name == "更新后的回测"
+        with pytest.raises(NotImplementedError, match="backtest_history"):
+            repo.save(backtest)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.commit.assert_not_called()
+        assert mock_model.name == "测试回测"
 
     def test_get_by_id_found(self, mock_db_session, mock_model):
         """测试通过 ID 获取回测（存在）"""
@@ -219,53 +206,38 @@ class TestSQLAlchemyBacktestRepository:
         mock_query.filter.assert_called()
 
     def test_delete_found(self, mock_db_session, mock_model):
-        """测试删除回测（存在）"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = mock_model
-        mock_db_session.query.return_value = mock_query
-        mock_db_session.delete = MagicMock()
-        mock_db_session.commit = MagicMock()
-
+        """删除路径已封死（ADR-057 D1 Step 3：禁写表不允许删行）。"""
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
-        result = repo.delete(1)
-
-        assert result is True
-        mock_db_session.delete.assert_called_once()
+        with pytest.raises(NotImplementedError, match="禁写表"):
+            repo.delete(1)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.delete.assert_not_called()
+        mock_db_session.commit.assert_not_called()
 
     def test_delete_not_found(self, mock_db_session):
-        """测试删除回测（不存在）"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = None
-        mock_db_session.query.return_value = mock_query
-
+        """不存在行时同样封死（避免「删不存在=放行」旁路）。"""
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
-        result = repo.delete(999)
-
-        assert result is False
+        with pytest.raises(NotImplementedError, match="禁写表"):
+            repo.delete(999)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.delete.assert_not_called()
 
     def test_update_status_found(self, mock_db_session, mock_model):
-        """测试更新状态（存在）"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = mock_model
-        mock_db_session.query.return_value = mock_query
-        mock_db_session.commit = MagicMock()
-
+        """改状态路径已封死（ADR-057 D1 Step 3：状态只存在于 backtest_history）。"""
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
-        result = repo.update_status(1, BacktestStatus.COMPLETED)
-
-        assert result is True
-        assert mock_model.status == "completed"
+        with pytest.raises(NotImplementedError, match="禁写表"):
+            repo.update_status(1, BacktestStatus.COMPLETED)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.commit.assert_not_called()
+        assert mock_model.status == "pending"
 
     def test_update_status_not_found(self, mock_db_session):
-        """测试更新状态（不存在）"""
-        mock_query = MagicMock()
-        mock_query.filter.return_value.first.return_value = None
-        mock_db_session.query.return_value = mock_query
-
+        """不存在行时同样封死（避免「改不存在的行=放行」旁路）。"""
         repo = SQLAlchemyBacktestRepository(db=mock_db_session)
-        result = repo.update_status(999, BacktestStatus.COMPLETED)
-
-        assert result is False
+        with pytest.raises(NotImplementedError, match="禁写表"):
+            repo.update_status(999, BacktestStatus.COMPLETED)
+        mock_db_session.query.assert_not_called()
+        mock_db_session.commit.assert_not_called()
 
 
 class TestToModel:

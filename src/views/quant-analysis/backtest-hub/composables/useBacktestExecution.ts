@@ -23,6 +23,7 @@ import { normalizeDataSourceLabel } from './dataSourceLabel'
 import {
   formatStreamStepLabel,
   normalizeTaskMessage,
+  normalizeTaskErrorMessage,
   parseMetricNumber,
   buildReturnsFromEquityCurve,
   extractTradesFromResult,
@@ -195,9 +196,10 @@ export function useBacktestExecution(
 
   const latestFailureReason = computed(() => {
     const task = latestTaskPanel.value
-    if (!task) return ''
-    const raw = String(task.errorMessage || task.message || '').trim()
-    if (!raw || raw === '回测流式任务已结束') return ''
+    // 只有失败任务才有失败原因，避免成功任务的进度消息被误判为 FAIL
+    if (!task || task.status !== 'failed') return ''
+    const raw = normalizeTaskErrorMessage(task.errorMessage || task.message)
+    if (!raw) return ''
     if (/xtquant 数据源不可用|xtquant 无法获取参考周期数据|xtquant 数据获取失败/i.test(raw)) {
       return 'xtquant 未连接、无权限或当前标的/周期未返回数据'
     }

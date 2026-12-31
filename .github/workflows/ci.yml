@@ -15,6 +15,25 @@ jobs:
       - name: Check Legacy routes not growing
         run: bash scripts/check-legacy-routes.sh
 
+  # ── 本地 pre-commit 后端门禁镜像（基线只减不增）──
+  # 2026-12-31 接入：这四道门禁此前只在 .husky/pre-commit 里跑，CI 0 引用 ——
+  # 「本地提交门禁绿 ≠ CI 门禁绿」。与 pre-commit 共用同一份基线文件，判据一致。
+  backend-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Path & cross-app architecture gate
+        run: python backend/scripts/architecture_gate.py
+      - name: Backend rules gate (GiantFile / RawSQL / DDL / Commit)
+        run: python backend/scripts/backend_gate.py
+      - name: DDD layering gate (backend/.arch_rules.json)
+        run: python backend/scripts/check_architecture.py --gate --summary
+      - name: Contract test coverage gate (ADR-049 决策 1)
+        run: python backend/scripts/contract_coverage_gate.py
+
   # ── Python 后端检查 ──
   backend:
     runs-on: ubuntu-latest
@@ -115,6 +134,9 @@ jobs:
         run: |
           git fetch --depth=1 origin develop 2>/dev/null || true
           node scripts/check-new-any.mjs --base origin/develop
+      # 与 check-new-any 同源：仅判断 base...HEAD 新增行，存量违规不阻断
+      - name: Quant design gate (staged/base diff)
+        run: node scripts/quant_design_gate.mjs --base origin/develop
       - name: Type check
         run: pnpm type-check
       - name: Lint
@@ -123,6 +145,11 @@ jobs:
         run: pnpm audit --audit-level=high
       - name: Run frontend tests
         run: pnpm test -- --reporter=verbose
+      # 生产构建与体积门禁此前只在 pre-commit 条件触发，CI 缺位
+      - name: Production build
+        run: pnpm build
+      - name: Chunk budget gate
+        run: node scripts/chunk_budget_gate.mjs
 
   # ── 数据源隔离合规（ADR-021 三卡口：source 列 / UNIQUE 含 source / 存量干净）──
   # 独立 job：对 data/app、backend/data、data/cattle_global 全部 .db 只读跑抽检脚本。

@@ -1,0 +1,4829 @@
+<!doctype html>
+<!-- ═══════════════════════════════════════════════════════════════════════════
+  策略回测 · Cockpit 重设计 — 单文件高保真效果原型
+  自包含 / 零外部依赖 / 静态演示数据（页面内已标注"演示"）
+  评审入口：右上角「评审控制台」（7 态 / 主题 / 角色 / 浮层 / 视图 / 场景 / 快捷键）
+═══════════════════════════════════════════════════════════════════════════ -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>策略回测 · BACKTEST COMMAND CENTER（效果原型）</title>
+    <style>
+      /* ═══ 1. 设计令牌（Phase 1 定稿）═══ */
+      :root {
+        --bg-canvas: #fafbfc;
+        --surface: #ffffff;
+        --sunken: #f2f4f5;
+        --border: rgba(0, 0, 0, 0.08);
+        --border-strong: rgba(0, 0, 0, 0.14);
+        --t-title: #323251;
+        --t-secondary: #4d5875;
+        --t-muted: #636d88;
+        --primary: #5d87ff;
+        --primary-solid: #4a6ccc;
+        --primary-soft: rgba(93, 135, 255, 0.1);
+        --success: #008156;
+        --warning: #9c6400;
+        --error: #c44844;
+        --info: #597494;
+        --success-soft: rgba(0, 129, 86, 0.1);
+        --warning-soft: rgba(156, 100, 0, 0.1);
+        --error-soft: rgba(196, 72, 68, 0.1);
+        --info-soft: rgba(89, 116, 148, 0.1);
+        --up: #c44844;
+        --down: #008156; /* 红涨绿跌（图表填充可用原始红绿） */
+        --shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+        --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+        --r-sm: 6px;
+        --r-md: 8px;
+        --r-lg: 12px;
+        --sidebar-w: 220px;
+        --rail-w: 216px;
+        --drawer-w: 320px;
+        --sheet-w: 440px;
+        --fs-xs: 11px;
+        --fs-sm: 12px;
+        --fs-md: 13px;
+        --fs-base: 14px;
+        --fs-lg: 16px;
+        --fs-xl: 20px;
+        --fs-xxl: 28px;
+        /* 语义色（决策带 / 徽章通用） */
+        --sem-wait: var(--info);
+        --sem-batch: var(--primary);
+        --sem-pass: var(--success);
+        --sem-warn: var(--warning);
+        --sem-fail: var(--error);
+      }
+      html.dark {
+        --bg-canvas: #070707;
+        --surface: #161618;
+        --sunken: #17171c;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --t-title: #e3e3e8;
+        --t-secondary: #ababba;
+        --t-muted: #9da5af;
+        --success: #009367;
+        --warning: #af7600;
+        --error: #dc5e58;
+        --info: #6a85a7;
+        --up: #f56c6c;
+        --down: #67c23a;
+        --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+        --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+        --primary-soft: rgba(93, 135, 255, 0.14);
+        --success-soft: rgba(0, 147, 103, 0.14);
+        --warning-soft: rgba(175, 118, 0, 0.14);
+        --error-soft: rgba(220, 94, 88, 0.14);
+        --info-soft: rgba(106, 133, 167, 0.14);
+      }
+      /* ═══ 2. 基础与工具 ═══ */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        height: 100vh;
+        overflow: hidden;
+        font-family:
+          -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+          sans-serif;
+        font-size: var(--fs-base);
+        color: var(--t-secondary);
+        background: var(--bg-canvas);
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        cursor: pointer;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: var(--t-title);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum';
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+      kbd {
+        font-family: inherit;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        border: 1px solid var(--border-strong);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        padding: 0 4px;
+        line-height: 16px;
+        background: var(--sunken);
+      }
+      .ic {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .ic-s {
+        width: 12px;
+        height: 12px;
+      }
+      .ic-l {
+        width: 16px;
+        height: 16px;
+      }
+      .up {
+        color: var(--up);
+      }
+      .down {
+        color: var(--down);
+      }
+      .muted {
+        color: var(--t-muted);
+      }
+      .strong {
+        color: var(--t-title);
+        font-weight: 600;
+      }
+      /* ═══ 3. App 骨架（Cockpit 网格）═══ */
+      .app {
+        height: 100vh;
+        display: grid;
+        grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      }
+      .main {
+        display: grid;
+        grid-template-rows: 56px 112px minmax(0, 1fr) 32px;
+        min-width: 0;
+        min-height: 0;
+      }
+      .body-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: var(--rail-w) minmax(0, 1fr);
+        min-height: 0;
+        overflow: hidden;
+        background: var(--bg-canvas);
+      }
+      .body-row.e-pinned {
+        grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--drawer-w);
+      }
+      /* ═══ 4. L 侧栏 220px ═══ */
+      .l-sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 12px 8px;
+      }
+      .l-logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px 14px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 10px;
+      }
+      .l-logo-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: var(--r-sm);
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: var(--fs-sm);
+        font-weight: 700;
+      }
+      .l-logo-name {
+        font-size: var(--fs-base);
+        color: var(--t-title);
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+      .l-logo-sub {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+      }
+      .l-overview {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: var(--r-md);
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        margin-bottom: 6px;
+      }
+      .l-overview:hover {
+        background: var(--sunken);
+      }
+      .l-group {
+        margin-top: 10px;
+      }
+      .l-group-h {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 600;
+      }
+      .l-group-h .g-idx {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        display: grid;
+        place-items: center;
+        font-size: 10px;
+        color: var(--t-secondary);
+      }
+      .l-group-h .g-lock {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        color: var(--t-muted);
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+      .l-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: var(--r-md);
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        text-align: left;
+      }
+      .l-item:hover {
+        background: var(--sunken);
+      }
+      .l-item.is-cur {
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .l-item.is-cur .ic {
+        color: var(--primary);
+      }
+      .app.role-user .g-live {
+        display: none;
+      }
+      /* ═══ 5. C 命令条 56px ═══ */
+      .c-bar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        min-width: 0;
+        z-index: 20;
+      }
+      .c-id {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+      }
+      .c-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: var(--r-md);
+        background: var(--sunken);
+        display: grid;
+        place-items: center;
+        color: var(--primary);
+      }
+      .c-eyebrow {
+        font-size: var(--fs-xs);
+        letter-spacing: 1.6px;
+        color: var(--t-muted);
+        font-weight: 600;
+      }
+      .c-title {
+        font-size: var(--fs-lg);
+        color: var(--t-title);
+        font-weight: 700;
+        line-height: 1.1;
+      }
+      .ds-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: var(--fs-xs);
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--success-soft);
+        color: var(--success);
+        font-weight: 600;
+        cursor: help;
+      }
+      .ds-badge .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+      .c-mid {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        flex: 1;
+        justify-content: center;
+      }
+      .asset-sw {
+        display: flex;
+        gap: 2px;
+      }
+      .asset-sw button {
+        position: relative;
+        padding: 6px 12px;
+        font-size: var(--fs-md);
+        color: var(--t-muted);
+        border-radius: var(--r-sm) var(--r-sm) 0 0;
+      }
+      .asset-sw button::after {
+        content: '';
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: -1px;
+        height: 2px;
+        background: transparent;
+        border-radius: 2px;
+      }
+      .asset-sw button[aria-selected='true'] {
+        color: var(--t-title);
+        font-weight: 600;
+      }
+      .asset-sw button[aria-selected='true']::after {
+        background: var(--primary);
+      }
+      .sel {
+        appearance: none;
+        -webkit-appearance: none;
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        background: var(--sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--r-sm);
+        padding: 5px 24px 5px 10px;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23888' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+      }
+      .c-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+      }
+      .task-dot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--fs-sm);
+        color: var(--t-muted);
+      }
+      .task-dot .td {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--t-muted);
+      }
+      .task-dot.is-ok .td {
+        background: var(--success);
+      }
+      .task-dot.is-warn .td {
+        background: var(--warning);
+      }
+      .task-dot.is-busy .td {
+        background: var(--primary);
+        animation: pulse 1s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      /* 按钮 */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: var(--r-md);
+        font-size: var(--fs-md);
+        padding: 6px 12px;
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+      .btn-ghost {
+        color: var(--t-secondary);
+      }
+      .btn-ghost:hover {
+        background: var(--sunken);
+      }
+      .btn-outline {
+        border-color: var(--border-strong);
+        color: var(--t-secondary);
+        background: var(--surface);
+      }
+      .btn-outline:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .btn-outline-primary {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .btn-outline-primary:hover {
+        filter: brightness(0.97);
+      }
+      .btn-solid {
+        background: var(--primary-solid);
+        color: #fff;
+        font-weight: 600;
+      }
+      .btn-solid:hover {
+        filter: brightness(1.06);
+      }
+      .is-primary-solid {
+        background: var(--primary-solid);
+        color: #fff;
+        font-weight: 600;
+        box-shadow: var(--shadow-sm);
+      }
+      .is-primary-solid .ls-t {
+        color: #fff;
+      }
+      .is-primary-solid .ls-s {
+        color: rgba(255, 255, 255, 0.72);
+      }
+      .btn[aria-disabled='true'] {
+        cursor: not-allowed;
+        opacity: 0.45;
+        background: var(--sunken);
+        color: var(--t-muted);
+        border-color: var(--border);
+      }
+      .btn-solid[aria-disabled='true'] {
+        background: var(--sunken);
+        color: var(--t-muted);
+        box-shadow: none;
+      }
+      .btn-lg {
+        padding: 8px 16px;
+        font-size: var(--fs-base);
+      }
+      .btn-sm {
+        padding: 3px 8px;
+        font-size: var(--fs-sm);
+        border-radius: var(--r-sm);
+      }
+      .badge-n {
+        position: absolute;
+        top: -5px;
+        right: -6px;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: var(--error);
+        color: #fff;
+        font-size: 10px;
+        display: grid;
+        place-items: center;
+        padding: 0 4px;
+        font-weight: 600;
+      }
+      .btn-rel {
+        position: relative;
+      }
+      /* 下拉菜单 */
+      .dd {
+        position: relative;
+      }
+      .menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 210px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        box-shadow: var(--shadow);
+        padding: 6px;
+        display: none;
+        z-index: 60;
+      }
+      .dd.open .menu {
+        display: block;
+      }
+      .menu-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        padding: 6px 10px 4px;
+        letter-spacing: 0.5px;
+      }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 7px 10px;
+        border-radius: var(--r-sm);
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+      }
+      .menu-item:hover:not([aria-disabled='true']) {
+        background: var(--sunken);
+      }
+      .menu-item[aria-disabled='true'] {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+      .menu-item .mi-note {
+        margin-left: auto;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+      }
+      /* ═══ 6. D 决策带 112px ═══ */
+      .d-band {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) 44px;
+        min-height: 0;
+        z-index: 15;
+      }
+      .d-top {
+        display: grid;
+        grid-template-columns: 62fr 38fr;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .d-left {
+        display: flex;
+        gap: 12px;
+        padding: 10px 16px 8px 0;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .d-stripe {
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        flex: none;
+        background: var(--sem-wait);
+      }
+      .d-stripe.pass {
+        background: var(--sem-pass);
+      }
+      .d-stripe.warn {
+        background: var(--sem-warn);
+      }
+      .d-stripe.fail {
+        background: var(--sem-fail);
+      }
+      .d-stripe.batch {
+        background: var(--sem-batch);
+      }
+      .d-main {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .d-line1 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .code-badge {
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 2px 8px;
+        border-radius: var(--r-sm);
+        color: #fff;
+        background: var(--sem-wait);
+      }
+      .code-badge.pass {
+        background: var(--sem-pass);
+      }
+      .code-badge.warn {
+        background: var(--sem-warn);
+      }
+      .code-badge.fail {
+        background: var(--sem-fail);
+      }
+      .code-badge.batch {
+        background: var(--sem-batch);
+      }
+      .d-headline {
+        font-size: var(--fs-xl);
+        color: var(--t-title);
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .d-replay-tag {
+        font-size: var(--fs-xs);
+        color: var(--info);
+        background: var(--info-soft);
+        border: 1px solid var(--border);
+        padding: 1px 8px;
+        border-radius: 999px;
+        flex: none;
+      }
+      .d-details {
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .d-details.is-err {
+        color: var(--error);
+      }
+      .d-chips {
+        display: flex;
+        gap: 6px;
+        overflow: hidden;
+        flex: none;
+      }
+      .gate-chip {
+        font-size: var(--fs-xs);
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--t-secondary);
+        background: var(--sunken);
+        white-space: nowrap;
+      }
+      .gate-chip.is-ok {
+        color: var(--success);
+        background: var(--success-soft);
+        border-color: transparent;
+      }
+      .gate-chip.is-bad {
+        color: var(--error);
+        background: var(--error-soft);
+        border-color: transparent;
+      }
+      .d-meta {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .d-meta b {
+        color: var(--t-secondary);
+        font-weight: 500;
+      }
+      /* 风险递进阶梯 */
+      .d-right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 16px 8px;
+        border-left: 1px solid var(--border);
+        min-width: 0;
+      }
+      .d-right-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 600;
+      }
+      .ladder {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .ladder-step {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        align-items: flex-start;
+        padding: 6px 10px;
+        border-radius: var(--r-md);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        min-width: 0;
+      }
+      .ladder-step .ls-t {
+        font-size: var(--fs-md);
+        color: var(--t-title);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .ladder-step .ls-s {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        white-space: nowrap;
+      }
+      .ladder-step.cur {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .ladder-step.done {
+        border-color: var(--success);
+        background: var(--success-soft);
+      }
+      .ladder-step.done .ls-t {
+        color: var(--success);
+      }
+      .ladder-arrow {
+        color: var(--t-muted);
+        flex: none;
+      }
+      /* 证据格 */
+      .d-evid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--border);
+      }
+      .ev-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        border-right: 1px solid var(--border);
+        min-width: 0;
+      }
+      .ev-cell:last-child {
+        border-right: none;
+      }
+      .ev-l {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .ev-label {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        white-space: nowrap;
+      }
+      .ev-value {
+        font-size: var(--fs-xxl);
+        font-weight: 700;
+        color: var(--t-title);
+        line-height: 1.05;
+        white-space: nowrap;
+      }
+      .ev-mark {
+        font-size: var(--fs-xs);
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .ev-mark.ok {
+        color: var(--success);
+      }
+      .ev-mark.bad {
+        color: var(--error);
+      }
+      .ev-mark.na {
+        color: var(--t-muted);
+        font-weight: 400;
+      }
+      /* ═══ 7. R 流程轨道 216px ═══ */
+      .r-rail {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px 12px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .r-card {
+        background: var(--sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 12px;
+      }
+      .r-card-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .r-name {
+        font-size: var(--fs-base);
+        color: var(--t-title);
+        font-weight: 700;
+        margin-bottom: 6px;
+        line-height: 1.3;
+      }
+      .r-kv {
+        display: flex;
+        justify-content: space-between;
+        font-size: var(--fs-sm);
+        padding: 2px 0;
+      }
+      .r-kv .k {
+        color: var(--t-muted);
+      }
+      .r-kv .v {
+        color: var(--t-secondary);
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        font-size: var(--fs-xs);
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        color: var(--t-secondary);
+      }
+      .tag.is-active {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .ds-profile {
+        display: flex;
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 6px;
+        background: var(--border);
+      }
+      .ds-profile .p-real {
+        background: var(--success);
+      }
+      .ds-profile .p-sim {
+        background: var(--primary);
+      }
+      /* 阶段轨道 */
+      .track {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .track-item {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 0 0 16px 0;
+      }
+      .track-item:last-child {
+        padding-bottom: 0;
+      }
+      .track-item::before {
+        content: '';
+        position: absolute;
+        left: 7px;
+        top: 16px;
+        bottom: 0;
+        width: 2px;
+        background: var(--border-strong);
+      }
+      .track-item:last-child::before {
+        display: none;
+      }
+      .track-item.is-done::before {
+        background: var(--primary);
+      }
+      .track-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid var(--border-strong);
+        background: var(--surface);
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 9px;
+        color: var(--t-muted);
+        margin-top: 1px;
+      }
+      .track-item.is-done .track-dot {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: #fff;
+      }
+      .track-item.is-cur .track-dot {
+        border-color: var(--primary);
+        color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+      }
+      .track-t {
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .track-item.is-cur .track-t {
+        color: var(--primary);
+      }
+      .track-item.is-done .track-t {
+        color: var(--t-secondary);
+      }
+      .track-s {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        line-height: 1.4;
+      }
+      /* 资产 pills */
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .pill {
+        font-size: var(--fs-xs);
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        border: 1px solid transparent;
+      }
+      .pill.neutral {
+        background: var(--sunken);
+        color: var(--t-secondary);
+        border-color: var(--border);
+      }
+      /* ═══ 8. W 工作画布 ═══ */
+      .w-wrap {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .viewbar {
+        height: 40px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .vtab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: var(--r-sm);
+        font-size: var(--fs-md);
+        color: var(--t-muted);
+      }
+      .vtab:hover:not([aria-disabled='true']) {
+        background: var(--sunken);
+        color: var(--t-secondary);
+      }
+      .vtab[aria-selected='true'] {
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .vtab[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .vtab kbd {
+        margin-left: 2px;
+      }
+      .viewbar .spacer {
+        flex: 1;
+      }
+      .w-canvas {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px 28px;
+        min-height: 0;
+      }
+      .w-sec {
+        margin-bottom: 20px;
+      }
+      .w-sec-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--fs-base);
+        color: var(--t-title);
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      .w-sec-h .hint {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        font-weight: 400;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 14px;
+      }
+      .card.flat {
+        box-shadow: none;
+      }
+      /* 诊断工具横切条 */
+      .tool-strip {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .tool-strip .ts-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        font-size: var(--fs-sm);
+        color: var(--t-secondary);
+        background: var(--surface);
+      }
+      .tool-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .tool-btn[aria-pressed='true'] {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+        font-weight: 600;
+      }
+      .tool-btn[aria-disabled='true'] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      /* 图表 */
+      .grid2 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+        min-width: 0;
+      }
+      .grid2.tight {
+        grid-template-columns: 1.5fr 1fr;
+      }
+      .chart-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 12px;
+        min-width: 0;
+      }
+      .chart-box svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 3px;
+        border-radius: 2px;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+      .stat3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        padding: 12px 14px;
+      }
+      .stat-card .sc-l {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        margin-bottom: 4px;
+      }
+      .stat-card .sc-v {
+        font-size: var(--fs-xl);
+        font-weight: 700;
+        color: var(--t-title);
+      }
+      .stat-card .sc-s {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        margin-top: 2px;
+      }
+      /* 表格 */
+      .tbl-wrap {
+        overflow-x: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+      }
+      .tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--fs-sm);
+      }
+      .tbl th {
+        text-align: left;
+        font-weight: 600;
+        color: var(--t-muted);
+        font-size: var(--fs-xs);
+        letter-spacing: 0.3px;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--sunken);
+        white-space: nowrap;
+      }
+      .tbl td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        color: var(--t-secondary);
+        white-space: nowrap;
+      }
+      .tbl tr:last-child td {
+        border-bottom: none;
+      }
+      .tbl tbody tr:hover {
+        background: var(--sunken);
+      }
+      .tbl .td-num {
+        text-align: right;
+      }
+      .tbl .admit-ok {
+        color: var(--success);
+        font-weight: 600;
+      }
+      .tbl .admit-bad {
+        color: var(--error);
+        font-weight: 600;
+      }
+      .tbl .flash {
+        animation: rowflash 1.2s 2;
+      }
+      @keyframes rowflash {
+        50% {
+          background: var(--primary-soft);
+        }
+      }
+      /* 折叠 */
+      details.raw {
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+        background: var(--surface);
+        margin-top: 12px;
+      }
+      details.raw summary {
+        padding: 10px 14px;
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      details.raw summary::before {
+        content: '▸';
+        color: var(--t-muted);
+        transition: transform 0.15s;
+      }
+      details.raw[open] summary::before {
+        transform: rotate(90deg);
+      }
+      details.raw .raw-body {
+        padding: 4px 14px 14px;
+        font-size: var(--fs-sm);
+      }
+      .raw-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 8px;
+      }
+      .raw-kv {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 10px;
+        background: var(--sunken);
+        border-radius: var(--r-sm);
+      }
+      .raw-kv .k {
+        color: var(--t-muted);
+      }
+      .raw-kv .v {
+        color: var(--t-title);
+        font-weight: 600;
+      }
+      /* ═══ 9. P 配置 Sheet 440px ═══ */
+      .p-sheet {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--rail-w);
+        width: var(--sheet-w);
+        z-index: 30;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        transform: translateX(calc(-100% - var(--rail-w)));
+        transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+        display: none;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .body-row.p-open .p-sheet {
+        display: flex;
+        transform: none;
+      }
+      .p-head {
+        flex: none;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .p-head-t {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .p-head-t .t {
+        font-size: var(--fs-lg);
+        color: var(--t-title);
+        font-weight: 700;
+      }
+      .p-tools {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .p-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 16px;
+        min-height: 0;
+      }
+      .p-fg {
+        margin-bottom: 16px;
+      }
+      .p-fg-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .p-fg-h::before {
+        content: '';
+        width: 3px;
+        height: 12px;
+        border-radius: 2px;
+        background: var(--primary);
+      }
+      .p-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .p-field {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .p-field.w2 {
+        grid-column: span 2;
+      }
+      .p-field label {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+      }
+      .p-field input,
+      .p-field select,
+      .p-field textarea {
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+        padding: 6px 9px;
+        font-size: var(--fs-md);
+        background: var(--surface);
+        width: 100%;
+      }
+      .p-field input:focus,
+      .p-field select:focus,
+      .p-field textarea:focus {
+        border-color: var(--primary);
+        outline: none;
+      }
+      .p-field .dis {
+        font-size: 10px;
+        color: var(--t-muted);
+      }
+      .switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+      }
+      .sw-track {
+        width: 30px;
+        height: 16px;
+        border-radius: 8px;
+        background: var(--border-strong);
+        position: relative;
+        flex: none;
+        transition: background 0.15s;
+      }
+      .sw-track::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.15s;
+      }
+      .switch[aria-pressed='true'] .sw-track {
+        background: var(--primary);
+      }
+      .switch[aria-pressed='true'] .sw-track::after {
+        left: 16px;
+      }
+      .switch .sw-l {
+        font-size: var(--fs-sm);
+        color: var(--t-secondary);
+      }
+      .p-foot {
+        flex: none;
+        border-top: 1px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: var(--surface);
+      }
+      .p-foot .spacer {
+        flex: 1;
+      }
+      /* ═══ 10. E 检视抽屉 320px ═══ */
+      .e-drawer {
+        display: none;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        z-index: 25;
+        min-width: 0;
+      }
+      .body-row.e-open .e-drawer {
+        display: flex;
+      }
+      .body-row.e-open:not(.e-pinned) .e-drawer {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: var(--drawer-w);
+        box-shadow: var(--shadow);
+      }
+      .e-head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .e-head .t {
+        font-size: var(--fs-base);
+        color: var(--t-title);
+        font-weight: 700;
+        flex: 1;
+      }
+      .e-tabs {
+        flex: none;
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        padding: 0 6px;
+        overflow-x: auto;
+      }
+      .e-tab {
+        padding: 8px 9px;
+        font-size: var(--fs-sm);
+        color: var(--t-muted);
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+        margin-bottom: -1px;
+      }
+      .e-tab[aria-selected='true'] {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        font-weight: 600;
+      }
+      .e-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px;
+        min-height: 0;
+      }
+      .e-block {
+        margin-bottom: 12px;
+      }
+      .e-block-h {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        letter-spacing: 0.8px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .h-item {
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 10px;
+        margin-bottom: 8px;
+        background: var(--surface);
+      }
+      .h-item.is-cancelled {
+        opacity: 0.75;
+      }
+      .h-line1 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+      .h-name {
+        font-size: var(--fs-md);
+        color: var(--t-title);
+        font-weight: 600;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .h-tags {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .h-vals {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        margin-bottom: 6px;
+      }
+      .h-vals b {
+        display: block;
+        color: var(--t-secondary);
+        font-size: var(--fs-sm);
+        margin-top: 1px;
+      }
+      .h-src {
+        font-size: 10px;
+        color: var(--t-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      /* 交接卡 */
+      .x-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 10px;
+        margin-bottom: 8px;
+        background: var(--surface);
+      }
+      .x-card.locked {
+        background: var(--sunken);
+        border-style: dashed;
+      }
+      .x-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: var(--r-sm);
+        background: var(--primary-soft);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .x-card.locked .x-icon {
+        background: var(--border);
+        color: var(--t-muted);
+      }
+      .x-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .x-name {
+        font-size: var(--fs-md);
+        color: var(--t-title);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .x-sub {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+      .x-arrow {
+        color: var(--t-muted);
+        flex: none;
+      }
+      .unmeasured {
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--warning-soft);
+        color: var(--warning);
+        border: 1px solid transparent;
+        font-weight: 600;
+        flex: none;
+      }
+      .lock-note {
+        font-size: var(--fs-xs);
+        color: var(--warning);
+        background: var(--warning-soft);
+        border-radius: var(--r-sm);
+        padding: 8px 10px;
+        line-height: 1.5;
+      }
+      /* ═══ 11. S 状态条 32px ═══ */
+      .s-bar {
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 16px;
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .s-bar .sep {
+        color: var(--border-strong);
+      }
+      .s-bar .sb-reason {
+        color: var(--warning);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .s-bar .sb-disc {
+        margin-left: auto;
+        flex: none;
+      }
+      /* ═══ 12. 模态 ═══ */
+      .dlg-mask {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        display: none;
+        place-items: center;
+        z-index: 90;
+      }
+      .dlg-mask.open {
+        display: grid;
+      }
+      .dlg {
+        width: 460px;
+        max-width: 92vw;
+        background: var(--surface);
+        border-radius: var(--r-lg);
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+        max-height: 86vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .dlg-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dlg-h .t {
+        font-size: var(--fs-lg);
+        color: var(--t-title);
+        font-weight: 700;
+        flex: 1;
+      }
+      .dlg-b {
+        padding: 16px;
+        overflow-y: auto;
+      }
+      .dlg-f {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+      }
+      .dlg .p-field {
+        margin-bottom: 10px;
+      }
+      .dlg .radio-row {
+        display: flex;
+        gap: 14px;
+        font-size: var(--fs-md);
+        color: var(--t-secondary);
+      }
+      .ts-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .ts-cell {
+        background: var(--sunken);
+        border-radius: var(--r-md);
+        padding: 10px;
+      }
+      .ts-cell .l {
+        font-size: var(--fs-xs);
+        color: var(--t-muted);
+      }
+      .ts-cell .v {
+        font-size: var(--fs-xl);
+        font-weight: 700;
+        color: var(--t-title);
+        margin-top: 2px;
+      }
+      /* ═══ 13. Toast ═══ */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 48px;
+        transform: translate(-50%, 16px);
+        opacity: 0;
+        pointer-events: none;
+        background: var(--t-title);
+        color: var(--surface);
+        font-size: var(--fs-md);
+        padding: 9px 16px;
+        border-radius: var(--r-md);
+        box-shadow: var(--shadow);
+        z-index: 99;
+        transition: all 0.2s;
+        max-width: 70vw;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      /* ═══ 14. 评审控制台（与业务 6 区分离）═══ */
+      .rv-console {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        width: 236px;
+        max-height: calc(100vh - 20px);
+        z-index: 80;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-lg);
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .rv-h {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        background: var(--sunken);
+      }
+      .rv-h .t {
+        font-size: var(--fs-sm);
+        font-weight: 700;
+        color: var(--t-title);
+        flex: 1;
+      }
+      .rv-h .sub {
+        font-size: 10px;
+        color: var(--t-muted);
+        letter-spacing: 1px;
+      }
+      .rv-body {
+        overflow-y: auto;
+        padding: 8px;
+      }
+      .rv-sec {
+        margin-bottom: 8px;
+      }
+      .rv-sec-h {
+        font-size: 10px;
+        color: var(--t-muted);
+        letter-spacing: 1px;
+        font-weight: 700;
+        padding: 3px 2px;
+      }
+      .rv-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .rv-btn {
+        font-size: var(--fs-xs);
+        padding: 4px 8px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--border-strong);
+        color: var(--t-secondary);
+        background: var(--surface);
+      }
+      .rv-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .rv-btn[aria-pressed='true'] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        font-weight: 600;
+      }
+      .rv-console.collapsed .rv-body,
+      .rv-console.collapsed .rv-h .sub {
+        display: none;
+      }
+      .rv-console.collapsed {
+        width: auto;
+      }
+      .rv-kbd {
+        font-size: 10px;
+        color: var(--t-muted);
+        padding: 2px;
+        line-height: 1.6;
+      }
+      /* ═══ 15. 响应式 ═══ */
+      @media (max-width: 1439px) {
+        :root {
+          --rail-w: 180px;
+        }
+        .grid2 {
+          grid-template-columns: 1.5fr 1fr;
+        }
+      }
+      @media (max-width: 1200px) {
+        :root {
+          --rail-w: 56px;
+        }
+        .r-rail {
+          padding: 12px 8px;
+        }
+        .r-rail .lbl-only,
+        .r-rail .r-card,
+        .r-rail .track-s,
+        .r-rail .track-t {
+          display: none;
+        }
+        .track-item {
+          padding-bottom: 12px;
+        }
+        .r-card-h {
+          display: none;
+        }
+        /* E/P 互斥 */
+        .body-row.e-pinned {
+          grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--drawer-w);
+        }
+        .d-evid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .ev-cell:nth-child(2) {
+          border-right: none;
+        }
+        .ev-cell:nth-child(1),
+        .ev-cell:nth-child(2) {
+          border-bottom: 1px solid var(--border);
+        }
+        .d-top {
+          grid-template-columns: 1fr;
+        }
+        .d-right {
+          border-left: none;
+          border-top: 1px solid var(--border);
+          flex-direction: row;
+          align-items: center;
+          padding: 6px 16px;
+        }
+        .d-right-h {
+          display: none;
+        }
+        .d-band {
+          grid-template-rows: minmax(0, 1fr) 44px;
+        }
+        .stat3 {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      @media (max-width: 960px) {
+        :root {
+          --sidebar-w: 64px;
+        }
+        .l-sidebar {
+          padding: 12px 6px;
+        }
+        .l-logo-name,
+        .l-logo-sub,
+        .l-group-h span,
+        .l-item span,
+        .l-overview span {
+          display: none;
+        }
+        .l-item,
+        .l-overview {
+          justify-content: center;
+          padding: 9px 0;
+        }
+        .c-mid {
+          display: none;
+        }
+        .grid2,
+        .grid2.tight {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .vtab kbd {
+          display: none;
+        }
+        .btn {
+          min-height: 44px;
+        }
+        .vtab {
+          min-height: 44px;
+        }
+        .d-evid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stat3 {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ═══ SVG 图标 Sprite ═══ -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-db" viewBox="0 0 16 16">
+        <ellipse cx="8" cy="3.5" rx="5.5" ry="2.2" />
+        <path d="M2.5 3.5v9c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2v-9" />
+        <path d="M2.5 8c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2" />
+      </symbol>
+      <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8h3l2-5 3 10 2-5h3" /></symbol>
+      <symbol id="i-flask" viewBox="0 0 16 16">
+        <path d="M6 1.5h4M7 1.5v4.2L3.6 12a2 2 0 0 0 1.8 3h5.2a2 2 0 0 0 1.8-3L9 5.7V1.5" />
+        <path d="M5.2 10.5h5.6" />
+      </symbol>
+      <symbol id="i-factor" viewBox="0 0 16 16">
+        <path d="M2 14L6 8l3 3 5-8" />
+        <path d="M10.5 3H14v3.5" />
+      </symbol>
+      <symbol id="i-backtest" viewBox="0 0 16 16">
+        <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+        <path d="M4 10l2.5-3 2 2L12 5.5" />
+      </symbol>
+      <symbol id="i-gauge" viewBox="0 0 16 16">
+        <path d="M2 12a6.5 6.5 0 1 1 12 0" />
+        <path d="M8 12l3-4" />
+        <circle cx="8" cy="12" r="1.2" />
+      </symbol>
+      <symbol id="i-lab" viewBox="0 0 16 16">
+        <rect x="2" y="2" width="5" height="5" rx="1" />
+        <rect x="9" y="2" width="5" height="5" rx="1" />
+        <rect x="2" y="9" width="5" height="5" rx="1" />
+        <rect x="9" y="9" width="5" height="5" rx="1" />
+      </symbol>
+      <symbol id="i-trade" viewBox="0 0 16 16">
+        <path d="M2 7.5V13h4V7.5zM6 9.5h4V13H6z" fill="currentColor" stroke="none" opacity=".001" />
+        <path d="M2 13h12M4 13V8m4 5V4.5M12 13V6.5" />
+        <path d="M9.5 3H13v3.5" />
+      </symbol>
+      <symbol id="i-bell" viewBox="0 0 16 16">
+        <path d="M4 11V7a4 4 0 1 1 8 0v4l1.5 2h-11z" />
+        <path d="M6.5 13a1.5 1.5 0 0 0 3 0" />
+      </symbol>
+      <symbol id="i-overview" viewBox="0 0 16 16">
+        <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+        <path d="M1.5 6h13M6 6v8.5" />
+      </symbol>
+      <symbol id="i-hist" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M8 4.5V8l2.5 2" />
+      </symbol>
+      <symbol id="i-export" viewBox="0 0 16 16">
+        <path d="M8 2v8M5 7l3 3 3-3" />
+        <path d="M2.5 12.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5" />
+      </symbol>
+      <symbol id="i-run" viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 16 16">
+        <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+      </symbol>
+      <symbol id="i-pin" viewBox="0 0 16 16">
+        <path
+          d="M9 1.5l5.5 5.5-2 .8-3.2 3.2-.4 2.5L4.5 9 1.5 12l1.2-4.3L1.5 6.5l2.5-.4L7 3z"
+          transform="scale(.95)"
+        />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></symbol>
+      <symbol id="i-arr" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" /></symbol>
+      <symbol id="i-tpl" viewBox="0 0 16 16">
+        <rect x="2" y="2.5" width="12" height="4" rx="1" />
+        <rect x="2" y="9" width="5" height="4.5" rx="1" />
+        <rect x="9" y="9" width="5" height="4.5" rx="1" />
+      </symbol>
+      <symbol id="i-set" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="2.2" />
+        <path
+          d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M12.4 3.6L11 5M5 11l-1.4 1.4"
+        />
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 16 16">
+        <rect x="1.5" y="4" width="13" height="8" rx="1.5" />
+        <path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 9.5h6" />
+      </symbol>
+      <symbol id="i-fwd" viewBox="0 0 16 16">
+        <path d="M2.5 13V3l6 5z" />
+        <path d="M8.5 13V3l6 5z" />
+      </symbol>
+      <symbol id="i-cmp" viewBox="0 0 16 16">
+        <path d="M3 13V7M8 13V3M13 13v-4" />
+        <path d="M1.5 13h13" />
+      </symbol>
+      <symbol id="i-opt" viewBox="0 0 16 16">
+        <circle cx="5" cy="11" r="1.2" />
+        <circle cx="8" cy="6" r="1.2" />
+        <circle cx="11" cy="9" r="1.2" />
+        <circle cx="12" cy="4" r="1.2" />
+        <path d="M2 14h12" />
+      </symbol>
+      <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 3v10M4 7l4-4 4 4" /></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.5 3.5L13 5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></symbol>
+    </svg>
+
+    <!-- ═══ L 侧栏 ═══ -->
+    <div id="app" class="app role-super">
+      <aside class="l-sidebar" aria-label="quant-analysis 导航">
+        <div class="l-logo">
+          <div class="l-logo-mark">QA</div>
+          <div>
+            <div class="l-logo-name">Quant Analysis</div>
+            <div class="l-logo-sub">量化分析工作台</div>
+          </div>
+        </div>
+        <button class="l-overview"
+          ><svg class="ic"><use href="#i-overview" /></svg><span>量化总览</span></button
+        >
+
+        <div class="l-group">
+          <div class="l-group-h"><span class="g-idx">⓪</span><span>基础设施</span></div>
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-db" /></svg><span>数据中心</span></button
+          >
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-pulse" /></svg><span>市场状态识别</span></button
+          >
+        </div>
+        <div class="l-group">
+          <div class="l-group-h"><span class="g-idx">①</span><span>策略研发</span></div>
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-flask" /></svg><span>策略研究</span></button
+          >
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-factor" /></svg><span>因子研究</span></button
+          >
+        </div>
+        <div class="l-group">
+          <div class="l-group-h"><span class="g-idx">②</span><span>回测验证</span></div>
+          <button class="l-item is-cur" aria-current="page"
+            ><svg class="ic"><use href="#i-backtest" /></svg><span>策略回测</span></button
+          >
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-gauge" /></svg><span>绩效分析</span></button
+          >
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-lab" /></svg><span>实验工作台</span></button
+          >
+        </div>
+        <div class="l-group g-live">
+          <div class="l-group-h"
+            ><span class="g-idx">③</span><span>实盘执行</span>
+            <span class="g-lock"
+              ><svg class="ic ic-s"><use href="#i-lock" /></svg>R_SUPER</span
+            >
+          </div>
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-trade" /></svg><span>交易管理</span></button
+          >
+          <button class="l-item"
+            ><svg class="ic"><use href="#i-bell" /></svg><span>告警与通知</span></button
+          >
+        </div>
+      </aside>
+
+      <div class="main">
+        <!-- ═══ C 统一命令条 ═══ -->
+        <header class="c-bar" aria-label="回测命令条">
+          <div class="c-id">
+            <div class="c-icon"
+              ><svg class="ic ic-l"><use href="#i-backtest" /></svg
+            ></div>
+            <div>
+              <div class="c-eyebrow">BACKTEST COMMAND CENTER</div>
+              <div class="c-title">策略回测</div>
+            </div>
+            <span
+              id="dsBadge"
+              class="ds-badge"
+              title="数据口径：数据中心 · A 股行情 · 前复权 · 已通过完整性校验（演示提示）"
+              ><span class="dot"></span>真实数据 real</span
+            >
+          </div>
+          <div class="c-mid">
+            <div class="asset-sw" role="tablist" aria-label="资产类别" id="assetSw">
+              <button role="tab" data-action="asset:stock" aria-selected="true">股票</button>
+              <button role="tab" data-action="asset:futures" aria-selected="false">期货</button>
+              <button role="tab" data-action="asset:options" aria-selected="false">期权</button>
+            </div>
+            <select id="dsSel" class="sel" data-action="ds-select" aria-label="数据源选择">
+              <option value="real">真实数据 real</option>
+              <option value="sim">模拟数据 sim</option>
+            </select>
+            <div class="dd" id="ddTpl">
+              <button class="btn btn-ghost" data-action="tpl-menu"
+                ><svg class="ic"><use href="#i-tpl" /></svg>参数模板<svg
+                  class="ic ic-s"
+                  style="transform: rotate(90deg)"
+                >
+                  <use href="#i-arr" /></svg
+              ></button>
+              <div class="menu" id="tplMenu"></div>
+            </div>
+            <button class="btn btn-outline btn-sm" data-action="tpl-save">保存为模板</button>
+          </div>
+          <div class="c-right">
+            <span id="taskDot" class="task-dot is-ok" title="最近任务状态（演示）"
+              ><span class="td"></span><span id="taskDotText">空闲</span></span
+            >
+            <button
+              class="btn btn-ghost btn-rel"
+              data-action="hist-open"
+              title="打开历史记录（Ctrl+K）"
+            >
+              <svg class="ic"><use href="#i-hist" /></svg>历史<span class="badge-n num">12</span
+              ><kbd>Ctrl+K</kbd>
+            </button>
+            <div class="dd" id="ddExport">
+              <button class="btn btn-outline" data-action="export-menu"
+                ><svg class="ic"><use href="#i-export" /></svg>导出</button
+              >
+              <div class="menu" id="exportMenu"></div>
+            </div>
+            <span id="runBtnWrap"></span>
+          </div>
+        </header>
+
+        <!-- ═══ D 决策带 ═══ -->
+        <section class="d-band" id="hero" aria-label="回测决策带"></section>
+
+        <div class="body-row" id="bodyRow">
+          <!-- ═══ R 流程轨道 ═══ -->
+          <aside class="r-rail" id="rail" aria-label="流程轨道"></aside>
+
+          <!-- ═══ W 工作画布 ═══ -->
+          <main class="w-wrap">
+            <div class="viewbar" id="viewbar" role="tablist" aria-label="结果视图"></div>
+            <div class="w-canvas" id="canvas"></div>
+          </main>
+
+          <!-- ═══ E 检视抽屉 ═══ -->
+          <aside class="e-drawer" id="drawer" aria-label="检视抽屉"></aside>
+
+          <!-- ═══ P 配置 Sheet ═══ -->
+          <section class="p-sheet" id="sheet" aria-label="回测配置面板">
+            <div class="p-head">
+              <div class="p-head-t">
+                <svg class="ic ic-l" style="color: var(--primary)"><use href="#i-set" /></svg>
+                <span class="t">回测配置</span>
+                <button
+                  class="btn btn-ghost btn-sm"
+                  style="margin-left: auto"
+                  data-action="p-toggle"
+                  aria-label="关闭配置面板"
+                  ><svg class="ic"><use href="#i-close" /></svg
+                ></button>
+              </div>
+              <div class="p-tools">
+                <button class="btn btn-outline btn-sm" data-action="sheet:switch-strategy"
+                  >切换策略</button
+                >
+                <button class="btn btn-outline btn-sm" data-action="sheet:paste">粘贴导入</button>
+                <button class="btn btn-outline btn-sm" data-action="sheet:dedup">去重</button>
+                <button class="btn btn-outline btn-sm" data-action="sheet:clear">清空</button>
+                <button class="btn btn-outline btn-sm" data-action="sheet:reset">恢复默认</button>
+              </div>
+            </div>
+            <div class="p-body">
+              <div class="p-fg">
+                <div class="p-fg-h">基础执行参数</div>
+                <div class="p-grid">
+                  <div class="p-field w2"
+                    ><label>标的（支持逗号/换行批量）</label><input value="600519 贵州茅台"
+                  /></div>
+                  <div class="p-field"><label>开始日期</label><input value="2024-01-02" /></div>
+                  <div class="p-field"><label>结束日期</label><input value="2025-12-31" /></div>
+                  <div class="p-field"
+                    ><label>K 线周期</label
+                    ><select
+                      ><option>日线</option
+                      ><option>60 分钟</option
+                      ><option>周线</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>基准指数</label
+                    ><select
+                      ><option>沪深300 (000300)</option
+                      ><option>中证500</option
+                      ><option>无基准</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>初始资金</label><input value="1,000,000" class="num"
+                  /></div>
+                  <div class="p-field"
+                    ><label>佣金模板</label
+                    ><select
+                      ><option>万2.5 免五</option
+                      ><option>万3 标准5元</option
+                      ><option>自定义</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>印花税（卖出）</label><input value="0.05%" class="num"
+                  /></div>
+                  <div class="p-field"><label>最低佣金</label><input value="5" class="num" /></div>
+                  <div class="p-field"
+                    ><label>期货收费模式</label
+                    ><select
+                      ><option>按手 + 平今仓</option
+                      ><option>按成交额</option></select
+                    ></div
+                  >
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">成交与流动性</div>
+                <div class="p-grid">
+                  <div class="p-field"
+                    ><label>成交时机</label
+                    ><select
+                      ><option>信号次日开盘</option
+                      ><option>信号当日收盘</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>滑点（基点）</label><input value="5" class="num"
+                  /></div>
+                  <div class="p-field"
+                    ><label>流动性限制（占成交量）</label><input value="10%" class="num"
+                  /></div>
+                  <div class="p-field"
+                    ><label>流动性开关</label>
+                    <button class="switch" aria-pressed="true" data-action="sw"
+                      ><span class="sw-track"></span
+                      ><span class="sw-l">启用流动性约束</span></button
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">高级周期</div>
+                <div class="p-grid">
+                  <div class="p-field"
+                    ><label>复权方式</label
+                    ><select
+                      ><option>前复权</option
+                      ><option>后复权</option
+                      ><option>不复权</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>再平衡频率</label
+                    ><select
+                      ><option>信号驱动</option
+                      ><option>每月</option
+                      ><option>每周</option></select
+                    ></div
+                  >
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">策略参数</div>
+                <div class="p-grid">
+                  <div class="p-field"><label>快线周期</label><input value="10" class="num" /></div>
+                  <div class="p-field"><label>慢线周期</label><input value="30" class="num" /></div>
+                  <div class="p-field"><label>止损比例</label><input value="8%" class="num" /></div>
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">期货 / 期权参数</div>
+                <div class="p-grid">
+                  <div class="p-field"
+                    ><label>合约乘数</label><input value="300" class="num"
+                  /></div>
+                  <div class="p-field"
+                    ><label>保证金比例</label><input value="12%" class="num"
+                  /></div>
+                  <div class="p-field"
+                    ><label>期权波动率模型</label
+                    ><select
+                      ><option>历史波动率</option
+                      ><option>GARCH</option></select
+                    ></div
+                  >
+                  <div class="p-field"
+                    ><label>行权价步长</label><input value="按交易所规则" class="num"
+                  /></div>
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">数据画像</div>
+                <div class="p-grid">
+                  <div class="p-field"
+                    ><label>数据源</label><input value="数据中心 · 真实数据 real" readonly
+                  /></div>
+                  <div class="p-field"
+                    ><label>K 线覆盖率</label><input value="100%（462/462 交易日）" readonly
+                  /></div>
+                  <div class="p-field w2"
+                    ><label>复权与口径说明</label
+                    ><input value="前复权 · 已剔除停牌日 · 分红再投资假设" readonly
+                  /></div>
+                </div>
+              </div>
+              <div class="p-fg">
+                <div class="p-fg-h">CSV 上传说明</div>
+                <div class="p-field w2">
+                  <textarea rows="3">
+支持 UTF-8 CSV：列 = date,open,high,low,close,volume；日期格式 YYYY-MM-DD。上传后将自动校验缺失值与复权口径，并在数据画像中更新覆盖率。</textarea
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="p-foot">
+              <button class="btn btn-outline btn-sm" data-action="tpl-load">加载模板</button>
+              <button class="btn btn-outline btn-sm" data-action="tpl-save">保存为模板</button>
+              <span class="spacer"></span>
+              <button class="btn btn-outline-primary" data-action="run"
+                >应用并运行<svg class="ic"><use href="#i-run" /></svg
+              ></button>
+            </div>
+          </section>
+        </div>
+
+        <!-- ═══ S 状态条 ═══ -->
+        <footer class="s-bar" id="statusbar"></footer>
+      </div>
+    </div>
+
+    <!-- ═══ 评审控制台 ═══ -->
+    <div class="rv-console" id="console" role="complementary" aria-label="评审控制台">
+      <div class="rv-h">
+        <svg class="ic" style="color: var(--primary)"><use href="#i-set" /></svg>
+        <span class="t">评审控制台</span><span class="sub">REVIEW CONSOLE</span>
+        <button
+          class="btn btn-ghost btn-sm"
+          data-action="cm-collapse"
+          id="cmCollapseBtn"
+          aria-label="折叠评审控制台"
+          >–</button
+        >
+      </div>
+      <div class="rv-body">
+        <div class="rv-sec">
+          <div class="rv-sec-h">① 回测状态（7 态联动 C/D/R/W/E）</div>
+          <div class="rv-row" id="rvStates"></div>
+        </div>
+        <div class="rv-sec">
+          <div class="rv-sec-h">② 主题 / 角色</div>
+          <div class="rv-row">
+            <button class="rv-btn" data-action="theme:light" aria-pressed="true">亮色</button>
+            <button class="rv-btn" data-action="theme:dark" aria-pressed="false">暗色</button>
+            <button class="rv-btn" data-action="role:super" aria-pressed="true">R_SUPER</button>
+            <button class="rv-btn" data-action="role:user" aria-pressed="false">普通角色</button>
+          </div>
+        </div>
+        <div class="rv-sec">
+          <div class="rv-sec-h">③ 浮层（E 抽屉 / P 配置 / 模态）</div>
+          <div class="rv-row">
+            <button class="rv-btn" data-action="e-toggle">E 抽屉 开/关</button>
+            <button class="rv-btn" data-action="e-pin">E 钉住切换</button>
+            <button class="rv-btn" data-action="p-toggle">P 配置</button>
+            <button class="rv-btn" data-action="dlg-tpl">Dlg-TPL</button>
+            <button class="rv-btn" data-action="dlg-ts">Dlg-TS</button>
+          </div>
+          <div class="rv-row" style="margin-top: 4px">
+            <span class="rv-kbd">E 页签：</span>
+            <button class="rv-btn" data-action="e-tab:history">历史</button>
+            <button class="rv-btn" data-action="e-tab:drill">下钻</button>
+            <button class="rv-btn" data-action="e-tab:compare">对比</button>
+            <button class="rv-btn" data-action="e-tab:spec">口径</button>
+            <button class="rv-btn" data-action="e-tab:handoff">交接</button>
+          </div>
+        </div>
+        <div class="rv-sec">
+          <div class="rv-sec-h">④ 画布视图 / 诊断工具</div>
+          <div class="rv-row">
+            <button class="rv-btn" data-action="view:overview">概览</button>
+            <button class="rv-btn" data-action="view:performance">绩效</button>
+            <button class="rv-btn" data-action="view:risk">风险</button>
+            <button class="rv-btn" data-action="view:advanced">进阶</button>
+          </div>
+          <div class="rv-row" style="margin-top: 4px">
+            <button class="rv-btn" data-action="tool:optimize">参数优化</button>
+            <button class="rv-btn" data-action="tool:compare">单次对比</button>
+            <button class="rv-btn" data-action="tool:forward">前向测试</button>
+          </div>
+        </div>
+        <div class="rv-sec">
+          <div class="rv-sec-h">⑤ 场景动作</div>
+          <div class="rv-row">
+            <button class="rv-btn" data-action="scene-batch-view">批量「查看」</button>
+            <button class="rv-btn" data-action="scene-replay">历史「回放」</button>
+            <button class="rv-btn" data-action="run">运行回测 (Alt+R)</button>
+          </div>
+          <div class="rv-kbd"
+            >快捷键：Ctrl+1..4 视图 · Ctrl+K 历史 · Alt+R 运行 · Esc 逐层关闭 · ←/→ 视图导航</div
+          >
+        </div>
+        <div class="rv-sec">
+          <div class="rv-sec-h">⑥ 契约边界（源码真实分支）</div>
+          <div class="rv-row">
+            <button class="rv-btn" data-action="evaldata-toggle" id="rvEval" aria-pressed="true"
+              >净值/收益序列：有</button
+            >
+          </div>
+          <div class="rv-kbd"
+            >关闭后复现
+            useBacktestHero.ts:195「缺少净值/收益序列，无法评估绩效与推进下一步」：评价/绩效导出与
+            Tear Sheet 禁用，主色实心回到「运行回测」。</div
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Dlg-TPL 保存模板 ═══ -->
+    <div class="dlg-mask" id="dlgTpl" role="dialog" aria-modal="true" aria-label="保存参数模板">
+      <div class="dlg">
+        <div class="dlg-h"
+          ><span class="t">保存为参数模板</span
+          ><button class="btn btn-ghost btn-sm" data-action="dlg-close-tpl"
+            ><svg class="ic"><use href="#i-close" /></svg></button
+        ></div>
+        <div class="dlg-b">
+          <div class="p-field"
+            ><label>模板名称</label><input id="tplName" placeholder="如：趋势增强-日线-低费率"
+          /></div>
+          <div class="p-field"
+            ><label>描述</label><input placeholder="适用资产 / 费率假设 / 备注"
+          /></div>
+          <div class="p-field"
+            ><label>可见范围</label>
+            <div class="radio-row"
+              ><label><input type="radio" name="tplScope" checked /> 仅自己</label
+              ><label><input type="radio" name="tplScope" /> 团队共享</label></div
+            >
+          </div>
+        </div>
+        <div class="dlg-f">
+          <button class="btn btn-outline" data-action="dlg-close-tpl">取消</button>
+          <button class="btn btn-outline-primary" data-action="tpl-confirm">保存模板</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ Dlg-TS Tear Sheet ═══ -->
+    <div class="dlg-mask" id="dlgTS" role="dialog" aria-modal="true" aria-label="Tear Sheet">
+      <div class="dlg" style="width: 560px">
+        <div class="dlg-h"
+          ><span class="t">Tear Sheet · 双均线趋势增强 / 600519</span
+          ><button class="btn btn-ghost btn-sm" data-action="dlg-close-ts"
+            ><svg class="ic"><use href="#i-close" /></svg></button
+        ></div>
+        <div class="dlg-b">
+          <div class="ts-grid">
+            <div class="ts-cell"
+              ><div class="l">总收益率</div><div class="v num up">+38.62%</div></div
+            >
+            <div class="ts-cell"><div class="l">年化收益</div><div class="v num">+19.87%</div></div>
+            <div class="ts-cell"><div class="l">最大回撤</div><div class="v num">-12.30%</div></div>
+            <div class="ts-cell"><div class="l">夏普比率</div><div class="v num">1.42</div></div>
+            <div class="ts-cell"><div class="l">交易胜率</div><div class="v num">56.80%</div></div>
+            <div class="ts-cell"><div class="l">盈亏比</div><div class="v num">1.85</div></div>
+          </div>
+          <p class="muted" style="font-size: var(--fs-xs); margin-top: 12px"
+            >完整 Tear Sheet 含净值/回撤图、月度收益表与分年度统计，此处为示意。导出 PDF
+            需绩效数据齐备。</p
+          >
+        </div>
+        <div class="dlg-f">
+          <button class="btn btn-outline" data-action="dlg-close-ts">关闭</button>
+          <button class="btn btn-outline-primary" data-action="ts-export">导出 PDF 报告</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+      /* ═══════════════════════════════════════════════════════
+  原型状态机 + 渲染分区（单一 state 对象 + render 分区函数）
+  文案逐字对齐 src/views/quant-analysis/backtest-hub/composables/
+  useBacktestHero.ts:72-201 · useBacktestGate.ts:5-10
+═══════════════════════════════════════════════════════ */
+      'use strict'
+
+      /* ── 数据 ── */
+      var TH = { sharpe: '> 1.0', dd: '< 20%', win: '> 40%' }
+      var GATE_LABELS = ['夏普比率', '最大回撤', '交易胜率']
+
+      var SINGLE = {
+        pass: {
+          sym: '600519 贵州茅台',
+          ret: '+38.62%',
+          retN: 0.3862,
+          annual: '年化 +19.87%',
+          dd: '-12.30%',
+          ddN: 12.3,
+          sharpe: '1.42',
+          sharpeN: 1.42,
+          win: '+56.8%',
+          winN: 56.8,
+          pl: '盈亏比 1.85 · 红线 40%',
+          excess: '+14.30%',
+          checks: [true, true, true],
+          seed: 11
+        },
+        warn: {
+          sym: '600036 招商银行',
+          ret: '+21.35%',
+          retN: 0.2135,
+          annual: '年化 +10.62%',
+          dd: '-9.85%',
+          ddN: 9.85,
+          sharpe: '0.82',
+          sharpeN: 0.82,
+          win: '+52.4%',
+          winN: 52.4,
+          pl: '盈亏比 1.42 · 红线 40%',
+          excess: '+7.10%',
+          checks: [false, true, true],
+          seed: 23
+        },
+        fail: {
+          sym: '300750 宁德时代',
+          ret: '+45.10%',
+          retN: 0.451,
+          annual: '年化 +22.80%',
+          dd: '-24.30%',
+          ddN: 24.3,
+          sharpe: '1.15',
+          sharpeN: 1.15,
+          win: '+38.2%',
+          winN: 38.2,
+          pl: '盈亏比 2.05 · 红线 40%',
+          excess: '+18.20%',
+          checks: [true, false, false],
+          seed: 37
+        }
+      }
+
+      /* 7 态文案（逐字沿用 useBacktestHero.ts:72-201，演示值代入占位变量） */
+      var STATUS = {
+        wait: {
+          code: 'WAIT',
+          cls: 'wait',
+          headline: '等待回测结果',
+          showCode: true,
+          details: ['运行回测后结论与下一步将在此生成'],
+          reason: '请先运行一次回测',
+          chips: []
+        },
+        cancelled: {
+          code: 'WAIT',
+          cls: 'wait',
+          headline: '最近一次回测已取消',
+          showCode: true,
+          details: ['任务已取消 · 用户主动取消于 2025-06-02 14:22:31（数据加载 68% 时中断）'],
+          reason: '最近一次回测已取消，请重新执行',
+          chips: []
+        },
+        failed: {
+          code: 'FAIL',
+          cls: 'fail',
+          headline: '回测执行失败',
+          showCode: true,
+          details: [
+            '失败原因：数据源连接超时：A股行情网关连续 3 次握手失败（30s 超时）',
+            '建议前往『数据中心』检查连接后重试'
+          ],
+          reason: '最近一次回测失败：数据源连接超时：A股行情网关连续 3 次握手失败（30s 超时）',
+          chips: []
+        },
+        batch: {
+          code: 'BATCH',
+          cls: 'batch',
+          headline: '批量回测完成：8 个标的',
+          showCode: false,
+          details: ['平均收益 +12.47%，正收益占比 75.0%，最优 600519 / 最弱 000001'],
+          reason: '批量结果含 8 个标的，请先『查看』聚焦单个标的',
+          chips: ['5/8 个标的满足实盘准入', '统计口径与单结果准入一致']
+        },
+        pass: {
+          code: 'PASS',
+          cls: 'pass',
+          headline: '已通过实盘准入（3/3 项达标）',
+          showCode: true,
+          details: [],
+          reason: '',
+          chips: null
+        },
+        warn: {
+          code: 'WARN',
+          cls: 'warn',
+          headline: '1 项准入未达标',
+          showCode: true,
+          details: [],
+          reason: '夏普比率 0.82 未达红线 > 1.0',
+          chips: null
+        },
+        fail: {
+          code: 'FAIL',
+          cls: 'fail',
+          headline: '未通过实盘准入（2/3 项未达标）',
+          showCode: true,
+          details: [],
+          reason: '最大回撤 24.30% 未达红线 < 20%；交易胜率 +38.2% 未达红线 > 40%',
+          chips: null
+        }
+      }
+
+      var BATCH = [
+        {
+          sym: '600519',
+          name: '贵州茅台',
+          ret: '+34.43%',
+          dd: '-11.02%',
+          sp: '1.58',
+          wr: '58.4%',
+          ok: true
+        },
+        {
+          sym: '000858',
+          name: '五粮液',
+          ret: '+31.27%',
+          dd: '-13.45%',
+          sp: '1.31',
+          wr: '54.1%',
+          ok: true
+        },
+        {
+          sym: '601318',
+          name: '中国平安',
+          ret: '+18.93%',
+          dd: '-9.87%',
+          sp: '1.22',
+          wr: '52.6%',
+          ok: true
+        },
+        {
+          sym: '600036',
+          name: '招商银行',
+          ret: '+15.40%',
+          dd: '-8.21%',
+          sp: '1.18',
+          wr: '51.9%',
+          ok: true
+        },
+        {
+          sym: '000333',
+          name: '美的集团',
+          ret: '+9.62%',
+          dd: '-10.33%',
+          sp: '1.06',
+          wr: '50.2%',
+          ok: true
+        },
+        {
+          sym: '601888',
+          name: '中国中免',
+          ret: '-4.18%',
+          dd: '-17.92%',
+          sp: '0.61',
+          wr: '45.7%',
+          ok: false
+        },
+        {
+          sym: '600276',
+          name: '恒瑞医药',
+          ret: '+3.05%',
+          dd: '-19.44%',
+          sp: '0.74',
+          wr: '43.8%',
+          ok: false
+        },
+        {
+          sym: '000001',
+          name: '平安银行',
+          ret: '-8.76%',
+          dd: '-21.15%',
+          sp: '0.42',
+          wr: '41.3%',
+          ok: false
+        }
+      ]
+
+      var HISTORY = [
+        {
+          id: 1,
+          st: 'pass',
+          name: '双均线趋势增强',
+          asset: '股票',
+          mode: '单标的',
+          date: '2025-06-10 15:42',
+          vals: ['+38.62%', '-12.30%', '1.42', '56.8%'],
+          src: '数据中心 · real · v2.3.1'
+        },
+        {
+          id: 2,
+          st: 'batch',
+          name: '网格震荡捕获',
+          asset: '股票',
+          mode: '批量 ×8',
+          date: '2025-06-08 11:20',
+          vals: ['+12.47%', '-14.20%', '1.05', '51.3%'],
+          src: '数据中心 · real · v2.3.0'
+        },
+        {
+          id: 3,
+          st: 'warn',
+          name: '双均线趋势增强',
+          asset: '期货',
+          mode: '单标的',
+          date: '2025-06-05 09:15',
+          vals: ['+21.35%', '-9.85%', '0.82', '52.4%'],
+          src: '数据中心 · real · v2.2.9'
+        },
+        {
+          id: 4,
+          st: 'cancelled',
+          name: '布林均值回归',
+          asset: '期权',
+          mode: '单标的',
+          date: '2025-06-02 14:22',
+          vals: ['—', '—', '—', '—'],
+          src: '数据中心 · real · v2.2.8'
+        },
+        {
+          id: 5,
+          st: 'batch',
+          name: '动量轮动增强',
+          asset: '股票',
+          mode: '批量 ×5',
+          date: '2025-05-28 16:05',
+          vals: ['+8.94%', '-18.62%', '0.94', '47.2%'],
+          src: '数据中心 · real · v2.2.7'
+        }
+      ]
+
+      var TRADES = [
+        {
+          t: '2025-03-04 09:31',
+          d: '买入',
+          px: '1,482.20',
+          q: '300',
+          amt: '444,660',
+          pnl: '—',
+          sig: 'MA10 上穿 MA30'
+        },
+        {
+          t: '2025-04-18 14:57',
+          d: '卖出',
+          px: '1,596.80',
+          q: '300',
+          amt: '479,040',
+          pnl: '+34,380',
+          sig: 'MA10 下穿 MA30'
+        },
+        {
+          t: '2025-05-06 09:31',
+          d: '买入',
+          px: '1,558.10',
+          q: '320',
+          amt: '498,592',
+          pnl: '—',
+          sig: 'MA10 上穿 MA30'
+        },
+        {
+          t: '2025-06-11 10:03',
+          d: '卖出',
+          px: '1,682.40',
+          q: '320',
+          amt: '538,368',
+          pnl: '+39,776',
+          sig: 'MA10 下穿 MA30'
+        },
+        {
+          t: '2025-07-02 09:31',
+          d: '买入',
+          px: '1,641.00',
+          q: '300',
+          amt: '492,300',
+          pnl: '—',
+          sig: 'MA10 上穿 MA30'
+        },
+        {
+          t: '2025-08-15 13:44',
+          d: '卖出',
+          px: '1,706.50',
+          q: '300',
+          amt: '511,950',
+          pnl: '+19,650',
+          sig: '止损触发 -8%'
+        },
+        {
+          t: '2025-09-01 09:31',
+          d: '买入',
+          px: '1,689.90',
+          q: '310',
+          amt: '523,869',
+          pnl: '—',
+          sig: 'MA10 上穿 MA30'
+        },
+        {
+          t: '2025-10-22 15:00',
+          d: '卖出',
+          px: '1,792.30',
+          q: '310',
+          amt: '555,613',
+          pnl: '+31,744',
+          sig: 'MA10 下穿 MA30'
+        },
+        {
+          t: '2025-11-10 09:31',
+          d: '买入',
+          px: '1,768.60',
+          q: '300',
+          amt: '530,580',
+          pnl: '—',
+          sig: 'MA10 上穿 MA30'
+        },
+        {
+          t: '2025-12-30 14:58',
+          d: '卖出',
+          px: '1,855.40',
+          q: '300',
+          amt: '556,620',
+          pnl: '+26,040',
+          sig: '区间结束强平'
+        }
+      ]
+
+      var TEMPLATES = [
+        '默认模板（演示）',
+        '趋势增强-股票-低费率',
+        '日内动量-期货-高杠杆',
+        '网格震荡-期权-中性'
+      ]
+
+      /* ── 状态 ── */
+      var state = {
+        status: 'pass',
+        theme: 'light',
+        role: 'super',
+        asset: 'stock',
+        ds: 'real',
+        tpl: TEMPLATES[0],
+        view: 'overview',
+        tool: 'optimize',
+        eOpen: false,
+        ePinned: false,
+        eTab: 'history',
+        pOpen: false,
+        batchFocus: false,
+        replayId: null,
+        running: false,
+        progress: 0,
+        evalData: true // 评审开关：模拟源码「有结果但缺净值/收益序列」分支
+      }
+
+      var VIEWS = [
+        { k: 'overview', n: '概览', kb: 'Ctrl+1' },
+        { k: 'performance', n: '绩效分析', kb: 'Ctrl+2' },
+        { k: 'risk', n: '风险与交易', kb: 'Ctrl+3' },
+        { k: 'advanced', n: '进阶分析', kb: 'Ctrl+4' }
+      ]
+      var TOOLS = [
+        { k: 'optimize', n: '参数优化' },
+        { k: 'compare', n: '单次对比' },
+        { k: 'forward', n: '前向测试' }
+      ]
+      var E_TABS = [
+        { k: 'history', n: '历史回放' },
+        { k: 'drill', n: '交易下钻' },
+        { k: 'compare', n: '回测对比' },
+        { k: 'spec', n: '数据口径' },
+        { k: 'handoff', n: '跨模块交接' }
+      ]
+      var ST_ORDER = ['wait', 'cancelled', 'failed', 'batch', 'pass', 'warn', 'fail']
+
+      /* ── 派生（对齐 useBacktestHero 派生逻辑）── */
+      function isNoResult() {
+        return state.status === 'wait' || state.status === 'cancelled' || state.status === 'failed'
+      }
+      function isBatch() {
+        return state.status === 'batch' && !state.batchFocus
+      }
+      function hasEvalData() {
+        if (!state.evalData) return false // 对应 useBacktestExecution.ts:116-123：returns / equityCurve 序列
+        return ['pass', 'warn', 'fail'].includes(state.status) || state.batchFocus
+      }
+      function hasAnyResult() {
+        return ['pass', 'warn', 'fail', 'batch'].includes(state.status)
+      }
+      function single() {
+        return SINGLE[state.status] || SINGLE.pass
+      }
+      function gateChecks() {
+        var d = single()
+        return [
+          { label: GATE_LABELS[0], value: d.sharpe, threshold: TH.sharpe, ok: d.checks[0] },
+          {
+            label: GATE_LABELS[1],
+            value: Math.abs(d.ddN).toFixed(2) + '%',
+            threshold: TH.dd,
+            ok: d.checks[1]
+          },
+          { label: GATE_LABELS[2], value: d.win, threshold: TH.win, ok: d.checks[2] }
+        ]
+      }
+      function basisChips() {
+        if (state.status === 'pass' || state.status === 'warn' || state.status === 'fail') {
+          return gateChecks().map(function (c) {
+            return {
+              text:
+                c.label + ' ' + c.value + ' ' + c.threshold + ' ' + (c.ok ? '✓ 达标' : '✕ 未达标'),
+              cls: c.ok ? 'is-ok' : 'is-bad'
+            }
+          })
+        }
+        if (isBatch())
+          return STATUS.batch.chips.map(function (t) {
+            return { text: t, cls: '' }
+          })
+        return []
+      }
+      function disabledReason() {
+        // 源码优先级 useBacktestHero.ts:189-201：cancelled → failed → 无结果 → batch → !hasEvalData → 未达标项
+        if (hasAnyResult() && !isBatch() && !hasEvalData())
+          return '缺少净值/收益序列，无法评估绩效与推进下一步'
+        return STATUS[state.status].reason
+      }
+      function curSym() {
+        if (isBatch()) return '8 个标的（批量）'
+        if (hasEvalData() && !isBatch()) return single().sym
+        return '—'
+      }
+
+      /* ── SVG 图表工具（确定性伪随机，静态示意）── */
+      function mulberry(seed) {
+        var a = seed
+        return function () {
+          a |= 0
+          a = (a + 0x6d2b79f5) | 0
+          var t = Math.imul(a ^ (a >>> 15), 1 | a)
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+        }
+      }
+      function walk(seed, n, vol) {
+        var r = mulberry(seed),
+          v = 1,
+          out = [v],
+          i
+        for (i = 0; i < n; i++) {
+          v *= 1 + (r() - 0.5) * vol
+          out.push(v)
+        }
+        return out
+      }
+      function scaleTo(arr, target) {
+        var f = target / arr[arr.length - 1]
+        return arr.map(function (v) {
+          return v * f
+        })
+      }
+      function pts(arr, w, h, pad) {
+        var mn = Math.min.apply(null, arr),
+          mx = Math.max.apply(null, arr),
+          sp = mx - mn || 1
+        return arr.map(function (v, i) {
+          return (
+            ((i / (arr.length - 1)) * w).toFixed(1) +
+            ',' +
+            (pad + (1 - (v - mn) / sp) * (h - pad * 2)).toFixed(1)
+          )
+        })
+      }
+      function polyline(arr, w, h, pad, color, dash) {
+        return (
+          '<polyline fill="none" stroke="' +
+          color +
+          '" stroke-width="1.8" ' +
+          (dash ? 'stroke-dasharray="4 3"' : '') +
+          ' points="' +
+          pts(arr, w, h, pad).join(' ') +
+          '"/>'
+        )
+      }
+      function areaPath(arr, w, h, pad, color) {
+        var p = pts(arr, w, h, pad)
+        return (
+          '<path d="M' +
+          p.join(' L') +
+          ' L' +
+          w +
+          ',' +
+          h +
+          ' L0,' +
+          h +
+          ' Z" fill="' +
+          color +
+          '"/>'
+        )
+      }
+      function gridLines(w, h) {
+        var s = '',
+          i
+        for (i = 1; i < 4; i++) {
+          var y = ((h * i) / 4).toFixed(0)
+          s +=
+            '<line x1="0" y1="' +
+            y +
+            '" x2="' +
+            w +
+            '" y2="' +
+            y +
+            '" stroke="var(--border)" stroke-width="1"/>'
+        }
+        return s
+      }
+      function navSvg(seed, ret, bench) {
+        var w = 520,
+          h = 190,
+          pad = 8,
+          n = 140
+        var s = scaleTo(walk(seed, n, 0.016), 1 + ret),
+          b = scaleTo(walk(seed + 7, n, 0.012), 1 + bench)
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="净值曲线示意">' +
+          gridLines(w, h) +
+          areaPath(s, w, h, pad, 'var(--primary-soft)') +
+          polyline(s, w, h, pad, 'var(--primary)') +
+          polyline(b, w, h, pad, 'var(--t-muted)', true) +
+          '</svg>' +
+          '<div class="legend"><span><i style="background:var(--primary)"></i>策略净值</span><span><i style="background:var(--t-muted)"></i>基准（沪深300）</span><span>期末净值 ' +
+          (1 + ret).toFixed(4) +
+          '（演示）</span></div>'
+        )
+      }
+      function ddSvg(seed) {
+        var w = 520,
+          h = 150,
+          pad = 8,
+          n = 140
+        var s = walk(seed, n, 0.016),
+          peak = -1e9,
+          dd = []
+        s.forEach(function (v) {
+          peak = Math.max(peak, v)
+          dd.push(v / peak - 1)
+        })
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="回撤曲线示意">' +
+          gridLines(w, h) +
+          areaPath(dd, w, h, pad, 'var(--error-soft)') +
+          polyline(dd, w, h, pad, 'var(--error)') +
+          '</svg>' +
+          '<div class="legend"><span><i style="background:var(--error)"></i>水下回撤</span><span>最深 -' +
+          (Math.abs(Math.min.apply(null, dd)) * 100).toFixed(2) +
+          '%（演示）</span></div>'
+        )
+      }
+      function klineSvg(seed) {
+        var w = 520,
+          h = 200,
+          pad = 10,
+          n = 48,
+          r = mulberry(seed),
+          c = [],
+          v = 1,
+          i
+        for (i = 0; i < n; i++) {
+          v *= 1 + (r() - 0.44) * 0.032
+          c.push(v)
+        }
+        var mn = Math.min.apply(null, c) * 0.97,
+          mx = Math.max.apply(null, c) * 1.03,
+          sp = mx - mn
+        function Y(p) {
+          return (pad + (1 - (p - mn) / sp) * (h - pad * 2)).toFixed(1)
+        }
+        var bw = (w / n) * 0.62,
+          out = '',
+          ma5 = [],
+          ma20 = []
+        for (i = 0; i < n; i++) {
+          var x = (i + 0.5) * (w / n),
+            prev = i ? c[i - 1] : c[0]
+          var o = prev * (1 + (r() - 0.5) * 0.008),
+            hi = Math.max(o, c[i]) * (1 + r() * 0.008),
+            lo = Math.min(o, c[i]) * (1 - r() * 0.008)
+          var upC = c[i] >= o
+          out +=
+            '<line x1="' +
+            x.toFixed(1) +
+            '" y1="' +
+            Y(hi) +
+            '" x2="' +
+            x.toFixed(1) +
+            '" y2="' +
+            Y(lo) +
+            '" stroke="' +
+            (upC ? 'var(--up)' : 'var(--down)') +
+            '" stroke-width="1"/>'
+          var yT = Y(Math.max(o, c[i])),
+            yB = Y(Math.min(o, c[i]))
+          out +=
+            '<rect x="' +
+            (x - bw / 2).toFixed(1) +
+            '" y="' +
+            yT +
+            '" width="' +
+            bw.toFixed(1) +
+            '" height="' +
+            Math.max(1, (parseFloat(yB) - parseFloat(yT)).toFixed(1)) +
+            '" fill="' +
+            (upC ? 'var(--up)' : 'var(--down)') +
+            '"/>'
+        }
+        function ma(k) {
+          var outA = []
+          for (var j = 0; j < n; j++) {
+            var s2 = 0,
+              m
+            for (m = Math.max(0, j - k + 1); m <= j; m++) s2 += c[m]
+            outA.push(s2 / (j - Math.max(0, j - k + 1) + 1))
+          }
+          return outA
+        }
+        ma5 = ma(5)
+        ma20 = ma(20)
+        var ma5p = pts(
+            ma5.map(function (x) {
+              return x
+            }),
+            w,
+            h,
+            pad
+          ),
+          ma20p = pts(ma20, w, h, pad)
+        var marks = ''
+        ;[8, 20, 33].forEach(function (j) {
+          var x = ((j + 0.5) * (w / n)).toFixed(1),
+            y = Y(c[j] * 1.012)
+          marks +=
+            '<path d="M' +
+            (parseFloat(x) - 5) +
+            ',' +
+            (parseFloat(y) + 6) +
+            ' l5,-7 l5,7 z" fill="var(--up)"/>'
+        })
+        ;[14, 40].forEach(function (j) {
+          var x = ((j + 0.5) * (w / n)).toFixed(1),
+            y = Y(c[j] * 0.988)
+          marks +=
+            '<path d="M' +
+            (parseFloat(x) - 5) +
+            ',' +
+            (parseFloat(y) - 1) +
+            ' l5,7 l5,-7 z" fill="var(--down)"/>'
+        })
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="K线信号示意">' +
+          gridLines(w, h) +
+          out +
+          '<polyline fill="none" stroke="var(--primary)" stroke-width="1.4" points="' +
+          ma5p.join(' ') +
+          '"/>' +
+          '<polyline fill="none" stroke="var(--warning)" stroke-width="1.4" points="' +
+          ma20p.join(' ') +
+          '"/>' +
+          marks +
+          '</svg>' +
+          '<div class="legend"><span><i style="background:var(--up)"></i>阳线/买入▲</span><span><i style="background:var(--down)"></i>阴线/卖出▼</span><span><i style="background:var(--primary)"></i>MA10</span><span><i style="background:var(--warning)"></i>MA30</span><span>信号口径：次日开盘成交（演示）</span></div>'
+        )
+      }
+      function heatmapSvg(seed) {
+        var r = mulberry(seed),
+          cellW = 30,
+          cellH = 30,
+          gx = 34,
+          gy = 16,
+          out = '',
+          row,
+          y,
+          m
+        var ys = ['2024', '2025']
+        for (row = 0; row < 2; row++) {
+          out +=
+            '<text x="0" y="' +
+            (gy + row * (cellH + 6) + cellH / 2 + 4) +
+            '" font-size="10" fill="var(--t-muted)">' +
+            ys[row] +
+            '</text>'
+          for (m = 0; m < 12; m++) {
+            var ret = (r() - 0.42) * 9,
+              a = Math.min(0.85, Math.abs(ret) / 6 + 0.12)
+            var col = ret >= 0 ? 'var(--up)' : 'var(--down)'
+            out +=
+              '<rect x="' +
+              (gx + m * (cellW + 3)) +
+              '" y="' +
+              (gy + row * (cellH + 6)) +
+              '" width="' +
+              cellW +
+              '" height="' +
+              cellH +
+              '" rx="3" fill="' +
+              col +
+              '" fill-opacity="' +
+              a.toFixed(2) +
+              '"/>'
+            out +=
+              '<text x="' +
+              (gx + m * (cellW + 3) + cellW / 2) +
+              '" y="' +
+              (gy + row * (cellH + 6) + cellH / 2 + 3.5) +
+              '" font-size="9" fill="var(--t-secondary)" text-anchor="middle">' +
+              (ret >= 0 ? '+' : '') +
+              ret.toFixed(1) +
+              '</text>'
+          }
+        }
+        return (
+          '<svg viewBox="0 0 420 88" role="img" aria-label="月度收益热力图示意">' +
+          out +
+          '</svg>' +
+          '<div class="legend"><span>红=正收益 · 绿=负收益 · 数值为月度收益率 %（演示）</span></div>'
+        )
+      }
+      function scatterSvg(seed) {
+        var w = 420,
+          h = 180,
+          r = mulberry(seed),
+          out = '',
+          i
+        for (i = 0; i < 30; i++) {
+          var x = 20 + r() * 370,
+            y = 20 + r() * 140,
+            sp = r()
+          var col = sp > 0.62 ? 'var(--success)' : sp > 0.3 ? 'var(--primary)' : 'var(--error)'
+          out +=
+            '<circle cx="' +
+            x.toFixed(0) +
+            '" cy="' +
+            y.toFixed(0) +
+            '" r="' +
+            (3 + sp * 4).toFixed(1) +
+            '" fill="' +
+            col +
+            '" fill-opacity="0.75"/>'
+        }
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="参数组合散点示意">' +
+          gridLines(w, h) +
+          out +
+          '</svg>' +
+          '<div class="legend"><span>横轴=快线周期 · 纵轴=慢线周期 · 气泡大小=夏普 · <i style="background:var(--success)"></i>准入达标 <i style="background:var(--primary)"></i>可行 <i style="background:var(--error)"></i>未达标（演示）</span></div>'
+        )
+      }
+      function barsSvg() {
+        var w = 420,
+          h = 180,
+          labels = ['总收益', '年化', '回撤', '夏普', '胜率', '盈亏比']
+        var a = [86, 74, 52, 88, 70, 80],
+          b = [58, 50, 66, 60, 55, 48],
+          out = '',
+          i
+        var bw = 26,
+          gap = 58
+        for (i = 0; i < 6; i++) {
+          var x = 18 + i * gap,
+            ha = a[i] * 1.4,
+            hb = b[i] * 1.4
+          out +=
+            '<rect x="' +
+            x +
+            '" y="' +
+            (150 - ha).toFixed(0) +
+            '" width="' +
+            bw +
+            '" height="' +
+            ha.toFixed(0) +
+            '" rx="3" fill="var(--primary)"/>'
+          out +=
+            '<rect x="' +
+            (x + bw + 4) +
+            '" y="' +
+            (150 - hb).toFixed(0) +
+            '" width="' +
+            bw +
+            '" height="' +
+            hb.toFixed(0) +
+            '" rx="3" fill="var(--border-strong)"/>'
+          out +=
+            '<text x="' +
+            (x + bw + 2) +
+            '" y="165" font-size="10" fill="var(--t-muted)" text-anchor="middle">' +
+            labels[i] +
+            '</text>'
+        }
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="单次对比示意">' +
+          out +
+          '</svg>' +
+          '<div class="legend"><span><i style="background:var(--primary)"></i>当前运行（600519）</span><span><i style="background:var(--border-strong)"></i>对比基准（历史 #3 · 期货）</span><span>柱高为归一化得分（演示）</span></div>'
+        )
+      }
+      function histSvg() {
+        var w = 420,
+          h = 150,
+          bins = [0, 2, 2, 2, 0, 2, 0, 0],
+          labels = ['-20%', '-10%', '0%', '+10%', '+20%', '+30%', '+40%', '+50%'],
+          out = '',
+          i
+        for (i = 0; i < 8; i++) {
+          var hh = bins[i] * 14,
+            x = 20 + i * 46
+          var col = i >= 3 && i <= 6 ? 'var(--up)' : 'var(--down)'
+          out +=
+            '<rect x="' +
+            x +
+            '" y="' +
+            (120 - hh) +
+            '" width="34" height="' +
+            hh +
+            '" rx="3" fill="' +
+            col +
+            '" fill-opacity="0.8"/>'
+          out +=
+            '<text x="' +
+            (x + 17) +
+            '" y="134" font-size="9" fill="var(--t-muted)" text-anchor="middle">' +
+            labels[i] +
+            '</text>'
+          out +=
+            '<text x="' +
+            (x + 17) +
+            '" y="' +
+            (114 - hh) +
+            '" font-size="9" fill="var(--t-secondary)" text-anchor="middle">' +
+            bins[i] +
+            '</text>'
+        }
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="批量收益分布示意">' +
+          out +
+          '</svg>' +
+          '<div class="legend"><span>8 个标的总收益分布 · 红柱=正收益标的（演示）</span></div>'
+        )
+      }
+      function spark(seed, color) {
+        var w = 140,
+          h = 44,
+          pad = 4
+        return (
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="指标趋势缩略">' +
+          polyline(walk(seed, 30, 0.05), w, h, pad, color) +
+          '</svg>'
+        )
+      }
+
+      /* ── 渲染：D 决策带 ── */
+      function renderHero() {
+        var s = STATUS[state.status],
+          chips = basisChips()
+        var canAdvance = disabledReason() === '' // 对齐 BacktestResultActions.vue:115 的 !disabledReason
+        var d = single()
+        var meta
+        if (isBatch())
+          meta =
+            '来源 <b>数据中心 · real</b> · 策略 <b>网格震荡捕获 v2.3</b> · 标的 <b>8 个（股票 · 沪深 300 成分）</b> · 区间 <b>2024-01-02 ~ 2025-12-31</b>'
+        else if (hasEvalData())
+          meta =
+            '来源 <b>数据中心 · ' +
+            (state.ds === 'real' ? 'real' : 'sim') +
+            '</b> · 策略 <b>双均线趋势增强 v2.3</b> · 标的 <b>' +
+            d.sym +
+            '</b> · 区间 <b>2024-01-02 ~ 2025-12-31</b>'
+        else meta = '来源 <b>数据中心</b> · 策略 <b>—</b> · 标的 <b>—</b> · 区间 <b>—</b>'
+        var detHtml = s.details
+          .map(function (t, i) {
+            var err = state.status === 'failed' && i === 0
+            return '<div class="d-details' + (err ? ' is-err' : '') + '">' + t + '</div>'
+          })
+          .join('')
+        var chipsHtml = chips
+          .map(function (c) {
+            return '<span class="gate-chip ' + c.cls + ' num">' + c.text + '</span>'
+          })
+          .join('')
+        var replayTag = state.replayId
+          ? '<span class="d-replay-tag">历史回放 #' + state.replayId + '（演示）</span>'
+          : ''
+
+        var step1
+        if (canAdvance) {
+          step1 =
+            '<button class="ladder-step cur is-primary-solid" data-action="fwd"><span class="ls-t"><svg class="ic ic-s" style="vertical-align:-2px"><use href="#i-fwd"/></svg> 前向测试</span><span class="ls-s">已解锁 · 可直接推进</span></button>'
+        } else {
+          step1 =
+            '<button class="ladder-step" aria-disabled="true" data-action="fwd-blocked" data-reason="' +
+            s.reason.replace(/"/g, '&quot;') +
+            '" title="' +
+            (s.reason || '运行回测后解锁') +
+            '"><span class="ls-t"><svg class="ic ic-s" style="vertical-align:-2px"><use href="#i-fwd"/></svg> 前向测试</span><span class="ls-s">未解锁 · ' +
+            (state.status === 'batch' ? '需先聚焦单个标的' : '准入未达标') +
+            '</span></button>'
+        }
+        var heroHtml =
+          '' +
+          '<div class="d-top">' +
+          '<div class="d-left"><div class="d-stripe ' +
+          s.cls +
+          '"></div>' +
+          '<div class="d-main">' +
+          '<div class="d-line1">' +
+          (s.showCode
+            ? '<span class="code-badge ' + s.cls + '">' + s.code + '</span>'
+            : '<span class="code-badge batch">BATCH</span>') +
+          '<span class="d-headline">' +
+          s.headline +
+          '</span>' +
+          replayTag +
+          '</div>' +
+          detHtml +
+          (chipsHtml ? '<div class="d-chips">' + chipsHtml + '</div>' : '') +
+          '<div class="d-meta">' +
+          meta +
+          '</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="d-right">' +
+          '<div class="d-right-h">风险递进 · RISK LADDER</div>' +
+          '<div class="ladder">' +
+          step1 +
+          '<svg class="ic ladder-arrow"><use href="#i-arr"/></svg>' +
+          '<button class="ladder-step" aria-disabled="true" data-action="fwd-blocked" data-reason="需先完成前向测试（并具备 R_SUPER 角色）" title="需先完成前向测试（并具备 R_SUPER 角色）"><span class="ls-t">创建模拟账户</span><span class="ls-s">R_SUPER</span></button>' +
+          '<svg class="ic ladder-arrow"><use href="#i-arr"/></svg>' +
+          '<button class="ladder-step" aria-disabled="true" data-action="fwd-blocked" data-reason="需先完成模拟账户验证（并具备 R_SUPER 角色）" title="需先完成模拟账户验证（并具备 R_SUPER 角色）"><span class="ls-t"><svg class="ic ic-s" style="vertical-align:-2px"><use href="#i-lock"/></svg> 部署到实盘</span><span class="ls-s">R_SUPER</span></button>' +
+          '</div>' +
+          '</div>' +
+          '</div>' +
+          renderEvid()
+        document.getElementById('hero').innerHTML = heroHtml
+      }
+      function renderEvid() {
+        var cells = []
+        if (hasEvalData() && !isBatch()) {
+          var d = single()
+          cells = [
+            {
+              l: '总收益率',
+              v: d.ret,
+              tone: d.retN >= 0 ? 'up' : 'down',
+              hint: d.annual,
+              mark: null
+            },
+            { l: '最大回撤', v: d.dd, tone: '', hint: '红线 20%', mark: d.checks[1] },
+            { l: '夏普比率', v: d.sharpe, tone: '', hint: '红线 1.0', mark: d.checks[0] },
+            { l: '交易胜率', v: d.win, tone: '', hint: d.pl, mark: d.checks[2] }
+          ]
+        } else if (isBatch()) {
+          cells = [
+            { l: '平均总收益', v: '+12.47%', tone: 'up', hint: '批量均值 · N=8', mark: null },
+            { l: '平均最大回撤', v: '-13.92%', tone: '', hint: '批量均值 · N=8', mark: null },
+            { l: '平均夏普', v: '1.02', tone: '', hint: '批量均值 · N=8', mark: null },
+            { l: '平均胜率', v: '+49.8%', tone: '', hint: '批量均值 · N=8', mark: null }
+          ]
+        } else {
+          cells = [
+            { l: '总收益率', v: '—', tone: '', hint: '—', mark: 'na' },
+            { l: '最大回撤', v: '—', tone: '', hint: '—', mark: 'na' },
+            { l: '夏普比率', v: '—', tone: '', hint: '—', mark: 'na' },
+            { l: '交易胜率', v: '—', tone: '', hint: '—', mark: 'na' }
+          ]
+        }
+        return (
+          '<div class="d-evid">' +
+          cells
+            .map(function (c) {
+              var markHtml = ''
+              if (c.mark === true) markHtml = '<span class="ev-mark ok">✓ 达标</span>'
+              else if (c.mark === false) markHtml = '<span class="ev-mark bad">✕ 未达标</span>'
+              else if (c.mark === 'na') markHtml = '<span class="ev-mark na">待运行</span>'
+              return (
+                '<div class="ev-cell"><div class="ev-l">' +
+                '<span class="ev-label">' +
+                c.l +
+                '</span>' +
+                '<span class="ev-value num ' +
+                (c.tone || '') +
+                '">' +
+                c.v +
+                '</span>' +
+                '<span class="ev-label num">' +
+                c.hint +
+                '</span>' +
+                '</div>' +
+                markHtml +
+                '</div>'
+              )
+            })
+            .join('') +
+          '</div>'
+        )
+      }
+
+      /* ── 渲染：C 命令条动态部分 ── */
+      function renderCommand() {
+        /* 数据源徽标 */
+        var b = document.getElementById('dsBadge')
+        if (state.ds === 'real') {
+          b.innerHTML = '<span class="dot"></span>真实数据 real'
+          b.style.background = 'var(--success-soft)'
+          b.style.color = 'var(--success)'
+          b.title = '数据口径：数据中心 · A 股行情 · 前复权 · 已通过完整性校验（演示提示）'
+        } else {
+          b.innerHTML = '<span class="dot" style="background:var(--primary)"></span>模拟数据 sim'
+          b.style.background = 'var(--primary-soft)'
+          b.style.color = 'var(--primary)'
+          b.title = '数据口径：模拟数据，仅用于流程演示（演示提示）'
+        }
+        /* 任务状态点 */
+        var td = document.getElementById('taskDot')
+        if (state.running) {
+          td.className = 'task-dot is-busy'
+          document.getElementById('taskDotText').textContent = '运行中 ' + state.progress + '%'
+        } else if (state.status === 'failed' || state.status === 'fail') {
+          td.className = 'task-dot is-warn'
+          document.getElementById('taskDotText').textContent = '异常'
+        } else if (hasAnyResult()) {
+          td.className = 'task-dot is-ok'
+          document.getElementById('taskDotText').textContent = '已完成'
+        } else {
+          td.className = 'task-dot'
+          document.getElementById('taskDotText').textContent = '空闲'
+        }
+        /* 运行按钮：唯一主色实心规则 */
+        var rw = document.getElementById('runBtnWrap')
+        if (state.running) {
+          rw.innerHTML =
+            '<button class="btn btn-outline btn-lg" aria-disabled="true" title="回测运行中"><svg class="ic"><use href="#i-run"/></svg>运行中 ' +
+            state.progress +
+            '%</button>'
+        } else if (disabledReason() === '') {
+          rw.innerHTML =
+            '<button class="btn btn-outline btn-lg" data-action="run" title="重新运行回测（Alt+R）"><svg class="ic"><use href="#i-run"/></svg>运行回测</button>'
+        } else if (state.status === 'batch') {
+          /* BATCH：唯一主色实心仍是「运行回测」，用中性蓝紫 --primary-solid，不借 PASS 绿 */
+          rw.innerHTML =
+            '<button class="btn is-primary-solid btn-lg" data-action="run" title="重新运行回测（Alt+R）"><svg class="ic"><use href="#i-run"/></svg>运行回测</button>'
+        } else {
+          rw.innerHTML =
+            '<button class="btn is-primary-solid btn-lg" data-action="run" title="运行回测（Alt+R）"><svg class="ic"><use href="#i-run"/></svg>运行回测</button>'
+        }
+        renderExportMenu()
+      }
+      function renderExportMenu() {
+        var ev = hasEvalData(),
+          hasResult = hasAnyResult()
+        var items = [
+          { n: '导出评价数据', ok: ev, why: '缺少净值/收益序列，无法评估绩效与推进下一步' },
+          { n: '导出绩效分析', ok: ev, why: '缺少净值/收益序列，无法评估绩效与推进下一步' },
+          { n: '导出完整 JSON', ok: hasResult, why: '暂无回测结果可导出' },
+          { n: 'HTML 报告', ok: hasResult, why: '暂无回测结果可导出' },
+          { n: 'Excel 报告', ok: hasResult, why: '暂无回测结果可导出' },
+          { n: 'PDF 报告', ok: hasResult, why: '暂无回测结果可导出' },
+          {
+            n: '导出对比（回测对比页签）',
+            ok: ev && !isBatch(),
+            why: isBatch() ? '批量结果需先『查看』聚焦单个标的' : '暂无回测结果可导出'
+          },
+          { n: '导出 CSV（历史记录）', ok: true, why: '' },
+          { n: '导出 JSON（历史记录）', ok: true, why: '' }
+        ]
+        document.getElementById('exportMenu').innerHTML =
+          '<div class="menu-h">导出（9 项 · 按当前态禁用）· 原「更多」菜单共 10 项</div>' +
+          items
+            .map(function (it, i) {
+              return (
+                '<button class="menu-item" data-action="export:' +
+                i +
+                '" ' +
+                (it.ok ? '' : 'aria-disabled="true" data-reason="' + it.why + '"') +
+                '><svg class="ic ic-s"><use href="#i-export"/></svg>' +
+                it.n +
+                (it.ok ? '' : '<span class="mi-note">禁用</span>') +
+                '</button>'
+              )
+            })
+            .join('')
+      }
+
+      /* ── 渲染：R 流程轨道 ── */
+      function renderRail() {
+        var stage
+        if (isNoResult()) stage = 0
+        else if (isBatch()) stage = 2
+        else if (state.status === 'pass') stage = 3
+        else stage = 2
+        var stages = [
+          { t: '① 配置', s: '参数与标的已确认', done: stage > 0, cur: stage === 0 },
+          {
+            t: '② 运行',
+            s: state.running ? '进行中 ' + state.progress + '%' : '回测引擎执行完毕',
+            done: stage > 1 && !state.running && stage >= 2,
+            cur: state.running
+          },
+          { t: '③ 诊断', s: '结论 · 准入 · 风险画像', done: stage > 2, cur: stage === 2 },
+          { t: '④ 推进', s: '前向测试 → 模拟 → 实盘', done: false, cur: stage === 3 }
+        ]
+        var pillMap = {
+          stock: ['T+1 交收', '印花税（卖出）', '现金约束'],
+          futures: ['保证金交易', 'T+0', '当日无负债结算'],
+          options: ['保证金交易', 'T+0', '非线性损益', 'Greeks 分析']
+        }
+        var realPct = state.ds === 'real' ? 100 : 0
+        var html =
+          '' +
+          '<div class="r-card"><div class="r-card-h">策略身份</div>' +
+          '<div class="r-name">' +
+          (isBatch() ? '网格震荡捕获' : '双均线趋势增强') +
+          '</div>' +
+          '<div style="margin-bottom:6px"><span class="tag is-active">回测验证</span> <span class="tag">研发 ✓ → <b style="color:var(--primary)">回测</b> → 实盘</span></div>' +
+          '<div class="r-kv"><span class="k">资产</span><span class="v">' +
+          { stock: '股票', futures: '期货', options: '期权' }[state.asset] +
+          '</span></div>' +
+          '<div class="r-kv"><span class="k">数据源画像</span><span class="v num">' +
+          (state.ds === 'real' ? '真实数据 100%' : '模拟 100%') +
+          '</span></div>' +
+          '<div class="ds-profile"><span class="p-real" style="width:' +
+          realPct +
+          '%"></span><span class="p-sim" style="flex:1"></span></div>' +
+          '</div>' +
+          '<div class="r-card"><div class="r-card-h">流程轨道</div><div class="track">' +
+          stages
+            .map(function (st, i) {
+              return (
+                '<div class="track-item' +
+                (st.done ? ' is-done' : '') +
+                (st.cur ? ' is-cur' : '') +
+                '">' +
+                '<span class="track-dot">' +
+                (st.done ? '✓' : i + 1) +
+                '</span>' +
+                '<div><div class="track-t">' +
+                st.t +
+                '</div><div class="track-s">' +
+                st.s +
+                '</div></div>' +
+                '</div>'
+              )
+            })
+            .join('') +
+          '</div></div>' +
+          '<div class="r-card"><div class="r-card-h">资产特性</div><div class="pills">' +
+          pillMap[state.asset]
+            .map(function (p) {
+              return '<span class="pill">' + p + '</span>'
+            })
+            .join('') +
+          '</div></div>'
+        document.getElementById('rail').innerHTML = html
+      }
+
+      /* ── 渲染：W 视图条 ── */
+      function renderViewbar() {
+        var html = ''
+        VIEWS.forEach(function (v) {
+          var dis = false,
+            why = ''
+          if (isNoResult() && v.k !== 'overview') {
+            dis = true
+            why = STATUS[state.status].reason
+          }
+          if (isBatch()) {
+            dis = true
+            why = STATUS.batch.reason
+          }
+          // useBacktestSummary.ts:93-115：绩效分析需 hasEvalData，风险与交易需 latestBacktestResult
+          if (!hasEvalData() && v.k === 'evaluation') {
+            dis = true
+            why = disabledReason()
+          }
+          if (!hasAnyResult() && v.k === 'risk') {
+            dis = true
+            why = disabledReason()
+          }
+          html +=
+            '<button class="vtab" role="tab" data-action="view:' +
+            v.k +
+            '" aria-selected="' +
+            (state.view === v.k) +
+            '"' +
+            (dis ? ' aria-disabled="true" data-reason="' + why + '" title="' + why + '"' : '') +
+            '>' +
+            v.n +
+            ' <kbd>' +
+            v.kb +
+            '</kbd></button>'
+        })
+        html +=
+          '<span class="spacer"></span>' +
+          '<span class="rv-kbd">←/→ 切换视图 · 诊断：</span>' +
+          TOOLS.map(function (t) {
+            var dis = isNoResult() || isBatch()
+            return (
+              '<button class="tool-btn" data-action="tool:' +
+              t.k +
+              '" aria-pressed="' +
+              (state.tool === t.k) +
+              '"' +
+              (dis
+                ? ' aria-disabled="true" data-reason="' +
+                  (isBatch() ? STATUS.batch.reason : STATUS[state.status].reason) +
+                  '"'
+                : '') +
+              '>' +
+              t.n +
+              '</button>'
+            )
+          }).join('')
+        document.getElementById('viewbar').innerHTML = html
+      }
+
+      /* ── 渲染：W 画布 ── */
+      function renderCanvas() {
+        var el = document.getElementById('canvas')
+        if (isBatch()) {
+          el.innerHTML = canvasBatch()
+          return
+        }
+        if (isNoResult()) {
+          el.innerHTML = canvasEmpty()
+          return
+        }
+        var d = single(),
+          seed = d.seed,
+          focusBanner = state.batchFocus
+            ? '<div class="card flat" style="margin-bottom:16px;background:var(--primary-soft);border-color:var(--primary);display:flex;align-items:center;gap:10px">' +
+              '<svg class="ic" style="color:var(--primary)"><use href="#i-backtest"/></svg>' +
+              '<span style="font-size:var(--fs-md);color:var(--t-title);font-weight:600">已聚焦批量标的：' +
+              d.sym +
+              '</span>' +
+              '<span class="muted" style="font-size:var(--fs-xs)">返回批量请打开 E 抽屉 · 交易下钻 → 「返回批量」</span></div>'
+            : ''
+        if (state.view === 'overview') el.innerHTML = focusBanner + canvasOverview(d, seed)
+        else if (state.view === 'performance') el.innerHTML = focusBanner + canvasPerformance(seed)
+        else if (state.view === 'risk') el.innerHTML = focusBanner + canvasRisk(d, seed)
+        else el.innerHTML = focusBanner + canvasAdvanced(d, seed)
+      }
+      function canvasEmpty() {
+        var s = STATUS[state.status]
+        return (
+          '<div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 20px;text-align:center">' +
+          '<svg class="ic ic-l" style="width:32px;height:32px;color:var(--t-muted)"><use href="#i-backtest"/></svg>' +
+          '<div style="font-size:var(--fs-lg);color:var(--t-title);font-weight:700">' +
+          s.headline +
+          '</div>' +
+          '<div class="muted" style="font-size:var(--fs-md)">' +
+          s.details.join(' · ') +
+          '</div>' +
+          '<button class="btn btn-outline-primary btn-lg" data-action="run"><svg class="ic"><use href="#i-run"/></svg>运行回测（Alt+R）</button>' +
+          '<div class="muted" style="font-size:var(--fs-xs)">运行后：K 线信号 · 净值对比 · 交易明细 · 诊断工具将在此生成（演示）</div>' +
+          '</div>'
+        )
+      }
+      function canvasOverview(d, seed) {
+        return (
+          '<div class="grid2">' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">净值 vs 基准 <span class="hint">' +
+          d.sym +
+          ' · 2024-01-02 ~ 2025-12-31</span></div>' +
+          navSvg(seed, d.retN, 0.18) +
+          '</div>' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">K 线信号 <span class="hint">近 48 根 · 示意</span></div>' +
+          klineSvg(seed + 3) +
+          '</div>' +
+          '</div>' +
+          '<div class="stat3">' +
+          '<div class="stat-card"><div class="sc-l">超额收益（vs 沪深300）</div><div class="sc-v num up">' +
+          d.excess +
+          '</div><div class="sc-s num">基准同期 +24.32%（演示）</div></div>' +
+          '<div class="stat-card"><div class="sc-l">年化收益</div><div class="sc-v num">' +
+          d.annual.replace('年化 ', '') +
+          '</div><div class="sc-s num">242 个交易日（演示）</div></div>' +
+          '<div class="stat-card"><div class="sc-l">盈亏比</div><div class="sc-v num">' +
+          d.pl.split(' ')[1] +
+          '</div><div class="sc-s num">平均盈利 / 平均亏损（演示）</div></div>' +
+          '</div>'
+        )
+      }
+      function canvasPerformance(seed) {
+        return (
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">月度收益热力图 <span class="hint">红=正 · 绿=负</span></div>' +
+          heatmapSvg(seed + 5) +
+          '</div>' +
+          '<div class="tbl-wrap" style="margin-top:16px"><table class="tbl"><thead><tr>' +
+          '<th>年度</th><th class="td-num">总收益</th><th class="td-num">基准</th><th class="td-num">超额</th><th class="td-num">夏普</th><th class="td-num">最大回撤</th><th class="td-num">胜率</th>' +
+          '</tr></thead><tbody>' +
+          '<tr><td class="strong">2024</td><td class="td-num num up">+26.41%</td><td class="td-num num">+14.68%</td><td class="td-num num up">+11.73%</td><td class="td-num num">1.36</td><td class="td-num num">-9.85%</td><td class="td-num num">57.1%</td></tr>' +
+          '<tr><td class="strong">2025</td><td class="td-num num up">+9.65%</td><td class="td-num num">+3.92%</td><td class="td-num num up">+5.73%</td><td class="td-num num">1.21</td><td class="td-num num">-6.32%</td><td class="td-num num">54.8%</td></tr>' +
+          '</tbody></table></div>' +
+          '<div style="margin-top:12px;display:flex;gap:8px">' +
+          '<button class="btn btn-outline-primary" data-action="dlg-ts"><svg class="ic"><use href="#i-export"/></svg>打开 Tear Sheet</button>' +
+          '<span class="muted" style="font-size:var(--fs-xs);align-self:center">受 hasEvalData 控制可用性（演示）</span>' +
+          '</div>' +
+          '<details class="raw"><summary>原始指标（完整口径）</summary><div class="raw-body"><div class="raw-grid">' +
+          '<div class="raw-kv"><span class="k">年化波动率</span><span class="v num">18.42%</span></div>' +
+          '<div class="raw-kv"><span class="k">索提诺比率</span><span class="v num">1.67</span></div>' +
+          '<div class="raw-kv"><span class="k">Calmar</span><span class="v num">1.62</span></div>' +
+          '<div class="raw-kv"><span class="k">Beta</span><span class="v num">0.72</span></div>' +
+          '<div class="raw-kv"><span class="k">Alpha</span><span class="v num">0.093</span></div>' +
+          '<div class="raw-kv"><span class="k">VaR (95%)</span><span class="v num">-2.14%</span></div>' +
+          '<div class="raw-kv"><span class="k">最长回撤期</span><span class="v num">47 天</span></div>' +
+          '<div class="raw-kv"><span class="k">换手率（年化）</span><span class="v num">6.8×</span></div>' +
+          '<div class="raw-kv"><span class="k">交易次数</span><span class="v num">24</span></div>' +
+          '<div class="raw-kv"><span class="k">总费用占比</span><span class="v num">0.62%</span></div>' +
+          '</div></div></details>'
+        )
+      }
+      function canvasRisk(d, seed) {
+        return (
+          '<div class="grid2">' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">回撤曲线 <span class="hint">水下口径</span></div>' +
+          ddSvg(seed + 9) +
+          '</div>' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">风险指标</div>' +
+          '<div class="raw-grid" style="grid-template-columns:1fr">' +
+          '<div class="raw-kv"><span class="k">年化波动率</span><span class="v num">18.42%</span></div>' +
+          '<div class="raw-kv"><span class="k">索提诺比率</span><span class="v num">1.67</span></div>' +
+          '<div class="raw-kv"><span class="k">VaR (95%)</span><span class="v num">-2.14%</span></div>' +
+          '<div class="raw-kv"><span class="k">Beta / Alpha</span><span class="v num">0.72 / 0.093</span></div>' +
+          '<div class="raw-kv"><span class="k">最长回撤期</span><span class="v num">47 天</span></div>' +
+          '</div></div>' +
+          '</div>' +
+          '<div class="w-sec" style="margin-top:16px"><div class="w-sec-h">交易明细 <span class="hint">' +
+          TRADES.length +
+          ' 笔（演示）</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+          '<th>时间</th><th>方向</th><th class="td-num">价格</th><th class="td-num">数量</th><th class="td-num">金额</th><th class="td-num">盈亏</th><th>信号</th>' +
+          '</tr></thead><tbody>' +
+          TRADES.map(function (t) {
+            return (
+              '<tr><td class="num">' +
+              t.t +
+              '</td><td>' +
+              (t.d === '买入' ? '<span class="up">买入</span>' : '<span class="down">卖出</span>') +
+              '</td>' +
+              '<td class="td-num num">' +
+              t.px +
+              '</td><td class="td-num num">' +
+              t.q +
+              '</td><td class="td-num num">' +
+              t.amt +
+              '</td>' +
+              '<td class="td-num num">' +
+              (t.pnl === '—'
+                ? '—'
+                : t.pnl.startsWith('+')
+                  ? '<span class="up">' + t.pnl + '</span>'
+                  : '<span class="down">' + t.pnl + '</span>') +
+              '</td>' +
+              '<td class="muted">' +
+              t.sig +
+              '</td></tr>'
+            )
+          }).join('') +
+          '</tbody></table></div></div>' +
+          '<div class="w-sec"><div class="w-sec-h">风险小图 <span class="hint">波动 / 换手 / 集中度 / VaR</span></div>' +
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">' +
+          [
+            ['年化波动率', seed + 21],
+            ['换手率', seed + 33],
+            ['持仓集中度', seed + 45],
+            ['VaR 走势', seed + 57]
+          ]
+            .map(function (m) {
+              return (
+                '<div class="chart-box"><div style="font-size:var(--fs-xs);color:var(--t-muted);margin-bottom:4px">' +
+                m[0] +
+                '</div>' +
+                spark(m[1], 'var(--primary)') +
+                '</div>'
+              )
+            })
+            .join('') +
+          '</div></div>'
+        )
+      }
+      function canvasAdvanced(d, seed) {
+        var p = ''
+        if (state.tool === 'optimize') {
+          p =
+            '<div class="grid2">' +
+            '<div><div class="card" style="margin-bottom:12px"><div class="w-sec-h" style="margin:0 0 10px">参数优化控制台 <span class="hint">网格搜索</span></div>' +
+            '<div class="p-grid">' +
+            '<div class="p-field"><label>快线周期范围</label><input value="5 ~ 20 · 步长 1"></div>' +
+            '<div class="p-field"><label>慢线周期范围</label><input value="20 ~ 60 · 步长 5"></div>' +
+            '<div class="p-field"><label>优化目标</label><select><option>夏普比率（最大化）</option><option>Calmar</option><option>总收益</option></select></div>' +
+            '<div class="p-field"><label>训练 / 验证切分</label><select><option>70% / 30%</option><option>滚动窗口</option></select></div>' +
+            '</div>' +
+            '<div style="margin-top:10px"><button class="btn btn-outline-primary btn-sm" data-action="opt-run">开始优化（演示）</button></div>' +
+            '</div>' +
+            '<div class="chart-box">' +
+            scatterSvg(seed + 11) +
+            '</div></div>' +
+            '<div class="w-sec" style="margin-top:16px"><div class="w-sec-h">优化结果排名 <span class="hint">Top 5（演示）</span></div>' +
+            '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+            '<th>#</th><th>快线</th><th>慢线</th><th class="td-num">夏普</th><th class="td-num">总收益</th><th class="td-num">回撤</th><th class="td-num">胜率</th><th>准入</th>' +
+            '</tr></thead><tbody>' +
+            '<tr><td class="strong">1</td><td class="num">10</td><td class="num">30</td><td class="td-num num">1.42</td><td class="td-num num up">+38.62%</td><td class="td-num num">-12.30%</td><td class="td-num num">56.8%</td><td class="admit-ok">✓ 达标</td></tr>' +
+            '<tr><td class="strong">2</td><td class="num">12</td><td class="num">35</td><td class="td-num num">1.38</td><td class="td-num num up">+35.10%</td><td class="td-num num">-11.72%</td><td class="td-num num">55.2%</td><td class="admit-ok">✓ 达标</td></tr>' +
+            '<tr><td class="strong">3</td><td class="num">8</td><td class="num">30</td><td class="td-num num">1.29</td><td class="td-num num up">+31.88%</td><td class="td-num num">-13.05%</td><td class="td-num num">53.7%</td><td class="admit-ok">✓ 达标</td></tr>' +
+            '<tr><td class="strong">4</td><td class="num">10</td><td class="num">40</td><td class="td-num num">1.11</td><td class="td-num num up">+27.44%</td><td class="td-num num">-15.60%</td><td class="td-num num">50.9%</td><td class="admit-ok">✓ 达标</td></tr>' +
+            '<tr><td class="strong">5</td><td class="num">6</td><td class="num">45</td><td class="td-num num">0.87</td><td class="td-num num up">+19.02%</td><td class="td-num num">-16.88%</td><td class="td-num num">48.3%</td><td class="admit-bad">✕ 未达标</td></tr>' +
+            '</tbody></table></div></div></div>'
+        } else if (state.tool === 'compare') {
+          p =
+            '<div class="grid2">' +
+            '<div class="chart-box">' +
+            barsSvg() +
+            '</div>' +
+            '<div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>指标</th><th class="td-num">当前运行</th><th class="td-num">历史 #3</th></tr></thead><tbody>' +
+            '<tr><td>总收益</td><td class="td-num num up">' +
+            d.ret +
+            '</td><td class="td-num num up">+21.35%</td></tr>' +
+            '<tr><td>最大回撤</td><td class="td-num num">' +
+            d.dd +
+            '</td><td class="td-num num">-9.85%</td></tr>' +
+            '<tr><td>夏普比率</td><td class="td-num num">' +
+            d.sharpe +
+            '</td><td class="td-num num">0.82</td></tr>' +
+            '<tr><td>交易胜率</td><td class="td-num num">' +
+            d.win +
+            '</td><td class="td-num num">+52.4%</td></tr>' +
+            '<tr><td>资产</td><td class="td-num">股票</td><td class="td-num">期货</td></tr>' +
+            '</tbody></table></div>' +
+            '<div style="margin-top:10px;display:flex;gap:8px">' +
+            '<button class="btn btn-outline btn-sm" data-action="export:6">导出对比</button>' +
+            '<span class="muted" style="font-size:var(--fs-xs);align-self:center">对比页签内导出受 isBatch 禁用（演示）</span>' +
+            '</div></div>' +
+            '</div>'
+        } else {
+          var canFwd = state.status === 'pass'
+          p =
+            '<div class="grid2">' +
+            '<div class="card"><div class="w-sec-h" style="margin:0 0 10px">前向测试 · 模拟账户面板</div>' +
+            '<div class="stat3" style="margin:0">' +
+            '<div class="stat-card"><div class="sc-l">模拟账户权益</div><div class="sc-v num">' +
+            (canFwd ? '¥1,084,320' : '—') +
+            '</div><div class="sc-s">运行 12 个交易日（演示）</div></div>' +
+            '<div class="stat-card"><div class="sc-l">模拟期收益</div><div class="sc-v num ' +
+            (canFwd ? 'up' : '') +
+            '">' +
+            (canFwd ? '+8.43%' : '—') +
+            '</div><div class="sc-s">同期基准 +2.11%（演示）</div></div>' +
+            '<div class="stat-card"><div class="sc-l">当前持仓</div><div class="sc-v" style="font-size:var(--fs-base)">' +
+            (canFwd ? '600519 · 300 股' : '—') +
+            '</div><div class="sc-s">按信号次日开盘成交（演示）</div></div>' +
+            '</div>' +
+            '<div style="margin-top:12px">' +
+            (canFwd
+              ? '<button class="btn btn-outline-primary" data-action="fwd"><svg class="ic"><use href="#i-fwd"/></svg>创建模拟账户（推进下一阶段）</button><span class="muted" style="font-size:var(--fs-xs);margin-left:8px">唯一主色实心位于决策带「前向测试」（演示）</span>'
+              : '<button class="btn btn-outline" aria-disabled="true" data-action="fwd-blocked" data-reason="' +
+                STATUS[state.status].reason +
+                '" title="' +
+                STATUS[state.status].reason +
+                '">创建模拟账户（未解锁）</button>') +
+            '</div>' +
+            '</div>' +
+            '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">模拟净值走势</div>' +
+            navSvg(seed + 13, 0.084, 0.021) +
+            '</div>' +
+            '</div>'
+        }
+        return p
+      }
+      function canvasBatch() {
+        return (
+          '<div class="grid2">' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">批量收益分布 <span class="hint">8 个标的</span></div>' +
+          histSvg() +
+          '</div>' +
+          '<div class="chart-box"><div class="w-sec-h" style="margin:0 0 8px">批量摘要</div>' +
+          '<div class="raw-grid" style="grid-template-columns:1fr">' +
+          '<div class="raw-kv"><span class="k">平均收益</span><span class="v num up">+12.47%</span></div>' +
+          '<div class="raw-kv"><span class="k">正收益占比</span><span class="v num">75.0%</span></div>' +
+          '<div class="raw-kv"><span class="k">满足实盘准入</span><span class="v num" style="color:var(--success)">5 / 8</span></div>' +
+          '<div class="raw-kv"><span class="k">最优 / 最弱</span><span class="v num">600519 / 000001</span></div>' +
+          '</div>' +
+          '<div class="lock-note" style="margin-top:10px">批量态不启用推进按钮：请先在下方标的表点击「查看」聚焦单个标的，再进行单结果诊断与推进（口径与单结果准入一致）。</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="w-sec" style="margin-top:16px"><div class="w-sec-h">批量标的表 <span class="hint">点击「查看」切回单结果（演示）</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl" id="batchTable"><thead><tr>' +
+          '<th>#</th><th>标的</th><th>名称</th><th class="td-num">总收益</th><th class="td-num">最大回撤</th><th class="td-num">夏普</th><th class="td-num">胜率</th><th>准入</th><th></th>' +
+          '</tr></thead><tbody>' +
+          BATCH.map(function (b, i) {
+            return (
+              '<tr data-row="' +
+              b.sym +
+              '"><td class="num">' +
+              (i + 1) +
+              '</td><td class="num strong">' +
+              b.sym +
+              '</td><td>' +
+              b.name +
+              '</td>' +
+              '<td class="td-num num ' +
+              (b.ret.startsWith('+') ? 'up' : 'down') +
+              '">' +
+              b.ret +
+              '</td>' +
+              '<td class="td-num num">' +
+              b.dd +
+              '</td><td class="td-num num">' +
+              b.sp +
+              '</td><td class="td-num num">' +
+              b.wr +
+              '</td>' +
+              '<td class="' +
+              (b.ok ? 'admit-ok' : 'admit-bad') +
+              '">' +
+              (b.ok ? '✓ 达标' : '✕ 未达标') +
+              '</td>' +
+              '<td><button class="btn btn-outline btn-sm" data-action="batch-view:' +
+              i +
+              '">查看</button></td></tr>'
+            )
+          }).join('') +
+          '</tbody></table></div></div>'
+        )
+      }
+
+      /* ── 渲染：E 检视抽屉 ── */
+      function renderDrawer() {
+        var el = document.getElementById('drawer')
+        var html =
+          '<div class="e-head">' +
+          '<span class="t">检视抽屉</span>' +
+          '<button class="btn btn-ghost btn-sm" data-action="e-pin" aria-pressed="' +
+          state.ePinned +
+          '" title="钉住：挤压画布 / 取消：覆盖画布"><svg class="ic"><use href="#i-pin"/></svg>' +
+          (state.ePinned ? '已钉住' : '钉住') +
+          '</button>' +
+          '<button class="btn btn-ghost btn-sm" data-action="e-toggle" aria-label="关闭抽屉"><svg class="ic"><use href="#i-close"/></svg></button>' +
+          '</div>' +
+          '<div class="e-tabs" role="tablist">' +
+          E_TABS.map(function (t) {
+            return (
+              '<button class="e-tab" role="tab" data-action="e-tab:' +
+              t.k +
+              '" aria-selected="' +
+              (state.eTab === t.k) +
+              '">' +
+              t.n +
+              '</button>'
+            )
+          }).join('') +
+          '</div>' +
+          '<div class="e-body" role="tabpanel">' +
+          drawerBody() +
+          '</div>'
+        el.innerHTML = html
+      }
+      function drawerBody() {
+        var k = state.eTab
+        if (k === 'history') {
+          return (
+            '<div class="e-block-h">历史回测记录 · 12 条（展示 5 条示例）</div>' +
+            HISTORY.map(function (h) {
+              var stTag = {
+                pass: '<span class="tag" style="color:var(--success);border-color:var(--success)">PASS</span>',
+                warn: '<span class="tag" style="color:var(--warning);border-color:var(--warning)">WARN</span>',
+                fail: '<span class="tag" style="color:var(--error);border-color:var(--error)">FAIL</span>',
+                batch:
+                  '<span class="tag" style="color:var(--primary);border-color:var(--primary)">BATCH</span>',
+                cancelled: '<span class="tag">已取消</span>'
+              }[h.st]
+              return (
+                '<div class="h-item' +
+                (h.st === 'cancelled' ? ' is-cancelled' : '') +
+                (state.replayId === h.id
+                  ? '" style="border-color:var(--primary);background:var(--primary-soft)'
+                  : '') +
+                '">' +
+                '<div class="h-line1"><span class="h-name">' +
+                h.name +
+                '</span>' +
+                stTag +
+                '</div>' +
+                '<div class="h-tags"><span class="tag">' +
+                h.asset +
+                '</span><span class="tag">' +
+                h.mode +
+                '</span><span class="tag num">' +
+                h.date +
+                '</span></div>' +
+                '<div class="h-vals num"><span>总收益<b>' +
+                h.vals[0] +
+                '</b></span><span>回撤<b>' +
+                h.vals[1] +
+                '</b></span><span>夏普<b>' +
+                h.vals[2] +
+                '</b></span><span>胜率<b>' +
+                h.vals[3] +
+                '</b></span></div>' +
+                '<div class="h-src"><span>溯源：' +
+                h.src +
+                '</span><button class="btn btn-outline btn-sm" style="margin-left:auto" data-action="replay:' +
+                h.id +
+                '">回放</button></div>' +
+                '</div>'
+              )
+            }).join('')
+          )
+        }
+        if (k === 'drill') {
+          if (isBatch() && !state.batchFocus) {
+            return '<div class="lock-note">当前为批量结果：请先在画布「批量标的表」中点击「查看」聚焦单个标的，此处将展示该标的的交易明细下钻。</div>'
+          }
+          if (isNoResult()) {
+            return (
+              '<div class="lock-note">' +
+              STATUS[state.status].reason +
+              '。运行回测后可在此下钻每笔交易的成交、费用与信号归因。</div>'
+            )
+          }
+          var d = single()
+          return (
+            (state.batchFocus
+              ? '<button class="btn btn-outline-primary btn-sm" style="margin-bottom:10px;width:100%" data-action="back-batch">← 返回批量（8 个标的）</button>'
+              : '') +
+            '<div class="e-block-h">' +
+            d.sym +
+            ' · 交易下钻（演示 5 笔 / 共 24 笔）</div>' +
+            TRADES.slice(0, 5)
+              .map(function (t) {
+                return (
+                  '<div class="h-item"><div class="h-line1"><span class="h-name num">' +
+                  t.t +
+                  '</span>' +
+                  (t.d === '买入'
+                    ? '<span class="tag up">买入</span>'
+                    : '<span class="tag down">卖出</span>') +
+                  '</div>' +
+                  '<div class="h-vals num"><span>价格<b>' +
+                  t.px +
+                  '</b></span><span>数量<b>' +
+                  t.q +
+                  '</b></span><span>金额<b>' +
+                  t.amt +
+                  '</b></span><span>盈亏<b>' +
+                  (t.pnl === '—' ? '—' : t.pnl) +
+                  '</b></span></div>' +
+                  '<div class="h-src">信号：' +
+                  t.sig +
+                  ' · 费用合计 ¥128.40（佣金+印花税，演示）</div></div>'
+                )
+              })
+              .join('')
+          )
+        }
+        if (k === 'compare') {
+          var dis = isBatch() || isNoResult()
+          return (
+            '<div class="e-block-h">回测对比 · 已加入 2 组（演示）</div>' +
+            '<div class="tbl-wrap" style="border-radius:var(--r-md)"><table class="tbl"><thead><tr><th>组</th><th>策略 / 标的</th><th class="td-num">夏普</th></tr></thead><tbody>' +
+            '<tr><td>A</td><td>双均线趋势增强 · ' +
+            (isNoResult() ? '—' : single().sym.split(' ')[0]) +
+            '</td><td class="td-num num">' +
+            (isNoResult() ? '—' : single().sharpe) +
+            '</td></tr>' +
+            '<tr><td>B</td><td>双均线趋势增强 · 600036（期货）</td><td class="td-num num">0.82</td></tr>' +
+            '</tbody></table></div>' +
+            '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button class="btn btn-outline btn-sm" ' +
+            (dis
+              ? 'aria-disabled="true" data-reason="' +
+                (isBatch() ? STATUS.batch.reason : STATUS[state.status].reason) +
+                '" title="' +
+                (isBatch() ? STATUS.batch.reason : STATUS[state.status].reason) +
+                '"'
+              : '') +
+            '>+ 加入对比</button>' +
+            '<button class="btn btn-outline btn-sm" ' +
+            (dis
+              ? 'aria-disabled="true" data-reason="暂无可导出的对比结果"'
+              : ' data-action="export:6"') +
+            '>导出对比</button>' +
+            '</div>' +
+            '<div class="muted" style="font-size:var(--fs-xs);margin-top:8px">「加入对比」受 isBatch 禁用；对比完成后可在导出菜单使用「导出对比」。</div>'
+          )
+        }
+        if (k === 'spec') {
+          return (
+            '<div class="e-block-h">佣金与执行口径（演示）</div>' +
+            '<div class="h-item"><div class="h-src" style="margin-bottom:4px">佣金模板</div><div style="font-size:var(--fs-md);color:var(--t-title)">万2.5 免五</div>' +
+            '<div class="h-vals num" style="grid-template-columns:repeat(3,1fr);margin-top:6px"><span>佣金<b>0.025%</b></span><span>印花税<b>0.05% 卖出</b></span><span>最低佣金<b>¥5</b></span></div></div>' +
+            '<div class="h-item"><div class="h-src" style="margin-bottom:4px">成交假设</div><div style="font-size:var(--fs-md);line-height:1.5">信号确认后<b>次日开盘</b>成交；滑点 5bp；单笔委托不超过当根 K 线成交量的 10%。</div></div>' +
+            '<div class="e-block-h">信号诊断（示例文案）</div>' +
+            '<div class="h-item"><div style="font-size:var(--fs-md);line-height:1.6">快线上穿慢线当日收盘确认，次日开盘成交；共识别 <b class="num">24</b> 次金叉 / <b class="num">23</b> 次死叉，其中 <b class="num">3</b> 次因流动性约束部分成交（占委托量 62%，演示）。</div></div>' +
+            '<div class="e-block-h">数据画像</div>' +
+            '<div class="h-item"><div class="h-vals num" style="grid-template-columns:repeat(3,1fr)"><span>K线覆盖率<b>100%</b></span><span>复权方式<b>前复权</b></span><span>交易日<b>462</b></span></div>' +
+            '<div class="h-src">来源：数据中心 · 真实数据 real · 已通过完整性校验</div></div>'
+          )
+        }
+        /* handoff */
+        var locked = state.role !== 'super'
+        var lockNote = locked
+          ? '<div class="lock-note">实盘执行涉及模拟 / 实盘交易，仅超级管理员（R_SUPER）可访问。</div>'
+          : ''
+        function card(icon, name, sub, unm, lock) {
+          return (
+            '<div class="x-card' +
+            (lock && locked ? ' locked' : '') +
+            '">' +
+            '<div class="x-icon"><svg class="ic ic-l"><use href="' +
+            icon +
+            '"/></svg></div>' +
+            '<div class="x-main"><div class="x-name">' +
+            name +
+            (unm ? '<span class="unmeasured">unmeasured</span>' : '') +
+            (lock && locked
+              ? '<svg class="ic ic-s" style="color:var(--t-muted)"><use href="#i-lock"/></svg>'
+              : '') +
+            '</div>' +
+            '<div class="x-sub">' +
+            (lock && locked ? '实盘执行涉及模拟 / 实盘交易，仅超级管理员（R_SUPER）可访问' : sub) +
+            '</div></div>' +
+            '<svg class="ic x-arrow"><use href="#i-arr"/></svg>' +
+            '</div>'
+          )
+        }
+        return (
+          '<div class="e-block-h">跨模块交接 · 6 个入口（现状入口 3 · 链路新增 3；指标未接入处显示 —）</div>' +
+          '<div class="lock-note" style="margin-bottom:10px">标注区分：现状入口 = 当前 backtest 页已有动作；链路新增 = 依据 quant-analysis 菜单链路补的交接语义，非现状功能。</div>' +
+          card(
+            '#i-factor',
+            '因子研究工作区',
+            '现状入口 · AlphaLens / ens · 因子贡献与归因（指标待接入，显示 —）',
+            true,
+            false
+          ) +
+          card(
+            '#i-fwd',
+            '模拟账户',
+            '现状入口 · 承接「创建模拟账户」推进阶段（R_SUPER）',
+            true,
+            true
+          ) +
+          card(
+            '#i-trade',
+            '部署到实盘',
+            '现状入口 · 承接「部署到实盘」推进阶段（R_SUPER）',
+            true,
+            true
+          ) +
+          card(
+            '#i-gauge',
+            '绩效分析',
+            '链路新增 · 绩效 / 风险指标深钻（指标待接入，显示 —）',
+            true,
+            false
+          ) +
+          card('#i-lab', '实验工作台', '链路新增 · 参数实验与 A/B 验证（可跳转）', false, false) +
+          card(
+            '#i-pulse',
+            '数据中心',
+            '链路新增 · 市场状态识别 / 数据画像口径（指标待接入，显示 —）',
+            true,
+            false
+          ) +
+          lockNote
+        )
+      }
+
+      /* ── 渲染：S 状态条 ── */
+      function renderStatusbar() {
+        var r = disabledReason()
+        document.getElementById('statusbar').innerHTML =
+          '<span>数据源口径：' +
+          (state.ds === 'real'
+            ? '真实数据 real · 前复权 · 印花税卖出 0.05%'
+            : '模拟数据 sim · 仅演示') +
+          '</span>' +
+          '<span class="sep">|</span>' +
+          (r
+            ? '<span class="sb-reason">禁用原因：' + r + '</span>'
+            : '<span>推进已解锁（PASS）</span>') +
+          '<span class="sep">|</span>' +
+          '<span>Ctrl+1..4 视图 · Ctrl+K 历史 · Alt+R 运行 · Esc 关闭浮层</span>' +
+          '<span class="sb-disc">回测结果仅供研究参考，不代表未来真实收益</span>'
+      }
+
+      /* ── 渲染：评审控制台激活态 ── */
+      function renderConsole() {
+        document.getElementById('rvStates').innerHTML = ST_ORDER.map(function (s) {
+          return (
+            '<button class="rv-btn" data-action="st:' +
+            s +
+            '" aria-pressed="' +
+            (state.status === s) +
+            '">' +
+            s +
+            '</button>'
+          )
+        }).join('')
+        var q = function (sel) {
+          return document.querySelectorAll(sel)
+        }
+        q('[data-action^="theme:"]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.action === 'theme:' + state.theme))
+        })
+        q('[data-action^="role:"]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.action === 'role:' + state.role))
+        })
+        var ev = document.getElementById('rvEval')
+        if (ev) {
+          ev.setAttribute('aria-pressed', String(state.evalData))
+          ev.textContent = '净值/收益序列：' + (state.evalData ? '有' : '无')
+        }
+      }
+
+      /* ── 布局类应用 ── */
+      function applyLayout() {
+        document.documentElement.classList.toggle('dark', state.theme === 'dark')
+        var app = document.getElementById('app')
+        app.classList.toggle('role-super', state.role === 'super')
+        app.classList.toggle('role-user', state.role !== 'super')
+        var br = document.getElementById('bodyRow')
+        br.classList.toggle('e-open', state.eOpen)
+        br.classList.toggle('e-pinned', state.eOpen && state.ePinned)
+        br.classList.toggle('p-open', state.pOpen)
+      }
+      function renderAll() {
+        applyLayout()
+        renderCommand()
+        renderHero()
+        renderRail()
+        renderViewbar()
+        renderCanvas()
+        if (state.eOpen) renderDrawer()
+        renderStatusbar()
+        renderConsole()
+      }
+
+      /* ── Toast ── */
+      var toastTimer = null
+      function toast(msg) {
+        var t = document.getElementById('toast')
+        t.textContent = msg
+        t.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(function () {
+          t.classList.remove('show')
+        }, 2400)
+      }
+
+      /* ── 动作 ── */
+      function setView(v, fromKeys) {
+        if (isNoResult() && v !== 'overview') {
+          toast(STATUS[state.status].reason)
+          return
+        }
+        if (isBatch()) {
+          toast(STATUS.batch.reason)
+          return
+        }
+        state.view = v
+        renderAll()
+      }
+      function runBacktest() {
+        if (state.running) return
+        state.running = true
+        state.progress = 0
+        closeAll()
+        renderAll()
+        var timer = setInterval(function () {
+          state.progress = Math.min(100, state.progress + 9)
+          if (state.progress >= 100) {
+            clearInterval(timer)
+            state.running = false
+            state.status = 'pass'
+            state.batchFocus = false
+            state.replayId = null
+            state.view = 'overview'
+            toast('回测完成：双均线趋势增强 · 600519（演示数据）')
+            renderAll()
+          } else {
+            renderCommand()
+            var st = document.querySelector('.track-item.is-cur .track-s')
+            if (st) st.textContent = '进行中 ' + state.progress + '%'
+          }
+        }, 70)
+      }
+      function replay(id) {
+        var h = HISTORY.filter(function (x) {
+          return x.id === id
+        })[0]
+        if (!h) return
+        state.replayId = id
+        state.status = h.st
+        state.batchFocus = false
+        state.view = 'overview'
+        if (h.st === 'batch') state.view = 'overview'
+        state.eOpen = true
+        state.eTab = 'history'
+        toast('已回放历史记录 #' + id + '：' + h.name + '（' + h.date + '）· 决策带与画布已切换')
+        renderAll()
+      }
+      function batchView(i) {
+        state.batchFocus = true
+        state.view = 'overview'
+        state.eOpen = true
+        state.eTab = 'drill'
+        toast(
+          '已聚焦批量标的：' +
+            BATCH[i].sym +
+            ' ' +
+            BATCH[i].name +
+            ' · 可在 E 抽屉「交易下钻」返回批量'
+        )
+        renderAll()
+      }
+      function backBatch() {
+        state.batchFocus = false
+        state.view = 'overview'
+        state.eTab = 'drill'
+        toast('已返回批量结果：8 个标的')
+        renderAll()
+      }
+      function fwdBlocked(btn) {
+        var reason = btn.getAttribute('data-reason') || '准入未达标'
+        toast(reason)
+        if (state.status === 'warn' || state.status === 'fail') {
+          state.pOpen = true
+          state.eOpen = false
+          renderAll()
+        } else if (isBatch()) {
+          var row = document.querySelector('#batchTable tr[data-row="600519"]')
+          if (row) {
+            row.classList.remove('flash')
+            void row.offsetWidth
+            row.classList.add('flash')
+          }
+          document
+            .getElementById('batchTable')
+            .scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      }
+      function fwd() {
+        if (state.status !== 'pass') {
+          return
+        }
+        toast('已进入前向测试（阶段 4 推进）· 模拟账户面板见「进阶分析」（演示）')
+        state.tool = 'forward'
+        state.view = 'advanced'
+        renderAll()
+      }
+      function closeMenus() {
+        document.querySelectorAll('.dd.open').forEach(function (d) {
+          d.classList.remove('open')
+        })
+      }
+      function closeAll() {
+        closeMenus()
+        document.getElementById('dlgTpl').classList.remove('open')
+        document.getElementById('dlgTS').classList.remove('open')
+      }
+
+      /* ── 事件委托 ── */
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-action]')
+        /* 点击空白关闭下拉 */
+        if (!e.target.closest('.dd')) closeMenus()
+        /* 模态 close-on-click-modal：点击遮罩本身关闭 */
+        if (e.target.classList && e.target.classList.contains('dlg-mask')) {
+          e.target.classList.remove('open')
+          return
+        }
+        if (!el) return
+        var act = el.dataset.action,
+          parts = act.split(':'),
+          head = parts[0],
+          arg = parts[1]
+
+        if (el.getAttribute('aria-disabled') === 'true' && head !== 'e-pin') {
+          fwdBlocked(el)
+          return
+        }
+        switch (head) {
+          case 'st':
+            state.status = arg
+            state.batchFocus = false
+            state.replayId = null
+            state.view = 'overview'
+            renderAll()
+            break
+          case 'evaldata-toggle':
+            state.evalData = !state.evalData
+            renderAll()
+            toast(
+              state.evalData ? '已恢复净值/收益序列' : '缺少净值/收益序列，无法评估绩效与推进下一步'
+            )
+            break
+          case 'theme':
+            state.theme = arg
+            renderAll()
+            break
+          case 'role':
+            state.role = arg
+            renderAll()
+            toast(
+              arg === 'super'
+                ? '已切换为 R_SUPER：实盘执行组可见'
+                : '已切换为普通角色：实盘执行组隐藏，模拟/实盘交接卡锁定'
+            )
+            break
+          case 'asset':
+            state.asset = arg
+            renderAll()
+            break
+          case 'ds-select':
+            state.ds = el.value
+            renderAll()
+            break
+          case 'export-menu':
+          case 'tpl-menu':
+            var dd = el.closest('.dd')
+            var was = dd.classList.contains('open')
+            closeMenus()
+            if (!was) dd.classList.add('open')
+            break
+          case 'export':
+            toast(
+              '已触发导出：' +
+                [
+                  '导出评价数据',
+                  '导出绩效分析',
+                  '导出完整 JSON',
+                  'HTML 报告',
+                  'Excel 报告',
+                  'PDF 报告',
+                  '导出对比',
+                  '导出 CSV（历史记录）',
+                  '导出 JSON（历史记录）'
+                ][Number(arg)] +
+                '（演示）'
+            )
+            closeMenus()
+            break
+          case 'tpl-pick':
+            state.tpl = TEMPLATES[Number(arg)]
+            toast('已加载参数模板：' + state.tpl + '（演示）')
+            closeMenus()
+            break
+          case 'tpl-save':
+          case 'tpl-confirm':
+            closeMenus()
+            if (act === 'tpl-confirm') toast('模板已保存（演示）')
+            document.getElementById('dlgTpl').classList.add('open')
+            break
+          case 'tpl-load':
+            closeMenus()
+            document.getElementById('ddTpl').classList.add('open')
+            break
+          case 'dlg-close-tpl':
+            document.getElementById('dlgTpl').classList.remove('open')
+            break
+          case 'dlg-ts':
+            document.getElementById('dlgTS').classList.add('open')
+            break
+          case 'dlg-close-ts':
+            document.getElementById('dlgTS').classList.remove('open')
+            break
+          case 'ts-export':
+            toast('Tear Sheet PDF 导出任务已创建（演示）')
+            document.getElementById('dlgTS').classList.remove('open')
+            break
+          case 'run':
+            runBacktest()
+            break
+          case 'hist-open':
+            state.eOpen = true
+            state.eTab = 'history'
+            renderAll()
+            break
+          case 'e-toggle':
+            state.eOpen = !state.eOpen
+            if (state.eOpen && state.pOpen) state.pOpen = false
+            renderAll()
+            break
+          case 'e-pin':
+            state.ePinned = !state.ePinned
+            toast(state.ePinned ? '抽屉已钉住：挤压画布' : '抽屉取消钉住：覆盖画布')
+            renderAll()
+            break
+          case 'e-tab':
+            state.eTab = arg
+            if (!state.eOpen) state.eOpen = true
+            renderAll()
+            break
+          case 'p-toggle':
+            state.pOpen = !state.pOpen
+            if (state.pOpen && state.eOpen && !state.ePinned) state.eOpen = false
+            renderAll()
+            break
+          case 'view':
+            setView(arg)
+            break
+          case 'tool':
+            if (isNoResult() || isBatch()) {
+              toast(isBatch() ? STATUS.batch.reason : STATUS[state.status].reason)
+              break
+            }
+            state.tool = arg
+            state.view = 'advanced'
+            renderAll()
+            break
+          case 'sheet:switch-strategy':
+            toast('切换策略（演示）：可选 网格震荡捕获 / 动量轮动增强')
+            break
+          case 'sheet:paste':
+            toast('粘贴导入（演示）：支持从剪贴板导入参数 JSON')
+            break
+          case 'sheet:dedup':
+            toast('标的去重完成（演示）')
+            break
+          case 'sheet:clear':
+            toast('已清空标的列表（演示）')
+            break
+          case 'sheet:reset':
+            toast('已恢复默认参数（演示）')
+            break
+          case 'sw':
+            el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true')
+            break
+          case 'batch-view':
+            batchView(Number(arg))
+            break
+          case 'back-batch':
+            backBatch()
+            break
+          case 'replay':
+            replay(Number(arg))
+            break
+          case 'fwd':
+            fwd()
+            break
+          case 'fwd-blocked':
+            fwdBlocked(el)
+            break
+          case 'opt-run':
+            toast('参数优化任务已提交（演示）：网格 16×9=144 组合')
+            break
+          case 'scene-batch-view':
+            if (state.status !== 'batch') {
+              state.status = 'batch'
+            }
+            batchView(0)
+            break
+          case 'scene-replay':
+            if (state.status !== 'batch') {
+              state.status = 'batch'
+            }
+            state.batchFocus = false
+            renderAll()
+            replay(1)
+            break
+          case 'cm-collapse':
+            var con = document.getElementById('console')
+            con.classList.toggle('collapsed')
+            el.textContent = con.classList.contains('collapsed') ? '+' : '–'
+            break
+        }
+      })
+
+      /* ── 键盘 ── */
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Control' && !e.ctrlKey) return
+        if (e.ctrlKey && ['1', '2', '3', '4'].includes(e.key)) {
+          e.preventDefault()
+          setView(VIEWS[Number(e.key) - 1].k)
+          return
+        }
+        if (e.ctrlKey && (e.key === 'k' || e.key === 'K')) {
+          e.preventDefault()
+          state.eOpen = true
+          state.eTab = 'history'
+          renderAll()
+          return
+        }
+        if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault()
+          runBacktest()
+          return
+        }
+        if (e.key === 'Escape') {
+          if (document.getElementById('dlgTpl').classList.contains('open')) {
+            document.getElementById('dlgTpl').classList.remove('open')
+            return
+          }
+          if (document.getElementById('dlgTS').classList.contains('open')) {
+            document.getElementById('dlgTS').classList.remove('open')
+            return
+          }
+          if (document.querySelector('.dd.open')) {
+            closeMenus()
+            return
+          }
+          if (state.pOpen) {
+            state.pOpen = false
+            renderAll()
+            return
+          }
+          if (state.eOpen) {
+            state.eOpen = false
+            renderAll()
+            return
+          }
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          var enabled = VIEWS.filter(function (v) {
+            return !(isNoResult() && v.k !== 'overview') && !isBatch()
+          })
+          if (!enabled.length) return
+          var idx = enabled.findIndex(function (v) {
+            return v.k === state.view
+          })
+          if (idx < 0) idx = 0
+          idx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length
+          setView(enabled[idx].k, true)
+        }
+      })
+
+      /* ── 初始化 ── */
+      document.getElementById('tplMenu').innerHTML =
+        '<div class="menu-h">参数模板</div>' +
+        TEMPLATES.map(function (t, i) {
+          return (
+            '<button class="menu-item" data-action="tpl-pick:' +
+            i +
+            '">' +
+            t +
+            (i === 0 ? '<span class="mi-note">当前</span>' : '') +
+            '</button>'
+          )
+        }).join('')
+      document.getElementById('dsSel').value = state.ds
+      renderAll()
+    </script>
+  </body>
+</html>
